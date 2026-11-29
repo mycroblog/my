@@ -19,22 +19,29 @@ var (
 
 // takeMetadataDocumentFetch counts one fetch of the document at clientID on host against the
 // limits of the URL and of the host. It fails with a *kernel.RateLimitedError when either is
-// used up, and lets the fetch through without a RateLimiter. A fetch refused by the URL limit
-// does not count against the host.
+// used up, and lets the fetch through without a RateLimiter. Both limits are checked before
+// either is recorded, so that a refused request counts against neither: otherwise requests
+// that keep coming would keep pushing the URL's window forward, and no fetch would ever happen.
 func (s *Service) takeMetadataDocumentFetch(ctx context.Context, clientID, host string) error {
 	if s.d.RateLimiter == nil {
 		return nil
 	}
-	for _, c := range []struct {
+	limits := []struct {
 		lim kernel.Limit
 		key string
-	}{{MetadataDocumentURLLimit, clientID}, {MetadataDocumentHostLimit, host}} {
-		d, err := s.d.RateLimiter.Take(ctx, c.lim, c.key)
+	}{{MetadataDocumentURLLimit, clientID}, {MetadataDocumentHostLimit, host}}
+	for _, c := range limits {
+		d, err := s.d.RateLimiter.Check(ctx, c.lim, c.key)
 		if err != nil {
 			return err
 		}
 		if !d.Allowed {
 			return &kernel.RateLimitedError{RetryAfter: d.RetryAfter}
+		}
+	}
+	for _, c := range limits {
+		if err := s.d.RateLimiter.Record(ctx, c.lim, c.key); err != nil {
+			return err
 		}
 	}
 	return nil

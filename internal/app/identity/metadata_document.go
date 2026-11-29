@@ -24,7 +24,15 @@ import (
 const (
 	DefaultMetadataDocumentTTL = time.Hour
 	MaxMetadataDocumentTTL     = 24 * time.Hour
+	// MaxMetadataDocumentStaleness is how long past its expiry a stored document is still used
+	// while a new copy cannot be had: the fetch is rate limited, or the host cannot be reached or
+	// answers 5xx. A document that answers otherwise, or is unusable, is not replaced by the old one.
+	MaxMetadataDocumentStaleness = 24 * time.Hour
 )
+
+// errMetadataDocumentUnreachable reports a fetch of a metadata document that failed for now: the
+// host could not be reached, the connection broke, or it answered 429 or 5xx.
+var errMetadataDocumentUnreachable = errors.New("identity: metadata document unreachable")
 
 // errMetadataDocumentClient reports a metadata document client that may not be used: the
 // instance does not accept them, the host is denied, or the document is unusable. The
@@ -87,15 +95,19 @@ func (s *Service) metadataDocumentClient(ctx context.Context, c identity.OAuthCl
 // refreshMetadataDocument makes sure that a fresh copy of the metadata document at clientID is
 // stored, fetching it when there is none or the stored one is stale. The fetch goes through the
 // SSRF-guarded HTTPClient without following redirects, reads at most 5 KB, and happens before
-// the transaction (ADR-0003); a failure stores nothing, so it is not cached. It fails with a *kernel.RateLimitedError when
-// the fetch limits are used up (ADR-0090 §7), and with an
-// error wrapping errMetadataDocumentClient when the client may not be used.
+// the transaction (ADR-0003); a failure stores nothing, so it is not cached. While a stale copy
+// is stored, a fetch that the limits refuse or that cannot reach the document keeps the stale
+// copy in use, for MaxMetadataDocumentStaleness past its expiry (ADR-0090 §7: the cache is used
+// when there is one). Otherwise it fails with a *kernel.RateLimitedError when the fetch limits
+// are used up, and with an error wrapping errMetadataDocumentClient when the client may not be
+// used.
 func (s *Service) refreshMetadataDocument(ctx context.Context, clientID string) error {
 	host, err := s.usableMetadataDocumentHost(ctx, clientID)
 	if err != nil {
 		return err
 	}
 	now := s.d.Clock.Now()
+	stale := false // a stored copy may stand in for one that cannot be fetched now
 	existing, _, err := s.d.Repository.FindOAuthClient(ctx, clientID)
 	switch {
 	case errors.Is(err, ErrNotFound):
@@ -119,12 +131,20 @@ func (s *Service) refreshMetadataDocument(ctx context.Context, clientID string) 
 		if err != nil && !errors.Is(err, ErrNotFound) {
 			return err
 		}
+		// A response that forbade caching (no-store, max-age=0) leaves no copy to stand in.
+		stale = err == nil && doc.ExpiresAt.After(doc.FetchedAt) && now.Before(doc.ExpiresAt.Add(MaxMetadataDocumentStaleness))
 	}
 	if err := s.takeMetadataDocumentFetch(ctx, clientID, host); err != nil {
+		if limited := (*kernel.RateLimitedError)(nil); stale && errors.As(err, &limited) {
+			return nil
+		}
 		return err
 	}
 	meta, ttl, err := s.fetchMetadataDocument(ctx, clientID, now)
 	if err != nil {
+		if stale && errors.Is(err, errMetadataDocumentUnreachable) {
+			return nil
+		}
 		return fmt.Errorf("%w: %w", errMetadataDocumentClient, err)
 	}
 	c := identity.OAuthClient{
@@ -151,17 +171,21 @@ func (s *Service) refreshMetadataDocument(ctx context.Context, clientID string) 
 }
 
 // fetchMetadataDocument fetches and checks the metadata document at clientID, and returns how
-// long its response lets it be reused.
+// long its response lets it be reused. A failure that may pass wraps
+// errMetadataDocumentUnreachable.
 func (s *Service) fetchMetadataDocument(ctx context.Context, clientID string, now time.Time) (identity.ClientMetadata, time.Duration, error) {
 	resp, err := s.d.HTTP.Do(ctx, &kernel.HTTPRequest{
 		URL: clientID, Purpose: kernel.HTTPPurposeClientMetadata, Header: http.Header{"Accept": {"application/json"}},
 	})
 	if err != nil {
-		return identity.ClientMetadata{}, 0, fmt.Errorf("fetch the metadata document: %w", err)
+		return identity.ClientMetadata{}, 0, fmt.Errorf("fetch the metadata document: %w", transient(err))
 	}
 	body, err := resp.ReadAll()
 	if err != nil {
-		return identity.ClientMetadata{}, 0, fmt.Errorf("read the metadata document: %w", err)
+		return identity.ClientMetadata{}, 0, fmt.Errorf("read the metadata document: %w", transient(err))
+	}
+	if resp.StatusCode == http.StatusTooManyRequests || resp.StatusCode >= http.StatusInternalServerError {
+		return identity.ClientMetadata{}, 0, fmt.Errorf("%w: it answered %d", errMetadataDocumentUnreachable, resp.StatusCode)
 	}
 	if resp.StatusCode != http.StatusOK {
 		// A redirect is refused too: the draft forbids following it (ADR-0090 §1).
@@ -172,6 +196,17 @@ func (s *Service) fetchMetadataDocument(ctx context.Context, clientID string, no
 		return identity.ClientMetadata{}, 0, err
 	}
 	return meta, metadataDocumentTTL(resp.Header, now), nil
+}
+
+// transient marks err as one that may pass, unless the request or the document itself is refused:
+// a forbidden destination, too many redirects, a body over the limit, an invalid request.
+func transient(err error) error {
+	for _, final := range []error{kernel.ErrForbiddenDestination, kernel.ErrTooManyRedirects, kernel.ErrResponseTooLarge, kernel.ErrInvalidHTTPRequest} {
+		if errors.Is(err, final) {
+			return err
+		}
+	}
+	return fmt.Errorf("%w: %w", errMetadataDocumentUnreachable, err)
 }
 
 // metadataDocumentTTL returns how long a response with header h may be reused from now
