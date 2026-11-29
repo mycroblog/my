@@ -19,6 +19,7 @@ Run it through `scripts/agentkit.sh <command>`, which builds `bin/agentkit` when
 | Following a request through the layers by hand | `trace op:<operationId>` or `trace <GoName>`: handler → app → adapter → query → table |
 | Grepping for the users of a name | `refs <ref>`: what points at it (documents, code, queries, client calls) and what it points at |
 | Listing `docs/adr/` and opening every ADR | `adr list [--status Proposed]`: number, status (the first word of its `- Status:` line), and title |
+| Fetching another server's code or a specification from the web | `src grep <name>[,<name>...] <pattern> [path ...] [grep flags]` and `src show <name>:<path>[:<line>\|:<from>-<to>]` over a copy of each repository of [.claude/sources.yaml](../../.claude/sources.yaml) at its ref, made once in the user cache (`src fetch`, `src list`; `AGENTKIT_SOURCES` moves it) and shared by the worktrees; each match is cited `<name>@<ref>:<path>:<line>`, and `show` refuses a citation of a ref no longer pinned |
 
 `show` prints the outline instead of the text when a node is bigger than `--max` tokens (default 12k), cuts a line
 range there, and lists the candidates of a name that several declarations share (one declaration outside the tests

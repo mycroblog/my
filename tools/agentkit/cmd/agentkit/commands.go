@@ -31,6 +31,10 @@ Read (instead of grep / cat over the repository):
   refs <ref> [-n 40]                                   what points at ref, and what ref points at
   trace <op:id|GoName> [--depth 6]                     handler -> app -> adapter -> query -> table
   adr list [--status Proposed]                         number, status, and title of every ADR
+  src list | fetch [names] | grep <name,...> <pattern> [path ...] [grep flags] | show <name>:<path>[:<from>-<to>]
+                                                       the other servers' code and the specifications at the
+                                                       refs of .claude/sources.yaml, copied once into the user
+                                                       cache; cite <name>@<ref>:<path>:<line>
 
 Workflow (instead of gh / scripts/task.sh loops):
   issue new --type task|bug|spike|adr|epic --title t --body-file f [--parent epic] [--milestone title]
@@ -126,6 +130,8 @@ func run(args []string) error {
 		return runDocs(r, rest)
 	case "grep":
 		return runGrep(r, rest)
+	case "src":
+		return runSrc(r, rest)
 	case "feedback":
 		return runFeedback(r, rest)
 	}
