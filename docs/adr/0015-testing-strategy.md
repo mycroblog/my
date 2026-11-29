@@ -121,7 +121,7 @@
 - `e2e_fakes` のビルドの `my` にだけ入るサブコマンド（`my dev push-service`）として置く。単一の binary を保ち、§6 の 4 つの確かめ（実行時・静的な検査・コンテナ・リリース）にそのまま入れる。
   実行時は、`profile = development` の設定でなければ起動を拒む。
 - `localhost` の別のポートで **HTTPS** で待つ（endpoint を `https` に限る領域の規則を変えない）。証明書は開発用の CA（`scripts/mailpit-cert.sh`）で作り、`my serve` は `SSL_CERT_FILE` でそれを信頼する。
-  `SSL_CERT_FILE` はシステムのルート証明書を置き換えるが、デモ環境は外へ出ない。
+  `SSL_CERT_FILE` はシステムのルート証明書を置き換えるので、デモ環境は公開のルート証明書にその CA を足した束を渡し、外の https にも届く。
 - 振る舞い（状態はメモリにだけ置く）:
   - **購読の発行**: `applicationServerKey` を受け、P-256 の鍵の対と 16 バイトの `auth` を作り、`PushSubscriptionJSON`（endpoint・`p256dh`・`auth`）を返す。
   - **受信**（RFC 8030 §5）: `TTL` と `Content-Encoding: aes128gcm` を要し、`Authorization: vapid t=…, k=…` の JWT を検証する（ES256 の署名、`k` が購読の `applicationServerKey` と一致、`aud` が fake のオリジン、`exp` が 24 時間以内の未来、`sub` がある。RFC 8292 §2・§3）。

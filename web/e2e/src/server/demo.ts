@@ -17,6 +17,7 @@ import { type ChildProcess, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import { existsSync, mkdirSync, openSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { rootCertificates } from "node:tls";
 import { loginProvider } from "../scenario";
 import type { SeedState } from "../seed/seed";
 import { myBin, root } from "./paths";
@@ -232,7 +233,6 @@ export async function startDemo(o: DemoOptions): Promise<Demo> {
   writeFileSync(env["MY_VAPID_PRIVATE_KEY_FILE"], vapid, { mode: 0o600 });
   env["MY_PUSH_ALLOWED_DESTINATIONS"] = "localhost";
   env["MY_LOGIN_PROVIDER_ALLOWED_DESTINATIONS"] = "localhost";
-  env["SSL_CERT_FILE"] = join(certs, "ca.pem");
   const log = join(o.dir, "server.log");
   const stdio = o.output === "inherit" ? "inherit" : openSync(log, "a");
   /** The error `err`, after the log of the server and the seed when it went to a file, which stop() removes. */
@@ -255,6 +255,10 @@ export async function startDemo(o: DemoOptions): Promise<Demo> {
     throw failed(err);
   }
   const { fakes, push, oidc } = started;
+  // The development CA in addition to the public roots, not instead of them: SSL_CERT_FILE replaces the roots Go
+  // trusts, and the demo still fetches public hosts (a client_id's metadata document, remote actors, link cards).
+  env["SSL_CERT_FILE"] = join(o.dir, "roots.pem");
+  writeFileSync(env["SSL_CERT_FILE"], [...rootCertificates, readFileSync(join(certs, "ca.pem"), "utf8")].join("\n"));
   const server = spawn(myBin, ["serve"], { env, stdio: ["ignore", stdio, stdio] });
   const exited = new Promise<void>((done) =>
     server.once("exit", () => {
