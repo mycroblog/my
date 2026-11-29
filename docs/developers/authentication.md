@@ -80,7 +80,9 @@ This is an IETF working-group draft
   The document must not contain `client_secret`: these clients are public and use PKCE.
 - Serve the document with a successful response and without redirects (the server does not follow them), at most 5 KB, with ordinary HTTP caching headers.
   The server reuses it for what the response allows (an hour when it says nothing, and at most 24 hours), does not cache failures, and fetches through an SSRF-guarded client.
-  A fetch that fails makes the authorization request fail as an unknown client.
+  A fetch that fails makes the authorization request fail as an unknown client, except that a copy it has reused before stays in use
+  for up to 24 hours past its expiry while the fetch is rate limited or your host cannot be reached or answers `429` or `5xx`.
+  A `no-store` response leaves no such copy, and any other answer (a `404`, an invalid document) ends it at once.
 - An administrator can deny a host; a denied host's documents are no longer fetched and the tokens of its clients stop working.
 
 ### 2. Registration by a user

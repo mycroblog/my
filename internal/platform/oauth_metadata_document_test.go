@@ -11,6 +11,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -334,5 +335,104 @@ func TestOAuthMetadataDocumentFetchLimits(t *testing.T) {
 	// A cached document needs no fetch, so the limits do not apply to it.
 	if err := authorize(site.url("/doc0.json")); err != nil {
 		t.Errorf("authorization of a cached document = %v", err)
+	}
+}
+
+// newMetadataDocumentApp returns an App that fetches from site, with a clock the test moves ahead,
+// and the authorization request of a metadata document client.
+func newMetadataDocumentApp(t *testing.T, site *metadataSite) (*atomic.Int64, func(clientID string) error) {
+	t.Helper()
+	clock := laterClock{steadyClock: newSteadyClock(), ahead: &atomic.Int64{}}
+	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin})
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), HTTPClient: site.client(), Clock: clock})
+	if err != nil {
+		t.Fatalf("NewApp: %v", err)
+	}
+	t.Cleanup(func() { _ = app.Close() })
+	return clock.ahead, func(clientID string) error {
+		_, err := app.Identity.ValidateAuthorization(t.Context(), identity.AuthorizationRequest{
+			ResponseType: "code", ClientID: clientID, RedirectURI: metadataRedirect, Scope: "read",
+			CodeChallenge: domain.S256Challenge(strings.Repeat("v", 43)), CodeChallengeMethod: domain.CodeChallengeMethodS256,
+		})
+		return err
+	}
+}
+
+// TestOAuthMetadataDocumentRefusedRequestsAreNotCounted checks that a request the URL limit
+// refuses does not count against it: requests every minute, which anyone can send for any
+// client_id, do not keep the document from being fetched again once the limit allows it.
+func TestOAuthMetadataDocumentRefusedRequestsAreNotCounted(t *testing.T) {
+	t.Parallel()
+	site := newMetadataSite(t)
+	ahead, authorize := newMetadataDocumentApp(t, site)
+	noStore := site.json("/nostore.json", `{"client_id":"{{id}}","redirect_uris":["`+metadataRedirect+`"]}`, "Cache-Control", "no-store")
+	if err := authorize(noStore); err != nil {
+		t.Fatalf("first authorization = %v", err)
+	}
+	// The sliding window lets the one fetch of a URL through again within two windows.
+	limit := 2 * identity.MetadataDocumentURLLimit.Window
+	for elapsed := time.Minute; elapsed <= limit+time.Minute; elapsed += time.Minute {
+		ahead.Store(int64(elapsed))
+		err := authorize(noStore)
+		if err == nil {
+			if n := site.count("/nostore.json"); n != 2 {
+				t.Fatalf("fetches = %d after an allowed request, want 2", n)
+			}
+			return
+		}
+		if !errors.Is(err, kernel.ErrRateLimited) {
+			t.Fatalf("authorization after %v = %v, want a rate-limit error or success", elapsed, err)
+		}
+	}
+	t.Errorf("requests every minute kept the document from being fetched again for %v", limit+time.Minute)
+}
+
+// TestOAuthMetadataDocumentStaleCopy checks that a stale stored document stays in use while a
+// new copy cannot be had: the URL limit refuses the fetch, or the host answers 5xx; but not for
+// more than identity.MaxMetadataDocumentStaleness past its expiry, and not when the host answers
+// that the document is gone.
+func TestOAuthMetadataDocumentStaleCopy(t *testing.T) {
+	t.Parallel()
+	site := newMetadataSite(t)
+	ahead, authorize := newMetadataDocumentApp(t, site)
+	const body = `{"client_id":"{{id}}","redirect_uris":["` + metadataRedirect + `"]}`
+	down := func(status int) func(http.ResponseWriter, *http.Request) {
+		return func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(status) }
+	}
+	flaky := site.json("/flaky.json", body, "Cache-Control", "max-age=600")
+	gone := site.json("/gone.json", body, "Cache-Control", "max-age=600")
+	for _, id := range []string{flaky, gone} {
+		if err := authorize(id); err != nil {
+			t.Fatalf("first authorization of %s = %v", id, err)
+		}
+	}
+
+	// Expired, and the limit lets one fetch through: the host answers 503.
+	ahead.Store(int64(11 * time.Minute))
+	site.handle("/flaky.json", down(http.StatusServiceUnavailable))
+	if err := authorize(flaky); err != nil {
+		t.Errorf("authorization while the host answers 503 = %v, want the stale copy", err)
+	}
+	if n := site.count("/flaky.json"); n != 2 {
+		t.Errorf("fetches = %d, want 2", n)
+	}
+	// At once again: the URL limit refuses the fetch, and the stale copy serves.
+	if err := authorize(flaky); err != nil {
+		t.Errorf("authorization while the fetch is limited = %v, want the stale copy", err)
+	}
+	if n := site.count("/flaky.json"); n != 2 {
+		t.Errorf("fetches = %d, want 2: a limited request does not fetch", n)
+	}
+
+	// A document the host says is gone is not replaced by the stale copy.
+	site.handle("/gone.json", down(http.StatusNotFound))
+	if err := authorize(gone); !errors.Is(err, identity.ErrUnknownClient) {
+		t.Errorf("authorization of a document that is gone = %v, want ErrUnknownClient", err)
+	}
+
+	// Past the bound, the stale copy no longer serves.
+	ahead.Store(int64(10*time.Minute + identity.MaxMetadataDocumentStaleness + time.Hour))
+	if err := authorize(flaky); !errors.Is(err, identity.ErrUnknownClient) {
+		t.Errorf("authorization %v past the expiry = %v, want ErrUnknownClient", identity.MaxMetadataDocumentStaleness+time.Hour, err)
 	}
 }
