@@ -38,7 +38,9 @@ type FinanceFactory func(t *testing.T, opts uow.Options) FinanceHarness
 // of a FakeBillingSource count once however often they run, record estimates, finals, and
 // corrections (0 for a key that the source no longer reports), refetch the months of the rules,
 // stop at the request caps by UTC day and month without calling the source, and record every
-// failed attempt alone. The income records follow finance_income_contract.go.
+// failed attempt alone. A source of several providers keeps the lines of each provider apart, under
+// its name in the totals, and fails as an invalid response on a provider's name that a label cannot
+// hold. The income records follow finance_income_contract.go.
 func FinanceRepositoryContract(t *testing.T, newHarness FinanceFactory) {
 	t.Helper()
 	cases := []struct {
@@ -58,6 +60,9 @@ func FinanceRepositoryContract(t *testing.T, newHarness FinanceFactory) {
 		{"ImportsWithinTheRequestCaps", financeImportCaps},
 		{"ReservesRequestsBeforeAnImport", financeImportReservations},
 		{"RecordsFailedImports", financeImportFailures},
+		{"ImportsTheProviderOfEachLine", financeImportProviders},
+		{"RefusesAnInvalidProviderOfALine", financeImportInvalidProvider},
+		{"NamesTheBuiltInSources", financeImportBuiltInNames},
 		{"RecordsIncomeOnceAndTotalsIt", financeIncomeRecords},
 		{"ListsIncomeMovements", financeIncomeList},
 		{"KeepsTheSourcesOfIncome", financeIncomeSources},

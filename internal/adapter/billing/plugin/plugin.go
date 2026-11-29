@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package plugin is the finance.BillingSource that delegates to an operator's plugin (ADR-0146 §11): one source per
-// destination, which aggregates its providers itself. What the port asks with no call, its name, time zone, and method,
-// is fixed or comes from the settings, so that the start depends on no call.
+// destination, which aggregates its providers itself and names the provider of each line. What the port asks with no
+// call, its name, time zone, and method, is fixed or comes from the settings, so that the start depends on no call.
 package plugin
 
 import (
@@ -149,9 +149,10 @@ func costLines(in []*billingv1.CostLine, months []finance.YearMonth) ([]appfinan
 		asked[m] = true
 	}
 	type key struct {
-		month   finance.YearMonth
-		service string
-		charge  finance.ChargeType
+		provider string
+		month    finance.YearMonth
+		service  string
+		charge   finance.ChargeType
 	}
 	seen := make(map[key]bool, len(in))
 	out := make([]appfinance.CostLine, 0, len(in))
@@ -160,9 +161,9 @@ func costLines(in []*billingv1.CostLine, months []finance.YearMonth) ([]appfinan
 		if why != "" {
 			return nil, fmt.Errorf("%w: line %d: %s", appfinance.ErrInvalidBillingResponse, i, why)
 		}
-		k := key{line.Month, line.Service, line.ChargeType}
+		k := key{line.Provider, line.Month, line.Service, line.ChargeType}
 		if seen[k] {
-			return nil, fmt.Errorf("%w: line %d: a month, service, and charge type that came before", appfinance.ErrInvalidBillingResponse, i)
+			return nil, fmt.Errorf("%w: line %d: a provider, month, service, and charge type that came before", appfinance.ErrInvalidBillingResponse, i)
 		}
 		seen[k] = true
 		out = append(out, line)
@@ -182,6 +183,10 @@ func costLine(l *billingv1.CostLine, asked map[finance.YearMonth]bool) (appfinan
 	service := l.GetService()
 	if service == "" || !utf8.ValidString(service) || utf8.RuneCountInString(service) > appfinance.MaxServiceLength || strings.ContainsFunc(service, unicode.IsControl) {
 		return appfinance.CostLine{}, fmt.Sprintf("the service is empty, longer than %d characters, or holds control characters", appfinance.MaxServiceLength)
+	}
+	provider := strings.TrimSpace(l.GetProvider())
+	if provider != "" && finance.ValidateProvider(provider) != nil {
+		return appfinance.CostLine{}, fmt.Sprintf("the provider is longer than %d characters or not one line", finance.MaxProvider)
 	}
 	charge, ok := chargeTypes[l.GetChargeType()]
 	if !ok {
@@ -214,7 +219,7 @@ func costLine(l *billingv1.CostLine, asked map[finance.YearMonth]bool) (appfinan
 		return appfinance.CostLine{}, "the amount is not a decimal in major units"
 	}
 	return appfinance.CostLine{
-		Month: month, Covered: covered, Service: service, ChargeType: charge, Category: category,
+		Provider: provider, Month: month, Covered: covered, Service: service, ChargeType: charge, Category: category,
 		Amount: l.GetAmount(), Currency: l.GetCurrency(), Final: l.GetFinal(),
 	}, ""
 }

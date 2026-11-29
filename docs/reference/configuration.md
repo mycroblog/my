@@ -2281,7 +2281,7 @@ IANA time zone that cuts the billing months of `billing_sources = plugin`, such 
 
 ### `plugin_billing_provider`
 
-The provider's name that the totals, the costs page, and the audit log show for `billing_sources = plugin`, such as `Hetzner`, at most 100 characters. All the plugin's costs are under this one name, and the services of its lines tell them apart.
+The provider's name that the totals, the costs page, and the audit log show for `billing_sources = plugin`, such as `Hetzner`, at most 100 characters. The plugin's lines that name no provider are under this name, and so are its imports in the audit log.
 
 - Environment variable: `MY_PLUGIN_BILLING_PROVIDER`
 - Default: none

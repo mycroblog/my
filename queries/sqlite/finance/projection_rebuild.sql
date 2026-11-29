@@ -24,7 +24,7 @@ DELETE FROM imported_cost_heads;
 -- RebuildImportedCostHeads states the rule of the billing imports: the newest revision of each
 -- key (the largest id, a UUIDv7 that follows the recording order).
 -- name: RebuildImportedCostHeads :exec
-INSERT INTO imported_cost_heads (source, billing_month, service, charge_type, revision_id)
-SELECT r.source, r.billing_month, r.service, r.charge_type, MAX(r.id)
+INSERT INTO imported_cost_heads (source, provider, billing_month, service, charge_type, revision_id)
+SELECT r.source, r.provider, r.billing_month, r.service, r.charge_type, MAX(r.id)
 FROM imported_cost_revisions r
-GROUP BY r.source, r.billing_month, r.service, r.charge_type;
+GROUP BY r.source, r.provider, r.billing_month, r.service, r.charge_type;

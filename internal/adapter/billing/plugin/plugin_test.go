@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"net/http"
 	"strings"
@@ -172,6 +173,10 @@ func TestUntrustedAnswers(t *testing.T) {
 		{"an amount that is no decimal", line(`"1.25"`, `"1e3"`), appfinance.ImportErrorInvalidResponse, 1},
 		{"an unknown currency", line(`"EUR"`, `"XXQ"`), appfinance.ImportErrorInvalidResponse, 1},
 		{"a repeated key", `{"outcome":"OUTCOME_OK","requests":1,"lines":[{` + goodLine + `},{` + goodLine + `}]}`, appfinance.ImportErrorInvalidResponse, 1},
+		{"a repeated key of one provider", `{"outcome":"OUTCOME_OK","requests":1,"lines":[{"provider":"Hetzner",` + goodLine + `},{"provider":" Hetzner ",` + goodLine + `}]}`, appfinance.ImportErrorInvalidResponse, 1},
+		{"a long provider", line(`"month"`, `"provider":"`+strings.Repeat("x", 101)+`","month"`), appfinance.ImportErrorInvalidResponse, 1},
+		{"a provider of two lines", line(`"month"`, `"provider":"Hetzner\nCloud","month"`), appfinance.ImportErrorInvalidResponse, 1},
+		{"a control character in the provider", line(`"month"`, `"provider":"Hetzner\u0000","month"`), appfinance.ImportErrorInvalidResponse, 1},
 		{"a throttled answer that holds lines", `{"outcome":"OUTCOME_THROTTLED","requests":2,"lines":[{` + goodLine + `}]}`, appfinance.ImportErrorThrottled, 2},
 		{"an HTTP error", `oops`, appfinance.ImportErrorUnavailable, 0},
 		{"not JSON", `<html>`, appfinance.ImportErrorUnavailable, 0},
@@ -207,6 +212,73 @@ func TestAWellFormedAnswer(t *testing.T) {
 	if l.Month.String() != "2026-10" || l.Covered.Start.String() != "2026-10-01" || l.Covered.End.String() != "2026-10-20" || l.Service != "Hetzner Cloud" ||
 		l.ChargeType != finance.ChargeUsage || l.Category != finance.CategoryCompute || l.Amount != "1.25" || l.Currency != "EUR" || l.Final {
 		t.Errorf("line = %+v", l)
+	}
+}
+
+// A plugin names the provider of each line (ADR-0146 §11): the lines of two providers with the same month, service,
+// and charge type are both kept, the name trimmed, and a line without one is the source's own provider's.
+func TestTheProviderOfEachLine(t *testing.T) {
+	t.Parallel()
+	body := `{"outcome":"OUTCOME_OK","requests":1,"lines":[{"provider":" Hetzner ",` + goodLine + `},{"provider":"Fly.io",` +
+		strings.ReplaceAll(goodLine, `"1.25"`, `"2.50"`) + `},{` + strings.ReplaceAll(goodLine, `"1.25"`, `"0.75"`) + `},{"provider":"` +
+		strings.Repeat("x", 100) + `",` + goodLine + `}]}`
+	snap, err := fetch(t, raw(t, http.StatusOK, body), 10)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := map[string]string{}
+	for _, l := range snap.Lines {
+		if _, ok := got[l.Provider]; ok {
+			t.Errorf("the provider %q comes twice", l.Provider)
+		}
+		got[l.Provider] = l.Amount
+		if l.Service != "Hetzner Cloud" || l.ChargeType != finance.ChargeUsage {
+			t.Errorf("line = %+v", l)
+		}
+	}
+	if want := map[string]string{"Hetzner": "1.25", "Fly.io": "2.50", "": "0.75", strings.Repeat("x", 100): "1.25"}; !maps.Equal(got, want) {
+		t.Errorf("amounts by provider = %v, want %v", got, want)
+	}
+}
+
+// The fakes hand on the provider of each line, over each protocol they speak.
+func TestTheFakesPassTheProvider(t *testing.T) {
+	t.Parallel()
+	october, err := finance.ParseYearMonth("2026-10")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name     string
+		protocol string
+		fake     func(fakeplugin.Options) (http.Handler, *fakeplugin.Recorder)
+	}{
+		{"http_and_json", kind.ProtocolJSON, fakeplugin.JSON},
+		{"connect_json", kind.ProtocolJSON, fakeplugin.Connect},
+		{"connect_proto", kind.ProtocolProto, fakeplugin.Connect},
+		{"connect_grpc", kind.ProtocolGRPC, fakeplugin.Connect},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			provider := financetest.NewFakeBillingSource(appfinance.SourcePlugin, time.UTC)
+			provider.SetMonth(october, financetest.FakeBillingMonth{Rows: []financetest.FakeBillingRow{
+				{Provider: "Hetzner", Service: "Server", ChargeType: finance.ChargeUsage, Amount: "1.00", Currency: "EUR"},
+				{Provider: "Fly.io", Service: "Server", ChargeType: finance.ChargeUsage, Amount: "2.00", Currency: "EUR"},
+				{Service: "Server", ChargeType: finance.ChargeUsage, Amount: "3.00", Currency: "EUR"},
+			}})
+			h, _ := tc.fake(fakeplugin.Options{Billing: provider})
+			snap, err := fetch(t, newSource(t, kind.Destination{Address: fakeplugin.ServeUnix(t, h), Protocol: tc.protocol}, time.UTC), 10)
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := map[string]string{}
+			for _, l := range snap.Lines {
+				got[l.Provider] = l.Amount
+			}
+			if want := map[string]string{"Hetzner": "1.00", "Fly.io": "2.00", "": "3.00"}; len(snap.Lines) != 3 || !maps.Equal(got, want) {
+				t.Errorf("amounts by provider = %v of %d lines, want %v", got, len(snap.Lines), want)
+			}
+		})
 	}
 }
 

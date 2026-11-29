@@ -327,7 +327,7 @@ Retrying cannot fix a failure other than `throttled` and `unavailable`, so the s
 
 ## A plugin (`billing_sources = plugin`)
 
-For a provider that the server has no adapter of, such as Azure, Hetzner, or Sakura, run a [plugin](plugins.md) of the kind `billing` and let it read the provider's data. The server has one `plugin` source. A plugin with several providers aggregates them itself and tells them apart by the names of its services.
+For a provider that the server has no adapter of, such as Azure, Hetzner, or Sakura, run a [plugin](plugins.md) of the kind `billing` and let it read the provider's data. The server has one `plugin` source. A plugin with several providers aggregates them itself and names the provider of each line.
 
 ```toml
 billing_sources = "plugin"
@@ -339,7 +339,7 @@ plugin_billing_provider = "Hetzner"
 The three settings are required with this source, and the server starts without calling the plugin, even when it is down.
 
 - `plugin_billing_location` is the time zone that cuts the plugin's billing months.
-- `plugin_billing_provider` is the name of the provider in the totals, on the billing imports page, and in the audit log.
+- `plugin_billing_provider` is the name of the plugin's source on the billing imports page and in the audit log, and the provider in the totals of a line that names none.
 
 The server asks the plugin for the current month and, as with the other sources, for the previous one through the 15th or until it is final. The caps of the other sources do not apply: `max_requests` is `2147483647`, which means no cap, and the plugin decides what it may spend. It reports the requests and the bytes it was billed for, which the server records and shows.
 
@@ -374,12 +374,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- A line is one month, service, and charge type, with its offsetting lines, credits, and refunds summed. `service` has at most 200 characters and no control characters.
+- A line is one provider, month, service, and charge type, with its offsetting lines, credits, and refunds summed. `service` has at most 200 characters and no control characters.
+- `provider` names the provider that the totals and the costs page show the line under, in at most 100 characters on one line. A line without it is under `plugin_billing_provider`. Costs entered by hand under the same name, in any case, are grouped with it.
 - `coveredStart` and `coveredEnd` are inside the month: the whole month when `final` is true, up to the last day with data before.
 - `amount` is an unrounded decimal in major units, which may be negative. `currency` is an ISO 4217 code.
 - `chargeType` is `CHARGE_TYPE_` and one of `USAGE`, `CREDIT`, `REFUND`, `TAX`, `SUPPORT`, `FEE`, `ADJUSTMENT`, `OTHER`.

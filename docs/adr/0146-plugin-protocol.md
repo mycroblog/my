@@ -187,11 +187,11 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 | ポートのメソッド | proto / 写し方 |
 | --- | --- |
-| `BillingSource.Name()` | 固定の `plugin`。1 つの宛先が 1 つの source（複数の事業者はプラグインの中で集約し、`service` で分ける） |
+| `BillingSource.Name()` | 固定の `plugin`。1 つの宛先が 1 つの source（複数の事業者はプラグインの中で集約し、明細の `provider` で分ける） |
 | `BillingSource.Location()` | 設定 `plugin_billing_location`（IANA の名前）。起動を通信に依存させない |
 | `BillingSource.Method()` | 固定の `plugin` |
 | `BillingSource.Fetch` | unary `Fetch`。`months`（`YYYY-MM`）・`max_requests` → `outcome`（`ImportErrorKind` と同じ値に `OK`）・`lines`・`requests`・`bytes_billed` |
-| `CostLine` | `amount` は 10 進の文字列のまま、`covered` は `YYYY-MM-DD` の 2 つ、`charge_type`・`category` は列挙、`final` |
+| `CostLine` | `amount` は 10 進の文字列のまま、`covered` は `YYYY-MM-DD` の 2 つ、`charge_type`・`category` は列挙、`final`・`provider` |
 | `Mailer.Send` | unary `Send`。`MailMessage` をそのままと `envelope_from`（`mail_from`）→ `outcome`（`SENT`・`INVALID`・`RECIPIENT_REJECTED`・`REJECTED`）・`enhanced_status` |
 | `Processor.Process`・`Remux` | 双方向ストリーム。§13 |
 | `Processor.Inspect`・`InspectAV`・`Preview` | **委譲しない。** §13 |
@@ -199,7 +199,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `KeyManager.CurrentKeyID()` | unary `Describe` を起動時に呼んで保持する。`WrapKey` の応答の `key_id` で更新する |
 | `KeyManager.WrapKey`・`UnwrapKey` | unary。`bytes` の `dek`・`aad` など。§14 |
 
-- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`（`12-finance.sql` の 4 つの表）と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。表示の名前は設定 `plugin_billing_provider` で、`SourceProvider` が使う
+- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`（`12-finance.sql` の 4 つの表）と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。費用のキーは `provider` を含む。設定 `plugin_billing_provider` は source の名前で、`provider` が空の明細の名前でもある
 - **`Mailer`:** `Send` はジョブからだけ呼ばれるので、遅延は要求に届かない。adapter は呼ぶ前に `ValidateMail` を通す。`Message-ID`・`Date`・`Auto-Submitted` はプラグインが付ける（契約に書き、§16 で確かめる）
 - **メディアの kind:** `Limits`・`AVLimits` は `int64` と `double`、時間はミリ秒、`Format`・`AVKind` は列挙。拒否の `outcome` は `UNSUPPORTED_FORMAT`・`UNSUPPORTED_CODEC`・`TOO_LARGE`・`DIMENSIONS`・`CORRUPT`・`TOO_LONG` で、`media.Rejected` がそのまま効く
 - **`translator`:** 断片・原語（`und` を含む）・訳語 → 訳文・検出した言語・`outcome`。形は ADR-0148 の翻訳のポートの決定に従う
@@ -325,6 +325,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - `connect/v2` の保守が止まる、または Apache-2.0 でなくなったら、`v1` か gRPC の直接の実装へ移す。プロトコルの契約は proto の側にあるので、プラグインに影響しない
 - HTTP/2 を通せない配置がメディアの kind の主な使い方になったら、§13 を URL の受け渡しに変える
 - `key_manager` の起動時の自己検査が、実在の KMS の費用や権限と合わなければ、`--skip` ではなく検査の内容を変える
+- 取り込みの状態や時間帯を事業者ごとに分ける要望が出たら、`billing` の宛先を複数にする
 
 ## 経緯
 

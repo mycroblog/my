@@ -112,24 +112,24 @@ LIMIT 1;
 -- InsertImportedCostRevision writes nothing when an attempt of the same job wrote the key.
 -- name: InsertImportedCostRevision :execrows
 INSERT INTO imported_cost_revisions (
-  id, source, billing_month, service, charge_type, category, starts_on, ends_on, amount_minor, currency, kind,
+  id, source, provider, billing_month, service, charge_type, category, starts_on, ends_on, amount_minor, currency, kind,
   run_id, run_key, recorded_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (source, billing_month, service, charge_type, run_key) DO NOTHING;
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (source, provider, billing_month, service, charge_type, run_key) DO NOTHING;
 
 -- name: UpsertImportedCostHead :exec
-INSERT INTO imported_cost_heads (source, billing_month, service, charge_type, revision_id) VALUES (?, ?, ?, ?, ?)
-ON CONFLICT (source, billing_month, service, charge_type) DO UPDATE SET revision_id = excluded.revision_id;
+INSERT INTO imported_cost_heads (source, provider, billing_month, service, charge_type, revision_id) VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (source, provider, billing_month, service, charge_type) DO UPDATE SET revision_id = excluded.revision_id;
 
 -- ListImportedCostHeads returns the newest revision of every key, of one source unless source is
 -- empty and of the billing months months (a JSON array of YYYY-MM) unless it is '[]'.
 -- name: ListImportedCostHeads :many
-SELECT r.id, r.source, r.billing_month, r.service, r.charge_type, r.category, r.starts_on, r.ends_on, r.amount_minor,
+SELECT r.id, r.source, r.provider, r.billing_month, r.service, r.charge_type, r.category, r.starts_on, r.ends_on, r.amount_minor,
   r.currency, r.kind, r.run_id, r.run_key, r.recorded_at
 FROM imported_cost_heads h JOIN imported_cost_revisions r ON r.id = h.revision_id
 WHERE (CAST(sqlc.arg(source) AS TEXT) = '' OR h.source = sqlc.arg(source))
   AND (CAST(sqlc.arg(months) AS TEXT) = '[]' OR h.billing_month IN (SELECT value FROM json_each(CAST(sqlc.arg(months) AS TEXT))))
-ORDER BY h.source, h.billing_month, h.service, h.charge_type;
+ORDER BY h.source, h.provider, h.billing_month, h.service, h.charge_type;
 
 -- The income records (ADR-0067 section 8). income_movements is written once per (provider,
 -- provider_movement_id); the totals read it on every request.

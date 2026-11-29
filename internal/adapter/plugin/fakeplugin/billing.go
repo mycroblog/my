@@ -60,7 +60,7 @@ func fetchBilling(ctx context.Context, src appfinance.BillingSource, months []st
 	for _, l := range snap.Lines {
 		res.Lines = append(res.Lines, &billingv1.CostLine{
 			Month: l.Month.String(), CoveredStart: l.Covered.Start.String(), CoveredEnd: l.Covered.End.String(),
-			Service:    l.Service,
+			Service: l.Service, Provider: l.Provider,
 			ChargeType: billingv1.ChargeType(billingv1.ChargeType_value["CHARGE_TYPE_"+strings.ToUpper(string(l.ChargeType))]),
 			Category:   billingv1.Category(billingv1.Category_value["CATEGORY_"+strings.ToUpper(string(l.Category))]),
 			Amount:     l.Amount, Currency: l.Currency, Final: l.Final,
@@ -131,6 +131,9 @@ func billingJSON(res *billingv1.FetchResponse) map[string]any {
 		}
 		if l.GetFinal() {
 			line["final"] = true
+		}
+		if l.GetProvider() != "" {
+			line["provider"] = l.GetProvider()
 		}
 		lines = append(lines, line)
 	}

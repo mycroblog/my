@@ -300,15 +300,16 @@ func (q *Queries) InsertCostItemPriceRevision(ctx context.Context, arg InsertCos
 
 const insertImportedCostRevision = `-- name: InsertImportedCostRevision :execrows
 INSERT INTO imported_cost_revisions (
-  id, source, billing_month, service, charge_type, category, starts_on, ends_on, amount_minor, currency, kind,
+  id, source, provider, billing_month, service, charge_type, category, starts_on, ends_on, amount_minor, currency, kind,
   run_id, run_key, recorded_at
-) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-ON CONFLICT (source, billing_month, service, charge_type, run_key) DO NOTHING
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (source, provider, billing_month, service, charge_type, run_key) DO NOTHING
 `
 
 type InsertImportedCostRevisionParams struct {
 	ID           string
 	Source       string
+	Provider     string
 	BillingMonth string
 	Service      string
 	ChargeType   string
@@ -328,6 +329,7 @@ func (q *Queries) InsertImportedCostRevision(ctx context.Context, arg InsertImpo
 	result, err := q.db.ExecContext(ctx, insertImportedCostRevision,
 		arg.ID,
 		arg.Source,
+		arg.Provider,
 		arg.BillingMonth,
 		arg.Service,
 		arg.ChargeType,
@@ -593,12 +595,12 @@ func (q *Queries) ListCostItems(ctx context.Context, arg ListCostItemsParams) ([
 }
 
 const listImportedCostHeads = `-- name: ListImportedCostHeads :many
-SELECT r.id, r.source, r.billing_month, r.service, r.charge_type, r.category, r.starts_on, r.ends_on, r.amount_minor,
+SELECT r.id, r.source, r.provider, r.billing_month, r.service, r.charge_type, r.category, r.starts_on, r.ends_on, r.amount_minor,
   r.currency, r.kind, r.run_id, r.run_key, r.recorded_at
 FROM imported_cost_heads h JOIN imported_cost_revisions r ON r.id = h.revision_id
 WHERE (CAST(?1 AS TEXT) = '' OR h.source = ?1)
   AND (CAST(?2 AS TEXT) = '[]' OR h.billing_month IN (SELECT value FROM json_each(CAST(?2 AS TEXT))))
-ORDER BY h.source, h.billing_month, h.service, h.charge_type
+ORDER BY h.source, h.provider, h.billing_month, h.service, h.charge_type
 `
 
 type ListImportedCostHeadsParams struct {
@@ -606,20 +608,39 @@ type ListImportedCostHeadsParams struct {
 	Months string
 }
 
+type ListImportedCostHeadsRow struct {
+	ID           string
+	Source       string
+	Provider     string
+	BillingMonth string
+	Service      string
+	ChargeType   string
+	Category     string
+	StartsOn     string
+	EndsOn       string
+	AmountMinor  int64
+	Currency     string
+	Kind         string
+	RunID        string
+	RunKey       string
+	RecordedAt   int64
+}
+
 // ListImportedCostHeads returns the newest revision of every key, of one source unless source is
 // empty and of the billing months months (a JSON array of YYYY-MM) unless it is '[]'.
-func (q *Queries) ListImportedCostHeads(ctx context.Context, arg ListImportedCostHeadsParams) ([]ImportedCostRevision, error) {
+func (q *Queries) ListImportedCostHeads(ctx context.Context, arg ListImportedCostHeadsParams) ([]ListImportedCostHeadsRow, error) {
 	rows, err := q.db.QueryContext(ctx, listImportedCostHeads, arg.Source, arg.Months)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []ImportedCostRevision{}
+	items := []ListImportedCostHeadsRow{}
 	for rows.Next() {
-		var i ImportedCostRevision
+		var i ListImportedCostHeadsRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Source,
+			&i.Provider,
 			&i.BillingMonth,
 			&i.Service,
 			&i.ChargeType,
@@ -912,12 +933,13 @@ func (q *Queries) UpsertCostItemHead(ctx context.Context, arg UpsertCostItemHead
 }
 
 const upsertImportedCostHead = `-- name: UpsertImportedCostHead :exec
-INSERT INTO imported_cost_heads (source, billing_month, service, charge_type, revision_id) VALUES (?, ?, ?, ?, ?)
-ON CONFLICT (source, billing_month, service, charge_type) DO UPDATE SET revision_id = excluded.revision_id
+INSERT INTO imported_cost_heads (source, provider, billing_month, service, charge_type, revision_id) VALUES (?, ?, ?, ?, ?, ?)
+ON CONFLICT (source, provider, billing_month, service, charge_type) DO UPDATE SET revision_id = excluded.revision_id
 `
 
 type UpsertImportedCostHeadParams struct {
 	Source       string
+	Provider     string
 	BillingMonth string
 	Service      string
 	ChargeType   string
@@ -927,6 +949,7 @@ type UpsertImportedCostHeadParams struct {
 func (q *Queries) UpsertImportedCostHead(ctx context.Context, arg UpsertImportedCostHeadParams) error {
 	_, err := q.db.ExecContext(ctx, upsertImportedCostHead,
 		arg.Source,
+		arg.Provider,
 		arg.BillingMonth,
 		arg.Service,
 		arg.ChargeType,

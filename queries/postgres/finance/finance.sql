@@ -117,24 +117,24 @@ LIMIT 1;
 -- InsertImportedCostRevision writes nothing when an attempt of the same job wrote the key.
 -- name: InsertImportedCostRevision :execrows
 INSERT INTO imported_cost_revisions (
-  id, source, billing_month, service, charge_type, category, starts_on, ends_on, amount_minor, currency, kind,
+  id, source, provider, billing_month, service, charge_type, category, starts_on, ends_on, amount_minor, currency, kind,
   run_id, run_key, recorded_at
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
-ON CONFLICT (source, billing_month, service, charge_type, run_key) DO NOTHING;
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)
+ON CONFLICT (source, provider, billing_month, service, charge_type, run_key) DO NOTHING;
 
 -- name: UpsertImportedCostHead :exec
-INSERT INTO imported_cost_heads (source, billing_month, service, charge_type, revision_id) VALUES ($1, $2, $3, $4, $5)
-ON CONFLICT (source, billing_month, service, charge_type) DO UPDATE SET revision_id = excluded.revision_id;
+INSERT INTO imported_cost_heads (source, provider, billing_month, service, charge_type, revision_id) VALUES ($1, $2, $3, $4, $5, $6)
+ON CONFLICT (source, provider, billing_month, service, charge_type) DO UPDATE SET revision_id = excluded.revision_id;
 
 -- ListImportedCostHeads returns the newest revision of every key, of one source unless source is
 -- empty and of the billing months months unless it is empty.
 -- name: ListImportedCostHeads :many
-SELECT r.id, r.source, r.billing_month, r.service, r.charge_type, r.category, r.starts_on, r.ends_on, r.amount_minor,
+SELECT r.id, r.source, r.provider, r.billing_month, r.service, r.charge_type, r.category, r.starts_on, r.ends_on, r.amount_minor,
   r.currency, r.kind, r.run_id, r.run_key, r.recorded_at
 FROM imported_cost_heads h JOIN imported_cost_revisions r ON r.id = h.revision_id
 WHERE (sqlc.arg(source)::text = '' OR h.source = sqlc.arg(source))
   AND (cardinality(sqlc.arg(months)::text[]) = 0 OR h.billing_month = ANY(sqlc.arg(months)::text[]))
-ORDER BY h.source, h.billing_month, h.service, h.charge_type;
+ORDER BY h.source, h.provider, h.billing_month, h.service, h.charge_type;
 
 -- LockImportedCostHeads locks the heads of a source's billing months, so that two imports of
 -- the source compare and write one after the other.
