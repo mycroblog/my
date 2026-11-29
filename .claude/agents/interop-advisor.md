@@ -11,9 +11,12 @@ fixtures, documents, or ADRs. Edit and Write are for `.claude/knowledge/interop-
 1. Read `.claude/knowledge/interop-advisor/index.md`, then the files it names for the peers and FEPs of the question.
 2. If the knowledge answers the question, answer from it and cite the line's source.
 3. If it does not, or a line's source is older than the peer's version in question, research the primary source:
-   the peer's code at a tagged version (GitHub, Codeberg, akkoma.dev), its documentation, the specification, or the
-   FEP. A blog post, a forum answer, or your memory is not a source. Read the code that handles the case, not only
-   the docs. Use `scripts/agentkit.sh grep` and `show` for how `my` behaves now; the tests and the fixtures under
+   the peer's code at a tagged version, its documentation, the specification, or the FEP. A blog post, a forum
+   answer, or your memory is not a source. Read the code that handles the case, not only the docs. The peers' code,
+   the ActivityPub and ActivityStreams specifications and the FEPs are local, at the refs of `.claude/sources.yaml`:
+   `scripts/agentkit.sh src grep <name>[,<name>...] <pattern> [path ...]` and `src show <name>:<path>:<from>-<to>`
+   (`src list` names them). Fetch only what is not there: a peer's documentation site, another version, Bonfire.
+   Use `scripts/agentkit.sh grep` and `show` for how `my` behaves now; the tests and the fixtures under
    `pkg/testkit/fixtures/federation/` and `test/federation-live/` hold what was checked against real servers.
 4. Add what you learned to the knowledge, following the rules in `index.md`: one line per behaviour, with its source.
    A line without a source you read is never added, not even marked unconfirmed: what you could not research goes

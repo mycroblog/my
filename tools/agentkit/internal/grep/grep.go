@@ -54,9 +54,10 @@ type Options struct {
 	Gen        bool
 	Kinds      []string
 	Include    []string
-	Limit      int // matches to print
-	Context    int // lines around a match
-	Max        int // characters to print
+	Limit      int      // matches to print
+	Context    int      // lines around a match
+	Max        int      // characters to print
+	TestGlobs  []string // paths that are tests besides those of this repository's naming (another repository's)
 }
 
 var kindExts = map[string][]string{
@@ -370,6 +371,9 @@ func Run(r *repo.Repo, cwd string, o Options, w io.Writer) (bool, error) {
 			continue
 		}
 		f.class = classify(f.path, listed)
+		if f.class == source && matchAny(o.TestGlobs, f.path) {
+			f.class = test
+		}
 		todo = append(todo, f)
 	}
 	keep := max(o.Limit, 1)
@@ -447,6 +451,15 @@ func total(hs []*hit) (matches, files int) {
 		matches += h.count
 	}
 	return matches, len(hs)
+}
+
+func matchAny(globs []string, p string) bool {
+	for _, g := range globs {
+		if ctxmap.Match(g, p) {
+			return true
+		}
+	}
+	return false
 }
 
 func included(globs []string, p string) bool {

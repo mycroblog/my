@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# The primary sources agents read without the network: `scripts/agentkit.sh src` copies each repository once, at
+# its ref, into the user cache, and searches it there. A peer's ref is the version test/federation-live runs; move
+# both together, then `src fetch`, and recheck the knowledge lines that cite the old ref. A repository without
+# releases is pinned at a commit. `skip` leaves vendored code and built assets out of the copy; grep shows `tests`
+# only with --tests.
+sources:
+  - name: mastodon
+    url: https://github.com/mastodon/mastodon.git
+    ref: v4.7.3
+    tests: ["spec/**"]
+    note: Mastodon (Ruby; ActivityPub in app/lib/activitypub, app/serializers/activitypub)
+  - name: pleroma
+    url: https://git.pleroma.social/pleroma/pleroma.git
+    ref: v3.0.0
+    skip: [priv/static]
+    tests: ["test/**"]
+    note: Pleroma (Elixir; lib/pleroma/web/activity_pub)
+  - name: akkoma
+    url: https://akkoma.dev/AkkomaGang/akkoma.git
+    ref: v3.20.0
+    skip: [priv/static]
+    tests: ["test/**"]
+    note: Akkoma (Elixir; lib/pleroma/web/activity_pub)
+  - name: misskey
+    url: https://github.com/misskey-dev/misskey.git
+    ref: 2026.10.0
+    tests: ["**/test/**", "**/test-federation/**", "**/*.test.ts"]
+    note: Misskey (TypeScript; packages/backend/src/core/activitypub)
+  - name: gotosocial
+    url: https://codeberg.org/superseriousbusiness/gotosocial.git
+    ref: v0.22.1
+    skip: [vendor, web/assets]
+    tests: ["testrig/**", "test/**"]
+    note: GoToSocial (Go; internal/federation, internal/ap, internal/typeutils)
+  - name: activitypub
+    url: https://github.com/w3c/activitypub.git
+    ref: b69608b1fb8a9cb491322fbf2e2cc4d16bdb126d
+    note: the ActivityPub specification (index.html)
+  - name: activitystreams
+    url: https://github.com/w3c/activitystreams.git
+    ref: fae06f20902c6798609f2ac7396c2c653c86b123
+    note: ActivityStreams 2.0 Core and Vocabulary (core/, vocabulary/)
+  - name: fep
+    url: https://codeberg.org/fediverse/fep.git
+    ref: 7ba1ec7159208520a74f063ce74a977fd0682171
+    note: the FEPs (fep/<id>/fep-<id>.md)
