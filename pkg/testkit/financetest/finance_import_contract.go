@@ -10,6 +10,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	appfinance "github.com/mycroblog/my/internal/app/finance"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/finance"
+	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // The billing imports of FinanceRepositoryContract (ADR-0068): FinanceHarness's service imports
@@ -360,5 +362,218 @@ func financeImportFailures(t *testing.T, e *financeEnv) {
 	}
 	if err := e.meter.Err(); err != nil {
 		t.Error(err)
+	}
+}
+
+// importService returns a service on e's database that imports from sources, under the provider's
+// names of names (plugin_billing_provider).
+func (e *financeEnv) importService(sources []appfinance.BillingSource, names map[string]string) *appfinance.Service {
+	return appfinance.NewService(appfinance.Deps{
+		UnitOfWork: e.h.UnitOfWork, Repository: e.h.Finance, Clock: e.clock, IDs: testkit.NewIDGenerator(e.clock),
+		Sources: sources, ProviderNames: names, Logger: DiscardLogger(),
+	})
+}
+
+// importWith runs an attempt of svc's source and checks that it ends as done.
+func importWith(t *testing.T, svc *appfinance.Service, source, runKey string) {
+	t.Helper()
+	if r := svc.Import(t.Context(), source, runKey); r.IsRetry() || r.IsFail() {
+		t.Fatalf("Import(%s, %s) = %+v (%v), want done", source, runKey, r, r.Err())
+	}
+}
+
+// importedHeads returns the newest revision of each key of source, in the order of ImportedHeads,
+// as "provider|month|service|charge type: amount".
+func (e *financeEnv) importedHeads(t *testing.T, source string) []string {
+	t.Helper()
+	list, err := e.h.Finance.ImportedHeads(t.Context(), source, nil)
+	if err != nil {
+		t.Fatalf("ImportedHeads(%s) = %v", source, err)
+	}
+	out := []string{}
+	for _, h := range list {
+		if h.Key.Source != source {
+			t.Errorf("ImportedHeads(%s) returned a head of %s", source, h.Key.Source)
+		}
+		out = append(out, fmt.Sprintf("%s|%s|%s|%s: %d", h.Key.Provider, h.Key.Month, h.Key.Service, h.Key.ChargeType, h.Amount.Minor))
+	}
+	return out
+}
+
+// septemberLines returns the breakdown and the item lines of 2026-09 under svc, cash basis, as
+// "provider|spelling: amount" and "provider|spelling|name|key: amount", the key of a cost item
+// written as "item".
+func septemberLines(t *testing.T, svc *appfinance.Service) (breakdown, items []string) {
+	t.Helper()
+	got, err := svc.Totals(t.Context(), appfinance.TotalsQuery{
+		Granularity: finance.GranularityMonth, From: financeDate(t, "2026-09-01"), To: financeDate(t, "2026-09-30"), Basis: finance.BasisCash, Items: true,
+	})
+	if err != nil || len(got) != 1 {
+		t.Fatalf("Totals of 2026-09 = %+v, %v", got, err)
+	}
+	breakdown, items = []string{}, []string{}
+	for _, l := range got[0].Breakdown {
+		breakdown = append(breakdown, fmt.Sprintf("%s|%s: %d %s", l.Key.Provider, l.ProviderName, l.Amount, l.Key.Currency))
+	}
+	for _, l := range got[0].Items {
+		key := l.Item.Key
+		if !strings.HasPrefix(key, "import:") {
+			key = "item"
+		}
+		items = append(items, fmt.Sprintf("%s|%s|%s|%s: %d %s", l.Provider, l.ProviderName, l.Item.Name, key, l.Amount.Minor, l.Amount.Currency))
+	}
+	return breakdown, items
+}
+
+func providerRow(provider, service, amount string) FakeBillingRow {
+	return FakeBillingRow{Provider: provider, Service: service, ChargeType: finance.ChargeUsage, Amount: amount, Currency: "USD"}
+}
+
+// The lines of a plugin are kept per provider: two providers' lines of the same month, service,
+// and charge type both count, each under its provider's name, merged with the costs entered by
+// hand for the same provider; a line without a provider, or with the source's own name, counts
+// under plugin_billing_provider (ADR-0146 §11). The import status stays the source's.
+func financeImportProviders(t *testing.T, e *financeEnv) {
+	ctx := t.Context()
+	e.clock.Set(time.Date(2026, 10, 5, 1, 0, 0, 0, time.UTC)) // September is fetched again through the 15th
+	plugin := NewFakeBillingSourceMethod(appfinance.SourcePlugin, time.UTC, appfinance.MethodPlugin)
+	svc := e.importService([]appfinance.BillingSource{plugin}, map[string]string{appfinance.SourcePlugin: "Bundle Hosting"})
+	plugin.SetMonth(billingMonth(t, "2026-09"), FakeBillingMonth{Final: true, Rows: []FakeBillingRow{
+		providerRow("Hetzner", "Server", "10.00"),
+		providerRow("Fly.io", "Server", "5.00"),
+		providerRow("", "Server", "1.00"),
+		providerRow("BUNDLE HOSTING", "Support", "2.00"),
+	}})
+	if _, err := svc.Create(ctx, appfinance.CreateInput{
+		Recurrence: finance.Recurrence{Schedule: finance.ScheduleMonths, Interval: 1}, StartsOn: financeDate(t, "2026-09-01"),
+		Price: finance.Money{Minor: 300, Currency: "USD"}, Label: finance.Label{Name: "Backups", Provider: "Hetzner", Category: finance.CategoryOther},
+	}, ""); err != nil {
+		t.Fatalf("Create = %v", err)
+	}
+	importWith(t, svc, appfinance.SourcePlugin, "run:1")
+
+	wantHeads := []string{
+		"|2026-09|Server|usage: 100",
+		"|2026-09|Support|usage: 200",
+		"Fly.io|2026-09|Server|usage: 500",
+		"Hetzner|2026-09|Server|usage: 1000",
+	}
+	if got := e.importedHeads(t, appfinance.SourcePlugin); !slices.Equal(got, wantHeads) {
+		t.Errorf("heads = %v, want %v", got, wantHeads)
+	}
+	breakdown, items := septemberLines(t, svc)
+	if want := []string{"bundle hosting|Bundle Hosting: 300 USD", "fly.io|Fly.io: 500 USD", "hetzner|Hetzner: 1300 USD"}; !slices.Equal(breakdown, want) {
+		t.Errorf("breakdown = %v, want %v", breakdown, want)
+	}
+	if want := []string{
+		"bundle hosting|Bundle Hosting|Server|import:plugin:Server: 100 USD",
+		"bundle hosting|Bundle Hosting|Support|import:plugin:Support: 200 USD",
+		`fly.io|Fly.io|Server|import:plugin:"Fly.io":Server: 500 USD`,
+		"hetzner|Hetzner|Backups|item: 300 USD",
+		`hetzner|Hetzner|Server|import:plugin:"Hetzner":Server: 1000 USD`,
+	}; !slices.Equal(items, want) {
+		t.Errorf("item lines = %v, want %v", items, want)
+	}
+	if list, err := svc.ImportStatuses(ctx); err != nil || len(list) != 1 || list[0].Source != appfinance.SourcePlugin ||
+		list[0].Provider != "Bundle Hosting" || list[0].LastSuccess == nil {
+		t.Errorf("ImportStatuses = %+v, %v; want the plugin under Bundle Hosting, succeeded", list, err)
+	}
+
+	// A later import corrects one provider's line and leaves the other's.
+	e.clock.Advance(time.Hour)
+	plugin.SetMonth(billingMonth(t, "2026-09"), FakeBillingMonth{Final: true, Rows: []FakeBillingRow{
+		providerRow("Hetzner", "Server", "12.00"),
+		providerRow("Fly.io", "Server", "5.00"),
+		providerRow("", "Server", "1.00"),
+		providerRow("BUNDLE HOSTING", "Support", "2.00"),
+	}})
+	importWith(t, svc, appfinance.SourcePlugin, "run:2")
+	wantHeads[3] = "Hetzner|2026-09|Server|usage: 1200"
+	if got := e.importedHeads(t, appfinance.SourcePlugin); !slices.Equal(got, wantHeads) {
+		t.Errorf("heads after the correction = %v, want %v", got, wantHeads)
+	}
+
+	if err := appfinance.RebuildProjections(ctx, e.h.UnitOfWork, e.h.Finance); err != nil {
+		t.Fatalf("RebuildProjections = %v", err)
+	}
+	if got := e.importedHeads(t, appfinance.SourcePlugin); !slices.Equal(got, wantHeads) {
+		t.Errorf("heads after the rebuild = %v, want %v", got, wantHeads)
+	}
+}
+
+// A line whose provider's name a label cannot hold fails the attempt as an invalid response, which
+// records nothing of the response; a name of 100 characters is one it can hold.
+func financeImportInvalidProvider(t *testing.T, e *financeEnv) {
+	ctx := t.Context()
+	e.clock.Set(time.Date(2026, 10, 5, 1, 0, 0, 0, time.UTC)) // September is fetched again through the 15th
+	plugin := NewFakeBillingSourceMethod(appfinance.SourcePlugin, time.UTC, appfinance.MethodPlugin)
+	svc := e.importService([]appfinance.BillingSource{plugin}, map[string]string{appfinance.SourcePlugin: "Bundle Hosting"})
+	september := billingMonth(t, "2026-09")
+	long := strings.Repeat("x", 100)
+	plugin.SetMonth(september, FakeBillingMonth{Final: true, Rows: []FakeBillingRow{
+		providerRow("Hetzner", "Server", "10.00"),
+		providerRow(long, "Server", "1.00"),
+	}})
+	importWith(t, svc, appfinance.SourcePlugin, "run:ok")
+	before := []string{"Hetzner|2026-09|Server|usage: 1000", long + "|2026-09|Server|usage: 100"}
+	if got := e.importedHeads(t, appfinance.SourcePlugin); !slices.Equal(got, before) {
+		t.Fatalf("heads = %v, want %v", got, before)
+	}
+	for i, provider := range []string{strings.Repeat("x", 101), "Hetzner\nCloud", "Hetzner\x00", "Hetzner\tCloud"} {
+		e.clock.Advance(time.Hour)
+		plugin.SetMonth(september, FakeBillingMonth{Final: true, Rows: []FakeBillingRow{
+			providerRow("Hetzner", "Server", "20.00"),
+			providerRow(provider, "Server", "1.00"),
+		}})
+		if r := svc.Import(ctx, appfinance.SourcePlugin, fmt.Sprintf("run:bad:%d", i)); r.IsRetry() {
+			t.Errorf("Import with the provider %q = a retry (%v), want none", provider, r.Err())
+		}
+		if req := plugin.Requests(); !slices.Contains(req[len(req)-1].Months, september) {
+			t.Fatalf("the import asked for %v, not 2026-09", req[len(req)-1].Months)
+		}
+		list, err := svc.ImportStatuses(ctx)
+		if err != nil || len(list) != 1 || list[0].LastRun == nil || list[0].LastRun.ErrorKind != appfinance.ImportErrorInvalidResponse {
+			t.Errorf("ImportStatuses after the provider %q = %+v, %v; want invalid_response", provider, list, err)
+		}
+		if got := e.importedHeads(t, appfinance.SourcePlugin); !slices.Equal(got, before) {
+			t.Errorf("heads after the provider %q = %v, want %v", provider, got, before)
+		}
+	}
+}
+
+// The built-in sources name their costs as they always did: AWS, Google Cloud, and Cloudflare.
+func financeImportBuiltInNames(t *testing.T, e *financeEnv) {
+	aws := NewFakeBillingSource("aws", time.UTC)
+	gcp := NewFakeBillingSource("gcp", time.UTC)
+	cloudflare := NewFakeBillingSourceMethod("cloudflare", time.UTC, appfinance.MethodBillableUsage)
+	svc := e.importService([]appfinance.BillingSource{aws, gcp, cloudflare}, nil)
+	for _, src := range []*FakeBillingSource{aws, gcp, cloudflare} {
+		src.SetMonth(billingMonth(t, "2026-09"), FakeBillingMonth{Final: true, Rows: []FakeBillingRow{usd("Compute", "1.00")}})
+		importWith(t, svc, src.Name(), "run:"+src.Name())
+		if got, want := e.importedHeads(t, src.Name()), []string{"|2026-09|Compute|usage: 100"}; !slices.Equal(got, want) {
+			t.Errorf("heads of %s = %v, want %v", src.Name(), got, want)
+		}
+	}
+	breakdown, items := septemberLines(t, svc)
+	if want := []string{"aws|AWS: 100 USD", "cloudflare|Cloudflare: 100 USD", "google cloud|Google Cloud: 100 USD"}; !slices.Equal(breakdown, want) {
+		t.Errorf("breakdown = %v, want %v", breakdown, want)
+	}
+	if want := []string{
+		"aws|AWS|Compute|import:aws:Compute: 100 USD",
+		"cloudflare|Cloudflare|Compute|import:cloudflare:Compute: 100 USD",
+		"google cloud|Google Cloud|Compute|import:gcp:Compute: 100 USD",
+	}; !slices.Equal(items, want) {
+		t.Errorf("item lines = %v, want %v", items, want)
+	}
+	list, err := svc.ImportStatuses(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	names := map[string]string{}
+	for _, st := range list {
+		names[st.Source] = st.Provider
+	}
+	if want := map[string]string{"aws": "AWS", "gcp": "Google Cloud", "cloudflare": "Cloudflare"}; !maps.Equal(names, want) {
+		t.Errorf("the providers of the statuses = %v, want %v", names, want)
 	}
 }

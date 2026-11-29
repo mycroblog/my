@@ -42,8 +42,10 @@ type FakeBillingMonth struct {
 	Rows    []FakeBillingRow
 }
 
-// FakeBillingRow is a raw row of the provider: an unrounded decimal amount in major units.
+// FakeBillingRow is a raw row of the provider: an unrounded decimal amount in major units. Provider is the name that
+// a source of several providers (a plugin) gives the row's line, as it is; "" is the source's own.
 type FakeBillingRow struct {
+	Provider   string
 	Service    string
 	ChargeType finance.ChargeType
 	Amount     string
@@ -157,19 +159,20 @@ func (f *FakeBillingSource) Fetch(ctx context.Context, req appfinance.FetchReque
 	return snap, nil
 }
 
-// fakeLines sums the rows of a month by service and charge type, exactly: the sum of decimals of
-// at most n fraction digits has at most n.
+// fakeLines sums the rows of a month by provider, service, and charge type, exactly: the sum of
+// decimals of at most n fraction digits has at most n.
 func fakeLines(m finance.YearMonth, data FakeBillingMonth) ([]appfinance.CostLine, error) {
 	type key struct {
-		service string
-		charge  finance.ChargeType
+		provider string
+		service  string
+		charge   finance.ChargeType
 	}
 	sums := map[key]*big.Rat{}
 	scales := map[key]int{}
 	currency := map[key]string{}
 	var order []key
 	for _, r := range data.Rows {
-		k := key{r.Service, r.ChargeType}
+		k := key{r.Provider, r.Service, r.ChargeType}
 		amount, err := finance.ParseDecimal(r.Amount)
 		if err != nil {
 			return nil, fmt.Errorf("%w: %w", appfinance.ErrInvalidBillingResponse, err)
@@ -198,12 +201,12 @@ func fakeLines(m finance.YearMonth, data FakeBillingMonth) ([]appfinance.CostLin
 			category = finance.CategoryOther
 		}
 		out = append(out, appfinance.CostLine{
-			Month: m, Covered: covered, Service: k.service, ChargeType: k.charge, Category: category,
+			Provider: k.provider, Month: m, Covered: covered, Service: k.service, ChargeType: k.charge, Category: category,
 			Amount: sums[k].FloatString(scales[k]), Currency: currency[k], Final: data.Final,
 		})
 	}
 	slices.SortFunc(out, func(a, b appfinance.CostLine) int {
-		return cmp.Or(cmp.Compare(a.Service, b.Service), cmp.Compare(a.ChargeType, b.ChargeType))
+		return cmp.Or(cmp.Compare(a.Provider, b.Provider), cmp.Compare(a.Service, b.Service), cmp.Compare(a.ChargeType, b.ChargeType))
 	})
 	return out, nil
 }
