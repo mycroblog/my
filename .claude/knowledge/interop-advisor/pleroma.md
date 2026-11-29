@@ -24,3 +24,5 @@ checked). Fixtures: `akkoma/3.20`, `circa-2021`. Live tests use Akkoma only for 
 - Stores `source` but re-renders only `text/x.misskeymarkdown`
 - Applies an `Update` only when `updated` is newer, and not to `name`: title edits do not arrive (object/updater.ex)
 - Embeds the title unescaped in HTML: a title with `<` or `&` may show broken
+- Renders a titled post as `<p><a href="{url||id}">{name}</a></p>` + content, `url` a string, a Link map (href), or the first of a list [akkoma@v3.20.0:lib/pleroma/web/mastodon_api/views/status_view.ex:700-704; object_validators/article_note_page_validator.ex:54-63]
+- Requires id, actor, attributedTo, type, context, to or cc; actor must equal attributedTo; host must match -> my sends all, with one actor [akkoma@v3.20.0:lib/pleroma/web/activity_pub/object_validators/article_note_page_validator.ex:206-214]

@@ -28,3 +28,4 @@ Base: <https://github.com/mastodon/mastodon/blob/v4.7.3/> (read 2026-11-10; v4.7
 - A poll-only `Update` without `updated` does not mark the post edited -> my omits `updated` on vote-count updates
 - Attachments: `type` Document whatever the media, kind in mediaType; video poster in `icon`, length in `duration` -> same shape [internal/interface/activitypub peers tests]
 - `sensitive` is true whenever there is a CW -> same
+- Converted body is `<h2>{name}</h2>` + summary + link of `url || id`; the stored spoiler text is empty for these types [mastodon@v4.7.3:app/lib/activitypub/parser/status_parser.rb:48-70]
