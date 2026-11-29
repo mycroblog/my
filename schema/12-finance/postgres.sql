@@ -117,7 +117,8 @@ CREATE INDEX billing_import_reservations_source_reserved_at ON billing_import_re
 
 -- Event (revision): the amount of a provider's charges of one billing month (YYYY-MM in the
 -- provider's time zone), service, and charge type, spread over [starts_on, ends_on], recorded
--- when the value or its kind changed. The newest row of a key is current (imported_cost_heads).
+-- when the value or its kind changed. provider is the name that the source gave the provider of the
+-- charges, '' for the source's own name (a plugin that aggregates several providers names them). The newest row of a key is current (imported_cost_heads).
 -- The attempts of one job write a key once (the unique run_key).
 CREATE TABLE imported_cost_revisions (
   id uuid NOT NULL PRIMARY KEY,
@@ -138,9 +139,10 @@ CREATE TABLE imported_cost_revisions (
   run_id uuid NOT NULL,
   run_key text COLLATE "C" NOT NULL,
   recorded_at timestamptz NOT NULL,
+  provider text COLLATE "C" NOT NULL DEFAULT '' CHECK (length(provider) <= 100),
   CHECK (starts_on <= ends_on)
 );
-CREATE UNIQUE INDEX imported_cost_revisions_key_run_key ON imported_cost_revisions (source, billing_month, service, charge_type, run_key);
+CREATE UNIQUE INDEX imported_cost_revisions_key_run_key ON imported_cost_revisions (source, provider, billing_month, service, charge_type, run_key);
 
 -- Projection of imported_cost_revisions: the newest revision of each key, updated in the
 -- transaction that adds the revision.
@@ -152,7 +154,8 @@ CREATE TABLE imported_cost_heads (
     'usage', 'credit', 'refund', 'tax', 'support', 'fee', 'adjustment', 'other'
   )),
   revision_id uuid NOT NULL,
-  PRIMARY KEY (source, billing_month, service, charge_type)
+  provider text COLLATE "C" NOT NULL DEFAULT '' CHECK (length(provider) <= 100),
+  PRIMARY KEY (source, provider, billing_month, service, charge_type)
 );
 
 -- Event: a money movement on the payment provider's account (ADR-0067 §12, §18): a payment, a

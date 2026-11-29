@@ -11,6 +11,8 @@ import (
 	"log/slog"
 	"math"
 	"slices"
+	"strconv"
+	"strings"
 	"time"
 	"unicode/utf8"
 
@@ -385,11 +387,14 @@ func (s *Service) checkLines(source string, months []finance.YearMonth, lines []
 	out := make([]importedLine, 0, len(lines))
 	seen := map[ImportedKey]bool{}
 	for _, l := range lines {
-		key := ImportedKey{Source: source, Month: l.Month, Service: l.Service, ChargeType: l.ChargeType}
+		provider := s.lineProvider(source, l.Provider)
+		key := ImportedKey{Source: source, Provider: provider, Month: l.Month, Service: l.Service, ChargeType: l.ChargeType}
 		bad := func(why string) error {
 			return fmt.Errorf("%w: %s %s %q %s: %s", ErrInvalidBillingResponse, source, l.Month, l.Service, l.ChargeType, why)
 		}
 		switch {
+		case provider != "" && finance.ValidateProvider(provider) != nil:
+			return nil, bad("an invalid provider")
 		case !slices.Contains(months, l.Month):
 			return nil, bad("a month that was not asked for")
 		case l.Service == "" || !utf8.ValidString(l.Service) || utf8.RuneCountInString(l.Service) > MaxServiceLength:
@@ -420,6 +425,25 @@ func (s *Service) checkLines(source string, months []finance.YearMonth, lines []
 		})
 	}
 	return out, nil
+}
+
+// lineProvider returns the provider that an imported cost of source records for a line's
+// provider: "" for none and for the source's own name, so that the line stays under the source's
+// name when that changes.
+func (s *Service) lineProvider(source, provider string) string {
+	provider = strings.TrimSpace(provider)
+	if provider == "" || NormalizeProvider(provider) == NormalizeProvider(s.sourceProvider(source)) {
+		return ""
+	}
+	return provider
+}
+
+// keyProvider returns the provider's name that the totals show for an imported cost.
+func (s *Service) keyProvider(k ImportedKey) string {
+	if k.Provider != "" {
+		return k.Provider
+	}
+	return s.sourceProvider(k.Source)
 }
 
 // changedRevisions returns the revisions that an import of months records over the heads of the
@@ -620,6 +644,15 @@ func monthStatuses(heads []ImportedRevision) []MonthStatus {
 	return out
 }
 
+// importedItemKey returns the key of the item of an imported cost: one per source, provider, and
+// service. The provider is quoted, so that no name of a provider and a service ends as another.
+func importedItemKey(k ImportedKey) string {
+	if k.Provider == "" {
+		return "import:" + k.Source + ":" + k.Service
+	}
+	return "import:" + k.Source + ":" + strconv.Quote(k.Provider) + ":" + k.Service
+}
+
 // importedEntries returns the newest revision of every imported key as entries of the totals.
 func (s *Service) importedEntries(ctx context.Context) ([]finance.Entry, error) {
 	heads, err := s.d.Repository.ImportedHeads(ctx, "", nil)
@@ -628,11 +661,12 @@ func (s *Service) importedEntries(ctx context.Context) ([]finance.Entry, error) 
 	}
 	out := make([]finance.Entry, len(heads))
 	for i, h := range heads {
+		provider := s.keyProvider(h.Key)
 		out[i] = finance.Entry{
-			Range: h.Covered, Amount: h.Amount, Provider: NormalizeProvider(s.sourceProvider(h.Key.Source)), Category: h.Category,
-			Spelling:  finance.Spelling{Name: s.sourceProvider(h.Key.Source)},
+			Range: h.Covered, Amount: h.Amount, Provider: NormalizeProvider(provider), Category: h.Category,
+			Spelling:  finance.Spelling{Name: provider},
 			Estimated: h.Kind == finance.KindEstimate,
-			Item:      finance.ItemRef{Key: "import:" + h.Key.Source + ":" + h.Key.Service, Name: h.Key.Service},
+			Item:      finance.ItemRef{Key: importedItemKey(h.Key), Name: h.Key.Service},
 		}
 	}
 	return out, nil

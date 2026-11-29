@@ -3,7 +3,7 @@
 syntax = "proto3";
 
 // The costs of one or more providers that the server has no adapter of. A plugin is one source of the server: it
-// aggregates its providers itself, and tells them apart by the service of a line.
+// aggregates its providers itself, and names the provider of each line.
 package my.plugin.billing.v1;
 
 service BillingService {
@@ -26,7 +26,7 @@ message FetchResponse {
   // A name in JSON. Anything but OUTCOME_OK, an empty response included, is a failure that records no cost: the imported
   // costs of the server stay as they were.
   Outcome outcome = 1;
-  // One line per month, service, and charge type. With OUTCOME_OK, a line that an earlier call returned and this one does
+  // One line per provider, month, service, and charge type. With OUTCOME_OK, a line that an earlier call returned and this one does
   // not has no cost any more. The server ignores the lines of any other outcome.
   repeated CostLine lines = 2;
   // The billed requests made, which the server records even when the outcome is a failure. Never above max_requests.
@@ -58,7 +58,7 @@ enum Outcome {
   OUTCOME_UNAVAILABLE = 9;
 }
 
-// The cost of a billing month, service, and charge type, with its offsetting lines, credits, and refunds summed.
+// The cost of a provider's billing month, service, and charge type, with its offsetting lines, credits, and refunds summed.
 message CostLine {
   // The billing month, YYYY-MM: one of the months of the request.
   string month = 1;
@@ -66,7 +66,7 @@ message CostLine {
   string covered_start = 2;
   // The last day the amount covers, YYYY-MM-DD, inside the month: its last day once final, the last day with data before.
   string covered_end = 3;
-  // The name of the service, at most 200 characters, without control characters. It may name the provider too.
+  // The name of the service, at most 200 characters, without control characters.
   string service = 4;
   // A name in JSON. Anything but a value below, an empty line included, makes the response invalid.
   ChargeType charge_type = 5;
@@ -78,6 +78,9 @@ message CostLine {
   string currency = 8;
   // The provider has closed the month.
   bool final = 9;
+  // The name of the provider that the totals and the costs page show the line under, such as "Hetzner", at most 100
+  // characters on one line. Empty means the plugin_billing_provider setting of the server, and so does that name.
+  string provider = 10;
 }
 
 enum ChargeType {

@@ -133,9 +133,11 @@ type Reservation struct {
 // Succeeded reports whether the attempt recorded what the source reported.
 func (r Run) Succeeded() bool { return r.ErrorKind == ImportErrorNone }
 
-// ImportedKey identifies the cost of a source's billing month, service, and charge type.
+// ImportedKey identifies the cost of a source's provider, billing month, service, and charge type.
 type ImportedKey struct {
-	Source     string
+	Source string
+	// Provider is the provider's name that the source gave the line, "" for the source's own name.
+	Provider   string
 	Month      finance.YearMonth
 	Service    string
 	ChargeType finance.ChargeType
@@ -184,7 +186,7 @@ type ImportRepository interface {
 	// true; it fails with ErrNotFound when there is none.
 	LastRun(ctx context.Context, source string, succeeded bool) (Run, error)
 	// ImportedHeads returns the newest revision of every key, of source unless it is "" and of
-	// months unless it is empty, ordered by source, month, service, and charge type.
+	// months unless it is empty, ordered by source, provider, month, service, and charge type.
 	ImportedHeads(ctx context.Context, source string, months []finance.YearMonth) ([]ImportedRevision, error)
 	// ImportedHeadsForUpdate returns the newest revision of every key of source and months in tx,
 	// locking the heads on the databases that lock rows.

@@ -60,7 +60,7 @@ type FetchRequest struct {
 	MaxRequests int
 }
 
-// Snapshot is what a BillingSource reports: one line per (Month, Service, ChargeType), the billed
+// Snapshot is what a BillingSource reports: one line per (Provider, Month, Service, ChargeType), the billed
 // requests made (Cost Explorer pages, BigQuery queries, a plugin's report), and the bytes billed
 // (BigQuery's or a plugin's report, 0 for the other sources). A key that it does not return has no cost in its month.
 type Snapshot struct {
@@ -69,9 +69,12 @@ type Snapshot struct {
 	BytesBilled int64
 }
 
-// CostLine is the cost of a billing month, service, and charge type, with the offsetting lines,
-// credits, and refunds of the key summed by the adapter (ADR-0067 §5).
+// CostLine is the cost of a provider's billing month, service, and charge type, with the offsetting
+// lines, credits, and refunds of the key summed by the adapter (ADR-0067 §5).
 type CostLine struct {
+	// Provider is the name of the provider that a source of several providers (a plugin) gives the
+	// line, which finance.ValidateProvider accepts; "" is the source's own provider.
+	Provider string
 	// Month is the provider's billing month.
 	Month finance.YearMonth
 	// Covered is the days the amount covers, in Location, within Month: the whole month once it

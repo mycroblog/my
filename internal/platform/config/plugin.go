@@ -68,7 +68,7 @@ func pluginBillingFields() []field {
 		},
 		{
 			key:          "plugin_billing_provider",
-			doc:          "The provider's name that the totals, the costs page, and the audit log show for `billing_sources = plugin`, such as `Hetzner`, at most 100 characters. All the plugin's costs are under this one name, and the services of its lines tell them apart.",
+			doc:          "The provider's name that the totals, the costs page, and the audit log show for `billing_sources = plugin`, such as `Hetzner`, at most 100 characters. The plugin's lines that name no provider are under this name, and so are its imports in the audit log.",
 			requiredWhen: "when `billing_sources` includes `plugin`",
 			check:        finance.ValidateProvider,
 			set:          func(c *Config, v string) { c.PluginBillingProvider = strings.TrimSpace(v) },

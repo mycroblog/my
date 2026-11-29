@@ -187,11 +187,11 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 | ポートのメソッド | proto / 写し方 |
 | --- | --- |
-| `BillingSource.Name()` | 固定の `plugin`。1 つの宛先が 1 つの source（複数の事業者はプラグインの中で集約し、`service` で分ける） |
+| `BillingSource.Name()` | 固定の `plugin`。1 つの宛先が 1 つの source（複数の事業者はプラグインの中で集約し、明細ごとに `provider` で名前を返す） |
 | `BillingSource.Location()` | 設定 `plugin_billing_location`（IANA の名前）。起動を通信に依存させない |
 | `BillingSource.Method()` | 固定の `plugin` |
 | `BillingSource.Fetch` | unary `Fetch`。`months`（`YYYY-MM`）・`max_requests` → `outcome`（`ImportErrorKind` と同じ値に `OK`）・`lines`・`requests`・`bytes_billed` |
-| `CostLine` | `amount` は 10 進の文字列のまま、`covered` は `YYYY-MM-DD` の 2 つ、`charge_type`・`category` は列挙、`final` |
+| `CostLine` | `amount` は 10 進の文字列のまま、`covered` は `YYYY-MM-DD` の 2 つ、`charge_type`・`category` は列挙、`final`、`provider`（空なら `plugin_billing_provider`） |
 | `Mailer.Send` | unary `Send`。`MailMessage` をそのままと `envelope_from`（`mail_from`）→ `outcome`（`SENT`・`INVALID`・`RECIPIENT_REJECTED`・`REJECTED`）・`enhanced_status` |
 | `Processor.Process`・`Remux` | 双方向ストリーム。§13 |
 | `Processor.Inspect`・`InspectAV`・`Preview` | **委譲しない。** §13 |
@@ -199,7 +199,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `KeyManager.CurrentKeyID()` | unary `Describe` を起動時に呼んで保持する。`WrapKey` の応答の `key_id` で更新する |
 | `KeyManager.WrapKey`・`UnwrapKey` | unary。`bytes` の `dek`・`aad` など。§14 |
 
-- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`（`12-finance.sql` の 4 つの表）と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。表示の名前は設定 `plugin_billing_provider` で、`SourceProvider` が使う
+- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`（`12-finance.sql` の 4 つの表）と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。取り込んだ費用のキーは `provider` を含み（空は source の名前）、合計と費用の画面は明細の `provider` の名前で事業者を分ける。設定 `plugin_billing_provider` は取り込みの状態と監査ログでの source の名前と、`provider` のない明細の名前である。宛先を 1 つのままにしたのは、宛先ごとに設定・期限・上限を増やすより、集約するプラグインが名前を返すほうが変更が小さいからである
 - **`Mailer`:** `Send` はジョブからだけ呼ばれるので、遅延は要求に届かない。adapter は呼ぶ前に `ValidateMail` を通す。`Message-ID`・`Date`・`Auto-Submitted` はプラグインが付ける（契約に書き、§16 で確かめる）
 - **メディアの kind:** `Limits`・`AVLimits` は `int64` と `double`、時間はミリ秒、`Format`・`AVKind` は列挙。拒否の `outcome` は `UNSUPPORTED_FORMAT`・`UNSUPPORTED_CODEC`・`TOO_LARGE`・`DIMENSIONS`・`CORRUPT`・`TOO_LONG` で、`media.Rejected` がそのまま効く
 - **`translator`:** 断片・原語（`und` を含む）・訳語 → 訳文・検出した言語・`outcome`。形は ADR-0148 の翻訳のポートの決定に従う
@@ -325,6 +325,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - `connect/v2` の保守が止まる、または Apache-2.0 でなくなったら、`v1` か gRPC の直接の実装へ移す。プロトコルの契約は proto の側にあるので、プラグインに影響しない
 - HTTP/2 を通せない配置がメディアの kind の主な使い方になったら、§13 を URL の受け渡しに変える
 - `key_manager` の起動時の自己検査が、実在の KMS の費用や権限と合わなければ、`--skip` ではなく検査の内容を変える
+- `billing` で、事業者ごとに取り込みの状態・時間帯・失敗を分けたい運営者が出てきたら、宛先を複数にする
 
 ## 経緯
 
@@ -339,6 +340,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - **メディアの kind の分割。** #2220 は画像・動画・音声を 1 つの kind `media` で委譲した。動画だけを別のマシンへ送れないことから、決定者が 3 つの kind に分けると決めた（#2406）
 - **kind `search`。** #2228 の範囲は全文検索の前に決まり、検索のポートを含まなかった。Elasticsearch・OpenSearch・Meilisearch の adapter（#2252〜#2254）の後、日本語に強いエンジンを adapter なしで使えるように、決定者が `v0.1.0` の前に `search` を足すと決めた（#2430）
 - **組み込みが拒む画像。** 入力の検査が組み込みのままなので、AVIF・HEIC・APNG がプラグインに届かなかった。決定者が、`my` が広く判定し、受け付ける形式はプラグインが `Describe` で申告する形に決めた（#3493）
+- **明細の事業者の名前。** 当初は複数の事業者を `service` で分けたが、合計と費用の画面で 1 つの事業者にまとまって不便なので、決定者が明細ごとに `provider` を返す形に決めた（#3610）
 - **MIT の proto と生成物。** 検査のスクリプトと生成の動作を確かめると、見出しのコピーで検査が落ちることが分かり、§8 の 4 か所になった
 
 確認した一次情報（2026-11-05）: `connectrpc.com/connect/v2` v2.0.2 の `LICENSE`（Apache-2.0）・`go.mod`（ビルドの依存は `google.golang.org/protobuf` だけ、`go-cmp` はテスト用）・ソースに `import "C"` なし、[Connect Protocol Reference](https://connectrpc.com/docs/protocol/)、[Deployment & h2c](https://connectrpc.com/docs/go/deployment/)、[Migrating to v2](https://connectrpc.com/docs/go/migrating-to-v2/)。`CGO_ENABLED=0` でスクラッチのプログラムをビルドして動かし、Connect の分のバイナリの増加は約 0.8 MiB（protobuf と `net/http` を含む比較対象との差。`cmd/my` への追加では未計測）。`Apache-2.0` は `GO_ALLOWED_LICENSES` にある。

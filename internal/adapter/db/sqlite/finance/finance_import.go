@@ -152,7 +152,7 @@ func importedHeads(ctx context.Context, q *financegen.Queries, source string, mo
 		out[i] = appfinance.ImportedRevision{
 			ID: row.ID,
 			Key: appfinance.ImportedKey{
-				Source: row.Source, Month: month, Service: row.Service, ChargeType: finance.ChargeType(row.ChargeType),
+				Source: row.Source, Provider: row.Provider, Month: month, Service: row.Service, ChargeType: finance.ChargeType(row.ChargeType),
 			},
 			Category: finance.Category(row.Category), Covered: finance.DateRange{Start: starts, End: ends},
 			Amount: finance.Money{Minor: row.AmountMinor, Currency: finance.Currency(row.Currency)},
@@ -187,7 +187,7 @@ func (r *Repository) InsertImportedRevision(ctx context.Context, tx uow.Tx, rev 
 		return false, err
 	}
 	n, err := q.InsertImportedCostRevision(ctx, financegen.InsertImportedCostRevisionParams{
-		ID: rev.ID, Source: rev.Key.Source, BillingMonth: rev.Key.Month.String(), Service: rev.Key.Service,
+		ID: rev.ID, Source: rev.Key.Source, Provider: rev.Key.Provider, BillingMonth: rev.Key.Month.String(), Service: rev.Key.Service,
 		ChargeType: string(rev.Key.ChargeType), Category: string(rev.Category), StartsOn: rev.Covered.Start.String(),
 		EndsOn: rev.Covered.End.String(), AmountMinor: rev.Amount.Minor, Currency: string(rev.Amount.Currency),
 		Kind: string(rev.Kind), RunID: rev.RunID, RunKey: rev.RunKey, RecordedAt: sqlite.ToMillis(rev.RecordedAt),
@@ -202,7 +202,7 @@ func (r *Repository) UpsertImportedHead(ctx context.Context, tx uow.Tx, rev appf
 		return err
 	}
 	return sqlite.Wrap(q.UpsertImportedCostHead(ctx, financegen.UpsertImportedCostHeadParams{
-		Source: rev.Key.Source, BillingMonth: rev.Key.Month.String(), Service: rev.Key.Service,
+		Source: rev.Key.Source, Provider: rev.Key.Provider, BillingMonth: rev.Key.Month.String(), Service: rev.Key.Service,
 		ChargeType: string(rev.Key.ChargeType), RevisionID: rev.ID,
 	}), "upsert imported cost head")
 }

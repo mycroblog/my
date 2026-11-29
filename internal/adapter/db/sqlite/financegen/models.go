@@ -16,20 +16,3 @@ type BillingImportRun struct {
 	BytesBilled int64
 	OccurredAt  int64
 }
-
-type ImportedCostRevision struct {
-	ID           string
-	Source       string
-	BillingMonth string
-	Service      string
-	ChargeType   string
-	Category     string
-	StartsOn     string
-	EndsOn       string
-	AmountMinor  int64
-	Currency     string
-	Kind         string
-	RunID        string
-	RunKey       string
-	RecordedAt   int64
-}
