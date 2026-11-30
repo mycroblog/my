@@ -36,7 +36,7 @@
     "@my/devtools": "workspace:*",
     "@my/e2e": "workspace:*",
     "@mycroblog/mykit": "workspace:*",
-    "@storybook/react-vite": "10.6.7",
+    "@storybook/react-vite": "10.6.9",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/router-generator": "1.168.0",
     "@tanstack/router-plugin": "1.169.0",
@@ -44,12 +44,12 @@
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
     "@types/bun": "1.4.5",
-    "@types/react": "19.3.0",
+    "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "oxc-transform-react": "0.158.0",
-    "storybook": "10.6.7",
-    "vite": "8.3.8",
+    "storybook": "10.6.9",
+    "vite": "8.4.0",
     "vite-plugin-pwa": "2.0.0"
   }
 }
