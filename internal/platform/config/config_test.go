@@ -84,7 +84,7 @@ func TestLoadValid(t *testing.T) {
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -107,7 +107,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -122,7 +122,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -136,7 +136,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 				PreviousKEKs: [][]byte{bytes.Repeat([]byte{1}, kekSize), bytes.Repeat([]byte{2}, kekSize)},
 			},
 		},
@@ -152,7 +152,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "gcpkms", KMSKey: testGCPKMSKey + "-2", PreviousKMSKeys: []string{testGCPKMSKey}, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 				PreviousKEKs: [][]byte{bytes.Repeat([]byte{1}, kekSize)},
 			},
 		},
@@ -168,7 +168,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "awskms", KMSKey: "alias/my-kek", PreviousKMSKeys: []string{testAWSKMSKey}, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 				PreviousKEKs: [][]byte{bytes.Repeat([]byte{1}, kekSize)},
 			},
 		},
@@ -185,7 +185,7 @@ listen = "127.0.0.1:9000"
 				SMTPPort: 2525, SMTPUsername: "mailer", SMTPPassword: "hunter3", Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -201,7 +201,7 @@ listen = "127.0.0.1:9000"
 				Captcha: "turnstile", CaptchaSiteKey: "0x4AAA-site", CaptchaSecretKey: "0x4AAA-secret", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -215,7 +215,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -235,7 +235,7 @@ listen = "127.0.0.1:9000"
 				TrustedProxyHeader: "forwarded",
 				MetricsExporter:    "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -254,7 +254,7 @@ listen = "127.0.0.1:9000"
 				LoginProviderAllowedPrefixes: []netip.Prefix{netip.MustParsePrefix("172.16.0.0/12")},
 				MetricsExporter:              "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -270,7 +270,7 @@ listen = "127.0.0.1:9000"
 				PushAllowedPrefixes: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")},
 				MetricsExporter:     "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "development",
+				ErrorsExporter: "none", ErrorsEnvironment: "development", OTLPAuth: "none",
 			},
 		},
 		{
@@ -292,7 +292,7 @@ listen = "127.0.0.1:9000"
 				KeyManager:               "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -311,7 +311,7 @@ listen = "127.0.0.1:9000"
 				KeyManager:        "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -328,7 +328,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -344,7 +344,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -360,7 +360,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -379,7 +379,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 		{
@@ -395,7 +395,7 @@ listen = "127.0.0.1:9000"
 				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
 				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
 				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
-				ErrorsExporter: "none", ErrorsEnvironment: "production",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
 			},
 		},
 	}

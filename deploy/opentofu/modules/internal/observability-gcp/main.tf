@@ -73,6 +73,18 @@ variable "traces" {
   }
 }
 
+variable "server_spans" {
+  description = "With traces = cloud-trace, also send the server's own spans (requests, queries, jobs, deliveries) to Cloud Trace: the server exports over OTLP straight to the Telemetry API with its service account's token (ADR-0055 §21), and they join the trace that Cloud Run records of each request."
+  type        = bool
+  default     = false
+  nullable    = false
+
+  validation {
+    condition     = !var.server_spans || var.traces == "cloud-trace"
+    error_message = "server_spans needs traces = cloud-trace."
+  }
+}
+
 variable "errors" {
   description = "error-reporting, or settings to leave errors_exporter to the settings input, as for Sentry."
   type        = string
@@ -88,6 +100,15 @@ variable "errors" {
 locals {
   # Each destination, by its signal: the API it needs, and the server's exporter for it: none since Cloud Run delivers, and
   # for the logs, which Cloud Run delivers too, the shape of Cloud Logging.
+  # The server's spans, straight to the Telemetry API: sent before each recorded request answers, since Cloud Run takes the CPU
+  # away after it, under the project that the receiver reads from the resource.
+  server_spans_env = var.server_spans ? {
+    MY_TRACES_FLUSH                    = "unit"
+    MY_OTLP_AUTH                       = "google"
+    OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = "https://telemetry.googleapis.com/v1/traces"
+    OTEL_RESOURCE_ATTRIBUTES           = "gcp.project_id=${var.project_id}"
+  } : {}
+
   # The APIs of each destination beyond its own: Cloud Trace stores the spans through the Telemetry API, in an observability bucket.
   extra_apis = {
     traces = ["telemetry.googleapis.com", "observability.googleapis.com"]
@@ -96,7 +117,7 @@ locals {
   destinations = {
     logs    = { on = var.logs == "cloud-logging", api = "logging.googleapis.com", env = "MY_LOGS_EXPORTER", value = "gcp" }
     metrics = { on = var.metrics == "cloud-monitoring", api = "monitoring.googleapis.com", env = "MY_METRICS_EXPORTER", value = "none" }
-    traces  = { on = var.traces == "cloud-trace", api = "cloudtrace.googleapis.com", env = "MY_TRACES_EXPORTER", value = "none" }
+    traces  = { on = var.traces == "cloud-trace", api = "cloudtrace.googleapis.com", env = "MY_TRACES_EXPORTER", value = var.server_spans ? "otlp" : "none" }
     errors  = { on = var.errors == "error-reporting", api = "clouderrorreporting.googleapis.com", env = "MY_ERRORS_EXPORTER", value = "none" }
   }
 }
@@ -135,8 +156,8 @@ output "platform" {
 }
 
 output "env" {
-  description = "The exporter of each signal that goes to Google Cloud: gcp for the logs, and none for the others, since Cloud Run sends the logs, the metrics, and the request traces itself."
-  value       = { for signal, d in local.destinations : d.env => d.value if d.on }
+  description = "The exporter of each signal that goes to Google Cloud: gcp for the logs, and none for the others, since Cloud Run sends the logs, the metrics, and the request traces itself; with server_spans, otlp for the traces and the settings that send them to the Telemetry API."
+  value       = merge({ for signal, d in local.destinations : d.env => d.value if d.on }, local.server_spans_env)
   depends_on  = [google_project_service.destination, google_observability_bucket.trace]
 }
 
@@ -146,6 +167,11 @@ output "secret_env" {
 }
 
 output "permissions" {
-  description = "Nothing: Cloud Run writes the logs, the metrics, and the request traces with its own identity."
-  value       = []
+  description = "With server_spans, roles/telemetry.tracesWriter on the project, for the server's spans. Otherwise nothing: Cloud Run writes the logs, the metrics, and the request traces with its own identity."
+  value = var.server_spans ? [{
+    permission = "roles/telemetry.tracesWriter"
+    scope      = "project"
+    resource   = null
+  }] : []
+  depends_on = [google_project_service.destination]
 }

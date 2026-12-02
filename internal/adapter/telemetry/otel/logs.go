@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"math"
+	"net/http"
 	"sync/atomic"
 	"time"
 
@@ -39,6 +40,9 @@ type LogsOptions struct {
 	// the record carries. nil, or a context without a trace, takes them from the record's
 	// trace_id and span_id attributes, if any.
 	TraceContext func(context.Context) kernel.TraceParent
+	// HTTPClient, when set, sends the OTLP/HTTP exports instead of the exporter's own client:
+	// the client of otlp_auth (internal/adapter/telemetry/otlpauth).
+	HTTPClient *http.Client
 	// Exporter replaces the OTLP/HTTP exporter. Tests only.
 	Exporter sdklog.Exporter
 	// BatchOptions are added to the options of the batch processor. Tests only, such as a short
@@ -72,11 +76,15 @@ func NewLogs(ctx context.Context, opts LogsOptions) (*Logs, error) {
 	}
 	exp := opts.Exporter
 	if exp == nil {
-		exp, err = otlploghttp.New(ctx,
+		eopts := []otlploghttp.Option{
 			otlploghttp.WithCompression(otlploghttp.GzipCompression),
 			// A failed export goes to the fallback at once instead of filling the queue.
 			otlploghttp.WithRetry(otlploghttp.RetryConfig{Enabled: false}),
-		)
+		}
+		if opts.HTTPClient != nil {
+			eopts = append(eopts, otlploghttp.WithHTTPClient(opts.HTTPClient))
+		}
+		exp, err = otlploghttp.New(ctx, eopts...)
 		if err != nil {
 			return nil, fmt.Errorf("otlp log exporter: %w", err)
 		}

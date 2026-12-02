@@ -1486,7 +1486,7 @@ var schema = []field{
 		choices: []choice{
 			{value: "none", doc: "No metrics exporter; measuring costs next to nothing. The job `metrics.snapshot` still writes the instance-wide gauges every 15 minutes as one `metrics snapshot` log line. On Cloud Run the platform's metrics and log-based metrics made from the log lines stand in for them."},
 			{value: "prometheus", doc: "The Prometheus text format at `GET /metrics` on `metrics_listen`, a listener of its own, for a Prometheus-compatible server (and KEDA) to scrape; for self-hosted instances."},
-			{value: "otlp", doc: "OTLP over HTTP (protobuf) to an OpenTelemetry Collector, configured by the standard environment variables `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`), `OTEL_EXPORTER_OTLP_HEADERS`, and `OTEL_METRIC_EXPORT_INTERVAL` (default 60 seconds)."},
+			{value: "otlp", doc: "OTLP over HTTP (protobuf) to an OpenTelemetry Collector, configured by the standard environment variables `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`), `OTEL_EXPORTER_OTLP_HEADERS`, and `OTEL_METRIC_EXPORT_INTERVAL` (default 60 seconds), with the credentials of `otlp_auth`."},
 			{value: "emf", doc: "CloudWatch Embedded Metric Format lines, which CloudWatch Logs turns into metrics; for AWS (ECS). The log line that ends each request and job carries its duration metrics, and the other measurements are written on standard output, one line per label set, at the end of each request and job. Requests in progress and open streams are not written."},
 		},
 		set: func(c *Config, v string) { c.MetricsExporter = v },
@@ -1522,7 +1522,7 @@ var schema = []field{
 		choices: []choice{
 			{value: LogsStderr, doc: "JSON lines on standard error, which the platform or a log collector of the operator gathers."},
 			{value: LogsGCP, doc: "The same lines with the fields of Cloud Logging's structured logging, for Cloud Run: the trace fields that link a line to its trace in Cloud Trace (`logging.googleapis.com/trace`, `spanId`, and `trace_sampled`), and the request of each access line as `httpRequest`, without the query, the client IP, or the User-Agent."},
-			{value: LogsOTLP, doc: "OpenTelemetry log records over OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`. Each record carries the attributes of the line and the trace and span of its context. The lines written before the exporter is ready, such as a startup failure, and the records that it fails to send go to standard error as JSON lines."},
+			{value: LogsOTLP, doc: "OpenTelemetry log records over OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`, with the credentials of `otlp_auth`. Each record carries the attributes of the line and the trace and span of its context. The lines written before the exporter is ready, such as a startup failure, and the records that it fails to send go to standard error as JSON lines."},
 		},
 		set: func(c *Config, v string) { c.LogsExporter = v },
 	},
@@ -1532,7 +1532,7 @@ var schema = []field{
 		def: "none",
 		choices: []choice{
 			{value: "none", doc: "No spans; tracing costs next to nothing. The log lines still carry `trace_id` and `span_id` of a `traceparent` from `trusted_proxies`, which correlates them with the platform's traces (Cloud Run)."},
-			{value: "otlp", doc: "OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`. The server does not authenticate to Cloud Trace or X-Ray itself: send to a collector next to it, which does ([running the server](../operations/running.md))."},
+			{value: "otlp", doc: "OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`, with the credentials of `otlp_auth`. On Google Cloud the server can send to Cloud Trace itself with `otlp_auth = google`; for X-Ray, send to a collector next to it, which signs the requests ([running the server](../operations/running.md))."},
 		},
 		set: func(c *Config, v string) { c.TracesExporter = v },
 	},
@@ -1549,7 +1549,7 @@ var schema = []field{
 		def: "batch",
 		choices: []choice{
 			{value: "batch", doc: "In batches, every few seconds, in the background; for processes that keep running (self-hosted)."},
-			{value: "unit", doc: "Also at the end of every recorded HTTP request and job, before it returns, to a collector on the same host; for the platforms that throttle or freeze an idle instance (Cloud Run with request-based billing). A request that is not recorded sends nothing."},
+			{value: "unit", doc: "Also at the end of every recorded HTTP request and job, before it returns, which delays a recorded request by a round trip to the receiver; for the platforms that throttle or freeze an idle instance (Cloud Run with request-based billing). A request that is not recorded sends nothing."},
 		},
 		set: func(c *Config, v string) { c.TracesFlush = v },
 	},
@@ -1560,7 +1560,7 @@ var schema = []field{
 		choices: []choice{
 			{value: "none", doc: "Only the log line and the error groups in the database."},
 			{value: "sentry", doc: "Also to a Sentry-compatible service at `errors_sentry_dsn`: Sentry (hosted or self-hosted), GlitchTip, or Datadog Error Tracking."},
-			{value: "otlp", doc: "Also as OpenTelemetry log records of exceptions (event name `exception`) over OTLP/HTTP (protobuf, gzip), to the endpoint of the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) with `OTEL_EXPORTER_OTLP_HEADERS`. Whether the receiving backend groups them as errors depends on the backend; for Sentry, GlitchTip, and Datadog use `sentry`."},
+			{value: "otlp", doc: "Also as OpenTelemetry log records of exceptions (event name `exception`) over OTLP/HTTP (protobuf, gzip), to the endpoint of the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) with `OTEL_EXPORTER_OTLP_HEADERS` and the credentials of `otlp_auth`. Whether the receiving backend groups them as errors depends on the backend; for Sentry, GlitchTip, and Datadog use `sentry`."},
 		},
 		set: func(c *Config, v string) { c.ErrorsExporter = v },
 	},
@@ -1578,6 +1578,16 @@ var schema = []field{
 		defDoc: "the value of `profile`",
 		check:  checkEnvironmentName,
 		set:    func(c *Config, v string) { c.ErrorsEnvironment = v },
+	},
+	{
+		key: "otlp_auth",
+		doc: "How the server authenticates to the receiver of every OTLP export: the metrics, traces, logs, and error reports of `metrics_exporter`, `traces_exporter`, `logs_exporter`, and `errors_exporter` set to `otlp`. The endpoint and the resource attributes stay those of the standard environment variables. It has no effect when no exporter is `otlp`.",
+		def: OTLPAuthNone,
+		choices: []choice{
+			{value: OTLPAuthNone, doc: "No credentials of the server's own; `OTEL_EXPORTER_OTLP_HEADERS` can still carry a static header, for a collector next to the server."},
+			{value: OTLPAuthGoogle, doc: "The access token of the service account that the process runs as, from Google Cloud's metadata server, as an `Authorization: Bearer` header, fetched again before it expires; for Google's OTLP endpoint `https://telemetry.googleapis.com` on Cloud Run. The service account needs a role that lets it write each exported signal. Outside Google Cloud, where there is no metadata server, the server fails to start."},
+		},
+		set: func(c *Config, v string) { c.OTLPAuth = v },
 	},
 	{
 		key:   "pprof_listen",

@@ -580,7 +580,7 @@ A failed span has `error.type` (a finite name such as `timeout`, or a status cod
 | --- | --- | --- |
 | Default, small self-hosted | `traces_exporter = none` | No spans are exported. Follow `request_id` and `job_id` in the logs. If a trusted proxy supplies a `traceparent`, its `trace_id` and `span_id` are added to the logs |
 | Self-hosted (Jaeger, Tempo, an OpenTelemetry Collector and so on) | `traces_exporter = otlp`, `traces_flush = batch` | Sent over OTLP/HTTP to the receiver at `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (or `OTEL_EXPORTER_OTLP_ENDPOINT`, default `http://localhost:4318`). Authentication headers go in `OTEL_EXPORTER_OTLP_HEADERS`. To reliably keep errors and slow traces, use the Collector's tail sampling |
-| Google Cloud | `traces_exporter = none` | Cloud Trace shows the trace that Cloud Run records of each request: [Deploying on Google Cloud](deploy-google-cloud.md#traces) |
+| Google Cloud | `traces_exporter = none`, or `otlp` with `traces_flush = unit` and `otlp_auth = google` | Cloud Trace shows the trace that Cloud Run records of each request, and with `otlp` the server's spans inside it, sent to `https://telemetry.googleapis.com` with the service account's token: [Deploying on Google Cloud](deploy-google-cloud.md#traces) |
 | AWS | `traces_exporter = otlp`, to a collector in every task | X-Ray: [Traces to X-Ray](deploy-aws.md#traces-to-x-ray) |
 
 ## Profiles

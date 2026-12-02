@@ -61,6 +61,15 @@ const (
 	LogsOTLP = "otlp"
 )
 
+// The values of otlp_auth (ADR-0055 §21).
+const (
+	// OTLPAuthNone sends the OTLP exports without credentials.
+	OTLPAuthNone = "none"
+	// OTLPAuthGoogle adds the access token of the service account from Google Cloud's metadata
+	// server to every OTLP export.
+	OTLPAuthGoogle = "google"
+)
+
 // Config is the validated configuration. Adapter fields hold the adapter name.
 type Config struct {
 	Host          string
@@ -408,6 +417,9 @@ type Config struct {
 	ErrorsExporter    string
 	ErrorsSentryDSN   string
 	ErrorsEnvironment string
+	// OTLPAuth is how every OTLP export (metrics, traces, logs, error reports) authenticates to
+	// its receiver (ADR-0055 §21): OTLPAuthNone or OTLPAuthGoogle.
+	OTLPAuth string
 	// PprofListen is the address of the listener of the Go runtime's profiles; empty serves none.
 	PprofListen string
 }
@@ -631,6 +643,7 @@ func (c *Config) LogValue() slog.Value {
 		slog.String("errors_exporter", c.ErrorsExporter),
 		slog.String("errors_sentry_dsn", redact(c.ErrorsSentryDSN != "")),
 		slog.String("errors_environment", c.ErrorsEnvironment),
+		slog.String("otlp_auth", c.OTLPAuth),
 		slog.String("pprof_listen", c.PprofListen),
 	)
 }

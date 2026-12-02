@@ -369,6 +369,9 @@ type App struct {
 	closeTracer func(ctx context.Context) error
 	// closeLogs sends the pending records and stops the exporter of logs_exporter = otlp.
 	closeLogs func(ctx context.Context) error
+	// otlpClient is the HTTP client of every OTLP exporter with otlp_auth = google, built by the
+	// first exporter that needs it (otlpHTTPClient); nil otherwise.
+	otlpClient *http.Client
 	// page serves the web client's HTML at the GET paths that no route serves.
 	page http.Handler
 }

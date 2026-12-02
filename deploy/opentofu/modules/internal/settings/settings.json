@@ -363,6 +363,10 @@
     "env": "MY_ORIGIN_SECRET_PREVIOUS",
     "secret": true
   },
+  "otlp_auth": {
+    "env": "MY_OTLP_AUTH",
+    "secret": false
+  },
   "payments": {
     "env": "MY_PAYMENTS",
     "secret": false

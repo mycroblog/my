@@ -23,6 +23,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"strings"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -51,6 +52,9 @@ type Options struct {
 	// Namespace is the service.namespace of the resource, the instance's host; "" leaves it to
 	// OTEL_RESOURCE_ATTRIBUTES.
 	Namespace string
+	// HTTPClient, when set, sends the OTLP/HTTP exports instead of the exporter's own client:
+	// the client of otlp_auth (internal/adapter/telemetry/otlpauth).
+	HTTPClient *http.Client
 	// Exporter replaces the OTLP/HTTP exporter. Tests only.
 	Exporter sdklog.Exporter
 }
@@ -70,11 +74,15 @@ func New(ctx context.Context, opts Options) (*Client, error) {
 	}
 	exp := opts.Exporter
 	if exp == nil {
-		exp, err = otlploghttp.New(ctx,
+		eopts := []otlploghttp.Option{
 			otlploghttp.WithCompression(otlploghttp.GzipCompression),
 			// The send queue gives each report one attempt; a failure counts as failed.
 			otlploghttp.WithRetry(otlploghttp.RetryConfig{Enabled: false}),
-		)
+		}
+		if opts.HTTPClient != nil {
+			eopts = append(eopts, otlploghttp.WithHTTPClient(opts.HTTPClient))
+		}
+		exp, err = otlploghttp.New(ctx, eopts...)
 		if err != nil {
 			return nil, fmt.Errorf("otlp log exporter: %w", err)
 		}
