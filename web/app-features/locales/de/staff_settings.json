@@ -452,7 +452,7 @@
     "description": "The name of an instance setting on its page of Server settings or of Translation. Read by administrators."
   },
   "staff_settings.setting.invite_creators.about": {
-    "defaultMessage": "Moderierende, die Einladungen verwalten, können sie immer erstellen. Im Genehmigungsmodus wartet eine Registrierung mit Einladung nicht auf eine Prüfung.",
+    "defaultMessage": "Moderatoren, die Einladungen verwalten, können sie immer erstellen. Im Genehmigungsmodus wartet eine Registrierung mit Einladung nicht auf eine Prüfung.",
     "description": "The line about the setting Who can create invites: what it does where that is not plain. Read by administrators."
   },
   "staff_settings.setting.member_invite_max_active": {
@@ -960,7 +960,7 @@
     "description": "The name of an instance setting on its page of Server settings or of Translation. Read by administrators."
   },
   "staff_settings.setting.translation_reports_to_server": {
-    "defaultMessage": "Moderierende können Meldungen übersetzen",
+    "defaultMessage": "Moderatoren können Meldungen übersetzen",
     "description": "The name of an instance setting on its page of Server settings or of Translation. Read by administrators."
   },
   "staff_settings.setting.translation_reports_to_server.about": {
@@ -980,11 +980,11 @@
     "description": "The setting ux_measurement_share, under the switch Measure the web client while it is on: the share of browser sessions whose web client sends samples, a number of percent after it. Read by administrators."
   },
   "staff_settings.choice.registration_mode": {
-    "defaultMessage": "{value, select, open {Alle} approval {Nach Genehmigung durch Moderierende} invite {Nur mit Einladung} other {Niemand}}",
+    "defaultMessage": "{value, select, open {Alle} approval {Nach Genehmigung durch Moderatoren} invite {Nur mit Einladung} other {Niemand}}",
     "description": "An option of the setting registration_mode, a radio in the list of its options. Read by administrators."
   },
   "staff_settings.choice.registration_mode.about": {
-    "defaultMessage": "{value, select, open {Alle können ein Konto erstellen und sofort nutzen.} approval {Eine Registrierung wartet auf die Genehmigung durch Moderierende, es sei denn, sie kommt mit einer Einladung.} invite {Eine Registrierung braucht eine Einladung von Moderierenden oder einem Mitglied.} other {Nur die Administratoren können Konten erstellen.}}",
+    "defaultMessage": "{value, select, open {Alle können ein Konto erstellen und sofort nutzen.} approval {Eine Registrierung wartet auf die Genehmigung durch Moderatoren, es sei denn, sie kommt mit einer Einladung.} invite {Eine Registrierung braucht eine Einladung von Moderatoren oder einem Mitglied.} other {Nur die Administratoren können Konten erstellen.}}",
     "description": "The line under an option of the setting registration_mode: what choosing it does, read before saving. Read by administrators."
   },
   "staff_settings.choice.federation_mode": {
