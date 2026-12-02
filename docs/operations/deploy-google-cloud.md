@@ -267,6 +267,13 @@ fields that Cloud Logging links to Cloud Trace (`logging.googleapis.com/trace`),
 bare trace ID it writes, and that Cloud Run always replaces the `traceparent` of a public request.
 The server's own spans would need an OpenTelemetry Collector beside it, which the module does not run.
 
+Cloud Trace keeps Cloud Run's traces only in the project's `_Trace` bucket, which Cloud Run never creates, so the module creates
+it in `region` and enables the Telemetry and Observability APIs. The traces are kept 30 days; ingestion is $0.20 per million
+spans after 2.5 million a month per billing account. A project that already has the bucket, from the Trace explorer's Enable,
+fails the apply: import it first (`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]'
+<project>/<location>/_Trace`, the location from `gcloud observability buckets list --location=- --project=<project>`).
+Google lets nobody delete the bucket, so `destroy` leaves it in the project and says so: add `-suppress-forget-errors`.
+
 ## Limits
 
 - **Uploads**: Cloud Run refuses an HTTP/1 request above 32 MiB, and the server speaks HTTP/1.1, so the module sets

@@ -17,7 +17,7 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">= 7.0, < 8.0"
+      version = ">= 8.0, < 9.0"
     }
     random = {
       source  = "hashicorp/random"
@@ -531,11 +531,12 @@ module "media_origin" {
 module "observability" {
   source = "../modules/internal/observability-gcp"
 
-  project_id = local.project_id
-  logs       = var.observability.logs
-  metrics    = var.observability.metrics
-  traces     = var.observability.traces
-  errors     = var.observability.errors
+  project_id     = local.project_id
+  trace_location = local.region
+  logs           = var.observability.logs
+  metrics        = var.observability.metrics
+  traces         = var.observability.traces
+  errors         = var.observability.errors
 }
 
 module "billing" {

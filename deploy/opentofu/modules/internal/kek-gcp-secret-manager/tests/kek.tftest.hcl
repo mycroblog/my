@@ -20,7 +20,7 @@ run "it_generates_the_kek_through_the_write_only_attribute" {
   }
 
   assert {
-    condition     = google_secret_manager_secret_version.kek.secret_data_wo_version == 1 && google_secret_manager_secret_version.kek.secret_data == null && google_secret_manager_secret_version.kek.deletion_policy == "ABANDON"
+    condition     = google_secret_manager_secret_version.kek.secret_data_wo_version == "1" && google_secret_manager_secret_version.kek.secret_data == null && google_secret_manager_secret_version.kek.deletion_policy == "ABANDON"
     error_message = "the value must go through the write-only attribute, at the fixed version, and stay when the resource leaves"
   }
 

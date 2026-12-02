@@ -37,7 +37,7 @@ run "generates_only_what_is_asked" {
   }
 
   assert {
-    condition     = keys(google_secret_manager_secret_version.generated) == ["MY_VAPID_PRIVATE_KEY"] && google_secret_manager_secret_version.generated["MY_VAPID_PRIVATE_KEY"].secret_data_wo_version == 1
+    condition     = keys(google_secret_manager_secret_version.generated) == ["MY_VAPID_PRIVATE_KEY"] && google_secret_manager_secret_version.generated["MY_VAPID_PRIVATE_KEY"].secret_data_wo_version == "1"
     error_message = "only the keys asked for get a generated version, at a fixed number"
   }
 }
@@ -81,7 +81,7 @@ run "a_value_from_elsewhere_goes_through_the_write_only_attribute" {
   }
 
   assert {
-    condition     = google_secret_manager_secret_version.written["database_url"].secret_data == null && google_secret_manager_secret_version.written["database_url"].secret_data_wo_version == 1
+    condition     = google_secret_manager_secret_version.written["database_url"].secret_data == null && google_secret_manager_secret_version.written["database_url"].secret_data_wo_version == "1"
     error_message = "the value must go through the write-only attribute"
   }
 }

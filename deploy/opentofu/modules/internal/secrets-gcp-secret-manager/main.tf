@@ -11,7 +11,7 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">= 7.0, < 8.0"
+      version = ">= 8.0, < 9.0"
     }
     random = {
       source  = "hashicorp/random"
@@ -116,7 +116,7 @@ resource "google_secret_manager_secret_version" "generated" {
 
   # Do not change this: a new number writes a new random key as the latest version, which for a VAPID key ends every
   # subscription. It is deliberately not an input.
-  secret_data_wo_version = 1
+  secret_data_wo_version = "1"
 
   # Should this resource ever leave the configuration, the version stays in Secret Manager.
   deletion_policy = "ABANDON"
@@ -131,7 +131,7 @@ resource "google_secret_manager_secret_version" "written" {
 
   secret                 = google_secret_manager_secret.this[merge(var.secrets, var.referenced)[each.key]].id
   secret_data_wo         = var.write_values[each.key]
-  secret_data_wo_version = var.write_version
+  secret_data_wo_version = tostring(var.write_version)
 
   # A new version replaces this one, and the app reads the latest: nothing has to delete the old one first.
   deletion_policy = "ABANDON"

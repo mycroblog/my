@@ -73,7 +73,7 @@ for file in "$dir/terraform.tfstate" "$dir/plan.bin" "$tmp/plan.json" "$tmp/plan
   [ -s "$file" ] || fail "$(basename "$file") is empty or missing"
 done
 grep -q '"password_wo_version": 1' "$dir/terraform.tfstate" || fail "the state does not hold the user"
-grep -q '"secret_data_wo_version": 1' "$dir/terraform.tfstate" || fail "the state does not hold the secret version"
+grep -q '"secret_data_wo_version": "1"' "$dir/terraform.tfstate" || fail "the state does not hold the secret version"
 
 no_password_anywhere() {
   for file in "$dir/terraform.tfstate" "$dir/plan.bin" "$tmp/plan.json" "$tmp/plan.out" "$tmp/apply.out"; do
