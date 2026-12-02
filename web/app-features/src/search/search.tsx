@@ -88,7 +88,10 @@ function Posts({ results, t }: { results: SearchResults; t: T }) {
   );
 }
 
-/** One line that stands for the whole search: that it runs, failed, found no account at the address, or nothing. */
+/**
+ * One line that stands for the whole search: that it runs, failed, found no account at the address, that this server
+ * looks up no account of other servers, or nothing.
+ */
 function SearchLine({ q, results, t }: { q: string; results: SearchResults; t: T }) {
   const { status, remote } = results;
   if (status === "pending")
@@ -105,6 +108,8 @@ function SearchLine({ q, results, t }: { q: string; results: SearchResults; t: T
         {t("search.failed")}
       </FeedNotice>
     );
+  if (remote?.restricted === true && results.accounts.items.length === 0)
+    return <FeedNotice start>{t("search.remote_restricted", { handle: written(remote.acct) })}</FeedNotice>;
   if (remote !== undefined && !remote.found && results.accounts.items.length === 0)
     return <FeedNotice start>{t("search.remote_none", { handle: written(remote.acct) })}</FeedNotice>;
   return <FeedNotice start>{t("search.none", { q })}</FeedNotice>;
