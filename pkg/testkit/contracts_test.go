@@ -32,6 +32,7 @@ var adaptersWithoutContract = map[string]string{
 	"internal/adapter/plugin/kind":          "the plugin kinds; no port",
 	"internal/adapter/queue/cloudtasks":     "the Waker of the db queue, checked against a fake Cloud Tasks; the db queue runs the wake contract",
 	"internal/adapter/telemetry/dbtrace":    "traces the database driver; no port",
+	"internal/adapter/telemetry/otlpauth":   "the Google token transport the OTLP exporters share, checked against a fake metadata server; no port",
 	"internal/adapter/valkey":               "the client the valkey adapters share; no port",
 	"internal/adapter/voice/turncloudflare": "a TURN credential issuer, checked against the Cloudflare API",
 }

@@ -96,7 +96,7 @@ type result struct {
 	err   error
 }
 
-func tokenAsync(g *otlpauth.GoogleToken, ctx context.Context) <-chan result {
+func tokenAsync(ctx context.Context, g *otlpauth.GoogleToken) <-chan result {
 	ch := make(chan result, 1)
 	go func() {
 		tok, err := g.Token(ctx)
@@ -185,7 +185,7 @@ func TestConcurrentCallersCauseOneFetch(t *testing.T) {
 
 	results := make([]<-chan result, 20)
 	for i := range results {
-		results[i] = tokenAsync(g, t.Context())
+		results[i] = tokenAsync(t.Context(), g)
 	}
 	gt.waitEntered(t)
 	close(gt.release)
@@ -215,10 +215,10 @@ func TestRefreshServesTheOldTokenMeanwhile(t *testing.T) {
 	wantToken(t, g, "tok-1")
 	clock.Advance(time.Hour - otlpauth.RefreshMargin + time.Second)
 
-	fetcher := tokenAsync(g, t.Context())
+	fetcher := tokenAsync(t.Context(), g)
 	gt.waitEntered(t)
 	for range 5 {
-		if r := receive(t, tokenAsync(g, t.Context())); r.err != nil || r.token != "tok-1" {
+		if r := receive(t, tokenAsync(t.Context(), g)); r.err != nil || r.token != "tok-1" {
 			t.Errorf("Token during the refresh = %q, %v; want the old tok-1", r.token, r.err)
 		}
 	}
@@ -255,12 +255,12 @@ func TestCallersWithoutAUsableTokenShareTheFetchError(t *testing.T) {
 	wantToken(t, g, secret)
 	clock.Advance(time.Hour - 5*time.Second)
 
-	first := tokenAsync(g, t.Context())
+	first := tokenAsync(t.Context(), g)
 	gt.waitEntered(t)
-	second := tokenAsync(g, t.Context())
+	second := tokenAsync(t.Context(), g)
 	cancelled, cancel := context.WithCancel(t.Context())
 	cancel()
-	if r := receive(t, tokenAsync(g, cancelled)); r.err == nil || r.token != "" {
+	if r := receive(t, tokenAsync(cancelled, g)); r.err == nil || r.token != "" {
 		t.Errorf("Token with an ended context during the fetch = %q, %v; want an error", r.token, r.err)
 	}
 	close(gt.release)
@@ -324,7 +324,7 @@ func TestFetchIsNotCancelledByTheCaller(t *testing.T) {
 	g := otlpauth.NewGoogleToken(md, newClock().Now)
 
 	ctx, cancel := context.WithCancel(t.Context())
-	caller := tokenAsync(g, ctx)
+	caller := tokenAsync(ctx, g)
 	fetchCtx := gt.waitEntered(t)
 	cancel()
 	if err := fetchCtx.Err(); err != nil {
@@ -381,7 +381,7 @@ type headerRecorder struct {
 	keep []string
 }
 
-func (h *headerRecorder) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+func (h *headerRecorder) ServeHTTP(_ http.ResponseWriter, r *http.Request) {
 	h.mu.Lock()
 	h.auth = append(h.auth, r.Header.Get("Authorization"))
 	h.keep = append(h.keep, r.Header.Get("X-Keep"))
