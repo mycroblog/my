@@ -817,6 +817,111 @@ describe("a visitor", () => {
   });
 });
 
+describe("a pin", () => {
+  /** The reader's posts `own1`…`own<n>`, the first `pinned` of them pinned, their direct message, and sam's post. */
+  const pins = (n: number, pinned: number): Partial<FakeSeed> => ({
+    people: scenario.people,
+    follows: [{ follower: "yuki", followee: "sam" }],
+    posts: [
+      ...Array.from({ length: n }, (_, i) => ({
+        key: `own${String(i + 1)}`,
+        author: "yuki",
+        text: `Post ${String(i + 1)}`,
+        visibility: "public" as const,
+        language: "en",
+        pinned: i < pinned,
+      })),
+      { key: "direct", author: "yuki", text: "@sam See you at the bakery.", visibility: "direct", language: "en" },
+      { key: "post", author: "sam", text: "The crumb is finally open.", visibility: "public", language: "en" },
+    ],
+  });
+  /** The IDs of the reader's pinned posts, as their profile's pinned list reads them. */
+  const pinnedOf = async (fake: FakeApi) => {
+    const read = (await ask(
+      fake,
+      "GET",
+      `/accounts/${fake.accountId("yuki")}/statuses?pinned=true`,
+    )) as Answered<StatusPage>;
+    return read.body.items.map((s) => s.id);
+  };
+
+  test("is answered with the status and its new pin, and the profile's pinned list reads it", async () => {
+    const fake = createFakeApi({ seed: pins(2, 0) });
+    const id = fake.idOf("own2");
+    const pinnedBefore = await pinnedOf(fake);
+    const pinned = (await ask(fake, "POST", `/statuses/${id}/pin`)) as Answered<Status>;
+    const pinnedAfter = await pinnedOf(fake);
+    expect(pinnedBefore).toEqual([]);
+    expect([pinned.status, pinned.body.id, pinned.body.pinned]).toEqual([200, id, true]);
+    expect(pinnedAfter).toEqual([id]);
+
+    const unpinned = (await ask(fake, "DELETE", `/statuses/${id}/pin`)) as Answered<Status>;
+    const pinnedLast = await pinnedOf(fake);
+    expect([unpinned.status, unpinned.body.pinned]).toEqual([200, false]);
+    expect(pinnedLast).toEqual([]);
+  });
+
+  test("of the seed's pinned posts is in the pinned list from the start, and read as pinned", async () => {
+    const fake = createFakeApi({ seed: pins(3, 2) });
+    const pinned = await pinnedOf(fake);
+    const read = (await ask(fake, "GET", `/statuses/${fake.idOf("own1")}`)) as Answered<Status>;
+    expect(new Set(pinned)).toEqual(new Set([fake.idOf("own1"), fake.idOf("own2")]));
+    expect(read.body.pinned).toBe(true);
+  });
+
+  test("twice, or taken from a post without one, changes nothing", async () => {
+    const fake = createFakeApi({ seed: pins(2, 1) });
+    const again = (await ask(fake, "POST", `/statuses/${fake.idOf("own1")}/pin`)) as Answered<Status>;
+    const none = (await ask(fake, "DELETE", `/statuses/${fake.idOf("own2")}/pin`)) as Answered<Status>;
+    const pinned = await pinnedOf(fake);
+    expect([again.status, again.body.pinned]).toEqual([200, true]);
+    expect([none.status, none.body.pinned]).toEqual([200, false]);
+    expect(pinned).toEqual([fake.idOf("own1")]);
+  });
+
+  test("of another's post is refused with a 403, and of no post with a 404", async () => {
+    const fake = createFakeApi({ seed: pins(1, 0) });
+    const theirs = await ask(fake, "POST", `/statuses/${fake.idOf("post")}/pin`);
+    const untaken = await ask(fake, "DELETE", `/statuses/${fake.idOf("post")}/pin`);
+    const nowhere = await ask(fake, "POST", "/statuses/00000000-0000-7000-8000-00000000ffff/pin");
+    expect([theirs.status, theirs.type]).toEqual([403, "application/problem+json"]);
+    expect(untaken.status).toBe(403);
+    expect([nowhere.status, nowhere.type]).toEqual([404, "application/problem+json"]);
+  });
+
+  test("of a direct post is refused with a 422 that says why", async () => {
+    const fake = createFakeApi({ seed: pins(1, 0) });
+    const refused = (await ask(fake, "POST", `/statuses/${fake.idOf("direct")}/pin`)) as Answered<{
+      detail?: string;
+    }>;
+    const pinned = await pinnedOf(fake);
+    expect([refused.status, refused.type]).toEqual([422, "application/problem+json"]);
+    expect(refused.body.detail).toBe("Only your own posts that are not direct can be pinned.");
+    expect(pinned).toEqual([]);
+  });
+
+  test("past five is refused with a 422 that says to unpin one, and an unpin makes room", async () => {
+    const fake = createFakeApi({ seed: pins(6, 5) });
+    const sixth = fake.idOf("own6");
+    const refused = (await ask(fake, "POST", `/statuses/${sixth}/pin`)) as Answered<{ detail?: string }>;
+    const read = (await ask(fake, "GET", `/statuses/${sixth}`)) as Answered<Status>;
+    expect([refused.status, refused.type]).toEqual([422, "application/problem+json"]);
+    expect(refused.body.detail).toBe("You can pin at most 5 posts. Unpin one first.");
+    expect(read.body.pinned).toBe(false);
+    // Pinning one already pinned at the limit changes nothing, and is no sixth.
+    const again = await ask(fake, "POST", `/statuses/${fake.idOf("own1")}/pin`);
+    expect(again.status).toBe(200);
+
+    await ask(fake, "DELETE", `/statuses/${fake.idOf("own1")}/pin`);
+    const now = (await ask(fake, "POST", `/statuses/${sixth}/pin`)) as Answered<Status>;
+    const pinned = await pinnedOf(fake);
+    expect([now.status, now.body.pinned]).toEqual([200, true]);
+    expect(pinned).toHaveLength(5);
+    expect(pinned).toContain(sixth);
+    expect(pinned).not.toContain(fake.idOf("own1"));
+  });
+});
+
 /**
  * The path of the first GET operation of the API specification that the fake does not answer, its parameters filled
  * in: found at run time, since each change that implements more of the API would otherwise take a fixed example away.

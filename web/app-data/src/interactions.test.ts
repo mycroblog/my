@@ -2,10 +2,12 @@
 
 import { expect, test } from "bun:test";
 import { scenario, type FakeOptions, type FakeSeed } from "@my/e2e/fake";
-import { marked, markStatus } from "./interactions";
+import { accountStatusesQuery } from "./accounts";
+import { marked, markStatus, useStatusMarks } from "./interactions";
 import { cachedStatus, shadowed } from "./shadow";
 import type { Status } from "./statuses";
 import { fakeData } from "./test/data";
+import { probe } from "./test/probe";
 import { statusQuery } from "./thread";
 import { homeTimelineQuery } from "./timeline";
 
@@ -250,6 +252,113 @@ test("unmuting a thread asks the server to end the mute", async () => {
   await markStatus(data, id, { type: "mute", on: false });
   expect(requests).toEqual([`DELETE /statuses/${id}/mute`]);
   expect(read().timeline?.muted).toBe(false);
+});
+
+/** A server where the reader follows sam: the reader's posts `own` and, pinned, `kept`, and sam's `post`. */
+const ownPosts: FakeOptions = {
+  seed: {
+    people: scenario.people,
+    follows: [{ follower: "yuki", followee: "sam" }],
+    posts: [
+      { key: "own", author: "yuki", text: "A walk by the river.", visibility: "public", language: "en" },
+      { key: "kept", author: "yuki", text: "Hello, I bake bread.", visibility: "public", language: "en", pinned: true },
+      { key: "post", author: "sam", text: "The crumb is finally open.", visibility: "public", language: "en" },
+    ],
+    interactions: [],
+  },
+};
+
+test("a pin shows at once in every cached copy, then as the server answered", async () => {
+  const { fake, data, requests, read, id } = await cached(ownPosts, "own");
+  const write = fake.script("POST /statuses/{id}/pin", { hold: "response" });
+  const done = markStatus(data, id, { type: "pin", on: true });
+  expect(read().timeline?.pinned).toBe(true);
+  expect(read().thread?.pinned).toBe(true);
+  write.release();
+  await done;
+  expect(requests).toContain(`POST /statuses/${id}/pin`);
+  expect(read().timeline?.pinned).toBe(true);
+  expect(read().thread?.pinned).toBe(true);
+});
+
+test("an unpin sends DELETE, and shows at once in every cached copy", async () => {
+  const { fake, data, requests, read, id } = await cached(ownPosts, "kept");
+  expect(read().timeline?.pinned).toBe(true);
+  const write = fake.script("DELETE /statuses/{id}/pin", { hold: "request" });
+  const done = markStatus(data, id, { type: "pin", on: false });
+  expect(read().timeline?.pinned).toBe(false);
+  expect(read().thread?.pinned).toBe(false);
+  write.release();
+  await done;
+  expect(requests).toContain(`DELETE /statuses/${id}/pin`);
+  expect(read().timeline?.pinned).toBe(false);
+  expect(read().thread?.pinned).toBe(false);
+});
+
+test("the server's answer to a pin replaces what every copy showed", async () => {
+  const { fake, data, read, id } = await cached(ownPosts, "own");
+  // The server answers the post as not pinned: its word is the last.
+  fake.script("POST /statuses/{id}/pin", { change: (status) => ({ ...status, pinned: false }) });
+  await markStatus(data, id, { type: "pin", on: true });
+  expect(read().timeline?.pinned).toBe(false);
+  expect(read().thread?.pinned).toBe(false);
+});
+
+for (const [what, key, on, route] of [
+  ["pin", "own", true, "POST /statuses/{id}/pin"],
+  ["unpin", "kept", false, "DELETE /statuses/{id}/pin"],
+] as const)
+  test(`a failed ${what} puts back what every copy showed, and rejects`, async () => {
+    const { fake, data, read, id } = await cached(ownPosts, key);
+    const write = fake.script(route, { hold: "request", fail: 422 });
+    const done = markStatus(data, id, { type: "pin", on }).then(
+      () => "resolved",
+      () => "rejected",
+    );
+    expect(read().timeline?.pinned).toBe(on);
+    write.release();
+    expect(await done).toBe("rejected");
+    expect(read().timeline?.pinned).toBe(!on);
+    expect(read().thread?.pinned).toBe(!on);
+  });
+
+test("a pin or an unpin reads the reader's pinned posts again, and a refused one leaves them as they were", async () => {
+  const { fake, data, id } = await cached(ownPosts, "own");
+  const yuki = fake.accountId("yuki");
+  const pinned = accountStatusesQuery(data, yuki, "pinned");
+  /** The IDs of the pinned posts as a profile shown again shows them: read again only when a write marked them. */
+  const shown = async () =>
+    (await data.queryClient.infiniteQuery({ ...pinned, staleTime: Infinity })).pages.flatMap((p) =>
+      p.items.map((s) => s.id),
+    );
+  const before = await shown();
+  expect(before).toEqual([fake.idOf("kept")]);
+
+  await markStatus(data, id, { type: "pin", on: true });
+  const afterPin = await shown();
+  expect(new Set(afterPin)).toEqual(new Set([id, fake.idOf("kept")]));
+
+  await markStatus(data, fake.idOf("kept"), { type: "pin", on: false });
+  const afterUnpin = await shown();
+  expect(afterUnpin).toEqual([id]);
+
+  fake.script("DELETE /statuses/{id}/pin", { fail: 422 });
+  const refused = await markStatus(data, id, { type: "pin", on: false }).then(
+    () => "resolved",
+    () => "rejected",
+  );
+  const afterRefusal = await shown();
+  expect(refused).toBe("rejected");
+  expect(afterRefusal).toEqual([id]);
+});
+
+test("useStatusMarks marks a pin as markStatus does", async () => {
+  const { data, requests, read, id } = await cached(ownPosts, "own");
+  const { mark } = probe(data, useStatusMarks);
+  await mark(id, { type: "pin", on: true });
+  expect(requests).toContain(`POST /statuses/${id}/pin`);
+  expect(read().timeline?.pinned).toBe(true);
+  expect(read().thread?.pinned).toBe(true);
 });
 
 test("a mute the server refused is taken back in every copy, and rejects", async () => {
