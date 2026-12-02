@@ -11184,7 +11184,9 @@ type Deactivation struct {
 
 // DeactivationPreview What deactivating the user's own account would do now.
 type DeactivationPreview struct {
-	// AvailableAt When the account can be deactivated again, for `recently_reactivated`.
+	// AvailableAt When the account can be deactivated: for `recently_reactivated`, and for `paid_subscription`
+	// when the subscription was cancelled and ends at the end of its period. Absent for a
+	// subscription that renews.
 	AvailableAt *time.Time `json:"available_at,omitempty"`
 
 	// DeletionDueAt When the account would be deleted if it were deactivated now.

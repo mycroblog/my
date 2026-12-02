@@ -649,10 +649,16 @@ func supporterCancel(t *testing.T, e *supporterEnv) {
 	if users, _ := e.svc.SubscriptionUsers(ctx, []string{id, testkit.NamedID("unknown")}); len(users) != 1 || users[0].UserID != alice {
 		t.Errorf("SubscriptionUsers: %v", users)
 	}
+	if live, ends, err := e.svc.LiveSubscriptionEnd(ctx, alice); err != nil || !live || !ends.IsZero() {
+		t.Errorf("LiveSubscriptionEnd while it renews = %t, %v, %v; want live with no end", live, ends, err)
+	}
 	if _, err := e.svc.Cancel(ctx, alice); err != nil {
 		t.Fatalf("Cancel = %v", err)
 	}
-	e.expect(t, id, domain.StateCanceling, plan, true)
+	canceling := e.expect(t, id, domain.StateCanceling, plan, true)
+	if live, ends, err := e.svc.LiveSubscriptionEnd(ctx, alice); err != nil || !live || !ends.Equal(canceling.Current.PeriodEndsAt) {
+		t.Errorf("LiveSubscriptionEnd once cancelled = %t, %v, %v; want live until %v", live, ends, err, canceling.Current.PeriodEndsAt)
+	}
 	if _, err := e.svc.Resume(ctx, alice); err != nil {
 		t.Fatalf("Resume = %v", err)
 	}
@@ -672,6 +678,9 @@ func supporterCancel(t *testing.T, e *supporterEnv) {
 	e.expect(t, id, domain.StateExpired, plan, false)
 	if _, err := e.svc.OwnSubscription(ctx, alice); !errors.Is(err, supporters.ErrNoLiveSubscription) {
 		t.Errorf("OwnSubscription after the end: %v", err)
+	}
+	if live, _, err := e.svc.LiveSubscriptionEnd(ctx, alice); err != nil || live {
+		t.Errorf("LiveSubscriptionEnd after the end = %t, %v; want none", live, err)
 	}
 	var system []moderation.AuditAction
 	for _, a := range e.audit.All() {

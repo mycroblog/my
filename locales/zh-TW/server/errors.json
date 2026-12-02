@@ -900,8 +900,8 @@
     "description": "API error detail: the account cannot be deactivated because its registration waits for review."
   },
   "errors.deactivation.paid_subscription": {
-    "defaultMessage": "請先取消你的支持者方案。",
-    "description": "API error detail: the account cannot be deactivated while a paid supporter subscription goes on."
+    "defaultMessage": "你的贊助方案仍在進行中。如果會續約，請先取消，並在方案結束後再停用帳號。",
+    "description": "API error detail: the account cannot be deactivated while a paid supporter subscription goes on, also one cancelled that ends at the end of its period; it can be once the subscription has ended."
   },
   "errors.deactivation.recently_reactivated": {
     "defaultMessage": "此帳號在 24 小時內剛重新啟用。請在重新啟用 24 小時後再試。",

@@ -900,8 +900,8 @@
     "description": "API error detail: the account cannot be deactivated because its registration waits for review."
   },
   "errors.deactivation.paid_subscription": {
-    "defaultMessage": "Résiliez d’abord votre formule de soutien.",
-    "description": "API error detail: the account cannot be deactivated while a paid supporter subscription goes on."
+    "defaultMessage": "Votre formule de soutien est toujours active. Si elle se renouvelle, annulez-la, puis désactivez le compte une fois qu’elle aura pris fin.",
+    "description": "API error detail: the account cannot be deactivated while a paid supporter subscription goes on, also one cancelled that ends at the end of its period; it can be once the subscription has ended."
   },
   "errors.deactivation.recently_reactivated": {
     "defaultMessage": "Ce compte a été réactivé il y a moins de 24 heures. Réessayez 24 heures après sa réactivation.",

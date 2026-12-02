@@ -481,7 +481,8 @@ describe("Deactivate account", () => {
     expect(words(section("Deactivate this account"))).toMatch(/the account is deleted on Mar 9, 2031, /);
   });
 
-  // Each refusal the server says beforehand, and the way it leads to: to the move's screen, to Account status, or none.
+  // Each refusal the server says beforehand, and the way it leads to: to the move's screen, to Account status, to
+  // cancelling a supporter plan that renews, or none.
   const refusals: readonly [string, FakeOptions, string, [string, string] | undefined][] = [
     [
       "moved",
@@ -510,8 +511,8 @@ describe("Deactivate account", () => {
     [
       "paid_subscription",
       { settings: { deactivationRefusal: "paid_subscription" } },
-      "Your supporter plan is still running. Cancel it first, then deactivate the account.",
-      undefined,
+      "Your supporter plan renews. Cancel it first: you can deactivate the account once it has ended.",
+      ["Cancel subscription", "/settings/supporter"],
     ],
   ];
   for (const [reason, options, says, door] of refusals)
@@ -571,7 +572,7 @@ describe("Deactivate account", () => {
     await closed();
     expect(reread.seen.length).toBeGreaterThan(0);
     expect(words(summary)).toContain(
-      "Your supporter plan is still running. Cancel it first, then deactivate the account.",
+      "Your supporter plan renews. Cancel it first: you can deactivate the account once it has ended.",
     );
     expect(main().queryAllByRole("button", { name: "Deactivate account" })).toHaveLength(0);
   });

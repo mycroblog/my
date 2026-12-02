@@ -48,8 +48,9 @@ const (
 // DeactivationRefusedError reports a deactivation that was refused.
 type DeactivationRefusedError struct {
 	Reason DeactivationRefusal
-	// AvailableAt is when the account can be deactivated again; nil unless Reason is
-	// DeactivationRefusedRecentlyReactivated.
+	// AvailableAt is when the account can be deactivated: after a recent reactivation
+	// (DeactivationRefusedRecentlyReactivated), or when a cancelled supporter subscription ends
+	// (DeactivationRefusedSubscription); nil otherwise, and for a subscription that renews.
 	AvailableAt *time.Time
 }
 

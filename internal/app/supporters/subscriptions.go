@@ -804,15 +804,26 @@ func (s *Service) LiveSubscriptionCount(ctx context.Context) (int, error) {
 	return int(n), err
 }
 
-// HasLiveSubscription reports whether a user has a live subscription, also one that ends at the end
-// of its period, whatever the state of the program. Such a user cannot deactivate the account
-// (ADR-0089 §11).
-func (s *Service) HasLiveSubscription(ctx context.Context, userID string) (bool, error) {
-	_, err := s.d.Repository.LiveSubscriptionID(ctx, nil, userID)
+// LiveSubscriptionEnd reports whether a user has a live subscription, also one that ends at the end
+// of its period, whatever the state of the program, and when that one ends: the end of its period
+// when it was cancelled, zero while it renews. Such a user cannot deactivate the account until it
+// has ended (ADR-0089 §11).
+func (s *Service) LiveSubscriptionEnd(ctx context.Context, userID string) (bool, time.Time, error) {
+	id, err := s.d.Repository.LiveSubscriptionID(ctx, nil, userID)
 	if errors.Is(err, ErrNotFound) {
-		return false, nil
+		return false, time.Time{}, nil
 	}
-	return err == nil, err
+	if err != nil {
+		return false, time.Time{}, err
+	}
+	rec, err := s.d.Repository.FindSubscription(ctx, nil, id)
+	if err != nil {
+		return false, time.Time{}, err
+	}
+	if rec.Current.State == supporters.StateCanceling {
+		return true, rec.Current.PeriodEndsAt, nil
+	}
+	return true, time.Time{}, nil
 }
 
 // expireTipOfAccount queues inside tx the expiry of the open tip of a local account's user.

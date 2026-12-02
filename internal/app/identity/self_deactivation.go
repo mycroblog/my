@@ -42,10 +42,11 @@ const DeleteConfirmationFreshness = 15 * time.Minute
 var ErrSignInAgain = errors.New("identity: sign in again to confirm")
 
 // LiveSubscriptions tells whether a user has a live subscription to a supporter plan, which keeps
-// them from deactivating the account (ADR-0089 §11). The composition root implements it on the
-// supporters module, which is built after this one.
+// them from deactivating the account until it has ended (ADR-0089 §11), and when a cancelled one
+// ends (zero while it renews). The composition root implements it on the supporters module, which
+// is built after this one.
 type LiveSubscriptions interface {
-	HasLiveSubscription(ctx context.Context, userID string) (bool, error)
+	LiveSubscriptionEnd(ctx context.Context, userID string) (bool, time.Time, error)
 }
 
 // DeactivationPreview is what the settings screen says before the user confirms.
@@ -99,11 +100,13 @@ func (s *Service) deactivationRefused(ctx context.Context, userID string, access
 		return &account.DeactivationRefusedError{Reason: account.DeactivationRefusedLastAdministrator}
 	}
 	if s.d.Subscriptions != nil {
-		switch live, err := s.d.Subscriptions.HasLiveSubscription(ctx, userID); {
+		switch live, ends, err := s.d.Subscriptions.LiveSubscriptionEnd(ctx, userID); {
 		case err != nil:
 			return err
-		case live:
+		case live && ends.IsZero():
 			return &account.DeactivationRefusedError{Reason: account.DeactivationRefusedSubscription}
+		case live:
+			return &account.DeactivationRefusedError{Reason: account.DeactivationRefusedSubscription, AvailableAt: &ends}
 		}
 	}
 	return nil

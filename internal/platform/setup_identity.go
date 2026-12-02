@@ -4,6 +4,7 @@ package platform
 
 import (
 	"context"
+	"time"
 
 	"github.com/mycroblog/my/internal/adapter/oidc"
 	"github.com/mycroblog/my/internal/app/federation"
@@ -161,10 +162,10 @@ func (a *App) loginProviderDomainRestricted(ctx context.Context, host string) (b
 // after the identity module; a server without the program has no subscriptions.
 type liveSubscriptions struct{ a *App }
 
-// HasLiveSubscription implements identity.LiveSubscriptions.
-func (l liveSubscriptions) HasLiveSubscription(ctx context.Context, userID string) (bool, error) {
+// LiveSubscriptionEnd implements identity.LiveSubscriptions.
+func (l liveSubscriptions) LiveSubscriptionEnd(ctx context.Context, userID string) (bool, time.Time, error) {
 	if l.a.Supporters == nil {
-		return false, nil
+		return false, time.Time{}, nil
 	}
-	return l.a.Supporters.HasLiveSubscription(ctx, userID)
+	return l.a.Supporters.LiveSubscriptionEnd(ctx, userID)
 }

@@ -131,9 +131,24 @@ func deactivationRefusals(t *testing.T, e *AccountEnv) {
 		t.Errorf("PreviewDeactivation = %+v, want the date 30 days from now", p)
 	}
 
-	// A paid subscription goes on.
-	subscribed := e.newIdentityWith(func(d *appidentity.Deps) { d.Subscriptions = liveSubscribers{reg.User.ID: true} })
+	// A paid subscription goes on: one that renews, and one that was cancelled and ends at the end
+	// of its period, the time from which the account can be deactivated.
+	subscribed := e.newIdentityWith(func(d *appidentity.Deps) { d.Subscriptions = liveSubscribers{reg.User.ID: {}} })
 	wantRefused(t, deactivate(subscribed), appaccount.DeactivationRefusedSubscription)
+	if p, err := subscribed.PreviewDeactivation(ctx, reg.User.ID); err != nil || p.Refused == nil || p.Refused.AvailableAt != nil {
+		t.Errorf("PreviewDeactivation with a subscription that renews = %+v, %v; want the refusal without a time", p, err)
+	}
+	ends := e.Clock.Now().Add(12 * 24 * time.Hour)
+	cancelled := e.newIdentityWith(func(d *appidentity.Deps) { d.Subscriptions = liveSubscribers{reg.User.ID: ends} })
+	wantRefused(t, deactivate(cancelled), appaccount.DeactivationRefusedSubscription)
+	switch p, err := cancelled.PreviewDeactivation(ctx, reg.User.ID); {
+	case err != nil:
+		t.Fatalf("PreviewDeactivation = %v", err)
+	case p.Refused == nil || p.Refused.Reason != appaccount.DeactivationRefusedSubscription:
+		t.Errorf("PreviewDeactivation with a cancelled subscription = %+v, want the refusal", p)
+	case p.Refused.AvailableAt == nil || !p.Refused.AvailableAt.Equal(ends):
+		t.Errorf("PreviewDeactivation with a cancelled subscription = %+v, want it available at %v", p.Refused, ends)
+	}
 
 	// The account moved.
 	if err := e.H.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
@@ -190,11 +205,13 @@ func deactivationRefusals(t *testing.T, e *AccountEnv) {
 	}
 }
 
-// liveSubscribers is an identity.LiveSubscriptions with a live subscription of the users in it.
-type liveSubscribers map[string]bool
+// liveSubscribers is an identity.LiveSubscriptions with a live subscription of the users in it,
+// each with when it ends: zero for one that renews.
+type liveSubscribers map[string]time.Time
 
-func (l liveSubscribers) HasLiveSubscription(_ context.Context, userID string) (bool, error) {
-	return l[userID], nil
+func (l liveSubscribers) LiveSubscriptionEnd(_ context.Context, userID string) (bool, time.Time, error) {
+	ends, live := l[userID]
+	return live, ends, nil
 }
 
 // deactivationDeletesAfterThePeriod checks the end of the period (ADR-0089 §12): the job deletes a
