@@ -353,10 +353,10 @@ Gib dem Import ein eigenes Token. Der Server liest nie `CLOUDFLARE_API_TOKEN`, d
 
 Eine Wiederholung kann keinen anderen Fehler als `throttled` und `unavailable` beheben, daher erfasst der Server ihn und hält an, und der geplante Import des nächsten Tages versucht es erneut.
 
-<!-- source: a-plugin-billing_sources--plugin 563b0ca17827 -->
+<!-- source: a-plugin-billing_sources--plugin cc89df4ee9cb -->
 ## Ein Plugin (`billing_sources = plugin`)
 
-Für einen Anbieter, für den der Server keinen Adapter hat, etwa Azure, Hetzner oder Sakura, betreibe ein [Plugin](plugins.md) der Art `billing` und lass es die Daten des Anbieters lesen. Der Server hat eine einzige Quelle `plugin`. Ein Plugin mit mehreren Anbietern aggregiert sie selbst und unterscheidet sie an den Namen seiner Dienste.
+Für einen Anbieter, für den der Server keinen Adapter hat, etwa Azure, Hetzner oder Sakura, betreibe ein [Plugin](plugins.md) der Art `billing` und lass es die Daten des Anbieters lesen. Der Server hat eine einzige Quelle `plugin`. Ein Plugin mit mehreren Anbietern aggregiert sie selbst und nennt in jeder Zeile ihren Anbieter.
 
 ```toml
 billing_sources = "plugin"
@@ -368,13 +368,13 @@ plugin_billing_provider = "Hetzner"
 Die drei Einstellungen sind bei dieser Quelle erforderlich, und der Server startet, ohne das Plugin aufzurufen, auch wenn es ausgefallen ist.
 
 - `plugin_billing_location` ist die Zeitzone, die die Abrechnungsmonate des Plugins abgrenzt.
-- `plugin_billing_provider` ist der Name des Anbieters in den Summen, auf der Seite der Abrechnungsimporte und im Audit-Log.
+- `plugin_billing_provider` ist der Name der Quelle des Plugins auf der Seite der Abrechnungsimporte und im Audit-Log, und der Anbieter in den Summen einer Zeile, die keinen nennt.
 
 Der Server fragt das Plugin nach dem aktuellen Monat und, wie bei den anderen Quellen, nach dem vorigen bis zum 15. oder bis er endgültig ist. Die Limits der anderen Quellen gelten nicht: `max_requests` ist `2147483647`, was kein Limit bedeutet, und das Plugin entscheidet, was es ausgeben darf. Es meldet die Anfragen und die Bytes, die ihm berechnet wurden, die der Server erfasst und anzeigt.
 
 Die Art erlaubt einfaches TCP, mit einer Warnung beim Start, da sie nur Kosten überträgt. Ein Bearer-Token braucht `https://` oder einen Unix-Socket: siehe [das Ziel eines Plugins](plugins.md#the-destination).
 
-<!-- source: the-call 6a2bcce82ab2 -->
+<!-- source: the-call 7b06db607487 -->
 ### Der Aufruf
 
 Mit `plugin_billing_protocol = json`, dem Standard, braucht ein Plugin allein einen HTTP-Server und eine JSON-Bibliothek ([Ein Plugin ohne Bibliothek](plugins.md#a-plugin-with-no-library)). `Fetch` dauert höchstens 2 Minuten oder `plugin_billing_timeout`, unter 5 Minuten.
@@ -404,12 +404,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- Eine Zeile ist ein Monat, ein Dienst und eine Gebührenart, mit ihren ausgleichenden Zeilen, Gutschriften und Erstattungen summiert. `service` hat höchstens 200 Zeichen und keine Steuerzeichen.
+- Eine Zeile ist ein Anbieter, ein Monat, ein Dienst und eine Gebührenart, mit ihren ausgleichenden Zeilen, Gutschriften und Erstattungen summiert. `service` hat höchstens 200 Zeichen und keine Steuerzeichen.
+- `provider` nennt den Anbieter, unter dem die Summen und die Kostenseite die Zeile zeigen, mit höchstens 100 Zeichen in einer Zeile. Eine Zeile ohne ihn steht unter `plugin_billing_provider`. Von Hand eingetragene Kosten unter demselben Namen, gleich in welcher Groß- und Kleinschreibung, werden mit ihr zusammengefasst.
 - `coveredStart` und `coveredEnd` liegen innerhalb des Monats: der ganze Monat, wenn `final` wahr ist, sonst bis zum letzten Tag mit Daten.
 - `amount` ist eine ungerundete Dezimalzahl in Hauptwährungseinheiten, die negativ sein kann. `currency` ist ein ISO-4217-Code.
 - `chargeType` ist `CHARGE_TYPE_` und eines von `USAGE`, `CREDIT`, `REFUND`, `TAX`, `SUPPORT`, `FEE`, `ADJUSTMENT`, `OTHER`.

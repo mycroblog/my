@@ -353,10 +353,10 @@ API の上限は、ユーザーごとに 5 分あたり 1,200 リクエストで
 
 `throttled` と `unavailable` 以外の失敗は再試行しても直らないため、サーバーは記録して止まり、翌日の定期の取り込みがもう一度試みます。
 
-<!-- source: a-plugin-billing_sources--plugin 563b0ca17827 -->
+<!-- source: a-plugin-billing_sources--plugin cc89df4ee9cb -->
 ## プラグイン (`billing_sources = plugin`)
 
-Azure、Hetzner、さくらなど、サーバーがアダプターを持たない事業者については、種類 `billing` の [プラグイン](plugins.md) を動かし、事業者のデータを読ませます。サーバーが持つ `plugin` の取り込み元は 1 つです。複数の事業者を扱うプラグインは、自分でそれらを集約し、サービスの名前で区別します。
+Azure、Hetzner、さくらなど、サーバーがアダプターを持たない事業者については、種類 `billing` の [プラグイン](plugins.md) を動かし、事業者のデータを読ませます。サーバーが持つ `plugin` の取り込み元は 1 つです。複数の事業者を扱うプラグインは、自分でそれらを集約し、各行に事業者の名前を付けます。
 
 ```toml
 billing_sources = "plugin"
@@ -368,13 +368,13 @@ plugin_billing_provider = "Hetzner"
 この取り込み元では 3 つの設定が必須です。サーバーはプラグインを呼び出さずに起動するため、プラグインが停止していても起動します。
 
 - `plugin_billing_location` は、プラグインの請求月を区切るタイムゾーンです。
-- `plugin_billing_provider` は、合計、利用料金の取り込みのページ、監査ログに表示する事業者の名前です。
+- `plugin_billing_provider` は、利用料金の取り込みのページと監査ログに表示するプラグインの取り込み元の名前で、事業者の名前を付けない行の、合計での事業者です。
 
 サーバーはプラグインに当月を、またほかの取り込み元と同じく前月を 15 日まで、または確定するまで問い合わせます。ほかの取り込み元の上限は適用されません。`max_requests` は `2147483647` で上限なしを意味し、いくら使ってよいかはプラグインが決めます。プラグインは請求されたリクエストとバイト数を報告し、サーバーはそれを記録して表示します。
 
 この種類は費用だけを運ぶため、起動時に警告を出したうえで平文の TCP を許します。ベアラートークンには `https://` または Unix ソケットが必要です。[プラグインの接続先](plugins.md#the-destination) を参照してください。
 
-<!-- source: the-call 6a2bcce82ab2 -->
+<!-- source: the-call 7b06db607487 -->
 ### 呼び出し
 
 `plugin_billing_protocol = json`（既定値）では、プラグインに必要なのは HTTP サーバーと JSON ライブラリだけです（[ライブラリを使わないプラグイン](plugins.md#a-plugin-with-no-library)）。`Fetch` は最長 2 分、または 5 分未満の `plugin_billing_timeout` まで続きます。
@@ -404,12 +404,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- 1 行は 1 つの月・サービス・料金の種類で、相殺する行、クレジット、返金を合計したものです。`service` は 200 文字以内で、制御文字を含みません。
+- 1 行は 1 つの事業者・月・サービス・料金の種類で、相殺する行、クレジット、返金を合計したものです。`service` は 200 文字以内で、制御文字を含みません。
+- `provider` は、合計と費用のページでその行をまとめる事業者の名前で、1 行で 100 文字以内です。これがない行は `plugin_billing_provider` の下に入ります。大文字と小文字を問わず同じ名前で手入力した費用は、その行と同じ事業者にまとめられます。
 - `coveredStart` と `coveredEnd` は月の中に収まります。`final` が true のときは月全体、それより前はデータのある最後の日までです。
 - `amount` は主単位の丸めていない 10 進数で、負の値もありえます。`currency` は ISO 4217 のコードです。
 - `chargeType` は `CHARGE_TYPE_` に `USAGE`、`CREDIT`、`REFUND`、`TAX`、`SUPPORT`、`FEE`、`ADJUSTMENT`、`OTHER` のいずれかを続けたものです。

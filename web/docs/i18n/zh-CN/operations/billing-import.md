@@ -324,10 +324,10 @@ Cloudflare 不对其 API 收费，因此服务器不对请求设置上限。一�
 
 除 `throttled` 和 `unavailable` 之外，重试无法修复其他失败，因此服务器会记录它并停止，第二天的定时导入会再次尝试。
 
-<!-- source: a-plugin-billing_sources--plugin 563b0ca17827 -->
+<!-- source: a-plugin-billing_sources--plugin cc89df4ee9cb -->
 ## 插件（`billing_sources = plugin`）
 
-对于服务器没有适配器的服务商（例如 Azure、Hetzner 或 Sakura），请运行一个 `billing` 类型的[插件](plugins.md)，由它读取服务商的数据。服务器只有一个 `plugin` 来源。涉及多个服务商的插件需要自行汇总，并通过服务名称加以区分。
+对于服务器没有适配器的服务商（例如 Azure、Hetzner 或 Sakura），请运行一个 `billing` 类型的[插件](plugins.md)，由它读取服务商的数据。服务器只有一个 `plugin` 来源。涉及多个服务商的插件需要自行汇总，并为每一行注明服务商。
 
 ```toml
 billing_sources = "plugin"
@@ -339,13 +339,13 @@ plugin_billing_provider = "Hetzner"
 使用这个来源时，这三项设置都是必需的；服务器启动时不会调用插件，即使插件没有运行也能启动。
 
 - `plugin_billing_location` 是划分插件账单月的时区。
-- `plugin_billing_provider` 是在合计、账单导入页面和审计日志中显示的服务商名称。
+- `plugin_billing_provider` 是插件来源在账单导入页面和审计日志中显示的名称，也是未注明服务商的行在合计中的服务商。
 
 服务器向插件请求当前月份；与其他来源一样，还会请求上一个月，直到 15 日或直到其确定为止。其他来源的限额不适用：`max_requests` 为 `2147483647`，表示没有限额，由插件决定可以花费多少。插件会报告它被计费的请求数和字节数，服务器会记录并显示它们。
 
 这种类型允许使用明文 TCP（启动时会给出警告），因为它只传输费用。使用 bearer 令牌需要 `https://` 或 Unix 套接字：见[插件的目标地址](plugins.md#the-destination)。
 
-<!-- source: the-call 6a2bcce82ab2 -->
+<!-- source: the-call 7b06db607487 -->
 ### 调用
 
 使用默认的 `plugin_billing_protocol = json` 时，插件只需要一个 HTTP 服务器和一个 JSON 库（[不使用库的插件](plugins.md#a-plugin-with-no-library)）。`Fetch` 最长持续 2 分钟，或者持续 `plugin_billing_timeout`（小于 5 分钟）。
@@ -375,12 +375,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- 一行对应一个月份、一项服务和一种费用类型，其中的抵消行、抵扣额和退款已经合计在内。`service` 最多 200 个字符，且不含控制字符。
+- 一行对应一个服务商、一个月份、一项服务和一种费用类型，其中的抵消行、抵扣额和退款已经合计在内。`service` 最多 200 个字符，且不含控制字符。
+- `provider` 是合计和费用页面中归入该行的服务商名称，为单行，最多 100 个字符。没有该字段的行归入 `plugin_billing_provider`。以相同名称（不区分大小写）手动输入的费用会与该行归为一组。
 - `coveredStart` 和 `coveredEnd` 位于该月份之内：`final` 为 true 时为整个月，在此之前为截至有数据的最后一天。
 - `amount` 是以主货币单位表示的未经舍入的十进制数，可以为负数。`currency` 是 ISO 4217 代码。
 - `chargeType` 是 `CHARGE_TYPE_` 加上 `USAGE`、`CREDIT`、`REFUND`、`TAX`、`SUPPORT`、`FEE`、`ADJUSTMENT`、`OTHER` 之一。

@@ -353,10 +353,10 @@ Da a la importación un token propio. El servidor nunca lee `CLOUDFLARE_API_TOKE
 
 Reintentar no puede arreglar un fallo que no sea `throttled` ni `unavailable`, así que el servidor lo registra y se detiene, y la importación programada del día siguiente lo intenta de nuevo.
 
-<!-- source: a-plugin-billing_sources--plugin 563b0ca17827 -->
+<!-- source: a-plugin-billing_sources--plugin cc89df4ee9cb -->
 ## Un plugin (`billing_sources = plugin`)
 
-Para un proveedor del que el servidor no tiene adaptador, como Azure, Hetzner o Sakura, ejecuta un [plugin](plugins.md) del tipo `billing` y deja que lea los datos del proveedor. El servidor tiene una sola fuente `plugin`. Un plugin con varios proveedores los agrega por sí mismo y los distingue por los nombres de sus servicios.
+Para un proveedor del que el servidor no tiene adaptador, como Azure, Hetzner o Sakura, ejecuta un [plugin](plugins.md) del tipo `billing` y deja que lea los datos del proveedor. El servidor tiene una sola fuente `plugin`. Un plugin con varios proveedores los agrega por sí mismo y nombra el proveedor de cada línea.
 
 ```toml
 billing_sources = "plugin"
@@ -368,13 +368,13 @@ plugin_billing_provider = "Hetzner"
 Los tres ajustes son obligatorios con esta fuente, y el servidor arranca sin llamar al plugin, incluso cuando está caído.
 
 - `plugin_billing_location` es la zona horaria que delimita los meses de facturación del plugin.
-- `plugin_billing_provider` es el nombre del proveedor en los totales, en la página de importaciones de facturación y en el registro de auditoría.
+- `plugin_billing_provider` es el nombre de la fuente del plugin en la página de importaciones de facturación y en el registro de auditoría, y el proveedor en los totales de una línea que no nombra ninguno.
 
 El servidor pide al plugin el mes actual y, como con las otras fuentes, el anterior hasta el día 15 o hasta que sea definitivo. Los topes de las otras fuentes no se aplican: `max_requests` es `2147483647`, lo que significa sin tope, y el plugin decide lo que puede gastar. Informa de las solicitudes y de los bytes por los que se le facturó, que el servidor registra y muestra.
 
 El tipo permite TCP sin cifrar, con una advertencia al arrancar, ya que solo transporta costes. Un token bearer necesita `https://` o un socket Unix: consulta [el destino de un plugin](plugins.md#the-destination).
 
-<!-- source: the-call 6a2bcce82ab2 -->
+<!-- source: the-call 7b06db607487 -->
 ### La llamada
 
 Con `plugin_billing_protocol = json`, el valor por defecto, un plugin solo necesita un servidor HTTP y una biblioteca JSON ([Un plugin sin biblioteca](plugins.md#a-plugin-with-no-library)). `Fetch` dura 2 minutos como máximo, o `plugin_billing_timeout`, por debajo de 5 minutos.
@@ -404,12 +404,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- Una línea es un mes, un servicio y un tipo de cargo, con sus líneas compensatorias, créditos y reembolsos sumados. `service` tiene como máximo 200 caracteres y ningún carácter de control.
+- Una línea es un proveedor, un mes, un servicio y un tipo de cargo, con sus líneas compensatorias, créditos y reembolsos sumados. `service` tiene como máximo 200 caracteres y ningún carácter de control.
+- `provider` nombra el proveedor bajo el que los totales y la página de costes muestran la línea, con 100 caracteres como máximo en una sola línea. Una línea sin él queda bajo `plugin_billing_provider`. Los costes introducidos a mano con el mismo nombre, sin importar mayúsculas y minúsculas, se agrupan con ella.
 - `coveredStart` y `coveredEnd` están dentro del mes: el mes entero cuando `final` es true, hasta el último día con datos antes.
 - `amount` es un decimal sin redondear en unidades mayores, que puede ser negativo. `currency` es un código ISO 4217.
 - `chargeType` es `CHARGE_TYPE_` y uno de `USAGE`, `CREDIT`, `REFUND`, `TAX`, `SUPPORT`, `FEE`, `ADJUSTMENT`, `OTHER`.

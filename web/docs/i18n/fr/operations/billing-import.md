@@ -353,10 +353,10 @@ Donnez à l’import un jeton qui lui soit propre. Le serveur ne lit jamais `CLO
 
 Réessayer ne peut pas corriger un échec autre que `throttled` et `unavailable` ; le serveur l’enregistre donc et s’arrête, et l’import planifié du lendemain réessaie.
 
-<!-- source: a-plugin-billing_sources--plugin 563b0ca17827 -->
+<!-- source: a-plugin-billing_sources--plugin cc89df4ee9cb -->
 ## Un plugin (`billing_sources = plugin`)
 
-Pour un fournisseur dont le serveur n’a pas d’adaptateur, comme Azure, Hetzner ou Sakura, exécutez un [plugin](plugins.md) de type `billing` et laissez-le lire les données du fournisseur. Le serveur n’a qu’une seule source `plugin`. Un plugin qui gère plusieurs fournisseurs les agrège lui-même et les distingue par les noms de ses services.
+Pour un fournisseur dont le serveur n’a pas d’adaptateur, comme Azure, Hetzner ou Sakura, exécutez un [plugin](plugins.md) de type `billing` et laissez-le lire les données du fournisseur. Le serveur n’a qu’une seule source `plugin`. Un plugin qui gère plusieurs fournisseurs les agrège lui-même et nomme le fournisseur de chaque ligne.
 
 ```toml
 billing_sources = "plugin"
@@ -368,13 +368,13 @@ plugin_billing_provider = "Hetzner"
 Les trois paramètres sont obligatoires avec cette source, et le serveur démarre sans appeler le plugin, même s’il est hors service.
 
 - `plugin_billing_location` est le fuseau horaire qui découpe les mois de facturation du plugin.
-- `plugin_billing_provider` est le nom du fournisseur dans les totaux, sur la page des imports de facturation et dans le journal d’audit.
+- `plugin_billing_provider` est le nom de la source du plugin sur la page des imports de facturation et dans le journal d’audit, et le fournisseur dans les totaux d’une ligne qui n’en nomme aucun.
 
 Le serveur demande au plugin le mois en cours et, comme pour les autres sources, le précédent jusqu’au 15 ou jusqu’à ce qu’il soit définitif. Les plafonds des autres sources ne s’appliquent pas : `max_requests` vaut `2147483647`, ce qui signifie aucun plafond, et le plugin décide de ce qu’il peut dépenser. Il indique les requêtes et les octets qui lui ont été facturés, que le serveur enregistre et affiche.
 
 Ce type autorise le TCP simple, avec un avertissement au démarrage, puisqu’il ne transporte que des coûts. Un jeton bearer exige `https://` ou un socket Unix : voir [la destination d’un plugin](plugins.md#the-destination).
 
-<!-- source: the-call 6a2bcce82ab2 -->
+<!-- source: the-call 7b06db607487 -->
 ### L’appel
 
 Avec `plugin_billing_protocol = json`, la valeur par défaut, un plugin n’a besoin que d’un serveur HTTP et d’une bibliothèque JSON ([Un plugin sans bibliothèque](plugins.md#a-plugin-with-no-library)). `Fetch` dure au plus 2 minutes, ou `plugin_billing_timeout`, inférieur à 5 minutes.
@@ -404,12 +404,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- Une ligne est un mois, un service et un type de frais, avec ses lignes compensatoires, crédits et remboursements sommés. `service` a au plus 200 caractères et aucun caractère de contrôle.
+- Une ligne est un fournisseur, un mois, un service et un type de frais, avec ses lignes compensatoires, crédits et remboursements sommés. `service` a au plus 200 caractères et aucun caractère de contrôle.
+- `provider` nomme le fournisseur sous lequel les totaux et la page des coûts montrent la ligne, en 100 caractères au plus sur une seule ligne. Une ligne qui n’en a pas est placée sous `plugin_billing_provider`. Les coûts saisis à la main sous le même nom, quelle que soit la casse, sont regroupés avec elle.
 - `coveredStart` et `coveredEnd` sont à l’intérieur du mois : le mois entier quand `final` est vrai, jusqu’au dernier jour avec des données avant cela sinon.
 - `amount` est une décimale non arrondie en unités principales, qui peut être négative. `currency` est un code ISO 4217.
 - `chargeType` est `CHARGE_TYPE_` suivi de `USAGE`, `CREDIT`, `REFUND`, `TAX`, `SUPPORT`, `FEE`, `ADJUSTMENT` ou `OTHER`.
