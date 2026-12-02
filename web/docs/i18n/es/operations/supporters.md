@@ -6,14 +6,14 @@ La clave de despliegue `payments` se describe en la [referencia de configuració
 
 **mycroblog no garantiza el cumplimiento de ninguna ley, incluida la Ley japonesa de Transacciones Comerciales Específicas.** Los operadores deben comprobar el contenido de la divulgación comercial, la pantalla de confirmación final y el tratamiento del impuesto sobre el consumo y de las facturas conforme a las leyes de su propio país (consulta «Qué deben comprobar los operadores» más abajo).
 
-<!-- source: how-a-subscription-works 13d7fb3772b2 -->
+<!-- source: how-a-subscription-works 9a8fb4d7849a -->
 ## Cómo funciona una suscripción
 
 ![Flujo de una suscripción: el usuario paga en el proveedor de pagos, los eventos del proveedor hacen que el servidor lea el estado de vuelta, y el servidor concede o retira el rol del plan y registra el ingreso. Los pasos se enumeran a continuación.](images/supporter-flow.svg)
 
 De arriba abajo en el diagrama:
 
-- **Suscripción.** El usuario elige un plan y un intervalo (mes o año) en `/settings/supporter`. Tras la confirmación final, el servidor (`my serve`) crea la página de pago en el proveedor indicado en `payments` (`stripe` o `payjp`), y el usuario paga en esa página.
+- **Suscripción.** El usuario elige un plan y un intervalo (mes o año) en la página de mecenas (`/about/supporters`). Tras la confirmación final, el servidor (`my serve`) crea la página de pago en el proveedor indicado en `payments` (`stripe` o `payjp`), y el usuario paga en esa página.
 - **Eventos.** El proveedor envía sus eventos al endpoint de webhook `POST /payments/webhooks/{provider}`, que registra cada evento una sola vez y encola un trabajo. Un evento es solo una señal: el servidor nunca toma el estado de su contenido.
 - **Lectura de vuelta.** El trabajo `supporters.apply_payment_event`, y la conciliación `supporters.reconcile_payments` cada `payments_reconcile_interval`, leen de vuelta la suscripción y los movimientos de dinero desde la API del proveedor. La conciliación repara cualquier evento que no haya llegado.
 - **El estado y el rol.** El servidor deriva el estado de la suscripción a partir de lo que ha leído y de cada plazo vencido (por ejemplo, el período de gracia de 7 días), y con ello concede o retira el rol del plan.
@@ -55,10 +55,10 @@ Una vez que existe un plan, su rol ya no puede concederse ni revocarse a mano, y
 - **Portal del cliente**: el portal se abre para métodos de pago y facturas. Desactiva los cambios de plan en el portal y permite solo la cancelación al final del periodo. Los cambios de plan y las cancelaciones se hacen en las propias pantallas del servidor.
 - **Reembolsos**: el servidor reembolsa solo un pago que no compró nada: una segunda suscripción de un mismo pago, y un pago de una suscripción pendiente que se cerró. La guía del proveedor ([Stripe](payments-stripe.md), [PAY.JP](payments-payjp.md)) describe ambos. Todo otro reembolso es del operador, en el panel del proveedor. Un reembolso completo y una contracargo quitan el rol de inmediato y cancelan de inmediato la suscripción del proveedor. Un reembolso parcial no quita el rol. Ganar una contracargo no restablece el rol; el usuario se suscribe de nuevo.
 
-<!-- source: what-users-see 29a1564c7109 -->
+<!-- source: what-users-see 115a5df04a2e -->
 ## Lo que ven los usuarios
 
-- En la web, el usuario abre «Planes de apoyo» (`/settings/supporter`), elige un plan y un intervalo de pago (mes o año), pasa por una pantalla de confirmación final y continúa a la página de pago del proveedor. Los datos de la tarjeta nunca pasan por este servidor. La página de pago vuelve a esta pantalla, que entonces lee de nuevo el estado de la suscripción.
+- En la web, el usuario elige un plan y un intervalo de pago (mes o año) en la página de mecenas (`/about/supporters`), pasa por una pantalla de confirmación final y continúa a la página de pago del proveedor. Los datos de la tarjeta nunca pasan por este servidor. La página de pago vuelve a «Planes de apoyo y propinas» (`/settings/supporter`), que entonces lee de nuevo el estado de la suscripción.
   Mientras está suscrito, el usuario puede cambiar de plan desde la misma pantalla (una mejora de plan y un cambio de mensual a anual se aplican una vez pagada su diferencia prorrateada, mientras que una rebaja de plan y un cambio de anual a mensual se aplican al final del período), cancelar un cambio programado, cancelar la suscripción (las ventajas duran hasta el final del período) y deshacer una cancelación, y abrir el portal de clientes para métodos de pago y facturas.
   Cuando falla el pago de un cambio, o la tarjeta pide una autenticación que el cambio no puede solicitar, el plan se mantiene y el usuario ve un error con la forma de actualizar la tarjeta. No inicia el período de gracia ni envía la notificación de pago fallido; una renovación fallida sí lo hace.
 - Solo pueden suscribirse los usuarios de este servidor que tengan una dirección de correo electrónico confirmada y una cuenta que no esté suspendida ni programada para su eliminación. Un usuario puede tener un plan a la vez.
@@ -88,11 +88,11 @@ El texto de Web Push y de las notificaciones no lleva a la pantalla de pago. Sol
 
 Activar, desactivar y cancelar se escriben en el registro de auditoría como operaciones de la CLI. Crear, cambiar y retirar planes se hace en la administración o mediante la API de administración.
 
-<!-- source: the-list-of-members df4c915636dc -->
+<!-- source: the-list-of-members 2a4d64f019d0 -->
 ## La lista de miembros
 
 - El ajuste de la instancia `supporter_list_visibility` (la sección «Lista de mecenas» de la primera página de «Mecenas», para un administrador con `manage_settings`; consulta [instance-settings.md](instance-settings.md)) elige quién puede ver la lista de suscriptores actuales (`/about/supporters`). Con el valor predeterminado `off`, no aparece ni la lista ni el enlace desde `/about`.
-- La lista muestra solo a los suscriptores que eligieron figurar en la página «Insignias y lista de mecenas» de su configuración (por defecto no figura nadie). Muestra el nombre del plan y el avatar, el nombre para mostrar y el identificador de cada persona, y nunca importes, si el pago es mensual o anual, fechas ni recuentos.
+- La lista muestra solo a los suscriptores que eligieron figurar en «Lista de mecenas», dentro de «Planes de apoyo y propinas» de su configuración (por defecto no figura nadie). Muestra el nombre del plan y el avatar, el nombre para mostrar y el identificador de cada persona, y nunca importes, si el pago es mensual o anual, fechas ni recuentos.
 - La elección de figurar se conserva cuando el suscriptor cambia de plan, y desaparece cuando la suscripción termina (se quita el rol). Quien se suscribe de nuevo empieza sin figurar.
 - La página de la lista y su API envían siempre `noindex, noarchive`, diga lo que diga el ajuste de motores de búsqueda (`search_indexing`).
 

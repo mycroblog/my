@@ -3,7 +3,7 @@
 
 Escolha “Notificações” na navegação. A navegação mostra quantas notificações não foram lidas (“Notificações, 3 não lidas”).
 
-<!-- source: what-you-are-notified-of f82164242973 -->
+<!-- source: what-you-are-notified-of 40569124016f -->
 ## Do que você é notificado
 
 Quando alguém segue você, menciona você ou reage às suas publicações, isso aparece aqui. Os tipos que você pode ver são:
@@ -11,15 +11,15 @@ Quando alguém segue você, menciona você ou reage às suas publicações, isso
 - Menções, citações, impulsos, favoritos e reações com emoji às suas publicações. Vários impulsos ou favoritos de uma mesma publicação são agrupados em uma linha (“… e mais 2 pessoas impulsionaram sua publicação”). Uma resposta ou um impulso de outro servidor que esteja fora de quem você permite que responda ou impulsione a publicação, ou que aguarde a sua aprovação, não notifica ninguém de uma menção (veja [Publicar](posting.md#other-things-to-know)).
 - Seguidores: alguém seguiu você, pediu para seguir você ou aceitou o seu pedido de seguir. Um novo seguidor oferece “Seguir de volta”. A linha no topo, “… pedidos para seguir”, abre os pedidos que ainda aguardam, onde você escolhe “Aprovar” ou “Recusar” cada um, e ele então diz “Aprovado” ou “Recusado”.
 - Pedidos de aprovação: alguém pediu para responder, impulsionar ou citar a sua publicação, o que aguarda a sua aprovação, e o autor de uma publicação aprovou ou recusou a sua própria resposta, impulso ou citação. A linha no topo, “… aguardando a sua aprovação”, abre a lista onde você os responde (veja [Publicar](posting.md#who-can-reply-boost-and-quote)).
-- Novas publicações de contas cujas publicações você escolheu receber notificações (“Notificar-me de novas publicações”).
+- Novas publicações de contas cujas publicações você escolheu receber notificações (“Avisar sobre novas publicações”).
 - Uma enquete da qual você participou terminou.
 - Uma conta que você segue mudou para outra conta, e o que aconteceu com o seu seguimento.
 - Chat de voz: alguém iniciou uma sala de chat de voz ou convidou você para uma.
-- Eventos: alguém convidou você para um evento; os organizadores definiram a data de um evento cujas datas candidatas você respondeu, ou para o qual você foi convidado; um evento a que você vai, a que talvez vá ou para o qual foi convidado mudou de data, de lugar ou de sala de chat de voz, ou foi cancelado; um evento a que você vai ou a que talvez vá começa em breve (um lembrete) ou começa agora, ou alguém escreveu no mural dele (uma publicação que menciona você notifica apenas a menção); e a sala de chat de voz de um evento que você organiza não pode abrir, não pôde abrir no início ou ninguém entrou (o evento em si continua). Os lembretes chegam um dia e uma hora antes do início; um app pode alterá-los para até três horários, de 5 minutos a 7 dias antes, ou desativá-los. Quando a data muda, os lembretes seguem a nova data. Os e-mails de eventos nunca dizem onde o evento acontece, e os e-mails de lembrete são enviados na hora, em vez de esperar a notificação continuar sem leitura.
-- Avisos dos moderadores do servidor, o resultado de um recurso e a resolução de uma denúncia que você fez.
+- Eventos: alguém convidou você para um evento; os organizadores definiram a data de um evento cujas datas candidatas você respondeu, ou para o qual você foi convidado; um evento a que você vai, a que talvez vá ou para o qual foi convidado mudou de data, de lugar ou de sala de chat de voz, ou foi cancelado; um evento a que você vai ou a que talvez vá começa em breve (um lembrete) ou começa agora, ou alguém escreveu no mural dele (uma publicação que menciona você notifica apenas a menção); e a sala de chat de voz de um evento que você organiza não pode abrir, não pôde abrir no início ou ninguém entrou (o evento em si continua). Quando os lembretes chegam está em [Eventos](events.md#organizing-an-event); quando a data muda, os lembretes seguem a nova data. Os e-mails de eventos nunca dizem onde o evento acontece, e os e-mails de lembrete são enviados na hora, em vez de esperar a notificação continuar sem leitura.
+- Avisos dos moderadores do servidor, o resultado de uma contestação e a resolução de uma denúncia que você fez.
 - Comunicados e mensagens dos administradores sobre o servidor, por exemplo quando ele vai ser encerrado.
 - O máximo do servidor para manter publicações passará a valer para as suas publicações, e a partir de quando (veja [Excluir publicações antigas automaticamente](posting.md#deleting-old-posts-automatically)).
-- Uma publicação que você agendou não pôde ser publicada no horário, e o motivo, por exemplo porque a publicação a que ela responde não está mais disponível. O rascunho é mantido, para você corrigi-lo e agendá-lo de novo; “Abrir seus rascunhos” leva até ele. Esta notificação nunca é enviada por e-mail.
+- Uma publicação que você agendou não pôde ser publicada no horário, e o motivo, por exemplo porque a publicação a que ela responde não está mais disponível. O rascunho é mantido, para você corrigi-lo e agendá-lo de novo; “Abrir o rascunho” leva até ele. Esta notificação nunca é enviada por e-mail.
 - Moderadores e administradores também recebem notificações sobre o que os aguarda, como novas denúncias e novos cadastros.
 
 Cada notificação leva ao assunto dela, por exemplo “Abrir publicação” ou “Abrir a denúncia”.
@@ -28,7 +28,7 @@ Cada notificação leva ao assunto dela, por exemplo “Abrir publicação” ou
 ## Ler e filtrar
 
 “Todas” lista tudo, da mais nova para a mais antiga; “Menções” lista menções, citações e novas publicações que você pediu. Uma notificação
-passa a ser lida quando você clica nela ou age sobre ela, ou quando ela sai da tela por cima; “Marcar tudo como lido” lê todas.
+passa a ser lida quando você clica nela ou age sobre ela, ou quando ela sai da tela por cima; “Marcar todas como lidas” lê todas.
 O que você leu continua lido em todas as abas, em todos os dispositivos e depois que você recarrega a página, mesmo quando notificações mais antigas ainda
 não foram lidas. Novas notificações entram na lista enquanto a página estiver aberta.
 “Dispensar notificação”, no menu de uma notificação, a remove. “Silenciar conversa”, no menu de uma publicação, interrompe as notificações
@@ -43,7 +43,7 @@ também não chega até você por nenhum outro meio.
 
 - **Push**: “Notificações push” ali, ou “Ativar” acima das suas notificações, as envia a este dispositivo mesmo com o app fechado. O seu navegador pede permissão antes. No iPhone ou iPad, adicione o site à Tela de Início e abra-o a partir dela.
 - **Som**: “Som de notificação” toca um som neste dispositivo enquanto o app estiver aberto; “Tocar o som” o experimenta.
-- **E-mail**: somente em servidores que enviam e-mails. O link no fim de um e-mail de notificação para de enviar e-mails desse tipo (“Parar de receber estes e-mails”); as notificações continuam aparecendo no app. Se os e-mails para o seu endereço forem devolvidos ou marcados como spam, as configurações informam isso (“O envio de e-mail para o seu endereço está interrompido”).
+- **E-mail**: somente em servidores que enviam e-mails. O link no fim de um e-mail de notificação para de enviar e-mails desse tipo (“Parar de receber estes e-mails”); as notificações continuam aparecendo no app. Se os e-mails para o seu endereço forem devolvidos ou marcados como spam, as configurações informam isso (“O envio de e-mails para o seu endereço está suspenso”).
 
 Contas que você silencia não notificam você (veja [Bloquear e silenciar](safety.md)). Um filtro de palavras-chave que se aplica às
 notificações deixa de fora uma notificação sobre uma publicação que ele oculta, da lista, da contagem de não lidas, das notificações push e do
@@ -52,7 +52,7 @@ e-mail; uma notificação sobre uma publicação que ele apenas recolhe cita o f
 <!-- source: holding-notifications-from-people-you-dont-know 2cf86e359965 -->
 ## Reter notificações de pessoas que você não conhece
 
-“Notificações de pessoas que você pode não conhecer”, no fim das configurações de notificações, escolhe o que acontece com as
+“Notificações de pessoas que você talvez não conheça”, no fim das configurações de notificações, escolhe o que acontece com as
 notificações de pessoas que atendem a cada condição: “Pessoas que você não segue”, “Pessoas que não seguem você”, “Contas
 novas” (criadas há menos de 30 dias), “Mensagens diretas não solicitadas” (mensagens diretas que não respondem a uma
 das suas) e “Contas limitadas pelos moderadores”. Para cada condição, você escolhe:

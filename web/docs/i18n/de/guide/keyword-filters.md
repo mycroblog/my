@@ -9,7 +9,7 @@ Ein Stichwortfilter klappt Beiträge ein oder blendet sie aus, die eines seiner 
 Öffne „Stichwortfilter“ unter „Personen und Filter“ in den Einstellungen und wähle „Filter hinzufügen“:
 
 1. **Name:** was ein eingeklappter Beitrag an seiner Stelle zeigt („Passt zum Filter ‚Staffelfinale‘“), bis zu 50 Zeichen.
-2. **Passende Beiträge:** „Hinter dem Namen des Filters einklappen“ zeigt an der Stelle des Beitrags nur diesen Namen, mit „Anzeigen“ zum Lesen. „Ganz ausblenden“ lässt den Beitrag weg, und seine Benachrichtigung auch.
+2. **Passende Beiträge:** „Hinter dem Namen des Filters einklappen“ zeigt an der Stelle des Beitrags nur diesen Namen, mit „Anzeigen“ zum Lesen. „Vollständig ausblenden“ lässt den Beitrag weg, und seine Benachrichtigung auch.
 3. **Endet:** „Nie“, nach einer der angebotenen Dauern von 30 Minuten bis zu einer Woche oder „Zu einem Datum und einer Uhrzeit“.
 4. **Wörter:** ein oder mehrere Wörter oder Wendungen. „Wort hinzufügen“ fügt ein weiteres hinzu, bis zu 100 in einem Filter. „Ganzes Wort“ neben einem Wort lässt es nur als ganzes Wort passen (siehe [Wie Wörter passen](#how-words-match)).
 5. **Wo er gilt:** „Startseite und Listen“, „Benachrichtigungen“, „Öffentliche Timelines“ (die lokale, die föderierte und die Hashtag-Timelines), „Threads“ und „Profile“. Ein neuer Filter gilt überall; entferne die Haken bei den Orten, die du nicht möchtest.
@@ -23,7 +23,7 @@ Die Suche, deine Lesezeichen und Favoriten und deine Direktnachrichten werden ni
 
 Ein Beitrag, auf den ein einklappender Filter passt, zeigt nur „Passt zum Filter“ mit den Namen der Filter, die gepasst haben, und „Anzeigen“. Autor, Text und Bilder bleiben außer Sicht, und ein Screenreader liest nur diese Zeile, bis du „Anzeigen“ wählst; „Ausblenden“ klappt ihn wieder ein, ebenso wie das Zurückkehren zur Seite.
 
-Eine Benachrichtigung über einen solchen Beitrag zeigt dieselbe Zeile anstelle des Beitragstextes. Passt nur ein zitierter Beitrag, wird nur das Zitat eingeklappt, auch bei „Ganz ausblenden“, mit einem eigenen „Anzeigen“. Ein Boost wird nach dem Beitrag gefiltert, den er boostet.
+Eine Benachrichtigung über einen solchen Beitrag zeigt dieselbe Zeile anstelle des Beitragstextes. Passt nur ein zitierter Beitrag, wird nur das Zitat eingeklappt, auch bei „Vollständig ausblenden“, mit einem eigenen „Anzeigen“. Ein Boost wird nach dem Beitrag gefiltert, den er boostet.
 
 Ein Beitrag, den du selbst öffnest, über einen Link oder eine Benachrichtigung, wird eingeklappt statt ausgeblendet, damit der Link noch etwas zeigt.
 

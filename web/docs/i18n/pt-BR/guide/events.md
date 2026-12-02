@@ -36,7 +36,7 @@ Os links para mapas, reuniões online e os links de uma descrição abrem em uma
 
 Cada evento tem um mural para o que as pessoas precisam saber antes e durante ele. O organizador, os coorganizadores e as pessoas que responderam “Vou” ou “Talvez” veem a página do evento como duas abas, “Detalhes” e “Mural”; quem não é uma delas não vê mural nenhum. No mural, “Escrever no mural” abre o editor, e a publicação vai somente para o mural: ela nunca aparece em uma linha do tempo, em um perfil nem na busca, nunca é enviada a outros servidores e não pode ser impulsionada nem citada. As publicações do mural são editadas, excluídas, respondidas, favoritadas e reagidas como qualquer publicação. Quem pode escrever é uma escolha do organizador; quando você não pode, o mural diz quem pode. Depois que o evento é cancelado, ou 7 dias depois de ele terminar, o mural passa a ser somente leitura. Uma nova publicação no mural notifica quem o lê, e a notificação abre o mural.
 
-<!-- source: organizing-an-event e8a2d468ac33 -->
+<!-- source: organizing-an-event d9897f628eb5 -->
 ## Organizar um evento
 
 Escolha “Novo evento” na lista de eventos. O editor pede:
@@ -52,4 +52,4 @@ Na página do evento, o organizador e os coorganizadores aprovam participantes (
 
 Os moderadores do servidor também podem cancelar um evento; a página dele então informa isso, com o motivo deles. Alguns servidores permitem que apenas algumas pessoas criem eventos: quando você não pode, ao tentar criar um aparece “Você não pode criar eventos neste servidor.”
 
-Se você respondeu “Vou” ou “Talvez”, os lembretes chegam um dia e uma hora antes de o evento começar. Para todas as notificações de eventos (convites, alterações, cancelamentos, lembretes e novas publicações no mural), consulte [Notificações](notifications.md).
+Se você respondeu “Vou” ou “Talvez”, os lembretes chegam um dia e uma hora antes de o evento começar. “Lembretes de eventos” nas configurações os altera: até três, cada um de 5 minutos a 7 dias antes do início, ou “Nenhum”; “Restaurar os padrões” traz de volta os dois. Para todas as notificações de eventos (convites, alterações, cancelamentos, lembretes e novas publicações no mural), consulte [Notificações](notifications.md).

@@ -14,14 +14,16 @@ When someone follows you, mentions you, or reacts to your posts, it shows up her
 - A poll you took part in has ended.
 - An account you follow moved to another account, and what happened to your follow.
 - Voice chat: someone started a voice chat room, or invited you to one.
-- Events: someone invited you to an event; the organizers fixed the date of an event whose candidate dates you answered, or to which you were invited; an event you are going to, may go to, or were invited to changed its date, place, or voice chat room, or was cancelled; an event you are going to or may go to starts soon (a reminder) or starts now, or someone wrote on its board (a post that mentions you notifies you of the mention only); and the voice chat room of an event you organize cannot open, could not open at the start, or had nobody come (the event itself goes on). Reminders come one day and one hour before the start; an app can change these to up to three times, from 5 minutes to 7 days before, or turn them off. When the date changes, the reminders follow the new date. Event emails never say where the event is held, and reminder emails are sent at once instead of waiting for the notification to stay unread.
+- Events: someone invited you to an event; the organizers fixed the date of an event whose candidate dates you answered, or to which you were invited; an event you are going to, may go to, or were invited to changed its date, place, or voice chat room, or was cancelled; an event you are going to or may go to starts soon (a reminder) or starts now, or someone wrote on its board (a post that mentions you notifies you of the mention only); and the voice chat room of an event you organize cannot open, could not open at the start, or had nobody come (the event itself goes on). When reminders come is in [Events](events.md#organizing-an-event); when the date changes, the reminders follow the new date. Event emails never say where the event is held, and reminder emails are sent at once instead of waiting for the notification to stay unread.
 - Notices from the moderators of the server, the result of an appeal, and the resolution of a report you filed.
 - Announcements and messages of the administrators about the server, for example when it is going to close.
 - The server's maximum for keeping posts will apply to your posts, and from when (see [Deleting old posts automatically](posting.md#deleting-old-posts-automatically)).
-- A post you scheduled could not be published at its time, and why, for example because the post it replies to is no longer available. The draft is kept, so you can fix it and schedule it again; "Open your drafts" leads to it. This notification is never emailed.
+- A post you scheduled could not be published at its time, and why, for example because the post it replies to is no
+  longer available. The draft is kept, so you can fix it and schedule it again; "Open the draft" opens it in the
+  composer. This notification is never emailed.
 - Moderators and administrators also get notifications about what awaits them, such as new reports and sign-ups.
 
-Each notification links to what it is about, for example "Open post" or "Open the report".
+Choosing a notification opens what it is about.
 
 ## Reading and filtering
 

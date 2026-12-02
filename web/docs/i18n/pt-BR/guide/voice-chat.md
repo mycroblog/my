@@ -18,7 +18,7 @@ permissão para usar o microfone na primeira vez que você o ativa; se você rec
 navegador. Ao entrar, seu nome fica listado para todos que podem ver a sala. Você pode estar em uma sala de cada vez:
 entrar em outra sala tira você da primeira (“Mudar para cá”).
 
-Em uma sala, as pessoas são “Falantes” ou “Ouvintes”, e os papéis são Anfitrião, Coanfitrião, Falante e Ouvinte. Use
+Em uma sala, as pessoas são “Quem fala” ou “Quem ouve”, e os papéis são Anfitrião, Coanfitrião, Falante e Ouvinte. Use
 “Ativar microfone” e “Desativar microfone” para falar, “Levantar a mão” para pedir a palavra quando a sala não permite
 que todos falem, e “Sair” para ir embora.
 
@@ -43,7 +43,7 @@ O formulário pede:
 “Configurações da sala”, que a edita depois, e a “Convites”, onde você convida uma pessoa do seu servidor como ouvinte ou
 palestrante; ela recebe uma notificação e pode ver a sala a partir daí, até você revogar o convite.
 
-<!-- source: hosting d93d94c73f3a -->
+<!-- source: hosting 44d2ab1f5e67 -->
 ## Organizando
 
 O anfitrião e os coanfitriões gerenciam a sala. Selecionar um participante abre o que você pode fazer com ele: “Deixar falar”
@@ -54,7 +54,7 @@ não pode ver nem entrar na sala de novo. Os coanfitriões também convidam pess
 Quando o anfitrião sai enquanto outras pessoas estão na sala, elas escolhem quem será o próximo anfitrião, ou “Encerrar a sala para todos”. “Encerrar
 a sala…” em “Gerenciar a sala”, ou no fim de “Configurações da sala”, a encerra para todos de uma vez. Uma sala também termina quando
 todos saem, quando o anfitrião é desconectado, quando ela atinge o limite de tempo do servidor ou quando um moderador a encerra.
-“Chat de voz” nas configurações lista as salas que você organizou, quando cada uma abriu e terminou, e por quê.
+“Chats de voz que você criou” nas configurações lista as salas que você organizou, quando cada uma abriu e terminou, e por quê.
 
 <!-- source: notifications 85197d3e939c -->
 ## Notificações

@@ -25,7 +25,7 @@ De arriba abajo en el diagrama:
 
 1. En la cuenta nueva, añade esta cuenta como alias: «Alias», en «Cuenta y datos» de la configuración, en «Añadir un alias». «Mudar la cuenta» muestra el identificador de esta cuenta para escribirlo allí.
 2. En esta cuenta, abre «Mudar la cuenta» en «Cuenta y datos» de la configuración, que dice qué se mueve y qué se queda. En «Cuenta a la que te mudas», escribe el identificador de la cuenta nueva (como `@name@example.com`) o la dirección de su perfil, y elige «Mudar la cuenta».
-3. Confirma que eres tú con tu contraseña, una passkey o un proveedor vinculado. Si el servidor rechaza la mudanza, dice por qué.
+3. Confirma que eres tú con tu contraseña, una llave de acceso o una cuenta vinculada. Si el servidor rechaza la mudanza, dice por qué.
 
 Después de la mudanza, la cuenta antigua:
 
@@ -38,8 +38,8 @@ servidores. Los seguidores que ya se mudaron se quedan con la cuenta nueva.
 <!-- source: deactivating-or-deleting-this-account 599007a2d409 -->
 ## Desactivar o eliminar esta cuenta
 
-En «Cuenta y datos» de la configuración, «Desactivar la cuenta» oculta la cuenta y cierra tu sesión en todas partes: inicia sesión
-de nuevo antes de la fecha que indica la página para recuperarla, o se eliminará entonces. «Eliminar la cuenta» la elimina de inmediato, para
+En «Cuenta y datos» de la configuración, «Desactivar cuenta» oculta la cuenta y cierra tu sesión en todas partes: inicia sesión
+de nuevo antes de la fecha que indica la página para recuperarla, o se eliminará entonces. «Eliminar cuenta» la elimina de inmediato, para
 siempre. «Exporta» antes tus datos.
 
 <!-- source: moving-to-this-account 4b769e76357c -->
@@ -49,7 +49,7 @@ Añade la cuenta desde la que te mudas como alias en «Alias», en la configurac
 no cambia nada; solo permite que la otra cuenta mueva sus seguidores hacia ti. Puedes tener 5 alias, y
 «Quitar» elimina uno.
 
-<!-- source: taking-your-follows-with-you 09ca5e285436 -->
+<!-- source: taking-your-follows-with-you c4004513a24c -->
 ## Llevarte lo que sigues
 
 «Exportar» e «Importar», en «Cuenta y datos» de la configuración, exportan e importan archivos CSV en el formato que usa Mastodon.
@@ -58,7 +58,7 @@ importarlos en la cuenta nueva. Mastodon no tiene un archivo de etiquetas seguid
 este importa ese archivo. «Combinar» conserva lo que tienes y añade lo que enumera el archivo; «Reemplazar» deja la lista exactamente como la
 del archivo. «Vista previa» muestra lo que haría un archivo antes de elegir «Importar»; la importación se ejecuta entonces en segundo plano.
 
-«Solicitar un archivo», en «Exportar», prepara un archivo ZIP con tus publicaciones, tu perfil, tus filtros de palabras clave, tus notas privadas y tus
+«Solicitar un archivo», en «Exportar», prepara un archivo ZIP con tus publicaciones, tu perfil, tus filtros de palabras clave, tus notas privadas, las acciones de moderación sobre tu cuenta y tus
 seguidos, etiquetas seguidas, bloqueos, silenciados, servidores silenciados y marcadores, para descargarlo allí cuando esté listo.
 
 <!-- source: when-an-account-you-follow-moves 81ab63afe43d -->

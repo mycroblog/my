@@ -1,0 +1,60 @@
+<!-- source: the-app-and-how-it-looks 0af05b18114b -->
+# L’application et son apparence
+
+Le client web d’un serveur mycroblog fonctionne dans tout navigateur récent, sur un téléphone ou un ordinateur, et peut être installé comme une application. « Affichage et publication », dans les paramètres, choisit sa langue, son fuseau horaire, son apparence, et ce par quoi commence une nouvelle publication.
+
+<!-- source: installing-the-app 8ce1da7b575b -->
+## Installer l’application
+
+L’application s’installe depuis le navigateur, à partir de l’adresse du serveur ; elle n’a pas de boutique à elle.
+
+- **Sur un iPhone ou un iPad** : ouvrez le serveur dans Safari, choisissez Partager, puis Sur l’écran d’accueil.
+- **Sur un téléphone Android** : ouvrez le serveur dans Chrome et choisissez Ajouter à l’écran d’accueil, ou Installer l’application, dans son menu.
+- **Sur un ordinateur** : dans un navigateur qui installe des applications web, comme Chrome ou Edge, choisissez le bouton d’installation dans la barre d’adresse ou Installer dans le menu.
+
+L’application prend le nom et l’icône du serveur, et s’ouvre sur votre chronologie d’accueil.
+
+<!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
+## Ce qui change une fois l’application installée
+
+L’application installée s’ouvre dans une fenêtre à elle, sans la barre d’adresse ni les onglets du navigateur. Là où le système affiche des badges, son icône indique combien de vos notifications ne sont pas lues. Sur un iPhone ou un iPad, les notifications push ne fonctionnent que dans l’application installée (voir [Choisir comment elles vous parviennent](notifications.md#choosing-how-they-reach-you)).
+
+Le reste fonctionne de la même façon dans le navigateur et dans l’application installée :
+
+- **Hors ligne** : l’application conserve ses propres fichiers sur l’appareil, elle démarre donc même lorsque le serveur est injoignable, ou ne répond pas dans les 3 secondes. Sans réseau, elle indique « Vous êtes hors ligne. Ce que vous voyez peut être obsolète jusqu’à la reconnexion. », et lorsque le serveur ne répond pas, « Le serveur ne répond pas. Ce que vous voyez peut être obsolète jusqu’à son retour. » Les images que vous avez vues sont conservées un temps aussi. Se déconnecter supprime ce que l’application a conservé.
+- **Mises à jour** : lorsque le serveur a une version plus récente de l’application, un message indique « Une version plus récente de l’application est prête. » ; « Mettre à jour » la charge. Lorsque votre version ne fonctionne plus avec le serveur, le message indique « Cette version de l’application ne fonctionne plus avec le serveur. Mettez-la à jour pour continuer. » et reste jusqu’à ce que vous la mettiez à jour.
+
+<!-- source: choosing-the-language-and-the-time-zone ca9d6188dec1 -->
+## Choisir la langue et le fuseau horaire
+
+Sous « Langue et région » :
+
+- **« Langue d’affichage »** : « Identique au navigateur », ou l’une des langues de l’application. Elle change toute l’application d’un coup, et sert aussi pour les e-mails et les notifications push qui vous sont envoyés.
+- **« Fuseau horaire »** : « Identique au navigateur », ou un fuseau horaire. L’application y affiche les heures, et vous y programmez vos publications.
+
+Ces deux réglages sont conservés avec votre compte, de sorte que chaque appareil sur lequel vous vous connectez les utilise ; « Identique au navigateur » suit le navigateur de chaque appareil.
+
+<!-- source: choosing-how-it-looks f52fc090cedf -->
+## Choisir son apparence
+
+Sous « Affichage » :
+
+- **« Clair ou sombre »** : « Identique à l’appareil », « Clair » ou « Sombre ». Il n’est conservé que sur cet appareil, pas avec votre compte, de sorte que chaque appareil peut avoir le sien.
+- **« Aperçus de liens dans les publications »** : « Grand » ou « Petit », la taille de la carte qui affiche un lien dans une publication.
+
+L’application suit le réglage de votre appareil pour réduire les animations : lorsqu’il est activé, les écrans changent sans mouvement, et les GIF et les émojis personnalisés animés restent immobiles.
+
+<!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
+## Choisir ce par quoi commence une nouvelle publication
+
+Sous « Nouvelles publications », une nouvelle publication commence avec :
+
+- **« Qui peut la voir »** : « Public », « Voisins », « Public discret » ou « Abonnés uniquement » (voir [Qui peut voir une publication](posting.md#who-can-see-a-post)).
+- **« Langue de la publication »** : « Identique à la langue d’affichage », ou une autre langue.
+- **« Exiger des descriptions de médias »** : lorsqu’il est activé, les médias ont besoin d’une description avant que vous puissiez les publier. Sur un serveur qui exige une description pour tous les médias, il est toujours activé.
+
+Sous « Qui peut répondre, booster et citer », « Qui peut répondre », « Qui peut booster » et « Qui peut citer » proposent les mêmes choix que pour une publication isolée (voir [Qui peut répondre, booster et citer](posting.md#who-can-reply-boost-and-quote)). Vous pouvez changer tous ces choix dans chaque publication.
+
+Sous « Chronologies », « Langues à afficher » et « Afficher les nouvelles publications dès leur arrivée » changent ce qu’affichent vos chronologies (voir [Chronologies](following.md#timelines)).
+
+Chaque choix est enregistré dès que vous le faites : la ligne sous son nom indique « Enregistré », ou « L’enregistrement a échoué. » avec « Réessayer ».

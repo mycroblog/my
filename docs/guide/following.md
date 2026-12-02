@@ -2,12 +2,12 @@
 
 ## Finding people
 
-"Search" finds people by name or handle, and hashtags; for another server's account, enter `@username@server` or the
-address of its profile. When you are signed in, the server looks up an account it does not know yet on its own server;
-visitors who are not signed in only find accounts the server already knows. Some servers do not look up accounts of other servers at all, and then
-only the accounts they already know are found. The "Posts" tab searches the words of posts when the server offers it;
-it finds public posts, and posts for neighbors when you are signed in, and only of
-authors who allow it (authors can opt out in their profile settings).
+"Search" finds people by name or handle, on this server and on others ([Search](search.md)).
+
+The server also suggests people of this server to follow, under "Suggested for you": on your home timeline while you
+follow no one, and on "Search" before you type. "Find more people" lists them all. The suggestions are the accounts the
+server's operators chose, then accounts that posted recently, leaving out those you follow and those that turned off
+"Appear in suggestions and in search by name". A server of one person suggests no one.
 
 On a profile of an account on another server, the page shows only the posts this server has received and links to the
 original profile ("See on ...").
@@ -71,8 +71,8 @@ Replies come too; boosts do not, and neither do posts of people you block or mut
 the server keeps off its public timelines. Home shows only the posts this server already has: following a hashtag does
 not fetch posts from other servers.
 
-You can follow up to 100 hashtags. "Followed hashtags", under "Relationships" in the settings, lists them, the latest
-first, and lets you "Unfollow" them.
+You can follow up to 100 hashtags. "Followed hashtags", under "Blocks, mutes, and hashtags" in the settings, lists them,
+the latest first, and lets you "Unfollow" them.
 
 ## Featured hashtags
 
@@ -86,8 +86,6 @@ that server.
 A featured hashtag opens that person's posts with the hashtag, newest first, that you may see on their profile
 ("Posts of Alice with #cats"); boosts are not listed. "All posts with #cats" opens the page of the hashtag with
 everyone's posts.
-
-While you follow no one, your home timeline shows people the server suggests; "Search" shows them before you type.
 
 ## Private notes
 

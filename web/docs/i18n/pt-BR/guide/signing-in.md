@@ -9,7 +9,7 @@ linka no cadastro informam as regras dele; este guia descreve apenas como o `my`
 <!-- source: creating-an-account 6f66cdf29cd2 -->
 ## Criando uma conta
 
-Escolha “Cadastrar-se” na navegação (ou “Criar uma conta” na página de entrada). O formulário pede:
+Escolha “Cadastrar-se” na navegação (ou “Criar conta” na página de entrada). O formulário pede:
 
 - **Nome de usuário**: letras (a-z), dígitos e sublinhados. Seu identificador é `@username@this-server`, e você não pode mudar o nome de usuário depois.
 - **Endereço de e-mail**: você entra com ele.
@@ -28,26 +28,27 @@ Quais desses campos você vê depende de como o servidor aceita contas novas:
 | É fechado | A página diz que o servidor não está aceitando contas novas. |
 | Registra apenas por provedores de login | Você se cadastra com um provedor que o servidor oferece (por exemplo “Entrar com GitHub”) em vez de uma senha. |
 
-Se o servidor envia e-mail, ele envia um link para confirmar seu endereço de e-mail. Abra-o e escolha “Confirmar endereço de e-mail”.
+Se o servidor envia e-mail, ele envia um link para confirmar seu endereço de e-mail. Abra-o e escolha “Confirmar e-mail”.
 Até a conta ser aprovada e o endereço ser confirmado, você pode entrar, mas só vê o que está esperando
 (“Sua conta ainda não está pronta”).
 
 Depois do cadastro, uma etapa de boas-vindas pede um nome de exibição e um avatar, ambos opcionais (“Pular por enquanto”); enquanto você não segue ninguém, sua
 linha do tempo inicial mostra as pessoas que o servidor sugere, se ele sugerir alguma.
 
-<!-- source: signing-in fcfbfa76f1d0 -->
+<!-- source: signing-in 53443eb4184a -->
 ## Entrando
 
 Escolha “Entrar” na navegação. O cliente web envia você à página de login do servidor e traz você de volta já conectado.
 Nessa página você pode:
 
 - Informar seu endereço de e-mail e sua senha.
-- Escolher “Entrar com uma chave de acesso”, depois de ter adicionado uma passkey em “Passkeys” nas configurações.
-- Escolher um botão em “Ou entre com”, quando o servidor oferece provedores de login e você vinculou uma conta desse provedor em “Contas vinculadas” nas configurações.
+- Escolher “Entrar com uma chave de acesso”, depois de ter [adicionado uma chave de acesso](security.md#adding-a-passkey).
+- Escolher um botão em “Ou entre com”, quando o servidor oferece provedores de login e você
+  [vinculou uma conta](security.md#linking-an-account-of-a-login-provider) desse provedor.
 - Escolher “Esqueceu a senha?” para receber um link que define uma nova senha. Definir uma nova senha desconecta você em todos os lugares. Um servidor que não envia e-mails não consegue enviar o link: peça aos administradores dele.
 
-Se você ativou a autenticação em dois fatores, a página então pede o código de seis dígitos do seu aplicativo autenticador,
-ou um dos seus códigos de recuperação. Depois de muitas tentativas erradas, a página faz você esperar alguns minutos e
+Se você ativou a autenticação em duas etapas, a página então pede um código (
+[Entrando com um código](security.md#signing-in-with-a-code)). Depois de muitas tentativas erradas, a página faz você esperar alguns minutos e
 informa quanto tempo.
 
 <!-- source: an-account-that-cannot-be-used-yet 8e6bc1791f14 -->
@@ -57,24 +58,31 @@ Depois de entrar, você pode ver uma página no lugar do aplicativo:
 
 - Seu cadastro está aguardando a aprovação de um moderador, ou não foi aprovado.
 - Você precisa confirmar seu endereço de e-mail. “Enviar o link de novo” envia um novo link.
-- Sua conta está restrita por um moderador. A página lista as ações em vigor e permite contestar uma vez (“Contestar esta ação”). As mesmas ações aparecem em “Situação da conta” nas configurações.
+- Sua conta está restrita por um moderador. A página lista as ações em vigor e permite contestar uma vez (“Contestar esta ação”). As mesmas ações aparecem em “Status da conta” nas configurações.
 - Você desativou a conta. “Reativar sua conta” a traz de volta até a data em que ela seria excluída; “Excluir conta” a exclui na hora.
 
-<!-- source: signing-out 053a33c01d8e -->
+<!-- source: signing-out d7507a874e5d -->
 ## Saindo
 
 Escolha “Sair…”, a última linha das configurações, e confirme com “Sair”. Isso encerra a sessão deste navegador; seus outros
-navegadores e apps continuam conectados. “Navegadores conectados”, em “Segurança” nas configurações, lista os navegadores conectados
-à sua conta e encerra a sessão deles.
+navegadores e apps continuam conectados. Para sair dos seus outros navegadores, veja
+[Saindo de outros navegadores](security.md#signing-out-other-browsers).
 
-<!-- source: settings 4cd29f4ed978 -->
+<!-- source: settings e3115ec89e31 -->
 ## Configurações
 
-“Configurações” na navegação abre as configurações. Elas reúnem “Perfil”, que muda a aparência da sua conta e onde
-ela é encontrada; “Exibição e publicação”; “Notificações”; “Relacionamentos”, que lista as contas que você bloqueia e silencia, os
-servidores que você silencia e as hashtags que você segue, cada uma com o botão que desfaz a ação; “Filtros de palavras-chave”, que lista seus
-filtros e os adiciona, altera e exclui; “Segurança”, onde você gerencia sua senha, passkeys, autenticação
-em dois fatores, contas vinculadas e navegadores conectados; “Apps”, que lista os apps que você autorizou a usar sua conta,
-que você pode revogar, e os apps que você registrou; “Convites”, quando você pode criar convites, que cria links de convite
-e os revoga; e “Conta e dados”, que reúne “Status da conta”, seus dados e publicações, e a mudança, a desativação ou a
-exclusão da conta ([Mudando sua conta](moving-your-account.md)).
+“Configurações” na navegação abre as configurações, em quatro grupos. Algumas entradas aparecem apenas onde se aplicam.
+
+- “Geral”: “Perfil” ([Seu perfil](profile.md)); “Exibição e publicação” ([O app e sua aparência](app-and-display.md));
+  “Notificações” ([Notificações](notifications.md)); “Chats de voz que você criou” (
+  [Chat de voz](voice-chat.md#hosting)); “Lembretes de eventos” ([Eventos](events.md#organizing-an-event)); “Emojis personalizados”
+  ([Pedindo emojis personalizados](custom-emoji.md)); e “Planos de apoio e gorjetas” (
+  [Apoiando seu servidor](supporters.md)).
+- “Pessoas e filtros”: “Bloqueios, silenciados e hashtags”, que lista as contas que você bloqueia e silencia, os servidores que você silencia
+  e as hashtags que você segue, cada uma com o botão que desfaz a ação ([Bloquear e silenciar](safety.md)); e “Filtros de palavras-chave”
+  ([Filtros de palavras-chave](keyword-filters.md)).
+- “Acesso e segurança”: “Segurança” ([Mantendo sua conta segura](security.md)); “Apps” e “Convites”
+  ([Apps, convites e seus dados](apps-and-data.md)).
+- “Conta”: “Conta e dados”, que reúne “Status da conta”
+  ([Quando um moderador age sobre a sua conta](reporting.md#when-a-moderator-acts-on-your-account)), seus dados e publicações,
+  e a mudança, a desativação ou a exclusão da conta ([Mudando sua conta](moving-your-account.md)).

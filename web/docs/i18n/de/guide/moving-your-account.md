@@ -8,7 +8,7 @@ Du kannst dein Konto auf ein anderes Konto umziehen, auf demselben oder auf eine
 
 | Zieht um | Bleibt beim alten Konto |
 | --- | --- |
-| Deine Follower | Deine Beiträge, die Konten, denen du folgst, deine Sperren, Stummschaltungen und Lesezeichen |
+| Deine Follower | Deine Beiträge, die Konten, denen du folgst, deine Blockierungen, Stummschaltungen und Lesezeichen |
 
 ![Links das alte Konto, rechts das neue Konto: ein Alias, der Umzug, deine Follower, die zum neuen Konto wechseln, und was beim alten Konto bleibt. Die Liste unten sagt dasselbe.](images/account-move.svg)
 
@@ -17,7 +17,7 @@ Von oben nach unten im Diagramm:
 1. **Einen Alias hinzufügen.** Füge im neuen Konto das alte Konto unter „Aliasse“ hinzu.
 2. **Konto umziehen.** Wähle im alten Konto „Konto umziehen“ und nenne das neue Konto.
 3. **Was umzieht.** Deine Follower folgen dem neuen Konto. Das alte Konto sagt „Dieses Konto ist umgezogen nach …“: Du kannst dich dort weiterhin anmelden, lesen und deine Daten exportieren.
-4. **Was hier bleibt.** Deine Beiträge, die Konten und Hashtags, denen du folgst, und deine Sperren, Stummschaltungen und Lesezeichen bleiben beim alten Konto. Deine Beiträge ziehen nicht um. Nimm den Rest als CSV-Dateien mit, mit „Exportieren“ im alten Konto und „Importieren“ im neuen ([deine Folgen mitnehmen](#taking-your-follows-with-you)).
+4. **Was hier bleibt.** Deine Beiträge, die Konten und Hashtags, denen du folgst, und deine Blockierungen, Stummschaltungen und Lesezeichen bleiben beim alten Konto. Deine Beiträge ziehen nicht um. Nimm den Rest als CSV-Dateien mit, mit „Exportieren“ im alten Konto und „Importieren“ im neuen ([deine Folgen mitnehmen](#taking-your-follows-with-you)).
 
 <!-- source: moving-from-this-account 8470ed8a1f13 -->
 ## Von diesem Konto umziehen
@@ -48,17 +48,17 @@ Füge das Konto, von dem du umziehst, als Alias unter „Aliasse“ in den Einst
 ändert nichts; er erlaubt dem anderen Konto nur, seine Follower zu dir umzuziehen. Du kannst 5 Aliasse haben, und
 „Entfernen“ löscht einen.
 
-<!-- source: taking-your-follows-with-you 09ca5e285436 -->
-## Deine Folgen mitnehmen
+<!-- source: taking-your-follows-with-you c4004513a24c -->
+## Deine Follows mitnehmen
 
-„Exportieren“ und „Importieren“ unter „Konto und Daten“ in den Einstellungen exportieren und importieren CSV-Dateien im Format, das Mastodon verwendet.
-Du kannst „Folgt“, „Gefolgte Hashtags“, „Gesperrte Konten“, „Stummgeschaltete Konten“, „Stummgeschaltete Server“ und „Lesezeichen“ exportieren und
+„Export“ und „Import“ unter „Konto und Daten“ in den Einstellungen exportieren und importieren CSV-Dateien im Format, das Mastodon verwendet.
+Du kannst „Follows“, „Gefolgte Hashtags“, „Blockierte Konten“, „Stummgeschaltete Konten“, „Stummgeschaltete Server“ und „Lesezeichen“ exportieren und
 im neuen Konto importieren. Mastodon hat keine Datei für gefolgte Hashtags, daher importiert diese Datei nur ein Server, der dieselbe Software wie
 dieser ausführt. „Zusammenführen“ behält, was du hast, und fügt hinzu, was die Datei auflistet; „Ersetzen“ macht die Liste genau zu dem, was die Datei
-auflistet. „Vorschau“ zeigt, was eine Datei bewirken würde, bevor du „Importieren“ wählst; der Import läuft dann im Hintergrund.
+auflistet. „Vorschau“ zeigt, was eine Datei bewirken würde, bevor du „Import“ wählst; der Import läuft dann im Hintergrund.
 
-„Archiv anfordern“ unter „Exportieren“ bereitet ein ZIP-Archiv deiner Beiträge, deines Profils, deiner Stichwortfilter, deiner privaten Notizen und deiner
-Folgen, gefolgten Hashtags, Sperren, Stummschaltungen, stummgeschalteten Server und Lesezeichen vor, das du dort herunterlädst, sobald es bereit ist.
+„Archiv anfordern“ unter „Export“ bereitet ein ZIP-Archiv deiner Beiträge, deines Profils, deiner Stichwortfilter, deiner privaten Notizen, der Moderationsmaßnahmen gegen dein Konto und deiner
+Follows, gefolgten Hashtags, Blockierungen, Stummschaltungen, stummgeschalteten Server und Lesezeichen vor, das du dort herunterlädst, sobald es bereit ist.
 
 <!-- source: when-an-account-you-follow-moves 81ab63afe43d -->
 ## Wenn ein Konto, dem du folgst, umzieht

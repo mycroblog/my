@@ -38,12 +38,14 @@ Choose "Sign in" in the navigation. The web client sends you to the server's sig
 in. On that page you can:
 
 - Enter your email address and password.
-- Choose "Sign in with a passkey", once you have added a passkey under "Passkeys" in the settings.
-- Choose a button under "Or sign in with", when the server offers login providers and you linked an account of that provider under "Linked accounts" in the settings.
+- Choose "Sign in with a passkey", once you have [added a passkey](security.md#adding-a-passkey).
+- Choose a button under "Or sign in with", when the server offers login providers and you
+  [linked an account](security.md#linking-an-account-of-a-login-provider) of that provider.
 - Choose "Forgot your password?" to get a link that sets a new password. Setting a new password signs you out everywhere. A server that sends no email cannot send the link: ask its administrators.
 
-If you turned on two-factor authentication, the page then asks for the six-digit code of your authenticator app, or one
-of your recovery codes. After too many failed attempts the page makes you wait a few minutes and says how long.
+If you turned on two-factor authentication, the page then asks for a code (
+[Signing in with a code](security.md#signing-in-with-a-code)). After too many failed attempts the page makes you wait a few minutes and
+says how long.
 
 ### An account that cannot be used yet
 
@@ -57,16 +59,23 @@ After signing in you may see a page instead of the app:
 ## Signing out
 
 Choose "Sign out…", the last row of the settings, and confirm with "Sign out". It signs this browser out; your other
-browsers and apps stay signed in. "Signed-in browsers", under "Security" in the settings, lists the browsers signed in
-to your account and signs them out.
+browsers and apps stay signed in. To sign out your other browsers, see
+[Signing out other browsers](security.md#signing-out-other-browsers).
 
 ## Settings
 
-"Settings" in the navigation opens the settings. They hold "Profile", which changes how your account looks and where
-it is found; "Display and posting"; "Notifications"; "Relationships", which lists the accounts you block and mute, the
-servers you mute and the hashtags you follow, each with the button that undoes it; "Keyword filters", which lists your
-filters and adds, changes and deletes them; "Security", where you manage your password, passkeys, two-factor
-authentication, linked accounts, and signed-in browsers; "Apps", which lists the apps you allowed to use your account,
-which you can revoke, and the apps you registered; "Invites", when you can create invites, which creates invite links
-and revokes them; and "Account and data", which holds "Account status", your data and posts, and moving, deactivating or
-deleting the account ([Moving your account](moving-your-account.md)).
+"Settings" in the navigation opens the settings, in four groups. Some entries show only where they apply.
+
+- "General": "Profile" ([Your profile](profile.md)); "Display and posting" (
+  [The app and how it looks](app-and-display.md)); "Notifications" ([Notifications](notifications.md)); "Voice chats you hosted" (
+  [Voice chat](voice-chat.md#hosting)); "Event reminders" ([Events](events.md#organizing-an-event)); "Custom emoji"
+  ([Requesting custom emoji](custom-emoji.md)); and "Supporter plans and tips" (
+  [Supporting your server](supporters.md)).
+- "People and filters": "Blocks, mutes, and hashtags", which lists the accounts you block and mute, the servers you mute
+  and the hashtags you follow, each with the button that undoes it ([Blocking and muting](safety.md)); and "Keyword
+  filters" ([Keyword filters](keyword-filters.md)).
+- "Sign-in and access": "Security" ([Keeping your account secure](security.md)); "Apps" and "Invites"
+  ([Apps, invites, and your data](apps-and-data.md)).
+- "Account": "Account and data", which holds "Account status"
+  ([When a moderator acts on your account](reporting.md#when-a-moderator-acts-on-your-account)), your data and posts,
+  and moving, deactivating or deleting the account ([Moving your account](moving-your-account.md)).

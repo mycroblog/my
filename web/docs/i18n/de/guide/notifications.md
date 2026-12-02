@@ -4,26 +4,26 @@
 Wähle in der Navigation „Benachrichtigungen“. Die Navigation zeigt, wie viele Benachrichtigungen ungelesen sind
 („Benachrichtigungen, 3 ungelesen“).
 
-<!-- source: what-you-are-notified-of f82164242973 -->
+<!-- source: what-you-are-notified-of 40569124016f -->
 ## Worüber du benachrichtigt wirst
 
 Wenn dir jemand folgt, dich erwähnt oder auf deine Beiträge reagiert, erscheint es hier. Diese Arten kannst du sehen:
 
 - Erwähnungen, Zitate, Boosts, Favoriten und Emoji-Reaktionen auf deine Beiträge. Mehrere Boosts oder Favoriten eines Beitrags werden in einer Zeile zusammengefasst („… und 2 andere haben deinen Beitrag geboostet“). Eine Antwort oder ein Boost von einem anderen Server, die außerhalb dessen liegen, wem du das Antworten oder Boosten des Beitrags erlaubst, oder die auf deine Genehmigung warten, benachrichtigt niemanden über eine Erwähnung (siehe [Beiträge](posting.md#other-things-to-know)).
 - Folgen: Jemand ist dir gefolgt, hat angefragt, dir zu folgen, oder hat deine Folgeanfrage angenommen. Bei einem Folgen wird „Zurückfolgen“ angeboten. Die Zeile ganz oben, „… Folgeanfragen“, öffnet die Anfragen, die noch warten, wo du jede „Genehmigen“ oder „Ablehnen“ kannst und sie dann „Genehmigt“ oder „Abgelehnt“ sagt.
-- Genehmigungsanfragen: Jemand hat angefragt, auf deinen Beitrag zu antworten, ihn zu boosten oder zu zitieren, was auf deine Genehmigung wartet, und die Autorin oder der Autor eines Beitrags hat deine eigene Antwort, deinen Boost oder dein Zitat genehmigt oder abgelehnt. Die Zeile ganz oben, „… warten auf deine Genehmigung“, öffnet die Liste, in der du sie beantwortest (siehe [Beiträge](posting.md#who-can-reply-boost-and-quote)).
-- Neue Beiträge von Konten, über deren Beiträge du benachrichtigt werden wolltest („Über neue Beiträge benachrichtigen“).
+- Genehmigungsanfragen: Jemand hat angefragt, auf deinen Beitrag zu antworten, ihn zu boosten oder zu zitieren, was auf deine Genehmigung wartet, und der Autor eines Beitrags hat deine eigene Antwort, deinen Boost oder dein Zitat genehmigt oder abgelehnt. Die Zeile ganz oben, „… warten auf deine Genehmigung“, öffnet die Liste, in der du sie beantwortest (siehe [Beiträge](posting.md#who-can-reply-boost-and-quote)).
+- Neue Beiträge von Konten, über deren Beiträge du benachrichtigt werden wolltest („Bei neuen Beiträgen benachrichtigen“).
 - Eine Umfrage, an der du teilgenommen hast, ist beendet.
 - Ein Konto, dem du folgst, ist zu einem anderen Konto umgezogen, und was mit deinem Folgen geschehen ist.
 - Sprachchat: Jemand hat einen Sprachchat-Raum gestartet oder dich in einen eingeladen.
-- Veranstaltungen: Jemand hat dich zu einer Veranstaltung eingeladen; die Organisatoren haben den Termin einer Veranstaltung festgelegt, deren Terminvorschläge du beantwortet hast oder zu der du eingeladen warst; eine Veranstaltung, an der du teilnimmst, vielleicht teilnimmst oder zu der du eingeladen warst, hat Datum, Ort oder Sprachchat-Raum geändert oder wurde abgesagt; eine Veranstaltung, an der du teilnimmst oder vielleicht teilnimmst, beginnt bald (eine Erinnerung) oder beginnt jetzt, oder jemand hat auf ihrer Pinnwand geschrieben (ein Beitrag, der dich erwähnt, benachrichtigt dich nur über die Erwähnung); und der Sprachchat-Raum einer Veranstaltung, die du organisierst, kann nicht geöffnet werden, konnte zum Beginn nicht geöffnet werden oder es kam niemand (die Veranstaltung selbst findet weiter statt). Erinnerungen kommen einen Tag und eine Stunde vor dem Beginn; eine App kann diese auf bis zu drei Zeitpunkte zwischen 5 Minuten und 7 Tagen vorher ändern oder ausschalten. Ändert sich das Datum, folgen die Erinnerungen dem neuen Datum. E-Mails zu Veranstaltungen nennen nie, wo die Veranstaltung stattfindet, und Erinnerungs-E-Mails werden sofort gesendet, statt zu warten, ob die Benachrichtigung ungelesen bleibt.
+- Veranstaltungen: Jemand hat dich zu einer Veranstaltung eingeladen; die Organisatoren haben den Termin einer Veranstaltung festgelegt, deren Terminvorschläge du beantwortet hast oder zu der du eingeladen warst; eine Veranstaltung, an der du teilnimmst, vielleicht teilnimmst oder zu der du eingeladen warst, hat Datum, Ort oder Sprachchat-Raum geändert oder wurde abgesagt; eine Veranstaltung, an der du teilnimmst oder vielleicht teilnimmst, beginnt bald (eine Erinnerung) oder beginnt jetzt, oder jemand hat auf ihrer Pinnwand geschrieben (ein Beitrag, der dich erwähnt, benachrichtigt dich nur über die Erwähnung); und der Sprachchat-Raum einer Veranstaltung, die du organisierst, kann nicht geöffnet werden, konnte zum Beginn nicht geöffnet werden oder es kam niemand (die Veranstaltung selbst findet weiter statt). Wann Erinnerungen kommen, steht unter [Veranstaltungen](events.md#organizing-an-event); ändert sich das Datum, folgen die Erinnerungen dem neuen Datum. E-Mails zu Veranstaltungen nennen nie, wo die Veranstaltung stattfindet, und Erinnerungs-E-Mails werden sofort gesendet, statt zu warten, ob die Benachrichtigung ungelesen bleibt.
 - Mitteilungen der Moderatoren des Servers, das Ergebnis eines Einspruchs und die Erledigung einer Meldung, die du gemacht hast.
 - Ankündigungen und Nachrichten der Administratoren über den Server, zum Beispiel wenn er schließen wird.
 - Das Maximum des Servers für die Aufbewahrung von Beiträgen gilt künftig für deine Beiträge, und ab wann (siehe [Alte Beiträge automatisch löschen](posting.md#deleting-old-posts-automatically)).
-- Ein Beitrag, den du geplant hattest, konnte zur vorgesehenen Zeit nicht veröffentlicht werden, und warum, zum Beispiel weil der Beitrag, auf den er antwortet, nicht mehr verfügbar ist. Der Entwurf bleibt erhalten, sodass du es beheben und ihn erneut planen kannst; „Entwürfe öffnen“ führt dorthin. Diese Benachrichtigung wird nie per E-Mail gesendet.
+- Ein Beitrag, den du geplant hattest, konnte zur vorgesehenen Zeit nicht veröffentlicht werden, und warum, zum Beispiel weil der Beitrag, auf den er antwortet, nicht mehr verfügbar ist. Der Entwurf bleibt erhalten, sodass du es beheben und ihn erneut planen kannst; „Entwurf öffnen“ öffnet ihn im Editor. Diese Benachrichtigung wird nie per E-Mail gesendet.
 - Moderatoren und Administratoren erhalten außerdem Benachrichtigungen darüber, was auf sie wartet, etwa neue Meldungen und Registrierungen.
 
-Jede Benachrichtigung verlinkt auf das, worum es geht, zum Beispiel „Beitrag öffnen“ oder „Meldung öffnen“.
+Eine Benachrichtigung öffnet das, worum es geht.
 
 <!-- source: reading-and-filtering 5cc002476d89 -->
 ## Lesen und filtern
@@ -32,7 +32,7 @@ Jede Benachrichtigung verlinkt auf das, worum es geht, zum Beispiel „Beitrag �
 gilt als gelesen, wenn du sie anklickst oder darauf reagierst oder wenn sie über den sichtbaren Bereich hinausscrollt; „Alle als gelesen markieren“ liest alle.
 Was du gelesen hast, bleibt in jedem Tab, auf jedem Gerät und nach dem Neuladen gelesen, auch wenn ältere Benachrichtigungen noch
 ungelesen sind. Neue Benachrichtigungen kommen zur Liste hinzu, solange die Seite geöffnet ist.
-„Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Thread stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen
+„Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Unterhaltung stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen
 seines Threads.
 
 <!-- source: choosing-how-they-reach-you f0e57c59bc1a -->
@@ -46,28 +46,28 @@ erreicht dich also auf keinem anderen Weg.
 - **Ton**: „Benachrichtigungston“ spielt einen Ton auf diesem Gerät ab, solange die App geöffnet ist; „Ton abspielen“ probiert ihn aus.
 - **E-Mail**: nur auf Servern, die E-Mails senden. Der Link am Ende einer Benachrichtigungs-E-Mail beendet die E-Mails dieser Art („Diese E-Mails beenden“); die Benachrichtigungen erscheinen weiterhin in der App. Wenn E-Mails an deine Adresse zurückkommen oder als Spam markiert werden, sagen das die Einstellungen („E-Mails an deine Adresse sind angehalten“).
 
-Konten, die du stummschaltest, benachrichtigen dich nicht (siehe [Sperren und Stummschalten](safety.md)). Ein Stichwortfilter, der auf
+Konten, die du stummschaltest, benachrichtigen dich nicht (siehe [Blockieren und Stummschalten](safety.md)). Ein Stichwortfilter, der auf
 Benachrichtigungen angewendet wird, lässt eine Benachrichtigung über einen Beitrag, den er ausblendet, aus der Liste, der Zahl der ungelesenen, den Push-Benachrichtigungen und
 den E-Mails heraus; eine Benachrichtigung über einen Beitrag, den er nur einklappt, nennt in ihrer Push-Benachrichtigung und E-Mail den Filter, statt mehr zu sagen.
 
 <!-- source: holding-notifications-from-people-you-dont-know 2cf86e359965 -->
 ## Benachrichtigungen von Leuten zurückhalten, die du nicht kennst
 
-„Benachrichtigungen von Leuten, die du vielleicht nicht kennst“ am Ende der Benachrichtigungseinstellungen wählt, was mit den
+„Benachrichtigungen von Personen, die du vielleicht nicht kennst“ am Ende der Benachrichtigungseinstellungen wählt, was mit den
 Benachrichtigungen von Leuten geschieht, die jeweils eine Bedingung erfüllen: „Personen, denen du nicht folgst“, „Personen, die dir nicht folgen“, „Neue
 Konten“ (vor weniger als 30 Tagen erstellt), „Unerbetene Direktnachrichten“ (Direktnachrichten, die nicht auf eine
-von dir antworten) und „Von den Moderatoren eingeschränkte Konten“. Für jede wählst du:
+von dir antworten) und „Von den Moderierenden eingeschränkte Konten“. Für jede wählst du:
 
 - **Annehmen**: Die Benachrichtigung erscheint und erreicht dich auf den Wegen, die du oben gewählt hast. Jede Bedingung nimmt an, bis du es änderst.
 - **Zurückhalten**: Die Benachrichtigung bleibt aus deinen Benachrichtigungen und der Zahl der ungelesenen heraus und sendet keinen Push, keine E-Mail und keinen Ton. Sie wartet darauf, beantwortet zu werden.
 - **Verwerfen**: Es wird keine Benachrichtigung erzeugt. Was die Person getan hat, geschieht trotzdem; ein Folgen folgt dir weiterhin.
 
 Eine Benachrichtigung, die mehrere Bedingungen erfüllt, erhält die strengste Wahl. Personen, denen du folgst, und Personen, deren Benachrichtigungen du
-angenommen hast, erfüllen keine der Bedingungen außer „Von den Moderatoren eingeschränkte Konten“. Benachrichtigungen der Moderatoren und
+angenommen hast, erfüllen keine der Bedingungen außer „Von den Moderierenden eingeschränkte Konten“. Benachrichtigungen der Moderatoren und
 des Servers selbst werden nie zurückgehalten oder verworfen. Eine Änderung gilt für die Benachrichtigungen, die danach kommen.
 
 Werden Benachrichtigungen zurückgehalten, zeigt der Kopf der Benachrichtigungsseite „3 zurückgehaltene Benachrichtigungen · von 2 Personen“. Das
 öffnet „Zurückgehaltene Benachrichtigungen“, eine Zeile pro Person; eine Zeile öffnet die zurückgehaltenen Benachrichtigungen dieser Person.
 
-- **Annehmen** verschiebt die zurückgehaltenen Benachrichtigungen in deine Benachrichtigungen und lässt spätere Benachrichtigungen dieser Person durch, was auch immer die Richtlinie sagt. Das lässt sich nicht rückgängig machen; schalte die Person stumm oder sperre sie, um sie wieder zu stoppen.
+- **Akzeptieren** verschiebt die zurückgehaltenen Benachrichtigungen in deine Benachrichtigungen und lässt spätere Benachrichtigungen dieser Person durch, was auch immer die Richtlinie sagt. Das lässt sich nicht rückgängig machen; schalte die Person stumm oder blockiere sie, um sie wieder zu stoppen.
 - **Verwerfen** entfernt die zurückgehaltenen Benachrichtigungen. Die Person wird nicht angenommen: Ihre späteren Benachrichtigungen werden wieder zurückgehalten.

@@ -5,7 +5,10 @@
 Choose "Write a post" to open the form "New post". Type in "Your post" and choose "Post". The form shows how many
 characters are left. Besides text you can:
 
-- Attach images, video, or audio with "Add images, video, or audio". Describe each attachment for people who cannot see or hear it; some servers require a description for every attachment, and "Require media descriptions" in the "Display and posting" settings requires it of your own posts. Location and other metadata are removed from the files.
+- Attach images, video, or audio with "Add images, video, or audio". Describe each attachment for people who cannot see
+  or hear it; some servers require a description for every attachment, and "Require media descriptions" in the
+  ["Display and posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings requires it of your own posts.
+  Location and other metadata are removed from the files.
 - "Add a poll", with options and a duration, and the choices "Allow choosing several options" and "Hide the votes until the poll ends".
 - "Add a content warning". Readers see the warning first and choose "Show content".
 - Choose "Hide the images until readers show them" to mark the media as sensitive.
@@ -26,9 +29,10 @@ same draft was saved on another device since you opened it, nothing is overwritt
 version as a new draft, or post again to publish your version as a new post.
 
 To publish a post later, choose "Schedule the post" (the clock among the form's tools), pick a date and a time, and
-choose "Schedule". The date and time are in your time zone, the one in your preferences, and the form names it. A time
-in the past, too soon, or too far ahead is refused before anything is sent; the server sets how soon and how far
-ahead you can schedule. The post is published at that time, or soon after.
+choose "Schedule". The date and time are in
+[your time zone](app-and-display.md#choosing-the-language-and-the-time-zone), and the form names it. A time in the past, too soon,
+or too far ahead is refused before anything is sent; the server sets how soon and how far ahead you can schedule. The
+post is published at that time, or soon after.
 
 The page "Drafts and scheduled posts" lists your scheduled posts first, with the time each is published, then your
 drafts. A scheduled post can be moved with "Change time" or turned back into a draft with "Cancel schedule", and any
@@ -41,7 +45,7 @@ schedule it again.
 ## Who can see a post
 
 The tool "Who can see it" of the form opens the choices for that post. The default for new posts is "Who can see it"
-under "New posts" in the "Display and posting" settings.
+under "New posts" in the ["Display and posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings.
 
 | Choice | Who can see it |
 | --- | --- |
@@ -95,7 +99,8 @@ who can do it at once: "Anyone", "Followers", "People you mention", or "Only you
 approval" lets everyone else ask instead of being refused.
 
 - The people a post mentions can always reply to it. A "Followers only" post can be boosted and quoted only by you, and a "Direct" post by no one, whatever you choose.
-- The defaults for new posts, with the same choices, are under "Who can reply, boost and quote" in the "Display and posting" settings.
+- The defaults for new posts, with the same choices, are under "Who can reply, boost and quote" in the
+  ["Display and posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings.
 - Requests that wait for you are listed in "Waiting for approval", opened by the row at the top of the notifications. "Approve" adds the reply, boost, or quote to your post, and the conversation under it shows an approved reply at once; "Decline" keeps it off.
 - On someone else's post, "Reply" is not shown and "Boost" cannot be pressed when its author does not let you. When the author approves them by hand, the form says so before you reply, and after you boost, the post says "Boost waiting for approval".
 
@@ -111,10 +116,10 @@ its text, images, and poll as a new post.
 An edited post shows "· edited" after its time; choose it to open "Edit history", newest version first, with the
 changes marked.
 
-A poll takes one vote, or several when its author allows it: choose, then "Vote". The results show once you voted or
-the poll ended, and to its author at any time. "React" opens a picker of emoji (search, categories, skin tone, and this
-server's custom emoji); each person gives a post one favourite or one reaction. On the post's own page, an emoji lists
-who reacted with it. The form has an "Add emoji" button too.
+A poll takes one vote, or several when its author allows it: choose, then "Vote". The results show once you voted or the
+poll ended, and to its author at any time. "React" opens a picker of emoji (search, categories, skin tone, and this
+server's [custom emoji](custom-emoji.md)); each person gives a post one favourite or one reaction. On the post's own
+page, an emoji lists who reacted with it. The form has an "Add emoji" button too.
 
 A post in another language than yours has "Translate" when the server has a translation service or your browser can
 translate; "Show original" goes back. Behind a content warning, the line sits in the warning's band. If the server sends
@@ -179,8 +184,9 @@ change them like any other setting.
 
 A server can also keep posts for at most some days. The server's "About" page says so before you sign up. Under such a
 maximum, automatic deletion is always on for you, the age you choose cannot be longer than the maximum, and only the
-kinds of posts that the server allows can be kept (by default only pinned posts, so your articles are deleted too
-unless the server allows keeping them). Some servers let some people keep their posts longer, for example as a benefit of a supporter plan.
+kinds of posts that the server allows can be kept (by default only pinned posts, so your articles are deleted too unless
+the server allows keeping them). Some servers let some people keep their posts longer, for example as a benefit of a
+[supporter plan](supporters.md#what-a-plan-gives).
 
 When a maximum starts to apply to you (the server introduces or lowers it, or you lose the right to keep posts longer),
 you get a notification, which leads to that page, and an email unless you turned that off, saying from when it applies.

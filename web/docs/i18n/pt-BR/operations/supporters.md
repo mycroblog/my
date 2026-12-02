@@ -6,14 +6,14 @@ A chave de implantação `payments` é descrita na [referência de configuraçã
 
 **O mycroblog não garante conformidade com nenhuma lei, incluindo a Lei de Transações Comerciais Específicas do Japão (Act on Specified Commercial Transactions).** Os operadores devem verificar o conteúdo da divulgação, a tela final de confirmação e o tratamento do imposto sobre consumo e das notas fiscais segundo as leis do próprio país (veja "O que os operadores devem verificar" abaixo).
 
-<!-- source: how-a-subscription-works 13d7fb3772b2 -->
+<!-- source: how-a-subscription-works 9a8fb4d7849a -->
 ## Como funciona uma assinatura
 
 ![Como uma assinatura flui: o usuário paga no provedor de pagamento, os eventos do provedor fazem o servidor ler o estado de volta, e o servidor concede ou remove a função do plano e registra a receita. As etapas estão listadas abaixo.](images/supporter-flow.svg)
 
 De cima para baixo no diagrama:
 
-- **Assinando.** O usuário escolhe um plano e um intervalo (mensal ou anual) em `/settings/supporter`. Após a confirmação final, o servidor (`my serve`) cria a página de pagamento no provedor definido em `payments` (`stripe` ou `payjp`), e o usuário paga nessa página.
+- **Assinando.** O usuário escolhe um plano e um intervalo (mensal ou anual) na página de apoiadores (`/about/supporters`). Após a confirmação final, o servidor (`my serve`) cria a página de pagamento no provedor definido em `payments` (`stripe` ou `payjp`), e o usuário paga nessa página.
 - **Eventos.** O provedor envia seus eventos ao endpoint de webhook `POST /payments/webhooks/{provider}`, que registra cada evento uma vez e enfileira um job. Um evento é apenas um sinal: o servidor nunca tira o estado do conteúdo dele.
 - **Leitura de volta.** O job `supporters.apply_payment_event`, e a reconciliação `supporters.reconcile_payments` a cada `payments_reconcile_interval`, leem a assinatura e as movimentações de dinheiro de volta da API do provedor. A reconciliação repara qualquer evento que não chegou.
 - **O estado e a função.** O servidor deriva o estado da assinatura a partir do que leu e de cada prazo que já passou (o período de carência de 7 dias, por exemplo), e concede ou remove a função do plano com ele.
@@ -55,10 +55,10 @@ Depois que um plano existe, o papel dele não pode mais ser concedido nem revoga
 - **Portal do cliente**: O portal é aberto para formas de pagamento e faturas. Desative as mudanças de plano no portal e permita apenas o cancelamento no fim do período. As mudanças de plano e os cancelamentos são feitos nas telas do próprio servidor.
 - **Reembolsos**: O servidor reembolsa apenas um pagamento que não comprou nada: uma segunda assinatura de um pagamento e um pagamento de uma assinatura pendente que foi encerrada. O guia do provedor ([Stripe](payments-stripe.md), [PAY.JP](payments-payjp.md)) descreve os dois. Todo outro reembolso é do operador, no painel do provedor. Um reembolso total e um chargeback removem o papel na hora e cancelam a assinatura do provedor na hora. Um reembolso parcial não remove o papel. Ganhar um chargeback não restaura o papel; o usuário assina de novo.
 
-<!-- source: what-users-see 29a1564c7109 -->
+<!-- source: what-users-see 115a5df04a2e -->
 ## O que os usuários veem
 
-- Na web, o usuário abre "Planos de apoio" (`/settings/supporter`), escolhe um plano e um intervalo de pagamento (mensal ou anual), passa por uma tela final de confirmação e segue para a página de pagamento do provedor. Os dados do cartão nunca passam por este servidor. A página de pagamento retorna a esta tela, que então lê de novo o estado da assinatura.
+- Na web, o usuário escolhe um plano e um intervalo de pagamento (mensal ou anual) na página de apoiadores (`/about/supporters`), passa por uma tela final de confirmação e segue para a página de pagamento do provedor. Os dados do cartão nunca passam por este servidor. A página de pagamento retorna a “Planos de apoio e gorjetas” (`/settings/supporter`), que então lê de novo o estado da assinatura.
   Enquanto assinado, o usuário pode mudar de plano pela mesma tela (um upgrade e a troca de mensal para anual passam a valer quando a diferença proporcional for paga, enquanto um downgrade e a troca de anual para mensal passam a valer ao final do período), cancelar uma mudança agendada, cancelar a assinatura (os benefícios duram até o fim do período), desfazer um cancelamento e abrir o portal do cliente para métodos de pagamento e faturas.
   Quando o pagamento de uma mudança falha, ou quando o cartão pede uma autenticação que a mudança não pode pedir, o plano continua o mesmo e o usuário vê um erro com o caminho para atualizar o cartão. Isso não inicia o período de carência nem envia a notificação de pagamento falho; uma renovação falha ainda envia.
 - Só usuários deste servidor que tenham endereço de e-mail confirmado e uma conta que não esteja suspensa nem agendada para exclusão podem assinar. Um usuário pode ter um plano por vez.
@@ -88,11 +88,11 @@ O texto das notificações Web Push e das notificações no app não leva à tel
 
 Ativar, desativar e cancelar são gravados no registro de auditoria como operações de CLI. Criar, alterar e retirar planos é feito na administração ou pela API administrativa.
 
-<!-- source: the-list-of-members df4c915636dc -->
+<!-- source: the-list-of-members 2a4d64f019d0 -->
 ## A lista de membros
 
 - A configuração da instância `supporter_list_visibility` (a seção “Lista de apoiadores” da primeira página de “Apoiadores”, para um administrador com `manage_settings`; veja [instance-settings.md](instance-settings.md)) escolhe quem pode ver a lista de assinantes atuais (`/about/supporters`). Com o padrão `off`, nem a lista nem o link a partir de `/about` aparecem.
-- A lista mostra apenas os assinantes que escolheram ser listados na página “Selos e lista de apoiadores” das configurações deles (por padrão ninguém é listado). Ela mostra o nome do plano e o avatar, o nome de exibição e o identificador de cada pessoa, e nunca valores, se o pagamento é mensal ou anual, datas nem contagens.
+- A lista mostra apenas os assinantes que escolheram ser listados em “Lista de apoiadores”, em “Planos de apoio e gorjetas” das configurações deles (por padrão ninguém é listado). Ela mostra o nome do plano e o avatar, o nome de exibição e o identificador de cada pessoa, e nunca valores, se o pagamento é mensal ou anual, datas nem contagens.
 - A escolha de ser listado permanece quando o assinante muda de plano e desaparece quando a assinatura termina (o papel é removido). Quem assina de novo começa sem estar listado.
 - A página da lista e a API dela sempre enviam `noindex, noarchive`, diga o que disser a configuração dos mecanismos de busca (`search_indexing`).
 

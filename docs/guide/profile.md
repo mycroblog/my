@@ -1,0 +1,84 @@
+# Your profile
+
+Your profile is the page of your account that everyone sees, also people who are not signed in. "Profile" in the
+settings shows it small, with what you choose about it: how it looks, who may follow you, and how your account is
+found.
+
+## Editing your profile
+
+"Edit profile", on your own profile or under "Profile" in the settings, opens the form. "Save" saves all of it at once,
+and other servers that know your account get the change. If you leave with changes you have not saved, the form asks
+"Leave without saving?".
+
+- **"Images"**: the "Header image", a wide strip three times as wide as it is high, and the "Avatar", shown in a circle.
+  "Choose an image" picks one from your device, which shows at once as it will look; "Replace" and "Remove" change it.
+  The image is uploaded when you save. The avatar is cropped to a square.
+- **"Name and bio"**: the "Display name", up to 30 characters on one line, and the "Bio", up to 500 characters. Links,
+  mentions, and hashtags in the bio become links, as in a post.
+- **"Fields"**: up to four pairs of a "Label" and its "Content", such as a website or your pronouns, each up to 255
+  characters. "Add a field" adds one, and the remove button beside a pair removes it. A web address in the content
+  becomes a link.
+
+This server's custom emoji work in the display name, the bio, and the fields. If the server refuses a change, the form
+says why next to what it refused, and nothing is saved.
+
+## What your profile shows
+
+The top of a profile shows the header image, the avatar, the display name, and the handle; the lock that means
+"Follow requests need approval"; "Bot" for an account marked as a bot; the badges the account shows; the bio and the
+fields; when the account joined ("Joined ..."); and how many accounts it follows and how many follow it ("Following",
+"Followers"), each opening its list. Under them come the voice chat room where the account speaks, if one is open, the
+next three events it organizes ("Upcoming events"), and its "Featured hashtags".
+
+Its posts are under four tabs: "Posts", "Posts and replies", "Media", and "Articles". The first two start with the
+posts pinned to the profile, marked "Pinned".
+
+## Pinning posts
+
+You can pin up to five of your posts to your profile, except "Direct" posts. This web client shows pinned posts but has
+no button that pins them: pin them with an app that offers it, once you allowed it to post for you ("Post, edit,
+delete, boost, and pin posts" in the list of what it may do).
+
+## Featuring hashtags
+
+"Featured hashtags", under "Profile" in the settings, puts up to ten hashtags on your profile, each with how many of
+your posts carry it: see [Featured hashtags](following.md#featured-hashtags).
+
+## Marking the account as a bot
+
+Turn on "Mark this account as a bot", under "Your profile" in the "Profile" settings, for an account that a program
+posts from. "Bot" then shows beside its name.
+
+## Showing your badges
+
+The moderators of a server can give an account badges. "Badges", under "Profile" in the settings, lists yours, when you
+have any, with a switch each ("Show ..."): a badge shows beside your handle on your profile while it is on.
+
+## Approving who follows you
+
+Turn on "Require approval to follow you", under "Following and followers", and people ask to follow you instead of
+following you at once: you approve or decline each request (see [Following](following.md#following)). Turning it off
+does not approve the requests that are already waiting.
+
+"Who can see your following and followers lists", in the same section, is explained in
+[Following](following.md#following).
+
+## Choosing how your account is found
+
+The section "How your account is found" holds four switches:
+
+- **"Appear in suggestions and in search by name"**: when on, the server may suggest your account to others, and search
+  finds it by its name. When off, it is left out of suggestions, and only the people who follow you find it by name
+  ([Searching for people](search.md#searching-for-people)).
+- **"Include your profile and public posts in search"**: when on, search engines may list your profile and your public
+  posts, and this server's search of posts, where it has one, may show your posts. Some servers tell search engines not
+  to list any account; your choice still decides this server's search of posts, and it is sent to other servers, which
+  may use it for their own search.
+- **"Refuse AI training and use"**: when on, your pages on this server tell AI crawlers not to train on them or use
+  them. Other servers and your media files do not carry this. A server that already refuses AI training for every
+  account says so, and the switch then adds use by AI search and assistants; a server that refuses both for every
+  account shows the switch on, and it cannot be changed.
+- **"Offer an Atom feed of your public posts"**: see
+  [Following in a feed reader](following.md#following-in-a-feed-reader).
+
+Each switch is saved as soon as you change it, as are the featured hashtags and the badges.

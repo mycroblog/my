@@ -1,39 +1,39 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Publicar e escolher quem vê uma publicação
 
-<!-- source: writing-a-post a7aea00e3d00 -->
+<!-- source: writing-a-post 69f03efda462 -->
 ## Escrevendo uma publicação
 
 Escolha “Escrever uma publicação” para abrir o formulário “Nova publicação”. Digite em “Sua publicação” e escolha “Publicar”. O formulário mostra quantos
 caracteres restam. Além de texto, você pode:
 
-- Anexar imagens, vídeo ou áudio com “Adicionar imagens, vídeo ou áudio”. Descreva cada anexo para quem não pode vê-lo ou ouvi-lo; alguns servidores exigem uma descrição em todos os anexos, e “Exigir descrições de mídia” nas configurações de “Exibição e publicação” a exige das suas próprias publicações. A localização e outros metadados são removidos dos arquivos.
+- Anexar imagens, vídeo ou áudio com “Adicionar imagens, vídeo ou áudio”. Descreva cada anexo para quem não pode vê-lo ou ouvi-lo; alguns servidores exigem uma descrição em todos os anexos, e “Exigir descrição da mídia” nas configurações de [“Exibição e publicação”](app-and-display.md#choosing-what-a-new-post-starts-with) a exige das suas próprias publicações. A localização e outros metadados são removidos dos arquivos.
 - “Adicionar uma enquete”, com opções e uma duração, e as escolhas “Permitir escolher várias opções” e “Ocultar os votos até a enquete terminar”.
 - “Adicionar um aviso de conteúdo”. Os leitores veem o aviso primeiro e escolhem “Mostrar conteúdo”.
 - Escolher “Ocultar as imagens até os leitores mostrá-las” para marcar a mídia como sensível.
 - Definir o idioma da publicação e quem pode responder, impulsionar e citar (veja [Quem pode responder, impulsionar e citar](#who-can-reply-boost-and-quote)).
 - Responder a uma publicação (“Responder”) ou citar uma (“Citar”).
 
-Uma publicação que não pôde ser enviada fica em “Publicações sendo enviadas”, onde você pode “Enviar de novo”, “Editar” ou “Descartar” ela.
+Uma publicação que não pôde ser enviada fica em “Publicações sendo enviadas”, onde você pode “Enviar de novo”, “Editar” ou “Descartar” a publicação.
 Um servidor pode recusar uma publicação após uma análise automática. Quando a recusa pode ser contestada, a publicação oferece “Contestar”,
 que envia o texto dela aos moderadores, com o que você escrever para eles em “O que os moderadores devem saber”.
 
-<!-- source: drafts-and-scheduled-posts 9cee5f0d17b2 -->
+<!-- source: drafts-and-scheduled-posts 28b9297bf3df -->
 ## Rascunhos e publicações agendadas
 
 Escolha “Salvar rascunho” para guardar no servidor o que você está escrevendo e esvaziar o formulário. Um rascunho salvo abre em qualquer dispositivo em que você inicie sessão: o link “Rascunhos e publicações agendadas” sob o formulário leva à página que os lista, onde “Editar” abre um rascunho no formulário novamente. Quando o formulário já contém outra coisa, você é consultado antes de ela ser substituída. Salvar um rascunho que você abriu nessa página o substitui; publicá-lo o publica e o remove dos seus rascunhos. Se o mesmo rascunho foi salvo em outro dispositivo depois que você o abriu, nada é sobrescrito nem publicado: salve de novo para guardar a sua versão como um novo rascunho, ou publique de novo para publicar a sua versão como uma nova publicação.
 
-Para publicar uma publicação mais tarde, escolha “Agendar a publicação” (o relógio entre as ferramentas do formulário), escolha uma data e um horário e escolha “Agendar”. A data e o horário estão no seu fuso horário, o das suas preferências, e o formulário o nomeia. Um horário no passado, cedo demais ou distante demais é recusado antes de qualquer envio; o servidor define com que antecedência mínima e máxima você pode agendar. A publicação é publicada nesse horário, ou logo depois.
+Para publicar uma publicação mais tarde, escolha “Agendar a publicação” (o relógio entre as ferramentas do formulário), escolha uma data e um horário e escolha “Agendar”. A data e o horário estão no [seu fuso horário](app-and-display.md#choosing-the-language-and-the-time-zone), e o formulário o nomeia. Um horário no passado, cedo demais ou distante demais é recusado antes de qualquer envio; o servidor define com que antecedência mínima e máxima você pode agendar. A publicação é publicada nesse horário, ou logo depois.
 
-A página “Rascunhos e publicações agendadas” lista primeiro as suas publicações agendadas, com o horário em que cada uma é publicada, e depois os seus rascunhos. Uma publicação agendada pode ser movida com “Alterar horário” ou voltar a ser um rascunho com “Cancelar agendamento”, e qualquer rascunho pode ser excluído. Só você vê os seus rascunhos.
+A página “Rascunhos e publicações agendadas” lista primeiro as suas publicações agendadas, com o horário em que cada uma é publicada, e depois os seus rascunhos. Uma publicação agendada pode ser movida com “Mudar o horário” ou voltar a ser um rascunho com “Cancelar agendamento”, e qualquer rascunho pode ser excluído. Só você vê os seus rascunhos.
 
 Quando uma publicação agendada não pode ser publicada no horário, por exemplo porque a publicação a que ela responde não existe mais, ela fica entre os seus rascunhos com o motivo, e você recebe uma notificação que leva aos seus rascunhos, para poder corrigi-la e agendá-la de novo.
 
-<!-- source: who-can-see-a-post be247913f548 -->
+<!-- source: who-can-see-a-post ffa7c6f59d3a -->
 ## Quem pode ver uma publicação
 
 A ferramenta “Quem pode ver” do formulário abre as opções para essa publicação. O padrão para novas publicações é “Quem pode ver”
-em “Novas publicações”, nas configurações de “Exibição e publicação”.
+em “Novas publicações”, nas configurações de [“Exibição e publicação”](app-and-display.md#choosing-what-a-new-post-starts-with).
 
 | Opção | Quem pode ver |
 | --- | --- |
@@ -81,20 +81,21 @@ mostram a esses seguidores como uma publicação somente para seguidores.
 - Uma resposta ou um impulso de outro servidor que está totalmente fora da sua escolha é mantido fora da sua publicação do mesmo modo, e não notifica você de nada.
 - Quando você responde ou impulsiona uma publicação cujo autor aprova respostas ou impulsos manualmente, a sua aguarda essa aprovação. Até lá, só você vê a sua resposta, sob a publicação e na própria página, marcada como “Aguardando aprovação”; os outros não veem nada dela, e nada é enviado a outros servidores. Seu impulso só é feito quando aprovado. Você é notificado quando o autor aprova ou recusa (“... aprovou sua resposta, impulso ou citação”). Excluir uma resposta aguardando, ou desfazer um impulso aguardando, retira o pedido.
 
-<!-- source: who-can-reply-boost-and-quote 5d5ece5f0cb2 -->
+<!-- source: who-can-reply-boost-and-quote b7652ed9b725 -->
 ## Quem pode responder, impulsionar e citar
 
 “Quem pode responder, impulsionar e citar” no menu “Quem pode ver” abre as opções para essa publicação, cada uma com seu valor,
 por exemplo “Quem pode impulsionar: Seguidores, outros com a sua aprovação”. Para respostas, impulsos e citações, escolha
-quem pode fazê-lo de imediato: “Qualquer pessoa”, “Seguidores”, “Pessoas que você menciona” ou “Somente você”. Abaixo de cada um, “Permitir outras pessoas com a sua
+quem pode fazê-lo de imediato: “Qualquer pessoa”, “Seguidores”, “Pessoas que você menciona” ou “Só você”. Abaixo de cada um, “Permitir outras pessoas com a sua
 aprovação” permite que todos os demais peçam, em vez de serem recusados.
 
 - As pessoas que uma publicação menciona sempre podem responder a ela. Uma publicação “Somente seguidores” só pode ser impulsionada e citada por você, e uma publicação “Direta” por ninguém, seja qual for a sua escolha.
-- Os padrões para novas publicações, com as mesmas opções, ficam em “Quem pode responder, impulsionar e citar” nas configurações de “Exibição e publicação”.
+- Os padrões para novas publicações, com as mesmas opções, ficam em “Quem pode responder, impulsionar e citar” nas configurações de
+  [“Exibição e publicação”](app-and-display.md#choosing-what-a-new-post-starts-with).
 - Os pedidos que aguardam você são listados em “Aguardando aprovação”, aberto pela linha no topo das notificações. “Aprovar” adiciona a resposta, o impulso ou a citação à sua publicação, e a conversa sob ela mostra na hora uma resposta aprovada; “Recusar” a mantém de fora.
 - Na publicação de outra pessoa, “Responder” não aparece e “Impulsionar” não pode ser pressionado quando o autor não permite. Quando o autor os aprova manualmente, o formulário avisa antes de você responder, e depois de você impulsionar, a publicação diz “Impulso aguardando aprovação”.
 
-<!-- source: after-posting a9f5b9c75fb4 -->
+<!-- source: after-posting b1165dd86cb2 -->
 ## Depois de publicar
 
 Sob uma publicação você encontra “Responder”, “Impulsionar”, “Citar”, “Favoritar”, “Reagir” e “Mais”. “Mais” tem “Copiar link”, “Abrir
@@ -108,7 +109,7 @@ Uma publicação editada mostra “· editada” depois do horário; escolha-o p
 alterações marcadas.
 
 Uma enquete aceita um voto, ou vários quando o autor permite: escolha e depois “Votar”. Os resultados aparecem depois que você votou ou que a
-enquete terminou, e para o autor a qualquer momento. “Reagir” abre um seletor de emoji (busca, categorias, tom de pele e os emoji personalizados deste
+enquete terminou, e para o autor a qualquer momento. “Reagir” abre um seletor de emoji (busca, categorias, tom de pele e os [emojis personalizados](custom-emoji.md) deste
 servidor); cada pessoa dá a uma publicação um favorito ou uma reação. Na página da própria publicação, um emoji lista
 quem reagiu com ele. O formulário também tem um botão “Adicionar emoji”.
 
@@ -149,7 +150,7 @@ Um artigo que o autor marcou como sensível mostra o título e o resumo e oculta
 <!-- source: direct-messages e262b7a83b69 -->
 ## Mensagens diretas
 
-“Mensagens diretas”, na navegação, reúne as suas publicações “Diretas” e as que você recebe, uma linha por
+“Mensagens diretas”, na navegação, reúne as suas publicações “Direta” e as que você recebe, uma linha por
 conversa, com a de publicação mais recente primeiro. Cada linha mostra quem está na conversa, quando a publicação mais recente dela foi
 escrita e o início dessa publicação. O número ao lado de “Mensagens diretas” é quantas conversas têm uma publicação que você
 ainda não leu; cada uma delas tem um ponto antes dos nomes.
@@ -158,7 +159,7 @@ Escolha o início de uma publicação para abrir o tópico da conversa; isso mar
 resposta a uma publicação “Direta” também é sempre “Direta”, e assim não alcança ninguém que a conversa não alcançava. Em
 celulares, “Mensagens diretas” fica em “Menu”.
 
-<!-- source: deleting-old-posts-automatically ab68788c9a84 -->
+<!-- source: deleting-old-posts-automatically 377535f5cd75 -->
 ## Excluindo publicações antigas automaticamente
 
 “Excluir publicações antigas automaticamente”, em “Conta e dados” nas configurações, exclui suas publicações quando elas ficam mais antigas que
@@ -173,7 +174,7 @@ alterá-las como qualquer outra configuração.
 Um servidor também pode manter as publicações por no máximo alguns dias. A página “Sobre” do servidor informa isso antes de você se cadastrar. Sob esse
 máximo, a exclusão automática está sempre ativada para você, a idade que você escolhe não pode ser maior que o máximo, e só os
 tipos de publicação que o servidor permite podem ser mantidos (por padrão, apenas as fixadas, então seus artigos também são excluídos,
-a menos que o servidor permita mantê-los). Alguns servidores permitem que algumas pessoas mantenham as publicações por mais tempo, por exemplo como benefício de um plano de apoiador.
+a menos que o servidor permita mantê-los). Alguns servidores permitem que algumas pessoas mantenham as publicações por mais tempo, por exemplo como benefício de um [plano de apoio](supporters.md#what-a-plan-gives).
 
 Quando um máximo passa a valer para você (o servidor o introduz ou o reduz, ou você perde o direito de manter publicações por mais tempo),
 você recebe uma notificação, que leva a essa página, e um e-mail, a menos que você tenha desativado, dizendo a partir de quando ele vale.

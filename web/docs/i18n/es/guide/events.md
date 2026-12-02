@@ -31,7 +31,7 @@ ver.
 Un evento cuya fecha aún no está fijada tiene una «Encuesta de fecha»: una tabla con las fechas candidatas, una por fila, con el número de
 personas que «Pueden ir», que han respondido «Quizá» y que «No pueden ir». Elige tu respuesta en cada fila en «Tu respuesta»; se guarda al
 instante y puedes cambiarla hasta que se fije la fecha. Tu nombre y tus respuestas se muestran a todos los que pueden ver el evento, y
-«Quién ha respondido» las enumera para cada fecha. Puedes responder «Asistiré» en «Tu respuesta» para el evento una vez fijada su fecha.
+«Quién respondió» las enumera para cada fecha. Puedes responder «Asistiré» en «Tu respuesta» para el evento una vez fijada su fecha.
 
 El organizador y los coorganizadores añaden una fecha en «Añadir una fecha candidata», «Retirar» una (una encuesta conserva al menos
 una) y eligen «Fijar esta fecha» para fijar la fecha del evento. Entonces la encuesta deja de aceptar respuestas, y se notifica a las personas que
@@ -50,7 +50,7 @@ no pudo abrirse, la página explica el motivo.
 Los enlaces a mapas, a reuniones en línea y los enlaces de una descripción se abren en una pestaña nueva e indican el sitio al que llevan: salen
 de este servidor, que nunca los comprueba.
 
-<!-- source: organizing-an-event e8a2d468ac33 -->
+<!-- source: organizing-an-event d9897f628eb5 -->
 ## Organizar un evento
 
 Elige «Nuevo evento» en la lista de eventos. El editor pide:
@@ -76,8 +76,9 @@ que el evento muestra a continuación. Un evento cancelado sigue siendo legible,
 Los moderadores del servidor también pueden cancelar un evento; su página lo indica entonces, con el motivo. Algunos servidores permiten que solo algunas
 personas creen eventos: cuando no puedes, al intentar crear uno aparece «No puedes crear eventos en este servidor.».
 
-Si respondiste «Asistiré» o «Quizá», recibes recordatorios un día y una hora antes de que empiece el evento. Para ver todas las
-notificaciones de eventos (invitaciones, cambios, cancelaciones, recordatorios y publicaciones nuevas en el tablón), consulta [Notificaciones](notifications.md).
+Si respondiste «Asistiré» o «Quizá», recibes recordatorios un día y una hora antes de que empiece el evento. «Recordatorios de eventos» en
+la configuración los cambia: hasta tres, cada uno de 5 minutos a 7 días antes del comienzo, o «Ninguno»; «Restablecer los valores
+predeterminados» recupera los dos. Para ver todas las notificaciones de eventos (invitaciones, cambios, cancelaciones, recordatorios y publicaciones nuevas en el tablón), consulta [Notificaciones](notifications.md).
 
 <!-- source: the-board 074b939b2717 -->
 ## El tablón

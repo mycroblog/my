@@ -6,14 +6,14 @@ La clé de déploiement `payments` est décrite dans la [référence de configur
 
 **mycroblog ne garantit la conformité à aucune loi, y compris la loi japonaise sur les transactions commerciales spécifiées.** Les opérateurs doivent vérifier le contenu des mentions commerciales, l’écran de confirmation finale et le traitement de la taxe sur la consommation et des factures au regard des lois de leur propre pays (voir « Ce que les opérateurs doivent vérifier » ci-dessous).
 
-<!-- source: how-a-subscription-works 13d7fb3772b2 -->
+<!-- source: how-a-subscription-works 9a8fb4d7849a -->
 ## Fonctionnement d’une souscription
 
 ![Le déroulement d’une souscription : l’utilisateur paie chez le fournisseur de paiement, les événements du fournisseur font relire l’état par le serveur, et le serveur accorde ou retire le rôle de la formule et enregistre le revenu. Les étapes sont listées ci-dessous.](images/supporter-flow.svg)
 
 Du haut du schéma vers le bas :
 
-- **Souscrire.** L’utilisateur choisit une formule et une périodicité (mensuelle ou annuelle) sur `/settings/supporter`. Après la confirmation finale, le serveur (`my serve`) crée la page de paiement chez le fournisseur défini par `payments` (`stripe` ou `payjp`), et l’utilisateur paie sur cette page.
+- **Souscrire.** L’utilisateur choisit une formule et une périodicité (mensuelle ou annuelle) sur la page des soutiens (`/about/supporters`). Après la confirmation finale, le serveur (`my serve`) crée la page de paiement chez le fournisseur défini par `payments` (`stripe` ou `payjp`), et l’utilisateur paie sur cette page.
 - **Événements.** Le fournisseur envoie ses événements au point de terminaison de webhook `POST /payments/webhooks/{provider}`, qui enregistre chaque événement une seule fois et met une tâche en file. Un événement n’est qu’un signal : le serveur ne tire jamais l’état de son contenu.
 - **Relecture.** La tâche `supporters.apply_payment_event`, et le rapprochement `supporters.reconcile_payments` toutes les `payments_reconcile_interval`, relisent la souscription et les mouvements d’argent depuis l’API du fournisseur. Le rapprochement répare tout événement qui n’est pas arrivé.
 - **L’état et le rôle.** Le serveur déduit l’état de la souscription de ce qu’il a lu et de chaque échéance passée (le délai de grâce de 7 jours, par exemple), et accorde ou retire avec lui le rôle de la formule.
@@ -55,10 +55,10 @@ Dès qu’une formule existe, son rôle ne peut plus être attribué ni révoqu�
 - **Portail client** : le portail est ouvert pour les moyens de paiement et les factures. Désactivez les changements de formule dans le portail et n’autorisez que l’annulation à la fin de la période. Les changements de formule et les annulations se font sur les propres écrans du serveur.
 - **Remboursements** : le serveur ne rembourse qu’un paiement qui n’a rien acheté : un second abonnement pour un même paiement, et un paiement pour un abonnement en attente qui s’est clos. Le guide du fournisseur ([Stripe](payments-stripe.md), [PAY.JP](payments-payjp.md)) décrit les deux. Tout autre remboursement incombe à l’opérateur, dans le tableau de bord du fournisseur. Un remboursement total et une contestation de paiement retirent aussitôt le rôle et annulent aussitôt l’abonnement du fournisseur. Un remboursement partiel ne retire pas le rôle. Gagner une contestation de paiement ne rétablit pas le rôle ; l’utilisateur s’abonne de nouveau.
 
-<!-- source: what-users-see 29a1564c7109 -->
+<!-- source: what-users-see 115a5df04a2e -->
 ## Ce que voient les utilisateurs
 
-- Sur le web, un utilisateur ouvre « Formules de soutien » (`/settings/supporter`), choisit une formule et une périodicité de paiement (mensuelle ou annuelle), passe par un écran de confirmation finale, puis accède à la page de paiement du fournisseur. Les données de carte ne transitent jamais par ce serveur. La page de paiement revient à cet écran, qui relit alors l’état de la souscription.
+- Sur le web, un utilisateur choisit une formule et une périodicité de paiement (mensuelle ou annuelle) sur la page des soutiens (`/about/supporters`), passe par un écran de confirmation finale, puis accède à la page de paiement du fournisseur. Les données de carte ne transitent jamais par ce serveur. La page de paiement revient à « Formules de soutien et pourboires » (`/settings/supporter`), qui relit alors l’état de la souscription.
   Une fois souscripteur, l’utilisateur peut changer de formule depuis le même écran (une montée en gamme et un passage de mensuel à annuel s’appliquent une fois leur différence au prorata payée, tandis qu’une descente en gamme et un passage d’annuel à mensuel s’appliquent à la fin de la période), annuler un changement programmé, annuler la souscription (les avantages durent jusqu’à la fin de la période) et annuler une annulation, et ouvrir le portail client pour les moyens de paiement et les factures.
   Lorsque le paiement d’un changement échoue, ou que la carte demande une authentification que le changement ne peut pas demander, la formule reste en place et l’utilisateur voit une erreur avec la marche à suivre pour mettre à jour la carte. Cela ne démarre pas le délai de grâce et n’envoie pas la notification d’échec de paiement ; un renouvellement qui échoue, lui, le fait.
 - Seuls les utilisateurs de ce serveur qui ont une adresse e-mail confirmée et un compte ni suspendu ni programmé pour suppression peuvent souscrire. Un utilisateur ne peut détenir qu’une formule à la fois.
@@ -88,11 +88,11 @@ Le texte des notifications Web Push et des notifications ne mène pas à l’éc
 
 L’activation, la désactivation et l’annulation sont écrites dans le journal d’audit comme des opérations CLI. La création, la modification et le retrait de formules se font dans l’administration ou par l’API d’administration.
 
-<!-- source: the-list-of-members df4c915636dc -->
+<!-- source: the-list-of-members 2a4d64f019d0 -->
 ## La liste des membres
 
-- Le paramètre d’instance `supporter_list_visibility` (la section « Liste des soutiens » de la première page de « Soutiens », pour un administrateur avec `manage_settings` ; voir [instance-settings.md](instance-settings.md)) choisit qui peut voir la liste des abonnés actuels (`/about/supporters`). Avec la valeur par défaut `off`, ni la liste ni le lien depuis `/about` n’apparaissent.
-- La liste n’affiche que les abonnés qui ont choisi d’y figurer sur la page « Badges et liste des soutiens » de leurs paramètres (personne n’y figure par défaut). Elle affiche le nom de la formule et l’avatar, le nom d’affichage et l’identifiant de chaque personne, et jamais les montants, le caractère mensuel ou annuel du paiement, les dates ou les nombres.
+- Le paramètre d’instance `supporter_list_visibility` (la section « Liste des soutiens » de la première page de « Soutiens », pour un administrateur avec `manage_settings` ; voir [instance-settings.md](instance-settings.md)) choisit qui peut voir la liste des abonnés actuels (`/about/supporters`). Avec la valeur par défaut `off`, ni la liste ni le lien depuis `/about` n’apparaissent.
+- La liste n’affiche que les abonnés qui ont choisi d’y figurer sous « Liste des soutiens » dans « Formules de soutien et pourboires » de leurs paramètres (personne n’y figure par défaut). Elle affiche le nom de la formule et l’avatar, le nom d’affichage et l’identifiant de chaque personne, et jamais les montants, le caractère mensuel ou annuel du paiement, les dates ou les nombres.
 - Le choix d’y figurer subsiste lorsque l’abonné change de formule, et disparaît lorsque l’abonnement prend fin (le rôle est retiré). Une personne qui s’abonne de nouveau commence sans y figurer.
 - La page de la liste et son API envoient toujours `noindex, noarchive`, quoi que dise le paramètre des moteurs de recherche (`search_indexing`).
 

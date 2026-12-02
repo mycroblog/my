@@ -48,9 +48,9 @@ A host and the co-hosts manage the room. Selecting a participant opens what you 
 cannot see or join the room again. Co-hosts invite people too; only the host changes the settings or ends the room.
 
 When the host leaves while others are in the room, they choose who hosts it next, or "End the room for everyone". "End
-the room…" under "Manage the room", or at the end of "Room settings", ends it for everyone at once. A room also ends when
-everyone leaves, when the host is disconnected, when it reaches the time limit of the server, or when a moderator ends
-it. "Voice chat" in the settings lists the rooms you hosted, when each opened and ended, and why.
+the room…" under "Manage the room", or at the end of "Room settings", ends it for everyone at once. A room also ends
+when everyone leaves, when the host is disconnected, when it reaches the time limit of the server, or when a moderator
+ends it. "Voice chats you hosted" in the settings lists the rooms you hosted, when each opened and ended, and why.
 
 ## Notifications
 

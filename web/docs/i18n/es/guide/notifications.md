@@ -4,7 +4,7 @@
 Elige «Notificaciones» en la navegación. La navegación muestra cuántas notificaciones no has leído
 («Notificaciones, 3 sin leer»).
 
-<!-- source: what-you-are-notified-of f82164242973 -->
+<!-- source: what-you-are-notified-of 40569124016f -->
 ## De qué se te notifica
 
 Cuando alguien te sigue, te menciona o reacciona a tus publicaciones, aparece aquí. Los tipos que puedes ver son:
@@ -16,23 +16,23 @@ Cuando alguien te sigue, te menciona o reacciona a tus publicaciones, aparece aq
 - Una encuesta en la que participaste ha terminado.
 - Una cuenta que sigues se mudó a otra cuenta, y qué pasó con tu seguimiento.
 - Chat de voz: alguien abrió una sala de chat de voz, o te invitó a una.
-- Eventos: alguien te invitó a un evento; los organizadores fijaron la fecha de un evento cuyas fechas candidatas respondiste, o al que te invitaron; un evento al que vas, quizá vayas o te invitaron cambió su fecha, su lugar o su sala de chat de voz, o se canceló; un evento al que vas o quizá vayas empieza pronto (un recordatorio) o empieza ahora, o alguien escribió en su tablón (una publicación que te menciona te notifica solo de la mención); y la sala de chat de voz de un evento que organizas no puede abrirse, no pudo abrirse al empezar, o nadie llegó (el evento sigue adelante). Los recordatorios llegan un día y una hora antes del inicio; una aplicación puede cambiarlos a hasta tres momentos, de 5 minutos a 7 días antes, o desactivarlos. Cuando cambia la fecha, los recordatorios siguen la nueva fecha. Los correos de eventos nunca dicen dónde se celebra el evento, y los correos de recordatorio se envían de inmediato en lugar de esperar a que la notificación siga sin leer.
+- Eventos: alguien te invitó a un evento; los organizadores fijaron la fecha de un evento cuyas fechas candidatas respondiste, o al que te invitaron; un evento al que vas, quizá vayas o te invitaron cambió su fecha, su lugar o su sala de chat de voz, o se canceló; un evento al que vas o quizá vayas empieza pronto (un recordatorio) o empieza ahora, o alguien escribió en su tablón (una publicación que te menciona te notifica solo de la mención); y la sala de chat de voz de un evento que organizas no puede abrirse, no pudo abrirse al empezar, o nadie llegó (el evento sigue adelante). Cuándo llegan los recordatorios se explica en [Eventos](events.md#organizing-an-event); cuando cambia la fecha, los recordatorios siguen la nueva fecha. Los correos de eventos nunca dicen dónde se celebra el evento, y los correos de recordatorio se envían de inmediato en lugar de esperar a que la notificación siga sin leer.
 - Avisos de los moderadores del servidor, el resultado de una apelación y la resolución de una denuncia que presentaste.
 - Anuncios y mensajes de los administradores sobre el servidor, por ejemplo cuando va a cerrar.
 - El máximo del servidor para conservar publicaciones se aplicará a tus publicaciones, y desde cuándo (consulta [Eliminar publicaciones antiguas automáticamente](posting.md#deleting-old-posts-automatically)).
-- Una publicación que programaste no pudo publicarse a su hora, y por qué, por ejemplo porque la publicación a la que responde ya no está disponible. El borrador se conserva, para que puedas corregirlo y programarlo de nuevo; «Abrir tus borradores» lleva a él. Esta notificación nunca se envía por correo.
+- Una publicación que programaste no pudo publicarse a su hora, y por qué, por ejemplo porque la publicación a la que responde ya no está disponible. El borrador se conserva, para que puedas corregirlo y programarlo de nuevo; «Abrir el borrador» lo abre en el editor. Esta notificación nunca se envía por correo.
 - Los moderadores y administradores también reciben notificaciones sobre lo que les espera, como denuncias y registros nuevos.
 
-Cada notificación enlaza con aquello de lo que trata, por ejemplo «Abrir la publicación» o «Abrir la denuncia».
+Elegir una notificación abre aquello de lo que trata.
 
 <!-- source: reading-and-filtering 5cc002476d89 -->
 ## Leer y filtrar
 
 «Todas» enumera todo, lo más reciente primero; «Menciones» enumera menciones, citas y las publicaciones nuevas que pediste. Una notificación
-pasa a leída cuando la pulsas o actúas sobre ella, o cuando sale de la vista por arriba; «Marcar todo como leído» las lee todas.
+pasa a leída cuando la pulsas o actúas sobre ella, o cuando sale de la vista por arriba; «Marcar todas como leídas» las lee todas.
 Lo que lees sigue leído en todas las pestañas, en todos los dispositivos y después de recargar, aunque queden notificaciones más antiguas
 sin leer. Las notificaciones nuevas se unen a la lista mientras la página está abierta.
-«Descartar la notificación», en el menú de una notificación, la elimina. «Silenciar el hilo», en el menú de una publicación, detiene las notificaciones de
+«Descartar notificación», en el menú de una notificación, la elimina. «Silenciar hilo», en el menú de una publicación, detiene las notificaciones de
 su hilo.
 
 <!-- source: choosing-how-they-reach-you f0e57c59bc1a -->
@@ -44,7 +44,7 @@ no te llega de ninguna otra manera.
 
 - **Push**: «Notificaciones push» allí, o «Activar» sobre tus notificaciones, las recibe en este dispositivo con la aplicación cerrada. Tu navegador pide permiso primero. En un iPhone o iPad, añade el sitio a la pantalla de inicio y ábrelo desde allí.
 - **Sonido**: «Sonido de notificación» reproduce un sonido en este dispositivo con la aplicación abierta; «Reproducir el sonido» lo prueba.
-- **Correo**: solo en servidores que envían correo. El enlace al pie de un correo de notificación detiene los correos de ese tipo («Dejar de recibir estos correos»); las notificaciones siguen apareciendo en la aplicación. Si los correos a tu dirección rebotan o se marcan como spam, la configuración lo indica («El correo a tu dirección está detenido»).
+- **Correo**: solo en servidores que envían correo. El enlace al pie de un correo de notificación detiene los correos de ese tipo («Dejar de recibir estos correos»); las notificaciones siguen apareciendo en la aplicación. Si los correos a tu dirección rebotan o se marcan como spam, la configuración lo indica («Se detuvo el correo a tu dirección»).
 
 Las cuentas que silencias no te notifican (consulta [Bloquear y silenciar](safety.md)). Un filtro de palabras clave que se aplica a
 las notificaciones deja fuera una notificación sobre una publicación que oculta, de la lista, del recuento de no leídas, de las notificaciones push y del
@@ -53,8 +53,8 @@ correo; una notificación sobre una publicación que solo pliega nombra el filtr
 <!-- source: holding-notifications-from-people-you-dont-know 2cf86e359965 -->
 ## Retener las notificaciones de personas que no conoces
 
-«Notificaciones de personas que quizá no conoces», al final de la configuración de notificaciones, elige qué pasa con las
-notificaciones de las personas que cumplen cada condición: «Personas que no sigues», «Personas que no te siguen», «Cuentas
+«Notificaciones de personas que quizá no conozcas», al final de la configuración de notificaciones, elige qué pasa con las
+notificaciones de las personas que cumplen cada condición: «Personas a las que no sigues», «Personas que no te siguen», «Cuentas
 nuevas» (creadas hace menos de 30 días), «Mensajes directos no solicitados» (mensajes directos que no responden a uno
 tuyo) y «Cuentas limitadas por los moderadores». Para cada una eliges:
 
