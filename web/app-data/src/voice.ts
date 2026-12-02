@@ -9,6 +9,7 @@ import { EventStreamParser, ProblemError, type components, type ServerSentEvent 
 import { useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
 import type { VoiceRoom } from "./around";
+import { refusedForGood } from "./compose";
 import { useInstance } from "./instance";
 import { pagedQuery, usePagedList, type PagedList } from "./paged";
 import { useAppData } from "./provider";
@@ -557,20 +558,13 @@ export async function runVoiceStream(data: AppData, options: VoiceStreamOptions)
       options.onDrop?.(null);
     } catch (error) {
       if (stopped()) return;
-      if (refused(error)) throw error;
+      if (refusedForGood(error)) throw error;
       failures++;
       options.onDrop?.(error);
     }
     const delay = voiceStreamDelays[Math.min(Math.max(failures - 1, 0), voiceStreamDelays.length - 1)] ?? 30_000;
     await sleep(delay, signal);
   }
-}
-
-/** Whether the server refused the stream for good: a 4xx but a timeout or a rate limit. */
-function refused(error: unknown): boolean {
-  return (
-    error instanceof ProblemError && error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status)
-  );
 }
 
 /**

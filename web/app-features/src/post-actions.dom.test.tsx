@@ -305,6 +305,59 @@ test("a reaction that does not finish puts back the favourite it took, and Try a
   expect(favourited()).toBeNull();
 });
 
+// A mark the server refused would be refused again (#3638): the notice says the server's words without Try again, and
+// keeps Try again for a refusal that may pass in a moment.
+
+/** Boosts sam's first loaf from its Boost menu. */
+async function boost({ user, post }: Awaited<ReturnType<typeof timeline>>) {
+  await user.click(post("The first loaf.").getByRole("button", { name: /^Boost/ }));
+  await user.click(await screen.findByRole("menuitem", { name: "Boost" }));
+}
+
+/** Reacts to sam's first loaf with 😀 from the emoji picker. */
+async function react({ user, post }: Awaited<ReturnType<typeof timeline>>) {
+  await user.click(post("The first loaf.").getByRole("button", { name: "React" }));
+  const grid = await within(await screen.findByRole("dialog", { name: "React" })).findByRole("grid", { name: "Emoji" });
+  await user.click(
+    within(within(grid).getByRole("rowgroup", { name: "Smileys & emotion" })).getByRole("gridcell", {
+      name: "grinning face",
+    }),
+  );
+}
+
+describe.each([
+  { name: "boost", route: "POST /statuses/{id}/boost", press: boost, detail: "This post cannot be boosted." },
+  { name: "reaction", route: "PUT /statuses/{id}/reaction", press: react, detail: "This post takes no reactions." },
+] as const)("a $name", ({ route, press, detail }) => {
+  test("the server refused says the server's words, without Try again, and is not sent again", async () => {
+    const drawn = await timeline();
+    const sent = drawn.fake.script(route, {
+      times: 1,
+      fail: { type: "about:blank", title: "Unprocessable Content", detail, status: 422 },
+    });
+
+    await press(drawn);
+    expect(await screen.findByText(detail)).not.toBeNull();
+    expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(0);
+    expect(sent.seen).toHaveLength(1);
+  });
+
+  test("a rate limit says the server's words, and Try again sends it again", async () => {
+    const drawn = await timeline();
+    const sent = drawn.fake.script(route, {
+      times: 1,
+      fail: { type: "about:blank", title: "Too Many Requests", detail: "Slow down a moment.", status: 429 },
+    });
+
+    await press(drawn);
+    expect(await screen.findByText("Slow down a moment.")).not.toBeNull();
+    await drawn.user.click(screen.getByRole("button", { name: "Try again" }));
+    await waitFor(() => {
+      if (sent.seen.length !== 2) throw new Error("it was not sent again");
+    });
+  });
+});
+
 // What the More menu's writes that leave no mark on the post say (#3367): Bookmark, Remove bookmark, Mute thread and
 // Unmute thread each tell the reader in the page's live region, once the server has answered, and a failure offers
 // Try again.
@@ -498,7 +551,7 @@ describe.each(writes)("$item from a post's More menu", ({ item, route, done, fai
     expect(every.seen.map((request) => request.url.pathname)).toEqual([path, path]);
   });
 
-  test("a write the server refuses says the server's own words, and offers Try again", async () => {
+  test("a write the server refuses says the server's own words, without Try again", async () => {
     const { fake, choose } = await loafMenu({ undoes });
     const said = heard();
     const title = "This post cannot be changed right now.";
@@ -509,7 +562,7 @@ describe.each(writes)("$item from a post's More menu", ({ item, route, done, fai
       if (noticeOf(title) === undefined) throw new Error("the live region does not say the server's refusal");
     });
     expect(said().filter((words) => words.includes(done))).toEqual([]);
-    expect(within(noticeOf(title) ?? document.body).getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+    expect(within(noticeOf(title) ?? document.body).queryAllByRole("button")).toHaveLength(0);
   });
 });
 

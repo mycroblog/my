@@ -311,6 +311,16 @@ export function refusal(error: unknown): string | undefined {
 }
 
 /**
+ * Whether the server refused a write for good, so that the same write would be refused again: a 4xx, but a timeout or
+ * a rate limit, which may pass in a moment.
+ */
+export function refusedForGood(error: unknown): boolean {
+  return (
+    error instanceof ProblemError && error.status >= 400 && error.status < 500 && ![408, 429].includes(error.status)
+  );
+}
+
+/**
  * What the server said of a refused write in its own words, the problem's detail; undefined for one that has none (a
  * bare HTTP status, whose title names no reason) or for a failure without an answer, which the caller words.
  */
