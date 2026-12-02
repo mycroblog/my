@@ -10,7 +10,11 @@ import { parseAuthPage } from "./data";
 test("the consent's wait counts whole seconds down to 0, and no submission gets through while it lasts", () => {
   expect([0, 1, 999, 1000, 4001, 5000, 9000].map((ms) => secondsLeft(ms))).toEqual([5, 5, 5, 4, 1, 0, 0]);
   let prevented = 0;
-  const event = { preventDefault: () => void prevented++ };
+  const event = {
+    preventDefault: () => {
+      prevented++;
+    },
+  };
   holdWhileWaiting(3, event);
   holdWhileWaiting(1, event);
   holdWhileWaiting(0, event);
