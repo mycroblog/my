@@ -58,6 +58,9 @@ type Options struct {
 	// Namespace is the service.namespace of the resource, the instance's host; "" leaves it to
 	// OTEL_RESOURCE_ATTRIBUTES.
 	Namespace string
+	// HTTPClient, when set, sends the OTLP/HTTP exports of ExporterOTLP instead of the exporter's own client:
+	// the client of otlp_auth (internal/adapter/telemetry/otlpauth).
+	HTTPClient *http.Client
 }
 
 // Meter is a kernel.Meter on an OpenTelemetry MeterProvider.
@@ -101,7 +104,11 @@ func New(ctx context.Context, opts Options) (*Meter, error) {
 		reader = exp
 		m.handler = promhttp.HandlerFor(reg, promhttp.HandlerOpts{})
 	case ExporterOTLP:
-		exp, err := otlpmetrichttp.New(ctx)
+		var eopts []otlpmetrichttp.Option
+		if opts.HTTPClient != nil {
+			eopts = append(eopts, otlpmetrichttp.WithHTTPClient(opts.HTTPClient))
+		}
+		exp, err := otlpmetrichttp.New(ctx, eopts...)
 		if err != nil {
 			return nil, fmt.Errorf("otlp exporter: %w", err)
 		}

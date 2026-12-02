@@ -5,6 +5,7 @@ package otel
 import (
 	"context"
 	"fmt"
+	"net/http"
 	"time"
 
 	"go.opentelemetry.io/otel/attribute"
@@ -44,6 +45,9 @@ type TracerOptions struct {
 	SampleRatio float64
 	// Flush is FlushBatch (the default) or FlushUnit.
 	Flush string
+	// HTTPClient, when set, sends the OTLP/HTTP exports instead of the exporter's own client:
+	// the client of otlp_auth (internal/adapter/telemetry/otlpauth).
+	HTTPClient *http.Client
 	// Exporter replaces the OTLP/HTTP exporter. Tests only, to read the spans in memory.
 	Exporter sdktrace.SpanExporter
 }
@@ -71,7 +75,11 @@ func NewTracer(ctx context.Context, opts TracerOptions) (*Tracer, error) {
 	}
 	exp := opts.Exporter
 	if exp == nil {
-		if exp, err = otlptracehttp.New(ctx, otlptracehttp.WithCompression(otlptracehttp.GzipCompression)); err != nil {
+		eopts := []otlptracehttp.Option{otlptracehttp.WithCompression(otlptracehttp.GzipCompression)}
+		if opts.HTTPClient != nil {
+			eopts = append(eopts, otlptracehttp.WithHTTPClient(opts.HTTPClient))
+		}
+		if exp, err = otlptracehttp.New(ctx, eopts...); err != nil {
 			return nil, fmt.Errorf("otlp trace exporter: %w", err)
 		}
 	}

@@ -236,6 +236,7 @@ An instance setting that has never been set reads as its default, which is defin
 | [`errors_exporter`](#errors_exporter) | `MY_ERRORS_EXPORTER` | `none` | no | no |
 | [`errors_sentry_dsn`](#errors_sentry_dsn) | `MY_ERRORS_SENTRY_DSN` | none | when `errors_exporter` is `sentry` | yes |
 | [`errors_environment`](#errors_environment) | `MY_ERRORS_ENVIRONMENT` | the value of `profile` | no | no |
+| [`otlp_auth`](#otlp_auth) | `MY_OTLP_AUTH` | `none` | no | no |
 | [`pprof_listen`](#pprof_listen) | `MY_PPROF_LISTEN` | none | no | no |
 | [`plugin_translator_address`](#plugin_translator_address) | `MY_PLUGIN_TRANSLATOR_ADDRESS` | none | no | no |
 | [`plugin_translator_protocol`](#plugin_translator_protocol) | `MY_PLUGIN_TRANSLATOR_PROTOCOL` | `json` | no | no |
@@ -1964,7 +1965,7 @@ Where the service metrics go: the request, federation, delivery, job, and stream
 | --- | --- |
 | `none` | No metrics exporter; measuring costs next to nothing. The job `metrics.snapshot` still writes the instance-wide gauges every 15 minutes as one `metrics snapshot` log line. On Cloud Run the platform's metrics and log-based metrics made from the log lines stand in for them. |
 | `prometheus` | The Prometheus text format at `GET /metrics` on `metrics_listen`, a listener of its own, for a Prometheus-compatible server (and KEDA) to scrape; for self-hosted instances. |
-| `otlp` | OTLP over HTTP (protobuf) to an OpenTelemetry Collector, configured by the standard environment variables `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`), `OTEL_EXPORTER_OTLP_HEADERS`, and `OTEL_METRIC_EXPORT_INTERVAL` (default 60 seconds). |
+| `otlp` | OTLP over HTTP (protobuf) to an OpenTelemetry Collector, configured by the standard environment variables `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`), `OTEL_EXPORTER_OTLP_HEADERS`, and `OTEL_METRIC_EXPORT_INTERVAL` (default 60 seconds), with the credentials of `otlp_auth`. |
 | `emf` | CloudWatch Embedded Metric Format lines, which CloudWatch Logs turns into metrics; for AWS (ECS). The log line that ends each request and job carries its duration metrics, and the other measurements are written on standard output, one line per label set, at the end of each request and job. Requests in progress and open streams are not written. |
 
 ### `metrics_listen`
@@ -2003,7 +2004,7 @@ Where the log lines go, and in which shape. Every line carries `request_id` or `
 | --- | --- |
 | `stderr` | JSON lines on standard error, which the platform or a log collector of the operator gathers. |
 | `gcp` | The same lines with the fields of Cloud Logging's structured logging, for Cloud Run: the trace fields that link a line to its trace in Cloud Trace (`logging.googleapis.com/trace`, `spanId`, and `trace_sampled`), and the request of each access line as `httpRequest`, without the query, the client IP, or the User-Agent. |
-| `otlp` | OpenTelemetry log records over OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`. Each record carries the attributes of the line and the trace and span of its context. The lines written before the exporter is ready, such as a startup failure, and the records that it fails to send go to standard error as JSON lines. |
+| `otlp` | OpenTelemetry log records over OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`, with the credentials of `otlp_auth`. Each record carries the attributes of the line and the trace and span of its context. The lines written before the exporter is ready, such as a startup failure, and the records that it fails to send go to standard error as JSON lines. |
 
 ### `traces_exporter`
 
@@ -2016,7 +2017,7 @@ Where the distributed traces go: the spans of the HTTP requests, the job runs (e
 | Value | Description |
 | --- | --- |
 | `none` | No spans; tracing costs next to nothing. The log lines still carry `trace_id` and `span_id` of a `traceparent` from `trusted_proxies`, which correlates them with the platform's traces (Cloud Run). |
-| `otlp` | OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`. The server does not authenticate to Cloud Trace or X-Ray itself: send to a collector next to it, which does ([running the server](../operations/running.md)). |
+| `otlp` | OTLP over HTTP (protobuf, gzip) to an OpenTelemetry Collector or another receiver, configured by the standard environment variables `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) and `OTEL_EXPORTER_OTLP_HEADERS`, with the credentials of `otlp_auth`. On Google Cloud the server can send to Cloud Trace itself with `otlp_auth = google`; for X-Ray, send to a collector next to it, which signs the requests ([running the server](../operations/running.md)). |
 
 ### `traces_sample_ratio`
 
@@ -2037,7 +2038,7 @@ When the spans of `traces_exporter = otlp` are sent.
 | Value | Description |
 | --- | --- |
 | `batch` | In batches, every few seconds, in the background; for processes that keep running (self-hosted). |
-| `unit` | Also at the end of every recorded HTTP request and job, before it returns, to a collector on the same host; for the platforms that throttle or freeze an idle instance (Cloud Run with request-based billing). A request that is not recorded sends nothing. |
+| `unit` | Also at the end of every recorded HTTP request and job, before it returns, which delays a recorded request by a round trip to the receiver; for the platforms that throttle or freeze an idle instance (Cloud Run with request-based billing). A request that is not recorded sends nothing. |
 
 ### `errors_exporter`
 
@@ -2051,7 +2052,7 @@ Where the error reports also go: the panics, the errors behind a 5xx response or
 | --- | --- |
 | `none` | Only the log line and the error groups in the database. |
 | `sentry` | Also to a Sentry-compatible service at `errors_sentry_dsn`: Sentry (hosted or self-hosted), GlitchTip, or Datadog Error Tracking. |
-| `otlp` | Also as OpenTelemetry log records of exceptions (event name `exception`) over OTLP/HTTP (protobuf, gzip), to the endpoint of the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) with `OTEL_EXPORTER_OTLP_HEADERS`. Whether the receiving backend groups them as errors depends on the backend; for Sentry, GlitchTip, and Datadog use `sentry`. |
+| `otlp` | Also as OpenTelemetry log records of exceptions (event name `exception`) over OTLP/HTTP (protobuf, gzip), to the endpoint of the standard environment variables `OTEL_EXPORTER_OTLP_LOGS_ENDPOINT` or `OTEL_EXPORTER_OTLP_ENDPOINT` (default `http://localhost:4318`) with `OTEL_EXPORTER_OTLP_HEADERS` and the credentials of `otlp_auth`. Whether the receiving backend groups them as errors depends on the backend; for Sentry, GlitchTip, and Datadog use `sentry`. |
 
 ### `errors_sentry_dsn`
 
@@ -2068,6 +2069,19 @@ Name of the environment that every error report carries, such as `staging`, to t
 - Environment variable: `MY_ERRORS_ENVIRONMENT`
 - Default: the value of `profile`
 - Required: no
+
+### `otlp_auth`
+
+How the server authenticates to the receiver of every OTLP export: the metrics, traces, logs, and error reports of `metrics_exporter`, `traces_exporter`, `logs_exporter`, and `errors_exporter` set to `otlp`. The endpoint and the resource attributes stay those of the standard environment variables. It has no effect when no exporter is `otlp`.
+
+- Environment variable: `MY_OTLP_AUTH`
+- Default: `none`
+- Required: no
+
+| Value | Description |
+| --- | --- |
+| `none` | No credentials of the server's own; `OTEL_EXPORTER_OTLP_HEADERS` can still carry a static header, for a collector next to the server. |
+| `google` | The access token of the service account that the process runs as, from Google Cloud's metadata server, as an `Authorization: Bearer` header, fetched again before it expires; for Google's OTLP endpoint `https://telemetry.googleapis.com` on Cloud Run. The service account needs a role that lets it write each exported signal. Outside Google Cloud, where there is no metadata server, the server fails to start. |
 
 ### `pprof_listen`
 

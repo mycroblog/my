@@ -66,6 +66,7 @@
     "metrics_emf_*",
     "metrics_listen",
     "origin_secret_previous",
+    "otlp_auth",
     "payments*",
     "plugin_*",
     "pprof_listen",
