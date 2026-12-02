@@ -18,10 +18,12 @@ When someone follows you, mentions you, or reacts to your posts, it shows up her
 - Notices from the moderators of the server, the result of an appeal, and the resolution of a report you filed.
 - Announcements and messages of the administrators about the server, for example when it is going to close.
 - The server's maximum for keeping posts will apply to your posts, and from when (see [Deleting old posts automatically](posting.md#deleting-old-posts-automatically)).
-- A post you scheduled could not be published at its time, and why, for example because the post it replies to is no longer available. The draft is kept, so you can fix it and schedule it again; "Open your drafts" leads to it. This notification is never emailed.
+- A post you scheduled could not be published at its time, and why, for example because the post it replies to is no
+  longer available. The draft is kept, so you can fix it and schedule it again; "Open the draft" opens it in the
+  composer. This notification is never emailed.
 - Moderators and administrators also get notifications about what awaits them, such as new reports and sign-ups.
 
-Each notification links to what it is about, for example "Open post" or "Open the report".
+Choosing a notification opens what it is about.
 
 ## Reading and filtering
 
