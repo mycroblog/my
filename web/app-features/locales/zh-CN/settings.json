@@ -768,7 +768,7 @@
     "description": "The line under Accept in the list of what each choice does, under the heading Notifications from people you may not know."
   },
   "settings.notifications.policy.about.filter": {
-    "defaultMessage": "通知会暂存在“暂扣的通知”中，直到你接受或忽略。",
+    "defaultMessage": "通知会暂存在“被拦下的通知”中，直到你接受或忽略。",
     "description": "The line under Hold back in the list of what each choice does, under the heading Notifications from people you may not know. The quoted words are the name of the screen that lists them (notifications.held)."
   },
   "settings.notifications.policy.about.drop": {
@@ -776,7 +776,7 @@
     "description": "The line under Drop in the list of what each choice does, under the heading Notifications from people you may not know."
   },
   "settings.notifications.policy.action": {
-    "defaultMessage": "{action, select, accept {接受} filter {暂扣} other {丢弃}}",
+    "defaultMessage": "{action, select, accept {接受} filter {拦下} other {丢弃}}",
     "description": "An option of each choice of the section settings.notifications.policy: what happens to the notifications of a kind of sender. action is accept (they arrive as usual), filter (they are held back, in the screen notifications.held) or drop (no notification is made)."
   },
   "settings.notifications.policy.not_following": {

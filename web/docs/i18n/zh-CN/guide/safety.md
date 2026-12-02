@@ -17,7 +17,7 @@
 
 同一菜单中的“静音”会对你隐藏该账号的帖子及其通知。它不会改变谁关注谁。设置中“屏蔽、静音和话题标签”下的“已静音的账号”会列出这些账号，显示静音何时结束（“至 …”）以及是否“同时隐藏通知”，并允许你“取消静音”。
 
-如果想先搁置你不认识的人发来的通知，直到你接受他们为止，请使用通知策略（请参阅[暂扣你不认识的人的通知](notifications.md#holding-notifications-from-people-you-dont-know)）。
+如果想先搁置你不认识的人发来的通知，直到你接受他们为止，请使用通知策略（请参阅[拦下你不认识的人的通知](notifications.md#holding-notifications-from-people-you-dont-know)）。
 
 <!-- source: muting-a-server 7fde4a1bcef1 -->
 ## 静音服务器

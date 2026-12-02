@@ -744,11 +744,11 @@
     "description": "API error title for HTTP 403 when the viewer reads the follows or followers list of an account whose owner shows the lists only to approved followers or to nobody (follows_visibility)."
   },
   "errors.keyword_filters.too_many": {
-    "defaultMessage": "你的关键词过滤器已达上限。请先删除一个。",
+    "defaultMessage": "你的关键词筛选器已达上限。请先删除一个。",
     "description": "API error title for HTTP 422 when the user creates another keyword filter beyond the limit of filters."
   },
   "errors.keyword_filters.too_many_words": {
-    "defaultMessage": "一个关键词过滤器最多有 100 个词语，你的所有过滤器合计最多 1,000 个词语。请先移除一些。",
+    "defaultMessage": "一个关键词筛选器最多有 100 个词语，你的所有筛选器合计最多 1,000 个词语。请先移除一些。",
     "description": "API error title for HTTP 422 when the words of a keyword filter, or of all the user's filters, would pass their limit."
   },
   "errors.list_members.not_followed": {

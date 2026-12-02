@@ -56,14 +56,14 @@ den E-Mails heraus; eine Benachrichtigung über einen Beitrag, den er nur einkla
 „Benachrichtigungen von Personen, die du vielleicht nicht kennst“ am Ende der Benachrichtigungseinstellungen wählt, was mit den
 Benachrichtigungen von Leuten geschieht, die jeweils eine Bedingung erfüllen: „Personen, denen du nicht folgst“, „Personen, die dir nicht folgen“, „Neue
 Konten“ (vor weniger als 30 Tagen erstellt), „Unerbetene Direktnachrichten“ (Direktnachrichten, die nicht auf eine
-von dir antworten) und „Von den Moderierenden eingeschränkte Konten“. Für jede wählst du:
+von dir antworten) und „Von den Moderatoren eingeschränkte Konten“. Für jede wählst du:
 
 - **Annehmen**: Die Benachrichtigung erscheint und erreicht dich auf den Wegen, die du oben gewählt hast. Jede Bedingung nimmt an, bis du es änderst.
 - **Zurückhalten**: Die Benachrichtigung bleibt aus deinen Benachrichtigungen und der Zahl der ungelesenen heraus und sendet keinen Push, keine E-Mail und keinen Ton. Sie wartet darauf, beantwortet zu werden.
 - **Verwerfen**: Es wird keine Benachrichtigung erzeugt. Was die Person getan hat, geschieht trotzdem; ein Folgen folgt dir weiterhin.
 
 Eine Benachrichtigung, die mehrere Bedingungen erfüllt, erhält die strengste Wahl. Personen, denen du folgst, und Personen, deren Benachrichtigungen du
-angenommen hast, erfüllen keine der Bedingungen außer „Von den Moderierenden eingeschränkte Konten“. Benachrichtigungen der Moderatoren und
+angenommen hast, erfüllen keine der Bedingungen außer „Von den Moderatoren eingeschränkte Konten“. Benachrichtigungen der Moderatoren und
 des Servers selbst werden nie zurückgehalten oder verworfen. Eine Änderung gilt für die Benachrichtigungen, die danach kommen.
 
 Werden Benachrichtigungen zurückgehalten, zeigt der Kopf der Benachrichtigungsseite „3 zurückgehaltene Benachrichtigungen · von 2 Personen“. Das

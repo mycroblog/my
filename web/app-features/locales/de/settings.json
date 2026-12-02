@@ -524,7 +524,7 @@
     "description": "The line under the heading From other people of the notification settings page (settings.entry.notifications), over the first table of kinds by channel. In the app is the column settings.notifications.channel.in_app."
   },
   "settings.notifications.section.moderator": {
-    "defaultMessage": "Für Moderierende",
+    "defaultMessage": "Für Moderatoren",
     "description": "A section heading of the notification settings page (settings.entry.notifications), and the name of its table: the kinds of notification sent to the server's moderators and administrators (a new report, a sign-up to approve). Shown only to them."
   },
   "settings.notifications.section.instance": {
@@ -572,7 +572,7 @@
     "description": "The heading of the notice at the top of the notification settings page (settings.entry.notifications) while the server no longer sends email to the reader's address. A sentence without a full stop."
   },
   "settings.notifications.email_stopped.about": {
-    "defaultMessage": "{kind, select, hard_bounce {Eine E-Mail an deine Adresse konnte nicht zugestellt werden. Deshalb sendet dir dieser Server keine E-Mails, auch keine Benachrichtigungen, bis du die Adresse erneut bestätigst.} other {Eine E-Mail dieses Servers wurde als Spam markiert, daher werden keine Benachrichtigungs-E-Mails mehr an deine Adresse gesendet. Um sie wieder zu erhalten, wende dich an die Moderierenden dieses Servers.}}",
+    "defaultMessage": "{kind, select, hard_bounce {Eine E-Mail an deine Adresse konnte nicht zugestellt werden. Deshalb sendet dir dieser Server keine E-Mails, auch keine Benachrichtigungen, bis du die Adresse erneut bestätigst.} other {Eine E-Mail dieses Servers wurde als Spam markiert, daher werden keine Benachrichtigungs-E-Mails mehr an deine Adresse gesendet. Um sie wieder zu erhalten, wende dich an die Moderatoren dieses Servers.}}",
     "description": "Under settings.notifications.email_stopped: why the server stopped, and after a complaint the only way back. kind is hard_bounce (an email to the address came back: the address does not exist or refuses email; every email stops until the reader verifies the address again, with the button under this line) or complaint (the recipient marked an email as spam; only notification emails stop, until a moderator lifts it)."
   },
   "settings.notifications.email_stopped.verify": {
@@ -732,7 +732,7 @@
     "description": "A row of a table of the notification settings page (settings.entry.notifications): a kind of notification. For administrators: a new error of the server was reported, or a resolved one happened again (notifications.kind.admin_error_group_created and the like). A noun phrase without a full stop. The notification emails quote this name (server:mail.group.admin_error_group): keep the two the same."
   },
   "settings.notifications.kind.moderation": {
-    "defaultMessage": "Hinweise der Moderierenden",
+    "defaultMessage": "Hinweise der Moderatoren",
     "description": "A row of a table of the notification settings page (settings.entry.notifications): a kind of notification. The moderators' notices to the reader, the result of an appeal, the resolution of a report the reader filed (notifications.kind.moderation_notice and the like). A noun phrase without a full stop. The notification emails quote this name (server:mail.group.moderation): keep the two the same."
   },
   "settings.notifications.kind.service_closure": {
@@ -804,11 +804,11 @@
     "description": "The line under the choice Unrequested direct messages of the section settings.notifications.policy: a direct message is unrequested unless the reader sent that person one in the same exchange."
   },
   "settings.notifications.policy.limited_account": {
-    "defaultMessage": "Von den Moderierenden eingeschränkte Konten",
+    "defaultMessage": "Von den Moderatoren eingeschränkte Konten",
     "description": "A choice of the section settings.notifications.policy: the notifications of accounts that the server's moderators limited."
   },
   "settings.notifications.policy.limited_account.about": {
-    "defaultMessage": "Konten, die die Moderierenden dieses Servers eingeschränkt haben, einzeln oder mit ihrem ganzen Server. Das gilt auch für Personen, denen du folgst.",
+    "defaultMessage": "Konten, die die Moderatoren dieses Servers eingeschränkt haben, einzeln oder mit ihrem ganzen Server. Das gilt auch für Personen, denen du folgst.",
     "description": "The line under the choice Accounts limited by the moderators of the section settings.notifications.policy. The other choices never apply to people the reader follows; this one does."
   },
   "settings.relationships.list": {
@@ -1168,7 +1168,7 @@
     "description": "The title of the page of one moderators' action on the reader's account, under the settings page Account status: what the action does, the moderators' reason, the posts it is about, and the reader's appeal. A heading: no full stop."
   },
   "settings.account.action.ends": {
-    "defaultMessage": "{state, select, until {Endet am {date}} expired {Endete am {date}} lifted {Aufgehoben am {date}} other {Gilt, bis Moderierende sie aufheben}}",
+    "defaultMessage": "{state, select, until {Endet am {date}} expired {Endete am {date}} lifted {Aufgehoben am {date}} other {Gilt, bis Moderatoren sie aufheben}}",
     "description": "A line of a moderators' action on the reader's account, in the lists of the settings page Account status and on the action's own page: when it ends or ended. state is until (in effect, with an end; date is the end), expired (it ended at date), lifted (a moderator lifted it at date), or anything else for an action in effect with no end. date is a date and a time as the reader's locale writes them. A line of a list: no full stop."
   },
   "settings.account.action.appeal_state": {
@@ -1180,7 +1180,7 @@
     "description": "A heading on the page of one moderators' action on the reader's account (settings.account.action.title), over what the action does to the account, in the server's words, and when it was taken and ends. A heading: no full stop."
   },
   "settings.account.action.section.reason": {
-    "defaultMessage": "Begründung der Moderierenden",
+    "defaultMessage": "Begründung der Moderatoren",
     "description": "A heading on the page of one moderators' action on the reader's account, over the kind of reason (spam, a violation of the server's rules) and the moderators' explanation to the reader. A heading: no full stop."
   },
   "settings.account.action.section.posts": {
@@ -1192,7 +1192,7 @@
     "description": "A line under what a moderators' action does, on the action's page in the settings: when the moderators took it. date is a date and a time as the reader's locale writes them. No full stop."
   },
   "settings.account.action.reason.none": {
-    "defaultMessage": "Die Moderierenden haben diese Maßnahme nicht erläutert.",
+    "defaultMessage": "Die Moderatoren haben diese Maßnahme nicht erläutert.",
     "description": "Under the kind of reason of a moderators' action on the reader's account, on the action's page in the settings, when the moderators wrote no explanation to the reader."
   },
   "settings.account.action.post": {
@@ -1228,7 +1228,7 @@
     "description": "The label of the field in which the reader writes their appeal of a moderators' action on their account (why the moderators should reconsider it), on the action's page in the settings; also the label over the appeal they sent, once it is sent."
   },
   "settings.account.appeal.hint": {
-    "defaultMessage": "Schreibe in bis zu {max, number} Zeichen, warum die Moderierenden diese Maßnahme überdenken sollten.",
+    "defaultMessage": "Schreibe in bis zu {max, number} Zeichen, warum die Moderatoren diese Maßnahme überdenken sollten.",
     "description": "The hint of the field settings.account.appeal.label. max is the longest appeal the server takes, in characters."
   },
   "settings.account.appeal.missing": {
@@ -1252,7 +1252,7 @@
     "description": "Said under the heading Appeal on the page of a moderators' action in the settings, right after the reader sent their appeal; where the appeal stands follows it (settings.account.appeal.state)."
   },
   "settings.account.appeal.refused": {
-    "defaultMessage": "{reason, select, appealed {Du hast gegen diese Maßnahme bereits Einspruch erhoben, und das ist nur einmal möglich. Dein früherer Einspruch und sein Stand werden hier angezeigt.} closed {Die Frist für einen Einspruch gegen diese Maßnahme ist abgelaufen, daher wurde dein Einspruch nicht gesendet. Den Kontakt zu den Moderierenden findest du auf {about}.} not_appealable {Gegen diese Maßnahme ist kein Einspruch mehr möglich, daher wurde dein Einspruch nicht gesendet. Den Kontakt zu den Moderierenden findest du auf {about}.} other {Diese Maßnahme ist für dein Konto nicht mehr aufgeführt, daher wurde dein Einspruch nicht gesendet. Gehe zurück zum „Kontostatus“, um die Maßnahmen für dein Konto zu sehen.}}",
+    "defaultMessage": "{reason, select, appealed {Du hast gegen diese Maßnahme bereits Einspruch erhoben, und das ist nur einmal möglich. Dein früherer Einspruch und sein Stand werden hier angezeigt.} closed {Die Frist für einen Einspruch gegen diese Maßnahme ist abgelaufen, daher wurde dein Einspruch nicht gesendet. Den Kontakt zu den Moderatoren findest du auf {about}.} not_appealable {Gegen diese Maßnahme ist kein Einspruch mehr möglich, daher wurde dein Einspruch nicht gesendet. Den Kontakt zu den Moderatoren findest du auf {about}.} other {Diese Maßnahme ist für dein Konto nicht mehr aufgeführt, daher wurde dein Einspruch nicht gesendet. Gehe zurück zum „Kontostatus“, um die Maßnahmen für dein Konto zu sehen.}}",
     "description": "Said under the heading Appeal on the page of a moderators' action in the settings when the server refused the appeal the reader sent; the form is then gone. reason is appealed (the action was appealed already, from another browser; that appeal then shows on the page), closed (the last moment to appeal has passed), not_appealable (the action cannot be appealed any more), or other (the action is not on the account any more). about is the link to the server's About page, whose words are settings.account.appeal.about_page; Account status is settings.account.status."
   },
   "settings.account.appeal.about_page": {
@@ -1264,11 +1264,11 @@
     "description": "The label over the text of the appeal the reader wrote, on the page of a moderators' action in the settings, after the server refused the appeal because the action can no longer be appealed: the text stays to be read and copied."
   },
   "settings.account.appeal.unsent.about": {
-    "defaultMessage": "Kopiere ihn, wenn du ihn auf anderem Weg an die Moderierenden senden möchtest. Er wird nicht gespeichert, wenn du diese Seite verlässt.",
+    "defaultMessage": "Kopiere ihn, wenn du ihn auf anderem Weg an die Moderatoren senden möchtest. Er wird nicht gespeichert, wenn du diese Seite verlässt.",
     "description": "Under the text of the appeal that was not sent (settings.account.appeal.unsent): what the reader can do with it, and that it is gone once they leave the page."
   },
   "settings.account.appeal.state": {
-    "defaultMessage": "{state, select, pending {Dein Einspruch wartet auf die Prüfung durch Moderierende. Du wirst über das Ergebnis benachrichtigt.} upheld {Ein Moderator oder eine Moderatorin hat deinen Einspruch geprüft und die Maßnahme beibehalten.} overturned {Ein Moderator oder eine Moderatorin hat deinen Einspruch geprüft und die Maßnahme aufgehoben.} other {Du hast gegen diese Maßnahme Einspruch erhoben.}}",
+    "defaultMessage": "{state, select, pending {Dein Einspruch wartet auf die Prüfung durch Moderatoren. Du wirst über das Ergebnis benachrichtigt.} upheld {Ein Moderator oder eine Moderatorin hat deinen Einspruch geprüft und die Maßnahme beibehalten.} overturned {Ein Moderator oder eine Moderatorin hat deinen Einspruch geprüft und die Maßnahme aufgehoben.} other {Du hast gegen diese Maßnahme Einspruch erhoben.}}",
     "description": "Under the heading Appeal on the page of a moderators' action in the settings, once the reader appealed it: where the appeal stands, read alone when the page is opened later. state is pending, upheld (the action stays), or overturned (the action is lifted). The first sentence of each is the page of an account kept out of the app's (server:auth.status.appeal_state)."
   },
   "settings.account.appeal.sent_on": {
@@ -2148,7 +2148,7 @@
     "description": "The summary at the top of the settings page Deactivate account while the server would refuse the deactivation; settings.account.deactivate.refused.reason says why under it. A sentence as a heading: no full stop."
   },
   "settings.account.deactivate.refused.reason": {
-    "defaultMessage": "{reason, select, login_restricted {Eine Moderationsmaßnahme hindert dieses Konto an der Anmeldung. Der „Kontostatus“ zeigt, welche, und wie du Einspruch erheben kannst.} deletion_scheduled {Dieses Konto wartet bereits auf das Löschen. Der „Kontostatus“ zeigt, warum.} already_deactivated {Dieses Konto ist bereits deaktiviert. Melde dich erneut an, um es zu reaktivieren.} moved {Dieses Konto ist zu einem anderen Konto umgezogen. Brich zuerst den Umzug unter „Konto umziehen“ ab.} registration_pending {Die Registrierung dieses Kontos wartet noch auf die Genehmigung durch Moderierende. Versuche es noch einmal, sobald sie genehmigt ist.} paid_subscription {Dein Unterstützungsplan verlängert sich. Kündige ihn zuerst: Sobald er geendet hat, kannst du das Konto deaktivieren.} plan_ending {Dein Unterstützungsplan läuft bis {date}. Ab dann kannst du das Konto deaktivieren.} last_administrator {Dies ist das einzige Administratorkonto, mit dem man sich anmelden kann, und ein deaktiviertes Konto wird am Ende gelöscht. Mache zuerst jemand anderen zum Administrator.} recently_reactivated {Dieses Konto wurde vor Kurzem reaktiviert. Du kannst es ab {date} erneut deaktivieren.} reactivated {Dieses Konto wurde vor Kurzem reaktiviert. Versuche es morgen noch einmal.} other {Der Server hat nicht gesagt, warum. Lade die App neu und versuche es dann noch einmal.}}",
+    "defaultMessage": "{reason, select, login_restricted {Eine Moderationsmaßnahme hindert dieses Konto an der Anmeldung. Der „Kontostatus“ zeigt, welche, und wie du Einspruch erheben kannst.} deletion_scheduled {Dieses Konto wartet bereits auf das Löschen. Der „Kontostatus“ zeigt, warum.} already_deactivated {Dieses Konto ist bereits deaktiviert. Melde dich erneut an, um es zu reaktivieren.} moved {Dieses Konto ist zu einem anderen Konto umgezogen. Brich zuerst den Umzug unter „Konto umziehen“ ab.} registration_pending {Die Registrierung dieses Kontos wartet noch auf die Genehmigung durch Moderatoren. Versuche es noch einmal, sobald sie genehmigt ist.} paid_subscription {Dein Unterstützungsplan verlängert sich. Kündige ihn zuerst: Sobald er geendet hat, kannst du das Konto deaktivieren.} plan_ending {Dein Unterstützungsplan läuft bis {date}. Ab dann kannst du das Konto deaktivieren.} last_administrator {Dies ist das einzige Administratorkonto, mit dem man sich anmelden kann, und ein deaktiviertes Konto wird am Ende gelöscht. Mache zuerst jemand anderen zum Administrator.} recently_reactivated {Dieses Konto wurde vor Kurzem reaktiviert. Du kannst es ab {date} erneut deaktivieren.} reactivated {Dieses Konto wurde vor Kurzem reaktiviert. Versuche es morgen noch einmal.} other {Der Server hat nicht gesagt, warum. Lade die App neu und versuche es dann noch einmal.}}",
     "description": "The muted line under the summary This account cannot be deactivated now on the settings page Deactivate account: why, and what to do. date (recently_reactivated and plan_ending) is the day and time from which it can be deactivated again; reactivated is the same without a known time; plan_ending is paid_subscription with a cancelled plan, date when it ends. Account status and Move account are settings.account.status and settings.account.move: the same words."
   },
   "settings.account.delete.effect": {
@@ -3220,7 +3220,7 @@
     "description": "A permission on the page of an authorized app (the scope write:notifications). The same words as the consent page's (server:auth.authorize.scope.write_notifications)."
   },
   "settings.apps.scope.write_reports": {
-    "defaultMessage": "Konten und Beiträge den Moderierenden melden",
+    "defaultMessage": "Konten und Beiträge den Moderatoren melden",
     "description": "A permission on the page of an authorized app (the scope write:reports). The same words as the consent page's (server:auth.authorize.scope.write_reports)."
   },
   "settings.apps.scope.write_statuses": {
@@ -3276,7 +3276,7 @@
     "description": "The title of the summary at the top of the Invites page, and of the page Create invite, for a reader who may not create invites now; settings.invites.cannot.reason under it says why. The words of the server's refusal (errors.invites.not_allowed), without its full stop: it is a heading."
   },
   "settings.invites.cannot.reason": {
-    "defaultMessage": "{reason, select, registration_closed {Dieser Server nimmt derzeit keine neuen Konten auf, daher kann keine Einladung erstellt werden.} not_permitted {Auf diesem Server können nur manche Konten Einladungen erstellen. Bitte die Administratoren, es dir zu erlauben.} not_approved {Deine Registrierung ist nicht genehmigt. Moderierende müssen sie genehmigen, bevor du Einladungen erstellen kannst.} restricted {Eine Moderationsmaßnahme hindert dein Konto vorerst daran, Einladungen zu erstellen. Um den Grund zu sehen oder Einspruch zu erheben, öffne in den Einstellungen unter „Konto und Daten“ den „Kontostatus“.} other {Du kannst derzeit keine Einladungen erstellen.}}",
+    "defaultMessage": "{reason, select, registration_closed {Dieser Server nimmt derzeit keine neuen Konten auf, daher kann keine Einladung erstellt werden.} not_permitted {Auf diesem Server können nur manche Konten Einladungen erstellen. Bitte die Administratoren, es dir zu erlauben.} not_approved {Deine Registrierung ist nicht genehmigt. Moderatoren müssen sie genehmigen, bevor du Einladungen erstellen kannst.} restricted {Eine Moderationsmaßnahme hindert dein Konto vorerst daran, Einladungen zu erstellen. Um den Grund zu sehen oder Einspruch zu erheben, öffne in den Einstellungen unter „Konto und Daten“ den „Kontostatus“.} other {Du kannst derzeit keine Einladungen erstellen.}}",
     "description": "Under the title You cannot create invites (settings.invites.cannot): why the reader may not create invites now. reason is registration_closed (the server takes no new accounts), not_permitted (the server lets only some accounts create invites), not_approved (the registration of the account is pending or rejected), or restricted (a moderation action on the account); any other value names no cause. The same sentences as the server's refusal (errors.invites.not_allowed_detail), which the list of invites gives only as the reason's name."
   },
   "settings.invites.link": {
@@ -3364,7 +3364,7 @@
     "description": "In place of the rooms the reader hosted, in the settings, while there are none."
   },
   "settings.voice.ended": {
-    "defaultMessage": "{reason, select, host {Von der Leitung beendet} empty {Beendet, als alle gegangen waren} host_disconnected {Beendet, als die Leitung die Verbindung verlor} host_ineligible {Beendet, als die Leitung keine Räume mehr eröffnen durfte} moderator {Von Moderierenden beendet} time_limit {Am Zeitlimit beendet} disabled {Beendet, als der Sprachchat deaktiviert wurde} host_absent {Beendet, als die Leitung nicht kam} other {Beendet, als niemand kam}}",
+    "defaultMessage": "{reason, select, host {Von der Leitung beendet} empty {Beendet, als alle gegangen waren} host_disconnected {Beendet, als die Leitung die Verbindung verlor} host_ineligible {Beendet, als die Leitung keine Räume mehr eröffnen durfte} moderator {Von Moderatoren beendet} time_limit {Am Zeitlimit beendet} disabled {Beendet, als der Sprachchat deaktiviert wurde} host_absent {Beendet, als die Leitung nicht kam} other {Beendet, als niemand kam}}",
     "description": "Where a voice chat room the reader hosted stands, in the settings, once it ended: reason is why (host, empty, host_disconnected, host_ineligible, moderator, time_limit, disabled, host_absent, or other: unattended)."
   },
   "settings.voice.opened_at": {
