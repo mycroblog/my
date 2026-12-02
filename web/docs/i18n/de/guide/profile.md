@@ -1,0 +1,61 @@
+<!-- source: your-profile f7801f2fa92a -->
+# Dein Profil
+
+Dein Profil ist die Seite deines Kontos, die alle sehen, auch Personen, die nicht angemeldet sind. „Profil“ in den Einstellungen zeigt es klein, mit dem, was du darüber bestimmst: wie es aussieht, wer dir folgen darf und wie dein Konto gefunden wird.
+
+<!-- source: editing-your-profile 5e8bed3224df -->
+## Dein Profil bearbeiten
+
+„Profil bearbeiten“, auf deinem eigenen Profil oder unter „Profil“ in den Einstellungen, öffnet das Formular. „Speichern“ speichert alles auf einmal, und andere Server, die dein Konto kennen, erhalten die Änderung. Wenn du das Formular mit nicht gespeicherten Änderungen verlässt, fragt es „Ohne Speichern verlassen?“.
+
+- **„Bilder“**: das „Titelbild“, ein breiter Streifen, dreimal so breit wie hoch, und das „Profilbild“, das in einem Kreis angezeigt wird. „Bild auswählen“ wählt eines von deinem Gerät, das sofort so angezeigt wird, wie es aussehen wird; „Ersetzen“ und „Entfernen“ ändern es. Das Bild wird hochgeladen, wenn du speicherst. Das Profilbild wird quadratisch zugeschnitten.
+- **„Name und Bio“**: der „Anzeigename“, bis zu 30 Zeichen in einer Zeile, und die „Bio“, bis zu 500 Zeichen. Links, Erwähnungen und Hashtags in der Bio werden zu Links, wie in einem Beitrag.
+- **„Felder“**: bis zu vier Paare aus einer „Bezeichnung“ und ihrem „Inhalt“, etwa eine Website oder deine Pronomen, jeweils bis zu 255 Zeichen. „Feld hinzufügen“ fügt eines hinzu, und die Entfernen-Schaltfläche neben einem Paar entfernt es. Eine Webadresse im Inhalt wird zu einem Link.
+
+Die eigenen Emojis dieses Servers funktionieren im Anzeigenamen, in der Bio und in den Feldern. Wenn der Server eine Änderung ablehnt, sagt das Formular neben dem Abgelehnten, warum, und nichts wird gespeichert.
+
+<!-- source: what-your-profile-shows 69cdde1b8259 -->
+## Was dein Profil zeigt
+
+Der obere Teil eines Profils zeigt das Titelbild, das Profilbild, den Anzeigenamen und das Handle; das Schloss, das „Folgeanfragen müssen genehmigt werden“ bedeutet; „Bot“ bei einem Konto, das als Bot gekennzeichnet ist; die Abzeichen, die das Konto zeigt; die Bio und die Felder; wann das Konto beigetreten ist („Beigetreten am …“); und wie vielen Konten es folgt und wie viele ihm folgen („Folge ich“, „Follower“), jeweils mit einer Liste, die sich öffnet. Darunter kommen der Sprachchat-Raum, in dem das Konto spricht, falls einer offen ist, die nächsten drei Veranstaltungen, die es organisiert („Kommende Veranstaltungen“), und seine „Vorgestellten Hashtags“.
+
+Seine Beiträge stehen unter vier Tabs: „Beiträge“, „Beiträge und Antworten“, „Medien“ und „Artikel“. Die ersten beiden beginnen mit den an das Profil angehefteten Beiträgen, die „Angeheftet“ tragen.
+
+<!-- source: pinning-posts ed78712ad497 -->
+## Beiträge anheften
+
+Du kannst bis zu fünf deiner Beiträge an dein Profil anheften, außer „Direkt“-Beiträgen. Dieser Webclient zeigt angeheftete Beiträge, hat aber keine Schaltfläche, die sie anheftet: Hefte sie mit einer App an, die das anbietet, nachdem du ihr erlaubt hast, für dich zu posten („Beiträge verfassen, bearbeiten, löschen, boosten und anheften“ in der Liste dessen, was sie darf).
+
+<!-- source: featuring-hashtags 750351ea2ccd -->
+## Hashtags vorstellen
+
+„Vorgestellte Hashtags“ unter „Profil“ in den Einstellungen setzt bis zu zehn Hashtags auf dein Profil, jeweils mit der Zahl deiner Beiträge, die ihn tragen: siehe [Vorgestellte Hashtags](following.md#featured-hashtags).
+
+<!-- source: marking-the-account-as-a-bot 252849faf86c -->
+## Das Konto als Bot kennzeichnen
+
+Schalte „Dieses Konto als Bot kennzeichnen“ unter „Dein Profil“ in den Einstellungen unter „Profil“ ein, bei einem Konto, von dem ein Programm postet. „Bot“ wird dann neben seinem Namen angezeigt.
+
+<!-- source: showing-your-badges 5cf6ea2ec2b5 -->
+## Deine Abzeichen zeigen
+
+Die Moderatoren eines Servers können einem Konto Abzeichen geben. „Abzeichen“ unter „Profil“ in den Einstellungen listet deine auf, wenn du welche hast, mit je einem Schalter („… anzeigen“): Ein Abzeichen wird neben deinem Handle in deinem Profil angezeigt, solange er eingeschaltet ist.
+
+<!-- source: approving-who-follows-you bb06b340dc1e -->
+## Genehmigen, wer dir folgt
+
+Schalte „Genehmigung zum Folgen verlangen“ unter „Folge ich und Follower“ ein, und Leute fragen an, ob sie dir folgen dürfen, statt dir sofort zu folgen: Du genehmigst oder lehnst jede Anfrage ab (siehe [Personen folgen](following.md#following)). Das Ausschalten genehmigt die Anfragen, die schon warten, nicht.
+
+„Wer deine Listen „Folge ich“ und „Follower“ sehen kann“ im selben Abschnitt wird unter [Personen folgen](following.md#following) erklärt.
+
+<!-- source: choosing-how-your-account-is-found 34f670577bf0 -->
+## Festlegen, wie dein Konto gefunden wird
+
+Der Abschnitt „Wie dein Konto gefunden wird“ enthält vier Schalter:
+
+- **„In Vorschlägen und in der Suche nach Namen erscheinen“**: Wenn eingeschaltet, darf der Server dein Konto anderen vorschlagen, und die Suche findet es nach seinem Namen. Wenn ausgeschaltet, bleibt es aus den Vorschlägen heraus, und nur die Personen, die dir folgen, finden es nach dem Namen ([Nach Personen suchen](search.md#searching-for-people)).
+- **„Dein Profil und deine öffentlichen Beiträge in die Suche aufnehmen“**: Wenn eingeschaltet, dürfen Suchmaschinen dein Profil und deine öffentlichen Beiträge auflisten, und die Beitragssuche dieses Servers, wo er eine hat, darf deine Beiträge zeigen. Manche Server weisen Suchmaschinen an, kein Konto aufzulisten; deine Wahl entscheidet trotzdem über die Beitragssuche dieses Servers und wird an andere Server gesendet, die sie für ihre eigene Suche nutzen können.
+- **„KI-Training und -Nutzung ablehnen“**: Wenn eingeschaltet, weisen deine Seiten auf diesem Server KI-Crawler an, nicht damit zu trainieren oder sie zu nutzen. Andere Server und deine Mediendateien übernehmen das nicht. Ein Server, der KI-Training für jedes Konto bereits ablehnt, sagt das, und der Schalter fügt dann die Nutzung durch KI-Suche und Assistenten hinzu; ein Server, der beides für jedes Konto ablehnt, zeigt den Schalter eingeschaltet, und er lässt sich nicht ändern.
+- **„Einen Atom-Feed deiner öffentlichen Beiträge anbieten“**: siehe [Im Feed-Reader folgen](following.md#following-in-a-feed-reader).
+
+Jeder Schalter wird gespeichert, sobald du ihn änderst, ebenso wie die vorgestellten Hashtags und die Abzeichen.

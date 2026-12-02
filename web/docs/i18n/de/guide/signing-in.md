@@ -34,19 +34,18 @@ Solange das Konto nicht genehmigt und die Adresse nicht bestätigt ist, kannst d
 Nach der Registrierung fragt ein Willkommensschritt nach einem Anzeigenamen und einem Avatar, beides optional („Vorerst überspringen“); solange du niemandem folgst, zeigt deine
 Startseite dann Personen, die der Server vorschlägt, falls er welche vorschlägt.
 
-<!-- source: signing-in fcfbfa76f1d0 -->
+<!-- source: signing-in 53443eb4184a -->
 ## Anmelden
 
 Wähle in der Navigation „Anmelden“. Der Webclient leitet dich zur Anmeldeseite des Servers weiter und bringt dich angemeldet
 zurück. Auf dieser Seite kannst du:
 
 - Deine E-Mail-Adresse und dein Passwort eingeben.
-- „Mit einem Passkey anmelden“ wählen, sobald du in den Einstellungen unter „Passkeys“ einen Passkey hinzugefügt hast.
-- Eine Schaltfläche unter „Oder melde dich an mit“ wählen, wenn der Server Anmeldeanbieter anbietet und du in den Einstellungen unter „Verknüpfte Konten“ ein Konto dieses Anbieters verknüpft hast.
+- „Mit einem Passkey anmelden“ wählen, sobald du [einen Passkey hinzugefügt](security.md#adding-a-passkey) hast.
+- Eine Schaltfläche unter „Oder melde dich an mit“ wählen, wenn der Server Anmeldeanbieter anbietet und du [ein Konto](security.md#linking-an-account-of-a-login-provider) dieses Anbieters verknüpft hast.
 - „Passwort vergessen?“ wählen, um einen Link zum Festlegen eines neuen Passworts zu erhalten. Das Festlegen eines neuen Passworts meldet dich überall ab. Ein Server, der keine E-Mails versendet, kann den Link nicht senden: Frage seine Administratoren.
 
-Wenn du die Zwei-Faktor-Authentifizierung eingeschaltet hast, fragt die Seite danach den sechsstelligen Code deiner Authenticator-App oder einen
-deiner Wiederherstellungscodes ab. Nach zu vielen fehlgeschlagenen Versuchen lässt dich die Seite einige Minuten warten und sagt, wie lange.
+Wenn du die Zwei-Faktor-Authentifizierung eingeschaltet hast, fragt die Seite danach einen Code ab ([Mit einem Code anmelden](security.md#signing-in-with-a-code)). Nach zu vielen fehlgeschlagenen Versuchen lässt dich die Seite einige Minuten warten und sagt, wie lange.
 
 <!-- source: an-account-that-cannot-be-used-yet 8e6bc1791f14 -->
 ### Ein Konto, das noch nicht genutzt werden kann
@@ -58,21 +57,19 @@ Nach dem Anmelden siehst du möglicherweise statt der App eine Seite:
 - Dein Konto ist von einem Moderator eingeschränkt. Die Seite listet die geltenden Maßnahmen auf und lässt dich einmal Einspruch einlegen („Einspruch gegen diese Maßnahme einlegen“). Dieselben Maßnahmen stehen in den Einstellungen unter „Kontostatus“.
 - Du hast das Konto deaktiviert. „Konto reaktivieren“ holt es bis zum Datum der Löschung zurück; „Konto löschen“ löscht es sofort.
 
-<!-- source: signing-out 053a33c01d8e -->
+<!-- source: signing-out d7507a874e5d -->
 ## Abmelden
 
 Wähle „Abmelden …“, die letzte Zeile der Einstellungen, und bestätige mit „Abmelden“. Das meldet diesen Browser ab; deine anderen
-Browser und Apps bleiben angemeldet. „Angemeldete Browser“ unter „Sicherheit“ in den Einstellungen listet die Browser auf, die in deinem Konto angemeldet
-sind, und meldet sie ab.
+Browser und Apps bleiben angemeldet. Um deine anderen Browser abzumelden, siehe
+[Andere Browser abmelden](security.md#signing-out-other-browsers).
 
-<!-- source: settings 4cd29f4ed978 -->
+<!-- source: settings e3115ec89e31 -->
 ## Einstellungen
 
-„Einstellungen“ in der Navigation öffnet die Einstellungen. Sie enthalten „Profil“, das ändert, wie dein Konto aussieht und wo
-es gefunden wird; „Anzeige und Verfassen“; „Benachrichtigungen“; „Beziehungen“, das die Konten auflistet, die du sperrst und stummschaltest, die
-Server, die du stummschaltest, und die Hashtags, denen du folgst, jeweils mit der Schaltfläche, die es rückgängig macht; „Stichwortfilter“, das deine
-Filter auflistet und hinzufügt, ändert und löscht; „Sicherheit“, wo du dein Passwort, deine Passkeys, die Zwei-Faktor-Authentifizierung, verknüpfte Konten und angemeldete Browser
-verwaltest; „Apps“, das die Apps auflistet, denen du erlaubt hast, dein Konto zu nutzen,
-die du widerrufen kannst, und die Apps, die du registriert hast; „Einladungen“, wenn du Einladungen erstellen kannst, was Einladungslinks erstellt
-und widerruft; und „Konto und Daten“, das „Kontostatus“, deine Daten und Beiträge sowie den Umzug, die Deaktivierung oder
-das Löschen des Kontos enthält ([Dein Konto umziehen](moving-your-account.md)).
+„Einstellungen“ in der Navigation öffnet die Einstellungen, in vier Gruppen. Manche Einträge werden nur angezeigt, wo sie zutreffen.
+
+- „Allgemein“: „Profil“ ([Dein Profil](profile.md)); „Anzeige und Beiträge“ ([Die App und ihr Aussehen](app-and-display.md)); „Benachrichtigungen“ ([Benachrichtigungen](notifications.md)); „Von dir geleitete Sprachchats“ ([Sprachchat](voice-chat.md#hosting)); „Erinnerungen an Veranstaltungen“ ([Veranstaltungen](events.md#organizing-an-event)); „Eigene Emojis“ ([Eigene Emojis anfragen](custom-emoji.md)) und „Unterstützungspläne und Trinkgelder“ ([Deinen Server unterstützen](supporters.md)).
+- „Personen und Filter“: „Blockierungen, Stummschaltungen und Hashtags“, das die Konten auflistet, die du blockierst und stummschaltest, die Server, die du stummschaltest, und die Hashtags, denen du folgst, jeweils mit der Schaltfläche, die es rückgängig macht ([Blockieren und Stummschalten](safety.md)); und „Stichwortfilter“ ([Stichwortfilter](keyword-filters.md)).
+- „Anmeldung und Zugriff“: „Sicherheit“ ([Dein Konto sichern](security.md)); „Apps“ und „Einladungen“ ([Apps, Einladungen und deine Daten](apps-and-data.md)).
+- „Konto“: „Konto und Daten“, das „Kontostatus“ ([Wenn ein Moderator gegen dein Konto vorgeht](reporting.md#when-a-moderator-acts-on-your-account)), deine Daten und Beiträge sowie den Umzug, die Deaktivierung oder das Löschen des Kontos enthält ([Dein Konto umziehen](moving-your-account.md)).

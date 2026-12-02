@@ -3,29 +3,29 @@
 
 Du entscheidest, was du liest und wer dich erreichen kann. Blockieren, Stummschalten und Stichwortfilter gehören allein dir.
 
-<!-- source: blocking-an-account b0f13fd9f335 -->
-## Ein Konto sperren
+<!-- source: blocking-an-account 0cc37b281aed -->
+## Ein Konto blockieren
 
-Öffne „Mehr“ auf dem Profil des Kontos oder bei einem seiner Beiträge und wähle „Sperren …“. Der Client fragt „… sperren?“ und sagt,
-was folgt: Ihr folgt einander nicht mehr, und keiner von euch kann dem anderen folgen, bis du die Sperre aufhebst. Die
-Folgen, die die Sperre beendet hat, kommen nicht zurück, wenn du die Sperre aufhebst.
+Öffne „Mehr“ auf dem Profil des Kontos oder bei einem seiner Beiträge und wähle „Blockieren …“. Der Client fragt „… blockieren?“ und sagt,
+was folgt: Ihr folgt einander nicht mehr, und keiner von euch kann dem anderen folgen, bis du die Blockierung aufhebst. Die
+Follows, die die Blockierung beendet hat, kommen nicht zurück, wenn du die Blockierung aufhebst.
 
-Eine Sperre blendet außerdem die Beiträge von euch beiden füreinander aus.
+Eine Blockierung blendet außerdem die Beiträge von euch beiden füreinander aus.
 
-„Gesperrte Konten“ unter „Beziehungen“ in den Einstellungen listet die Konten auf, die du sperrst, und lässt dich ihre Sperre „Aufheben“.
+„Blockierte Konten“ unter „Blockierungen, Stummschaltungen und Hashtags“ in den Einstellungen listet die Konten auf, die du blockierst, und lässt dich die Blockierung mit „Blockierung aufheben“ aufheben.
 
-<!-- source: muting-an-account 85439ae52d1f -->
+<!-- source: muting-an-account 31bc3732072c -->
 ## Ein Konto stummschalten
 
-„Stummschalten“ im selben Menü blendet die Beiträge des Kontos und seine Benachrichtigungen für dich aus. Es ändert nichts daran, wer wem folgt. „Stummgeschaltete Konten“ unter „Beziehungen“ in den Einstellungen listet sie auf, zeigt, wann eine Stummschaltung endet („Bis …“) und ob „Benachrichtigungen ebenfalls ausgeblendet“ sind, und lässt dich die „Stummschaltung aufheben“.
+„Stummschalten“ im selben Menü blendet die Beiträge des Kontos und seine Benachrichtigungen für dich aus. Es ändert nichts daran, wer wem folgt. „Stummgeschaltete Konten“ unter „Blockierungen, Stummschaltungen und Hashtags“ in den Einstellungen listet sie auf, zeigt, wann eine Stummschaltung endet („Bis …“) und ob „Benachrichtigungen ebenfalls ausgeblendet“ sind, und lässt dich die „Stummschaltung aufheben“.
 
 Um die Benachrichtigungen von Leuten, die du nicht kennst, zurückzuhalten, bis du sie annimmst, nutze die Benachrichtigungsregel (siehe [Benachrichtigungen von Leuten zurückhalten, die du nicht kennst](notifications.md#holding-notifications-from-people-you-dont-know)).
 
-<!-- source: muting-a-server e0c9ee7072e1 -->
+<!-- source: muting-a-server 7fde4a1bcef1 -->
 ## Einen Server stummschalten
 
 „Server stummschalten“ im selben Menü schaltet bei einem Konto eines anderen Servers den ganzen Server samt Subdomains stumm; „Stummgeschaltete
-Server“ unter „Beziehungen“ in den Einstellungen listet sie auf und lässt dich die Stummschaltung „Aufheben“. Es blendet die Beiträge seiner
+Server“ unter „Blockierungen, Stummschaltungen und Hashtags“ in den Einstellungen listet sie auf und lässt dich die Stummschaltung mit „Stummschaltung aufheben“ aufheben. Es blendet die Beiträge seiner
 Konten in deinen Timelines außer der Startseite aus, ihre Boosts in deiner Startseite und ihre Benachrichtigungen. Die Konten dieses Servers, denen du folgst, bleiben auf deiner
 Startseite. Nur du bist betroffen, und der Server erfährt nichts davon.
 
@@ -35,11 +35,8 @@ Startseite. Nur du bist betroffen, und der Server erfährt nichts davon.
 „Stichwortfilter“ unter „Personen und Filter“ in den Einstellungen klappt Beiträge ein oder blendet sie aus, die Wörter enthalten, die du
 wählst, egal wer sie geschrieben hat. [Stichwortfilter](keyword-filters.md) erklärt, wie du sie einrichtest und wie ihre Wörter passen.
 
-<!-- source: when-a-moderator-acts-on-your-account 3f099b781eff -->
-## Wenn ein Moderator gegen dein Konto vorgeht
+<!-- source: reporting-to-the-moderators 018d0b8512e8 -->
+## Den Moderatoren melden
 
-Die Moderatoren eines Servers können ein Konto einschränken oder sperren. „Kontostatus“ unter „Konto und Daten“ in den Einstellungen
-listet die geltenden Maßnahmen („Geltende Maßnahmen“) und die früheren mit ihrem Grund und ihrem Ende auf; öffne eine
-Maßnahme, um einmal Einspruch einzulegen („Einspruch senden“). Du wirst über die Mitteilungen der Moderatoren und das Ergebnis eines Einspruchs benachrichtigt.
-
-Was die Moderatoren tun dürfen und welche Regeln gelten, entscheidet jeder Server selbst: Lies seine Regeln, bevor du Einspruch einlegst.
+Wenn jemand gegen das Gesetz oder die Regeln des Servers verstößt, melde es den Moderatoren: siehe
+[Melden und Moderation](reporting.md), das auch erklärt, was geschieht, wenn die Moderatoren gegen dein eigenes Konto vorgehen.

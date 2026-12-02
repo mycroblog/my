@@ -6,18 +6,18 @@ Der Deployment-Schlüssel `payments` ist in der [Konfigurationsreferenz](../refe
 
 **mycroblog garantiert nicht die Einhaltung irgendeines Gesetzes, einschließlich des japanischen Gesetzes über bestimmte Handelsgeschäfte (Act on Specified Commercial Transactions).** Betreiber müssen den Inhalt der Pflichtangaben, den abschließenden Bestätigungsbildschirm und den Umgang mit Umsatzsteuer und Rechnungen anhand der Gesetze ihres eigenen Landes prüfen (siehe „Was Betreiber prüfen müssen“ unten).
 
-<!-- source: how-a-subscription-works 13d7fb3772b2 -->
+<!-- source: how-a-subscription-works 9a8fb4d7849a -->
 ## So funktioniert ein Abo
 
 ![Wie ein Abo abläuft: Der Nutzer zahlt beim Zahlungsanbieter, die Ereignisse des Anbieters veranlassen den Server, den Zustand zurückzulesen, und der Server erteilt oder entzieht die Rolle des Plans und erfasst die Einnahmen. Die Schritte stehen unten.](images/supporter-flow.svg)
 
 Im Diagramm von oben nach unten:
 
-- **Abonnieren.** Der Nutzer wählt unter `/settings/supporter` einen Plan und ein Intervall (Monat oder Jahr). Nach der abschließenden Bestätigung erstellt der Server (`my serve`) die Zahlungsseite beim Anbieter, den `payments` festlegt (`stripe` oder `payjp`), und der Nutzer zahlt auf dieser Seite.
+- **Abonnieren.** Der Nutzer wählt auf der Seite der Unterstützer (`/about/supporters`) einen Plan und ein Intervall (Monat oder Jahr). Nach der abschließenden Bestätigung erstellt der Server (`my serve`) die Zahlungsseite beim Anbieter, den `payments` festlegt (`stripe` oder `payjp`), und der Nutzer zahlt auf dieser Seite.
 - **Ereignisse.** Der Anbieter sendet seine Ereignisse an den Webhook-Endpunkt `POST /payments/webhooks/{provider}`, der jedes Ereignis einmal erfasst und einen Job einreiht. Ein Ereignis ist nur ein Signal: Der Server übernimmt den Zustand nie aus seinem Inhalt.
 - **Zurücklesen.** Der Job `supporters.apply_payment_event` und der Abgleich `supporters.reconcile_payments` alle `payments_reconcile_interval` lesen das Abo und die Geldbewegungen aus der API des Anbieters zurück. Der Abgleich repariert jedes Ereignis, das nicht angekommen ist.
 - **Der Zustand und die Rolle.** Der Server leitet den Zustand des Abos aus dem Gelesenen und aus jeder verstrichenen Frist ab (zum Beispiel der 7-tägigen Karenzzeit) und erteilt oder entzieht damit die Rolle des Plans.
-- **Einnahmen.** Die Geldbewegungen werden zu den Einnahmedatensätzen (Brutto, Gebühr und Netto jeder Zahlung, Rückerstattung, Rückbuchung und Gebühr). Ihre Summen erscheinen im Finanzbildschirm (`/finance`, für Personen mit `view_finance`) und, soweit `income_visibility` es erlaubt, auf `/about/costs` (siehe [Servereinstellungen](instance-settings.md)).
+- **Einnahmen.** Die Geldbewegungen werden zu den Einnahmedatensätzen (Brutto, Gebühr und Netto jeder Zahlung, Rückerstattung, Rückbuchung und Gebühr). Ihre Summen erscheinen im Finanzbildschirm (`/finance`, für Personen mit `view_finance`) und, soweit `income_visibility` es erlaubt, auf `/about/costs` (siehe [instance-settings.md](instance-settings.md)).
 
 ![Die Zustände eines Abos: active, canceling und past_due behalten die Rolle des Plans; pending, lapsed, expired, revoked und abandoned nicht. Die Übergänge stehen unten.](images/supporter-states.svg)
 
@@ -55,10 +55,10 @@ Sobald ein Plan existiert, lässt sich seine Rolle nicht mehr von Hand vergeben 
 - **Kundenportal**: Das Portal wird für Zahlungsmethoden und Rechnungen geöffnet. Schalte Planwechsel im Portal aus und erlaube nur die Kündigung zum Ende des Zeitraums. Planwechsel und Kündigungen erfolgen auf den eigenen Bildschirmen des Servers.
 - **Rückerstattungen**: Der Server erstattet nur eine Zahlung zurück, die nichts gekauft hat: ein zweites Abo einer Zahlung und eine Zahlung für ein ausstehendes Abo, das geschlossen wurde. Die Anleitung des Anbieters ([Stripe](payments-stripe.md), [PAY.JP](payments-payjp.md)) beschreibt beides. Jede andere Rückerstattung liegt beim Betreiber, im Dashboard des Anbieters. Eine vollständige Rückerstattung und eine Rückbuchung entziehen die Rolle sofort und kündigen das Abo des Anbieters sofort. Eine teilweise Rückerstattung entzieht die Rolle nicht. Das Gewinnen einer Rückbuchung stellt die Rolle nicht wieder her; der Nutzer abonniert erneut.
 
-<!-- source: what-users-see 29a1564c7109 -->
+<!-- source: what-users-see 115a5df04a2e -->
 ## Was Nutzer sehen
 
-- Im Web öffnet ein Nutzer „Unterstützungspläne“ (`/settings/supporter`), wählt einen Plan und ein Zahlungsintervall (Monat oder Jahr), durchläuft einen abschließenden Bestätigungsbildschirm und gelangt weiter zur Zahlungsseite des Anbieters. Kartendaten laufen nie über diesen Server. Die Zahlungsseite kehrt zu diesem Bildschirm zurück, der dann den Zustand des Abos erneut liest.
+- Im Web wählt ein Nutzer auf der Seite der Unterstützer (`/about/supporters`) einen Plan und ein Zahlungsintervall (Monat oder Jahr), durchläuft einen abschließenden Bestätigungsbildschirm und gelangt weiter zur Zahlungsseite des Anbieters. Kartendaten laufen nie über diesen Server. Die Zahlungsseite kehrt zu „Unterstützungspläne und Trinkgelder“ (`/settings/supporter`) zurück, das dann den Zustand des Abos erneut liest.
   Während er abonniert ist, kann der Nutzer auf demselben Bildschirm den Plan wechseln (ein Upgrade und ein Wechsel von monatlich auf jährlich gelten, sobald ihre anteilige Differenz bezahlt ist, während ein Downgrade und ein Wechsel von jährlich auf monatlich zum Ende des Zeitraums gelten), eine geplante Änderung abbrechen, das Abo kündigen (die Vorteile bleiben bis zum Ende des Zeitraums) und eine Kündigung zurücknehmen sowie das Kundenportal für Zahlungsmethoden und Rechnungen öffnen.
   Schlägt die Zahlung einer Änderung fehl oder verlangt die Karte eine Authentifizierung, die die Änderung nicht anfordern kann, bleibt der Plan bestehen, und der Nutzer sieht einen Fehler mit dem Weg, die Karte zu aktualisieren. Die Karenzzeit beginnt dadurch nicht, und die Benachrichtigung über die fehlgeschlagene Zahlung wird nicht gesendet; eine fehlgeschlagene Verlängerung tut beides weiterhin.
 - Nur Nutzer dieses Servers mit bestätigter E-Mail-Adresse und einem Konto, das weder gesperrt noch zur Löschung vorgesehen ist, können abonnieren. Ein Nutzer kann jeweils einen Plan halten.
@@ -88,11 +88,11 @@ Der Text von Web Push und Benachrichtigungen führt nicht zum Zahlungsbildschirm
 
 Aktivieren, Deaktivieren und Kündigen werden als CLI-Vorgänge im Audit-Log festgehalten. Das Erstellen, Ändern und Einstellen von Plänen erfolgt in der Administration oder über die Admin-API.
 
-<!-- source: the-list-of-members df4c915636dc -->
+<!-- source: the-list-of-members 2a4d64f019d0 -->
 ## Die Mitgliederliste
 
 - Die Instanzeinstellung `supporter_list_visibility` (der Abschnitt „Unterstützerliste“ auf der ersten Seite von „Unterstützer“, für einen Administrator mit `manage_settings`; siehe [instance-settings.md](instance-settings.md)) legt fest, wer die Liste der aktuellen Abonnenten (`/about/supporters`) sehen kann. Beim Standardwert `off` erscheinen weder die Liste noch der Link von `/about`.
-- Die Liste zeigt nur die Abonnenten, die sich auf der Seite „Abzeichen und Unterstützerliste“ ihrer Einstellungen dafür entschieden haben, aufgeführt zu werden (standardmäßig wird niemand aufgeführt). Sie zeigt den Namen des Plans sowie Avatar, Anzeigenamen und Handle jeder Person und nie Beträge, ob die Zahlung monatlich oder jährlich ist, Daten oder Zahlen.
+- Die Liste zeigt nur die Abonnenten, die sich unter „Liste der Unterstützer“ in „Unterstützungspläne und Trinkgelder“ ihrer Einstellungen dafür entschieden haben, aufgeführt zu werden (standardmäßig wird niemand aufgeführt). Sie zeigt den Namen des Plans sowie Avatar, Anzeigenamen und Handle jeder Person und nie Beträge, ob die Zahlung monatlich oder jährlich ist, Daten oder Zahlen.
 - Die Entscheidung, aufgeführt zu werden, bleibt beim Planwechsel des Abonnenten bestehen und verschwindet, wenn das Abonnement endet (die Rolle wird entzogen). Wer erneut abonniert, beginnt nicht aufgeführt.
 - Die Listenseite und ihre API senden immer `noindex, noarchive`, was auch immer die Suchmaschinen-Einstellung (`search_indexing`) sagt.
 
