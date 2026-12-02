@@ -14,11 +14,11 @@ Ouvrez « Filtres de mots-clés » sous « Personnes et filtres » dans 
 3. **Fin :** « Jamais », au bout de l’une des durées proposées, de 30 minutes à une semaine, ou « À une date et une heure ».
 4. **Mots :** un ou plusieurs mots ou expressions. « Ajouter un mot » en ajoute un autre, jusqu’à 100 par filtre. « Mot entier » à côté d’un mot
    le fait correspondre uniquement en tant que mot entier (voir [Comment les mots correspondent](#how-words-match)).
-5. **Où il s’applique :** « Accueil et listes », « Notifications », « Fils publics » (les fils local, fédéré et de hashtag),
+5. **Où il s’applique :** « Accueil et listes », « Notifications », « Chronologies publiques » (les chronologies locale, fédérée et de hashtag),
    « Discussions » et « Profils ». Un nouveau filtre s’applique partout ; décochez les endroits que vous ne voulez pas.
 
 Choisissez « Ajouter ». Un filtre de la liste l’ouvre pour modifier chacun de ces éléments, et « Supprimer… » le supprime avec ses mots après
-confirmation. Un filtre s’applique aussitôt à toutes les publications, y compris les anciennes ; les fils se rouvrent à l’écran pour afficher le changement.
+confirmation. Un filtre s’applique aussitôt à toutes les publications, y compris les anciennes ; les chronologies se rouvrent à l’écran pour afficher le changement.
 
 La recherche, vos favoris et vos marque-pages, ainsi que vos messages directs ne sont jamais filtrés. Vos propres publications et
 boosts non plus, ni les publications qu’ils citent.

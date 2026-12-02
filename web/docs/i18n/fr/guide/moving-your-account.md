@@ -50,21 +50,16 @@ Ajoutez le compte depuis lequel vous déménagez comme alias sous « Alias �
 ne change rien ; il permet seulement à l’autre compte de déménager ses abonnés vers vous. Vous pouvez avoir 5 alias, et
 « Retirer » en supprime un.
 
-<!-- source: taking-your-follows-with-you 09ca5e285436 -->
+<!-- source: taking-your-follows-with-you c4004513a24c -->
 ## Emporter vos abonnements
 
-« Exporter » et « Importer », sous « Compte et données » dans les paramètres, exportent et importent des fichiers CSV au format utilisé par Mastodon.
-Vous pouvez exporter « Abonnements », « Hashtags suivis », « Comptes bloqués », « Comptes en sourdine », « Serveurs en sourdine » et « Marque-pages », et
-les importer sur le nouveau compte. Mastodon n’a pas de fichier de hashtags suivis : seul un serveur qui exécute le même logiciel que
-celui-ci importe ce fichier. « Fusionner » conserve ce que vous avez et ajoute ce que liste le fichier ; « Remplacer » rend la liste identique à ce que
-liste le fichier. « Aperçu » montre ce qu’un fichier ferait avant que vous ne choisissiez « Importer » ; l’import s’exécute ensuite en arrière-plan.
+« Exporter » et « Importer », sous « Compte et données » dans les paramètres, exportent et importent des fichiers CSV au format utilisé par Mastodon. Vous pouvez exporter « Abonnements », « Hashtags suivis », « Comptes bloqués », « Comptes en sourdine », « Serveurs en sourdine » et « Marque-pages », et les importer sur le nouveau compte. Mastodon n’a pas de fichier de hashtags suivis : seul un serveur qui exécute le même logiciel que celui-ci importe ce fichier. « Fusionner » conserve ce que vous avez et ajoute ce que liste le fichier ; « Remplacer » rend la liste identique à ce que liste le fichier. « Aperçu » montre ce qu’un fichier ferait avant que vous ne choisissiez « Importer » ; l’import s’exécute ensuite en arrière-plan.
 
-« Demander une archive », sous « Exporter », prépare une archive ZIP de vos publications, de votre profil, de vos filtres de mots-clés, de vos notes privées, ainsi que de vos
-abonnements, hashtags suivis, blocages, mises en sourdine, serveurs en sourdine et marque-pages, à télécharger à cet endroit une fois prête.
+« Demander une archive », sous « Exporter », prépare une archive ZIP de vos publications, de votre profil, de vos filtres de mots-clés, de vos notes privées, des mesures de modération sur votre compte, ainsi que de vos abonnements, hashtags suivis, blocages, mises en sourdine, serveurs en sourdine et marque-pages, à télécharger à cet endroit une fois prête.
 
 <!-- source: when-an-account-you-follow-moves 81ab63afe43d -->
 ## Quand un compte que vous suivez migre
 
-Vous en êtes notifié (« … a migré vers un autre compte »). Lorsque vous pouvez suivre le nouveau compte, vous le suivez aussitôt, ou votre
+Vous en êtes notifié (« … a déménagé vers un autre compte »). Lorsque vous pouvez suivre le nouveau compte, vous le suivez aussitôt, ou votre
 demande attend son approbation. Vous ne le suivez pas si vous l’avez bloqué, s’il vous a bloqué ou si vous avez mis son serveur en sourdine ;
 la notification indique lequel de ces cas s’applique.

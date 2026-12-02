@@ -2,7 +2,7 @@
 # S’inscrire et se connecter
 
 Comment créer un compte sur un serveur mycroblog, un serveur qui fait tourner `my`, et s’y connecter. Chaque serveur est géré par ses propres opérateurs ; ce qu’un serveur
-propose (qui peut s’inscrire, quels fils les visiteurs peuvent lire, si le chat vocal est activé) dépend donc d’eux. La page
+propose (qui peut s’inscrire, quelles chronologies les visiteurs peuvent lire, si le chat vocal est activé) dépend donc d’eux. La page
 « À propos » du serveur et les documents qu’elle référence lors de l’inscription vous indiquent ses règles ; ce guide décrit uniquement le comportement de `my`.
 
 <!-- source: creating-an-account 6f66cdf29cd2 -->
@@ -31,22 +31,20 @@ Si le serveur envoie des e-mails, il envoie un lien pour confirmer votre adresse
 Tant que le compte n’est pas approuvé et que l’adresse n’est pas confirmée, vous pouvez vous connecter, mais vous ne voyez que ce que vous attendez
 (« Votre compte n’est pas encore prêt »).
 
-Après l’inscription, une étape d’accueil demande un nom d’affichage et un avatar, tous deux facultatifs (« Passer pour l’instant ») ; tant que vous ne suivez personne, votre
-fil d’accueil affiche ensuite des personnes suggérées par le serveur, s’il en suggère.
+Après l’inscription, une étape d’accueil demande un nom d’affichage et un avatar, tous deux facultatifs (« Passer pour le moment ») ; tant que vous ne suivez personne, votre
+chronologie d’accueil affiche ensuite des personnes suggérées par le serveur, s’il en suggère.
 
-<!-- source: signing-in fcfbfa76f1d0 -->
+<!-- source: signing-in 53443eb4184a -->
 ## Se connecter
 
-Choisissez « Se connecter » dans la navigation. Le client web vous envoie vers la page de connexion du serveur et vous ramène une fois connecté.
-Sur cette page, vous pouvez :
+Choisissez « Se connecter » dans la navigation. Le client web vous envoie vers la page de connexion du serveur et vous ramène une fois connecté. Sur cette page, vous pouvez :
 
 - Saisir votre adresse e-mail et votre mot de passe.
-- Choisir « Se connecter avec une clé d’accès », une fois que vous avez ajouté une clé d’accès sous « Clés d’accès » dans les paramètres.
-- Choisir un bouton sous « Ou connectez-vous avec », lorsque le serveur propose des fournisseurs de connexion et que vous avez associé un compte de ce fournisseur sous « Comptes associés » dans les paramètres.
+- Choisir « Se connecter avec une clé d’accès », une fois que vous avez [ajouté une clé d’accès](security.md#adding-a-passkey).
+- Choisir un bouton sous « Ou connectez-vous avec », lorsque le serveur propose des fournisseurs de connexion et que vous avez [lié un compte](security.md#linking-an-account-of-a-login-provider) de ce fournisseur.
 - Choisir « Mot de passe oublié ? » pour recevoir un lien qui définit un nouveau mot de passe. Définir un nouveau mot de passe vous déconnecte partout. Un serveur qui n’envoie pas d’e-mails ne peut pas envoyer le lien : demandez à ses administrateurs.
 
-Si vous avez activé l’authentification à deux facteurs, la page demande ensuite le code à six chiffres de votre application d’authentification, ou l’un
-de vos codes de récupération. Après trop de tentatives échouées, la page vous fait attendre quelques minutes et indique combien de temps.
+Si vous avez activé l’authentification à deux facteurs, la page demande ensuite un code ([Se connecter avec un code](security.md#signing-in-with-a-code)). Après trop de tentatives échouées, la page vous fait attendre quelques minutes et indique combien de temps.
 
 <!-- source: an-account-that-cannot-be-used-yet 8e6bc1791f14 -->
 ### Un compte qui ne peut pas encore être utilisé
@@ -58,21 +56,17 @@ Après la connexion, vous pouvez voir une page à la place de l’application 
 - Votre compte est restreint par un modérateur. La page liste les mesures en vigueur et vous permet de contester une fois (« Contester cette mesure »). Les mêmes mesures sont listées sous « État du compte » dans les paramètres.
 - Vous avez désactivé le compte. « Réactiver votre compte » le rétablit jusqu’à la date de sa suppression ; « Supprimer le compte » le supprime immédiatement.
 
-<!-- source: signing-out 053a33c01d8e -->
+<!-- source: signing-out d7507a874e5d -->
 ## Se déconnecter
 
-Choisissez « Se déconnecter… », la dernière ligne des paramètres, et confirmez avec « Se déconnecter ». Cela déconnecte ce navigateur ; vos autres
-navigateurs et applications restent connectés. « Navigateurs connectés », sous « Sécurité » dans les paramètres, liste les navigateurs connectés
-à votre compte et les déconnecte.
+Choisissez « Se déconnecter… », la dernière ligne des paramètres, et confirmez avec « Se déconnecter ». Cela déconnecte ce navigateur ; vos autres navigateurs et applications restent connectés. Pour déconnecter vos autres navigateurs, voir [Déconnecter les autres navigateurs](security.md#signing-out-other-browsers).
 
-<!-- source: settings 4cd29f4ed978 -->
+<!-- source: settings e3115ec89e31 -->
 ## Paramètres
 
-« Paramètres » dans la navigation ouvre les paramètres. Ils contiennent « Profil », qui change l’apparence de votre compte et l’endroit où
-on le trouve ; « Affichage et publication » ; « Notifications » ; « Relations », qui liste les comptes que vous bloquez et mettez en sourdine, les
-serveurs que vous mettez en sourdine et les hashtags que vous suivez, chacun avec le bouton qui annule l’action ; « Filtres de mots-clés », qui liste vos
-filtres et permet de les ajouter, de les modifier et de les supprimer ; « Sécurité », où vous gérez votre mot de passe, vos clés d’accès, l’authentification
-à deux facteurs, les comptes liés et les navigateurs connectés ; « Applications », qui liste les applications que vous avez autorisées à utiliser votre compte,
-que vous pouvez révoquer, et les applications que vous avez enregistrées ; « Invitations », lorsque vous pouvez créer des invitations, qui crée des liens d’invitation
-et les révoque ; et « Compte et données », qui contient « État du compte », vos données et vos publications, ainsi que le déménagement, la désactivation ou
-la suppression du compte ([Déménager votre compte](moving-your-account.md)).
+« Paramètres » dans la navigation ouvre les paramètres, en quatre groupes. Certaines entrées ne s’affichent que là où elles s’appliquent.
+
+- « Général » : « Profil » ([Votre profil](profile.md)) ; « Affichage et publication » ([L’application et son apparence](app-and-display.md)) ; « Notifications » ([Notifications](notifications.md)) ; « Chats vocaux que vous avez hébergés » ([Chat vocal](voice-chat.md#hosting)) ; « Rappels d’événements » ([Événements](events.md#organizing-an-event)) ; « Émojis personnalisés » ([Demander des émojis personnalisés](custom-emoji.md)) ; et « Formules de soutien et pourboires » ([Soutenir votre serveur](supporters.md)).
+- « Personnes et filtres » : « Blocages, sourdines et hashtags », qui liste les comptes que vous bloquez et mettez en sourdine, les serveurs que vous mettez en sourdine et les hashtags que vous suivez, chacun avec le bouton qui annule l’action ([Bloquer et mettre en sourdine](safety.md)) ; et « Filtres de mots-clés » ([Filtres de mots-clés](keyword-filters.md)).
+- « Connexion et accès » : « Sécurité » ([Protéger votre compte](security.md)) ; « Applications » et « Invitations » ([Applications, invitations et vos données](apps-and-data.md)).
+- « Compte » : « Compte et données », qui contient « État du compte » ([Quand un modérateur agit sur votre compte](reporting.md#when-a-moderator-acts-on-your-account)), vos données et vos publications, ainsi que le déménagement, la désactivation ou la suppression du compte ([Déménager votre compte](moving-your-account.md)).
