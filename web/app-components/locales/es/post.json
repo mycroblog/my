@@ -183,6 +183,14 @@
     "defaultMessage": "Eliminar y reescribir…",
     "description": "The item of the more menu of the reader's own post that deletes it and opens its text, images and poll in the composer, after a confirmation (hence the ellipsis)."
   },
+  "post.pin": {
+    "defaultMessage": "Fijar en el perfil",
+    "description": "The item of the more menu of the reader's own post, shown while the post is not pinned, that pins it to the top of the reader's profile (under Pinned, at most five posts). Not offered on a direct post, which cannot be pinned."
+  },
+  "post.unpin": {
+    "defaultMessage": "Dejar de fijar en el perfil",
+    "description": "The item of the more menu of the reader's own post, shown while the post is pinned to the reader's profile, that takes the pin back; the post stays, only no longer at the top of the profile."
+  },
   "post.edited_mark": {
     "defaultMessage": "Editada, mostrar historial",
     "description": "The name, for assistive technology, of the word \"edited\" after an edited post's time (post.edited), which opens its edit history."
