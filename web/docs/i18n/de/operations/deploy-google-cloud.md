@@ -272,7 +272,7 @@ von `notification_channels` benachrichtigen. Der Abschnitt hat keinen Standardwe
 wegzulassen. Er wurde noch nie angewendet, probiere ihn also einmal aus, indem du eine Prüfung fehlschlagen lässt. Jeder Lauf der Prüfung weckt eine Instanz:
 `uptime_period`, standardmäßig 15 Minuten, bestimmt, wie oft.
 
-<!-- source: traces b1f84a2f93b9 -->
+<!-- source: traces bdf3bdc7512e -->
 ### Traces
 
 Cloud Trace zeigt den Trace, den Cloud Run von jeder Anfrage aufzeichnet, und die Logzeilen des Servers tragen seine `trace_id`, da das
@@ -281,6 +281,15 @@ füllt, die Cloud Logging mit Cloud Trace verknüpft (`logging.googleapis.com/tr
 `observability.logs = "settings"` überlässt `logs_exporter` den `settings`. Ungeprüft: dass Cloud Logging eine Zeile über die
 reine Trace-ID verknüpft, die sie schreibt, und dass Cloud Run das `traceparent` einer öffentlichen Anfrage immer ersetzt.
 Die eigenen Spans des Servers bräuchten einen OpenTelemetry Collector daneben, den das Modul nicht betreibt.
+
+Cloud Trace speichert die Traces von Cloud Run nur im Bucket `_Trace` des Projekts, den Cloud Run nie anlegt; deshalb legt
+das Modul ihn in `region` an und aktiviert die Telemetry- und die Observability-API. Die Traces bleiben 30 Tage gespeichert; die
+Aufnahme kostet $0.20 pro Million Spans nach 2,5 Millionen im Monat pro Rechnungskonto. In einem Projekt, das den Bucket schon
+hat, etwa über „Aktivieren“ im Trace Explorer, schlägt das Apply fehl: importieren Sie ihn zuerst
+(`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]' <project>/<location>/_Trace`, den Standort aus
+`gcloud observability buckets list --location=- --project=<project>`).
+Google lässt niemanden den Bucket löschen, deshalb lässt `destroy` ihn im Projekt und meldet das: fügen Sie
+`-suppress-forget-errors` hinzu.
 
 <!-- source: limits 3d4721415f18 -->
 ## Limits
