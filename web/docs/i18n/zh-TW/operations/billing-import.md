@@ -332,10 +332,10 @@ Cloudflare 不對它的 API 計費，所以伺服器不對請求設上限。一�
 
 除了 `throttled` 和 `unavailable` 之外，重試無法修正其他失敗，所以伺服器會記錄它並停止，隔天的排程匯入會再試一次。
 
-<!-- source: a-plugin-billing_sources--plugin 563b0ca17827 -->
+<!-- source: a-plugin-billing_sources--plugin cc89df4ee9cb -->
 ## 外掛（`billing_sources = plugin`）
 
-對於伺服器沒有 adapter 的供應商，例如 Azure、Hetzner 或 Sakura，請執行類型為 `billing` 的[外掛](plugins.md)，讓它讀取供應商的資料。伺服器只有一個 `plugin` 來源。涵蓋多個供應商的外掛要自行彙總，並以其服務的名稱加以區分。
+對於伺服器沒有 adapter 的供應商，例如 Azure、Hetzner 或 Sakura，請執行類型為 `billing` 的[外掛](plugins.md)，讓它讀取供應商的資料。伺服器只有一個 `plugin` 來源。涵蓋多個供應商的外掛要自行彙總，並為每一列標明供應商。
 
 ```toml
 billing_sources = "plugin"
@@ -347,13 +347,13 @@ plugin_billing_provider = "Hetzner"
 使用這個來源時，這三個設定都是必要的；伺服器啟動時不會呼叫外掛，即使外掛停止運作也能啟動。
 
 - `plugin_billing_location` 是劃分外掛帳單月份的時區。
-- `plugin_billing_provider` 是供應商在總計、帳單匯入頁面與稽核記錄中顯示的名稱。
+- `plugin_billing_provider` 是外掛來源在帳單匯入頁面與稽核記錄中顯示的名稱，也是未標明供應商的列在總計中的供應商。
 
 伺服器會向外掛要求當前月份，並與其他來源一樣，要求上一個月份直到 15 日或確定為止。其他來源的上限不適用：`max_requests` 為 `2147483647`，代表沒有上限，由外掛決定可以花費多少。外掛會回報它被計費的請求次數與位元組數，伺服器會記錄並顯示這些數值。
 
 這個類型只傳遞費用，因此允許使用一般的 TCP，啟動時會發出警告。持有者權杖則需要 `https://` 或 Unix socket：請參閱[外掛的連線目的地](plugins.md#the-destination)。
 
-<!-- source: the-call 6a2bcce82ab2 -->
+<!-- source: the-call 7b06db607487 -->
 ### 呼叫
 
 使用預設的 `plugin_billing_protocol = json` 時，外掛只需要 HTTP 伺服器與 JSON 函式庫（[不使用函式庫的外掛](plugins.md#a-plugin-with-no-library)）。`Fetch` 最長持續 2 分鐘，或 `plugin_billing_timeout` 所設的時間（低於 5 分鐘）。
@@ -383,12 +383,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- 一列代表一個月份、服務與費用類型，其抵銷列、抵用額與退款都已加總。`service` 最多 200 個字元，且不含控制字元。
+- 一列代表一個供應商、月份、服務與費用類型，其抵銷列、抵用額與退款都已加總。`service` 最多 200 個字元，且不含控制字元。
+- `provider` 是總計與費用頁面中歸入該列的供應商名稱，為單行，最多 100 個字元。沒有此欄位的列歸入 `plugin_billing_provider`。以相同名稱（不分大小寫）手動輸入的費用，會與該列歸為一組。
 - `coveredStart` 與 `coveredEnd` 位於該月份之內：`final` 為 true 時為整個月份，在那之前則到有資料的最後一天為止。
 - `amount` 是以主要貨幣單位表示、未經四捨五入的十進位數，可以是負數。`currency` 是 ISO 4217 代碼。
 - `chargeType` 是 `CHARGE_TYPE_` 加上 `USAGE`、`CREDIT`、`REFUND`、`TAX`、`SUPPORT`、`FEE`、`ADJUSTMENT`、`OTHER` 其中之一。

@@ -353,10 +353,10 @@ Dê à importação um token só dela. O servidor nunca lê `CLOUDFLARE_API_TOKE
 
 Uma nova tentativa não corrige uma falha diferente de `throttled` e `unavailable`, então o servidor a registra e para, e a importação agendada do dia seguinte tenta de novo.
 
-<!-- source: a-plugin-billing_sources--plugin 563b0ca17827 -->
+<!-- source: a-plugin-billing_sources--plugin cc89df4ee9cb -->
 ## Um plugin (`billing_sources = plugin`)
 
-Para um provedor do qual o servidor não tem adaptador, como Azure, Hetzner ou Sakura, execute um [plugin](plugins.md) do tipo `billing` e deixe-o ler os dados do provedor. O servidor tem uma única origem `plugin`. Um plugin com vários provedores os agrega por conta própria e os distingue pelos nomes de seus serviços.
+Para um provedor do qual o servidor não tem adaptador, como Azure, Hetzner ou Sakura, execute um [plugin](plugins.md) do tipo `billing` e deixe-o ler os dados do provedor. O servidor tem uma única origem `plugin`. Um plugin com vários provedores os agrega por conta própria e nomeia o provedor de cada linha.
 
 ```toml
 billing_sources = "plugin"
@@ -368,13 +368,13 @@ plugin_billing_provider = "Hetzner"
 As três configurações são obrigatórias com esta origem, e o servidor inicia sem chamar o plugin, mesmo que ele esteja fora do ar.
 
 - `plugin_billing_location` é o fuso horário que delimita os meses de cobrança do plugin.
-- `plugin_billing_provider` é o nome do provedor nos totais, na página de importações de cobrança e no registro de auditoria.
+- `plugin_billing_provider` é o nome da origem do plugin na página de importações de cobrança e no registro de auditoria, e o provedor nos totais de uma linha que não nomeia nenhum.
 
 O servidor pede ao plugin o mês atual e, como nas outras origens, o anterior até o dia 15 ou até ser definitivo. Os limites das outras origens não se aplicam: `max_requests` é `2147483647`, o que significa sem limite, e o plugin decide o que pode gastar. Ele informa as requisições e os bytes pelos quais foi cobrado, que o servidor registra e mostra.
 
 O tipo permite TCP simples, com um aviso na inicialização, já que ele carrega apenas custos. Um bearer token exige `https://` ou um socket Unix: veja [o destino de um plugin](plugins.md#the-destination).
 
-<!-- source: the-call 6a2bcce82ab2 -->
+<!-- source: the-call 7b06db607487 -->
 ### A chamada
 
 Com `plugin_billing_protocol = json`, o padrão, um plugin precisa apenas de um servidor HTTP e de uma biblioteca JSON ([Um plugin sem biblioteca](plugins.md#a-plugin-with-no-library)). `Fetch` dura no máximo 2 minutos, ou `plugin_billing_timeout`, abaixo de 5 minutos.
@@ -404,12 +404,25 @@ Content-Type: application/json
       "amount": "12.3456",
       "currency": "EUR",
       "final": true
+    },
+    {
+      "month": "2026-09",
+      "coveredStart": "2026-09-01",
+      "coveredEnd": "2026-09-30",
+      "service": "Compute",
+      "chargeType": "CHARGE_TYPE_USAGE",
+      "category": "CATEGORY_COMPUTE",
+      "amount": "8.40",
+      "currency": "USD",
+      "final": true,
+      "provider": "Fly.io"
     }
   ]
 }
 ```
 
-- Uma linha é um mês, serviço e tipo de cobrança, com suas linhas compensatórias, créditos e reembolsos somados. `service` tem no máximo 200 caracteres e nenhum caractere de controle.
+- Uma linha é um provedor, mês, serviço e tipo de cobrança, com suas linhas compensatórias, créditos e reembolsos somados. `service` tem no máximo 200 caracteres e nenhum caractere de controle.
+- `provider` nomeia o provedor sob o qual os totais e a página de custos mostram a linha, com no máximo 100 caracteres em uma única linha. Uma linha sem ele fica sob `plugin_billing_provider`. Os custos inseridos manualmente com o mesmo nome, sem diferenciar maiúsculas e minúsculas, são agrupados com ela.
 - `coveredStart` e `coveredEnd` ficam dentro do mês: o mês inteiro quando `final` é true e, antes disso, até o último dia com dados.
 - `amount` é um decimal sem arredondamento em unidades principais, que pode ser negativo. `currency` é um código ISO 4217.
 - `chargeType` é `CHARGE_TYPE_` mais um de `USAGE`, `CREDIT`, `REFUND`, `TAX`, `SUPPORT`, `FEE`, `ADJUSTMENT`, `OTHER`.
