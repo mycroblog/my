@@ -11,16 +11,18 @@ Where the logs, the metrics, the traces, and the error reports of a server on Cl
 | `logs` | `cloud-logging` | Or `settings` |
 | `metrics` | `cloud-monitoring` | Or `settings` |
 | `traces` | `cloud-trace` | Or `settings` |
+| `server_spans` | `false` | With `cloud-trace`, also the server's own spans: [below](#the-servers-spans) |
 | `errors` | `error-reporting` | Or `settings` |
 
 | Output | Value |
 | --- | --- |
-| `env` | `MY_LOGS_EXPORTER` = `gcp`, and `MY_METRICS_EXPORTER`, `MY_TRACES_EXPORTER`, and `MY_ERRORS_EXPORTER`, each `none`, for the signals that go to Google Cloud |
-| `secret_env`, `permissions` | Empty |
+| `env` | `MY_LOGS_EXPORTER` = `gcp`, and `MY_METRICS_EXPORTER`, `MY_TRACES_EXPORTER`, and `MY_ERRORS_EXPORTER`, each `none`, for the signals that go to Google Cloud; with `server_spans`, the settings of the server's spans |
+| `secret_env` | Empty |
+| `permissions` | `roles/telemetry.tracesWriter` on the project with `server_spans`; otherwise empty |
 
 ## The destinations
 
-Each one reads what Cloud Run already sends, so the server exports nothing to it and holds no Google credentials for it:
+Each one reads what Cloud Run already sends, so the server exports nothing to it, unless `server_spans` is on:
 
 | Signal | Destination | API the module enables | What arrives |
 | --- | --- | --- | --- |
@@ -39,7 +41,19 @@ needs `-suppress-forget-errors` to end without an error.
 `settings` leaves a signal to the `settings` input of the public module: the module sets nothing and enables nothing for it,
 so that `errors_exporter = sentry`, for one, can go there. The APIs stay enabled when the module goes.
 
-The server's spans and its own metrics could reach Google Cloud only through an OpenTelemetry Collector beside it, which
-`app-gcp-cloud-run` does not run: [`monitoring-gcp`](../monitoring-gcp/README.md#how-the-servers-metrics-reach-cloud-monitoring) says what that would take.
+## The server's spans
+
+`server_spans = true` adds the server's own spans (its requests, queries, jobs, and deliveries) under the trace that Cloud Run
+records of each request. The server sends them over OTLP straight to `https://telemetry.googleapis.com/v1/traces` with its
+service account's token from the metadata server (`MY_OTLP_AUTH` = `google`, ADR-0055 §21), with no Collector beside it. It sends
+them before a recorded request answers (`MY_TRACES_FLUSH` = `unit`), since Cloud Run takes the CPU away after the answer, so
+a recorded request waits one round trip more. Cloud Run records at most 0.1 requests a second per instance, and the server
+follows it. A request made about 36 spans in the benchmark, so one instance that is always busy makes at most about 9.3 million
+spans a month, about $1.40 (#3646).
+
+Unverified, until the first apply: that the Telemetry API takes these requests with no `x-goog-user-project` and no
+`roles/serviceusage.serviceUsageConsumer`, that Cloud Trace shows the server's spans under Cloud Run's span, and how long the
+round trip is. The server's own metrics still could reach Google Cloud only through an OpenTelemetry Collector beside it:
+[`monitoring-gcp`](../monitoring-gcp/README.md#how-the-servers-metrics-reach-cloud-monitoring) says why.
 
 Unverified: that Cloud Logging links a line to its trace by the bare trace ID, which the LogEntry reference recommends over `projects/<id>/traces/<id>` (ADR-0055 §18), and that Cloud Trace shows Cloud Run's traces of the service and Error Reporting groups the lines once the APIs are on, with no grant to the service account.

@@ -71,6 +71,23 @@ variables {
 # Each assertion lists the names that must be in the service's environment: a setting or a secret by its name, and a mounted
 # file by its name without _FILE.
 
+run "the_server_spans" {
+  command = plan
+
+  variables {
+    observability = { server_spans = true }
+  }
+
+  assert {
+    condition = (
+      module.app.env["MY_TRACES_EXPORTER"] == "otlp" && module.app.env["MY_TRACES_FLUSH"] == "unit" &&
+      module.app.env["MY_OTLP_AUTH"] == "google" &&
+      module.app.env["OTEL_EXPORTER_OTLP_TRACES_ENDPOINT"] == "https://telemetry.googleapis.com/v1/traces"
+    )
+    error_message = "server_spans sends the server's spans to the Telemetry API with the service account's token: ${jsonencode(module.app.env)}"
+  }
+}
+
 run "the_recommended_setup" {
   command = plan
 

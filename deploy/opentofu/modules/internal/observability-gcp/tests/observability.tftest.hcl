@@ -86,6 +86,47 @@ run "every_signal_left_to_the_settings" {
   }
 }
 
+run "the_server_spans" {
+  command = plan
+
+  variables {
+    server_spans = true
+  }
+
+  assert {
+    condition = output.env == {
+      MY_LOGS_EXPORTER                   = "gcp"
+      MY_METRICS_EXPORTER                = "none"
+      MY_TRACES_EXPORTER                 = "otlp"
+      MY_ERRORS_EXPORTER                 = "none"
+      MY_TRACES_FLUSH                    = "unit"
+      MY_OTLP_AUTH                       = "google"
+      OTEL_EXPORTER_OTLP_TRACES_ENDPOINT = "https://telemetry.googleapis.com/v1/traces"
+      OTEL_RESOURCE_ATTRIBUTES           = "gcp.project_id=my-project"
+    }
+    error_message = "the server sends its spans to the Telemetry API with its token, before each recorded request answers, under the project"
+  }
+
+  assert {
+    condition = (
+      length(output.permissions) == 1 && output.permissions[0].permission == "roles/telemetry.tracesWriter" &&
+      output.permissions[0].scope == "project" && output.permissions[0].resource == null
+    )
+    error_message = "the service account may write the spans to the project"
+  }
+}
+
+run "the_server_spans_without_cloud_trace" {
+  command = plan
+
+  variables {
+    traces       = "settings"
+    server_spans = true
+  }
+
+  expect_failures = [var.server_spans]
+}
+
 run "an_unknown_destination" {
   command = plan
 

@@ -265,7 +265,10 @@ module trusts the ingress (`MY_TRUSTED_PROXIES`). The module sets `logs_exporter
 fields that Cloud Logging links to Cloud Trace (`logging.googleapis.com/trace`), and each access line shows as a request.
 `observability.logs = "settings"` leaves `logs_exporter` to `settings`. Unverified: that Cloud Logging links a line by the
 bare trace ID it writes, and that Cloud Run always replaces the `traceparent` of a public request.
-The server's own spans would need an OpenTelemetry Collector beside it, which the module does not run.
+`observability.server_spans = true` adds the server's own spans (queries, jobs, deliveries) under Cloud Run's trace: the server
+sends them to the Telemetry API with its service account's token (`otlp_auth = google`), before a recorded request answers, so
+that request waits one round trip more. At the 0.1 requests a second per instance that Cloud Run records, an instance that is
+always busy makes about 9.3 million spans a month, about $1.40. Unverified until the first apply.
 
 Cloud Trace keeps Cloud Run's traces only in the project's `_Trace` bucket, which Cloud Run never creates, so the module creates
 it in `region` and enables the Telemetry and Observability APIs. The traces are kept 30 days; ingestion is $0.20 per million

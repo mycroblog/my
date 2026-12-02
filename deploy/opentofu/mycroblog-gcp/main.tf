@@ -536,6 +536,7 @@ module "observability" {
   logs           = var.observability.logs
   metrics        = var.observability.metrics
   traces         = var.observability.traces
+  server_spans   = var.observability.server_spans
   errors         = var.observability.errors
 }
 
