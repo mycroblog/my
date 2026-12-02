@@ -1,0 +1,60 @@
+<!-- source: the-app-and-how-it-looks 0af05b18114b -->
+# La aplicación y su aspecto
+
+El cliente web de un servidor mycroblog funciona en cualquier navegador reciente, en un teléfono o en un ordenador, y se puede instalar como una aplicación. «Visualización y publicación», en la configuración, elige su idioma, su zona horaria, su aspecto y con qué empieza una publicación nueva.
+
+<!-- source: installing-the-app 8ce1da7b575b -->
+## Instalar la aplicación
+
+La aplicación se instala desde el navegador, desde la dirección del servidor; no tiene tienda propia.
+
+- **En un iPhone o iPad**: abre el servidor en Safari, elige Compartir y luego Añadir a pantalla de inicio.
+- **En un teléfono Android**: abre el servidor en Chrome y elige Añadir a la pantalla de inicio, o Instalar aplicación, en su menú.
+- **En un ordenador**: en un navegador que instale aplicaciones web, como Chrome o Edge, elige el botón de instalar de la barra de direcciones o Instalar en el menú.
+
+La aplicación toma el nombre y el icono del servidor, y se abre en tu cronología de inicio.
+
+<!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
+## Qué cambia una vez instalada
+
+La aplicación instalada se abre en una ventana propia, sin la barra de direcciones ni las pestañas del navegador. Donde el sistema muestra globos, su icono indica cuántas de tus notificaciones están sin leer. En un iPhone o iPad, las notificaciones push solo funcionan en la aplicación instalada (consulta [Elegir cómo te llegan](notifications.md#choosing-how-they-reach-you)).
+
+Lo demás funciona igual en el navegador y en la aplicación instalada:
+
+- **Sin conexión**: la aplicación guarda sus propios archivos en el dispositivo, así que se inicia aunque no se pueda llegar al servidor o este no responda en 3 segundos. Sin red dice «Sin conexión. Lo que ves puede estar desactualizado hasta que vuelvas a conectarte.», y cuando el servidor no responde, «El servidor no responde. Lo que ves puede estar desactualizado hasta que vuelva.» Las imágenes que has visto también se conservan un tiempo. Cerrar sesión elimina lo que guardó la aplicación.
+- **Actualizaciones**: cuando el servidor tiene una versión más reciente de la aplicación, un mensaje dice «Hay una versión más reciente de la aplicación lista.»; «Actualizar» la carga. Cuando tu versión ya no funciona con el servidor, el mensaje dice «Esta versión de la aplicación ya no funciona con el servidor. Actualízala para continuar.» y se queda hasta que actualices.
+
+<!-- source: choosing-the-language-and-the-time-zone ca9d6188dec1 -->
+## Elegir el idioma y la zona horaria
+
+En «Idioma y región»:
+
+- **«Idioma de la interfaz»**: «Igual que el navegador», o uno de los idiomas de la aplicación. Cambia toda la aplicación a la vez, y también se usa para los correos y las notificaciones push que se te envían.
+- **«Zona horaria»**: «Igual que el navegador», o una zona horaria. La aplicación muestra las horas en ella, y programas las publicaciones en ella.
+
+Estas dos se guardan con tu cuenta, así que todos los dispositivos en los que inicias sesión las usan; «Igual que el navegador» sigue el navegador de cada dispositivo.
+
+<!-- source: choosing-how-it-looks f52fc090cedf -->
+## Elegir su aspecto
+
+En «Visualización»:
+
+- **«Claro u oscuro»**: «Igual que el dispositivo», «Claro» u «Oscuro». Se guarda solo en este dispositivo, no en tu cuenta, así que cada dispositivo puede tener el suyo.
+- **«Vistas previas de enlaces en las publicaciones»**: «Grandes» o «Pequeñas», el tamaño de la tarjeta que muestra un enlace en una publicación.
+
+La aplicación sigue el ajuste de tu dispositivo para reducir el movimiento: con él activado, las pantallas cambian sin moverse, y los GIF y los emojis personalizados animados se quedan quietos.
+
+<!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
+## Elegir con qué empieza una publicación nueva
+
+En «Publicaciones nuevas», una publicación nueva empieza con:
+
+- **«Quién puede verla»**: «Público», «Vecinos», «Público discreto» o «Solo seguidores» (consulta [Quién puede ver una publicación](posting.md#who-can-see-a-post)).
+- **«Idioma de la publicación»**: «Igual que el idioma de la interfaz», u otro idioma.
+- **«Exigir descripciones en los archivos multimedia»**: cuando está activado, los archivos multimedia necesitan una descripción antes de poder publicarlos. En un servidor que exige una descripción en todos los archivos multimedia, siempre está activado.
+
+En «Quién puede responder, impulsar y citar», «Quién puede responder», «Quién puede impulsar» y «Quién puede citar» admiten las mismas opciones que una sola publicación (consulta [Quién puede responder, impulsar y citar](posting.md#who-can-reply-boost-and-quote)). Puedes cambiar todo esto en cada publicación.
+
+En «Cronologías», «Idiomas que mostrar» y «Mostrar las publicaciones nuevas a medida que llegan» cambian lo que muestran tus cronologías (consulta [Cronologías](following.md#timelines)).
+
+Cada elección se guarda en cuanto la haces: la línea bajo su nombre dice «Guardado», o «No se pudo guardar.» con «Reintentar».

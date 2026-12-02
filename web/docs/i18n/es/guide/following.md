@@ -1,15 +1,12 @@
 <!-- source: following-people-and-reading-timelines 32771133806e -->
 # Seguir a personas y leer cronologías
 
-<!-- source: finding-people 56dd27ea715d -->
+<!-- source: finding-people ccf6aa35558a -->
 ## Encontrar personas
 
-«Buscar» encuentra personas por nombre o identificador, y etiquetas; para la cuenta de otro servidor, escribe `@username@server` o la
-dirección de su perfil. Si has iniciado sesión, el servidor busca en su propio servidor una cuenta que aún no conoce;
-los visitantes que no han iniciado sesión solo encuentran cuentas que el servidor ya conoce. Algunos servidores no buscan cuentas de otros servidores en absoluto, y entonces
-solo se encuentran las cuentas que ya conocen. La pestaña «Publicaciones» busca en las palabras de las publicaciones cuando el servidor lo ofrece;
-encuentra publicaciones públicas, y publicaciones para vecinos si has iniciado sesión, y solo de
-autores que lo permiten (los autores pueden excluirse en los ajustes de su perfil).
+«Buscar» encuentra personas por nombre o identificador, en este servidor y en otros ([Buscar](search.md)).
+
+El servidor también sugiere personas de este servidor a las que seguir, en «Sugerencias para ti»: en tu cronología de inicio mientras no sigues a nadie, y en «Buscar» antes de que escribas. «Buscar más personas» las enumera todas. Las sugerencias son las cuentas que eligieron los operadores del servidor, y luego las cuentas que han publicado recientemente, sin las que ya sigues y las que desactivaron «Aparecer en sugerencias y en la búsqueda por nombre». Un servidor de una sola persona no sugiere a nadie.
 
 En el perfil de una cuenta de otro servidor, la página muestra solo las publicaciones que este servidor ha recibido y enlaza al
 perfil original («Ver en ...»).
@@ -22,7 +19,7 @@ Un perfil tiene el botón «Seguir». Según la cuenta, dice otra cosa:
 | Botón | Significado |
 | --- | --- |
 | Seguir | Sigues de inmediato. |
-| Solicitar seguimiento | La cuenta aprueba a sus seguidores («Las solicitudes de seguimiento necesitan aprobación»). El botón pasa a decir «Solicitado», y «Retirar la solicitud» la cancela. |
+| Solicitar seguimiento | La cuenta aprueba a sus seguidores («Las solicitudes de seguimiento requieren aprobación»). El botón pasa a decir «Solicitado», y «Retirar la solicitud» la cancela. |
 | Seguir también | La cuenta te sigue. |
 | Siguiendo | La sigues. Al elegirlo se pregunta «¿Dejar de seguir a ...?». |
 
@@ -51,9 +48,9 @@ elijas «Cualquiera». Una lista que no puedes abrir lo indica en lugar de las c
 
 | Cronología | Qué muestra |
 | --- | --- |
-| Inicio | Tus publicaciones, y las publicaciones e impulsos de las personas que sigues. También muestra las publicaciones para vecinos de las personas que sigues, y las publicaciones públicas y para vecinos de las etiquetas que sigues, de personas que no sigues. Las publicaciones nuevas aparecen arriba a medida que llegan. Mientras lees más abajo, el botón «publicaciones nuevas» sobre la cronología cuenta las que han llegado por encima de ti. Si desactivas «Mostrar las publicaciones nuevas al llegar» (en «Cronologías», dentro de los ajustes de «Visualización y publicación»), las publicaciones nuevas esperan hasta que pulses ese botón. |
+| Inicio | Tus publicaciones, y las publicaciones e impulsos de las personas que sigues. También muestra las publicaciones para vecinos de las personas que sigues, y las publicaciones públicas y para vecinos de las etiquetas que sigues, de personas que no sigues. Las publicaciones nuevas aparecen arriba a medida que llegan. Mientras lees más abajo, el botón «publicaciones nuevas» sobre la cronología cuenta las que han llegado por encima de ti. Si desactivas «Mostrar las publicaciones nuevas a medida que llegan» (en «Cronologías», dentro de los ajustes de «Visualización y publicación»), las publicaciones nuevas esperan hasta que pulses ese botón. |
 | Local | Las publicaciones públicas, y las publicaciones para vecinos, de las cuentas de este servidor. |
-| Federada | Las publicaciones públicas de las cuentas de este servidor y de las cuentas de otros servidores que este servidor conoce. Las publicaciones para vecinos y las de «Pública discreta» no aparecen en ella. |
+| Federada | Las publicaciones públicas de las cuentas de este servidor y de las cuentas de otros servidores que este servidor conoce. Las publicaciones para vecinos y las de «Público discreto» no aparecen en ella. |
 
 Las cronologías Local y Federada son para todas las personas que usan el servidor, las sigas o no. Los operadores de un
 servidor pueden desactivar cualquiera de las dos, o mostrarla solo a las personas que han iniciado sesión; la página lo indica entonces.
@@ -64,7 +61,7 @@ Las respuestas solo se muestran donde puedes seguir la conversación. Inicio y t
 
 Una página de etiqueta (por ejemplo `#cats`) muestra las publicaciones públicas y las publicaciones para vecinos con esa etiqueta.
 
-<!-- source: following-hashtags 8fffb811899b -->
+<!-- source: following-hashtags aa9a2a94cb3b -->
 ## Seguir etiquetas
 
 Una página de etiqueta tiene el botón «Seguir» cuando has iniciado sesión. Después de seguir una etiqueta, tu cronología de inicio también muestra
@@ -74,15 +71,15 @@ Las respuestas también llegan; los impulsos no, ni tampoco las publicaciones de
 el servidor mantiene fuera de sus cronologías públicas. Inicio muestra solo las publicaciones que este servidor ya tiene: seguir una etiqueta no
 obtiene publicaciones de otros servidores.
 
-Puedes seguir hasta 100 etiquetas. «Etiquetas seguidas», en «Relaciones» de la configuración, las enumera, las más recientes
+Puedes seguir hasta 100 etiquetas. «Etiquetas seguidas», en «Bloqueos, silenciados y etiquetas» de la configuración, las enumera, las más recientes
 primero, y te permite «Dejar de seguir» cada una.
 
-<!-- source: featured-hashtags ba77c9628ab1 -->
+<!-- source: featured-hashtags c6448d8e219e -->
 ## Etiquetas destacadas
 
-Un perfil puede destacar hasta diez etiquetas, en el orden que eligió su titular, cada una con cuántas de sus publicaciones «Públicas» y
-«Públicas discretas» la llevan y cuándo fue la última. Elige las tuyas en «Etiquetas destacadas», dentro de «Perfil» en los
-ajustes: escribe una etiqueta y pulsa Intro para añadirla después de las demás, y pulsa la × de una para quitarla; cada cambio se
+Un perfil puede destacar hasta diez etiquetas, en el orden que eligió su titular, cada una con cuántas de sus publicaciones «Público» y
+«Público discreto» la llevan y cuándo fue la última. Elige las tuyas en «Etiquetas destacadas», dentro de «Perfil» en la
+configuración: escribe una etiqueta y pulsa Intro para añadirla después de las demás, y pulsa la × de una para quitarla; cada cambio se
 guarda al instante. También se puede destacar una etiqueta que aún no has usado. Otros servidores que muestran tu perfil reciben la misma lista.
 En el perfil de otro servidor, los recuentos son de las publicaciones que este servidor ha recibido, así que pueden ser menores que en
 ese servidor.
@@ -91,12 +88,10 @@ Una etiqueta destacada abre las publicaciones de esa persona con la etiqueta, la
 («Publicaciones de Alicia con #gatos»); los impulsos no se enumeran. «Todas las publicaciones con #gatos» abre la página de la etiqueta con
 las publicaciones de todo el mundo.
 
-Mientras no sigues a nadie, tu cronología de inicio muestra personas que el servidor sugiere; «Buscar» las muestra antes de que escribas.
-
 <!-- source: private-notes 881c1ea7d56c -->
 ## Notas privadas
 
-En el perfil de otra persona, «Añadir una nota que solo tú puedes ver» guarda una nota sobre esa cuenta, de hasta 2000 caracteres: cómo
+En el perfil de otra persona, «Añade una nota que solo tú puedes ver» guarda una nota sobre esa cuenta, de hasta 2000 caracteres: cómo
 os conocisteis, qué le gusta. La cuenta no recibe aviso, y la nota no sale de este servidor. Pulsa la nota para editarla;
 guardarla vacía la elimina. El archivo de «Exportar», en «Cuenta y datos» de la configuración, contiene tus notas, y una nota
 desaparece cuando se elimina tu cuenta o la otra.

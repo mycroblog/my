@@ -40,11 +40,11 @@ El formulario pide:
   para una sala que alguno de ellos puede ver. Su texto empieza con el nombre de la sala y puedes cambiarlo.
   En un servidor de una sola persona, la publicación sobre una sala para todas las personas de este servidor es para tus seguidores.
 
-«Abrir y unirse» abre la sala y entras en ella como su anfitrión. «Gestionar la sala», en la parte superior de la sala, lleva a
-«Ajustes de la sala», que la edita más adelante, y a «Invitaciones», donde invitas a una persona de tu servidor como oyente o como
+«Abrir y unirme» abre la sala y entras en ella como su anfitrión. «Gestionar la sala», en la parte superior de la sala, lleva a
+«Configuración de la sala», que la edita más adelante, y a «Invitaciones», donde invitas a una persona de tu servidor como oyente o como
 orador; recibe una notificación y puede ver la sala desde ese momento, hasta que revoques la invitación.
 
-<!-- source: hosting d93d94c73f3a -->
+<!-- source: hosting 44d2ab1f5e67 -->
 ## Anfitrión
 
 Un anfitrión y los coanfitriones gestionan la sala. Al seleccionar a un participante se abre lo que puedes hacer con él: «Dejar que hable»
@@ -53,9 +53,9 @@ Un anfitrión y los coanfitriones gestionan la sala. Al seleccionar a un partici
 no puede volver a ver ni a unirse a la sala. Los coanfitriones también invitan a personas; solo el anfitrión cambia los ajustes o termina la sala.
 
 Cuando el anfitrión se va mientras hay otras personas en la sala, estas eligen quién será el siguiente anfitrión, o «Terminar la sala para todos». «Terminar
-la sala…» en «Gestionar la sala», o al final de «Ajustes de la sala», la termina para todos a la vez. Una sala también termina cuando
+la sala…» en «Gestionar la sala», o al final de «Configuración de la sala», la termina para todos a la vez. Una sala también termina cuando
 todas las personas se van, cuando el anfitrión se desconecta, cuando alcanza el límite de tiempo del servidor o cuando un moderador la
-termina. «Chat de voz» en la configuración enumera las salas que has abierto, cuándo se abrió y terminó cada una, y por qué.
+termina. «Chats de voz que organizaste» en la configuración enumera las salas que has abierto, cuándo se abrió y terminó cada una, y por qué.
 
 <!-- source: notifications 85197d3e939c -->
 ## Notificaciones
