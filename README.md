@@ -97,7 +97,7 @@ the newest, `/v0.1/` and the like) and `/next/` for the development version.
   [production checklist](https://mycroblog.dev/latest/operations/production-checklist/)
 - **Use mycroblog**: [signing up and signing in](https://mycroblog.dev/latest/guide/signing-in/),
   [posting](https://mycroblog.dev/latest/guide/posting/), [following people](https://mycroblog.dev/latest/guide/following/),
-  and [voice chat](https://mycroblog.dev/latest/guide/voice-chat/)
+  [voice chat](https://mycroblog.dev/latest/guide/voice-chat/), and [events](https://mycroblog.dev/latest/guide/events/)
 - **Build on mycroblog**: [the client API](https://mycroblog.dev/latest/developers/client-api/), the
   [API reference](https://mycroblog.dev/latest/api/), and the [client libraries](https://mycroblog.dev/latest/developers/libraries/)
 - **Reference**: the [configuration reference](https://mycroblog.dev/latest/reference/configuration/)
