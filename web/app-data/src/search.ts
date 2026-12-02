@@ -70,18 +70,28 @@ export function tagResultsQuery({ queries }: AppData, q: string) {
   };
 }
 
+/**
+ * What the lookup of a remote account found: the account, none at that address, or a refusal because this server looks
+ * up no account of another server (it takes nothing in from them, the 403 `federation-restricted`).
+ */
+export type RemoteLookup = Account | null | "restricted";
+
 /** The remote account of `acct` (a handle or a URL), fetched from its server when this one does not know it yet. */
 export function remoteAccountQuery(data: AppData, acct: string) {
   const init = { params: { query: { acct, resolve: true } } };
   return {
     queryKey: data.queries.queryOptions("get", "/accounts/lookup", init).queryKey,
-    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<Account | null> => {
+    queryFn: async ({ signal }: { signal: AbortSignal }): Promise<RemoteLookup> => {
       const found = await data.api.GET("/accounts/lookup", { ...init, signal }).catch((e: unknown) => {
-        // An account that is not there is no failure: the search found none.
+        // An account that is not there is no failure: the search found none. Nor is a server that looks up nothing on
+        // other servers: asking again cannot change it.
         if (e instanceof ProblemError && e.status === 404) return { data: null };
+        if (e instanceof ProblemError && e.type === "/api/v1/problems/federation-restricted")
+          return { data: "restricted" as const };
         throw e;
       });
       const account = found.data ?? null;
+      if (account === "restricted") return account;
       if (account !== null) await readRelationships(data, [account.id], signal);
       return account;
     },
@@ -120,7 +130,14 @@ export type SearchResults = {
   readonly posts: PagedList<Status> | undefined;
   /** The remote account the words name (`@user@host`, a URL): undefined for other words. */
   readonly remote:
-    { readonly acct: string; readonly status: "pending" | "error" | "success"; readonly found: boolean } | undefined;
+    | {
+        readonly acct: string;
+        readonly status: "pending" | "error" | "success";
+        readonly found: boolean;
+        /** This server looks up no account of another server, so only the accounts it already knows were searched. */
+        readonly restricted: boolean;
+      }
+    | undefined;
   /**
    * The search as one: `pending` while any kind it asks for is, `error` when any failed (a screen says it once), else
    * `success`.
@@ -158,7 +175,7 @@ export function useSearch(q: string): SearchResults {
   const tags = useQuery({ ...tagResultsQuery(data, words), enabled: asked && acct === undefined });
   const remote = useQuery({ ...remoteAccountQuery(data, acct ?? ""), enabled: acct !== undefined });
   const posts = usePagedList(postResultsQuery(data, words), asked && offered && acct === undefined);
-  const looked = remote.data ?? null;
+  const looked = remote.data === "restricted" ? null : (remote.data ?? null);
   const accountItems =
     looked === null ? accounts.data : [looked, ...(accounts.data ?? []).filter((a) => a.id !== looked.id)];
   // What this search asks for: a handle or an address names one account, which neither hashtags nor posts are asked
@@ -179,7 +196,7 @@ export function useSearch(q: string): SearchResults {
     remote:
       acct === undefined
         ? undefined
-        : { acct, status: remote.status, found: remote.data !== null && remote.data !== undefined },
+        : { acct, status: remote.status, found: looked !== null, restricted: remote.data === "restricted" },
     status: statuses.includes("error") ? "error" : statuses.includes("pending") ? "pending" : "success",
     retry: () => {
       if (accounts.isError) void accounts.refetch();

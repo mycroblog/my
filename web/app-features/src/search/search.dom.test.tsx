@@ -189,6 +189,26 @@ test("a handle no server has says so in one line, and is no failure", async () =
   expectNoResults();
 });
 
+test("a server that looks up no account of other servers says so in one line, with no Try again", async () => {
+  searching(
+    "@kiri@far.example",
+    {},
+    {
+      script: (fake) => {
+        fake.script("GET /accounts/lookup", {
+          fail: { type: "/api/v1/problems/federation-restricted", title: "Federation is restricted", status: 403 },
+        });
+      },
+    },
+  );
+
+  expect(await line(/could not be looked up/)).toMatch(
+    /^⁨?@kiri@far\.example⁩? could not be looked up: this server does not look up accounts on other servers\.$/,
+  );
+  expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(0);
+  expectNoResults();
+});
+
 test("words that find nothing say so in one line: no kind, no failure", async () => {
   searching("zzqx", engine);
 
