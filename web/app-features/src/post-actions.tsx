@@ -5,11 +5,11 @@
 // reaction chip set the reader's mark, or take it back, and Vote sends the reader's vote in the post's poll, each
 // through @my/app-data, which every cached copy of the post shows at once. While a vote is in flight every copy of the
 // post holds its choices (usePostVoting). A bookmark, a thread's mute or the pin of the reader's own post to their
-// profile, set or taken back, which the post shows no mark of, is told by a notice at the bottom of the page; a pin the
-// server refused (the profile holds five already) is told in its words without Try again, since it would be refused
-// again. A mark or a vote that fails shows again as it was, and a notice at the
-// bottom of the page says so, in the server's words when it refused, with Try again for a moment, or, for one a
-// restriction of the reader's account refused, which would be refused again, a link to Account status. The react action
+// profile, set or taken back, which the post shows no mark of, is told by a notice at the bottom of the page. A mark or
+// a vote that fails shows again as it was, and a notice at the bottom of the page says so: with Try again when it got
+// no answer or may pass in a moment, in the server's words without Try again when the server refused it (a boost the
+// post does not allow, five pinned already), since it would be refused again, or, for one a restriction of the
+// reader's account refused, with a link to Account status. The react action
 // opens the emoji picker (emoji/picker.ts, usePostPicker) where the app decides, a sheet on a phone or a popover
 // beside the button, and a reaction counts its emoji as used on this device.
 //
@@ -17,9 +17,9 @@
 // own server, and Share hands the address to the system's share sheet, else copies it. On the reader's own post, Edit
 // reads what they typed and opens the composer to edit it; Delete… and Delete and redraft… ask first, then delete it,
 // gone at once from every list and view, and a redraft opens the composer with what the post held. The edited mark
-// opens the post's edit history once it was read. A read or a deletion that fails is told with Try again (a redraft's
-// again deletes with what its first attempt read, since a post deleted may not be read again); a copy the
-// browser refused is told without, since it would be refused again. A screen's own write around its posts (following
+// opens the post's edit history once it was read. A read or a deletion that fails is told the same way, with Try again
+// unless the server refused it (a redraft's again deletes with what its first attempt read, since a post deleted may
+// not be read again); a copy the browser refused is told without, since it would be refused again. A screen's own write around its posts (following
 // a hashtag) tells its failure in the same notice (usePostNotice). It is shared by the features, not a feature of its
 // own.
 //
@@ -45,6 +45,7 @@ import {
 import {
   RedraftError,
   refusal,
+  refusedForGood,
   restrictionRefused,
   useChangeRelationship,
   useInstance,
@@ -146,7 +147,10 @@ const Context = createContext<{
   cardSize: LinkCardSize;
 } | null>(null);
 
-/** Tells that `what` failed, in the server's words when it refused (`error`), with Try again doing `again` if given. */
+/**
+ * Tells that `what` failed, in the server's words when it refused (`error`), with Try again doing `again` if given and
+ * the server did not refuse it for good.
+ */
 type Failed = (error: unknown, what: string, again?: () => void) => void;
 
 /**
@@ -255,7 +259,7 @@ export function usePostOwn(): (status: {
 
 /**
  * Tells a failure of a screen's own write (following a hashtag) in the notice where a post's actions tell theirs: in
- * the server's words when it refused, else in `what`, with Try again doing `again` where the same may succeed. Outside
+ * the server's words when it refused, else in `what`, with Try again doing `again` unless the server refused it. Outside
  * PostActions there is no notice, and it tells nothing.
  */
 export function usePostNotice(): Failed {
@@ -367,12 +371,14 @@ export function PostActions({
     });
   };
   /**
-   * Tells that `what` failed, in the server's words when it refused, with Try again doing `again`; a write a
-   * restriction of the reader's account refused would be refused again, and leads to Account status instead.
+   * Tells that `what` failed, in the server's words when it refused, with Try again doing `again` unless the server
+   * refused it for good, since it would be refused again; a write a restriction of the reader's account refused leads
+   * to Account status instead.
    */
   const failed: Failed = (e, what, again) => {
     const text = refusal(e) ?? what;
-    setNotice(restrictionRefused(e) ? { text, link: accountStatusPath } : { text, retry: again });
+    if (restrictionRefused(e)) setNotice({ text, link: accountStatusPath });
+    else setNotice({ text, retry: refusedForGood(e) ? undefined : again });
   };
   const send: Send = (id, w) => {
     if (w.kind === "vote") {
@@ -400,9 +406,7 @@ export function PostActions({
           send(id, w);
         };
         if (w.kind === "mark" && w.mark.type === "pin") {
-          // A pin the server refused (five pinned already, a direct post) would be refused again: no Try again.
-          const what = t(w.mark.on ? "post_actions.pin_failed" : "post_actions.unpin_failed");
-          failed(e, what, refusal(e) === undefined ? again : undefined);
+          failed(e, t(w.mark.on ? "post_actions.pin_failed" : "post_actions.unpin_failed"), again);
           return;
         }
         failed(e, t("post_actions.failed", { action: w.kind === "vote" ? "vote" : w.mark.type }), again);

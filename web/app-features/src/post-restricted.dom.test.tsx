@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A post's action refused for a partial restriction of the reader's account (#3216): the notice at the bottom says the
-// server's sentence and links to Account status, with no Try again, since trying again is refused the same; any other
-// failure still offers Try again. The actions are pressed on the home timeline under PostActions.
+// server's sentence and links to Account status, with no Try again, since trying again is refused the same; another
+// refusal says the server's words with neither (#3638). The actions are pressed on the home timeline under PostActions.
 
 import { describe, expect, test } from "bun:test";
 import { accountStatusPath } from "@my/app-components";
@@ -155,21 +155,15 @@ describe.each(actions)("$name", ({ route, press }) => {
       expect(drawn.went).toEqual([accountStatusPath]);
     });
 
-  test("refused with a 403 of no type of its own: the notice says the server's words with Try again, and no link", async () => {
+  test("refused with a 403 of no type of its own: the notice says the server's words with no Try again and no link", async () => {
     const drawn = await timeline();
     const words = "You may not do this.";
     drawn.fake.script(route, { fail: { type: "about:blank", title: words, status: 403, detail: words } });
 
     await press(drawn);
 
-    const notice = await waitFor(() => {
-      const found = screen
-        .queryAllByRole("status")
-        .find((region) => within(region).queryAllByRole("button").length > 0);
-      if (found === undefined) throw new Error("test: no status offers an action");
-      return found;
-    });
-    expect(within(notice).getAllByRole("button", { name: "Try again" })).toHaveLength(1);
+    expect(await screen.findByText(words)).not.toBeNull();
+    expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(0);
     expect(screen.queryAllByRole("link", { name: "Account status" })).toHaveLength(0);
   });
 });
