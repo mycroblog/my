@@ -79,6 +79,14 @@
     "defaultMessage": "加入此房间时，你会离开 {room}。",
     "description": "Over the Join button of a voice chat room while the reader is in another one ({room}, its name): one can be in one room at a time."
   },
+  "voice.join_full": {
+    "defaultMessage": "房间已满。请等人数减少后再试。",
+    "description": "After pressing Join (409 voice-room-full), when the voice chat room holds as many people as its maximum allows, or more after the maximum was lowered."
+  },
+  "voice.over_max": {
+    "defaultMessage": "{reader, select, host {房间人数超过了你设置的上限 {max} 人。没有人被移出，但在人数少于 {max} 人之前，新的人无法加入。若要让新的人现在就能加入，请提高上限。} other {房间人数超过了上限 {max} 人。没有人被移出，但在人数少于 {max} 人之前，新的人无法加入。}}",
+    "description": "A notice on a voice chat room's page while it holds more people than its maximum ({max}, a number), after the maximum was lowered: reader is host (the host, while the room's maximum is the one the host set; a link to Room settings, voice.settings.title, follows the host's sentence) or other (everyone else, and the host when the server's lower maximum applies)."
+  },
   "voice.join_hosting": {
     "defaultMessage": "你正在主持另一个房间。加入此房间之前，请先结束它或移交主持。",
     "description": "After pressing Join, when the reader hosts another open voice chat room."
@@ -302,6 +310,22 @@
   "voice.form.speakers_choice": {
     "defaultMessage": "{speakers, select, everyone {房间里的所有人} followers {你的关注者} following {你关注的人} mutuals {你关注且也关注你的人} other {只有获准发言的人}}",
     "description": "An option of who speaks in a voice chat room without asking: speakers is everyone, followers, following, mutuals, or other (manual: only the people the host or a co-host lets speak)."
+  },
+  "voice.form.max_participants": {
+    "defaultMessage": "人数上限",
+    "description": "The label of the number field of the most people a voice chat room holds at once, in the form that opens a room and in its settings; also named in the field's errors."
+  },
+  "voice.form.max_participants_hint": {
+    "defaultMessage": "2 到 {max} 人。留空则使用此服务器的上限 {max} 人。",
+    "description": "Under the label of the field How many can be in the room of a voice chat room's form: the range, and what an empty field means ({max}, the server's maximum of the people in a room, a number)."
+  },
+  "voice.form.max_participants_rule": {
+    "defaultMessage": "人数上限请输入 2 到 {max} 之间的数字，或留空。",
+    "description": "Under the field How many can be in the room of a voice chat room's form, when the form or the server (422, field max_participants) refused the number: below 2 or above {max}, the server's maximum of the people in a room."
+  },
+  "voice.form.max_participants_unavailable": {
+    "defaultMessage": "此服务器现在没有容纳这么多人的空间，因此未保存设置。请降低人数上限，或稍后再试。",
+    "description": "Under the field How many can be in the room of an open voice chat room's settings, when the host raised the number and the server answered 503: it has no space for that many people now. A number no larger than the room's current maximum is always saved."
   },
   "voice.form.post": {
     "defaultMessage": "开场帖子",
