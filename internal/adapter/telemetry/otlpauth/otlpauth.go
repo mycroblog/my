@@ -169,7 +169,7 @@ func (g *GoogleToken) fetch(ctx context.Context) (string, time.Duration, error) 
 	if strings.TrimSpace(r.AccessToken) == "" || r.ExpiresIn <= 0 {
 		return "", 0, errors.New("otlp_auth google: the metadata server returned no access token or no expiry")
 	}
-	if r.TokenType != "" && !strings.EqualFold(r.TokenType, "Bearer") {
+	if !strings.EqualFold(r.TokenType, "Bearer") {
 		return "", 0, fmt.Errorf("otlp_auth google: the metadata server's token is of type %q, not Bearer", r.TokenType)
 	}
 	lifetime := time.Duration(r.ExpiresIn) * time.Second
