@@ -11,7 +11,7 @@ The deployment key `payments` is described in the [configuration reference](../r
 
 From the top of the diagram down:
 
-- **Subscribing.** The user picks a plan and an interval (month or year) at `/settings/supporter`. After the final confirmation, the server (`my serve`) creates the payment page at the provider set by `payments` (`stripe` or `payjp`), and the user pays on that page.
+- **Subscribing.** The user picks a plan and an interval (month or year) on the supporters page (`/about/supporters`). After the final confirmation, the server (`my serve`) creates the payment page at the provider set by `payments` (`stripe` or `payjp`), and the user pays on that page.
 - **Events.** The provider sends its events to the webhook endpoint `POST /payments/webhooks/{provider}`, which records each event once and queues a job. An event is only a signal: the server never takes the state from its contents.
 - **Reading back.** The job `supporters.apply_payment_event`, and the reconciliation `supporters.reconcile_payments` every `payments_reconcile_interval`, read the subscription and the money movements back from the provider's API. The reconciliation repairs any event that did not arrive.
 - **The state and the role.** The server derives the state of the subscription from what it read and from each deadline that has passed (the 7-day grace period, for example), and grants or removes the plan's role with it.
@@ -53,7 +53,7 @@ Once a plan exists, its role can no longer be granted or revoked by hand, and yo
 
 ## What users see
 
-- On the web, a user opens "Supporter plans" (`/settings/supporter`), picks a plan and a payment interval (month or year), goes through a final confirmation screen, and moves on to the provider's payment page. Card details never pass through this server. The payment page returns to this screen, which then reads the state of the subscription again.
+- On the web, a user picks a plan and a payment interval (month or year) on the supporters page (`/about/supporters`), goes through a final confirmation screen, and moves on to the provider's payment page. Card details never pass through this server. The payment page returns to "Supporter plans and tips" (`/settings/supporter`), which then reads the state of the subscription again.
   While subscribed, the user can change plans from the same screen (an upgrade and a switch from monthly to yearly apply once their prorated difference is paid, while a downgrade and a switch from yearly to monthly apply at the end of the period), cancel a scheduled change, cancel the subscription (the benefits last until the end of the period) and undo a cancellation, and open the customer portal for payment methods and invoices.
   When the payment of a change fails, or the card asks for authentication that the change cannot ask for, the plan stays and the user sees an error with the way to update the card. It does not start the grace period or send the failed-payment notification; a failed renewal still does.
 - Only users of this server who have a confirmed email address and an account that is neither suspended nor scheduled for deletion can subscribe. A user can hold one plan at a time.
@@ -84,7 +84,7 @@ Enabling, disabling, and cancelling are written to the audit log as CLI operatio
 ## The list of members
 
 - The instance setting `supporter_list_visibility` (the "Supporter list" section of the first page of "Supporters", for an administrator with `manage_settings`; see [instance-settings.md](instance-settings.md)) chooses who can see the list of current subscribers (`/about/supporters`). With the default `off`, neither the list nor the link from `/about` appears.
-- The list shows only the subscribers who chose to be listed on the "Badges and supporter list" page of their settings (nobody is listed by default). It shows the plan name and each person's avatar, display name, and handle, and never amounts, whether the payment is monthly or yearly, dates, or counts.
+- The list shows only the subscribers who chose to be listed under "Supporters list" in "Supporter plans and tips" of their settings (nobody is listed by default). It shows the plan name and each person's avatar, display name, and handle, and never amounts, whether the payment is monthly or yearly, dates, or counts.
 - A choice to be listed stays when the subscriber changes plans, and disappears when the subscription ends (the role is removed). Someone who subscribes again starts unlisted.
 - The list page and its API always send `noindex, noarchive`, whatever the search-engine setting (`search_indexing`) says.
 
