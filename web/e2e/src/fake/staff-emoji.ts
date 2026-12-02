@@ -280,9 +280,13 @@ export function emojiHandlers(c: StaffServerContext): {
     updated_at: e.updated_at,
   });
   const found = (id: string) => emojis.find((e) => e.id === id);
+  /**
+   * The start of the month the limit counts: the calendar month's, or a week before the fake started when that is
+   * earlier, so that the seed's requests of this month count on the first days of a month too.
+   */
   const thisMonth = () => {
     const now = new Date();
-    return Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1);
+    return Math.min(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1), c.started - 7 * day);
   };
   const used = () =>
     requests.filter(
