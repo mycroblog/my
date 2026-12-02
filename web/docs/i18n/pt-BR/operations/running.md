@@ -575,7 +575,7 @@ Sem ela, o Go roda com o padrão (sem limite), e o heap não é coletado com ant
 Com um limite de memória do contêiner, defina-a para cerca de 90% desse limite (por exemplo `GOMEMLIMIT=460MiB` para um contêiner de 512 MiB). Os módulos do OpenTofu a definem assim para cada serviço, a partir do tamanho dele.
 Não defina `GOMAXPROCS`: o padrão do Go acompanha o limite de CPU do contêiner.
 
-<!-- source: traces 15eb90e8584a -->
+<!-- source: traces 9c11f8b1c990 -->
 ## Traces
 
 A configuração `traces_exporter` (padrão `none`) exporta traces distribuídos. As configurações relacionadas estão na [referência de configuração](../reference/configuration.md).
@@ -600,7 +600,7 @@ Um span com falha tem `error.type` (um nome finito como `timeout`, ou um código
 | --- | --- | --- |
 | Padrão, auto-hospedagem pequena | `traces_exporter = none` | Nenhum span é exportado. Siga `request_id` e `job_id` nos logs. Se um proxy confiável fornecer um `traceparent`, o `trace_id` e o `span_id` dele são adicionados aos logs |
 | Auto-hospedagem (Jaeger, Tempo, um OpenTelemetry Collector e assim por diante) | `traces_exporter = otlp`, `traces_flush = batch` | Enviado por OTLP/HTTP ao receptor em `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_ENDPOINT`, padrão `http://localhost:4318`). Os cabeçalhos de autenticação vão em `OTEL_EXPORTER_OTLP_HEADERS`. Para manter com segurança os erros e os traces lentos, use a amostragem tail do Collector |
-| Google Cloud | `traces_exporter = none` | O Cloud Trace mostra o trace que o Cloud Run registra de cada requisição: [Implantar no Google Cloud](deploy-google-cloud.md#traces) |
+| Google Cloud | `traces_exporter = none`, ou `otlp` com `traces_flush = unit` e `otlp_auth = google` | O Cloud Trace mostra o trace que o Cloud Run registra de cada requisição e, com `otlp`, os spans do servidor dentro dele, enviados a `https://telemetry.googleapis.com` com o token da conta de serviço: [Implantar no Google Cloud](deploy-google-cloud.md#traces) |
 | AWS | `traces_exporter = otlp`, para um coletor em cada task | X-Ray: [Traces para o X-Ray](deploy-aws.md#traces-to-x-ray) |
 
 <!-- source: profiles d19dd2bf22e2 -->

@@ -434,7 +434,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 `GOMEMLIMIT` 是由營運者設定的 Go 執行階段環境變數；應用程式不會自行決定。沒有設定時，Go 以其預設值（無上限）執行，堆積在接近容器記憶體上限時也不會積極回收。有容器記憶體上限時，請把它設為該上限的約 90%（例如 512 MiB 的容器設為 `GOMEMLIMIT=460MiB`）。OpenTofu 模組會依每個服務的大小，為它如此設定。不要設定 `GOMAXPROCS`：Go 的預設值會依循容器的 CPU 上限。
 
-<!-- source: traces 15eb90e8584a -->
+<!-- source: traces 9c11f8b1c990 -->
 ## 追蹤
 
 設定 `traces_exporter`（預設 `none`）會匯出分散式追蹤。相關設定請參閱[設定參考](../reference/configuration.md)。
@@ -458,7 +458,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | --- | --- | --- |
 | 預設、小型自行架設 | `traces_exporter = none` | 不匯出任何 span。請在日誌中追蹤 `request_id` 和 `job_id`。如果受信任的代理提供了 `traceparent`，其 `trace_id` 和 `span_id` 會加到日誌中 |
 | 自行架設（Jaeger、Tempo、OpenTelemetry Collector 等） | `traces_exporter = otlp`、`traces_flush = batch` | 透過 OTLP/HTTP 傳送到位於 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`（或 `OTEL_EXPORTER_OTLP_ENDPOINT`，預設 `http://localhost:4318`）的接收端。驗證標頭放在 `OTEL_EXPORTER_OTLP_HEADERS` 中。若要確實保留錯誤和緩慢的追蹤，請使用 Collector 的尾端取樣 |
-| Google Cloud | `traces_exporter = none` | Cloud Trace 會顯示 Cloud Run 為每個請求記錄的追蹤：[在 Google Cloud 上部署](deploy-google-cloud.md#traces) |
+| Google Cloud | `traces_exporter = none`，或 `otlp` 並設定 `traces_flush = unit` 和 `otlp_auth = google` | Cloud Trace 會顯示 Cloud Run 為每個請求記錄的追蹤；使用 `otlp` 時，還會在其中顯示伺服器的 span，它們以服務帳戶的權杖傳送到 `https://telemetry.googleapis.com`：[在 Google Cloud 上部署](deploy-google-cloud.md#traces) |
 | AWS | `traces_exporter = otlp`，送到每個 task 中的收集器 | X-Ray：[追蹤到 X-Ray](deploy-aws.md#traces-to-x-ray) |
 
 <!-- source: profiles d19dd2bf22e2 -->

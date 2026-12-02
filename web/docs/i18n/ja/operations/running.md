@@ -489,7 +489,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 コンテナにメモリの上限があるときは、その上限の 90% ほどに設定してください (たとえば 512 MiB のコンテナなら `GOMEMLIMIT=460MiB`)。OpenTofu のモジュールは、サービスごとにそのサイズから設定します。
 `GOMAXPROCS` は設定しないでください。Go の既定値がコンテナの CPU の上限に従います。
 
-<!-- source: traces 15eb90e8584a -->
+<!-- source: traces 9c11f8b1c990 -->
 ## トレース
 
 設定 `traces_exporter` (既定値 `none`) で、分散トレースを出力します。関連する設定は[設定リファレンス](../reference/configuration.md)にあります。
@@ -514,7 +514,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | --- | --- | --- |
 | 既定、小規模なセルフホスト | `traces_exporter = none` | スパンは出力しません。ログの `request_id` と `job_id` をたどってください。信頼するプロキシが `traceparent` を渡すなら、その `trace_id` と `span_id` がログに加わります |
 | セルフホスト (Jaeger、Tempo、OpenTelemetry Collector など) | `traces_exporter = otlp`、`traces_flush = batch` | `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (または `OTEL_EXPORTER_OTLP_ENDPOINT`、既定値 `http://localhost:4318`) の受信側に OTLP/HTTP で送ります。認証のヘッダーは `OTEL_EXPORTER_OTLP_HEADERS` に書きます。エラーや遅いトレースを確実に残すには、Collector のテールサンプリングを使ってください |
-| Google Cloud | `traces_exporter = none` | Cloud Trace が、Cloud Run がリクエストごとに記録するトレースを表示します: [Google Cloud へのデプロイ](deploy-google-cloud.md#traces) |
+| Google Cloud | `traces_exporter = none`、または `otlp` に `traces_flush = unit` と `otlp_auth = google` | Cloud Trace が、Cloud Run がリクエストごとに記録するトレースを表示し、`otlp` ならその中にサーバーのスパンも表示します。スパンはサービスアカウントのトークンで `https://telemetry.googleapis.com` に送られます: [Google Cloud へのデプロイ](deploy-google-cloud.md#traces) |
 | AWS | `traces_exporter = otlp`。すべてのタスクにある Collector へ | X-Ray: [X-Ray へのトレース](deploy-aws.md#traces-to-x-ray) |
 
 <!-- source: profiles d19dd2bf22e2 -->

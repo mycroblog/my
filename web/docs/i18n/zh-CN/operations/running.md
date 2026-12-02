@@ -432,7 +432,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 `GOMEMLIMIT` 是由运营者设置的 Go 运行时环境变量；应用程序不会自行选择它。如果不设置，Go 会以默认值（无上限）运行，堆在接近容器内存上限时也不会积极回收。在有容器内存上限时，请把它设置为该上限的 90% 左右（例如 512 MiB 的容器设置 `GOMEMLIMIT=460MiB`）。OpenTofu 模块会根据每个服务的大小这样设置它。不要设置 `GOMAXPROCS`：Go 的默认值会跟随容器的 CPU 上限。
 
-<!-- source: traces 15eb90e8584a -->
+<!-- source: traces 9c11f8b1c990 -->
 ## 追踪
 
 设置 `traces_exporter`（默认 `none`）用于导出分布式追踪。相关设置见[配置参考](../reference/configuration.md)。
@@ -456,7 +456,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 | --- | --- | --- |
 | 默认，小规模自托管 | `traces_exporter = none` | 不导出任何 span。请在日志中跟踪 `request_id` 和 `job_id`。如果可信代理提供了 `traceparent`，其 `trace_id` 和 `span_id` 会被添加到日志中 |
 | 自托管（Jaeger、Tempo、OpenTelemetry Collector 等） | `traces_exporter = otlp`、`traces_flush = batch` | 通过 OTLP/HTTP 发送到 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT`（或 `OTEL_EXPORTER_OTLP_ENDPOINT`，默认 `http://localhost:4318`）处的接收端。认证头放在 `OTEL_EXPORTER_OTLP_HEADERS` 中。要可靠地保留错误和慢追踪，请使用 Collector 的尾部采样 |
-| Google Cloud | `traces_exporter = none` | Cloud Trace 会显示 Cloud Run 为每个请求记录的追踪：[在 Google Cloud 上部署](deploy-google-cloud.md#traces) |
+| Google Cloud | `traces_exporter = none`，或 `otlp` 并设置 `traces_flush = unit` 和 `otlp_auth = google` | Cloud Trace 会显示 Cloud Run 为每个请求记录的追踪；使用 `otlp` 时，还会在其中显示服务器的 span，它们用服务账号的令牌发送到 `https://telemetry.googleapis.com`：[在 Google Cloud 上部署](deploy-google-cloud.md#traces) |
 | AWS | `traces_exporter = otlp`，发送到每个任务中的 collector | X-Ray：[追踪到 X-Ray](deploy-aws.md#traces-to-x-ray) |
 
 <!-- source: profiles d19dd2bf22e2 -->

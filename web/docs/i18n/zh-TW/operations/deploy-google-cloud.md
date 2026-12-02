@@ -192,10 +192,10 @@ curl https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache \
 
 `monitoring` 會加入 `/health/live` 的可用性檢查、以日誌為基礎的指標，以及以[運作手冊](alerts.md)的名稱命名的警示政策，它們會通知 `notification_emails`（範例中的 `alert_emails`）的地址或 `notification_channels` 的通道。這個區段沒有預設值：請指定誰要收到通知，或設定 `monitoring = null` 完全不使用它。它從未被套用過，所以請讓一項檢查失敗來試用一次。檢查的每次執行都會喚醒一個執行個體：`uptime_period` 預設為 15 分鐘，就是執行的頻率。
 
-<!-- source: traces bdf3bdc7512e -->
+<!-- source: traces 0908bd7ac134 -->
 ### 追蹤
 
-Cloud Trace 會顯示 Cloud Run 為每個請求記錄的追蹤，而伺服器的日誌行會帶有它的 `trace_id`，因為模組信任入口（`MY_TRUSTED_PROXIES`）。模組會設定 `logs_exporter = gcp`，因此每一行也會填入 Cloud Logging 連結到 Cloud Trace 的追蹤欄位（`logging.googleapis.com/trace`），每個存取日誌行會顯示為一個請求。`observability.logs = "settings"` 會把 `logs_exporter` 交給 `settings`。尚未驗證：Cloud Logging 是否會以它寫入的單純追蹤 ID 連結一行，以及 Cloud Run 是否一定會取代公開請求的 `traceparent`。伺服器自己的 span 需要旁邊有一個 OpenTelemetry Collector，而模組不會執行它。
+Cloud Trace 會顯示 Cloud Run 為每個請求記錄的追蹤，而伺服器的日誌行會帶有它的 `trace_id`，因為模組信任入口（`MY_TRUSTED_PROXIES`）。模組會設定 `logs_exporter = gcp`，因此每一行也會填入 Cloud Logging 連結到 Cloud Trace 的追蹤欄位（`logging.googleapis.com/trace`），每個存取日誌行會顯示為一個請求。`observability.logs = "settings"` 會把 `logs_exporter` 交給 `settings`。尚未驗證：Cloud Logging 是否會以它寫入的單純追蹤 ID 連結一行，以及 Cloud Run 是否一定會取代公開請求的 `traceparent`。`observability.server_spans = true` 會把伺服器自己的 span（查詢、工作、投遞）加到 Cloud Run 的追蹤之下：伺服器以其服務帳戶的權杖（`otlp_auth = google`）把它們傳送到 Telemetry API，而且是在被記錄的請求回應之前傳送，所以該請求要多等一次往返。依 Cloud Run 每個執行個體每秒記錄 0.1 個請求計算，一個始終忙碌的執行個體每月產生約 930 萬個 span，約 $1.40。首次 apply 之前尚未驗證。
 
 Cloud Trace 只會把 Cloud Run 的追蹤保存在專案的 `_Trace` 值區中，而 Cloud Run 從不建立這個值區，所以模組會在 `region` 中建立它，並啟用 Telemetry API 和 Observability API。追蹤會保存 30 天；每個帳單帳戶每月超過 250 萬個 span 之後，擷取費用為每 100 萬個 span $0.20。如果專案已經有這個值區（例如透過 Trace 探索工具的「啟用」建立），apply 會失敗：請先匯入它（`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]' <project>/<location>/_Trace`，location 用 `gcloud observability buckets list --location=- --project=<project>` 查看）。Google 不允許任何人刪除這個值區，所以 `destroy` 會把它留在專案中並回報這一點：請加上 `-suppress-forget-errors`。
 
