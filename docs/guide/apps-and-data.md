@@ -79,8 +79,8 @@ enter its code on the sign-up page.
 
 ## What the invited person sees
 
-The link opens the sign-up page with the invite code filled in ([Creating an
-account](signing-in.md#creating-an-account)). On a server that reviews new accounts, an account created with an invite
+The link opens the sign-up page with the invite code filled in (
+[Creating an account](signing-in.md#creating-an-account)). On a server that reviews new accounts, an account created with an invite
 can be used at once. An invite works only while you may create invites: when you can no longer, it says "Not usable
 while you cannot create invites", and it works again, until it expires, once you can.
 
@@ -94,11 +94,11 @@ link and its code stop working at once, for good. People who signed up with it k
 
 "Account and data" holds:
 
-- "Account status": the moderators' actions on your account ([When a moderator acts on your
-  account](reporting.md#when-a-moderator-acts-on-your-account)).
+- "Account status": the moderators' actions on your account (
+  [When a moderator acts on your account](reporting.md#when-a-moderator-acts-on-your-account)).
 - Under "Data and posts", "Export": an archive of your account, and CSV files of what you follow, block, mute, and
-  bookmark; and "Import" of those files ([Taking your follows with
-  you](moving-your-account.md#taking-your-follows-with-you)).
+  bookmark; and "Import" of those files (
+  [Taking your follows with you](moving-your-account.md#taking-your-follows-with-you)).
 - "Delete old posts automatically" ([Deleting old posts automatically](posting.md#deleting-old-posts-automatically)).
-- "Aliases", moving to another account, and deactivating or deleting this account ([Moving your
-  account](moving-your-account.md)).
+- "Aliases", moving to another account, and deactivating or deleting this account (
+  [Moving your account](moving-your-account.md)).

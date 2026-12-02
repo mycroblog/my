@@ -39,12 +39,12 @@ in. On that page you can:
 
 - Enter your email address and password.
 - Choose "Sign in with a passkey", once you have [added a passkey](security.md#adding-a-passkey).
-- Choose a button under "Or sign in with", when the server offers login providers and you [linked an
-  account](security.md#linking-an-account-of-a-login-provider) of that provider.
+- Choose a button under "Or sign in with", when the server offers login providers and you
+  [linked an account](security.md#linking-an-account-of-a-login-provider) of that provider.
 - Choose "Forgot your password?" to get a link that sets a new password. Setting a new password signs you out everywhere. A server that sends no email cannot send the link: ask its administrators.
 
-If you turned on two-factor authentication, the page then asks for a code ([Signing in with a
-code](security.md#signing-in-with-a-code)). After too many failed attempts the page makes you wait a few minutes and
+If you turned on two-factor authentication, the page then asks for a code (
+[Signing in with a code](security.md#signing-in-with-a-code)). After too many failed attempts the page makes you wait a few minutes and
 says how long.
 
 ### An account that cannot be used yet
@@ -66,11 +66,11 @@ browsers and apps stay signed in. To sign out your other browsers, see
 
 "Settings" in the navigation opens the settings, in four groups. Some entries show only where they apply.
 
-- "General": "Profile" ([Your profile](profile.md)); "Display and posting" ([The app and how it
-  looks](app-and-display.md)); "Notifications" ([Notifications](notifications.md)); "Voice chats you hosted" ([Voice
-  chat](voice-chat.md#hosting)); "Event reminders" ([Events](events.md#organizing-an-event)); "Custom emoji"
-  ([Requesting custom emoji](custom-emoji.md)); and "Supporter plans and tips" ([Supporting your
-  server](supporters.md)).
+- "General": "Profile" ([Your profile](profile.md)); "Display and posting" (
+  [The app and how it looks](app-and-display.md)); "Notifications" ([Notifications](notifications.md)); "Voice chats you hosted" (
+  [Voice chat](voice-chat.md#hosting)); "Event reminders" ([Events](events.md#organizing-an-event)); "Custom emoji"
+  ([Requesting custom emoji](custom-emoji.md)); and "Supporter plans and tips" (
+  [Supporting your server](supporters.md)).
 - "People and filters": "Blocks, mutes, and hashtags", which lists the accounts you block and mute, the servers you mute
   and the hashtags you follow, each with the button that undoes it ([Blocking and muting](safety.md)); and "Keyword
   filters" ([Keyword filters](keyword-filters.md)).

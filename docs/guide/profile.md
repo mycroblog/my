@@ -78,7 +78,7 @@ The section "How your account is found" holds four switches:
   them. Other servers and your media files do not carry this. A server that already refuses AI training for every
   account says so, and the switch then adds use by AI search and assistants; a server that refuses both for every
   account shows the switch on, and it cannot be changed.
-- **"Offer an Atom feed of your public posts"**: see [Following in a feed
-  reader](following.md#following-in-a-feed-reader).
+- **"Offer an Atom feed of your public posts"**: see
+  [Following in a feed reader](following.md#following-in-a-feed-reader).
 
 Each switch is saved as soon as you change it, as are the featured hashtags and the badges.

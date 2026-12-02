@@ -18,8 +18,8 @@ Choose "Password" under "Sign-in". Enter the "New password", from 8 to 128 chara
 It signs you out of your other browsers and apps; your passkeys and two-factor authentication stay as they are. A
 server that sends email tells you when your password is changed or removed.
 
-If you forgot your password, "Forgot your password?" on the sign-in page sends a link that sets a new one ([Signing
-in](signing-in.md#signing-in)).
+If you forgot your password, "Forgot your password?" on the sign-in page sends a link that sets a new one (
+[Signing in](signing-in.md#signing-in)).
 
 ## Setting a password, or removing it
 
@@ -109,5 +109,5 @@ sign in again to use your account; "Sign out all others" does so for every brows
 two-factor authentication, and apps stay as they are.
 
 If you do not recognize a sign-in, sign that browser out, change your password, and check which apps can use your
-account ("Check your apps", see [Apps, invites, and your
-data](apps-and-data.md#seeing-and-revoking-the-apps-you-allowed)).
+account ("Check your apps", see
+[Apps, invites, and your data](apps-and-data.md#seeing-and-revoking-the-apps-you-allowed)).

@@ -43,8 +43,8 @@ can give are:
 
 - Requesting custom emoji, up to a number a month that the plan sets (see [Requesting custom emoji](custom-emoji.md)).
 - Reading the server's finances (see [The server's costs and income](open-books.md)).
-- Keeping your posts past the server's maximum for keeping posts, and turning automatic deletion off (see [Deleting old
-  posts automatically](posting.md#deleting-old-posts-automatically)).
+- Keeping your posts past the server's maximum for keeping posts, and turning automatic deletion off (see
+  [Deleting old posts automatically](posting.md#deleting-old-posts-automatically)).
 - Opening voice chat rooms, inviting people, writing articles, and creating events, on servers that let only some people
   do so.
 

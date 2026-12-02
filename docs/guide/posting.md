@@ -6,8 +6,8 @@ Choose "Write a post" to open the form "New post". Type in "Your post" and choos
 characters are left. Besides text you can:
 
 - Attach images, video, or audio with "Add images, video, or audio". Describe each attachment for people who cannot see
-  or hear it; some servers require a description for every attachment, and "Require media descriptions" in the ["Display
-  and posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings requires it of your own posts.
+  or hear it; some servers require a description for every attachment, and "Require media descriptions" in the
+  ["Display and posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings requires it of your own posts.
   Location and other metadata are removed from the files.
 - "Add a poll", with options and a duration, and the choices "Allow choosing several options" and "Hide the votes until the poll ends".
 - "Add a content warning". Readers see the warning first and choose "Show content".
@@ -29,8 +29,8 @@ same draft was saved on another device since you opened it, nothing is overwritt
 version as a new draft, or post again to publish your version as a new post.
 
 To publish a post later, choose "Schedule the post" (the clock among the form's tools), pick a date and a time, and
-choose "Schedule". The date and time are in [your time
-zone](app-and-display.md#choosing-the-language-and-the-time-zone), and the form names it. A time in the past, too soon,
+choose "Schedule". The date and time are in
+[your time zone](app-and-display.md#choosing-the-language-and-the-time-zone), and the form names it. A time in the past, too soon,
 or too far ahead is refused before anything is sent; the server sets how soon and how far ahead you can schedule. The
 post is published at that time, or soon after.
 
@@ -99,8 +99,8 @@ who can do it at once: "Anyone", "Followers", "People you mention", or "Only you
 approval" lets everyone else ask instead of being refused.
 
 - The people a post mentions can always reply to it. A "Followers only" post can be boosted and quoted only by you, and a "Direct" post by no one, whatever you choose.
-- The defaults for new posts, with the same choices, are under "Who can reply, boost and quote" in the ["Display and
-  posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings.
+- The defaults for new posts, with the same choices, are under "Who can reply, boost and quote" in the
+  ["Display and posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings.
 - Requests that wait for you are listed in "Waiting for approval", opened by the row at the top of the notifications. "Approve" adds the reply, boost, or quote to your post, and the conversation under it shows an approved reply at once; "Decline" keeps it off.
 - On someone else's post, "Reply" is not shown and "Boost" cannot be pressed when its author does not let you. When the author approves them by hand, the form says so before you reply, and after you boost, the post says "Boost waiting for approval".
 

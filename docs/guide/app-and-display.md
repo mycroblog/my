@@ -57,8 +57,8 @@ animated custom emoji stay still.
 
 Under "New posts", a new post starts with:
 
-- **"Who can see it"**: "Public", "Neighbors", "Quiet public", or "Followers only" (see [Who can see a
-  post](posting.md#who-can-see-a-post)).
+- **"Who can see it"**: "Public", "Neighbors", "Quiet public", or "Followers only" (see
+  [Who can see a post](posting.md#who-can-see-a-post)).
 - **"Post language"**: "Same as the display language", or another language.
 - **"Require media descriptions"**: when on, media needs a description before you can post it. On a server that requires
   a description for all media, it is always on.
