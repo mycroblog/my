@@ -661,7 +661,7 @@ describe("the actions", () => {
     expect(muted).toBe(1);
   });
 
-  test("the reader's own post's more menu also edits it, deletes and redrafts it, and last deletes it", async () => {
+  test("the reader's own post's more menu also edits and pins it, deletes and redrafts it, and last deletes it", async () => {
     const user = userEvent.setup();
     const { part, actions } = post({ own: true });
 
@@ -674,11 +674,13 @@ describe("the actions", () => {
       "Share",
       "Bookmark",
       "Edit",
+      "Pin to profile",
       "Delete and redraft…",
       "Delete…",
     ]);
     expect(actions).toEqual([
       { type: "edit", id: "10" },
+      { type: "pin", id: "10" },
       { type: "redraft", id: "10" },
       { type: "delete", id: "10" },
     ]);

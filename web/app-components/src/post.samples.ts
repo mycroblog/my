@@ -63,6 +63,8 @@ export type TimelinePost = {
   favourited?: boolean;
   bookmarked?: boolean;
   own?: boolean;
+  /** Pinned to the profile of its author, the reader (`own`). */
+  pinned?: boolean;
   /** The quoted post, embedded one level deep (ADR-0069 §5). */
   quote?: QuotedPost;
   /** The emoji reactions by emoji, a Unicode emoji or a :shortcode:; `mine` is the reader's own (FR-116). */
@@ -739,6 +741,8 @@ export function statusOf(post: TimelinePost | QuotedPost, id = "quoted"): PostSt
     favourited: full.favourited ?? false,
     boosted: full.boosted ?? false,
     bookmarked: full.bookmarked ?? false,
+    // Only the author is told whether it is pinned.
+    ...(full.own === true ? { pinned: full.pinned ?? false } : {}),
     quote:
       full.quote === undefined ? undefined : { state: "accepted", quoted_status: statusOf(full.quote, `${id}-quote`) },
     poll: full.poll === undefined ? undefined : pollOf(full.poll, `${id}-poll`),

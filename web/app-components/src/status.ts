@@ -142,6 +142,8 @@ export type PostStatus = {
   favourited?: boolean | undefined;
   boosted?: boolean | undefined;
   bookmarked?: boolean | undefined;
+  /** Whether it is pinned to its author's profile; given only to its author. */
+  pinned?: boolean | undefined;
   /** Whether the reader muted the thread the post is in (ADR-0158 §8); none for a reader without an account. */
   muted?: boolean | undefined;
   /**

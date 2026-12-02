@@ -35,9 +35,8 @@ posts pinned to the profile, marked "Pinned".
 
 ## Pinning posts
 
-You can pin up to five of your posts to your profile, except "Direct" posts. This web client shows pinned posts but has
-no button that pins them: pin them with an app that offers it, once you allowed it to post for you ("Post, edit,
-delete, boost, and pin posts" in the list of what it may do).
+To pin one of your posts to your profile, choose "Pin to profile" under "More" on it; "Unpin from profile" there takes
+the pin back. You can pin up to five posts: to pin another, unpin one first. "Direct" posts cannot be pinned.
 
 ## Featuring hashtags
 
