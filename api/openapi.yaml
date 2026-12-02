@@ -23447,7 +23447,10 @@ components:
             - last_administrator
             - recently_reactivated
         available_at:
-          description: When the account can be deactivated again, for `recently_reactivated`.
+          description: |
+            When the account can be deactivated: for `recently_reactivated`, and for `paid_subscription`
+            when the subscription was cancelled and ends at the end of its period. Absent for a
+            subscription that renews.
           type: string
           format: date-time
     DeactivateOwnAccountRequest:

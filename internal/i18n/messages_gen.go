@@ -1146,9 +1146,9 @@ func (l *Localizer) ServerErrorsDeactivationMoved() string {
 	return l.format("server:errors.deactivation.moved", nil)
 }
 
-// ServerErrorsDeactivationPaidSubscription formats "server:errors.deactivation.paid_subscription". API error detail: the account cannot be deactivated while a paid supporter subscription goes on.
+// ServerErrorsDeactivationPaidSubscription formats "server:errors.deactivation.paid_subscription". API error detail: the account cannot be deactivated while a paid supporter subscription goes on, also one cancelled that ends at the end of its period; it can be once the subscription has ended.
 //
-//	en: Cancel your supporter plan first.
+//	en: Your supporter plan is still running. If it renews, cancel it, then deactivate the account once it has ended.
 func (l *Localizer) ServerErrorsDeactivationPaidSubscription() string {
 	return l.format("server:errors.deactivation.paid_subscription", nil)
 }

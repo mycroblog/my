@@ -14728,7 +14728,9 @@ export interface components {
             refusal?: "login_restricted" | "deletion_scheduled" | "already_deactivated" | "moved" | "registration_pending" | "paid_subscription" | "last_administrator" | "recently_reactivated";
             /**
              * Format: date-time
-             * @description When the account can be deactivated again, for `recently_reactivated`.
+             * @description When the account can be deactivated: for `recently_reactivated`, and for `paid_subscription`
+             *     when the subscription was cancelled and ends at the end of its period. Absent for a
+             *     subscription that renews.
              */
             available_at?: string;
         };

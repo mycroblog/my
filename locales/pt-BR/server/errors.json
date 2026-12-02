@@ -900,8 +900,8 @@
     "description": "API error detail: the account cannot be deactivated because its registration waits for review."
   },
   "errors.deactivation.paid_subscription": {
-    "defaultMessage": "Cancele primeiro seu plano de apoio.",
-    "description": "API error detail: the account cannot be deactivated while a paid supporter subscription goes on."
+    "defaultMessage": "Seu plano de apoio ainda está ativo. Se ele for renovado, cancele-o e desative a conta quando ele terminar.",
+    "description": "API error detail: the account cannot be deactivated while a paid supporter subscription goes on, also one cancelled that ends at the end of its period; it can be once the subscription has ended."
   },
   "errors.deactivation.recently_reactivated": {
     "defaultMessage": "Esta conta foi reativada há menos de 24 horas. Tente novamente 24 horas depois de reativá-la.",
