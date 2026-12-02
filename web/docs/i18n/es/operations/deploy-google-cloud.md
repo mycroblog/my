@@ -274,7 +274,7 @@ de `notification_channels`. La sección no tiene valor predeterminado: nombra a 
 por completo. No se ha aplicado nunca, así que pruébala una vez haciendo fallar una comprobación. Cada ejecución de la comprobación despierta una instancia:
 `uptime_period`, 15 minutos por defecto, es la frecuencia.
 
-<!-- source: traces bdf3bdc7512e -->
+<!-- source: traces 0908bd7ac134 -->
 ### Trazas
 
 Cloud Trace muestra la traza que Cloud Run registra de cada solicitud, y las líneas de registro del servidor llevan su `trace_id`, ya que el
@@ -282,7 +282,10 @@ módulo confía en el ingress (`MY_TRUSTED_PROXIES`). El módulo establece `logs
 campos de traza que Cloud Logging enlaza con Cloud Trace (`logging.googleapis.com/trace`), y cada línea de acceso se muestra como una solicitud.
 `observability.logs = "settings"` deja `logs_exporter` a `settings`. Sin verificar: que Cloud Logging enlace una línea por el
 ID de traza sin más que escribe, y que Cloud Run reemplace siempre el `traceparent` de una solicitud pública.
-Los spans propios del servidor necesitarían un OpenTelemetry Collector a su lado, que el módulo no ejecuta.
+`observability.server_spans = true` añade los spans propios del servidor (consultas, trabajos, entregas) bajo la traza de Cloud Run: el servidor
+los envía a la API de Telemetry con el token de su cuenta de servicio (`otlp_auth = google`), antes de que responda una solicitud registrada, de modo que
+esa solicitud espera un viaje de ida y vuelta más. Con las 0,1 solicitudes por segundo por instancia que registra Cloud Run, una instancia que está
+siempre ocupada genera unos 9,3 millones de spans al mes, unos $1.40. Sin verificar hasta el primer apply.
 
 Cloud Trace guarda las trazas de Cloud Run solo en el bucket `_Trace` del proyecto, que Cloud Run nunca crea, así que el módulo
 lo crea en `region` y habilita las API de Telemetry y Observability. Las trazas se guardan 30 días; la ingesta cuesta $0.20 por

@@ -192,10 +192,10 @@ curl https://api.cloudflare.com/client/v4/zones/$ZONE_ID/purge_cache \
 
 `monitoring` は、`/health/live` の死活監視のチェック、ログベースのメトリクス、そして[運用手順書](alerts.md)と同じ名前のアラートポリシーを追加します。通知先は `notification_emails`（例では `alert_emails`）のアドレスか、`notification_channels` のチャネルです。このセクションに既定値はありません。誰に通知するかを指定するか、`monitoring = null` にして全体を外してください。まだ一度も適用されたことがないので、チェックをわざと失敗させて 1 度試してください。チェックは実行のたびにインスタンスを起こします。その間隔が `uptime_period` で、既定では 15 分です。
 
-<!-- source: traces bdf3bdc7512e -->
+<!-- source: traces 0908bd7ac134 -->
 ### トレース
 
-Cloud Trace は、Cloud Run がリクエストごとに記録するトレースを表示し、モジュールがイングレスを信頼する（`MY_TRUSTED_PROXIES`）ので、サーバーのログ行は `trace_id` を持ちます。モジュールは `logs_exporter = gcp` を設定するので、各ログ行は Cloud Logging が Cloud Trace にリンクするトレースのフィールド（`logging.googleapis.com/trace`）も埋め、アクセスログの行はリクエストとして表示されます。`observability.logs = "settings"` にすると、`logs_exporter` は `settings` に任されます。確認できていないこと: Cloud Logging が、ログ行に書かれた trace ID だけでその行をリンクすること、および公開リクエストの `traceparent` を Cloud Run が必ず置き換えること。サーバー自身のスパンには、その隣で OpenTelemetry Collector を動かす必要があり、モジュールはそれを動かしません。
+Cloud Trace は、Cloud Run がリクエストごとに記録するトレースを表示し、モジュールがイングレスを信頼する（`MY_TRUSTED_PROXIES`）ので、サーバーのログ行は `trace_id` を持ちます。モジュールは `logs_exporter = gcp` を設定するので、各ログ行は Cloud Logging が Cloud Trace にリンクするトレースのフィールド（`logging.googleapis.com/trace`）も埋め、アクセスログの行はリクエストとして表示されます。`observability.logs = "settings"` にすると、`logs_exporter` は `settings` に任されます。確認できていないこと: Cloud Logging が、ログ行に書かれた trace ID だけでその行をリンクすること、および公開リクエストの `traceparent` を Cloud Run が必ず置き換えること。`observability.server_spans = true` にすると、サーバー自身のスパン (クエリ、ジョブ、配送) が Cloud Run のトレースの下に加わります。サーバーはそれをサービスアカウントのトークン (`otlp_auth = google`) で Telemetry API に送り、記録するリクエストに応答する前に送るので、そのリクエストは往復 1 回分だけ余計に待ちます。Cloud Run が記録するインスタンスあたり毎秒 0.1 リクエストでは、常に忙しいインスタンスは月に約 930 万スパン、約 $1.40 を作ります。最初の apply までは確認できていません。
 
 Cloud Trace が Cloud Run のトレースを保存するのはプロジェクトの `_Trace` バケットだけで、Cloud Run はこのバケットを作りません。そのためモジュールが `region` に作成し、Telemetry API と Observability API を有効にします。トレースは 30 日間保存されます。取り込みは、請求先アカウントごとに月 250 万スパンを超えた分が 100 万スパンあたり $0.20 です。Trace エクスプローラーの「有効にする」などで既にバケットがあるプロジェクトでは、apply が失敗します。先にインポートしてください（`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]' <project>/<location>/_Trace`。location は `gcloud observability buckets list --location=- --project=<project>` で確認します）。Google はこのバケットを誰にも削除させないので、`destroy` はバケットをプロジェクトに残し、そのことをエラーとして伝えます。`-suppress-forget-errors` を付けてください。
 

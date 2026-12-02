@@ -148,10 +148,10 @@ Memorystore 只有私有地址，要为 Cloud SQL 提供私有地址，或者要
 
 `monitoring` 会添加对 `/health/live` 的可用性检查、基于日志的指标，以及名称与[运行手册](alerts.md)一致的告警策略，它们会通知 `notification_emails`（示例中为 `alert_emails`）中的地址或 `notification_channels` 中的渠道。该区段没有默认值：请指明通知谁，或设置 `monitoring = null` 来完全不要它。它从未被应用过，所以请通过让一次检查失败来试用一次。每次运行检查都会唤醒一个实例：`uptime_period`（默认 15 分钟）决定了多久一次。
 
-<!-- source: traces bdf3bdc7512e -->
+<!-- source: traces 0908bd7ac134 -->
 ### 追踪
 
-Cloud Trace 会显示 Cloud Run 为每个请求记录的追踪，服务器的日志行带有它的 `trace_id`，因为模块信任 ingress（`MY_TRUSTED_PROXIES`）。模块设置了 `logs_exporter = gcp`，因此每一行还会填充 Cloud Logging 链接到 Cloud Trace 的追踪字段（`logging.googleapis.com/trace`），每个访问日志行会显示为一个请求。`observability.logs = "settings"` 会把 `logs_exporter` 交给 `settings`。尚未验证：Cloud Logging 是否会凭它写入的裸追踪 ID 链接一行，以及 Cloud Run 是否总会替换公开请求的 `traceparent`。服务器自己的 span 需要在它旁边放一个 OpenTelemetry Collector，而模块不运行它。
+Cloud Trace 会显示 Cloud Run 为每个请求记录的追踪，服务器的日志行带有它的 `trace_id`，因为模块信任 ingress（`MY_TRUSTED_PROXIES`）。模块设置了 `logs_exporter = gcp`，因此每一行还会填充 Cloud Logging 链接到 Cloud Trace 的追踪字段（`logging.googleapis.com/trace`），每个访问日志行会显示为一个请求。`observability.logs = "settings"` 会把 `logs_exporter` 交给 `settings`。尚未验证：Cloud Logging 是否会凭它写入的裸追踪 ID 链接一行，以及 Cloud Run 是否总会替换公开请求的 `traceparent`。`observability.server_spans = true` 会把服务器自己的 span（查询、作业、投递）加到 Cloud Run 的追踪之下：服务器用其服务账号的令牌（`otlp_auth = google`）把它们发送到 Telemetry API，并且是在被记录的请求响应之前发送，所以该请求要多等一次往返。按 Cloud Run 每个实例每秒记录 0.1 个请求计算，一个始终繁忙的实例每月产生约 930 万个 span，约 $1.40。首次 apply 之前尚未验证。
 
 Cloud Trace 只把 Cloud Run 的追踪保存在项目的 `_Trace` 存储桶中，而 Cloud Run 从不创建这个存储桶，所以模块会在 `region` 中创建它，并启用 Telemetry API 和 Observability API。追踪保存 30 天；每个结算账号每月超过 250 万个 span 之后，提取费用为每 100 万个 span $0.20。如果项目已经有这个存储桶（例如通过 Trace 探索器的“启用”创建），apply 会失败：请先导入它（`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]' <project>/<location>/_Trace`，location 用 `gcloud observability buckets list --location=- --project=<project>` 查看）。Google 不允许任何人删除这个存储桶，所以 `destroy` 会把它留在项目中并报告这一点：请加上 `-suppress-forget-errors`。
 

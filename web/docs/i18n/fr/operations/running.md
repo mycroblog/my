@@ -566,7 +566,7 @@ Sans elle, Go s’exécute avec sa valeur par défaut (aucune limite), et le tas
 Avec une limite de mémoire de conteneur, définissez-la à environ 90 % de cette limite (par exemple `GOMEMLIMIT=460MiB` pour un conteneur de 512 Mio). Les modules OpenTofu la définissent ainsi pour chaque service, d’après sa taille.
 Ne définissez pas `GOMAXPROCS` : la valeur par défaut de Go suit la limite de processeur du conteneur.
 
-<!-- source: traces 15eb90e8584a -->
+<!-- source: traces 9c11f8b1c990 -->
 ## Traces
 
 Le réglage `traces_exporter` (`none` par défaut) exporte des traces distribuées. Ses réglages associés se trouvent dans la [référence de configuration](../reference/configuration.md).
@@ -591,7 +591,7 @@ Un span en échec a `error.type` (un nom fini tel que `timeout`, ou un code de s
 | --- | --- | --- |
 | Par défaut, petit auto-hébergement | `traces_exporter = none` | Aucun span n’est exporté. Suivez `request_id` et `job_id` dans les journaux. Si un proxy de confiance fournit un `traceparent`, son `trace_id` et son `span_id` sont ajoutés aux journaux |
 | Auto-hébergement (Jaeger, Tempo, un OpenTelemetry Collector, etc.) | `traces_exporter = otlp`, `traces_flush = batch` | Envoyé par OTLP/HTTP au récepteur à `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_ENDPOINT`, `http://localhost:4318` par défaut). Les en-têtes d’authentification vont dans `OTEL_EXPORTER_OTLP_HEADERS`. Pour conserver de façon fiable les erreurs et les traces lentes, utilisez l’échantillonnage en queue du Collector |
-| Google Cloud | `traces_exporter = none` | Cloud Trace montre la trace que Cloud Run enregistre pour chaque requête : [Déployer sur Google Cloud](deploy-google-cloud.md#traces) |
+| Google Cloud | `traces_exporter = none`, ou `otlp` avec `traces_flush = unit` et `otlp_auth = google` | Cloud Trace montre la trace que Cloud Run enregistre pour chaque requête et, avec `otlp`, les spans du serveur à l’intérieur, envoyés à `https://telemetry.googleapis.com` avec le jeton du compte de service : [Déployer sur Google Cloud](deploy-google-cloud.md#traces) |
 | AWS | `traces_exporter = otlp`, vers un collector dans chaque tâche | X-Ray : [Traces vers X-Ray](deploy-aws.md#traces-to-x-ray) |
 
 <!-- source: profiles d19dd2bf22e2 -->
