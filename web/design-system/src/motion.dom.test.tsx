@@ -49,8 +49,11 @@ test("with reduced motion no kind moves", () => {
 test("runTransition asks the document for a View Transition of the kind, which changes the screen", async () => {
   const asked = viewTransitions();
   let updates = 0;
+  const update = () => {
+    updates++;
+  };
 
-  await runTransition("push", () => void updates++, true);
+  await runTransition("push", update, true);
 
   expect(asked).toEqual([{ types: ["push"] }]);
   expect(updates).toBe(1);
@@ -59,11 +62,14 @@ test("runTransition asks the document for a View Transition of the kind, which c
 test("runTransition changes the screen at once for no kind, with reduced motion, and where the browser has no types", async () => {
   const asked = viewTransitions();
   let updates = 0;
+  const update = () => {
+    updates++;
+  };
 
-  await runTransition("none", () => void updates++, true);
-  await runTransition("push", () => void updates++, false);
+  await runTransition("none", update, true);
+  await runTransition("push", update, false);
   reduceMotion(true);
-  await runTransition("push", () => void updates++, true);
+  await runTransition("push", update, true);
 
   expect(asked).toEqual([]);
   expect(updates).toBe(3);
