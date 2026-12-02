@@ -1,3 +1,3 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 docs: ["docs/operations/registration.md"]
-userdocs: ["docs/operations/registration.md", "docs/guide/signing-in.md", "docs/operations/login-providers.md"]
+userdocs: ["docs/operations/registration.md", "docs/guide/signing-in.md", "docs/operations/login-providers.md", "docs/guide/security.md", "docs/guide/apps-and-data.md"]

@@ -1,0 +1,74 @@
+# The app and how it looks
+
+The web client of a mycroblog server works in any recent browser, on a phone or a computer, and can be installed as an
+app. "Display and posting", in the settings, chooses its language, its time zone, how it looks, and what a new post
+starts with.
+
+## Installing the app
+
+The app installs from the browser, from the server's address; it has no store of its own.
+
+- **On an iPhone or iPad**: open the server in Safari, choose Share, then Add to Home Screen.
+- **On an Android phone**: open the server in Chrome and choose Add to Home screen, or Install app, in its menu.
+- **On a computer**: in a browser that installs web apps, such as Chrome or Edge, choose the install button in the
+  address bar or Install in the menu.
+
+The app takes the server's name and icon, and opens on your home timeline.
+
+## What changes once it is installed
+
+The installed app opens in a window of its own, without the browser's address bar and tabs. Where the system shows
+badges, its icon shows how many of your notifications are unread. On an iPhone or iPad, push notifications work only in
+the installed app (see [Choosing how they reach you](notifications.md#choosing-how-they-reach-you)).
+
+The rest works the same in the browser and in the installed app:
+
+- **Offline**: the app keeps its own files on the device, so it starts even when the server cannot be reached, or does
+  not answer within 3 seconds. Without a network it says "You are offline. What you see may be out of date until you
+  reconnect.", and when the server does not answer, "The server is not answering. What you see may be out of date until
+  it is back." Images you have seen are kept for a while too. Signing out deletes what the app kept.
+- **Updates**: when the server has a newer version of the app, a message says "A newer version of the app is ready.";
+  "Update" loads it. When your version no longer works with the server, the message says "This version of the app no
+  longer works with the server. Update it to continue." and stays until you update.
+
+## Choosing the language and the time zone
+
+Under "Language and region":
+
+- **"Display language"**: "Same as the browser", or one of the languages of the app. It changes the whole app at once,
+  and is also used for the emails and push notifications sent to you.
+- **"Time zone"**: "Same as the browser", or a time zone. The app shows times in it, and you schedule posts in it.
+
+These two are kept with your account, so every device you sign in on uses them; "Same as the browser" follows the
+browser of each device.
+
+## Choosing how it looks
+
+Under "Display":
+
+- **"Light or dark"**: "Same as the device", "Light", or "Dark". It is kept on this device only, not with your account,
+  so each device can have its own.
+- **"Link previews in posts"**: "Large" or "Small", the size of the card that shows a link in a post.
+
+The app follows your device's setting to reduce motion: with it on, screens change without moving, and GIFs and
+animated custom emoji stay still.
+
+## Choosing what a new post starts with
+
+Under "New posts", a new post starts with:
+
+- **"Who can see it"**: "Public", "Neighbors", "Quiet public", or "Followers only" (see [Who can see a
+  post](posting.md#who-can-see-a-post)).
+- **"Post language"**: "Same as the display language", or another language.
+- **"Require media descriptions"**: when on, media needs a description before you can post it. On a server that requires
+  a description for all media, it is always on.
+
+Under "Who can reply, boost and quote", "Who can reply", "Who can boost", and "Who can quote" take the same choices as
+a single post (see [Who can reply, boost, and quote](posting.md#who-can-reply-boost-and-quote)). You can change all of
+these in each post.
+
+Under "Timelines", "Languages to show" and "Show new posts as they arrive" change what your timelines show (see
+[Timelines](following.md#timelines)).
+
+Each choice is saved as soon as you make it: the line under its name says "Saved", or "This could not be saved." with
+"Try again".

@@ -80,5 +80,7 @@ that the event then shows. A cancelled event stays readable but takes no more an
 The server's moderators can cancel an event too; its page then says so, with their reason. Some servers let only some
 people create events: when you may not, creating one says "You can't create events on this server".
 
-If you answered "Going" or "Maybe", reminders come one day and one hour before the event starts. For every
-notification of events (invitations, changes, cancellations, reminders, and new posts on the board), see [Notifications](notifications.md).
+If you answered "Going" or "Maybe", reminders come one day and one hour before the event starts. "Event reminders" in
+the settings changes them: up to three, each from 5 minutes to 7 days before the start, or "None"; "Restore the
+defaults" brings back the two. For every notification of events (invitations, changes, cancellations, reminders, and new
+posts on the board), see [Notifications](notifications.md).
