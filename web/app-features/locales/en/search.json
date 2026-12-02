@@ -50,5 +50,9 @@
   "search.remote_none": {
     "defaultMessage": "No account was found at {handle}. Check the handle.",
     "description": "When the account of another server that the reader named by its handle or address was not found. handle is what they wrote."
+  },
+  "search.remote_restricted": {
+    "defaultMessage": "{handle} could not be looked up: this server does not look up accounts on other servers.",
+    "description": "When the reader named an account of another server by its handle or address, and this server looks up no account on other servers (it takes nothing in from them); only the accounts it already knows were searched. No Try again follows it. handle is what they wrote."
   }
 }

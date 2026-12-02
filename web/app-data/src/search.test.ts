@@ -155,7 +155,7 @@ describe("useSearch", () => {
     const { data } = server(false);
     await searched(data, "@kiri@far.example", { remote: "kiri@far.example" });
     const found = probe(data, () => useSearch("@kiri@far.example"));
-    expect(found.remote).toEqual({ acct: "kiri@far.example", status: "success", found: true });
+    expect(found.remote).toEqual({ acct: "kiri@far.example", status: "success", found: true, restricted: false });
     expect(found.accounts.items[0]?.acct).toBe("kiri@far.example");
   });
 

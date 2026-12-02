@@ -49,6 +49,16 @@
       "use": "移动端",
       "avoid": ["电话"],
       "note": "A narrow screen where the bottom tab bar is the navigation (\"phone\" in en)."
+    },
+    {
+      "use": "筛选 / 筛选器",
+      "avoid": ["过滤"],
+      "note": "A keyword filter, and filtering posts by it (关键词筛选器)."
+    },
+    {
+      "use": "拦下",
+      "avoid": ["暂扣"],
+      "note": "Notifications the notification policy holds until you accept them (被拦下的通知), and that action of the policy."
     }
   ],
   "zh-TW": [
@@ -477,6 +487,11 @@
       "use": "Mobilgerät",
       "avoid": ["(?<![\\p{L}/_-])[Hh]andys?(?![\\p{L}_])", "(?<![\\p{L}/_-])[Tt]elefon"],
       "note": "A narrow screen where the bottom tab bar is the navigation (\"phone\" in en)."
+    },
+    {
+      "use": "Moderatoren / Moderator",
+      "avoid": ["(?<![\\p{L}/_-])[Mm]oderierenden?(?![\\p{L}_])"],
+      "note": "The people who moderate a server, in the generic masculine as Unterstützer."
     }
   ],
   "fr": [

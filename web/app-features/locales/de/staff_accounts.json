@@ -332,7 +332,7 @@
     "description": "The label of the field of the reason a new action tells its account. Read by moderators."
   },
   "staff_accounts.act.private_note": {
-    "defaultMessage": "Notiz für die Moderierenden",
+    "defaultMessage": "Notiz für die Moderatoren",
     "description": "The label of the field of the moderators' note of a new action. Read by moderators."
   },
   "staff_accounts.act.notify": {
@@ -468,7 +468,7 @@
     "description": "A term of an action's facts: the reason the account was told. Read by moderators."
   },
   "staff_accounts.action.fact.private_note": {
-    "defaultMessage": "Notiz für die Moderierenden",
+    "defaultMessage": "Notiz für die Moderatoren",
     "description": "A term of an action's facts: the moderators' note. Read by moderators."
   },
   "staff_accounts.action.fact.issued": {
@@ -540,7 +540,7 @@
     "description": "The button that lifts an action. Read by moderators."
   },
   "staff_accounts.action.lift.reason": {
-    "defaultMessage": "Warum sie aufgehoben wird (für die Moderierenden)",
+    "defaultMessage": "Warum sie aufgehoben wird (für die Moderatoren)",
     "description": "The label of the field of the reason for lifting an action. Read by moderators."
   },
   "staff_accounts.action.lifted": {
@@ -972,7 +972,7 @@
     "description": "The line under the note's field before registrations are rejected. Read by moderators."
   },
   "staff_accounts.registrations.note": {
-    "defaultMessage": "Notiz für die Moderierenden",
+    "defaultMessage": "Notiz für die Moderatoren",
     "description": "The label of the field of a note on a decision of registrations, which only the moderators read. Read by moderators."
   },
   "staff_accounts.registrations.approved": {
@@ -1084,7 +1084,7 @@
     "description": "The label of the choice of how long a new sign-up block lasts. Read by moderators."
   },
   "staff_accounts.blocks.comment": {
-    "defaultMessage": "Kommentar für die Moderierenden",
+    "defaultMessage": "Kommentar für die Moderatoren",
     "description": "The label of the field of a sign-up block's comment. Read by moderators."
   },
   "staff_accounts.blocks.value": {
@@ -1620,7 +1620,7 @@
     "description": "The question before a moderator ends a voice chat room or cancels an event. Read by moderators."
   },
   "staff_accounts.place.reason.hint": {
-    "defaultMessage": "{kind, select, event {Alle, die die Veranstaltung sehen, lesen sie zusammen mit der Absage. Das lässt sich nicht rückgängig machen.} other {Nur die Moderierenden lesen sie; die Teilnehmenden sehen, dass der Raum beendet wurde. Das lässt sich nicht rückgängig machen.}}",
+    "defaultMessage": "{kind, select, event {Alle, die die Veranstaltung sehen, lesen sie zusammen mit der Absage. Das lässt sich nicht rückgängig machen.} other {Nur die Moderatoren lesen sie; die Teilnehmenden sehen, dass der Raum beendet wurde. Das lässt sich nicht rückgängig machen.}}",
     "description": "Under the field of the reason a moderator ends a room or cancels an event: who reads it. Read by moderators."
   },
   "staff_accounts.place.done": {
