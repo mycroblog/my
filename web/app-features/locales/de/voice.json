@@ -79,6 +79,14 @@
     "defaultMessage": "Du verlässt {room}, wenn du diesem Raum beitrittst.",
     "description": "Over the Join button of a voice chat room while the reader is in another one ({room}, its name): one can be in one room at a time."
   },
+  "voice.join_full": {
+    "defaultMessage": "Der Raum ist voll. Versuche es erneut, wenn weniger Leute darin sind.",
+    "description": "After pressing Join (409 voice-room-full), when the voice chat room holds as many people as its maximum allows, or more after the maximum was lowered."
+  },
+  "voice.over_max": {
+    "defaultMessage": "{reader, select, host {Im Raum sind mehr Leute als das von dir festgelegte Maximum von {max}. Niemand wurde entfernt, aber niemand Neues kann beitreten, bis weniger als {max} im Raum sind. Erhöhe das Maximum, damit jetzt neue Leute beitreten können.} other {Im Raum sind mehr Leute als sein Maximum von {max}. Niemand wurde entfernt, aber niemand Neues kann beitreten, bis weniger als {max} im Raum sind.}}",
+    "description": "A notice on a voice chat room's page while it holds more people than its maximum ({max}, a number), after the maximum was lowered: reader is host (the host, while the room's maximum is the one the host set; a link to Room settings, voice.settings.title, follows the host's sentence) or other (everyone else, and the host when the server's lower maximum applies)."
+  },
   "voice.join_hosting": {
     "defaultMessage": "Du hostest einen anderen Raum. Beende ihn oder übergib ihn, bevor du diesem beitrittst.",
     "description": "After pressing Join, when the reader hosts another open voice chat room."
@@ -302,6 +310,22 @@
   "voice.form.speakers_choice": {
     "defaultMessage": "{speakers, select, everyone {Alle im Raum} followers {Deine Follower} following {Personen, denen du folgst} mutuals {Personen, denen du folgst und die dir folgen} other {Nur Personen mit Sprecherlaubnis}}",
     "description": "An option of who speaks in a voice chat room without asking: speakers is everyone, followers, following, mutuals, or other (manual: only the people the host or a co-host lets speak)."
+  },
+  "voice.form.max_participants": {
+    "defaultMessage": "Höchstzahl der Personen im Raum",
+    "description": "The label of the number field of the most people a voice chat room holds at once, in the form that opens a room and in its settings; also named in the field's errors."
+  },
+  "voice.form.max_participants_hint": {
+    "defaultMessage": "2 bis {max}. Lass das Feld leer für das Maximum dieses Servers, {max}.",
+    "description": "Under the label of the field How many can be in the room of a voice chat room's form: the range, and what an empty field means ({max}, the server's maximum of the people in a room, a number)."
+  },
+  "voice.form.max_participants_rule": {
+    "defaultMessage": "Gib für die Höchstzahl der Personen im Raum eine Zahl von 2 bis {max} ein oder lass das Feld leer.",
+    "description": "Under the field How many can be in the room of a voice chat room's form, when the form or the server (422, field max_participants) refused the number: below 2 or above {max}, the server's maximum of the people in a room."
+  },
+  "voice.form.max_participants_unavailable": {
+    "defaultMessage": "Dieser Server hat gerade keinen Platz für so viele Personen, daher wurden die Einstellungen nicht gespeichert. Senke die Höchstzahl der Personen im Raum oder versuche es später erneut.",
+    "description": "Under the field How many can be in the room of an open voice chat room's settings, when the host raised the number and the server answered 503: it has no space for that many people now. A number no larger than the room's current maximum is always saved."
   },
   "voice.form.post": {
     "defaultMessage": "Startbeitrag",
