@@ -184,7 +184,7 @@
     "description": "The head of the column of the dates in an event's date poll, for assistive technology."
   },
   "events.vote": {
-    "defaultMessage": "{vote, select, yes {Kann} maybe {Vielleicht} other {Kann nicht}}",
+    "defaultMessage": "{vote, select, yes {Kann kommen} maybe {Vielleicht} other {Kann nicht kommen}}",
     "description": "An answer to a candidate date of an event, the head of the column of its count and on its button."
   },
   "events.yours": {
@@ -216,7 +216,7 @@
     "description": "The summary of who answered a candidate date, over the button that shows them: date is the candidate's date and time."
   },
   "events.vote_group": {
-    "defaultMessage": "{vote, select, yes {Kann} maybe {Vielleicht} other {Kann nicht}} ({count})",
+    "defaultMessage": "{vote, select, yes {Kann kommen} maybe {Vielleicht} other {Kann nicht kommen}} ({count})",
     "description": "The heading of who answered a candidate date one way, with how many."
   },
   "events.ballots_loading": {

@@ -42,7 +42,7 @@ Die Moderatoren eines Servers können gegen ein Konto vorgehen: es verwarnen, se
 
 Wenn die Moderatoren dir eine Maßnahme mitteilen, erhältst du die Benachrichtigung „Die Moderatoren von … haben dir einen Hinweis gesendet“. Solange eine Maßnahme gilt, steht oben bei „Konto und Daten“ in den Einstellungen „Eine Moderationsmaßnahme gilt für dein Konto“, und „Kontostatus ansehen“ öffnet den „Kontostatus“. Wenn du etwas versuchst, das eine Maßnahme verbietet, etwa zu posten, sagt dir das ebenfalls und führt dorthin.
 
-Der „Kontostatus“ führt „Geltende Maßnahmen“ und „Frühere Maßnahmen“ auf, auch die, die die Moderatoren dir nicht mitgeteilt haben. Öffne eine, um „Was diese Maßnahme bewirkt“, „Begründung der Moderierenden“ und, bei einer Maßnahme gegen Beiträge, die „Beiträge, um die es bei dieser Maßnahme geht“ zu lesen. Weder wer dein Konto gemeldet hat noch die eigenen Notizen der Moderatoren werden gezeigt.
+Der „Kontostatus“ führt „Geltende Maßnahmen“ und „Frühere Maßnahmen“ auf, auch die, die die Moderatoren dir nicht mitgeteilt haben. Öffne eine, um „Was diese Maßnahme bewirkt“, „Begründung der Moderatoren“ und, bei einer Maßnahme gegen Beiträge, die „Beiträge, um die es bei dieser Maßnahme geht“ zu lesen. Weder wer dein Konto gemeldet hat noch die eigenen Notizen der Moderatoren werden gezeigt.
 
 Eine Maßnahme, die die Anmeldung deaktiviert, das Konto sperrt oder ausschließt, hält dich aus der App fern. Die Seite, die du nach der Anmeldung siehst, listet die Maßnahmen auf und lässt dich dort Einspruch einlegen (siehe [Ein Konto, das noch nicht genutzt werden kann](signing-in.md#an-account-that-cannot-be-used-yet)).
 
