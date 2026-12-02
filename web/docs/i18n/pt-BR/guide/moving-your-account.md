@@ -17,16 +17,16 @@ outro.
 De cima para baixo no diagrama:
 
 1. **Adicione um alias.** Na conta nova, adicione a conta antiga em “Aliases”.
-2. **Mude a conta.** Na conta antiga, escolha “Mover conta” e informe a conta nova.
+2. **Mude a conta.** Na conta antiga, escolha “Mudar de conta” e informe a conta nova.
 3. **O que muda.** Seus seguidores passam a seguir a conta nova. A conta antiga mostra “Esta conta migrou para …”: você ainda pode entrar, ler e exportar seus dados por ela.
 4. **O que fica aqui.** Suas publicações, as contas e hashtags que você segue e seus bloqueios, silenciamentos e itens salvos continuam na conta antiga. Suas publicações não se mudam. Leve o restante como arquivos CSV, com “Exportar” na conta antiga e “Importar” na conta nova ([levando seus seguidos com você](#taking-your-follows-with-you)).
 
 <!-- source: moving-from-this-account 8470ed8a1f13 -->
 ## Mudando desta conta
 
-1. Na conta nova, adicione esta conta como alias: “Aliases”, em “Conta e dados” nas configurações, em “Adicionar um alias”. “Mover conta” mostra o identificador desta conta, que você informa lá.
-2. Nesta conta, abra “Mover conta” em “Conta e dados” nas configurações, que informa o que muda e o que fica. Em “Conta para a qual você está se mudando”, informe o identificador da conta nova (como `@name@example.com`) ou o endereço do perfil dela e escolha “Mover conta”.
-3. Confirme que é você com sua senha, uma passkey ou um provedor vinculado. Se o servidor recusar a mudança, ele informa o motivo.
+1. Na conta nova, adicione esta conta como alias: “Aliases”, em “Conta e dados” nas configurações, em “Adicionar um alias”. “Mudar de conta” mostra o identificador desta conta, que você informa lá.
+2. Nesta conta, abra “Mudar de conta” em “Conta e dados” nas configurações, que informa o que muda e o que fica. Em “Conta para a qual você se muda”, informe o identificador da conta nova (como `@name@example.com`) ou o endereço do perfil dela e escolha “Mudar de conta”.
+3. Confirme que é você com sua senha, uma chave de acesso ou uma conta vinculada. Se o servidor recusar a mudança, ele informa o motivo.
 
 Depois da mudança, a conta antiga:
 
@@ -50,7 +50,7 @@ Adicione a conta de onde você está saindo como alias em “Aliases”, nas con
 Um alias sozinho não muda nada; ele apenas permite que a outra conta mude os seguidores dela para você. Você pode ter 5
 aliases, e “Remover” exclui um.
 
-<!-- source: taking-your-follows-with-you 09ca5e285436 -->
+<!-- source: taking-your-follows-with-you c4004513a24c -->
 ## Levando seus seguidos com você
 
 “Exportar” e “Importar”, em “Conta e dados” nas configurações, exportam e importam arquivos CSV no formato que o Mastodon usa.
@@ -59,7 +59,7 @@ Você pode exportar “Seguindo”, “Hashtags seguidas”, “Contas bloqueada
 que executa o mesmo software que este importa esse arquivo. “Mesclar” mantém o que você tem e acrescenta o que o arquivo lista; “Substituir” deixa a lista
 exatamente igual ao que o arquivo lista. “Pré-visualizar” mostra o que um arquivo faria antes de você escolher “Importar”; a importação então roda em segundo plano.
 
-“Solicitar um arquivo”, em “Exportar”, prepara um arquivo ZIP com suas publicações, seu perfil, seus filtros de palavras-chave, suas notas privadas e seus seguidos, hashtags seguidas, bloqueios, silenciamentos, servidores silenciados e itens salvos, para você baixar ali quando estiver pronto.
+“Solicitar um arquivo”, em “Exportar”, prepara um arquivo ZIP com suas publicações, seu perfil, seus filtros de palavras-chave, suas notas privadas, as ações de moderação sobre a sua conta e seus seguidos, hashtags seguidas, bloqueios, silenciamentos, servidores silenciados e itens salvos, para você baixar ali quando estiver pronto.
 
 <!-- source: when-an-account-you-follow-moves 81ab63afe43d -->
 ## Quando uma conta que você segue muda

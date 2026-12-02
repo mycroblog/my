@@ -1,0 +1,93 @@
+<!-- source: your-profile f7801f2fa92a -->
+# Seu perfil
+
+Seu perfil é a página da sua conta que todos veem, inclusive quem não entrou na conta. “Perfil” nas
+configurações o mostra em tamanho pequeno, com o que você escolhe sobre ele: como ele aparece, quem pode seguir você e como sua conta é
+encontrada.
+
+<!-- source: editing-your-profile 5e8bed3224df -->
+## Editando seu perfil
+
+“Editar perfil”, no seu próprio perfil ou em “Perfil” nas configurações, abre o formulário. “Salvar” salva tudo de uma vez,
+e os outros servidores que conhecem a sua conta recebem a mudança. Se você sair com alterações que não salvou, o formulário pergunta
+“Sair sem salvar?”.
+
+- **“Imagens”**: a “Imagem de cabeçalho”, uma faixa larga com três vezes a largura da altura, e o “Avatar”, mostrado em um círculo.
+  “Escolher uma imagem” escolhe uma do seu dispositivo, que aparece na hora como vai ficar; “Substituir” e “Remover” a mudam.
+  A imagem é enviada quando você salva. O avatar é cortado em um quadrado.
+- **“Nome e bio”**: o “Nome de exibição”, até 30 caracteres em uma linha, e a “Bio”, até 500 caracteres. Links,
+  menções e hashtags na bio viram links, como em uma publicação.
+- **“Campos”**: até quatro pares de um “Rótulo” e seu “Conteúdo”, como um site ou seus pronomes, cada um com até 255
+  caracteres. “Adicionar um campo” adiciona um, e o botão de remover ao lado de um par o remove. Um endereço web no conteúdo
+  vira um link.
+
+Os emojis personalizados deste servidor funcionam no nome de exibição, na bio e nos campos. Se o servidor recusa uma mudança, o formulário
+diz por quê ao lado do que ele recusou, e nada é salvo.
+
+<!-- source: what-your-profile-shows 69cdde1b8259 -->
+## O que seu perfil mostra
+
+O topo de um perfil mostra a imagem de cabeçalho, o avatar, o nome de exibição e o identificador; o cadeado que significa
+“Pedidos para seguir precisam de aprovação”; “Bot” para uma conta marcada como bot; os selos que a conta mostra; a bio e os
+campos; quando a conta entrou (“Entrou em ...”); e quantas contas ela segue e quantas a seguem (“Seguindo”,
+“Seguidores”), cada um abrindo a sua lista. Abaixo vêm a sala de chat de voz em que a conta fala, se houver uma aberta, os
+próximos três eventos que ela organiza (“Próximos eventos”) e suas “Hashtags em destaque”.
+
+As publicações dela ficam em quatro abas: “Publicações”, “Publicações e respostas”, “Mídia” e “Artigos”. As duas primeiras começam com as
+publicações fixadas no perfil, marcadas como “Fixada”.
+
+<!-- source: pinning-posts ed78712ad497 -->
+## Fixando publicações
+
+Você pode fixar até cinco das suas publicações no seu perfil, exceto publicações “Direta”. Este cliente web mostra as publicações fixadas, mas não tem
+botão para fixá-las: fixe-as com um app que ofereça isso, depois de permitir que ele publique por você (“Publicar, editar,
+excluir, impulsionar e fixar publicações” na lista do que ele pode fazer).
+
+<!-- source: featuring-hashtags 750351ea2ccd -->
+## Destacando hashtags
+
+“Hashtags em destaque”, em “Perfil” nas configurações, coloca até dez hashtags no seu perfil, cada uma com quantas das
+suas publicações a usam: veja [Hashtags em destaque](following.md#featured-hashtags).
+
+<!-- source: marking-the-account-as-a-bot 252849faf86c -->
+## Marcando a conta como bot
+
+Ative “Marcar esta conta como bot”, em “Seu perfil” nas configurações de “Perfil”, para uma conta da qual um programa
+publica. “Bot” então aparece ao lado do nome dela.
+
+<!-- source: showing-your-badges 5cf6ea2ec2b5 -->
+## Mostrando seus selos
+
+Os moderadores de um servidor podem dar selos a uma conta. “Selos”, em “Perfil” nas configurações, lista os seus, quando você
+tem algum, com uma chave para cada um (“Mostrar ...”): um selo aparece ao lado do seu identificador no seu perfil enquanto estiver ativado.
+
+<!-- source: approving-who-follows-you bb06b340dc1e -->
+## Aprovando quem segue você
+
+Ative “Exigir aprovação para seguir você”, em “Seguindo e seguidores”, e as pessoas pedem para seguir você em vez de
+seguir de imediato: você aprova ou recusa cada pedido (veja [Seguindo](following.md#following)). Desativar isto
+não aprova os pedidos que já estão esperando.
+
+“Quem pode ver suas listas de seguindo e seguidores”, na mesma seção, é explicado em
+[Seguindo](following.md#following).
+
+<!-- source: choosing-how-your-account-is-found 34f670577bf0 -->
+## Escolhendo como sua conta é encontrada
+
+A seção “Como sua conta é encontrada” tem quatro chaves:
+
+- **“Aparecer em sugestões e na busca por nome”**: quando ativada, o servidor pode sugerir sua conta a outras pessoas, e a busca
+  a encontra pelo nome. Quando desativada, ela fica fora das sugestões, e só quem segue você a encontra pelo nome
+  ([Buscando pessoas](search.md#searching-for-people)).
+- **“Incluir seu perfil e suas publicações públicas na busca”**: quando ativada, os mecanismos de busca podem listar seu perfil e suas publicações
+  públicas, e a busca de publicações deste servidor, onde houver uma, pode mostrar suas publicações. Alguns servidores dizem aos mecanismos de busca para não
+  listar nenhuma conta; sua escolha ainda decide a busca de publicações deste servidor e é enviada a outros servidores, que
+  podem usá-la na própria busca.
+- **“Recusar treinamento e uso por IA”**: quando ativada, suas páginas neste servidor dizem aos rastreadores de IA para não treinar com elas nem usá-las.
+  Outros servidores e seus arquivos de mídia não levam isso. Um servidor que já recusa o treinamento de IA para todas as
+  contas diz isso, e a chave então acrescenta o uso por busca e assistentes de IA; um servidor que recusa os dois para todas as
+  contas mostra a chave ativada, e ela não pode ser alterada.
+- **“Oferecer um feed Atom das suas publicações públicas”**: veja
+  [Seguindo em um leitor de feeds](following.md#following-in-a-feed-reader).
+
+Cada chave é salva assim que você a muda, assim como as hashtags em destaque e os selos.

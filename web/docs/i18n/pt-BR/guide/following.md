@@ -1,12 +1,18 @@
 <!-- source: following-people-and-reading-timelines 32771133806e -->
 # Seguir pessoas e ler as linhas do tempo
 
-<!-- source: finding-people 56dd27ea715d -->
+<!-- source: finding-people ccf6aa35558a -->
 ## Encontrar pessoas
 
-“Pesquisar” encontra pessoas por nome ou identificador, e hashtags; para a conta de outro servidor, digite `@username@server` ou o endereço do perfil dela. Quando você tem sessão iniciada, o servidor busca sozinho, no próprio servidor, uma conta que ainda não conhece; visitantes sem sessão iniciada encontram apenas as contas que o servidor já conhece. Alguns servidores não buscam contas de outros servidores, e então somente as contas que eles já conhecem são encontradas. A aba “Publicações” pesquisa as palavras das publicações quando o servidor oferece essa função; ela encontra publicações públicas e, para pessoas com sessão iniciada, publicações para vizinhos, e somente de autores que permitem isso (os autores podem optar por não participar nas configurações do perfil).
+“Buscar” encontra pessoas por nome ou identificador, neste servidor e em outros ([Buscar](search.md)).
 
-Em um perfil de uma conta de outro servidor, a página mostra somente as publicações que este servidor recebeu e tem um link para o perfil original (“Ver em …”).
+O servidor também sugere pessoas deste servidor para seguir, em “Sugestões para você”: na sua linha do tempo inicial enquanto você
+não segue ninguém, e em “Buscar” antes de você digitar. “Encontrar mais pessoas” as lista todas. As sugestões são as contas que os
+operadores do servidor escolheram, depois contas que publicaram recentemente, deixando de fora as que você segue e as que desativaram
+“Aparecer em sugestões e na busca por nome”. Um servidor de uma só pessoa não sugere ninguém.
+
+Em um perfil de uma conta de outro servidor, a página mostra somente as publicações que este servidor recebeu e tem um link para o
+perfil original (“Ver em ...”).
 
 <!-- source: following 4910790105e4 -->
 ## Seguir
@@ -16,7 +22,7 @@ Um perfil tem o botão “Seguir”. Dependendo da conta, ele pode mostrar outro
 | Botão | Significado |
 | --- | --- |
 | Seguir | Você passa a seguir de imediato. |
-| Solicitar para seguir | A conta aprova os seus seguidores (“Pedidos para seguir precisam de aprovação”). O botão então mostra “Solicitada”, e “Retirar solicitação” cancela o pedido. |
+| Solicitar para seguir | A conta aprova os seus seguidores (“Pedidos para seguir precisam de aprovação”). O botão então mostra “Pedido enviado”, e “Retirar solicitação” cancela o pedido. |
 | Seguir de volta | A conta segue você. |
 | Seguindo | Você segue a conta. Ao escolher esse botão, a pergunta “Deixar de seguir …?” aparece. |
 
@@ -24,18 +30,18 @@ Quando você segue uma conta de outro servidor, o perfil diz “Aguardando … a
 
 Na página de outro servidor, os botões que seguem uma conta ou respondem a uma publicação podem trazer você a este servidor: informe seu identificador (`@username@server`) onde essa página pedir. Este servidor então abre “Abrir a partir de outro servidor”, depois que você inicia sessão, com o endereço da conta ou da publicação. “Mostrar a conta” abre o perfil dela aqui, onde “Seguir” a segue; “Responder à publicação” abre a publicação aqui com uma resposta já iniciada. Nada é buscado até você pressionar o botão.
 
-Depois que você segue uma conta, o sino “Notificar-me sobre novas publicações” avisa você de cada nova publicação dela.
+Depois que você segue uma conta, o sino “Avisar sobre novas publicações” avisa você de cada nova publicação dela.
 
-Quando você aprova os seus seguidores, as pessoas que querem seguir você enviam um pedido. A linha “N pedidos para seguir”, acima das suas notificações, os abre, e você “Aprova” ou “Recusa” cada um. Os seus seguidores e as contas que você segue ficam na página do perfil, que mostra quantos são.
+Quando você aprova os seus seguidores, as pessoas que querem seguir você enviam um pedido. A linha “N pedidos para seguir”, acima das suas notificações, os abre, e você “Aprovar” ou “Recusar” cada um. Os seus seguidores e as contas que você segue ficam na página do perfil, que mostra quantos são.
 
-“Quem pode ver quem você segue e seus seguidores”, em “Perfil” nas configurações, decide quem pode abrir essas duas listas: “Todos” (o padrão), “Seguidores” (pessoas deste servidor cujo pedido para seguir você aceitou) ou “Somente você”. Você sempre vê as duas listas, e todos continuam vendo quantas há. Outros servidores recebem apenas os números, a menos que você escolha “Todos”. Uma lista que você não pode abrir informa isso no lugar das contas.
+“Quem pode ver suas listas de seguindo e seguidores”, em “Perfil” nas configurações, decide quem pode abrir essas duas listas: “Qualquer pessoa” (o padrão), “Seguidores” (pessoas deste servidor cujo pedido para seguir você aceitou) ou “Só você”. Você sempre vê as duas listas, e todos continuam vendo quantas há. Outros servidores recebem apenas os números, a menos que você escolha “Qualquer pessoa”. Uma lista que você não pode abrir informa isso no lugar das contas.
 
 <!-- source: timelines ecf964fa1eb9 -->
 ## Linhas do tempo
 
 | Linha do tempo | O que mostra |
 | --- | --- |
-| Início | As suas publicações, e as publicações e impulsos das pessoas que você segue. Também mostra as publicações para vizinhos das pessoas que você segue, e as publicações públicas e para vizinhos das hashtags que você segue, de pessoas que você não segue. As novas publicações aparecem no topo conforme chegam. Enquanto você lê mais abaixo, o botão “novas publicações” sobre a linha do tempo conta as que chegaram acima de você. Se você desativar “Mostrar novas publicações automaticamente” (em “Linhas do tempo”, nas configurações de “Exibição e publicação”), as novas publicações esperam até você pressionar esse botão. |
+| Início | As suas publicações, e as publicações e impulsos das pessoas que você segue. Também mostra as publicações para vizinhos das pessoas que você segue, e as publicações públicas e para vizinhos das hashtags que você segue, de pessoas que você não segue. As novas publicações aparecem no topo conforme chegam. Enquanto você lê mais abaixo, o botão “novas publicações” sobre a linha do tempo conta as que chegaram acima de você. Se você desativar “Mostrar novas publicações assim que chegam” (em “Linhas do tempo”, nas configurações de “Exibição e publicação”), as novas publicações esperam até você pressionar esse botão. |
 | Local | As publicações públicas e as publicações para vizinhos das contas deste servidor. |
 | Federada | As publicações públicas das contas deste servidor e das contas de outros servidores que este servidor conhece. Publicações para vizinhos e publicações “Pública discreta” não aparecem nela. |
 
@@ -46,24 +52,31 @@ As respostas só aparecem onde você consegue acompanhar a conversa. O Início e
 
 A página de uma hashtag (por exemplo `#cats`) mostra as publicações públicas e as publicações para vizinhos com essa tag.
 
-<!-- source: following-hashtags 8fffb811899b -->
+<!-- source: following-hashtags aa9a2a94cb3b -->
 ## Seguir hashtags
 
-A página de uma hashtag tem o botão “Seguir” quando você tem sessão iniciada. Depois que você segue uma hashtag, sua linha do tempo inicial também mostra as publicações públicas e as publicações para vizinhos com ela, de pessoas que você não segue, na próxima vez que você a abrir.
+A página de uma hashtag tem o botão “Seguir” quando você tem sessão iniciada. Depois que você segue uma hashtag, sua linha do tempo inicial também mostra
+as publicações públicas e as publicações para vizinhos com ela, de pessoas que você não segue, na próxima vez que você a abrir.
 Uma publicação assim mostra “Hashtag seguida #cats” acima dela, e a hashtag leva à página dela, onde “Seguindo” deixa de segui-la.
-As respostas também aparecem; os impulsos não, nem as publicações de pessoas que você bloqueia ou silencia, ou de contas e servidores que o servidor mantém fora de suas linhas do tempo públicas. O Início mostra apenas as publicações que este servidor já tem: seguir uma hashtag não busca publicações de outros servidores.
+As respostas também aparecem; os impulsos não, nem as publicações de pessoas que você bloqueia ou silencia, ou de contas e servidores que
+o servidor mantém fora de suas linhas do tempo públicas. O Início mostra apenas as publicações que este servidor já tem: seguir uma hashtag
+não busca publicações de outros servidores.
 
-Você pode seguir até 100 hashtags. “Hashtags seguidas”, em “Relacionamentos” nas configurações, as lista, da mais recente para a mais antiga, e permite que você as “Deixe de seguir”.
+Você pode seguir até 100 hashtags. “Hashtags seguidas”, em “Bloqueios, silenciados e hashtags” nas configurações, as lista,
+da mais recente para a mais antiga, e permite “Deixar de seguir” cada uma.
 
-<!-- source: featured-hashtags ba77c9628ab1 -->
+<!-- source: featured-hashtags c6448d8e219e -->
 ## Hashtags em destaque
 
-Um perfil pode destacar até dez hashtags, na ordem que o dono escolheu, cada uma com quantas das publicações “Pública” e “Pública discreta” do dono a contêm e quando foi a última. Escolha as suas em “Hashtags em destaque” em “Perfil” nas configurações: digite uma hashtag e pressione Enter para acrescentá-la depois das outras, e pressione o × em uma para removê-la; cada mudança é salva na hora. Uma hashtag que você ainda não usou também pode ser destacada. Outros servidores que mostram seu perfil recebem a mesma lista.
+Um perfil pode destacar até dez hashtags, na ordem que o dono escolheu, cada uma com quantas das publicações “Pública” e
+“Pública discreta” do dono a contêm e quando foi a última. Escolha as suas em “Hashtags em destaque” em “Perfil” nas
+configurações: digite uma hashtag e pressione Enter para acrescentá-la depois das outras, e pressione o × em uma para removê-la; cada mudança é
+salva na hora. Uma hashtag que você ainda não usou também pode ser destacada. Outros servidores que mostram seu perfil recebem a mesma lista.
 No perfil de uma conta de outro servidor, as contagens são das publicações que este servidor recebeu, então podem ser menores que as daquele servidor.
 
-Uma hashtag em destaque abre as publicações da pessoa com a hashtag, as mais recentes primeiro, que você pode ver no perfil dela (“Publicações de Alice com #cats”); os impulsos não são listados. “Todas as publicações com #cats” abre a página da hashtag com as publicações de todos.
-
-Enquanto você não segue ninguém, sua linha do tempo inicial mostra pessoas que o servidor sugere; “Pesquisar” as mostra antes de você digitar.
+Uma hashtag em destaque abre as publicações da pessoa com a hashtag, as mais recentes primeiro, que você pode ver no perfil dela
+(“Publicações de Alice com #cats”); os impulsos não são listados. “Todas as publicações com #cats” abre a página da hashtag com
+as publicações de todos.
 
 <!-- source: private-notes 881c1ea7d56c -->
 ## Notas privadas
