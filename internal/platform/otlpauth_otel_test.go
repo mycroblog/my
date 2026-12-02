@@ -28,7 +28,7 @@ import (
 	"github.com/mycroblog/my/pkg/testkit/sqlitetest"
 )
 
-const metadataToken = "metadata-token-of-the-service-account"
+const metadataToken = "metadata-token-of-the-service-account" //nolint:gosec // G101: a made-up token of the test
 
 // fakeMetadataServer stands in for Google Cloud's metadata server through GCE_METADATA_HOST,
 // answers every request with body, and counts the requests.
@@ -62,7 +62,7 @@ func newOTLPReceiver(t *testing.T) *otlpReceiver {
 	mux := http.NewServeMux()
 	mux.Handle("/v1/traces", r.spans)
 	mux.Handle("/v1/logs", r.logs)
-	mux.HandleFunc("/v1/metrics", func(w http.ResponseWriter, req *http.Request) { _, _ = io.Copy(io.Discard, req.Body) })
+	mux.HandleFunc("/v1/metrics", func(_ http.ResponseWriter, req *http.Request) { _, _ = io.Copy(io.Discard, req.Body) })
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
 		r.mu.Lock()
 		r.auth[req.URL.Path] = append(r.auth[req.URL.Path], req.Header.Get("Authorization"))
@@ -97,7 +97,7 @@ func withEnv(base map[string]string, kv ...string) map[string]string {
 	for k, v := range base {
 		out[k] = v
 	}
-	for i := 0; i < len(kv); i += 2 {
+	for i := 0; i+1 < len(kv); i += 2 {
 		out[kv[i]] = kv[i+1]
 	}
 	return out
