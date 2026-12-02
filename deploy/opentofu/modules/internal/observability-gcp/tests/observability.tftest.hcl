@@ -5,7 +5,8 @@
 mock_provider "google" {}
 
 variables {
-  project_id = "my-project"
+  project_id     = "my-project"
+  trace_location = "asia-northeast1"
 }
 
 run "every_signal_to_google_cloud" {
@@ -18,10 +19,20 @@ run "every_signal_to_google_cloud" {
 
   assert {
     condition = (
-      toset([for s in google_project_service.destination : s.service]) == toset(["logging.googleapis.com", "monitoring.googleapis.com", "cloudtrace.googleapis.com", "clouderrorreporting.googleapis.com"]) &&
+      toset([for s in google_project_service.destination : s.service]) == toset(["logging.googleapis.com", "monitoring.googleapis.com", "cloudtrace.googleapis.com", "telemetry.googleapis.com", "observability.googleapis.com", "clouderrorreporting.googleapis.com"]) &&
       alltrue([for s in google_project_service.destination : s.project == "my-project" && !s.disable_on_destroy])
     )
     error_message = "the API of each destination must be enabled in the project, and stay enabled when the module goes"
+  }
+
+  assert {
+    condition = (
+      length(google_observability_bucket.trace) == 1 &&
+      google_observability_bucket.trace[0].bucket_id == "_Trace" &&
+      google_observability_bucket.trace[0].project == "my-project" &&
+      google_observability_bucket.trace[0].location == "asia-northeast1"
+    )
+    error_message = "Cloud Run's spans are stored only once the project has the _Trace bucket, which they never create"
   }
 
   assert {
@@ -43,6 +54,22 @@ run "errors_left_to_the_settings" {
   }
 }
 
+run "traces_left_to_the_settings" {
+  command = plan
+
+  variables {
+    traces = "settings"
+  }
+
+  assert {
+    condition = (
+      length(google_observability_bucket.trace) == 0 &&
+      length(setintersection([for s in google_project_service.destination : s.service], ["cloudtrace.googleapis.com", "telemetry.googleapis.com", "observability.googleapis.com"])) == 0
+    )
+    error_message = "with the traces left to the settings, no trace API is enabled and no bucket is made"
+  }
+}
+
 run "every_signal_left_to_the_settings" {
   command = plan
 
@@ -54,7 +81,7 @@ run "every_signal_left_to_the_settings" {
   }
 
   assert {
-    condition     = output.env == {} && length(google_project_service.destination) == 0
+    condition     = output.env == {} && length(google_project_service.destination) == 0 && length(google_observability_bucket.trace) == 0
     error_message = "nothing is enabled or set"
   }
 }

@@ -6,7 +6,8 @@
 # - Cloud Logging: the server's lines in its shape (logs_exporter = gcp), which link each line to its trace and show the
 #   access lines as requests.
 # - Cloud Monitoring: Cloud Run's metrics, and the log-based metrics of monitoring-gcp, made from the server's log lines.
-# - Cloud Trace: the trace Cloud Run records of each request, whose ID the log lines carry.
+# - Cloud Trace: the trace Cloud Run records of each request, whose ID the log lines carry. Cloud Run's spans are stored only in
+#   the project's _Trace observability bucket, which they never create, so the module creates it.
 # - Error Reporting: the error report line, which it reads from Cloud Logging.
 #
 # A signal set to settings is left to the settings input: the module sets nothing for it, so that Sentry, for one, goes
@@ -26,6 +27,12 @@ terraform {
 
 variable "project_id" {
   description = "The project of the service, where the APIs of the destinations are enabled."
+  type        = string
+  nullable    = false
+}
+
+variable "trace_location" {
+  description = "Where the _Trace bucket of Cloud Trace keeps the spans with traces = cloud-trace: a region, or the multi-region us or eu. It cannot change once the bucket exists."
   type        = string
   nullable    = false
 }
@@ -81,6 +88,11 @@ variable "errors" {
 locals {
   # Each destination, by its signal: the API it needs, and the server's exporter for it: none since Cloud Run delivers, and
   # for the logs, which Cloud Run delivers too, the shape of Cloud Logging.
+  # The APIs of each destination beyond its own: Cloud Trace stores the spans through the Telemetry API, in an observability bucket.
+  extra_apis = {
+    traces = ["telemetry.googleapis.com", "observability.googleapis.com"]
+  }
+
   destinations = {
     logs    = { on = var.logs == "cloud-logging", api = "logging.googleapis.com", env = "MY_LOGS_EXPORTER", value = "gcp" }
     metrics = { on = var.metrics == "cloud-monitoring", api = "monitoring.googleapis.com", env = "MY_METRICS_EXPORTER", value = "none" }
@@ -91,11 +103,30 @@ locals {
 
 # Kept when the module goes: the project may use them for other things, and the platform keeps writing to them.
 resource "google_project_service" "destination" {
-  for_each = { for signal, d in local.destinations : signal => d.api if d.on }
+  for_each = merge(
+    { for signal, d in local.destinations : signal => d.api if d.on },
+    merge([for signal, apis in local.extra_apis : { for api in apis : api => api } if local.destinations[signal].on]...),
+  )
 
   project            = var.project_id
   service            = each.value
   disable_on_destroy = false
+}
+
+# The bucket where Cloud Trace keeps Cloud Run's spans, 30 days. A project has at most one, so a project where the console's
+# Enable already made it imports it (README.md). Google lets nobody delete it: destroy forgets it and leaves it in the project.
+resource "google_observability_bucket" "trace" {
+  count = var.traces == "cloud-trace" ? 1 : 0
+
+  project   = var.project_id
+  location  = var.trace_location
+  bucket_id = "_Trace"
+
+  lifecycle {
+    destroy = false
+  }
+
+  depends_on = [google_project_service.destination]
 }
 
 output "platform" {
@@ -106,7 +137,7 @@ output "platform" {
 output "env" {
   description = "The exporter of each signal that goes to Google Cloud: gcp for the logs, and none for the others, since Cloud Run sends the logs, the metrics, and the request traces itself."
   value       = { for signal, d in local.destinations : d.env => d.value if d.on }
-  depends_on  = [google_project_service.destination]
+  depends_on  = [google_project_service.destination, google_observability_bucket.trace]
 }
 
 output "secret_env" {
