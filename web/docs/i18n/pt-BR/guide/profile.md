@@ -36,12 +36,10 @@ próximos três eventos que ela organiza (“Próximos eventos”) e suas “Has
 As publicações dela ficam em quatro abas: “Publicações”, “Publicações e respostas”, “Mídia” e “Artigos”. As duas primeiras começam com as
 publicações fixadas no perfil, marcadas como “Fixada”.
 
-<!-- source: pinning-posts ed78712ad497 -->
+<!-- source: pinning-posts 2930b805ced4 -->
 ## Fixando publicações
 
-Você pode fixar até cinco das suas publicações no seu perfil, exceto publicações “Direta”. Este cliente web mostra as publicações fixadas, mas não tem
-botão para fixá-las: fixe-as com um app que ofereça isso, depois de permitir que ele publique por você (“Publicar, editar,
-excluir, impulsionar e fixar publicações” na lista do que ele pode fazer).
+Para fixar uma das suas publicações no seu perfil, escolha “Fixar no perfil” em “Mais” nela; “Desafixar do perfil” no mesmo lugar desfaz isso. Você pode fixar até cinco publicações: para fixar outra, desafixe uma antes. Publicações “Direta” não podem ser fixadas.
 
 <!-- source: featuring-hashtags 750351ea2ccd -->
 ## Destacando hashtags

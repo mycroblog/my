@@ -95,13 +95,13 @@ aprovação” permite que todos os demais peçam, em vez de serem recusados.
 - Os pedidos que aguardam você são listados em “Aguardando aprovação”, aberto pela linha no topo das notificações. “Aprovar” adiciona a resposta, o impulso ou a citação à sua publicação, e a conversa sob ela mostra na hora uma resposta aprovada; “Recusar” a mantém de fora.
 - Na publicação de outra pessoa, “Responder” não aparece e “Impulsionar” não pode ser pressionado quando o autor não permite. Quando o autor os aprova manualmente, o formulário avisa antes de você responder, e depois de você impulsionar, a publicação diz “Impulso aguardando aprovação”.
 
-<!-- source: after-posting b1165dd86cb2 -->
+<!-- source: after-posting 99874e06be54 -->
 ## Depois de publicar
 
 Sob uma publicação você encontra “Responder”, “Impulsionar”, “Citar”, “Favoritar”, “Reagir” e “Mais”. “Mais” tem “Copiar link”, “Abrir
 página original” (para uma publicação de outro servidor), “Compartilhar” e “Salvar”; seus itens salvos ficam na página “Itens salvos”,
 e só você os vê; as publicações que você favoritou ficam na página “Favoritos”. Na sua própria publicação, “Mais” também tem “Editar”
-(não para uma publicação com enquete), “Excluir e reescrever…” e “Excluir…”. As duas exclusões perguntam antes. “Excluir…” remove a
+(não para uma publicação com enquete), “Fixar no perfil” (veja [Fixando publicações](profile.md#pinning-posts)), “Excluir e reescrever…” e “Excluir…”. As duas exclusões perguntam antes. “Excluir…” remove a
 publicação para todos, junto com seus impulsos e favoritos; “Excluir e reescrever…” faz o mesmo e abre o formulário com
 o texto, as imagens e a enquete dela como uma nova publicação.
 

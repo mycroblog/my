@@ -107,13 +107,13 @@ aprobación» deja que todas las demás lo soliciten en lugar de ser rechazadas.
 - Las solicitudes que te esperan se enumeran en «En espera de aprobación», que abre la fila de arriba de las notificaciones. «Aprobar» añade la respuesta, el impulso o la cita a tu publicación, y la conversación bajo ella muestra de inmediato una respuesta aprobada; «Rechazar» la mantiene fuera.
 - En la publicación de otra persona, «Responder» no se muestra y «Impulsar» no se puede pulsar cuando su autor no te lo permite. Cuando el autor los aprueba a mano, el formulario lo dice antes de que respondas, y después de impulsar, la publicación dice «Impulso en espera de aprobación».
 
-<!-- source: after-posting b1165dd86cb2 -->
+<!-- source: after-posting 99874e06be54 -->
 ## Después de publicar
 
 Bajo una publicación encuentras «Responder», «Impulsar», «Citar», «Favorito», «Reaccionar» y «Más». «Más» tiene «Copiar enlace», «Abrir la
 página original» (para una publicación de otro servidor), «Compartir» y «Marcador»; tus marcadores están en la página «Marcadores»,
 y solo tú los ves; las publicaciones que marcaste como favoritas están en la página «Favoritos». En tu propia publicación «Más» también tiene «Editar»
-(no para una publicación con encuesta), «Eliminar y reescribir…» y «Eliminar…». Ambas eliminaciones preguntan antes. «Eliminar…» quita la publicación para todos, junto con sus impulsos y favoritos;
+(no para una publicación con encuesta), «Fijar en el perfil» (consulta [Fijar publicaciones](profile.md#pinning-posts)), «Eliminar y reescribir…» y «Eliminar…». Ambas eliminaciones preguntan antes. «Eliminar…» quita la publicación para todos, junto con sus impulsos y favoritos;
 «Eliminar y reescribir…» hace lo mismo y abre el formulario con su texto, imágenes y encuesta como una publicación nueva.
 
 Una publicación editada muestra «· editada» después de su hora; púlsala para abrir «Historial de ediciones», con la versión más reciente primero y los
