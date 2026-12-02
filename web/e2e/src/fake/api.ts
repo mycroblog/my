@@ -15,7 +15,7 @@
 // muted as ADR-0013 §30 hides it, the answers of follow requests, the read marker and the notifications read past it,
 // the announcements read, the
 // conversations of the direct messages read and hidden, the reader's bookmarks and favourites, the threads they mute
-// and followed hashtags, the reader's edits and deletions of their own posts, the reader's drafts and their schedules, a draft
+// and followed hashtags, the reader's edits, deletions and pins of their own posts, the reader's drafts and their schedules, a draft
 // published, the reader's articles posted and edited, the images they upload, their preferences, their profile, and
 // their personal settings of settings.ts) are kept in memory; a post's edit history holds the scenario's versions of
 // it, then the reader's edits. An article's body comes only with the status read alone, as the server's does, and its
@@ -241,6 +241,9 @@ const unmet = "kiri@far.example";
  * and in no list.
  */
 const deactivated = "nao";
+
+/** How many posts a profile holds pinned, as the server allows (MaxPins). */
+const maxPins = 5;
 
 /** The domain of a person's server: theirs after the `@` of their handle, else this server's. */
 const domainOf = (username: string) => (username.includes("@") ? username.slice(username.indexOf("@") + 1) : undefined);
@@ -1135,6 +1138,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         .toReversed(),
     ]),
   ];
+  /** The keys of the seed's posts pinned to their authors' profiles: the seed's, then as the reader pins theirs. */
+  const pins = new Set(posts.filter((p) => p.pinned === true).map((p) => p.key));
   /**
    * The reader's lists of the people they follow, oldest first, with ids of the fake's own; the reader makes, renames
    * and deletes them and changes their members (ADR-0013 §11, §14).
@@ -1433,7 +1438,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
             bookmarked: bookmarks.includes(p.key),
             muted: mutedThreads.has(threadOf(p.key)),
           }),
-      ...(!visitor && p.author === viewer ? { pinned: p.pinned === true } : {}),
+      ...(!visitor && p.author === viewer ? { pinned: pins.has(p.key) } : {}),
       ...(poll === undefined ? {} : { poll }),
       ...(article === undefined ? {} : { article }),
       ...(p.quote === undefined || depth > 0
@@ -3001,6 +3006,35 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     return { status: 200, body: marked };
   }
 
+  /**
+   * Pins the reader's post of the status `id` to their profile (`on`), or takes its pin back, as the server does:
+   * another's post is a 403, and a direct post, or a pin beyond the five a profile holds, a 422 in the server's words.
+   */
+  function pinned(id: string, on: boolean): Answer<"POST /statuses/{id}/pin"> {
+    const own = made.get(id);
+    const p = own === undefined ? shownPost(id) : undefined;
+    if (own === undefined && p === undefined) return notFound();
+    if (own === undefined ? p?.author !== viewer : own.account.id !== idOf(viewer)) return problem(403, "Forbidden");
+    const was = own === undefined ? pins.has(p?.key ?? "") : own.pinned === true;
+    if (on && !was) {
+      if ((own?.visibility ?? p?.visibility) === "direct")
+        return unprocessable("Only your own posts that are not direct can be pinned.");
+      const count =
+        posts.filter((q) => q.author === viewer && pins.has(q.key)).length +
+        [...made.values()].filter((s) => s.pinned === true).length;
+      if (count >= maxPins) return unprocessable(`You can pin at most ${String(maxPins)} posts. Unpin one first.`);
+    }
+    if (own !== undefined) {
+      const changed = { ...own, pinned: on };
+      made.set(id, changed);
+      return { status: 200, body: changed };
+    }
+    if (p === undefined) return notFound();
+    if (on) pins.add(p.key);
+    else pins.delete(p.key);
+    return { status: 200, body: statusOf(p) };
+  }
+
   /** Does `act` to the seed's post of the status `id` the reader may see, and answers it as it reads then. */
   function acted(id: string, act: (p: ApprovalPost) => Refusal | undefined): Answer<"POST /statuses/{id}/bookmark"> {
     const p = shownPost(id);
@@ -3450,7 +3484,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     "GET /accounts/{id}/statuses": ({ params, query }) => {
       const all = profilePosts(usernameOf.get(params.id) ?? "");
       if (query.get("pinned") === "true") {
-        const pinned = all.filter((p) => p.pinned === true).map((p) => statusOf(p));
+        const pinned = all.filter((p) => pins.has(p.key)).map((p) => statusOf(p));
         return { status: 200, body: { items: judged(pinned, "account") } };
       }
       const shown =
@@ -3786,6 +3820,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         mutedThreads.delete(threadOf(p.key));
         return undefined;
       }),
+    "POST /statuses/{id}/pin": ({ params }) => pinned(params.id, true),
+    "DELETE /statuses/{id}/pin": ({ params }) => pinned(params.id, false),
     "POST /statuses/{id}/bookmark": ({ params }) =>
       acted(params.id, (p) => {
         const at = bookmarks.indexOf(p.key);

@@ -39,6 +39,22 @@
     "defaultMessage": "已取消对话静音",
     "description": "The notice at the bottom of the page after Unmute thread in a post's more menu let the notifications of the thread the post is in come again."
   },
+  "post_actions.pinned": {
+    "defaultMessage": "已在你的个人资料中置顶帖子",
+    "description": "The notice at the bottom of the page after Pin to profile in the more menu of the reader's own post pinned it; it shows at the top of the reader's profile, under Pinned."
+  },
+  "post_actions.unpinned": {
+    "defaultMessage": "已取消在你的个人资料中置顶帖子",
+    "description": "The notice at the bottom of the page after Unpin from profile in the more menu of the reader's own post took its pin back; the post stays, no longer at the top of the reader's profile."
+  },
+  "post_actions.pin_failed": {
+    "defaultMessage": "未能完成置顶帖子。",
+    "description": "The notice at the bottom of the page when pinning the reader's own post (Pin to profile) got no answer from the server (the network), beside Try again. The post is not shown as pinned. A refusal from the server (five posts already pinned, a direct post) shows the server's own words instead."
+  },
+  "post_actions.unpin_failed": {
+    "defaultMessage": "未能完成取消置顶帖子。",
+    "description": "The notice at the bottom of the page when taking back the pin of the reader's own post (Unpin from profile) got no answer from the server (the network), beside Try again. The post is still shown as pinned."
+  },
   "post_actions.history_failed": {
     "defaultMessage": "无法加载编辑历史。",
     "description": "The notice at the bottom of the page when an edited post's edit history did not load from the server, beside Try again, which loads it again."

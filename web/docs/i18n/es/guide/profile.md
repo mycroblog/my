@@ -21,10 +21,10 @@ La parte superior de un perfil muestra la imagen de cabecera, el avatar, el nomb
 
 Sus publicaciones están en cuatro pestañas: «Publicaciones», «Publicaciones y respuestas», «Multimedia» y «Artículos». Las dos primeras empiezan con las publicaciones fijadas en el perfil, marcadas «Fijada».
 
-<!-- source: pinning-posts ed78712ad497 -->
+<!-- source: pinning-posts 2930b805ced4 -->
 ## Fijar publicaciones
 
-Puedes fijar hasta cinco de tus publicaciones en tu perfil, excepto las publicaciones «Directo». Este cliente web muestra las publicaciones fijadas pero no tiene un botón que las fije: fíjalas con una aplicación que lo ofrezca, una vez que le hayas permitido publicar por ti («Publicar, editar, eliminar, impulsar y fijar publicaciones» en la lista de lo que puede hacer).
+Para fijar una de tus publicaciones en tu perfil, elige «Fijar en el perfil» en «Más» de esa publicación; «Dejar de fijar en el perfil» en el mismo lugar lo deshace. Puedes fijar hasta cinco publicaciones: para fijar otra, primero deja de fijar una. Las publicaciones «Directo» no se pueden fijar.
 
 <!-- source: featuring-hashtags 750351ea2ccd -->
 ## Destacar etiquetas

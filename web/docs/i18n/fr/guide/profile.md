@@ -21,10 +21,10 @@ Le haut d’un profil montre l’image d’en-tête, l’avatar, le nom d’affi
 
 Ses publications sont sous quatre onglets : « Publications », « Publications et réponses », « Médias » et « Articles ». Les deux premiers commencent par les publications épinglées au profil, marquées « Épinglée ».
 
-<!-- source: pinning-posts ed78712ad497 -->
+<!-- source: pinning-posts 2930b805ced4 -->
 ## Épingler des publications
 
-Vous pouvez épingler jusqu’à cinq de vos publications à votre profil, sauf les publications « Direct ». Ce client web affiche les publications épinglées mais n’a aucun bouton pour les épingler : épinglez-les avec une application qui le propose, une fois que vous l’avez autorisée à publier pour vous (« Publier, modifier, supprimer, booster et épingler des publications » dans la liste de ce qu’elle peut faire).
+Pour épingler une de vos publications à votre profil, choisissez « Épingler au profil » dans « Plus » de cette publication ; « Désépingler du profil » au même endroit retire l’épingle. Vous pouvez épingler jusqu’à cinq publications : pour en épingler une autre, désépinglez-en d’abord une. Les publications « Direct » ne peuvent pas être épinglées.
 
 <!-- source: featuring-hashtags 750351ea2ccd -->
 ## Mettre des hashtags en avant

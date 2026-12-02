@@ -4,8 +4,10 @@
 // notifications, a profile): Reply and Quote ask the app to open the composer, favourite, boost, bookmark and a
 // reaction chip set the reader's mark, or take it back, and Vote sends the reader's vote in the post's poll, each
 // through @my/app-data, which every cached copy of the post shows at once. While a vote is in flight every copy of the
-// post holds its choices (usePostVoting). A bookmark or a thread's mute, set or taken back, which the post shows no mark
-// of, is told by a notice at the bottom of the page. A mark or a vote that fails shows again as it was, and a notice at the
+// post holds its choices (usePostVoting). A bookmark, a thread's mute or the pin of the reader's own post to their
+// profile, set or taken back, which the post shows no mark of, is told by a notice at the bottom of the page; a pin the
+// server refused (the profile holds five already) is told in its words without Try again, since it would be refused
+// again. A mark or a vote that fails shows again as it was, and a notice at the
 // bottom of the page says so, in the server's words when it refused, with Try again for a moment, or, for one a
 // restriction of the reader's account refused, which would be refused again, a link to Account status. The react action
 // opens the emoji picker (emoji/picker.ts, usePostPicker) where the app decides, a sheet on a phone or a popover
@@ -162,6 +164,8 @@ export function markOf(action: PostAction, status: Status | undefined): StatusMa
       return { type: "bookmark", on: !(status.bookmarked ?? false) };
     case "mute-thread":
       return { type: "mute", on: !(status.muted ?? false) };
+    case "pin":
+      return { type: "pin", on: !(status.pinned ?? false) };
     case "reaction":
       return {
         type: "reaction",
@@ -386,11 +390,22 @@ export function PostActions({
         if (w.mark.type === "mute") {
           setNotice({ text: t(w.mark.on ? "post_actions.thread_muted" : "post_actions.thread_unmuted") });
         }
+        // Nor does a pin, which shows only on the reader's profile.
+        if (w.mark.type === "pin") {
+          setNotice({ text: t(w.mark.on ? "post_actions.pinned" : "post_actions.unpinned") });
+        }
       })
       .catch((e: unknown) => {
-        failed(e, t("post_actions.failed", { action: w.kind === "vote" ? "vote" : w.mark.type }), () => {
+        const again = () => {
           send(id, w);
-        });
+        };
+        if (w.kind === "mark" && w.mark.type === "pin") {
+          // A pin the server refused (five pinned already, a direct post) would be refused again: no Try again.
+          const what = t(w.mark.on ? "post_actions.pin_failed" : "post_actions.unpin_failed");
+          failed(e, what, refusal(e) === undefined ? again : undefined);
+          return;
+        }
+        failed(e, t("post_actions.failed", { action: w.kind === "vote" ? "vote" : w.mark.type }), again);
       })
       .finally(() => {
         if (w.kind === "vote") hold(id, undefined);

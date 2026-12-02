@@ -182,6 +182,7 @@ test("the More menu offers a reader what they may do with the post: their own, t
     "Bookmark",
     "Mute thread",
     "Edit",
+    "Pin to profile",
     "Delete and redraft…",
     "Delete…",
   ]);
@@ -191,6 +192,7 @@ test("the More menu offers a reader what they may do with the post: their own, t
     "Share",
     "Bookmark",
     "Mute thread",
+    "Pin to profile",
     "Delete and redraft…",
     "Delete…",
   ]);

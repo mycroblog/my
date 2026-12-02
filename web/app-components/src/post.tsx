@@ -87,6 +87,7 @@ export type PostAction =
         | "share"
         | "bookmark"
         | "mute-thread"
+        | "pin"
         | "edit"
         | "delete"
         | "redraft"
@@ -688,6 +689,7 @@ const needsAccount: ReadonlySet<PostAction["type"]> = new Set([
   "reaction",
   "bookmark",
   "mute-thread",
+  "pin",
   "edit",
   "delete",
   "redraft",
@@ -696,9 +698,9 @@ const needsAccount: ReadonlySet<PostAction["type"]> = new Set([
 
 /**
  * The more menu: what reaches the post (its link, its original page when it came from another server, sharing it),
- * the bookmark (none on a post of a board) and the thread's mute, then for one's own edit (none with a poll), and apart
- * and last delete and delete-and-redraft, which ask first; an article is never redrafted, since the composer writes
- * posts.
+ * the bookmark (none on a post of a board) and the thread's mute, then for one's own edit (none with a poll) and its pin
+ * to the profile or the pin's taking back (none on a direct post, which cannot be pinned), and apart and last delete
+ * and delete-and-redraft, which ask first; an article is never redrafted, since the composer writes posts.
  */
 function MoreItems({ status, own, t, act }: { status: PostStatus; own: boolean; t: T; act: Act }) {
   const item = (type: Exclude<PostAction["type"], "reaction" | "vote">, icon: IconName, label: string, on = false) => (
@@ -715,6 +717,8 @@ function MoreItems({ status, own, t, act }: { status: PostStatus; own: boolean; 
   );
   const bookmarked = status.bookmarked ?? false;
   const muted = status.muted;
+  const edits = status.poll === undefined;
+  const pins = status.visibility !== "direct";
   return (
     <>
       <MenuGroup>
@@ -732,7 +736,12 @@ function MoreItems({ status, own, t, act }: { status: PostStatus; own: boolean; 
       {own && (
         <>
           {/* The server edits no post with a poll: its votes belong to the poll as posted. */}
-          {status.poll === undefined && <MenuGroup>{item("edit", "edit", t("post.edit"))}</MenuGroup>}
+          {(edits || pins) && (
+            <MenuGroup>
+              {edits && item("edit", "edit", t("post.edit"))}
+              {pins && item("pin", "pin", t(status.pinned === true ? "post.unpin" : "post.pin"))}
+            </MenuGroup>
+          )}
           <MenuGroup>
             {status.article === undefined && item("redraft", "redraft", t("post.redraft"))}
             {item("delete", "delete", t("post.delete"))}

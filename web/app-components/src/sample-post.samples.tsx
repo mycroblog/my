@@ -68,7 +68,7 @@ function voted(status: PostStatus, choices: readonly number[]): PostStatus {
 /** How long the sample server takes to answer a vote, so that the vote in flight shows. */
 const voteDelay = 1200;
 
-/** What the server would answer to an action: the status a favourite, a boost, a bookmark or a reaction leaves. */
+/** What the server would answer to an action: the status a favourite, boost, bookmark, pin or reaction leaves. */
 function answered<S extends PostStatus>(status: S, action: PostAction): S {
   switch (action.type) {
     case "favourite": {
@@ -86,6 +86,8 @@ function answered<S extends PostStatus>(status: S, action: PostAction): S {
     }
     case "bookmark":
       return { ...status, bookmarked: !(status.bookmarked ?? false) };
+    case "pin":
+      return { ...status, pinned: !(status.pinned ?? false) };
     case "reaction":
       return reacted(status, action.name) as S;
     default:

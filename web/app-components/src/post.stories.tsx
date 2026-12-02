@@ -210,6 +210,8 @@ const meetupEnded = withPoll(meetup, "poll-ended", { endsIn: -3 * hour });
 const talksEnded = withPoll(talks, "poll-several-ended", { endsIn: -day, voted: [1, 2] });
 const ownPoll: TimelinePost = { ...withPoll(tea, "poll-own", {}), own: true };
 const ownHidden: TimelinePost = { ...withPoll(tea, "poll-own-hidden", { hideTotals: true }), own: true };
+const ownPinned: TimelinePost = { ...byId("own"), id: "own-pinned", pinned: true };
+const ownDirect: TimelinePost = { ...byId("own"), id: "own-direct", visibility: "direct" };
 
 // The images of the edited post: the one it was posted with, which the first edit took away, and the one the last
 // edit added.
@@ -650,8 +652,15 @@ export const FocusVisible: Story = {
   ...fixed,
   render: () => <Shown post={byId("alice-reply")} state="focus-visible" />,
 };
-/** The more menu of the reader's own post: its link and sharing, the bookmark, edit, then delete and redraft apart. */
+/**
+ * The more menu of the reader's own post: its link and sharing, the bookmark, edit and Pin to profile, then delete and
+ * redraft apart.
+ */
 export const OwnMenu: Story = { ...fixed, render: () => <Shown post={byId("own")} defaultMenuOpen /> };
+/** The more menu of the reader's own post pinned to their profile: Unpin from profile in Pin's place. */
+export const OwnPinnedMenu: Story = { ...fixed, render: () => <Shown post={ownPinned} defaultMenuOpen /> };
+/** The more menu of the reader's own direct post: no pin, which the server refuses for a direct post. */
+export const OwnDirectMenu: Story = { ...fixed, render: () => <Shown post={ownDirect} defaultMenuOpen /> };
 /** The more menu of another's post from another server: its link, its original page, sharing, the bookmark. */
 export const OthersMenu: Story = { ...fixed, render: () => <Shown post={byId("lena-quiet")} defaultMenuOpen /> };
 /** The confirmation of Delete…, over the post. */

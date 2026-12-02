@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
-// The reader's own marks on a status (ADR-0028 §7, §18): favourite, boost, bookmark, an emoji reaction and the mute of
-// its thread (ADR-0158 §8), each set or
-// taken back through the shadow. Every copy of the status shows the change at once, the server's answer replaces it,
+// The reader's own marks on a status (ADR-0028 §7, §18): favourite, boost, bookmark, an emoji reaction, the mute of
+// its thread (ADR-0158 §8) and the pin of the reader's own post to their profile, each set or taken back through the
+// shadow. Every copy of the status shows the change at once, the server's answer replaces it,
 // and a failed write takes it off, each in the fields of the mark's kind alone, and only for the latest write of that
 // kind on the status. A user has one favourite or one reaction on a status, so setting one takes back the other, and
 // the lists of who reacted to it are read again (reactions.ts). The
@@ -13,7 +13,7 @@ import type { Status } from "./statuses";
 
 /** A mark to set (`on`) or take back: a reaction names its emoji (a Unicode emoji, or a custom one's shortcode). */
 export type StatusMark =
-  | { readonly type: "favourite" | "boost" | "bookmark" | "mute"; readonly on: boolean }
+  | { readonly type: "favourite" | "boost" | "bookmark" | "mute" | "pin"; readonly on: boolean }
   | { readonly type: "reaction"; readonly name: string; readonly on: boolean };
 
 /** The fields of a status that a mark changes. */
@@ -26,6 +26,7 @@ type Marks = Pick<
   | "boost_approval"
   | "bookmarked"
   | "muted"
+  | "pinned"
   | "reactions"
 >;
 
@@ -38,6 +39,7 @@ const marksOf = (s: Status): Marks => ({
   ...(s.boost_approval === undefined ? {} : { boost_approval: s.boost_approval }),
   bookmarked: s.bookmarked ?? false,
   muted: s.muted ?? false,
+  pinned: s.pinned ?? false,
   reactions: s.reactions,
 });
 
@@ -82,6 +84,8 @@ export function marked(s: Status, mark: StatusMark): Status {
       return (s.bookmarked ?? false) === mark.on ? s : { ...s, bookmarked: mark.on };
     case "mute":
       return (s.muted ?? false) === mark.on ? s : { ...s, muted: mark.on };
+    case "pin":
+      return (s.pinned ?? false) === mark.on ? s : { ...s, pinned: mark.on };
     case "reaction": {
       if (!mark.on) return s.reactions.some((r) => r.me === true) ? { ...s, reactions: withoutMine(s.reactions) } : s;
       if (s.reactions.some((r) => r.name === mark.name && r.me === true)) return s;
@@ -122,6 +126,12 @@ async function send(data: AppData, id: string, mark: StatusMark): Promise<Status
           ? await data.api.POST("/statuses/{id}/mute", params)
           : await data.api.DELETE("/statuses/{id}/mute", params)
       ).data;
+    case "pin":
+      return (
+        mark.on
+          ? await data.api.POST("/statuses/{id}/pin", params)
+          : await data.api.DELETE("/statuses/{id}/pin", params)
+      ).data;
     case "reaction":
       return (
         mark.on
@@ -146,6 +156,8 @@ const fieldsOf = (mark: StatusMark): readonly (keyof Marks)[] => {
       return ["bookmarked"];
     case "mute":
       return ["muted"];
+    case "pin":
+      return ["pinned"];
   }
 };
 
@@ -184,6 +196,13 @@ export async function markStatus(data: AppData, id: string, mark: StatusMark): P
   // So are the favourites, which a reaction also changes, since it takes back a favourite.
   if (mark.type === "favourite" || mark.type === "reaction")
     void data.queryClient.invalidateQueries({ queryKey: ["get", "/favourites"], refetchType: "none" });
+  // A profile's pinned posts are read again, at once where they show.
+  if (mark.type === "pin") void data.queryClient.invalidateQueries({ predicate: (q) => pinnedPosts(q.queryKey) });
+}
+
+/** Whether `key` is a list of an account's pinned posts (accountStatusesQuery of "pinned"). */
+function pinnedPosts(key: readonly unknown[]): boolean {
+  return key[1] === "/accounts/{id}/statuses" && key.at(-1) === "pinned";
 }
 
 /** Whether `key` is a list of the reactions to the status of `id` (statusReactorsQuery). */

@@ -21,10 +21,10 @@ Der obere Teil eines Profils zeigt das Titelbild, das Profilbild, den Anzeigenam
 
 Seine Beiträge stehen unter vier Tabs: „Beiträge“, „Beiträge und Antworten“, „Medien“ und „Artikel“. Die ersten beiden beginnen mit den an das Profil angehefteten Beiträgen, die „Angeheftet“ tragen.
 
-<!-- source: pinning-posts ed78712ad497 -->
+<!-- source: pinning-posts 2930b805ced4 -->
 ## Beiträge anheften
 
-Du kannst bis zu fünf deiner Beiträge an dein Profil anheften, außer „Direkt“-Beiträgen. Dieser Webclient zeigt angeheftete Beiträge, hat aber keine Schaltfläche, die sie anheftet: Hefte sie mit einer App an, die das anbietet, nachdem du ihr erlaubt hast, für dich zu posten („Beiträge verfassen, bearbeiten, löschen, boosten und anheften“ in der Liste dessen, was sie darf).
+Um einen deiner Beiträge an dein Profil anzuheften, wähle bei ihm unter „Mehr“ „Im Profil anheften“; „Im Profil lösen“ an derselben Stelle nimmt das wieder zurück. Du kannst bis zu fünf Beiträge anheften: Um einen weiteren anzuheften, löse zuerst einen. „Direkt“-Beiträge können nicht angeheftet werden.
 
 <!-- source: featuring-hashtags 750351ea2ccd -->
 ## Hashtags vorstellen
