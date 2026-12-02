@@ -74,7 +74,7 @@ EOF
 for file in "$dir/terraform.tfstate" "$dir/plan.bin" "$tmp/plan.json" "$tmp/plan.out" "$tmp/apply.out"; do
   [ -s "$file" ] || fail "$(basename "$file") is empty or missing"
 done
-grep -q '"secret_data_wo_version": 1' "$dir/terraform.tfstate" || fail "the state does not hold the secret versions"
+grep -q '"secret_data_wo_version": "1"' "$dir/terraform.tfstate" || fail "the state does not hold the secret versions"
 
 while read -r secret value; do
   for file in "$dir/terraform.tfstate" "$dir/plan.bin" "$tmp/plan.json" "$tmp/plan.out" "$tmp/apply.out"; do
