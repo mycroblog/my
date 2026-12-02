@@ -24,7 +24,7 @@
 // The act's sentence follows what a press does now: back from a login provider that confirmed it's them, it no longer
 // says they are asked to, and the press still asks, plainly, what the act is (confirmation.tsx).
 
-import { accountMovePath, accountStatusPath, dataExportPath } from "@my/app-components";
+import { accountMovePath, accountStatusPath, dataExportPath, supporterSettingsPath } from "@my/app-components";
 import {
   confirmationFields,
   deactivationRefused,
@@ -149,8 +149,11 @@ function Act({
 /** The session ended with the account: the confirmation stays as it is, spinning, until the app has left. */
 const untilLeft = () => new Promise<never>(() => undefined);
 
-/** Where the reader acts on what keeps the account from being deactivated, if the app has a screen for it. */
-function refusalDoor(refusal: NonNullable<DeactivationPreview["refusal"]>, t: T): ReactNode {
+/**
+ * Where the reader acts on what keeps the account from being deactivated, if the app has a screen for it; `ends` says
+ * that the refusal ends by itself at a known time (a cancelled supporter plan), which nothing needs to be done for.
+ */
+function refusalDoor(refusal: NonNullable<DeactivationPreview["refusal"]>, ends: boolean, t: T): ReactNode {
   // The way is named by the act that lifts it.
   if (refusal === "moved")
     return (
@@ -164,7 +167,13 @@ function refusalDoor(refusal: NonNullable<DeactivationPreview["refusal"]>, t: T)
         {t("settings.account.status")}
       </LinkButton>
     );
-  // The administrators' roles and a supporter plan have no screen in the app.
+  if (refusal === "paid_subscription" && !ends)
+    return (
+      <LinkButton href={supporterSettingsPath} kind="primary">
+        {t("settings.supporter.cancel")}
+      </LinkButton>
+    );
+  // The administrators' roles have no screen in the app.
   return undefined;
 }
 
@@ -242,10 +251,15 @@ export function AccountDeactivateScreen({
             title={t("settings.account.deactivate.refused")}
             titleRef={refused ? summary : undefined}
             about={t("settings.account.deactivate.refused.reason", {
-              reason: refusal === "recently_reactivated" && again === undefined ? "reactivated" : refusal,
+              reason:
+                refusal === "recently_reactivated" && again === undefined
+                  ? "reactivated"
+                  : refusal === "paid_subscription" && again !== undefined
+                    ? "plan_ending"
+                    : refusal,
               date: again === undefined ? "" : date(again),
             })}
-            action={refusalDoor(refusal, t)}
+            action={refusalDoor(refusal, again !== undefined, t)}
           />
         </SettingsScreen>
         {confirming.dialog}

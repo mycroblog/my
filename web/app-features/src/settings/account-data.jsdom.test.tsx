@@ -179,6 +179,40 @@ describe("a summary that takes the place of the form takes the focus on its titl
     await focusSays("heading: This account cannot be deactivated now");
   });
 
+  test("Deactivate account: a supporter plan that renews leads to cancelling it", async () => {
+    await drawn(
+      (props) => <AccountDeactivateScreen {...props} />,
+      () => screen.findByText(/^Your supporter plan renews\./),
+      { server: { settings: { deactivationRefusal: "paid_subscription" } } },
+    );
+
+    expect(
+      screen.getByText(
+        "Your supporter plan renews. Cancel it first: you can deactivate the account once it has ended.",
+      ),
+    ).toBeDefined();
+    expect(screen.getByRole("link", { name: "Cancel subscription" }).getAttribute("href")).toBe("/settings/supporter");
+  });
+
+  test("Deactivate account: a cancelled supporter plan says until when it runs, with nothing to do", async () => {
+    const ends = "2027-01-15T09:00:00Z";
+    await drawn(
+      (props) => <AccountDeactivateScreen {...props} />,
+      () => screen.findByText(/^Your supporter plan runs until /),
+      {
+        server: { settings: { deactivationRefusal: "paid_subscription" } },
+        before: (on) => {
+          on.fake.script("GET /accounts/deactivation", { change: (body) => ({ ...body, available_at: ends }) });
+        },
+      },
+    );
+
+    expect(words(screen.getByText(/^Your supporter plan runs until /))).toMatch(
+      /^Your supporter plan runs until .*2027.*\. You can deactivate the account from then\.$/,
+    );
+    expect(screen.queryAllByRole("link", { name: "Cancel subscription" })).toHaveLength(0);
+  });
+
   test("Delete account: the only administrator, refused once confirmed", async () => {
     const { user } = await drawn(
       (props) => <AccountDeleteScreen {...props} />,
