@@ -61,22 +61,26 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <strong>Events</strong><br>
+      Gatherings for the people of your server: choose a date together, answer Going or Maybe, show the place to the
+      attendees you approve, and talk on the event's board. An event can open a voice room when it starts.
+    </td>
+    <td width="50%" valign="top">
       <strong>A web app for everyone</strong><br>
       An installable web app with push notifications and passkeys, translated from day one.
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <strong>Moderation built in</strong><br>
       Reports with appeals, domain blocks, an audit log, and decision hooks that let your own program review posts and
       sign-ups before they are accepted.
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <strong>Extend it</strong><br>
       Plugins over a versioned protocol, server webhooks, OAuth apps, and client and bot libraries for Go and TypeScript.
       Translation of posts runs through a plugin of your choice.
     </td>
-    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
