@@ -1,5 +1,5 @@
 ---
-# source: 9a4066a11fe3
+# source: 5df7f28ef191
 title: mycroblog
 description: 从小规模起步、随社区一同成长的联邦宇宙微博客。
 template: splash
@@ -53,6 +53,10 @@ import Screenshot from "../../components/Screenshot.astro";
   <Card title="语音房间" icon="comment">
     为服务器上的人准备的实时语音房间，支持主持人、发言人、邀请和回应。小房间使用点对点连接，
     大房间使用服务器自己的 SFU。
+  </Card>
+  <Card title="活动" icon="clock">
+    为你服务器上的人组织聚会：一起选定日期，回复“参加”或“可能参加”，只向你批准的参加者显示地点，并在活动的公告板上交流。
+    活动开始时还可以打开语音房间。
   </Card>
   <Card title="人人可用的 Web 应用" icon="laptop">
     可安装的 Web 应用，支持推送通知和通行密钥，从第一天起就提供多语言版本。
@@ -114,6 +118,7 @@ import Screenshot from "../../components/Screenshot.astro";
       { path: "docs/guide/posting.md", label: "发帖与可见范围" },
       { path: "docs/guide/following.md", label: "关注他人与阅读时间线" },
       { path: "docs/guide/voice-chat.md", label: "语音聊天" },
+      { path: "docs/guide/events.md", label: "活动" },
     ]}
   />
   <DocLinks

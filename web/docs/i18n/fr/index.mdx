@@ -1,5 +1,5 @@
 ---
-# source: 9a4066a11fe3
+# source: 5df7f28ef191
 title: mycroblog
 description: Un microblog pour le fédivers qui démarre petit et grandit avec votre communauté.
 template: splash
@@ -53,6 +53,10 @@ import Screenshot from "../../components/Screenshot.astro";
   <Card title="Salons vocaux" icon="comment">
     Des salons audio en direct pour les personnes de votre serveur, avec hôtes, intervenants, invitations et réactions. En pair à pair pour
     les petits salons, la SFU propre au serveur pour les grands.
+  </Card>
+  <Card title="Événements" icon="clock">
+    Des rassemblements pour les membres de votre serveur : choisir une date ensemble, répondre « Je participe » ou « Peut-être »,
+    montrer le lieu aux seuls participants que vous approuvez et échanger sur le tableau de l’événement. Un événement peut ouvrir un salon vocal à son début.
   </Card>
   <Card title="Une application web pour tout le monde" icon="laptop">
     Une application web installable avec notifications push et clés d’accès, traduite dès le premier jour.
@@ -115,6 +119,7 @@ import Screenshot from "../../components/Screenshot.astro";
       { path: "docs/guide/posting.md", label: "Publier et choisir qui voit une publication" },
       { path: "docs/guide/following.md", label: "Suivre des personnes et lire les fils" },
       { path: "docs/guide/voice-chat.md", label: "Chat vocal" },
+      { path: "docs/guide/events.md", label: "Événements" },
     ]}
   />
   <DocLinks

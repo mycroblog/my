@@ -1,5 +1,5 @@
 ---
-# source: 9a4066a11fe3
+# source: 5df7f28ef191
 title: mycroblog
 description: 小さく始めて、コミュニティとともに育つ、Fediverse のマイクロブログ。
 template: splash
@@ -53,6 +53,10 @@ import Screenshot from "../../components/Screenshot.astro";
   <Card title="通話のルーム" icon="comment">
     サーバーの人たちのための、ホスト、スピーカー、招待、リアクションのある音声のルームです。小さなルームは P2P で、
     大きなルームは、サーバー自身の SFU で動きます。
+  </Card>
+  <Card title="イベント" icon="clock">
+    サーバーの人たちのための集まりです。日時をみんなで決め、「参加」か「たぶん参加」で答え、場所は承認した参加者にだけ見せて、イベントのボードで話せます。
+    始まるときに通話のルームを開くこともできます。
   </Card>
   <Card title="誰でも使える Web アプリ" icon="laptop">
     プッシュ通知とパスキーに対応した、インストールできる Web アプリです。最初から多言語に対応しています。
@@ -115,6 +119,7 @@ import Screenshot from "../../components/Screenshot.astro";
       { path: "docs/guide/posting.md", label: "投稿と見られる人" },
       { path: "docs/guide/following.md", label: "フォローとタイムライン" },
       { path: "docs/guide/voice-chat.md", label: "通話" },
+      { path: "docs/guide/events.md", label: "イベント" },
     ]}
   />
   <DocLinks

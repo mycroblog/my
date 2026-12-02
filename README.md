@@ -61,22 +61,26 @@
   </tr>
   <tr>
     <td width="50%" valign="top">
+      <strong>Events</strong><br>
+      Gatherings for the people of your server: choose a date together, answer Going or Maybe, show the place to the
+      attendees you approve, and talk on the event's board. An event can open a voice room when it starts.
+    </td>
+    <td width="50%" valign="top">
       <strong>A web app for everyone</strong><br>
       An installable web app with push notifications and passkeys, translated from day one.
     </td>
+  </tr>
+  <tr>
     <td width="50%" valign="top">
       <strong>Moderation built in</strong><br>
       Reports with appeals, domain blocks, an audit log, and decision hooks that let your own program review posts and
       sign-ups before they are accepted.
     </td>
-  </tr>
-  <tr>
     <td width="50%" valign="top">
       <strong>Extend it</strong><br>
       Plugins over a versioned protocol, server webhooks, OAuth apps, and client and bot libraries for Go and TypeScript.
       Translation of posts runs through a plugin of your choice.
     </td>
-    <td width="50%" valign="top"></td>
   </tr>
 </table>
 
@@ -93,7 +97,7 @@ the newest, `/v0.1/` and the like) and `/next/` for the development version.
   [production checklist](https://mycroblog.dev/latest/operations/production-checklist/)
 - **Use mycroblog**: [signing up and signing in](https://mycroblog.dev/latest/guide/signing-in/),
   [posting](https://mycroblog.dev/latest/guide/posting/), [following people](https://mycroblog.dev/latest/guide/following/),
-  and [voice chat](https://mycroblog.dev/latest/guide/voice-chat/)
+  [voice chat](https://mycroblog.dev/latest/guide/voice-chat/), and [events](https://mycroblog.dev/latest/guide/events/)
 - **Build on mycroblog**: [the client API](https://mycroblog.dev/latest/developers/client-api/), the
   [API reference](https://mycroblog.dev/latest/api/), and the [client libraries](https://mycroblog.dev/latest/developers/libraries/)
 - **Reference**: the [configuration reference](https://mycroblog.dev/latest/reference/configuration/)
