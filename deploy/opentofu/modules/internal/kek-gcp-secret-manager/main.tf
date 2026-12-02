@@ -10,7 +10,7 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">= 7.0, < 8.0"
+      version = ">= 8.0, < 9.0"
     }
     random = {
       source  = "hashicorp/random"
@@ -70,7 +70,7 @@ resource "google_secret_manager_secret_version" "kek" {
   # NEVER CHANGE THIS. A new number writes a new random KEK as the latest version, and everything in the database that the
   # old one encrypted, every account's private key among it, becomes unreadable. It is deliberately not an input.
   # Rotate through my kek rewrap instead: docs/operations/key-management.md.
-  secret_data_wo_version = 1
+  secret_data_wo_version = "1"
 
   # Should this resource ever leave the configuration, the version stays in Secret Manager.
   deletion_policy = "ABANDON"

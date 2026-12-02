@@ -10,7 +10,7 @@ terraform {
   required_providers {
     google = {
       source  = "hashicorp/google"
-      version = ">= 7.0, < 8.0"
+      version = ">= 8.0, < 9.0"
     }
     random = {
       source  = "hashicorp/random"
@@ -271,7 +271,7 @@ resource "google_secret_manager_secret" "url" {
 resource "google_secret_manager_secret_version" "url" {
   secret                 = google_secret_manager_secret.url.id
   secret_data_wo         = "postgres://${var.username}:${ephemeral.random_password.db.result}${local.url_after_password}"
-  secret_data_wo_version = var.password_version
+  secret_data_wo_version = tostring(var.password_version)
 
   # A new version replaces this one, and the app reads the latest: nothing has to delete the old one first.
   deletion_policy = "ABANDON"

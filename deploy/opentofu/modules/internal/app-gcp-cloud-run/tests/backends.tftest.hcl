@@ -261,7 +261,7 @@ run "kek_generated_in_secret_manager" {
   }
 
   assert {
-    condition     = google_secret_manager_secret_version.kek.secret_data_wo_version == 1 && google_secret_manager_secret_version.kek.deletion_policy == "ABANDON"
+    condition     = google_secret_manager_secret_version.kek.secret_data_wo_version == "1" && google_secret_manager_secret_version.kek.deletion_policy == "ABANDON"
     error_message = "the version of the generated KEK must stay fixed, and survive leaving the configuration"
   }
 }

@@ -54,7 +54,7 @@ run "the_password_goes_through_the_write_only_attributes_at_one_version" {
   }
 
   assert {
-    condition     = google_secret_manager_secret_version.url.secret_data == null && google_secret_manager_secret_version.url.secret_data_wo_version == 3
+    condition     = google_secret_manager_secret_version.url.secret_data == null && google_secret_manager_secret_version.url.secret_data_wo_version == "3"
     error_message = "the URL must go through the write-only attribute, at the user's version"
   }
 }
