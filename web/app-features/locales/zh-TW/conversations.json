@@ -19,6 +19,10 @@
     "defaultMessage": "無法載入更多私訊。",
     "description": "What the list of direct messages says under its conversations when more could not be loaded, beside a button to try again."
   },
+  "conversations.empty": {
+    "defaultMessage": "還沒有私訊。",
+    "description": "In place of the list of direct messages when the reader has none, under New message (conversations.new.title), which starts one."
+  },
   "conversations.unread": {
     "defaultMessage": "未讀",
     "description": "The mark of an unread conversation of direct messages, for assistive technology."
@@ -58,6 +62,38 @@
   "conversations.with": {
     "defaultMessage": "與 {names} 的私訊",
     "description": "The name of a conversation's posts, for assistive technology. names lists its other people."
+  },
+  "conversations.new.title": {
+    "defaultMessage": "新私訊",
+    "description": "The row at the top of the list of direct messages that opens the screen where the reader starts direct messages with people they pick, the title of that screen, and the name of its form, for assistive technology, while no one is picked (then compose.in_place.form names them)."
+  },
+  "conversations.new.hint": {
+    "defaultMessage": "只有你選擇的人能看到。",
+    "description": "The line under New message (conversations.new.title) on the list of direct messages: what is sent there reaches the people the reader picks and no one else."
+  },
+  "conversations.new.to": {
+    "defaultMessage": "收件人",
+    "description": "The label of the field on the New message screen where the reader picks the people the direct message goes to; the people picked show in it as chips, before where they type."
+  },
+  "conversations.new.find": {
+    "defaultMessage": "名稱或 @name@example.com",
+    "description": "The placeholder of the To field (conversations.new.to) on the New message screen: the reader types a name, or a whole handle, the example of which stays as it is, to find an account of this server or of another."
+  },
+  "conversations.new.remove": {
+    "defaultMessage": "移除 {name}",
+    "description": "The name of the × of a person picked in the To field of the New message screen, for assistive technology: it takes them out of the people the message goes to. name is the person's display name."
+  },
+  "conversations.new.added": {
+    "defaultMessage": "已新增 {name}。",
+    "description": "Said to assistive technology alone on the New message screen after the reader added a person to whom the direct message goes (the To field). name is the person's display name."
+  },
+  "conversations.new.removed": {
+    "defaultMessage": "已移除 {name}。",
+    "description": "Said to assistive technology alone on the New message screen after the reader removed a person from those the direct message goes to (the × of their chip in the To field). name is the person's display name."
+  },
+  "conversations.new.none": {
+    "defaultMessage": "沒有符合「{query}」的人。請確認名稱，或輸入完整的帳號，例如 @name@example.com。",
+    "description": "In place of the people found under the To field of the New message screen when the search found no account. query is what the reader typed. A name finds only accounts this server knows; a whole handle finds an account of another server too."
   },
   "conversations.conversation_loading": {
     "defaultMessage": "正在載入訊息…",
