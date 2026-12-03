@@ -7,10 +7,11 @@
 // where the reader came from, or home.
 
 import { loadProfile, Profile } from "@my/app-features";
-import { createFileRoute, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { screenLoad } from "../../screen-load";
 import { ProfileHeading } from "../../shell/profile-heading";
 import { useVisitorSignIn } from "../../shell/visitor";
+import { useBack } from "../../shell/back";
 
 export const Route = createFileRoute("/@{$acct}/")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadProfile(data, params.acct)),
@@ -22,21 +23,12 @@ export const Route = createFileRoute("/@{$acct}/")({
 function ProfileScreen() {
   const { data } = Route.useRouteContext();
   const { acct } = Route.useParams();
-  const router = useRouter();
-  const canGoBack = useCanGoBack();
+  const back = useBack("/");
   const signIn = useVisitorSignIn(data !== null);
   return (
     <>
       <ProfileHeading acct={acct} signedIn={data !== null} />
-      <Profile
-        key={acct}
-        acct={acct}
-        signIn={signIn}
-        onBack={() => {
-          if (canGoBack) router.history.back();
-          else void router.navigate({ to: "/" });
-        }}
-      />
+      <Profile key={acct} acct={acct} signIn={signIn} onBack={back} />
     </>
   );
 }

@@ -6,11 +6,12 @@
 // that need an account lead them to the app's sign-in, which comes back to the post (ADR-0090 §16).
 
 import { loadThread, Thread } from "@my/app-features";
-import { createFileRoute, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../../locale";
 import { screenLoad } from "../../screen-load";
 import { ScreenHeading } from "../../shell/heading";
 import { useVisitorSignIn } from "../../shell/visitor";
+import { useBack } from "../../shell/back";
 
 export const Route = createFileRoute("/@{$acct}/status/$id")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadThread(data, params.id)),
@@ -22,22 +23,13 @@ export const Route = createFileRoute("/@{$acct}/status/$id")({
 function PostScreen() {
   const { data } = Route.useRouteContext();
   const { id } = Route.useParams();
-  const router = useRouter();
-  const canGoBack = useCanGoBack();
+  const back = useBack("/");
   const t = useStrings();
   const signIn = useVisitorSignIn(data !== null);
   return (
     <>
       <ScreenHeading>{t("app.post")}</ScreenHeading>
-      <Thread
-        key={id}
-        id={id}
-        signIn={signIn}
-        onBack={() => {
-          if (canGoBack) router.history.back();
-          else void router.navigate({ to: "/" });
-        }}
-      />
+      <Thread key={id} id={id} signIn={signIn} onBack={back} />
     </>
   );
 }

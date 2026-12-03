@@ -5,11 +5,12 @@
 // approve or decline, back to the notifications at its top. Without a session it asks the reader to sign in.
 
 import { loadWaitingRequests, WaitingRequests } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/notifications_/waiting")({
   loader: ({ context }) => screenLoad(context, loadWaitingRequests),
@@ -20,20 +21,12 @@ export const Route = createFileRoute("/notifications_/waiting")({
 
 function WaitingScreen() {
   const { data } = Route.useRouteContext();
-  const router = useRouter();
+  const back = useBack("/notifications");
   const t = useStrings();
   return (
     <>
       <ScreenHeading>{t("app.notifications")}</ScreenHeading>
-      {data === null ? (
-        <SignedOut />
-      ) : (
-        <WaitingRequests
-          onBack={() => {
-            void router.navigate({ to: "/notifications" });
-          }}
-        />
-      )}
+      {data === null ? <SignedOut /> : <WaitingRequests onBack={back} />}
     </>
   );
 }

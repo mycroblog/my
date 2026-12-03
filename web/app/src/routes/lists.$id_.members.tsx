@@ -4,11 +4,12 @@
 // timeline. Without a session it asks the reader to sign in.
 
 import { ListMembers, loadListMembers } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/lists/$id_/members")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadListMembers(data, params.id)),
@@ -20,22 +21,12 @@ export const Route = createFileRoute("/lists/$id_/members")({
 function MembersScreen() {
   const { data } = Route.useRouteContext();
   const { id } = Route.useParams();
-  const router = useRouter();
+  const back = useBack(`/lists/${id}`);
   const t = useStrings();
   return (
     <>
       <ScreenHeading>{t("app.list")}</ScreenHeading>
-      {data === null ? (
-        <SignedOut />
-      ) : (
-        <ListMembers
-          key={id}
-          id={id}
-          onBack={() => {
-            void router.navigate({ to: "/lists/$id", params: { id } });
-          }}
-        />
-      )}
+      {data === null ? <SignedOut /> : <ListMembers key={id} id={id} onBack={back} />}
     </>
   );
 }

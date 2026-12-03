@@ -12,6 +12,7 @@ import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/events/new")({
   // Whether the reader may create events, read before the form, so that it opens knowing.
@@ -24,6 +25,7 @@ export const Route = createFileRoute("/events/new")({
 function CreateScreen() {
   const { data } = Route.useRouteContext();
   const router = useRouter();
+  const back = useBack("/events");
   const t = useStrings();
   return (
     <>
@@ -35,9 +37,7 @@ function CreateScreen() {
           onCreated={(id) => {
             void router.navigate({ to: "/events/$id", params: { id }, replace: true });
           }}
-          onBack={() => {
-            void router.navigate({ to: "/events" });
-          }}
+          onBack={back}
         />
       )}
     </>

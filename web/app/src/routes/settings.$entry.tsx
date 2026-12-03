@@ -7,12 +7,13 @@
 // an entry (/settings/security/password) is a route of its own, which this one gives way to.
 
 import { loadSettingsEntry, SettingsEntryScreen, useSettingsTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { appLanguages, useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { useSettingsAddress } from "../shell/settings";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/settings/$entry")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadSettingsEntry(data, params.entry)),
@@ -23,21 +24,14 @@ export const Route = createFileRoute("/settings/$entry")({
 
 /** The entry's screen under its name, or under the settings' for an address that names none, for a signed-in reader. */
 function Entry({ entry }: { entry: string }) {
-  const router = useRouter();
+  const back = useBack("/settings");
   const t = useStrings();
   const title = useSettingsTitle(entry);
   const address = useSettingsAddress();
   return (
     <>
       <ScreenHeading>{title ?? t("app.settings")}</ScreenHeading>
-      <SettingsEntryScreen
-        {...address}
-        entry={entry}
-        languages={appLanguages}
-        onBack={() => {
-          void router.navigate({ to: "/settings" });
-        }}
-      />
+      <SettingsEntryScreen {...address} entry={entry} languages={appLanguages} onBack={back} />
     </>
   );
 }

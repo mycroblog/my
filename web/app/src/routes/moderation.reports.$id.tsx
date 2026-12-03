@@ -8,12 +8,13 @@
 import { loadReport, viewerQuery } from "@my/app-data";
 import { reportQueuePath } from "@my/app-components";
 import { ReportScreen, StaffMissing, staffHref, useReportTitle, useStaffEntry, useStaffFacts } from "@my/app-features";
-import { createFileRoute, useLocation, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useLocation } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 import { searchOfQuery } from "../shell/staff";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/moderation/reports/$id")({
   loader: ({ context, params }) =>
@@ -28,20 +29,13 @@ export const Route = createFileRoute("/moderation/reports/$id")({
 
 function Report({ id }: { id: string }) {
   const t = useStrings();
-  const router = useRouter();
   const search = searchOfQuery(useLocation({ select: (l) => l.searchStr }));
+  const back = useBack(staffHref(reportQueuePath, search));
   const title = useReportTitle(id);
   return (
     <>
       <ScreenHeading>{title ?? t("app.report")}</ScreenHeading>
-      <ReportScreen
-        key={id}
-        id={id}
-        search={search}
-        onBack={() => {
-          void router.navigate({ href: staffHref(reportQueuePath, search) });
-        }}
-      />
+      <ReportScreen key={id} id={id} search={search} onBack={back} />
     </>
   );
 }

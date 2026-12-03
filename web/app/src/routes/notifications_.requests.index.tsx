@@ -5,11 +5,12 @@
 // top. Without a session it asks the reader to sign in.
 
 import { Held, loadHeld } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/notifications_/requests/")({
   loader: ({ context }) => screenLoad(context, loadHeld),
@@ -20,20 +21,12 @@ export const Route = createFileRoute("/notifications_/requests/")({
 
 function HeldScreen() {
   const { data } = Route.useRouteContext();
-  const router = useRouter();
+  const back = useBack("/notifications");
   const t = useStrings();
   return (
     <>
       <ScreenHeading>{t("app.notifications")}</ScreenHeading>
-      {data === null ? (
-        <SignedOut />
-      ) : (
-        <Held
-          onBack={() => {
-            void router.navigate({ to: "/notifications" });
-          }}
-        />
-      )}
+      {data === null ? <SignedOut /> : <Held onBack={back} />}
     </>
   );
 }

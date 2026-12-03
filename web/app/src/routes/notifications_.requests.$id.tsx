@@ -5,11 +5,12 @@
 // held-back notifications. Without a session it asks the reader to sign in.
 
 import { HeldOf, loadHeldOf } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/notifications_/requests/$id")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadHeldOf(data, params.id)),
@@ -20,23 +21,12 @@ export const Route = createFileRoute("/notifications_/requests/$id")({
 function HeldOfScreen() {
   const { data, config } = Route.useRouteContext();
   const { id } = Route.useParams();
-  const router = useRouter();
+  const back = useBack("/notifications/requests");
   const t = useStrings();
   return (
     <>
       <ScreenHeading>{t("app.notifications")}</ScreenHeading>
-      {data === null ? (
-        <SignedOut />
-      ) : (
-        <HeldOf
-          key={id}
-          id={id}
-          instance={config.instanceName}
-          onBack={() => {
-            void router.navigate({ to: "/notifications/requests" });
-          }}
-        />
-      )}
+      {data === null ? <SignedOut /> : <HeldOf key={id} id={id} instance={config.instanceName} onBack={back} />}
     </>
   );
 }
