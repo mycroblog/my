@@ -204,8 +204,23 @@ export function useAccountStatuses(id: string, kind: AccountPosts, enabled = tru
 export type RelationshipChange =
   "follow" | "unfollow" | "block" | "unblock" | "mute" | "unmute" | "subscribe" | "unsubscribe" | "remove-follower";
 
-async function send({ api }: AppData, id: string, change: RelationshipChange): Promise<Relationship | undefined> {
+/**
+ * A mute for a time: how long it lasts, in seconds (at most a year), 0 until the viewer unmutes; a plain `mute` lasts
+ * until they unmute too.
+ */
+export type TimedMute = { readonly mute: number };
+
+async function send(
+  { api }: AppData,
+  id: string,
+  change: RelationshipChange | TimedMute,
+): Promise<Relationship | undefined> {
   const path = { params: { path: { id } } };
+  // The request's type asks for hide_notifications, which the web client leaves at the server's default: hidden too.
+  if (typeof change !== "string")
+    return (
+      await api.POST("/accounts/{id}/mute", { ...path, body: { hide_notifications: true, duration: change.mute } })
+    ).data;
   switch (change) {
     case "subscribe":
       return (await api.POST("/accounts/{id}/subscribe", path)).data;
@@ -277,7 +292,7 @@ export async function markAccountLists(queryClient: QueryClient, id: string, mar
 export async function changeRelationship(
   data: AppData,
   id: string,
-  change: RelationshipChange,
+  change: RelationshipChange | TimedMute,
   marking: Marking = "shown",
 ): Promise<void> {
   const relationship = await send(data, id, change);
@@ -285,7 +300,11 @@ export async function changeRelationship(
 }
 
 /** Changes the viewer's relationship with an account, from a screen (`changeRelationship`). */
-export function useChangeRelationship(): (id: string, change: RelationshipChange, marking?: Marking) => Promise<void> {
+export function useChangeRelationship(): (
+  id: string,
+  change: RelationshipChange | TimedMute,
+  marking?: Marking,
+) => Promise<void> {
   const data = useAppData();
   return (id, change, marking) => changeRelationship(data, id, change, marking);
 }

@@ -7,10 +7,10 @@
 // already, more of its posts on request, 20 at most), a comment, and for a remote account whether to send the report
 // to its server too, without the reader's name. What is missing is said under what it is about when the reader sends,
 // and what the server refused right before Send. The forward choice, the refusal and the buttons are the panel's foot,
-// in sight under the choices as they scroll. Once sent, it says so in its title and offers to mute the account, done
-// at once, or to block it, which the feature asks first; each said in its place once done. It only displays: the
-// feature holds what the reader chose and sends it. An event whose organizer the reader may not see names no one, and
-// offers neither mute nor block once sent.
+// in sight under the choices as they scroll. Once sent, it says so in its title and offers to mute the account, for
+// the time the reader chooses in a menu (until they unmute, or a fixed time), or to block it, which the feature asks
+// first; each said in its place once done. It only displays: the feature holds what the reader chose and sends it. An
+// event whose organizer the reader may not see names no one, and offers neither mute nor block once sent.
 //
 // For assistive technology: the choices are groups named by their headings; a missing choice or a comment the server
 // refused takes the focus with its error; once sent, the panel's live region, there from the start, says so, and the
@@ -26,6 +26,7 @@ import {
   focusRefusedField,
   FormAlert,
   GroupHeading,
+  MenuSurface,
   PanelDialog,
   RelativeTime,
   Row,
@@ -41,6 +42,7 @@ import {
 import { useEffect, useId, useRef, useState } from "react";
 import { isUnavailable, sentenceHandleOf } from "./account";
 import { stringsIn } from "./locale";
+import { MuteDurationItems, useMuteForTitle, type MuteDuration } from "./mute-duration";
 import { excerptHtml, PostContent, type ContentEmoji } from "./post-content";
 
 /** Why an account is reported (the API's ReportCategory). */
@@ -111,8 +113,18 @@ export type ReportPosts = {
   onRetry: () => void;
 };
 
-/** Mute or block after the report: its state, and its press. */
+/** Block after the report: its state, and its press. */
 export type ReportAfter = { state: "ready" | "busy" | "done" | "failed"; onPress: () => void };
+
+/**
+ * Mute after the report: its state, and the mute for the time the reader chose in its button's menu (`onMute`), which
+ * `defaultOpen` shows open at first (a story's).
+ */
+export type ReportMute = {
+  state: ReportAfter["state"];
+  onMute: (duration: MuteDuration) => void;
+  defaultOpen?: boolean | undefined;
+};
 
 /** The limits of a report, as the server checks them. */
 export const reportPanelLimits = { posts: 20, comment: 1000 } as const;
@@ -138,7 +150,7 @@ export type ReportPanelProps = {
   /** Cancel, close, Escape, a press outside, or Done. */
   onClose: () => void;
   /** Mute the account, once sent; none where the reader mutes it already, nor for an account they may not see. */
-  mute?: ReportAfter | undefined;
+  mute?: ReportMute | undefined;
   /** Block the account, once sent; none where the reader blocks it already, nor for an account they may not see. */
   block?: ReportAfter | undefined;
   /** Over the page, or in the flow of a page (a story's specimen). */
@@ -261,9 +273,20 @@ function Posts({
 
 /**
  * Mute or Block… once sent, named with the account for assistive technology, or, once done, that it was, in the
- * button's place and with the focus the button leaves; a failure says so, over the button.
+ * button's place and with the focus the button leaves; a failure says so, over the button. Mute opens a menu of how
+ * long to mute; choosing one mutes for it.
  */
-function After({ what, after, handle, t }: { what: "mute" | "block"; after: ReportAfter; handle: string; t: T }) {
+function After({
+  what,
+  after,
+  handle,
+  t,
+}: {
+  what: "mute" | "block";
+  after: ReportAfter | ReportMute;
+  handle: string;
+  t: T;
+}) {
   const done = useRef<HTMLSpanElement>(null);
   const was = useRef(after.state);
   useEffect(() => {
@@ -282,16 +305,40 @@ function After({ what, after, handle, t }: { what: "mute" | "block"; after: Repo
         <FormAlert regular>{t(what === "mute" ? "report.mute_failed" : "report.block_failed", { handle })}</FormAlert>
       )}
       <Box>
-        <Button
-          size="form"
-          busy={after.state === "busy"}
-          aria-label={t(what === "mute" ? "report.mute" : "report.block", { handle })}
-          onPress={after.onPress}
-        >
-          {t(what === "mute" ? "report.mute_short" : "report.block_short")}
-        </Button>
+        {"onMute" in after ? (
+          <MuteMenu mute={after} handle={handle} t={t} />
+        ) : (
+          <Button
+            size="form"
+            busy={after.state === "busy"}
+            aria-label={t("report.block", { handle })}
+            onPress={after.onPress}
+          >
+            {t("report.block_short")}
+          </Button>
+        )}
       </Box>
     </Stack>
+  );
+}
+
+/** Mute, a button that opens the menu of how long to mute; choosing one mutes for it. */
+function MuteMenu({ mute, handle, t }: { mute: ReportMute; handle: string; t: T }) {
+  const [open, setOpen] = useState(mute.defaultOpen ?? false);
+  return (
+    <MenuSurface
+      label={useMuteForTitle()}
+      placement="bottom start"
+      open={open}
+      onOpenChange={setOpen}
+      trigger={
+        <Button size="form" busy={mute.state === "busy"} aria-label={t("report.mute", { handle })}>
+          {t("report.mute_short")}
+        </Button>
+      }
+    >
+      <MuteDurationItems onChoose={mute.onMute} />
+    </MenuSurface>
   );
 }
 
@@ -303,7 +350,7 @@ function Sent({
   t,
 }: {
   target: ReportTarget;
-  mute: ReportAfter | undefined;
+  mute: ReportMute | undefined;
   block: ReportAfter | undefined;
   t: T;
 }) {

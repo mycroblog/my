@@ -6,7 +6,8 @@
 // same items, captions and groups and no head. A submenu takes its menu's place, its head a back control before its
 // name, in a sheet and a popover alike. Every kind of item (a glyph and its label, a line under it, a toggle on, the
 // value chosen, a submenu with what it holds now, one that cannot be done now, and the destructive ones last and
-// apart), and each surface of the inventory: a post's more and boost menus, a profile's, Add to list, a conversation's,
+// apart), and each surface of the inventory: a post's more and boost menus, a profile's, Add to list, how long to mute
+// an account (a submenu of both), a conversation's,
 // a draft's, the composer's drafts, New post's, the phone's Menu, the composer's audience with its submenus, an
 // article's visibility, the post's language and a poll's duration. The sheet and its backdrop are drawn still, as they
 // rest once open; the Open stories show the menu open. The words are the features' where they
@@ -101,6 +102,8 @@ const words = {
     ],
     duration: "Duration",
     durations: ["5 minutes", "1 hour", "1 day", "3 days", "7 days"],
+    muteFor: "Mute for",
+    muteDurations: ["Until you unmute", "1 hour", "1 day", "7 days", "30 days"],
   },
   ja: {
     close: "閉じる",
@@ -160,6 +163,8 @@ const words = {
     ],
     duration: "期間",
     durations: ["5分", "1時間", "1日", "3日", "7日"],
+    muteFor: "ミュートする期間",
+    muteDurations: ["ミュートを解除するまで", "1時間", "1日", "7日", "30日"],
   },
 } as const;
 
@@ -302,6 +307,22 @@ function AddToListStory() {
   );
 }
 
+/** How long to mute, a submenu of a profile's and a post's menu: until unmuted, then fixed times. */
+function MuteForStory() {
+  const w = words[useLang()];
+  return (
+    <Surface label={w.more} sub={w.muteFor}>
+      <MenuGroup>
+        {w.muteDurations.map((d, i) => (
+          <MenuItem key={d} id={`m-${String(i)}`} icon={i === 0 ? "mute" : "time"}>
+            {d}
+          </MenuItem>
+        ))}
+      </MenuGroup>
+    </Surface>
+  );
+}
+
 /** A surface of the inventory, as the one menu shows it. */
 function Inventory({ kind }: { kind: string }) {
   const w = words[useLang()];
@@ -326,7 +347,7 @@ function Inventory({ kind }: { kind: string }) {
             </MenuItem>
           </MenuGroup>
           <MenuGroup title="@sam">
-            <MenuItem id="mute" icon="mute">
+            <MenuItem id="mute" icon="mute" opens="">
               {w.mute}
             </MenuItem>
             <MenuItem id="block" icon="block">
@@ -391,7 +412,7 @@ function Inventory({ kind }: { kind: string }) {
             <MenuItem id="lists" icon="list" opens="2">
               {w.addToList}
             </MenuItem>
-            <MenuItem id="mute" icon="mute">
+            <MenuItem id="mute" icon="mute" opens="">
               {w.mute}
             </MenuItem>
             <MenuItem id="block" icon="block">
@@ -653,6 +674,7 @@ export const OpenSubmenu: Story = { render: () => <Live kind="submenu" /> };
 export const ItemKinds: Story = { render: () => <ItemKindsStory /> };
 export const Submenu: Story = { render: () => <SubmenuStory /> };
 export const AddToList: Story = { render: () => <AddToListStory /> };
+export const MuteFor: Story = { render: () => <MuteForStory /> };
 export const PostOfAnother: Story = { render: () => <Inventory kind="post" /> };
 export const OwnPost: Story = { render: () => <Inventory kind="own-post" /> };
 export const BoostMenu: Story = { render: () => <Inventory kind="boost" /> };

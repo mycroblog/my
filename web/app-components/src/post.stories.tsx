@@ -9,7 +9,7 @@
 // behind a content warning with a poll and an image, hovered and focused
 // from the keyboard (shown at rest), long names and handles in en and ja, for a reader without an account, whose
 // actions lead to the sign-in, with a poll: open, its vote in flight, its results, and ended, the more menu open on
-// one's own post and another's, the confirmations of delete and of delete and redraft, edited posts, and an edit
+// one's own post and another's, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
 // history; and what a post carries besides images: its link card in both sizes, without an image and with its author,
 // a video, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, and the media viewer opened
 // from it; and a post that the reader's keyword filters matched: folded under the filter's name, shown, behind a
@@ -22,6 +22,7 @@ import { pickerSections, pickerStrings, searchPicker } from "@my/design-system/s
 import { breakpoint, rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
+import { MuteDurationItems, useMuteForTitle } from "./mute-duration";
 import { statusPath } from "./paths";
 import type { PostProps, TranslationFailure } from "./post";
 import { mediaPosts, posts, translatedWhole, type TimelinePost } from "./post.samples";
@@ -308,7 +309,7 @@ function Shown({
   translationAs?: Translation;
   votingAt?: readonly number[];
   open?: SampleOpen | undefined;
-} & Pick<PostProps, "cardSize" | "defaultShown" | "defaultViewing" | "defaultMenuOpen" | "review">) {
+} & Pick<PostProps, "cardSize" | "defaultShown" | "defaultViewing" | "defaultMenuOpen" | "authorSub" | "review">) {
   const lang = new Intl.Locale(useLocale().locale).language === "ja" ? "ja" : "en";
   return (
     <Column>
@@ -663,6 +664,31 @@ export const OwnPinnedMenu: Story = { ...fixed, render: () => <Shown post={ownPi
 export const OwnDirectMenu: Story = { ...fixed, render: () => <Shown post={ownDirect} defaultMenuOpen /> };
 /** The more menu of another's post from another server: its link, its original page, sharing, the bookmark. */
 export const OthersMenu: Story = { ...fixed, render: () => <Shown post={byId("lena-quiet")} defaultMenuOpen /> };
+/** Another's post whose more menu is on the submenu of how long to mute its author, as the screen opens it from Mute. */
+function MuteFor() {
+  const [sub, setSub] = useState(true);
+  const title = useMuteForTitle();
+  return (
+    <Shown
+      post={byId("lena-quiet")}
+      defaultMenuOpen
+      authorSub={
+        sub
+          ? {
+              title,
+              items: <MuteDurationItems onChoose={() => undefined} />,
+              onBack: () => {
+                setSub(false);
+              },
+            }
+          : undefined
+      }
+    />
+  );
+}
+
+/** The more menu of another's post on how long to mute its author: until unmuted, then 1 hour to 30 days. */
+export const OthersMenuMuteFor: Story = { ...fixed, render: () => <MuteFor /> };
 /** The confirmation of Delete…, over the post. */
 export const DeleteConfirmation: Story = { ...fixed, render: () => <EditedOwn open="delete" /> };
 /** The confirmation of Delete and redraft…, over the post. */
