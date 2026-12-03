@@ -126,12 +126,14 @@ Ein Artikel ist ein langer Beitrag mit einem Titel, einer Zusammenfassung und of
 
 Ein Artikel, den sein Autor als sensibel markiert hat, zeigt seinen Titel und seine Zusammenfassung und verbirgt den Rest: Auf der Karte zeigt „Sensible Medien anzeigen“ sein Titelbild, und auf seiner Seite zeigt „Artikel anzeigen“ sein Titelbild und seinen Text. Der Tab „Artikel“ eines Profils listet nur die Artikel dieser Person auf, die neuesten zuerst; bei jemandem auf einem anderen Server nur die Artikel, die dieser Server erhalten hat.
 
-<!-- source: direct-messages e262b7a83b69 -->
+<!-- source: direct-messages c012ff2bdafb -->
 ## Direktnachrichten
 
 „Direktnachrichten“ in der Navigation sammelt deine „Direkt“-Beiträge und die, die du erhältst, eine Zeile pro Unterhaltung, die mit dem neuesten Beitrag zuerst. Jede Zeile zeigt, wer an der Unterhaltung beteiligt ist, wann ihr neuester Beitrag geschrieben wurde, und den Anfang dieses Beitrags. Die Zahl neben „Direktnachrichten“ ist, in wie vielen Unterhaltungen es einen Beitrag gibt, den du noch nicht gelesen hast; jede davon hat vor ihren Namen einen Punkt.
 
 Wähle den Anfang eines Beitrags, um den Thread der Unterhaltung zu öffnen; das markiert die Unterhaltung auf allen deinen Geräten als gelesen. Eine Antwort auf einen „Direkt“-Beitrag ist immer ebenfalls „Direkt“, sodass sie niemanden erreicht, den die Unterhaltung nicht erreichte. Auf Smartphones steht „Direktnachrichten“ unter „Menü“.
+
+Um eine Unterhaltung zu beginnen, wähle „Neue Nachricht“ oben in „Direktnachrichten“. Finde jede Person über ihren Namen oder, bei jemandem auf einem anderen Server, über ihr ganzes Handle (`@name@example.com`) und füge sie hinzu; schreibe dann und wähle „Senden“. Die Nachricht ist immer „Direkt“: Dieser Bildschirm bietet keine Wahl, wer sie sehen kann, sodass sie nur die Personen erreicht, die du hinzugefügt hast. Sobald sie gesendet ist, öffnet sich die neue Unterhaltung.
 
 <!-- source: deleting-old-posts-automatically 377535f5cd75 -->
 ## Alte Beiträge automatisch löschen

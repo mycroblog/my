@@ -20,8 +20,8 @@
     "description": "What the list of direct messages says under its conversations when more could not be loaded, beside a button to try again."
   },
   "conversations.empty": {
-    "defaultMessage": "No direct messages yet. To send one, mention someone in a new post and set who can see it to Direct.",
-    "description": "In place of the list of direct messages when the reader has none. Who can see it is the composer's audience menu, and Direct its visibility for the mentioned accounts alone (compose.visibility.direct)."
+    "defaultMessage": "No direct messages yet.",
+    "description": "In place of the list of direct messages when the reader has none, under New message (conversations.new.title), which starts one."
   },
   "conversations.unread": {
     "defaultMessage": "Unread",
@@ -62,6 +62,38 @@
   "conversations.with": {
     "defaultMessage": "Direct messages with {names}",
     "description": "The name of a conversation's posts, for assistive technology. names lists its other people."
+  },
+  "conversations.new.title": {
+    "defaultMessage": "New message",
+    "description": "The row at the top of the list of direct messages that opens the screen where the reader starts direct messages with people they pick, the title of that screen, and the name of its form, for assistive technology, while no one is picked (then compose.in_place.form names them)."
+  },
+  "conversations.new.hint": {
+    "defaultMessage": "Only the people you pick can see it.",
+    "description": "The line under New message (conversations.new.title) on the list of direct messages: what is sent there reaches the people the reader picks and no one else."
+  },
+  "conversations.new.to": {
+    "defaultMessage": "To",
+    "description": "The label of the field on the New message screen where the reader picks the people the direct message goes to; the people picked show in it as chips, before where they type."
+  },
+  "conversations.new.find": {
+    "defaultMessage": "Name or @name@example.com",
+    "description": "The placeholder of the To field (conversations.new.to) on the New message screen: the reader types a name, or a whole handle, the example of which stays as it is, to find an account of this server or of another."
+  },
+  "conversations.new.remove": {
+    "defaultMessage": "Remove {name}",
+    "description": "The name of the × of a person picked in the To field of the New message screen, for assistive technology: it takes them out of the people the message goes to. name is the person's display name."
+  },
+  "conversations.new.added": {
+    "defaultMessage": "Added {name}.",
+    "description": "Said to assistive technology alone on the New message screen after the reader added a person to whom the direct message goes (the To field). name is the person's display name."
+  },
+  "conversations.new.removed": {
+    "defaultMessage": "Removed {name}.",
+    "description": "Said to assistive technology alone on the New message screen after the reader removed a person from those the direct message goes to (the × of their chip in the To field). name is the person's display name."
+  },
+  "conversations.new.none": {
+    "defaultMessage": "No one matches “{query}”. Check the name, or write the whole handle, such as @name@example.com.",
+    "description": "In place of the people found under the To field of the New message screen when the search found no account. query is what the reader typed. A name finds only accounts this server knows; a whole handle finds an account of another server too."
   },
   "conversations.conversation_loading": {
     "defaultMessage": "Loading the messages…",

@@ -176,6 +176,8 @@ const GROW = {
   // fills a line of its own.
   setting: "flex-[9999_1_6rem]",
   control: "flex-[1_1_auto]",
+  // Where the reader types after the chips of what they picked: under this width, it goes on a next line.
+  typing: "flex-[1_1_6rem]",
 } as const;
 
 const FULL = { inline: "w-full", block: "h-full", both: "size-full" } as const;

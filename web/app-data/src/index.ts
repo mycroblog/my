@@ -290,11 +290,13 @@ export {
   type Money,
 } from "./money";
 export {
+  conversationOfPost,
   conversationQuery,
   conversationsQuery,
   hideConversation,
   markConversationRead,
   receiveConversation,
+  useConversationOfPost,
   useConversation,
   useConversationPosts,
   useConversations,

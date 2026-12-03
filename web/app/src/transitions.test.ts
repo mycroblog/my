@@ -35,3 +35,16 @@ test("the sign-in opens by a page load, as a first screen, and a move to it with
   expect(navigationKind({ toLocation: at("/login/callback", 0) })).toBe("none");
   expect(navigationKind({ fromLocation: at("/", 0), toLocation: at("/login", 1) })).toBe("push");
 });
+
+test("a new direct message pushes from the list, the conversation sent pushes in its place, and back pops", () => {
+  const conversation = "/conversations/0190a5d0-0000-7000-8000-000000000002";
+  expect(navigationKind({ fromLocation: at("/conversations", 0), toLocation: at("/conversations/new", 1) })).toBe(
+    "push",
+  );
+  expect(navigationKind({ fromLocation: at("/conversations/new", 1), toLocation: at("/conversations", 0) })).toBe(
+    "pop",
+  );
+  // Sent, the conversation takes the new message's place in the history: deeper still, at the same index.
+  expect(navigationKind({ fromLocation: at("/conversations/new", 1), toLocation: at(conversation, 1) })).toBe("push");
+  expect(navigationKind({ fromLocation: at(conversation, 1), toLocation: at("/conversations", 0) })).toBe("pop");
+});

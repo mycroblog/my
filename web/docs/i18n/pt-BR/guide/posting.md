@@ -147,7 +147,7 @@ Um artigo é uma publicação longa com título, resumo e, muitas vezes, uma ima
 
 Um artigo que o autor marcou como sensível mostra o título e o resumo e oculta o resto: no cartão, “Mostrar mídia sensível” mostra a capa, e na página dele “Mostrar o artigo” mostra a capa e o texto. A aba “Artigos” de um perfil lista apenas os artigos daquela pessoa, os mais recentes primeiro; para alguém de outro servidor, apenas os artigos que este servidor recebeu.
 
-<!-- source: direct-messages e262b7a83b69 -->
+<!-- source: direct-messages c012ff2bdafb -->
 ## Mensagens diretas
 
 “Mensagens diretas”, na navegação, reúne as suas publicações “Direta” e as que você recebe, uma linha por
@@ -158,6 +158,8 @@ ainda não leu; cada uma delas tem um ponto antes dos nomes.
 Escolha o início de uma publicação para abrir o tópico da conversa; isso marca a conversa como lida em todos os seus dispositivos. Uma
 resposta a uma publicação “Direta” também é sempre “Direta”, e assim não alcança ninguém que a conversa não alcançava. Em
 celulares, “Mensagens diretas” fica em “Menu”.
+
+Para começar uma conversa, escolha “Nova mensagem” no topo de “Mensagens diretas”. Encontre cada pessoa pelo nome, ou pelo identificador completo (`@name@example.com`) se ela estiver em outro servidor, e adicione-a; depois escreva e escolha “Enviar”. A mensagem é sempre “Direta”: esta tela não oferece a escolha de quem pode vê-la, então ela só chega às pessoas que você adicionou. Depois de enviada, a nova conversa se abre.
 
 <!-- source: deleting-old-posts-automatically 377535f5cd75 -->
 ## Excluindo publicações antigas automaticamente

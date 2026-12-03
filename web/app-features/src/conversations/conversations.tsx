@@ -5,7 +5,8 @@
 // first lines with its author before it (the reader's "You", another's name in a group). A press on the entry, or on
 // its time, opens the conversation; more hides it, which takes it out of the list until a new post arrives in it, as a
 // line at the top says (there is no undo: the server has none). New posts move a conversation to the top as the
-// stream brings them (@my/app-data).
+// stream brings them (@my/app-data). Over the list, empty or not, New message, a row of its own on the raised surface,
+// opens the screen that starts direct messages (new-conversation.tsx).
 //
 // A conversation: its head under the back button (the people, and more to hide it), then its direct posts, oldest
 // first, one exchange closer together than a timeline, each as every screen shows a post, the reader's marked as
@@ -44,6 +45,7 @@ import {
   FeedNotice,
   MenuButton,
   MenuItem,
+  OpenRow,
   ScreenStack,
   TextButton,
   useLocale,
@@ -58,6 +60,12 @@ type T = ReturnType<typeof stringsIn>["t"];
 
 /** The app's address of the conversation of `id`. */
 export const conversationPath = (id: string) => `/conversations/${encodeURIComponent(id)}`;
+
+/** The app's address of the list of the reader's conversations. */
+export const conversationsPath = "/conversations";
+
+/** The app's address of the screen that starts direct messages with people the reader picks. */
+export const newConversationPath = "/conversations/new";
 
 /** What the list's loader waits for: the first page of the conversations, from the cache unless marked stale. */
 export async function loadConversations(data: AppData): Promise<void> {
@@ -194,6 +202,13 @@ export function ConversationList({ onOpen }: { onOpen: (path: string) => void })
   };
   return (
     <ScreenStack>
+      <OpenRow
+        raised
+        href={newConversationPath}
+        icon="add"
+        title={t("conversations.new.title")}
+        hint={t("conversations.new.hint")}
+      />
       {hidden !== undefined && <FeedNotice start>{t("conversations.hidden", { names: hidden })}</FeedNotice>}
       <ListColumn
         {...list}

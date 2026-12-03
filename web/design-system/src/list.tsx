@@ -558,35 +558,61 @@ const row = tv({
     hint: "text-caption text-muted-text",
     chevron: "text-muted-text",
   },
+  variants: {
+    // A group of its own over a list: the raised surface, with an entry's corners.
+    raised: {
+      true: {
+        root: [
+          "rounded-entry bg-surface-raised",
+          "data-hovered:bg-surface-raised-hover data-pressed:bg-surface-raised-pressed",
+        ],
+      },
+    },
+  },
 });
 
 /**
  * A row that is one link, as `as`: its parts in its middle, a row's gap apart; its surface reaches past the column by
- * its inline padding, so that what it holds lines up with the column's edges.
+ * its inline padding, so that what it holds lines up with the column's edges, unless it stands on a surface of its own
+ * (`contained`), whose edges are the column's.
  */
-function LinkRow({ as, children }: { as: ReactElement<{ className?: unknown }>; children: ReactNode }) {
+function LinkRow({
+  as,
+  contained = false,
+  children,
+}: {
+  as: ReactElement<{ className?: unknown }>;
+  contained?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <Row as={as} align="center" gap="screen-row-gap" bleedInline="screen-row-inline">
+    <Row as={as} align="center" gap="screen-row-gap" bleedInline={contained ? undefined : "screen-row-inline"}>
       {children}
     </Row>
   );
 }
 
-/** A row that opens what waits elsewhere (the requests the notification policy holds back): its glyph, a title over a hint. */
+/**
+ * A row that opens what waits elsewhere (the requests the notification policy holds back): its glyph, a title over a
+ * hint. `raised`: a group of its own over a list (New message over the direct messages), on the raised surface with an
+ * entry's corners, so that it does not read as the list's first item.
+ */
 export function OpenRow({
   href,
   icon,
   title,
   hint,
+  raised = false,
 }: {
   href: string;
   icon: IconName;
   title: string;
   hint?: string | undefined;
+  raised?: boolean | undefined;
 }) {
-  const s = row();
+  const s = row({ raised });
   return (
-    <LinkRow as={<Link href={href} className={s.root()} />}>
+    <LinkRow contained={raised} as={<Link href={href} className={s.root()} />}>
       <Row as="span" inline rigid>
         <Icon name={icon} place="action" />
       </Row>
