@@ -31,8 +31,11 @@ test("a favourite, a boost and a bookmark stay after a reload, and a bookmark ta
   await post.bookmark();
   await home.post(author.displayName, older.text).bookmark();
   await page.reload();
-  await expect(post.favourited).toHaveAccessibleName("Favourite, 1");
-  await expect(post.boosted).toHaveAccessibleName("Boost, 1");
+  // The reader's boost, the later of the two, now stands for the post: a timeline shows each post once.
+  const boosted = home.boostOf(author.displayName, newer.text);
+  await expect(boosted.favourited).toHaveAccessibleName("Favourite, 1");
+  await expect(boosted.boosted).toHaveAccessibleName("Boost, 1");
+  await expect(post.article).toBeHidden();
 
   await new Frame(page).goTo("Bookmarks");
   const saved = bookmarks(page);

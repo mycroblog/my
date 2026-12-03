@@ -716,6 +716,7 @@ export {
   favouritesQuery,
   homeTimelineQuery,
   listTimelineQuery,
+  oncePerPost,
   publicTimelineQuery,
   tagTimelineQuery,
   useBookmarks,

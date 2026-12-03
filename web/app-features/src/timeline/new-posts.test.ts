@@ -26,4 +26,14 @@ describe("whether what arrived goes in now (ADR-0013 §4, §5, §8)", () => {
     expect(takesNow(gap, { autoInsert: true, atTop: true, inside: false })).toBe(true);
     expect(takesNow(gap, { autoInsert: true, atTop: false, inside: false })).toBe(false);
   });
+
+  // A post that arrives again under a boost leaves the place it was loaded in (#3665): the reader is not to see it go
+  // from under them, not even at the top, where the post they just boosted would move.
+  test("a post that moves a loaded one never goes in by itself; it waits for the reader", () => {
+    const moves = { kind: "statuses", count: 1, moves: true } as const;
+    expect(takesNow(moves, { autoInsert: true, atTop: true, inside: false })).toBe(false);
+    expect(takesNow(moves, { autoInsert: true, atTop: false, inside: false })).toBe(false);
+    expect(takesNow(moves, { autoInsert: true, atTop: true, inside: true })).toBe(false);
+    expect(takesNow(moves, { autoInsert: false, atTop: true, inside: false })).toBe(false);
+  });
 });

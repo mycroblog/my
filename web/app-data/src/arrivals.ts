@@ -16,10 +16,21 @@ import { useAppData } from "./provider";
 import { receiveGone, shadowed } from "./shadow";
 import { retryStream } from "./stream-retry";
 import type { Status } from "./statuses";
-import { homeTimelineQuery, listTimelineQuery, publicTimelineQuery, type PublicTimelineKind } from "./timeline";
+import {
+  homeTimelineQuery,
+  listTimelineQuery,
+  publicTimelineQuery,
+  shownPostOf,
+  type PublicTimelineKind,
+} from "./timeline";
 
-/** What reached the shown timeline: statuses, as many as would go in now, or a break. */
-export type Arrival = { readonly kind: "statuses"; readonly count: number } | { readonly kind: "gap" };
+/**
+ * What reached the shown timeline: statuses, as many as would go in now, or a break. `moves` (left out when false)
+ * says that some of the statuses show a post the timeline has loaded, a boost of it: going in, it takes that post
+ * from where it stands to the top, since a timeline shows each post once (timeline.ts, `oncePerPost`).
+ */
+export type Arrival =
+  { readonly kind: "statuses"; readonly count: number; readonly moves?: true } | { readonly kind: "gap" };
 
 /**
  * A timeline a stream brings new statuses to: the home timeline, a public timeline of the instance, or the reader's list
@@ -136,11 +147,38 @@ function take(data: AppData, store: Store): Promise<void> {
   return Promise.resolve();
 }
 
+/**
+ * Whether one of `statuses` shows a post the timeline has loaded under another status, as it shows: going in, it
+ * takes that post from its place.
+ */
+function movesLoaded(data: AppData, timeline: StreamedTimeline, statuses: readonly Status[]): boolean {
+  if (statuses.length === 0) return false;
+  const pages = data.queryClient.getQueryData(queryKeyOf(data, timeline))?.pages ?? [];
+  const loaded = new Set<string>();
+  const posts = new Set<string>();
+  for (const page of pages)
+    for (const copy of page.items) {
+      loaded.add(copy.id);
+      const status = shadowed(data, copy);
+      if (status !== undefined) posts.add(shownPostOf(status));
+    }
+  return statuses.some((s) => !loaded.has(s.id) && posts.has(shownPostOf(s)));
+}
+
+/** What the timeline holds, as the arrival its policy is asked about. */
+function arrivalOf(data: AppData, store: Store): Arrival {
+  const { statuses, gap } = store.held;
+  if (gap) return { kind: "gap" };
+  return {
+    kind: "statuses",
+    count: statuses.length,
+    ...(movesLoaded(data, store.timeline, statuses) ? { moves: true as const } : {}),
+  };
+}
+
 /** Asks the shown timeline's policy about what it holds, and puts it in when the policy takes it. */
 function offer(data: AppData, store: Store): void {
-  const { statuses, gap } = store.held;
-  const arrival: Arrival = gap ? { kind: "gap" } : { kind: "statuses", count: statuses.length };
-  if (store.policy?.(arrival)) void take(data, store);
+  if (store.policy?.(arrivalOf(data, store))) void take(data, store);
 }
 
 /** Hands new statuses of a streamed timeline (newest first), from the stream, to the timeline. */
@@ -151,8 +189,14 @@ function receiveStatuses(data: AppData, timeline: StreamedTimeline, statuses: re
     prependStatuses(data, timeline, statuses);
     return;
   }
-  const known = new Set(statuses.map((s) => s.id));
-  const held = [...statuses, ...store.held.statuses.filter((s) => !known.has(s.id))];
+  // Each post once, the latest copy (oncePerPost): the button counts what will show.
+  const posts = new Set<string>();
+  const held = [...statuses, ...store.held.statuses].filter((s) => {
+    const post = shownPostOf(s);
+    if (posts.has(post)) return false;
+    posts.add(post);
+    return true;
+  });
   hold(store, { statuses: held, gap: store.held.gap || held.length > maxHeld });
   offer(data, store);
 }
@@ -228,6 +272,8 @@ export function receivePublicGap(data: AppData, kind: PublicTimelineKind): void 
 /** What a screen that shows a streamed timeline holds of what reached it, and how it puts that in. */
 type TimelineArrivals = {
   readonly held: HeldArrivals;
+  /** What is held, as the arrival the policy is asked about (with `moves` as the timeline's loaded pages are now). */
+  readonly arrival: () => Arrival;
   /** Puts what is held into the timeline; it resolves once a first page read again after a break has arrived. */
   readonly take: () => Promise<void>;
   /**
@@ -279,5 +325,10 @@ export function useTimelineArrivals(
     () => store.held,
     () => store.held,
   );
-  return { held, take: () => take(data, store), refresh: () => refresh(data, store) };
+  return {
+    held,
+    arrival: () => arrivalOf(data, store),
+    take: () => take(data, store),
+    refresh: () => refresh(data, store),
+  };
 }
