@@ -150,7 +150,7 @@ ID の列が多い表（関係・投影・イベント）ほど効く。読み�
 - DSQL が `READ COMMITTED` 相当の分離か、advisory lock か、待つ行ロックに対応する。
 - このサーバーの同時実行の設計が、DSQL と別の理由で書き込みの競合を軸にした形に変わる。
 
-見直すときは、先に実クラスタで次を確かめる: `READ COMMITTED` の `BEGIN` と advisory lock が返すエラー、Atlas CE のカタログの読み取りと偽の差分、`CREATE INDEX ASYNC` の `DESC` と `COLLATE "C"`、`ADD COLUMN` の `DEFAULT` と `NOT NULL`、同時の書き込みの敗者のエラー、`40001` の率、実際の DPU、接続プールと Idle への移行の関係。
+見直すときは、先に実クラスタで次を確かめる: `READ COMMITTED` の `BEGIN` と advisory lock が返すエラー、スキーマのライブラリ（ADR-0023 §2）のカタログの読み取りと偽の差分、`CREATE INDEX ASYNC` の `DESC` と `COLLATE "C"`、`ADD COLUMN` の `DEFAULT` と `NOT NULL`、同時の書き込みの敗者のエラー、`40001` の率、実際の DPU、接続プールと Idle への移行の関係。
 
 ### 15. 名前
 
