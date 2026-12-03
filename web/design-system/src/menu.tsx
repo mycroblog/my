@@ -43,6 +43,7 @@ import { Icon, type IconName } from "./icons";
 import { Box, Column, Row, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 import { ModalLayer, ModalPresence } from "./modal";
+import { overlayItem, overlayPanel, useOverlayLook } from "./overlay-options";
 import { usePreviewItemState } from "./preview";
 
 const menu = tv({
@@ -120,9 +121,10 @@ function Surface({
   children: ReactNode;
 }) {
   const paint = menu({ sheet }).panel();
+  const look = useOverlayLook();
   if (!sheet)
     return (
-      <Box as={as} className={paint}>
+      <Box as={as} className={overlayPanel(look, paint)}>
         {children}
       </Box>
     );
@@ -369,6 +371,9 @@ export function MenuItem({
   const wraps = use(WrapContext);
   const height = described ? "described" : wraps ? "wrapped" : "control";
   const s = menu();
+  // A sheet's items keep their own steps: the options draw a popover alone.
+  const options = useOverlayLook();
+  const look = wraps ? undefined : options;
   return (
     // A glyph and its label in a row, in the row's middle; with a line under the label, the glyph on the label's line.
     <Row
@@ -393,20 +398,23 @@ export function MenuItem({
                 { render: (props: object) => <div {...props} aria-haspopup="menu" /> }
               : {})}
           {...(opensValue === undefined ? {} : { shouldCloseOnSelect: false })}
-          className={({ isHovered, isFocused, isFocusVisible, isPressed }) =>
-            menu({
-              state: disabled
-                ? "rest"
-                : isPressed || preview === "pressed"
-                  ? "pressed"
-                  : isHovered || isFocused || preview !== undefined
-                    ? "hover"
-                    : "rest",
+          className={({ isHovered, isFocused, isFocusVisible, isPressed }) => {
+            const state = disabled
+              ? "rest"
+              : isPressed || preview === "pressed"
+                ? "pressed"
+                : isHovered || isFocused || preview !== undefined
+                  ? "hover"
+                  : "rest";
+            const looked = overlayItem(look, state);
+            const item = menu({
+              state: looked === undefined ? state : "rest",
               ring: isFocusVisible || preview === "focus-visible",
               height,
               disabled,
-            }).item()
-          }
+            }).item();
+            return looked === undefined ? item : `${item} ${looked}`;
+          }}
         >
           {({ isSelected, selectionMode }) => {
             const checked = (selectionMode === "single" && isSelected) || chosen;
