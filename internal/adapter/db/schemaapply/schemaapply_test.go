@@ -6,29 +6,23 @@ import (
 	"slices"
 	"testing"
 
-	"ariga.io/atlas/sql/schema"
+	"github.com/mycroblog/schemycro"
 )
 
-func TestDropsNamesDroppedSchemasTablesAndColumns(t *testing.T) {
-	users := schema.NewTable("users")
-	changes := []schema.Change{
-		&schema.AddTable{T: schema.NewTable("posts")},
-		&schema.DropTable{T: schema.NewTable("old")},
-		&schema.DropSchema{S: schema.New("legacy")},
-		&schema.ModifyTable{T: users, Changes: []schema.Change{
-			&schema.AddColumn{C: schema.NewColumn("bio")},
-			&schema.DropColumn{C: schema.NewColumn("nickname")},
-			&schema.DropIndex{I: schema.NewIndex("users_nickname")},
-		}},
-		&schema.ModifyTable{T: schema.NewTable("follows"), Changes: []schema.Change{
-			&schema.ModifyColumn{From: schema.NewColumn("note"), To: schema.NewColumn("note")},
-		}},
+func TestDropsNamesDroppedTablesAndColumns(t *testing.T) {
+	changes := []schemycro.Change{
+		{Kind: schemycro.AddTable, Table: "posts"},
+		{Kind: schemycro.DropTable, Table: "old"},
+		{Kind: schemycro.AddColumn, Table: "users", Object: "bio"},
+		{Kind: schemycro.DropColumn, Table: "users", Object: "nickname"},
+		{Kind: schemycro.DropIndex, Table: "users", Object: "users_nickname"},
+		{Kind: schemycro.ChangeColumnType, Table: "follows", Object: "note", From: "text", To: "varchar(10)"},
 	}
-	want := []string{"table old", "schema legacy", "column users.nickname"}
+	want := []string{"table old", "column users.nickname"}
 	if got := Drops(changes); !slices.Equal(got, want) {
 		t.Errorf("Drops = %q, want %q", got, want)
 	}
-	if got := Drops([]schema.Change{&schema.AddTable{T: users}}); len(got) > 0 {
+	if got := Drops([]schemycro.Change{{Kind: schemycro.AddTable, Table: "users"}}); len(got) > 0 {
 		t.Errorf("Drops of an added table = %q, want none", got)
 	}
 }
