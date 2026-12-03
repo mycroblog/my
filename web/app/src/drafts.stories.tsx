@@ -87,7 +87,15 @@ function samples(w: (typeof words)["en"]) {
   };
 }
 
-type Kind = "listed" | "empty" | "empty-drafts" | "empty-scheduled" | "loading" | "failed";
+type Kind =
+  | "listed"
+  | "empty"
+  | "empty-drafts"
+  | "empty-scheduled"
+  | "loading"
+  | "failed"
+  | "delete-failed"
+  | "unschedule-failed";
 
 function stateOf(kind: Kind, w: (typeof words)["en"]): DraftsState {
   const { drafts, scheduled } = samples(w);
@@ -125,6 +133,13 @@ function Specimen({ kind }: { kind: Kind }) {
         onOpen={none}
         onUnschedule={none}
         onDelete={none}
+        failure={
+          kind === "delete-failed"
+            ? { write: "delete", retry: none }
+            : kind === "unschedule-failed"
+              ? { write: "unschedule", retry: none }
+              : undefined
+        }
       />
     </div>
   );
@@ -156,3 +171,7 @@ export const NoneScheduled: Story = shows("empty-scheduled");
 export const Empty: Story = shows("empty");
 export const Loading: Story = shows("loading");
 export const LoadFailed: Story = shows("failed");
+/** A delete that failed: said over the sections, with Try again; the draft stays in the list. */
+export const DeleteFailed: Story = shows("delete-failed");
+/** Taking a scheduled post back to the drafts failed: said the same way, the post still scheduled. */
+export const UnscheduleFailed: Story = shows("unschedule-failed");

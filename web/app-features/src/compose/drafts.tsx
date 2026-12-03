@@ -5,7 +5,9 @@
 // each by the time it goes out; then the drafts newest first, under theirs, each with the start of its text (an
 // article's title), what it carries and when it was saved, and why its last schedule failed if it did (§8). A row
 // opens its draft in the composer; its menu changes a scheduled post's time (in the composer), takes it back to a
-// draft, or deletes it after asking. Its state is the caller's: the list, or that it loads or failed.
+// draft, or deletes it after asking. Its state is the caller's: the list, or that it loads or failed, and the delete
+// or the taking back that failed, which the list says over its sections with Try again (`useDraftWrites` keeps it): a
+// notice outside the list would stand behind it, where the page is inert.
 
 import {
   DraftCount,
@@ -19,7 +21,7 @@ import {
   ScheduleZone,
   type DraftMark,
 } from "@my/app-components";
-import type { DraftFailureReason, ServerDraft } from "@my/app-data";
+import type { DraftFailureReason, Drafts, ServerDraft } from "@my/app-data";
 import {
   BackButton,
   CaptionLine,
@@ -45,6 +47,9 @@ export type DraftsState =
   | { kind: "failed" }
   | { kind: "ready"; drafts: readonly ServerDraft[]; scheduled: readonly ServerDraft[] };
 
+/** A write of the list that failed (a delete, or taking a schedule back), and what does it again. */
+export type DraftsWriteFailure = { readonly write: "delete" | "unschedule"; readonly retry: () => void };
+
 export type DraftsViewProps = {
   state: DraftsState;
   /** Back to the post being written. */
@@ -56,9 +61,44 @@ export type DraftsViewProps = {
   onOpen: (id: string, schedule?: boolean) => void;
   onUnschedule: (id: string) => void;
   onDelete: (id: string) => void;
+  /** The last write of the list, when it failed: said over the sections, with Try again. */
+  failure?: DraftsWriteFailure | undefined;
   layer?: boolean | undefined;
   phone?: "screen" | "dialog" | undefined;
 };
+
+/**
+ * The writes of the drafts' list on `drafts` (`onDelete`, `onUnschedule` of `DraftsView`), with the last that failed
+ * (`failure`), whose Try again does it again; a write starts by forgetting the failure before it. A failed write leaves
+ * the list as the server reads it again.
+ */
+export function useDraftWrites(drafts: Pick<Drafts, "remove" | "unschedule">): {
+  failure: DraftsWriteFailure | undefined;
+  onDelete: (id: string) => void;
+  onUnschedule: (id: string) => void;
+} {
+  const [failed, setFailed] = useState<{ write: DraftsWriteFailure["write"]; id: string } | undefined>(undefined);
+  const run = (write: DraftsWriteFailure["write"], id: string) => {
+    setFailed(undefined);
+    (write === "delete" ? drafts.remove(id) : drafts.unschedule(id)).catch(() => {
+      setFailed({ write, id });
+    });
+  };
+  return {
+    failure: failed && {
+      write: failed.write,
+      retry: () => {
+        run(failed.write, failed.id);
+      },
+    },
+    onDelete: (id) => {
+      run("delete", id);
+    },
+    onUnschedule: (id) => {
+      run("unschedule", id);
+    },
+  };
+}
 
 /** What a draft carries besides its text, as marks. */
 function marksOf(d: ServerDraft, t: T): DraftMark[] {
@@ -180,6 +220,7 @@ export function DraftsView({
   onOpen,
   onUnschedule,
   onDelete,
+  failure,
   layer = true,
   phone = "screen",
 }: DraftsViewProps) {
@@ -256,7 +297,14 @@ export function DraftsView({
         phone={phone}
       >
         <BackButton onPress={onBack}>{t("compose.drafts.back")}</BackButton>
-        <DraftSections>{body}</DraftSections>
+        <DraftSections>
+          {failure && (
+            <FeedNotice alert start action={<TextButton onPress={failure.retry}>{t("compose.retry")}</TextButton>}>
+              {t(failure.write === "delete" ? "compose.drafts.delete.failed" : "compose.drafts.unschedule.failed")}
+            </FeedNotice>
+          )}
+          {body}
+        </DraftSections>
       </ComposerFrame>
       {deleting && (
         <ConfirmDialog

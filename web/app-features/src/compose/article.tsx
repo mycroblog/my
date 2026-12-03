@@ -82,7 +82,7 @@ import {
 } from "./article-model";
 import { AudienceTool, visibilityIcon, type AudiencePanel } from "./audience";
 import { ChunkBoundary, retryingLazy } from "./chunk";
-import { DraftsView } from "./drafts";
+import { DraftsView, useDraftWrites } from "./drafts";
 import { postHeld, RefusedAppeal } from "./refused";
 import { Language, Schedule } from "./tools";
 import { useArticleEditor, type ArticleEditor } from "./use-article";
@@ -619,6 +619,7 @@ function Notice({ editing, onClose, children }: { editing: boolean; onClose: () 
 /** The reader's drafts of articles, over the editor, as the server lists them. */
 function ArticleDrafts({ onBack, onOpen }: { onBack: () => void; onOpen: (id: string) => void }) {
   const drafts = useDrafts();
+  const writes = useDraftWrites(drafts);
   const lists = drafts.lists;
   const state = lists
     ? {
@@ -638,12 +639,9 @@ function ArticleDrafts({ onBack, onOpen }: { onBack: () => void; onOpen: (id: st
       onDismiss={onBack}
       onRetry={drafts.retry}
       onOpen={onOpen}
-      onUnschedule={(id) => {
-        drafts.unschedule(id).catch(() => undefined);
-      }}
-      onDelete={(id) => {
-        drafts.remove(id).catch(() => undefined);
-      }}
+      onUnschedule={writes.onUnschedule}
+      onDelete={writes.onDelete}
+      failure={writes.failure}
     />
   );
 }
