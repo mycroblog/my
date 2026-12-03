@@ -165,7 +165,7 @@ sensible» muestra su portada, y en su página «Mostrar el artículo» muestra 
 enumera solo los artículos de esa persona, los más recientes primero; para alguien de otro servidor, solo los artículos que este servidor ha
 recibido.
 
-<!-- source: direct-messages e262b7a83b69 -->
+<!-- source: direct-messages c012ff2bdafb -->
 ## Mensajes directos
 
 «Mensajes directos», en la navegación, reúne tus publicaciones «Directo» y las que recibes, una fila por
@@ -176,6 +176,8 @@ aún no has leído; cada una tiene un punto antes de sus nombres.
 Pulsa el comienzo de una publicación para abrir el hilo de la conversación; esto marca la conversación como leída en todos tus dispositivos. Una
 respuesta a una publicación «Directo» también es siempre «Directo», así que no llega a nadie a quien no llegara la conversación. En
 los teléfonos, «Mensajes directos» está en «Menú».
+
+Para empezar una conversación, elige «Nuevo mensaje» en la parte superior de «Mensajes directos». Busca a cada persona por su nombre, o por su identificador completo (`@name@example.com`) si está en otro servidor, y añádela; luego escribe y elige «Enviar». El mensaje siempre es «Directo»: esta pantalla no ofrece elegir quién puede verlo, así que solo llega a las personas que añadiste. Una vez enviado, se abre la nueva conversación.
 
 <!-- source: deleting-old-posts-automatically 377535f5cd75 -->
 ## Eliminar publicaciones antiguas automáticamente

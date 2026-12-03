@@ -7,6 +7,7 @@ import { useState } from "react";
 import type { AppData } from "./app-data";
 import { postStatus } from "./compose";
 import {
+  conversationOfPost,
   conversationQuery,
   conversationsQuery,
   hideConversation,
@@ -282,6 +283,36 @@ test("a direct reply the reader posts becomes the conversation's latest post at 
   const [first] = probe(data, () => useConversations()).items;
   expect(first?.last_status.id).toBe(reply.id);
   expect(first?.unread).toBe(true);
+});
+
+// ---- The conversation a new direct message started ------------------------------------------------------------------
+
+test("the conversation of a new direct post is read from the server, past the list the cache holds", async () => {
+  const { data, requests } = await reader(1);
+  // The list is read and kept as fresh; the post that starts a conversation comes after it.
+  const sent = await postStatus(
+    data,
+    { text: "@sam @kobo@bread.example Picnic on Sunday?", visibility: "direct" },
+    "key-new",
+  );
+  requests.length = 0;
+  const conversation = await conversationOfPost(data, sent.id);
+  expect(conversation?.last_status.id).toBe(sent.id);
+  expect(conversation?.accounts.map((a) => a.acct).toSorted()).toEqual(["kobo@bread.example", "sam"]);
+  expect(requests).toEqual(["GET /conversations"]);
+});
+
+test("a post that started no conversation of the reader's has none", async () => {
+  const { data } = await reader(1);
+  const sent = await postStatus(data, { text: "Bread is out of the oven.", visibility: "public" }, "key-public");
+  expect(await conversationOfPost(data, sent.id)).toBeUndefined();
+});
+
+test("the conversation of a post is none when the server's list cannot be read", async () => {
+  const { fake, data } = await reader(1);
+  const sent = await postStatus(data, { text: "@sam Are you up?", visibility: "direct" }, "key-failed");
+  fake.script("GET /conversations", { fail: 500 });
+  expect(await conversationOfPost(data, sent.id)).toBeUndefined();
 });
 
 // ---- Races of a read and a hide with the stream ---------------------------------------------------------------------

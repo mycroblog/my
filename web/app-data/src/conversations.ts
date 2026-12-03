@@ -405,3 +405,28 @@ export function useConversationWrites(): ConversationWrites {
     [data],
   );
 }
+
+/**
+ * The conversation whose latest post is the reader's direct post of `statusId`, just posted: the first page of the
+ * conversations, read again in place of every page cached (the server files a direct post into its conversation in
+ * the transaction that stores it), holds it. Undefined when that page does not hold it, or could not be read.
+ */
+export async function conversationOfPost(data: AppData, statusId: string): Promise<Conversation | undefined> {
+  const options = conversationsQuery(data);
+  data.queryClient.setQueryData<Pages<Conversation>>(
+    options.queryKey,
+    (cached) => cached && { pages: cached.pages.slice(0, 1), pageParams: cached.pageParams.slice(0, 1) },
+  );
+  try {
+    const read = await data.queryClient.infiniteQuery({ ...options, staleTime: 0 });
+    return read.pages[0]?.items.find((c) => c.last_status.id === statusId);
+  } catch {
+    return undefined;
+  }
+}
+
+/** `conversationOfPost` for the session of the nearest AppDataProvider. */
+export function useConversationOfPost(): (statusId: string) => Promise<Conversation | undefined> {
+  const data = useAppData();
+  return (statusId) => conversationOfPost(data, statusId);
+}

@@ -16,7 +16,7 @@ export { ArticleEditor, type Upload } from "./article-editor";
 export { Composer } from "./composer";
 export { Consent } from "./consent";
 export { EmojiRequests, OwnEmoji } from "./custom-emoji";
-export { conversationRead, Conversations } from "./conversations";
+export { conversationRead, Conversations, NewMessage } from "./conversations";
 export { Administration } from "./administration";
 export { ClosureAdmin, ThemeAdmin } from "./theme-closure";
 export { Drafts } from "./drafts";

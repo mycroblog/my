@@ -165,8 +165,11 @@ export function ConversationReply({
   label: string;
   /** To whom it goes ("To Mika and Ren"). */
   to: string;
-  /** What the glyph alone says for assistive technology (Direct). */
-  visibility: string;
+  /**
+   * What the glyph alone says for assistive technology (Direct); none where `to` says it already (a new message's
+   * Direct), and the glyph is then read as nothing.
+   */
+  visibility?: string | undefined;
   tools?: ReactNode;
   count?: ReactNode;
   action: ReactNode;
@@ -185,9 +188,15 @@ export function ConversationReply({
       }}
     >
       <Row as="p" shrink align="center" gap="entry-caption" text="caption" tone="muted">
-        <Row as="span" inline rigid role="img" aria-label={visibility}>
-          <Icon name="direct" place="caption" />
-        </Row>
+        {visibility === undefined ? (
+          <Row as="span" inline rigid aria-hidden="true">
+            <Icon name="direct" place="caption" />
+          </Row>
+        ) : (
+          <Row as="span" inline rigid role="img" aria-label={visibility}>
+            <Icon name="direct" place="caption" />
+          </Row>
+        )}
         <Box as="bdi" shrink lines={1}>
           {to}
         </Box>

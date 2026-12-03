@@ -172,6 +172,11 @@ Choose the start of a post to open the conversation's thread; this marks the con
 reply to a "Direct" post is always "Direct" too, so it reaches no one the conversation did not. On
 phones, "Direct messages" is in "Menu".
 
+To start a conversation, choose "New message" at the top of "Direct messages". Find each person by their name, or by
+their whole handle (`@name@example.com`) for someone on another server, and add them; then write and choose "Send". The
+message is always "Direct": this screen has no choice of who can see it, so it reaches only the people you added. Once
+it is sent, the new conversation opens.
+
 ## Deleting old posts automatically
 
 "Delete old posts automatically", under "Account and data" in the settings, deletes your posts once they are older than

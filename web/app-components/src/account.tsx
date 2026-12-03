@@ -3,9 +3,10 @@
 // An account as the screens name it, from the API's Account (status.ts's PostAccount): the name it goes by with its
 // custom emoji, its handle, its row (who followed the reader, who asks to), whose name leads to its profile, and the
 // follow at a row's end, from the reader's relationship with it. An account the reader may not see that a field names
-// all the same (an event's organizer, `unavailable`) is named as unavailable, with no avatar and no link.
+// all the same (an event's organizer, `unavailable`) is named as unavailable, with no avatar and no link; and an
+// account picked as whom a message goes to, a chip of the To field.
 
-import { AccountRow as Row, Avatar, Button, StateText, useLocale } from "@my/design-system";
+import { AccountRow as Row, Avatar, Button, RecipientChip, StateText, useLocale } from "@my/design-system";
 import { useRef, type ReactNode, type Ref } from "react";
 import { stringsIn } from "./locale";
 import { accountPath } from "./paths";
@@ -132,6 +133,34 @@ export function AccountLine({
       end={end}
       heading={heading}
       itemRef={itemRef}
+    />
+  );
+}
+
+/**
+ * An account picked as whom a message goes to, a chip of a `RecipientField`: its face, its name with its custom emoji
+ * over its whole handle (`@user@domain`, left to right, broken anywhere), and × to remove it, named `removeLabel`.
+ */
+export function AccountChip({
+  account,
+  removeLabel,
+  onRemove,
+  isDisabled = false,
+}: {
+  account: PostAccount;
+  removeLabel: string;
+  onRemove: () => void;
+  /** × does nothing: while the message is being sent. */
+  isDisabled?: boolean | undefined;
+}) {
+  return (
+    <RecipientChip
+      avatar={<Avatar name={nameOf(account)} src={account.avatar?.small.url} size="inline" decorative />}
+      name={<AccountName account={account} />}
+      handle={handleOf(account)}
+      removeLabel={removeLabel}
+      onRemove={onRemove}
+      isDisabled={isDisabled}
     />
   );
 }

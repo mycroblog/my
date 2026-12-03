@@ -169,11 +169,11 @@
   },
   "timeline.list_add_button": {
     "defaultMessage": "Ajouter",
-    "description": "The button of an account found on a list's members that puts it in the list."
+    "description": "The button of an account found that picks it: on a list's members, it puts the account in the list; on the New message screen of direct messages, it adds the account to the people the message goes to."
   },
   "timeline.list_added": {
     "defaultMessage": "Ajouté",
-    "description": "In place of Add, for an account found that is in the list already."
+    "description": "In place of Add (timeline.list_add_button), for an account found that is in the list already, or that is among the people a new direct message goes to already."
   },
   "timeline.list_remove": {
     "defaultMessage": "Retirer",

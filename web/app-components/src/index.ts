@@ -4,6 +4,7 @@
 // @my/design-system, they take their data as props and fetch nothing. They write no Tailwind class of their own.
 
 export {
+  AccountChip,
   AccountFollow,
   AccountLine,
   AccountName,

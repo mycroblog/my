@@ -39,6 +39,10 @@
     "defaultMessage": "消息",
     "description": "The heading of the screen of the direct messages with some people, for assistive technology; the list's heading is Direct messages."
   },
+  "app.conversation_new": {
+    "defaultMessage": "新私信",
+    "description": "The heading of the screen that starts direct messages with people the reader picks, for assistive technology, and the document's title; the screen shows the same words as its title (conversations.new.title)."
+  },
   "app.search": {
     "defaultMessage": "搜索",
     "description": "The place of the navigation that searches posts, accounts and hashtags."
