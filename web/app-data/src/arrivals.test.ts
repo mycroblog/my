@@ -14,7 +14,8 @@ import {
 } from "./arrivals";
 import { shadowed } from "./shadow";
 import { fakeData } from "./test/data";
-import { homeTimelineQuery } from "./timeline";
+import { probe } from "./test/probe";
+import { homeTimelineQuery, useHomeTimeline } from "./timeline";
 
 /** The posts of the home timeline, oldest first: one more than a page of the server holds. */
 const keys = Array.from({ length: 21 }, (_, i) => `post-${String(i + 1)}`);
@@ -39,6 +40,9 @@ const cached = (data: AppData) =>
   data.queryClient
     .getQueryData(homeTimelineQuery(data).queryKey)
     ?.pages.map((p) => p.items.filter((s) => shadowed(data, s) !== undefined).map((s) => s.id));
+
+/** The IDs of the statuses the home timeline's column shows (one a post, #3665). */
+const shownIds = (data: AppData) => probe(data, useHomeTimeline).statuses.map((s) => s.id);
 
 /** Loads the two pages, `first` and `second`. */
 async function twoPages() {
@@ -167,6 +171,62 @@ describe("while a screen shows it", () => {
     expect(cached(data)).toEqual([rest.map((s) => s.id), second]);
     leave();
     expect(cached(data)).toEqual([rest.map((s) => s.id), second]);
+  });
+
+  test("held statuses that show one post count once, and the newest of them goes in (#3665)", async () => {
+    const { fake, data, first, second } = await twoPages();
+    const asked: Arrival[] = [];
+    const leave = showHomeTimeline(data, (arrival) => {
+      asked.push(arrival);
+      return false;
+    });
+    const [post] = fake.newPosts(1);
+    const [later] = fake.newPosts(1);
+    if (post === undefined || later === undefined) throw new Error("test: the fake made no posts");
+    receiveHomeStatuses(data, [post]);
+    // A boost of the post held arrives: still one new post to show.
+    const boost = { ...later, boost: post };
+    receiveHomeStatuses(data, [boost]);
+    expect(asked).toEqual([
+      { kind: "statuses", count: 1 },
+      { kind: "statuses", count: 1 },
+    ]);
+    leave();
+    expect(shownIds(data)).toEqual([boost.id, ...first, ...second]);
+  });
+
+  test("a new boost of a post already loaded says it moves the post, which then shows once, at the top (#3665)", async () => {
+    const { fake, data, first, second } = await twoPages();
+    const asked: Arrival[] = [];
+    const leave = showHomeTimeline(data, (arrival) => {
+      asked.push(arrival);
+      return false;
+    });
+    const loaded = data.queryClient.getQueryData(homeTimelineQuery(data).queryKey)?.pages[0]?.items[3];
+    const [later] = fake.newPosts(1);
+    if (loaded === undefined || later === undefined) throw new Error("test: no posts");
+    const boost = { ...later, boost: loaded };
+    receiveHomeStatuses(data, [boost]);
+    expect(asked).toEqual([{ kind: "statuses", count: 1, moves: true }]);
+    // Until it goes in, the post stays where it was.
+    expect(shownIds(data)).toEqual([...first, ...second]);
+    leave();
+    expect(shownIds(data)).toEqual([boost.id, ...first.filter((id) => id !== loaded.id), ...second]);
+  });
+
+  test("a new status of a post not loaded does not say it moves one (#3665)", async () => {
+    const { fake, data } = await twoPages();
+    const asked: Arrival[] = [];
+    const leave = showHomeTimeline(data, (arrival) => {
+      asked.push(arrival);
+      return false;
+    });
+    const [post, later] = fake.newPosts(2).toReversed();
+    if (post === undefined || later === undefined) throw new Error("test: the fake made no posts");
+    receiveHomeStatuses(data, [{ ...later, boost: post }]);
+    expect(asked).toHaveLength(1);
+    expect(asked[0]).toStrictEqual({ kind: "statuses", count: 1 });
+    leave();
   });
 
   test("a break the policy holds is read again when the screen goes", async () => {

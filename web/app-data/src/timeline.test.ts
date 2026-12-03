@@ -5,9 +5,10 @@ import { scenario } from "@my/e2e/fake";
 import { ProblemError } from "@mycroblog/mykit";
 import { InfiniteQueryObserver } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
+import { receiveDeletion } from "./arrivals";
 import { fakeData } from "./test/data";
 import { probe, probeOutside } from "./test/probe";
-import { homeTimelineQuery, useHomeTimeline } from "./timeline";
+import { homeTimelineQuery, oncePerPost, shownPostOf, useHomeTimeline } from "./timeline";
 
 /**
  * A server where the reader follows sam, whose `count` posts are their home timeline: 21 make two pages, of 20 and 1.
@@ -120,5 +121,103 @@ describe("useHomeTimeline", () => {
     expect(() => {
       probeOutside(useHomeTimeline);
     }).toThrow(/outside AppDataProvider/);
+  });
+});
+
+// One post appears once in a timeline (#3665): of a boost and its original, or of two boosts of one post, the later
+// stands, the first of the newest-first timeline, across every page loaded.
+
+/**
+ * A server where the reader follows layla, sam and hana: layla's `original` post, then `others` posts of hers, then a
+ * boost of the original by each of `boosts`, in that order. `raw` is the home timeline's pages as the server answers
+ * them; `boostBy(username)` the ID of that person's boost, `others` the IDs of layla's later posts, newest first.
+ */
+async function boostedOnce({ others = 1, boosts = ["sam"] }: { others?: number; boosts?: readonly string[] }) {
+  const later = Array.from({ length: others }, (_, i) => `later-${String(i + 1)}`);
+  const made = fakeData({
+    seed: {
+      people: scenario.people,
+      follows: ["layla", "sam", "hana"].map((followee) => ({ follower: "yuki", followee })),
+      posts: ["original", ...later].map((key) => ({
+        key,
+        author: "layla",
+        text: `Translating ${key}.`,
+        visibility: "public",
+        language: "en",
+      })),
+      interactions: boosts.map((by) => ({ kind: "boost", by, post: "original" })),
+    },
+  });
+  const original = made.fake.idOf("original");
+  const raw = await load(made.data);
+  const boostBy = (username: string) => {
+    const boost = raw.pages
+      .flatMap((p) => p.items)
+      .find((s) => s.boost?.id === original && s.account.username === username);
+    if (boost === undefined) throw new Error(`test: the home timeline holds no boost by ${username}`);
+    return boost.id;
+  };
+  return { ...made, raw, original, boostBy, others: later.toReversed().map(made.fake.idOf) };
+}
+
+describe("one post once in the home timeline (#3665)", () => {
+  test("of a post and a boost of it, the column shows the boost alone, where the boost is", async () => {
+    const { data, raw, original, boostBy, others } = await boostedOnce({});
+    // The server answers both.
+    expect(raw.pages.flatMap((p) => p.items.map((s) => s.id))).toEqual([boostBy("sam"), ...others, original]);
+    expect(column(data).ids).toEqual([boostBy("sam"), ...others]);
+  });
+
+  test("of two boosts of one post, the later stands, and the original does not show", async () => {
+    const { data, raw, original, boostBy, others } = await boostedOnce({ boosts: ["sam", "hana"] });
+    expect(raw.pages.flatMap((p) => p.items.map((s) => s.id))).toEqual([
+      boostBy("hana"),
+      boostBy("sam"),
+      ...others,
+      original,
+    ]);
+    expect(column(data).ids).toEqual([boostBy("hana"), ...others]);
+  });
+
+  test("the original on the second page and its boost on the first show once; the older page drops no shown entry", async () => {
+    const { data, raw, original, boostBy, others } = await boostedOnce({ others: 20 });
+    // 22 statuses: the boost and the 19 newest on the first page, the oldest of the later posts and the original on
+    // the second.
+    expect(raw.pages.map((p) => p.items.map((s) => s.id))).toEqual([[boostBy("sam"), ...others.slice(0, 19)]]);
+    const shown = column(data).ids;
+    expect(shown).toEqual([boostBy("sam"), ...others.slice(0, 19)]);
+
+    await new InfiniteQueryObserver(data.queryClient, homeTimelineQuery(data)).fetchNextPage();
+    const pages = data.queryClient.getQueryData(homeTimelineQuery(data).queryKey)?.pages;
+    const oldest = others.slice(19);
+    expect(pages?.[1]?.items.map((s) => s.id)).toEqual([...oldest, original]);
+    expect(column(data)).toEqual({ status: "success", hasNextPage: false, ids: [...shown, ...oldest] });
+  });
+
+  test("the later boost deleted, the original shows again, in its own place", async () => {
+    const { data, original, boostBy, others } = await boostedOnce({});
+    receiveDeletion(data, boostBy("sam"));
+    expect(column(data).ids).toEqual([...others, original]);
+  });
+
+  test("of two boosts, the later deleted, the earlier stands in its place", async () => {
+    const { data, boostBy, others } = await boostedOnce({ boosts: ["sam", "hana"] });
+    receiveDeletion(data, boostBy("hana"));
+    expect(column(data).ids).toEqual([boostBy("sam"), ...others]);
+  });
+});
+
+describe("oncePerPost", () => {
+  test("keeps the first status of each post shown, a boost and its original being one post", async () => {
+    const { raw, original, boostBy, others } = await boostedOnce({ boosts: ["sam", "hana"] });
+    const statuses = raw.pages.flatMap((p) => p.items);
+    expect(oncePerPost(statuses).map((s) => s.id)).toEqual([boostBy("hana"), ...others]);
+    expect(statuses.map(shownPostOf)).toEqual([original, original, ...others, original]);
+  });
+
+  test("returns the very array it was given when nothing drops", async () => {
+    const { raw } = await boostedOnce({ boosts: [] });
+    const statuses = raw.pages.flatMap((p) => p.items);
+    expect(oncePerPost(statuses)).toBe(statuses);
   });
 });

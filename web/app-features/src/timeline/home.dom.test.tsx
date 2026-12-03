@@ -95,6 +95,70 @@ test("a post answers its actions: a boost reaches the server, and Quote opens th
   expect(composed).toEqual([{ kind: "quote", id: fake.idOf("bread") }]);
 });
 
+// One post appears once in a timeline (#3665): of a boost and its original, the later stands.
+
+test("a post and a boost of it show once on the home timeline, as the boost", async () => {
+  const { fake, data } = fakeData({
+    seed: {
+      people: scenario.people,
+      follows: [
+        { follower: "yuki", followee: "layla" },
+        { follower: "yuki", followee: "sam" },
+      ],
+      posts: [
+        { key: "novel", author: "layla", text: "Translating a short novel", language: "en", visibility: "public" },
+      ],
+      interactions: [{ kind: "boost", by: "sam", post: "novel" }],
+    },
+  });
+  const read = await data.queryClient.infiniteQuery(homeTimelineQuery(data));
+  // The server answers both: the boost, then the post.
+  expect(read.pages.flatMap((p) => p.items.map((s) => s.boost?.id ?? s.id))).toEqual([
+    fake.idOf("novel"),
+    fake.idOf("novel"),
+  ]);
+
+  await loadHomeTimeline(data);
+  renderFeature(data, <HomeTimeline />);
+
+  const [shown, ...more] = within(screen.getByRole("feed", { name: "Home timeline" })).getAllByRole("article");
+  expect(more).toHaveLength(0);
+  if (shown === undefined) throw new Error("test: the home timeline shows no post");
+  expect(within(shown).getAllByText("Translating a short novel")).toHaveLength(1);
+  expect(within(shown).getAllByText(/boosted/)).not.toHaveLength(0);
+});
+
+test("the reader's boost of a post shown leaves it where it is, once", async () => {
+  const { fake, data } = fakeData(server);
+  await loadHomeTimeline(data);
+  const user = renderFeature(
+    data,
+    <PostActions onCompose={() => undefined}>
+      <HomeTimeline />
+    </PostActions>,
+  );
+  const feed = within(screen.getByRole("feed", { name: "Home timeline" }));
+  const before = feed.getAllByRole("article");
+  const bread = post("Bread at ten on Saturday");
+  if (bread === undefined) throw new Error("test: the timeline shows no post of Yuki's");
+  expect(before.indexOf(bread)).toBe(1);
+  const boosts = fake.script("POST /statuses/{id}/boost");
+
+  await user.click(within(bread).getByRole("button", { name: /^Boost/ }));
+  await user.click(await screen.findByRole("menuitem", { name: "Boost" }));
+  /** Where each article the feed shows now was before the boost: the same two, in the same order. */
+  const places = () => feed.getAllByRole("article").map((article) => before.indexOf(article));
+  // At once, before the server answers, and once it did.
+  expect(places()).toEqual([0, 1]);
+  await boosts.served();
+  await waitFor(() => {
+    if (data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
+    if (within(bread).queryAllByRole("button", { name: /^Boost/, pressed: true }).length === 0)
+      throw new Error("the post does not say it is boosted");
+  });
+  expect(places()).toEqual([0, 1]);
+});
+
 test("a vote in a post's poll reaches the server", async () => {
   const { fake, data } = fakeData(server);
   await loadHomeTimeline(data);
