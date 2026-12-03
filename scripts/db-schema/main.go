@@ -269,7 +269,7 @@ func clean(ctx context.Context, dialect, url string) error {
 			path = path[:i]
 		}
 		for _, p := range []string{path, path + "-wal", path + "-shm", path + "-journal"} {
-			if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
+			if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) { //nolint:gosec // G703: the database file of the developer's DB_URL
 				return err
 			}
 		}
