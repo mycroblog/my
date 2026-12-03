@@ -19,7 +19,7 @@ import (
 
 // openSQLite opens the database file at path, applying the schema of the queue's tables
 // (10-infrastructure) when apply is set (see package schema for why executing the files matches
-// an Atlas apply).
+// my schema apply).
 func openSQLite(t *testing.T, path string, apply bool) *sqlite.DB {
 	t.Helper()
 	return openSQLiteWith(t, path, apply, uow.Options{})

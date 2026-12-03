@@ -478,7 +478,7 @@ type AppOptions struct {
 }
 
 // NewApp connects the adapters that cfg selects and builds the application services on them.
-// It does not apply the database schema (Atlas does, ADR-0023) and succeeds without it; the
+// It does not apply the database schema (my schema apply does, ADR-0023) and succeeds without it; the
 // readiness check reports a missing schema. It fails with a *instance.DomainMismatchError when
 // the database belongs to another host or account_domain (ADR-0018). Close the App to release
 // its connections.

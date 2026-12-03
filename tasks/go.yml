@@ -10,7 +10,7 @@ vars:
   GO_TOOL: go tool -modfile=tools/go.mod
   # The PostgreSQL tests whose result can differ between pgmem and a real server (ADR-0015 §3): pgmem is PostgreSQL
   # itself, so the SQL of the repository contracts is already checked on it, and a container adds only the connection
-  # over the network and its pool (Acquire*, OpenSQL*, Ready), Atlas against a real server (ApplySchema*), the
+  # over the network and its pool (Acquire*, OpenSQL*, Ready), my schema apply against a real server (ApplySchema*), the
   # isolation, locks, and deadlocks between connections (TransactionsAreReadCommitted, RetriesDeadlocks, *Lock*,
   # TxReads*, UnitOfWorkContract, RejectsForeignTransactions), the planner (AccountSearchUsesTermIndex), the size of a
   # real database (DatabaseSizerContract), SKIP LOCKED and LISTEN/NOTIFY of the queue, the key-value store, and the

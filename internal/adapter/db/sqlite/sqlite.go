@@ -63,7 +63,7 @@ var _ uow.UnitOfWork = (*DB)(nil)
 // them. In-memory databases are rejected: each connection would see its own database.
 //
 // Each connection keeps the statements it prepared (stmt_cache.go). Open does not apply the
-// schema; Atlas does (ADR-0023).
+// schema; my schema apply does (ADR-0023).
 func Open(ctx context.Context, dsn string, opts uow.Options) (*DB, error) {
 	name, err := normalizeDSN(dsn)
 	if err != nil {
@@ -220,7 +220,7 @@ func (d *DB) Close() error { return errors.Join(d.db.Close(), d.reads.Close()) }
 
 // Ready reports whether the database is reachable and its schema is applied, for the
 // readiness check. The schema counts as applied when every table of tables exists (the caller
-// passes the tables of the whole schema, schema.Tables(schema.SQLite)); Atlas applies the schema
+// passes the tables of the whole schema, schema.Tables(schema.SQLite)); my schema apply applies the schema
 // as a whole (ADR-0023), so a missing table means the schema was never applied or is out of date.
 func (d *DB) Ready(ctx context.Context, tables []string) error {
 	rows, err := d.db.QueryContext(ctx, "SELECT name FROM sqlite_schema WHERE type = 'table'")

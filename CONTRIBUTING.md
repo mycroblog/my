@@ -182,36 +182,35 @@ investigate), add the label `allow:full-ci`.
 
 ## Schema changes
 
-The desired-state schema files of each dialect are the source of truth. `my schema apply` applies them with the
-[Atlas](https://atlasgo.io/) Go library (Community Edition), and the Atlas CLI checks changes to them. Nobody writes migration SQL.
+The desired-state schema files of each dialect are the source of truth. `my schema apply` applies them with
+[schemycro](https://github.com/mycroblog/schemycro), the project's declarative schema library, which also checks changes to them
+(`db:lint`). Nobody writes migration SQL.
 
 - The desired state is one directory per module, `schema/<NN>-<module>/`, with a file per dialect, `sqlite.sql` and
   `postgres.sql` ([schema/README.md](schema/README.md)). Edit both files of the module that owns the table in the same
   pull request. Tables follow the kinds of [ADR-0020](docs/adr/0020-data-modeling-principles.md),
   [schema/README.md](schema/README.md#conventions) maps the logical types to each dialect's types, and each module's
   data model is the package comment of its Go packages.
-- What Atlas Community Edition cannot handle (extensions, sequences, views, triggers) stays out of the desired state.
+- What schemycro does not handle (extensions, sequences, identity columns, views, triggers) stays out of the desired state.
   PostgreSQL extensions go into `schema/ddl/postgres.bootstrap.sql`, an idempotent bootstrap script.
-- `scripts/install-atlas.sh` installs the Atlas CLI into `bin/atlas` with a pinned version and checksum, the version of the
-  library in `go.mod` (`scripts/task.sh db:atlas`; the `db:*` tasks run it for you). Nothing uses the features that need `atlas login`.
 
 ```sh
 scripts/task.sh db:apply                      # SQLite: apply the desired state to my.db with my schema apply
 scripts/task.sh db:diff                       # only print the SQL that would be applied (my schema apply -dry-run)
 scripts/task.sh db:reset                      # delete everything in the database, then apply (data is lost)
-scripts/task.sh db:check                      # db:reset, then check with Atlas that no difference is left (as CI does)
+scripts/task.sh db:check                      # db:reset, then check that a dry run plans nothing more (as CI does)
 scripts/task.sh db:check-all                  # db:check on SQLite and on the PostgreSQL container of db:up
 
-scripts/task.sh db:up DB_DIALECT=postgres     # start a PostgreSQL container (database `my`, Atlas's dev databases `my_dev` and `my_lint`)
+scripts/task.sh db:up DB_DIALECT=postgres     # start a PostgreSQL container (database `my`, dev databases `my_dev` and `my_lint`)
 scripts/task.sh db:apply DB_DIALECT=postgres  # likewise db:diff / db:reset / db:check
 scripts/task.sh db:down                       # delete the container and its data
 ```
 
-- `DB_URL` (the target database, an Atlas URL; `my schema apply` takes it as `database_url`, without `sqlite://`) and
-  `DB_DEV_URL` (the empty database Atlas normalizes differences with in `db:check`) change the connections.
-  A PostgreSQL URL is a schema-scoped URL with `search_path=public`.
+- `DB_URL` (the target database, `sqlite://<file>` or a PostgreSQL URL with `search_path=public`; `my schema apply` takes
+  it as `database_url`, without `sqlite://`) and `DB_LINT_DEV_URL` (the PostgreSQL database `db:lint` creates its scratch
+  schema in) change the connections.
 - `my schema apply` runs the bootstrap script itself, so a PostgreSQL outside the container needs nothing more for
-  `db:apply`; `db:check` and `db:lint` also need the bootstrap script on Atlas's dev databases.
+  `db:apply`; `db:lint` also needs the bootstrap script on its dev database, which `db:up` runs.
 - If a change fails to apply as a difference, recreate a development database with `scripts/task.sh db:reset`. From
   `v0.1.0` on, a pull request's schema change must upgrade the previous `main` without losing data:
   `scripts/task.sh db:lint DB_DIALECT=sqlite|postgres` finds destructive changes, and
@@ -292,8 +291,8 @@ scripts/task.sh go:sqlc-check  # fail when the generated code is stale (part of 
 - Database adapters pass the contract tests of `pkg/testkit` on both SQLite and PostgreSQL. Each module's contracts
   and flows are in `pkg/testkit/<module>test` (`uowtest.UnitOfWorkContract`, `webhooktest.WebhookFlows`); `pkg/testkit`
   keeps what every module shares (`Clock`, `IDGenerator`, the fakes, the fixtures) and imports none of them. Test
-  databases get the desired-state files run directly, in name order (the same SQL Atlas applies to an empty
-  database), but only those of the modules the test binary links: each `schema/<NN>-<module>` is a package that
+  databases get the desired-state files run directly, in name order (the same SQL `my schema apply` applies to an
+  empty database), but only those of the modules the test binary links: each `schema/<NN>-<module>` is a package that
   imports the packages of the modules it depends on, and a module's database adapter packages import it, so a change
   to one module's files reruns only the tests that use the module (ADR-0153 §3). A test that reads the tables of a
   module it does not import adds a blank import of that module's `schema` package.
@@ -311,7 +310,7 @@ scripts/task.sh go:sqlc-check  # fail when the generated code is stale (part of 
 - The PostgreSQL tests get their server from `pkg/testkit/pgtest`. By default it starts pgmem (PostgreSQL in memory)
   inside the test process, so no Docker is needed: one server per test binary, and each test copies a template
   database with the schema applied.
-  A test of what only a real server shows beyond pgmem (Atlas planning against the server, for example) calls
+  A test of what only a real server shows beyond pgmem (`my schema apply` against the server, for example) calls
   `pgtest.RequireRealServer(t)`: it skips on pgmem and runs in `scripts/task.sh go:test-postgres`.
 - To run against a real PostgreSQL, use one of these (CI runs `scripts/task.sh go:test-postgres`, the tests whose result can differ from pgmem, nightly):
   - `scripts/task.sh go:test-postgres`: starts a testcontainers-go container (`TEST_POSTGRES_IMAGE`, default

@@ -4,15 +4,15 @@
 // without depending on the working directory. The schema is one directory per module,
 // schema/<NN>-<module>, each a package that embeds the module's sqlite.sql and postgres.sql
 // (package ddl, ADR-0153 §3); Modules lists them all, and SQLite and Postgres hold their files
-// concatenated in name order, the order in which Atlas executes them.
+// concatenated in name order, the order in which they run.
 //
-// `my schema apply` applies these files with the Atlas Go library in every real deployment (and in
+// `my schema apply` applies these files with schemycro in every real deployment (and in
 // `scripts/task.sh db:apply`); PostgresBootstrap runs first on PostgreSQL. Database adapter tests
 // instead execute the files of the modules they link directly on a new, empty database
-// (pkg/testkit/sqlitetest, pgtest): on an empty database Atlas's plan consists of exactly the
-// statements in the files, and CI's `scripts/task.sh db:check-all` verifies, for both dialects,
-// that `my schema apply` applies the same files cleanly and that the Atlas CLI finds no diff left.
-// The Atlas CLI also checks changes to them (`scripts/task.sh db:lint`).
+// (pkg/testkit/sqlitetest, pgtest): on an empty database the plan creates the same tables, and
+// CI's `scripts/task.sh db:check-all` verifies, for both dialects, that `my schema apply` applies
+// the same files cleanly and that a dry run plans nothing more. schemycro also checks changes to
+// them (`scripts/task.sh db:lint`).
 //
 // Tables lists the tables a schema declares. The readiness check of the database adapters uses
 // it to decide whether the schema is applied: every declared table exists.
