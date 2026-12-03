@@ -7,7 +7,7 @@
 import { homeTimeline, ReportPanel } from "./screens";
 import { expect, test } from "./test";
 
-test("a person reports an account from its post, with another of its posts, and mutes it from the report", async ({
+test("a person reports an account from its post, with another of its posts, and mutes it for a day from the report", async ({
   page,
   signIn,
   fresh,
@@ -28,7 +28,7 @@ test("a person reports an account from its post, with another of its posts, and 
   await report.submit();
 
   await expect(report.sent).toBeVisible();
-  await report.after("Mute");
+  await report.after("Mute", "1 day");
   await report.done();
   // The line in the post's place ends with Undo, in the same paragraph.
   await expect(page.getByText(new RegExp(`^You muted @${author.username}(?:@\\S+)?\\.\\s*Undo$`))).toBeVisible();

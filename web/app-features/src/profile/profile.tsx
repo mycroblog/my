@@ -3,11 +3,11 @@
 // A profile (FR-006, the rough of #3047): the account of a handle, from useAccount() of @my/app-data, in its state
 // for the reader: their own, another local account, a remote one, a locked one, one they block or mute, one whose
 // server they mute. Its head: the banner, the avatar with the reader's actions at the other end of its row (on their
-// own, Edit profile, which leads to the form of the settings; on another's, the bell
-// of its new posts while the reader follows it, follow in its state, more: mute, block and remove a follower, each of
-// the last two after a confirmation, report it, and mute its server), the name with a locked account's lock and a bot's badge, the
-// handle with "Follows you" and the role badges, the bio, the fields, when it joined and its counts (each opening its
-// list, follows.tsx), the reader's private note on it, the lines of its state (blocked, muted, its server muted, locked,
+// own, Edit profile, which leads to the form of the settings; on another's, the bell of its new posts while the
+// reader follows it, follow in its state, more: mute for a chosen time, block and remove a follower, each of the last
+// two after a confirmation, report it, and mute its server), the name with a locked account's lock and a bot's badge,
+// the handle with "Follows you" and the role badges, the bio, the fields, when it joined and its counts (each opening
+// its list, follows.tsx), the reader's private note on it, the lines of its state (blocked, muted, its server muted, locked,
 // remote), and the featured hashtags. A moved account (ADR-0089 §4) says where it moved, its main action leading
 // there, with neither follow nor "Follows you"; an account that is not there (§15) shows back and a line, whatever
 // the reason. A failed action is told at the bottom of the page (usePostNotice). Under
@@ -25,6 +25,7 @@ import {
   ListColumn,
   MetaCount,
   MetaLine,
+  MuteDurationItems,
   nameOf,
   NoteEditor,
   NoteLine,
@@ -34,6 +35,7 @@ import {
   sentenceHandleOf,
   statusPath,
   TagList,
+  useMuteForTitle,
   VoiceRoomEntryLine,
 } from "@my/app-components";
 import { formatParts } from "../slots";
@@ -245,7 +247,8 @@ function Bell({ account, relationship, t }: { account: Account; relationship: Re
 type Asking = { readonly kind: "block" | "remove"; readonly busy: boolean };
 
 /**
- * The menu of what else the reader may do: open the original page of a remote account; mute the account, block it
+ * The menu of what else the reader may do: open the original page of a remote account; mute the account for the time
+ * chosen in a submenu (until unmuted, or a fixed time), or unmute it; block it
  * after a confirmation, remove it from their followers (while it follows them) after another, report it (report.tsx);
  * mute its server, or stop muting it (`mutedDomain`, the domain muted that the account's falls under).
  */
@@ -266,7 +269,8 @@ function More({
   const [asking, setAsking] = useState<Asking | undefined>(undefined);
   const [reporting, setReporting] = useState(false);
   const [open, setOpen] = useState(false);
-  const [panel, setPanel] = useState<"more" | "lists">("more");
+  const [panel, setPanel] = useState<"more" | "lists" | "mute">("more");
+  const muteFor = useMuteForTitle();
   const following = relationship.following ?? false;
   const lists = useLists(open && panel === "lists");
   const held = useAccountLists(account.id, open && panel === "lists");
@@ -285,9 +289,16 @@ function More({
     });
   };
   // Add to list, a submenu in the menu's place: each of the reader's lists a toggle, on while it holds the account,
-  // then New list, which opens the index with a new list's name.
-  const toLists =
-    panel === "lists" ? (
+  // then New list, which opens the index with a new list's name. Mute's, another: how long to mute.
+  const sub =
+    panel === "mute" ? (
+      <MuteDurationItems
+        title={handle}
+        onChoose={(duration) => {
+          void write("mute", () => change(account.id, { mute: duration }));
+        }}
+      />
+    ) : panel === "lists" ? (
       <>
         <MenuGroup
           checked={held === undefined ? [] : [...held]}
@@ -320,17 +331,17 @@ function More({
           if (!o) setPanel("more");
         }}
         sub={
-          panel === "lists"
-            ? {
-                title: t("profile.add_to_list"),
+          panel === "more"
+            ? undefined
+            : {
+                title: panel === "lists" ? t("profile.add_to_list") : muteFor,
                 onBack: () => {
                   setPanel("more");
                 },
               }
-            : undefined
         }
       >
-        {toLists ?? (
+        {sub ?? (
           <>
             {remote && (
               <MenuGroup>
@@ -356,8 +367,11 @@ function More({
                 id="mute"
                 icon="mute"
                 on={muting}
+                // Unmute is at once; Mute asks how long first.
+                opens={muting ? undefined : ""}
                 onAction={() => {
-                  void write(muting ? "unmute" : "mute", () => change(account.id, muting ? "unmute" : "mute"));
+                  if (muting) void write("unmute", () => change(account.id, "unmute"));
+                  else setPanel("mute");
                 }}
               >
                 {t(muting ? "profile.unmute" : "profile.mute")}

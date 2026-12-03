@@ -11,6 +11,7 @@ import { fakeOrigin, scenario, type FakeApi } from "@my/e2e/fake";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions, usePostActions, usePostCardSize, type ComposeRequest } from "./post-actions";
 import { fakeData, renderFeature } from "./test/feature";
+import { muteForTitle, muteLengths } from "./test/mute";
 import { HomeTimeline, loadHomeTimeline } from "./timeline/home";
 
 /**
@@ -229,6 +230,66 @@ test("Mute thread reaches the server, and the menu then offers Unmute thread, wh
   await user.click(post("Post 1").getByRole("button", { name: "More" }));
   expect(itemsOf()).toContain("Mute thread");
   expect(itemsOf()).not.toContain("Unmute thread");
+});
+
+// A mute for a time (#3657): Mute, on another's post, asks for how long in the More menu's place, under a head that
+// goes back to the menu's items.
+
+/** The words of the items of the menu that is open now, whatever it is named. */
+const openItems = () =>
+  screen
+    .getAllByRole("menuitem")
+    .map((item) => item.textContent)
+    .filter((words) => words !== "");
+
+/** Opens the More menu of sam's first loaf and chooses Mute; gives the head that says what the items are for. */
+async function muteLoaf({ user, post }: Awaited<ReturnType<typeof timeline>>) {
+  await user.click(post("The first loaf.").getByRole("button", { name: "More" }));
+  await user.click(within(await screen.findByRole("menu", { name: "More" })).getByRole("menuitem", { name: "Mute" }));
+  return screen.findByRole("heading", { name: muteForTitle() });
+}
+
+test("Mute, in the More menu of another's post, asks for how long; a length mutes the author for it, the post says so, and Undo unmutes", async () => {
+  const drawn = await timeline();
+  const { fake, user, written } = drawn;
+  const sam = fake.accountId("sam");
+  const muted = fake.script("POST /accounts/{id}/mute");
+  const unmuted = fake.script("DELETE /accounts/{id}/mute");
+
+  await muteLoaf(drawn);
+
+  expect(openItems()).toEqual([...muteLengths]);
+  expect(written()).toEqual([]);
+
+  await user.click(screen.getByRole("menuitem", { name: "7 days" }));
+
+  const { url, body } = await muted.arrived();
+  expect(url.pathname).toEndWith(`/accounts/${sam}/mute`);
+  expect(body).toEqual({ hide_notifications: true, duration: 604_800 });
+  expect(await screen.findByText(/^You muted /)).not.toBeNull();
+  await waitFor(() => {
+    if (screen.queryAllByRole("menu").length > 0) throw new Error("the menu is still open");
+  });
+
+  await user.click(screen.getByRole("button", { name: "Undo" }));
+
+  expect((await unmuted.arrived()).url.pathname).toEndWith(`/accounts/${sam}/mute`);
+  expect(written()).toEqual([`POST /accounts/${sam}/mute`, `DELETE /accounts/${sam}/mute`]);
+});
+
+test("Back, over the lengths of a post's mute, gives the More menu's items again and mutes nothing", async () => {
+  const drawn = await timeline();
+  const { user, written } = drawn;
+  const head = await muteLoaf(drawn);
+  if (head.parentElement === null) throw new Error("test: the head stands alone");
+
+  await user.click(within(head.parentElement).getByRole("button", { name: "Back" }));
+
+  await waitFor(() => {
+    if (!openItems().includes("Mute")) throw new Error("the menu does not offer Mute again");
+  });
+  expect(openItems()).not.toContain("1 hour");
+  expect(written()).toEqual([]);
 });
 
 test("a vote that gets no answer holds the choice while it is in flight, shows the poll again, and Try again sends it", async () => {

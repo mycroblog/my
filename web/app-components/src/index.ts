@@ -69,6 +69,7 @@ export {
   type EventWhen,
 } from "./event-time";
 export { languageName } from "./locale";
+export { muteDurations, MuteDurationItems, useMuteForTitle, type MuteDuration } from "./mute-duration";
 export {
   accountMovePath,
   accountPath,
@@ -126,7 +127,14 @@ export {
   TagList,
   type ProfileHeadProps,
 } from "./profile";
-export { Post, type PostAction, type PostPicker, type PostProps, type TranslationFailure } from "./post";
+export {
+  Post,
+  type PostAction,
+  type PostPicker,
+  type PostProps,
+  type PostSubmenu,
+  type TranslationFailure,
+} from "./post";
 export { excerptHtml, PostContent, ServerDomain, type ContentEmoji, type PostContentProps } from "./post-content";
 export { isRemote, QuoteContext, ReplyContext } from "./post-context";
 export { PostDetails } from "./post-details";
@@ -137,6 +145,7 @@ export {
   reportPanelLimits,
   type ReportAccount,
   type ReportAfter,
+  type ReportMute,
   type ReportCategory,
   type ReportDraft,
   type ReportPanelProps,

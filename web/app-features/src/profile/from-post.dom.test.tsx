@@ -108,6 +108,8 @@ for (const [author, item, route, line, undo] of cases)
     const sent = fake.script(route);
 
     await user.click(menu.getByRole("menuitem", { name: item }));
+    // Mute asks how long first, in the menu's place.
+    if (item === "Mute") await user.click(await screen.findByRole("menuitem", { name: "Until you unmute" }));
     if (item === "Block…") {
       const question = new RegExp(`^Block ${isolated(authors[author].handle)}\\?$`);
       const confirmation = within(await screen.findByRole("alertdialog", { name: question }));

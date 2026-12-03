@@ -289,6 +289,60 @@ describe("the viewer's relationship with an account", () => {
   });
 });
 
+// A mute for a time (#3657): the reader chooses how long, and the server ends the mute then.
+describe("a mute of an account", () => {
+  const shown = (data: AppData, id: string) => probe(data, () => useRelationship(id));
+
+  for (const [duration, said] of [
+    [86_400, "a day"],
+    [0, "until unmuted"],
+  ] as const)
+    test(`${said} sends POST /accounts/{id}/mute with the duration ${String(duration)}, and the account is muted`, async () => {
+      const { fake, data, requests } = fakeData();
+      const marco = fake.accountId("marco");
+      const sent = fake.script("POST /accounts/{id}/mute");
+      await data.queryClient.query(relationshipQuery(data, marco));
+      expect(shown(data, marco)?.muting).toBe(false);
+
+      await changeRelationship(data, marco, { mute: duration });
+
+      expect(writes(requests)).toEqual([`POST /accounts/${marco}/mute`]);
+      expect(sent.seen.map((s) => s.body)).toEqual([{ hide_notifications: true, duration }]);
+      expect(shown(data, marco)?.muting).toBe(true);
+    });
+
+  test("a mute of no length chosen sends no duration", async () => {
+    const { fake, data } = fakeData();
+    const marco = fake.accountId("marco");
+    const sent = fake.script("POST /accounts/{id}/mute");
+
+    await changeRelationship(data, marco, "mute");
+
+    expect(sent.seen).toHaveLength(1);
+    const body: unknown = sent.seen[0]?.body;
+    expect(typeof body === "object" && body !== null && "duration" in body).toBe(false);
+  });
+
+  test("a mute for an hour is listed with its end an hour on; one until unmuted with no end", async () => {
+    const { fake, data } = fakeData();
+    const [marco, hana] = [fake.accountId("marco"), fake.accountId("hana")];
+    const from = Date.now();
+    await changeRelationship(data, marco, { mute: 3600 });
+    await changeRelationship(data, hana, { mute: 0 });
+    const to = Date.now();
+
+    const answer = await fake.serve(new Request(`${fakeOrigin}/api/v1/mutes`));
+    const { items } = (await answer.json()) as { items: { account: { id: string }; expires_at?: string }[] };
+    const ends = (id: string) => items.find((mute) => mute.account.id === id)?.expires_at;
+    const end = Date.parse(ends(marco) ?? "");
+    // The server keeps the end to the second.
+    expect(end).toBeGreaterThanOrEqual(Math.floor(from / 1000) * 1000 + 3_600_000);
+    expect(end).toBeLessThanOrEqual(to + 3_600_000);
+    expect(items.some((mute) => mute.account.id === hana)).toBe(true);
+    expect(ends(hana)).toBeUndefined();
+  });
+});
+
 describe("useAccount", () => {
   test("shows a post's author from the cache at once, with no request", async () => {
     const { fake, data, requests } = fakeData(followed());

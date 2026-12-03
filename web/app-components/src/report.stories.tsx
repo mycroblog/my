@@ -6,8 +6,8 @@
 // menu (no posts, never forwarded), and an event's whose organizer the reader may not see, before and once sent; a
 // violation with the rules it breaks, a remote account's report sent to its server too, the account's posts loading,
 // failing and none, more posts on their way, failing, and read; sending, refused by the server, and a comment it
-// refused; and once sent, with mute and block, one muted and one that failed, and for an account the reader
-// mutes already. Each answers the reader's choices as the feature does, and sends nothing.
+// refused; and once sent, with mute and block, the menu of how long to mute open, one muted and one that failed, and
+// for an account the reader mutes already. Each answers the reader's choices as the feature does, and sends nothing.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
@@ -17,6 +17,7 @@ import {
   ReportPanel,
   type ReportAfter,
   type ReportDraft,
+  type ReportMute,
   type ReportPanelProps,
   type ReportPost,
   type ReportPosts,
@@ -65,6 +66,7 @@ const read = (over: Partial<ReportPosts> = {}): ReportPosts => ({
 });
 
 const ready: ReportAfter = { state: "ready", onPress: () => undefined };
+const muteReady: ReportMute = { state: "ready", onMute: () => undefined };
 
 type Shown = Omit<ReportPanelProps, "onChange" | "onSend" | "onClose" | "draft" | "instance" | "rules"> & {
   draft?: ReportDraft | undefined;
@@ -131,7 +133,7 @@ export const FromEventOrganizerUnavailableSent: Story = {
   args: {
     target: { kind: "event", account: unavailable, name: "Night market tour" },
     phase: "sent",
-    mute: ready,
+    mute: muteReady,
     block: ready,
   },
 };
@@ -225,13 +227,17 @@ export const CommentRefused: Story = {
   },
 };
 /** Sent: what comes of it, then mute and block. */
-export const Sent: Story = { args: { target: fromPost, phase: "sent", mute: ready, block: ready } };
+export const Sent: Story = { args: { target: fromPost, phase: "sent", mute: muteReady, block: ready } };
+/** Sent, the menu of Mute open: how long to mute, until unmuted or a fixed time. */
+export const SentMuteFor: Story = {
+  args: { target: fromPost, phase: "sent", mute: { ...muteReady, defaultOpen: true }, block: ready },
+};
 /** Sent, the account muted from it, and a block that failed. */
 export const SentMutedBlockFailed: Story = {
   args: {
     target: fromPost,
     phase: "sent",
-    mute: { state: "done", onPress: () => undefined },
+    mute: { state: "done", onMute: () => undefined },
     block: { state: "failed", onPress: () => undefined },
   },
 };

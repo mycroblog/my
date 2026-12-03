@@ -854,6 +854,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   for (const from of o.followRequests?.from ?? []) requested.add(`${personOf(from).username}>${viewer}`);
   const blocking = new Set(restrictions.filter((r) => r.kind === "block").map((r) => `${r.by}>${r.target}`));
   const muting = new Set(restrictions.filter((r) => r.kind === "mute").map((r) => `${r.by}>${r.target}`));
+  /** When each timed mute ends, by its edge; a mute without one lasts until the reader unmutes. */
+  const muteEnds = new Map<string, string>();
   const follows_ = (a: string, b: string) => following.has(`${a}>${b}`);
   /**
    * The follows a person's counts take in beyond the seed's people (with people of servers the seed's federates
@@ -2966,7 +2968,13 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
 
   // ---- Answers ------------------------------------------------------------------------------------------------------
 
-  function change(id: string, what: "follow" | "block" | "mute", add: boolean): Answer<"POST /accounts/{id}/follow"> {
+  /** A follow, a block or a mute done (`add`) or undone; a mute for `seconds` ends then (0 until unmuted). */
+  function change(
+    id: string,
+    what: "follow" | "block" | "mute",
+    add: boolean,
+    seconds = 0,
+  ): Answer<"POST /accounts/{id}/follow"> {
     const other = usernameOf.get(id);
     if (other === undefined) return notFound();
     const edge = `${viewer}>${other}`;
@@ -2982,8 +2990,12 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         following.delete(`${other}>${viewer}`);
       } else blocking.delete(edge);
     }
-    if (what === "mute" && add) muting.add(edge);
-    if (what === "mute" && !add) muting.delete(edge);
+    if (what === "mute") {
+      if (add) muting.add(edge);
+      else muting.delete(edge);
+      muteEnds.delete(edge);
+      if (add && seconds > 0) muteEnds.set(edge, new Date(Date.now() + seconds * 1000).toISOString());
+    }
     // An account the reader no longer follows leaves every list of theirs (ADR-0013 §11).
     if (!following.has(edge)) for (const l of lists) l.members = l.members.filter((x) => x !== other);
     return { status: 200, body: relationshipOf(id) };
@@ -3529,7 +3541,14 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       const muted = [...muting]
         .map((edge) => edge.split(">") as [string, string])
         .filter(([by]) => by === viewer)
-        .map(([, target]): Schema<"MutedAccount"> => ({ account: accountOf(target), hide_notifications: true }));
+        .map(([, target]): Schema<"MutedAccount"> => {
+          const ends = muteEnds.get(`${viewer}>${target}`);
+          return {
+            account: accountOf(target),
+            hide_notifications: true,
+            ...(ends === undefined ? {} : { expires_at: ends }),
+          };
+        });
       const { from, body } = page(muted, query, (m) => m.account.id);
       if (from > 0) await late();
       return { status: 200, body };
@@ -3611,7 +3630,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     "DELETE /accounts/{id}/follow": ({ params }) => change(params.id, "follow", false),
     "POST /accounts/{id}/block": ({ params }) => change(params.id, "block", true),
     "DELETE /accounts/{id}/block": ({ params }) => change(params.id, "block", false),
-    "POST /accounts/{id}/mute": ({ params }) => change(params.id, "mute", true),
+    "POST /accounts/{id}/mute": ({ params, body }) => change(params.id, "mute", true, body?.duration),
     "DELETE /accounts/{id}/mute": ({ params }) => change(params.id, "mute", false),
     "PUT /accounts/{id}/note": ({ params, body }) => noted(params.id, body.note),
     "DELETE /accounts/{id}/note": ({ params }) => noted(params.id, ""),
