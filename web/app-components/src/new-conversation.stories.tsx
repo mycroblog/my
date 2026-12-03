@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Starting a direct message from the Direct messages screen (FR-212, #3661), in grey, as live options for the decider
-// (ADR-0168 §1, ADR-0169 §9), with static samples: where New message sits on the list (with conversations, and with
-// none), and the screen it opens, where the reader picks people by search, sees and removes whom they picked, and
-// writes in the reply in place's box, whose audience is Direct and nothing else. Each screen is shown empty, with
-// accounts found, with people picked and written to, and with a send refused. The words are placeholders.
+// Starting a direct message from the Direct messages screen (FR-212, #3661), with static samples: New message on the
+// list, a row of its own over the conversations (the pick dm-new-entry row), also over the line of an empty list; and
+// the screen it opens (the pick dm-new-message chips), one form under the back button: the To field, whom the reader
+// picked as chips (face, name, handle, ×) before where they type, what the search found opening under it, then the
+// reply in place's box, its audience Direct and nothing else, Send unusable until someone is picked. Each screen is
+// shown empty, with accounts found, with text written and nobody picked, with people picked, and with a send refused.
+// The words are placeholders of the copy, in `words`, to be swapped.
 
 import { rootPx } from "@my/design-tokens";
-import { Options } from "@my/devtools/options";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useId, type ReactNode } from "react";
 import {
@@ -22,15 +23,10 @@ import {
   FeedNotice,
   FormAlert,
   FoundRows,
-  GroupHeading,
   IconButton,
   OpenRow,
-  Row,
-  RowItem,
-  RowList,
   ScreenStack,
   ScreenTitle,
-  SearchField,
   Stack,
   StateText,
   useLocale,
@@ -38,7 +34,7 @@ import {
 import { PlainTextEditor } from "@my/design-system/editor";
 import { ago, images } from "@my/design-system/samples";
 import { AccountLine } from "./account";
-import { ConversationHead, ConversationLine, ConversationReply, ConversationText } from "./conversation";
+import { ConversationLine, ConversationReply, ConversationText } from "./conversation";
 import { accountOf } from "./post.samples";
 
 const rem = (px: number) => `${px / rootPx}rem`;
@@ -54,25 +50,17 @@ const words = {
     back: "Direct messages",
     title: "New message",
     newMessage: "New message",
-    entryHint: "Pick people, then write. Only they can see it.",
-    entryField: "New message to…",
+    entryHint: "Only the people you pick can see it.",
     empty: "No direct messages yet.",
     unread: "Unread",
     more: "More",
     to: "To",
-    find: "Find people",
-    findHint: "A name, or a whole @user@server of another server.",
+    find: "Name or @user@server",
     found: "People found",
-    picked: "People to send to",
     add: "Add",
     added: "Added",
-    remove: "Remove",
     removeName: (name: string) => `Remove ${name}`,
-    clear: "Clear",
-    write: "Write",
-    change: "Change people",
     nobody: "Pick who to send to",
-    toNames: (names: string) => `To ${names}`,
     form: (names: string) => `Your message to ${names}`,
     sendTo: (names: string) => `Send to ${names}`,
     direct: "Direct",
@@ -95,25 +83,17 @@ const words = {
     back: "DM",
     title: "新しいメッセージ",
     newMessage: "新しいメッセージ",
-    entryHint: "相手を選んでから書きます。見られるのは相手だけです。",
-    entryField: "新しいメッセージの宛先…",
+    entryHint: "見られるのは選んだ相手だけです。",
     empty: "DM はまだありません。",
     unread: "未読",
     more: "その他",
     to: "宛先",
-    find: "相手を探す",
-    findHint: "名前か、ほかのサーバーの人は @user@server を丸ごと。",
+    find: "名前か @user@server",
     found: "見つかった人",
-    picked: "送る相手",
     add: "追加",
     added: "追加済み",
-    remove: "外す",
     removeName: (name: string) => `${name} を外す`,
-    clear: "消去",
-    write: "書く",
-    change: "相手を変える",
     nobody: "送る相手を選んでください",
-    toNames: (names: string) => `宛先: ${names}`,
     form: (names: string) => `${names} へのメッセージ`,
     sendTo: (names: string) => `${names} に送信する`,
     direct: "ダイレクト",
@@ -158,11 +138,9 @@ const accounts = {
 
 type Account = ReturnType<typeof accountOf>;
 
-/** A column of the timeline's width, with its side margin, in grey: the information design before any colour. */
+/** A column of the timeline's width, with its side margin. */
 const Column = ({ children }: { children: ReactNode }) => (
-  <div style={{ maxWidth: rem(600), paddingInline: rem(16), paddingBlock: rem(16), filter: "grayscale(1)" }}>
-    {children}
-  </div>
+  <div style={{ maxWidth: rem(600), paddingInline: rem(16), paddingBlock: rem(16) }}>{children}</div>
 );
 
 const names = (lang: Lang, list: Account[]) =>
@@ -171,21 +149,16 @@ const names = (lang: Lang, list: Account[]) =>
 // ---------------------------------------------------------------------------------------------------------------------
 // The list, and where New message sits on it.
 
-/** The entry to a new message, by where it sits. */
-type EntryPlace = "button" | "row" | "field";
-
-function NewEntry({ place, w }: { place: EntryPlace; w: W }) {
-  const id = useId();
-  if (place === "button")
-    return (
-      <Row justify="end">
-        <Button kind="secondary" size="target">
-          {w.newMessage}
-        </Button>
-      </Row>
-    );
-  if (place === "row") return <OpenRow href="/conversations/new" icon="add" title={w.newMessage} hint={w.entryHint} />;
-  return <SearchField id={id} label={w.entryField} labelHidden clearLabel={w.clear} onChange={() => undefined} />;
+/**
+ * New message: a row that opens the new message's screen, its glyph, its name over the line that says who sees what is
+ * sent, and the chevron; on the raised surface, a group of its own apart from the conversations under it.
+ */
+function NewEntry({ w }: { w: W }) {
+  return (
+    <div style={{ background: "var(--color-surface-raised)", borderRadius: rem(8), paddingInline: rem(12) }}>
+      <OpenRow href="/conversations/new" icon="add" title={w.newMessage} hint={w.entryHint} />
+    </div>
+  );
 }
 
 function Conversations({ lang, w }: { lang: Lang; w: W }) {
@@ -219,19 +192,16 @@ function Conversations({ lang, w }: { lang: Lang; w: W }) {
   );
 }
 
-/** The Direct messages list with each place of New message; `empty`, with no conversation. */
+/** The Direct messages list, New message over it; `empty`, with no conversation. */
 function ListEntry({ empty = false }: { empty?: boolean }) {
   const lang = useLang();
   const w = words[lang];
-  const list = (place: EntryPlace) => (
-    <ScreenStack>
-      <NewEntry place={place} w={w} />
-      {empty ? <FeedNotice>{w.empty}</FeedNotice> : <Conversations lang={lang} w={w} />}
-    </ScreenStack>
-  );
   return (
     <Column>
-      <Options id="dm-new-entry" variants={{ button: list("button"), row: list("row"), field: list("field") }} />
+      <ScreenStack>
+        <NewEntry w={w} />
+        {empty ? <FeedNotice>{w.empty}</FeedNotice> : <Conversations lang={lang} w={w} />}
+      </ScreenStack>
     </Column>
   );
 }
@@ -239,32 +209,35 @@ function ListEntry({ empty = false }: { empty?: boolean }) {
 // ---------------------------------------------------------------------------------------------------------------------
 // The new message's screen.
 
-/** What the screen shows: nothing yet, accounts found while one is picked, two picked and written to, a send refused. */
-type State = "empty" | "found" | "picked" | "refused";
+/**
+ * What the screen shows: nothing yet; accounts found while one is picked; text written with nobody picked; two picked
+ * and written to; a send refused.
+ */
+type State = "empty" | "found" | "nobody" | "picked" | "refused";
 
 /** Whom each state has picked, what it found, and what was written. */
 function sampleOf(lang: Lang, state: State) {
   const a = accounts[lang];
   const w = words[lang];
   return {
-    picked: state === "empty" ? [] : state === "found" ? [a.mika] : [a.mika, a.sora],
+    picked: state === "empty" || state === "nobody" ? [] : state === "found" ? [a.mika] : [a.mika, a.sora],
     found: state === "found" ? [a.sora, a.sorawit, a.sota] : [],
     query: state === "found" ? w.query : "",
-    text: state === "picked" || state === "refused" ? w.written : "",
+    text: state === "nobody" || state === "picked" || state === "refused" ? w.written : "",
     refused: state === "refused",
   };
 }
 
 type Sample = ReturnType<typeof sampleOf>;
 
-/** The reply in place's box: to whom (or that nobody is picked yet), Direct, the text, tools, count and Send. */
-function MessageBox({ s, w, lang, to = true }: { s: Sample; w: W; lang: Lang; to?: boolean }) {
+/** The reply in place's box: Direct, which nothing changes, the text, its tools, the count, and Send. */
+function MessageBox({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
   const who = names(lang, s.picked);
   const nobody = s.picked.length === 0;
   return (
     <ConversationReply
       label={w.form(nobody ? w.to : who)}
-      to={to ? (nobody ? w.nobody : w.toNames(who)) : w.direct}
+      to={w.direct}
       visibility={w.direct}
       tools={
         <>
@@ -274,7 +247,13 @@ function MessageBox({ s, w, lang, to = true }: { s: Sample; w: W; lang: Lang; to
       }
       count={<CharCount left={500 - s.text.length} near={20} label={String(500 - s.text.length)} />}
       action={
-        <Button kind="primary" size="timeline" isDisabled={nobody} aria-label={nobody ? w.send : w.sendTo(who)}>
+        <Button
+          // With nobody picked, Send loses its fill as well as its use: a faded primary still read as one to press.
+          kind={nobody ? "secondary" : "primary"}
+          size="timeline"
+          isDisabled={nobody}
+          aria-label={nobody ? w.send : w.sendTo(who)}
+        >
           {w.send}
         </Button>
       }
@@ -317,32 +296,51 @@ function FoundPeople({ s, w }: { s: Sample; w: W }) {
   );
 }
 
-/** A person picked, as a chip: their face and name, and × to remove them. */
-function Chip({ a, w, inField = false }: { a: Account; w: W; inField?: boolean }) {
+/**
+ * A person picked, as a chip on the page's surface in the To field: their face, their name over their whole handle,
+ * muted and small, which breaks anywhere rather than lose its server (two people of one name told apart, at 320 px
+ * too), and × to remove them, a finger's target at every pointer.
+ */
+function Chip({ a, w }: { a: Account; w: W }) {
   return (
     <span
       style={{
         display: "inline-flex",
         alignItems: "center",
-        gap: rem(6),
-        paddingInlineStart: rem(4),
-        borderRadius: rem(999),
-        background: inField ? "var(--color-surface)" : "var(--color-surface-raised)",
+        gap: rem(8),
+        paddingInlineStart: rem(8),
+        paddingBlock: rem(2),
+        borderRadius: rem(12),
+        background: "var(--color-surface)",
         maxWidth: "100%",
+        minWidth: 0,
       }}
     >
       <Avatar name={a.display_name} src={a.avatar?.small.url} size="inline" decorative />
-      <bdi style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{a.display_name}</bdi>
-      <IconButton icon="close" label={w.removeName(a.display_name)} />
+      <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.25 }}>
+        <bdi>{a.display_name}</bdi>
+        <bdi
+          dir="ltr"
+          style={{
+            fontSize: "0.8125em",
+            color: "var(--color-muted-text)",
+            overflowWrap: "anywhere",
+            textAlign: "start",
+          }}
+        >
+          @{a.username}@{a.domain}
+        </bdi>
+      </span>
+      <IconButton icon="close" square label={w.removeName(a.display_name)} />
     </span>
   );
 }
 
 /**
- * Chips: one form, as mail writes it. Its first line is the To field: whom the reader picked as chips, each with ×,
- * then where they type a name; what it finds opens under it, inside the form; then the text and Send.
+ * The new message: one form, as mail writes it. Its first line is the To field: whom the reader picked as chips, each
+ * with ×, then where they type a name or a handle; what it finds opens under it; then the reply in place's box.
  */
-function ChipsScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
+function NewMessageScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
   const id = useId();
   return (
     <ScreenStack>
@@ -356,18 +354,18 @@ function ChipsScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
             paddingBlock: rem(4),
           }}
         >
-          <Row wrap align="center" gap="entry-caption">
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: rem(6) }}>
             <label htmlFor={id} style={{ opacity: 0.7 }}>
               {w.to}
             </label>
             {s.picked.map((a) => (
-              <Chip key={a.id} a={a} w={w} inField />
+              <Chip key={a.id} a={a} w={w} />
             ))}
             <input
               id={id}
               type="search"
               defaultValue={s.query}
-              placeholder={s.picked.length === 0 ? w.find : undefined}
+              placeholder={w.find}
               autoComplete="off"
               style={{
                 flex: `1 1 ${rem(96)}`,
@@ -380,103 +378,11 @@ function ChipsScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
                 outline: "none",
               }}
             />
-          </Row>
+          </div>
         </div>
         <FoundPeople s={s} w={w} />
       </Stack>
-      <MessageBox s={s} w={w} lang={lang} to={false} />
-    </ScreenStack>
-  );
-}
-
-/**
- * Rows: the list members' screen, as it is. The field finds people, what it found under it with Add; whom the reader
- * picked as rows under To, each with Remove; then the reply in place's box, its line naming them.
- */
-function RowsScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
-  const id = useId();
-  return (
-    <ScreenStack>
-      {head(w)}
-      <SearchField
-        id={id}
-        label={w.find}
-        hint={w.findHint}
-        defaultValue={s.query}
-        clearLabel={w.clear}
-        onChange={() => undefined}
-      />
-      <FoundPeople s={s} w={w} />
-      {s.picked.length > 0 && (
-        <Stack gap="entry-caption">
-          <GroupHeading>{w.to}</GroupHeading>
-          <RowList label={w.picked}>
-            {s.picked.map((a) => (
-              <RowItem key={a.id}>
-                <AccountLine
-                  account={a}
-                  end={
-                    <Button size="timeline" kind="quiet" aria-label={w.removeName(a.display_name)}>
-                      {w.remove}
-                    </Button>
-                  }
-                />
-              </RowItem>
-            ))}
-          </RowList>
-        </Stack>
-      )}
       <MessageBox s={s} w={w} lang={lang} />
-    </ScreenStack>
-  );
-}
-
-/**
- * Steps: first whom, then what. The first step picks: the chips of whom the reader picked, the field, what it found,
- * and Write, which needs one picked. The second writes under the head the conversation will have (the people's faces
- * and names, Change to go back to the first step), so the reader sees the conversation it starts.
- */
-function StepsScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
-  const id = useId();
-  if (s.text === "")
-    return (
-      <ScreenStack>
-        {head(w)}
-        {s.picked.length > 0 && (
-          <Row wrap gap="chip-spacing" role="group" aria-label={w.picked}>
-            {s.picked.map((a) => (
-              <Chip key={a.id} a={a} w={w} />
-            ))}
-          </Row>
-        )}
-        <SearchField
-          id={id}
-          label={w.find}
-          hint={w.findHint}
-          defaultValue={s.query}
-          clearLabel={w.clear}
-          onChange={() => undefined}
-        />
-        <FoundPeople s={s} w={w} />
-        <Row justify="end">
-          <Button kind="primary" size="target" isDisabled={s.picked.length === 0}>
-            {w.write}
-          </Button>
-        </Row>
-      </ScreenStack>
-    );
-  return (
-    <ScreenStack>
-      <ConversationHead
-        back={<BackButton onPress={() => undefined}>{w.back}</BackButton>}
-        faces={s.picked.map((a) => (
-          <Avatar key={a.id} name={a.display_name} src={a.avatar?.small.url} size="row" decorative />
-        ))}
-        more={<IconButton icon="edit" label={w.change} />}
-      >
-        {names(lang, s.picked)}
-      </ConversationHead>
-      <MessageBox s={s} w={w} lang={lang} to={false} />
     </ScreenStack>
   );
 }
@@ -484,17 +390,9 @@ function StepsScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
 function NewMessage({ state }: { state: State }) {
   const lang = useLang();
   const w = words[lang];
-  const s = sampleOf(lang, state);
   return (
     <Column>
-      <Options
-        id="dm-new-message"
-        variants={{
-          chips: <ChipsScreen s={s} w={w} lang={lang} />,
-          rows: <RowsScreen s={s} w={w} lang={lang} />,
-          steps: <StepsScreen s={s} w={w} lang={lang} />,
-        }}
-      />
+      <NewMessageScreen s={sampleOf(lang, state)} w={w} lang={lang} />
     </Column>
   );
 }
@@ -505,7 +403,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The list with conversations, New message in each place. */
+/** The list with conversations, New message over them. */
 export const ListWithEntry: Story = { render: () => <ListEntry /> };
 /** The list with none: New message stays where it is, over a line that says there is none yet. */
 export const ListEmpty: Story = { render: () => <ListEntry empty /> };
@@ -513,7 +411,9 @@ export const ListEmpty: Story = { render: () => <ListEntry empty /> };
 export const Empty: Story = { render: () => <NewMessage state="empty" /> };
 /** Mika picked; "so" finds Sora, Sorawit and Sōta. */
 export const Found: Story = { render: () => <NewMessage state="found" /> };
-/** Mika, of this server, and Sora, of another, picked, and a message written. */
+/** A message written, nobody picked: Send still cannot be pressed. */
+export const NobodyPicked: Story = { render: () => <NewMessage state="nobody" /> };
+/** Mika, of this server, and Sora, of another, picked, and a message written: Send can be pressed. */
 export const Picked: Story = { render: () => <NewMessage state="picked" /> };
 /** The send refused: what was written stays, a line before Send says why. */
 export const Refused: Story = { render: () => <NewMessage state="refused" /> };
