@@ -459,6 +459,14 @@
     "defaultMessage": "{failure}。必要なら直してから、投稿するか予約し直してください。",
     "description": "The composer's alert on a draft whose scheduled post failed: failure is compose.schedule.failed (when and why), followed by what the reader may do now."
   },
+  "compose.orphan": {
+    "defaultMessage": "{failure}。",
+    "description": "The composer's alert on a draft of a reply whose scheduled post failed because the post it replies to is no longer available: failure is compose.schedule.failed (when and why). compose.orphan.new and compose.drafts.delete follow it."
+  },
+  "compose.orphan.new": {
+    "defaultMessage": "新しい投稿にする",
+    "description": "The action after compose.orphan: turns the reply into a new post, with what is written kept, for the reader to post. Nothing is posted yet."
+  },
   "compose.conflict": {
     "defaultMessage": "この下書きがあとから別の端末で保存されたため、ここでの変更は保存されませんでした。",
     "description": "The composer's error when a save of a draft is refused for a newer one saved elsewhere."
@@ -517,7 +525,7 @@
   },
   "compose.drafts.delete": {
     "defaultMessage": "削除…",
-    "description": "A draft's menu item that deletes it, after asking."
+    "description": "The action that deletes a draft, after asking: a draft's menu item in the drafts' list, and the action after compose.orphan in the composer."
   },
   "compose.drafts.delete.title": {
     "defaultMessage": "この下書きを削除しますか？",

@@ -3,7 +3,8 @@
 // A draft of a reply whose scheduled post failed because the post it replies to is gone (reply_unavailable, #3664), as
 // the composer opens it from its notification, with static samples. The form's alert before Post says so, then offers
 // the two ways out after its sentence: make it a new post, which turns the composer into a new post with the text kept,
-// for the reader to post; and Delete…, which asks first, as the drafts' list does. The words are placeholders.
+// for the reader to post; and Delete…, which asks first, as the drafts' list does. The words are the catalog's; the
+// composer itself shows it in the Compose stories of @my/app (ReplyOrphaned).
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -36,7 +37,7 @@ const words = {
     placeholder: "What's on your mind?",
     text: "@sam The sourdough came out flat again. Trying your overnight proof this weekend.",
     // Why, with the time it was for, in a sentence of its own; then the actions.
-    failed: "Scheduled for yesterday at 9:00, not posted: the post it replies to is gone.",
+    failed: "Scheduled for yesterday at 9:00, not posted: the post it replies to is no longer available.",
     makeNew: "Make it a new post",
     delete: "Delete…",
     post: "Post",
@@ -58,7 +59,7 @@ const words = {
     label: "本文",
     placeholder: "いまどうしてる？",
     text: "@sam サワードウがまたぺたんこに。週末は教わった一晩発酵でやってみます。",
-    failed: "昨日 9:00 に予約していましたが、投稿できませんでした。返信先の投稿がなくなっています。",
+    failed: "昨日 9:00 に投稿できませんでした: 返信先の投稿が見られなくなりました。",
     makeNew: "新しい投稿にする",
     delete: "削除…",
     post: "投稿",
@@ -68,9 +69,9 @@ const words = {
     schedule: "予約",
     left: "420",
     ask: "この下書きを削除しますか？",
-    askText: "すべての端末から削除されます。元に戻せません。",
+    askText: "すべての端末から消えます。取り消せません。",
     cancel: "キャンセル",
-    confirm: "削除",
+    confirm: "削除する",
   },
 } as const;
 

@@ -11,6 +11,7 @@
 // - Close or Escape with a written post: the post is discarded, and a notice offers Undo for a moment, which opens the
 //   composer again with the post. Nothing is asked: Escape is often pressed by mistake around an input method. A draft
 //   opened from the server closes without a word, and the server keeps it as it was last saved.
+// - Delete… (a reply whose post is gone), once confirmed: its draft is deleted on the server, and the composer closes.
 // - Leaving by accident (the backdrop, or the app closing it without a word): the
 //   post is saved as a draft on the server, without a word, and kept here, so that opening the composer for the same
 //   target (New post, or Reply or Quote on the same post) brings it back. A post on an event's board is kept here
@@ -142,7 +143,7 @@ async function load(id: string, writes: ComposeWrites, settings: ComposeSettings
 }
 
 /** How the composer was left. */
-type Leaving = "posted" | "kept" | "close" | "dismiss";
+type Leaving = "posted" | "kept" | "close" | "dismiss" | "deleted";
 
 function Open({
   initial,
@@ -205,6 +206,9 @@ function Open({
       }}
       onNewer={() => {
         onNewer(c.draft);
+      }}
+      onDelete={() => {
+        onLeave("deleted", c.draft);
       }}
     />
   );
@@ -390,6 +394,9 @@ export function ComposeLayer({
         setDiscarded(undefined);
         setSaved(true);
       }
+    } else if (how === "deleted") {
+      // Deleted after asking: here, and on the server once what was being saved of it is saved.
+      kept.forget(d, writes);
     } else if (editing) {
       // An edit is no post of its own: left by accident it is kept here alone, and closed it goes without a word, the
       // post as it was.

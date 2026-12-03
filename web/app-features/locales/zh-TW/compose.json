@@ -459,6 +459,14 @@
     "defaultMessage": "{failure}。必要時請編輯，然後再次發布或排程。",
     "description": "The composer's alert on a draft whose scheduled post failed: failure is compose.schedule.failed (when and why), followed by what the reader may do now."
   },
+  "compose.orphan": {
+    "defaultMessage": "{failure}。",
+    "description": "The composer's alert on a draft of a reply whose scheduled post failed because the post it replies to is no longer available: failure is compose.schedule.failed (when and why). compose.orphan.new and compose.drafts.delete follow it."
+  },
+  "compose.orphan.new": {
+    "defaultMessage": "改為新貼文",
+    "description": "The action after compose.orphan: turns the reply into a new post, with what is written kept, for the reader to post. Nothing is posted yet."
+  },
   "compose.conflict": {
     "defaultMessage": "此草稿稍後已在另一台裝置上儲存，所以你在這裡的變更未被儲存。",
     "description": "The composer's error when a save of a draft is refused for a newer one saved elsewhere."
@@ -517,7 +525,7 @@
   },
   "compose.drafts.delete": {
     "defaultMessage": "刪除…",
-    "description": "A draft's menu item that deletes it, after asking."
+    "description": "The action that deletes a draft, after asking: a draft's menu item in the drafts' list, and the action after compose.orphan in the composer."
   },
   "compose.drafts.delete.title": {
     "defaultMessage": "要刪除此草稿嗎？",
