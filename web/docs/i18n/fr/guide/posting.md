@@ -119,7 +119,7 @@ Un article est une longue publication avec un titre, un résumé et souvent une 
 
 Un article que son auteur a marqué comme sensible affiche son titre et son résumé, et cache le reste : sur la carte, « Afficher les médias sensibles » montre sa couverture, et sur sa page « Afficher l’article » montre sa couverture et son texte. L’onglet « Articles » d’un profil ne liste que les articles de cette personne, les plus récents en premier ; pour quelqu’un d’un autre serveur, seulement les articles que ce serveur a reçus.
 
-<!-- source: direct-messages e262b7a83b69 -->
+<!-- source: direct-messages c012ff2bdafb -->
 ## Messages directs
 
 « Messages directs » dans la navigation réunit vos publications « Direct » et celles que vous recevez, une ligne par
@@ -130,6 +130,8 @@ encore lue ; chacune d’elles porte un point devant ses noms.
 Choisissez le début d’une publication pour ouvrir le fil de la conversation ; cela marque la conversation comme lue sur tous vos appareils. Une
 réponse à une publication « Direct » est toujours « Direct » aussi, de sorte qu’elle n’atteint personne que la conversation n’atteignait pas. Sur
 les téléphones, « Messages directs » se trouve dans « Menu ».
+
+Pour commencer une conversation, choisissez « Nouveau message » en haut de « Messages directs ». Trouvez chaque personne par son nom, ou par son identifiant complet (`@name@example.com`) si elle est sur un autre serveur, et ajoutez-la ; puis écrivez et choisissez « Envoyer ». Le message est toujours « Direct » : cet écran n’offre aucun choix de qui peut le voir, il n’atteint donc que les personnes que vous avez ajoutées. Une fois envoyé, la nouvelle conversation s’ouvre.
 
 <!-- source: deleting-old-posts-automatically 377535f5cd75 -->
 ## Supprimer automatiquement les anciennes publications
