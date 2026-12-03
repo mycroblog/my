@@ -19,10 +19,6 @@
     "defaultMessage": "D’autres messages directs n’ont pas pu être chargés.",
     "description": "What the list of direct messages says under its conversations when more could not be loaded, beside a button to try again."
   },
-  "conversations.empty": {
-    "defaultMessage": "Aucun message direct pour le moment. Pour en envoyer un, mentionnez quelqu’un dans une nouvelle publication et réglez sa visibilité sur Direct.",
-    "description": "In place of the list of direct messages when the reader has none. Who can see it is the composer's audience menu, and Direct its visibility for the mentioned accounts alone (compose.visibility.direct)."
-  },
   "conversations.unread": {
     "defaultMessage": "Non lu",
     "description": "The mark of an unread conversation of direct messages, for assistive technology."

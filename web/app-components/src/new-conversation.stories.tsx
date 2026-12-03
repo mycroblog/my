@@ -6,7 +6,10 @@
 // picked as chips (face, name, handle, ×) before where they type, what the search found opening under it, then the
 // reply in place's box, its audience Direct and nothing else, Send unusable until someone is picked. Each screen is
 // shown empty, with accounts found, with text written and nobody picked, with people picked, and with a send refused.
-// The words are placeholders of the copy, in `words`, to be swapped.
+// The words, in `words`, are the catalogs': conversations.new.*, conversations.back, conversations.empty,
+// compose.in_place.*, compose.visibility.direct, compose.attach, compose.emoji, timeline.list_add_button,
+// timeline.list_added and events.people.found; the refusal is a reason the server gives
+// (server:errors.status.posting_restricted).
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -55,12 +58,11 @@ const words = {
     unread: "Unread",
     more: "More",
     to: "To",
-    find: "Name or @user@server",
+    find: "Name or @name@example.com",
     found: "People found",
     add: "Add",
     added: "Added",
     removeName: (name: string) => `Remove ${name}`,
-    nobody: "Pick who to send to",
     form: (names: string) => `Your message to ${names}`,
     sendTo: (names: string) => `Send to ${names}`,
     direct: "Direct",
@@ -70,7 +72,8 @@ const words = {
     text: "Message",
     placeholder: "Write a message",
     written: "Hi! Are you both coming to the photo walk on Saturday? I can bring the spare tripod.",
-    refused: "Sora's server did not accept the message. What you wrote is kept; try again later.",
+    refused:
+      "A moderation action keeps your account from posting for now. To see why or to appeal, open “Account status” under “Account and data” in the settings.",
     query: "so",
     texts: [
       "Are you still coming on Saturday? I can bring the spare tripod if you need one.",
@@ -88,12 +91,11 @@ const words = {
     unread: "未読",
     more: "その他",
     to: "宛先",
-    find: "名前か @user@server",
+    find: "名前か @name@example.com",
     found: "見つかった人",
     add: "追加",
     added: "追加済み",
     removeName: (name: string) => `${name} を外す`,
-    nobody: "送る相手を選んでください",
     form: (names: string) => `${names} へのメッセージ`,
     sendTo: (names: string) => `${names} に送信する`,
     direct: "ダイレクト",
@@ -104,7 +106,7 @@ const words = {
     placeholder: "メッセージを書く",
     written: "こんにちは！ 土曜日の撮影散歩、2 人とも来られそう？ 予備の三脚を持っていくよ。",
     refused:
-      "そらさんのサーバーがメッセージを受け付けませんでした。書いた内容は残っています。時間をおいてもう一度送ってください。",
+      "モデレーションの処分により、今はこのアカウントで投稿できません。理由の確認と異議申し立ては、設定の「アカウントとデータ」にある「アカウントの状態」からできます。",
     query: "so",
     texts: [
       "土曜日まだ来られそう？ 予備の三脚、必要なら持っていくよ。",
@@ -236,7 +238,7 @@ function MessageBox({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
   const nobody = s.picked.length === 0;
   return (
     <ConversationReply
-      label={w.form(nobody ? w.to : who)}
+      label={nobody ? w.title : w.form(who)}
       to={w.direct}
       visibility={w.direct}
       tools={

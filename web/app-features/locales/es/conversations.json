@@ -19,10 +19,6 @@
     "defaultMessage": "No se pudieron cargar más mensajes directos.",
     "description": "What the list of direct messages says under its conversations when more could not be loaded, beside a button to try again."
   },
-  "conversations.empty": {
-    "defaultMessage": "Aún no hay mensajes directos. Para enviar uno, menciona a alguien en una publicación nueva y elige Directo como visibilidad.",
-    "description": "In place of the list of direct messages when the reader has none. Who can see it is the composer's audience menu, and Direct its visibility for the mentioned accounts alone (compose.visibility.direct)."
-  },
   "conversations.unread": {
     "defaultMessage": "Sin leer",
     "description": "The mark of an unread conversation of direct messages, for assistive technology."

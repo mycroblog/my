@@ -725,7 +725,7 @@
   },
   "events.people.search_failed": {
     "defaultMessage": "The search did not finish. Try again.",
-    "description": "In place of the people found for an event when the search failed."
+    "description": "In place of the people found when the search failed: for an event, or under the To field of the New message screen of direct messages."
   },
   "events.people.none_found": {
     "defaultMessage": "No one on this server matches.",
@@ -733,7 +733,7 @@
   },
   "events.people.found": {
     "defaultMessage": "People found",
-    "description": "The name of the list of people found to invite to an event or name co-organizers, for assistive technology."
+    "description": "The name of the list of people found, for assistive technology: to invite to an event or name its co-organizers, or to send a new direct message to."
   },
   "events.people.organizer": {
     "defaultMessage": "Organizer",

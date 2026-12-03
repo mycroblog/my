@@ -725,7 +725,7 @@
   },
   "events.people.search_failed": {
     "defaultMessage": "検索できませんでした。もう一度試してください。",
-    "description": "In place of the people found for an event when the search failed."
+    "description": "In place of the people found when the search failed: for an event, or under the To field of the New message screen of direct messages."
   },
   "events.people.none_found": {
     "defaultMessage": "このサーバーに当てはまる人はいません。",
@@ -733,7 +733,7 @@
   },
   "events.people.found": {
     "defaultMessage": "見つかった人",
-    "description": "The name of the list of people found to invite to an event or name co-organizers, for assistive technology."
+    "description": "The name of the list of people found, for assistive technology: to invite to an event or name its co-organizers, or to send a new direct message to."
   },
   "events.people.organizer": {
     "defaultMessage": "主催者",
