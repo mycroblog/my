@@ -198,7 +198,7 @@ FR-719 の拒否リストと CAPTCHA は固定の規則にしか効かず、FR-7
 - 既定を `retry` にする: 審査されていない投稿を通さないが、§4 のとおり Actor の `Delete` まで止まる。
 - `inbound.status` を、フォローされていない作者に絞る: 費用と送るデータを大きく減らせるが、フォローされた作者や乗っ取られたアカウントからのスパムを見られない。
 - `status_sensitivity_overrides` の出所を NULL 可の `source_action_id` と `source_hook_decision_id` に分け、排他の CHECK で 1 つに絞る（主キーなし）: 列名でどちらを指すかが読めるが、主キーが持てず、論理レプリケーションの publication がある PostgreSQL では `DELETE` が失敗する。
-- `status_sensitivity_overrides` を主キーなしのまま、PostgreSQL で `REPLICA IDENTITY FULL` を設定する: 形を変えずに済むが、Atlas CE の扱う範囲の外で、運営者の手順に頼ることになる。
+- `status_sensitivity_overrides` を主キーなしのまま、PostgreSQL で `REPLICA IDENTITY FULL` を設定する: 形を変えずに済むが、スキーマのライブラリが扱う範囲（ADR-0023 §2）の外で、運営者の手順に頼ることになる。
 - 後の版が `allow` のとき判定から来たセンシティブの行を外す: 版に判定が付くことと揃うが、再構築が投稿ごとの最新の判定を見ることになる。
 - `media.check` から `reject` を外す: 原本が消える判定がなくなるが、運営者が公開前に止められない。法令への対応はソフトウェアではなく運営者が決めることなので、手段を減らさない。
 - `local.status` の `reject` に異議申し立てを付けない: 表も審査も増えないが、作者が誤りを正す道がなくなる。

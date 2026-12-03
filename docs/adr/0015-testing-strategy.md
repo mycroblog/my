@@ -39,7 +39,7 @@
   - pgmem は PostgreSQL 本体（PGlite）なので、SQL の意味は本検査で確かめている。コンテナで分かるのは、ネットワーク越しの接続、接続プール、複数の接続・プロセスの間の並行性（`SKIP LOCKED`・アドバイザリーロック・`LISTEN/NOTIFY`）、タイムアウト、pgmem と本番の版の差である
   - 絞ったテストを `TEST_POSTGRES=container` で流す。PostgreSQL のアダプタが変わったときの本検査と、遅い検査で回す（ADR-0079 §5・§8）
   - ADR-0003 の契約テストの PostgreSQL の頻度は、この節が決める
-- スキーマの検査（`scripts/task.sh db:check`）は、本物の PostgreSQL と Atlas で本検査に回す
+- スキーマの検査（`scripts/task.sh db:check`）は、本物の PostgreSQL とスキーマのライブラリ（ADR-0023 §2）で本検査に回す
 - pgmem のテストごとの fork と `Reset` は使わない
   - 時間はテンプレートの複製とほとんど変わらない（CI の `go test ./...` で 52 秒と 59 秒）
   - それなのにメモリは 1 桁増える

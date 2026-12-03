@@ -106,14 +106,11 @@ tasks/
 | --- | --- | --- |
 | ロケールのカタログ | `locales/<locale>/<namespace>/<area>.json`。`area` はキーの先頭の区切り（`settings`・`compose` など）。`admin` は 2 つ目の区切りまで（`admin.domain_actions` → `admin/domain_actions.json`） | `tools/i18n` のローダーと `locales.go` の `go:embed` がディレクトリを読む。キーは変えない |
 | `internal/platform` の `NewApp` | `internal/platform/setup_<module>.go` ごとに、モジュールの配線を `(a *App) setUp<Module>(...)` にまとめる | `NewApp` はモジュールの `setUp*` を依存の順に呼ぶだけにする |
-| スキーマ | `schema/<NN>-<module>/<dialect>.sql`（モジュールのディレクトリは Go のパッケージ。ADR-0153 §3） | Atlas には `scripts/schema-files.sh` が方言のファイルを 1 つのディレクトリに `<NN>-<module>.sql` として写して渡す（`db:check`・`db:lint`）。Go はパッケージ `schema` が各モジュールのパッケージを import し、名前の順に連結する。モジュールを足すときは `schema.go` に 1 行足す |
+| スキーマ | `schema/<NN>-<module>/<dialect>.sql`（モジュールのディレクトリは Go のパッケージ。ADR-0153 §3） | Go はパッケージ `schema` が各モジュールのパッケージを import し、名前の順に連結する。モジュールを足すときは `schema.go` に 1 行足す |
 
 - カタログの分け方の実測: `en` の `client`（約 3,000 キー）をこの規則で分けると 70 ファイルになり、最大は `settings` の 352 キー、中央値は 30 キーだった。
   14 日間の衝突でカタログの中の変わった行は、`admin/report`・`admin/account`・`admin/accounts`・`account_status`・`admin/appeal` に集まっていた。そのため、`admin` は 2 つ目の区切りまで分ける。
-- Atlas Community Edition 1.3.0 は、`file://` にディレクトリを渡すと、中の SQL ファイルを名前の順に dev データベースで実行して desired state を作る。
-  下のディレクトリは読まず（`contains neither SQL nor HCL files`）、`schema diff` と `migrate diff` に `--to file://…` を 2 つ渡すと `the provided SQL state must be either a single schema file or a migration directory` で拒む（2026-11-08 に SQLite で確認）。そのため、モジュールごとのディレクトリから 1 つのディレクトリに写して渡す。
-  スキーマを `CREATE TABLE` の区切りで 3 ファイルに分けて `schema inspect` で比べると、両方言とも 1 ファイルのときと同じ結果になった。
-  名前の順を逆にすると、PostgreSQL では後のファイルの表を参照する索引で失敗した（2026-10-23）。番号の順は、`db-check` でそのまま検査できる。
+- 名前の順を逆にすると、PostgreSQL では後のファイルの表を参照する索引で失敗した（2026-10-23）。番号の順は、`db-check` でそのまま検査できる。
   モジュールのファイルは自分で作るものだけを使う（外部キーはなく、索引と注釈は同じファイルの表の後に置く）ので、依存するモジュールだけを当てたテストの DB でも通る（`schema_test.go` が各モジュールで確かめる）。
 - 翻訳のプラットフォームの候補（ADR-0009）は、どちらも分けたカタログを扱える。Weblate は Component discovery のアドオンが、名前付きのグループ（`language`・`component`）を持つ正規表現でファイルを探し、コンポーネントを自動で足し引きする（[Add-ons](https://docs.weblate.org/en/latest/admin/addons.html)）。
   Crowdin は `crowdin.yml` の `source` に `**` を、`translation` に `%locale%` を書ける（[Configuration file](https://support.crowdin.com/configuration-file/)）。いずれも 2026-10-23 確認。
