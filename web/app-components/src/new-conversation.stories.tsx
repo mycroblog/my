@@ -28,6 +28,7 @@ import {
   FoundRows,
   IconButton,
   OpenRow,
+  RecipientField,
   ScreenStack,
   ScreenTitle,
   Stack,
@@ -36,7 +37,7 @@ import {
 } from "@my/design-system";
 import { PlainTextEditor } from "@my/design-system/editor";
 import { ago, images } from "@my/design-system/samples";
-import { AccountLine } from "./account";
+import { AccountChip, AccountLine } from "./account";
 import { ConversationLine, ConversationReply, ConversationText } from "./conversation";
 import { accountOf } from "./post.samples";
 
@@ -156,11 +157,7 @@ const names = (lang: Lang, list: Account[]) =>
  * sent, and the chevron; on the raised surface, a group of its own apart from the conversations under it.
  */
 function NewEntry({ w }: { w: W }) {
-  return (
-    <div style={{ background: "var(--color-surface-raised)", borderRadius: rem(8), paddingInline: rem(12) }}>
-      <OpenRow href="/conversations/new" icon="add" title={w.newMessage} hint={w.entryHint} />
-    </div>
-  );
+  return <OpenRow raised href="/conversations/new" icon="add" title={w.newMessage} hint={w.entryHint} />;
 }
 
 function Conversations({ lang, w }: { lang: Lang; w: W }) {
@@ -240,7 +237,6 @@ function MessageBox({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
     <ConversationReply
       label={nobody ? w.title : w.form(who)}
       to={w.direct}
-      visibility={w.direct}
       tools={
         <>
           <IconButton icon="attach" label={w.attach} />
@@ -299,46 +295,6 @@ function FoundPeople({ s, w }: { s: Sample; w: W }) {
 }
 
 /**
- * A person picked, as a chip on the page's surface in the To field: their face, their name over their whole handle,
- * muted and small, which breaks anywhere rather than lose its server (two people of one name told apart, at 320 px
- * too), and × to remove them, a finger's target at every pointer.
- */
-function Chip({ a, w }: { a: Account; w: W }) {
-  return (
-    <span
-      style={{
-        display: "inline-flex",
-        alignItems: "center",
-        gap: rem(8),
-        paddingInlineStart: rem(8),
-        paddingBlock: rem(2),
-        borderRadius: rem(12),
-        background: "var(--color-surface)",
-        maxWidth: "100%",
-        minWidth: 0,
-      }}
-    >
-      <Avatar name={a.display_name} src={a.avatar?.small.url} size="inline" decorative />
-      <span style={{ display: "flex", flexDirection: "column", minWidth: 0, lineHeight: 1.25 }}>
-        <bdi>{a.display_name}</bdi>
-        <bdi
-          dir="ltr"
-          style={{
-            fontSize: "0.8125em",
-            color: "var(--color-muted-text)",
-            overflowWrap: "anywhere",
-            textAlign: "start",
-          }}
-        >
-          @{a.username}@{a.domain}
-        </bdi>
-      </span>
-      <IconButton icon="close" square label={w.removeName(a.display_name)} />
-    </span>
-  );
-}
-
-/**
  * The new message: one form, as mail writes it. Its first line is the To field: whom the reader picked as chips, each
  * with ×, then where they type a name or a handle; what it finds opens under it; then the reply in place's box.
  */
@@ -348,40 +304,11 @@ function NewMessageScreen({ s, w, lang }: { s: Sample; w: W; lang: Lang }) {
     <ScreenStack>
       {head(w)}
       <Stack gap="entry">
-        <div
-          style={{
-            background: "var(--color-surface-raised)",
-            borderRadius: rem(8),
-            paddingInline: rem(12),
-            paddingBlock: rem(4),
-          }}
-        >
-          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: rem(6) }}>
-            <label htmlFor={id} style={{ opacity: 0.7 }}>
-              {w.to}
-            </label>
-            {s.picked.map((a) => (
-              <Chip key={a.id} a={a} w={w} />
-            ))}
-            <input
-              id={id}
-              type="search"
-              defaultValue={s.query}
-              placeholder={w.find}
-              autoComplete="off"
-              style={{
-                flex: `1 1 ${rem(96)}`,
-                minWidth: rem(96),
-                border: "none",
-                background: "transparent",
-                color: "inherit",
-                font: "inherit",
-                paddingBlock: rem(8),
-                outline: "none",
-              }}
-            />
-          </div>
-        </div>
+        <RecipientField id={id} label={w.to} placeholder={w.find} value={s.query} onChange={() => undefined}>
+          {s.picked.map((a) => (
+            <AccountChip key={a.id} account={a} removeLabel={w.removeName(a.display_name)} onRemove={() => undefined} />
+          ))}
+        </RecipientField>
         <FoundPeople s={s} w={w} />
       </Stack>
       <MessageBox s={s} w={w} lang={lang} />
