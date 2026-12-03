@@ -22,13 +22,17 @@
 // let go to close, the panel leaves on down out of the viewport from where it was let go instead of its own way back
 // up, in the same time and easing, or stays while what it holds leaves that way (the media viewer's picture).
 //
+// A modal opened from inside another (a menu's sheet in a dialog) stands over it, whichever of the two mounted first:
+// React mounts a portal inside another's before it, so two that open at once (a story's, open at first) would leave
+// the inner one under the outer one, at the same layer.
+//
 // Where a modal stands is its frame's alone (`ModalFrame`, with `ModalPanel`): a modal says its place, and writes its
 // surface and what it holds. Under `tablet` a modal at `screen` is a screen of its own, so the frame is one of the
 // frames of a page, which read the viewport.
 
 import { transition } from "@my/design-tokens";
 import { AnimatePresence, domMin, LazyMotion, m, useIsPresent, useReducedMotion, type Variants } from "motion/react";
-import { useRef, type ReactNode } from "react";
+import { createContext, use, useRef, type ReactNode } from "react";
 import { DismissButton, Overlay } from "react-aria/Overlay";
 import { useModalOverlay } from "react-aria/useModalOverlay";
 import { OverlayTriggerStateContext } from "react-aria-components";
@@ -102,17 +106,23 @@ export function ModalPresence({ onExited, children }: { onExited?: (() => void) 
  */
 type ModalPlace = "center" | "sheet" | "sheet-above-keyboard" | "screen" | "cover";
 
-const sheetOverlay = "fixed inset-0 z-50 box-border flex flex-col justify-end pt-shell-sheet-room";
+const sheetOverlay = "fixed inset-0 box-border flex flex-col justify-end pt-shell-sheet-room";
 const OVERLAY: Record<ModalPlace, string> = {
-  center: "fixed inset-0 z-50 box-border flex items-center justify-center p-dialog-margin",
+  center: "fixed inset-0 box-border flex items-center justify-center p-dialog-margin",
   sheet: sheetOverlay,
   "sheet-above-keyboard": `${sheetOverlay} pb-[var(--keyboard-inset,env(keyboard-inset-height,0px))]`,
   screen: [
-    "fixed inset-0 z-50 box-border grid items-start overflow-y-auto",
+    "fixed inset-0 box-border grid items-start overflow-y-auto",
     "tablet:justify-items-center tablet:px-dialog-margin tablet:pt-composer-top tablet:pb-composer-bottom",
   ].join(" "),
-  cover: "fixed inset-0 z-50",
+  cover: "fixed inset-0",
 };
+
+/** The layer of a modal over the page, and of one opened from inside another, over that one. */
+const LAYER = { page: "z-50", nested: "z-55" } as const;
+
+/** Whether what renders here is inside a modal, so that a modal opened from it stands over it. */
+const InModal = createContext(false);
 
 // Positioned, so that the panel paints over the fixed backdrop before it in the overlay.
 const sheetPanel = "relative flex min-h-0 w-full flex-col";
@@ -130,6 +140,7 @@ const PANEL: Record<ModalPlace, string> = {
  */
 function ModalFrame({
   place,
+  nested,
   backdrop,
   idle,
   states,
@@ -137,6 +148,8 @@ function ModalFrame({
   children,
 }: {
   place: ModalPlace;
+  /** It was opened from inside another modal: it stands over it. */
+  nested: boolean;
   backdrop: keyof typeof modalBackdrop;
   idle: boolean;
   states: ReturnType<typeof modalStates>;
@@ -144,7 +157,10 @@ function ModalFrame({
   children: ReactNode;
 }) {
   return (
-    <m.div className={idle ? `${OVERLAY[place]} pointer-events-none` : OVERLAY[place]} {...states}>
+    <m.div
+      className={`${OVERLAY[place]} ${LAYER[nested ? "nested" : "page"]}${idle ? " pointer-events-none" : ""}`}
+      {...states}
+    >
       <m.div className={modalBackdrop[backdrop]} variants={modalMotion.backdrop} style={backdropStyle ?? {}} />
       {children}
     </m.div>
@@ -225,6 +241,7 @@ export function ModalLayer({
   const ref = useRef<HTMLDivElement>(null);
   const present = useIsPresent();
   const reduced = useReducedMotion() ?? false;
+  const nested = use(InModal);
   const state = {
     isOpen: present,
     setOpen: (open: boolean) => {
@@ -242,6 +259,7 @@ export function ModalLayer({
       <LazyMotion features={domMin} strict>
         <ModalFrame
           place={place}
+          nested={nested}
           backdrop={dim}
           idle={idle || !present}
           states={modalStates(reduced)}
@@ -255,7 +273,9 @@ export function ModalLayer({
               style={swipe?.moves === "panel" ? swipeSurfaceStyle(swipe.at, reduced) : undefined}
               leaving={swipe?.at.phase === "leave" ? swipe.moves : undefined}
             >
-              <OverlayTriggerStateContext value={state}>{children}</OverlayTriggerStateContext>
+              <InModal value>
+                <OverlayTriggerStateContext value={state}>{children}</OverlayTriggerStateContext>
+              </InModal>
             </ModalPanel>
           </div>
         </ModalFrame>
