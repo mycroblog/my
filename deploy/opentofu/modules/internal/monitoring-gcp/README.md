@@ -108,7 +108,7 @@ The default is `900s` because it is the longest there is, and it means up to abo
 | `MyErrorReportsIncreasing` | Covered | Lines `error report`. Error Reporting groups the same lines too |
 | `MyHTTPErrorsHigh` | Covered differently | Cloud Run's `request_count`, so it also counts what the platform answered itself, and the calls of Cloud Tasks and the tick |
 | `MyHTTPErrorsElevated` | Covered differently | The same |
-| `MyAPILatencyHigh` | Covered | The duration of the request lines of the client API, the streaming endpoint left out |
+| `MyAPILatencyHigh` | Covered | The duration of the request lines of the client API (`my.surface = client_api`; its streams are `streaming`, not in it) |
 | `MyMemoryNearLimit` | Covered differently | Cloud Run's memory utilization over 81% of the container's limit, instead of the Go runtime over 90% of `GOMEMLIMIT`, which the app module sets to 90% of that limit |
 | `MyDatabaseStorageLarge` | Covered differently | The snapshot line against `database_size_limit_bytes`. Neon's own usage alerts see more |
 | `MyMediaStorageLarge` | Covered differently | The snapshot line's total against `media_size_limit_bytes` |

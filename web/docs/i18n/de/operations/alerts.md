@@ -101,7 +101,7 @@ werden nicht in EMF geschrieben; nutze stattdessen die CPU- und Speichermetriken
 
 Der Abschnitt `monitoring` von [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) erzeugt diese als Alarme mit den Namen aus der Tabelle unten, und [die README des Moduls dahinter](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) hat dieselbe Liste. Er wurde noch nie angewendet.
 
-<!-- source: the-alerts afb87d0111fd -->
+<!-- source: the-alerts 6c941877891b -->
 ## Die Alarme
 
 Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. „–“ in der Regelspalte bedeutet, dass es dafür noch keine Metrik gibt; prüfe es wie beschrieben.
@@ -121,7 +121,7 @@ Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. �
 | Fehler | [`MyErrorReportsIncreasing`](#myerrorreportsincreasing) | `my_errors_reported_total` | über 10 in 15 Min. und das Dreifache des Durchschnitts des Vortags, für 15 Min. | ticket | Ein neuer Fehler aus einem Release, eine Abhängigkeit, die auf neue Weise ausfällt, eine fehlerhafte Konfiguration |
 | HTTP | [`MyHTTPErrorsHigh`](#myhttperrorshigh) | 5xx von `http_server_request_duration_seconds_count` | über 5 % für 10 Min. | page | Datenbank oder KV ausgefallen, ein fehlerhaftes Release, der Wartungsmodus |
 | HTTP | [`MyHTTPErrorsElevated`](#myhttperrorselevated) | dasselbe | über 1 % für 30 Min. | ticket | Eine fehlerhafte Route, ein Adapter, der hin und wieder ausfällt |
-| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 der Client-API (Streaming ausgenommen) | über 300 ms für 30 Min. | ticket | Datenbank ausgelastet oder weit entfernt, eine langsame Abfrage, zu wenig CPU, Kaltstarts |
+| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 der Client-API (`client_api`; Streams sind eine eigene Surface) | über 300 ms für 30 Min. | ticket | Datenbank ausgelastet oder weit entfernt, eine langsame Abfrage, zu wenig CPU, Kaltstarts |
 | Ressourcen | [`MyTargetDown`](#mytargetdown) | `up{job="my"}` | 0 für 5 Min. | page | Der Prozess ist ausgefallen, startet in einer Schleife neu oder ist im Wartungsmodus; der Abrufweg ist kaputt |
 | Ressourcen | [`MyNotReady`](#mynotready) | `my_readiness_failures_total` | irgendein Anstieg für 5 Min. | page | Die Datenbank ist nicht erreichbar, oder das Schema ist nicht angewendet |
 | Ressourcen | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 Neustarts in einer Stunde | ticket | Wegen Speicher beendet (OOM), eine Panic, eine fehlschlagende Liveness-Probe |
@@ -381,10 +381,10 @@ Mehr als 1 % der Anfragen werden über eine halbe Stunde mit 5xx beantwortet. Me
 
 **Prüfe** die `http request`-Zeilen mit einem 5xx nach `http.route` und die Fehlerzeilen dieser Anfragen. **Behebe** die Abhängigkeit oder melde den Fehler als Bug.
 
-<!-- source: myapilatencyhigh 81b66aee9099 -->
+<!-- source: myapilatencyhigh e74aabc522f1 -->
 ### MyAPILatencyHigh
 
-Das 95. Perzentil der Client-API liegt über 300 ms (das Ziel für eine Seite der Start-Timeline mit 20 Beiträgen, warm). Der Streaming-Endpunkt ist ausgenommen.
+Das 95. Perzentil der Client-API liegt über 300 ms (das Ziel für eine Seite der Start-Timeline mit 20 Beiträgen, warm). Die Streams sind eine eigene Surface, `streaming`, und nicht darin enthalten.
 
 Prüfen:
 

@@ -99,7 +99,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) の `monitoring` セクションは、これらを下の表の名前のアラームとして作ります。[その背後にあるモジュールの README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) にも同じ一覧があります。このセクションはまだ一度も適用されたことがありません。
 
-<!-- source: the-alerts afb87d0111fd -->
+<!-- source: the-alerts 6c941877891b -->
 ## アラートの一覧
 
 緊急度: **page** = 今すぐ対応する、**ticket** = 業務時間内に対応する。ルールの列の「–」は、それに対するメトリクスがまだないことを示します。説明のとおりに確認してください。
@@ -119,7 +119,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 | エラー | [`MyErrorReportsIncreasing`](#myerrorreportsincreasing) | `my_errors_reported_total` | 15 分間に 10 件超かつ前日の平均の 3 倍が 15 分続く | ticket | リリースで入った新しいバグ、新しい形で失敗する依存先、壊れた設定 |
 | HTTP | [`MyHTTPErrorsHigh`](#myhttperrorshigh) | `http_server_request_duration_seconds_count` の 5xx | 5% 超が 10 分続く | page | データベースや KV の停止、問題のあるリリース、メンテナンスモード |
 | HTTP | [`MyHTTPErrorsElevated`](#myhttperrorselevated) | 同上 | 1% 超が 30 分続く | ticket | 失敗する 1 つのルート、ときどき失敗するアダプター |
-| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | クライアント API の p95（ストリーミングを除く） | 300 ms 超が 30 分続く | ticket | データベースの飽和や遠さ、遅いクエリ、CPU の不足、コールドスタート |
+| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | クライアント API の p95（`client_api`。ストリームは別のサーフェス） | 300 ms 超が 30 分続く | ticket | データベースの飽和や遠さ、遅いクエリ、CPU の不足、コールドスタート |
 | リソース | [`MyTargetDown`](#mytargetdown) | `up{job="my"}` | 0 が 5 分続く | page | プロセスの停止、クラッシュの繰り返し、メンテナンスモード、スクレイプの経路の故障 |
 | リソース | [`MyNotReady`](#mynotready) | `my_readiness_failures_total` | 5 分間に少しでも増える | page | データベースに届かない、またはスキーマが適用されていない |
 | リソース | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 1 時間に 3 回の再起動 | ticket | メモリ不足による強制終了（OOM）、パニック、失敗する liveness プローブ |
@@ -379,10 +379,10 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 
 **確認すること:** 5xx の `http request` の行を `http.route` ごとに見たものと、それらのリクエストのエラーの行。**対処:** 依存先を直すか、エラーをバグとして報告します。
 
-<!-- source: myapilatencyhigh 81b66aee9099 -->
+<!-- source: myapilatencyhigh e74aabc522f1 -->
 ### MyAPILatencyHigh
 
-クライアント API の 95 パーセンタイルが 300 ms を超えています（ウォームな状態で 20 件の投稿のホームタイムラインのページの目標値）。ストリーミングのエンドポイントは除いています。
+クライアント API の 95 パーセンタイルが 300 ms を超えています（ウォームな状態で 20 件の投稿のホームタイムラインのページの目標値）。ストリームは別のサーフェス `streaming` で、ここには含まれません。
 
 確認すること:
 

@@ -78,7 +78,7 @@ promtool test rules alerts.test.yml
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 區段會以下表中的名稱把這些建立為警示，而[它背後模組的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 附有相同的清單。它從未被實際套用過。
 
-<!-- source: the-alerts afb87d0111fd -->
+<!-- source: the-alerts 6c941877891b -->
 ## 警報一覽
 
 嚴重程度：**page** = 立即處理，**ticket** = 上班時間處理。規則欄中的「–」表示目前還沒有對應的指標；請依說明檢查。
@@ -98,7 +98,7 @@ promtool test rules alerts.test.yml
 | 錯誤 | [`MyErrorReportsIncreasing`](#myerrorreportsincreasing) | `my_errors_reported_total` | 15 分鐘內超過 10 個且為前一天平均的 3 倍，並持續 15 分鐘 | ticket | 發行版本帶來的新錯誤、相依服務以新的方式失敗、設定損壞 |
 | HTTP | [`MyHTTPErrorsHigh`](#myhttperrorshigh) | `http_server_request_duration_seconds_count` 的 5xx | 超過 5% 並持續 10 分鐘 | page | 資料庫或 KV 停擺、有問題的發行版本、維護模式 |
 | HTTP | [`MyHTTPErrorsElevated`](#myhttperrorselevated) | 同上 | 超過 1% 並持續 30 分鐘 | ticket | 某一個路由失敗、某個轉接器偶爾失敗 |
-| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | 用戶端 API 的 p95（不含串流） | 超過 300 ms 並持續 30 分鐘 | ticket | 資料庫飽和或距離太遠、緩慢的查詢、CPU 不足、冷啟動 |
+| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | 用戶端 API 的 p95（`client_api`；串流是獨立的 surface） | 超過 300 ms 並持續 30 分鐘 | ticket | 資料庫飽和或距離太遠、緩慢的查詢、CPU 不足、冷啟動 |
 | 資源 | [`MyTargetDown`](#mytargetdown) | `up{job="my"}` | 0 並持續 5 分鐘 | page | 處理程序停擺、反覆當機重啟或處於維護模式；擷取路徑損壞 |
 | 資源 | [`MyNotReady`](#mynotready) | `my_readiness_failures_total` | 任何增加並持續 5 分鐘 | page | 無法連到資料庫，或結構描述未套用 |
 | 資源 | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 一小時內重新啟動 3 次 | ticket | 因記憶體不足被終止（OOM）、panic、存活探測失敗 |
@@ -332,10 +332,10 @@ promtool test rules alerts.test.yml
 
 **檢查**依 `http.route` 區分的 5xx `http request` 行，以及這些請求的錯誤行。**處理**：修復相依服務，或把錯誤當作程式錯誤回報。
 
-<!-- source: myapilatencyhigh 81b66aee9099 -->
+<!-- source: myapilatencyhigh e74aabc522f1 -->
 ### MyAPILatencyHigh
 
-用戶端 API 的第 95 百分位數超過 300 ms（這是快取已熱的情況下，20 則貼文的首頁時間軸頁面的目標）。串流端點不計入。
+用戶端 API 的第 95 百分位數超過 300 ms（這是快取已熱的情況下，20 則貼文的首頁時間軸頁面的目標）。串流是獨立的 surface，即 `streaming`，不計入其中。
 
 檢查：
 

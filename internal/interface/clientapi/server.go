@@ -528,6 +528,24 @@ type Router interface {
 	Handle(pattern string, h http.Handler)
 }
 
+// StreamRouter is a Router that registers the Server-Sent Events streams apart from the other
+// operations, for the my.surface label streaming (ADR-0055 §3): a stream is one request held
+// open for its life. Register calls HandleStream for the streams when r is one, and Handle
+// otherwise.
+type StreamRouter interface {
+	Router
+	HandleStream(pattern string, h http.Handler)
+}
+
+// handleStream registers the stream h on r: by HandleStream when r is a StreamRouter.
+func handleStream(r Router, pattern string, h http.Handler) {
+	if sr, ok := r.(StreamRouter); ok {
+		sr.HandleStream(pattern, h)
+		return
+	}
+	r.Handle(pattern, h)
+}
+
 // Register registers every operation of the spec on r under BasePath, the generated ones and
 // the hand-written streaming endpoints (streaming.go, voice_stream.go) and error reports (client_errors.go) and UX measurements (client_measurements.go) and the bundled OpenAPI document (openapi.go), behind authentication and rate limiting, with the security of each operation enforced (auth.go). Requests that
 // match no operation are left to r, which answers them with its own 404 or 405 problem.

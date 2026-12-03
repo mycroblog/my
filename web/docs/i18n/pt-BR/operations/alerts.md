@@ -102,7 +102,7 @@ não são gravadas em EMF; use no lugar as métricas de CPU e de memória do ser
 
 A seção `monitoring` do [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) cria esses itens como alarmes com os nomes da tabela abaixo, e [o README do módulo por trás dela](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) traz a mesma lista. Ela nunca foi aplicada.
 
-<!-- source: the-alerts afb87d0111fd -->
+<!-- source: the-alerts 6c941877891b -->
 ## Os alertas
 
 Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente. “–” na coluna de regra significa que ainda não há métrica para isso; verifique como descrito.
@@ -122,7 +122,7 @@ Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente.
 | Erros | [`MyErrorReportsIncreasing`](#myerrorreportsincreasing) | `my_errors_reported_total` | acima de 10 em 15 min e 3 × a média do dia anterior, por 15 min | ticket | Um bug novo de uma versão, uma dependência que falha de um jeito novo, uma configuração quebrada |
 | HTTP | [`MyHTTPErrorsHigh`](#myhttperrorshigh) | 5xx de `http_server_request_duration_seconds_count` | acima de 5% por 10 min | page | O banco de dados ou o KV fora do ar, uma versão ruim, o modo de manutenção |
 | HTTP | [`MyHTTPErrorsElevated`](#myhttperrorselevated) | igual | acima de 1% por 30 min | ticket | Uma rota com falha, um adaptador que falha de vez em quando |
-| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 da API do cliente (streaming de fora) | acima de 300 ms por 30 min | ticket | Banco de dados saturado ou distante, uma consulta lenta, pouca CPU, cold starts |
+| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 da API do cliente (`client_api`; os streams são uma surface própria) | acima de 300 ms por 30 min | ticket | Banco de dados saturado ou distante, uma consulta lenta, pouca CPU, cold starts |
 | Recursos | [`MyTargetDown`](#mytargetdown) | `up{job="my"}` | 0 por 5 min | page | O processo caiu, está em loop de falhas ou no modo de manutenção; o caminho de coleta está quebrado |
 | Recursos | [`MyNotReady`](#mynotready) | `my_readiness_failures_total` | qualquer aumento por 5 min | page | O banco de dados está inacessível, ou o esquema não foi aplicado |
 | Recursos | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 reinícios em uma hora | ticket | Encerrado por memória (OOM), um panic, uma sonda de vivacidade falhando |
@@ -382,10 +382,10 @@ Mais de 1% das requisições respondem 5xx ao longo de meia hora. Normalmente um
 
 **Verifique** as linhas `http request` com um 5xx por `http.route`, e as linhas de erro dessas requisições. **Corrija** a dependência, ou relate o erro como um bug.
 
-<!-- source: myapilatencyhigh 81b66aee9099 -->
+<!-- source: myapilatencyhigh e74aabc522f1 -->
 ### MyAPILatencyHigh
 
-O percentil 95 da API de cliente está acima de 300 ms (a meta para uma página de timeline inicial de 20 publicações, com cache aquecido). O endpoint de streaming fica de fora.
+O percentil 95 da API de cliente está acima de 300 ms (a meta para uma página de timeline inicial de 20 publicações, com cache aquecido). Os streams são uma surface própria, `streaming`, e não entram aqui.
 
 Verifique:
 

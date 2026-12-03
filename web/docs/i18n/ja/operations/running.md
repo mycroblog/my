@@ -371,7 +371,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 - 請求がスパムフィルタで落ちないようにしてください。
 - 公開してよいアドレスを使ってください。情報のページ、ランディングページ、NodeInfo で誰でも見られます。
 
-<!-- source: metrics d456616d0cb0 -->
+<!-- source: metrics b5d4583b213b -->
 ## メトリクス
 
 設定 `metrics_exporter` (既定値 `none`) で、サービスのメトリクスを出力します。関連する設定は[設定リファレンス](../reference/configuration.md)にあります。
@@ -387,7 +387,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 | メトリクス | 種類 | ラベル |
 | --- | --- | --- |
-| `http.server.request.duration` | ヒストグラム、秒 | `http.request.method`、`http.route` (ルートのパターンのパス。一致するものがなければ `other`)、`http.response.status_code`、`my.surface` (`client_api` / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
+| `http.server.request.duration` | ヒストグラム、秒 | `http.request.method`、`http.route` (ルートのパターンのパス。一致するものがなければ `other`)、`http.response.status_code`、`my.surface` (`client_api` / `streaming` (クライアント API のイベントストリーム) / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
 | `http.server.active_requests` | UpDownCounter | `my.surface` |
 | `my.inbox.activities` | カウンター | `activity.type` (既知の Activity の種類、または `other`)、`my.outcome` (`accepted` / `duplicate` / `rejected` / `ignored` / `error`)、`my.inbox.rejection` (`rejected` のときだけ。署名や完全性の証明がない、無効、検証できない、または鍵を取得できなかったときは `signature`。停止されたドメインは `suspended`。`federation_off`。`rate_limited`。有効な `id`、`type`、`actor`、`object` のないアクティビティは `invalid`) |
 | `my.relay.activities` | カウンター | `my.outcome` (`admitted` / `over_limit` / `restricted` / `not_receiving`: リレーが運んだアクティビティを取り込んだか、捨てたならその理由。[連合のリレー](relays.md)を参照) |

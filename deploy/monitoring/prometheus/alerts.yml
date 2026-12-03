@@ -183,10 +183,10 @@ groups:
           description: '{{ $value | humanizePercentage }} of the HTTP requests answered 5xx in the last 30 minutes.'
           runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhttperrorselevated
       - alert: MyAPILatencyHigh
-        # The streaming endpoint holds its request open for the life of the stream, so it is left out.
+        # The client API's streams are their own surface, streaming, and not in client_api.
         expr: >-
           histogram_quantile(0.95, sum by (le) (rate(
-            http_server_request_duration_seconds_bucket{my_surface="client_api", http_route!="/api/v1/streaming"}[10m]
+            http_server_request_duration_seconds_bucket{my_surface="client_api"}[10m]
           ))) > 0.3
         for: 30m
         labels:

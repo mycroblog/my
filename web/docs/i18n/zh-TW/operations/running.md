@@ -323,7 +323,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 - 確認垃圾郵件過濾不會擋掉索取請求。
 - 使用你願意公開的地址：任何人都能在資訊頁面、入口頁面和 NodeInfo 中看到它。
 
-<!-- source: metrics d456616d0cb0 -->
+<!-- source: metrics b5d4583b213b -->
 ## 指標
 
 設定 `metrics_exporter`（預設 `none`）會匯出服務指標。相關設定請參閱[設定參考](../reference/configuration.md)。
@@ -339,7 +339,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 | 指標 | 種類 | 標籤 |
 | --- | --- | --- |
-| `http.server.request.duration` | 直方圖，秒 | `http.request.method`、`http.route`（路由模式的路徑；沒有相符時為 `other`）、`http.response.status_code`、`my.surface`（`client_api` / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`） |
+| `http.server.request.duration` | 直方圖，秒 | `http.request.method`、`http.route`（路由模式的路徑；沒有相符時為 `other`）、`http.response.status_code`、`my.surface`（`client_api` / `streaming`（用戶端 API 的事件串流） / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`） |
 | `http.server.active_requests` | UpDownCounter | `my.surface` |
 | `my.inbox.activities` | 計數器 | `activity.type`（已知的 Activity 類型，或 `other`）、`my.outcome`（`accepted` / `duplicate` / `rejected` / `ignored` / `error`）、`my.inbox.rejection`（僅在 `rejected` 時：`signature` 表示簽章或完整性證明缺少、無效、無法驗證，或無法取得其金鑰；`suspended` 表示網域已停權；`federation_off`；`rate_limited`；`invalid` 表示活動沒有有效的 `id`、`type`、`actor` 或 `object`） |
 | `my.relay.activities` | 計數器 | `my.outcome`（`admitted` / `over_limit` / `restricted` / `not_receiving`：由中繼站傳來的活動是否被接收，以及被捨棄的原因；請參閱[聯邦中繼站](relays.md)） |

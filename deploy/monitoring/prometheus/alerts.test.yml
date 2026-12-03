@@ -279,10 +279,10 @@ tests:
         values: 0+600x60
       - series: http_server_request_duration_seconds_bucket{job="my", instance="a:9464", my_surface="client_api", http_route="/api/v1/timelines/home", le="+Inf"}
         values: 0+600x60
-      # A stream held open for minutes does not count.
-      - series: http_server_request_duration_seconds_bucket{job="my", instance="a:9464", my_surface="client_api", http_route="/api/v1/streaming", le="0.5"}
+      # A stream held open for minutes, on its own surface, does not count.
+      - series: http_server_request_duration_seconds_bucket{job="my", instance="a:9464", my_surface="streaming", http_route="/api/v1/streaming", le="0.5"}
         values: 0x60
-      - series: http_server_request_duration_seconds_bucket{job="my", instance="a:9464", my_surface="client_api", http_route="/api/v1/streaming", le="+Inf"}
+      - series: http_server_request_duration_seconds_bucket{job="my", instance="a:9464", my_surface="streaming", http_route="/api/v1/streaming", le="+Inf"}
         values: 0+6000x60
     alert_rule_test:
       - eval_time: 20m

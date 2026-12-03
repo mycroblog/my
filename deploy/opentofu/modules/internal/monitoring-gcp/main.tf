@@ -359,8 +359,8 @@ resource "google_logging_metric" "value" {
 resource "google_logging_metric" "api_request_duration" {
   project         = var.project_id
   name            = "${var.name}_api_request_duration"
-  description     = "Duration of the requests of the client API, the streaming endpoint left out."
-  filter          = "${local.service} AND jsonPayload.msg=\"http request\" AND jsonPayload.\"my.surface\"=\"client_api\" AND NOT jsonPayload.\"http.route\"=\"/api/v1/streaming\""
+  description     = "Duration of the requests of the client API (its streams are the streaming surface)."
+  filter          = "${local.service} AND jsonPayload.msg=\"http request\" AND jsonPayload.\"my.surface\"=\"client_api\""
   value_extractor = "EXTRACT(jsonPayload.duration_seconds)"
 
   metric_descriptor {

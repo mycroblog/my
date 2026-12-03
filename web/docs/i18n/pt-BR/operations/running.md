@@ -457,7 +457,7 @@ Se você executa uma versão oficial sem modificações, mantenha o padrão.
 - Garanta que o filtro de spam não descarte os pedidos.
 - Use um endereço que você aceite tornar público: qualquer pessoa pode vê-lo na página de informações, na página de apresentação e no NodeInfo.
 
-<!-- source: metrics d456616d0cb0 -->
+<!-- source: metrics b5d4583b213b -->
 ## Métricas
 
 A configuração `metrics_exporter` (padrão `none`) exporta as métricas do serviço. As configurações relacionadas a ela estão na [referência de configuração](../reference/configuration.md).
@@ -473,7 +473,7 @@ As métricas estão listadas abaixo. No Prometheus, `.` em um nome vira `_` e um
 
 | Métrica | Tipo | Rótulos |
 | --- | --- | --- |
-| `http.server.request.duration` | Histograma, segundos | `http.request.method`, `http.route` (o caminho do padrão da rota; `other` quando nenhum corresponde), `http.response.status_code`, `my.surface` (`client_api` / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
+| `http.server.request.duration` | Histograma, segundos | `http.request.method`, `http.route` (o caminho do padrão da rota; `other` quando nenhum corresponde), `http.response.status_code`, `my.surface` (`client_api` / `streaming` (os streams de eventos da API do cliente) / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
 | `http.server.active_requests` | UpDownCounter | `my.surface` |
 | `my.inbox.activities` | Contador | `activity.type` (um tipo de Activity conhecido, ou `other`), `my.outcome` (`accepted` / `duplicate` / `rejected` / `ignored` / `error`), `my.inbox.rejection` (apenas com `rejected`: `signature` para uma assinatura ou prova de integridade ausente, inválida ou que não verifica, ou cuja chave não pôde ser buscada; `suspended` para um domínio suspenso; `federation_off`; `rate_limited`; `invalid` para uma atividade sem `id`, `type`, `actor` ou `object` válido) |
 | `my.relay.activities` | Contador | `my.outcome` (`admitted` / `over_limit` / `restricted` / `not_receiving`: se uma atividade trazida por um relay foi ingerida, e por que foi descartada; veja [Relays de federação](relays.md)) |

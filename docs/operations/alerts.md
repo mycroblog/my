@@ -115,7 +115,7 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | Errors | [`MyErrorReportsIncreasing`](#myerrorreportsincreasing) | `my_errors_reported_total` | over 10 in 15 min and 3 × the average of the day before, for 15 min | ticket | A new bug from a release, a dependency that fails in a new way, a broken configuration |
 | HTTP | [`MyHTTPErrorsHigh`](#myhttperrorshigh) | 5xx of `http_server_request_duration_seconds_count` | over 5% for 10 min | page | The database or KV down, a bad release, the maintenance mode |
 | HTTP | [`MyHTTPErrorsElevated`](#myhttperrorselevated) | same | over 1% for 30 min | ticket | One failing route, an adapter that fails now and then |
-| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 of the client API (streaming left out) | over 300 ms for 30 min | ticket | Database saturated or far away, a slow query, too little CPU, cold starts |
+| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 of the client API (`client_api`; streams are their own surface) | over 300 ms for 30 min | ticket | Database saturated or far away, a slow query, too little CPU, cold starts |
 | Resources | [`MyTargetDown`](#mytargetdown) | `up{job="my"}` | 0 for 5 min | page | The process is down, crash-looping, or in the maintenance mode; the scrape path is broken |
 | Resources | [`MyNotReady`](#mynotready) | `my_readiness_failures_total` | any increase for 5 min | page | The database is out of reach, or the schema is not applied |
 | Resources | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 restarts in an hour | ticket | Killed for memory (OOM), a panic, a failing liveness probe |
@@ -362,7 +362,7 @@ More than 1% of requests answer 5xx over half an hour. Usually one route or one 
 
 ### MyAPILatencyHigh
 
-The 95th percentile of the client API is over 300 ms (the target for a home timeline page of 20 posts, warm). The streaming endpoint is left out.
+The 95th percentile of the client API is over 300 ms (the target for a home timeline page of 20 posts, warm). The streams are their own surface, `streaming`, and not in it.
 
 Check:
 

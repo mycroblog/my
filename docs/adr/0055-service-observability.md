@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-20
 - Deciders: @rosylilly
-- Issue: #645, #646, #814, #919, #3423, #3552, #3553, #3645, #3647
+- Issue: #645, #646, #814, #919, #3423, #3552, #3553, #3645, #3647, #3671
 
 ## Decision（決定）
 
@@ -54,7 +54,7 @@
 
 | 指標 | 種類・単位 | ラベル | 用途 |
 | --- | --- | --- | --- |
-| `http.server.request.duration` | Histogram・秒 | `http.request.method`、`http.route`（`ServeMux` のパターン。一致しないものは `other`）、`http.response.status_code`、`my.surface`（`client_api` / `activitypub` / `oauth` / `web` / `media` / `admin` / `payments` / `voice` / `queue`） | クライアント API・Inbox・Web の件数・遅延・エラー率 |
+| `http.server.request.duration` | Histogram・秒 | `http.request.method`、`http.route`（`ServeMux` のパターン。一致しないものは `other`）、`http.response.status_code`、`my.surface`（`client_api` / `streaming`（クライアント API の SSE のストリーム。終わるときに 1 つの長い要求と数えるので `client_api` から分ける） / `activitypub` / `oauth` / `web` / `media` / `admin` / `payments` / `voice` / `queue`） | クライアント API・Inbox・Web の件数・遅延・エラー率 |
 | `http.server.active_requests` | UpDownCounter・{request} | `my.surface` | 処理中のリクエスト数（Self-hosted の web の契機） |
 | `my.inbox.activities` | Counter・{activity} | `activity.type`（既知の Activity の型、それ以外は `other`）、`my.outcome`（`accepted` / `duplicate` / `rejected` / `ignored` / `error`）、`my.inbox.rejection`（`rejected` のときの理由） | 連合の受信の件数と拒否の割合（ADR-0006） |
 | `my.relay.activities` | Counter・{activity} | `my.outcome` | リレーが運んだ活動を取り込んだか、なぜ捨てたか |
@@ -148,7 +148,7 @@ web・worker を分けたり、レプリカ・サーバーレスのインスタ�
 
 ### 8. SLI と SLO
 
-- SLI は §3 の指標で定義する: クライアント API の可用性（5xx でない割合）と遅延（ストリームを除く `client_api` の p95）、Inbox の受理の可用性、配送の成功率（`success` / (`success` + `failed`)）、ジョブの待ち（`my.job.wait` の p95）、タイムラインの配信の遅延
+- SLI は §3 の指標で定義する: クライアント API の可用性（5xx でない割合）と遅延（`client_api` の p95。ストリームは `streaming`）、Inbox の受理の可用性、配送の成功率（`success` / (`success` + `failed`)）、ジョブの待ち（`my.job.wait` の p95）、タイムラインの配信の遅延
 - SLO の目標値はサーバーには持たせず、デプロイのテンプレートのアラートの既定値として M6 で決める（運用者が上書きする）
 
 ### 9. トレース

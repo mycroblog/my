@@ -95,7 +95,7 @@ The rest of the bill: each custom metric costs $0.30 a month after the first 10,
 | `MyErrorReportsIncreasing` | Covered differently | More than 10 in 15 minutes for 30 minutes. The comparison with the day before has no form in an alarm |
 | `MyHTTPErrorsHigh` | Covered differently | The load balancer's `HTTPCode_Target_5XX_Count` and `HTTPCode_ELB_5XX_Count` per `RequestCount`, so it also counts what the load balancer answered itself |
 | `MyHTTPErrorsElevated` | Covered differently | The same |
-| `MyAPILatencyHigh` | Covered differently | p95 of `http.server.request.duration` on `my.surface = client_api`. The route is not a dimension, so the streaming endpoint is in it, and a stream that ends counts as one long request |
+| `MyAPILatencyHigh` | Covered differently | p95 of `http.server.request.duration` on `my.surface = client_api`. The streams are `my.surface = streaming`, not in it |
 | `MyAdapterErrors` | Covered differently | `my.adapter.operation.duration` by outcome, over all adapters: the adapter is not a dimension |
 | `MyDatabaseStorageLarge` | Covered | `my.db.size`, from the snapshot job |
 | `MyMediaStorageLarge` | Covered | `my.media.stored_bytes` of both origins |
