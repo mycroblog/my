@@ -212,9 +212,10 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
         await expect(token.getByRole("textbox", { name: `Accent text ${scheme}`, exact: true })).not.toHaveAttribute(
           "aria-invalid",
         );
-      // The minimum once for the field; each pair its ratio, which a screen reader hears after its verdict.
-      await expect(token.getByText("Each pair needs 4.5:1 or more (WCAG AA).", { exact: true })).toBeVisible();
-      await expect(token.getByText(/^Meets AA \d+\.\d+:1$/)).toHaveCount(2);
+      // The minimums once for the field, text's and a mark's (the focus ring on the raised surfaces); each pair its
+      // ratio, which a screen reader hears after its verdict: four pairs in each scheme.
+      await expect(token.getByText("Text needs 4.5:1 or more, a mark 3:1 (WCAG AA).", { exact: true })).toBeVisible();
+      await expect(token.getByText(/^Meets AA \d+\.\d+:1$/)).toHaveCount(8);
     },
   ],
   [
