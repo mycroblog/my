@@ -5,15 +5,16 @@
 // was reading, which this holds. It reads the server's rules (the instance's information) and, for an account, its
 // posts the reader sees, the one it was opened from chosen first even where it is older than the posts read; it sends
 // the report through @my/app-data and says what the server refused, in its words, the panel staying as it was. Once
-// sent, the reader may mute the account from it, or block it after the confirmation the profile asks: by the
-// relationship's write, or by what the caller does for it (a post's menu leaves its line in the post's place,
-// post-actions.tsx). It is shared by the features, not a feature
-// of its own: a feature never imports another.
+// sent, the reader may mute the account from it for the time they choose, or block it after the confirmation the
+// profile asks: by the relationship's write, or by what the caller does for it (a post's menu leaves its line in the
+// post's place, post-actions.tsx). It is shared by the features, not a feature of its own: a feature never imports
+// another.
 
 import {
   reportDraft,
   ReportPanel,
   sentenceHandleOf,
+  type MuteDuration,
   type ReportAccount,
   type ReportAfter,
   type ReportDraft,
@@ -42,8 +43,11 @@ export type ReportSubject =
   | { kind: "account"; account: ReportAccount; post?: ReportPost | undefined }
   | { kind: "room" | "event"; account: ReportAccount; id: string; name: string };
 
-/** What the reader may do to the reported account once the report is sent. */
-export type ReportAct = (action: "mute" | "block") => Promise<void>;
+/**
+ * What the reader may do to the reported account once the report is sent: block it, or mute it for `duration` seconds
+ * (0 until they unmute).
+ */
+export type ReportAct = (action: "mute" | "block", duration?: MuteDuration) => Promise<void>;
 
 /** The request a draft sends about `subject`. */
 export function reportRequest(subject: ReportSubject, draft: ReportDraft): CreateReport {
@@ -132,10 +136,13 @@ export function ReportDialog({
       },
     );
   };
-  const doAfter = (action: "mute" | "block") => () => {
+  const doAfter = (action: "mute" | "block", duration: MuteDuration = 0) => {
     if (after[action] === "busy" || after[action] === "done") return;
     setAfter((now) => ({ ...now, [action]: "busy" }));
-    (act ?? ((a: "mute" | "block") => change(subject.account.id, a)))(action).then(
+    const done = act
+      ? act(action, duration)
+      : change(subject.account.id, action === "mute" ? { mute: duration } : action);
+    done.then(
       () => {
         setAfter((now) => ({ ...now, [action]: "done" }));
       },
@@ -167,7 +174,14 @@ export function ReportDialog({
         onSend={send}
         onClose={onClose}
         mute={
-          muting || (blocked && after.mute !== "done") ? undefined : { state: after.mute, onPress: doAfter("mute") }
+          muting || (blocked && after.mute !== "done")
+            ? undefined
+            : {
+                state: after.mute,
+                onMute: (duration) => {
+                  doAfter("mute", duration);
+                },
+              }
         }
         block={
           blocking
@@ -193,7 +207,7 @@ export function ReportDialog({
             }}
             onConfirm={() => {
               setAsking(false);
-              doAfter("block")();
+              doAfter("block");
             }}
           >
             {t("profile.block_confirm_text")}

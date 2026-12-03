@@ -12,6 +12,7 @@
 // server may answer next time. Show original shows the text again, and Translate the translation it already has.
 
 import {
+  MuteDurationItems,
   Post,
   sentenceHandleOf,
   translateContent,
@@ -19,6 +20,7 @@ import {
   type PostProps,
   type PostStatus,
   type PostTranslation,
+  useMuteForTitle,
 } from "@my/app-components";
 import type { TranslationFailure } from "@my/app-components";
 import {
@@ -284,10 +286,11 @@ export function usePostTranslation(
 }
 
 /**
- * The groups of another's post's menu that act on its author (mute, block…, report…, the post chosen in the report)
- * and on a remote author's server (mute server), headed by whom they act on; for a signed-in reader only.
+ * The groups of another's post's menu that act on its author (mute, which opens the submenu of how long, block…,
+ * report…, the post chosen in the report) and on a remote author's server (mute server), headed by whom they act on;
+ * for a signed-in reader only.
  */
-function AuthorMenu({ status, author }: { status: PostStatus; author: PostAuthor }) {
+function AuthorMenu({ status, author, onMute }: { status: PostStatus; author: PostAuthor; onMute: () => void }) {
   const { t } = stringsIn(useLocale().locale);
   const on = (action: AuthorAction) => () => {
     author.act(action, status);
@@ -296,7 +299,7 @@ function AuthorMenu({ status, author }: { status: PostStatus; author: PostAuthor
   return (
     <>
       <MenuGroup title={sentenceHandleOf(account)}>
-        <MenuItem id="mute-author" icon="mute" onAction={on("mute")}>
+        <MenuItem id="mute-author" icon="mute" opens="" onAction={onMute}>
           {t("profile.mute")}
         </MenuItem>
         <MenuItem id="block-author" icon="block" onAction={on("block")}>
@@ -364,15 +367,45 @@ export function TranslatablePost(props: PostProps) {
   const author = usePostAuthor();
   const cardSize = usePostCardSize();
   const shown = props.status.boost ?? props.status;
+  // The submenu of how long to mute the author, in the more menu's place while chosen.
+  const [muting, setMuting] = useState(false);
+  const muteFor = useMuteForTitle();
   const done = author?.done(shown.id);
   if (author !== undefined && done !== undefined) return <AuthorDoneLine id={shown.id} done={done} author={author} />;
+  // A visitor, who has no account to mute or block with, is offered none of it.
+  const acts = author !== undefined && props.signIn === undefined;
   return (
     <Post
       {...props}
       cardSize={props.cardSize ?? cardSize}
-      // A visitor, who has no account to mute or block with, is offered none of it.
       authorMenu={
-        author === undefined || props.signIn !== undefined ? undefined : <AuthorMenu status={shown} author={author} />
+        acts ? (
+          <AuthorMenu
+            status={shown}
+            author={author}
+            onMute={() => {
+              setMuting(true);
+            }}
+          />
+        ) : undefined
+      }
+      authorSub={
+        acts && muting
+          ? {
+              title: muteFor,
+              items: (
+                <MuteDurationItems
+                  title={sentenceHandleOf(shown.account)}
+                  onChoose={(duration) => {
+                    author.act("mute", shown, duration);
+                  }}
+                />
+              ),
+              onBack: () => {
+                setMuting(false);
+              },
+            }
+          : props.authorSub
       }
       context={
         props.context === undefined ? (

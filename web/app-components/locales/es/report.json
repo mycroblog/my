@@ -117,11 +117,11 @@
   },
   "report.mute": {
     "defaultMessage": "Silenciar a {handle}",
-    "description": "The name for assistive technology of the button Mute once the report was sent: it mutes the reported account. {handle} is the account's handle."
+    "description": "The name for assistive technology of the button Mute once the report was sent: it opens the menu of how long to mute the reported account. {handle} is the account's handle."
   },
   "report.mute_short": {
     "defaultMessage": "Silenciar",
-    "description": "The button that mutes the reported account once the report was sent; the heading over it names the account."
+    "description": "The button shown once the report was sent that opens the menu of how long to mute the reported account (account.mute_for.title); the heading over it names the account."
   },
   "report.block": {
     "defaultMessage": "Bloquear a {handle}…",

@@ -110,13 +110,14 @@ export class ReportPanel {
   }
 
   /**
-   * Mutes the account from the panel once sent, or blocks it through Block… and its confirmation, and returns once the
-   * server has answered.
+   * Mutes the account from the panel once sent, for `length` from the menu of how long Mute opens, or blocks it through
+   * Block… and its confirmation, and returns once the server has answered.
    */
-  async after(action: "Mute" | "Block"): Promise<void> {
+  async after(action: "Mute" | "Block", length = "Until you unmute"): Promise<void> {
     await answered(this.page, { methods: ["POST"], path: /\/accounts\/[^/]+\/(?:mute|block)$/ }, async () => {
       if (action === "Mute") {
         await this.sent.getByRole("button", { name: /^Mute @\S+$/ }).click();
+        await this.page.getByRole("menuitem", { name: length, exact: true }).click();
         return;
       }
       await this.sent.getByRole("button", { name: /^Block @\S+…$/ }).click();

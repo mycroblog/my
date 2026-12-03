@@ -22,5 +22,29 @@
   "account.unavailable": {
     "defaultMessage": "Conta indisponível",
     "description": "The name shown in place of an account's that the reader may not see but that a screen must name (an event's organizer): the account is suspended or deactivated, the moderators hide its profile, or it blocks the reader. It leads to no profile."
+  },
+  "account.mute_for.title": {
+    "defaultMessage": "Por quanto tempo silenciar",
+    "description": "The head of the menu that asks how long to mute an account, over its lengths (Until you unmute, 1 hour, 1 day…): the title beside the back button of the submenu that Mute opens in a profile's or a post's more menu, and the name of the menu that Mute opens after a report is sent. Without a full stop."
+  },
+  "account.mute_for.until_unmuted": {
+    "defaultMessage": "Até você reativar",
+    "description": "A length of a mute in the menu that asks how long to mute an account (account.mute_for.title), the first: it lasts until the reader unmutes the account."
+  },
+  "account.mute_for.hour": {
+    "defaultMessage": "1 hora",
+    "description": "A length of a mute in the menu that asks how long to mute an account (account.mute_for.title): one hour, after which it ends."
+  },
+  "account.mute_for.day": {
+    "defaultMessage": "1 dia",
+    "description": "A length of a mute in the menu that asks how long to mute an account (account.mute_for.title): one day, after which it ends."
+  },
+  "account.mute_for.days_7": {
+    "defaultMessage": "7 dias",
+    "description": "A length of a mute in the menu that asks how long to mute an account (account.mute_for.title): seven days, after which it ends."
+  },
+  "account.mute_for.days_30": {
+    "defaultMessage": "30 dias",
+    "description": "A length of a mute in the menu that asks how long to mute an account (account.mute_for.title): thirty days, after which it ends."
   }
 }

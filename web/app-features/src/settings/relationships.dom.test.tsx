@@ -11,7 +11,7 @@
 // addresses are the app's (web/app/src/settings-relationships.dom.test.tsx).
 
 import { describe, expect, test } from "bun:test";
-import { blocksQuery } from "@my/app-data";
+import { blocksQuery, changeRelationship } from "@my/app-data";
 import type { FakeOptions } from "@my/e2e/fake";
 import { cleanup, isInaccessible, screen, waitFor, within } from "@testing-library/react";
 import { fakeData } from "../test/feature";
@@ -121,6 +121,28 @@ describe("the entry", () => {
       inOrder("Kai", "@kai@demo.test", plain(`Until ${until}`), "Unmute"),
     );
     expect(within(section("Muted accounts")).queryAllByText("Notifications hidden too")).toHaveLength(0);
+  });
+
+  // A mute for a time (#3657): the server keeps when the mute ends, and the list reads it from there.
+  test("an account muted for an hour says until when, an hour on; one muted until unmuted says no end", async () => {
+    const on = fakeData(some);
+    const from = Date.now();
+    await changeRelationship(on.data, on.fake.accountId("marco"), { mute: 3600 });
+    await changeRelationship(on.data, on.fake.accountId("hana"), { mute: 0 });
+    const to = Date.now();
+    await relationships(on);
+    await screen.findAllByRole("region");
+    await read(on);
+
+    const rowOf = (handle: string) => texts(section("Muted accounts")).find((row) => row.includes(handle));
+    const at = new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" });
+    // The minute may turn while the mute is sent.
+    const ends = [...new Set([from, to].map((now) => plain(`Until ${at.format(now + 3_600_000)}`)))];
+    const marco = rowOf("@marco@demo.test") ?? "";
+    const hana = rowOf("@hana@demo.test") ?? "";
+    expect([marco, ends.some((until) => marco.includes(until))]).toEqual([marco, true]);
+    expect(hana).toMatch(/^Hana/);
+    expect(hana).not.toMatch(/Until/);
   });
 
   test("a muted server's row and a followed hashtag's row say its name, with its button in a group the name names; the hashtags stand latest first", async () => {

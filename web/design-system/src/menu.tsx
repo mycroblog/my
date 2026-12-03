@@ -95,10 +95,13 @@ const menu = tv({
   },
 });
 
+// The title keeps an item's inline room from the menu's edge where no control stands beside it: in a popover a title
+// longer than the items sets the menu's width, and would end at its edge.
 const head = tv({
   slots: {
     title: "text-title",
     start: "ps-control-timeline-inline",
+    end: "pe-control-timeline-inline",
   },
 });
 
@@ -155,7 +158,13 @@ export function MenuHead({
       {back !== undefined && (
         <IconButton icon="back" label={back.label} {...(back.onPress ? { onPress: back.onPress } : {})} />
       )}
-      <Box as="h2" grow className={back === undefined ? `${s.title()} ${s.start()}` : s.title()}>
+      <Box
+        as="h2"
+        grow
+        className={[s.title(), back === undefined ? s.start() : "", close === undefined ? s.end() : ""]
+          .join(" ")
+          .trim()}
+      >
         {title}
       </Box>
       {close !== undefined && (

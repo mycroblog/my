@@ -97,6 +97,9 @@ export type PostAction =
   | { type: "reaction"; id: string; name: string }
   | { type: "vote"; id: string; poll: string; choices: number[] };
 
+/** A submenu shown in the place of a post's more menu: its head's title, its items, and what puts the menu back. */
+export type PostSubmenu = { title: string; items: ReactNode; onBack: () => void };
+
 export type PostProps = {
   /** The status, as the API gives it; a boost shows the status it boosts. */
   status: PostStatus;
@@ -156,6 +159,11 @@ export type PostProps = {
    * own; the screen's, which answers them.
    */
   authorMenu?: ReactNode;
+  /**
+   * A submenu of `authorMenu`'s, shown in the more menu's place while given (how long to mute the author): its head's
+   * title, its items, and `onBack`, what puts the menu back, which back and the menu's closing call.
+   */
+  authorSub?: PostSubmenu | undefined;
   /**
    * What it holds back is shown at first: the post that its filters fold and its content warning open, and its
    * sensitive media, its card's image and a sensitive article's cover and text uncovered; folded and covered by
@@ -861,6 +869,7 @@ function Actions({
   act,
   picker,
   authorMenu,
+  authorSub,
   defaultMenuOpen,
 }: {
   status: PostStatus;
@@ -870,6 +879,7 @@ function Actions({
   act: Act;
   picker: PostPicker | undefined;
   authorMenu: ReactNode;
+  authorSub: PostSubmenu | undefined;
   defaultMenuOpen: boolean;
 }) {
   const on = (type: "reply" | "boost" | "quote" | "favourite" | "react") => () => {
@@ -885,6 +895,8 @@ function Actions({
   };
   const handle = sentenceHandleOf(status.account);
   const [moreOpen, setMoreOpen] = useState(defaultMenuOpen);
+  // The author's submenu stands in the menu's place; one's own post has none.
+  const sub = own ? undefined : authorSub;
   // The keys of the focused post: reply, boost (or take it back) and favourite at once, and more opens its menu.
   // The help lists them once for every post, under the post's group.
   const keyed = (label: string) => ({ scope: "focus" as const, label, groupLabel: t("post.shortcuts") });
@@ -902,9 +914,24 @@ function Actions({
     <ActionRow
       lang={lang}
       end={
-        <MenuButton icon="more" label={t("post.more")} open={moreOpen} onOpenChange={setMoreOpen} {...more}>
-          <MoreItems status={status} own={own} t={t} act={act} />
-          {!own && authorMenu}
+        <MenuButton
+          icon="more"
+          label={t("post.more")}
+          open={moreOpen}
+          onOpenChange={(open) => {
+            setMoreOpen(open);
+            // A menu that closed opens again on its own items.
+            if (!open) sub?.onBack();
+          }}
+          sub={sub && { title: sub.title, onBack: sub.onBack }}
+          {...more}
+        >
+          {sub?.items ?? (
+            <>
+              <MoreItems status={status} own={own} t={t} act={act} />
+              {!own && authorMenu}
+            </>
+          )}
         </MenuButton>
       }
     >
@@ -972,6 +999,7 @@ export function Post({
   replyingTo = true,
   self,
   authorMenu,
+  authorSub,
   defaultShown = false,
   defaultViewing,
   defaultMenuOpen = false,
@@ -1170,6 +1198,7 @@ export function Post({
           act={act}
           picker={signIn === undefined ? picker : undefined}
           authorMenu={authorMenu}
+          authorSub={authorSub}
           defaultMenuOpen={defaultMenuOpen}
         />
       )}

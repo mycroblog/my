@@ -379,6 +379,7 @@ export {
   type Marking,
   type Relationship,
   type RelationshipChange,
+  type TimedMute,
 } from "./accounts";
 export { domainMutesQuery, muteDomain, useMutedDomain, useMutedDomains, useMuteDomain } from "./domains";
 export {

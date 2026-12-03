@@ -23,10 +23,10 @@
 // a hashtag) tells its failure in the same notice (usePostNotice). It is shared by the features, not a feature of its
 // own.
 //
-// The author's actions of another's post (FR-303, FR-304, usePostAuthor): mute or block its author, block after a
-// confirmation, and mute a remote author's server. Once done, the post shows in its place what was done, with Undo
-// (Unblock for a block, since the follows it ended do not come back); the lists stay as they are until they open
-// again, so that the line stays where the reader pressed.
+// The author's actions of another's post (FR-303, FR-304, usePostAuthor): mute its author for the time the reader
+// chose, or block it after a confirmation, and mute a remote author's server. Once done, the post shows in its place
+// what was done, with Undo (Unblock for a block, since the follows it ended do not come back); the lists stay as they
+// are until they open again, so that the line stays where the reader pressed.
 //
 // The posts' link cards show in the size the reader chose (FR-007, usePostCardSize).
 
@@ -37,6 +37,7 @@ import {
   sentenceHandleOf,
   ServerDomain,
   statusPath,
+  type MuteDuration,
   type PostAccount,
   type PostAction,
   type PostPicker,
@@ -123,8 +124,11 @@ export type AuthorDone = { readonly action: AuthorAction; readonly account: Post
 
 /** The author's actions of the posts under PostActions, and what they left in a post's place. */
 export type PostAuthor = {
-  /** Does `action` to the author of `status` (the post a boost shows), after asking first for a block. */
-  readonly act: (action: AuthorAction, status: PostStatus) => void;
+  /**
+   * Does `action` to the author of `status` (the post a boost shows), after asking first for a block; a mute lasts
+   * `duration` seconds, 0 (the default) until the reader unmutes.
+   */
+  readonly act: (action: AuthorAction, status: PostStatus, duration?: MuteDuration) => void;
   /** What the reader did from the menu of the post of `id`, shown in its place; undefined while nothing is. */
   readonly done: (id: string) => AuthorDone | undefined;
   /** Undoes what the reader did from the menu of the post of `id`, which shows again. */
@@ -475,27 +479,28 @@ export function PostActions({
    * Does or undoes `action` on `account`, leaving the shown lists as they are, so that the post stays where it was, in
    * its new state; their marks are read when they open again.
    */
-  const writeAuthor = (action: AuthorAction, account: PostAccount, on: boolean): Promise<void> => {
+  const writeAuthor = (action: AuthorAction, account: PostAccount, on: boolean, duration = 0): Promise<void> => {
     if (action === "mute-server") return muteServer(account.domain, on, "later");
-    return change(account.id, on ? action : action === "mute" ? "unmute" : "unblock", "later");
+    if (action === "mute") return change(account.id, on ? { mute: duration } : "unmute", "later");
+    return change(account.id, on ? action : "unblock", "later");
   };
-  const doAuthor = (action: AuthorAction, status: PostStatus) => {
+  const doAuthor = (action: AuthorAction, status: PostStatus, duration?: MuteDuration) => {
     setNotice(undefined);
-    writeAuthor(action, status.account, true).then(
+    writeAuthor(action, status.account, true, duration).then(
       () => {
         leave(status.id, { action, account: status.account });
       },
       (e: unknown) => {
         failed(e, failure(action, true), () => {
-          doAuthor(action, status);
+          doAuthor(action, status, duration);
         });
       },
     );
   };
   const author: PostAuthor = {
-    act: (action, status) => {
+    act: (action, status, duration) => {
       if (action === "block") setBlocking({ status });
-      else doAuthor(action, status);
+      else doAuthor(action, status, duration);
     },
     done: (id) => done.get(id),
     report: (status) => {
@@ -598,8 +603,8 @@ export function PostActions({
           <ReportDialog
             key={`report:${reporting.status.id}`}
             subject={{ kind: "account", account: reporting.status.account, post: reporting.status }}
-            act={(action) =>
-              writeAuthor(action, reporting.status.account, true).then(() => {
+            act={(action, duration) =>
+              writeAuthor(action, reporting.status.account, true, duration).then(() => {
                 // A block says more of the author than a mute does, whichever came first.
                 setReporting((now) => now && { ...now, did: now.did === "block" ? "block" : action });
               })

@@ -95,7 +95,7 @@ function report(account: ReportTarget["account"], phase: "writing" | "sent", loc
     <ReportPanel
       target={{ kind: "event", account, name: "Night market tour" }}
       phase={phase}
-      mute={ready}
+      mute={{ state: "ready", onMute: () => undefined }}
       block={ready}
       instance={instance}
       rules={[]}
