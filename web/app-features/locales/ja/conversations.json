@@ -83,6 +83,14 @@
     "defaultMessage": "{name} を外す",
     "description": "The name of the × of a person picked in the To field of the New message screen, for assistive technology: it takes them out of the people the message goes to. name is the person's display name."
   },
+  "conversations.new.added": {
+    "defaultMessage": "{name} を追加しました。",
+    "description": "Said to assistive technology alone on the New message screen after the reader added a person to whom the direct message goes (the To field). name is the person's display name."
+  },
+  "conversations.new.removed": {
+    "defaultMessage": "{name} を外しました。",
+    "description": "Said to assistive technology alone on the New message screen after the reader removed a person from those the direct message goes to (the × of their chip in the To field). name is the person's display name."
+  },
   "conversations.new.none": {
     "defaultMessage": "「{query}」に当てはまる人はいません。名前を確かめるか、@name@example.com のようにハンドルをすべて入力してください。",
     "description": "In place of the people found under the To field of the New message screen when the search found no account. query is what the reader typed. A name finds only accounts this server knows; a whole handle finds an account of another server too."
