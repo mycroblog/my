@@ -6,4 +6,4 @@
 - Changing the journal mode, the busy timeout, or how a transaction begins on SQLite: [SQLite documentation](https://www.sqlite.org/docs.html), search for: Write-Ahead Logging, `busy_timeout`, `BEGIN IMMEDIATE`, `SQLITE_BUSY`
 - Writing an upsert or relying on a type in SQLite: [SQLite documentation](https://www.sqlite.org/docs.html), search for: UPSERT, STRICT Tables, Datatypes In SQLite
 - Changing the connection string of the SQLite driver: [modernc.org/sqlite package documentation](https://pkg.go.dev/modernc.org/sqlite), search for: `_pragma`, `_txlock`, `_time_format`
-- Changing how the schema is diffed, planned, or refused when destructive: [schemycro package documentation](https://pkg.go.dev/github.com/mycroblog/schemycro), search for: `Plan`, `Apply`, `Destructive`, `DropTable`, `DropColumn`
+- Changing how the schema is diffed, planned, or refused when destructive: [schemycro docs](https://pkg.go.dev/github.com/mycroblog/schemycro), search for: `Plan`, `Destructive`, `DropTable`
