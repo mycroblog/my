@@ -171,7 +171,7 @@ job docs-change pr changed 'docs/adr/*' 'docs/architecture/*' 'docs/requirements
 job i18n-change pr changed tools/i18n/waivers.json tools/i18n/src/waivers.ts tasks/i18n.yml
 job schema-change pr ctx schema
 # The tests of the schema lint itself, on its fixtures.
-job schema-test pr changed scripts/db-lint.sh scripts/db-lint-test.sh 'schema/testdata/*' scripts/install-atlas.sh \
+job schema-test pr changed scripts/db-lint.sh scripts/db-lint-test.sh 'schema/testdata/*' 'scripts/db-schema/*' \
   tasks/db.yml
 job shell-lint pr ctx shell
 # time.Sleep in a Go test of any module, against the baseline, which may only shrink from the pull request's base.

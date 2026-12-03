@@ -7,8 +7,8 @@ import (
 	"database/sql"
 	"fmt"
 
-	atlasschema "ariga.io/atlas/sql/schema"
-	atlassqlite "ariga.io/atlas/sql/sqlite"
+	"github.com/mycroblog/schemycro"
+	schemycrosqlite "github.com/mycroblog/schemycro/sqlite"
 
 	"github.com/mycroblog/my/internal/adapter/db/schemaapply"
 )
@@ -17,15 +17,24 @@ import (
 const devDSN = "file:my_schema_apply_dev?mode=memory"
 
 // ApplySchema brings the SQLite database of dsn (the database_url setting, in the form Open
-// takes) to the desired schema ddl (the embedded schema.SQLite) with the Atlas library: it
-// executes the schema on an in-memory dev database, inspects both, plans the difference, and
-// applies it in one transaction (ADR-0023 §10). The transaction runs with the foreign keys unenforced, so that
-// Atlas can rebuild a table, and fails on commit when it adds a foreign key violation. A
-// database that matches the schema is left unchanged. The file is created if it does not exist.
+// takes) to the desired schema ddl (the embedded schema.SQLite) with schemycro: it executes the
+// schema on an in-memory dev database, inspects both, plans the difference, and applies it in one
+// transaction (ADR-0023 §10). The transaction runs with the foreign keys unenforced, so that a
+// table can be rebuilt, and is rolled back when it adds a foreign key violation. A database that
+// matches the schema is left unchanged. The file is created if it does not exist.
 func ApplySchema(ctx context.Context, dsn, ddl string, opts schemaapply.Options) (schemaapply.Result, error) {
-	desired, err := inspectDesired(ctx, ddl)
+	r, err := applySchema(ctx, dsn, ddl, opts)
 	if err != nil {
-		return schemaapply.Result{}, fmt.Errorf("sqlite: schema apply: the desired schema: %w", err)
+		return r, fmt.Errorf("sqlite: schema apply: %w", err)
+	}
+	return r, nil
+}
+
+func applySchema(ctx context.Context, dsn, ddl string, opts schemaapply.Options) (schemaapply.Result, error) {
+	d := schemycrosqlite.New()
+	desired, err := desiredSchema(ctx, d, ddl)
+	if err != nil {
+		return schemaapply.Result{}, fmt.Errorf("the desired schema: %w", err)
 	}
 	name, err := normalizeDSN(dsn)
 	if err != nil {
@@ -33,44 +42,22 @@ func ApplySchema(ctx context.Context, dsn, ddl string, opts schemaapply.Options)
 	}
 	db, err := sql.Open("sqlite", name)
 	if err != nil {
-		return schemaapply.Result{}, fmt.Errorf("sqlite: schema apply: %w", err)
+		return schemaapply.Result{}, err
 	}
 	defer func() { _ = db.Close() }()
-	// OpenTx sets the foreign_keys pragma on a connection and then begins the transaction:
-	// both must be the same connection.
+	// Apply turns the foreign_keys pragma off on its connection and then begins the
+	// transaction: no other connection may write meanwhile.
 	db.SetMaxOpenConns(1)
-	drv, err := atlassqlite.Open(db)
+	conn, err := db.Conn(ctx)
 	if err != nil {
-		return schemaapply.Result{}, fmt.Errorf("sqlite: schema apply: %w", err)
+		return schemaapply.Result{}, err
 	}
-	current, err := drv.InspectSchema(ctx, "", nil)
-	if err != nil {
-		return schemaapply.Result{}, fmt.Errorf("sqlite: schema apply: inspect: %w", err)
-	}
-	r, err := schemaapply.Run(ctx, drv, current, desired, opts, func(changes []atlasschema.Change) error {
-		tx, err := atlassqlite.OpenTx(ctx, db, nil)
-		if err != nil {
-			return err
-		}
-		txDrv, err := atlassqlite.Open(tx)
-		if err != nil {
-			_ = tx.Rollback()
-			return err
-		}
-		if err := txDrv.ApplyChanges(ctx, changes); err != nil {
-			_ = tx.Rollback()
-			return err
-		}
-		return tx.Commit()
-	})
-	if err != nil {
-		return r, fmt.Errorf("sqlite: schema apply: %w", err)
-	}
-	return r, nil
+	defer func() { _ = conn.Close() }()
+	return schemaapply.Run(ctx, d, conn, desired, opts)
 }
 
-// inspectDesired executes ddl on a new in-memory database and inspects it.
-func inspectDesired(ctx context.Context, ddl string) (*atlasschema.Schema, error) {
+// desiredSchema executes ddl on a new in-memory database and inspects it.
+func desiredSchema(ctx context.Context, d *schemycrosqlite.Dialect, ddl string) (*schemycro.Schema, error) {
 	dev, err := sql.Open("sqlite", devDSN)
 	if err != nil {
 		return nil, err
@@ -78,12 +65,10 @@ func inspectDesired(ctx context.Context, ddl string) (*atlasschema.Schema, error
 	defer func() { _ = dev.Close() }()
 	// Each connection to devDSN is a database of its own.
 	dev.SetMaxOpenConns(1)
-	if _, err := dev.ExecContext(ctx, ddl); err != nil {
-		return nil, err
-	}
-	drv, err := atlassqlite.Open(dev)
+	conn, err := dev.Conn(ctx)
 	if err != nil {
 		return nil, err
 	}
-	return drv.InspectSchema(ctx, "", nil)
+	defer func() { _ = conn.Close() }()
+	return d.Desired(ctx, conn, ddl)
 }

@@ -1,28 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Package schemaapply is what the SQLite and PostgreSQL adapters share to apply the embedded
-// desired-state schema with the Atlas library (`my schema apply`, ADR-0023): the diff of the
-// inspected schemas, the plan, and the refusal of destructive changes. The dialect drivers
-// stay in the adapters, so that the build tags no_sqlite and no_postgres leave them out.
+// desired-state schema with schemycro (`my schema apply`, ADR-0023 §10): the plan, and the refusal
+// of destructive changes. The dialect packages stay in the adapters, so that the build tags
+// no_sqlite and no_postgres leave them out.
 //
-// A change counts as destructive by its type (a dropped schema, table, or column), never by
-// the SQL of the plan: SQLite rebuilds a table with DROP TABLE without losing any row.
+// A change counts as destructive by its kind (a dropped table or column), never by the SQL of the
+// plan: SQLite rebuilds a table with DROP TABLE without losing any row.
 package schemaapply
 
 import (
 	"context"
+	"database/sql"
 	"fmt"
 	"strings"
 
-	"ariga.io/atlas/sql/migrate"
-	"ariga.io/atlas/sql/schema"
+	"github.com/mycroblog/schemycro"
 )
 
 // Options are the flags of `my schema apply`.
 type Options struct {
 	// DryRun plans the changes and applies none.
 	DryRun bool
-	// AllowDestructive applies a plan that drops a schema, a table, or a column.
+	// AllowDestructive applies a plan that drops a table or a column.
 	AllowDestructive bool
 }
 
@@ -47,56 +47,43 @@ func (e *DestructiveError) Error() string {
 	return "the plan drops " + strings.Join(e.Drops, ", ")
 }
 
-// Drops returns what changes drop: schemas, tables, and the columns of modified tables.
-func Drops(changes []schema.Change) []string {
+// Drops returns what changes drop: tables, and the columns of the tables that remain.
+func Drops(changes []schemycro.Change) []string {
 	var out []string
 	for _, c := range changes {
-		switch c := c.(type) {
-		case *schema.DropSchema:
-			out = append(out, "schema "+c.S.Name)
-		case *schema.DropTable:
-			out = append(out, "table "+c.T.Name)
-		case *schema.ModifyTable:
-			for _, tc := range c.Changes {
-				if d, ok := tc.(*schema.DropColumn); ok {
-					out = append(out, "column "+c.T.Name+"."+d.C.Name)
-				}
-			}
+		switch c.Kind {
+		case schemycro.DropTable:
+			out = append(out, "table "+c.Table)
+		case schemycro.DropColumn:
+			out = append(out, "column "+c.Table+"."+c.Object)
 		}
 	}
 	return out
 }
 
-// Run diffs current (the target database) with desired on drv, plans the changes, and, unless
-// there are none, opts.DryRun is set, or the plan is destructive without
-// opts.AllowDestructive, calls apply with them. apply runs the changes in one transaction.
-//
-// Both schemas are inspected from a database (desired from the dev database the adapter
-// executed the schema on), so the diff runs in Atlas's normalized mode. Without it, Atlas
-// matches a CHECK by its name alone and never sees that its expression changed.
-func Run(ctx context.Context, drv migrate.Driver, current, desired *schema.Schema, opts Options, apply func([]schema.Change) error) (Result, error) {
-	changes, err := drv.SchemaDiff(current, desired, schema.DiffNormalized())
+// Run inspects the database of conn with d, plans the changes that bring it to desired, and,
+// unless there are none, opts.DryRun is set, or the plan is destructive without
+// opts.AllowDestructive, applies them on conn in one transaction.
+func Run(ctx context.Context, d schemycro.Dialect, conn *sql.Conn, desired *schemycro.Schema, opts Options) (Result, error) {
+	current, err := d.Inspect(ctx, conn)
 	if err != nil {
-		return Result{}, fmt.Errorf("diff: %w", err)
+		return Result{}, fmt.Errorf("inspect: %w", err)
 	}
-	if len(changes) == 0 {
-		return Result{}, nil
-	}
-	plan, err := drv.PlanChanges(ctx, "my_schema_apply", changes)
+	plan, err := d.Plan(current, desired)
 	if err != nil {
 		return Result{}, fmt.Errorf("plan: %w", err)
 	}
-	r := Result{Drops: Drops(changes)}
-	for _, c := range plan.Changes {
-		r.Statements = append(r.Statements, c.Cmd)
+	if len(plan.Statements) == 0 {
+		return Result{}, nil
 	}
+	r := Result{Statements: plan.Statements, Drops: Drops(plan.Changes)}
 	if opts.DryRun {
 		return r, nil
 	}
 	if len(r.Drops) > 0 && !opts.AllowDestructive {
 		return r, &DestructiveError{Drops: r.Drops}
 	}
-	if err := apply(changes); err != nil {
+	if err := d.Apply(ctx, conn, plan); err != nil {
 		return r, fmt.Errorf("apply: %w", err)
 	}
 	r.Applied = true

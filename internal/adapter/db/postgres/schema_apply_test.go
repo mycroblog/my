@@ -5,9 +5,6 @@ package postgres
 import (
 	"context"
 	"errors"
-	"os"
-	"os/exec"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -52,7 +49,7 @@ func columns(t *testing.T, url string) []string {
 // tempSchemas lists the temporary schemas of ApplySchema left in the database at url.
 func tempSchemas(t *testing.T, url string) []string {
 	t.Helper()
-	return query(t, url, "SELECT nspname::text FROM pg_namespace WHERE nspname LIKE '"+devSchemaPrefix+"%'")
+	return query(t, url, "SELECT nspname::text FROM pg_namespace WHERE nspname LIKE 'schemycro\\_%'")
 }
 
 func mustApply(t *testing.T, url, ddl string, opts schemaapply.Options) schemaapply.Result {
@@ -64,47 +61,16 @@ func mustApply(t *testing.T, url, ddl string, opts schemaapply.Options) schemaap
 	return r
 }
 
-// assertSyncedWithCLI checks with the Atlas CLI that the database at url matches
-// PostgreSQL schema, using devURL as its dev database. It skips the check when the CLI is not
-// installed (scripts/task.sh db:atlas, or the ATLAS variable).
-func assertSyncedWithCLI(t *testing.T, url, devURL string) {
+// assertSynced checks that a dry run on the database at url, building the desired schema in the
+// database of devURL, plans nothing: the apply left no difference from the PostgreSQL schema.
+func assertSynced(t *testing.T, url, devURL string) {
 	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
+	r, err := applySchema(t.Context(), url, devURL, schema.Postgres, schemaapply.Options{DryRun: true})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("applySchema -dry-run: %v", err)
 	}
-	atlas := os.Getenv("ATLAS")
-	if atlas == "" {
-		atlas = filepath.Join(root, "bin", "atlas")
-	}
-	if _, err := os.Stat(atlas); err != nil { //nolint:gosec // G703: the CLI the developer or CI installed
-		t.Logf("the Atlas CLI is not installed (%v); the comparison with atlas schema diff is skipped", err)
-		return
-	}
-	// The CLI's dev database needs the extensions of the bootstrap SQL.
-	c, err := pgx.Connect(t.Context(), devURL)
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, err = c.Exec(t.Context(), schema.PostgresBootstrap)
-	_ = c.Close(context.WithoutCancel(t.Context()))
-	if err != nil {
-		t.Fatal(err)
-	}
-	scoped := func(u string) string { return u + "&search_path=public" }
-	// The CLI reads one directory or one file: the schema, written to one file.
-	desired := filepath.Join(t.TempDir(), "schema.sql")
-	if err := os.WriteFile(desired, []byte(schema.Postgres), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	out, err := exec.CommandContext(t.Context(), atlas, "schema", "diff", //nolint:gosec // G204: the CLI the developer or CI installed
-		"--from", scoped(url), "--to", "file://"+desired,
-		"--dev-url", scoped(devURL)).CombinedOutput()
-	if err != nil {
-		t.Fatalf("atlas schema diff: %v\n%s", err, out)
-	}
-	if !strings.Contains(string(out), "Schemas are synced") {
-		t.Errorf("atlas schema diff after the apply:\n%s", out)
+	if len(r.Statements) > 0 {
+		t.Errorf("a dry run after the apply plans %q, want nothing", r.Statements)
 	}
 }
 
@@ -124,7 +90,7 @@ func TestApplySchemaToAnEmptyDatabase(t *testing.T) {
 	if got := tempSchemas(t, url); len(got) > 0 {
 		t.Errorf("temporary schemas remain: %q", got)
 	}
-	assertSyncedWithCLI(t, url, pgtest.NewEmptyDatabase(t))
+	assertSynced(t, url, pgtest.NewEmptyDatabase(t))
 	db, err := Open(t.Context(), url, uow.Options{})
 	if err != nil {
 		t.Fatal(err)

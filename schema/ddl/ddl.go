@@ -21,7 +21,7 @@ import (
 )
 
 // PostgresBootstrap is schema/ddl/postgres.bootstrap.sql, which runs before the schema on every
-// PostgreSQL database: what Atlas Community Edition cannot manage, such as extensions.
+// PostgreSQL database: what schemycro does not manage, such as extensions.
 //
 //go:embed postgres.bootstrap.sql
 var PostgresBootstrap string

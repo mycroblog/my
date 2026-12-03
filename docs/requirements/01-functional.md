@@ -155,7 +155,7 @@
 
 | ID | 要件 | 優先度 |
 | --- | --- | --- |
-| FR-801 | CLI: DB 初期化と更新（Atlas の宣言的なスキーマで適用。`v0.1.0` 以降は版の間の更新でデータを引き継ぎ、データの書き換えは `my db upgrade` で行う。[ADR-0023](../adr/0023-declarative-schema-management.md)）、管理者作成、設定検証、ジョブ再実行 | M |
+| FR-801 | CLI: DB 初期化と更新（宣言的なスキーマを schemycro で適用。`v0.1.0` 以降は版の間の更新でデータを引き継ぎ、データの書き換えは `my db upgrade` で行う。[ADR-0023](../adr/0023-declarative-schema-management.md)）、管理者作成、設定検証、ジョブ再実行 | M |
 | FR-802 | ヘルスチェックエンドポイント（liveness / readiness）: `/healthz`・`/readyz` と、同じ答えを返す `/health/live`・`/health/ready`（Cloud Run は `z` で終わる一部のパスを予約するので、外からは後者を使う）。メンテナンスモードの間も 200 を返し、本文でメンテナンス中と分かる（[ADR-0088](../adr/0088-service-shutdown-modes.md)） | M |
 | FR-803 | 期限切れデータ（リモートメディア・古いリモート投稿・失敗ジョブ）の定期クリーンアップ | M |
 | FR-804 | バックアップ / リストア手順（ターゲットごと） | S |
