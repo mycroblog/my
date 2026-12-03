@@ -169,7 +169,7 @@
   },
   "timeline.list_add_button": {
     "defaultMessage": "新增",
-    "description": "The button of an account found that picks it: on a list's members, it puts the account in the list; on the New message screen of direct messages, it adds the account to the people the message goes to."
+    "description": "The button of an account found that picks it: on a list's members, it puts the account in the list; on the New message screen of direct messages, it adds the account to the people the message goes to; in the question asked once a list is made from an account's Add to list, it puts that account in the new list."
   },
   "timeline.list_added": {
     "defaultMessage": "已新增",

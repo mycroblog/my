@@ -3,24 +3,28 @@
 // The reader's lists (FR-211, ADR-0013 §11–§15): the index of the lists they made under its title with New list,
 // oldest first, each a row that opens its timeline with how many accounts are in it; a list is made in place at the
 // index's top, New list giving way while it is, and the server's refusal at 50 lists is said under the name, Create
-// dimmed. A list's timeline, under the back button to the index, the list as the screen's title with how many and its
+// dimmed; a list made from an account's Add to list asks whether to put that account in it. A list's timeline, under the back button to the index, the list as the screen's title with how many and its
 // menu at the end (rename it in place of the title, its members, delete it after a confirmation, which goes back to
 // the index), then its posts in the column every timeline has, new ones coming by the stream as the home timeline's
 // do; a list that failed to load says so with Try again, and one deleted, that it is gone. Its members are a screen of
 // their own (list-members.tsx).
 
-import { Column } from "@my/app-components";
+import { Column, nameOf } from "@my/app-components";
 import {
   listLimitOf,
   listQuery,
   listsQuery,
   listTimelineQuery,
   refusal,
+  useAccount,
   useList,
   useLists,
   useListTimeline,
   useListWrites,
+  useRelationship,
+  type Account,
   type AppData,
+  type List,
   type OneList,
 } from "@my/app-data";
 import {
@@ -131,8 +135,8 @@ function NameForm({
 /** A refused or failed write as its form shows it: what it says, and whether it was the server's limit. */
 type Refusal = { readonly text: string; readonly limit: boolean };
 
-/** A list made in place at the index's top; `onClose` closes it, made or not. */
-function CreateList({ onClose, t }: { onClose: () => void; t: T }) {
+/** A list made in place at the index's top; `onClose` closes it, made (with the list) or not. */
+function CreateList({ onClose, t }: { onClose: (made?: List) => void; t: T }) {
   const writes = useListWrites();
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Refusal | undefined>(undefined);
@@ -142,7 +146,9 @@ function CreateList({ onClose, t }: { onClose: () => void; t: T }) {
       error={refused?.text}
       dimmed={refused?.limit ?? false}
       busy={busy}
-      onCancel={onClose}
+      onCancel={() => {
+        onClose();
+      }}
       onSend={(name) => {
         setBusy(true);
         writes.create(name).then(onClose, (e: unknown) => {
@@ -156,12 +162,58 @@ function CreateList({ onClose, t }: { onClose: () => void; t: T }) {
 }
 
 /**
- * The reader's lists under the screen's title with New list, each a row that opens its timeline; `create` opens the
- * name of a new list at once (New list of a profile's Add to list).
+ * Asks whether to put `account` in the list just made, `list`: Add puts it there, the other answer leaves the list
+ * empty. A failed add says so with Try again, as the list's other writes do.
  */
-export function ListIndex({ create = false }: { create?: boolean }) {
+function AskToAdd({ account, list, onClose, t }: { account: Account; list: List; onClose: () => void; t: T }) {
+  const writes = useListWrites();
+  const failed = usePostNotice();
+  const adding = useRef(false);
+  // A press while the server answers does nothing; the dialog shows no busy button, which would be announced by an id
+  // the dialog takes away as it closes.
+  const add = () => {
+    if (adding.current) return;
+    adding.current = true;
+    writes.member(list.id, account, true).then(
+      () => {
+        adding.current = false;
+        onClose();
+      },
+      (e: unknown) => {
+        adding.current = false;
+        onClose();
+        failed(e, listWriteError(e, t), add);
+      },
+    );
+  };
+  return (
+    <ConfirmDialog
+      key="add"
+      title={t("timeline.list_add_ask", { name: nameOf(account), list: list.name })}
+      cancel={t("timeline.list_add_ask_no")}
+      confirm={t("timeline.list_add_button")}
+      onCancel={() => {
+        if (!adding.current) onClose();
+      }}
+      onConfirm={add}
+    >
+      {t("timeline.list_add_ask_text")}
+    </ConfirmDialog>
+  );
+}
+
+/**
+ * The reader's lists under the screen's title with New list, each a row that opens its timeline; `create` opens the
+ * name of a new list at once (New list of a profile's Add to list), and `add`, the handle of the account whose Add to
+ * list it came from, is offered for the list once made, while the reader follows that account.
+ */
+export function ListIndex({ create = false, add }: { create?: boolean; add?: string | undefined }) {
   const { t } = stringsIn(useLocale().locale);
   const [creating, setCreating] = useState(create);
+  const [made, setMade] = useState<List | undefined>(undefined);
+  const { account } = useAccount(add);
+  const relationship = useRelationship(account?.id);
+  const offered = account !== undefined && relationship?.following === true ? account : undefined;
   const { status } = useLists();
   return (
     <ScreenStack>
@@ -186,13 +238,26 @@ export function ListIndex({ create = false }: { create?: boolean }) {
       </ScreenTitle>
       {creating && (
         <CreateList
-          onClose={() => {
+          onClose={(list) => {
             setCreating(false);
+            if (list !== undefined && offered !== undefined) setMade(list);
           }}
           t={t}
         />
       )}
       <ListRows />
+      <ModalPresence>
+        {made !== undefined && offered !== undefined && (
+          <AskToAdd
+            account={offered}
+            list={made}
+            onClose={() => {
+              setMade(undefined);
+            }}
+            t={t}
+          />
+        )}
+      </ModalPresence>
     </ScreenStack>
   );
 }
