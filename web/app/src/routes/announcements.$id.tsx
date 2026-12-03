@@ -5,11 +5,12 @@
 // reader to sign in.
 
 import { AnnouncementPage, loadAnnouncement, useAnnouncementTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/announcements/$id")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadAnnouncement(data, params.id)),
@@ -26,7 +27,7 @@ function Heading({ id }: { id: string }) {
 function AnnouncementScreen() {
   const { data } = Route.useRouteContext();
   const { id } = Route.useParams();
-  const router = useRouter();
+  const back = useBack("/announcements");
   const t = useStrings();
   if (data === null)
     return (
@@ -38,13 +39,7 @@ function AnnouncementScreen() {
   return (
     <>
       <Heading id={id} />
-      <AnnouncementPage
-        key={id}
-        id={id}
-        onBack={() => {
-          void router.navigate({ to: "/announcements" });
-        }}
-      />
+      <AnnouncementPage key={id} id={id} onBack={back} />
     </>
   );
 }

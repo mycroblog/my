@@ -6,10 +6,11 @@
 // editor was the first screen. A draft chosen in the editor's list of drafts opens in its place.
 
 import type { ArticleLeaving } from "@my/app-features";
-import { useCanGoBack, useRouteContext, useRouter } from "@tanstack/react-router";
+import { useRouteContext, useRouter } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useStrings } from "../locale";
 import { SignedOut } from "./signed-out";
+import { useBack } from "./back";
 
 /** The address of the editor of a new article, or of the reader's draft of an article of `draft`. */
 export const newArticlePath = (draft?: string) =>
@@ -37,11 +38,7 @@ export function ArticleScreen({ children }: { children: ReactNode }) {
 /** Where leaving an article editor goes, and the editor of a draft chosen in its list. */
 export function useLeaveArticle() {
   const router = useRouter();
-  const canGoBack = useCanGoBack();
-  const back = () => {
-    if (canGoBack) router.history.back();
-    else void router.navigate({ to: "/" });
-  };
+  const back = useBack("/");
   return {
     onLeave: (how: ArticleLeaving) => {
       if (how.kind === "published")

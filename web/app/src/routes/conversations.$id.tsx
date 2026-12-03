@@ -5,12 +5,13 @@
 // the reader to sign in.
 
 import { ConversationView, InPlaceReply, loadConversation } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 import { useNarrowViewport } from "../shell/viewport";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/conversations/$id")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadConversation(data, params.id)),
@@ -22,12 +23,10 @@ export const Route = createFileRoute("/conversations/$id")({
 function ConversationScreen() {
   const { data } = Route.useRouteContext();
   const { id } = Route.useParams();
-  const router = useRouter();
   const narrow = useNarrowViewport();
   const t = useStrings();
-  const toList = () => {
-    void router.navigate({ to: "/conversations" });
-  };
+  // Back, and the conversation hidden, go back to where the reader came from: the list, opened directly.
+  const toList = useBack("/conversations");
   return (
     <>
       <ScreenHeading>{t("app.conversation")}</ScreenHeading>

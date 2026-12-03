@@ -5,10 +5,11 @@
 // to where the reader came from. A visitor reads it too, as the server shows who reacted to a public post to everyone.
 
 import { loadReactors, ReactorList } from "@my/app-features";
-import { createFileRoute, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../../locale";
 import { screenLoad } from "../../screen-load";
 import { ScreenHeading } from "../../shell/heading";
+import { useBack } from "../../shell/back";
 
 export const Route = createFileRoute("/@{$acct}/status/$id_/reactions/$emoji")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadReactors(data, params.id, params.emoji)),
@@ -18,21 +19,12 @@ export const Route = createFileRoute("/@{$acct}/status/$id_/reactions/$emoji")({
 
 function ReactorsScreen() {
   const { acct, id, emoji } = Route.useParams();
-  const router = useRouter();
-  const canGoBack = useCanGoBack();
+  const back = useBack(`/@${acct}/status/${id}`);
   const t = useStrings();
   return (
     <>
       <ScreenHeading>{t("app.reactors")}</ScreenHeading>
-      <ReactorList
-        key={`${id} ${emoji}`}
-        id={id}
-        emoji={emoji}
-        onBack={() => {
-          if (canGoBack) router.history.back();
-          else void router.navigate({ to: "/@{$acct}/status/$id", params: { acct, id } });
-        }}
-      />
+      <ReactorList key={`${id} ${emoji}`} id={id} emoji={emoji} onBack={back} />
     </>
   );
 }

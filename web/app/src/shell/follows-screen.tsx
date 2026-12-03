@@ -6,9 +6,10 @@
 // the app's sign-in, which comes back to the list (ADR-0090 §16).
 
 import { Follows } from "@my/app-features";
-import { useCanGoBack, useRouter } from "@tanstack/react-router";
+import { useRouter } from "@tanstack/react-router";
 import { ProfileHeading } from "./profile-heading";
 import { useVisitorSignIn } from "./visitor";
+import { useBack } from "./back";
 
 /** The lists of the account of `acct`, the tab of `list` chosen; read by a visitor too (`signedIn` false). */
 export function FollowsScreen({
@@ -21,7 +22,7 @@ export function FollowsScreen({
   list: "following" | "followers";
 }) {
   const router = useRouter();
-  const canGoBack = useCanGoBack();
+  const back = useBack(`/@${acct}`);
   const signIn = useVisitorSignIn(signedIn);
   return (
     <>
@@ -34,10 +35,7 @@ export function FollowsScreen({
         onList={(to) => {
           void router.navigate({ to: `/@{$acct}/${to}`, params: { acct }, replace: true });
         }}
-        onBack={() => {
-          if (canGoBack) router.history.back();
-          else void router.navigate({ to: "/@{$acct}", params: { acct } });
-        }}
+        onBack={back}
       />
     </>
   );

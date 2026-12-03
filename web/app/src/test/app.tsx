@@ -16,6 +16,7 @@ import { onTestFinished } from "bun:test";
 import "@my/app-features/test/chunks";
 import { AppRoot } from "../app";
 import { createAppRouter } from "../router";
+import { navigationKind } from "../transitions";
 import { fakeApp, type FakeApp } from "./server";
 
 /** Who reads, on what server, in what locale: the fake's options, and the reader's locale (`en` by default). */
@@ -54,7 +55,15 @@ export type TestApp = Pick<FakeApp, "fake" | "data"> & {
    * for the router's end of the navigation, not for a span of the wall's clock that a busy machine outlasts.
    */
   arrived: (path: string) => Promise<void>;
+  /**
+   * How each navigation since the render moved, in their order, as the screens' transitions read it
+   * (`navigationKind`): `push`, `pop`, `replace`, or `none`.
+   */
+  moves: () => readonly Move[];
 };
+
+/** How a navigation moves the screens. */
+export type Move = ReturnType<typeof navigationKind>;
 
 /**
  * The address of the page the app is served from, as the DOM of the process gave it before any test of the app ran.
@@ -115,6 +124,13 @@ export async function renderApp(
       left.push(href);
     },
   });
+  // Each navigation as it begins, from the screen in place to the location it goes to.
+  const moves: Move[] = [];
+  onTestFinished(
+    router.subscribe("onBeforeNavigate", (change) => {
+      moves.push(navigationKind(change));
+    }),
+  );
   render(
     <I18nProvider locale={locale}>
       <AppRoot router={router} visitor={data} unasked={unasked} />
@@ -158,6 +174,7 @@ export async function renderApp(
           resolve();
         });
       }),
+    moves: () => moves,
   };
 }
 

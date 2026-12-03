@@ -5,10 +5,11 @@
 // goes to the entry. Without a session it asks the reader to sign in.
 
 import { AccountAliasesScreen, loadAccountAliases, useAccountAliasesTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/settings/account/aliases")({
   loader: ({ context }) => screenLoad(context, loadAccountAliases),
@@ -19,20 +20,12 @@ export const Route = createFileRoute("/settings/account/aliases")({
 
 function AccountAliasesRoute() {
   const { data } = Route.useRouteContext();
-  const router = useRouter();
+  const back = useBack("/settings/account");
   const title = useAccountAliasesTitle();
   return (
     <>
       <ScreenHeading>{title}</ScreenHeading>
-      {data === null ? (
-        <SignedOut />
-      ) : (
-        <AccountAliasesScreen
-          onBack={() => {
-            void router.navigate({ to: "/settings/$entry", params: { entry: "account" } });
-          }}
-        />
-      )}
+      {data === null ? <SignedOut /> : <AccountAliasesScreen onBack={back} />}
     </>
   );
 }
