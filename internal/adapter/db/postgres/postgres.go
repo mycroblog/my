@@ -50,7 +50,7 @@ var _ uow.UnitOfWork = (*DB)(nil)
 // Open connects to the PostgreSQL database at url (the database_url setting for
 // database = "postgres"), in any form pgx accepts: a postgres:// URL or a keyword/value string.
 //
-// Open does not apply the schema; Atlas does (ADR-0023).
+// Open does not apply the schema; my schema apply does (ADR-0023).
 func Open(ctx context.Context, url string, opts uow.Options) (*DB, error) {
 	cfg, err := pgxpool.ParseConfig(url)
 	if err != nil {
@@ -97,7 +97,7 @@ func (d *DB) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandT
 // Ready reports whether the database is reachable and its schema is applied, for the
 // readiness check. The schema counts as applied when every table of want exists in the
 // connection's current schema (the caller passes the tables of the whole schema,
-// schema.Tables(schema.Postgres)); Atlas applies the schema as a whole (ADR-0023), so a missing
+// schema.Tables(schema.Postgres)); my schema apply applies the schema as a whole (ADR-0023), so a missing
 // table means the schema was never applied or is out of date.
 func (d *DB) Ready(ctx context.Context, want []string) error {
 	rows, err := d.conns.Query(ctx,

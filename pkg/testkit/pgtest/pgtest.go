@@ -5,7 +5,7 @@
 // One server serves every test of a test binary, and every test gets its own database, copied
 // with CREATE DATABASE ... TEMPLATE from a template database that holds the bootstrap SQL and the
 // schema of the modules the test binary links (package ddl; see package schema for why executing
-// the files matches an Atlas apply). A test binary links a module by importing the database
+// the files matches my schema apply). A test binary links a module by importing the database
 // adapter of the module or the module's package of schema.
 // Environment variables choose the server:
 //

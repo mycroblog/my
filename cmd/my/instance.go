@@ -314,7 +314,7 @@ func instanceUsage(w io.Writer) {
 
 Reads and changes the instance settings and texts stored in the database.
 Every change is kept as a revision; history shows them, newest first. The
-database schema must already be applied with Atlas.
+database schema must already be applied with my schema apply.
 
 Setting keys hold one value each; a key that has never been set reads as its
 default. Text keys (name, short_description, description, terms,

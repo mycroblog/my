@@ -23,8 +23,8 @@ import (
 )
 
 // newTestDB opens a new database file under t.TempDir() with the product schema applied, a copy of
-// the template of package sqlitetest (see package schema for why executing the file matches an
-// Atlas apply).
+// the template of package sqlitetest (see package schema for why executing the file matches
+// my schema apply).
 func newTestDB(t *testing.T, dsnSuffix string, opts uow.Options) (*DB, string) {
 	t.Helper()
 	path := sqlitetest.NewFile(t)

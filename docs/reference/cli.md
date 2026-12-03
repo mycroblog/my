@@ -109,7 +109,7 @@ and subscriptions, and cancels a subscription.
 
 my admin create creates an administrator: a user with the password, the email address as primary
 address, a local account with the username, and the built-in admin role, in one
-transaction. The database schema must already be applied with Atlas.
+transaction. The database schema must already be applied with my schema apply.
 
 The password is prompted for twice without echo when standard input is a
 terminal; otherwise the first line of standard input is the password. It is
@@ -2014,7 +2014,7 @@ Usage:
 
 Reads and changes the instance settings and texts stored in the database.
 Every change is kept as a revision; history shows them, newest first. The
-database schema must already be applied with Atlas.
+database schema must already be applied with my schema apply.
 
 Setting keys hold one value each; a key that has never been set reads as its
 default. Text keys (name, short_description, description, terms,

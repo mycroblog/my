@@ -13,7 +13,6 @@ internal/interface/web/dist/*
 !api/openapi.yaml
 !locales/
 !schema/
-!scripts/install-atlas.sh
 !scripts/check-release-build.sh
 # The license notices of the image: the server's license and the script that writes the Go modules' notices.
 !LICENSE

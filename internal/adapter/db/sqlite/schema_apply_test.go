@@ -6,8 +6,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -65,35 +63,16 @@ func objects(t *testing.T, path string) []string {
 	return out
 }
 
-// assertSyncedWithCLI checks with the Atlas CLI that the database at path matches the SQLite
-// schema, written to one file (the CLI reads one directory or one file). It skips the check when the CLI is not installed (scripts/task.sh db:atlas, or
-// the ATLAS variable).
-func assertSyncedWithCLI(t *testing.T, path string) {
+// assertSynced checks that a dry run on the database at path plans nothing: the apply left no
+// difference from the SQLite schema.
+func assertSynced(t *testing.T, path string) {
 	t.Helper()
-	root, err := filepath.Abs(filepath.Join("..", "..", "..", ".."))
+	r, err := ApplySchema(t.Context(), path, schema.SQLite, schemaapply.Options{DryRun: true})
 	if err != nil {
-		t.Fatal(err)
+		t.Fatalf("ApplySchema -dry-run: %v", err)
 	}
-	atlas := os.Getenv("ATLAS")
-	if atlas == "" {
-		atlas = filepath.Join(root, "bin", "atlas")
-	}
-	if _, err := os.Stat(atlas); err != nil { //nolint:gosec // G703: the CLI the developer or CI installed
-		t.Logf("the Atlas CLI is not installed (%v); the comparison with atlas schema diff is skipped", err)
-		return
-	}
-	desired := filepath.Join(t.TempDir(), "schema.sql")
-	if err := os.WriteFile(desired, []byte(schema.SQLite), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	out, err := exec.CommandContext(t.Context(), atlas, "schema", "diff", //nolint:gosec // G204: the CLI the developer or CI installed
-		"--from", "sqlite://"+path, "--to", "file://"+desired,
-		"--dev-url", "sqlite://dev?mode=memory").CombinedOutput()
-	if err != nil {
-		t.Fatalf("atlas schema diff: %v\n%s", err, out)
-	}
-	if !strings.Contains(string(out), "Schemas are synced") {
-		t.Errorf("atlas schema diff after the apply:\n%s", out)
+	if len(r.Statements) > 0 {
+		t.Errorf("a dry run after the apply plans %q, want nothing", r.Statements)
 	}
 }
 
@@ -107,7 +86,7 @@ func TestApplySchemaToAnEmptyDatabase(t *testing.T) {
 	if !r.Applied || len(r.Statements) == 0 || len(r.Drops) > 0 {
 		t.Fatalf("ApplySchema on an empty database = %+v, want the statements applied with nothing dropped", r)
 	}
-	assertSyncedWithCLI(t, path)
+	assertSynced(t, path)
 	db, err := Open(t.Context(), path, uow.Options{})
 	if err != nil {
 		t.Fatal(err)
@@ -194,7 +173,7 @@ func TestApplySchemaRefusesDropsUnlessAllowed(t *testing.T) {
 	if slices.Contains(after, "probe_extra") || slices.Contains(after, table+".probe_extra") {
 		t.Errorf("the dropped table and column remain: %q", after)
 	}
-	assertSyncedWithCLI(t, path)
+	assertSynced(t, path)
 }
 
 func TestApplySchemaDryRunChangesNothing(t *testing.T) {

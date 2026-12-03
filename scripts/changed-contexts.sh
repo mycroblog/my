@@ -340,7 +340,7 @@ classify() {
       ;;
   esac
   case "$path" in
-    schema/* | scripts/install-atlas.sh | scripts/db-lint.sh | scripts/db-lint-test.sh)
+    schema/* | scripts/db-schema/* | scripts/db-lint.sh | scripts/db-lint-test.sh)
       select_contexts schema go
       known=1
       ;;

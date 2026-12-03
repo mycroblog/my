@@ -55,8 +55,8 @@ func moduleDirs(t *testing.T) []string {
 }
 
 // Modules is every directory <NN>-<module>, in name order, each with the files of the directory;
-// SQLite and Postgres are those files concatenated in name order, the order in which Atlas
-// executes them; and the binary links no other module.
+// SQLite and Postgres are those files concatenated in name order, the order in which they
+// run; and the binary links no other module.
 func TestModulesAreTheDirectoriesInNameOrder(t *testing.T) {
 	dirs := moduleDirs(t)
 	var names []string

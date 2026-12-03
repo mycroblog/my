@@ -354,8 +354,11 @@ jobs:
           fetch-depth: 2
       - name: Set up go-task
         uses: ./.github/actions/setup-task
-      - name: Install Atlas and start PostgreSQL
-        run: scripts/task.sh db:atlas db:up
+      # db:lint runs scripts/db-schema with go run.
+      - name: Set up Go
+        uses: ./.github/actions/setup-go
+      - name: Start PostgreSQL
+        run: scripts/task.sh db:up
       - name: db:lint (sqlite)
         run: scripts/task.sh db:lint DB_DIALECT=sqlite BASE=HEAD^1 ALLOW_DESTRUCTIVE="$APPROVED"
       - name: db:lint (postgres)
@@ -372,8 +375,11 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Set up go-task
         uses: ./.github/actions/setup-task
-      - name: Install Atlas and start PostgreSQL
-        run: scripts/task.sh db:atlas db:up
+      # db:lint runs scripts/db-schema with go run.
+      - name: Set up Go
+        uses: ./.github/actions/setup-go
+      - name: Start PostgreSQL
+        run: scripts/task.sh db:up
       - name: db:lint-test (sqlite)
         run: scripts/task.sh db:lint-test DB_DIALECT=sqlite
       - name: db:lint-test (postgres)
@@ -571,13 +577,13 @@ jobs:
       - name: Set up Go
         uses: ./.github/actions/setup-go
       # Mostly waiting on the container, so it runs in the background while sqlc works.
-      - name: Install Atlas and start PostgreSQL
+      - name: Start PostgreSQL
         id: db
-        run: scripts/task.sh db:atlas db:up
+        run: scripts/task.sh db:up
         background: true
       - name: go:sqlc-check
         run: scripts/task.sh go:sqlc-check
-      - name: Wait for Atlas and PostgreSQL
+      - name: Wait for PostgreSQL
         wait: db
       - name: db:check (sqlite)
         run: scripts/task.sh db:check DB_DIALECT=sqlite

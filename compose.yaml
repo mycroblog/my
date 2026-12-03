@@ -151,7 +151,7 @@ services:
 
   postgres:
     # The variables are those of the task db:up. On the first start of the volume, deploy/dev/postgres-init.sh creates
-    # the dev databases of Atlas, my_dev and my_lint, and runs the bootstrap SQL of the schema on every database.
+    # the dev databases my_dev and my_lint, and runs the bootstrap SQL of the schema on every database.
     container_name: ${PG_CONTAINER:-my-postgres}
     image: ${PG_IMAGE:-postgres:18-alpine@sha256:77f585114c32fbca283dc835b0596f4e52b51b4c6662d7810b2f4084f60a1873}
     environment:

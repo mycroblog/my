@@ -8,7 +8,7 @@
 #   fail-*   destructive: fails, and passes with --allow-destructive (the approval label, the merge queue)
 #   error-*  does not apply on top of the base: fails, also with --allow-destructive
 #
-#   scripts/db-lint-test.sh --dialect sqlite|postgres --dev-url URL [--atlas PATH]
+#   scripts/db-lint-test.sh --dialect sqlite|postgres [--dev-url URL]
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
@@ -16,9 +16,9 @@ dialect="" args=()
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --dialect) dialect="${2:-}" ;;
-    --dev-url | --atlas) args+=("$1" "${2:-}") ;;
+    --dev-url) args+=("$1" "${2:-}") ;;
     *)
-      echo "usage: scripts/db-lint-test.sh --dialect sqlite|postgres --dev-url URL [--atlas PATH]" >&2
+      echo "usage: scripts/db-lint-test.sh --dialect sqlite|postgres [--dev-url URL]" >&2
       exit 2
       ;;
   esac
@@ -38,7 +38,7 @@ trap 'rm -f "$log"' EXIT
 run() {
   local case="$1"
   shift
-  "$root/scripts/db-lint.sh" --dialect "$dialect" "${args[@]}" --base-dir "$fixtures/base" \
+  "$root/scripts/db-lint.sh" --dialect "$dialect" ${args[@]+"${args[@]}"} --base-dir "$fixtures/base" \
     --target-dir "$fixtures/$case" "$@" > "$log" 2>&1
 }
 

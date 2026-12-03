@@ -1,9 +1,9 @@
 # Desired-state schema
 
 The database schema of each dialect, one directory per module (ADR-0023). `my schema apply` embeds it, diffs it against the target database
-with the Atlas Go library (Community Edition), and applies the difference (`scripts/task.sh db:apply DB_DIALECT=sqlite|postgres`;
-for PostgreSQL, against the `public` schema of the target database). The Atlas CLI checks changes to it (`db:lint`) and that
-nothing is left to apply (`db:check`). Never write migration SQL by hand.
+with [schemycro](https://github.com/mycroblog/schemycro), and applies the difference (`scripts/task.sh db:apply DB_DIALECT=sqlite|postgres`;
+for PostgreSQL, against the `public` schema of the target database). The same library checks changes to it (`db:lint`), and
+`db:check` that nothing is left to apply. Never write migration SQL by hand.
 
 ## Layout
 
@@ -17,9 +17,8 @@ nothing is left to apply (`db:check`). Never write migration SQL by hand.
   `pkg/testkit/sqlitetest` and `pgtest` hold only the modules their test binary links (ADR-0153 §3): a module's database
   adapter packages import its package, so a change to one module's files rebuilds only the tests that use the module.
   A test that reads the tables of a module it does not otherwise link adds a blank import of that module's package.
-- The files run in name order: Atlas (`scripts/schema-files.sh` copies the dialect's files of every module into one
-  directory as `<NN>-<module>.sql`, since Atlas Community Edition reads one directory or one file), sqlc (`sqlc.yaml`),
-  and the Go embedding. A module's files use only what they create themselves (there are no foreign keys, and an index
+- The files run in name order: `db:lint` (`scripts/schema-files.sh` copies the dialect's files of every module into one
+  directory as `<NN>-<module>.sql`), sqlc (`sqlc.yaml`), and the Go embedding. A module's files use only what they create themselves (there are no foreign keys, and an index
   or a comment goes after its table in the same file), so that a module applies with only the modules it depends on.
   sqlc's entry of a module reads only the files of that module and of the modules it depends on, so its queries can join
   only those tables.
@@ -29,7 +28,7 @@ nothing is left to apply (`db:check`). Never write migration SQL by hand.
   another module's queries.
 - Edit both files of a module together: each declares the same tables in the same order (`schema_test.go`).
 - `ddl/postgres.bootstrap.sql` runs before the schema on every PostgreSQL database: `my schema apply` runs it on the
-  target, and `scripts/task.sh db:up` on Atlas's dev databases.
+  target, and `scripts/task.sh db:up` on the dev databases.
 
 ## Conventions
 
@@ -49,7 +48,7 @@ PostgreSQL:
   client_id of oauth_clients and login_provider_revisions, audit target_id, emoji_key, run keys, cursors), which stay text
   COLLATE "C"; string, text, iri, lang, and enum are text;
   timestamp is timestamptz; bool is boolean; bytes is bytea.
-- Atlas Community Edition does not manage extensions, sequences, views, or triggers; keep them out of the schema.
+- schemycro does not manage extensions, sequences, identity columns, views, or triggers; keep them out of the schema.
   Extensions go in `postgres.bootstrap.sql`.
 
 ## Changing the schema
@@ -76,16 +75,15 @@ The two steps of C:
 ### db:lint
 
 `scripts/task.sh db:lint` (`scripts/db-lint.sh`) compares the dialect's files of the working tree with the same files
-at the merge base of `BASE` (default `origin/main`) and `HEAD`. It writes the migrations empty → base and base → working tree into a temporary
-directory with `atlas migrate diff` and lints the second with `atlas migrate lint`, which also runs it on a dev database;
-no migration file stays in the repository. It fails when:
+at the merge base of `BASE` (default `origin/main`) and `HEAD`. It applies the base to a scratch database (in memory
+for SQLite, a schema of its own in the dev database for PostgreSQL), plans and applies the working tree on top of it with
+schemycro (`scripts/db-schema`), and classifies the changes; no migration file stays in the repository. It fails when:
 
-- the lint reports any diagnostic, warnings included: a dropped table or column (a renamed column is a drop and an add),
-  `NOT NULL` on an existing column or a new one without `DEFAULT`, a new unique index;
-- `atlas schema inspect` shows a changed type of an existing column (Atlas copies the rows or lets PostgreSQL cast them
-  without a diagnostic), or a new `CHECK` on an existing table that names an existing column (a `CHECK` on new columns
-  only, and a list of an enum's values that grows, are additive);
-- the change does not apply on top of the base, such as a type PostgreSQL cannot cast.
+- a change is not class A of ADR-0023 §5: a dropped table or column (a renamed column is a drop and an add), a changed
+  type, `NOT NULL` on an existing column or a new one without `DEFAULT`, a new unique index or constraint, a new foreign
+  key on an existing table, or a new or changed `CHECK` that names an existing column (a `CHECK` on new columns only, and
+  a list of an enum's values that grows, are additive);
+- the change does not apply on top of the base, such as a type PostgreSQL cannot cast, or leaves a difference.
 
 ```sh
 scripts/task.sh db:lint DB_DIALECT=sqlite
