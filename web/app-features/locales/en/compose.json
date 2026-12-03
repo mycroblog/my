@@ -333,7 +333,7 @@
   },
   "compose.retry": {
     "defaultMessage": "Try again",
-    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, or deletes again a draft whose deletion failed."
+    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, deletes again a draft whose deletion failed, or takes again a scheduled post's time away (compose.drafts.unschedule.failed)."
   },
   "compose.remove": {
     "defaultMessage": "Remove",
@@ -523,6 +523,10 @@
     "defaultMessage": "Return to drafts",
     "description": "A scheduled post's menu item that takes its time away: it becomes a draft."
   },
+  "compose.drafts.unschedule.failed": {
+    "defaultMessage": "The post could not be returned to drafts.",
+    "description": "A notice in the drafts' list after compose.drafts.unschedule failed: the scheduled post keeps its time. compose.retry follows it and tries again."
+  },
   "compose.drafts.delete": {
     "defaultMessage": "Delete…",
     "description": "The action that deletes a draft, after asking: a draft's menu item in the drafts' list, and the action after compose.orphan in the composer."
@@ -549,7 +553,7 @@
   },
   "compose.drafts.delete.failed": {
     "defaultMessage": "The draft could not be deleted.",
-    "description": "A notice after a draft's deletion failed (the composer closed already); compose.retry follows it and deletes it again."
+    "description": "A notice after a draft's deletion failed: after the composer closed, or in the drafts' list; compose.retry follows it and deletes it again."
   },
   "compose.drafts.mark.reply": {
     "defaultMessage": "A reply",

@@ -21,7 +21,7 @@
 //   then hears nothing of its answer.
 //
 // The composer's head opens the reader's drafts and scheduled posts in its place (drafts.tsx), which goes back to the
-// post being written, or opens one of them in the composer, read again from the server with its images, so that it
+// post being written (a delete or a taking back that fails says so there, with Try again), or opens one of them in the composer, read again from the server with its images, so that it
 // goes on from any device; the post being written is then left as by accident. A save refused for a newer draft saved
 // elsewhere opens the newer one in place of what was written (§9). A draft of an article opens in the article editor,
 // which the app places, and the layer closes.
@@ -47,7 +47,7 @@ import { Suspense, useEffect, useRef, useState } from "react";
 import { stringsIn } from "../locale";
 import { ChunkBoundary, retryingLazy } from "./chunk";
 import type { ComposerViewProps } from "./composer";
-import { DraftsView } from "./drafts";
+import { DraftsView, useDraftWrites } from "./drafts";
 import { KeptDrafts } from "./kept";
 import { emptyDraft, fromServer, targetKey, written, type Draft, type Opening } from "./model";
 import { useComposer, type Phase } from "./use-composer";
@@ -232,6 +232,7 @@ function Drafts({
   onOpen: (id: string, schedule: boolean) => void;
 }) {
   const drafts = useDrafts();
+  const writes = useDraftWrites(drafts);
   const state = drafts.lists
     ? { kind: "ready" as const, ...drafts.lists }
     : drafts.failed
@@ -249,13 +250,9 @@ function Drafts({
       onOpen={(id, schedule = false) => {
         onOpen(id, schedule);
       }}
-      // A failure leaves the list as the server reads it again.
-      onUnschedule={(id) => {
-        drafts.unschedule(id).catch(() => undefined);
-      }}
-      onDelete={(id) => {
-        drafts.remove(id).catch(() => undefined);
-      }}
+      onUnschedule={writes.onUnschedule}
+      onDelete={writes.onDelete}
+      failure={writes.failure}
     />
   );
 }
