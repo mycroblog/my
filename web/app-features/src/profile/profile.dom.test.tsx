@@ -9,6 +9,7 @@ import { scenario, type FakeOptions } from "@my/e2e/fake";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions, type ComposeRequest } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
+import { muteForTitle, muteLengths } from "../test/mute";
 import { Follows, loadFollows } from "./follows";
 import { loadProfile, Profile } from "./profile";
 
@@ -264,6 +265,45 @@ test("Add to list, on an account the reader does not follow, is disabled and say
   const item = menu.getByRole("menuitem", { name: /^Add to list/ });
   expect(item.getAttribute("aria-disabled")).toBe("true");
   expect(item.textContent).toMatch(/^Add to list\s*You can add only accounts you follow$/);
+});
+
+// A mute for a time (#3657): Mute asks for how long, in the menu's place, and mutes for the length chosen.
+for (const [length, duration] of [
+  ["1 day", 86_400],
+  ["Until you unmute", 0],
+] as const)
+  test(`Mute, in the More menu, asks for how long first; "${length}" mutes for ${String(duration)} seconds and closes the menu`, async () => {
+    // The reader does not follow marco, nor mutes them.
+    const { fake, user, head } = await shown("marco", {}, button("Follow"));
+    const sent = fake.script("POST /accounts/{id}/mute");
+    const menu = await more(user, head);
+
+    await user.click(menu.getByRole("menuitem", { name: "Mute" }));
+
+    const lengths = within(await screen.findByRole("menu", { name: muteForTitle() }));
+    expect(lengths.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([...muteLengths]);
+    expect(sent.seen).toHaveLength(0);
+
+    await user.click(lengths.getByRole("menuitem", { name: length }));
+
+    const { url, body } = await sent.arrived();
+    expect(url.pathname).toEndWith(`/accounts/${fake.accountId("marco")}/mute`);
+    expect(body).toEqual({ hide_notifications: true, duration });
+    await waitFor(() => {
+      if (screen.queryAllByRole("menu").length > 0) throw new Error("the menu is still open");
+    });
+    expect(await head.findByRole("button", { name: "Unmute" })).not.toBeNull();
+  });
+
+test("Unmute, in the More menu of a muted account, unmutes at once, asking no length", async () => {
+  const { fake, user, head } = await shown("sam", strangers(true), button("Unmute"));
+  const sent = fake.script("DELETE /accounts/{id}/mute");
+  const menu = await more(user, head);
+
+  await user.click(menu.getByRole("menuitem", { name: "Unmute" }));
+
+  expect((await sent.arrived()).url.pathname).toEndWith(`/accounts/${fake.accountId("sam")}/mute`);
+  expect(screen.queryAllByRole("menu", { name: muteForTitle() })).toHaveLength(0);
 });
 
 test("the reader's own profile offers no follow and no menu of what to do with the account", async () => {
