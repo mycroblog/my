@@ -310,6 +310,19 @@ const states = {
     target: nw,
     draft: (d, w) => ({ ...d, text: w.later, failure: { publishAt: dayAt(-1, 9), reason: "rejected" } }),
   },
+  // A reply whose scheduled post failed for the post it replies to, gone since (the fake has no post of its ID): it
+  // says so, and offers to make it a new post or to delete it, which asks first.
+  "reply-orphaned": {
+    name: "Reply whose post is gone",
+    target: () => ({ kind: "reply", id: "01JGONEPOST000000000000000" }),
+    draft: (d, w) => ({ ...d, text: w.later, failure: { publishAt: dayAt(-1, 9), reason: "reply_unavailable" } }),
+  },
+  "reply-orphaned-delete": {
+    name: "Reply whose post is gone, Delete… asked",
+    target: () => ({ kind: "reply", id: "01JGONEPOST000000000000000" }),
+    draft: (d, w) => ({ ...d, text: w.later, failure: { publishAt: dayAt(-1, 9), reason: "reply_unavailable" } }),
+    specimen: { opened: "delete" },
+  },
   conflict: { name: "Newer draft elsewhere", target: nw, draft: typed, specimen: { phase: { kind: "conflict" } } },
   gone: { name: "Draft gone from the server", target: nw, draft: typed, specimen: { phase: { kind: "gone" } } },
   // Refused by the server for the value of one input it named: what is wrong stands under that input, the problem's
@@ -494,6 +507,13 @@ export const ScheduleTooSoon: Story = shows("schedule-too-soon");
 export const DraftsMenu: Story = shows("drafts-menu");
 /** A draft whose scheduled post failed, opened again: why, before Post. */
 export const ScheduleFailed: Story = shows("schedule-failed");
+/**
+ * A reply whose scheduled post failed because the post it replies to is gone: why, with Make it a new post and
+ * Delete… after it; Post disabled until it is made a new post.
+ */
+export const ReplyOrphaned: Story = shows("reply-orphaned");
+/** Delete… of a reply whose post is gone: asked first, in the drafts' list's words. */
+export const ReplyOrphanedDeleteAsked: Story = shows("reply-orphaned-delete");
 /** A save refused for a newer draft saved on another device: it says so, and opens the newer one. */
 export const NewerDraft: Story = shows("conflict");
 /** The draft is no longer on the server: what was written stays, and Post reads Post as new, which posts it so. */

@@ -33,13 +33,14 @@ export class KeptDrafts {
     this.#drafts.delete(key);
   }
 
-  /** Writes after the last write of `key`, which `write` hears. */
-  #after(key: string, write: (last: Written) => Promise<Written>): void {
+  /** Writes after the last write of `key`, which `write` hears; what it left on the server, once written. */
+  #after(key: string, write: (last: Written) => Promise<Written>): Promise<Written> {
     const done = (this.#writing.get(key) ?? Promise.resolve(undefined)).then(write);
     this.#writing.set(key, done);
     void done.finally(() => {
       if (this.#writing.get(key) === done) this.#writing.delete(key);
     });
+    return done;
   }
 
   /** The server draft of `d`: the one its last write saved, else the one it was opened with. */
@@ -56,7 +57,7 @@ export class KeptDrafts {
     // An edit is no new post, and a post on an event's board would leave its board as a draft: the server's drafts
     // hold neither.
     if (d.target.kind === "edit" || boardOf(d.target) !== undefined) return;
-    this.#after(key, async (last) => {
+    void this.#after(key, async (last) => {
       const before = KeptDrafts.#savedOf(draft, last);
       try {
         const saved = await writes.saveDraft(toDraft(draft, settings), before);
@@ -73,11 +74,33 @@ export class KeptDrafts {
   forget(d: Draft, writes: KeptWrites): void {
     const key = targetKey(d.target);
     this.#drafts.delete(key);
-    this.#after(key, async (last) => {
+    void this.#after(key, async (last) => {
       const saved = KeptDrafts.#savedOf(d, last);
       if (saved !== undefined) await writes.deleteDraft(saved.id).catch(() => undefined);
       return undefined;
     });
+  }
+
+  /**
+   * Deletes a draft the reader chose to delete: here, and on the server once what was being saved of it is saved;
+   * whether the server's draft is gone (false: it could not be deleted, and stays).
+   */
+  async remove(d: Draft, writes: KeptWrites): Promise<boolean> {
+    const key = targetKey(d.target);
+    this.#drafts.delete(key);
+    let deleted = true;
+    await this.#after(key, async (last) => {
+      const saved = KeptDrafts.#savedOf(d, last);
+      if (saved === undefined) return undefined;
+      try {
+        await writes.deleteDraft(saved.id);
+        return undefined;
+      } catch {
+        deleted = false;
+        return { key: d.key, saved };
+      }
+    });
+    return deleted;
   }
 
   /**
@@ -88,7 +111,7 @@ export class KeptDrafts {
     const key = targetKey(d.target);
     this.#drafts.delete(key);
     if (d.target.kind === "edit" || boardOf(d.target) !== undefined) return;
-    this.#after(key, async (last) => {
+    void this.#after(key, async (last) => {
       if (last?.key === d.key && last.saved.id !== d.saved?.id)
         await writes.deleteDraft(last.saved.id).catch(() => undefined);
       return undefined;

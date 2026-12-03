@@ -303,15 +303,19 @@ export function LinkButton({ href, kind = "secondary", size = "form", children }
 }
 
 // It takes the font and the color of the line it sits in, and keeps no surface, so the line reads as one. Its press
-// target reaches the target minimum above and below the text (its padding), and it reaches as far past its line, which
-// gives the room back, so the line keeps its height. It answers with its line alone, never moving: 1px at rest, 2px
-// hovered and 3px pressed (`wordPress`).
+// target reaches the target minimum, or a timeline control's height (`tall`), above and below the text (its padding),
+// and it reaches as far past its line, which gives the room back, so the line keeps its height. It answers with its line
+// alone, never moving: 1px at rest, 2px hovered and 3px pressed (`wordPress`).
 const textButton = tv({
   base: [
-    "cursor-pointer rounded-control border-0 bg-transparent px-0 py-target-line text-current [font:inherit]",
+    "cursor-pointer rounded-control border-0 bg-transparent px-0 text-current [font:inherit]",
     "underline underline-offset-[0.15em] outline-hidden data-focus-visible:shadow-focus",
     "decoration-1",
   ],
+  variants: {
+    // The least press target, or a timeline control's height (Post's) where the words are the only way out of a state.
+    tall: { false: "py-target-line", true: "py-control-timeline-line" },
+  },
 });
 
 /**
@@ -325,18 +329,23 @@ export const wordPress = [
 
 export type TextButtonProps = Omit<AriaButtonProps, "className" | "style" | "render" | "isPending" | "children"> & {
   children: ReactNode;
+  /**
+   * Its press target as tall as a timeline control (Post) rather than the least one, still drawn as words: an action
+   * that is one of the only ways out of what a form shows (a reply draft whose post is gone: make it new, delete it).
+   */
+  tall?: boolean | undefined;
 };
 
 /** An action inside a line of text (a translation's "Show original"), underlined in the line's own color. */
-export function TextButton({ children, ...rest }: TextButtonProps) {
+export function TextButton({ children, tall = false, ...rest }: TextButtonProps) {
   const preview = usePreviewState();
   return (
     <Box
-      bleedBlock="target-line"
+      bleedBlock={tall ? "control-timeline-line" : "target-line"}
       as={
         <AriaButton
           {...rest}
-          className={`${textButton()} ${wordPress}`}
+          className={`${textButton({ tall })} ${wordPress}`}
           render={(props, { isHovered, isPressed, isFocusVisible }) => (
             <button
               {...props}

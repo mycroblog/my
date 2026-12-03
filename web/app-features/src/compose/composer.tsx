@@ -17,7 +17,8 @@
 // while a time is set, opens the form of its time within the server's limits, in the reader's zone; while it has one,
 // a line over the row says when, and Schedule takes Post's place, which stays alone at the row's end. A menu in the
 // head, before close, keeps it as a draft or opens the drafts (drafts.tsx). A draft whose scheduled post failed says
-// why and what Post does now, and a save refused for a newer draft saved elsewhere says so and opens that one. A new
+// why and what Post does now; a reply whose post is gone is not posted as it is, and its alert offers to make it a new
+// post or to delete it, after asking. A save refused for a newer draft saved elsewhere says so and opens that one. A new
 // post the server's automated review refused offers its appeal in the error's place (refused.tsx), and one a restriction of
 // the reader's account refused leads to Account status, where it is appealed. A post on an event's
 // board names the board over the text, and has no audience, time or drafts: the board decides who reads it. Its state
@@ -48,6 +49,7 @@ import {
   ChoiceSelect,
   ComposerFrame,
   ComposerText,
+  ConfirmDialog,
   FormAlert,
   IconButton,
   MenuButton,
@@ -231,12 +233,25 @@ const failureOf = (failure: NonNullable<Composer["draft"]["failure"]>, reader: R
     reason: t(`compose.schedule.failed.${failure.reason}`),
   });
 
+/**
+ * Whether it is a reply whose scheduled post failed for the post it replies to, gone, and not scheduled again: it can
+ * be posted only once made a new post, or deleted (#3664).
+ */
+const orphanOf = (c: Composer) =>
+  c.draft.target.kind === "reply" &&
+  c.draft.failure?.reason === "reply_unavailable" &&
+  c.draft.scheduledAt === undefined &&
+  (c.phase.kind === "editing" || c.phase.kind === "posting");
+
 /** The form's error before Post: the first thing that keeps the post from being sent. */
 function alertOf(c: Composer, t: T, reader: Reader): string | undefined {
   if (c.phase.kind === "conflict") return t("compose.conflict");
   if (c.phase.kind === "gone") return t("compose.gone");
   if (c.phase.kind === "failed")
     return c.phase.reason ?? t(c.draft.target.kind === "edit" ? "compose.save_failed" : "compose.failed");
+  // A reply whose post is gone: why, alone; what may be done of it follows as actions.
+  if (c.draft.failure !== undefined && orphanOf(c))
+    return t("compose.orphan", { failure: failureOf(c.draft.failure, reader, t) });
   if (c.draft.failure !== undefined && c.draft.scheduledAt === undefined)
     return t("compose.schedule.failed.next", { failure: failureOf(c.draft.failure, reader, t) });
   if (!c.checked) return undefined;
@@ -292,11 +307,13 @@ export type ComposerViewProps = {
   onSaveDraft?: (() => void) | undefined;
   /** Opens the newer draft saved elsewhere, in place of this one (a conflict). */
   onNewer?: (() => void) | undefined;
+  /** Deletes this draft on the server, once the reader confirmed it, and closes (a reply whose post is gone). */
+  onDelete?: (() => void) | undefined;
   /**
-   * A specimen opens with this open: the schedule's form, the drafts' menu in the head, or the audience menu on one of
-   * its panels.
+   * A specimen opens with this open: the schedule's form, the drafts' menu in the head, the audience menu on one of its
+   * panels, or the question before a reply whose post is gone is deleted.
    */
-  opened?: "schedule" | "drafts" | AudiencePanel | undefined;
+  opened?: "schedule" | "drafts" | "delete" | AudiencePanel | undefined;
   /** A specimen shows this as if its chunk could not be fetched: the whole view (the layer's), or its editors. */
   unloaded?: "composer" | "editor" | undefined;
 };
@@ -311,6 +328,7 @@ export function ComposerView({
   onDrafts,
   onSaveDraft,
   onNewer,
+  onDelete,
   opened,
   unloaded,
 }: ComposerViewProps) {
@@ -322,10 +340,12 @@ export function ComposerView({
   const cwErrorId = useId();
   const { t, lang } = stringsIn(locale);
   const [open, setOpen] = useState<AudiencePanel | "language" | "schedule" | undefined>(
-    opened === "drafts" ? undefined : opened,
+    opened === "drafts" || opened === "delete" ? undefined : opened,
   );
   const audienceOpen = open === "language" || open === "schedule" ? undefined : open;
   const [draftsOpen, setDraftsOpen] = useState(opened === "drafts");
+  // The question before a reply whose post is gone is deleted.
+  const [deleting, setDeleting] = useState(opened === "delete");
   // The content warning was added by the writer here: it takes the focus as it mounts (one opened with it does not).
   const [cwFocus, setCwFocus] = useState(false);
   // The text's editor had not come as the composer opened: drawn as it comes, it leaves the focus where the reader has
@@ -367,7 +387,10 @@ export function ComposerView({
   const textError =
     over && !editorsDown ? t("compose.too_long", { max: settings.maxChars }) : fieldError(refused, "text");
   const cwError = fieldError(refused, "cw");
-  const roomy = draft.attachments.length === 0 && draft.poll === undefined;
+  // A reply whose post is gone cannot be posted (the server refuses it) until made a new post: its alert offers that,
+  // or Delete…, and stands close under its text, which keeps no room beyond its lines.
+  const orphan = orphanOf(c);
+  const roomy = draft.attachments.length === 0 && draft.poll === undefined && !orphan;
   // The text completes accounts, hashtags and emoji; the content warning, emoji alone (ADR-0092 §5).
   const textSuggest = useSuggestions({
     field: textRef,
@@ -379,7 +402,13 @@ export function ComposerView({
   const scheduled = draft.scheduledAt;
   // Ctrl+Enter or ⌘+Enter in the text or the content warning does what Post does, while Post can be pressed.
   const send = () => {
-    if (!busy && !editorsDown && !postHeld(appeal)) c.submit();
+    if (!busy && !editorsDown && !orphan && !postHeld(appeal)) c.submit();
+  };
+  // Made a new post: what is written stays, with its content warning, audience and images; the reason goes with the
+  // alert, and the text takes the focus, which was on the alert's action.
+  const makeNew = () => {
+    c.change({ target: { kind: "new" }, failure: undefined });
+    textRef.current?.focus();
   };
   // Files pasted in the text attach as the attach button's do, while it takes them.
   const attach = (files: File[]) => {
@@ -405,321 +434,360 @@ export function ComposerView({
     </MenuButton>
   );
   return (
-    <ComposerFrame
-      title={title}
-      closeLabel={t("compose.close")}
-      onClose={onClose}
-      onDismiss={onDismiss}
-      busy={busy}
-      layer={layer}
-      phone={phone}
-      headEnd={draftsMenu || undefined}
-      note={
-        waits || scheduled !== undefined ? (
-          <>
-            {waits && (
-              <CaptionLine icon="time" lang={lang}>
-                {t("compose.reply_waits", { handle })}
-              </CaptionLine>
-            )}
-            {scheduled !== undefined && (
-              <CaptionLine
-                icon="schedule"
-                lang={lang}
-                end={
-                  <TextButton
-                    onPress={() => {
-                      setSchedule(true);
-                    }}
-                  >
-                    {t("compose.schedule.change")}
-                  </TextButton>
-                }
-              >
-                {/* The zone is stated once on the screen: by the form while it is open, else here. */}
-                {open === "schedule"
-                  ? formatParts(t, "compose.schedule.at", {}, { time: <ScheduleTime date={scheduled} /> })
-                  : formatParts(
-                      t,
-                      "compose.schedule.at_zone",
-                      {},
-                      { time: <ScheduleTime date={scheduled} />, zone: <ScheduleZone /> },
-                    )}
-              </CaptionLine>
-            )}
-          </>
-        ) : undefined
-      }
-      alert={
-        alert === undefined ? undefined : refused?.appeal !== undefined ? (
-          // A post the server's review refused: its alert offers the appeal, then says where the appeal stands.
-          <RefusedAppeal refusal={refused.appeal} appeal={appeal} text={draft.text} />
-        ) : (
-          <FormAlert
-            // A draft gone is told in the text's weight: Post, right after it, posts what is written as a new post.
-            regular={gone}
-            action={
-              c.phase.kind === "conflict" ? (
-                <TextButton onPress={() => onNewer?.()}>{t("compose.conflict.open")}</TextButton>
-              ) : refused?.restricted ? (
-                // A post a restriction of the account refused: its alert leads to Account status, where the reader
-                // sees why and appeals; the composer is left as by accident, which keeps what was written.
-                <TextLink href={accountStatusPath} onPress={onDismiss}>
-                  {t("settings.account.status")}
-                </TextLink>
-              ) : undefined
-            }
-          >
-            {alert}
-          </FormAlert>
-        )
-      }
-      tools={
-        toolsShown && (
-          <>
-            <AttachButton
-              label={t("compose.attach")}
-              accept="image/*,video/*,audio/*"
-              isDisabled={draft.poll !== undefined || draft.attachments.length >= maxAttachments}
-              onFiles={c.addFiles}
-            />
-            {!editing && (
+    <>
+      <ComposerFrame
+        title={title}
+        closeLabel={t("compose.close")}
+        onClose={onClose}
+        onDismiss={onDismiss}
+        busy={busy}
+        layer={layer}
+        phone={phone}
+        headEnd={draftsMenu || undefined}
+        note={
+          waits || scheduled !== undefined ? (
+            <>
+              {waits && (
+                <CaptionLine icon="time" lang={lang}>
+                  {t("compose.reply_waits", { handle })}
+                </CaptionLine>
+              )}
+              {scheduled !== undefined && (
+                <CaptionLine
+                  icon="schedule"
+                  lang={lang}
+                  end={
+                    <TextButton
+                      onPress={() => {
+                        setSchedule(true);
+                      }}
+                    >
+                      {t("compose.schedule.change")}
+                    </TextButton>
+                  }
+                >
+                  {/* The zone is stated once on the screen: by the form while it is open, else here. */}
+                  {open === "schedule"
+                    ? formatParts(t, "compose.schedule.at", {}, { time: <ScheduleTime date={scheduled} /> })
+                    : formatParts(
+                        t,
+                        "compose.schedule.at_zone",
+                        {},
+                        { time: <ScheduleTime date={scheduled} />, zone: <ScheduleZone /> },
+                      )}
+                </CaptionLine>
+              )}
+            </>
+          ) : undefined
+        }
+        alert={
+          alert === undefined ? undefined : refused?.appeal !== undefined ? (
+            // A post the server's review refused: its alert offers the appeal, then says where the appeal stands.
+            <RefusedAppeal refusal={refused.appeal} appeal={appeal} text={draft.text} />
+          ) : (
+            <FormAlert
+              // A draft gone is told in the text's weight: Post, right after it, posts what is written as a new post.
+              regular={gone}
+              // A reply whose post is gone is a state it opens in, not news.
+              announce={!orphan}
+              action={
+                c.phase.kind === "conflict" ? (
+                  <TextButton onPress={() => onNewer?.()}>{t("compose.conflict.open")}</TextButton>
+                ) : orphan ? (
+                  // Its only ways out, each pressed over Post's height.
+                  <>
+                    <TextButton tall isDisabled={busy} onPress={makeNew}>
+                      {t("compose.orphan.new")}
+                    </TextButton>
+                    {" · "}
+                    <TextButton
+                      tall
+                      isDisabled={busy}
+                      onPress={() => {
+                        setDeleting(true);
+                      }}
+                    >
+                      {t("compose.drafts.delete")}
+                    </TextButton>
+                  </>
+                ) : refused?.restricted ? (
+                  // A post a restriction of the account refused: its alert leads to Account status, where the reader
+                  // sees why and appeals; the composer is left as by accident, which keeps what was written.
+                  <TextLink href={accountStatusPath} onPress={onDismiss}>
+                    {t("settings.account.status")}
+                  </TextLink>
+                ) : undefined
+              }
+            >
+              {alert}
+            </FormAlert>
+          )
+        }
+        tools={
+          toolsShown && (
+            <>
+              <AttachButton
+                label={t("compose.attach")}
+                accept="image/*,video/*,audio/*"
+                isDisabled={draft.poll !== undefined || draft.attachments.length >= maxAttachments}
+                onFiles={c.addFiles}
+              />
+              {!editing && (
+                <IconButton
+                  icon="poll"
+                  label={t(draft.poll ? "compose.poll.off" : "compose.poll.on")}
+                  pressed={draft.poll !== undefined}
+                  isDisabled={draft.attachments.length > 0}
+                  onPress={() => {
+                    c.change({ poll: draft.poll ? undefined : newPoll });
+                  }}
+                />
+              )}
               <IconButton
-                icon="poll"
-                label={t(draft.poll ? "compose.poll.off" : "compose.poll.on")}
-                pressed={draft.poll !== undefined}
-                isDisabled={draft.attachments.length > 0}
+                icon="hidden"
+                label={t(draft.cw === undefined ? "compose.cw.on" : "compose.cw.off")}
+                pressed={draft.cw !== undefined}
                 onPress={() => {
-                  c.change({ poll: draft.poll ? undefined : newPoll });
+                  // The field added takes the focus, to be written at once; taken out, the focus goes back to the text.
+                  const adding = draft.cw === undefined;
+                  setCwFocus(adding);
+                  c.change({ cw: adding ? "" : undefined });
+                  if (!adding) textRef.current?.focus();
                 }}
               />
-            )}
-            <IconButton
-              icon="hidden"
-              label={t(draft.cw === undefined ? "compose.cw.on" : "compose.cw.off")}
-              pressed={draft.cw !== undefined}
-              onPress={() => {
-                // The field added takes the focus, to be written at once; taken out, the focus goes back to the text.
-                const adding = draft.cw === undefined;
-                setCwFocus(adding);
-                c.change({ cw: adding ? "" : undefined });
-                if (!adding) textRef.current?.focus();
-              }}
-            />
-            {!editing && !onBoard && <Audience c={c} t={t} open={audienceOpen} setOpen={setOpen} />}
-            {!editing && !onBoard && (
-              <Schedule
-                at={c.draft.scheduledAt}
-                limits={settings.schedule}
-                onSet={(scheduledAt) => {
-                  c.change({ scheduledAt });
+              {!editing && !onBoard && <Audience c={c} t={t} open={audienceOpen} setOpen={setOpen} />}
+              {!editing && !onBoard && (
+                <Schedule
+                  at={c.draft.scheduledAt}
+                  limits={settings.schedule}
+                  onSet={(scheduledAt) => {
+                    c.change({ scheduledAt });
+                  }}
+                  t={t}
+                  locale={locale}
+                  open={open === "schedule"}
+                  setOpen={setSchedule}
+                  trigger={
+                    <IconButton
+                      icon="schedule"
+                      label={t(scheduled === undefined ? "compose.schedule.tool" : "compose.schedule.tool_set")}
+                      pressed={scheduled !== undefined}
+                    />
+                  }
+                />
+              )}
+              <Language
+                current={draft.language}
+                preferred={settings.language}
+                onChoose={(language) => {
+                  c.change({ language });
                 }}
                 t={t}
-                locale={locale}
-                open={open === "schedule"}
-                setOpen={setSchedule}
-                trigger={
-                  <IconButton
-                    icon="schedule"
-                    label={t(scheduled === undefined ? "compose.schedule.tool" : "compose.schedule.tool_set")}
-                    pressed={scheduled !== undefined}
-                  />
-                }
+                lang={lang}
+                open={open === "language"}
+                setOpen={(o) => {
+                  setOpen(o ? "language" : undefined);
+                }}
               />
+            </>
+          )
+        }
+        count={
+          editorsDown ? undefined : (
+            <CharCount
+              left={left}
+              near={nearChars}
+              label={left < 0 ? t("compose.over", { count: -left }) : t("compose.remaining", { count: left })}
+            />
+          )
+        }
+        action={
+          <Button
+            kind="primary"
+            size="timeline"
+            busy={busy}
+            isDisabled={editorsDown || orphan || postHeld(appeal)}
+            onPress={c.submit}
+          >
+            {t(
+              editing
+                ? "compose.save"
+                : gone
+                  ? "compose.gone.post"
+                  : scheduled === undefined
+                    ? "compose.post"
+                    : "compose.schedule.post",
             )}
-            <Language
-              current={draft.language}
-              preferred={settings.language}
-              onChoose={(language) => {
-                c.change({ language });
-              }}
-              t={t}
-              lang={lang}
-              open={open === "language"}
-              setOpen={(o) => {
-                setOpen(o ? "language" : undefined);
-              }}
-            />
-          </>
-        )
-      }
-      count={
-        editorsDown ? undefined : (
-          <CharCount
-            left={left}
-            near={nearChars}
-            label={left < 0 ? t("compose.over", { count: -left }) : t("compose.remaining", { count: left })}
-          />
-        )
-      }
-      action={
-        <Button
-          kind="primary"
-          size="timeline"
-          busy={busy}
-          isDisabled={editorsDown || postHeld(appeal)}
-          onPress={c.submit}
-        >
-          {t(
-            editing
-              ? "compose.save"
-              : gone
-                ? "compose.gone.post"
-                : scheduled === undefined
-                  ? "compose.post"
-                  : "compose.schedule.post",
-          )}
-        </Button>
-      }
-    >
-      {editing && (
-        <CaptionLine icon={visibilityIcon[draft.visibility]} lang={lang}>
-          {t("compose.edit.fixed", { visibility: t(`compose.visibility.${draft.visibility}`) })}
-        </CaptionLine>
-      )}
-      {draft.target.kind === "board" && (
-        <CaptionLine icon="board" lang={lang}>
-          {t("compose.on_board", { title: draft.target.title || t("notifications.untitled_event") })}
-        </CaptionLine>
-      )}
-      {draft.target.kind === "reply" && answered && (
-        <ReplyContext status={answered} note={t("compose.replying_to", { handle })} />
-      )}
-      {draft.target.kind === "quote" && !draft.quoteRemoved && answered && (
-        <QuoteContext
-          status={answered}
-          removeLabel={t("compose.quote.remove")}
-          onRemove={() => {
-            c.change({ quoteRemoved: true });
-          }}
-        />
-      )}
-      {draft.cw !== undefined && (
-        <WarningField error={cwError} errorId={cwErrorId}>
-          {!editorsDown && (
-            <WarningText
-              key={editorsTry}
-              onFailed={failEditors}
-              value={draft.cw}
-              label={t("compose.cw.label")}
-              placeholder={t("compose.cw.placeholder")}
-              invalid={cwError !== undefined}
-              describedBy={cwError === undefined ? undefined : cwErrorId}
-              handle={cwRef}
-              autoFocus={cwFocus}
-              suggest={cwSuggest.suggest}
-              {...cwSuggest.caret}
-              readOnly={busy}
-              onSubmit={send}
-              onChange={(cw) => {
-                c.change({ cw });
-              }}
-            />
-          )}
-        </WarningField>
-      )}
-      <ComposerText
-        error={textError}
-        errorId={errorId}
-        roomy={roomy}
-        end={editorsDown ? undefined : <ComposerEmoji text={textRef} sheet={pickerSheet} disabled={busy} />}
+          </Button>
+        }
       >
-        {editorsDown ? (
-          <EditorFailed
-            t={t}
-            retry={() => {
-              retryEditors();
-              setEditorsFailed(false);
-              setEditorsTry((n) => n + 1);
-            }}
-          />
-        ) : (
-          <PostText
-            key={editorsTry}
-            onFailed={failEditors}
-            value={draft.text}
-            label={t("compose.text.label")}
-            placeholder={t("compose.text.placeholder")}
-            over={problems.over}
-            describedBy={textError === undefined ? undefined : errorId}
-            invalid={textError !== undefined}
-            readOnly={busy}
-            roomy={roomy}
-            autoFocus={layer}
-            late={textLate}
-            ended
-            handle={textRef}
-            suggest={textSuggest.suggest}
-            {...textSuggest.caret}
-            onSubmit={send}
-            onFiles={attach}
-            onChange={(value) => {
-              c.change({ text: value });
+        {editing && (
+          <CaptionLine icon={visibilityIcon[draft.visibility]} lang={lang}>
+            {t("compose.edit.fixed", { visibility: t(`compose.visibility.${draft.visibility}`) })}
+          </CaptionLine>
+        )}
+        {draft.target.kind === "board" && (
+          <CaptionLine icon="board" lang={lang}>
+            {t("compose.on_board", { title: draft.target.title || t("notifications.untitled_event") })}
+          </CaptionLine>
+        )}
+        {draft.target.kind === "reply" && answered && !orphan && (
+          <ReplyContext status={answered} note={t("compose.replying_to", { handle })} />
+        )}
+        {draft.target.kind === "quote" && !draft.quoteRemoved && answered && (
+          <QuoteContext
+            status={answered}
+            removeLabel={t("compose.quote.remove")}
+            onRemove={() => {
+              c.change({ quoteRemoved: true });
             }}
           />
         )}
-      </ComposerText>
-      {draft.attachments.length > 0 && (
-        <AttachmentList>
-          {draft.attachments.map((a) => (
-            <AttachmentRow
-              key={a.key}
-              src={a.preview}
-              state={a.state}
-              status={t(
-                a.state === "uploading"
-                  ? "compose.uploading"
-                  : a.state === "processing"
-                    ? "compose.processing"
-                    : a.id === undefined
-                      ? "compose.upload_failed"
-                      : "compose.media_failed",
-              )}
-              retry={
-                a.state === "failed" && (a.file !== undefined || a.id !== undefined)
-                  ? {
-                      label: t("compose.retry"),
-                      onPress: () => {
-                        c.retry(a.key);
-                      },
-                    }
-                  : undefined
-              }
-              description={a.description}
-              onDescription={(value) => {
-                c.describe(a.key, value);
-              }}
-              descriptionLabel={t("compose.description")}
-              placeholder={t("compose.description.hint")}
-              missing={
-                a.description.trim() === ""
-                  ? settings.requireDescriptions && c.checked
-                    ? { text: t(descriptionRequired(settings)), required: true }
-                    : { text: t("compose.description.missing"), required: false }
-                  : undefined
-              }
-              error={fieldError(refused, `media:${a.key}`)}
-              removeLabel={t("compose.remove")}
-              onRemove={() => {
-                c.remove(a.key);
+        {draft.cw !== undefined && (
+          <WarningField error={cwError} errorId={cwErrorId}>
+            {!editorsDown && (
+              <WarningText
+                key={editorsTry}
+                onFailed={failEditors}
+                value={draft.cw}
+                label={t("compose.cw.label")}
+                placeholder={t("compose.cw.placeholder")}
+                invalid={cwError !== undefined}
+                describedBy={cwError === undefined ? undefined : cwErrorId}
+                handle={cwRef}
+                autoFocus={cwFocus}
+                suggest={cwSuggest.suggest}
+                {...cwSuggest.caret}
+                readOnly={busy}
+                onSubmit={send}
+                onChange={(cw) => {
+                  c.change({ cw });
+                }}
+              />
+            )}
+          </WarningField>
+        )}
+        <ComposerText
+          error={textError}
+          errorId={errorId}
+          roomy={roomy}
+          end={editorsDown ? undefined : <ComposerEmoji text={textRef} sheet={pickerSheet} disabled={busy} />}
+        >
+          {editorsDown ? (
+            <EditorFailed
+              t={t}
+              retry={() => {
+                retryEditors();
+                setEditorsFailed(false);
+                setEditorsTry((n) => n + 1);
               }}
             />
-          ))}
-        </AttachmentList>
-      )}
-      {draft.poll && (
-        <Poll
-          poll={draft.poll}
-          t={t}
-          errorOf={(i) => fieldError(refused, `option:${String(i)}`)}
-          onChange={(poll) => {
-            c.change({ poll });
+          ) : (
+            <PostText
+              key={editorsTry}
+              onFailed={failEditors}
+              value={draft.text}
+              label={t("compose.text.label")}
+              placeholder={t("compose.text.placeholder")}
+              over={problems.over}
+              describedBy={textError === undefined ? undefined : errorId}
+              invalid={textError !== undefined}
+              readOnly={busy}
+              roomy={roomy}
+              autoFocus={layer}
+              late={textLate}
+              ended
+              handle={textRef}
+              suggest={textSuggest.suggest}
+              {...textSuggest.caret}
+              onSubmit={send}
+              onFiles={attach}
+              onChange={(value) => {
+                c.change({ text: value });
+              }}
+            />
+          )}
+        </ComposerText>
+        {draft.attachments.length > 0 && (
+          <AttachmentList>
+            {draft.attachments.map((a) => (
+              <AttachmentRow
+                key={a.key}
+                src={a.preview}
+                state={a.state}
+                status={t(
+                  a.state === "uploading"
+                    ? "compose.uploading"
+                    : a.state === "processing"
+                      ? "compose.processing"
+                      : a.id === undefined
+                        ? "compose.upload_failed"
+                        : "compose.media_failed",
+                )}
+                retry={
+                  a.state === "failed" && (a.file !== undefined || a.id !== undefined)
+                    ? {
+                        label: t("compose.retry"),
+                        onPress: () => {
+                          c.retry(a.key);
+                        },
+                      }
+                    : undefined
+                }
+                description={a.description}
+                onDescription={(value) => {
+                  c.describe(a.key, value);
+                }}
+                descriptionLabel={t("compose.description")}
+                placeholder={t("compose.description.hint")}
+                missing={
+                  a.description.trim() === ""
+                    ? settings.requireDescriptions && c.checked
+                      ? { text: t(descriptionRequired(settings)), required: true }
+                      : { text: t("compose.description.missing"), required: false }
+                    : undefined
+                }
+                error={fieldError(refused, `media:${a.key}`)}
+                removeLabel={t("compose.remove")}
+                onRemove={() => {
+                  c.remove(a.key);
+                }}
+              />
+            ))}
+          </AttachmentList>
+        )}
+        {draft.poll && (
+          <Poll
+            poll={draft.poll}
+            t={t}
+            errorOf={(i) => fieldError(refused, `option:${String(i)}`)}
+            onChange={(poll) => {
+              c.change({ poll });
+            }}
+            onRemove={() => {
+              c.change({ poll: undefined });
+            }}
+          />
+        )}
+      </ComposerFrame>
+      {deleting && (
+        // Delete… asks first, in the drafts' list's words; Cancel goes back to the draft.
+        <ConfirmDialog
+          title={t("compose.drafts.delete.title")}
+          cancel={t("compose.drafts.delete.cancel")}
+          confirm={t("compose.drafts.delete.confirm")}
+          layer={layer}
+          onCancel={() => {
+            setDeleting(false);
           }}
-          onRemove={() => {
-            c.change({ poll: undefined });
+          onConfirm={() => {
+            setDeleting(false);
+            onDelete?.();
           }}
-        />
+        >
+          {t("compose.drafts.delete.text")}
+        </ConfirmDialog>
       )}
-    </ComposerFrame>
+    </>
   );
 }

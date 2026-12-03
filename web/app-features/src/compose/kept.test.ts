@@ -84,6 +84,25 @@ test("a draft posted from its own server draft leaves it to the server", async (
   expect(asked).toEqual(["save new"]);
 });
 
+test("a server draft removed is deleted on the server, and says whether the server took it", async () => {
+  const asked: string[] = [];
+  let refuse = true;
+  const writes: KeptWrites = {
+    saveDraft: () => Promise.reject(new Error("test: nothing is saved")),
+    deleteDraft: (id) => {
+      asked.push(`delete ${id}`);
+      return refuse ? Promise.reject(new Error("test: the server failed")) : Promise.resolve();
+    },
+  };
+  const kept = new KeptDrafts();
+  const orphan: Draft = { ...written("k1", "orphaned"), saved: { id: "d7", etag: '"3"' } };
+
+  expect(await kept.remove(orphan, writes)).toBe(false);
+  refuse = false;
+  expect(await kept.remove(orphan, writes)).toBe(true);
+  expect(asked).toEqual(["delete d7", "delete d7"]);
+});
+
 test("another post of the same target is not saved over the server draft of the one before", async () => {
   const { writes, asked, answer } = server();
   const kept = new KeptDrafts();

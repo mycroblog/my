@@ -333,7 +333,7 @@
   },
   "compose.retry": {
     "defaultMessage": "Reintentar",
-    "description": "The button that uploads a failed image again, or loads again a draft's image that could not be loaded."
+    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, or deletes again a draft whose deletion failed."
   },
   "compose.remove": {
     "defaultMessage": "Quitar",
@@ -459,6 +459,14 @@
     "defaultMessage": "{failure}. Edítala si hace falta y luego publícala o prográmala de nuevo.",
     "description": "The composer's alert on a draft whose scheduled post failed: failure is compose.schedule.failed (when and why), followed by what the reader may do now."
   },
+  "compose.orphan": {
+    "defaultMessage": "{failure}.",
+    "description": "The composer's alert on a draft of a reply whose scheduled post failed because the post it replies to is no longer available: failure is compose.schedule.failed (when and why). compose.orphan.new and compose.drafts.delete follow it."
+  },
+  "compose.orphan.new": {
+    "defaultMessage": "Convertir en una publicación nueva",
+    "description": "The action after compose.orphan: turns the reply into a new post, with what is written kept, for the reader to post. Nothing is posted yet."
+  },
   "compose.conflict": {
     "defaultMessage": "Este borrador se guardó más tarde en otro dispositivo, así que tus cambios aquí no se guardaron.",
     "description": "The composer's error when a save of a draft is refused for a newer one saved elsewhere."
@@ -517,7 +525,7 @@
   },
   "compose.drafts.delete": {
     "defaultMessage": "Eliminar…",
-    "description": "A draft's menu item that deletes it, after asking."
+    "description": "The action that deletes a draft, after asking: a draft's menu item in the drafts' list, and the action after compose.orphan in the composer."
   },
   "compose.drafts.delete.title": {
     "defaultMessage": "¿Eliminar este borrador?",
@@ -538,6 +546,10 @@
   "compose.drafts.delete.confirm": {
     "defaultMessage": "Eliminar",
     "description": "The confirmation of deleting a draft."
+  },
+  "compose.drafts.delete.failed": {
+    "defaultMessage": "No se pudo eliminar el borrador.",
+    "description": "A notice after a draft's deletion failed (the composer closed already); compose.retry follows it and deletes it again."
   },
   "compose.drafts.mark.reply": {
     "defaultMessage": "Una respuesta",
