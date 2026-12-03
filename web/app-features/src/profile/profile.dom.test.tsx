@@ -242,7 +242,8 @@ test("Add to list, on an account the reader follows, lists the reader's lists, t
     ["Bread and coffee", "true"],
     ["翻訳の仲間", "false"],
   ]);
-  expect(lists.getByRole("menuitem", { name: "New list" }).getAttribute("href")).toBe("/lists?create=1");
+  // New list opens the index to create a list, with the account it started from (#3667).
+  expect(lists.getByRole("menuitem", { name: "New list" }).getAttribute("href")).toBe("/lists?create=1&add=sam");
 
   await user.click(lists.getByRole("menuitemcheckbox", { name: "翻訳の仲間" }));
 
@@ -255,6 +256,18 @@ test("Add to list, on an account the reader follows, lists the reader's lists, t
     ["Bread and coffee", "true"],
     ["翻訳の仲間", "true"],
   ]);
+});
+
+test("Add to list's New list, on a followed account of another server, carries the account's whole handle, encoded", async () => {
+  const { user, head } = await shown(sora, followingSora, button("Following"));
+  const menu = await more(user, head);
+
+  await user.click(menu.getByRole("menuitem", { name: /^Add to list/ }));
+
+  const lists = within(await screen.findByRole("menu", { name: "Add to list" }));
+  expect(lists.getByRole("menuitem", { name: "New list" }).getAttribute("href")).toBe(
+    `/lists?create=1&add=${encodeURIComponent(sora)}`,
+  );
 });
 
 test("Add to list, on an account the reader does not follow, is disabled and says that only followed accounts can be added", async () => {
