@@ -58,4 +58,7 @@ var themeContrastPairs = []ContrastPair{
 	{FG: "color-quote-bar", BG: "color-surface", Minimum: 3},
 	{FG: "color-quote-bar", BG: "color-surface-hover", Minimum: 3},
 	{FG: "color-quote-bar", BG: "color-surface-raised", Minimum: 3},
+	{FG: "color-accent-text", BG: "color-surface-raised", Minimum: 3},
+	{FG: "color-accent-text", BG: "color-surface-raised-hover", Minimum: 3},
+	{FG: "color-accent-text", BG: "color-surface-raised-pressed", Minimum: 3},
 }

@@ -4,7 +4,8 @@
 // audience, language and drafts, a poll's duration, New post's, the Menu of the navigation), on React Aria Components'
 // Menu: its trigger opens it, on a phone as a sheet from the bottom edge over the page dimmed and blurred as under every
 // modal (the design system's modal, which traps the focus), headed by its name and close, above the software keyboard
-// where one is open; from `tablet` in a popover by its trigger, standing off the page by a shadow, with no head. The app
+// where one is open; from `tablet` in a popover by its trigger, standing off the page by a shadow, with no head, and
+// in dark on the raised surface, so that it stands apart from a modal of the page's surface under it. The app
 // says which (`MenuSheet`), as it alone reads the viewport. The pointer and the keyboard move through its items (arrows,
 // Home and End, typing a label's start), Enter or a press runs one and closes it, Escape, a press outside or close
 // closes it, and focus returns to the trigger. A submenu takes its menu's place, headed by back and its name. A small
@@ -48,7 +49,7 @@ import { usePreviewItemState } from "./preview";
 const menu = tv({
   slots: {
     panel: [
-      "box-border min-w-menu-min-width rounded-overlay bg-surface p-menu-padding shadow-overlay",
+      "box-border min-w-menu-min-width rounded-overlay p-menu-padding shadow-overlay",
       "font-sans text-text outline-hidden",
     ],
     list: "outline-hidden",
@@ -57,11 +58,11 @@ const menu = tv({
       "box-border cursor-default rounded-control",
       "px-control-timeline-inline text-body whitespace-nowrap no-underline outline-hidden [&[href]]:text-inherit",
     ],
-    glyph: "text-muted-text",
+    glyph: "",
     // An item's quiet line, which wraps between phrases within a menu's width.
-    about: "text-caption whitespace-normal text-muted-text [word-break:auto-phrase]",
+    about: "text-caption whitespace-normal [word-break:auto-phrase]",
     // What sits at the item's end: the chosen value's check, or what a submenu holds now and its ›.
-    end: "ps-menu-icon-gap text-caption text-muted-text",
+    end: "ps-menu-icon-gap text-caption",
   },
   variants: {
     // An item is a form control's height; one that grows is at least as tall, and padded: with a line under its
@@ -73,11 +74,23 @@ const menu = tv({
       wrapped: { item: "min-h-control-form py-menu-wrapped-block" },
       described: { item: "min-h-control-form py-menu-described-block" },
     },
-    // Hovered or focused, the item steps a surface up from the menu's; pressed, one more, and it moves down.
+    // Hovered or focused, the item steps a surface up from the menu's; pressed, one more, and it moves down (the steps
+    // are `lifted`'s). Its quiet parts (its glyph, its line, its end) are muted where muted text holds 4.5:1 on the
+    // item's surface, and take the text's color where it does not: hovered in dark, and pressed.
     state: {
-      rest: {},
-      hover: { item: "bg-surface-raised" },
-      pressed: { item: "translate-y-press bg-surface-raised-hover" },
+      rest: { glyph: "text-muted-text", about: "text-muted-text", end: "text-muted-text" },
+      hover: {
+        glyph: "text-[color:light-dark(var(--color-muted-text),var(--color-text))]",
+        about: "text-[color:light-dark(var(--color-muted-text),var(--color-text))]",
+        end: "text-[color:light-dark(var(--color-muted-text),var(--color-text))]",
+      },
+      pressed: { item: "translate-y-press", glyph: "text-text", about: "text-text", end: "text-text" },
+    },
+    // A popover is on the raised surface in dark, so that it stands apart from a modal of the page's surface, where a
+    // shadow hardly shows; in light, and in a sheet, which stands over the dimmed page, on the page's surface.
+    lifted: {
+      true: { panel: "bg-[color:light-dark(var(--color-surface),var(--color-surface-raised))]" },
+      false: { panel: "bg-surface" },
     },
     // Inside a menu, whose rows touch, the focus ring is drawn within the item.
     ring: { true: { item: "shadow-focus-inset" } },
@@ -93,6 +106,22 @@ const menu = tv({
       },
     },
   },
+  // The items' steps: on the page's surface, the raised surface and its hover; on a lifted popover in dark, the
+  // raised surface's hover and pressed, a step up from it.
+  compoundVariants: [
+    { lifted: false, state: "hover", class: { item: "bg-surface-raised" } },
+    { lifted: false, state: "pressed", class: { item: "bg-surface-raised-hover" } },
+    {
+      lifted: true,
+      state: "hover",
+      class: { item: "bg-[color:light-dark(var(--color-surface-raised),var(--color-surface-raised-hover))]" },
+    },
+    {
+      lifted: true,
+      state: "pressed",
+      class: { item: "bg-[color:light-dark(var(--color-surface-raised-hover),var(--color-surface-raised-pressed))]" },
+    },
+  ],
 });
 
 // The title keeps an item's inline room from the menu's edge where no control stands beside it: in a popover a title
@@ -108,18 +137,21 @@ const head = tv({
 /**
  * The surface of a menu or of a small form, as `as` when a component renders it: in a popover, a box as wide as what
  * it holds; in a sheet, a column as wide as the viewport and no taller than a sheet may be, whose head stays while
- * what is under it scrolls.
+ * what is under it scrolls. A menu's popover is `lifted`; a small form's is not, as its fields are on the raised
+ * surface.
  */
 function Surface({
   sheet,
+  lifted = false,
   as,
   children,
 }: {
   sheet: boolean;
+  lifted?: boolean | undefined;
   as?: ReactElement<{ className?: unknown }> | undefined;
   children: ReactNode;
 }) {
-  const paint = menu({ sheet }).panel();
+  const paint = menu({ sheet, lifted }).panel();
   if (!sheet)
     return (
       <Box as={as} className={paint}>
@@ -197,7 +229,7 @@ export function MenuPanel({
   const s = menu({ sheet });
   const id = useId();
   return (
-    <Surface sheet={sheet}>
+    <Surface sheet={sheet} lifted={!sheet}>
       {head}
       {/* A trigger that names the menu otherwise (React Aria names it by its button) gives way to `label`. */}
       {own && (
@@ -368,7 +400,24 @@ export function MenuItem({
   const described = about !== undefined;
   const wraps = use(WrapContext);
   const height = described ? "described" : wraps ? "wrapped" : "control";
-  const s = menu();
+  // In a popover, on its lifted surface; in a sheet, on the page's.
+  const lifted = !wraps;
+  const stateOf = ({
+    isHovered,
+    isFocused,
+    isPressed,
+  }: {
+    isHovered: boolean;
+    isFocused: boolean;
+    isPressed: boolean;
+  }) =>
+    disabled
+      ? "rest"
+      : isPressed || preview === "pressed"
+        ? "pressed"
+        : isHovered || isFocused || preview !== undefined
+          ? "hover"
+          : "rest";
   return (
     // A glyph and its label in a row, in the row's middle; with a line under the label, the glyph on the label's line.
     <Row
@@ -393,22 +442,19 @@ export function MenuItem({
                 { render: (props: object) => <div {...props} aria-haspopup="menu" /> }
               : {})}
           {...(opensValue === undefined ? {} : { shouldCloseOnSelect: false })}
-          className={({ isHovered, isFocused, isFocusVisible, isPressed }) =>
+          className={(render) =>
             menu({
-              state: disabled
-                ? "rest"
-                : isPressed || preview === "pressed"
-                  ? "pressed"
-                  : isHovered || isFocused || preview !== undefined
-                    ? "hover"
-                    : "rest",
-              ring: isFocusVisible || preview === "focus-visible",
+              state: stateOf(render),
+              lifted,
+              ring: render.isFocusVisible || preview === "focus-visible",
               height,
               disabled,
             }).item()
           }
         >
-          {({ isSelected, selectionMode }) => {
+          {(render) => {
+            const { isSelected, selectionMode } = render;
+            const s = menu({ state: stateOf(render), lifted });
             const checked = (selectionMode === "single" && isSelected) || chosen;
             // A submenu that cannot be opened now shows neither what it holds nor ›: its line says why instead.
             const opens = disabled ? undefined : opensValue;
