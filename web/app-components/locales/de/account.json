@@ -24,8 +24,8 @@
     "description": "The name shown in place of an account's that the reader may not see but that a screen must name (an event's organizer): the account is suspended or deactivated, the moderators hide its profile, or it blocks the reader. It leads to no profile."
   },
   "account.mute_for.title": {
-    "defaultMessage": "Stummschalten für",
-    "description": "The head of the menu that asks how long to mute an account, over its lengths (1 hour, 1 day…): a submenu of a profile's or a post's menu, and the menu of Mute after a report is sent; read before each length, as \"Mute for 1 hour\". Without a full stop."
+    "defaultMessage": "Wie lange stummschalten",
+    "description": "The head of the menu that asks how long to mute an account, over its lengths (Until you unmute, 1 hour, 1 day…): the title beside the back button of the submenu that Mute opens in a profile's or a post's more menu, and the name of the menu that Mute opens after a report is sent. Without a full stop."
   },
   "account.mute_for.until_unmuted": {
     "defaultMessage": "Bis du die Stummschaltung aufhebst",

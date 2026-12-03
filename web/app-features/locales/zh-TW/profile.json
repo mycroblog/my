@@ -29,7 +29,7 @@
   },
   "profile.mute": {
     "defaultMessage": "靜音",
-    "description": "The item of a profile's menu that mutes the account."
+    "description": "The item of a profile's more menu, and of another's post's more menu under its author's handle, that opens the submenu of how long to mute the account (account.mute_for.title)."
   },
   "profile.unmute": {
     "defaultMessage": "取消靜音",

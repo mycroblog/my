@@ -102,7 +102,7 @@ const words = {
     ],
     duration: "Duration",
     durations: ["5 minutes", "1 hour", "1 day", "3 days", "7 days"],
-    muteFor: "Mute for",
+    muteFor: "How long to mute",
     muteDurations: ["Until you unmute", "1 hour", "1 day", "7 days", "30 days"],
   },
   ja: {
@@ -164,7 +164,7 @@ const words = {
     duration: "期間",
     durations: ["5分", "1時間", "1日", "3日", "7日"],
     muteFor: "ミュートする期間",
-    muteDurations: ["ミュートを解除するまで", "1時間", "1日", "7日", "30日"],
+    muteDurations: ["ミュートを解除するまで", "1 時間", "1 日", "7 日", "30 日"],
   },
 } as const;
 
