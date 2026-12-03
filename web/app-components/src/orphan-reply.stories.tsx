@@ -1,26 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A draft of a reply whose scheduled post failed because the post it replies to is gone (reply_unavailable, #3664), as
-// the composer opens it from its notification: in grey, as live options for the decider (ADR-0168 §1, ADR-0169 §9),
-// with static samples. Each option says, in one place, that the post it replied to is gone, and offers there to make
-// it a new post and to delete it: in the form's alert before Post, in the reply's context line above the text, or in
-// the row that sends it, in Post's place. Making it a new post turns the composer into a new post with the text kept,
-// for the reader to post; Delete… asks first, as the drafts' list does. The words are placeholders.
+// the composer opens it from its notification, with static samples. The form's alert before Post says so, then offers
+// the two ways out after its sentence: make it a new post, which turns the composer into a new post with the text kept,
+// for the reader to post; and Delete…, which asks first, as the drafts' list does. The words are placeholders.
 
 import { rootPx } from "@my/design-tokens";
-import { Options } from "@my/devtools/options";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import {
   Button,
-  CaptionLine,
   CharCount,
   ComposerFrame,
   ComposerText,
   ConfirmDialog,
   FormAlert,
   IconButton,
-  Row,
   TextButton,
   useLocale,
 } from "@my/design-system";
@@ -40,7 +35,7 @@ const words = {
     label: "Text",
     placeholder: "What's on your mind?",
     text: "@sam The sourdough came out flat again. Trying your overnight proof this weekend.",
-    // The alert and the line say why, with the time it was for; a sentence of their own, then the actions.
+    // Why, with the time it was for, in a sentence of its own; then the actions.
     failed: "Scheduled for yesterday at 9:00, not posted: the post it replies to is gone.",
     makeNew: "Make it a new post",
     delete: "Delete…",
@@ -49,7 +44,6 @@ const words = {
     poll: "Poll",
     cw: "Content warning",
     schedule: "Schedule",
-    language: "Language",
     left: "420",
     ask: "Delete this draft?",
     askText: "It is deleted from every device. This cannot be undone.",
@@ -72,7 +66,6 @@ const words = {
     poll: "投票",
     cw: "注意書き",
     schedule: "予約",
-    language: "言語",
     left: "420",
     ask: "この下書きを削除しますか？",
     askText: "すべての端末から削除されます。元に戻せません。",
@@ -83,30 +76,21 @@ const words = {
 
 type W = (typeof words)[Lang];
 
-/** A column of the composer dialog's width, in grey: the information design before any colour. */
+/**
+ * A column of the composer dialog's width. The composer is a specimen in the flow, as tall as what it holds at every
+ * width; over the page on a phone it is a screen of its own, as tall as the viewport.
+ */
 const Column = ({ children }: { children: ReactNode }) => (
-  <div style={{ maxWidth: rem(600), marginInline: "auto", filter: "grayscale(1)" }}>{children}</div>
+  <div style={{ maxWidth: rem(600), marginInline: "auto" }}>{children}</div>
 );
-
-/** The two actions after a line's text, apart by a held middle dot. */
-const Actions = ({ w }: { w: W }) => (
-  <>
-    <TextButton onPress={() => undefined}>{w.makeNew}</TextButton>
-    {" · "}
-    <TextButton onPress={() => undefined}>{w.delete}</TextButton>
-  </>
-);
-
-/** Where the composer says the post replied to is gone, and offers its two ways out. */
-type Place = "alert" | "context" | "foot";
 
 /**
- * The composer on the draft. Until the reader makes it a new post or deletes it, it is still a reply (its title), Post
- * cannot be pressed (the server would refuse it), and the text and the tools stay as they are, to be edited first;
- * in the foot's place, the pair takes the row, the tools coming back once it is made new.
- * Once made new (`made`), it is a new post as any: its title, no line about the reply, Post.
+ * The composer on the draft. Until the reader makes it a new post or deletes it, it is still a reply (its title), with
+ * no line of the post replied to, which is gone; Post cannot be pressed (the server would refuse it); the text, which
+ * the reader may edit first, keeps no room beyond its lines, so that the alert stands as close under it at every width.
+ * Once made new (`made`), it is a new post as any: its title, no alert, the text's room, Post.
  */
-function Draft({ w, place, made = false }: { w: W; place?: Place; made?: boolean }) {
+function Draft({ w, made = false }: { w: W; made?: boolean }) {
   return (
     <ComposerFrame
       title={made ? w.newPost : w.reply}
@@ -117,53 +101,42 @@ function Draft({ w, place, made = false }: { w: W; place?: Place; made?: boolean
       fit
       headEnd={<IconButton icon="drafts" label={w.drafts} />}
       alert={
-        !made && place === "alert" ? (
-          <FormAlert announce={false} action={<Actions w={w} />}>
+        made ? undefined : (
+          <FormAlert
+            announce={false}
+            action={
+              // The only ways out: words after the sentence, each pressed over a timeline control's height (Post's).
+              <>
+                <TextButton tall onPress={() => undefined}>
+                  {w.makeNew}
+                </TextButton>
+                {" · "}
+                <TextButton tall onPress={() => undefined}>
+                  {w.delete}
+                </TextButton>
+              </>
+            }
+          >
             {w.failed}
           </FormAlert>
-        ) : !made && place === "foot" ? (
-          <FormAlert announce={false} regular>
-            {w.failed}
-          </FormAlert>
-        ) : undefined
+        )
       }
-      // In the foot's place the pair stands alone in the row, which has no room at 375 px for the tools beside it.
       tools={
-        !made && place === "foot" ? undefined : (
-          <>
-            <IconButton icon="attach" label={w.attach} />
-            <IconButton icon="poll" label={w.poll} />
-            <IconButton icon="hidden" label={w.cw} />
-            <IconButton icon="schedule" label={w.schedule} />
-          </>
-        )
+        <>
+          <IconButton icon="attach" label={w.attach} />
+          <IconButton icon="poll" label={w.poll} />
+          <IconButton icon="hidden" label={w.cw} />
+          <IconButton icon="schedule" label={w.schedule} />
+        </>
       }
-      count={!made && place === "foot" ? undefined : <CharCount left={420} near={20} label={w.left} />}
+      count={<CharCount left={420} near={20} label={w.left} />}
       action={
-        !made && place === "foot" ? (
-          // A pair: the refusal of the reply (Delete…) and its keeping as a new post, the latter at the end side.
-          <Row gap="dialog-row" align="center">
-            <Button kind="secondary" size="timeline">
-              {w.delete}
-            </Button>
-            <Button kind="primary" size="timeline">
-              {w.makeNew}
-            </Button>
-          </Row>
-        ) : (
-          <Button kind="primary" size="timeline" isDisabled={!made}>
-            {w.post}
-          </Button>
-        )
+        <Button kind="primary" size="timeline" isDisabled={!made}>
+          {w.post}
+        </Button>
       }
     >
-      {!made && place === "context" && (
-        // In the place of the post replied to, above the text: what became of it, and the two ways out.
-        <CaptionLine icon="reply" alert action={<Actions w={w} />}>
-          {w.failed}
-        </CaptionLine>
-      )}
-      <ComposerText>
+      <ComposerText roomy={made}>
         <PlainTextEditor
           namespace="story"
           look="composer"
@@ -171,7 +144,7 @@ function Draft({ w, place, made = false }: { w: W; place?: Place; made?: boolean
           onChange={() => undefined}
           label={w.label}
           placeholder={w.placeholder}
-          roomy
+          roomy={made}
         />
       </ComposerText>
     </ComposerFrame>
@@ -182,14 +155,7 @@ function OpenedDraft() {
   const w = words[useLang()];
   return (
     <Column>
-      <Options
-        id="orphan-reply"
-        variants={{
-          alert: <Draft w={w} place="alert" />,
-          context: <Draft w={w} place="context" />,
-          foot: <Draft w={w} place="foot" />,
-        }}
-      />
+      <Draft w={w} />
     </Column>
   );
 }
@@ -227,9 +193,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The draft as its notification opens it: why it was not posted, and the two ways out, in each place. */
+/** The draft as its notification opens it: why it was not posted, then its two ways out, before Post. */
 export const Opened: Story = { render: () => <OpenedDraft /> };
-/** Made a new post: the text kept, the reply's line and the alert gone, Post to press. */
+/** Made a new post: the text kept, the alert gone, Post to press. */
 export const MadeNew: Story = { render: () => <Made /> };
 /** Delete…, asked first, as a draft of the drafts' list is. */
 export const DeleteAsked: Story = { render: () => <Asked /> };
