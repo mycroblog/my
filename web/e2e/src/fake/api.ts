@@ -791,9 +791,11 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   };
   /** The handle of the account a person moved to, if they moved. */
   const movedOf = (username: string) => people.find((p) => p.username === username)?.movedTo;
-  /** The usernames a text mentions, among the people. */
+  /** The usernames a text mentions, among the people: one of another server by their whole handle (`@kobo@bread.example`). */
   const mentioned = (text: string) =>
-    [...text.matchAll(/@(\w+)/g)].map((m) => m[1] ?? "").filter((u) => people.some((p) => p.username === u));
+    [...text.matchAll(/@(\w+(?:@[\w-]+(?:\.[\w-]+)+)?)/g)]
+      .map((m) => m[1] ?? "")
+      .filter((u) => people.some((p) => p.username === u));
 
   const customEmojis: Schema<"CustomEmoji">[] = seed.emojis.map((e) => {
     const url = drawingURL(e.drawing);
@@ -1196,7 +1198,10 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     );
   /** The people a status mentions, as the API's StatusMention. */
   const mentionsOf = (text: string): Schema<"StatusMention">[] =>
-    mentioned(text).map((u) => ({ id: idOf(u), username: u, acct: u, url: `${fakeOrigin}/@${u}` }));
+    mentioned(text).map((u) => {
+      const username = u.split("@")[0] ?? u;
+      return { id: idOf(u), username, acct: u, url: `${originOf(u)}/@${username}` };
+    });
   /** Who favourited the post of `key`, in order. */
   const favouritersOf = (key: string) => [
     ...on(key, "favourite").flatMap((i) => (i.by === viewer && mineSet(key) ? [] : [i.by])),
@@ -1641,14 +1646,31 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       .map((r) => [conversationIdOf(rootOf(postOf(r.post))), statusId.get(r.post) ?? ""]),
   );
   const hiddenTo = new Map<string, string>();
+  /** The conversations the reader's own direct posts started, by the post's ID. */
+  const startedBy = new Map<string, string>();
+  const startedOf = (status: string) => {
+    const id = startedBy.get(status) ?? idAt(0, 97_000 + startedBy.size);
+    startedBy.set(status, id);
+    return id;
+  };
   type HeldConversation = { at: string; hidden: boolean; body: Schema<"Conversation"> };
   const conversationsNow = (): HeldConversation[] => {
     const threads = new Map<Post, Post[]>();
     for (const p of posts)
       if (p.visibility === "direct" && visible(p) && !hidden(p.author))
         threads.set(rootOf(p), [...(threads.get(rootOf(p)) ?? []), p]);
-    return [...threads]
-      .flatMap(([root, thread]): HeldConversation[] => {
+    // A direct post the reader wrote that replies to nothing starts a conversation of its own with whom it mentions, as
+    // on the server (ADR-0154 §2); a reply the reader writes stays the client's to place.
+    const started = [...made.values()].flatMap((s): HeldConversation[] => {
+      if (s.visibility !== "direct" || s.in_reply_to_id !== undefined || s.event_board !== undefined) return [];
+      if (s.account.id !== idOf(viewer)) return [];
+      const id = startedOf(s.id);
+      const body = { id, accounts: s.mentions.map((m) => accountOf(m.acct)), last_status: s, unread: false };
+      return [{ at: s.id, hidden: hiddenTo.get(id) === s.id, body }];
+    });
+    return [
+      ...started,
+      ...[...threads].flatMap(([root, thread]): HeldConversation[] => {
         const last = thread.at(-1);
         if (last === undefined) return [];
         const id = conversationIdOf(root);
@@ -1668,8 +1690,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
             },
           },
         ];
-      })
-      .toSorted((a, b) => (b.at > a.at ? 1 : -1));
+      }),
+    ].toSorted((a, b) => (b.at > a.at ? 1 : -1));
   };
   const conversationOf = (id: string) => conversationsNow().find((c) => c.body.id === id);
 

@@ -3,10 +3,51 @@
 // The direct messages (FR-212): a reader opens the list from the navigation, which counts the unread conversations;
 // opening one marks it read on the server; the reply in place goes to its people as a direct post and shows in the
 // conversation; a conversation hidden leaves the list and comes back with a new post; and a new direct post arrives in
-// the list by the stream. Each test is between fresh people, so the reads and hides of one run leave the next alone.
+// the list by the stream; and a reader starts one from New message over the list, with the people they pick. Each test
+// is between fresh people, so the reads and hides of one run leave the next alone.
 
 import { conversationRead, Conversations, Frame, streamOpened } from "./screens";
 import { expect, test } from "./test";
+
+// The demo server federates with no other (ADR-0015 §7): the people picked here are of this server, and an account of
+// another server picked and mentioned is the route test's, on the fake (web/app/src/conversations-new.dom.test.tsx).
+test("a reader starts a direct message from the list with the people they pick, and lands on its conversation", async ({
+  page,
+  signIn,
+  fresh,
+}) => {
+  const reader = await fresh.person();
+  const friend = await fresh.person();
+  const other = await fresh.person();
+  await signIn(reader);
+  await new Frame(page).goTo("Direct messages");
+  const list = new Conversations(page);
+  await expect(list.heading).toBeVisible();
+
+  const message = await list.newMessage();
+  await expect(message.heading).toBeVisible();
+  // Nobody picked: Send cannot be pressed, and the audience is Direct with nothing that changes it.
+  await expect(message.send()).toBeDisabled();
+  await expect(message.audience()).toBeVisible();
+
+  await message.pick(friend.username, friend.displayName);
+  await message.pick(other.username, other.displayName);
+  const people = [friend.displayName, other.displayName];
+  await expect(message.send(people)).toBeEnabled();
+  await message.write(people, "Coffee before the photo walk?");
+
+  // The new conversation opens: the reader's post, direct, mentioning both.
+  await expect(page).toHaveURL(/\/conversations\/[0-9a-f-]+$/);
+  const main = page.getByRole("main");
+  await expect(main.getByRole("heading", { level: 1, name: "Messages", exact: true })).toBeVisible();
+  const post = main
+    .getByRole("article", { name: reader.displayName, exact: true })
+    .filter({ hasText: "Coffee before the photo walk?" });
+  await expect(post).toBeVisible();
+  await expect(post.getByRole("img", { name: "Direct", exact: true })).toBeVisible();
+  await expect(post.getByRole("link", { name: `@${friend.username}`, exact: true })).toBeVisible();
+  await expect(post.getByRole("link", { name: `@${other.username}`, exact: true })).toBeVisible();
+});
 
 test("a reader opens an unread conversation, which marks it read, and replies in place as a direct post", async ({
   page,

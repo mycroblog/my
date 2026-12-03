@@ -3,12 +3,20 @@
 // The direct messages: the list of the reader's conversations, each an article named by its other people ("Hana 花 and
 // ليلى Layla") with an Unread mark while unread, its time a link to the conversation, and a More menu that hides it; and
 // a conversation's screen, headed Messages: its messages in a feed named "Direct messages with {names}", oldest first,
-// the reader's marked "You", then the reply in place, a text box named Message and the button that sends it.
+// the reader's marked "You", then the reply in place, a text box named Message and the button that sends it; and the
+// screen of a new message that New message, over the list, opens.
 
-import type { Locator, Page } from "@playwright/test";
+import { expect, type Locator, type Page } from "@playwright/test";
 import { answered } from "./write";
 
 const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** A pattern of display names as a sentence lists them, each isolated from the words around: "A", "A and B", "A, B, and C". */
+const listed = (people: readonly string[]) => {
+  const each = people.map((name) => `\\u2068?${escaped(name)}\\u2069?`);
+  const last = each.pop() ?? "";
+  if (each.length === 0) return last;
+  return `${each.join(",\\s+")},?\\s+and\\s+${last}`;
+};
 
 /**
  * Settles once the server has answered the client's read of a conversation; ask before what makes the client mark it
@@ -48,6 +56,19 @@ export class Conversations {
     return this.conversation(names).getByRole("img", { name: "Unread", exact: true });
   }
 
+  /** New message, the entry over the list: its name, then the line that says who sees what is sent. */
+  get newMessageEntry(): Locator {
+    return this.page.getByRole("main").getByRole("link", {
+      name: /^New message\s*Only the people you pick can see it\.$/,
+    });
+  }
+
+  /** Opens the screen of a new message from New message. */
+  async newMessage(): Promise<NewMessage> {
+    await this.newMessageEntry.click();
+    return new NewMessage(this.page);
+  }
+
   /** Opens the conversation with `names` from its time, the link to it. */
   async open(names: string): Promise<Conversation> {
     await this.conversation(names).getByRole("time").click();
@@ -71,6 +92,80 @@ export class Conversations {
           `^You hid your direct messages with \\u2068?${escaped(names)}\\u2069? from the list\\. They come back when a new message arrives\\.$`,
         ),
       );
+  }
+}
+
+/**
+ * The screen of a new message, under a back button to the list: the To field, where the reader finds people by name or
+ * handle and adds them from what the search found, each then a chip with ×; and the message's form, named New message
+ * while nobody is picked and "Your message to {names}" after, its audience Direct, its text box Message and Send.
+ */
+export class NewMessage {
+  readonly page: Page;
+
+  constructor(page: Page) {
+    this.page = page;
+  }
+
+  /** The screen's heading. */
+  get heading(): Locator {
+    return this.page.getByRole("main").getByRole("heading", { level: 1, name: "New message", exact: true });
+  }
+
+  /** The field of whom the message goes to. */
+  get to(): Locator {
+    return this.page.getByRole("main").getByRole("searchbox", { name: "To", exact: true });
+  }
+
+  /** What the search found, each with Add, or Added once picked. */
+  get found(): Locator {
+    return this.page.getByRole("main").getByRole("group", { name: "People found", exact: true });
+  }
+
+  /** The × of the chip of `name`, a person picked. */
+  remove(name: string): Locator {
+    return this.page.getByRole("main").getByRole("button", { name: `Remove ${name}`, exact: true });
+  }
+
+  /**
+   * The message's form, named for `people` (display names, in the order picked, each isolated from the words around and
+   * joined as "A and B"), or New message while nobody is picked.
+   */
+  form(people: readonly string[] = []): Locator {
+    const name = people.length === 0 ? /^New message$/ : new RegExp(`^Your message to ${listed(people)}$`);
+    return this.page.getByRole("main").getByRole("form", { name });
+  }
+
+  /** The line of the form that says who sees the message. */
+  audience(people: readonly string[] = []): Locator {
+    return this.form(people).getByText("Direct", { exact: true });
+  }
+
+  /** Send, named for `people` once someone is picked, plain Send while nobody is. */
+  send(people: readonly string[] = []): Locator {
+    const name = people.length === 0 ? /^Send$/ : new RegExp(`^Send to ${listed(people)}$`);
+    return this.form(people).getByRole("button", { name });
+  }
+
+  /**
+   * Finds the person of `username` by their whole username, which finds them alone, adds them, and returns once their
+   * chip shows `name`.
+   */
+  async pick(username: string, name: string): Promise<void> {
+    await this.to.fill(username);
+    await expect(this.found).toContainText(`@${username}`);
+    const add = this.found.getByRole("button", { name: "Add", exact: true });
+    await expect(add).toHaveCount(1);
+    await add.click();
+    await expect(this.remove(name)).toBeVisible();
+  }
+
+  /** Writes `text` to `people`, the display names picked in their order, sends it, and returns once it was posted. */
+  async write(people: readonly string[], text: string): Promise<void> {
+    await this.form(people).getByRole("textbox", { name: "Message", exact: true }).fill(text);
+    await answered(this.page, { methods: ["POST"], path: /\/statuses$/ }, async () => {
+      await this.send(people).click();
+    });
   }
 }
 
