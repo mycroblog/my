@@ -136,7 +136,13 @@ test("each color in light and in dark says of each of its pairs whether it meets
   const verdicts = fields.flatMap(describing);
   expect(verdicts.length).toBeGreaterThan(fields.length);
   for (const verdict of verdicts) expect(verdict).toMatch(/^Aa(On|Under) .+Meets AA \d+(\.\d+)?:1$/);
-  expect(describing(colorField("Accent text", "Light"))).toEqual(["AaOn Page backgroundMeets AA 5.85:1"]);
+  // The accent text is text on the page, and the focus ring, a mark, on the raised surfaces of an item in a menu.
+  expect(describing(colorField("Accent text", "Light"))).toEqual([
+    "AaOn Page backgroundMeets AA 5.85:1",
+    "AaOn Fields and buttonsMeets AA 5.13:1",
+    "AaOn Fields and buttons, hoveredMeets AA 4.38:1",
+    "AaOn Buttons, pressedMeets AA 3.76:1",
+  ]);
 
   await app.user.clear(colorField("Accent text", "Light"));
   await app.user.type(colorField("Accent text", "Light"), "#ff6b6b");
@@ -144,6 +150,9 @@ test("each color in light and in dark says of each of its pairs whether it meets
   await waitFor(() => {
     expect(describing(colorField("Accent text", "Light"))).toEqual([
       "AaOn Page backgroundBelow AA 2.77:1, needs 4.5:1",
+      "AaOn Fields and buttonsBelow AA 2.43:1, needs 3:1",
+      "AaOn Fields and buttons, hoveredBelow AA 2.07:1, needs 3:1",
+      "AaOn Buttons, pressedBelow AA 1.78:1, needs 3:1",
     ]);
   });
   expect(colorField("Accent text", "Light").getAttribute("aria-invalid")).toBe("true");
