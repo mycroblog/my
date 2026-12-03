@@ -12,7 +12,6 @@
     "./test/settings": "./src/test/settings.ts",
     "./editor": "./src/editor.tsx",
     "./preview": "./src/preview.tsx",
-    "./overlay-options": "./src/overlay-options.tsx",
     "./samples": "./src/samples.tsx",
     "./styles.css": "./src/styles.css",
     "./theme-reload": "./src/theme-reload.ts",

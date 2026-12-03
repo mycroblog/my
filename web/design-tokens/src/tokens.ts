@@ -182,6 +182,11 @@ export const contrastPairs: readonly ContrastPair[] = [
   { fg: "quote-bar", bg: "surface", minimum: 3 },
   { fg: "quote-bar", bg: "surface-hover", minimum: 3 },
   { fg: "quote-bar", bg: "surface-raised", minimum: 3 },
+  // A menu's focus ring (a mark, 3:1), drawn within its item: hovered or pressed, on the page's surface and on a
+  // popover lifted to the raised surface in dark.
+  { fg: "accent-text", bg: "surface-raised", minimum: 3 },
+  { fg: "accent-text", bg: "surface-raised-hover", minimum: 3 },
+  { fg: "accent-text", bg: "surface-raised-pressed", minimum: 3 },
 ];
 
 /**

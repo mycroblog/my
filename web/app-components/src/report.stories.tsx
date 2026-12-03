@@ -8,10 +8,7 @@
 // failing and none, more posts on their way, failing, and read; sending, refused by the server, and a comment it
 // refused; and once sent, with mute and block, the menu of how long to mute open, one muted and one that failed, and
 // for an account the reader mutes already. Each answers the reader's choices as the feature does, and sends nothing.
-// The menu of how long to mute holds the live options of how a menu stands off the modal under it in dark (#3659).
 
-import { OverlayOptions } from "@my/design-system/overlay-options";
-import { Options } from "@my/devtools/options";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState } from "react";
 import { accountOf, posts, statusOf } from "./post.samples";
@@ -231,34 +228,9 @@ export const CommentRefused: Story = {
 };
 /** Sent: what comes of it, then mute and block. */
 export const Sent: Story = { args: { target: fromPost, phase: "sent", mute: muteReady, block: ready } };
-/**
- * Sent, the menu of Mute open: how long to mute, until unmuted or a fixed time. From `tablet`, in dark, the live
- * options of how the menu stands off the modal of its own surface under it: a hairline, a deeper shadow, or a step up.
- */
+/** Sent, the menu of Mute open: how long to mute, until unmuted or a fixed time. */
 export const SentMuteFor: Story = {
   args: { target: fromPost, phase: "sent", mute: { ...muteReady, defaultOpen: true }, block: ready },
-  render: (args) => (
-    <Options
-      id="menu-over-modal"
-      variants={{
-        edge: (
-          <OverlayOptions look="edge">
-            <Panel {...args} />
-          </OverlayOptions>
-        ),
-        deep: (
-          <OverlayOptions look="deep">
-            <Panel {...args} />
-          </OverlayOptions>
-        ),
-        step: (
-          <OverlayOptions look="step">
-            <Panel {...args} />
-          </OverlayOptions>
-        ),
-      }}
-    />
-  ),
 };
 /** Sent, the account muted from it, and a block that failed. */
 export const SentMutedBlockFailed: Story = {
