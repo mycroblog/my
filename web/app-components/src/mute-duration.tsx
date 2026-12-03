@@ -31,13 +31,14 @@ export function useMuteForTitle(): string {
 }
 
 /**
- * The items of a menu of a mute's lengths, in a group, in the order of `muteDurations`, each `mute-<seconds>`.
- * Choosing one mutes for it (`onChoose`), and closes the menu.
+ * The items of a menu of a mute's lengths, in a group under `title` (the handle of the account a submenu mutes, as the
+ * menu's groups of an account are; what a menu of its own asks), in the order of `muteDurations`, each
+ * `mute-<seconds>`. Choosing one mutes for it (`onChoose`), and closes the menu.
  */
-export function MuteDurationItems({ onChoose }: { onChoose: (duration: MuteDuration) => void }) {
+export function MuteDurationItems({ title, onChoose }: { title: string; onChoose: (duration: MuteDuration) => void }) {
   const { t } = stringsIn(useLocale().locale);
   return (
-    <MenuGroup>
+    <MenuGroup title={title}>
       {lengths.map(({ duration, words }) => (
         <MenuItem
           key={duration}

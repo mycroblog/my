@@ -395,6 +395,7 @@ export function TranslatablePost(props: PostProps) {
               title: muteFor,
               items: (
                 <MuteDurationItems
+                  title={sentenceHandleOf(shown.account)}
                   onChoose={(duration) => {
                     author.act("mute", shown, duration);
                   }}

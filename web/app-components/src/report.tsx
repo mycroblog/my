@@ -322,12 +322,16 @@ function After({
   );
 }
 
-/** Mute, a button that opens the menu of how long to mute; choosing one mutes for it. */
+/**
+ * Mute, a button that opens the menu of how long to mute, named as the button is (Mute @handle) and its lengths under
+ * what it asks; choosing one mutes for it.
+ */
 function MuteMenu({ mute, handle, t }: { mute: ReportMute; handle: string; t: T }) {
   const [open, setOpen] = useState(mute.defaultOpen ?? false);
+  const asks = useMuteForTitle();
   return (
     <MenuSurface
-      label={useMuteForTitle()}
+      label={t("report.mute", { handle })}
       placement="bottom start"
       open={open}
       onOpenChange={setOpen}
@@ -337,7 +341,7 @@ function MuteMenu({ mute, handle, t }: { mute: ReportMute; handle: string; t: T 
         </Button>
       }
     >
-      <MuteDurationItems onChoose={mute.onMute} />
+      <MuteDurationItems title={asks} onChoose={mute.onMute} />
     </MenuSurface>
   );
 }

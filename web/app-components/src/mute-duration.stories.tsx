@@ -2,8 +2,8 @@
 
 // How long to mute an account, in the reader's language (the toolbar's locale): the submenu a profile's or a post's
 // more menu opens from Mute, in the menu's place under its head with back (a sheet on a phone, a popover from
-// `tablet`): until unmuted first, then 1 hour, 1 day, 7 days and 30 days. Choosing one closes the menu; its button
-// opens it again.
+// `tablet`), the lengths under the handle of the account it mutes: until unmuted first, then 1 hour, 1 day, 7 days and
+// 30 days. Choosing one closes the menu; its button opens it again.
 
 import { MenuButton } from "@my/design-system";
 import { rootPx } from "@my/design-tokens";
@@ -21,6 +21,7 @@ function Open() {
     <div style={{ display: "flex", justifyContent: "flex-end", maxWidth: rem(600), padding: rem(16) }}>
       <MenuButton icon="more" label={title} open={open} onOpenChange={setOpen} sub={{ title, onBack: () => undefined }}>
         <MuteDurationItems
+          title="@lena@toot.example.eu"
           onChoose={() => {
             setOpen(false);
           }}

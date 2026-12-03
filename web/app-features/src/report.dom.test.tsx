@@ -34,7 +34,9 @@ for (const [length, duration] of [
 
     await user.click(sent.getByRole("button", { name: /^Mute @sam/ }));
 
-    const lengths = within(await screen.findByRole("menu", { name: muteForTitle() }));
+    // The menu is named as its button is; its lengths stand under what it asks.
+    const lengths = within(await screen.findByRole("menu", { name: /^Mute @sam/ }));
+    expect(lengths.getByRole("group", { name: muteForTitle() })).not.toBeNull();
     expect(lengths.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([...muteLengths]);
     expect(muted.seen).toHaveLength(0);
 

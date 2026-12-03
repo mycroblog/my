@@ -676,7 +676,7 @@ function MuteFor() {
         sub
           ? {
               title,
-              items: <MuteDurationItems onChoose={() => undefined} />,
+              items: <MuteDurationItems title="@lena@toot.example.eu" onChoose={() => undefined} />,
               onBack: () => {
                 setSub(false);
               },

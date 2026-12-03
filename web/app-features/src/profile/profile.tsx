@@ -293,6 +293,7 @@ function More({
   const sub =
     panel === "mute" ? (
       <MuteDurationItems
+        title={handle}
         onChoose={(duration) => {
           void write("mute", () => change(account.id, { mute: duration }));
         }}

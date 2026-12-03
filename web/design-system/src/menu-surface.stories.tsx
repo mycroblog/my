@@ -307,12 +307,15 @@ function AddToListStory() {
   );
 }
 
-/** How long to mute, a submenu of a profile's and a post's menu: until unmuted, then fixed times. */
+/**
+ * How long to mute, a submenu of a profile's and a post's menu: under the account it mutes, until unmuted, then fixed
+ * times.
+ */
 function MuteForStory() {
   const w = words[useLang()];
   return (
     <Surface label={w.more} sub={w.muteFor}>
-      <MenuGroup>
+      <MenuGroup title="@sam">
         {w.muteDurations.map((d, i) => (
           <MenuItem key={d} id={`m-${String(i)}`} icon={i === 0 ? "mute" : "time"}>
             {d}
