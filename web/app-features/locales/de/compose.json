@@ -333,7 +333,7 @@
   },
   "compose.retry": {
     "defaultMessage": "Erneut versuchen",
-    "description": "The button that uploads a failed image again, or loads again a draft's image that could not be loaded."
+    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, or deletes again a draft whose deletion failed."
   },
   "compose.remove": {
     "defaultMessage": "Entfernen",
@@ -546,6 +546,10 @@
   "compose.drafts.delete.confirm": {
     "defaultMessage": "Löschen",
     "description": "The confirmation of deleting a draft."
+  },
+  "compose.drafts.delete.failed": {
+    "defaultMessage": "Der Entwurf konnte nicht gelöscht werden.",
+    "description": "A notice after a draft's deletion failed (the composer closed already); compose.retry follows it and deletes it again."
   },
   "compose.drafts.mark.reply": {
     "defaultMessage": "Eine Antwort",

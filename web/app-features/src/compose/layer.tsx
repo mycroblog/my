@@ -11,7 +11,8 @@
 // - Close or Escape with a written post: the post is discarded, and a notice offers Undo for a moment, which opens the
 //   composer again with the post. Nothing is asked: Escape is often pressed by mistake around an input method. A draft
 //   opened from the server closes without a word, and the server keeps it as it was last saved.
-// - Delete… (a reply whose post is gone), once confirmed: its draft is deleted on the server, and the composer closes.
+// - Delete… (a reply whose post is gone), once confirmed: its draft is deleted on the server, and the composer closes;
+//   a delete that fails says so in a notice, with Try again.
 // - Leaving by accident (the backdrop, or the app closing it without a word): the
 //   post is saved as a draft on the server, without a word, and kept here, so that opening the composer for the same
 //   target (New post, or Reply or Quote on the same post) brings it back. A post on an event's board is kept here
@@ -311,6 +312,8 @@ export function ComposeLayer({
   const writes = useComposeWrites();
   const [discarded, setDiscarded] = useState<Draft | undefined>(undefined);
   const [saved, setSaved] = useState(false);
+  // A draft whose delete failed: it stays on the server, and the notice offers to delete it again.
+  const [undeleted, setUndeleted] = useState<Draft | undefined>(undefined);
   // What shows in place of the target's composer, for the target it was opened over.
   const [screens, setScreens] = useState<{ key: string; screen: Screen } | undefined>(undefined);
   // The draft of the composer shown, as it was last drawn, by its target's key.
@@ -375,15 +378,28 @@ export function ComposeLayer({
   }, [draftId, key, draftSchedule]);
 
   useEffect(() => {
-    if ((discarded === undefined && !saved) || inline) return undefined;
+    if ((discarded === undefined && !saved && undeleted === undefined) || inline) return undefined;
     const timer = setTimeout(() => {
       setDiscarded(undefined);
       setSaved(false);
+      setUndeleted(undefined);
     }, undoMs);
     return () => {
       clearTimeout(timer);
     };
-  }, [discarded, saved, inline]);
+  }, [discarded, saved, undeleted, inline]);
+
+  /** Deletes the reader's draft `d`, here and on the server; a failure says so, with Try again. */
+  const deleteDraft = (d: Draft) => {
+    setUndeleted(undefined);
+    void kept.remove(d, writes).then((deleted) => {
+      if (!deleted) {
+        setDiscarded(undefined);
+        setSaved(false);
+        setUndeleted(d);
+      }
+    });
+  };
 
   const leave = (how: Leaving, d: Draft) => {
     left.current = true;
@@ -396,7 +412,7 @@ export function ComposeLayer({
       }
     } else if (how === "deleted") {
       // Deleted after asking: here, and on the server once what was being saved of it is saved.
-      kept.forget(d, writes);
+      deleteDraft(d);
     } else if (editing) {
       // An edit is no post of its own: left by accident it is kept here alone, and closed it goes without a word, the
       // post as it was.
@@ -509,6 +525,17 @@ export function ComposeLayer({
         </UndoNotice>
       )}
       {saved && <UndoNotice inline={inline}>{t("compose.saved")}</UndoNotice>}
+      {undeleted && (
+        <UndoNotice
+          action={t("compose.retry")}
+          inline={inline}
+          onAction={() => {
+            deleteDraft(undeleted);
+          }}
+        >
+          {t("compose.drafts.delete.failed")}
+        </UndoNotice>
+      )}
     </>
   );
 }
