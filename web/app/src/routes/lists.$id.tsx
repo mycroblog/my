@@ -5,11 +5,12 @@
 
 import { ListTimeline, loadListTimeline } from "@my/app-features";
 import { useList } from "@my/app-data";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/lists/$id")({
   loader: ({ context, params }) => screenLoad(context, (data) => loadListTimeline(data, params.id)),
@@ -27,7 +28,7 @@ function ListHeading({ id }: { id: string }) {
 function ListScreen() {
   const { data } = Route.useRouteContext();
   const { id } = Route.useParams();
-  const router = useRouter();
+  const back = useBack("/lists");
   const t = useStrings();
   if (data === null)
     return (
@@ -39,13 +40,7 @@ function ListScreen() {
   return (
     <>
       <ListHeading id={id} />
-      <ListTimeline
-        key={id}
-        id={id}
-        onBack={() => {
-          void router.navigate({ to: "/lists" });
-        }}
-      />
+      <ListTimeline key={id} id={id} onBack={back} />
     </>
   );
 }

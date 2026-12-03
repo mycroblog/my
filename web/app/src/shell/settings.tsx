@@ -25,6 +25,7 @@ import { leaveEndedSession } from "../sign-out";
 import { ServerFooter } from "./around";
 import { ScreenHeading } from "./heading";
 import { SignedOut } from "./signed-out";
+import { useBack } from "./back";
 
 /**
  * The entry the screen at `pathname` is of or under (/settings/security/password is under security); undefined at the
@@ -87,6 +88,7 @@ export function SettingsUnder({ signedIn, ...screen }: UnderProps & { signedIn: 
 function Under({ entry, under, title, Screen }: UnderProps) {
   const t = useStrings();
   const router = useRouter();
+  const back = useBack(under ?? settingsEntryPath(entry));
   const address = useSettingsAddress();
   if (useSettingsTitle(entry) === undefined)
     return (
@@ -100,9 +102,7 @@ function Under({ entry, under, title, Screen }: UnderProps) {
       <ScreenHeading>{title}</ScreenHeading>
       <Screen
         {...address}
-        onBack={() => {
-          void router.navigate({ href: under ?? settingsEntryPath(entry) });
-        }}
+        onBack={back}
         // The session is gone with what the screen did: the app leaves as signing out leaves it.
         onSessionEnded={() => {
           void leaveEndedSession(router.options.context);

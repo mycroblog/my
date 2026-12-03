@@ -6,11 +6,12 @@
 // list when the screen was the first. Without a session it asks the reader to sign in.
 
 import { NewConversation, NewMessageBox, newConversationPath } from "@my/app-features";
-import { createFileRoute, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 import { useNarrowViewport } from "../shell/viewport";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/conversations/new")({
   component: NewConversationScreen,
@@ -21,7 +22,7 @@ export const Route = createFileRoute("/conversations/new")({
 function NewConversationScreen() {
   const { data } = Route.useRouteContext();
   const router = useRouter();
-  const canGoBack = useCanGoBack();
+  const back = useBack("/conversations");
   const narrow = useNarrowViewport();
   const t = useStrings();
   return (
@@ -31,10 +32,7 @@ function NewConversationScreen() {
         <SignedOut returnTo={newConversationPath} />
       ) : (
         <NewConversation
-          onBack={() => {
-            if (canGoBack) router.history.back();
-            else void router.navigate({ to: "/conversations", replace: true });
-          }}
+          onBack={back}
           onOpen={(href) => {
             void router.navigate({ href, replace: true });
           }}

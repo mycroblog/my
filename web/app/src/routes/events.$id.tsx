@@ -14,6 +14,7 @@ import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { signInReturningTo } from "../sign-in";
+import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/events/$id")({
   // Any other tab is Details: the address's own value is set aside, since the router lays this over the raw search.
@@ -37,6 +38,7 @@ function EventPage() {
   const { id } = Route.useParams();
   const { tab } = Route.useSearch();
   const router = useRouter();
+  const back = useBack("/events");
   return (
     <>
       <Heading id={id} signedIn={data !== null} />
@@ -58,9 +60,7 @@ function EventPage() {
             await joinRoom(data, roomId);
             await router.navigate({ href: voiceRoomPath(roomId) });
           }}
-          onBack={() => {
-            void router.navigate({ to: "/events" });
-          }}
+          onBack={back}
         />
       )}
     </>
