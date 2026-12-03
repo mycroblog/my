@@ -8,6 +8,7 @@
 // from its server, and put first.
 import type { components } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
+import { useMemo } from "react";
 import { accountQuery, type Account } from "./accounts";
 import type { AppData } from "./app-data";
 import { useAppData } from "./provider";
@@ -86,11 +87,15 @@ export function useAccountSearch(q: string | undefined): Searched<Account> {
     staleTime: suggestionStaleTime,
     retry: false,
   });
-  if (q === undefined || search.isError) return { items: undefined, failed: search.isError };
-  if (found === undefined) return { items: undefined, failed: false };
-  // The lookup comes after the search; while it is asked, or when it found nothing, the search's accounts stand.
+  // The lookup comes after the search; while it is asked, or when it found nothing, the search's accounts stand. The
+  // accounts are one array for as long as the answers are the same, so that a caller may hold them by identity.
   const looked = lookFor ? lookup.data : undefined;
-  return { items: looked === undefined ? found : [looked, ...found], failed: false };
+  const items = useMemo(
+    () => (found === undefined || looked === undefined ? found : [looked, ...found]),
+    [found, looked],
+  );
+  if (q === undefined || search.isError) return { items: undefined, failed: search.isError };
+  return { items, failed: false };
 }
 
 /** The hashtags for what follows `#` (undefined: nothing is asked), the most used first. */
