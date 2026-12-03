@@ -446,7 +446,7 @@ Si ejecutas una versión oficial sin modificar, conserva el valor por defecto.
 - Asegúrate de que el filtro de spam no descarte las solicitudes.
 - Usa una dirección que no te importe hacer pública: cualquiera puede verla en la página de información, la página de inicio y en NodeInfo.
 
-<!-- source: metrics d456616d0cb0 -->
+<!-- source: metrics b5d4583b213b -->
 ## Métricas
 
 El ajuste `metrics_exporter` (`none` por defecto) exporta las métricas del servicio. Sus ajustes relacionados están en la [referencia de configuración](../reference/configuration.md).
@@ -462,7 +462,7 @@ Las métricas se enumeran abajo. En Prometheus, `.` en un nombre pasa a `_` y se
 
 | Métrica | Tipo | Etiquetas |
 | --- | --- | --- |
-| `http.server.request.duration` | Histograma, segundos | `http.request.method`, `http.route` (la ruta del patrón de ruta; `other` cuando ninguno coincide), `http.response.status_code`, `my.surface` (`client_api` / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
+| `http.server.request.duration` | Histograma, segundos | `http.request.method`, `http.route` (la ruta del patrón de ruta; `other` cuando ninguno coincide), `http.response.status_code`, `my.surface` (`client_api` / `streaming` (los streams de eventos de la API de cliente) / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
 | `http.server.active_requests` | UpDownCounter | `my.surface` |
 | `my.inbox.activities` | Contador | `activity.type` (un tipo de Activity conocido, u `other`), `my.outcome` (`accepted` / `duplicate` / `rejected` / `ignored` / `error`), `my.inbox.rejection` (solo con `rejected`: `signature` para una firma o prueba de integridad que falta, no es válida o no se verifica, o cuya clave no pudo obtenerse; `suspended` para un dominio suspendido; `federation_off`; `rate_limited`; `invalid` para una actividad sin un `id`, `type`, `actor` u `object` válidos) |
 | `my.relay.activities` | Contador | `my.outcome` (`admitted` / `over_limit` / `restricted` / `not_receiving`: si una actividad llevada por un relay se ingirió, y por qué se descartó; consulta [Relays de federación](relays.md)) |

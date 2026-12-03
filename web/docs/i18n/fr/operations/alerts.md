@@ -100,7 +100,7 @@ ne sont pas écrites en EMF ; utilisez à la place les métriques de CPU et de
 
 La section `monitoring` de [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) les crée sous forme d’alarmes portant les noms du tableau ci-dessous, et [le README du module qui la sous-tend](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) contient la même liste. Elle n’a jamais été appliquée.
 
-<!-- source: the-alerts afb87d0111fd -->
+<!-- source: the-alerts 6c941877891b -->
 ## Les alertes
 
 Gravité : **page** = agir tout de suite, **ticket** = pendant les heures de travail. « – » dans la colonne de la règle signifie qu’il n’existe pas encore de métrique pour elle ; vérifiez-la comme décrit.
@@ -120,7 +120,7 @@ Gravité : **page** = agir tout de suite, **ticket** = pendant les heures de t
 | Erreurs | [`MyErrorReportsIncreasing`](#myerrorreportsincreasing) | `my_errors_reported_total` | plus de 10 en 15 min et 3 × la moyenne de la veille, pendant 15 min | ticket | Un nouveau bug d’une version, une dépendance qui échoue d’une nouvelle façon, une configuration cassée |
 | HTTP | [`MyHTTPErrorsHigh`](#myhttperrorshigh) | 5xx de `http_server_request_duration_seconds_count` | plus de 5 % pendant 10 min | page | La base de données ou le KV en panne, une mauvaise version, le mode maintenance |
 | HTTP | [`MyHTTPErrorsElevated`](#myhttperrorselevated) | idem | plus de 1 % pendant 30 min | ticket | Une route en échec, un adaptateur qui échoue de temps en temps |
-| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 de l’API cliente (flux exclus) | plus de 300 ms pendant 30 min | ticket | Base de données saturée ou éloignée, une requête lente, trop peu de CPU, démarrages à froid |
+| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 de l’API cliente (`client_api` ; les flux sont leur propre surface) | plus de 300 ms pendant 30 min | ticket | Base de données saturée ou éloignée, une requête lente, trop peu de CPU, démarrages à froid |
 | Ressources | [`MyTargetDown`](#mytargetdown) | `up{job="my"}` | 0 pendant 5 min | page | Le processus est arrêté, redémarre en boucle ou est en mode maintenance ; le chemin de collecte est cassé |
 | Ressources | [`MyNotReady`](#mynotready) | `my_readiness_failures_total` | toute augmentation pendant 5 min | page | La base de données est inaccessible, ou le schéma n’est pas appliqué |
 | Ressources | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 redémarrages en une heure | ticket | Tué pour manque de mémoire (OOM), un panic, une sonde de vivacité en échec |
@@ -380,10 +380,10 @@ Plus de 1 % des requêtes répondent 5xx sur une demi-heure. Généralement une 
 
 **Vérifiez** les lignes `http request` avec un 5xx par `http.route`, et les lignes d’erreur de ces requêtes. **Corrigez** la dépendance, ou signalez l’erreur comme un bug.
 
-<!-- source: myapilatencyhigh 81b66aee9099 -->
+<!-- source: myapilatencyhigh e74aabc522f1 -->
 ### MyAPILatencyHigh
 
-Le 95e centile de l’API cliente dépasse 300 ms (l’objectif pour une page de fil d’accueil de 20 publications, à chaud). Le point d’accès de streaming est exclu.
+Le 95e centile de l’API cliente dépasse 300 ms (l’objectif pour une page de fil d’accueil de 20 publications, à chaud). Les flux sont leur propre surface, `streaming`, et n’y sont pas inclus.
 
 À vérifier :
 

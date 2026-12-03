@@ -102,7 +102,7 @@ no se escriben en EMF; usa en su lugar las métricas de CPU y memoria del servic
 
 La sección `monitoring` de [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) las crea como alarmas con los nombres de la tabla de abajo, y [el README del módulo que hay detrás](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) tiene la misma lista. Nunca se ha aplicado.
 
-<!-- source: the-alerts afb87d0111fd -->
+<!-- source: the-alerts 6c941877891b -->
 ## Las alertas
 
 Gravedad: **page** = actuar ya, **ticket** = en horario laboral. «–» en la columna de reglas significa que aún no hay métrica para ella; compruébala como se describe.
@@ -122,7 +122,7 @@ Gravedad: **page** = actuar ya, **ticket** = en horario laboral. «–» en la c
 | Errores | [`MyErrorReportsIncreasing`](#myerrorreportsincreasing) | `my_errors_reported_total` | más de 10 en 15 min y 3 × la media del día anterior, durante 15 min | ticket | Un error nuevo de una versión, una dependencia que falla de una manera nueva, una configuración rota |
 | HTTP | [`MyHTTPErrorsHigh`](#myhttperrorshigh) | 5xx de `http_server_request_duration_seconds_count` | más del 5 % durante 10 min | page | La base de datos o el KV caídos, una versión defectuosa, el modo de mantenimiento |
 | HTTP | [`MyHTTPErrorsElevated`](#myhttperrorselevated) | igual | más del 1 % durante 30 min | ticket | Una ruta que falla, un adaptador que falla de vez en cuando |
-| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 de la API de cliente (sin el streaming) | más de 300 ms durante 30 min | ticket | Base de datos saturada o lejana, una consulta lenta, poca CPU, arranques en frío |
+| HTTP | [`MyAPILatencyHigh`](#myapilatencyhigh) | p95 de la API de cliente (`client_api`; los streams son su propia surface) | más de 300 ms durante 30 min | ticket | Base de datos saturada o lejana, una consulta lenta, poca CPU, arranques en frío |
 | Recursos | [`MyTargetDown`](#mytargetdown) | `up{job="my"}` | 0 durante 5 min | page | El proceso está caído, en bucle de fallos o en modo de mantenimiento; la ruta de scrape está rota |
 | Recursos | [`MyNotReady`](#mynotready) | `my_readiness_failures_total` | cualquier aumento durante 5 min | page | La base de datos es inalcanzable, o el esquema no está aplicado |
 | Recursos | [`MyProcessRestarting`](#myprocessrestarting) | `resets(process_uptime_seconds[1h])` | 3 reinicios en una hora | ticket | Terminado por memoria (OOM), un panic, una sonda de liveness que falla |
@@ -382,10 +382,10 @@ Más del 1% de las peticiones responden 5xx durante media hora. Normalmente una 
 
 **Comprueba** las líneas `http request` con un 5xx por `http.route`, y las líneas de error de esas peticiones. **Soluciona** la dependencia, o informa del error como un fallo del software.
 
-<!-- source: myapilatencyhigh 81b66aee9099 -->
+<!-- source: myapilatencyhigh e74aabc522f1 -->
 ### MyAPILatencyHigh
 
-El percentil 95 de la API de cliente supera los 300 ms (el objetivo para una página de la línea de tiempo de inicio de 20 publicaciones, en caliente). El endpoint de streaming se deja fuera.
+El percentil 95 de la API de cliente supera los 300 ms (el objetivo para una página de la línea de tiempo de inicio de 20 publicaciones, en caliente). Los streams son su propia surface, `streaming`, y no están incluidos.
 
 Comprueba:
 

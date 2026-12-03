@@ -448,7 +448,7 @@ Si vous exécutez une version officielle non modifiée, gardez la valeur par dé
 - Assurez-vous que le filtrage antispam ne supprime pas les demandes.
 - Utilisez une adresse que vous acceptez de rendre publique : n’importe qui peut la voir sur la page d’informations, sur la page d’accueil et dans NodeInfo.
 
-<!-- source: metrics d456616d0cb0 -->
+<!-- source: metrics b5d4583b213b -->
 ## Métriques
 
 Le paramètre `metrics_exporter` (par défaut `none`) exporte les métriques du service. Ses paramètres associés se trouvent dans la [référence de la configuration](../reference/configuration.md).
@@ -464,7 +464,7 @@ Les métriques sont listées ci-dessous. Dans Prometheus, `.` dans un nom devien
 
 | Métrique | Type | Étiquettes |
 | --- | --- | --- |
-| `http.server.request.duration` | Histogramme, secondes | `http.request.method`, `http.route` (le chemin du motif de route ; `other` si aucun ne correspond), `http.response.status_code`, `my.surface` (`client_api` / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
+| `http.server.request.duration` | Histogramme, secondes | `http.request.method`, `http.route` (le chemin du motif de route ; `other` si aucun ne correspond), `http.response.status_code`, `my.surface` (`client_api` / `streaming` (les flux d’événements de l’API cliente) / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`) |
 | `http.server.active_requests` | UpDownCounter | `my.surface` |
 | `my.inbox.activities` | Compteur | `activity.type` (un type d’Activity connu, ou `other`), `my.outcome` (`accepted` / `duplicate` / `rejected` / `ignored` / `error`), `my.inbox.rejection` (uniquement avec `rejected` : `signature` pour une signature ou une preuve d’intégrité absente, invalide ou qui ne se vérifie pas, ou dont la clé n’a pas pu être récupérée ; `suspended` pour un domaine suspendu ; `federation_off` ; `rate_limited` ; `invalid` pour une activité sans `id`, `type`, `actor` ou `object` valide) |
 | `my.relay.activities` | Compteur | `my.outcome` (`admitted` / `over_limit` / `restricted` / `not_receiving` : si une activité transportée par un relais a été ingérée, et pourquoi elle a été abandonnée ; voir [Relais de fédération](relays.md)) |

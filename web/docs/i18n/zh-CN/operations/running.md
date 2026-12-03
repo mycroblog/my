@@ -321,7 +321,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 - 确保垃圾邮件过滤不会丢弃索取请求。
 - 使用你愿意公开的地址：任何人都能在信息页面、首页和 NodeInfo 中看到它。
 
-<!-- source: metrics d456616d0cb0 -->
+<!-- source: metrics b5d4583b213b -->
 ## 指标
 
 设置 `metrics_exporter`（默认 `none`）用于导出服务指标。相关设置见[配置参考](../reference/configuration.md)。
@@ -337,7 +337,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 | 指标 | 类型 | 标签 |
 | --- | --- | --- |
-| `http.server.request.duration` | Histogram，秒 | `http.request.method`、`http.route`（路由模式的路径；没有匹配时为 `other`）、`http.response.status_code`、`my.surface`（`client_api` / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`） |
+| `http.server.request.duration` | Histogram，秒 | `http.request.method`、`http.route`（路由模式的路径；没有匹配时为 `other`）、`http.response.status_code`、`my.surface`（`client_api` / `streaming`（客户端 API 的事件流） / `admin` / `activitypub` / `oauth` / `media` / `web` / `payments` / `voice` / `queue`） |
 | `http.server.active_requests` | UpDownCounter | `my.surface` |
 | `my.inbox.activities` | Counter | `activity.type`（已知的 Activity 类型，或 `other`）、`my.outcome`（`accepted` / `duplicate` / `rejected` / `ignored` / `error`）、`my.inbox.rejection`（仅在 `rejected` 时：`signature` 表示签名或完整性证明缺失、无效或无法验证，或者无法获取其密钥；`suspended` 表示已停用的域名；`federation_off`；`rate_limited`；`invalid` 表示活动缺少有效的 `id`、`type`、`actor` 或 `object`） |
 | `my.relay.activities` | Counter | `my.outcome`（`admitted` / `over_limit` / `restricted` / `not_receiving`：中继携带的活动是否被接收，以及被丢弃的原因；参见[联邦中继](relays.md)） |
