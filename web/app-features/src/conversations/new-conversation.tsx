@@ -74,10 +74,12 @@ function Found({
 }) {
   if (failed) return <FeedNotice alert>{t("events.people.search_failed")}</FeedNotice>;
   if (items === undefined) return <FeedNotice>{t("events.people.searching")}</FeedNotice>;
-  if (items.length === 0) return <FeedNotice>{t("conversations.new.none", { query })}</FeedNotice>;
+  // An account with no confirmed handle (an empty username) cannot be mentioned, so a message to it would reach no one.
+  const reachable = items.filter((a) => a.username !== "");
+  if (reachable.length === 0) return <FeedNotice>{t("conversations.new.none", { query })}</FeedNotice>;
   return (
     <FoundRows label={t("events.people.found")}>
-      {items.map((a) => (
+      {reachable.map((a) => (
         <AccountLine
           key={a.id}
           account={a}
