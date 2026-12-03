@@ -178,8 +178,8 @@ export const shownPostOf = (status: Status): string => (status.boost ?? status).
  * every page loaded. It is worked out from the statuses as they show, so that the original shows again where a later
  * boost of it is gone. Each status that stands keeps its own ID, the key of its entry: the drop of an older copy
  * changes no other entry's key and takes no other entry's focus. An older copy drops only when a later one goes in
- * above it, which a streamed timeline puts off while the reader is in the feed or away from its top (arrivals.ts,
- * `moves`). It returns `statuses` itself when nothing drops.
+ * above it, which a shown streamed timeline puts off until the reader asks for its new posts (arrivals.ts, `moves`).
+ * It returns `statuses` itself when nothing drops.
  */
 export function oncePerPost(statuses: readonly Status[]): readonly Status[] {
   const seen = new Set<string>();

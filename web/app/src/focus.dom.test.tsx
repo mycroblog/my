@@ -34,7 +34,8 @@ test("the main navigation moves the focus to the heading of the screen it opens"
 
 test("opening a post and going back move the focus to each screen's heading", async () => {
   const app = await renderApp("/", { viewer: "marco" });
-  const post = postOf(await feedOf("Home timeline"), "Sam Rivera", "Day 3 of the sourdough");
+  // Sam's poll, which shows as itself: the sourdough post shows under Hana's boost of it, once (#3665).
+  const post = postOf(await feedOf("Home timeline"), "Sam Rivera", "Bread for Saturday's meetup");
 
   // The post's time is the link to its own page.
   await app.user.click(within(within(post).getByRole("time").closest("a") ?? post).getByRole("time"));

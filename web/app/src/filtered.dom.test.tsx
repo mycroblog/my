@@ -29,16 +29,19 @@ const drawn = () =>
   });
 
 test("the home timeline folds the posts that match, a boost of one too, under the filter's name", async () => {
-  await renderApp("/", { settings: { filters: [baking(["home"])] } });
+  const app = await renderApp("/", { settings: { filters: [baking(["home"])] } });
   await drawn();
 
-  // Four rows of the timeline match; the fourth is on its second page.
+  // Three rows of the timeline match; the third is on its second page. Hana's boost of sam's sourdough post stands for
+  // the post, which a timeline shows once, and folds as the post would.
   const rows = folded();
-  expect(rows).toHaveLength(3);
+  expect(rows).toHaveLength(2);
   for (const row of rows) {
     expect(within(row).getByRole("button", { name: "Show", expanded: false })).not.toBeNull();
     expect(within(row).getByText(/^Matches filter/).textContent).toMatch(/“\s*Baking\s*”/);
   }
+  for (const row of rows) await app.user.click(within(row).getByRole("button", { name: "Show" }));
+  expect(rows.filter((row) => /boosted/.test(row.textContent) && /sourdough/.test(row.textContent))).toHaveLength(1);
 });
 
 test("a filter that does not name the home timeline folds nothing there", async () => {
@@ -142,8 +145,9 @@ test("saving a filter folds the open home timeline without a reload", async () =
     keywords: [{ keyword: "bread", whole_word: false }],
   });
 
+  // The rows that match on the first page, as the first test counts them.
   await waitFor(() => {
-    if (folded().length !== 3) throw new Error(`test: ${String(folded().length)} posts are folded`);
+    if (folded().length !== 2) throw new Error(`test: ${String(folded().length)} posts are folded`);
   });
 });
 

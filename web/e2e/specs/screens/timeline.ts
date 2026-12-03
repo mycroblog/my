@@ -276,6 +276,20 @@ export class Timeline {
     );
   }
 
+  /**
+   * The boost of the post of `author` (a display name) that holds `text`: in a timeline, which shows each post once,
+   * the latest boost stands for the post.
+   */
+  boostOf(author: string, text: string): Post {
+    return new Post(
+      this.page,
+      this.feed
+        .getByRole("article", { name: author, exact: true })
+        .filter({ hasText: text })
+        .filter({ hasText: "boosted" }),
+    );
+  }
+
   /** The posts of the feed, in the feed's order. */
   get posts(): Locator {
     return this.feed.getByRole("article");

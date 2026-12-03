@@ -9,7 +9,8 @@
 // held meanwhile goes in as an arrival does. After a break (a reconnection, or more held than join those loaded), the
 // first page is read again at once at the top, else when the reader presses the button. A boost of a post loaded, which
 // takes that post to the top from where the reader may be reading it (a timeline shows each post once, the latest
-// copy: @my/app-data's oncePerPost), goes in as a break does, with what arrives after it. The button tells how many are
+// copy: @my/app-data's oncePerPost), never goes in by itself, even at the top: it waits for the press, with what
+// arrives after it, so that the post the reader just boosted stays where they pressed it. The button tells how many are
 // held or went in above; the feed takes the reader to the top and the focus to the heading. A pull at the top (a phone's)
 // reads the first page again, which brings every post held with the rest, and the button has nothing more to tell.
 
@@ -22,12 +23,13 @@ import { stringsIn } from "../locale";
 type Reading = { readonly autoInsert: boolean; readonly atTop: boolean; readonly inside: boolean };
 
 /**
- * Whether what arrived goes into the timeline now: a post unless it pauses, and a break, or a boost that moves a post
- * loaded to the top (`moves`), only at the top.
+ * Whether what arrived goes into the timeline now: a post unless it pauses, and a break only at the top. A boost that
+ * moves a post loaded to the top (`moves`) never goes in by itself: it waits for the reader's press.
  */
 export function takesNow(arrival: Arrival, { autoInsert, atTop, inside }: Reading): boolean {
   if (!autoInsert || inside) return false;
-  return (arrival.kind === "statuses" && arrival.moves !== true) || atTop;
+  if (arrival.kind === "statuses") return arrival.moves !== true;
+  return atTop;
 }
 
 /** What the button tells: how many posts it brings or went in above, and whether posts may have been missed. */
