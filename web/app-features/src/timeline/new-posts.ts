@@ -7,7 +7,9 @@
 // off, every post is held until the reader presses the button; and so is every post until the reader's preferences
 // are read, so that nothing moves under a reader who chose to hold them. Once the setting is known to be on, what was
 // held meanwhile goes in as an arrival does. After a break (a reconnection, or more held than join those loaded), the
-// first page is read again at once at the top, else when the reader presses the button. The button tells how many are
+// first page is read again at once at the top, else when the reader presses the button. A boost of a post loaded, which
+// takes that post to the top from where the reader may be reading it (a timeline shows each post once, the latest
+// copy: @my/app-data's oncePerPost), goes in as a break does, with what arrives after it. The button tells how many are
 // held or went in above; the feed takes the reader to the top and the focus to the heading. A pull at the top (a phone's)
 // reads the first page again, which brings every post held with the rest, and the button has nothing more to tell.
 
@@ -19,10 +21,13 @@ import { stringsIn } from "../locale";
 /** Where the reader is: the setting, whether the feed's top is in view, and whether they are in the feed. */
 type Reading = { readonly autoInsert: boolean; readonly atTop: boolean; readonly inside: boolean };
 
-/** Whether what arrived goes into the timeline now: a post unless it pauses, and a break only at the top. */
+/**
+ * Whether what arrived goes into the timeline now: a post unless it pauses, and a break, or a boost that moves a post
+ * loaded to the top (`moves`), only at the top.
+ */
 export function takesNow(arrival: Arrival, { autoInsert, atTop, inside }: Reading): boolean {
   if (!autoInsert || inside) return false;
-  return arrival.kind === "statuses" || atTop;
+  return (arrival.kind === "statuses" && arrival.moves !== true) || atTop;
 }
 
 /** What the button tells: how many posts it brings or went in above, and whether posts may have been missed. */
@@ -56,8 +61,7 @@ function useNewPosts(timeline: StreamedTimeline, autoInsert: boolean): NewPosts 
   const count = above + statuses.length;
   /** Puts in what is held, as one arrival, when the policy takes it from a reader where `reading` says they are. */
   const takeHeld = (reading: Reading) => {
-    const held: Arrival = gap ? { kind: "gap" } : { kind: "statuses", count: statuses.length };
-    if ((gap || statuses.length > 0) && goIn(held, reading)) void arrivals.take();
+    if ((gap || statuses.length > 0) && goIn(arrivals.arrival(), reading)) void arrivals.take();
   };
   // The setting on, where it was off or not known yet: what was held meanwhile goes in.
   const turnedOn = useEffectEvent(() => {

@@ -42,7 +42,10 @@ function nextCursor(page: StatusPage): string | undefined {
 
 /** What a column of the home timeline shows and can ask for. */
 export type HomeTimeline = {
-  /** The statuses of the pages fetched so far as they show (shadow.ts), newest first; empty until the first page arrives. */
+  /**
+   * The statuses of the pages fetched so far as they show (shadow.ts), newest first, each post once (`oncePerPost`);
+   * empty until the first page arrives.
+   */
   readonly statuses: readonly Status[];
   /** `pending` until the first page arrives, `error` when it failed, then `success`. */
   readonly status: "pending" | "error" | "success";
@@ -166,7 +169,30 @@ export function favouritesQuery({ api, queries }: AppData) {
   });
 }
 
-/** A timeline's column of the query `options`. */
+/** The ID of the post a status shows: the post it boosts, else its own. */
+export const shownPostOf = (status: Status): string => (status.boost ?? status).id;
+
+/**
+ * A timeline shows each post once, as Mastodon does: of the statuses that show the same post (the post and the boosts
+ * of it, or two boosts of it), only the first of `statuses` stands, the latest in a timeline newest first, across
+ * every page loaded. It is worked out from the statuses as they show, so that the original shows again where a later
+ * boost of it is gone. Each status that stands keeps its own ID, the key of its entry: the drop of an older copy
+ * changes no other entry's key and takes no other entry's focus. An older copy drops only when a later one goes in
+ * above it, which a streamed timeline puts off while the reader is in the feed or away from its top (arrivals.ts,
+ * `moves`). It returns `statuses` itself when nothing drops.
+ */
+export function oncePerPost(statuses: readonly Status[]): readonly Status[] {
+  const seen = new Set<string>();
+  const once = statuses.filter((status) => {
+    const post = shownPostOf(status);
+    if (seen.has(post)) return false;
+    seen.add(post);
+    return true;
+  });
+  return once.length === statuses.length ? statuses : once;
+}
+
+/** A timeline's column of the query `options`, each post once (`oncePerPost`). */
 function useTimelineColumn<Key extends readonly unknown[]>(
   options: UseInfiniteQueryOptions<StatusPage, Error, InfiniteData<StatusPage>, Key, string | undefined>,
 ): HomeTimeline {
@@ -174,7 +200,7 @@ function useTimelineColumn<Key extends readonly unknown[]>(
   const query = useInfiniteQuery(options);
   const show = useShadow();
   return {
-    statuses: showList(show, query.data?.pages.flatMap((page) => page.items) ?? []),
+    statuses: oncePerPost(showList(show, query.data?.pages.flatMap((page) => page.items) ?? [])),
     status: query.status,
     error: query.error,
     hasNextPage: query.hasNextPage,

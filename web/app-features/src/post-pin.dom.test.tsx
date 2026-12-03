@@ -158,11 +158,11 @@ test("another's post, the reader's boost of it, and the reader's direct post off
 test("another's boost of the reader's post follows the boosted post, and pinning it from there pins the post", async () => {
   const { fake, posts, itemsOf, choose } = await timeline({});
   const sent = fake.script("POST /statuses/{id}/pin");
-  // The post itself and sam's boost of it.
-  expect(posts("Post 1")).toHaveLength(2);
+  // sam's boost of it alone, the later of the two: a timeline shows each post once.
+  expect(posts("Post 1")).toHaveLength(1);
   for (const shown of posts("Post 1")) expect(pinItems(await itemsOf(shown))).toEqual([words.en.pin]);
 
-  const boost = posts("Post 1").at(-1);
+  const boost = posts("Post 1")[0];
   if (boost === undefined) throw new Error("test: no boost of Post 1");
   await choose(boost, words.en.pin);
   const { url } = await sent.arrived();
