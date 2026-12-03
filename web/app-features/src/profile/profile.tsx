@@ -289,7 +289,8 @@ function More({
     });
   };
   // Add to list, a submenu in the menu's place: each of the reader's lists a toggle, on while it holds the account,
-  // then New list, which opens the index with a new list's name. Mute's, another: how long to mute.
+  // then New list, which opens the index with a new list's name and offers the account for it once made. Mute's,
+  // another: how long to mute.
   const sub =
     panel === "mute" ? (
       <MuteDurationItems
@@ -314,7 +315,7 @@ function More({
           ))}
         </MenuGroup>
         <MenuGroup>
-          <MenuItem id="new-list" icon="add" href="/lists?create=1">
+          <MenuItem id="new-list" icon="add" href={`/lists?create=1&add=${encodeURIComponent(account.acct)}`}>
             {t("timeline.list_new")}
           </MenuItem>
         </MenuGroup>

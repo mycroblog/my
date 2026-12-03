@@ -169,7 +169,19 @@
   },
   "timeline.list_add_button": {
     "defaultMessage": "追加",
-    "description": "The button of an account found that picks it: on a list's members, it puts the account in the list; on the New message screen of direct messages, it adds the account to the people the message goes to."
+    "description": "The button of an account found that picks it: on a list's members, it puts the account in the list; on the New message screen of direct messages, it adds the account to the people the message goes to; in the question asked once a list is made from an account's Add to list, it puts that account in the new list."
+  },
+  "timeline.list_add_ask": {
+    "defaultMessage": "{name} をリスト「{list}」に追加しますか？",
+    "description": "The title of the question asked once the reader made a list from New list of an account's Add to list (on its profile): whether to put that account in the new list. name is the account's display name; list is the new list's name."
+  },
+  "timeline.list_add_ask_text": {
+    "defaultMessage": "メンバーは、あとからリストの「メンバー」で追加したり外したりできます。",
+    "description": "The line under the question whether to put an account in the list just made (timeline.list_add_ask): the members can be added or removed later on the list's Members screen (timeline.list_members_open, in the list's options)."
+  },
+  "timeline.list_add_ask_no": {
+    "defaultMessage": "追加しない",
+    "description": "The answer to the question whether to put an account in the list just made (timeline.list_add_ask) that leaves the list empty and closes the question; it is not asked again. The other answer is Add (timeline.list_add_button)."
   },
   "timeline.list_added": {
     "defaultMessage": "追加済み",

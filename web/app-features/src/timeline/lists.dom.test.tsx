@@ -5,8 +5,11 @@ import { preferencesQuery, receiveListStatuses, type AppData } from "@my/app-dat
 import { scenario, type FakeOptions } from "@my/e2e/fake";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
+import { stringsIn } from "../locale";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
+import { plain } from "../test/relationships";
+import { atRest, heldBy } from "../test/security";
 import { ListIndex, ListTimeline, loadLists, loadListTimeline } from "./lists";
 
 /**
@@ -234,4 +237,156 @@ test("Delete list… asks before it deletes, naming the list; confirmed, the ser
   await waitFor(() => {
     if (left.length === 0) throw new Error("the screen did not go back");
   });
+});
+
+// A list made from an account's Add to list (#3667): the index opened with the account (`add`) asks, once the list is
+// made, whether to add the account to it. That Add to list's New list opens the index so is the app's route test
+// (web/app/src/lists.dom.test.tsx).
+
+const { t } = stringsIn("en");
+const added = "POST /lists/{id}/accounts/{account_id}";
+
+/** The question about adding the account named `name` (a display name) to the list `list`, by its title. */
+const question = (name: string, list: string) => {
+  const title = plain(t("timeline.list_add_ask", { name, list }));
+  return (shown: string) => plain(shown) === title;
+};
+/** The dialogs open over the index. */
+const dialogs = () => screen.queryAllByRole("alertdialog");
+
+/** The ID of the reader's list named `name` on the fake, and the accounts it holds. */
+async function heldList(fake: ReturnType<typeof fakeData>["fake"], name: string) {
+  const { items } = await heldBy<{ items: { id: string; name: string }[] }>(fake, "/lists");
+  const list = items.find((made) => made.name === name);
+  if (list === undefined) throw new Error(`test: the fake holds no list named ${name}`);
+  const members = await heldBy<{ items: { acct: string }[] }>(fake, `/lists/${list.id}/accounts`);
+  return { id: list.id, members: members.items.map((account) => account.acct) };
+}
+
+/**
+ * The index opened to create, with the account `add` when it is given, as the app draws it under the post's notices;
+ * the reader names the new list Bakers and presses Create, and the server made it.
+ */
+async function created(add?: string) {
+  const made = fakeData();
+  await loadLists(made.data);
+  const lists = made.fake.script("POST /lists");
+  const user = shown(
+    made.data,
+    <PostActions onCompose={() => undefined}>
+      <ListIndex create {...(add === undefined ? {} : { add })} />
+    </PostActions>,
+  );
+
+  await user.type(screen.getByRole("textbox", { name: "List name" }), "Bakers");
+  await user.click(screen.getByRole("button", { name: "Create" }));
+  expect((await lists.served()).body.name).toBe("Bakers");
+  return { ...made, user };
+}
+
+/** Waits until the index shows the new list and has read all it reads, so that a question would have come by now. */
+async function settled(made: Awaited<ReturnType<typeof created>>) {
+  await screen.findByRole("link", { name: /^Bakers\s*0 members$/ });
+  await atRest(made);
+}
+
+test("a list made from a followed account's Add to list asks whether to add the account, naming it and the list; Add puts it in the new list and closes the question", async () => {
+  // The reader follows sam.
+  const made = await created("sam");
+  const sent = made.fake.script(added);
+
+  const dialog = await screen.findByRole("alertdialog", { name: question("Sam Rivera", "Bakers") });
+  expect(plain(dialog.textContent)).toContain(
+    plain(t("timeline.list_add_ask_text", { name: "Sam Rivera", list: "Bakers" })),
+  );
+  expect(sent.seen).toHaveLength(0);
+  await made.user.click(within(dialog).getByRole("button", { name: t("timeline.list_add_button") }));
+
+  const { id } = await heldList(made.fake, "Bakers");
+  expect((await sent.served()).url.pathname).toEndWith(`/lists/${id}/accounts/${made.fake.accountId("sam")}`);
+  await waitFor(() => {
+    if (dialogs().length > 0) throw new Error("the question is still open");
+  });
+  expect((await heldList(made.fake, "Bakers")).members).toEqual(["sam"]);
+});
+
+test("the other answer to the question closes it and leaves the new list empty", async () => {
+  const made = await created("sam");
+  const sent = made.fake.script(added);
+
+  const dialog = await screen.findByRole("alertdialog", { name: question("Sam Rivera", "Bakers") });
+  await made.user.click(within(dialog).getByRole("button", { name: t("timeline.list_add_ask_no") }));
+
+  await waitFor(() => {
+    if (dialogs().length > 0) throw new Error("the question is still open");
+  });
+  await atRest(made);
+  expect(sent.seen).toHaveLength(0);
+  expect((await heldList(made.fake, "Bakers")).members).toEqual([]);
+});
+
+test("an add the server refuses closes the question and says the server's words in the post's notice, whose Try again adds the account", async () => {
+  const made = await created("sam");
+  const sent = made.fake.script(added);
+  const refused = "The list could not take the account just now.";
+  made.fake.script(added, { fail: { type: "about:blank", title: refused, status: 503 }, times: 1 });
+
+  const dialog = await screen.findByRole("alertdialog", { name: question("Sam Rivera", "Bakers") });
+  await made.user.click(within(dialog).getByRole("button", { name: t("timeline.list_add_button") }));
+
+  await sent.arrived();
+  const notice = await waitFor(() => {
+    const found = screen.queryAllByRole("status").find((region) => region.textContent.includes(refused));
+    if (found === undefined) throw new Error("no notice says the server's words");
+    return found;
+  });
+  expect(dialogs()).toHaveLength(0);
+  expect((await heldList(made.fake, "Bakers")).members).toEqual([]);
+
+  await made.user.click(within(notice).getByRole("button", { name: "Try again" }));
+
+  await sent.served(2);
+  expect((await heldList(made.fake, "Bakers")).members).toEqual(["sam"]);
+  expect(sent.seen).toHaveLength(2);
+});
+
+test("a list made from the index's own New list asks nothing", async () => {
+  const made = await created();
+  const sent = made.fake.script(added);
+
+  await settled(made);
+
+  expect(dialogs()).toHaveLength(0);
+  expect(sent.seen).toHaveLength(0);
+});
+
+test("a list made from the Add to list of an account the reader does not follow asks nothing", async () => {
+  // The reader does not follow marco.
+  const made = await created("marco");
+  const sent = made.fake.script(added);
+
+  await settled(made);
+
+  expect(dialogs()).toHaveLength(0);
+  expect(sent.seen).toHaveLength(0);
+});
+
+test("a new list cancelled from an account's Add to list asks nothing", async () => {
+  const { fake, data } = fakeData();
+  await loadLists(data);
+  const lists = fake.script("POST /lists");
+  const user = shown(
+    data,
+    <PostActions onCompose={() => undefined}>
+      <ListIndex create add="sam" />
+    </PostActions>,
+  );
+
+  await user.type(screen.getByRole("textbox", { name: "List name" }), "Bakers");
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+
+  expect(await screen.findByRole("button", { name: "New list" })).not.toBeNull();
+  await atRest({ data });
+  expect(dialogs()).toHaveLength(0);
+  expect(lists.seen).toHaveLength(0);
 });
