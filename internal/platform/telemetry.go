@@ -82,7 +82,7 @@ var ReadinessShared = kernel.Instrument{
 // not prometheus.
 func (a *App) MetricsHandler() http.Handler { return a.metricsHandler }
 
-// The surfaces of the HTTP server, the my.surface label (ADR-0055 §3, ADR-0055).
+// The surfaces of the HTTP server, the my.surface label (ADR-0055 §3).
 const (
 	surfaceClientAPI   = "client_api"
 	surfaceActivityPub = "activitypub"
@@ -96,6 +96,9 @@ const (
 	surfaceVoice = "voice"
 	// surfaceQueue is the endpoints that the platform's queue and scheduler call (ADR-0004 §13).
 	surfaceQueue = "queue"
+	// surfaceStreaming is the client API's Server-Sent Events streams, each one request held
+	// open for the life of the stream, kept out of client_api's latency.
+	surfaceStreaming = "streaming"
 )
 
 // routeOther is the http.route of a request that no route pattern matched.
@@ -198,7 +201,8 @@ type surfaceRouter struct {
 
 func (s surfaceRouter) Handle(pattern string, h http.Handler) { s.a.handle(pattern, h, s.surface) }
 
-// clientAPIRouter registers the client API, whose /admin operations are the admin surface.
+// clientAPIRouter registers the client API, whose /admin operations are the admin surface and
+// whose streams are the streaming surface.
 type clientAPIRouter struct{ a *App }
 
 func (c clientAPIRouter) Handle(pattern string, h http.Handler) {
@@ -207,6 +211,11 @@ func (c clientAPIRouter) Handle(pattern string, h http.Handler) {
 		surface = surfaceAdmin
 	}
 	c.a.handle(pattern, h, surface)
+}
+
+// HandleStream registers a stream of the client API (clientapi.StreamRouter).
+func (c clientAPIRouter) HandleStream(pattern string, h http.Handler) {
+	c.a.handle(pattern, h, surfaceStreaming)
 }
 
 // Business metrics of ADR-0055 §3.

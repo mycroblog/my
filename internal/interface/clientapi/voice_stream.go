@@ -52,7 +52,7 @@ const voiceStreamPattern = "GET " + BasePath + "/voice/rooms/{id}/stream"
 // the strict server does not generate (ADR-0016), behind the same gate and guard as the
 // generated voice chat operations.
 func (s *Server) registerVoiceStream(r Router) {
-	r.Handle(voiceStreamPattern, s.voiceGate(s.guard(voiceStreamPattern, http.HandlerFunc(s.serveVoiceStream))))
+	handleStream(r, voiceStreamPattern, s.voiceGate(s.guard(voiceStreamPattern, http.HandlerFunc(s.serveVoiceStream))))
 }
 
 // writeProblemOf writes p.

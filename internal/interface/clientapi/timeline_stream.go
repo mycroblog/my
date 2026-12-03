@@ -30,7 +30,7 @@ type PublicEntries interface {
 // streamTimeline), which the strict server does not generate (ADR-0016), behind the same guard
 // as the generated operations.
 func (s *Server) registerTimelineStream(r Router) {
-	r.Handle(timelineStreamPattern, s.guard(timelineStreamPattern, http.HandlerFunc(s.serveTimelineStream)))
+	handleStream(r, timelineStreamPattern, s.guard(timelineStreamPattern, http.HandlerFunc(s.serveTimelineStream)))
 }
 
 // publicTimelineStream is the timeline of a stream path and the instance setting that opens it.

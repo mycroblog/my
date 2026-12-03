@@ -54,6 +54,9 @@ func clientLimits(read func(ctx context.Context) (map[string]int64, error), cloc
 // consults them, so a change of the setting takes up to this long to apply.
 const clientLimitsTTL = time.Minute
 
+// clientAPIRouter registers the client API's streams by HandleStream, on the streaming surface.
+var _ clientapi.StreamRouter = clientAPIRouter{}
+
 // setUpClientAPI registers the client API on every module, and makes the data of the webhook
 // messages the admin API's representation (ADR-0060). It comes after every module it serves.
 func (a *App) setUpClientAPI(cfg *config.Config, version string, accountLimit kernel.Limit) {
