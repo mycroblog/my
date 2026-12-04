@@ -391,7 +391,11 @@ function coverOf(article: PostArticle): ArticleCoverImage | undefined {
   return { src, width, height, alt: cover.description, blurhash: cover.blurhash };
 }
 
-/** The quoted post, one level deep: its author on one line, its text, and its images as small previews. */
+/**
+ * The quoted post, one level deep: its author on one line, its text, and its images as small previews. Its time is
+ * the link to its screen (an article's, for an article), which reaches over the whole quote; the links of its text
+ * stand over that one and keep their own targets.
+ */
 function Quote({ status }: { status: PostStatus }) {
   const name = useId();
   return (
@@ -404,12 +408,13 @@ function Quote({ status }: { status: PostStatus }) {
         name={<Name account={status.account} />}
         nameId={name}
         handle={handleOf(status.account)}
-        end={<Stamp date={status.created_at} />}
+        end={<Stamp date={status.created_at} href={statusPath(status)} reach />}
       />
       <PostContent
         html={excerptHtml(status)}
         emojis={status.emojis}
         mentions={status.mentions}
+        reached
         lang={known(status.language)}
       />
       <MediaGrid

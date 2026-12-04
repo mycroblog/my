@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Articles (ADR-0160, #3089) as posts draw them, in a column of the timeline's width. In a timeline: an article as its
-// card among posts, with a cover in en and ja, without a cover, sensitive, and boosted from another server. On its
+// card among posts, with a cover in en and ja, without a cover, sensitive, and boosted from another server; quoted by a
+// post, its title in the quote, which leads to its page. On its
 // page: the article in full as a thread's focused post, its head, its text set for long reading, its actions, and its
 // replies under it, without the line of whom they reply to; with a cover, sensitive, and without a cover.
 
@@ -186,6 +187,32 @@ function Page({ sensitive = false, withCover = true }: { sensitive?: boolean; wi
   );
 }
 
+/** A post that quotes an article: the quote shows the article's title, and a press on it opens the article's page. */
+function Quoting() {
+  const lang = useLang();
+  const quoting = statusOf(
+    {
+      id: `quoting-${lang}`,
+      lang,
+      author: lang === "ja" ? hana : ravi,
+      ago: 30 * minute,
+      visibility: "public",
+      text:
+        lang === "ja"
+          ? "一年分の費用がまとまっていて助かる。これから始める人にすすめたい。"
+          : "A year of costs, written down. I'll send this to anyone starting a server.",
+      counts: { replies: 1, boosts: 3, favourites: 9 },
+    },
+    `quoting-${lang}`,
+  );
+  const quoted = articleOf({ id: `quoted-${lang}`, lang, author: alice, ago: 3 * hour }, year[lang]);
+  return (
+    <Column>
+      <Post status={{ ...quoting, quote: { state: "accepted", quoted_status: quoted } }} onAction={() => {}} />
+    </Column>
+  );
+}
+
 // Tagged `themes`: the check of every story shows it in dark too.
 const meta = { title: "Post/Article", tags: ["themes"] } satisfies Meta;
 export default meta;
@@ -196,3 +223,4 @@ export const InTimeline: Story = { render: () => <Timeline /> };
 export const ArticlePage: Story = { render: () => <Page /> };
 export const ArticlePageSensitive: Story = { render: () => <Page sensitive /> };
 export const ArticlePageNoCover: Story = { render: () => <Page withCover={false} /> };
+export const QuotedArticle: Story = { render: () => <Quoting /> };

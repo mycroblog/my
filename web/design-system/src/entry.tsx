@@ -434,13 +434,19 @@ export type StampProps = {
    * history; on a touch screen a press on the time opens it too.
    */
   edited?: { text: string; label: string; onPress: () => void } | undefined;
+  /**
+   * The time's link reaches over the whole of the nearest `anchor` (the `Embed` of a quoted post), so that a press
+   * anywhere on it follows the link; what is positioned after it there (a link of its text) stands over it and keeps
+   * its own target. Not with `edited`, whose mark is an anchor of its own.
+   */
+  reach?: boolean | undefined;
 };
 
 /**
  * A glyph and the relative time, kept together at the end of a byline's line. The time is isolated (<bdi>), so that
  * it keeps its own order beside the glyph in either direction, with words of an RTL locale reading right-to-left.
  */
-export function Stamp({ glyph, date, href, tall, edited }: StampProps) {
+export function Stamp({ glyph, date, href, tall, edited, reach = false }: StampProps) {
   const s = stamp();
   const time = (
     <bdi>
@@ -455,9 +461,9 @@ export function Stamp({ glyph, date, href, tall, edited }: StampProps) {
         {time}
       </Row>
     ) : (
-      <Link href={href} className={s.link()}>
+      <Box as={<Link href={href} className={s.link()} />} reach={reach}>
         {time}
-      </Link>
+      </Box>
     );
   return (
     <Row as="span" rigid align="center" gap="entry-caption" className={s.root()}>
@@ -520,7 +526,8 @@ const embed = tv({
 
 /**
  * Something embedded in an entry, on the raised surface: a quoted post, which never outweighs the post that carries
- * it. `clear` keeps the end of its first line clear of a button pinned over its top end (its remove).
+ * it. `clear` keeps the end of its first line clear of a button pinned over its top end (its remove). It is the
+ * `anchor` a link inside it reaches over (its time's, `Stamp reach`), so that the whole of it leads where that does.
  */
 export function Embed({
   lang,
@@ -532,7 +539,7 @@ export function Embed({
   children: ReactNode;
 }) {
   return (
-    <Stack gap="embed-gap" className={embed({ clear })} lang={lang}>
+    <Stack anchor gap="embed-gap" className={embed({ clear })} lang={lang}>
       {children}
     </Stack>
   );
