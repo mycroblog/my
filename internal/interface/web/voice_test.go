@@ -17,8 +17,8 @@ const voiceRoomID = "0192f3a4-7b1c-7d2e-9f00-1a2b3c4d5e70"
 // ADR-0028): an open room that shows its summary carries its name, host, and description in the
 // link preview, an ended one only its name and that it ended, and neither is indexed; a room
 // that shows no summary (voice_public_summary off, a room not for every local user), open or
-// ended, is the generic shell with 200 and no preview of the room, for the web client to show
-// that only the local users join; an unknown room or a path that names none is the generic
+// ended, has a preview that says only that it is a voice chat room of this server that its users
+// join, with nothing of the room, and is not indexed either; an unknown room or a path that names none is the generic
 // shell with 404. The signed-in viewers' web client loads the room itself, so the shell is the
 // same for every visitor.
 func TestVoiceRoomPages(t *testing.T) {
@@ -46,11 +46,25 @@ func TestVoiceRoomPages(t *testing.T) {
 	shell("/voice/not-a-room", http.StatusNotFound)
 	shell("/voice/"+strings.ToUpper(voiceRoomID), http.StatusNotFound)
 
-	// A room that shows no summary, open or ended.
-	summaries[voiceRoomID] = web.VoiceRoomSummary{}
-	shell("/voice/"+voiceRoomID, http.StatusOK)
-	summaries[voiceRoomID] = web.VoiceRoomSummary{Ended: true}
-	shell("/voice/"+voiceRoomID, http.StatusOK)
+	// A room that shows no summary, open or ended: nothing of the room, though the summary has it.
+	for _, s := range []web.VoiceRoomSummary{
+		{Name: "Secret talk", Description: "Private", HostName: "Mallory"},
+		{Name: "Secret talk", Ended: true},
+	} {
+		summaries[voiceRoomID] = s
+		rec := get(mux, "/voice/"+voiceRoomID, nil)
+		m := metas(t, rec.Body.String())
+		if rec.Code != http.StatusOK || m["og:title"] != "A voice chat room on Example Social" ||
+			m["og:description"] != "Only the users of Example Social can join it." ||
+			!strings.HasSuffix(m["og:url"], "/voice/"+voiceRoomID) || !strings.Contains(m["robots"], "noindex") {
+			t.Errorf("GET a room that shows no summary (ended %v) = %d, metas %v", s.Ended, rec.Code, m)
+		}
+		for _, word := range []string{"Secret", "Private", "Mallory"} {
+			if strings.Contains(rec.Body.String(), word) {
+				t.Errorf("the page of a room that shows no summary (ended %v) holds %q", s.Ended, word)
+			}
+		}
+	}
 
 	summaries[voiceRoomID] = web.VoiceRoomSummary{Shown: true, Name: "Go talk", Description: "About\nGo", HostName: "Alice"}
 	rec := get(mux, "/voice/"+voiceRoomID, nil)
