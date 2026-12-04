@@ -165,15 +165,17 @@ export type {
   PostStatus,
   PostTranslation,
   PostVisibility,
+  PostVoiceRoom,
+  RoomIcon,
 } from "./status";
 export {
   RoomCaption,
   roomIcon,
   useHeadcount,
+  VoiceRoomCard,
   VoiceRoomEntryLine,
   VoiceRoomLine,
   type RoomEntryShown,
-  type RoomIcon,
   type RoomShown,
 } from "./voice-room";
 export { ReactorsTitle, WhoReacted, type Reactors } from "./who-reacted";

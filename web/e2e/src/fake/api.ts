@@ -1381,11 +1381,29 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     });
   };
 
+  /** A room as a status that links to it has it: the voice rooms' own, once they are made below; none before. */
+  let statusRoomOf: (id: string) => Schema<"StatusVoiceRoom"> | undefined = () => undefined;
+
+  /**
+   * The room of the first link of `text` to a room's page on this server (ADR-0100 §17), as the reader sees it; none
+   * for a visitor, or when that room is one the reader does not see.
+   */
+  const linkedRoomOf = (text: string): Schema<"StatusVoiceRoom"> | undefined => {
+    if (visitor) return undefined;
+    for (const [link] of text.matchAll(/https?:\/\/\S+/g)) {
+      if (!URL.canParse(link)) continue;
+      const url = new URL(link);
+      const id = /^\/voice\/([0-9a-f-]{36})$/i.exec(url.pathname)?.[1];
+      if (url.host.toLowerCase() === fakeHost && id !== undefined) return statusRoomOf(id.toLowerCase());
+    }
+    return undefined;
+  };
+
   /**
    * A post as the API's Status; an article with its body only when `full`, as a status read alone gives it, and with
    * none in a list (ADR-0160 §8). A visitor's has none of a reader's own marks, as the server leaves them out of an
    * anonymous answer: whether they favourited, boosted, bookmarked, muted, pinned or reacted, their approvals, and
-   * what they may do with it.
+   * what they may do with it, nor the room its text links to.
    */
   function statusOf(p: ApprovalPost, depth = 0, full = false): Status {
     const id = statusId.get(p.key) ?? "";
@@ -1403,6 +1421,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     const favouriters = favouritersOf(p.key);
     const boosters = boostersOf(p.key);
     const poll = pollOf(p);
+    const room = linkedRoomOf(now.text);
     const local = p.author.split("@")[0] ?? "";
     return exact<Status>()({
       id,
@@ -1422,6 +1441,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       media_attachments: mediaOf(p, id, now),
       // A card is of the text's first link: an edit that takes the link out takes the card with it.
       ...(p.card === undefined || !/https?:\/\/\S+/.test(now.text) ? {} : { card: cardOf(p.card, now.text) }),
+      ...(room === undefined ? {} : { voice_room: room }),
       mentions: mentionsOf(now.text),
       tags: statusTags(now.text, articleEdits.get(p.key)?.tags),
       filtered: [],
@@ -2582,6 +2602,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     notFound,
     page,
   });
+  statusRoomOf = voiceRooms.voice.statusRoomOf;
 
   // The reader's exports of their data, newest first; a request adds one being built, which stays so.
   const dataExports: Schema<"DataExport">[] = [];

@@ -2,20 +2,15 @@
 
 // A voice chat room as a line of a list (ADR-0100 §8, FR-928): the rooms' screen, a hashtag's page and the entry of a
 // profile draw it alike, the design system's RoomLine, from the room the API sends (VoiceRoom) or the entry of an
-// account's profile (VoiceRoomEntry), whose shapes are written here: the package depends on no API client.
+// account's profile (VoiceRoomEntry), whose shapes are written here: the package depends on no API client. A post that
+// links to a room draws it as the design system's RoomCard (ADR-0100 §17), from the status's room (status.ts).
 
-import { CustomEmoji, HeadcountMark, RoomLine, Row, useLocale, type Headcount } from "@my/design-system";
+import { CustomEmoji, HeadcountMark, RoomCard, RoomLine, Row, useLocale, type Headcount } from "@my/design-system";
 import type { ReactNode } from "react";
 import { nameOf } from "./account";
 import { stringsIn } from "./locale";
 import { voiceRoomPath } from "./paths";
-import type { PostAccount } from "./status";
-
-/** The emoji before a room's name (the API's VoiceRoomIcon): a Unicode emoji, or a custom emoji with its image. */
-export type RoomIcon = {
-  name: string;
-  emoji?: { shortcode: string; url: string; static_url: string } | undefined;
-};
+import type { PostAccount, PostVoiceRoom, RoomIcon } from "./status";
 
 /** An open room, as its line reads it (the API's VoiceRoom). */
 export type RoomShown = {
@@ -106,6 +101,38 @@ export function VoiceRoomEntryLine({ entry }: { entry: RoomEntryShown }) {
       name={entry.name}
       icon={roomIcon(entry.icon)}
       caption={t(entry.role === "host" ? "room.entry_hosting" : "room.entry_speaking")}
+      count={count}
+    />
+  );
+}
+
+/** Whether a post draws the card of its room: an ended room, or an open one with its host, as the API gives it. */
+export const roomCardDrawn = (room: PostVoiceRoom) => room.state === "ended" || room.host !== undefined;
+
+/**
+ * A room as the card of a post that links to it (ADR-0100 §17), as the post was read. Open, its icon, Open now and its
+ * name, who hosts it, up to three of its other speakers, how many are in it, and Join, which opens the room's page;
+ * ended, its icon, Ended and its name alone. Nothing for an open room without its host (`roomCardDrawn`).
+ */
+export function VoiceRoomCard({ room }: { room: PostVoiceRoom }) {
+  const { t } = stringsIn(useLocale().locale);
+  const count = useHeadcount(room.participants_count ?? 0);
+  const icon = roomIcon(room.icon);
+  if (room.state === "ended") return <RoomCard name={room.name} icon={icon} ended={t("room.ended")} />;
+  const host = room.host;
+  if (host === undefined) return null;
+  const person = (a: PostAccount) => ({ name: nameOf(a), src: a.avatar?.small.url });
+  return (
+    <RoomCard
+      name={room.name}
+      icon={icon}
+      live={t("room.open_now")}
+      href={voiceRoomPath(room.id)}
+      join={t("room.join")}
+      host={person(host)}
+      hostedBy={t("room.hosted_by", { host: nameOf(host) })}
+      speakers={(room.speakers ?? []).map(person)}
+      speaking={t("room.speaking")}
       count={count}
     />
   );

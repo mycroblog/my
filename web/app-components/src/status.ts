@@ -63,6 +63,28 @@ type PostCard = {
   author?: PostAccount | undefined;
 };
 
+/** The emoji before a room's name (the API's VoiceRoomIcon): a Unicode emoji, or a custom emoji with its image. */
+export type RoomIcon = {
+  name: string;
+  emoji?: { shortcode: string; url: string; static_url: string } | undefined;
+};
+
+/**
+ * The voice chat room of the first link in a status's text to a room of this server, as the reader saw it when the
+ * status was read (the API's StatusVoiceRoom, ADR-0100 §17); its host, speakers and count only while it is open.
+ */
+export type PostVoiceRoom = {
+  id: string;
+  state: "open" | "ended";
+  name: string;
+  icon?: RoomIcon | undefined;
+  host?: PostAccount | undefined;
+  /** Up to three of its speakers other than its host, in the order they joined. */
+  speakers?: readonly PostAccount[] | undefined;
+  /** How many are in it, the host included. */
+  participants_count?: number | undefined;
+};
+
 /** The reactions to a post with one emoji (the API's StatusReaction). */
 export type PostReaction = {
   /** The Unicode emoji, or the name of a custom one. */
@@ -118,6 +140,8 @@ export type PostStatus = {
   sensitive?: boolean | undefined;
   /** The card of its first link; none with media or a quote. */
   card?: PostCard | undefined;
+  /** The voice chat room its text links to, for a reader of this server who sees it; drawn in place of `card`. */
+  voice_room?: PostVoiceRoom | undefined;
   visibility: PostVisibility;
   /** The BCP 47 tag of the text's language; `und` when it is unknown. */
   language: string;

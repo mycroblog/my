@@ -6,7 +6,7 @@
 // post, which opens its edit history, over the handle), the text, or a content warning over it (an article: its card,
 // or on its page the article in full, its author's line, title and summary, cover and text, ADR-0160), the poll (open to the
 // reader's vote, else its results), the media (covered while sensitive; a picture opens the media viewer, which the
-// post holds open), or else the card of its first link, the quoted post as a reduced preview, the emoji reactions, the
+// post holds open), or else the card of the voice chat room it links to or of its first link, the quoted post as a reduced preview, the emoji reactions, the
 // translate line, and the actions (reply, boost with its menu of boost and quote, favourite, react, and more at the
 // end, whose menu holds edit, delete and redraft on one's own post), whose keys
 // (post.reply, post.boost, post.favourite, post.more) act while focus is inside it. A screen may add a line of its own
@@ -70,6 +70,7 @@ import { PollBox, PollChoices, PollFoot, PollResults } from "./poll";
 import { EmojiText, excerptHtml, PostContent } from "./post-content";
 import { FilterFold } from "./post-filter";
 import type { PostArticle, PostMedia, PostReaction, PostStatus, PostTranslation, PostVisibility } from "./status";
+import { roomCardDrawn, VoiceRoomCard } from "./voice-room";
 
 /** What the reader asked of a post, on the status it shows (a boost's boosted status). */
 export type PostAction =
@@ -328,12 +329,22 @@ class Contained extends Component<{ children: ReactNode; onFail?: (() => void) |
   }
 }
 
-/** The card a post draws: its card, when it has neither media nor a quote (ADR-0062 §1). */
-const drawnCard = (status: PostStatus) =>
-  status.media_attachments.length > 0 || status.quote?.quoted_status !== undefined ? undefined : status.card;
+/** Whether a post has room for a card: it has no media, poll or quote (ADR-0062 §1, ADR-0100 §17). */
+const bare = (status: PostStatus) =>
+  status.media_attachments.length === 0 && status.poll === undefined && status.quote?.quoted_status === undefined;
+
+/** The voice chat room a post draws as its card (ADR-0100 §17), in place of its link card. */
+const drawnRoom = (status: PostStatus) => {
+  const room = status.voice_room;
+  return room !== undefined && bare(status) && roomCardDrawn(room) ? room : undefined;
+};
+
+/** The link card a post draws: its card, when it has room for one and draws no room. */
+const drawnCard = (status: PostStatus) => (bare(status) && drawnRoom(status) === undefined ? status.card : undefined);
 
 /**
- * The link card, when the post has neither media nor a quote (ADR-0062 §1); its author on an inline avatar. A card
+ * The link card, when the post has no media, poll or quote and draws no room (ADR-0062 §1); its author on an inline
+ * avatar. A card
  * that fails to draw (a page's data the card cannot take) leaves the post without it, never breaks the post (§8).
  */
 function Card({ status, size, defaultShown }: { status: PostStatus; size: "large" | "small"; defaultShown: boolean }) {
@@ -1057,6 +1068,8 @@ export function Post({
   const card = drawnCard(shown);
   const [failedCard, setFailedCard] = useState<string>();
   const cardLink = card !== undefined && card.url !== failedCard ? card.link_url : undefined;
+  // A room's card stands for the link to the room that ends the text, which the server gives no `link_url` for.
+  const room = drawnRoom(shown);
   const content = (
     <>
       <Stack gap="entry-line">
@@ -1066,6 +1079,7 @@ export function Post({
           mentions={shown.mentions}
           lang={textLang}
           cardLink={cardLink}
+          cardRoom={room?.id}
         />
         {!cw && translateLine}
       </Stack>
@@ -1086,6 +1100,7 @@ export function Post({
       >
         <Card status={shown} size={cardSize} defaultShown={defaultShown} />
       </Contained>
+      {room !== undefined && <VoiceRoomCard room={room} />}
       {quoted !== undefined && <QuoteFold status={quoted} defaultShown={defaultShown} />}
     </>
   );

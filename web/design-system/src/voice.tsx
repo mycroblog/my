@@ -477,7 +477,7 @@ export type RoomCardProps = {
 } & (
   | {
       ended?: undefined;
-      /** That the room is going on, in the reader's words ("Live"), after the glyph of a call going on. */
+      /** That the room is going on, in the reader's words ("Open now"), after the glyph of a call going on. */
       live: string;
       /** The room's page, where the reader joins it. */
       href: string;

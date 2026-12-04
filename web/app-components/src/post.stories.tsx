@@ -11,6 +11,7 @@
 // actions lead to the sign-in, with a poll: open, its vote in flight, its results, and ended, the more menu open on
 // one's own post and another's, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
 // history; and what a post carries besides images: its link card in both sizes, without an image and with its author,
+// the card of the voice chat room it links to, open and ended,
 // a video, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, and the media viewer opened
 // from it; and a post that the reader's keyword filters matched: folded under the filter's name, shown, behind a
 // content warning too, as a boost, matched by several filters, its quoted post alone, and in ja. Each post answers its
@@ -25,7 +26,8 @@ import { useState, type ReactNode } from "react";
 import { MuteDurationItems, useMuteForTitle } from "./mute-duration";
 import { statusPath } from "./paths";
 import type { PostProps, TranslationFailure } from "./post";
-import { mediaPosts, posts, translatedWhole, type TimelinePost } from "./post.samples";
+import { ServerDomain } from "./post-content";
+import { mediaPosts, posts, roomPosts, translatedWhole, type TimelinePost } from "./post.samples";
 import { SamplePost, type SampleOpen } from "./sample-post.samples";
 import type { PostTranslation } from "./status";
 
@@ -33,7 +35,7 @@ const rem = (px: number) => `${px / rootPx}rem`;
 const minute = 60_000;
 
 const byId = (id: string) => {
-  const post = [...posts, ...mediaPosts].find((p) => p.id === id);
+  const post = [...posts, ...mediaPosts, ...roomPosts].find((p) => p.id === id);
   if (!post) throw new Error(`no sample post ${id}`);
   return post;
 };
@@ -737,6 +739,20 @@ export const LinkCardTextAndAuthor: Story = {
       <Posts ids={["card-text", "card-author"]} />
       <Posts ids={["card-text", "card-author"]} cardSize="small" />
     </div>
+  ),
+};
+/**
+ * The card of the voice chat room a post links to (ADR-0100 §17), on the server the samples' rooms are of: a room's
+ * start post, whose link at the end the card stands for and leaves out; a post that shares a room's link mid-text,
+ * which stays, its room's long name on two lines, one speaker beside the host; and the start post of a room that ended,
+ * its name and icon alone, with no Join.
+ */
+export const RoomCard: Story = {
+  ...fixed,
+  render: () => (
+    <ServerDomain value="my.example">
+      <Posts ids={["room-start", "room-shared", "room-ended"]} />
+    </ServerDomain>
   ),
 };
 /** A video, its poster with its length; pressed, it plays in place. */
