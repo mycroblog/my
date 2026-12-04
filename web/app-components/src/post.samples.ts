@@ -444,6 +444,22 @@ export const mediaPosts: TimelinePost[] = [
     counts: { replies: 0, boosts: 3, favourites: 5 },
   },
   {
+    id: "card-alone",
+    lang: "ja",
+    author: hana,
+    ago: 3 * hour,
+    visibility: "public",
+    text: "https://kissa.example.jp/shops/ekimae",
+    card: {
+      url: "https://kissa.example.jp/shops/ekimae",
+      title: "喫茶 えきまえ｜駅から徒歩 1 分、昭和から続く純喫茶",
+      description: "自家焙煎のブレンドと、厚切りのトーストが名物。日曜は 8 時から営業しています。",
+      site: "喫茶ガイド",
+      lang: "ja",
+    },
+    counts: { replies: 0, boosts: 1, favourites: 4 },
+  },
+  {
     id: "card-author",
     lang: "en",
     author: alice,
@@ -692,6 +708,8 @@ export function statusOf(post: TimelinePost | QuotedPost, id = "quoted"): PostSt
         ? undefined
         : {
             url: full.card.url,
+            // The server makes the card from the text's first link.
+            link_url: /https?:\/\/\S+/.exec(post.text)?.[0],
             title: full.card.title,
             description: full.card.description,
             site_name: full.card.site,

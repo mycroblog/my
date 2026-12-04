@@ -128,7 +128,7 @@ the text of posts to a translation service, "Who can see it" tells you for which
 
 Images, GIFs, video, and audio show in the post. Choose an image to open the viewer: swipe or use the arrows, zoom, and
 read its description. Media marked sensitive stays hidden under a line such as "Sensitive image", until you choose "Show". A link in a
-post shows as a card.
+post shows as a card. When the post ends with that link, the card takes its place at the end of the text.
 
 ## Writing an article
 

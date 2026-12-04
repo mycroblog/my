@@ -1323,9 +1323,11 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   };
 
   /** The card of a post's first link, as the server makes it from the page `text` links to. */
-  const cardOf = (card: LinkCard, text: string): Schema<"LinkCard"> =>
-    exact<Schema<"LinkCard">>()({
-      url: /https?:\/\/\S+/.exec(text)?.[0] ?? fakeOrigin,
+  const cardOf = (card: LinkCard, text: string): Schema<"LinkCard"> => {
+    const link = /https?:\/\/\S+/.exec(text)?.[0] ?? fakeOrigin;
+    return exact<Schema<"LinkCard">>()({
+      url: link,
+      link_url: new URL(link).href,
       title: card.title,
       description: card.description,
       site_name: card.site,
@@ -1343,6 +1345,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
           }),
       ...(card.author === undefined ? {} : { author: accountOf(card.author) }),
     });
+  };
 
   // A reply waiting for its approval, or refused it, shows to its author alone; a visitor sees what anyone may, which
   // leaves out a post for this server's people (`local`).

@@ -812,6 +812,48 @@ describe("the link card", () => {
     }
   });
 
+  describe("the link its card was made from, at the end of the text", () => {
+    const ending = (over: Partial<PostStatus> = {}) =>
+      linked({
+        content: '<p>Read this: <a href="https://bit.example/rye">https://bit.example/rye</a></p>',
+        card: { ...card, link_url: "https://bit.example/rye" },
+        ...over,
+      });
+    const typed = (part: Part) => part.queryByRole("link", { name: /bit\.example/ });
+
+    test("is left out where the card is drawn, though the card links where it redirects", () => {
+      const { part } = post({ status: ending() });
+
+      expect(typed(part)).toBeNull();
+      expect(part.getByText("Read this:")).not.toBeNull();
+      expect(cardOf(part)?.getAttribute("href")).toBe("https://blog.example/posts/rye");
+    });
+
+    test("stays when the post has media, and so no card", () => {
+      const { part } = post({
+        status: ending({
+          media_attachments: [{ id: "m", type: "image", preview_url: "https://m.example/s.webp", description: "Soup" }],
+        }),
+      });
+
+      expect(cardOf(part)).toBeNull();
+      expect(typed(part)).not.toBeNull();
+    });
+
+    test("comes back when the card cannot be drawn", () => {
+      const reported = spyOn(console, "error").mockImplementation(() => undefined);
+      try {
+        const broken = { ...card, link_url: "https://bit.example/rye", title: { broken: true } as unknown as string };
+        const { part } = post({ status: ending({ card: broken }) });
+
+        expect(cardOf(part)).toBeNull();
+        expect(typed(part)).not.toBeNull();
+      } finally {
+        reported.mockRestore();
+      }
+    });
+  });
+
   test("behind a content warning, the card folds with the text", async () => {
     const user = userEvent.setup();
     const { part } = post({ status: linked({ spoiler_text: "Food" }) });

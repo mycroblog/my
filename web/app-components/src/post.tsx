@@ -311,25 +311,34 @@ function mediaItems(media: readonly PostMedia[], translation: PostTranslation | 
 
 const isPicture = (m: MediaItem) => m.kind === "image" || m.kind === "gifv" || m.kind === "video";
 
-/** A part of a post that may fail on its own: an error while it draws leaves nothing in its place. */
-class Contained extends Component<{ children: ReactNode }, { failed: boolean }> {
+/**
+ * A part of a post that may fail on its own: an error while it draws leaves nothing in its place, and `onFail` hears of
+ * it.
+ */
+class Contained extends Component<{ children: ReactNode; onFail?: (() => void) | undefined }, { failed: boolean }> {
   override state = { failed: false };
   static getDerivedStateFromError() {
     return { failed: true };
+  }
+  override componentDidCatch() {
+    this.props.onFail?.();
   }
   override render() {
     return this.state.failed ? null : this.props.children;
   }
 }
 
+/** The card a post draws: its card, when it has neither media nor a quote (ADR-0062 §1). */
+const drawnCard = (status: PostStatus) =>
+  status.media_attachments.length > 0 || status.quote?.quoted_status !== undefined ? undefined : status.card;
+
 /**
  * The link card, when the post has neither media nor a quote (ADR-0062 §1); its author on an inline avatar. A card
  * that fails to draw (a page's data the card cannot take) leaves the post without it, never breaks the post (§8).
  */
 function Card({ status, size, defaultShown }: { status: PostStatus; size: "large" | "small"; defaultShown: boolean }) {
-  const card = status.card;
-  if (card === undefined || status.media_attachments.length > 0 || status.quote?.quoted_status !== undefined)
-    return null;
+  const card = drawnCard(status);
+  if (card === undefined) return null;
   const author = card.author;
   const image = card.image;
   return (
@@ -1044,6 +1053,10 @@ export function Post({
   const [viewing, setViewing] = useState<number | null>(defaultViewing ?? null);
   const media = mediaItems(shown.media_attachments, translation);
   const pictures = media.filter(isPicture);
+  // The card stands for the link that ends the text, which is left out; a card that fails to draw gives it back.
+  const card = drawnCard(shown);
+  const [failedCard, setFailedCard] = useState<string>();
+  const cardLink = card !== undefined && card.url !== failedCard ? card.link_url : undefined;
   const content = (
     <>
       <Stack gap="entry-line">
@@ -1052,6 +1065,7 @@ export function Post({
           emojis={shown.emojis}
           mentions={shown.mentions}
           lang={textLang}
+          cardLink={cardLink}
         />
         {!cw && translateLine}
       </Stack>
@@ -1064,7 +1078,12 @@ export function Post({
           setViewing(index);
         }}
       />
-      <Contained key={shown.card?.url}>
+      <Contained
+        key={shown.card?.url}
+        onFail={() => {
+          setFailedCard(shown.card?.url);
+        }}
+      >
         <Card status={shown} size={cardSize} defaultShown={defaultShown} />
       </Contained>
       {quoted !== undefined && <QuoteFold status={quoted} defaultShown={defaultShown} />}

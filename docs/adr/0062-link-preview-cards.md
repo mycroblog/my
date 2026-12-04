@@ -122,6 +122,7 @@
 | 項目 | 内容 |
 | --- | --- |
 | `url` | カードの URL（`card_url`） |
+| `link_url` | カードを作った投稿中の URL（`link_cards.url`） |
 | `title` / `description` / `site_name` | §2 のプレーンテキスト（`description` と `site_name` は空文字があり得る） |
 | `author_name` | 省略可 |
 | `published_at` | 省略可 |
@@ -131,6 +132,7 @@
 
 Web クライアントは、カード全体を `url` へのリンク（`rel="noopener noreferrer nofollow"`、`target="_blank"`）にし、題名・説明・サイト名は `dir="auto"` と `lang` を付けて出す（ADR-0009）。
 カードの部品は独立して失敗し得る区画として `react-error-boundary` で囲む。
+本文が `link_url` へのリンクで終わる投稿は、カードを描くときに限り、そのリンクを本文から外す。
 
 ### 9. `robots.txt` のトークンと User-Agent
 

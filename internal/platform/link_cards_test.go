@@ -111,6 +111,9 @@ func TestLinkCardsThroughTheAPI(t *testing.T) {
 		"https://svg.example/a":         {http.StatusOK, "text/html", cardPage("Vector", "/a.svg")},
 		"https://svg.example/a.svg":     {http.StatusOK, "image/svg+xml", []byte(`<svg xmlns="http://www.w3.org/2000/svg"/>`)},
 		"https://example.test/@alice/1": {http.StatusOK, "text/html", cardPage("Self", "")},
+		"https://news.example/b?utm_source=feed": {http.StatusOK, "text/html", []byte(`<html><head>
+<meta property="og:title" content="Canonical"><meta property="og:url" content="https://news.example/b">
+</head></html>`)},
 	}}
 	c := newStatusesClientWith(t, nil, platform.AppOptions{HTTPClient: web}, "alice")
 	ctx := t.Context()
@@ -137,7 +140,8 @@ func TestLinkCardsThroughTheAPI(t *testing.T) {
 	}
 	got := fetch(st)
 	card := got.Card
-	if card == nil || card.Url != "https://news.example/a" || card.Title != "Big news" || card.Description != "A & B" ||
+	if card == nil || card.Url != "https://news.example/a" || card.LinkUrl != "https://news.example/a" ||
+		card.Title != "Big news" || card.Description != "A & B" ||
 		card.SiteName != "News" || deref(card.Language) != "en" || card.Image == nil {
 		t.Fatalf("card = %+v", card)
 	}
@@ -188,8 +192,15 @@ func TestLinkCardsThroughTheAPI(t *testing.T) {
 
 	// Another status with the same link shares the card: nothing is fetched again.
 	again := post(map[string]any{"text": "https://NEWS.example:443/a", "visibility": "direct"})
-	if got := fetch(again); got.Card == nil || got.Card.Title != "Big news" || web.count("https://news.example/a") != 1 {
+	if got := fetch(again); got.Card == nil || got.Card.Title != "Big news" || got.Card.LinkUrl != "https://news.example/a" ||
+		web.count("https://news.example/a") != 1 {
 		t.Errorf("shared card = %+v after %d fetches", got.Card, web.count("https://news.example/a"))
+	}
+
+	// A page that names another URL of its own links there; link_url stays the link of the status.
+	if got := fetch(post(map[string]any{"text": "https://news.example/b?utm_source=feed"})); got.Card == nil ||
+		got.Card.Url != "https://news.example/b" || got.Card.LinkUrl != "https://news.example/b?utm_source=feed" {
+		t.Errorf("card of a page with og:url = %+v", got.Card)
 	}
 
 	// No card for a status with attachments, for a page without a title, and for an SVG image.
