@@ -97,7 +97,7 @@ require (
 	github.com/mholt/acmez/v3 v3.1.7 // indirect
 	github.com/microcosm-cc/bluemonday v1.0.27 // indirect
 	github.com/munnerz/goautoneg v0.0.0-20191010083416-a7dc8b61c822 // indirect
-	github.com/mycroblog/schemycro v0.1.0 // indirect
+	github.com/mycroblog/schemycro v0.3.0 // indirect
 	github.com/ncruces/go-strftime v1.1.0 // indirect
 	github.com/oapi-codegen/runtime v1.9.1 // indirect
 	github.com/pelletier/go-toml/v2 v2.4.3 // indirect
