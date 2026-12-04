@@ -3,7 +3,8 @@
 // The direct messages (FR-212): a reader opens the list from the navigation, which counts the unread conversations;
 // opening one marks it read on the server; the reply in place goes to its people as a direct post and shows in the
 // conversation; a conversation hidden leaves the list and comes back with a new post; and a new direct post arrives in
-// the list by the stream; and a reader starts one from New message over the list, with the people they pick. Each test
+// the list by the stream; and a reader starts one from Send a direct message over the list, with the people they pick,
+// each by a press on their row. Each test
 // is between fresh people, so the reads and hides of one run leave the next alone.
 
 import { conversationRead, Conversations, Frame, streamOpened } from "./screens";

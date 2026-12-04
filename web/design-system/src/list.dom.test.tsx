@@ -7,6 +7,7 @@ import { useState } from "react";
 import { I18nProvider, RouterProvider } from "react-aria-components";
 import { Button, TextButton } from "./button";
 import {
+  AccountPickRow,
   AccountRow,
   BackButton,
   ButtonPair,
@@ -408,6 +409,98 @@ test("an account's row without a place to lead to has its name as text", () => {
 
   expect(screen.getByText("Lena")).not.toBeNull();
   expect(screen.queryByRole("link")).toBeNull();
+});
+
+/** Lena's row to pick, which counts its presses in `pressed`. */
+function LenaPick({ pressed, picked, isDisabled }: { pressed: string[]; picked?: string; isDisabled?: boolean }) {
+  return (
+    <AccountPickRow
+      avatar={<img alt="" src="/lena.png" />}
+      name="Lena"
+      handle="@lena@my.example"
+      label="Add Lena (@lena@my.example)"
+      {...(picked === undefined ? {} : { picked })}
+      {...(isDisabled === undefined ? {} : { isDisabled })}
+      onPress={() => pressed.push("Lena")}
+    />
+  );
+}
+
+/** Whether a control cannot be pressed now, as a native or a React Aria control says it. */
+const disabled = (control: HTMLElement) =>
+  control.hasAttribute("disabled") || control.getAttribute("aria-disabled") === "true";
+
+test("an account's row to pick is one button named by its label, holding the avatar, the name over the handle, and no link", () => {
+  render(<LenaPick pressed={[]} />);
+
+  const buttons = screen.getAllByRole("button");
+  expect(buttons).toHaveLength(1);
+  const row = screen.getByRole("button", { name: "Add Lena (@lena@my.example)" });
+  expect(row).toBe(buttons[0] as HTMLElement);
+  expect(disabled(row)).toBe(false);
+  const name = within(row).getByText("Lena");
+  const handle = within(row).getByText("@lena@my.example");
+  expect(follows(handle, name)).toBe(true);
+  expect(row.querySelector("img")).not.toBeNull();
+  expect(screen.queryAllByRole("link")).toEqual([]);
+});
+
+test("a press anywhere on the row to pick, its avatar, its name or its handle, asks for it once a press", async () => {
+  const user = userEvent.setup();
+  const pressed: string[] = [];
+  render(<LenaPick pressed={pressed} />);
+  const row = screen.getByRole("button", { name: "Add Lena (@lena@my.example)" });
+
+  await user.click(row);
+  await user.click(within(row).getByText("Lena"));
+  await user.click(within(row).getByText("@lena@my.example"));
+  const avatar = row.querySelector("img");
+  if (avatar === null) throw new Error("test: the row holds no avatar");
+  await user.click(avatar);
+
+  expect(pressed).toEqual(["Lena", "Lena", "Lena", "Lena"]);
+});
+
+test("Enter and Space on the focused row to pick ask for it", async () => {
+  const user = userEvent.setup();
+  const pressed: string[] = [];
+  render(<LenaPick pressed={pressed} />);
+
+  await user.tab();
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Add Lena (@lena@my.example)" }));
+  await user.keyboard("{Enter}");
+  expect(pressed).toEqual(["Lena"]);
+  await user.keyboard(" ");
+  expect(pressed).toEqual(["Lena", "Lena"]);
+});
+
+test("a row already picked says so at its end in place of its label, and cannot be pressed", async () => {
+  const user = userEvent.setup();
+  const pressed: string[] = [];
+  render(<LenaPick pressed={pressed} picked="Added" />);
+
+  expect(screen.queryAllByRole("button", { name: "Add Lena (@lena@my.example)" })).toEqual([]);
+  const row = screen.getByRole("button");
+  expect(row.hasAttribute("aria-label")).toBe(false);
+  expect(row.textContent).toMatch(/Added$/);
+  expect(follows(within(row).getByText("Added"), within(row).getByText("@lena@my.example"))).toBe(true);
+  expect(disabled(row)).toBe(true);
+
+  await user.click(row);
+  await user.tab();
+  await user.keyboard("{Enter}");
+  expect(pressed).toEqual([]);
+});
+
+test("a row to pick that is disabled keeps its label and cannot be pressed", async () => {
+  const user = userEvent.setup();
+  const pressed: string[] = [];
+  render(<LenaPick pressed={pressed} isDisabled />);
+
+  const row = screen.getByRole("button", { name: "Add Lena (@lena@my.example)" });
+  expect(disabled(row)).toBe(true);
+  await user.click(row);
+  expect(pressed).toEqual([]);
 });
 
 test("a screen's head has its back button before the account's row, whose name is the screen's heading", async () => {

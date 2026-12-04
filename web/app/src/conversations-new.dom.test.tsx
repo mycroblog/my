@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// A direct message started from the Direct messages screen (FR-212, #3661): New message heads the list, also over an
-// empty one, and opens a screen of its own under a back button to the list. The reader picks people by search in its To
-// field, one of this server and one of another, sees them as chips and can remove one; the message goes to them as a
+// A direct message started from the Direct messages screen (FR-212, #3661, #3688): Send a direct message heads the
+// list, also over an empty one, and opens a screen of its own under a back button to the list. The reader picks people
+// by search in its To field, one of this server and one of another, each by a press on their row, which empties the
+// field and closes what it found; sees them as chips and can remove one; the message goes to them as a
 // direct post that mentions them before its text, and the new conversation opens. Nothing there chooses an audience,
 // Send cannot be pressed with nobody picked, and a refusal keeps what was written. The reader is Yuki; Sam is of this
 // server, Bakery Kobo (kobo@bread.example) of another, and Kiri (kiri@far.example) of one this server has not met.
@@ -24,15 +25,21 @@ const plain = (text: string) => text.replaceAll(FSI, "").replaceAll(PDI, "");
 const sam = "Sam Rivera";
 const kobo = "Bakery Kobo";
 const both = `${isolated(sam)}\\s+and\\s+${isolated(kobo)}`;
+/** The screen's name, on the entry of the list, its heading and its form while nobody is picked. */
+const title = "Send a direct message";
+/** The name of the row a search found that adds `name`, whose handle is `handle`. */
+const addRow = (name: string, handle: string) => new RegExp(`^Add ${isolated(name)} \\(${isolated(handle)}\\)$`);
+const handles: Record<string, string> = { [sam]: "@sam", [kobo]: "@kobo@bread.example" };
 
 /** The entry of the list that opens the new message: its name, then the line under it. */
-const entry = () => main().findByRole("link", { name: /^New message\s*Only the people you pick can see it\.$/ });
+const entry = () =>
+  main().findByRole("link", { name: new RegExp(`^${title}\\s*Only the people you pick can see it\\.$`) });
 /** The field of whom the message goes to. */
 const toField = () => main().getByRole("searchbox", { name: "To" });
 /** The people a search found. */
 const found = () => main().findByRole("group", { name: "People found" });
-/** The form of the message: named New message while nobody is picked, then for the people picked. */
-const form = (name: string | RegExp = "New message") => main().getByRole("form", { name });
+/** The form of the message: named as the screen while nobody is picked, then for the people picked. */
+const form = (name: string | RegExp = title) => main().getByRole("form", { name });
 /** The button that sends the message. */
 const send = (name: string | RegExp = "Send") => main().getByRole("button", { name });
 /** Whether a control cannot be pressed now, as a native or a React Aria control says it. */
@@ -60,14 +67,15 @@ async function search(app: TestApp, query: string): Promise<void> {
   await app.user.type(box, query);
 }
 
-/** Finds `name` by typing `query` and adds them with the one Add the search offers. */
+/** The row that adds `name`, once a search shows it. */
+async function rowOf(name: string): Promise<HTMLElement> {
+  return within(await found()).findByRole("button", { name: addRow(name, handles[name] ?? "") });
+}
+
+/** Finds `name` by typing `query` and adds them with a press on their row. */
 async function pick(app: TestApp, query: string, name: string): Promise<void> {
   await search(app, query);
-  const people = await found();
-  await within(people).findAllByRole("link", { name });
-  const [add, ...more] = within(people).getAllByRole("button", { name: "Add" });
-  if (add === undefined || more.length > 0) throw new Error(`test: "${query}" did not find ${name} alone`);
-  await app.user.click(add);
+  await app.user.click(await rowOf(name));
   await main().findByRole("button", { name: `Remove ${name}` });
 }
 
@@ -95,7 +103,7 @@ function offersNoAudience(formName: string | RegExp) {
 
 // ---- The entry on the list ------------------------------------------------------------------------------------------
 
-test("New message heads the list of direct messages and opens the screen of a new message", async () => {
+test("Send a direct message heads the list of direct messages and opens the screen of that name", async () => {
   const app = await renderApp("/conversations");
   const link = await entry();
   expect(link.getAttribute("href")).toBe("/conversations/new");
@@ -104,12 +112,25 @@ test("New message heads the list of direct messages and opens the screen of a ne
 
   await app.user.click(link);
   await app.arrived("/conversations/new");
-  expect(main().getByRole("heading", { level: 1, name: "New message" })).toBeDefined();
+  expect(main().getByRole("heading", { level: 1, name: title })).toBeDefined();
   expect(main().getByRole("button", { name: "Direct messages" })).toBeDefined();
   expect(toField()).toBeDefined();
+  await waitFor(() => {
+    expect(document.title).toContain(title);
+  });
 });
 
-test("New message stands over the line of a list with no direct message", async () => {
+test("in Japanese the entry of the list and the screen's heading read DM を送る", async () => {
+  const app = await renderApp("/conversations", { preferences: { locale: "ja", locale_follows_browser: false } });
+  const link = await main().findByRole("link", { name: /^DM を送る/ });
+  expect(link.getAttribute("href")).toBe("/conversations/new");
+
+  await app.user.click(link);
+  await app.arrived("/conversations/new");
+  expect(main().getByRole("heading", { level: 1, name: "DM を送る" })).toBeDefined();
+});
+
+test("Send a direct message stands over the line of a list with no direct message", async () => {
   await renderApp("/conversations", { seed: { people: scenario.people, posts: [] } });
   const none = await main().findByText(/^No direct messages yet\./);
   const link = await entry();
@@ -144,34 +165,51 @@ test("with nobody picked, Send cannot be pressed, even with a message written, a
   const app = await fromTheList();
   const posted = app.fake.script("POST /statuses");
 
-  expect(main().getByRole("heading", { level: 1, name: "New message" })).toBeDefined();
-  const text = await box("New message");
+  expect(main().getByRole("heading", { level: 1, name: title })).toBeDefined();
+  const text = await box(title);
   await paste(app, text, "Are you both coming on Saturday?");
   const button = send("Send");
   expect(disabled(button)).toBe(true);
   await app.user.click(button);
-  offersNoAudience("New message");
+  offersNoAudience(title);
   expect(posted.seen).toHaveLength(0);
 });
 
 // ---- Picking --------------------------------------------------------------------------------------------------------
 
-test("a person found is added as a chip, said politely, and the search says Added for them", async () => {
+test("a person found is added as a chip by a press on their row, said politely, and the field is empty and focused", async () => {
   const app = await fromTheList();
   await search(app, "kobo");
   const people = await found();
-  expect(await within(people).findAllByRole("link", { name: kobo })).not.toHaveLength(0);
-  await app.user.click(within(people).getByRole("button", { name: "Add" }));
+  const row = await rowOf(kobo);
+  expect(within(people).queryAllByRole("link")).toHaveLength(0);
+  expect(within(people).queryAllByRole("button", { name: "Add" })).toHaveLength(0);
+  await app.user.click(row);
 
   expect(await main().findByRole("button", { name: `Remove ${kobo}` })).toBeDefined();
   await waitFor(() => {
     expect(said()).toContain(`Added ${kobo}.`);
   });
-  const still = main().queryAllByRole("group", { name: "People found" })[0];
-  if (still !== undefined) {
-    expect(within(still).queryAllByRole("button", { name: "Add" })).toHaveLength(0);
-    expect(within(still).getByText("Added")).toBeDefined();
-  }
+  await waitFor(() => {
+    expect(main().queryAllByRole("group", { name: "People found" })).toHaveLength(0);
+  });
+  expect((toField() as HTMLInputElement).value).toBe("");
+  expect(app.focused()).toBe(toField());
+});
+
+test("a person picked reads Added when found again, and cannot be added twice", async () => {
+  const app = await fromTheList();
+  await pick(app, "sam", sam);
+  await search(app, "sam");
+  const people = await found();
+  const row = await within(people).findByRole("button", {
+    name: (name) => plain(name).includes(sam) && /Added$/.test(name),
+  });
+  expect(within(people).queryAllByRole("button", { name: addRow(sam, "@sam") })).toHaveLength(0);
+  expect(disabled(row)).toBe(true);
+  await app.user.click(row);
+  expect(main().getAllByRole("button", { name: `Remove ${sam}` })).toHaveLength(1);
+  expect(form(new RegExp(`^Your message to ${isolated(sam)}$`))).toBeDefined();
 });
 
 test("with a person of this server and one of another picked, the form and Send name them and nothing chooses an audience", async () => {
@@ -196,7 +234,7 @@ test("removing the one person picked says so, puts the focus back in the field, 
   });
   expect(main().queryAllByRole("button", { name: `Remove ${sam}` })).toHaveLength(0);
   expect(app.focused()).toBe(toField());
-  expect(form("New message")).toBeDefined();
+  expect(form(title)).toBeDefined();
   expect(disabled(send("Send"))).toBe(true);
 });
 
@@ -206,8 +244,8 @@ test("a whole handle finds a person of another server this server has not met ye
   const app = await fromTheList();
   await search(app, "@kiri@far.example");
   const people = await found();
-  expect(await within(people).findAllByRole("link", { name: "Kiri 霧" })).not.toHaveLength(0);
-  expect(within(people).getAllByRole("button", { name: "Add" })).toHaveLength(1);
+  const row = await within(people).findByRole("button", { name: addRow("Kiri 霧", "@kiri@far.example") });
+  expect(within(people).getAllByRole("button")).toEqual([row]);
 });
 
 test("a search that finds nobody says so, with what was typed", async () => {
@@ -251,11 +289,18 @@ test("an account found without a confirmed handle cannot be added", async () => 
       throw new Error("test: the search for the whole word was not sent yet");
     const listed = main()
       .queryAllByRole("group", { name: "People found" })
-      .some((group) => within(group).queryAllByRole("link", { name: kobo }).length > 0);
+      .some((group) => plain(words(group)).includes(kobo));
     const none = main().queryAllByText(/^No one matches “.?kobo.?”/).length > 0;
     if (!listed && !none) throw new Error("test: the search has not answered yet");
   });
-  expect(main().queryAllByRole("button", { name: "Add" })).toHaveLength(0);
+  const offered = main()
+    .queryAllByRole("group", { name: "People found" })
+    .flatMap((group) => within(group).queryAllByRole("button"))
+    .filter(
+      (button) => plain(words(button)).includes(kobo) || plain(button.getAttribute("aria-label") ?? "").includes(kobo),
+    )
+    .filter((button) => !disabled(button));
+  expect(offered).toHaveLength(0);
 });
 
 // ---- Sending --------------------------------------------------------------------------------------------------------
@@ -293,12 +338,12 @@ test("a message whose conversation the server does not list leads to the list", 
   await app.arrived("/conversations");
 });
 
-test("while it is sent, Send is busy, the To field is read-only, and neither × nor Add can be pressed", async () => {
+test("while it is sent, Send is busy, the To field is read-only, and neither × nor a row found can be pressed", async () => {
   const app = await fromTheList();
   await pick(app, "sam", sam);
   await paste(app, await box(new RegExp(`^Your message to ${isolated(sam)}$`)), "On my way.");
   await search(app, "kobo");
-  await within(await found()).findAllByRole("link", { name: kobo });
+  await rowOf(kobo);
   const posted = app.fake.script("POST /statuses", { hold: "request" });
   const button = send(new RegExp(`^Send to ${isolated(sam)}$`));
   await app.user.click(button);
@@ -309,8 +354,7 @@ test("while it is sent, Send is busy, the To field is read-only, and neither × 
   });
   expect(toField().hasAttribute("readonly")).toBe(true);
   expect(disabled(main().getByRole("button", { name: `Remove ${sam}` }))).toBe(true);
-  const adds = within(await found()).getAllByRole("button", { name: "Add" });
-  expect(adds.map(disabled)).toEqual([true]);
+  expect(disabled(await rowOf(kobo))).toBe(true);
   posted.release();
 });
 
