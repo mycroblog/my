@@ -262,5 +262,49 @@
   "staff_theme.invalid": {
     "defaultMessage": "{what, select, publish {The draft was not published: a server update changed the theme's rules, and the draft no longer meets them. Fix what the draft marks, save it, then publish it.} other {The previous theme was not restored: a server update changed the theme's rules, and that theme no longer meets them. Make the theme you want in the draft, then publish it.}}",
     "description": "On the theme's screen of the administration (/admin/theme), when the server refused to publish the draft or restore the previous theme because the set no longer meets a rule (an upgrade changed the defaults its pairs are checked with); in both cases a link to the draft's form follows (staff_theme.edit). Read by administrators."
+  },
+  "staff_theme.export": {
+    "defaultMessage": "Export",
+    "description": "On the theme's screen of the administration (/admin/theme), the button last among the draft's actions that downloads the draft as a JSON file (the theme file, which the draft's editor and the command line load). Read by administrators."
+  },
+  "staff_theme.export.saved": {
+    "defaultMessage": "The draft was exported to {name}.",
+    "description": "On the theme's screen of the administration (/admin/theme), the line under the draft's actions after Export; name is the file's name (theme.json). Read by administrators."
+  },
+  "staff_theme.file": {
+    "defaultMessage": "Theme file",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
+  },
+  "staff_theme.file.about": {
+    "defaultMessage": "Fill this form from a theme file exported here, on another server, or with the server's command line. The draft changes only when you save.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the heading of the theme file's section: what loading a file does (it fills the form), where such a file comes from, and that the draft changes only on Save. Read by administrators."
+  },
+  "staff_theme.file.label": {
+    "defaultMessage": "File to load",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the label of the field of the theme file to load. Read by administrators."
+  },
+  "staff_theme.file.choose": {
+    "defaultMessage": "{chosen, select, yes {Load another file} other {Load a file}}",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the button that opens the file picker to load a theme file; chosen is yes once a file was picked. Read by administrators."
+  },
+  "staff_theme.file.none": {
+    "defaultMessage": "No file loaded",
+    "description": "On the theme editor of the administration (/admin/theme/draft), in the place of the file's name before a theme file was loaded. Read by administrators."
+  },
+  "staff_theme.file.loaded": {
+    "defaultMessage": "The file's theme was loaded into the form. Save to make it the draft.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the theme file's field after a file was loaded with every change in it known to this server; Save is the button of the form. Read by administrators."
+  },
+  "staff_theme.file.dropped": {
+    "defaultMessage": "{count, plural, one {The file's theme was loaded into the form, except # change this server does not have: {tokens}. Save to make it the draft.} other {The file's theme was loaded into the form, except # changes this server does not have: {tokens}. Save to make it the draft.}}",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the theme file's field after a file was loaded with changes (token overrides) this server does not have, renamed or retired in another version, which were left out; tokens: their code names, such as color-link, in a list of the reader's language. Read by administrators."
+  },
+  "staff_theme.file.refused": {
+    "defaultMessage": "This file is not a theme file, so the form is unchanged. Load a file exported from Theme on this server or another one.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the error under the theme file's field when the file picked is not JSON or not of the theme file's shape; Theme is the name of this screen in the administration. Read by administrators."
+  },
+  "staff_theme.file.unread": {
+    "defaultMessage": "The browser could not read this file, so the form is unchanged. Load it again or load another file.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the error under the theme file's field when the browser could not read the file picked (moved, removed or not readable). Read by administrators."
   }
 }
