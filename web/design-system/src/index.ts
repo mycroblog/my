@@ -184,6 +184,7 @@ export { MediaViewer, type MediaViewerProps } from "./viewer";
 export { InlinePrompt, type InlinePromptProps } from "./prompt";
 export { Switch, type SwitchProps } from "./switch";
 export {
+  AccountPickRow,
   AccountRow,
   FoundRows,
   RowItem,
