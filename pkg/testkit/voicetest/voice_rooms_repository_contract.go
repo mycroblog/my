@@ -16,7 +16,7 @@ import (
 
 // VoiceRoomsContract verifies the methods of the voice repository that the room use cases
 // read beyond VoiceRepositoryContract, by the methods alone (the port contract of ADR-0153 §1):
-// the rooms an account hosted, newest first in pages; the end of a participation; the
+// the rooms an account hosted, newest first in pages; the rooms of a set of IDs; the end of a participation; the
 // invitations that were not revoked, in pages; the records of a room (its revisions,
 // participations with their ends, and bans), the accounts they name, the rooms whose records
 // the purge erases and the purge itself; the rooms an account revised and the erasure of the
@@ -31,6 +31,7 @@ func VoiceRoomsContract(t *testing.T, newHarness VoiceFactory) {
 		run  func(t *testing.T, e *voiceEnv)
 	}{
 		{"ListsTheRoomsAnAccountHosted", voiceRepoHostedRooms},
+		{"ReadsRoomsByTheirIDs", voiceRepoRoomsByIDs},
 		{"ReadsTheEndOfAParticipation", voiceRepoParticipationEnd},
 		{"ListsTheInvitations", voiceRepoInvitations},
 		{"ReadsAndPurgesTheRecords", voiceRepoRecords},
@@ -81,6 +82,28 @@ func voiceRepoHostedRooms(t *testing.T, e *voiceEnv) {
 	got, err := e.h.Voice.HostedRooms(ctx, nil, bob, "", 1)
 	if err != nil || len(got) != 1 || got[0].Head.HostAccountID != bob || got[0].Revision.Settings.Name != "Handed" {
 		t.Errorf("HostedRooms(bob) = %+v, %v; want the room with its head and revision", got, err)
+	}
+}
+
+func voiceRepoRoomsByIDs(t *testing.T, e *voiceEnv) {
+	ctx := t.Context()
+	open := e.openRoom(t, e.ids.NewID(), voiceSettings("Open"), true)
+	ended := e.openRoom(t, e.ids.NewID(), voiceSettings("Ended"), true)
+	e.end(t, ended.ID, voice.EndEmpty, "")
+	e.openRoom(t, e.ids.NewID(), voiceSettings("Other"), true)
+	want := []string{open.ID, ended.ID}
+	slices.Sort(want)
+	got, err := e.h.Voice.RoomsByIDs(ctx, nil, []string{ended.ID, e.ids.NewID(), open.ID})
+	if err != nil || !slices.Equal(roomIDs(got), want) {
+		t.Fatalf("RoomsByIDs = %v, %v; want %v", roomIDs(got), err, want)
+	}
+	for _, r := range got {
+		if one := e.find(t, r.ID); !reflect.DeepEqual(r, one) {
+			t.Errorf("RoomsByIDs(%s) = %+v, want as FindRoom reads it: %+v", r.Revision.Settings.Name, r, one)
+		}
+	}
+	if got, err := e.h.Voice.RoomsByIDs(ctx, nil, nil); err != nil || len(got) != 0 {
+		t.Errorf("RoomsByIDs(none) = %v, %v; want none", roomIDs(got), err)
 	}
 }
 
