@@ -36,7 +36,7 @@ require (
 	github.com/kaptinlin/messageformat-go/mf1 v0.8.6
 	github.com/mholt/acmez/v3 v3.1.7
 	github.com/microcosm-cc/bluemonday v1.0.27
-	github.com/mycroblog/schemycro v0.1.0
+	github.com/mycroblog/schemycro v0.3.0
 	github.com/oapi-codegen/runtime v1.9.1
 	github.com/pelletier/go-toml/v2 v2.4.3
 	github.com/pion/ice/v4 v4.4.9

@@ -5,8 +5,9 @@
 // of destructive changes. The dialect packages stay in the adapters, so that the build tags
 // no_sqlite and no_postgres leave them out.
 //
-// A change counts as destructive by its kind (a dropped table or column), never by the SQL of the
-// plan: SQLite rebuilds a table with DROP TABLE without losing any row.
+// A change counts as destructive by its kind (schemycro's Change.Destructive: a dropped table,
+// column or attribute, a virtual table dropped or created again), never by the SQL of the plan:
+// SQLite rebuilds a table with DROP TABLE without losing any row.
 package schemaapply
 
 import (
@@ -47,15 +48,26 @@ func (e *DestructiveError) Error() string {
 	return "the plan drops " + strings.Join(e.Drops, ", ")
 }
 
-// Drops returns what changes drop: tables, and the columns of the tables that remain.
+// Drops names what the destructive changes of changes (Change.Destructive) lose: tables, the
+// columns of the tables that remain, attributes of composite types, and virtual tables dropped
+// or created again. A destructive kind it does not name is described by Change.String.
 func Drops(changes []schemycro.Change) []string {
 	var out []string
 	for _, c := range changes {
+		if !c.Destructive() {
+			continue
+		}
 		switch c.Kind {
 		case schemycro.DropTable:
 			out = append(out, "table "+c.Table)
 		case schemycro.DropColumn:
 			out = append(out, "column "+c.Table+"."+c.Object)
+		case schemycro.DropTypeAttribute:
+			out = append(out, "attribute "+c.Table+"."+c.Object)
+		case schemycro.DropVirtualTable, schemycro.ChangeVirtualTable:
+			out = append(out, "virtual table "+c.Table)
+		default:
+			out = append(out, c.String())
 		}
 	}
 	return out
