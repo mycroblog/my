@@ -8,11 +8,12 @@ import (
 	"net/http"
 	"time"
 
+	"golang.org/x/sync/semaphore"
+
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/stream"
 	"github.com/mycroblog/my/internal/i18n"
-	"golang.org/x/sync/semaphore"
 )
 
 // BasePath is the path prefix of every client API endpoint, the server URL of api/openapi.yaml.
