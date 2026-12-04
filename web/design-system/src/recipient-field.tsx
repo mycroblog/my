@@ -2,8 +2,9 @@
 
 // The field of whom a message goes to, as mail writes it: on the raised surface with an entry's corners, its label,
 // then each person picked as a chip on the page's surface (their face, their name over their whole handle, and × to
-// remove them, a finger's target at every pointer), then where the reader types a name or a handle, which wraps to a
-// line of its own when the chips fill the line. What a search of it finds stands under it (`FoundRows`).
+// remove them, a finger's target at every pointer), then where the reader types a name or a handle, which goes on a
+// line of its own when its placeholder does not fit beside the chips. What a search of it finds stands under it
+// (`FoundRows`).
 //
 // A chip removed hands the focus on, so that the reader keeps their place: to the × of the chip after it, else of the
 // chip before it, else to where they type.
@@ -11,12 +12,15 @@
 import { createContext, use, useEffect, useRef, type ReactNode, type RefObject } from "react";
 import { tv } from "tailwind-variants/lite";
 import { IconButton } from "./icon-button";
-import { Box, Row, Stack } from "./layout";
+import { Box, Layers, Row, Stack } from "./layout";
 
 const field = tv({
   slots: {
     root: "rounded-entry bg-surface-raised px-screen-row-inline py-screen-air has-[input:focus-visible]:shadow-focus",
     label: "text-muted-text",
+    // A hidden copy of the placeholder under where the reader types makes it as wide as the placeholder, which keeps
+    // it on the chips' line or sends it to the next.
+    sizer: "invisible font-sans text-body",
     // Its line is as tall as a form's control, so that a field with no chip is a finger's target tall.
     input: [
       "box-border h-control-form appearance-none border-0 bg-transparent p-0 font-sans",
@@ -90,26 +94,31 @@ export function RecipientField({
             {label}
           </label>
           {children}
-          <Box
-            grow="typing"
-            className={s.input()}
-            as={
-              <input
-                ref={input}
-                id={id}
-                type="search"
-                value={value}
-                placeholder={placeholder}
-                autoComplete="off"
-                spellCheck={false}
-                readOnly={readOnly}
-                aria-describedby={describedBy}
-                onChange={(e) => {
-                  onChange(e.currentTarget.value);
-                }}
-              />
-            }
-          />
+          <Layers grow="typing">
+            <Box as={<span aria-hidden="true" className={s.sizer()} />}>{placeholder}</Box>
+            {/* As narrow as a letter by itself, so that the placeholder alone sets how wide it is. */}
+            <Box
+              full
+              className={s.input()}
+              as={
+                <input
+                  ref={input}
+                  id={id}
+                  type="search"
+                  size={1}
+                  value={value}
+                  placeholder={placeholder}
+                  autoComplete="off"
+                  spellCheck={false}
+                  readOnly={readOnly}
+                  aria-describedby={describedBy}
+                  onChange={(e) => {
+                    onChange(e.currentTarget.value);
+                  }}
+                />
+              }
+            />
+          </Layers>
         </Row>
       </Box>
     </Removing>
