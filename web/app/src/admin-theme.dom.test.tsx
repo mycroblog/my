@@ -6,15 +6,21 @@
 // leads back; and the page is as it was once the preview stops. The draft's form: every token, each color in light
 // and dark with the verdicts of its pairs, the defaults as placeholders, and Save refused before sending for a pair
 // under its minimum and a color half typed. Publishing and restoring, a theme the server refuses, and who reaches the
-// screen. What each screen shows at rest is the stories' (admin-theme.stories.tsx); the flow on the real server is
-// admin-theme.spec.ts's.
+// screen. The theme file (#3685): the draft exported as `theme.json`, the document `my instance theme set` takes, and a
+// file loaded into the draft's form, its unknown tokens left out and named, a file that is no theme refused, and
+// nothing saved until Save. What each screen shows at rest is the stories' (admin-theme.stories.tsx); the flow on the
+// real server is admin-theme.spec.ts's; the file's reading and writing alone is web/app-features'
+// (staff/theme/file.test.ts).
 
-import { afterEach, expect, test } from "bun:test";
+import { afterEach, expect, onTestFinished, spyOn, test } from "bun:test";
+import { color } from "@my/design-tokens";
 import { themeTokens } from "@my/design-tokens/theme";
 import type { FakeOptions } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp, words, type TestApp } from "./test/app";
+import { chooseFiles } from "./test/files";
 import { fakeApp } from "./test/server";
+import { rail } from "./test/viewport";
 
 /** What the stylesheets the page adopted say, joined. */
 const adopted = () =>
@@ -339,6 +345,227 @@ test("a theme the server refuses to restore is said in its section, with a link 
   });
   expect(within(said).getByRole("link").getAttribute("href")).toBe("/admin/theme/draft");
   expect(words(section("In effect"))).toContain("Changes2 from the default");
+});
+
+// The theme file.
+
+/**
+ * The files the app saves from now to the test's end, each as its name and its content: the browser's download is
+ * caught at the object URL it is given and at the press of its link, which happy-dom would otherwise follow.
+ */
+function savedFiles(): { name: string; blob: Blob }[] {
+  const blobs = new Map<string, Blob>();
+  const saved: { name: string; blob: Blob }[] = [];
+  const made = spyOn(URL, "createObjectURL").mockImplementation((object: Blob | MediaSource) => {
+    const url = `blob:test/${String(blobs.size)}`;
+    if (object instanceof Blob) blobs.set(url, object);
+    return url;
+  });
+  const revoked = spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
+  const pressed = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
+    const blob = blobs.get(this.getAttribute("href") ?? "");
+    if (blob !== undefined) saved.push({ name: this.download, blob });
+  });
+  onTestFinished(() => {
+    made.mockRestore();
+    revoked.mockRestore();
+    pressed.mockRestore();
+  });
+  return saved;
+}
+
+/** Waits until a status of the screen says `sentence`, and says what they said instead. */
+const statusSays = (sentence: string | RegExp) =>
+  waitFor(() => {
+    const said = screen.queryAllByRole("status").map((status) => plain(words(status)));
+    if (!said.some((line) => (typeof sentence === "string" ? line.includes(sentence) : sentence.test(line))))
+      throw new Error(`test: no status says ${String(sentence)}: ${JSON.stringify(said)}`);
+  });
+
+/** `text` without the marks that isolate a name inside a sentence. */
+const plain = (text: string) =>
+  text.replaceAll(String.fromCodePoint(0x2068), "").replaceAll(String.fromCodePoint(0x2069), "");
+
+/** A file named `name` that holds `text`, as a reader picks one. */
+const jsonFile = (text: string, name = "theme.json") => new File([text], name, { type: "application/json" });
+
+/** A file whose bytes the browser cannot read (it was moved or its permission withdrawn after it was picked). */
+class UnreadableFile extends File {
+  override text(): Promise<string> {
+    return Promise.reject(new DOMException("The file could not be read.", "NotReadableError"));
+  }
+  override arrayBuffer(): Promise<ArrayBuffer> {
+    return Promise.reject(new DOMException("The file could not be read.", "NotReadableError"));
+  }
+}
+
+/** Loads `file` with the draft form's file field. */
+const load = (app: TestApp, file: File) =>
+  chooseFiles(app, within(section("Theme file")).getByRole("button", { name: /^Load (a|another) file$/ }), file);
+
+/** The draft of the fake's `theme: { draft: true }`, as the form opens on it. */
+const fakeDraft = [
+  { token: "color-accent-text", light: "#8f3434", dark: "#ff8a80" },
+  { token: "radius-control", value: "0.75rem" },
+];
+
+test("Export saves the draft as theme.json, the document of its tokens alone, which the server takes unchanged", async () => {
+  const app = await atTheme("/admin/theme", { theme: { draft: true } });
+  const files = savedFiles();
+
+  await app.user.click(button("Export"));
+
+  await statusSays("The draft was exported to theme.json.");
+  expect(files.map((file) => file.name)).toEqual(["theme.json"]);
+  const [file] = files;
+  if (file === undefined) throw new Error("test: no file was saved");
+  const text = await file.blob.text();
+  expect(text).toEndWith("}\n");
+  const document = JSON.parse(text) as { tokens: { token: string }[] };
+  // `my instance theme set` refuses a member it does not know: `tokens` alone, each entry its name and values alone.
+  expect(Object.keys(document)).toEqual(["tokens"]);
+  expect(byName(document.tokens)).toEqual(fakeDraft);
+  for (const entry of document.tokens)
+    expect(Object.keys(entry).sort()).toEqual("value" in entry ? ["token", "value"] : ["dark", "light", "token"]);
+  // The command sends the file as the draft; the server takes it as it is.
+  const set = await app.data.api.PUT("/admin/theme/draft", { body: document });
+  expect(set.error).toBeUndefined();
+});
+
+test("a reader in Japanese exports with エクスポートする and is told so in Japanese", async () => {
+  const on = fakeApp({
+    viewer: "hana",
+    theme: { draft: true },
+    preferences: { locale: "ja", locale_follows_browser: false },
+  });
+  const app = await renderApp("/admin/theme", { on, locale: "ja" });
+  await main().findByRole("heading", { level: 1 });
+  await settled(app);
+  const files = savedFiles();
+
+  await app.user.click(await main().findByRole("button", { name: "エクスポートする" }));
+
+  await statusSays("下書きを theme.json にエクスポートしました。");
+  expect(files.map((file) => file.name)).toEqual(["theme.json"]);
+});
+
+test("without a draft there is nothing to export", async () => {
+  await atTheme("/admin/theme");
+
+  expect(words(section("Draft"))).toContain("No draft is saved.");
+  expect(main().queryAllByRole("button", { name: "Export" })).toHaveLength(0);
+});
+
+test("the draft's form opens on its theme file's section, with a field to load a file", async () => {
+  await atTheme("/admin/theme/draft", { theme: { draft: true } });
+
+  const regions = main().getAllByRole("region");
+  expect(regions.indexOf(section("Theme file"))).toBe(0);
+  expect(within(section("Theme file")).getAllByRole("button", { name: "Load a file" })).toHaveLength(1);
+});
+
+test("a theme file fills the form, leaves out and names the tokens this server does not know, and saves nothing until Save", async () => {
+  const on = fakeApp({ viewer: "hana", theme: { draft: true } });
+  const saved = on.fake.script("PUT /admin/theme/draft");
+  const app = await atTheme("/admin/theme/draft", {}, on);
+  // A file of another server's version: two of its tokens were renamed or retired here.
+  const loaded = [
+    { token: "color-accent-text", light: color.text.light, dark: color.text.dark },
+    { token: "color-quote-bar", light: color["muted-text"].light, dark: color["muted-text"].dark },
+    { token: "radius-control", value: "0.25rem" },
+  ];
+  const file = jsonFile(
+    JSON.stringify({
+      tokens: [
+        ...loaded,
+        { token: "color-link", light: color.text.light, dark: color.text.dark },
+        { token: "radius-card", value: "1rem" },
+      ],
+    }),
+    "harbor-theme.json",
+  );
+
+  await load(app, file);
+
+  await statusSays(
+    "The file's theme was loaded into the form, except 2 changes this server does not have: color-link and radius-card. Save to make it the draft.",
+  );
+  expect(colorField("Accent text", "Light")).toHaveProperty("value", color.text.light);
+  expect(colorField("Accent text", "Dark")).toHaveProperty("value", color.text.dark);
+  expect(main().getByRole("textbox", { name: "Corners of controls" })).toHaveProperty("value", "0.25rem");
+  expect(within(section("Theme file")).getAllByRole("button", { name: "Load another file" })).toHaveLength(1);
+  // Loading sent nothing: the server's draft is as it was.
+  await settled(app);
+  expect(saved.seen).toHaveLength(0);
+  const held = await app.data.api.GET("/admin/theme");
+  expect(byName(held.data?.draft?.tokens ?? [])).toEqual(fakeDraft);
+
+  await app.user.click(button("Save"));
+
+  expect(byName((await saved.arrived()).body.tokens)).toEqual(byName(loaded));
+});
+
+test("a theme file whose tokens this server all knows says it was loaded, naming nothing left out", async () => {
+  const app = await atTheme("/admin/theme/draft", { theme: { draft: true } });
+
+  await load(app, jsonFile(JSON.stringify({ tokens: [{ token: "radius-control", value: "0.25rem" }] })));
+
+  await statusSays("The file's theme was loaded into the form. Save to make it the draft.");
+  expect(main().getByRole("textbox", { name: "Corners of controls" })).toHaveProperty("value", "0.25rem");
+});
+
+test("after a file was loaded the form is unsaved: leaving asks first", async () => {
+  const app = await atTheme("/admin/theme/draft", { theme: { draft: true } });
+  await load(app, jsonFile(JSON.stringify({ tokens: [{ token: "radius-control", value: "0.25rem" }] })));
+  await statusSays("The file's theme was loaded into the form.");
+
+  await app.user.click(within(rail()).getByRole("link", { name: "Bookmarks" }));
+
+  await screen.findByRole("alertdialog", { name: "Leave without saving?" });
+  expect(app.path()).toBe("/admin/theme/draft");
+});
+
+test.each([
+  ["not JSON", "{ tokens: ["],
+  ["JSON without tokens", JSON.stringify({ title: "Not a theme" })],
+  ["JSON whose tokens are no list", JSON.stringify({ tokens: { "radius-control": "0.25rem" } })],
+  ["an entry without a token", JSON.stringify({ tokens: [{ light: "#000000", dark: "#ffffff" }] })],
+  ["an entry whose token is no string", JSON.stringify({ tokens: [{ token: 3, value: "0.25rem" }] })],
+])("a file that is %s is refused under the field, and the form keeps its values", async (_, text) => {
+  const on = fakeApp({ viewer: "hana", theme: { draft: true } });
+  const saved = on.fake.script("PUT /admin/theme/draft");
+  const app = await atTheme("/admin/theme/draft", {}, on);
+
+  await load(app, jsonFile(text, "notes.json"));
+
+  await waitFor(() => {
+    expect(words(section("Theme file"))).toContain(
+      "This file is not a theme file, so the form is unchanged. Load a file exported from Theme on this server or another one.",
+    );
+  });
+  expect(colorField("Accent text", "Light")).toHaveProperty("value", "#8f3434");
+  expect(main().getByRole("textbox", { name: "Corners of controls" })).toHaveProperty("value", "0.75rem");
+  expect(saved.seen).toHaveLength(0);
+});
+
+test("a file the browser cannot read is said under the field, and the form keeps its values", async () => {
+  const app = await atTheme("/admin/theme/draft", { theme: { draft: true } });
+  const file = new UnreadableFile(
+    [JSON.stringify({ tokens: [{ token: "radius-control", value: "0.25rem" }] })],
+    "theme.json",
+    {
+      type: "application/json",
+    },
+  );
+
+  await load(app, file);
+
+  await waitFor(() => {
+    expect(words(section("Theme file"))).toContain(
+      "The browser could not read this file, so the form is unchanged. Load it again or load another file.",
+    );
+  });
+  expect(main().getByRole("textbox", { name: "Corners of controls" })).toHaveProperty("value", "0.75rem");
 });
 
 // Who reaches it.
