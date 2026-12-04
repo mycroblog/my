@@ -532,7 +532,7 @@ module "observability" {
   source = "../modules/internal/observability-gcp"
 
   project_id     = local.project_id
-  trace_location = local.region
+  trace_location = coalesce(var.observability.trace_location, local.region)
   logs           = var.observability.logs
   metrics        = var.observability.metrics
   traces         = var.observability.traces

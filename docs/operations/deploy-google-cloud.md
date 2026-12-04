@@ -271,11 +271,12 @@ that request waits one round trip more. At the 0.1 requests a second per instanc
 always busy makes about 9.3 million spans a month, about $1.40. Unverified until the first apply.
 
 Cloud Trace keeps Cloud Run's traces only in the project's `_Trace` bucket, which Cloud Run never creates, so the module creates
-it in `region` and enables the Telemetry and Observability APIs. The traces are kept 30 days; ingestion is $0.20 per million
-spans after 2.5 million a month per billing account. A project that already has the bucket, from the Trace explorer's Enable,
-fails the apply: import it first (`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]'
-<project>/<location>/_Trace`, the location from `gcloud observability buckets list --location=- --project=<project>`).
-Google lets nobody delete the bucket, so `destroy` leaves it in the project and says so: add `-suppress-forget-errors`.
+it in `observability.trace_location`, `region` by default, and enables the Telemetry and Observability APIs. The traces are kept
+30 days; ingestion is $0.20 per million spans after 2.5 million a month per billing account. A project that already has the
+bucket, from the Trace explorer's Enable, fails the apply: set `trace_location` to its location and import it first (`tofu
+import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]' <project>/<location>/_Trace`, the location
+from `gcloud observability buckets list --location=- --project=<project>`). Google lets nobody delete the bucket, so `destroy`
+leaves it in the project and says so: add `-suppress-forget-errors`.
 
 ## Limits
 
