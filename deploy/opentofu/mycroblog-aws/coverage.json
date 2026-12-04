@@ -108,6 +108,7 @@
     "media_max_video_duration",
     "media_replaced_retention",
     "media_unattached_retention",
+    "media_upload_budget_bytes",
     "media_video",
     "metrics_listen",
     "origin_secret_previous",

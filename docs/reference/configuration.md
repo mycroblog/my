@@ -108,6 +108,7 @@ An instance setting that has never been set reads as its default, which is defin
 | [`media_unattached_retention`](#media_unattached_retention) | `MY_MEDIA_UNATTACHED_RETENTION` | `24h` | no | no |
 | [`media_replaced_retention`](#media_replaced_retention) | `MY_MEDIA_REPLACED_RETENTION` | `720h` | no | no |
 | [`media_max_av_bytes`](#media_max_av_bytes) | `MY_MEDIA_MAX_AV_BYTES` | `104857600` | no | no |
+| [`media_upload_budget_bytes`](#media_upload_budget_bytes) | `MY_MEDIA_UPLOAD_BUDGET_BYTES` | `268435456` | no | no |
 | [`media_max_video_duration`](#media_max_video_duration) | `MY_MEDIA_MAX_VIDEO_DURATION` | `5m` | no | no |
 | [`media_max_audio_duration`](#media_max_audio_duration) | `MY_MEDIA_MAX_AUDIO_DURATION` | `10m` | no | no |
 | [`custom_emoji_max_bytes`](#custom_emoji_max_bytes) | `MY_CUSTOM_EMOJI_MAX_BYTES` | `262144` | no | no |
@@ -905,6 +906,14 @@ Largest accepted video or audio upload in bytes. The file is held in memory whil
 
 - Environment variable: `MY_MEDIA_MAX_AV_BYTES`
 - Default: `104857600`
+- Required: no
+
+### `media_upload_budget_bytes`
+
+Most bytes of media uploads that the server receives and checks at once, counted by each request's declared length (the largest accepted upload for a request without one). An upload that does not fit is refused with `503` and `Retry-After` before it is read, so that uploads arriving together cannot exhaust the memory. The default, 256 MiB, holds two video or audio uploads at the default `media_max_av_bytes` and leaves the rest of a 1 GB VM to the server; raise it with the memory. One upload is always received, however large.
+
+- Environment variable: `MY_MEDIA_UPLOAD_BUDGET_BYTES`
+- Default: `268435456`
 - Required: no
 
 ### `media_max_video_duration`

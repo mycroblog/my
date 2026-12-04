@@ -331,6 +331,10 @@
     "env": "MY_MEDIA_UNATTACHED_RETENTION",
     "secret": false
   },
+  "media_upload_budget_bytes": {
+    "env": "MY_MEDIA_UPLOAD_BUDGET_BYTES",
+    "secret": false
+  },
   "media_video": {
     "env": "MY_MEDIA_VIDEO",
     "secret": false

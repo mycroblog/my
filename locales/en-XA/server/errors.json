@@ -439,6 +439,10 @@
     "defaultMessage": "[Ŧħīş ƒīŀḗḗ ƒǿǿřḿȧȧŧ īş ƞǿǿŧ şŭŭƥƥǿǿřŧḗḗḓ. Ŭƥŀǿǿȧȧḓ ȧȧ ĴƤḖƓ, ƤȠƓ, ƓĪƑ, ǿǿř ẆḗḗƀƤ īḿȧȧɠḗḗ, ȧȧƞ ḾƤ4 ǿǿř ẆḗḗƀḾ ṽīḓḗḗǿǿ, ǿǿř ȧȧƞ ḾƤ3, Ǿɠɠ, ǿǿř Ḿ4Ȧ ȧȧŭŭḓīǿǿ ƒīŀḗḗ.]",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.media_uploads_busy": {
+    "defaultMessage": "[Ŧħḗḗ şḗḗřṽḗḗř īş řḗḗƈḗḗīṽīƞɠ ŧǿǿǿǿ ḿȧȧƞẏ ŭŭƥŀǿǿȧȧḓş řīɠħŧ ƞǿǿẇ. Ŧřẏ ȧȧɠȧȧīƞ īƞ ȧȧ ḿǿǿḿḗḗƞŧ.]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.method_not_allowed": {
     "defaultMessage": "[Ŧħḗḗ {method} ḿḗḗŧħǿǿḓ īş ƞǿǿŧ ȧȧŀŀǿǿẇḗḗḓ ƒǿǿř ŧħīş řḗḗşǿǿŭŭřƈḗḗ.]",
     "description": "Generated from en by tools/i18n; do not edit."

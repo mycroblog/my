@@ -10,6 +10,7 @@ import (
 	"io"
 	"mime/multipart"
 	"net/http"
+	"strconv"
 	"strings"
 	"time"
 
@@ -67,6 +68,15 @@ const (
 	uploadOverhead = 64 << 10
 )
 
+// DefaultUploadBudget is the default of Options.UploadBudget: room for two uploads of a video
+// or audio file at the default limit, with what is left of a 1 GB VM (NFR-COST-3) for
+// everything else.
+const DefaultUploadBudget = 256 << 20
+
+// uploadRetryAfter is the Retry-After, in seconds, of an upload refused because the uploads
+// being received take the whole budget.
+const uploadRetryAfter = 10
+
 // maxPurposeBytes bounds the bytes of a purpose part, longer than every purpose.
 const maxPurposeBytes = 32
 
@@ -102,6 +112,31 @@ func (s *Server) limitBody(w http.ResponseWriter, r *http.Request, pattern strin
 	}
 	r.Body = http.MaxBytesReader(w, r.Body, n)
 	return true
+}
+
+// admitUpload takes the bytes that an upload may hold from the budget of the uploads being
+// received at once, and returns the function that gives them back. The weight is the declared
+// length of the body, or the body limit when it has none, and at most the whole budget, so
+// that an upload alone is always received. An upload that does not fit is answered 503 with
+// Retry-After before any of its body is read; admitUpload then returns false. Other operations
+// take nothing.
+func (s *Server) admitUpload(w http.ResponseWriter, r *http.Request, pattern string) (func(), bool) {
+	if pattern != uploadPattern || s.o.Media == nil {
+		return func() {}, true
+	}
+	n := r.ContentLength
+	if n <= 0 {
+		n = s.maxBody(pattern)
+	}
+	n = min(n, s.uploadBudget)
+	if !s.uploads.TryAcquire(n) {
+		// The rest of the body is not read; the connection is closed instead of drained.
+		w.Header().Set("Connection", "close")
+		w.Header().Set("Retry-After", strconv.Itoa(uploadRetryAfter))
+		s.writeProblem(w, r, http.StatusServiceUnavailable, ProblemTypeBlank, s.localizer(r).ServerErrorsMediaUploadsBusy(), "")
+		return nil, false
+	}
+	return func() { s.uploads.Release(n) }, true
 }
 
 func (s *Server) writeTooLarge(w http.ResponseWriter, r *http.Request, pattern string) {

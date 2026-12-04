@@ -205,9 +205,15 @@ func (s *Server) guard(pattern string, next http.Handler) http.Handler {
 			s.writeProblem(w, r, http.StatusNotFound, ProblemTypeBlank, s.localizer(r).ServerErrorsNotFound(), "")
 			return
 		}
-		if s.limitBody(w, r, pattern) {
-			s.serveIdempotent(w, r, pattern, a, next)
+		if !s.limitBody(w, r, pattern) {
+			return
 		}
+		release, ok := s.admitUpload(w, r, pattern)
+		if !ok {
+			return
+		}
+		defer release()
+		s.serveIdempotent(w, r, pattern, a, next)
 	})
 }
 

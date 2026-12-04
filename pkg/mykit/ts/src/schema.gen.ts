@@ -2465,9 +2465,11 @@ export interface paths {
          *     and audio files are set by the operator (`media_max_av_bytes`,
          *     `media_max_video_duration`, `media_max_audio_duration` in the server configuration).
          *
-         *     A body larger than the size limit is refused with a 413 before it is read. Uploads
-         *     count against a limit per account besides the API-wide one. Only the uploader can
-         *     read and change the file.
+         *     A body larger than the size limit is refused with a 413 before it is read. An upload
+         *     that arrives while the server is receiving as many bytes of uploads as it allows
+         *     (`media_upload_budget_bytes`) is refused with a 503 and `Retry-After` before it is
+         *     read. Uploads count against a limit per account besides the API-wide one. Only the
+         *     uploader can read and change the file.
          */
         post: operations["uploadMedia"];
         delete?: never;

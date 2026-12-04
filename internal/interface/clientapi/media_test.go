@@ -45,16 +45,27 @@ type fakeMedia struct {
 	purposes map[string]content.MediaPurpose
 	// posters are the posters of the uploads.
 	posters map[string][]byte
+	// held, when not nil, receives each upload once its content is read, which then waits for
+	// release or for its request to end.
+	held, release chan struct{}
 }
 
 func newFakeMedia() *fakeMedia {
 	return &fakeMedia{files: map[string]appcontent.Media{}, attached: map[string]bool{}, purposes: map[string]content.MediaPurpose{}, posters: map[string][]byte{}}
 }
 
-func (f *fakeMedia) Upload(_ context.Context, in appcontent.UploadInput) (appcontent.Media, error) {
+func (f *fakeMedia) Upload(ctx context.Context, in appcontent.UploadInput) (appcontent.Media, error) {
 	data, err := io.ReadAll(in.Content)
 	if err != nil {
 		return appcontent.Media{}, err
+	}
+	if f.held != nil {
+		f.held <- struct{}{}
+		select {
+		case <-f.release:
+		case <-ctx.Done():
+			return appcontent.Media{}, ctx.Err()
+		}
 	}
 	if err := content.ValidateMediaDescription(in.Description); err != nil {
 		return appcontent.Media{}, err
@@ -569,6 +580,97 @@ func TestUploadMediaBodyLimit(t *testing.T) {
 	res := e.send(t, http.MethodPatch, "/media/01890a5d-ac96-774b-bcce-000000000001", "bob-write", "application/json",
 		strings.NewReader(`{"description": "`+strings.Repeat("a", 1<<20)+`"}`))
 	wantProblem(t, res, http.StatusRequestEntityTooLarge, clientapi.ProblemTypeBlank)
+}
+
+// TestUploadMediaBudget checks that uploads received at once share the budget by their declared
+// length, that one that does not fit is refused before it is read, and that every upload gives
+// its share back however it ends.
+func TestUploadMediaBudget(t *testing.T) {
+	m := newFakeMedia()
+	m.held, m.release = make(chan struct{}), make(chan struct{})
+	body, contentType := multipartBody(t, png())
+	data, err := io.ReadAll(body)
+	if err != nil {
+		t.Fatal(err)
+	}
+	size := int64(len(data))
+	// Two uploads fit and a third does not. The budget is under the body limit, so that a
+	// request without a length, which weighs the whole budget, is received only when no other
+	// upload holds any of it.
+	budget := 2*size + size/2
+	e := newAuthEnv(t, func(o *clientapi.Options) { o.Media, o.UploadBudget = m, budget })
+	e.auth.tokens["bob-write"] = bearer("write", bobAccountID)
+
+	newRequest := func(ctx context.Context, length int64, body io.Reader) *http.Request {
+		req := httptest.NewRequestWithContext(ctx, http.MethodPost, clientapi.BasePath+"/media", body)
+		req.ContentLength = length
+		req.Header.Set("Content-Type", contentType)
+		req.Header.Set("Authorization", "Bearer bob-write")
+		req.Header.Set("Accept-Language", "en")
+		return req
+	}
+	// start sends an upload in the background and waits until the service holds it.
+	start := func(ctx context.Context) <-chan int {
+		done := make(chan int, 1)
+		go func() {
+			rec := httptest.NewRecorder()
+			e.h.ServeHTTP(rec, newRequest(ctx, size, bytes.NewReader(data)))
+			done <- rec.Code
+		}()
+		<-m.held
+		return done
+	}
+	// lengthless sends an upload without a length, held for nothing, and returns its status.
+	lengthless := func() int {
+		rec := httptest.NewRecorder()
+		go func() { <-m.held; m.release <- struct{}{} }()
+		e.h.ServeHTTP(rec, newRequest(t.Context(), -1, bytes.NewReader(data)))
+		return rec.Code
+	}
+
+	first, second := start(t.Context()), start(t.Context())
+	req := newRequest(t.Context(), size, unreadBody{t})
+	req.Header.Set("Content-Length", strconv.FormatInt(size, 10))
+	res := e.spec.Serve(t, e.h, req)
+	wantProblem(t, res, http.StatusServiceUnavailable, clientapi.ProblemTypeBlank)
+	if res.Header.Get("Retry-After") == "" {
+		t.Error("no Retry-After")
+	}
+	m.release <- struct{}{}
+	m.release <- struct{}{}
+	if a, b := <-first, <-second; a != http.StatusAccepted || b != http.StatusAccepted {
+		t.Fatalf("uploads within the budget = %d, %d", a, b)
+	}
+	if code := lengthless(); code != http.StatusAccepted {
+		t.Fatalf("after uploads that succeeded, a lengthless upload = %d, want 202", code)
+	}
+
+	// An upload that fails gives its share back.
+	failed, contentType2 := multipartBody(t, part{name: "file", data: []byte("not an image")})
+	failedData, err := io.ReadAll(failed)
+	if err != nil {
+		t.Fatal(err)
+	}
+	rec := httptest.NewRecorder()
+	req = newRequest(t.Context(), int64(len(failedData)), bytes.NewReader(failedData))
+	req.Header.Set("Content-Type", contentType2)
+	go func() { <-m.held; m.release <- struct{}{} }()
+	e.h.ServeHTTP(rec, req)
+	if rec.Code != http.StatusUnsupportedMediaType {
+		t.Fatalf("a failed upload = %d", rec.Code)
+	}
+	if code := lengthless(); code != http.StatusAccepted {
+		t.Fatalf("after an upload that failed, a lengthless upload = %d, want 202", code)
+	}
+
+	// So does one whose client goes away while it is checked.
+	ctx, cancel := context.WithCancel(t.Context())
+	gone := start(ctx)
+	cancel()
+	<-gone
+	if code := lengthless(); code != http.StatusAccepted {
+		t.Fatalf("after an upload that was cancelled, a lengthless upload = %d, want 202", code)
+	}
 }
 
 func TestUploadMediaRateLimit(t *testing.T) {

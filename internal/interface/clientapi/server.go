@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"time"
 
+	"golang.org/x/sync/semaphore"
+
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/stream"
@@ -120,6 +122,9 @@ type Options struct {
 	// Media runs the media use cases and presents profile images; nil serves no media
 	// operation (they fail with 500) and presents no images.
 	Media MediaFiles
+	// UploadBudget bounds the bytes of the media uploads being received at once; an upload
+	// that does not fit is refused with 503 and Retry-After. Zero is DefaultUploadBudget.
+	UploadBudget int64
 	// Graph reads and changes follows, blocks, and mutes.
 	Graph Graph
 	// Subscriptions runs the viewer's subscriptions to new posts; nil answers their operations
@@ -483,6 +488,9 @@ type Server struct {
 	public *publicDispatch
 	// idempotencyKey holds the key of IdempotencySecret once it is loaded.
 	idempotencyKey idempotencySecret
+	// uploads holds the bytes of the media uploads being received, out of uploadBudget.
+	uploads      *semaphore.Weighted
+	uploadBudget int64
 }
 
 var _ StrictServerInterface = (*Server)(nil)
@@ -510,9 +518,13 @@ func New(o Options) *Server {
 	if o.Authenticator == nil {
 		o.Authenticator = noTokens{}
 	}
+	if o.UploadBudget <= 0 {
+		o.UploadBudget = DefaultUploadBudget
+	}
 	meter := kernel.MeterOrNop(o.Meter)
 	s := &Server{o: o, streams: meter.UpDownCounter(StreamConnections), signals: meter.Counter(StreamSignals),
-		home: newHomeGate(), deleted: newAudienceGate(), edited: newAudienceGate(), public: newPublicDispatch()}
+		home: newHomeGate(), deleted: newAudienceGate(), edited: newAudienceGate(), public: newPublicDispatch(),
+		uploads: semaphore.NewWeighted(o.UploadBudget), uploadBudget: o.UploadBudget}
 	if b, ok := o.Authenticator.(bearerBatch); ok {
 		every := o.StreamHeartbeat
 		if every <= 0 {
