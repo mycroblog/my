@@ -7,7 +7,7 @@ Where the logs, the metrics, the traces, and the error reports of a server on Cl
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `project_id` | required | The project of the service, where the APIs are enabled |
-| `trace_location` | required | Where the `_Trace` bucket keeps the spans: a region, or `us` or `eu`. `mycroblog-gcp` gives its `region`. It cannot change once the bucket exists |
+| `trace_location` | required | Where the `_Trace` bucket keeps the spans: a region, or `us` or `eu`. `mycroblog-gcp` gives its `observability.trace_location`, `region` by default. It cannot change once the bucket exists |
 | `logs` | `cloud-logging` | Or `settings` |
 | `metrics` | `cloud-monitoring` | Or `settings` |
 | `traces` | `cloud-trace` | Or `settings` |

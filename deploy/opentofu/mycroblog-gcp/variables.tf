@@ -418,13 +418,14 @@ variable "monitoring" {
 }
 
 variable "observability" {
-  description = "Where the logs, the metrics, the traces, and the error reports go. The defaults are Google Cloud's own destinations, whose APIs the module enables: logs = cloud-logging (the lines in the shape of Cloud Logging, linked to their traces), metrics = cloud-monitoring (Cloud Run's metrics, and the log-based metrics of monitoring), traces = cloud-trace (the trace Cloud Run records of each request; server_spans = true adds the server's own spans, which it sends to the Telemetry API itself), errors = error-reporting (which reads the error report line). The server exports nothing itself for them. settings leaves a signal to the settings input: errors = settings with errors_exporter = sentry in settings and errors_sentry_dsn in secrets, for one."
+  description = "Where the logs, the metrics, the traces, and the error reports go. The defaults are Google Cloud's own destinations, whose APIs the module enables: logs = cloud-logging (the lines in the shape of Cloud Logging, linked to their traces), metrics = cloud-monitoring (Cloud Run's metrics, and the log-based metrics of monitoring), traces = cloud-trace (the trace Cloud Run records of each request, kept in the _Trace bucket at trace_location, region by default, which cannot change once the bucket exists; server_spans = true adds the server's own spans, which it sends to the Telemetry API itself), errors = error-reporting (which reads the error report line). The server exports nothing itself for them. settings leaves a signal to the settings input: errors = settings with errors_exporter = sentry in settings and errors_sentry_dsn in secrets, for one."
   type = object({
-    logs         = optional(string, "cloud-logging")
-    metrics      = optional(string, "cloud-monitoring")
-    traces       = optional(string, "cloud-trace")
-    server_spans = optional(bool, false)
-    errors       = optional(string, "error-reporting")
+    logs           = optional(string, "cloud-logging")
+    metrics        = optional(string, "cloud-monitoring")
+    traces         = optional(string, "cloud-trace")
+    trace_location = optional(string)
+    server_spans   = optional(bool, false)
+    errors         = optional(string, "error-reporting")
   })
   default  = {}
   nullable = false
