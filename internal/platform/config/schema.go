@@ -560,14 +560,14 @@ var schema = []field{
 	},
 	{
 		key:   "media_max_av_bytes",
-		doc:   "Largest accepted video or audio upload in bytes. The file is held in memory while it is checked and remuxed, so this also bounds the memory of one upload.",
+		doc:   "Largest accepted video or audio upload in bytes. An upload is written to a file in the system's temporary directory (`TMPDIR`, `/tmp` by default) while it is checked, so the directory needs room for the uploads received at once (`media_upload_budget_bytes`); where it is in memory, as on Cloud Run, they take memory instead. The processing job that remuxes the file holds it in memory, so this also bounds the memory of one job.",
 		def:   strconv.Itoa(100 << 20),
 		check: checkPositiveInt,
 		set:   func(c *Config, v string) { c.MediaMaxAVBytes, _ = strconv.ParseInt(v, 10, 64) },
 	},
 	{
 		key:   "media_upload_budget_bytes",
-		doc:   "Most bytes of media uploads that the server receives and checks at once, counted by each request's declared length (the largest accepted upload for a request without one). An upload that does not fit is refused with `503` and `Retry-After` before it is read, so that uploads arriving together cannot exhaust the memory. The default, 256 MiB, holds two video or audio uploads at the default `media_max_av_bytes` and leaves the rest of a 1 GB VM to the server; raise it with the memory. One upload is always received, however large.",
+		doc:   "Most bytes of media uploads that the server receives and checks at once, counted by each request's declared length (the largest accepted upload for a request without one). An upload that does not fit is refused with `503` and `Retry-After` before it is read, so that uploads arriving together cannot exhaust the memory or the temporary directory. The default, 256 MiB, holds two video or audio uploads at the default `media_max_av_bytes` and leaves the rest of a 1 GB VM to the server; raise it with the memory. One upload is always received, however large.",
 		def:   strconv.Itoa(256 << 20),
 		check: checkPositiveInt,
 		set:   func(c *Config, v string) { c.MediaUploadBudgetBytes, _ = strconv.ParseInt(v, 10, 64) },
