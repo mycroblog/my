@@ -1,5 +1,17 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Request a feature
+    url: https://github.com/mycroblog/my/discussions/new?category=ideas
+    about: Feature requests start as a discussion in Ideas, in Japanese or English. A maintainer opens the issue.
+  - name: Report a bug
+    url: https://github.com/mycroblog/my/discussions/new?category=bug-reports
+    about: Bug reports start as a discussion in Bug reports. A maintainer opens the issue once they reproduce it.
+  - name: Report a federation problem
+    url: https://github.com/mycroblog/my/discussions/new?category=federation
+    about: Something that goes wrong between mycroblog and Mastodon, Misskey, GoToSocial, or another server.
+  - name: Ask a question
+    url: https://github.com/mycroblog/my/discussions/categories/q-a
+    about: Questions about using or running mycroblog.
   - name: Report a security vulnerability
     url: https://github.com/mycroblog/my/security/advisories/new
     about: Report vulnerabilities privately, never in a public issue. See SECURITY.md for what to include.

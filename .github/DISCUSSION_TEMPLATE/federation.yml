@@ -1,0 +1,36 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        ほかのサーバーとのやりとりで起きたことを書いてください。日本語でも英語でも書けます。迷ったら日本語でどうぞ。
+        Tell us what happened between mycroblog and another server, in Japanese or English.
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと / What happened
+      description: 例「Misskey からのリアクションが表示されない」 / For example, "reactions from Misskey do not show".
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動作 / What you expected
+    validations:
+      required: true
+  - type: input
+    id: remote
+    attributes:
+      label: 相手のサーバーとそのバージョン / The other server and its version
+      placeholder: "Mastodon 4.5, Misskey 2025.x, GoToSocial 0.20"
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: mycroblog のバージョン / mycroblog version
+      placeholder: v0.1.0
+  - type: textarea
+    id: links
+    attributes:
+      label: 投稿やアカウントの URL / URLs of the posts or accounts
+      description: 公開してよいものだけを書いてください。 / Only URLs you are fine sharing in public.

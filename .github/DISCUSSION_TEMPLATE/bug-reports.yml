@@ -1,0 +1,43 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        日本語でも英語でも書けます。迷ったら日本語でどうぞ。メンテナが再現を確認したら Issue にします。
+        Write in Japanese or English. A maintainer turns the report into an issue once they reproduce it.
+
+        **脆弱性はここに書かず、[非公開で報告](https://github.com/mycroblog/my/security/advisories/new)してください。**
+        **Never report a security vulnerability here: [report it privately](https://github.com/mycroblog/my/security/advisories/new).**
+  - type: textarea
+    id: what
+    attributes:
+      label: 起きたこと / What happened
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期待した動作 / What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: 再現手順 / Steps to reproduce
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: バージョン / Version
+      description: サーバー管理者は `my version` で確認できます。分からなければ空欄で構いません。 / Operators get it from `my version`. Leave it empty if you do not know.
+      placeholder: v0.1.0
+  - type: input
+    id: target
+    attributes:
+      label: 動かしている環境 / How the server runs
+      placeholder: "self-hosted docker, sqlite, queue-db"
+  - type: input
+    id: client
+    attributes:
+      label: ブラウザ・OS / Browser and OS
+      placeholder: "Safari 26, iOS 26"

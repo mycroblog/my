@@ -114,7 +114,11 @@ mycroblog is supported by its sponsors. Thank you! To join them, see
   <a href="https://github.com/sponsors/mycroblog"><img src="https://sponsors.mycroblog.dev/sponsors.svg" alt="Sponsors of mycroblog"></a>
 </p>
 
-## Contributing
+## Community
+
+Ask questions, request features, and report bugs in
+[GitHub Discussions](https://github.com/mycroblog/my/discussions), in Japanese or English. Report security
+vulnerabilities privately, as [SECURITY.md](SECURITY.md) says.
 
 To work on mycroblog, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
