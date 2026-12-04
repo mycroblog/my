@@ -8,9 +8,17 @@
 import type { ThemeTokenValue } from "@my/app-data";
 import { themeTokensByName } from "./tokens";
 
-/** The file of the set `tokens`, as the CLI reads it. */
-export const themeFileOf = (tokens: readonly ThemeTokenValue[]): Blob =>
-  new Blob([`${JSON.stringify({ tokens }, null, 2)}\n`], { type: "application/json" });
+/** The file of the set `tokens`, as the CLI reads it: each entry its token and values alone, as the CLI refuses any
+ * other member. */
+export const themeFileOf = (tokens: readonly ThemeTokenValue[]): Blob => {
+  const entries = tokens.map(({ token, light, dark, value }) => ({
+    token,
+    ...(light === undefined ? {} : { light }),
+    ...(dark === undefined ? {} : { dark }),
+    ...(value === undefined ? {} : { value }),
+  }));
+  return new Blob([`${JSON.stringify({ tokens: entries }, null, 2)}\n`], { type: "application/json" });
+};
 
 /** What a theme file holds: the overrides this server knows, and the names of those it left out. */
 export type ThemeFile = { readonly tokens: readonly ThemeTokenValue[]; readonly dropped: readonly string[] };
