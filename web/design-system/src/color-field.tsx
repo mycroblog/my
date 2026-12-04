@@ -126,6 +126,8 @@ const field = tv({
       "aria-invalid:-outline-offset-[var(--form-page-invalid)] aria-invalid:outline-text",
     ],
     pairs: "list-none p-0 text-caption",
+    // The other color's name breaks between phrases and leaves no character alone on its last line.
+    pairName: "[text-wrap:pretty] [word-break:auto-phrase]",
     // What the pair looks like: a picture of text on its background, in the type's face.
     sample: "font-sans font-strong",
     pass: "text-muted-text",
@@ -260,7 +262,7 @@ function SchemeColor({
                 <PairSample fg={fg} bg={bg} className={whole ? s.sample() : `${s.sample()} ${s.stale()}`} />
               </Row>
               <Row as="span" grow align="center" justify="between" gap="entry-caption">
-                <span>{pair.label}</span>
+                <span className={s.pairName()}>{pair.label}</span>
                 {whole && (
                   <Row
                     as="span"
