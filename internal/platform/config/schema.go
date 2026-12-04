@@ -566,6 +566,13 @@ var schema = []field{
 		set:   func(c *Config, v string) { c.MediaMaxAVBytes, _ = strconv.ParseInt(v, 10, 64) },
 	},
 	{
+		key:   "media_upload_budget_bytes",
+		doc:   "Most bytes of media uploads that the server receives and checks at once, counted by each request's declared length (the largest accepted upload for a request without one). An upload that does not fit is refused with `503` and `Retry-After` before it is read, so that uploads arriving together cannot exhaust the memory. The default, 256 MiB, holds two video or audio uploads at the default `media_max_av_bytes` and leaves the rest of a 1 GB VM to the server; raise it with the memory. One upload is always received, however large.",
+		def:   strconv.Itoa(256 << 20),
+		check: checkPositiveInt,
+		set:   func(c *Config, v string) { c.MediaUploadBudgetBytes, _ = strconv.ParseInt(v, 10, 64) },
+	},
+	{
 		key:   "media_max_video_duration",
 		doc:   "Longest accepted video upload, as a Go duration such as `5m`.",
 		def:   "5m",

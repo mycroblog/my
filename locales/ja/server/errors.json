@@ -171,6 +171,10 @@
     "defaultMessage": "このファイル形式には対応していません。JPEG・PNG・GIF・WebP の画像、MP4・WebM の動画、MP3・Ogg・M4A の音声をアップロードしてください。",
     "description": "API error title for HTTP 415 when an uploaded file is not an accepted image, video, or audio format, or its declared type does not match its content. JPEG, PNG, GIF, WebP, MP4, WebM, MP3, Ogg, M4A are format names (not translated)."
   },
+  "errors.media_uploads_busy": {
+    "defaultMessage": "サーバーが受け取っているアップロードが多すぎます。少し待ってからもう一度試してください。",
+    "description": "Title of the HTTP 503 API error when the server is already receiving as many media uploads as its memory allows; the client may retry after the Retry-After header."
+  },
   "errors.method_not_allowed": {
     "defaultMessage": "このリソースでは {method} メソッドを使用できません。",
     "description": "API error message for HTTP 405. {method} is the HTTP method, e.g. DELETE (not translated)."

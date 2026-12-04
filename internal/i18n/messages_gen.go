@@ -1769,6 +1769,13 @@ func (l *Localizer) ServerErrorsMediaUnsupportedFormat() string {
 	return l.format("server:errors.media_unsupported_format", nil)
 }
 
+// ServerErrorsMediaUploadsBusy formats "server:errors.media_uploads_busy". Title of the HTTP 503 API error when the server is already receiving as many media uploads as its memory allows; the client may retry after the Retry-After header.
+//
+//	en: The server is receiving too many uploads right now. Try again in a moment.
+func (l *Localizer) ServerErrorsMediaUploadsBusy() string {
+	return l.format("server:errors.media_uploads_busy", nil)
+}
+
 // ServerErrorsMethodNotAllowed formats "server:errors.method_not_allowed". API error message for HTTP 405. {method} is the HTTP method, e.g. DELETE (not translated).
 //
 //	en: The {method} method is not allowed for this resource.

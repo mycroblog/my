@@ -172,9 +172,10 @@ type Config struct {
 	MediaUnattachedTTL     time.Duration
 	MediaReplacedRetention time.Duration
 	// Limits of video and audio uploads (ADR-0005 §9).
-	MediaMaxAVBytes       int64
-	MediaMaxVideoDuration time.Duration
-	MediaMaxAudioDuration time.Duration
+	MediaMaxAVBytes        int64
+	MediaUploadBudgetBytes int64
+	MediaMaxVideoDuration  time.Duration
+	MediaMaxAudioDuration  time.Duration
 	// CustomEmojiMaxBytes bounds the image of a local custom emoji as uploaded.
 	CustomEmojiMaxBytes int64
 	// RemoteCustomEmojiMaxBytes bounds the image of a remote custom emoji that the media proxy
@@ -512,6 +513,7 @@ func (c *Config) LogValue() slog.Value {
 		slog.Duration("media_unattached_retention", c.MediaUnattachedTTL),
 		slog.Duration("media_replaced_retention", c.MediaReplacedRetention),
 		slog.Int64("media_max_av_bytes", c.MediaMaxAVBytes),
+		slog.Int64("media_upload_budget_bytes", c.MediaUploadBudgetBytes),
 		slog.Duration("media_max_video_duration", c.MediaMaxVideoDuration),
 		slog.Duration("media_max_audio_duration", c.MediaMaxAudioDuration),
 		slog.Int64("custom_emoji_max_bytes", c.CustomEmojiMaxBytes),
