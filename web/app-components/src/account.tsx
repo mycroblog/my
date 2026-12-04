@@ -6,7 +6,15 @@
 // all the same (an event's organizer, `unavailable`) is named as unavailable, with no avatar and no link; an account
 // found to pick as whom a message goes to, a row pressed whole; and one picked, a chip of the To field.
 
-import { AccountPickRow as PickRow, AccountRow as Row, Avatar, Button, RecipientChip, StateText, useLocale } from "@my/design-system";
+import {
+  AccountPickRow as PickRow,
+  AccountRow as Row,
+  Avatar,
+  Button,
+  RecipientChip,
+  StateText,
+  useLocale,
+} from "@my/design-system";
 import { useRef, type ReactNode, type Ref } from "react";
 import { stringsIn } from "./locale";
 import { accountPath } from "./paths";
