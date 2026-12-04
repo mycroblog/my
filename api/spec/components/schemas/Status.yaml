@@ -188,6 +188,8 @@ properties:
     $ref: ./Poll.yaml
   card:
     $ref: ./LinkCard.yaml
+  voice_room:
+    $ref: ./StatusVoiceRoom.yaml
   quote:
     description: |
       The status that this status quotes; omitted when it quotes none, and in a
