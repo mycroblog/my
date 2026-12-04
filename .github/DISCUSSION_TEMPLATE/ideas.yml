@@ -1,0 +1,30 @@
+body:
+  - type: markdown
+    attributes:
+      value: |
+        日本語でも英語でも書けます。迷ったら日本語でどうぞ。似た提案がすでにあれば、新しく立てずにその提案に 👍 を付けてください。
+        Write in Japanese or English. If a similar idea is already here, give it a 👍 instead of opening a new one.
+  - type: textarea
+    id: problem
+    attributes:
+      label: 困っていること / The problem
+      description: 何ができなくて困っているか、どんな場面で起きるか。解決策より先に書いてください。 / What you cannot do today, and when it happens. Describe it before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: workaround
+    attributes:
+      label: いまの回避策 / How you work around it today
+  - type: textarea
+    id: proposal
+    attributes:
+      label: 解決策の案 / A solution you have in mind
+  - type: dropdown
+    id: who
+    attributes:
+      label: 誰が困っているか / Who it is for
+      multiple: true
+      options:
+        - 利用者 / People who use a server
+        - サーバー管理者・モデレーター / Operators and moderators
+        - 開発者（API・bot・プラグイン） / Developers (API, bots, plugins)
