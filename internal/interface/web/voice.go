@@ -48,13 +48,9 @@ func voiceRoomID(p string) (string, bool) {
 	return id, true
 }
 
-// The pages of the rooms that show no summary.
-var (
-	// errNoVoiceRoom reports an unknown room, an ID that names none, or the voice chat off.
-	errNoVoiceRoom = errors.New("web: no such room")
-	// errNoVoiceSummary reports a room whose page shows no summary.
-	errNoVoiceSummary = errors.New("web: the room shows no summary")
-)
+// errNoVoiceRoom reports an unknown room, an ID that names none, or the voice chat off: its page
+// is the hidden shell.
+var errNoVoiceRoom = errors.New("web: no such room")
 
 // serveVoiceRoom serves the shell of the page of a room.
 func (h *Handler) serveVoiceRoom(w http.ResponseWriter, r *http.Request, roomID string) {
@@ -63,8 +59,6 @@ func (h *Handler) serveVoiceRoom(w http.ResponseWriter, r *http.Request, roomID 
 	switch {
 	case errors.Is(err, errNoVoiceRoom):
 		h.serveHidden(w, r)
-	case errors.Is(err, errNoVoiceSummary):
-		h.serveShell(w, r)
 	case err != nil:
 		h.fail(w, r, err)
 	default:
@@ -73,10 +67,11 @@ func (h *Handler) serveVoiceRoom(w http.ResponseWriter, r *http.Request, roomID 
 	}
 }
 
-// renderVoiceRoom renders the shell of a room that shows its summary, in the instance's default
-// locale: an open room is titled with its name and host and described by its description, and
-// an ended one shows only its name and that it ended. The pages of the rooms are never indexed:
-// a room is for the moment it is open.
+// renderVoiceRoom renders the shell of a room, in the instance's default locale: an open room
+// that shows its summary is titled with its name and host and described by its description, and
+// an ended one shows only its name and that it ended; a room that shows no summary, open or
+// ended, says only that it is a voice chat room of this server that its users join (ADR-0100
+// §9). The pages of the rooms are never indexed: a room is for the moment it is open.
 func (h *Handler) renderVoiceRoom(ctx context.Context, roomID string) (document, error) {
 	if !uuidPattern.MatchString(roomID) {
 		return document{}, errNoVoiceRoom
@@ -87,18 +82,21 @@ func (h *Handler) renderVoiceRoom(ctx context.Context, roomID string) (document,
 		return document{}, err
 	case !found:
 		return document{}, errNoVoiceRoom
-	case !s.Shown:
-		return document{}, errNoVoiceSummary
 	}
 	lang := h.instanceLocale(ctx)
 	l := h.o.Messages.Localizer(lang)
+	server := h.instanceName(ctx)
 	meta := previewMeta{
-		Type: ogTypeWebsite, SiteName: h.instanceName(ctx), URL: "https://" + h.o.Host + pathVoicePrefix + roomID, Locale: ogLocale(lang),
+		Type: ogTypeWebsite, SiteName: server, URL: "https://" + h.o.Host + pathVoicePrefix + roomID, Locale: ogLocale(lang),
 	}
 	state := "open"
-	if s.Ended {
+	switch {
+	case !s.Shown:
+		meta.Title, state = l.ServerPreviewVoiceRoomClosed(server), "closed"
+		meta.Description = l.ServerPreviewVoiceRoomClosedDescription(server)
+	case s.Ended:
 		meta.Title, state = l.ServerPreviewVoiceRoomEnded(s.Name), "ended"
-	} else {
+	default:
 		meta.Title = l.ServerPreviewVoiceRoomOpen(i18n.ServerPreviewVoiceRoomOpenArgs{Host: s.HostName, Room: s.Name})
 		meta.Description = description(s.Description)
 	}

@@ -4188,6 +4188,20 @@ func (l *Localizer) ServerPreviewTitle(args ServerPreviewTitleArgs) string {
 	return l.format("server:preview.title", map[string]any{"handle": args.Handle, "name": args.Name})
 }
 
+// ServerPreviewVoiceRoomClosed formats "server:preview.voice_room_closed". Title of the link preview (og:title and the page title) of a voice chat room whose summary the instance does not show: it names nothing of the room, open or ended. {server} is the instance's name.
+//
+//	en: A voice chat room on {server}
+func (l *Localizer) ServerPreviewVoiceRoomClosed(server string) string {
+	return l.format("server:preview.voice_room_closed", map[string]any{"server": server})
+}
+
+// ServerPreviewVoiceRoomClosedDescription formats "server:preview.voice_room_closed_description". Description of the link preview (og:description) of a voice chat room whose summary the instance does not show, under preview.voice_room_closed. {server} is the instance's name.
+//
+//	en: Only the users of {server} can join it.
+func (l *Localizer) ServerPreviewVoiceRoomClosedDescription(server string) string {
+	return l.format("server:preview.voice_room_closed_description", map[string]any{"server": server})
+}
+
 // ServerPreviewVoiceRoomEnded formats "server:preview.voice_room_ended". Title of the link preview (og:title and the page title) of a voice chat room that has ended, shown only when the instance shows the summaries of its rooms. {room} is the room's name.
 //
 //	en: {room}: this voice chat has ended

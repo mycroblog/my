@@ -216,9 +216,9 @@ func TestVoiceSurfacesThroughAPI(t *testing.T) {
 	if sum.State != clientapi.VoiceRoomSummaryStateOpen || sum.Name != nil || sum.Host != nil {
 		t.Errorf("summary of a room of the followers = %+v, want the state only", sum)
 	}
-	// The generic shell has only the site-wide preview, which has no URL of its own.
-	if body := page(); strings.Contains(body, "og:url") {
-		t.Errorf("the page of a room that shows no summary carries a preview of its own:\n%s", body)
+	// The preview of a room that shows no summary tells only that it is a room of this server.
+	if body := page(); !strings.Contains(body, "/voice/"+room) || strings.Contains(body, "Go talk") || strings.Contains(body, "About Go") {
+		t.Errorf("the page of a room that shows no summary has no preview of its own, or names the room:\n%s", body)
 	}
 	e.want(e.do(http.MethodPatch, "/admin/settings", alice.token, map[string]any{"values": map[string]string{"voice_public_summary": "true"}}, nil), http.StatusOK, "show the summaries")
 	sum = clientapi.VoiceRoomSummary{}

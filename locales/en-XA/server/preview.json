@@ -43,6 +43,14 @@
     "defaultMessage": "[{name} (@{handle})]",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "preview.voice_room_closed": {
+    "defaultMessage": "[Ȧ ṽǿǿīƈḗḗ ƈħȧȧŧ řǿǿǿǿḿ ǿǿƞ {server}]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
+  "preview.voice_room_closed_description": {
+    "defaultMessage": "[Ǿƞŀẏ ŧħḗḗ ŭŭşḗḗřş ǿǿƒ {server} ƈȧȧƞ ĵǿǿīƞ īŧ.]",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "preview.voice_room_ended": {
     "defaultMessage": "[{room}: ŧħīş ṽǿǿīƈḗḗ ƈħȧȧŧ ħȧȧş ḗḗƞḓḗḗḓ]",
     "description": "Generated from en by tools/i18n; do not edit."
