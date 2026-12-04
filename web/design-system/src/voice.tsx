@@ -2,8 +2,8 @@
 
 // The parts of a voice chat room (ADR-0100 §5, §8, §10): who is in it, as tiles on its stage (the host, the co-hosts
 // and the speakers) and as compact tiles in the long list of its listeners; the emoji reactions that rise over the
-// stage and are gone; a room as a line of a list (the rooms' screen, a hashtag's page, a profile); and the room's
-// bar of controls (the microphone, a raised hand, a reaction, leaving). The call's bar, which crosses the screens, is
+// stage and are gone; a room as a line of a list (the rooms' screen, a hashtag's page, a profile); a room as the card
+// of a post that links to it (§17), open with a way in, or ended; and the room's bar of controls (the microphone, a raised hand, a reaction, leaving). The call's bar, which crosses the screens, is
 // the frame's (shell.tsx).
 //
 // Everything is drawn in the text's color on the page's surface, with no hue: who speaks has a ring of the text's
@@ -18,6 +18,7 @@ import { Children, cloneElement, Fragment, type ReactElement } from "react";
 import { Button as AriaButton, Heading, Link, Toolbar } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Avatar } from "./avatar";
+import { ActsOn, LinkButton, raisedSurface } from "./button";
 import { usePreviewStill } from "./preview";
 import { Faces } from "./faces";
 import { Icon, icons, type IconName } from "./icons";
@@ -462,6 +463,132 @@ export function RoomLine({ href, name, icon, caption, count, speakers = [] }: Ro
         </Faces>
       )}
     </Row>
+  );
+}
+
+/** One of the people of a room as its card shows them: the name, which the initials come from, and the avatar's image. */
+export type RoomPerson = { name: string; src?: string | undefined };
+
+export type RoomCardProps = {
+  /** The room's name, on two lines at most. */
+  name: string;
+  /** Its icon emoji: a Unicode emoji, or a `CustomEmoji`; without one, the room's glyph stands in. */
+  icon?: ReactNode;
+} & (
+  | {
+      ended?: undefined;
+      /** That the room is going on, in the reader's words ("Live"), after the glyph of a call going on. */
+      live: string;
+      /** The room's page, where the reader joins it. */
+      href: string;
+      /** The way in ("Join"); assistive technology hears the room's name after it ("Join Morning coffee"). */
+      join: string;
+      /** Who hosts it: their face beside the words. */
+      host: RoomPerson;
+      /** Who hosts it, in the reader's words ("Hosted by Mika"), which wrap rather than lose their end. */
+      hostedBy: ReactNode;
+      /** Up to three speakers other than the host, the first first. */
+      speakers?: readonly RoomPerson[] | undefined;
+      /** What the speakers' faces are, in the reader's words ("speaking"), after them; shown only with faces. */
+      speaking: string;
+      /** How many are in it, the host counted. */
+      count: Headcount;
+    }
+  | {
+      /** That the room ended, in the reader's words ("Ended"): the card then has no way in. */
+      ended: string;
+    }
+);
+
+const roomCard = tv({
+  slots: {
+    // Something embedded in a post, on the raised surface, as a link card is; the card itself is no link, its Join is.
+    root: "rounded-control bg-surface-raised p-embed text-text",
+    box: "size-voice-room-box text-[length:var(--voice-room-emoji)] leading-none",
+    glyph: "text-muted-text",
+    name: "text-body font-label [word-break:auto-phrase]",
+    // The room's state, over its name: going on in the text's color at the label's weight, ended muted.
+    state: "text-caption",
+    caption: "text-caption text-muted-text [word-break:auto-phrase] [overflow-wrap:anywhere]",
+  },
+  variants: {
+    live: { true: { state: "font-label text-text" }, false: { state: "text-muted-text" } },
+  },
+});
+
+/**
+ * A voice chat room as the card of a post that links to it (ADR-0100 §17), where a link card would be: after the
+ * text, before the actions, on the raised surface. Its icon emoji stands beside its state and its name alone; what
+ * follows runs the card's whole width. Open, it invites: the glyph of a call going on and its word over the name; who
+ * hosts it, their face and the words, which wrap; the faces of up to three other speakers, said to be speaking, and how
+ * many are in it all told; and Join at that line's end, the one coral control, a link to the room's page (it does not
+ * join at once). Ended, it is calm and no link: the icon, the word that it ended, muted, over the name, and nothing
+ * else. A face sits in its ring of the page's surface, so that one on the light backing, which the raised surface
+ * matches in light, still shows its circle. It shows the room as the post was read.
+ */
+export function RoomCard(props: RoomCardProps) {
+  const { name, icon } = props;
+  const open = props.ended === undefined;
+  const s = roomCard({ live: open });
+  const head = (
+    <Row align="center" gap="screen-row-gap">
+      <Row as="span" inline rigid align="center" justify="center" className={s.box()} aria-hidden="true">
+        {icon ?? (
+          <Row as="span" inline className={s.glyph()}>
+            <Icon name="room" place="action" />
+          </Row>
+        )}
+      </Row>
+      <Stack as="span" grow gap="hair">
+        <Row as="span" align="center" gap="entry-caption" className={s.state()}>
+          {open && (
+            <Row as="span" line rigid align="center">
+              <Icon name="live" place="caption" />
+            </Row>
+          )}
+          <span>{open ? props.live : props.ended}</span>
+        </Row>
+        <Box as="span" lines={2} className={s.name()} dir="auto">
+          {name}
+        </Box>
+      </Stack>
+    </Row>
+  );
+
+  if (props.ended !== undefined) return <Stack className={s.root()}>{head}</Stack>;
+
+  const { href, join, host, hostedBy, speakers = [], speaking, count } = props;
+  const others = speakers.slice(0, 3);
+  return (
+    <Stack gap="embed-gap" className={s.root()} {...raisedSurface}>
+      {head}
+      <Row align="center" gap="entry-caption" className={s.caption()}>
+        <Faces>{[<Avatar key="host" name={host.name} src={host.src} size="inline" decorative />]}</Faces>
+        <span>{hostedBy}</span>
+      </Row>
+      <Row align="center" gap="screen-row-gap">
+        <Row as="span" wrap align="center" gapX="entry-caption" className={s.caption()}>
+          {others.length > 0 && (
+            <Row as="span" rigid align="center" gap="entry-caption">
+              <Faces>
+                {others.map((p, i) => (
+                  <Avatar key={i} name={p.name} src={p.src} size="row" decorative />
+                ))}
+              </Faces>
+              <span>{speaking}</span>
+            </Row>
+          )}
+          <HeadcountMark count={count} />
+        </Row>
+        <Row push="end" rigid>
+          <ActsOn value={name}>
+            <LinkButton href={href} kind="primary" size="timeline">
+              {join}
+            </LinkButton>
+          </ActsOn>
+        </Row>
+      </Row>
+    </Stack>
   );
 }
 

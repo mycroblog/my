@@ -6,25 +6,31 @@
 // reader blocks); reactions rising over the stage, Unicode and custom emoji, which stand still with reduced motion; a
 // room as a line of a list (with its icon emoji, a custom one, none, a name that wraps, no speaker yet); the room's bar
 // of controls for a speaker and for a listener, on and off; a host's tile opening its menu, the room's own menu open,
-// and the confirmation of ending it; and the whole room at a phone's, a tablet's and a PC's width. The names are
-// samples in English.
+// and the confirmation of ending it; the room as the card of a post that links to it, open and ended; and the whole
+// room at a phone's, a tablet's and a PC's width. The names are samples in English; the card's words are placeholders
+// in en or ja by the story's locale, which the app's catalog replaces.
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useLocale } from "react-aria-components";
+import { Avatar } from "./avatar";
 import { CustomEmoji } from "./content";
 import { sampleCustomEmoji } from "./emoji.samples";
 import { Button } from "./button";
 import { ConfirmDialog } from "./dialog";
+import { ActionRow, Byline, Entry, Stamp } from "./entry";
+import { IconButton } from "./icon-button";
 import { Box, Row, Stack } from "./layout";
 import { PreviewStill } from "./preview";
 import { GroupHeading, RowItem, RowList } from "./list";
 import { MenuGroup, MenuItem, MenuSurface } from "./menu";
-import { images } from "./samples";
+import { ago, images } from "./samples";
 import {
   ParticipantGrid,
   ParticipantTile,
   ReactionFlow,
+  RoomCard,
   RoomControl,
   RoomControls,
   RoomLine,
@@ -487,6 +493,141 @@ export const ControlsDisabled: Story = {
           <RoomControl icon="react" label="React" onPress={none} />
         </RoomControls>
       </Box>
+    </Column>
+  ),
+};
+
+/** The card's placeholder words, in en or ja by the story's locale: the copy role writes the app's own. */
+function useCardWords() {
+  const ja = useLocale().locale.startsWith("ja");
+  return ja
+    ? {
+        started: "通話のルームを開きました。話しに来てください。",
+        shared: "このルーム、いま盛り上がっています。",
+        live: "ライブ中",
+        hostedBy: (host: string) => `${host}さんがホスト`,
+        speaking: "が話しています",
+        count: (n: number) => ({ shown: String(n), label: `${String(n)}人がいます` }),
+        join: "参加",
+        ended: "終了しました",
+      }
+    : {
+        started: "Started a voice chat room. Come and talk.",
+        shared: "This room is lively right now.",
+        live: "Live",
+        hostedBy: (host: string) => `Hosted by ${host}`,
+        speaking: "speaking",
+        count: (n: number) => ({ shown: String(n), label: `${String(n)} in the room` }),
+        join: "Join",
+        ended: "Ended",
+      };
+}
+
+const longHost = "Bartholomew-Maximilian Featherstonehaugh-Cholmondeley";
+
+/** A post with the card after its text and before its actions, where a link card would be. */
+function CardPost({
+  author,
+  src,
+  text,
+  children,
+}: {
+  author: string;
+  src?: string | undefined;
+  text: string;
+  children: ReactNode;
+}) {
+  const id = useId();
+  return (
+    <Entry labelledBy={id}>
+      <Byline
+        avatar={<Avatar name={author} src={src} size="post" decorative />}
+        name={author}
+        nameId={id}
+        handle={`@${author.toLowerCase()}`}
+        href={`/@${author.toLowerCase()}`}
+        end={<Stamp glyph={{ icon: "public", label: "Public" }} date={ago(600_000)} />}
+      />
+      <p className="m-0">{text}</p>
+      {children}
+      <ActionRow end={<IconButton icon="more" label="More" />}>
+        <IconButton icon="reply" label="Reply" />
+        <IconButton icon="boost" label="Boost" />
+        <IconButton icon="favourite" label="Favourite" />
+        <IconButton icon="bookmark" label="Bookmark" />
+      </ActionRow>
+    </Entry>
+  );
+}
+
+/** The posts of a timeline with a room's card. */
+function CardPosts() {
+  const w = useCardWords();
+  return (
+    <Stack gap="feed">
+      <CardPost author="Mika" src={images.dusk} text={w.started}>
+        <RoomCard
+          href="/voice/1"
+          icon="☕"
+          name="Morning coffee chat"
+          live={w.live}
+          host={{ name: "Mika", src: images.dusk }}
+          hostedBy={w.hostedBy("Mika")}
+          speakers={[{ name: "Ren", src: images.snow }, { name: "Sora", src: images.logo }, { name: "Aoi" }]}
+          speaking={w.speaking}
+          count={w.count(20)}
+          join={w.join}
+        />
+      </CardPost>
+      <CardPost author="Ren" src={images.snow} text={w.shared}>
+        <RoomCard
+          href="/voice/2"
+          icon={custom("party")}
+          name="リリースパーティー v0.2 と、その後の長い長い反省会、および次のマイルストーンについての雑談の部屋"
+          live={w.live}
+          host={{ name: longHost }}
+          hostedBy={w.hostedBy(longHost)}
+          speakers={[{ name: "Ren", src: images.snow }]}
+          speaking={w.speaking}
+          count={w.count(48)}
+          join={w.join}
+        />
+      </CardPost>
+      <CardPost author="Aoi" text={w.started}>
+        <RoomCard
+          href="/voice/3"
+          name="Quiet listening"
+          live={w.live}
+          host={{ name: "Aoi" }}
+          hostedBy={w.hostedBy("Aoi")}
+          speaking={w.speaking}
+          count={w.count(1)}
+          join={w.join}
+        />
+      </CardPost>
+      <CardPost author="Mika" src={images.dusk} text={w.started}>
+        <RoomCard icon="🎧" name="Late night radio" ended={w.ended} />
+      </CardPost>
+      <CardPost author="Ren" src={images.snow} text={w.shared}>
+        <RoomCard
+          icon={custom("party")}
+          name="A room with a name long enough to wrap onto a second line, and then to be cut at the end of it"
+          ended={w.ended}
+        />
+      </CardPost>
+    </Stack>
+  );
+}
+
+/**
+ * A room as the card of a post that links to it (ADR-0100 §17), after the text and before the actions: open with its
+ * icon emoji, its host and three other speakers (one a logo on transparency); open with a custom emoji, a long ja name
+ * and a long host's name; open with no icon and the host alone; ended; and ended with a long name.
+ */
+export const RoomCards: Story = {
+  render: () => (
+    <Column>
+      <CardPosts />
     </Column>
   ),
 };

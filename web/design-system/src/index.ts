@@ -306,6 +306,7 @@ export {
   ParticipantTile,
   ReactionFlow,
   RoomControl,
+  RoomCard,
   RoomControls,
   RoomLine,
   RoomTitle,
@@ -313,8 +314,10 @@ export {
   type ParticipantSize,
   type ParticipantTileProps,
   type Reaction,
+  type RoomCardProps,
   type RoomControlProps,
   type RoomLineProps,
+  type RoomPerson,
 } from "./voice";
 export {
   AnswerChoice,
