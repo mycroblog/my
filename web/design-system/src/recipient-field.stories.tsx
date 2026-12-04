@@ -2,7 +2,8 @@
 
 // The field of whom a message goes to, in the reader's language (the toolbar's locale; ja, else en): empty, its
 // placeholder in place of what is typed; with two people picked and a name being typed; with a long name and a long
-// handle, which breaks rather than lose its server; and read-only, × disabled, while the message is sent. The words
+// handle, which breaks rather than lose its server; with chips that leave too little room beside them for the
+// placeholder, which goes on a line of its own; and read-only, × disabled, while the message is sent. The words
 // are placeholders.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -25,6 +26,9 @@ type Person = { name: string; handle: string; avatar?: string | undefined };
 const people = {
   mika: { name: "Mika", handle: "@mika@my.example", avatar: images.dusk },
   sora: { name: "Sora", handle: "@sora@social.example", avatar: images.logo },
+  ren: { name: "Ren", handle: "@ren@town.example" },
+  aoi: { name: "Aoi", handle: "@aoi@my.example" },
+  kai: { name: "Kai", handle: "@kai@social.example" },
   long: {
     name: "Saoirse with a display name long enough to run out of room",
     handle: "@saoirse_on_a_very_long_handle@photos.of.a.very.long.server.example",
@@ -75,5 +79,9 @@ export const Empty: Story = { render: () => <Field picked={[]} /> };
 export const Picked: Story = { render: () => <Field picked={[people.mika, people.sora]} typed="so" /> };
 /** A long name over a long handle, which breaks anywhere rather than lose its server. */
 export const Long: Story = { render: () => <Field picked={[people.long, people.mika]} /> };
+/** Five picked and nothing typed: the placeholder does not fit beside the last of them, so it goes on a line of its own. */
+export const Crowded: Story = {
+  render: () => <Field picked={[people.mika, people.sora, people.ren, people.aoi, people.kai]} />,
+};
 /** While the message is sent: what is typed stays, and × does nothing. */
 export const ReadOnly: Story = { render: () => <Field picked={[people.mika, people.sora]} readOnly /> };
