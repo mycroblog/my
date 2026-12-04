@@ -320,3 +320,59 @@ describe("an article's text", () => {
     expect(article("").childElementCount).toBe(0);
   });
 });
+
+describe("a post's text with its card", () => {
+  const link = (href: string, text = href) => `<a href="${href}" rel="nofollow noopener" target="_blank">${text}</a>`;
+  /** The text of `html` as a post draws it with a card made from `cardLink`. */
+  const carded = (html: string, cardLink: string) => {
+    cleanup();
+    return render(<PostContent html={html} lang="en" cardLink={cardLink} />).container;
+  };
+  const links = (root: Element) => Array.from(root.querySelectorAll("a"), (a) => a.getAttribute("href"));
+
+  test("leaves out the link it was made from at the end of the text, with the space and line breaks before it", () => {
+    const container = carded(`<p>Read this<br> ${link("https://news.example/a")} </p>`, "https://news.example/a");
+
+    expect(links(container)).toEqual([]);
+    expect(screen.getByRole("paragraph").innerHTML).toBe("Read this");
+  });
+
+  test("knows the link in another case, with its default port, its fragment, and its user", () => {
+    for (const href of ["HTTPS://News.Example:443/a#top", "https://me@news.example/a"]) {
+      expect(links(carded(`<p>Read ${link(href, "it")}</p>`, "https://news.example/a"))).toEqual([]);
+    }
+  });
+
+  test("draws nothing for a text that was the link alone, and leaves the paragraphs before it", () => {
+    expect(carded(`<p>${link("https://news.example/a")}</p>`, "https://news.example/a").childElementCount).toBe(0);
+
+    const container = carded(`<p>First</p><p>${link("https://news.example/a")}</p>`, "https://news.example/a");
+    expect(screen.getAllByRole("paragraph").map((p) => p.textContent)).toEqual(["First"]);
+    expect(links(container)).toEqual([]);
+  });
+
+  test("keeps a link that does not end the text, or is not the card's", () => {
+    const a = "https://news.example/a";
+    const cases: [string, string[]][] = [
+      [`<p>${link(a)} is worth it</p>`, [a]],
+      [`<p>${link(a)}</p><p>More</p>`, [a]],
+      [`<p>${link(a)} and ${link("https://other.example/b")}</p>`, [a, "https://other.example/b"]],
+      [`<p>See ${link(`${a}?page=2`)}</p>`, [`${a}?page=2`]],
+      [`<p>Tagged <a href="${a}" class="mention hashtag" rel="tag">#a</a></p>`, [a]],
+    ];
+    for (const [html, kept] of cases) expect(links(carded(html, a))).toEqual(kept);
+  });
+
+  test("keeps an article's text whole", () => {
+    cleanup();
+    const { container } = render(
+      <PostContent
+        html={`<p>${link("https://news.example/a")}</p>`}
+        lang="en"
+        article
+        cardLink="https://news.example/a"
+      />,
+    );
+    expect(links(container)).toEqual(["https://news.example/a"]);
+  });
+});

@@ -13828,6 +13828,9 @@ type LiftAccountActionRequest struct {
 // Clients show the card as one link to `url` and, under a content warning, only once the
 // warning is opened. When the status is `sensitive`, the image is hidden until the viewer
 // shows it. A rule of the crawler can leave the card without its image.
+//
+// When the status's text ends with a link to `link_url`, clients that show the card may
+// leave that link out of the text, since the card stands for it.
 type LinkCard struct {
 	// Author The account that the page names as its creator (`fediverse:creator`), given only when
 	// the account's server lists the page's domain among its `attributionDomains`.
@@ -13845,6 +13848,12 @@ type LinkCard struct {
 
 	// Language The BCP 47 language of the page; omitted when it does not say.
 	Language *string `json:"language,omitempty"`
+
+	// LinkUrl The link in the status that the card was made from, normalized: the scheme and host
+	// in lower case, without the default port, the user information, and the fragment, with
+	// the path `/` when it has none. It differs from `url` when the link redirects or the
+	// page names another URL of its own.
+	LinkUrl string `json:"link_url"`
 
 	// PublishedAt When the page says it was published; omitted when it does not say.
 	PublishedAt *time.Time `json:"published_at,omitempty"`
@@ -16765,6 +16774,9 @@ type Status struct {
 	// Clients show the card as one link to `url` and, under a content warning, only once the
 	// warning is opened. When the status is `sensitive`, the image is hidden until the viewer
 	// shows it. A rule of the crawler can leave the card without its image.
+	//
+	// When the status's text ends with a link to `link_url`, clients that show the card may
+	// leave that link out of the text, since the card stands for it.
 	Card *LinkCard `json:"card,omitempty"`
 
 	// Content The text as sanitized HTML, with mentions, hashtags, and URLs linked. The HTML of a

@@ -511,7 +511,7 @@ func newPoll(v appcontent.PollView, withViewer bool) Poll {
 func (s *Server) newLinkCard(v appcontent.LinkCardView, parts accountParts) *LinkCard {
 	c := v.Card
 	out := &LinkCard{
-		Url: c.CardURL, Title: c.Title, Description: c.Description, SiteName: c.SiteName,
+		Url: c.CardURL, LinkUrl: c.URL, Title: c.Title, Description: c.Description, SiteName: c.SiteName,
 		AuthorName: optionalString(c.AuthorName), PublishedAt: c.PublishedAt, Language: optionalString(c.Language),
 	}
 	if img := v.Image; img != nil {

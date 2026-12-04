@@ -718,8 +718,11 @@ export const PollResults: Story = {
 /** Ended without the reader's vote, and the reader's own poll whose results are hidden until it ends. */
 export const PollEnded: Story = { ...fixed, render: () => <Several posts={[meetupEnded, ownHidden]} /> };
 
-/** The card of the post's first link, its image above its text (the large card, a new reader's preference). */
-export const LinkCard: Story = { ...fixed, render: () => <Posts ids={["card-large", "card-ja"]} /> };
+/**
+ * The card of the post's first link, its image above its text (the large card, a new reader's preference). The link
+ * that ends the text is left out, since the card stands for it; a post that was the link alone is its card alone.
+ */
+export const LinkCard: Story = { ...fixed, render: () => <Posts ids={["card-large", "card-ja", "card-alone"]} /> };
 /** The small card: the image a square beside the text. */
 export const LinkCardSmall: Story = {
   ...fixed,

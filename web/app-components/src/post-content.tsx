@@ -56,6 +56,11 @@ export type PostContentProps = {
    * then the holder's).
    */
   article?: boolean | undefined;
+  /**
+   * The link its card was made from (the card's `link_url`), when the card is drawn with the text: a link to it that
+   * ends the text is left out, since the card stands for it, and so is a last paragraph it leaves empty.
+   */
+  cardLink?: string | undefined;
 };
 
 const shortcode = /:([a-zA-Z0-9_]+):/g;
@@ -228,6 +233,43 @@ function blocksOf(nodes: ContentNode[], blocks: ReadonlySet<string>): ContentNod
   return out;
 }
 
+/**
+ * The form of a link that a card's `link_url` is compared in: the URL as the browser parses it (the scheme and host in
+ * lower case, no default port, `/` for no path), without its user information and its fragment; none for a link that
+ * is not http or https.
+ */
+function linkKey(raw: string): string | undefined {
+  if (!URL.canParse(raw.trim())) return undefined;
+  const url = new URL(raw.trim());
+  if (url.protocol !== "http:" && url.protocol !== "https:") return undefined;
+  url.username = "";
+  url.password = "";
+  url.hash = "";
+  return url.href;
+}
+
+/** Nothing a reader sees: white space, or a line break. */
+const blank = (node: ContentNode) => (typeof node === "string" ? node.trim() === "" : node.tag === "br");
+
+/**
+ * The blocks without the link to `link` that ends the last paragraph, with the line breaks and white space around it,
+ * and without that paragraph when nothing else is left in it. The blocks as they are when the text does not end so.
+ */
+function withoutTrailingLink(blocks: ContentNode[], link: string): ContentNode[] {
+  const last = blocks.at(-1);
+  const key = linkKey(link);
+  if (last === undefined || typeof last === "string" || last.tag !== "p" || key === undefined) return blocks;
+  const children = [...last.children];
+  while (children.length > 0 && blank(children.at(-1) ?? "")) children.pop();
+  const end = children.at(-1);
+  if (end === undefined || typeof end === "string" || end.tag !== "a" || linkKind(end) !== "link") return blocks;
+  if (linkKey(end.attrs.href ?? "") !== key) return blocks;
+  children.pop();
+  while (children.length > 0 && blank(children.at(-1) ?? "")) children.pop();
+  const rest = blocks.slice(0, -1);
+  return children.length === 0 ? rest : [...rest, { ...last, children }];
+}
+
 const escapes: Readonly<Record<string, string>> = { "&": "&amp;", "<": "&lt;", ">": "&gt;" };
 
 /**
@@ -243,14 +285,17 @@ export function excerptHtml(status: { content: string; article?: { title: string
  * The body of a post, from the HTML the server rendered and sanitized, with its custom emoji; or, for an article, the
  * blocks of its text.
  */
-export function PostContent({ html, emojis = [], lang, mentions = [], article = false }: PostContentProps) {
+export function PostContent({ html, emojis = [], lang, mentions = [], article = false, cardLink }: PostContentProps) {
   const drawing: Drawing = {
     emojis: new Map(emojis.map((emoji) => [emoji.shortcode, emoji])),
     hosts: [use(ServerDomain), pageHost()],
     mentions: new Map(mentions.map((mention) => [mention.url, accountPath({ ...mention, domain: "" })])),
   };
-  const blocks = blocksOf(parseContent(html, article ? "article" : "post"), article ? articleBlockTags : blockTags).map(
-    (node, i) => draw(node, i, drawing, false),
+  const all = blocksOf(parseContent(html, article ? "article" : "post"), article ? articleBlockTags : blockTags);
+  const blocks = (cardLink === undefined || article ? all : withoutTrailingLink(all, cardLink)).map((node, i) =>
+    draw(node, i, drawing, false),
   );
-  return article ? blocks : <ContentBody lang={lang}>{blocks}</ContentBody>;
+  // A text that was its card's link alone leaves no body, and no space for one.
+  if (article || blocks.length === 0) return blocks;
+  return <ContentBody lang={lang}>{blocks}</ContentBody>;
 }
