@@ -3,7 +3,6 @@
 package clientapi
 
 import (
-	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -314,8 +313,12 @@ func (s *Server) UploadMedia(ctx context.Context, req UploadMediaRequestObject) 
 	if p, h, limited := s.LimitProblem(ctx, UploadLimit, v.AccountID); limited {
 		return UploadMediadefaultApplicationProblemPlusJSONResponse{Body: p, Headers: h, StatusCode: http.StatusTooManyRequests}, nil
 	}
-	in, p, ok := s.readUpload(ctx, req.Body, v.AccountID)
-	if !ok {
+	in, closeUpload, p, err := s.readUpload(ctx, req.Body, v.AccountID)
+	defer closeUpload()
+	if err != nil {
+		return nil, err
+	}
+	if p.StatusCode != 0 {
 		return UploadMediadefaultApplicationProblemPlusJSONResponse(p), nil
 	}
 	m, err := s.o.Media.Upload(ctx, in)
@@ -330,13 +333,31 @@ func (s *Server) UploadMedia(ctx context.Context, req UploadMediaRequestObject) 
 }
 
 // readUpload reads the parts of an upload: the file, and an optional description, purpose, and
-// thumbnail (the poster of a video or audio file). Other parts are skipped.
-func (s *Server) readUpload(ctx context.Context, body *multipart.Reader, accountID string) (appcontent.UploadInput, problem, bool) {
+// thumbnail (the poster of a video or audio file). Other parts are skipped. The file and the
+// thumbnail go to temporary files (media.Spool), not the heap; the returned function, which
+// the caller runs once the upload is stored, removes them. It returns a problem for a request
+// that is refused, and an error for a failure of the temporary files.
+func (s *Server) readUpload(ctx context.Context, body *multipart.Reader, accountID string) (appcontent.UploadInput, func(), problem, error) {
+	in, file, poster, p, err := s.readUploadParts(ctx, body, accountID)
+	closeUpload := func() {
+		_ = file.Close()
+		_ = poster.Close()
+	}
+	if err != nil || p.StatusCode != 0 {
+		return appcontent.UploadInput{}, closeUpload, p, err
+	}
+	in.Content = file
+	if poster != nil {
+		in.Poster = poster
+	}
+	return in, closeUpload, problem{}, nil
+}
+
+func (s *Server) readUploadParts(ctx context.Context, body *multipart.Reader, accountID string) (in appcontent.UploadInput, file, poster *media.Spool, p problem, err error) {
 	l := s.Localizer(ctx)
 	maxBytes := s.o.Media.MaxUploadBytes()
 	maxPoster := s.o.Media.Limits().MaxBytes
-	in := appcontent.UploadInput{OwnerAccountID: accountID}
-	var file, poster []byte
+	in = appcontent.UploadInput{OwnerAccountID: accountID}
 	badPart := func(name string) problem {
 		return s.problem(ctx, http.StatusBadRequest, ProblemTypeBlank, l.ServerErrorsBadRequest(), l.ServerErrorsInvalidParameter(name))
 	}
@@ -346,67 +367,65 @@ func (s *Server) readUpload(ctx context.Context, body *multipart.Reader, account
 		}
 		return badPart(name)
 	}
+	// spoolErr sorts an error of media.NewSpool: the temporary file's is the server's.
+	spoolErr := func(err error, name string) (problem, error) {
+		switch {
+		case errors.Is(err, media.ErrSpool):
+			return problem{}, err
+		case errors.Is(err, media.ErrTooLarge):
+			return s.mediaProblemOf(ctx, err), nil
+		}
+		return readErr(err, name), nil
+	}
 	for {
 		part, err := body.NextPart()
 		if errors.Is(err, io.EOF) {
 			break
 		}
 		if err != nil {
-			return in, readErr(err, "file"), false
+			return in, file, poster, readErr(err, "file"), nil
 		}
 		switch part.FormName() {
 		case "file":
 			if file != nil {
-				return in, badPart("file"), false
+				return in, file, poster, badPart("file"), nil
 			}
-			data, err := io.ReadAll(io.LimitReader(part, maxBytes+1))
-			if err != nil {
-				return in, readErr(err, "file"), false
+			if file, err = media.NewSpool(part, maxBytes); err != nil {
+				p, err := spoolErr(err, "file")
+				return in, file, poster, p, err
 			}
-			if int64(len(data)) > maxBytes {
-				return in, s.mediaProblemOf(ctx, media.ErrTooLarge), false
-			}
-			file, in.DeclaredContentType = data, part.Header.Get("Content-Type")
+			in.DeclaredContentType = part.Header.Get("Content-Type")
 		case "thumbnail":
 			if poster != nil {
-				return in, badPart("thumbnail"), false
+				return in, file, poster, badPart("thumbnail"), nil
 			}
-			data, err := io.ReadAll(io.LimitReader(part, maxPoster+1))
-			if err != nil {
-				return in, readErr(err, "thumbnail"), false
+			if poster, err = media.NewSpool(part, maxPoster); err != nil {
+				p, err := spoolErr(err, "thumbnail")
+				return in, file, poster, p, err
 			}
-			if int64(len(data)) > maxPoster {
-				return in, s.mediaProblemOf(ctx, media.ErrTooLarge), false
-			}
-			poster = data
 		case "description":
 			data, err := io.ReadAll(io.LimitReader(part, maxDescriptionBytes+1))
 			if err != nil {
-				return in, readErr(err, "description"), false
+				return in, file, poster, readErr(err, "description"), nil
 			}
 			if len(data) > maxDescriptionBytes {
-				return in, s.mediaProblemOf(ctx, fmt.Errorf("%w: %d bytes", content.ErrDescriptionTooLong, len(data))), false
+				return in, file, poster, s.mediaProblemOf(ctx, fmt.Errorf("%w: %d bytes", content.ErrDescriptionTooLong, len(data))), nil
 			}
 			in.Description = string(data)
 		case "purpose":
 			data, err := io.ReadAll(io.LimitReader(part, maxPurposeBytes+1))
 			if err != nil {
-				return in, readErr(err, "purpose"), false
+				return in, file, poster, readErr(err, "purpose"), nil
 			}
 			if in.Purpose = content.MediaPurpose(data); !in.Purpose.Valid() {
-				return in, badPart("purpose"), false
+				return in, file, poster, badPart("purpose"), nil
 			}
 		}
 	}
 	if file == nil {
-		return in, badPart("file"), false
+		return in, file, poster, badPart("file"), nil
 	}
-	// A buffer hands the file to the use case without a second copy.
-	in.Content = bytes.NewBuffer(file)
-	if poster != nil {
-		in.Poster = bytes.NewReader(poster)
-	}
-	return in, problem{}, true
+	return in, file, poster, problem{}, nil
 }
 
 // GetMedia serves GET /api/v1/media/{id}: a media file of the viewer with its state.

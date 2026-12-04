@@ -166,8 +166,9 @@ func (s *MediaService) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.
 // UploadInput describes an upload.
 type UploadInput struct {
 	OwnerAccountID string
-	// Content reads the file. The bytes of a *bytes.Buffer are used where they are, without a
-	// copy: a video or audio file is up to AVLimits.MaxBytes, which the caller holds already.
+	// Content reads the file. The bytes of a reader with a Bytes method (a media.Spool, a
+	// *bytes.Buffer) are used where they are, without a copy: a video or audio file is up to
+	// AVLimits.MaxBytes, which the caller holds already.
 	Content io.Reader
 	// DeclaredContentType is the media type the client sent, or "". It is never trusted: an
 	// upload whose content is of another type fails with ErrContentTypeMismatch.
@@ -178,7 +179,8 @@ type UploadInput struct {
 	// content.PurposeAttachment.
 	Purpose content.MediaPurpose
 	// Poster is the image that a video or audio attachment shows before it plays, which the
-	// client takes from the file (ADR-0005 §9); nil for none. It is ignored for an image.
+	// client takes from the file (ADR-0005 §9); nil for none. It is ignored for an image. Its
+	// bytes are used as Content's are.
 	Poster io.Reader
 }
 
@@ -235,12 +237,12 @@ func (s *MediaService) Upload(ctx context.Context, in UploadInput) (Media, error
 	if err := journal.reserve(ctx, keys...); err != nil {
 		return Media{}, err
 	}
-	if _, err := s.d.Blobs.Put(ctx, up.BlobKey, bytes.NewReader(data), blob.PutOptions{ContentType: up.ContentType}); err != nil {
+	if _, err := s.d.Blobs.Put(ctx, up.BlobKey, storedBody(in.Content, data), blob.PutOptions{ContentType: up.ContentType}); err != nil {
 		journal.discard(ctx, keys...)
 		return Media{}, err
 	}
 	if poster != nil {
-		if _, err := s.d.Blobs.Put(ctx, posterKey(file.ID), bytes.NewReader(poster), blob.PutOptions{}); err != nil {
+		if _, err := s.d.Blobs.Put(ctx, posterKey(file.ID), storedBody(in.Poster, poster), blob.PutOptions{}); err != nil {
 			journal.discard(ctx, keys...)
 			return Media{}, err
 		}
@@ -282,10 +284,23 @@ func (s *MediaService) Upload(ctx context.Context, in UploadInput) (Media, error
 	return s.Media(ctx, file.ID)
 }
 
-// readUploadContent reads at most n bytes of r, taking those of a *bytes.Buffer without a copy.
+// storedBody returns the reader that stores data, read from r by readUploadContent. A
+// media.Spool's bytes are a mapping that its Close releases, after which a read of them stops the
+// process, and a blob store may read its body after Put returns (an HTTP transport does), so a
+// spool is stored through its own reader, which reads the file and only fails once closed.
+func storedBody(r io.Reader, data []byte) io.Reader {
+	if sp, ok := r.(*media.Spool); ok {
+		return io.NewSectionReader(sp, 0, int64(len(data)))
+	}
+	return bytes.NewReader(data)
+}
+
+// readUploadContent reads at most n bytes of r, taking those of a reader with a Bytes method (a
+// media.Spool, a *bytes.Buffer) without a copy.
 func readUploadContent(r io.Reader, n int64) ([]byte, error) {
-	if b, ok := r.(*bytes.Buffer); ok {
-		return b.Next(int(min(int64(b.Len()), n))), nil
+	if b, ok := r.(interface{ Bytes() []byte }); ok {
+		data := b.Bytes()
+		return data[:min(int64(len(data)), n)], nil
 	}
 	return io.ReadAll(io.LimitReader(r, n))
 }
@@ -308,7 +323,7 @@ func (s *MediaService) checkAV(ctx context.Context, in UploadInput, data []byte,
 	if in.Poster == nil {
 		return probe.ContentType, nil, nil
 	}
-	poster, err := io.ReadAll(io.LimitReader(in.Poster, s.d.Limits.MaxBytes+1))
+	poster, err := readUploadContent(in.Poster, s.d.Limits.MaxBytes+1)
 	if err != nil {
 		return "", nil, fmt.Errorf("content: read poster: %w", err)
 	}

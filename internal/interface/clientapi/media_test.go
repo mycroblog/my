@@ -11,6 +11,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/textproto"
+	"os"
 	"reflect"
 	"strconv"
 	"strings"
@@ -45,6 +46,8 @@ type fakeMedia struct {
 	purposes map[string]content.MediaPurpose
 	// posters are the posters of the uploads.
 	posters map[string][]byte
+	// contents are the Content of the uploads, in order.
+	contents []io.Reader
 	// held, when not nil, receives each upload once its content is read, which then waits for
 	// release or for its request to end.
 	held, release chan struct{}
@@ -55,6 +58,9 @@ func newFakeMedia() *fakeMedia {
 }
 
 func (f *fakeMedia) Upload(ctx context.Context, in appcontent.UploadInput) (appcontent.Media, error) {
+	f.mu.Lock()
+	f.contents = append(f.contents, in.Content)
+	f.mu.Unlock()
 	data, err := io.ReadAll(in.Content)
 	if err != nil {
 		return appcontent.Media{}, err
@@ -671,6 +677,69 @@ func TestUploadMediaBudget(t *testing.T) {
 	if code := lengthless(); code != http.StatusAccepted {
 		t.Fatalf("after an upload that was cancelled, a lengthless upload = %d, want 202", code)
 	}
+}
+
+// TestUploadMediaSpool checks that the file reaches the service in a temporary file (a
+// media.Spool), which is closed and gone once the request ends, however it ends.
+func TestUploadMediaSpool(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv("TMPDIR", dir)
+	e := newMediaEnv(t)
+	// lastClosed reports whether the service got a spool, now closed.
+	lastClosed := func(when string) {
+		t.Helper()
+		e.media.mu.Lock()
+		last := e.media.contents[len(e.media.contents)-1]
+		e.media.mu.Unlock()
+		sp, ok := last.(*media.Spool)
+		if !ok {
+			t.Errorf("%s: the service got a %T, want a *media.Spool", when, last)
+			return
+		}
+		if sp.Len() != 0 {
+			t.Errorf("%s: the spool is still open", when)
+		}
+		entries, err := os.ReadDir(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(entries) != 0 {
+			t.Errorf("%s: %d temporary files are left", when, len(entries))
+		}
+	}
+
+	if res := e.upload(t, "bob-write", png()); res.StatusCode != http.StatusAccepted {
+		t.Fatalf("upload = %d", res.StatusCode)
+	}
+	lastClosed("after an upload")
+
+	corrupt := png()
+	corrupt.data = append(bytes.Clone(corrupt.data), "corrupt"...)
+	wantProblem(t, e.upload(t, "bob-write", corrupt), http.StatusUnprocessableEntity, clientapi.ProblemTypeMediaCorrupt)
+	lastClosed("after an upload the service refused")
+
+	// Refused after the file part, before the service.
+	wantProblem(t, e.upload(t, "bob-write", png(), part{name: "purpose", data: []byte("nonsense")}), http.StatusBadRequest, clientapi.ProblemTypeBlank)
+	if entries, _ := os.ReadDir(dir); len(entries) != 0 {
+		t.Errorf("after an upload with a bad part, %d temporary files are left", len(entries))
+	}
+
+	// The client goes away while the service checks the file.
+	e.media.held, e.media.release = make(chan struct{}), make(chan struct{})
+	body, contentType := multipartBody(t, png())
+	ctx, cancel := context.WithCancel(t.Context())
+	req := httptest.NewRequestWithContext(ctx, http.MethodPost, clientapi.BasePath+"/media", body)
+	req.Header.Set("Content-Type", contentType)
+	req.Header.Set("Authorization", "Bearer bob-write")
+	done := make(chan struct{})
+	go func() {
+		e.h.ServeHTTP(httptest.NewRecorder(), req)
+		close(done)
+	}()
+	<-e.media.held
+	cancel()
+	<-done
+	lastClosed("after the client went away")
 }
 
 func TestUploadMediaRateLimit(t *testing.T) {
