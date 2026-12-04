@@ -584,6 +584,10 @@ There is no custom CSS.
   for light and dark with the contrast of every pair it makes, and does not save a pair below its minimum. Preview shows
   the draft on every screen of your browser tab until you press it again; nobody else sees it. Publish and Restore the
   previous theme are on the same screen. The icon and the logo are on **Server settings > Icon and logo**.
+- **Export** on the same screen saves the draft as a JSON file, the document of `my instance theme set` below. **Theme file**
+  at the top of Edit the draft loads such a file, exported on this server, on another one, or with the CLI, into the form;
+  the draft changes only when you save it. Overrides of tokens this server does not have are left out and named; a file
+  that is not this document is refused, and the form keeps what it had. The file holds no icon or logo.
 - When you save and when you publish, the server checks the shape and range of the values and the contrast of every pair of
   color tokens (tokens you do not override use their defaults; WCAG 2.2 AA in both light and dark). If any check fails, nothing
   is saved or published.

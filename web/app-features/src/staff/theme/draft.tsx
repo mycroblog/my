@@ -6,7 +6,9 @@
 // typed as the stylesheet writes them, empty for the default. A pair under its minimum (WCAG AA) is no draft: Save
 // refuses it before sending, the focus on the first color at fault, as the server refuses it too. What the server
 // refuses of a value stands under its field, in the words of its rule; a token is saved only where it differs from its
-// default, so that the draft lists what the theme changes.
+// default, so that the draft lists what the theme changes. A theme file (file.ts) loads at the form's top: its
+// tokens fill the form, unsaved until Save; under it, that they did and what was left out, or why the file was refused
+// with the form as it was.
 
 import {
   themeErrorsOf,
@@ -21,10 +23,12 @@ import {
   BackButton,
   Button,
   ColorField,
+  FileField,
   focusRefusedField,
   FormAlert,
   ModalPresence,
   SaveState,
+  SettingsResult,
   SettingsScreen,
   SettingsSection,
   SubmitBar,
@@ -34,6 +38,7 @@ import {
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useStaffStrings, type T } from "../parts";
 import { LeaveDialog, ScreenNotice, type AdminSubProps } from "../settings/parts";
+import { readThemeFile } from "./file";
 import { pairsOf, themeSections, themeTokensByName, tokenAbouts, tokenNames } from "./tokens";
 
 /** The address of the theme. */
@@ -116,14 +121,23 @@ type Sent =
   | { readonly kind: "idle" | "sending" | "saved" }
   | { readonly kind: "refused"; readonly faults: Readonly<Record<string, string>>; readonly reason: string };
 
+/** What came of the last theme file picked: its tokens loaded, and those left out; or it refused, the form unchanged. */
+type Loaded =
+  | { readonly kind: "loaded"; readonly name: string; readonly dropped: readonly string[] }
+  | { readonly kind: "refused" | "unread"; readonly name: string }
+  | undefined;
+
 /** The form of the draft, started from `theme`'s draft, else from the set in effect. */
 function DraftForm({ theme, go, onUnsaved, leaving }: AdminSubProps & { theme: AdminTheme }): ReactNode {
-  const { t } = useStaffStrings();
+  const { t, locale } = useStaffStrings();
   const id = useId();
   const writes = useAdminThemeWrites();
   const [start, setStart] = useState(() => valuesOf(theme.draft?.tokens ?? theme.published?.set.tokens ?? []));
   const [values, setValues] = useState(start);
   const [sent, setSent] = useState<Sent>({ kind: "idle" });
+  const [loaded, setLoaded] = useState<Loaded>(undefined);
+  // Counts the files loaded: the typed fields hold their own text, and start again from a file's.
+  const [generation, setGeneration] = useState(0);
   // The schemes' fields that hold no whole color now (`<token>-<scheme>`): the form holds the last whole one there.
   const [unwhole, setUnwhole] = useState<ReadonlySet<string>>(() => new Set());
   const focusNext = useRef<string | undefined>(undefined);
@@ -152,6 +166,26 @@ function DraftForm({ theme, go, onUnsaved, leaving }: AdminSubProps & { theme: A
     setValues(next);
     // What the server said of the values goes at any change; the saved state, once the form holds a change again.
     setSent((was) => (was.kind === "refused" || was.kind === "saved" ? { kind: "idle" } : was));
+  };
+
+  const load = (picked: File) => {
+    picked.text().then(
+      (text) => {
+        const file = readThemeFile(text);
+        if (file === undefined) {
+          setLoaded({ kind: "refused", name: picked.name });
+          return;
+        }
+        change(valuesOf(file.tokens));
+        // Each field starts again from a whole value of the file's.
+        setUnwhole(new Set());
+        setGeneration((n) => n + 1);
+        setLoaded({ kind: "loaded", name: picked.name, dropped: file.dropped });
+      },
+      () => {
+        setLoaded({ kind: "unread", name: picked.name });
+      },
+    );
   };
 
   const save = () => {
@@ -221,7 +255,7 @@ function DraftForm({ theme, go, onUnsaved, leaving }: AdminSubProps & { theme: A
       if (value === undefined) return null;
       return (
         <ColorField
-          key={token}
+          key={`${token}-${generation}`}
           id={fieldId(token)}
           label={t(name)}
           about={about === undefined ? undefined : t(about)}
@@ -253,7 +287,7 @@ function DraftForm({ theme, go, onUnsaved, leaving }: AdminSubProps & { theme: A
     }
     return (
       <TextField
-        key={token}
+        key={`${token}-${generation}`}
         id={fieldId(token)}
         name={token}
         label={t(name)}
@@ -300,6 +334,34 @@ function DraftForm({ theme, go, onUnsaved, leaving }: AdminSubProps & { theme: A
           </SubmitBar>
         }
       >
+        <SettingsSection heading={t("staff_theme.file")} about={t("staff_theme.file.about")}>
+          <FileField
+            id={`${id}-file`}
+            label={t("staff_theme.file.label")}
+            row
+            error={
+              loaded?.kind === "refused" || loaded?.kind === "unread"
+                ? t(loaded.kind === "refused" ? "staff_theme.file.refused" : "staff_theme.file.unread")
+                : undefined
+            }
+            choose={t("staff_theme.file.choose", { chosen: loaded === undefined ? "no" : "yes" })}
+            file={loaded?.name}
+            none={t("staff_theme.file.none")}
+            accept=".json,application/json"
+            onFile={load}
+            isDisabled={busy}
+          />
+          {loaded?.kind === "loaded" && (
+            <SettingsResult>
+              {loaded.dropped.length === 0
+                ? t("staff_theme.file.loaded")
+                : t("staff_theme.file.dropped", {
+                    count: loaded.dropped.length,
+                    tokens: new Intl.ListFormat(locale, { type: "conjunction" }).format(loaded.dropped),
+                  })}
+            </SettingsResult>
+          )}
+        </SettingsSection>
         {themeSections.map((section) => (
           <SettingsSection key={section.id} heading={t(section.heading)}>
             {section.tokens.map(field)}
