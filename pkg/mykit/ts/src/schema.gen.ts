@@ -19133,6 +19133,34 @@ export interface components {
         };
         /** @description The plain text; the server links mentions, hashtags, and URLs. */
         StatusText: string;
+        /**
+         * @description The voice chat room of the first link in a status's text to a room of this server
+         *     (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
+         *     that a start post announces, or one whose link a status shares. Present only for a signed-in
+         *     user of this server who sees the room; for anyone else it is omitted and the link stays a
+         *     plain link. It does not change while the status is shown: the streams send no update of it.
+         *
+         *     Clients show it in place of a link card, with its join opening the room's page, and may then
+         *     leave the trailing link to the room out of the text, as for `card`. `host`, `speakers`, and
+         *     `participants_count` are present only while the room is open.
+         */
+        StatusVoiceRoom: {
+            id: components["schemas"]["Id"];
+            /**
+             * @description Whether the room is open or ended.
+             * @enum {string}
+             */
+            state: "open" | "ended";
+            /** @description The name of the room. */
+            name: string;
+            /** @description The icon of the room; omitted when it has none. */
+            icon?: components["schemas"]["VoiceRoomIcon"];
+            host?: components["schemas"]["Account"];
+            /** @description Up to three of the room's speakers other than its host, in the order they joined. */
+            speakers?: components["schemas"]["Account"][];
+            /** @description How many people are in the room, the host included. */
+            participants_count?: number;
+        };
         /** @description The payment provider's hosted checkout of a subscription. */
         SupporterCheckout: {
             subscription_id: components["schemas"]["Id"];
@@ -20359,34 +20387,6 @@ export interface components {
         /** @description The data of a `webhook.test` message. */
         WebhookTest: {
             endpoint_id: components["schemas"]["Id"];
-        };
-        /**
-         * @description The voice chat room of the first link in a status's text to a room of this server
-         *     (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-         *     that a start post announces, or one whose link a status shares. Present only for a signed-in
-         *     user of this server who sees the room; for anyone else it is omitted and the link stays a
-         *     plain link. It does not change while the status is shown: the streams send no update of it.
-         *
-         *     Clients show it in place of a link card, with its join opening the room's page, and may then
-         *     leave the trailing link to the room out of the text, as for `card`. `host`, `speakers`, and
-         *     `participants_count` are present only while the room is open.
-         */
-        StatusVoiceRoom: {
-            id: components["schemas"]["Id"];
-            /**
-             * @description Whether the room is open or ended.
-             * @enum {string}
-             */
-            state: "open" | "ended";
-            /** @description The name of the room. */
-            name: string;
-            /** @description The icon of the room; omitted when it has none. */
-            icon?: components["schemas"]["VoiceRoomIcon"];
-            host?: components["schemas"]["Account"];
-            /** @description Up to three of the room's speakers other than its host, in the order they joined. */
-            speakers?: components["schemas"]["Account"][];
-            /** @description How many people are in the room, the host included. */
-            participants_count?: number;
         };
     };
     responses: {

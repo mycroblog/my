@@ -30392,6 +30392,48 @@ components:
       description: The plain text; the server links mentions, hashtags, and URLs.
       type: string
       minLength: 1
+    StatusVoiceRoom:
+      description: |
+        The voice chat room of the first link in a status's text to a room of this server
+        (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
+        that a start post announces, or one whose link a status shares. Present only for a signed-in
+        user of this server who sees the room; for anyone else it is omitted and the link stays a
+        plain link. It does not change while the status is shown: the streams send no update of it.
+
+        Clients show it in place of a link card, with its join opening the room's page, and may then
+        leave the trailing link to the room out of the text, as for `card`. `host`, `speakers`, and
+        `participants_count` are present only while the room is open.
+      type: object
+      required:
+        - id
+        - state
+        - name
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        state:
+          description: Whether the room is open or ended.
+          type: string
+          enum:
+            - open
+            - ended
+        name:
+          description: The name of the room.
+          type: string
+        icon:
+          description: The icon of the room; omitted when it has none.
+          $ref: '#/components/schemas/VoiceRoomIcon'
+        host:
+          $ref: '#/components/schemas/Account'
+        speakers:
+          description: Up to three of the room's speakers other than its host, in the order they joined.
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/Account'
+        participants_count:
+          description: How many people are in the room, the host included.
+          type: integer
     SupporterCheckout:
       description: The payment provider's hosted checkout of a subscription.
       type: object
@@ -32426,45 +32468,3 @@ components:
       properties:
         endpoint_id:
           $ref: '#/components/schemas/Id'
-    StatusVoiceRoom:
-      description: |
-        The voice chat room of the first link in a status's text to a room of this server
-        (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
-        that a start post announces, or one whose link a status shares. Present only for a signed-in
-        user of this server who sees the room; for anyone else it is omitted and the link stays a
-        plain link. It does not change while the status is shown: the streams send no update of it.
-
-        Clients show it in place of a link card, with its join opening the room's page, and may then
-        leave the trailing link to the room out of the text, as for `card`. `host`, `speakers`, and
-        `participants_count` are present only while the room is open.
-      type: object
-      required:
-        - id
-        - state
-        - name
-      properties:
-        id:
-          $ref: '#/components/schemas/Id'
-        state:
-          description: Whether the room is open or ended.
-          type: string
-          enum:
-            - open
-            - ended
-        name:
-          description: The name of the room.
-          type: string
-        icon:
-          description: The icon of the room; omitted when it has none.
-          $ref: '#/components/schemas/VoiceRoomIcon'
-        host:
-          $ref: '#/components/schemas/Account'
-        speakers:
-          description: Up to three of the room's speakers other than its host, in the order they joined.
-          type: array
-          maxItems: 3
-          items:
-            $ref: '#/components/schemas/Account'
-        participants_count:
-          description: How many people are in the room, the host included.
-          type: integer

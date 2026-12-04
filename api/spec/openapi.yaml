@@ -2482,6 +2482,8 @@ components:
       $ref: ./components/schemas/StatusTag.yaml
     StatusText:
       $ref: ./components/schemas/StatusText.yaml
+    StatusVoiceRoom:
+      $ref: ./components/schemas/StatusVoiceRoom.yaml
     SupporterCheckout:
       $ref: ./components/schemas/SupporterCheckout.yaml
     SupporterIneligibleReason:
