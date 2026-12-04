@@ -265,19 +265,19 @@
   },
   "staff_theme.export": {
     "defaultMessage": "Export",
-    "description": "On the theme's screen of the administration (/admin/theme), the button among the draft's actions that saves the draft to a JSON file. Read by administrators."
+    "description": "On the theme's screen of the administration (/admin/theme), the button last among the draft's actions that downloads the draft as a JSON file (the theme file, which the draft's editor and the command line load). Read by administrators."
   },
   "staff_theme.export.saved": {
-    "defaultMessage": "Saved the draft as {name}.",
-    "description": "On the theme's screen of the administration (/admin/theme), after the draft was exported; name is the file's name. Read by administrators."
+    "defaultMessage": "The draft was exported to {name}.",
+    "description": "On the theme's screen of the administration (/admin/theme), the line under the draft's actions after Export; name is the file's name (theme.json). Read by administrators."
   },
   "staff_theme.file": {
     "defaultMessage": "Theme file",
     "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
   },
   "staff_theme.file.about": {
-    "defaultMessage": "Fill this form from a file exported here or on another server. Nothing is saved until you save.",
-    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the heading of the theme file's section: what loading does, and that it saves nothing. Read by administrators."
+    "defaultMessage": "Fill this form from a theme file exported here, on another server, or with the server's command line. The draft changes only when you save.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the heading of the theme file's section: what loading a file does (it fills the form), where such a file comes from, and that the draft changes only on Save. Read by administrators."
   },
   "staff_theme.file.label": {
     "defaultMessage": "File to load",
@@ -292,19 +292,19 @@
     "description": "On the theme editor of the administration (/admin/theme/draft), in the place of the file's name before a theme file was loaded. Read by administrators."
   },
   "staff_theme.file.loaded": {
-    "defaultMessage": "The form holds the file's tokens now. Save to keep them.",
-    "description": "On the theme editor of the administration (/admin/theme/draft), after a theme file was loaded with every token known. Read by administrators."
+    "defaultMessage": "The file's theme was loaded into the form. Save to make it the draft.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the theme file's field after a file was loaded with every change in it known to this server; Save is the button of the form. Read by administrators."
   },
   "staff_theme.file.dropped": {
-    "defaultMessage": "{count, plural, one {The form holds the file's tokens now, but # this server does not know was left out: {tokens}. Save to keep the rest.} other {The form holds the file's tokens now, but # this server does not know were left out: {tokens}. Save to keep the rest.}}",
-    "description": "On the theme editor of the administration (/admin/theme/draft), after a theme file was loaded with tokens this server does not know (tokens: their code names, such as color-link, in a list of the reader's language). Read by administrators."
+    "defaultMessage": "{count, plural, one {The file's theme was loaded into the form, except # change this server does not have: {tokens}. Save to make it the draft.} other {The file's theme was loaded into the form, except # changes this server does not have: {tokens}. Save to make it the draft.}}",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the theme file's field after a file was loaded with changes (token overrides) this server does not have, renamed or retired in another version, which were left out; tokens: their code names, such as color-link, in a list of the reader's language. Read by administrators."
   },
   "staff_theme.file.refused": {
-    "defaultMessage": "This file is not a theme file. The form is unchanged.",
-    "description": "On the theme editor of the administration (/admin/theme/draft), under the theme file's field when the file picked is not JSON or not of the theme's shape. Read by administrators."
+    "defaultMessage": "This file is not a theme file, so the form is unchanged. Load a file exported from Theme on this server or another one.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the error under the theme file's field when the file picked is not JSON or not of the theme file's shape; Theme is the name of this screen in the administration. Read by administrators."
   },
   "staff_theme.file.unread": {
-    "defaultMessage": "This file could not be read. The form is unchanged.",
-    "description": "On the theme editor of the administration (/admin/theme/draft), under the theme file's field when the browser could not read the file picked. Read by administrators."
+    "defaultMessage": "The browser could not read this file, so the form is unchanged. Load it again or load another file.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the error under the theme file's field when the browser could not read the file picked (moved, removed or not readable). Read by administrators."
   }
 }
