@@ -3,20 +3,19 @@
 // Starting direct messages from the Direct messages screen (FR-212, #3661, the pick dm-new-message chips): one form
 // under the back button to the list. The To field holds whom the reader picked, each a chip with its whole handle and
 // ×, before where they type a name or a whole `user@domain`, which finds accounts as the composer's `@` does (another
-// server's too, looked up); what it found opens under it, each with Add, or Added once picked, and the last found
-// stay until new ones arrive. Under it the box of the message, which the app places (`compose`, the composer's
+// server's too, looked up); what it found opens under it, each row added by pressing it whole, which leads to no
+// profile, or Added once picked, and the last found stay until new ones arrive. Under it the box of the message, which the app places (`compose`, the composer's
 // feature): direct, to the people picked, Send unusable until someone is. Once sent, the conversation of the post opens
 // in the screen's place (`onOpen`), else the list.
 //
-// The focus stays where the reader is: after Add, in the To field, what they typed kept; after × of a chip, on the ×
+// The focus stays where the reader is: after a row is added, in the To field, emptied; after × of a chip, on the ×
 // of the chip after it, else before it, else in the To field (the design system's RecipientField). What was added or
 // removed is said in a polite live region.
 
-import { AccountChip, AccountLine, nameOf } from "@my/app-components";
+import { AccountChip, AccountPick, nameOf, sentenceHandleOf } from "@my/app-components";
 import { useAccountSearch, useConversationOfPost, type Account, type Status } from "@my/app-data";
 import {
   BackButton,
-  Button,
   FeedNotice,
   FoundRows,
   RecipientField,
@@ -24,7 +23,6 @@ import {
   ScreenTitle,
   Spoken,
   Stack,
-  StateText,
   useLocale,
 } from "@my/design-system";
 import { useId, useRef, useState, type ReactNode } from "react";
@@ -80,24 +78,15 @@ function Found({
   return (
     <FoundRows label={t("events.people.found")}>
       {reachable.map((a) => (
-        <AccountLine
+        <AccountPick
           key={a.id}
           account={a}
-          end={
-            picked.has(a.id) ? (
-              <StateText>{t("timeline.list_added")}</StateText>
-            ) : (
-              <Button
-                size="timeline"
-                isDisabled={sending}
-                onPress={() => {
-                  onAdd(a);
-                }}
-              >
-                {t("timeline.list_add_button")}
-              </Button>
-            )
-          }
+          label={t("conversations.new.add", { name: nameOf(a), handle: sentenceHandleOf(a) })}
+          picked={picked.has(a.id) ? t("timeline.list_added") : undefined}
+          isDisabled={sending}
+          onPress={() => {
+            onAdd(a);
+          }}
         />
       ))}
     </FoundRows>
@@ -139,12 +128,9 @@ export function NewConversation({
     if (sending || picked.some((a) => a.id === account.id)) return;
     setPicked([...picked, account]);
     tell(t("conversations.new.added", { name: isolated(account) }));
-    // Back in the To field, what they typed kept, the caret at its end, to find the next one.
-    const field = input.current;
-    if (field !== null) {
-      field.focus();
-      field.setSelectionRange(field.value.length, field.value.length);
-    }
+    // Back in the To field, emptied, to find the next one; what was found closes with it.
+    setTyped("");
+    input.current?.focus();
   };
   const remove = (account: Account) => {
     if (sending) return;

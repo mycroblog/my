@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Starting a direct message from the Direct messages screen (FR-212, #3661), with static samples: New message on the
-// list, a row of its own over the conversations (the pick dm-new-entry row), also over the line of an empty list; and
-// the screen it opens (the pick dm-new-message chips), one form under the back button: the To field, whom the reader
-// picked as chips (face, name, handle, ×) before where they type, what the search found opening under it, then the
-// reply in place's box, its audience Direct and nothing else, Send unusable until someone is picked. Each screen is
-// shown empty, with accounts found, with text written and nobody picked, with people picked, and with a send refused.
-// The words, in `words`, are the catalogs': conversations.new.*, conversations.back, conversations.empty,
-// compose.in_place.*, compose.visibility.direct, compose.attach, compose.emoji, timeline.list_add_button,
-// timeline.list_added and events.people.found; the refusal is a reason the server gives
+// Starting a direct message from the Direct messages screen (FR-212, #3661), with static samples: Send a direct
+// message on the list, a row of its own over the conversations (the pick dm-new-entry row), also over the line of an
+// empty list; and the screen it opens (the pick dm-new-message chips), one form under the back button: the To field,
+// whom the reader picked as chips (face, name, handle, ×) before where they type, what the search found opening under
+// it, each row pressed whole to add it, then the reply in place's box, its audience Direct and nothing else, Send
+// unusable until someone is picked. Each screen is shown empty, with accounts found, with text written and nobody
+// picked, with people picked, and with a send refused. The words, in `words`, are the catalogs': conversations.new.*,
+// conversations.back, conversations.empty, compose.in_place.*, compose.visibility.direct, compose.attach,
+// compose.emoji, timeline.list_added and events.people.found; the refusal is a reason the server gives
 // (server:errors.status.posting_restricted).
 
 import { rootPx } from "@my/design-tokens";
@@ -32,12 +32,11 @@ import {
   ScreenStack,
   ScreenTitle,
   Stack,
-  StateText,
   useLocale,
 } from "@my/design-system";
 import { PlainTextEditor } from "@my/design-system/editor";
 import { ago, images } from "@my/design-system/samples";
-import { AccountChip, AccountLine } from "./account";
+import { AccountChip, AccountPick } from "./account";
 import { ConversationLine, ConversationReply, ConversationText } from "./conversation";
 import { accountOf } from "./post.samples";
 
@@ -52,8 +51,8 @@ const words = {
   en: {
     list: "Direct messages",
     back: "Direct messages",
-    title: "New message",
-    newMessage: "New message",
+    title: "Send a direct message",
+    newMessage: "Send a direct message",
     entryHint: "Only the people you pick can see it.",
     empty: "No direct messages yet.",
     unread: "Unread",
@@ -61,7 +60,7 @@ const words = {
     to: "To",
     find: "Name or @name@example.com",
     found: "People found",
-    add: "Add",
+    add: (name: string, handle: string) => `Add ${name} (@${handle})`,
     added: "Added",
     removeName: (name: string) => `Remove ${name}`,
     form: (names: string) => `Your message to ${names}`,
@@ -85,8 +84,8 @@ const words = {
   ja: {
     list: "DM",
     back: "DM",
-    title: "新しいメッセージ",
-    newMessage: "新しいメッセージ",
+    title: "DM を送る",
+    newMessage: "DM を送る",
     entryHint: "見られるのは選んだ相手だけです。",
     empty: "DM はまだありません。",
     unread: "未読",
@@ -94,7 +93,7 @@ const words = {
     to: "宛先",
     find: "名前か @name@example.com",
     found: "見つかった人",
-    add: "追加",
+    add: (name: string, handle: string) => `${name} (@${handle}) を追加する`,
     added: "追加済み",
     removeName: (name: string) => `${name} を外す`,
     form: (names: string) => `${names} へのメッセージ`,
@@ -150,11 +149,11 @@ const names = (lang: Lang, list: Account[]) =>
   new Intl.ListFormat(lang, { type: "conjunction" }).format(list.map((a) => a.display_name));
 
 // ---------------------------------------------------------------------------------------------------------------------
-// The list, and where New message sits on it.
+// The list, and where Send a direct message sits on it.
 
 /**
- * New message: a row that opens the new message's screen, its glyph, its name over the line that says who sees what is
- * sent, and the chevron; on the raised surface, a group of its own apart from the conversations under it.
+ * Send a direct message: a row that opens the new message's screen, its glyph, its name over the line that says who
+ * sees what is sent, and the chevron; on the raised surface, a group of its own apart from the conversations under it.
  */
 function NewEntry({ w }: { w: W }) {
   return <OpenRow raised href="/conversations/new" icon="add" title={w.newMessage} hint={w.entryHint} />;
@@ -191,7 +190,7 @@ function Conversations({ lang, w }: { lang: Lang; w: W }) {
   );
 }
 
-/** The Direct messages list, New message over it; `empty`, with no conversation. */
+/** The Direct messages list, Send a direct message over it; `empty`, with no conversation. */
 function ListEntry({ empty = false }: { empty?: boolean }) {
   const lang = useLang();
   const w = words[lang];
@@ -277,17 +276,19 @@ const head = (w: W) => (
   </ScreenTitle>
 );
 
-/** What a search found, each with Add, or Added once picked. */
+/** What a search found, each row added by pressing it whole, or Added once picked. */
 function FoundPeople({ s, w }: { s: Sample; w: W }) {
   if (s.found.length === 0) return null;
   const picked = new Set(s.picked.map((p) => p.id));
   return (
     <FoundRows label={w.found}>
       {s.found.map((a) => (
-        <AccountLine
+        <AccountPick
           key={a.id}
           account={a}
-          end={picked.has(a.id) ? <StateText>{w.added}</StateText> : <Button size="timeline">{w.add}</Button>}
+          label={w.add(a.display_name, a.acct)}
+          picked={picked.has(a.id) ? w.added : undefined}
+          onPress={() => undefined}
         />
       ))}
     </FoundRows>
@@ -332,9 +333,9 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** The list with conversations, New message over them. */
+/** The list with conversations, Send a direct message over them. */
 export const ListWithEntry: Story = { render: () => <ListEntry /> };
-/** The list with none: New message stays where it is, over a line that says there is none yet. */
+/** The list with none: Send a direct message stays where it is, over a line that says there is none yet. */
 export const ListEmpty: Story = { render: () => <ListEntry empty /> };
 /** Nobody picked, nothing written: Send cannot be pressed. */
 export const Empty: Story = { render: () => <NewMessage state="empty" /> };

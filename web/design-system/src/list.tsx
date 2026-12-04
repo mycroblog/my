@@ -547,6 +547,68 @@ export function AccountRow({
   );
 }
 
+const pick = tv({
+  slots: {
+    // On the raised surface of what a field found: its hover and press a tone of that surface.
+    root: [
+      "cursor-pointer rounded-control border-0 bg-transparent px-screen-row-inline py-screen-row-block text-start",
+      "font-sans text-text outline-hidden data-focus-visible:shadow-focus",
+      "data-hovered:bg-surface-raised-hover data-pressed:translate-y-press data-pressed:bg-surface-raised-pressed",
+      "data-disabled:cursor-default",
+    ],
+    end: "text-muted-text",
+  },
+});
+
+/**
+ * An account the reader picks by pressing its whole row (whom a direct message goes to), among what a field found:
+ * its avatar, its name over its handle, and at the end the glyph of adding; its name leads nowhere. `label` says to
+ * assistive technology what pressing it does. Once `picked`, what says so takes the glyph's place and the row cannot be
+ * pressed; `isDisabled` keeps it from being pressed for a while (the message being sent).
+ */
+export function AccountPickRow({
+  avatar,
+  name: accountName,
+  handle,
+  label,
+  picked,
+  isDisabled = false,
+  onPress,
+}: {
+  avatar: ReactNode;
+  name: ReactNode;
+  handle: string;
+  label: string;
+  /** What says the account is picked already ("Added"); undefined while it is not. */
+  picked?: string | undefined;
+  isDisabled?: boolean | undefined;
+  onPress: () => void;
+}) {
+  const s = pick();
+  return (
+    <Row
+      as={
+        <Button
+          className={s.root()}
+          {...(picked === undefined ? { "aria-label": label } : {})}
+          isDisabled={isDisabled || picked !== undefined}
+          onPress={onPress}
+        />
+      }
+      align="center"
+      gap="screen-row-gap"
+      bleedInline="screen-row-inline"
+    >
+      <Stack as="span" grow="names">
+        <Byline avatar={avatar} name={accountName} handle={handle} />
+      </Stack>
+      <Row as="span" inline rigid className={s.end()}>
+        {picked === undefined ? <Icon name="add" place="action" /> : <StateText>{picked}</StateText>}
+      </Row>
+    </Row>
+  );
+}
+
 const row = tv({
   slots: {
     root: [

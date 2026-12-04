@@ -5,6 +5,7 @@
 
 export {
   AccountChip,
+  AccountPick,
   AccountFollow,
   AccountLine,
   AccountName,

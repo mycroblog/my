@@ -3,10 +3,10 @@
 // An account as the screens name it, from the API's Account (status.ts's PostAccount): the name it goes by with its
 // custom emoji, its handle, its row (who followed the reader, who asks to), whose name leads to its profile, and the
 // follow at a row's end, from the reader's relationship with it. An account the reader may not see that a field names
-// all the same (an event's organizer, `unavailable`) is named as unavailable, with no avatar and no link; and an
-// account picked as whom a message goes to, a chip of the To field.
+// all the same (an event's organizer, `unavailable`) is named as unavailable, with no avatar and no link; an account
+// found to pick as whom a message goes to, a row pressed whole; and one picked, a chip of the To field.
 
-import { AccountRow as Row, Avatar, Button, RecipientChip, StateText, useLocale } from "@my/design-system";
+import { AccountPickRow as PickRow, AccountRow as Row, Avatar, Button, RecipientChip, StateText, useLocale } from "@my/design-system";
 import { useRef, type ReactNode, type Ref } from "react";
 import { stringsIn } from "./locale";
 import { accountPath } from "./paths";
@@ -133,6 +133,36 @@ export function AccountLine({
       end={end}
       heading={heading}
       itemRef={itemRef}
+    />
+  );
+}
+
+/**
+ * An account the reader picks by pressing its row, among what a field found (whom a direct message goes to): its face,
+ * name and handle, leading nowhere. `label` says what pressing does; `picked` what says it is picked already.
+ */
+export function AccountPick({
+  account,
+  label,
+  picked,
+  isDisabled,
+  onPress,
+}: {
+  account: PostAccount;
+  label: string;
+  picked?: string | undefined;
+  isDisabled?: boolean | undefined;
+  onPress: () => void;
+}) {
+  return (
+    <PickRow
+      avatar={<Avatar name={nameOf(account)} src={account.avatar?.small.url} size="post" decorative />}
+      name={<AccountName account={account} />}
+      handle={handleOf(account)}
+      label={label}
+      picked={picked}
+      isDisabled={isDisabled}
+      onPress={onPress}
     />
   );
 }

@@ -169,7 +169,7 @@
   },
   "timeline.list_add_button": {
     "defaultMessage": "Hinzufügen",
-    "description": "The button of an account found that picks it: on a list's members, it puts the account in the list; on the New message screen of direct messages, it adds the account to the people the message goes to; in the question asked once a list is made from an account's Add to list, it puts that account in the new list."
+    "description": "The button of an account found that picks it: on a list's members, it puts the account in the list; in the question asked once a list is made from an account's Add to list, it puts that account in the new list."
   },
   "timeline.list_add_ask": {
     "defaultMessage": "{name} zur Liste {list} hinzufügen?",
@@ -185,7 +185,7 @@
   },
   "timeline.list_added": {
     "defaultMessage": "Hinzugefügt",
-    "description": "In place of Add (timeline.list_add_button), for an account found that is in the list already, or that is among the people a new direct message goes to already."
+    "description": "In place of Add (timeline.list_add_button), for an account found that is in the list already; on the Send a direct message screen, at the end of the row of an account found that is among the people the direct message goes to already."
   },
   "timeline.list_remove": {
     "defaultMessage": "Entfernen",

@@ -725,7 +725,7 @@
   },
   "events.people.search_failed": {
     "defaultMessage": "Die Suche wurde nicht abgeschlossen. Versuche es erneut.",
-    "description": "In place of the people found when the search failed: for an event, or under the To field of the New message screen of direct messages."
+    "description": "In place of the people found when the search failed: for an event, or under the To field of the Send a direct message screen."
   },
   "events.people.none_found": {
     "defaultMessage": "Niemand auf diesem Server passt.",
