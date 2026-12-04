@@ -274,7 +274,7 @@ de `notification_channels`. A seção não tem padrão: nomeie quem é notificad
 de fora. Ela nunca foi aplicada, então teste-a uma vez fazendo uma verificação falhar. Cada execução da verificação acorda uma instância:
 `uptime_period`, 15 minutos por padrão, é a frequência.
 
-<!-- source: traces 0908bd7ac134 -->
+<!-- source: traces 95caf69eb653 -->
 ### Traces
 
 O Cloud Trace mostra o trace que o Cloud Run registra de cada requisição, e as linhas de log do servidor trazem o `trace_id` dele, já que o
@@ -288,9 +288,9 @@ essa requisição espera mais uma ida e volta. Com as 0,1 requisição por segun
 sempre ocupada gera cerca de 9,3 milhões de spans por mês, cerca de $1,40. Não verificado até o primeiro apply.
 
 O Cloud Trace guarda os traces do Cloud Run apenas no bucket `_Trace` do projeto, que o Cloud Run nunca cria, então o módulo o
-cria em `region` e ativa as APIs Telemetry e Observability. Os traces ficam guardados por 30 dias; a ingestão custa $0,20 por
+cria em `observability.trace_location`, `region` por padrão, e ativa as APIs Telemetry e Observability. Os traces ficam guardados por 30 dias; a ingestão custa $0,20 por
 milhão de spans depois de 2,5 milhões por mês por conta de faturamento. Um projeto que já tem o bucket, pelo botão Ativar do
-Explorador de traces, faz o apply falhar: importe-o antes (`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]' <project>/<location>/_Trace`,
+Explorador de traces, faz o apply falhar: defina `trace_location` como o local dele e importe-o antes (`tofu import 'module.mycroblog.module.observability.google_observability_bucket.trace[0]' <project>/<location>/_Trace`,
 com o local de `gcloud observability buckets list --location=- --project=<project>`).
 O Google não deixa ninguém excluir o bucket, então `destroy` o deixa no projeto e avisa: adicione `-suppress-forget-errors`.
 
