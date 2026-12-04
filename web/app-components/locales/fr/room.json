@@ -1,7 +1,7 @@
 {
   "room.count": {
     "defaultMessage": "{count, plural, one {# dans le salon} other {# dans le salon}}",
-    "description": "How many are in a voice chat room, for assistive technology, beside the people glyph and the figure: in a room's line of a list, its title and the call's bar."
+    "description": "How many are in a voice chat room, for assistive technology, beside the people glyph and the figure: in a room's line of a list, its title, the call's bar, and the room's card in a post that links to it."
   },
   "room.count_max": {
     "defaultMessage": "{count, plural, one {# sur {max} dans le salon} other {# sur {max} dans le salon}}",
@@ -9,7 +9,7 @@
   },
   "room.hosted_by": {
     "defaultMessage": "Organisé par {host}",
-    "description": "Under a voice chat room's name in a list of rooms (the rooms' screen, a hashtag's page): who hosts it ({host}, a display name)."
+    "description": "Who hosts a voice chat room ({host}, a display name): under its name in a list of rooms (the rooms' screen, a hashtag's page), and beside the host's face on the room's card in a post that links to it. A long name wraps; ja puts the role first so that it is read before the name."
   },
   "room.entry_hosting": {
     "defaultMessage": "En cours d’animation",

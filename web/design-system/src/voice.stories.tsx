@@ -7,8 +7,8 @@
 // room as a line of a list (with its icon emoji, a custom one, none, a name that wraps, no speaker yet); the room's bar
 // of controls for a speaker and for a listener, on and off; a host's tile opening its menu, the room's own menu open,
 // and the confirmation of ending it; the room as the card of a post that links to it, open and ended; and the whole
-// room at a phone's, a tablet's and a PC's width. The names are samples in English; the card's words are placeholders
-// in en or ja by the story's locale, which the app's catalog replaces.
+// room at a phone's, a tablet's and a PC's width. The names are samples in English; the card's words are the app's
+// catalog's, in en or ja by the story's locale.
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -497,24 +497,27 @@ export const ControlsDisabled: Story = {
   ),
 };
 
-/** The card's placeholder words, in en or ja by the story's locale: the copy role writes the app's own. */
+/**
+ * The card's words, in en or ja by the story's locale: the app's catalog (appcomponents room.open_now, room.hosted_by,
+ * room.speaking, room.count, room.join, room.ended); the posts' texts are samples.
+ */
 function useCardWords() {
   const ja = useLocale().locale.startsWith("ja");
   return ja
     ? {
         started: "通話のルームを開きました。話しに来てください。",
         shared: "このルーム、いま盛り上がっています。",
-        live: "ライブ中",
-        hostedBy: (host: string) => `${host}さんがホスト`,
-        speaking: "が話しています",
-        count: (n: number) => ({ shown: String(n), label: `${String(n)}人がいます` }),
-        join: "参加",
-        ended: "終了しました",
+        live: "開催中",
+        hostedBy: (host: string) => `ホスト: ${host}`,
+        speaking: "話しています",
+        count: (n: number) => ({ shown: String(n), label: `${String(n)} 人が参加中` }),
+        join: "参加する",
+        ended: "終了",
       }
     : {
         started: "Started a voice chat room. Come and talk.",
         shared: "This room is lively right now.",
-        live: "Live",
+        live: "Open now",
         hostedBy: (host: string) => `Hosted by ${host}`,
         speaking: "speaking",
         count: (n: number) => ({ shown: String(n), label: `${String(n)} in the room` }),
