@@ -560,7 +560,7 @@ var schema = []field{
 	},
 	{
 		key:   "media_max_av_bytes",
-		doc:   "Largest accepted video or audio upload in bytes. An upload is written to a file in the system's temporary directory (`TMPDIR`, `/tmp` by default) while it is checked, so the directory needs room for the uploads received at once (`media_upload_budget_bytes`); where it is in memory, as on Cloud Run, they take memory instead. The processing job that remuxes the file holds it in memory, so this also bounds the memory of one job.",
+		doc:   "Largest accepted video or audio upload in bytes. An upload is written to a file in the system's temporary directory (`TMPDIR`, `/tmp` by default) while it is checked, and its processing job writes the file and its remuxed copy there, so the directory needs room for the uploads received at once (`media_upload_budget_bytes`) and twice this for each video or audio job at once; where it is in memory, as on Cloud Run, they take memory instead.",
 		def:   strconv.Itoa(100 << 20),
 		check: checkPositiveInt,
 		set:   func(c *Config, v string) { c.MediaMaxAVBytes, _ = strconv.ParseInt(v, 10, 64) },

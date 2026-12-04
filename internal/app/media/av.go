@@ -7,6 +7,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"mime"
 	"slices"
 	"time"
@@ -161,7 +162,7 @@ type AVOutput struct {
 	// Data is the file without metadata.
 	Data []byte
 	// Cover is the cover image embedded in the file (ID3 APIC, MP4 covr), nil when it has none.
-	// It is not checked: process it as an image.
+	// It is a copy, not a part of the input. It is not checked: process it as an image.
 	Cover []byte
 }
 
@@ -176,4 +177,29 @@ type AVProcessor interface {
 	// tags, titles, dates, locations, embedded pictures, and tracks other than the video and
 	// audio. The same input gives the same output.
 	Remux(ctx context.Context, data []byte, limits AVLimits) (AVOutput, error)
+}
+
+// AVRemuxWriter is an AVProcessor that can write the remuxed file to w as it goes instead of
+// returning it in AVOutput.Data, so that the file is never held twice. RemuxTo returns what Remux
+// does, without Data, and fails as Remux does or with the error of w; on a failure w may hold
+// part of a file.
+type AVRemuxWriter interface {
+	RemuxTo(ctx context.Context, data []byte, limits AVLimits, w io.Writer) (AVOutput, error)
+}
+
+// RemuxTo remuxes data with p into w: with RemuxTo when p is an AVRemuxWriter, and otherwise
+// with Remux, writing its Data. The output has no Data.
+func RemuxTo(ctx context.Context, p AVProcessor, data []byte, limits AVLimits, w io.Writer) (AVOutput, error) {
+	if rw, ok := p.(AVRemuxWriter); ok {
+		return rw.RemuxTo(ctx, data, limits, w)
+	}
+	out, err := p.Remux(ctx, data, limits)
+	if err != nil {
+		return AVOutput{}, err
+	}
+	if _, err := w.Write(out.Data); err != nil {
+		return AVOutput{}, err
+	}
+	out.Data = nil
+	return out, nil
 }

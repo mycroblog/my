@@ -3,6 +3,7 @@
 package native
 
 import (
+	"bytes"
 	"testing"
 
 	"github.com/mycroblog/my/internal/app/media"
@@ -13,27 +14,32 @@ import (
 // fuzzing finds panics.
 func remuxAV(data []byte) (media.AVOutput, error) {
 	limits := media.DefaultAVLimits()
+	var buf bytes.Buffer
+	var out media.AVOutput
+	var err error
 	switch media.SniffAV(data) {
 	case media.FormatMP4:
-		f, err := parseMP4(data, limits)
-		if err != nil {
-			return media.AVOutput{}, err
+		var f *mp4File
+		if f, err = parseMP4(data, limits); err == nil {
+			out, err = media.AVOutput{AVProbe: f.probe}, f.write(&buf, data)
 		}
-		out, err := f.write(data)
-		return media.AVOutput{AVProbe: f.probe, Data: out}, err
 	case media.FormatWebM:
-		f, err := parseWebM(data, limits)
-		if err != nil {
-			return media.AVOutput{}, err
+		var f *webmFile
+		if f, err = parseWebM(data, limits); err == nil {
+			out, err = media.AVOutput{AVProbe: f.probe}, f.write(&buf)
 		}
-		out, err := f.write()
-		return media.AVOutput{AVProbe: f.probe, Data: out}, err
 	case media.FormatMP3:
-		return remuxMP3(data, limits)
+		out, err = remuxMP3(data, limits, &buf)
 	case media.FormatOgg:
-		return remuxOgg(data, limits)
+		out, err = remuxOgg(data, limits, &buf)
+	default:
+		return media.AVOutput{}, media.ErrUnsupportedFormat
 	}
-	return media.AVOutput{}, media.ErrUnsupportedFormat
+	if err != nil {
+		return media.AVOutput{}, err
+	}
+	out.Data = buf.Bytes()
+	return out, nil
 }
 
 // FuzzRemux checks that no input panics a parser, that every failure is a rejection, and that

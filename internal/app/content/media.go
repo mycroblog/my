@@ -895,7 +895,8 @@ func (s *MediaService) Process(ctx context.Context, mediaID string, purpose cont
 		ID: s.d.IDs.NewID(), MediaID: mediaID, Purpose: purpose, MediaType: content.MediaTypeImage, ProcessedAt: s.d.Clock.Now(),
 	}
 	if current == nil && playable(up.ContentType) {
-		variants, res := s.processAV(ctx, up, &result, req)
+		variants, release, res := s.processAV(ctx, up, &result, req)
+		defer release()
 		if res != nil {
 			return *res
 		}
@@ -1010,21 +1011,43 @@ func (s *MediaService) record(ctx context.Context, up *content.UploadedMedia, re
 // processAV remuxes a video or audio upload into result (ADR-0005 §9): the file without
 // metadata as its large animated variant, and the poster, or else the cover embedded in the
 // file, as its still variants and blurhash. A poster that is not an accepted image is left out.
-// Content the processor rejects makes result a failure. It returns the variants to store, and the
-// job's result when the job must stop or be retried, nil when result is to be recorded.
-func (s *MediaService) processAV(ctx context.Context, up *content.UploadedMedia, result *content.MediaProcessingResult, req media.Request) ([]sizedVariant, *queue.Result) {
-	retry := func(err error) ([]sizedVariant, *queue.Result) { r := queue.Retry(0, err); return nil, &r }
+// Content the processor rejects makes result a failure. It returns the variants to store, the
+// function that releases them once they are stored, and the job's result when the job must stop
+// or be retried, nil when result is to be recorded.
+//
+// The file and its remuxed copy, each up to AVLimits.MaxBytes, are spooled (media.Spool), not
+// held on the heap; the remuxed copy is stored from its spool.
+func (s *MediaService) processAV(ctx context.Context, up *content.UploadedMedia, result *content.MediaProcessingResult, req media.Request) ([]sizedVariant, func(), *queue.Result) {
+	var spools []*media.Spool
+	release := func() {
+		for _, sp := range spools {
+			_ = sp.Close()
+		}
+	}
+	retry := func(err error) ([]sizedVariant, func(), *queue.Result) {
+		r := queue.Retry(0, err)
+		return nil, release, &r
+	}
 	av := s.d.AVLimits
-	data, err := s.readBlob(ctx, up.BlobKey, av.MaxBytes)
+	in, err := s.spoolBlob(ctx, up.BlobKey, av.MaxBytes)
 	var out media.AVOutput
+	var file *media.Spool
 	if err == nil {
-		out, err = s.d.Processor.Remux(ctx, data, av)
+		spools = append(spools, in)
+		file, err = media.WriteSpool(func(w io.Writer) error {
+			var err error
+			out, err = media.RemuxTo(ctx, s.d.Processor, in.Bytes(), av, w)
+			return err
+		})
+	}
+	if err == nil {
+		spools = append(spools, file)
 	}
 	switch {
 	case media.Rejected(err) || errors.Is(err, blob.ErrNotFound):
 		s.d.Logger.WarnContext(ctx, "media processing failed", slog.String("media_id", up.MediaID), slog.Any("error", err))
 		result.Outcome, result.MediaType = content.MediaFailed, content.MediaTypeUnknown
-		return nil, nil
+		return nil, release, nil
 	case err != nil:
 		return retry(err)
 	}
@@ -1056,10 +1079,27 @@ func (s *MediaService) processAV(ctx context.Context, up *content.UploadedMedia,
 		}
 	}
 	variants = append(variants, sizedVariant{
-		size: content.SizeLarge, motion: content.MotionAnimated,
-		v: media.Variant{Data: out.Data, ContentType: out.ContentType, Extension: out.Extension, Width: out.Width, Height: out.Height},
+		size: content.SizeLarge, motion: content.MotionAnimated, file: file,
+		v: media.Variant{Data: file.Bytes(), ContentType: out.ContentType, Extension: out.Extension, Width: out.Width, Height: out.Height},
 	})
-	return variants, nil
+	return variants, release, nil
+}
+
+// spoolBlob spools the blob of key (media.Spool), failing past maxBytes with media.ErrTooLarge.
+func (s *MediaService) spoolBlob(ctx context.Context, key string, maxBytes int64) (*media.Spool, error) {
+	r, _, err := s.d.Blobs.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = r.Close() }()
+	sp, err := media.NewSpool(r, maxBytes)
+	switch {
+	case errors.Is(err, media.ErrTooLarge), errors.Is(err, media.ErrSpool):
+		return nil, fmt.Errorf("content: %s: %w", key, err)
+	case err != nil:
+		return nil, fmt.Errorf("content: read %s: %w", key, err)
+	}
+	return sp, nil
 }
 
 // readBlob reads the blob of key, failing past maxBytes with media.ErrTooLarge.
@@ -1094,6 +1134,10 @@ type sizedVariant struct {
 	size   content.MediaSize
 	motion content.MediaMotion
 	v      media.Variant
+	// file is the spool whose bytes v.Data are, nil when they are on the heap. The variant is
+	// stored through it: a blob store may read its body after Put returns, and a read of a
+	// released mapping stops the process.
+	file *media.Spool
 }
 
 // stillAndAnimated returns the variants of out: the still ones, and for an animation the
@@ -1129,7 +1173,11 @@ func (s *MediaService) storeVariants(ctx context.Context, result *content.MediaP
 		return err
 	}
 	for i, sv := range variants {
-		info, err := s.d.Blobs.Put(ctx, keys[i], bytes.NewReader(sv.v.Data), blob.PutOptions{ContentType: sv.v.ContentType})
+		var body io.Reader = bytes.NewReader(sv.v.Data)
+		if sv.file != nil {
+			body = io.NewSectionReader(sv.file, 0, int64(sv.file.Len()))
+		}
+		info, err := s.d.Blobs.Put(ctx, keys[i], body, blob.PutOptions{ContentType: sv.v.ContentType})
 		if err != nil {
 			journal.discard(ctx, keys...)
 			return err

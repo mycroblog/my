@@ -902,7 +902,7 @@ How long the files of an image's replaced version stay after a newer version rep
 
 ### `media_max_av_bytes`
 
-Largest accepted video or audio upload in bytes. An upload is written to a file in the system's temporary directory (`TMPDIR`, `/tmp` by default) while it is checked, so the directory needs room for the uploads received at once (`media_upload_budget_bytes`); where it is in memory, as on Cloud Run, they take memory instead. The processing job that remuxes the file holds it in memory, so this also bounds the memory of one job.
+Largest accepted video or audio upload in bytes. An upload is written to a file in the system's temporary directory (`TMPDIR`, `/tmp` by default) while it is checked, and its processing job writes the file and its remuxed copy there, so the directory needs room for the uploads received at once (`media_upload_budget_bytes`) and twice this for each video or audio job at once; where it is in memory, as on Cloud Run, they take memory instead.
 
 - Environment variable: `MY_MEDIA_MAX_AV_BYTES`
 - Default: `104857600`

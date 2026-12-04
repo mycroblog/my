@@ -36,8 +36,24 @@ var ErrSpool = errors.New("media: spool")
 // NewSpool writes r to a temporary file of the system's temporary directory and maps it. It
 // fails with an error wrapping ErrTooLarge when r has more than limit bytes, having written at
 // most limit+1 of them, and with one wrapping ErrSpool when the file fails.
-func NewSpool(r io.Reader, limit int64) (s *Spool, err error) {
-	f, err := os.CreateTemp("", "my-upload-*")
+func NewSpool(r io.Reader, limit int64) (*Spool, error) {
+	return spool(func(w io.Writer) error {
+		n, err := io.Copy(w, io.LimitReader(r, limit+1))
+		if err == nil && n > limit {
+			return fmt.Errorf("%w: more than %d bytes", ErrTooLarge, limit)
+		}
+		return err
+	})
+}
+
+// WriteSpool spools what write writes to its writer, as NewSpool spools a reader. It fails with
+// the error of write, or with one wrapping ErrSpool when the file fails.
+func WriteSpool(write func(w io.Writer) error) (*Spool, error) {
+	return spool(write)
+}
+
+func spool(fill func(w io.Writer) error) (s *Spool, err error) {
+	f, err := os.CreateTemp("", "my-media-*")
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrSpool, err)
 	}
@@ -52,28 +68,30 @@ func NewSpool(r io.Reader, limit int64) (s *Spool, err error) {
 			}
 		}
 	}()
-	n, err := io.Copy(fileWriter{f}, io.LimitReader(r, limit+1))
-	if err != nil {
+	fw := &fileWriter{f: f}
+	if err := fill(fw); err != nil {
 		if w, ok := errors.AsType[*writeError](err); ok {
 			return nil, fmt.Errorf("%w: %w", ErrSpool, w.err)
 		}
 		return nil, err
 	}
-	if n > limit {
-		return nil, fmt.Errorf("%w: more than %d bytes", ErrTooLarge, limit)
-	}
-	data, unmap, err := mapFile(f, n)
+	data, unmap, err := mapFile(f, fw.n)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", ErrSpool, err)
 	}
-	return &Spool{f: f, removed: removed, data: data, unmap: unmap, SectionReader: io.NewSectionReader(f, 0, n)}, nil
+	return &Spool{f: f, removed: removed, data: data, unmap: unmap, SectionReader: io.NewSectionReader(f, 0, fw.n)}, nil
 }
 
-// fileWriter writes to the temporary file, marking its errors as the file's.
-type fileWriter struct{ f *os.File }
+// fileWriter writes to the temporary file, counting the bytes and marking its errors as the
+// file's.
+type fileWriter struct {
+	f *os.File
+	n int64
+}
 
-func (w fileWriter) Write(p []byte) (int, error) {
+func (w *fileWriter) Write(p []byte) (int, error) {
 	n, err := w.f.Write(p)
+	w.n += int64(n)
 	if err != nil {
 		return n, &writeError{err}
 	}
