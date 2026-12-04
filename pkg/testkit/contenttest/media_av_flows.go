@@ -4,12 +4,16 @@ package contenttest
 
 import (
 	"bytes"
+	"context"
 	"errors"
+	"io"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
+	"github.com/mycroblog/my/internal/app/blob"
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/media"
 	"github.com/mycroblog/my/internal/domain/content"
@@ -149,5 +153,62 @@ func mediaRejectsVideoAndAudio(t *testing.T, e *mediaEnv) {
 	}
 	if len(e.jobs.jobs) != 0 {
 		t.Errorf("rejected uploads enqueued %d jobs", len(e.jobs.jobs))
+	}
+}
+
+// keepingBodies is blob storage that keeps the body of each Put of a remuxed video, as an HTTP
+// transport may read a request body after the request returns, and fails those Puts while fail
+// is set.
+type keepingBodies struct {
+	blob.Store
+	mu     sync.Mutex
+	bodies []io.Reader
+	fail   bool
+}
+
+func (k *keepingBodies) Put(ctx context.Context, key string, r io.Reader, opts blob.PutOptions) (blob.Info, error) {
+	if strings.HasSuffix(key, "/large-animated.mp4") {
+		k.mu.Lock()
+		k.bodies = append(k.bodies, r)
+		fail := k.fail
+		k.mu.Unlock()
+		if fail {
+			return blob.Info{}, errors.New("blob storage unavailable")
+		}
+	}
+	return k.Store.Put(ctx, key, r, opts)
+}
+
+// mediaStoresVideoFromTemporaryFiles checks that the processing job of a video stores the remuxed
+// file from its temporary file (media.Spool), not from memory, and releases it when the job ends,
+// retried or done: a body that blob storage reads after the job fails instead of reading released
+// memory.
+func mediaStoresVideoFromTemporaryFiles(t *testing.T, e *mediaEnv) {
+	ctx := t.Context()
+	video := e.uploadAV(t, appcontent.UploadInput{Content: bytes.NewReader(fakeMP4)})
+	blobs := &keepingBodies{Store: e.blobs, fail: true}
+	svc := e.serviceOn(blobs, e.h.Media)
+	if res := svc.Process(ctx, video.File.ID, ""); res.IsDone() {
+		t.Fatalf("Process with blob storage failing = %+v, want a retry", res)
+	}
+	blobs.fail = false
+	if res := svc.Process(ctx, video.File.ID, ""); !res.IsDone() {
+		t.Fatalf("Process = %+v, want Done", res)
+	}
+	if got := e.media(t, video.File.ID); !got.Ready() {
+		t.Fatalf("after processing: %+v", got.Result)
+	}
+	if len(blobs.bodies) != 2 {
+		t.Fatalf("stored the video %d times, want 2", len(blobs.bodies))
+	}
+	for i, body := range blobs.bodies {
+		at, ok := body.(io.ReaderAt)
+		if !ok {
+			t.Errorf("job %d stored the video from a %T, want a reader of its temporary file", i+1, body)
+			continue
+		}
+		if n, err := at.ReadAt(make([]byte, 4), 0); err == nil {
+			t.Errorf("job %d: a read of the stored body after the job = %d bytes, want an error", i+1, n)
+		}
 	}
 }

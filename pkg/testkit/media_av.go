@@ -31,6 +31,9 @@ type MP4Options struct {
 	// Frames is the number of video samples, over Seconds.
 	Frames  int
 	Seconds float64
+	// FrameBytes pads each video sample with zeros to this size, for a file of a given size; 0
+	// keeps the samples short.
+	FrameBytes int
 	// QuickTime writes the brand of a QuickTime movie (.mov).
 	QuickTime bool
 	// Cover is an image in the iTunes item list (covr), nil for none.
@@ -76,7 +79,11 @@ func MP4File(o MP4Options) []byte {
 	if o.VideoCodec != "" {
 		t := track{handler: "vide", codec: o.VideoCodec}
 		for i := range max(o.Frames, 1) {
-			t.samples = append(t.samples, fmt.Appendf(nil, "FRAME%d", i))
+			sample := fmt.Appendf(nil, "FRAME%d", i)
+			if o.FrameBytes > len(sample) {
+				sample = append(sample, make([]byte, o.FrameBytes-len(sample))...)
+			}
+			t.samples = append(t.samples, sample)
 		}
 		tracks = append(tracks, t)
 	}

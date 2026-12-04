@@ -85,6 +85,7 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"RetriesFailedCleanupDeletions", mediaRetriesFailedCleanupDeletions},
 		{"KeepsCopiesRefreshedDuringCleanup", mediaKeepsCopiesRefreshedDuringCleanup},
 		{"ProcessesVideoAndAudio", mediaProcessesVideoAndAudio},
+		{"StoresVideoFromTemporaryFiles", mediaStoresVideoFromTemporaryFiles},
 		{"RejectsVideoAndAudio", mediaRejectsVideoAndAudio},
 	}
 	for _, tc := range cases {

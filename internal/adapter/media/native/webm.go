@@ -3,8 +3,10 @@
 package native
 
 import (
+	"bytes"
 	"encoding/binary"
 	"fmt"
+	"io"
 	"math"
 	"slices"
 	"time"
@@ -569,8 +571,9 @@ func (f *webmFile) read(limits media.AVLimits) error {
 	return checkAV(p, limits)
 }
 
-// write puts the kept elements together and rewrites the positions.
-func (f *webmFile) write() ([]byte, error) {
+// write writes the kept elements to w and rewrites the positions. A part with no position to
+// rewrite is written as it is, so that a cluster is never copied.
+func (f *webmFile) write(w io.Writer) error {
 	starts := make([]int, len(f.parts))
 	var size int
 	for i, p := range f.parts {
@@ -588,7 +591,7 @@ func (f *webmFile) write() ([]byte, error) {
 		}
 		return uint64(size) //nolint:gosec // G115: sizes are not negative
 	}
-	out := make([]byte, 0, len(f.head)+12+size)
+	out := make([]byte, 0, len(f.head)+12)
 	out = append(out, f.head...)
 	out = append(out, f.data[f.segHeader.start:f.segHeader.start+f.segHeader.idBytes]...)
 	if f.segHeader.unknown {
@@ -596,18 +599,35 @@ func (f *webmFile) write() ([]byte, error) {
 	} else {
 		out = appendEBMLSize(out, uint64(size), max(f.segHeader.sizeLen, 8)) //nolint:gosec // G115: sizes are not negative
 	}
-	for _, p := range f.parts {
-		start := len(out)
-		out = append(out, p.out...)
+	// The positions are checked before anything is written.
+	patched := make([][]byte, len(f.parts))
+	for j, p := range f.parts {
+		if len(p.patches) == 0 {
+			continue
+		}
+		b := bytes.Clone(p.out)
 		for _, patch := range p.patches {
 			v := moved(patch.old)
 			if patch.width < 8 && v >= 1<<(8*patch.width) {
-				return nil, fmt.Errorf("%w: webm position does not fit", media.ErrCorrupt)
+				return fmt.Errorf("%w: webm position does not fit", media.ErrCorrupt)
 			}
 			for i := range patch.width {
-				out[start+patch.offset+i] = byte(v >> (8 * (patch.width - 1 - i))) //nolint:gosec // G115: one byte of v at a time
+				b[patch.offset+i] = byte(v >> (8 * (patch.width - 1 - i))) //nolint:gosec // G115: one byte of v at a time
 			}
 		}
+		patched[j] = b
 	}
-	return out, nil
+	if _, err := w.Write(out); err != nil {
+		return err
+	}
+	for j, p := range f.parts {
+		b := p.out
+		if patched[j] != nil {
+			b = patched[j]
+		}
+		if _, err := w.Write(b); err != nil {
+			return err
+		}
+	}
+	return nil
 }

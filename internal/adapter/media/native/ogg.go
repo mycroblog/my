@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/media"
@@ -127,8 +128,9 @@ func oggPacketPages(packet []byte, serial uint32, granule uint64) []oggPage {
 	}
 }
 
-// remuxOgg replaces the comment header of an Ogg Vorbis or Ogg Opus file.
-func remuxOgg(data []byte, limits media.AVLimits) (media.AVOutput, error) {
+// remuxOgg replaces the comment header of an Ogg Vorbis or Ogg Opus file, written to w; a nil w
+// only inspects data.
+func remuxOgg(data []byte, limits media.AVLimits, w io.Writer) (media.AVOutput, error) {
 	pages, err := parseOggPages(data)
 	if err != nil {
 		return media.AVOutput{}, err
@@ -217,6 +219,9 @@ func remuxOgg(data []byte, limits media.AVLimits) (media.AVOutput, error) {
 	if err := checkAV(out.AVProbe, limits); err != nil {
 		return media.AVOutput{}, err
 	}
+	if w == nil {
+		return out, nil
+	}
 	written := []oggPage{{flags: oggBOS, serial: serial, lacing: pages[0].lacing, body: pages[0].body}}
 	if len(pages[0].lacing) != 1 || len(pages[0].body) != len(id) {
 		written = oggPacketPages(id, serial, 0)
@@ -227,11 +232,13 @@ func remuxOgg(data []byte, limits media.AVLimits) (media.AVOutput, error) {
 		written = append(written, oggPacketPages(p, serial, 0)...)
 	}
 	written = append(written, pages[audio:]...)
-	buf := make([]byte, 0, len(data))
+	var buf []byte
 	for i, p := range written {
-		buf = appendOggPage(buf, p, uint32(i))
+		buf = appendOggPage(buf[:0], p, uint32(i))
+		if _, err := w.Write(buf); err != nil {
+			return media.AVOutput{}, err
+		}
 	}
-	out.Data = buf
 	return out, nil
 }
 

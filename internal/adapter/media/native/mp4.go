@@ -7,6 +7,7 @@ import (
 	"cmp"
 	"encoding/binary"
 	"fmt"
+	"io"
 	"math"
 	"slices"
 	"time"
@@ -605,9 +606,10 @@ func mp4Cover(udta []byte) []byte {
 	return nil
 }
 
-// write writes the file: ftyp, moov, and one mdat of the chunks of the kept tracks in their
-// order in the source, with the chunk offsets rewritten.
-func (f *mp4File) write(data []byte) ([]byte, error) {
+// write writes the file to w: ftyp, moov, and one mdat of the chunks of the kept tracks in
+// their order in the source, with the chunk offsets rewritten. The chunks are written from data
+// as they are, never copied.
+func (f *mp4File) write(w io.Writer, data []byte) error {
 	var chunks []mp4Chunk
 	var total int64
 	for i, t := range f.tracks {
@@ -618,7 +620,7 @@ func (f *mp4File) write(data []byte) ([]byte, error) {
 		}
 	}
 	if total > int64(len(data)) {
-		return nil, fmt.Errorf("%w: mp4 chunks overlap", media.ErrCorrupt)
+		return fmt.Errorf("%w: mp4 chunks overlap", media.ErrCorrupt)
 	}
 	slices.SortStableFunc(chunks, func(a, b mp4Chunk) int { return cmp.Compare(a.offset, b.offset) })
 	ftyp := f.ftyp
@@ -638,15 +640,13 @@ func (f *mp4File) write(data []byte) ([]byte, error) {
 	}
 	pos := int64(len(head) + moovSize + mdatHeader)
 	if pos+total > math.MaxUint32 {
-		return nil, fmt.Errorf("%w: mp4 larger than 4 GiB", media.ErrTooLarge)
+		return fmt.Errorf("%w: mp4 larger than 4 GiB", media.ErrTooLarge)
 	}
 	for _, c := range chunks {
 		binary.BigEndian.PutUint32(f.tracks[c.track].stco.payload[8+4*c.index:], uint32(pos)) //nolint:gosec // G115: pos stays under 4 GiB, checked above
 		pos += c.size
 	}
-	out := make([]byte, 0, int(pos))
-	out = append(out, head...)
-	out = appendMP4Box(out, f.moov)
+	out := appendMP4Box(head, f.moov)
 	if mdatHeader == 16 {
 		out = binary.BigEndian.AppendUint32(out, 1)
 		out = append(out, "mdat"...)
@@ -655,8 +655,13 @@ func (f *mp4File) write(data []byte) ([]byte, error) {
 		out = binary.BigEndian.AppendUint32(out, uint32(total+8))
 		out = append(out, "mdat"...)
 	}
-	for _, c := range chunks {
-		out = append(out, data[c.offset:c.offset+c.size]...)
+	if _, err := w.Write(out); err != nil {
+		return err
 	}
-	return out, nil
+	for _, c := range chunks {
+		if _, err := w.Write(data[c.offset : c.offset+c.size]); err != nil {
+			return err
+		}
+	}
+	return nil
 }

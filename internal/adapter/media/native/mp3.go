@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"encoding/binary"
 	"fmt"
+	"io"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/media"
@@ -74,8 +75,8 @@ func id3v2Size(data []byte, pos int) int {
 	return min(size, len(data)-pos)
 }
 
-// remuxMP3 keeps the Layer III frames of data.
-func remuxMP3(data []byte, limits media.AVLimits) (media.AVOutput, error) {
+// remuxMP3 keeps the Layer III frames of data, written to w; a nil w only inspects data.
+func remuxMP3(data []byte, limits media.AVLimits, w io.Writer) (media.AVOutput, error) {
 	out := media.AVOutput{AVProbe: media.AVProbe{Format: media.FormatMP3, Kind: media.AVAudio, ContentType: "audio/mpeg", Extension: "mp3", AudioCodec: "mp3"}}
 	end := len(data)
 	if end >= 128 && string(data[end-128:end-125]) == "TAG" {
@@ -89,13 +90,15 @@ func remuxMP3(data []byte, limits media.AVLimits) (media.AVOutput, error) {
 		end = max(0, end-size)
 	}
 	data = data[:end]
-	frames := make([]byte, 0, len(data))
+	// frames are the start and the end of each frame.
+	var frames [][2]int
 	var seconds float64
 	var rate int
 	for pos := 0; pos < len(data); {
 		if n := id3v2Size(data, pos); n > 0 {
 			if out.Cover == nil {
-				out.Cover = id3Cover(data[pos : pos+n])
+				// A copy: data may be a mapping that is released before the cover is used.
+				out.Cover = bytes.Clone(id3Cover(data[pos : pos+n]))
 			}
 			pos += n
 			continue
@@ -115,7 +118,7 @@ func remuxMP3(data []byte, limits media.AVLimits) (media.AVOutput, error) {
 			continue
 		}
 		rate = r
-		frames = append(frames, data[pos:pos+length]...)
+		frames = append(frames, [2]int{pos, pos + length})
 		seconds += float64(samples) / float64(r)
 		pos += length
 	}
@@ -126,7 +129,18 @@ func remuxMP3(data []byte, limits media.AVLimits) (media.AVOutput, error) {
 	if err := checkAV(out.AVProbe, limits); err != nil {
 		return media.AVOutput{}, err
 	}
-	out.Data = frames
+	if w != nil {
+		// Frames that follow one another are written at once.
+		for i := 0; i < len(frames); {
+			start, end := frames[i][0], frames[i][1]
+			for i++; i < len(frames) && frames[i][0] == end; i++ {
+				end = frames[i][1]
+			}
+			if _, err := w.Write(data[start:end]); err != nil {
+				return media.AVOutput{}, err
+			}
+		}
+	}
 	return out, nil
 }
 

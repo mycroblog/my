@@ -350,6 +350,32 @@ func (p *Processor) variant(ctx context.Context, parts map[mediav1.Output]receiv
 	return media.Variant{Data: r.data, ContentType: f.ContentType(), Extension: extension(f), Width: probe.Width, Height: probe.Height}, nil
 }
 
+// RemuxTo implements media.AVRemuxWriter: the built-in processor writes the file to w as it goes
+// when no plugin of its kind remuxes it; a plugin's output, which arrives whole, is written after
+// it is checked.
+func (p *Processor) RemuxTo(ctx context.Context, data []byte, limits media.AVLimits, w io.Writer) (media.AVOutput, error) {
+	in, err := p.builtin.InspectAV(ctx, data, limits.WithDefaults())
+	if err != nil {
+		return media.AVOutput{}, err
+	}
+	service := p.audio
+	if in.Kind == media.AVVideo {
+		service = p.video
+	}
+	if service == nil {
+		return media.RemuxTo(ctx, p.builtin, data, limits, w)
+	}
+	out, err := p.Remux(ctx, data, limits)
+	if err != nil {
+		return media.AVOutput{}, err
+	}
+	if _, err := w.Write(out.Data); err != nil {
+		return media.AVOutput{}, err
+	}
+	out.Data = nil
+	return out, nil
+}
+
 // Remux implements media.AVProcessor: the built-in processor inspects data, the plugin of its kind (video or audio)
 // remuxes it, and the built-in processor reads the output again, which gives the probe of the result. Without a plugin of
 // its kind, the built-in processor does all of it.

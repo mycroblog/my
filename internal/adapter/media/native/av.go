@@ -3,8 +3,10 @@
 package native
 
 import (
+	"bytes"
 	"context"
 	"fmt"
+	"io"
 
 	"github.com/mycroblog/my/internal/app/media"
 )
@@ -12,16 +14,30 @@ import (
 // InspectAV implements media.AVProcessor. It parses the whole container, which reads no
 // samples, and so costs about as much as Remux without the copy.
 func (p *Processor) InspectAV(ctx context.Context, data []byte, limits media.AVLimits) (media.AVProbe, error) {
-	out, err := p.av(ctx, data, limits, false)
+	out, err := p.av(ctx, data, limits, nil)
 	return out.AVProbe, err
 }
 
 // Remux implements media.AVProcessor.
 func (p *Processor) Remux(ctx context.Context, data []byte, limits media.AVLimits) (media.AVOutput, error) {
-	return p.av(ctx, data, limits, true)
+	var buf bytes.Buffer
+	// The output is no larger than the input, but for an MP4's moov moved to the front.
+	buf.Grow(len(data))
+	out, err := p.av(ctx, data, limits, &buf)
+	if err != nil {
+		return media.AVOutput{}, err
+	}
+	out.Data = buf.Bytes()
+	return out, nil
 }
 
-func (p *Processor) av(ctx context.Context, data []byte, limits media.AVLimits, write bool) (out media.AVOutput, err error) {
+// RemuxTo implements media.AVRemuxWriter: it writes the file to w as it goes, holding no copy.
+func (p *Processor) RemuxTo(ctx context.Context, data []byte, limits media.AVLimits, w io.Writer) (media.AVOutput, error) {
+	return p.av(ctx, data, limits, w)
+}
+
+// av inspects data and, with a w, writes the remuxed file to it.
+func (p *Processor) av(ctx context.Context, data []byte, limits media.AVLimits, w io.Writer) (out media.AVOutput, err error) {
 	if err := ctx.Err(); err != nil {
 		return media.AVOutput{}, err
 	}
@@ -47,8 +63,8 @@ func (p *Processor) av(ctx context.Context, data []byte, limits media.AVLimits, 
 			return media.AVOutput{}, err
 		}
 		out = media.AVOutput{AVProbe: f.probe, Cover: f.cover}
-		if write {
-			out.Data, err = f.write(data)
+		if w != nil {
+			err = f.write(w, data)
 		}
 		return out, err
 	case media.FormatWebM:
@@ -57,19 +73,15 @@ func (p *Processor) av(ctx context.Context, data []byte, limits media.AVLimits, 
 			return media.AVOutput{}, err
 		}
 		out = media.AVOutput{AVProbe: f.probe}
-		if write {
-			out.Data, err = f.write()
+		if w != nil {
+			err = f.write(w)
 		}
 		return out, err
 	case media.FormatMP3:
-		out, err = remuxMP3(data, limits)
+		return remuxMP3(data, limits, w)
 	case media.FormatOgg:
-		out, err = remuxOgg(data, limits)
+		return remuxOgg(data, limits, w)
 	default:
 		return media.AVOutput{}, media.ErrUnsupportedFormat
 	}
-	if !write {
-		out.Data = nil
-	}
-	return out, err
 }
