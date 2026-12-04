@@ -16,7 +16,8 @@ const landsOn = (part: Locator): Promise<string> =>
     let x: number;
     let y: number;
     const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, {
-      acceptNode: (node) => (node.textContent.trim() === "" ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT),
+      acceptNode: (node) =>
+        (node.textContent ?? "").trim() === "" ? NodeFilter.FILTER_SKIP : NodeFilter.FILTER_ACCEPT,
     });
     const text = walker.nextNode();
     if (text === null) {
@@ -25,7 +26,7 @@ const landsOn = (part: Locator): Promise<string> =>
       y = box.top + box.height / 2;
     } else {
       const range = document.createRange();
-      const start = text.textContent.search(/\S/);
+      const start = (text.textContent ?? "").search(/\S/);
       range.setStart(text, start);
       range.setEnd(text, start + 1);
       const box = range.getBoundingClientRect();
