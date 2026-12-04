@@ -387,3 +387,12 @@ func (a *App) voiceAPI() clientapi.VoiceRooms {
 	}
 	return a.VoiceRooms
 }
+
+// statusVoiceRoomsAPI returns the rooms that the statuses of the client API link to (ADR-0100
+// §17), nil while the voice chat is off (no status has one).
+func (a *App) statusVoiceRoomsAPI() clientapi.StatusVoiceRooms {
+	if a.voiceAPI() == nil {
+		return nil
+	}
+	return a.VoiceRooms
+}

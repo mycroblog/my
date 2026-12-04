@@ -336,6 +336,33 @@ func (r *Repository) OpenRooms(ctx context.Context, tx uow.Tx, tagNormalized str
 	return recs, nil
 }
 
+// RoomsByIDs implements appvoice.Repository.
+func (r *Repository) RoomsByIDs(ctx context.Context, tx uow.Tx, ids []string) ([]appvoice.RoomRecord, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	q, err := r.q(tx)
+	if err != nil {
+		return nil, err
+	}
+	list, err := sqlite.JSONList(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListVoiceRoomsByIDs(ctx, list)
+	if err != nil {
+		return nil, sqlite.Wrap(err, "list voice rooms")
+	}
+	recs := make([]appvoice.RoomRecord, len(rows))
+	for i, row := range rows {
+		recs[i] = voiceRoomRecord(voicegen.GetVoiceRoomRow(row))
+	}
+	if err := withVoiceHashtags(ctx, q, recs); err != nil {
+		return nil, err
+	}
+	return recs, nil
+}
+
 // HostedRooms implements appvoice.Repository.
 func (r *Repository) HostedRooms(ctx context.Context, tx uow.Tx, accountID, beforeID string, limit int) ([]appvoice.RoomRecord, error) {
 	q, err := r.q(tx)

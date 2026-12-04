@@ -232,8 +232,20 @@ func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]Li
 // heartbeats, and the host graces of every room together, and evaluates on its own, then views
 // again, only a room that the evaluation would change.
 func (s *Service) evaluatedViews(ctx context.Context, open []RoomRecord) ([]RoomView, error) {
-	ids := make([]string, len(open))
-	for i, r := range open {
+	views, err := s.evaluatedRooms(ctx, open)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(views, func(v RoomView) bool { return v.Head.State != voice.StateOpen }), nil
+}
+
+// evaluatedRooms returns the views of the rooms of recs, open or ended, once the expiry of the
+// open ones is evaluated, as evaluate and view would leave them one by one: a room that the
+// evaluation ends is ended in its view. It reads as evaluatedViews does, and evaluates only a
+// room that the evaluation would change.
+func (s *Service) evaluatedRooms(ctx context.Context, recs []RoomRecord) ([]RoomView, error) {
+	ids := make([]string, len(recs))
+	for i, r := range recs {
 		ids[i] = r.ID
 	}
 	participants, err := s.d.Repository.ParticipantsOfRooms(ctx, nil, ids)
@@ -252,8 +264,8 @@ func (s *Service) evaluatedViews(ctx context.Context, open []RoomRecord) ([]Room
 	if err != nil {
 		return nil, err
 	}
-	var out []RoomView
-	for _, r := range open {
+	out := make([]RoomView, 0, len(recs))
+	for _, r := range recs {
 		v := RoomView{RoomRecord: r, Participants: participants[r.ID]}
 		if r.Head.State == voice.StateOpen && evaluationChanges(v, live, graces) {
 			if err := s.evaluate(ctx, r.ID, false); err != nil {
@@ -266,9 +278,7 @@ func (s *Service) evaluatedViews(ctx context.Context, open []RoomRecord) ([]Room
 				return nil, err
 			}
 		}
-		if v.Head.State == voice.StateOpen {
-			out = append(out, v)
-		}
+		out = append(out, v)
 	}
 	return out, nil
 }

@@ -22,34 +22,35 @@ func LinkCardURL(rev content.Revision, localHosts []string) string {
 	if len(rev.Attachments) > 0 || rev.Poll != nil {
 		return ""
 	}
-	accept := func(raw string) string {
+	for _, raw := range TextLinks(rev) {
 		u, ok := content.NormalizeLinkURL(raw)
-		if !ok || slices.Contains(localHosts, content.LinkHost(u)) {
-			return ""
-		}
-		return u
-	}
-	if rev.Source != nil {
-		for _, s := range ParseText(rev.Source.Text).Segments {
-			if s.Kind != SegmentURL {
-				continue
-			}
-			if u := accept(s.Href); u != "" {
-				return u
-			}
-		}
-		return ""
-	}
-	// The bodies of a contentMap are translations of one text: the first one decides.
-	if len(rev.Bodies) == 0 {
-		return ""
-	}
-	for _, href := range htmlLinks(rev.Bodies[0].ContentHTML) {
-		if u := accept(href); u != "" {
+		if ok && !slices.Contains(localHosts, content.LinkHost(u)) {
 			return u
 		}
 	}
 	return ""
+}
+
+// TextLinks returns the href of each link of the text of a revision that is not a mention or a
+// hashtag, in the order of the text, as they are written. A local revision is read from the text
+// its author typed (ParseText) when the revision carries it; any other from the first of its
+// sanitized HTML bodies, where the links that the classes mention, hashtag, or u-url or rel="tag"
+// mark, and those whose text starts with @ or #, are mentions and hashtags.
+func TextLinks(rev content.Revision) []string {
+	if rev.Source != nil {
+		var out []string
+		for _, s := range ParseText(rev.Source.Text).Segments {
+			if s.Kind == SegmentURL {
+				out = append(out, s.Href)
+			}
+		}
+		return out
+	}
+	// The bodies of a contentMap are translations of one text: the first one decides.
+	if len(rev.Bodies) == 0 {
+		return nil
+	}
+	return htmlLinks(rev.Bodies[0].ContentHTML)
 }
 
 // htmlLinks returns the href of each link of an HTML fragment that is not a mention or a
