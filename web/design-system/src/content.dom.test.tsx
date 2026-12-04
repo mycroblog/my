@@ -41,6 +41,28 @@ test("a link in a text opens in a new tab and tells the page it leads to nothing
   expect(new Set(link.rel.split(" "))).toEqual(new Set(["nofollow", "noopener", "noreferrer"]));
 });
 
+test("a body under a press that reaches over it keeps its blocks, its language and its links as they are (#3705)", () => {
+  render(
+    <ContentBody lang="ja" reached>
+      <p>
+        小さなサーバー{" "}
+        <ContentLink href="https://example.com/rye" kind="link">
+          example.com
+        </ContentLink>{" "}
+        <ContentLink href="https://my.example/tags/cats" kind="hashtag" translate="no">
+          #cats
+        </ContentLink>
+      </p>
+    </ContentBody>,
+  );
+
+  expect(screen.getByText("小さなサーバー").closest("[lang]")?.getAttribute("lang")).toBe("ja");
+  const link = screen.getByRole<HTMLAnchorElement>("link", { name: "example.com" });
+  expect(link.getAttribute("href")).toBe("https://example.com/rye");
+  expect(link.target).toBe("_blank");
+  expect(screen.getByRole("link", { name: "#cats" }).getAttribute("href")).toBe("https://my.example/tags/cats");
+});
+
 test("a mention and a hashtag are links by their words that keep their language and that no translation may change", () => {
   render(
     <ContentBody lang="ja">

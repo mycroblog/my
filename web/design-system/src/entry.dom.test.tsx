@@ -6,6 +6,7 @@ import userEvent from "@testing-library/user-event";
 import { I18nProvider, RouterProvider } from "react-aria-components";
 import { Avatar } from "./avatar";
 import { TextButton } from "./button";
+import { ContentBody, ContentLink } from "./content";
 import { ActionRow, Byline, CaptionLine, CaptionName, Embed, Entry, LivePart, Stamp } from "./entry";
 import { IconButton } from "./icon-button";
 import { Stack } from "./layout";
@@ -151,6 +152,44 @@ test("a stamp's time leads to the entry's own page, and an edited entry has a bu
   expect(document.activeElement).toBe(edited);
   await user.keyboard("{Enter}");
   expect(opened).toBe(1);
+});
+
+test("a stamp that reaches over its embed is still one link, its time, with its links beside it and none inside it (#3705)", async () => {
+  const user = userEvent.setup();
+  const went: string[] = [];
+  render(
+    <RouterProvider navigate={(href) => went.push(href)}>
+      <I18nProvider locale="en">
+        <Embed lang="ja">
+          <Byline
+            avatar={null}
+            name="Kenji"
+            handle="@kenji"
+            end={<Stamp date="2025-12-20T09:41:00Z" href="/@kenji/status/30" reach />}
+          />
+          <ContentBody reached>
+            <p>
+              小さなサーバー{" "}
+              <ContentLink href="https://blog.example/rye" kind="link">
+                the recipe
+              </ContentLink>
+            </p>
+          </ContentBody>
+        </Embed>
+      </I18nProvider>
+    </RouterProvider>,
+  );
+
+  const time = screen.getByRole("link", { name: "Dec 20, 2025" });
+  expect(time.getAttribute("href")).toBe("/@kenji/status/30");
+  expect(within(time).getByRole("time")).not.toBeNull();
+  const own = screen.getByRole("link", { name: "the recipe" });
+  expect(own.getAttribute("href")).toBe("https://blog.example/rye");
+  for (const link of screen.getAllByRole("link")) expect(link.parentElement?.closest("a")).toBeNull();
+  expect(time.contains(screen.getByText("小さなサーバー"))).toBe(false);
+
+  await user.click(time);
+  expect(went).toEqual(["/@kenji/status/30"]);
 });
 
 test("a caption line says its text in its language, and its action after a middle dot", async () => {

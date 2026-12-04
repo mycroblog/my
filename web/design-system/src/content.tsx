@@ -28,6 +28,9 @@ const body = tv({
     "[&_pre]:whitespace-pre-wrap [&_pre]:[text-indent:var(--content-code-hang)_hanging_each-line]",
     "[&_pre_code]:bg-transparent [&_pre_code]:p-0",
   ],
+  // Under a link that reaches over it (`Box reach`), its own links are positioned, so that they stand over that link's
+  // press, which comes before them, and keep their own targets.
+  variants: { reached: { true: "[&_a]:relative" } },
 });
 
 export type ContentBodyProps = {
@@ -35,12 +38,17 @@ export type ContentBodyProps = {
   children: ReactNode;
   /** The language of the text, when it is known (a BCP 47 tag). */
   lang?: string | undefined;
+  /**
+   * A link before it reaches over it (a quoted post's time, `Stamp reach`): its own links stand over that one and keep
+   * their own targets, and a press anywhere else on it follows that one.
+   */
+  reached?: boolean | undefined;
 };
 
 /** The body of a text people wrote: its blocks one under another, a paragraph's gap apart. */
-export function ContentBody({ children, lang }: ContentBodyProps) {
+export function ContentBody({ children, lang, reached = false }: ContentBodyProps) {
   return (
-    <div className={body()} lang={lang}>
+    <div className={body({ reached })} lang={lang}>
       {children}
     </div>
   );

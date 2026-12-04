@@ -67,6 +67,11 @@ export type PostContentProps = {
    * fragment) that ends the text is left out as `cardLink`'s is. It takes the place of `cardLink`.
    */
   cardRoom?: string | undefined;
+  /**
+   * A link before it reaches over it (a quoted post's time): its own links stand over that one and keep their own
+   * targets (`reached` of ContentBody). Not with `article`.
+   */
+  reached?: boolean | undefined;
 };
 
 const shortcode = /:([a-zA-Z0-9_]+):/g;
@@ -319,6 +324,7 @@ export function PostContent({
   article = false,
   cardLink,
   cardRoom,
+  reached = false,
 }: PostContentProps) {
   const drawing: Drawing = {
     emojis: new Map(emojis.map((emoji) => [emoji.shortcode, emoji])),
@@ -337,5 +343,9 @@ export function PostContent({
   );
   // A text that was its card's link alone leaves no body, and no space for one.
   if (article || blocks.length === 0) return blocks;
-  return <ContentBody lang={lang}>{blocks}</ContentBody>;
+  return (
+    <ContentBody lang={lang} reached={reached}>
+      {blocks}
+    </ContentBody>
+  );
 }
