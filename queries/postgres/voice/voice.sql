@@ -95,6 +95,20 @@ WHERE h.state = 'open'
   ))
 ORDER BY h.participants_count DESC, h.room_id;
 
+-- ListVoiceRoomsByIDs returns the rooms of room_ids that exist, open or ended; the columns are
+-- those of GetVoiceRoom.
+-- name: ListVoiceRoomsByIDs :many
+SELECT r.id, r.opened_by_account_id, r.opened_at, r.transport,
+  h.revision_id, h.host_account_id, h.state, h.participants_count,
+  v.name, v.description, v.visibility, v.speakers, v.icon_emoji_key, v.icon_custom_emoji_id, v.max_participants, v.revised_by_account_id, v.revised_at,
+  e.reason AS end_reason, e.ended_by_account_id, e.ended_at, e.note AS end_note
+FROM voice_rooms r
+JOIN voice_room_heads h ON h.room_id = r.id
+JOIN voice_room_revisions v ON v.id = h.revision_id
+LEFT JOIN voice_room_endings e ON e.room_id = r.id
+WHERE r.id = ANY(sqlc.arg(room_ids)::uuid[])
+ORDER BY r.id;
+
 -- ListHostedVoiceRooms returns at most row_limit rooms that account_id hosted at some time
 -- (ADR-0100 section 13), newest first, before the room of an ID (or from the newest with ''); the
 -- columns are those of GetVoiceRoom.

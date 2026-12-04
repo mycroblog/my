@@ -73,6 +73,9 @@ type accountParts struct {
 	// threadMuted are, by viewer account and then status, the statuses of the views presented
 	// whose thread the viewer mutes (statusParts).
 	threadMuted map[string]map[string]bool
+	// voiceRooms are the voice chat rooms that the statuses of the views presented link to
+	// (statusParts).
+	voiceRooms statusVoiceRooms
 }
 
 // customEmojis presents the custom emoji with an ID in ids that can be shown, in the order of

@@ -67,6 +67,12 @@ export type FakeVoice = {
   readonly startPosts: () => readonly { readonly room: string; readonly text: string }[];
   /** The open room where the account of `id` hosts or speaks, as its profile has it; undefined for none. */
   readonly entryOf: (id: string) => Schema<"VoiceRoomEntry"> | undefined;
+  /**
+   * The room of `id` as a status that links to it has it (ADR-0100 §17): an open room with its host, up to three other
+   * speakers and its count, or an ended one; undefined for the room the reader does not see, an unknown one, or with
+   * the rooms off.
+   */
+  readonly statusRoomOf: (id: string) => Schema<"StatusVoiceRoom"> | undefined;
 };
 
 /**
@@ -751,6 +757,25 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
         };
       }
       return undefined;
+    },
+    statusRoomOf: (id) => {
+      if (c.off) return undefined;
+      const room = roomOf(id);
+      if (room !== undefined)
+        return {
+          id: room.id,
+          state: "open",
+          name: room.name,
+          ...(room.icon === undefined ? {} : { icon: room.icon }),
+          host: room.host,
+          speakers: room.participants
+            .filter((p) => p.role === "speaker" && !p.hosting)
+            .slice(0, 3)
+            .map((p) => p.account),
+          participants_count: room.participants_count,
+        };
+      const ended = endedRooms.get(id);
+      return ended === undefined ? undefined : { id, state: "ended", name: ended };
     },
   };
   return { handlers, voice };

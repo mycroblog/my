@@ -62,6 +62,12 @@ export type PostContentProps = {
    */
   cardLink?: string | undefined;
   /**
+   * The ID of the voice chat room whose card is drawn with the text (the status's `voice_room`, ADR-0100 §17): a link
+   * to its page on this server (`/voice/<id>` on the server's domain or the page's own host, with any query or
+   * fragment) that ends the text is left out as `cardLink`'s is. It takes the place of `cardLink`.
+   */
+  cardRoom?: string | undefined;
+  /**
    * A link before it reaches over it (a quoted post's time): its own links stand over that one and keep their own
    * targets (`reached` of ContentBody). Not with `article`.
    */
@@ -253,22 +259,42 @@ function linkKey(raw: string): string | undefined {
   return url.href;
 }
 
+/** Whether a link is `link`, compared in their `linkKey` forms; never for a link without one. */
+function sameLink(link: string): (href: string) => boolean {
+  const key = linkKey(link);
+  return (href) => key !== undefined && linkKey(href) === key;
+}
+
+/**
+ * Whether a link is the page of the room `id` on one of `hosts` (ADR-0100 §9): http or https, the host's case and the
+ * scheme's default port ignored, the path `/voice/` and the ID (its case ignored), with any query or fragment.
+ */
+function roomLink(id: string, hosts: readonly (string | undefined)[]): (href: string) => boolean {
+  const known = hosts.flatMap((host) => (host === undefined ? [] : [host.toLowerCase()]));
+  return (href) => {
+    if (!URL.canParse(href.trim())) return false;
+    const url = new URL(href.trim());
+    if (url.protocol !== "http:" && url.protocol !== "https:") return false;
+    return known.includes(url.host) && url.pathname.toLowerCase() === `/voice/${id.toLowerCase()}`;
+  };
+}
+
 /** Nothing a reader sees: white space, or a line break. */
 const blank = (node: ContentNode) => (typeof node === "string" ? node.trim() === "" : node.tag === "br");
 
 /**
- * The blocks without the link to `link` that ends the last paragraph, with the line breaks and white space around it,
- * and without that paragraph when nothing else is left in it. The blocks as they are when the text does not end so.
+ * The blocks without the link that `ends` holds of that ends the last paragraph, with the line breaks and white space
+ * around it, and without that paragraph when nothing else is left in it. The blocks as they are when the text does not
+ * end so.
  */
-function withoutTrailingLink(blocks: ContentNode[], link: string): ContentNode[] {
+function withoutTrailingLink(blocks: ContentNode[], ends: (href: string) => boolean): ContentNode[] {
   const last = blocks.at(-1);
-  const key = linkKey(link);
-  if (last === undefined || typeof last === "string" || last.tag !== "p" || key === undefined) return blocks;
+  if (last === undefined || typeof last === "string" || last.tag !== "p") return blocks;
   const children = [...last.children];
   while (children.length > 0 && blank(children.at(-1) ?? "")) children.pop();
   const end = children.at(-1);
   if (end === undefined || typeof end === "string" || end.tag !== "a" || linkKind(end) !== "link") return blocks;
-  if (linkKey(end.attrs.href ?? "") !== key) return blocks;
+  if (!ends(end.attrs.href ?? "")) return blocks;
   children.pop();
   while (children.length > 0 && blank(children.at(-1) ?? "")) children.pop();
   const rest = blocks.slice(0, -1);
@@ -297,6 +323,7 @@ export function PostContent({
   mentions = [],
   article = false,
   cardLink,
+  cardRoom,
   reached = false,
 }: PostContentProps) {
   const drawing: Drawing = {
@@ -305,7 +332,13 @@ export function PostContent({
     mentions: new Map(mentions.map((mention) => [mention.url, accountPath({ ...mention, domain: "" })])),
   };
   const all = blocksOf(parseContent(html, article ? "article" : "post"), article ? articleBlockTags : blockTags);
-  const blocks = (cardLink === undefined || article ? all : withoutTrailingLink(all, cardLink)).map((node, i) =>
+  const ends =
+    cardRoom !== undefined
+      ? roomLink(cardRoom, drawing.hosts)
+      : cardLink !== undefined
+        ? sameLink(cardLink)
+        : undefined;
+  const blocks = (ends === undefined || article ? all : withoutTrailingLink(all, ends)).map((node, i) =>
     draw(node, i, drawing, false),
   );
   // A text that was its card's link alone leaves no body, and no space for one.

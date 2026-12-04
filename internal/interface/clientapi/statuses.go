@@ -341,7 +341,8 @@ func (s *Server) presentStatuses(ctx context.Context, views []appcontent.StatusV
 
 // statusParts reads the parts of the authors of views, of the statuses they quote, and of more
 // accounts, and the profile pages of the accounts that they mention, together
-// (Server.accountParts), and the threads that the viewers of views mute (Server.threadMuted).
+// (Server.accountParts), the threads that the viewers of views mute (Server.threadMuted), and the
+// voice chat rooms that views link to (Server.readStatusVoiceRooms).
 func (s *Server) statusParts(ctx context.Context, views []appcontent.StatusView, more ...appaccount.Actor) (accountParts, error) {
 	actors := slices.Clone(more)
 	var mentioned []appaccount.Actor
@@ -364,10 +365,16 @@ func (s *Server) statusParts(ctx context.Context, views []appcontent.StatusView,
 			add(*v.Quote.Status)
 		}
 	}
+	rooms, err := s.readStatusVoiceRooms(ctx, views)
+	if err != nil {
+		return accountParts{}, err
+	}
+	actors = append(actors, rooms.actors()...)
 	parts, err := s.readAccountParts(ctx, actors, mentioned, emojis)
 	if err != nil {
 		return accountParts{}, err
 	}
+	parts.voiceRooms = rooms
 	if parts.threadMuted, err = s.threadMuted(ctx, seen); err != nil {
 		return accountParts{}, err
 	}
@@ -450,6 +457,7 @@ func (s *Server) newStatus(v appcontent.StatusView, parts accountParts) Status {
 	if v.Card != nil {
 		out.Card = s.newLinkCard(*v.Card, parts)
 	}
+	out.VoiceRoom = s.newStatusVoiceRoom(v, parts)
 	if v.Poll != nil {
 		p := newPoll(*v.Poll, v.Relation != nil)
 		out.Poll = &p

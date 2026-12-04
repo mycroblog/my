@@ -409,6 +409,9 @@ type Options struct {
 	// Voice runs the voice chat rooms (voice.go); nil, while the voice chat is off, answers 404
 	// to their operations.
 	Voice VoiceRooms
+	// StatusVoiceRooms reads the voice chat rooms that statuses link to, for Status.voice_room
+	// (status_voice_rooms.go); nil, while the voice chat is off, gives no status one.
+	StatusVoiceRooms StatusVoiceRooms
 	// Events runs the events of the local users (events.go); nil answers 404 to their operations.
 	Events Events
 	// EventBoards lists and takes the posts of the boards of the events (events_board.go); nil

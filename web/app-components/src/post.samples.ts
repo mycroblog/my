@@ -2,7 +2,7 @@
 
 // The sample posts of the stories: plain fixtures in en and ja, of every kind a timeline holds (replies, boosts,
 // content warnings, one, two and four images, long text with links, mentions, hashtags and custom emoji, a post with
-// no counts, one's own post, quotes, emoji reactions, translations). The images are generated scenes, not photos.
+// no counts, one's own post, quotes, emoji reactions, translations, links to voice chat rooms). The images are generated scenes, not photos.
 // `statusOf` turns a fixture into the status the API would send for it, its text rendered as the server renders it
 // (the fake server of @my/e2e), and `translationOf` into the translation it would answer, which the post draws.
 
@@ -10,7 +10,7 @@ import { images, type Visibility } from "@my/design-system/samples";
 import { serverHtml } from "@my/e2e/fake";
 import type { PostEdit } from "./edit-history";
 import type { ContentEmoji } from "./post-content";
-import type { PostAccount, PostPoll, PostStatus, PostTranslation, PostVisibility } from "./status";
+import type { PostAccount, PostPoll, PostStatus, PostTranslation, PostVisibility, PostVoiceRoom } from "./status";
 
 const minute = 60_000;
 const hour = 60 * minute;
@@ -38,6 +38,14 @@ type Card = {
   author?: Account;
 };
 
+/**
+ * A voice chat room of this server: open, with its host, up to three other speakers and how many are in it, or ended,
+ * its name and icon alone. Its page is `roomUrl(id)`.
+ */
+type SampleRoom = { id: string; name: string; icon?: string } & (
+  { ended?: undefined; host: Account; speakers?: Account[]; count: number } | { ended: true }
+);
+
 export type TimelinePost = {
   id: string;
   lang: "en" | "ja";
@@ -58,6 +66,8 @@ export type TimelinePost = {
   sensitive?: boolean;
   /** The card of its first link, which shows when it has neither media nor a quote. */
   card?: Card;
+  /** The voice chat room its text links to, as the reader sees it (ADR-0100 §17), drawn in place of a link card. */
+  room?: SampleRoom;
   counts: { replies: number; boosts: number; favourites: number };
   boosted?: boolean;
   favourited?: boolean;
@@ -159,6 +169,8 @@ const ravi: Account = { name: "Ravi", handle: "@ravi@fedi.example.net" };
 const hana: Account = { name: "山田 はな", handle: "@hana@my.example" };
 const lena: Account = { name: "Lena Novak", handle: "@lena@toot.example.eu" };
 const ken: Account = { name: "Kenji 🍜 Watanabe", handle: "@kenji@my.example" };
+const sora: Account = { name: "Sora", handle: "@sora@my.example", avatar: images.dusk };
+const ren: Account = { name: "Ren", handle: "@ren@my.example", avatar: images.snow };
 
 export const posts: TimelinePost[] = [
   {
@@ -619,6 +631,63 @@ export const mediaPosts: TimelinePost[] = [
   },
 ];
 
+/** The page of a room of the reader's server (ADR-0100 §9). */
+const roomUrl = (id: string) => `https://my.example/voice/${id}`;
+
+const morningRoom = "0193a1b2-7c2f-7d10-9b3a-5f2e8c1d4a01";
+const studyRoom = "0193a1b2-7c2f-7d10-9b3a-5f2e8c1d4a02";
+const radioRoom = "0193a1b2-7c2f-7d10-9b3a-5f2e8c1d4a03";
+
+/**
+ * The sample posts that link to a voice chat room of the reader's server (ADR-0100 §17): a room's start post, its link
+ * at the end, a post that shares a room's link mid-text, and the start post of a room that ended.
+ */
+export const roomPosts: TimelinePost[] = [
+  {
+    id: "room-start",
+    lang: "ja",
+    author: hana,
+    ago: 6 * minute,
+    visibility: "local",
+    text: `朝のコーヒー、ゆるく話しませんか ☕ 聞くだけでも歓迎です\n\n${roomUrl(morningRoom)}`,
+    room: {
+      id: morningRoom,
+      name: "朝のコーヒー雑談",
+      icon: "☕",
+      host: hana,
+      speakers: [sora, ken, ren],
+      count: 14,
+    },
+    counts: { replies: 1, boosts: 2, favourites: 6 },
+  },
+  {
+    id: "room-shared",
+    lang: "en",
+    author: ken,
+    ago: 20 * minute,
+    visibility: "public",
+    text: `Sora's study room is still going ${roomUrl(studyRoom)} if anyone wants quiet company for the last hour before the exam.`,
+    room: {
+      id: studyRoom,
+      name: "Silent study hall: bring your own homework, leave your notifications at the door",
+      host: sora,
+      speakers: [ren],
+      count: 3,
+    },
+    counts: { replies: 0, boosts: 1, favourites: 3 },
+  },
+  {
+    id: "room-ended",
+    lang: "en",
+    author: sora,
+    ago: 9 * hour,
+    visibility: "local",
+    text: `Late night radio is on, requests welcome.\n\n${roomUrl(radioRoom)}`,
+    room: { id: radioRoom, name: "Late night radio", icon: "📻", ended: true },
+    counts: { replies: 2, boosts: 0, favourites: 4 },
+  },
+];
+
 const tile = (body: string) => svg(32, 32, body);
 
 /** The custom emoji the sample text uses, by shortcode. */
@@ -689,6 +758,19 @@ function pollOf(poll: SamplePoll, id: string): PostPoll {
   };
 }
 
+/** The room the API would send for a sample: its host, speakers and count only while it is open. */
+function roomOf(room: SampleRoom): PostVoiceRoom {
+  const about = { id: room.id, name: room.name, ...(room.icon === undefined ? {} : { icon: { name: room.icon } }) };
+  if (room.ended === true) return { ...about, state: "ended" };
+  return {
+    ...about,
+    state: "open",
+    host: accountOf(room.host),
+    speakers: (room.speakers ?? []).map(accountOf),
+    participants_count: room.count,
+  };
+}
+
 /** The status the API would send for a fixture: its text rendered as the server would, its times before now. */
 export function statusOf(post: TimelinePost | QuotedPost, id = "quoted"): PostStatus {
   const full: Partial<TimelinePost> = post;
@@ -726,6 +808,7 @@ export function statusOf(post: TimelinePost | QuotedPost, id = "quoted"): PostSt
                   },
             author: full.card.author === undefined ? undefined : accountOf(full.card.author),
           },
+    voice_room: full.room === undefined ? undefined : roomOf(full.room),
     media_attachments: (post.media ?? []).map((m, i) => ({
       id: `${id}-${i}`,
       type: m.kind ?? "image",

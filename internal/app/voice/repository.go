@@ -281,6 +281,10 @@ type Repository interface {
 	// OpenRooms returns the open rooms, of those whose current revision has the hashtag
 	// tagNormalized unless it is "", by the most participants first and then by room ID.
 	OpenRooms(ctx context.Context, tx uow.Tx, tagNormalized string) ([]RoomRecord, error)
+	// RoomsByIDs returns the rooms of ids that exist, open or ended, as FindRoom returns one, in
+	// the order of their IDs, with a number of queries that does not grow with ids; an unknown ID
+	// is left out.
+	RoomsByIDs(ctx context.Context, tx uow.Tx, ids []string) ([]RoomRecord, error)
 	// HostedRooms returns at most limit rooms that accountID hosted at some time (a host change
 	// names it, ADR-0100 §13), newest first, before the room beforeID unless it is "".
 	HostedRooms(ctx context.Context, tx uow.Tx, accountID, beforeID string, limit int) ([]RoomRecord, error)

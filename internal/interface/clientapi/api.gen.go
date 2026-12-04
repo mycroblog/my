@@ -4999,6 +4999,24 @@ func (e StaleThemeTokenReason) Valid() bool {
 	}
 }
 
+// Defines values for StatusVoiceRoomState.
+const (
+	StatusVoiceRoomStateEnded StatusVoiceRoomState = "ended"
+	StatusVoiceRoomStateOpen  StatusVoiceRoomState = "open"
+)
+
+// Valid indicates whether the value is a known member of the StatusVoiceRoomState enum.
+func (e StatusVoiceRoomState) Valid() bool {
+	switch e {
+	case StatusVoiceRoomStateEnded:
+		return true
+	case StatusVoiceRoomStateOpen:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for SupporterEndReason.
 const (
 	SupporterEndReasonAccountClosed    SupporterEndReason = "account_closed"
@@ -16894,6 +16912,17 @@ type Status struct {
 	// public timelines; `private` followers and mentioned accounts; `direct` mentioned
 	// accounts.
 	Visibility Visibility `json:"visibility"`
+
+	// VoiceRoom The voice chat room of the first link in a status's text to a room of this server
+	// (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
+	// that a start post announces, or one whose link a status shares. Present only for a signed-in
+	// user of this server who sees the room; for anyone else it is omitted and the link stays a
+	// plain link. It does not change while the status is shown: the streams send no update of it.
+	//
+	// Clients show it in place of a link card, with its join opening the room's page, and may then
+	// leave the trailing link to the room out of the text, as for `card`. `host`, `speakers`, and
+	// `participants_count` are present only while the room is open.
+	VoiceRoom *StatusVoiceRoom `json:"voice_room,omitempty"`
 }
 
 // StatusArticle What makes a status an article: its title, summary, and cover. The summary is never a content
@@ -17204,6 +17233,43 @@ type StatusTranslationRequest struct {
 	// TargetLanguage The language to translate into, as a BCP 47 tag.
 	TargetLanguage string `json:"target_language"`
 }
+
+// StatusVoiceRoom The voice chat room of the first link in a status's text to a room of this server
+// (`/voice/{id}` on the server's domain), as the user sees it when the status is read: a room
+// that a start post announces, or one whose link a status shares. Present only for a signed-in
+// user of this server who sees the room; for anyone else it is omitted and the link stays a
+// plain link. It does not change while the status is shown: the streams send no update of it.
+//
+// Clients show it in place of a link card, with its join opening the room's page, and may then
+// leave the trailing link to the room out of the text, as for `card`. `host`, `speakers`, and
+// `participants_count` are present only while the room is open.
+type StatusVoiceRoom struct {
+	// Host An account, as clients show it.
+	Host *Account `json:"host,omitempty"`
+
+	// Icon The icon of the room; omitted when it has none.
+	Icon *VoiceRoomIcon `json:"icon,omitempty"`
+
+	// Id The ID of a resource, a UUIDv7 in its canonical string form.
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	Id Id `json:"id"`
+
+	// Name The name of the room.
+	Name string `json:"name"`
+
+	// ParticipantsCount How many people are in the room, the host included.
+	ParticipantsCount *int `json:"participants_count,omitempty"`
+
+	// Speakers Up to three of the room's speakers other than its host, in the order they joined.
+	Speakers *[]Account `json:"speakers,omitempty"`
+
+	// State Whether the room is open or ended.
+	State StatusVoiceRoomState `json:"state"`
+}
+
+// StatusVoiceRoomState Whether the room is open or ended.
+type StatusVoiceRoomState string
 
 // SupporterCheckout The payment provider's hosted checkout of a subscription.
 type SupporterCheckout struct {

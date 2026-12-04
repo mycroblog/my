@@ -1271,6 +1271,90 @@ func (q *Queries) ListVoiceRoomViewerFacts(ctx context.Context, arg ListVoiceRoo
 	return items, nil
 }
 
+const listVoiceRoomsByIDs = `-- name: ListVoiceRoomsByIDs :many
+SELECT r.id, r.opened_by_account_id, r.opened_at, r.transport,
+  h.revision_id, h.host_account_id, h.state, h.participants_count,
+  v.name, v.description, v.visibility, v.speakers, v.icon_emoji_key, v.icon_custom_emoji_id, v.max_participants, v.revised_by_account_id, v.revised_at,
+  e.reason AS end_reason, e.ended_by_account_id, e.ended_at, e.note AS end_note
+FROM voice_rooms r
+JOIN voice_room_heads h ON h.room_id = r.id
+JOIN voice_room_revisions v ON v.id = h.revision_id
+LEFT JOIN voice_room_endings e ON e.room_id = r.id
+WHERE r.id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
+ORDER BY r.id
+`
+
+type ListVoiceRoomsByIDsRow struct {
+	ID                 string
+	OpenedByAccountID  string
+	OpenedAt           int64
+	Transport          string
+	RevisionID         string
+	HostAccountID      string
+	State              string
+	ParticipantsCount  int64
+	Name               string
+	Description        string
+	Visibility         string
+	Speakers           string
+	IconEmojiKey       string
+	IconCustomEmojiID  sql.NullString
+	MaxParticipants    sql.NullInt64
+	RevisedByAccountID string
+	RevisedAt          int64
+	EndReason          sql.NullString
+	EndedByAccountID   sql.NullString
+	EndedAt            sql.NullInt64
+	EndNote            sql.NullString
+}
+
+// ListVoiceRoomsByIDs returns the rooms of room_ids, a JSON array, that exist, open or ended; the
+// columns are those of GetVoiceRoom.
+func (q *Queries) ListVoiceRoomsByIDs(ctx context.Context, roomIds string) ([]ListVoiceRoomsByIDsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listVoiceRoomsByIDs, roomIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListVoiceRoomsByIDsRow{}
+	for rows.Next() {
+		var i ListVoiceRoomsByIDsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OpenedByAccountID,
+			&i.OpenedAt,
+			&i.Transport,
+			&i.RevisionID,
+			&i.HostAccountID,
+			&i.State,
+			&i.ParticipantsCount,
+			&i.Name,
+			&i.Description,
+			&i.Visibility,
+			&i.Speakers,
+			&i.IconEmojiKey,
+			&i.IconCustomEmojiID,
+			&i.MaxParticipants,
+			&i.RevisedByAccountID,
+			&i.RevisedAt,
+			&i.EndReason,
+			&i.EndedByAccountID,
+			&i.EndedAt,
+			&i.EndNote,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const rebuildVoiceRoomHeads = `-- name: RebuildVoiceRoomHeads :exec
 INSERT INTO voice_room_heads (room_id, revision_id, host_account_id, state, participants_count)
 SELECT r.id,
