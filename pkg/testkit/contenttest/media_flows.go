@@ -49,7 +49,7 @@ type MediaFactory func(t *testing.T, opts uow.Options) MediaHarness
 // the current settings once for a time, remote media files recorded once per owner and URL, and the media
 // proxy's remote media cache with its cleanup, the work list of blob deletions that leaves no
 // blob of a failed or losing write and retries failed deletions, and the bytes that the local
-// uploads keep.
+// uploads keep, and the video job that stores its remuxed file from a temporary file it releases.
 func MediaFlows(t *testing.T, newHarness MediaFactory) {
 	t.Helper()
 	cases := []struct {
