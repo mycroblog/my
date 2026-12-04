@@ -15,7 +15,7 @@ import type {
 } from "./types";
 
 export function warn(message: string, error: unknown): void {
-  console.warn(`rtc: ${message}`, error);
+  console.warn("rtc: %s", message, error);
 }
 
 /** Whether `error` is the browser's refusal to play audio without a gesture. */
