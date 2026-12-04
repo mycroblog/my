@@ -561,8 +561,9 @@ const pick = tv({
 });
 
 /**
- * An account the reader picks by pressing its whole row (whom a direct message goes to), among what a field found:
- * its avatar, its name over its handle, and at the end the glyph of adding; its name leads nowhere. `label` says to
+ * An account the reader picks by pressing its whole row (whom a direct message goes to), among what a field found, its
+ * surface reaching past the rows' rhythm by its padding, so that the rows stand as far apart as an `AccountRow`'s: its
+ * avatar, its name over its handle, and at the end the glyph of adding; its name leads nowhere. `label` says to
  * assistive technology what pressing it does. Once `picked`, what says so takes the glyph's place and the row cannot be
  * pressed; `isDisabled` keeps it from being pressed for a while (the message being sent).
  */
@@ -598,6 +599,7 @@ export function AccountPickRow({
       align="center"
       gap="screen-row-gap"
       bleedInline="screen-row-inline"
+      bleedBlock="screen-row-block"
     >
       <Stack as="span" grow="names">
         <Byline avatar={avatar} name={accountName} handle={handle} />

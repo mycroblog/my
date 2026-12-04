@@ -240,6 +240,7 @@ const BLEED_BLOCK = {
   "control-timeline-line": "-my-control-timeline-line",
   "target-line": "-my-target-line",
   "entry-reach": "-my-entry-reach",
+  "screen-row-block": "-my-screen-row-block",
 } as const;
 
 /** The space a box keeps on one side, where its container sets no gap: the children of a line of text, a float. */
