@@ -262,5 +262,49 @@
   "staff_theme.invalid": {
     "defaultMessage": "{what, select, publish {下書きを公開しませんでした。サーバーの更新でテーマの決まりが変わり、下書きがそれを満たさなくなっています。下書きで示された箇所を直して保存し、公開してください。} other {ひとつ前のテーマを復元しませんでした。サーバーの更新でテーマの決まりが変わり、そのテーマがそれを満たさなくなっています。使いたいテーマを下書きで作り、公開してください。}}",
     "description": "On the theme's screen of the administration (/admin/theme), when the server refused to publish the draft or restore the previous theme because the set no longer meets a rule (an upgrade changed the defaults its pairs are checked with); in both cases a link to the draft's form follows (staff_theme.edit). Read by administrators."
+  },
+  "staff_theme.export": {
+    "defaultMessage": "書き出す",
+    "description": "On the theme's screen of the administration (/admin/theme), the button among the draft's actions that saves the draft to a JSON file. Read by administrators."
+  },
+  "staff_theme.export.saved": {
+    "defaultMessage": "下書きを {name} に保存しました。",
+    "description": "On the theme's screen of the administration (/admin/theme), after the draft was exported; name is the file's name. Read by administrators."
+  },
+  "staff_theme.file": {
+    "defaultMessage": "テーマのファイル",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
+  },
+  "staff_theme.file.about": {
+    "defaultMessage": "ここや別のサーバーで書き出したファイルで、このフォームを埋めます。保存するまで何も保存されません。",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the heading of the theme file's section: what loading does, and that it saves nothing. Read by administrators."
+  },
+  "staff_theme.file.label": {
+    "defaultMessage": "読み込むファイル",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the label of the field of the theme file to load. Read by administrators."
+  },
+  "staff_theme.file.choose": {
+    "defaultMessage": "{chosen, select, yes {別のファイルを読み込む} other {ファイルを読み込む}}",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the button that opens the file picker to load a theme file; chosen is yes once a file was picked. Read by administrators."
+  },
+  "staff_theme.file.none": {
+    "defaultMessage": "読み込んだファイルはありません",
+    "description": "On the theme editor of the administration (/admin/theme/draft), in the place of the file's name before a theme file was loaded. Read by administrators."
+  },
+  "staff_theme.file.loaded": {
+    "defaultMessage": "フォームはファイルの値になりました。保存すると下書きになります。",
+    "description": "On the theme editor of the administration (/admin/theme/draft), after a theme file was loaded with every token known. Read by administrators."
+  },
+  "staff_theme.file.dropped": {
+    "defaultMessage": "{count, plural, other {フォームはファイルの値になりましたが、このサーバーが知らない # 件を除きました: {tokens}。保存すると残りが下書きになります。}}",
+    "description": "On the theme editor of the administration (/admin/theme/draft), after a theme file was loaded with tokens this server does not know (tokens: their code names, such as color-link, in a list of the reader's language). Read by administrators."
+  },
+  "staff_theme.file.refused": {
+    "defaultMessage": "このファイルはテーマのファイルではありません。フォームは変わっていません。",
+    "description": "On the theme editor of the administration (/admin/theme/draft), under the theme file's field when the file picked is not JSON or not of the theme's shape. Read by administrators."
+  },
+  "staff_theme.file.unread": {
+    "defaultMessage": "このファイルを読めませんでした。フォームは変わっていません。",
+    "description": "On the theme editor of the administration (/admin/theme/draft), under the theme file's field when the browser could not read the file picked. Read by administrators."
   }
 }

@@ -4,7 +4,8 @@
 // actions: Publish, the preview of the draft over every screen of this tab before it is published (the app's own
 // screens under the draft's stylesheet, as visitors would see them), and the way to edit it; then the theme in effect,
 // with the restore of the one published before it; and, apart and quiet, the way to the icon and the logo, which are
-// a page of Server settings. A publication reaches every visitor's screens a few minutes after, and a page already
+// a page of Server settings. Export, last of the draft's actions, saves the draft as the theme file `my instance theme
+// set` reads, which the draft's form loads here or on another server (file.ts). A publication reaches every visitor's screens a few minutes after, and a page already
 // open once it loads again, which what came of it says.
 
 import {
@@ -33,11 +34,15 @@ import {
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
 import { useMoment, useStaffStrings, type T } from "../parts";
+import { saveFile } from "../../save-file";
+import { themeFileOf } from "./file";
 import { ScreenNotice } from "../settings/parts";
 import { tokenNames } from "./tokens";
 
 /** The address of the draft's form. */
 const themeDraftPath = "/admin/theme/draft";
+/** The name of the file the draft is exported to. */
+const themeFileName = "theme.json";
 /** The address of the icon and the logo, a page of Server settings. */
 const brandingPath = "/admin/settings/branding";
 
@@ -197,6 +202,18 @@ export function AdminThemeScreen(): ReactNode {
           <LinkButton kind={drafted ? "secondary" : "primary"} size="timeline" href={themeDraftPath}>
             {t(drafted ? "staff_theme.edit" : "staff_theme.start")}
           </LinkButton>
+          {draft !== undefined && (
+            <Button
+              size="timeline"
+              touch
+              onPress={() => {
+                saveFile(themeFileOf(draft.tokens), themeFileName);
+                setSaid({ section: "draft", words: t("staff_theme.export.saved", { name: themeFileName }) });
+              }}
+            >
+              {t("staff_theme.export")}
+            </Button>
+          )}
         </Row>
         <SettingsResult>
           {said?.section === "draft" ? <SaidWords said={said} /> : preview.on ? t("staff_theme.preview.on") : undefined}
