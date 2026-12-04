@@ -208,10 +208,10 @@ function ListEntry({ empty = false }: { empty?: boolean }) {
 // The new message's screen.
 
 /**
- * What the screen shows: nothing yet; accounts found while one is picked; text written with nobody picked; two picked
- * and written to; a send refused.
+ * What the screen shows: nothing yet; accounts found while one is picked; accounts found again, one of them picked
+ * already; text written with nobody picked; two picked and written to; a send refused.
  */
-type State = "empty" | "found" | "nobody" | "picked" | "refused";
+type State = "empty" | "found" | "again" | "nobody" | "picked" | "refused";
 
 /** Whom each state has picked, what it found, and what was written. */
 function sampleOf(lang: Lang, state: State) {
@@ -219,8 +219,8 @@ function sampleOf(lang: Lang, state: State) {
   const w = words[lang];
   return {
     picked: state === "empty" || state === "nobody" ? [] : state === "found" ? [a.mika] : [a.mika, a.sora],
-    found: state === "found" ? [a.sora, a.sorawit, a.sota] : [],
-    query: state === "found" ? w.query : "",
+    found: state === "found" || state === "again" ? [a.sora, a.sorawit, a.sota] : [],
+    query: state === "found" || state === "again" ? w.query : "",
     text: state === "nobody" || state === "picked" || state === "refused" ? w.written : "",
     refused: state === "refused",
   };
@@ -341,6 +341,8 @@ export const ListEmpty: Story = { render: () => <ListEntry empty /> };
 export const Empty: Story = { render: () => <NewMessage state="empty" /> };
 /** Mika picked; "so" finds Sora, Sorawit and Sōta. */
 export const Found: Story = { render: () => <NewMessage state="found" /> };
+/** Searched again with two picked: the one picked already reads Added at its row's end and cannot be pressed. */
+export const FoundAgain: Story = { render: () => <NewMessage state="again" /> };
 /** A message written, nobody picked: Send still cannot be pressed. */
 export const NobodyPicked: Story = { render: () => <NewMessage state="nobody" /> };
 /** Mika, of this server, and Sora, of another, picked, and a message written: Send can be pressed. */
