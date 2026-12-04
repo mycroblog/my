@@ -555,7 +555,9 @@ export function MediaGrid({
     return (
       <Row wrap gap="media">
         {items.map((m) => (
-          <Box as="span" key={m.id} anchor clip rigid className={s.tile()}>
+          // A preview has no press of its own and is not positioned, so that a link reaching over what holds it (a
+          // quoted post's time) takes the press on it.
+          <Box as="span" key={m.id} clip rigid className={s.tile()}>
             {isPicture(m) ? (
               sensitive ? (
                 <Box as={<Blurhash hash={m.blurhash} />} display="block" full="both" className={s.tilePicture()} />

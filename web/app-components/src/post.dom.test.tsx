@@ -294,6 +294,82 @@ describe("the body", () => {
     expect(inOrder(part.getByText("Quiet morning."), text, part.getByRole("button", { name: /^Reply/ }))).toBe(true);
   });
 
+  describe("the quote opens the quoted post (#3705)", () => {
+    const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000).toISOString();
+    /** Kenji's post of two hours ago, with a link of its own in its text and an image. */
+    const quoted = () =>
+      status({
+        id: "30",
+        account: ken,
+        language: "ja",
+        created_at: twoHoursAgo,
+        content: '<p>小さなサーバー <a href="https://blog.example/posts/rye">the recipe</a></p>',
+        media_attachments: [{ id: "q", type: "image", description: "森", preview_url: "https://m.example/q.webp" }],
+      });
+    const quoting = () => post({ status: status({ quote: { state: "accepted", quoted_status: quoted() } }) });
+    /** Every link of the part to the address `href`. */
+    const linksTo = (part: Part, href: string) =>
+      part.queryAllByRole("link").filter((link) => link.getAttribute("href") === href);
+
+    test("its time is its one link to the quoted post's page, and holds the quoted post's moment", () => {
+      const { part } = quoting();
+
+      const time = part.getByRole("link", { name: "2h ago" });
+      expect(time.getAttribute("href")).toBe("/@kenji/status/30");
+      expect(within(time).getByRole<HTMLTimeElement>("time").dateTime).toBe(twoHoursAgo);
+      expect(linksTo(part, "/@kenji/status/30")).toEqual([time]);
+    });
+
+    test("the link is its time alone: the quoted text, its link and its image are beside it, not inside it", () => {
+      const { part } = quoting();
+      const time = part.getByRole("link", { name: "2h ago" });
+
+      for (const inside of [
+        part.getByText("小さなサーバー"),
+        part.getByRole("link", { name: "the recipe" }),
+        part.getByRole("img", { name: "森" }),
+      ])
+        expect(time.contains(inside)).toBe(false);
+    });
+
+    test("no link and no button is inside a link anywhere in the post", () => {
+      const { part } = quoting();
+      const presses = [...part.getAllByRole("link"), ...part.getAllByRole("button")];
+
+      expect(
+        presses
+          .filter((press) => press.parentElement?.closest('a[href], [role="link"]') != null)
+          .map((press) => press.textContent),
+      ).toEqual([]);
+    });
+
+    test("the quoted text's own link keeps its own address and opens in a new tab", () => {
+      const { part } = quoting();
+
+      const own = part.getByRole<HTMLAnchorElement>("link", { name: "the recipe" });
+      expect(own.getAttribute("href")).toBe("https://blog.example/posts/rye");
+      expect(own.target).toBe("_blank");
+    });
+
+    test("the quoted image is a preview with no press of its own", () => {
+      const { part } = quoting();
+
+      const image = part.getByRole("img", { name: "森" });
+      expect(image.closest('button, [role="button"], a[href], [role="link"]')).toBeNull();
+      expect(part.queryByRole("button", { name: /^Open image/ })).toBeNull();
+    });
+
+    test("the quoting post's own time still leads to its own page, before the quote's", () => {
+      const { part } = quoting();
+
+      const own = part.getByRole("link", { name: "3m ago" });
+      const quote = part.getByRole("link", { name: "2h ago" });
+      expect(own.getAttribute("href")).toBe("/@lena@toot.example.eu/status/10");
+      expect(own.contains(quote) || quote.contains(own)).toBe(false);
+      expect(inOrder(own, quote)).toBe(true);
+    });
+  });
+
   test("a quote of a post that is gone embeds nothing of it", () => {
     const { part } = post({ status: status({ quote: { state: "deleted" } }) });
 

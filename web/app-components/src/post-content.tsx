@@ -61,6 +61,11 @@ export type PostContentProps = {
    * ends the text is left out, since the card stands for it, and so is a last paragraph it leaves empty.
    */
   cardLink?: string | undefined;
+  /**
+   * A link before it reaches over it (a quoted post's time): its own links stand over that one and keep their own
+   * targets (`reached` of ContentBody). Not with `article`.
+   */
+  reached?: boolean | undefined;
 };
 
 const shortcode = /:([a-zA-Z0-9_]+):/g;
@@ -285,7 +290,15 @@ export function excerptHtml(status: { content: string; article?: { title: string
  * The body of a post, from the HTML the server rendered and sanitized, with its custom emoji; or, for an article, the
  * blocks of its text.
  */
-export function PostContent({ html, emojis = [], lang, mentions = [], article = false, cardLink }: PostContentProps) {
+export function PostContent({
+  html,
+  emojis = [],
+  lang,
+  mentions = [],
+  article = false,
+  cardLink,
+  reached = false,
+}: PostContentProps) {
   const drawing: Drawing = {
     emojis: new Map(emojis.map((emoji) => [emoji.shortcode, emoji])),
     hosts: [use(ServerDomain), pageHost()],
@@ -297,5 +310,9 @@ export function PostContent({ html, emojis = [], lang, mentions = [], article = 
   );
   // A text that was its card's link alone leaves no body, and no space for one.
   if (article || blocks.length === 0) return blocks;
-  return <ContentBody lang={lang}>{blocks}</ContentBody>;
+  return (
+    <ContentBody lang={lang} reached={reached}>
+      {blocks}
+    </ContentBody>
+  );
 }

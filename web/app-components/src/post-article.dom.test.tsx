@@ -134,6 +134,53 @@ describe("an article in a timeline", () => {
   });
 });
 
+describe("an article quoted in a post (#3705)", () => {
+  /** Ravi's post quoting Alice's article of three hours ago. */
+  const quoting = () =>
+    shown({
+      status: post({
+        id: "40",
+        account: { ...sam, id: "3", username: "ravi", acct: "ravi", display_name: "Ravi" },
+        content: "<p>A year of costs, written down.</p>",
+        quote: {
+          state: "accepted",
+          quoted_status: status({
+            id: "20",
+            account: alice,
+            created_at: new Date(Date.now() - 3 * 3_600_000).toISOString(),
+          }),
+        },
+      }),
+    });
+
+  test("the quote's time is a link to the article's page", () => {
+    const part = quoting();
+
+    const time = part.getByRole("link", { name: "3h ago" });
+    expect(time.getAttribute("href")).toBe("/@alice@example.social/status/20");
+    expect(part.getByText(starter.title, { exact: false })).not.toBeNull();
+  });
+
+  test("every link of the post leads to the article's page, the quoting post's or a profile, and none is inside another", () => {
+    const part = quoting();
+    const links = part.getAllByRole("link");
+    const leads = new Set(["/@ravi", "/@ravi/status/40", "/@alice@example.social", "/@alice@example.social/status/20"]);
+
+    expect(links.map((link) => link.getAttribute("href") ?? "").filter((href) => !leads.has(href))).toEqual([]);
+    expect(
+      links
+        .filter((link) => link.parentElement?.closest('a[href], [role="link"]') != null)
+        .map((link) => link.textContent),
+    ).toEqual([]);
+  });
+
+  test("the quoting post's own time still leads to its own page", () => {
+    const part = quoting();
+
+    expect(part.getByRole("link", { name: "3m ago" }).getAttribute("href")).toBe("/@ravi/status/40");
+  });
+});
+
 describe("an article on its page", () => {
   test("its title is the page's heading over its summary, then its cover, then its text", () => {
     const part = shown({ status: status(), reading });
