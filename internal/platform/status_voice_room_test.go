@@ -3,11 +3,13 @@
 package platform_test
 
 import (
+	"fmt"
 	"net/http"
 	"testing"
 
 	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/platform"
+	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // TestStatusVoiceRoomThroughAPI reads the statuses that link to voice chat rooms through the
@@ -165,5 +167,58 @@ func TestStatusVoiceRoomThroughAPI(t *testing.T) {
 	if v == nil || v.Id != room || v.State != "ended" || v.Name != "Talk" || v.Host != nil || v.Speakers != nil ||
 		v.ParticipantsCount != nil {
 		t.Errorf("voice_room of an ended room = %+v", v)
+	}
+}
+
+// TestStatusVoiceRoomQueries checks that a page reads the rooms its statuses link to together
+// (ADR-0100 §17): a page of statuses linking to six rooms makes as many database round trips as
+// one linking to two.
+func TestStatusVoiceRoomQueries(t *testing.T) {
+	t.Parallel()
+	count := func(rooms int) int {
+		t.Helper()
+		tracer := testkit.NewTracer()
+		users := []string{"reader"}
+		for i := range rooms {
+			users = append(users, fmt.Sprintf("host%d", i))
+		}
+		c := newStatusesClientWith(t, map[string]string{"MY_VOICE": "p2p", "MY_VOICE_STUN_URLS": "stun:stun.example.org"},
+			platform.AppOptions{Tracer: tracer}, users...)
+		for _, host := range users[1:] {
+			var join clientapi.VoiceRoomJoin
+			if res := c.do(host, http.MethodPost, "/voice/rooms", map[string]any{"name": "Talk"}, &join); res.StatusCode != http.StatusCreated {
+				t.Fatalf("open a room as %s = %d", host, res.StatusCode)
+			}
+			c.post("reader", map[string]any{"text": "https://example.test/voice/" + join.Room.Id, "visibility": "public"})
+		}
+		queries := func() int {
+			n := 0
+			for _, sp := range tracer.Spans() {
+				if sp.Attrs["db.operation.name"] != "" {
+					n++
+				}
+			}
+			return n
+		}
+		before := queries()
+		var page clientapi.AccountStatusPage
+		if res := c.do("reader", http.MethodGet, "/accounts/"+c.ids["reader"]+"/statuses", nil, &page); res.StatusCode != http.StatusOK {
+			t.Fatalf("GET statuses = %d", res.StatusCode)
+		}
+		n := queries() - before
+		if len(page.Items) != rooms {
+			t.Fatalf("the page has %d statuses, want %d", len(page.Items), rooms)
+		}
+		for _, s := range page.Items {
+			if s.VoiceRoom == nil {
+				t.Fatalf("a status of the page with %d rooms carries no room", rooms)
+			}
+		}
+		return n
+	}
+	small, large := count(2), count(6)
+	t.Logf("%d queries for 2 rooms, %d for 6", small, large)
+	if large > small {
+		t.Errorf("%d queries for 6 rooms, more than the %d for 2", large, small)
 	}
 }
