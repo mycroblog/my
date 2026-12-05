@@ -81,6 +81,9 @@ type InboxRepository interface {
 	// URI, with one query.
 	FindReceivedActivities(ctx context.Context, activityURIs []federation.IRI) (map[federation.IRI]federation.ReceivedActivity, error)
 	FindReceivedDocument(ctx context.Context, activityURI federation.IRI) ([]byte, error)
+	// FindReceivedWithDocument is FindReceivedActivity with FindReceivedDocument, in one query: it
+	// fails with ErrNotFound when the activity or its document is missing.
+	FindReceivedWithDocument(ctx context.Context, activityURI federation.IRI) (federation.ReceivedActivity, []byte, error)
 	// KeptReceivedActivityTx returns a received activity inside tx while its document is kept: it
 	// fails with ErrNotFound when the activity or its document is gone.
 	KeptReceivedActivityTx(ctx context.Context, tx uow.Tx, activityURI federation.IRI) (federation.ReceivedActivity, error)
@@ -96,6 +99,8 @@ type InboxRepository interface {
 	// RemoteObjectTombstoned reports whether uri has a tombstone that actorURI left: a tombstone
 	// holds back only the objects and activities of the actor whose Delete or Undo left it.
 	RemoteObjectTombstoned(ctx context.Context, uri, actorURI federation.IRI) (bool, error)
+	// AnyRemoteObjectTombstoned is RemoteObjectTombstoned of any of uris, with one query.
+	AnyRemoteObjectTombstoned(ctx context.Context, uris []federation.IRI, actorURI federation.IRI) (bool, error)
 	// InsertRemoteFollowTombstone records the tombstone of a pair unless its Undo has one, and
 	// reports whether it did.
 	InsertRemoteFollowTombstone(ctx context.Context, tx uow.Tx, t federation.RemoteFollowTombstone) (bool, error)

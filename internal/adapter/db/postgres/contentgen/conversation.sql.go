@@ -83,7 +83,7 @@ func (q *Queries) GetConversationMergeTarget(ctx context.Context, mergedConversa
 	return into_conversation_id, err
 }
 
-const insertConversationIfAbsent = `-- name: InsertConversationIfAbsent :exec
+const insertConversationIfAbsent = `-- name: InsertConversationIfAbsent :execrows
 
 
 INSERT INTO conversations (id, uri, is_local) VALUES ($1, $2, $3)
@@ -99,10 +99,14 @@ type InsertConversationIfAbsentParams struct {
 // SPDX-License-Identifier: AGPL-3.0-only
 // Conversations (ADR-0154, data-model 4.4): the resource, the conversation of each status, and
 // the merges.
-// InsertConversationIfAbsent inserts a conversation unless one has its URI.
-func (q *Queries) InsertConversationIfAbsent(ctx context.Context, arg InsertConversationIfAbsentParams) error {
-	_, err := q.db.Exec(ctx, insertConversationIfAbsent, arg.ID, arg.Uri, arg.IsLocal)
-	return err
+// InsertConversationIfAbsent inserts a conversation unless one has its URI; zero rows means one
+// has.
+func (q *Queries) InsertConversationIfAbsent(ctx context.Context, arg InsertConversationIfAbsentParams) (int64, error) {
+	result, err := q.db.Exec(ctx, insertConversationIfAbsent, arg.ID, arg.Uri, arg.IsLocal)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const insertConversationMerge = `-- name: InsertConversationMerge :exec

@@ -304,8 +304,17 @@ func (r *StatusRepository) ReplaceMentions(ctx context.Context, tx uow.Tx, statu
 	if err := q.DeleteStatusMentions(ctx, statusID); err != nil {
 		return sqlite.Wrap(err, "delete status mentions")
 	}
+	return r.InsertMentions(ctx, tx, statusID, accountIDs)
+}
+
+// InsertMentions implements content.Repository.
+func (r *StatusRepository) InsertMentions(ctx context.Context, tx uow.Tx, statusID string, accountIDs []string) error {
 	if len(accountIDs) == 0 {
 		return nil
+	}
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return err
 	}
 	list, err := sqlite.JSONList(accountIDs)
 	if err != nil {

@@ -77,6 +77,18 @@ func (r *Repository) FindReceivedActivities(ctx context.Context, activityURIs []
 	return out, nil
 }
 
+// FindReceivedWithDocument implements federation.InboxRepository.
+func (r *Repository) FindReceivedWithDocument(ctx context.Context, activityURI federation.IRI) (federation.ReceivedActivity, []byte, error) {
+	row, err := r.db.reader().GetReceivedActivityWithDocument(ctx, string(activityURI))
+	if err != nil {
+		return federation.ReceivedActivity{}, nil, postgres.NotFound(err, appfederation.ErrNotFound, "received activity with its document "+string(activityURI))
+	}
+	return federation.ReceivedActivity{
+		ActivityURI: federation.IRI(row.ActivityUri), ActorURI: federation.IRI(row.ActorUri), Type: row.Type,
+		Scheme: row.SignatureScheme, Trust: federation.Trust(row.Trust), ReceivedAt: postgres.UTC(row.ReceivedAt),
+	}, row.Document, nil
+}
+
 // FindReceivedDocument implements federation.InboxRepository.
 func (r *Repository) FindReceivedDocument(ctx context.Context, activityURI federation.IRI) ([]byte, error) {
 	doc, err := r.db.reader().GetReceivedActivityDocument(ctx, string(activityURI))
@@ -132,6 +144,18 @@ func (r *Repository) InsertRemoteObjectTombstone(ctx context.Context, tx uow.Tx,
 
 // RemoteObjectTombstoned implements federation.InboxRepository.
 func (r *Repository) RemoteObjectTombstoned(ctx context.Context, uri, actorURI federation.IRI) (bool, error) {
-	ok, err := r.db.reader().HasRemoteObjectTombstone(ctx, federationgen.HasRemoteObjectTombstoneParams{Uri: string(uri), ActorUri: string(actorURI)})
+	return r.AnyRemoteObjectTombstoned(ctx, []federation.IRI{uri}, actorURI)
+}
+
+// AnyRemoteObjectTombstoned implements federation.InboxRepository.
+func (r *Repository) AnyRemoteObjectTombstoned(ctx context.Context, uris []federation.IRI, actorURI federation.IRI) (bool, error) {
+	if len(uris) == 0 {
+		return false, nil
+	}
+	list := make([]string, len(uris))
+	for i, u := range uris {
+		list[i] = string(u)
+	}
+	ok, err := r.db.reader().HasRemoteObjectTombstone(ctx, federationgen.HasRemoteObjectTombstoneParams{Uris: list, ActorUri: string(actorURI)})
 	return ok, postgres.Wrap(err, "read remote object tombstone")
 }

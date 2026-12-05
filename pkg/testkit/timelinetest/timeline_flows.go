@@ -885,6 +885,16 @@ func (p *perRowWrites) ReplaceDirectRecipients(ctx context.Context, tx uow.Tx, e
 	return p.Repository.ReplaceDirectRecipients(ctx, tx, entryID, accountIDs)
 }
 
+func (p *perRowWrites) InsertTags(ctx context.Context, tx uow.Tx, en apptimeline.Entry, tagIDs []string, revisedAt time.Time) error {
+	p.n++
+	return p.Repository.InsertTags(ctx, tx, en, tagIDs, revisedAt)
+}
+
+func (p *perRowWrites) InsertDirectRecipients(ctx context.Context, tx uow.Tx, entryID string, accountIDs []string) error {
+	p.n++
+	return p.Repository.InsertDirectRecipients(ctx, tx, entryID, accountIDs)
+}
+
 func (p *perRowWrites) UpsertFollowEdge(ctx context.Context, tx uow.Tx, f apptimeline.FollowEdge) error {
 	p.n++
 	return p.Repository.UpsertFollowEdge(ctx, tx, f)

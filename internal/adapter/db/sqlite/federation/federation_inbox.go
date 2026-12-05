@@ -80,6 +80,18 @@ func (r *Repository) FindReceivedActivities(ctx context.Context, activityURIs []
 	return out, nil
 }
 
+// FindReceivedWithDocument implements federation.InboxRepository.
+func (r *Repository) FindReceivedWithDocument(ctx context.Context, activityURI federation.IRI) (federation.ReceivedActivity, []byte, error) {
+	row, err := r.db.reader().GetReceivedActivityWithDocument(ctx, string(activityURI))
+	if err != nil {
+		return federation.ReceivedActivity{}, nil, sqlite.NotFound(err, appfederation.ErrNotFound, "received activity with its document "+string(activityURI))
+	}
+	return federation.ReceivedActivity{
+		ActivityURI: federation.IRI(row.ActivityUri), ActorURI: federation.IRI(row.ActorUri), Type: row.Type,
+		Scheme: row.SignatureScheme, Trust: federation.Trust(row.Trust), ReceivedAt: sqlite.FromMillis(row.ReceivedAt),
+	}, row.Document, nil
+}
+
 // FindReceivedDocument implements federation.InboxRepository.
 func (r *Repository) FindReceivedDocument(ctx context.Context, activityURI federation.IRI) ([]byte, error) {
 	doc, err := r.db.reader().GetReceivedActivityDocument(ctx, string(activityURI))
@@ -135,6 +147,22 @@ func (r *Repository) InsertRemoteObjectTombstone(ctx context.Context, tx uow.Tx,
 
 // RemoteObjectTombstoned implements federation.InboxRepository.
 func (r *Repository) RemoteObjectTombstoned(ctx context.Context, uri, actorURI federation.IRI) (bool, error) {
-	ok, err := r.db.reader().HasRemoteObjectTombstone(ctx, federationgen.HasRemoteObjectTombstoneParams{Uri: string(uri), ActorUri: string(actorURI)})
+	return r.AnyRemoteObjectTombstoned(ctx, []federation.IRI{uri}, actorURI)
+}
+
+// AnyRemoteObjectTombstoned implements federation.InboxRepository.
+func (r *Repository) AnyRemoteObjectTombstoned(ctx context.Context, uris []federation.IRI, actorURI federation.IRI) (bool, error) {
+	if len(uris) == 0 {
+		return false, nil
+	}
+	strs := make([]string, len(uris))
+	for i, u := range uris {
+		strs[i] = string(u)
+	}
+	list, err := sqlite.JSONList(strs)
+	if err != nil {
+		return false, err
+	}
+	ok, err := r.db.reader().HasRemoteObjectTombstone(ctx, federationgen.HasRemoteObjectTombstoneParams{Uris: list, ActorUri: string(actorURI)})
 	return ok, sqlite.Wrap(err, "read remote object tombstone")
 }

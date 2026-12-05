@@ -227,7 +227,7 @@ type fetchLinkCardPayload struct {
 func (l *LinkCards) RegisterProjectors(r *uow.Projectors) {
 	r.Register(EventStatusCreated, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		ev := e.(StatusCreated)
-		return l.project(ctx, tx, ev.Status, ev.Revision)
+		return l.project(ctx, tx, ev.Status, ev.Revision, true)
 	})
 	r.Register(EventStatusRevised, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		ev := e.(StatusRevised)
@@ -240,7 +240,7 @@ func (l *LinkCards) RegisterProjectors(r *uow.Projectors) {
 		case head.RevisionID != ev.Revision.ID:
 			return nil // an older revision that arrived late
 		}
-		return l.project(ctx, tx, ev.Status, ev.Revision)
+		return l.project(ctx, tx, ev.Status, ev.Revision, false)
 	})
 	r.Register(EventStatusDeleted, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		return l.d.Repository.DeleteStatusLinkCard(ctx, tx, e.(StatusDeleted).Status.ID)
@@ -295,9 +295,14 @@ func deletedIDs(ds []StatusDeleted) []string {
 	return ids
 }
 
-func (l *LinkCards) project(ctx context.Context, tx uow.Tx, st content.Status, rev content.Revision) error {
+// project makes the card of st the URL chosen from its current revision rev; created says st is
+// new, and has no card to take away.
+func (l *LinkCards) project(ctx context.Context, tx uow.Tx, st content.Status, rev content.Revision, created bool) error {
 	u := LinkCardURL(rev, l.d.LocalHosts)
 	if u == "" {
+		if created {
+			return nil
+		}
 		return l.d.Repository.DeleteStatusLinkCard(ctx, tx, st.ID)
 	}
 	if err := l.d.Repository.UpsertStatusLinkCard(ctx, tx, content.StatusLinkCard{StatusID: st.ID, URL: u}); err != nil {

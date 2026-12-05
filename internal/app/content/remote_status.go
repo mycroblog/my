@@ -171,7 +171,7 @@ func (s *Service) IngestRemoteStatus(ctx context.Context, tx uow.Tx, in RemoteSt
 	// insertStatus took the lock keys of the status, which keep its reply links as the projector
 	// of StatusCreated finds them.
 	created := StatusCreated{Status: st, Revision: rev, ConversationID: ins.ConversationID, HeldReply: held}
-	if created.ReplyLink, created.LinkedReplies, err = createdEventLinks(ctx, tx, s.d.Repository, st, held); err != nil {
+	if created.ReplyLink, created.LinkedReplies, err = createdEventLinksOf(ctx, tx, s.d.Repository, st, held, ins.LiveReplies); err != nil {
 		return Post{}, err
 	}
 	if err := tx.Emit(ctx, created); err != nil {

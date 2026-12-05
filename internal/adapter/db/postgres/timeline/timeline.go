@@ -226,28 +226,49 @@ func (r *Repository) ReplaceDirectRecipients(ctx context.Context, tx uow.Tx, ent
 	if err := q.DeleteFeedDirectRecipients(ctx, entryID); err != nil {
 		return postgres.Wrap(err, "delete feed direct recipients")
 	}
+	return r.InsertDirectRecipients(ctx, tx, entryID, accountIDs)
+}
+
+// InsertDirectRecipients implements timeline.Repository.
+func (r *Repository) InsertDirectRecipients(ctx context.Context, tx uow.Tx, entryID string, accountIDs []string) error {
 	if len(accountIDs) == 0 {
 		return nil
+	}
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return err
 	}
 	return postgres.Wrap(q.InsertFeedDirectRecipients(ctx, timelinegen.InsertFeedDirectRecipientsParams{EntryID: entryID, RecipientAccountIds: accountIDs}), "insert feed direct recipients")
 }
 
 // ReplaceTags implements timeline.Repository.
 func (r *Repository) ReplaceTags(ctx context.Context, tx uow.Tx, e apptimeline.Entry, tagIDs []string, revisedAt time.Time) error {
+	return r.writeTags(ctx, tx, e, tagIDs, revisedAt, true)
+}
+
+// InsertTags implements timeline.Repository.
+func (r *Repository) InsertTags(ctx context.Context, tx uow.Tx, e apptimeline.Entry, tagIDs []string, revisedAt time.Time) error {
+	return r.writeTags(ctx, tx, e, tagIDs, revisedAt, false)
+}
+
+// writeTags makes tagIDs the tags of e; with replace, it takes out the tags e had first.
+func (r *Repository) writeTags(ctx context.Context, tx uow.Tx, e apptimeline.Entry, tagIDs []string, revisedAt time.Time, replace bool) error {
 	q, err := r.db.queries(tx)
 	if err != nil {
 		return err
 	}
-	used, err := q.ListCountedFeedTagIDs(ctx, e.ID)
-	if err != nil {
-		return postgres.Wrap(err, "list the counted tags of a feed entry")
-	}
-	if err := q.DeleteFeedTagEntries(ctx, e.ID); err != nil {
-		return postgres.Wrap(err, "delete feed tag entries")
-	}
 	deltas := map[string]int64{}
-	for _, id := range used {
-		deltas[id]--
+	if replace {
+		used, err := q.ListCountedFeedTagIDs(ctx, e.ID)
+		if err != nil {
+			return postgres.Wrap(err, "list the counted tags of a feed entry")
+		}
+		if err := q.DeleteFeedTagEntries(ctx, e.ID); err != nil {
+			return postgres.Wrap(err, "delete feed tag entries")
+		}
+		for _, id := range used {
+			deltas[id]--
+		}
 	}
 	counts := apptimeline.CountsTagUsage(e.Visibility)
 	added := map[string]bool{}

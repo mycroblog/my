@@ -159,20 +159,28 @@ func (h *StatusHandlers) Create(ctx context.Context, a *InboxActivity) error {
 	if voted, err := h.vote(ctx, a, obj); voted || err != nil {
 		return err
 	}
-	switch _, err := h.d.Statuses.FindStatusByURI(ctx, string(obj.ID)); {
-	case errors.Is(err, appcontent.ErrNotFound):
-		return h.ingest(ctx, a, obj)
+	// Whether the post is stored and whether a deletion keeps its URI, read together.
+	var stored, tombstoned bool
+	err = kernel.Concurrently(ctx, "federation.inbox.create", func(ctx context.Context) error {
+		_, err := h.d.Statuses.FindStatusByURI(ctx, string(obj.ID))
+		if errors.Is(err, appcontent.ErrNotFound) {
+			return nil
+		}
+		stored = err == nil
+		return err
+	}, func(ctx context.Context) (err error) {
+		tombstoned, err = h.d.Statuses.Tombstoned(ctx, string(obj.ID))
+		return err
+	})
+	switch {
 	case err != nil:
 		return err
-	}
-	tombstoned, err := h.d.Statuses.Tombstoned(ctx, string(obj.ID))
-	if err != nil {
-		return err
-	}
-	if tombstoned {
+	case tombstoned:
 		return fmt.Errorf("%w: %s is deleted", ErrDropActivity, obj.ID)
+	case stored:
+		return nil
 	}
-	return nil
+	return h.ingestUntombstoned(ctx, a, obj)
 }
 
 // RemotePollVotes records the votes of remote accounts in local polls; *appcontent.Interactions
@@ -360,6 +368,11 @@ func (h *StatusHandlers) ingest(ctx context.Context, a *InboxActivity, obj *fede
 	if tombstoned {
 		return fmt.Errorf("%w: %s is deleted", ErrDropActivity, obj.ID)
 	}
+	return h.ingestUntombstoned(ctx, a, obj)
+}
+
+// ingestUntombstoned is ingest of a post whose URI no deletion keeps.
+func (h *StatusHandlers) ingestUntombstoned(ctx context.Context, a *InboxActivity, obj *federation.Object) error {
 	cols, err := h.collections(ctx, a.Actor)
 	if err != nil {
 		return err

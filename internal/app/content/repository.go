@@ -98,6 +98,8 @@ type Repository interface {
 	UpsertHead(ctx context.Context, tx uow.Tx, h content.Head) error
 	// ReplaceMentions makes accountIDs the mentions of a status in status_mention_index.
 	ReplaceMentions(ctx context.Context, tx uow.Tx, statusID string, accountIDs []string) error
+	// InsertMentions is ReplaceMentions of a status that has no mentions yet: a new one.
+	InsertMentions(ctx context.Context, tx uow.Tx, statusID string, accountIDs []string) error
 	// LockStatusKeys takes a lock on each of keys, in order, that the transaction holds until it
 	// ends, so that the projections of the statuses that share a key are written one transaction
 	// at a time under READ COMMITTED. The keys are the strings of statusLockKeys. On SQLite,

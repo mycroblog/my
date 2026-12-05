@@ -18,9 +18,12 @@ func (r *StatusRepository) EnsureConversation(ctx context.Context, tx uow.Tx, c 
 	if err != nil {
 		return content.Conversation{}, err
 	}
-	err = q.InsertConversationIfAbsent(ctx, contentgen.InsertConversationIfAbsentParams{ID: c.ID, Uri: c.URI, IsLocal: sqlite.BoolToInt(c.IsLocal)})
+	n, err := q.InsertConversationIfAbsent(ctx, contentgen.InsertConversationIfAbsentParams{ID: c.ID, Uri: c.URI, IsLocal: sqlite.BoolToInt(c.IsLocal)})
 	if err != nil {
 		return content.Conversation{}, sqlite.Wrap(err, "insert conversation")
+	}
+	if n == 1 {
+		return c, nil // inserted as it is
 	}
 	row, err := q.GetConversationByURI(ctx, c.URI)
 	if err != nil {

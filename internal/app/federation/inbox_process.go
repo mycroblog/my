@@ -127,7 +127,10 @@ type InboxProcessorDeps struct {
 	// Modes reads the federation mode (ADR-0006); nil federates both ways.
 	Modes ModeSettings
 	// Host is this server's serving domain, which tells the local objects of the activities.
-	Host   string
+	Host string
+	// Reads is how many of the independent reads of processing an activity run at once, its
+	// handler's included (kernel.WithConcurrentReads); 0 or 1 runs them in turn.
+	Reads  int
 	Clock  kernel.Clock
 	Logger *slog.Logger
 }
@@ -295,19 +298,14 @@ func (p *InboxProcessor) Process(ctx context.Context, activityURI federation.IRI
 // ProcessRelayed is Process of an activity that the accepted relay relayID brought in ("" for
 // none): before anything is fetched for it, the relay's gate admits or drops it (ADR-0006).
 func (p *InboxProcessor) ProcessRelayed(ctx context.Context, activityURI federation.IRI, trust federation.Trust, relayID string) (InboxOutcome, error) {
-	received, err := p.d.Repository.FindReceivedActivity(ctx, activityURI)
+	ctx = kernel.WithConcurrentReads(ctx, p.d.Reads)
+	received, document, err := p.d.Repository.FindReceivedWithDocument(ctx, activityURI)
 	if errors.Is(err, ErrNotFound) {
 		return "", fmt.Errorf("%w: %w", ErrUnprocessable, err)
 	} else if err != nil {
 		return "", err
 	}
 	received.Trust = trust
-	document, err := p.d.Repository.FindReceivedDocument(ctx, activityURI)
-	if errors.Is(err, ErrNotFound) {
-		return "", fmt.Errorf("%w: %w", ErrUnprocessable, err)
-	} else if err != nil {
-		return "", err
-	}
 
 	// 1. The document, normalized.
 	doc, err := Normalize(document, p.d.Clock.Now())
@@ -435,18 +433,20 @@ func (p *InboxProcessor) restricted(ctx context.Context, in *InboxActivity) erro
 		return nil
 	}
 	domain := in.Activity.Actor.Host()
-	suspended, err := p.d.Domains.FederationSuspended(ctx, domain)
-	if err != nil {
+	var domainSuspended, accountSuspended bool
+	err := kernel.Concurrently(ctx, "federation.inbox.restricted", func(ctx context.Context) (err error) {
+		domainSuspended, err = p.d.Domains.FederationSuspended(ctx, domain)
 		return err
-	}
-	if suspended {
+	}, func(ctx context.Context) (err error) {
+		accountSuspended, err = p.d.Accounts.AccountFederationSuspended(ctx, in.Actor.Account.ID)
+		return err
+	})
+	switch {
+	case err != nil:
+		return err
+	case domainSuspended:
 		return fmt.Errorf("%w: the domain %s is suspended", ErrDropActivity, domain)
-	}
-	suspended, err = p.d.Accounts.AccountFederationSuspended(ctx, in.Actor.Account.ID)
-	if err != nil {
-		return err
-	}
-	if suspended {
+	case accountSuspended:
 		return fmt.Errorf("%w: the account %s is suspended", ErrDropActivity, in.Actor.Account.URI)
 	}
 	return nil
@@ -463,17 +463,15 @@ func (p *InboxProcessor) tombstoned(ctx context.Context, in *InboxActivity) erro
 	if (act.Type == federation.ActivityCreate || act.Type == federation.ActivityUpdate) && !ownActorActivity(act) && act.Object().ID != "" {
 		uris = append(uris, act.Object().ID)
 	}
-	for _, uri := range uris {
-		// A tombstone holds back only what the actor whose Delete or Undo left it owns: the
-		// activity is the actor's, and so is the post of a Create or Update, which its handler
-		// takes only when it is attributed to the actor.
-		ok, err := p.d.Repository.RemoteObjectTombstoned(ctx, uri, act.Actor)
-		if err != nil {
-			return err
-		}
-		if ok {
-			return fmt.Errorf("%w: %s has a tombstone", ErrDropActivity, uri)
-		}
+	// A tombstone holds back only what the actor whose Delete or Undo left it owns: the activity
+	// is the actor's, and so is the post of a Create or Update, which its handler takes only when
+	// it is attributed to the actor.
+	ok, err := p.d.Repository.AnyRemoteObjectTombstoned(ctx, uris, act.Actor)
+	if err != nil {
+		return err
+	}
+	if ok {
+		return fmt.Errorf("%w: one of %v has a tombstone", ErrDropActivity, uris)
 	}
 	if act.Type == federation.ActivityFollow {
 		return p.followTombstoned(ctx, in)
