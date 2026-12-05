@@ -34,7 +34,7 @@ import { stringsIn } from "../locale";
 import { usePostActions, usePostNotice, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
 
-/** What the route's loader waits for: the hashtag's first page, from the cache unless a write marked it stale. */
+/** What the route's loader reads: the hashtag's first page, from the cache unless a write marked it stale. */
 export async function loadTagTimeline(data: AppData, hashtag: string): Promise<void> {
   await data.queryClient
     .infiniteQuery({ ...tagTimelineQuery(data, hashtag), staleTime: Infinity })

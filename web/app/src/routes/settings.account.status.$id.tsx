@@ -15,7 +15,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useUnsavedGuard } from "../unsaved-guard";
 
 export const Route = createFileRoute("/settings/account/status/$id")({
-  loader: ({ context }) => screenLoad(context, loadModerationAction),
+  loader: ({ context }) => {
+    screenLoad(context, loadModerationAction);
+  },
   component: ModerationActionRoute,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

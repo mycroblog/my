@@ -12,7 +12,9 @@ import { ScreenHeading } from "../../shell/heading";
 import { useBack } from "../../shell/back";
 
 export const Route = createFileRoute("/@{$acct}/status/$id_/reactions/$emoji")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadReactors(data, params.id, params.emoji)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadReactors(data, params.id, params.emoji));
+  },
   component: ReactorsScreen,
   staticData: { scroll: "top" },
 });

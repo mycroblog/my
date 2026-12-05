@@ -108,7 +108,7 @@ export async function voiceOn(data: AppData): Promise<boolean> {
   return instance?.voice_enabled !== false;
 }
 
-/** What the room's loader waits for: the room, from the cache unless a write marked it stale; nothing while off. */
+/** What the room's loader reads: the room, from the cache unless a write marked it stale; nothing while off. */
 export async function loadVoiceRoom(data: AppData, id: string): Promise<void> {
   if (!(await voiceOn(data))) return;
   await data.queryClient.query({ ...voiceRoomQuery(data, id), staleTime: Infinity }).catch(() => undefined);

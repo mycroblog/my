@@ -42,7 +42,7 @@ export const newFilterPath = `${filtersPath}/new`;
 /** The address of the editor of the filter of `id`. */
 export const filterPath = (id: string): string => `${filtersPath}/${id}`;
 
-/** What the route's loader waits for: the reader's filters, from the cache when it has them. */
+/** What the route's loader reads: the reader's filters, from the cache when it has them. */
 export async function loadFilterSettings(data: AppData): Promise<void> {
   await data.queryClient.query({ ...keywordFiltersQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

@@ -69,7 +69,24 @@ export type PagedList<T> = {
    * posts and the notifications (`useFirstPageAgain`).
    */
   readonly refresh?: (() => Promise<void>) | undefined;
+  /**
+   * Whether the first page is being read again behind the items shown (a screen opened on what the cache held, a
+   * write that marked it stale, a pull), not a next page. Only a list read by pages says so (`usePagedList`).
+   */
+  readonly refreshing?: boolean | undefined;
 };
+
+/**
+ * Whether the infinite query whose state is `query` reads its first page again behind what it shows: it fetches with
+ * pages already there, and the fetch is no next or previous page.
+ */
+export function firstPageAgain(query: {
+  readonly isRefetching: boolean;
+  readonly isFetchingNextPage: boolean;
+  readonly isFetchingPreviousPage: boolean;
+}): boolean {
+  return query.isRefetching && !query.isFetchingNextPage && !query.isFetchingPreviousPage;
+}
 
 /**
  * Keeps the first page alone of the infinite query of `queryKey` and reads it again: at once while a screen shows the
@@ -137,6 +154,7 @@ export function usePagedListOf<T, P extends Page<T>>(
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     failedNextPage: query.isFetchNextPageError,
+    refreshing: firstPageAgain(query),
     fetchNextPage: () => {
       if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
     },

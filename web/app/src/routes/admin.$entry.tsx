@@ -12,8 +12,9 @@ import { searchOfQuery, StaffEntryPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/$entry")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, params, location }) =>
-    screenLoad(context, (data) => loadStaffEntry(data, "admin", params.entry, searchOfQuery(location.searchStr))),
+  loader: ({ context, params, location }) => {
+    screenLoad(context, (data) => loadStaffEntry(data, "admin", params.entry, searchOfQuery(location.searchStr)));
+  },
   component: AdminEntry,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

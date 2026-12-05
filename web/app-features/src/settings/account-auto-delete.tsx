@@ -78,7 +78,7 @@ import { stringsIn } from "../locale";
 import { tied, useActionDate } from "./account";
 import { ReadingNotice } from "./parts";
 
-/** What the route's loader waits for: the reader's policy, from the cache when it has it. */
+/** What the route's loader reads: the reader's policy, from the cache when it has it. */
 export async function loadAccountAutoDelete(data: AppData): Promise<void> {
   await data.queryClient.query({ ...autoDeleteQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

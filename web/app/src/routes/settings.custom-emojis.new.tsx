@@ -10,7 +10,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/custom-emojis/new")({
-  loader: ({ context }) => screenLoad(context, loadCustomEmojiSettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadCustomEmojiSettings);
+  },
   component: RequestScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

@@ -59,7 +59,7 @@ import { ReadingNotice } from "./parts";
 type T = ReturnType<typeof stringsIn>["t"];
 
 /**
- * What the route's loader waits for: the reader's own account, their badges and featured hashtags, and the instance,
+ * What the route's loader reads: the reader's own account, their badges and featured hashtags, and the instance,
  * from the cache when it has them.
  */
 export async function loadProfileSettings(data: AppData): Promise<void> {

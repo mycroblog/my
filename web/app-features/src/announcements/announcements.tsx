@@ -38,14 +38,14 @@ type T = ReturnType<typeof stringsIn>["t"];
 /** The address of an announcement's page. */
 const pathOf = (a: Announcement) => `/announcements/${a.id}`;
 
-/** What the list's loader waits for: its first page, from the cache unless a write marked it stale. */
+/** What the list's loader reads: its first page, from the cache unless a write marked it stale. */
 export async function loadAnnouncements(data: AppData): Promise<void> {
   await data.queryClient
     .infiniteQuery({ ...announcementHistoryQuery(data), staleTime: Infinity })
     .catch(() => undefined);
 }
 
-/** What an announcement's loader waits for: the announcement, from the cache unless a write marked it stale. */
+/** What an announcement's loader reads: the announcement, from the cache unless a write marked it stale. */
 export async function loadAnnouncement(data: AppData, id: string): Promise<void> {
   await data.queryClient.query({ ...announcementQuery(data, id), staleTime: Infinity }).catch(() => undefined);
 }

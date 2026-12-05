@@ -69,7 +69,7 @@ export function archiveStateOf(e: DataExport): ArchiveState {
   return e.expires_at !== undefined && Date.parse(e.expires_at) <= Date.now() ? "expired" : "ready";
 }
 
-/** What the route's loader waits for: the actions in effect on the account, from the cache when it has them. */
+/** What the route's loader reads: the actions in effect on the account, from the cache when it has them. */
 export async function loadAccountSettings(data: AppData): Promise<void> {
   await data.queryClient
     .infiniteQuery({ ...ownModerationActionsQuery(data, true), staleTime: Infinity })

@@ -13,7 +13,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/notifications_/follow_requests")({
-  loader: ({ context }) => screenLoad(context, loadFollowRequests),
+  loader: ({ context }) => {
+    screenLoad(context, loadFollowRequests);
+  },
   component: FollowRequestsScreen,
   // A page of its own opens at its top, where the newest requests are.
   staticData: { scroll: "top" },

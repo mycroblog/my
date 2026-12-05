@@ -9,8 +9,9 @@ import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
 export const Route = createFileRoute("/admin/supporters/plans/new")({
-  loader: ({ context }) =>
-    screenLoad(context, (data) => loadStaffEntry(data, "admin", "supporters", {}, loadPlanCreate)),
+  loader: ({ context }) => {
+    screenLoad(context, (data) => loadStaffEntry(data, "admin", "supporters", {}, loadPlanCreate));
+  },
   component: NewPlan,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

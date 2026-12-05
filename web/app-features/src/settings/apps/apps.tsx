@@ -34,7 +34,7 @@ import type { SettingsEntryProps } from "../entries";
 import { numberIn, useDates } from "../parts";
 import { appsPaths, originOf, Unread } from "./parts";
 
-/** What the route's loader waits for: the two lists, from the cache when it has them. */
+/** What the route's loader reads: the two lists, from the cache when it has them. */
 export async function loadAppsSettings(data: AppData): Promise<void> {
   await loadApps(data);
 }

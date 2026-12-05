@@ -129,8 +129,9 @@ describe("the settings' menu", () => {
     });
 
   // Whether the reader may create invites is the first page of their invites' to say: on the way from another
-  // screen the settings open once the server answered it, so that no row comes in under the reader's hand.
-  test("draws no row while it is not known whether the reader may create invites, then all of them at once, on the way from another screen", async () => {
+  // screen the settings open at once, Sign out… alone until the server answered it, so that no row comes in under the
+  // reader's hand.
+  test("draws Sign out… alone while it is not known whether the reader may create invites, then all of them at once, on the way from another screen", async () => {
     const on = fakeApp();
     const app = await renderApp("/lists", { on });
     const asked = on.fake.script("GET /invites", { hold: "request" });
@@ -139,10 +140,10 @@ describe("the settings' menu", () => {
 
     await asked.arrived();
     await readsLeft(app, 1);
-    expect(menu()).toEqual([]);
+    expect(menu()).toEqual(signOutAlone("/settings"));
 
     const first = waitFor(() => {
-      if (menu().length === 0) throw new Error("test: the menu has no row yet");
+      if (menu().length === 1) throw new Error("test: the menu still lists Sign out… alone");
       return menu();
     });
     asked.release();

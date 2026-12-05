@@ -11,12 +11,13 @@ import { StaffUnderPage } from "../shell/staff-under";
 
 export const Route = createFileRoute("/admin/supporters/subscriptions/")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, location }) =>
+  loader: ({ context, location }) => {
     screenLoad(context, (data) =>
       loadStaffEntry(data, "admin", "supporters", {}, (d) =>
         loadSubscriptionList(d, searchOfQuery(location.searchStr)),
       ),
-    ),
+    );
+  },
   component: Subscriptions,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

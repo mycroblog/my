@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/bookmarks")({
-  loader: ({ context }) => screenLoad(context, loadBookmarks),
+  loader: ({ context }) => {
+    screenLoad(context, loadBookmarks);
+  },
   component: BookmarksScreen,
   // A place of the navigation opens at the newest; going back to the bookmarks, the reader is where they left it.
   staticData: { scroll: "back" },

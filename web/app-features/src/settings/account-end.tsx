@@ -64,12 +64,12 @@ import { ReadingNotice, useFocusAfterDialog } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: what deactivating would do and what the account confirms with. */
+/** What the route's loader reads: what deactivating would do and what the account confirms with. */
 export async function loadAccountDeactivateSettings(data: AppData): Promise<void> {
   await loadDeactivation(data);
 }
 
-/** What the route's loader waits for: the reader's account, what deactivating would do, and what it confirms with. */
+/** What the route's loader reads: the reader's account, what deactivating would do, and what it confirms with. */
 export async function loadAccountDeleteSettings(data: AppData): Promise<void> {
   await loadDeletion(data);
 }

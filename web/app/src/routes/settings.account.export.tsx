@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/settings/account/export")({
-  loader: ({ context }) => screenLoad(context, loadAccountExport),
+  loader: ({ context }) => {
+    screenLoad(context, loadAccountExport);
+  },
   component: AccountExportRoute,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

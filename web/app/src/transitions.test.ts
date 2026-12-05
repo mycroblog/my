@@ -12,9 +12,9 @@ test("the first screen and a change of the address alone do not move", () => {
   expect(navigationKind({ fromLocation: at("/", 0), toLocation: at("/", 1) })).toBe("none");
 });
 
-test("one place of the navigation replaces another, forward and back", () => {
-  expect(navigationKind({ fromLocation: at("/", 0), toLocation: at("/notifications", 1) })).toBe("replace");
-  expect(navigationKind({ fromLocation: at("/notifications", 1), toLocation: at("/", 0) })).toBe("replace");
+test("one place of the navigation changes to another with no move, forward and back", () => {
+  expect(navigationKind({ fromLocation: at("/", 0), toLocation: at("/notifications", 1) })).toBe("none");
+  expect(navigationKind({ fromLocation: at("/notifications", 1), toLocation: at("/", 0) })).toBe("none");
 });
 
 test("elsewhere a navigation pushes, and going back in the history pops", () => {
@@ -66,9 +66,15 @@ test("an on-screen Back pops to its parent whatever the history's index: in the 
   expect(navigationKind({ fromLocation: at(conversation, 0), toLocation: at("/conversations", 1) })).toBe("push");
 });
 
-test("the mark of a Back changes neither one place replacing another nor a change of the address alone", () => {
-  expect(navigationKind({ fromLocation: at("/notifications", 0), toLocation: back("/", 0) })).toBe("replace");
-  expect(navigationKind({ fromLocation: at("/", 0), toLocation: back("/notifications", 1) })).toBe("replace");
+test("a navigation moves in three kinds: push, pop, or none; no change replaces the screen with a crossfade", () => {
+  // @ts-expect-error -- `replace` is no kind of a navigation's move.
+  const replace: ReturnType<typeof navigationKind> = "replace";
+  expect(["push", "pop", "none"]).not.toContain(replace);
+});
+
+test("the mark of a Back moves neither a change between places nor a change of the address alone", () => {
+  expect(navigationKind({ fromLocation: at("/notifications", 0), toLocation: back("/", 0) })).toBe("none");
+  expect(navigationKind({ fromLocation: at("/", 0), toLocation: back("/notifications", 1) })).toBe("none");
   expect(navigationKind({ fromLocation: at("/settings", 0), toLocation: back("/settings", 0) })).toBe("none");
   expect(navigationKind({ toLocation: back("/conversations", 0) })).toBe("none");
 });

@@ -14,7 +14,9 @@ import { useVisitorSignIn } from "../../shell/visitor";
 import { useBack } from "../../shell/back";
 
 export const Route = createFileRoute("/@{$acct}/status/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadThread(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadThread(data, params.id));
+  },
   component: PostScreen,
   // Back on a post, the reader is where they left its thread.
   staticData: { scroll: "restore" },

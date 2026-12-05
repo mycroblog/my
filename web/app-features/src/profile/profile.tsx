@@ -101,7 +101,7 @@ type T = ReturnType<typeof stringsIn>["t"];
 type Tab = Exclude<AccountPosts, "pinned">;
 
 /**
- * What the route's loader waits for: the account of the handle, at once from a copy a post carries, and the viewer's
+ * What the route's loader reads: the account of the handle, at once from a copy a post carries, and the viewer's
  * own, from the cache unless a write marked them stale. A failure is left to the screen.
  */
 export async function loadProfile(data: AppData, acct: string): Promise<void> {
@@ -111,7 +111,7 @@ export async function loadProfile(data: AppData, acct: string): Promise<void> {
   ]).catch(() => undefined);
 }
 
-/** What the loader of the navigation's profile waits for: the viewer's own account, then its profile. */
+/** What the loader of the navigation's profile reads: the viewer's own account, then its profile. */
 export async function loadOwnProfile(data: AppData): Promise<void> {
   const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
   if (viewer !== undefined) await loadProfile(data, viewer.acct);

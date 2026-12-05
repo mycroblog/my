@@ -10,7 +10,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/apps/new")({
-  loader: ({ context }) => screenLoad(context, loadAppRegister),
+  loader: ({ context }) => {
+    screenLoad(context, loadAppRegister);
+  },
   component: RegisterScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

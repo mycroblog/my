@@ -13,7 +13,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/notifications_/requests/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadHeldOf(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadHeldOf(data, params.id));
+  },
   component: HeldOfScreen,
   staticData: { scroll: "top" },
 });

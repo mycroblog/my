@@ -17,7 +17,9 @@ export const Route = createFileRoute("/notifications")({
     ...(search["gone"] === true || search["gone"] === "true" ? { gone: true } : {}),
     ...(search["tab"] === "mentions" ? { tab: "mentions" } : {}),
   }),
-  loader: ({ context }) => screenLoad(context, loadNotifications),
+  loader: ({ context }) => {
+    screenLoad(context, loadNotifications);
+  },
   component: NotificationsScreen,
   // A place of the navigation opens at its top, where the newest notifications are.
   staticData: { scroll: "top" },

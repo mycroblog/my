@@ -14,7 +14,9 @@ import { useVisitorSignIn } from "../shell/visitor";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/tags/$tag")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadTagTimeline(data, params.tag)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadTagTimeline(data, params.tag));
+  },
   component: TagScreen,
   // Back on a hashtag, the reader is where they left its timeline.
   staticData: { scroll: "restore" },

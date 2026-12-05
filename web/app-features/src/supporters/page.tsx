@@ -57,7 +57,7 @@ import { barSaid, barSentence, sentences, useMoney } from "../supporter-words";
 import { Retry, useDay, useSupporterStrings, type T } from "./parts";
 import { ChargeConfirm, PlanChoice } from "./plans";
 
-/** What the page's loader waits for: who may subscribe and tip, the plans, and the list's first page. */
+/** What the page's loader reads: who may subscribe and tip, the plans, and the list's first page. */
 export async function loadSupporters(data: AppData): Promise<void> {
   await loadSupporterAccess(data);
   await Promise.all([

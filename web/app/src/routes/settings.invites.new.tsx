@@ -10,7 +10,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/invites/new")({
-  loader: ({ context }) => screenLoad(context, loadInvitesSettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadInvitesSettings);
+  },
   component: CreateScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

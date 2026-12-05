@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/announcements/")({
-  loader: ({ context }) => screenLoad(context, loadAnnouncements),
+  loader: ({ context }) => {
+    screenLoad(context, loadAnnouncements);
+  },
   component: AnnouncementsScreen,
   // A place of the navigation opens at its top, where the newest announcements are.
   staticData: { scroll: "top" },

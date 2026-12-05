@@ -9,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/relays/new")({
-  loader: ({ context }) => adminSubLoad(context, "manage_settings", loadRelays),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_settings", loadRelays);
+  },
   component: NewRelayPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

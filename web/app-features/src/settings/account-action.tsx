@@ -77,7 +77,7 @@ type T = ReturnType<typeof stringsIn>["t"];
 /** The address of the server's About page, where its contact is: the one the frame's footer leads to. */
 const aboutPath = "/about";
 
-/** What the route's loader waits for: the newest of the actions on the account, from the cache when it has them. */
+/** What the route's loader reads: the newest of the actions on the account, from the cache when it has them. */
 export async function loadModerationAction(data: AppData): Promise<void> {
   await data.queryClient
     .infiniteQuery({ ...ownModerationActionsQuery(data), staleTime: Infinity })

@@ -23,7 +23,7 @@ import { useEffect, useRef } from "react";
 import { stringsIn } from "../locale";
 
 /**
- * What the route of one emoji's list waits for: the post and the first page of who reacted with `emoji`. A failure is
+ * What the route of one emoji's list reads: the post and the first page of who reacted with `emoji`. A failure is
  * left to the screen, which shows it with a retry.
  */
 export async function loadReactors(data: AppData, id: string, emoji: string): Promise<void> {

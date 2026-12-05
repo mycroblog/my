@@ -11,7 +11,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/account/delete")({
-  loader: ({ context }) => screenLoad(context, loadAccountDeleteSettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadAccountDeleteSettings);
+  },
   component: AccountDeleteRoute,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

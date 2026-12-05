@@ -4,7 +4,7 @@ The motion role settles how a screen answers an action and how its states change
 (ADR-0169 §2). Read this page, then the areas your work touches, each `decisions/<area>.md`, and `exemplars.md`:
 
 - `frequency`: always; when not to animate, by how often the change comes.
-- `screens`: a change of screen, its kind (push, pop, modal, replace, none), its time and its easing.
+- `screens`: a change of screen, its kind (push, pop, modal, none), its time and its easing.
 - `states`: the states every control has, and how a change of state shows.
 - `figures`: a figure that moves on its own to explain something (the landing page's fediverse), its time and easing.
 - `voice`: a voice chat room's reaction and the halo of who speaks, their times and easings.

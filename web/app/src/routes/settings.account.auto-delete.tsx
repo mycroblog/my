@@ -15,7 +15,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useUnsavedGuard } from "../unsaved-guard";
 
 export const Route = createFileRoute("/settings/account/auto-delete")({
-  loader: ({ context }) => screenLoad(context, loadAccountAutoDelete),
+  loader: ({ context }) => {
+    screenLoad(context, loadAccountAutoDelete);
+  },
   component: AccountAutoDeleteRoute,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

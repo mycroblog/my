@@ -2,8 +2,8 @@
 
 // The mark of a feed's pull from its top, in the room between a screen's title and its feed, in each state of the
 // pull: pulled short of the threshold, past it, and let go past it while the feed is read anew, also over a first post
-// whose author has a long name; and a feed that a touch pulls, read anew in about two seconds, so that the load can be
-// seen. The words of the posts are placeholders.
+// whose author has a long name; a feed that a touch pulls, read anew in about two seconds, so that the load can be
+// seen; and a feed read again behind its posts with no pull, at any width. The words of the posts are placeholders.
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -130,3 +130,28 @@ function Pullable() {
 
 /** A feed a touch pulls from the page's top: let go past the threshold, it is read anew for about two seconds. */
 export const ATouchPulls: Story = { render: () => <Pullable /> };
+
+/** A feed whose first page is read again behind its posts, with no pull and wherever feeds are not pulled. */
+function ReadAgainFeed() {
+  const posts = usePosts();
+  return (
+    <div style={{ maxWidth: rem(600), padding: rem(16) }}>
+      <ScreenStack>
+        <ScreenTitle>Home</ScreenTitle>
+        <Feed label="Home" count={posts.length} more={false} busy={false} refreshing>
+          {posts.map((text, i) => (
+            <FeedItem key={text} id={String(i)} position={i + 1}>
+              <Post text={text} />
+            </FeedItem>
+          ))}
+        </Feed>
+      </ScreenStack>
+    </div>
+  );
+}
+
+/**
+ * Read again behind its posts (a screen opened on what the cache held): the mark rests above the feed and turns, as
+ * when a pull is let go, at every width.
+ */
+export const ReadAgain: Story = { render: () => <ReadAgainFeed /> };

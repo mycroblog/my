@@ -83,7 +83,7 @@ import { Said, useSaving } from "./saving";
 type T = ReturnType<typeof stringsIn>["t"];
 
 /**
- * What the route's loader waits for: the rows of the settings, the policy, the grant's subscription, the reader's
+ * What the route's loader reads: the rows of the settings, the policy, the grant's subscription, the reader's
  * preferences, their account and the instance, from the cache when it has them.
  */
 export async function loadNotificationSettings(data: AppData): Promise<void> {

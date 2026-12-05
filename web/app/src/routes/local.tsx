@@ -8,7 +8,9 @@ import { screenLoad } from "../screen-load";
 import { PublicTimelineScreen } from "../shell/public-timeline";
 
 export const Route = createFileRoute("/local")({
-  loader: ({ context }) => screenLoad(context, (data) => loadPublicTimeline(data, "local")),
+  loader: ({ context }) => {
+    screenLoad(context, (data) => loadPublicTimeline(data, "local"));
+  },
   component: LocalScreen,
   // A place of the navigation opens at its newest; going back to the timeline, the reader is where they left it.
   staticData: { scroll: "back" },

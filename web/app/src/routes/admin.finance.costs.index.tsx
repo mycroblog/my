@@ -11,10 +11,11 @@ import { StaffUnderPage } from "../shell/staff-under";
 
 export const Route = createFileRoute("/admin/finance/costs/")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, location }) =>
+  loader: ({ context, location }) => {
     screenLoad(context, (data) =>
       loadStaffEntry(data, "admin", "finance", {}, (d) => loadCostItemsScreen(d, searchOfQuery(location.searchStr))),
-    ),
+    );
+  },
   component: Costs,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

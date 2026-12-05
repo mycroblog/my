@@ -102,15 +102,15 @@ export function ReportAside({
 }
 
 /**
- * What the loader of a screen under an entry of the administration waits for: who the reader is, then, once their
- * permissions hold `permission`, what `load` reads.
+ * What the loader of a screen under an entry of the administration starts, without waiting for it: who the reader
+ * is, then, once their permissions hold `permission`, what `load` reads.
  */
 export function adminSubLoad(
   context: RouterContext,
   permission: Permission,
   load: (data: AppData) => Promise<void>,
-): Promise<void> | undefined {
-  return screenLoad(context, async (data) => {
+): void {
+  screenLoad(context, async (data) => {
     const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
     if (viewer?.permissions.includes(permission) === true) await load(data);
   });

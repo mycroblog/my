@@ -49,7 +49,7 @@ import { useRemovals } from "./relationships";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the reader's aliases, from the cache when it has them. */
+/** What the route's loader reads: the reader's aliases, from the cache when it has them. */
 export async function loadAccountAliases(data: AppData): Promise<void> {
   await data.queryClient.query({ ...accountAliasesQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

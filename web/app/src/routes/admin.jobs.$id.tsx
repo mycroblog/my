@@ -9,8 +9,9 @@ import { screenLoad } from "../screen-load";
 import { JobRoute } from "../shell/staff-operations";
 
 export const Route = createFileRoute("/admin/jobs/$id")({
-  loader: ({ context, params }) =>
-    screenLoad(context, (data) => loadUnderOperations(data, "jobs", (d) => loadJob(d, params.id))),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadUnderOperations(data, "jobs", (d) => loadJob(d, params.id)));
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

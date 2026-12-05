@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/events/")({
-  loader: ({ context }) => screenLoad(context, loadEvents),
+  loader: ({ context }) => {
+    screenLoad(context, loadEvents);
+  },
   component: EventsPage,
   // A place of the menu opens at its top, where the nearest events come first.
   staticData: { scroll: "top" },

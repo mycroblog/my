@@ -47,7 +47,7 @@ import { AppAccessFields, AppIdentityFields, missingOf, readApp, refusedOf, type
 import { appsPaths, Kept, Once, Unread, type AppScreenProps } from "./parts";
 
 /**
- * What the loader of a screen of the reader's app of `id` waits for: the app, from the cache when it has it; a read
+ * What the loader of a screen of the reader's app of `id` reads: the app, from the cache when it has it; a read
  * that fails is the screen's to say.
  */
 export async function loadOwnApp(data: AppData, id: string): Promise<void> {

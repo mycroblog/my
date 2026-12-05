@@ -3,15 +3,14 @@
 // The motion of each kind of change of screen (motion.tsx), as the rules theme.ts adds to the stylesheet. A View
 // Transition of a kind carries the kind as its type, and these rules move the element named `screen` (the frame's main
 // column) by it: a push and a pop shift it along the line, mirrored in a right-to-left page; a modal raises the new
-// screen over the old one; a replace crossfades them. The page around it, and the frame's fixed bars, stay. A shared
-// element (Shared) moves from its place on the old screen to its place on the new one in the kind's time. With reduced
+// screen over the old one. The page around it, and the frame's fixed bars, stay. A shared element (Shared) moves from its place on the old screen to its place on the new one in the kind's time. With reduced
 // motion nothing moves, even where a View Transition was started elsewhere. A modal over the page (the composer, the
 // keyboard shortcuts) is no navigation: Motion moves it (modal.tsx).
 
 type Rules = Record<string, Record<string, string> | Record<string, Record<string, string>>>;
 
 /** The kinds that move, as View Transition types. */
-const moving = ["push", "pop", "modal", "replace"] as const;
+const moving = ["push", "pop", "modal"] as const;
 
 const during = (...kinds: string[]) => `:root:active-view-transition-type(${kinds.join(", ")})`;
 
@@ -49,9 +48,10 @@ export const transitionRules: Rules = {
       },
     ]),
   ),
-  // A screen that moves covers what is under it instead of adding its light to it; a replace crossfades.
-  [`${during("push", "pop", "modal")}::view-transition-old(screen), ${during("push", "pop", "modal")}::view-transition-new(screen)`]:
-    { "mix-blend-mode": "normal" },
+  // A screen that moves covers what is under it instead of adding its light to it.
+  [`${during(...moving)}::view-transition-old(screen), ${during(...moving)}::view-transition-new(screen)`]: {
+    "mix-blend-mode": "normal",
+  },
   // A push leaves toward the start of the line and enters from its end; a pop goes back the other way.
   ...slide("push", -1),
   ...slide("pop", 1),
@@ -59,14 +59,6 @@ export const transitionRules: Rules = {
   [`${during("modal")}::view-transition-old(screen)`]: { animation: "none" },
   [`${during("modal")}::view-transition-new(screen)`]: {
     animation: "var(--transition-modal) var(--transition-ease-enter) both my-rise-in",
-  },
-  "@keyframes my-fade-in": { from: { opacity: "0" } },
-  "@keyframes my-fade-out": { to: { opacity: "0" } },
-  [`${during("replace")}::view-transition-old(screen)`]: {
-    animation: "var(--transition-replace) var(--transition-ease-crossfade) both my-fade-out",
-  },
-  [`${during("replace")}::view-transition-new(screen)`]: {
-    animation: "var(--transition-replace) var(--transition-ease-crossfade) both my-fade-in",
   },
   "@media (prefers-reduced-motion: reduce)": {
     "::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*)": { animation: "none !important" },

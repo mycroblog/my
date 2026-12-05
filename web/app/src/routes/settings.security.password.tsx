@@ -10,7 +10,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/security/password")({
-  loader: ({ context }) => screenLoad(context, loadSecuritySettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadSecuritySettings);
+  },
   component: PasswordScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

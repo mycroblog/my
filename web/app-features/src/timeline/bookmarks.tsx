@@ -11,7 +11,7 @@ import { stringsIn } from "../locale";
 import { usePostActions, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
 
-/** What the route's loader waits for: the first page of bookmarks, from the cache unless a write marked it stale. */
+/** What the route's loader reads: the first page of bookmarks, from the cache unless a write marked it stale. */
 export async function loadBookmarks(data: AppData): Promise<void> {
   await data.queryClient.infiniteQuery({ ...bookmarksQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

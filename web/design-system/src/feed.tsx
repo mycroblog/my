@@ -16,7 +16,9 @@
 // `showNewest`, as a press of that button, when the reader chooses the place already shown. When to insert is its
 // owner's to decide. Each entry carries its key as `data-scroll-key`, by which a screen restores its position, and by
 // which the feed tells which entry went out above the view (onPassed) or was clicked (onEntryClick). Where the app lets
-// feeds be pulled (a phone's, `FeedPulls`), one with `onPull` is read anew by a pull from its top (pull.tsx).
+// feeds be pulled (a phone's, `FeedPulls`), one with `onPull` is read anew by a pull from its top (pull.tsx). While its
+// owner reads its first page again behind the entries it shows (`refreshing`), the pull's mark shows at its top in its
+// loading phase, at every width.
 
 import {
   createContext,
@@ -165,6 +167,12 @@ export type FeedProps = {
    * pulled (`FeedPulls`); the mark shows until what it returns settles. Left out, the feed cannot be pulled.
    */
   onPull?: (() => Promise<unknown>) | undefined;
+  /**
+   * Whether its first page is being read again behind the entries it shows (not a next page): the pull's mark shows
+   * at its top in its loading phase, at every width, and a polite live region says so, one mark with a pull's. Left
+   * out, the feed never says that it is read again but by a pull.
+   */
+  refreshing?: boolean | undefined;
   /** The entries, each in a FeedItem. */
   children: ReactNode;
   /** What follows the entries, outside the feed: a FeedNotice of the loading, a failure, or no entries. */
@@ -293,6 +301,7 @@ export function Feed({
   busy,
   onNearEnd,
   onPull,
+  refreshing,
   children,
   end,
   onTopChange,
@@ -425,7 +434,9 @@ export function Feed({
             </span>
           )}
         </NewItemsPlace>
-        {pulls && onPull && <FeedPull target={root} onPull={onPull} />}
+        {((pulls && onPull) || refreshing !== undefined) && (
+          <FeedPull target={root} onPull={pulls ? onPull : undefined} refreshing={refreshing === true && count > 0} />
+        )}
         <Box as={<div ref={top} />} self="start" aria-hidden="true" className={s.top()} />
         <FeedSize value={more ? -1 : count}>
           {/* A feed owns its articles: with none yet (loading, failed, empty), the list is no feed, and the notice of

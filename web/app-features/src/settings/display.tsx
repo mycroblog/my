@@ -52,7 +52,7 @@ import { timeZoneOptions, withTimeZone } from "../time-zones";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the reader's preferences and the instance, from the cache when it has them. */
+/** What the route's loader reads: the reader's preferences and the instance, from the cache when it has them. */
 export async function loadDisplaySettings(data: AppData): Promise<void> {
   await Promise.all([
     data.queryClient.query({ ...preferencesQuery(data), staleTime: Infinity }),

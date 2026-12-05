@@ -11,8 +11,9 @@ import { useStaffAddress } from "../shell/staff-under";
 
 export const Route = createFileRoute("/admin/oauth-apps/hosts")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, location }) =>
-    adminSubLoad(context, "manage_oauth_apps", (data) => loadOAuthHosts(data, searchOfQuery(location.searchStr))),
+  loader: ({ context, location }) => {
+    adminSubLoad(context, "manage_oauth_apps", (data) => loadOAuthHosts(data, searchOfQuery(location.searchStr)));
+  },
   component: OAuthHostsPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/conversations/")({
-  loader: ({ context }) => screenLoad(context, loadConversations),
+  loader: ({ context }) => {
+    screenLoad(context, loadConversations);
+  },
   component: ConversationsScreen,
   // A place of the navigation opens at its top, where the newest conversations are.
   staticData: { scroll: "top" },

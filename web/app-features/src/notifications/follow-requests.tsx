@@ -37,14 +37,14 @@ import { stringsIn } from "../locale";
 type T = ReturnType<typeof stringsIn>["t"];
 
 /**
- * What the screen's route waits for: the first page of the requests, from the cache unless a write marked it stale. A
+ * What the screen's route reads: the first page of the requests, from the cache unless a write marked it stale. A
  * failure is left to the screen.
  */
 export async function loadFollowRequests(data: AppData): Promise<void> {
   await data.queryClient.infiniteQuery({ ...followRequestsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }
 
-/** What the notifications' loader also waits for: the count of the follow requests, for the row over them. */
+/** What the notifications' loader also reads: the count of the follow requests, for the row over them. */
 export async function loadFollowRequestCount(data: AppData): Promise<void> {
   await data.queryClient.query({ ...followRequestCountQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

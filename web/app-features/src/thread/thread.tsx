@@ -40,7 +40,7 @@ const closest = 2;
 const repliesShown = 20;
 
 /**
- * What the route's loader waits for: the post and its thread, from the cache unless a write marked them stale. A
+ * What the route's loader reads: the post and its thread, from the cache unless a write marked them stale. A
  * failure is left to the screen, which shows it with a retry.
  */
 export async function loadThread(data: AppData, id: string): Promise<void> {

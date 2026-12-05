@@ -12,10 +12,11 @@ import { searchOfQuery } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/ux-measurements")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, location }) =>
+  loader: ({ context, location }) => {
     screenLoad(context, (data) =>
       loadUnderOperations(data, "ux-measurements", (d) => loadUXScreen(d, searchOfQuery(location.searchStr))),
-    ),
+    );
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

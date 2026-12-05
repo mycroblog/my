@@ -12,7 +12,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/settings/account/aliases")({
-  loader: ({ context }) => screenLoad(context, loadAccountAliases),
+  loader: ({ context }) => {
+    screenLoad(context, loadAccountAliases);
+  },
   component: AccountAliasesRoute,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

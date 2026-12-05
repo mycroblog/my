@@ -22,7 +22,9 @@ export const Route = createFileRoute("/events/$id")({
     tab: search["tab"] === "board" ? "board" : undefined,
   }),
   loaderDeps: ({ search }) => ({ tab: search.tab }),
-  loader: ({ context, params, deps }) => screenLoad(context, (data) => loadEvent(data, params.id, deps.tab)),
+  loader: ({ context, params, deps }) => {
+    screenLoad(context, (data) => loadEvent(data, params.id, deps.tab));
+  },
   component: EventPage,
   // A page of its own opens at its top.
   staticData: { scroll: "top" },

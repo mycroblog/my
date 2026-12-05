@@ -17,12 +17,13 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/notifications_/$id")({
-  loader: ({ context, params }) =>
+  loader: ({ context, params }) => {
     screenLoad(context, async (data) => {
       await data.queryClient
         .query({ ...notificationQuery(data, params.id), staleTime: Infinity })
         .catch(() => undefined);
-    }),
+    });
+  },
   component: NotificationScreen,
   staticData: { scroll: "top" },
 });

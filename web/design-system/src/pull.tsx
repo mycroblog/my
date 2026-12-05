@@ -16,10 +16,24 @@
 // stands at its rest from the start of the pull, still: its arc says how far the pull is, the closed ring that it is
 // past the threshold, and the three-quarter arc that the feed is read. While the feed is read, a polite live region
 // says so; the mark itself is hidden from assistive technology.
+//
+// A feed read again behind the entries it shows (its owner's `refreshing`: a screen opened on what the cache held)
+// shows the same mark at rest in its loading phase, and says so, at every width, whether it may be pulled or not: one
+// mark for both, while a pull reads it too.
 
 import { feed as tokens, motion, transition } from "@my/design-tokens";
 import { AnimatePresence, domMin, LazyMotion, m, useReducedMotion } from "motion/react";
-import { createContext, use, useEffect, useEffectEvent, useRef, useState, type ReactNode, type RefObject } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useEffectEvent,
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ReactNode,
+  type RefObject,
+} from "react";
 import { tv } from "tailwind-variants/lite";
 import { Layers, Spoken } from "./layout";
 import { stringsIn, useReader } from "./locale";
@@ -232,54 +246,80 @@ export function PullIndicator({ pull: shown, rest = pullRest }: { pull: Pull | u
 
 /**
  * Where a feed's pull shows, in its first row: a strip of no height at its top, over its entries, that holds the mark
- * at its middle and takes no touch; a polite live region, which says that the feed is read anew.
+ * at its middle and takes no touch; a polite live region, which says that the feed is read anew. `pulls` says that
+ * the feed may be pulled, which takes the page's own pull away (styles.css); a feed that only shows that it is read
+ * again leaves it.
  */
-export function PullPlace({ children }: { children: ReactNode }) {
+export function PullPlace({ pulls = true, children }: { pulls?: boolean | undefined; children: ReactNode }) {
   return (
-    <div role="status" data-feed-pulls="" className="pointer-events-none z-2 flex h-0 justify-center self-start">
+    <div
+      role="status"
+      {...(pulls ? { "data-feed-pulls": "" } : {})}
+      className="pointer-events-none z-2 flex h-0 justify-center self-start"
+    >
       {children}
     </div>
   );
 }
 
+/** The mark while the feed is read, at rest. */
+const loading: Pull = { phase: "loading", distance: pullMeasure.threshold };
+
 /**
- * The pull of the feed whose root is `target`, which `onPull` reads anew when let go past the threshold: it hears the
- * touches that start on the feed, the mark showing until what `onPull` returns has settled, and says while it is read.
+ * Where the mark rests over the feed `el`: above it, or as high as the view lets it where the room above the feed is
+ * short; above it too where the feed's top is out of the view, so that it covers none of the entries' words.
+ */
+function restOver(el: HTMLElement): number {
+  const scroller = scrollerOf(el);
+  const room = (el.getBoundingClientRect().top - viewTopOf(scroller)) / remOf(el);
+  return room < 0 ? pullRest : Math.max(pullRest, tokens.pullInset - room);
+}
+
+/**
+ * The pull of the feed whose root is `target`, which `onPull` reads anew when let go past the threshold (none without
+ * it): it hears the touches that start on the feed, the mark showing until what `onPull` returns has settled, and says
+ * while it is read. While `refreshing`, the feed is read again behind its entries: the mark shows in its loading phase
+ * and says so, and a touch that starts meanwhile pulls nothing.
  */
 export function FeedPull({
   target,
   onPull,
+  refreshing = false,
 }: {
   target: RefObject<HTMLElement | null>;
-  onPull: () => Promise<unknown>;
+  onPull?: (() => Promise<unknown>) | undefined;
+  refreshing?: boolean | undefined;
 }) {
   const [shown, show] = useState<Pull>();
   // Where the mark rests: above the feed, or as high as the view lets it where the room above the feed is short.
   const [rest, setRest] = useState(pullRest);
   const reading = useRef(false);
   const { t, lang } = stringsIn(useReader(undefined).lang);
+  // A pull starts neither while one reads the feed nor while it is read again behind its entries.
+  const busy = useEffectEvent(() => reading.current || refreshing);
   const read = useEffectEvent(() => {
+    if (!onPull) return;
     reading.current = true;
-    show({ phase: "loading", distance: pullMeasure.threshold });
+    show(loading);
     const done = () => {
       reading.current = false;
       show(undefined);
     };
     onPull().then(done, done);
   });
+  const hears = onPull !== undefined;
   useEffect(() => {
     const el = target.current;
-    if (!el) return;
+    if (!el || !hears) return;
     const scroller = scrollerOf(el);
     const gesture = pullGesture(pullMeasure, () => scroller.scrollTop <= 0);
     let rem = 16;
     const point = (e: TouchEvent) => e.touches[0];
     const onStart = (e: TouchEvent) => {
       const touch = point(e);
-      if (reading.current || !touch) return;
+      if (busy() || !touch) return;
       rem = remOf(el);
-      const room = (el.getBoundingClientRect().top - viewTopOf(scroller)) / rem;
-      setRest(Math.max(pullRest, tokens.pullInset - room));
+      setRest(restOver(el));
       gesture.start(touch.clientX / rem, touch.clientY / rem, e.touches.length);
     };
     const onMove = (e: TouchEvent) => {
@@ -309,11 +349,17 @@ export function FeedPull({
       el.removeEventListener("touchend", onEnd);
       el.removeEventListener("touchcancel", onCancel);
     };
-  }, [target]);
+  }, [target, hears]);
+  // Read again with no pull, the mark rests where the feed's top stands in the view now.
+  useLayoutEffect(() => {
+    const el = target.current;
+    if (refreshing && !reading.current && el) setRest(restOver(el));
+  }, [target, refreshing]);
+  const mark = shown ?? (refreshing ? loading : undefined);
   return (
-    <PullPlace>
-      <PullIndicator pull={shown} rest={rest} />
-      {shown?.phase === "loading" && (
+    <PullPlace pulls={hears}>
+      <PullIndicator pull={mark} rest={rest} />
+      {mark?.phase === "loading" && (
         <Spoken>
           <span lang={lang}>{t("feed.loading_newer")}</span>
         </Spoken>

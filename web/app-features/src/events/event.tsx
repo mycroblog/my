@@ -84,7 +84,7 @@ import { Poll, PollAskDialog, type PollAsk } from "./poll";
 import { focusWhenFree, Retry, useEventStrings, type T } from "./parts";
 
 /**
- * What the page's loader waits for: the event, from the cache unless a write marked it stale; on the Board tab, the
+ * What the page's loader reads: the event, from the cache unless a write marked it stale; on the Board tab, the
  * board's first page too, for a reader of it.
  */
 export async function loadEvent(data: AppData, id: string, tab?: EventTab): Promise<void> {

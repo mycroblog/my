@@ -47,7 +47,7 @@ import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: who may tip, and the operator's amounts. */
+/** What the route's loader reads: who may tip, and the operator's amounts. */
 export async function loadSupporterTip(data: AppData): Promise<void> {
   await data.queryClient.query({ ...tipAmountsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

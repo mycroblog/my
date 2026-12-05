@@ -12,7 +12,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/lists/$id_/members")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadListMembers(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadListMembers(data, params.id));
+  },
   component: MembersScreen,
   // A screen of its own opens at its top, where the field that adds is.
   staticData: { scroll: "top" },

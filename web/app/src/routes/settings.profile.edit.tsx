@@ -14,7 +14,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useUnsavedGuard } from "../unsaved-guard";
 
 export const Route = createFileRoute("/settings/profile/edit")({
-  loader: ({ context }) => screenLoad(context, loadProfileEdit),
+  loader: ({ context }) => {
+    screenLoad(context, loadProfileEdit);
+  },
   component: ProfileEditScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

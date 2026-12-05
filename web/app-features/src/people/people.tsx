@@ -28,7 +28,7 @@ type T = ReturnType<typeof stringsIn>["t"];
 /** Where the find-people screen opens from. */
 const peoplePath = "/people";
 
-/** What the find-people screen's loader waits for: the suggestions. A failure is left to the screen. */
+/** What the find-people screen's loader reads: the suggestions. A failure is left to the screen. */
 export async function loadPeople(data: AppData): Promise<void> {
   await data.queryClient.query({ ...suggestionsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

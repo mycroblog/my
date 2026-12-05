@@ -40,14 +40,14 @@ type T = ReturnType<typeof stringsIn>["t"];
 const noticeOf = { reply: "reply_request", announce: "boost_request", quote: "quote_request" } as const;
 
 /**
- * What the screen's route waits for: the first page of the requests, from the cache unless a write marked it stale. A
+ * What the screen's route reads: the first page of the requests, from the cache unless a write marked it stale. A
  * failure is left to the screen.
  */
 export async function loadWaitingRequests(data: AppData): Promise<void> {
   await data.queryClient.infiniteQuery({ ...waitingRequestsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }
 
-/** What the notifications' loader also waits for: the count of what waits, for the row over them. */
+/** What the notifications' loader also reads: the count of what waits, for the row over them. */
 export async function loadWaitingCount(data: AppData): Promise<void> {
   await data.queryClient.query({ ...interactionRequestsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

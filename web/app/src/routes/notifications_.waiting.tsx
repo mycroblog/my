@@ -13,7 +13,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/notifications_/waiting")({
-  loader: ({ context }) => screenLoad(context, loadWaitingRequests),
+  loader: ({ context }) => {
+    screenLoad(context, loadWaitingRequests);
+  },
   component: WaitingScreen,
   // A page of its own opens at its top, where the newest requests are.
   staticData: { scroll: "top" },

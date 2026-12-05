@@ -14,7 +14,9 @@ import { useVisitorSignIn } from "../../shell/visitor";
 import { useBack } from "../../shell/back";
 
 export const Route = createFileRoute("/@{$acct}/")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadProfile(data, params.acct)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadProfile(data, params.acct));
+  },
   component: ProfileScreen,
   // Back on a profile, the reader is where they left it.
   staticData: { scroll: "restore" },

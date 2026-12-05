@@ -12,8 +12,9 @@ import { AppealRoute } from "../shell/staff-accounts";
 import { StaffSignedOut } from "../shell/staff-under";
 
 export const Route = createFileRoute("/moderation/appeals/$id")({
-  loader: ({ context, params }) =>
-    screenLoad(context, (data) => loadUnderEntry(data, "appeals", (d) => loadModeratedAppeal(d, params.id))),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadUnderEntry(data, "appeals", (d) => loadModeratedAppeal(d, params.id)));
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

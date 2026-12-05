@@ -11,10 +11,11 @@ import { RemoteServerRoute } from "../shell/staff-domains";
 import { StaffSignedOut } from "../shell/staff-under";
 
 export const Route = createFileRoute("/moderation/instances/$domain")({
-  loader: ({ context, params }) =>
+  loader: ({ context, params }) => {
     screenLoad(context, (data) =>
       loadStaffEntry(data, "moderation", "instances", {}, (d) => loadRemoteServer(d, params.domain)),
-    ),
+    );
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

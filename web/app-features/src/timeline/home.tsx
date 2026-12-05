@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The home timeline (ADR-0025 §2, §4): the column of @my/app-components fed by useHomeTimeline() of @my/app-data, and
-// what a route's loader reads before the column shows (ADR-0028 §6). Its new posts follow the policy of new-posts.ts,
+// what a route's loader starts reading (ADR-0028 §6). Its new posts follow the policy of new-posts.ts,
 // by the reader's `timeline_auto_insert`, held back until their preferences are read. A post's actions are answered as
 // on every screen (post-actions.tsx). While the reader follows no one, as a new account right after it signed up, it
 // offers people to follow over its posts (people.tsx).
@@ -24,7 +24,7 @@ import { TranslatablePost } from "../post-translation";
 import { useNewPostsColumn } from "./new-posts";
 
 /**
- * What the route's loader waits for: the home timeline's first page, from the cache unless a write marked it stale. A
+ * What the route's loader reads: the home timeline's first page, from the cache unless a write marked it stale. A
  * failure is left to the column, which shows it with a retry.
  */
 export async function loadHomeTimeline(data: AppData): Promise<void> {

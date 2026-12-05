@@ -57,7 +57,7 @@ export type TestApp = Pick<FakeApp, "fake" | "data"> & {
   arrived: (path: string) => Promise<void>;
   /**
    * How each navigation since the render moved, in their order, as the screens' transitions read it
-   * (`navigationKind`): `push`, `pop`, `replace`, or `none`.
+   * (`navigationKind`): `push`, `pop`, or `none`.
    */
   moves: () => readonly Move[];
 };

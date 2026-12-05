@@ -10,10 +10,11 @@ import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
 export const Route = createFileRoute("/admin/supporters/subscriptions/$id")({
-  loader: ({ context, params }) =>
+  loader: ({ context, params }) => {
     screenLoad(context, (data) =>
       loadStaffEntry(data, "admin", "supporters", {}, (d) => loadSubscription(d, params.id)),
-    ),
+    );
+  },
   component: Subscription,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

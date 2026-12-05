@@ -7,7 +7,7 @@ import {
   type UseInfiniteQueryOptions,
 } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
-import { readFirstPageAgain } from "./paged";
+import { firstPageAgain, readFirstPageAgain } from "./paged";
 import { useAppData } from "./provider";
 import { showList, useShadow } from "./shadow";
 import { retryStream } from "./stream-retry";
@@ -67,6 +67,11 @@ export type HomeTimeline = {
    * failed. The timelines have it; an event's board, read as one, does not.
    */
   readonly refresh?: (() => Promise<void>) | undefined;
+  /**
+   * Whether the first page is being read again behind the statuses shown (a screen opened on what the cache held, a
+   * write that marked it stale, a pull), not a next page.
+   */
+  readonly refreshing?: boolean | undefined;
 };
 
 /** A public timeline of the instance: its local posts, or the posts it knows from every server. */
@@ -206,6 +211,7 @@ function useTimelineColumn<Key extends readonly unknown[]>(
     hasNextPage: query.hasNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
     failedNextPage: query.isFetchNextPageError,
+    refreshing: firstPageAgain(query),
     fetchNextPage: () => {
       if (query.hasNextPage && !query.isFetchingNextPage) void query.fetchNextPage();
     },

@@ -23,7 +23,7 @@ import type { ReactNode } from "react";
 import { stringsIn } from "../locale";
 import { useVoiceOff, voiceOn } from "./room";
 
-/** What the list's loader waits for: its first page, from the cache unless a write marked it stale; nothing while off. */
+/** What the list's loader reads: its first page, from the cache unless a write marked it stale; nothing while off. */
 export async function loadVoiceRooms(data: AppData): Promise<void> {
   if (!(await voiceOn(data))) return;
   await data.queryClient.infiniteQuery({ ...voiceRoomsQuery(data), staleTime: Infinity }).catch(() => undefined);
