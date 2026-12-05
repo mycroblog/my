@@ -4,6 +4,8 @@
 my_release_url: https://github.com/mycroblog/my/releases/download
 my_config: {}
 my_secrets: {}
+my_environment: {}
+my_credential_files: {}
 
 my_user: my
 my_install_dir: /opt/my

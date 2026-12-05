@@ -83,6 +83,12 @@ argument_specs:
       my_postgres_database:
         type: str
         description: The name of the database, owned by the role of my_user.
+      my_environment:
+        type: dict
+        description: Environment variables of the server other than MY_*, such as GOOGLE_APPLICATION_CREDENTIALS, AWS_REGION or OTEL_EXPORTER_OTLP_ENDPOINT. Not for secrets.
+      my_credential_files:
+        type: dict
+        description: Files by name, written to the directory credentials of my_config_dir, readable only by my_user, such as the JSON key of a Google service account. Keep their contents in Ansible Vault.
       my_release_url:
         type: str
         description: Where the releases' archives and SHA256SUMS are downloaded from.

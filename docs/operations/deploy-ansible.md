@@ -70,6 +70,8 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
 | `my_postgres_database` | `my` | The name of the database |
+| `my_environment` | `{}` | Environment variables of the server other than `MY_*`, such as `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION`, or `OTEL_EXPORTER_OTLP_ENDPOINT`. A value holds no single quote and no line break |
+| `my_credential_files` | `{}` | Files by name, written to `/etc/my/credentials/` and readable only by `my`, such as the JSON key of a Google service account. Keep their contents in Ansible Vault |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | Where the archives and `SHA256SUMS` are downloaded from, for a mirror |
 | `my_user` | `my` | The system user that runs the server |
 | `my_install_dir` | `/opt/my` | The releases, and the link `current` to the running one |
@@ -143,14 +145,52 @@ variable. To use a PostgreSQL server elsewhere instead, leave `my_postgres` fals
 `my_config` and `database_url` in `my_secrets`; back that database up yourself before each upgrade
 ([Backing up](database.md#backing-up)).
 
+## Media in Amazon S3 or Google Cloud Storage
+
+A bucket of a cloud needs no variable of its own: its settings go through `my_config` and `my_secrets`, and what the
+cloud's SDK reads through `my_environment` and `my_credential_files`. Leave `my_garage` false.
+
+Amazon S3, or another S3-compatible store such as Cloudflare R2, with an access key:
+
+```yaml
+my_config:
+  blob: s3
+  blob_s3_bucket: social-example-media
+  blob_s3_region: ap-northeast-1
+  blob_s3_access_key_id: AKIA...
+my_secrets:
+  blob_s3_secret_access_key: !vault |
+    ...
+```
+
+Google Cloud Storage through its JSON API (`blob = gcs`), with the key of a service account that may write to the bucket
+as Application Default Credentials:
+
+```yaml
+my_config:
+  blob: gcs
+  blob_gcs_bucket: social-example-media
+my_environment:
+  GOOGLE_APPLICATION_CREDENTIALS: /etc/my/credentials/google.json
+my_credential_files:
+  google.json: !vault |
+    ...
+```
+
+Google Cloud Storage also answers the S3 API with an HMAC key: `blob: s3`, `blob_s3_endpoint: https://storage.googleapis.com`,
+and the HMAC key as `blob_s3_access_key_id` and `blob_s3_secret_access_key` ([`blob`](../reference/configuration.md#blob)).
+Back up a bucket with the cloud's own tools ([media in a bucket](backup.md#media-in-a-bucket)): an upgrade archives only
+the host's directories.
+
 ## On the host
 
 | Path | What it is |
 | --- | --- |
 | `/etc/systemd/system/my.service` | The service. It runs `/opt/my/current/my serve` as the user `my`, which may open ports 80 and 443 and write only to `/var/lib/my`, and gives the server 35 seconds to stop ([Stop the server](running.md#stop-the-server)) |
 | `/etc/my/my.toml` | The settings of `my_config` |
-| `/etc/my/my.env` | `MY_CONFIG` and the `MY_<KEY>_FILE` of each secret, read by the service |
+| `/etc/my/my.env` | `MY_CONFIG`, the variables of `my_environment`, and the `MY_<KEY>_FILE` of each secret, read by the service |
 | `/etc/my/secrets/` | One file per secret, readable only by `my` |
+| `/etc/my/credentials/` | The files of `my_credential_files`, readable only by `my` |
 | `/usr/local/sbin/my` | Runs a command of `my` as the service does, with its user, configuration and working directory: `sudo my tls status`, `sudo my admin ...` ([admin CLI](admin-cli.md)). `MY_BINARY` names another binary, such as a release that does not run yet |
 | `/opt/my/releases/<version>/` | Each installed release, with its archive next to it |
 | `/var/backups/my/` | The archives that upgrades take |
