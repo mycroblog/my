@@ -118,6 +118,12 @@ argument_specs:
       my_tempo_retention:
         type: str
         description: How long Tempo keeps the traces.
+      my_plugins:
+        type: dict
+        description: >-
+          The official plugins to install from their apt repository, by package, such as my-media-libvips, each with the
+          environment variables of /etc/default/<plugin>, such as NEON_API_KEY, or {}. Keep the secrets in Ansible
+          Vault. The settings that make the server use a plugin go in my_config.
       my_postgres:
         type: bool
         description: Install PostgreSQL on the host and run the database there instead of SQLite. Choose it before the first run.

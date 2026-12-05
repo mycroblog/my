@@ -1,0 +1,68 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The official plugins of mycroblog/plugin, from its apt repository (https://plugins.mycroblog.dev/). Each listens on
+# unix:///run/<plugin>/plugin.sock, which only the group <plugin>, and so the user of my, may use.
+
+- name: Check the plugins
+  ansible.builtin.assert:
+    that:
+      - my_plugin_environment.keys() | reject('match', '^[A-Z_][A-Z0-9_]*$') | list | length == 0
+      - my_plugin_environment.values() | map('string') | select('search', '["\\\\\n]') | list | length == 0
+    fail_msg: >-
+      The values of my_plugins are environment variables, whose values hold no double quote, no backslash and no line
+      break.
+    quiet: true
+
+- name: Check the distribution
+  ansible.builtin.assert:
+    that: ansible_facts.distribution_release in ['trixie', 'noble', 'resolute']
+    fail_msg: The plugins' packages are for Debian 13 (trixie), Ubuntu 24.04 (noble) and Ubuntu 26.04 (resolute).
+    quiet: true
+
+# Only the first time: the package mycroblog-archive-keyring takes the file over and updates it.
+- name: Download the repository's key
+  ansible.builtin.get_url:
+    url: https://plugins.mycroblog.dev/apt/mycroblog-archive-keyring.asc
+    dest: /usr/share/keyrings/mycroblog-archive-keyring.asc
+    mode: "0644"
+    force: false
+
+- name: Add the repository
+  ansible.builtin.deb822_repository:
+    name: mycroblog-plugins
+    types: deb
+    uris: https://plugins.mycroblog.dev/apt
+    suites: "{{ ansible_facts.distribution_release }}"
+    components: main
+    signed_by: /usr/share/keyrings/mycroblog-archive-keyring.asc
+
+- name: Install the plugins
+  ansible.builtin.apt:
+    name: "{{ ['mycroblog-archive-keyring'] + my_plugins.keys() | list }}"
+    update_cache: true
+
+- name: Write the plugins' settings
+  ansible.builtin.template:
+    src: plugin.default.j2
+    dest: "/etc/default/{{ item.key }}"
+    mode: "0600"
+  loop: "{{ my_plugins | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+  register: my_plugin_defaults
+
+- name: Start the plugins, or restart those whose settings changed
+  ansible.builtin.systemd_service:
+    name: "{{ item.item.key }}"
+    enabled: true
+    state: "{{ 'restarted' if item.changed else 'started' }}"
+  loop: "{{ my_plugin_defaults.results }}"
+  loop_control:
+    label: "{{ item.item.key }}"
+
+- name: Let my use the plugins' sockets
+  ansible.builtin.user:
+    name: "{{ my_user }}"
+    groups: "{{ my_plugins.keys() | list }}"
+    append: true
+  notify: Restart my
