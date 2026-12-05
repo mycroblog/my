@@ -206,7 +206,7 @@ muestra los puertos al final. Cuando el host está detrás de NAT, o su ruta pre
 cubre el drenaje de sus salas por el nodo multimedia ([Drenar un nodo para un despliegue](voice.md#drain-a-node-for-a-deploy)).
 Volver a desactivar `my_sfu` detiene y elimina `my-worker` y `my-sfu`.
 
-<!-- source: monitoring acef127a52a7 -->
+<!-- source: monitoring 77a5a12e9ce6 -->
 ## Monitorización
 
 Cada parte es una opción propia, y todas escuchan solo en el loopback.
@@ -215,6 +215,18 @@ Cada parte es una opción propia, y todas escuchan solo en el loopback.
   `metrics_exporter = prometheus` y recopila cada servicio de `my` bajo el job `my`, con las reglas de alerta de
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) en la etiqueta de la versión
   ([alertas](alerts.md)). Enviar las alertas a las personas (Alertmanager) queda de tu parte; Prometheus y Grafana muestran las que están activas.
+  Prometheus también lee tus propias configuraciones de recopilación de `/etc/prometheus/scrape.d/*.yml` y archivos de reglas de
+  `/etc/prometheus/rules.d/*.yml`, que el rol no toca; una ejecución falla cuando Prometheus rechazaría alguno. Prometheus
+  los lee al reiniciarse (`sudo systemctl restart prometheus`). Para node exporter, instalado por ti:
+
+  ```yaml
+  # /etc/prometheus/scrape.d/node.yml
+  scrape_configs:
+    - job_name: node
+      static_configs:
+        - targets: ["127.0.0.1:9100"]
+  ```
+
 - **`my_otlp: true`** instala el OpenTelemetry Collector en `127.0.0.1:4318` y establece `traces_exporter = otlp`
   ([Trazas](running.md#traces)). Con `my_otlp_endpoint`, el Collector reenvía las trazas a ese endpoint OTLP/HTTP,
   como un servicio de trazado, con `my_otlp_headers`. Sube `traces_sample_ratio` en `my_config` para conservar más.

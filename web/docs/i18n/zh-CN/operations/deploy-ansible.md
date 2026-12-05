@@ -152,12 +152,22 @@ my_config:
 
 除了 80 和 443，还要向互联网开放 UDP 7882 和 TCP 7881（`voice_sfu_udp_port` 和 `voice_sfu_tcp_port`）；运行结束时会打印这些端口。当主机在 NAT 之后，或者它的默认路由不是它的公网地址时，请设置 `my_sfu_public_ip`。升级会让三个服务都进入维护模式，每个服务有 35 秒的时间停止，足以让媒体节点把它的房间排空（[为部署排空一个节点](voice.md#drain-a-node-for-a-deploy)）。再次关闭 `my_sfu` 会停止并移除 `my-worker` 和 `my-sfu`。
 
-<!-- source: monitoring acef127a52a7 -->
+<!-- source: monitoring 77a5a12e9ce6 -->
 ## 监控
 
 每个部分都是各自独立的选项，并且都只监听回环地址。
 
 - **`my_prometheus: true`** 会从发行版安装 Prometheus，监听 `127.0.0.1:9090`，设置 `metrics_exporter = prometheus`，并以任务名 `my` 抓取 `my` 的每个服务，告警规则取自该版本标签下的 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)（[告警](alerts.md)）。把告警送达相关的人（Alertmanager）由你自己负责；Prometheus 和 Grafana 会显示正在触发的告警。
+  Prometheus 还会从 `/etc/prometheus/scrape.d/*.yml` 读取你自己的抓取配置，从 `/etc/prometheus/rules.d/*.yml` 读取规则文件，角色不会改动它们；如果 Prometheus 会拒绝其中某个文件，运行就会失败。Prometheus 在重启时（`sudo systemctl restart prometheus`）读取它们。以你自己安装的 node exporter 为例：
+
+  ```yaml
+  # /etc/prometheus/scrape.d/node.yml
+  scrape_configs:
+    - job_name: node
+      static_configs:
+        - targets: ["127.0.0.1:9100"]
+  ```
+
 - **`my_otlp: true`** 会安装监听 `127.0.0.1:4318` 的 OpenTelemetry Collector，并设置 `traces_exporter = otlp`（[追踪](running.md#traces)）。设置了 `my_otlp_endpoint` 时，Collector 会带着 `my_otlp_headers` 把追踪数据转发到该 OTLP/HTTP 端点，例如某个追踪服务。如果想保留更多追踪数据，请在 `my_config` 中调高 `traces_sample_ratio`。
 - **`my_grafana: true`** 会从[它的 apt 仓库](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)安装 Grafana，监听 `127.0.0.1:3000`，以 Prometheus 为数据源，并带有 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) 的仪表板。同时设置了 `my_otlp` 时，还会安装 Tempo，它按 `my_tempo_retention` 保留追踪数据，作为 Grafana 的追踪数据源。注册和匿名访问都是关闭的；`my_grafana_admin_password` 会在 Grafana 首次启动时成为 `admin` 的密码，之后要更改需要 `sudo grafana cli admin reset-admin-password`。
 
