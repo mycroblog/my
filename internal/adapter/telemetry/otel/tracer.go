@@ -76,6 +76,9 @@ func NewTracer(ctx context.Context, opts TracerOptions) (*Tracer, error) {
 	exp := opts.Exporter
 	if exp == nil {
 		eopts := []otlptracehttp.Option{otlptracehttp.WithCompression(otlptracehttp.GzipCompression)}
+		if DefaultInsecure(SignalTraces) {
+			eopts = append(eopts, otlptracehttp.WithInsecure())
+		}
 		if opts.HTTPClient != nil {
 			eopts = append(eopts, otlptracehttp.WithHTTPClient(opts.HTTPClient))
 		}

@@ -41,7 +41,7 @@ my_config_all: >-
      | combine({'tls': 'off', 'listen': my_upstream, 'trusted_proxies': '127.0.0.1, ::1'} if my_caddy else {})
      | combine(my_config) }}
 my_database_url: "{{ 'postgres:///' ~ my_postgres_database ~ '?host=/var/run/postgresql' if my_postgres else my_data_dir ~ '/my.db' }}"
-# The Collector speaks plain HTTP on the loopback; without a scheme the exporters of my use https.
+# The Collector listens on 127.0.0.1 only, which the default endpoint, localhost, may not reach when it resolves to ::1.
 my_environment_all: >-
   {{ ({'OTEL_EXPORTER_OTLP_ENDPOINT': 'http://127.0.0.1:4318'} if my_otlp else {}) | combine(my_environment) }}
 my_secrets_all: >-

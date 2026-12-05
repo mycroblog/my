@@ -81,6 +81,9 @@ func NewLogs(ctx context.Context, opts LogsOptions) (*Logs, error) {
 			// A failed export goes to the fallback at once instead of filling the queue.
 			otlploghttp.WithRetry(otlploghttp.RetryConfig{Enabled: false}),
 		}
+		if DefaultInsecure(SignalLogs) {
+			eopts = append(eopts, otlploghttp.WithInsecure())
+		}
 		if opts.HTTPClient != nil {
 			eopts = append(eopts, otlploghttp.WithHTTPClient(opts.HTTPClient))
 		}
