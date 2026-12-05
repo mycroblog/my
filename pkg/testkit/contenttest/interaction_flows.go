@@ -54,6 +54,7 @@ func InteractionFlows(t *testing.T, newHarness InteractionFactory) {
 		{"BoostsCopyVisibility", interactionBoostsCopyVisibility},
 		{"FavouritesAndUnfavourites", interactionFavourites},
 		{"PagesMarkedStatusesAtOnce", interactionPagesMarkedStatusesAtOnce},
+		{"ReadsAPageWithinItsBudget", interactionReadsAPageWithinItsBudget},
 		{"ReactsInTheLikeSlot", interactionReactsInTheLikeSlot},
 		{"BookmarksAndPins", interactionBookmarksAndPins},
 		{"LimitsConcurrentPins", interactionLimitsConcurrentPins},
