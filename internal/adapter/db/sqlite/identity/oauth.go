@@ -246,6 +246,10 @@ func (r *Repository) FindBearerTokenByAccessHash(ctx context.Context, hash []byt
 			Revoked: row.Revoked, Client: identity.OAuthClientState{Disabled: row.ClientDisabled, Deleted: row.ClientDeleted},
 		},
 		ClientPublicID: row.ClientPublicID, ClientRegistration: identity.OAuthClientRegistration(row.ClientRegistration),
+		Access: appidentity.AccessFacts{
+			Registration: identity.RegistrationState(row.RegistrationState.String), HasEmail: row.EmailAddressID.Valid,
+			Email: row.EmailAddress.String, EmailVerified: row.EmailVerified,
+		},
 	}, nil
 }
 

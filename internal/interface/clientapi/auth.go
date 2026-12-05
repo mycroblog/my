@@ -170,7 +170,7 @@ func (s *Server) guard(pattern string, next http.Handler) http.Handler {
 		panic(fmt.Sprintf("clientapi: %s has no security metadata; run scripts/task.sh api:generate", pattern))
 	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r = r.WithContext(withLocale(r))
+		r = r.WithContext(withClosureRead(withLocale(r)))
 		// Every answer, the errors of the guard included, tells a client of a deprecated operation.
 		setDeprecationHeaders(w.Header(), a)
 		// Responses to operations that serve anonymous requests differ with the credential, so

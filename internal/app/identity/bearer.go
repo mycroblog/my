@@ -49,7 +49,7 @@ func (s *Service) AuthenticateBearer(ctx context.Context, accessToken string) (B
 		return Bearer{}, err
 	}
 	tok := bt.Token
-	access, err := s.UserAccess(ctx, tok.UserID)
+	access, err := s.accessOf(ctx, tok.UserID, bt.Access)
 	if err != nil {
 		return Bearer{}, err
 	}

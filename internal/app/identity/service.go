@@ -183,8 +183,8 @@ type Service struct {
 	// webClientReady is set once EnsureWebClient has succeeded.
 	webClientReady atomic.Bool
 
-	// recordedUses are the token families whose use this process recorded, until the throttle
-	// lets the next be recorded (recordTokenUse).
+	// recordedUses are the token families whose use this process recorded or found recorded,
+	// until it looks at the throttle again (recordTokenUse).
 	recordedUses tokenUses
 }
 

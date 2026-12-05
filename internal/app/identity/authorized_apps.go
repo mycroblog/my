@@ -24,6 +24,12 @@ const LastUsedNamespace = "oauth_last_used"
 // (ADR-0090 §5): the "last used" time of an authorized app is exact to this interval.
 const LastUsedInterval = time.Hour
 
+// LastUseRecheck is how long a process takes nothing from the throttle's counter after finding
+// it started by another process or before a restart: it does not know when that counter ends,
+// so it looks again this often instead of on every request. The last use of a family that only
+// this process serves is then recorded at most LastUseRecheck after its interval ended.
+const LastUseRecheck = 5 * time.Minute
+
 // AuthorizedApp is an app that a user authorized: the user's still working token families of one
 // client (ADR-0090 §5). There is no table of it; it is derived from the tokens.
 type AuthorizedApp struct {
@@ -44,8 +50,9 @@ type AuthorizedApp struct {
 // LastUsedInterval. The throttle is an atomic counter in the KeyValueStore, so that concurrent
 // requests and instances write once, and the write is its own short transaction. A failure
 // never fails the request that is authenticating. Once this process recorded a use, it takes
-// nothing from the counter until the counter's interval ends: every authenticated request would
-// otherwise write to the store (#3183).
+// nothing from the counter until the counter's interval ends, and once it found the counter
+// started elsewhere, for LastUseRecheck: every authenticated request would otherwise write to
+// the store.
 func (s *Service) recordTokenUse(ctx context.Context, familyID string) {
 	if s.d.KV == nil {
 		return
@@ -60,10 +67,11 @@ func (s *Service) recordTokenUse(ctx context.Context, familyID string) {
 		return
 	}
 	if n != 1 {
+		s.recordedUses.remember(familyID, now, now.Add(LastUseRecheck))
 		return
 	}
 	// The counter started now and ends after LastUsedInterval: until then no use is recorded.
-	s.recordedUses.remember(familyID, now.Add(LastUsedInterval))
+	s.recordedUses.remember(familyID, now, now.Add(LastUsedInterval))
 	err = s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		return s.d.Repository.UpsertTokenFamilyLastUsed(ctx, tx, familyID, now)
 	})
@@ -75,18 +83,17 @@ func (s *Service) recordTokenUse(ctx context.Context, familyID string) {
 }
 
 // tokenUsesPruneAt is the number of token families above which remember drops the ones whose
-// interval ended.
+// time ended.
 const tokenUsesPruneAt = 4096
 
-// tokenUses holds, by token family, until when the use that this process recorded keeps the
-// next from being recorded. It is safe for concurrent use; its zero value is empty.
+// tokenUses holds, by token family, until when the use that this process recorded, or found
+// recorded, keeps the next from being recorded. It is safe for concurrent use; its zero value is empty.
 type tokenUses struct {
 	mu    sync.Mutex
 	until map[string]time.Time
 }
 
-// recent reports whether familyID's use was recorded by this process less than LastUsedInterval
-// before now.
+// recent reports whether familyID's use is kept from being recorded at now.
 func (u *tokenUses) recent(familyID string, now time.Time) bool {
 	u.mu.Lock()
 	defer u.mu.Unlock()
@@ -94,7 +101,9 @@ func (u *tokenUses) recent(familyID string, now time.Time) bool {
 	return ok && now.Before(t)
 }
 
-func (u *tokenUses) remember(familyID string, until time.Time) {
+// remember keeps familyID's use from being recorded again until until; now is the time of the
+// request, before which the families whose until passed are dropped.
+func (u *tokenUses) remember(familyID string, now, until time.Time) {
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	if u.until == nil {
@@ -102,7 +111,7 @@ func (u *tokenUses) remember(familyID string, until time.Time) {
 	}
 	if len(u.until) >= tokenUsesPruneAt {
 		for id, t := range u.until {
-			if !t.After(until.Add(-LastUsedInterval)) {
+			if !t.After(now) {
 				delete(u.until, id)
 			}
 		}

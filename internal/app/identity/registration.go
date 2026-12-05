@@ -718,11 +718,16 @@ type AccessFacts struct {
 // UserAccess returns what a user may do. A user without a registration state (created with
 // the CLI) is approved.
 func (s *Service) UserAccess(ctx context.Context, userID string) (Access, error) {
-	out := Access{Registration: identity.RegistrationApproved, EmailVerificationRequired: s.d.RequireEmailVerification, EmailVerified: true}
 	facts, err := s.d.Repository.FindAccessFacts(ctx, userID)
 	if err != nil {
 		return Access{}, err
 	}
+	return s.accessOf(ctx, userID, facts)
+}
+
+// accessOf is UserAccess of a user whose access facts were read already.
+func (s *Service) accessOf(ctx context.Context, userID string, facts AccessFacts) (Access, error) {
+	out := Access{Registration: identity.RegistrationApproved, EmailVerificationRequired: s.d.RequireEmailVerification, EmailVerified: true}
 	if facts.Registration != "" {
 		out.Registration = facts.Registration
 	}
