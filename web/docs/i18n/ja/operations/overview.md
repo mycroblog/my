@@ -57,10 +57,11 @@
 2. **データを外に出す。** データベースに PostgreSQL、メディアに S3 互換のバケットか Google Cloud Storage を使い、メディアの前に CDN を置きます。サーバーはまだ 1 つのプロセスですが、1 つのディスクには依存しなくなり、次の段階のプロセス同士でデータを共有できます。できれば最初の起動の前に決めてください。あとから SQLite とファイルシステムからデータを移すのは、それだけで 1 つの作業になります（移すべきものは[バックアップする対象](backup.md#what-to-back-up)に一覧があります）。
 3. **スケールアウトする。** リクエスト用に `role = web`、ジョブ用に `role = worker` のプロセスを、それぞれ必要な数だけ動かし、ワーカーをジョブの種類ごとに分けます（[ワーカーの分割](running.md#splitting-workers-by-job-type)）。プロセスが複数あるときは、リアルタイムストリームにすべてのプロセスに届くブローカー（`postgres`、`valkey`、`sns`、`pubsub`）が必要です。また、`memory` ではレート制限と再送された書き込みへの応答がプロセスごとに別々になるので、キーバリューストアは共有するもの（`db` か `valkey`）にしてください。ジョブキューは PostgreSQL のままにするか、Google Cloud Tasks に移します（[Cloud Tasks](running.md#cloud-tasks)）。
 
-<!-- source: ways-to-deploy eeb6d182d4dc -->
+<!-- source: ways-to-deploy 29f149be6aef -->
 ## デプロイの方法
 
 - **[Docker Compose](deploy-docker-compose.md)**（1 台のマシン）: 最初の段階、または PostgreSQL とバケットを使う 2 番目の段階です。
+- **[Ansible](deploy-ansible.md)**（コンテナを使わない 1 台の VPS）: リリースのバイナリを systemd のサービスとして動かします。
 - **[Google Cloud](deploy-google-cloud.md)**: Cloud Run の上の `role = all`、Neon などの PostgreSQL、Cloud Storage のメディア、ジョブには Cloud Tasks、ストリームには Pub/Sub を使い、誰もサーバーを使っていない間はインスタンスが 1 つも動きません。
 - **[AWS](deploy-aws.md)**: ECS Fargate の上の `role = all`、Neon などの PostgreSQL、S3 のメディア、データベース内のジョブ、ストリームには SNS を使います。
 
