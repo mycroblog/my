@@ -68,7 +68,7 @@ func (s *Server) instanceClosure(ctx context.Context) (*InstanceClosure, error) 
 	if s.o.Closures == nil {
 		return nil, nil
 	}
-	c, err := s.o.Closures.Closure(ctx)
+	c, err := s.requestClosure(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("clientapi: service closure: %w", err)
 	}

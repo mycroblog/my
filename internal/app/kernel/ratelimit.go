@@ -9,6 +9,7 @@ import (
 	"math"
 	"net/netip"
 	"strconv"
+	"sync"
 	"time"
 )
 
@@ -53,11 +54,17 @@ type Decision struct {
 // atomic IncrBy per event and at most two reads per check, so any KeyValueStore adapter serves
 // it, including kv/db (ADR-0019 §5).
 //
+// A window that ended takes no more events, so the RateLimiter keeps the counts of the previous
+// windows it read in its process until they stop being the previous window: a check then reads
+// the store once, to add its event, instead of twice. An event that another process added to a
+// window just as it ended may go uncounted, like those of concurrent checks.
+//
 // It is safe for concurrent use. Concurrent checks may let a few events beyond Max through,
 // which is acceptable for abuse protection.
 type RateLimiter struct {
 	kv    KeyValueStore
 	clock Clock
+	ended endedCounts
 }
 
 // RateLimitNamespace is the KeyValueStore namespace of the RateLimiter's counters.
@@ -99,10 +106,71 @@ func (l *RateLimiter) count(ctx context.Context, lim Limit, index int64, key str
 	return n, nil
 }
 
+// previous returns the count of the window before w, which ended: from the process's copy when
+// it has one, read from the store and kept until w ends otherwise.
+func (l *RateLimiter) previous(ctx context.Context, lim Limit, w window, key string) (int64, error) {
+	k := counterKey(lim, w.index-1, key)
+	now := l.clock.Now()
+	if n, ok := l.ended.get(k, now); ok {
+		return n, nil
+	}
+	n, err := l.count(ctx, lim, w.index-1, key)
+	if err != nil {
+		return 0, err
+	}
+	l.ended.put(k, n, now, now.Add(lim.Window-w.elapsed))
+	return n, nil
+}
+
+// endedCountsMax bounds the counts an endedCounts keeps: past it, the counts of the windows that
+// stopped being the previous one are dropped, and when none has, nothing more is kept.
+const endedCountsMax = 16384
+
+// endedCounts holds the counts of windows that ended, by counter key, until when each is the
+// previous window. It is safe for concurrent use; its zero value is empty.
+type endedCounts struct {
+	mu     sync.Mutex
+	counts map[string]endedCount
+}
+
+type endedCount struct {
+	n     int64
+	until time.Time
+}
+
+func (c *endedCounts) get(key string, now time.Time) (int64, bool) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	e, ok := c.counts[key]
+	if !ok || !now.Before(e.until) {
+		return 0, false
+	}
+	return e.n, true
+}
+
+func (c *endedCounts) put(key string, n int64, now, until time.Time) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.counts == nil {
+		c.counts = map[string]endedCount{}
+	}
+	if len(c.counts) >= endedCountsMax {
+		for k, e := range c.counts {
+			if !now.Before(e.until) {
+				delete(c.counts, k)
+			}
+		}
+		if len(c.counts) >= endedCountsMax {
+			return
+		}
+	}
+	c.counts[key] = endedCount{n: n, until: until}
+}
+
 // Check reports whether lim allows one more event for key, without recording one.
 func (l *RateLimiter) Check(ctx context.Context, lim Limit, key string) (Decision, error) {
 	w := l.window(lim)
-	prev, err := l.count(ctx, lim, w.index-1, key)
+	prev, err := l.previous(ctx, lim, w, key)
 	if err != nil {
 		return Decision{}, err
 	}
@@ -122,7 +190,7 @@ func (l *RateLimiter) Record(ctx context.Context, lim Limit, key string) error {
 // Take records one event for key and reports whether lim allows it, counting it.
 func (l *RateLimiter) Take(ctx context.Context, lim Limit, key string) (Decision, error) {
 	w := l.window(lim)
-	prev, err := l.count(ctx, lim, w.index-1, key)
+	prev, err := l.previous(ctx, lim, w, key)
 	if err != nil {
 		return Decision{}, err
 	}

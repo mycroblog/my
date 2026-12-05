@@ -56,7 +56,8 @@ func closureOperation(operationID string) instance.ClosureOperation {
 }
 
 // closureRefuses answers the 403 service-closed and reports true when the state of the service
-// closure, read per request, does not run operationID.
+// closure, read per request, does not run operationID. It keeps what it read for the request's
+// handler (requestClosure).
 func (s *Server) closureRefuses(w http.ResponseWriter, r *http.Request, operationID string) bool {
 	if s.o.Closures == nil {
 		return false
@@ -66,10 +67,38 @@ func (s *Server) closureRefuses(w http.ResponseWriter, r *http.Request, operatio
 		s.responseError(w, r, err)
 		return true
 	}
+	if read, ok := r.Context().Value(closureReadKey{}).(*closureRead); ok {
+		read.closure, read.done = c, true
+	}
 	if instance.ClosureAllows(c.CurrentState(), closureOperation(operationID)) {
 		return false
 	}
 	l := s.localizer(r)
 	s.writeProblem(w, r, http.StatusForbidden, ProblemTypeServiceClosed, l.ServerErrorsServiceClosed(), l.ServerErrorsServiceClosedDetail())
 	return true
+}
+
+// closureReadKey holds, in the context of a request that guard serves, the *closureRead that
+// closureRefuses fills.
+type closureReadKey struct{}
+
+// closureRead is the service closure that closureRefuses read for a request.
+type closureRead struct {
+	closure instance.Closure
+	done    bool
+}
+
+// withClosureRead returns ctx with an empty closureRead, which closureRefuses fills before the
+// handler runs.
+func withClosureRead(ctx context.Context) context.Context {
+	return context.WithValue(ctx, closureReadKey{}, &closureRead{})
+}
+
+// requestClosure returns the service closure of the request that ctx belongs to: the one that
+// guard read for it when there is one, so that a handler does not read it again.
+func (s *Server) requestClosure(ctx context.Context) (instance.Closure, error) {
+	if read, ok := ctx.Value(closureReadKey{}).(*closureRead); ok && read.done {
+		return read.closure, nil
+	}
+	return s.o.Closures.Closure(ctx)
 }
