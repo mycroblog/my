@@ -4,11 +4,6 @@
     name: caddy
     state: reloaded
 
-- name: Restart Valkey
-  ansible.builtin.systemd_service:
-    name: valkey-server
-    state: restarted
-
 - name: Restart my
   ansible.builtin.systemd_service:
     name: "{{ item.name }}"

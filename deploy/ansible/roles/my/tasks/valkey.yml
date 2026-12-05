@@ -16,7 +16,7 @@
     - { key: port, value: "0" }
     - { key: unixsocket, value: "{{ my_valkey_socket }}" }
     - { key: unixsocketperm, value: "770" }
-  notify: Restart Valkey
+  register: my_valkey_conf
 
 - name: Let my use the socket
   ansible.builtin.user:
@@ -25,8 +25,20 @@
     append: true
   notify: Restart my
 
-- name: Start Valkey
+- name: Find the socket
+  ansible.builtin.stat:
+    path: "{{ my_valkey_socket }}"
+  register: my_valkey_socket_stat
+
+# Here rather than in a handler: my upgrade, before the handlers run, needs the socket. The package starts Valkey on TCP,
+# and a run that failed before the restart leaves it so with the configuration unchanged, hence the check of the socket.
+- name: Start Valkey, restarted when it does not listen on the socket
   ansible.builtin.systemd_service:
     name: valkey-server
     enabled: true
-    state: started
+    state: "{{ 'restarted' if my_valkey_conf is changed or not my_valkey_socket_stat.stat.exists else 'started' }}"
+
+- name: Wait for the socket
+  ansible.builtin.wait_for:
+    path: "{{ my_valkey_socket }}"
+    timeout: 30
