@@ -327,6 +327,47 @@ run "route53_beside_cloudflare" {
   expect_failures = [var.ingress]
 }
 
+run "the_previous_origin_secret_without_cloudfront" {
+  command = plan
+
+  variables {
+    ingress = {
+      kind                          = "cloudflare"
+      certificate_arn               = "arn:aws:acm:ap-northeast-1:111122223333:certificate/abc"
+      origin_secret_version         = 2
+      origin_secret_accept_previous = true
+    }
+    cloudflare = { zone_id = "0123456789abcdef0123456789abcdef" }
+  }
+
+  expect_failures = [var.ingress]
+}
+
+run "the_previous_origin_secret_of_the_first_version" {
+  command = plan
+
+  variables {
+    ingress = {
+      kind                          = "cloudfront"
+      certificate_arn               = "arn:aws:acm:ap-northeast-1:111122223333:certificate/abc"
+      cloudfront_certificate_arn    = "arn:aws:acm:us-east-1:111122223333:certificate/abc"
+      origin_secret_accept_previous = true
+    }
+  }
+
+  expect_failures = [var.ingress]
+}
+
+run "cloudfront_timeouts_without_cloudfront" {
+  command = plan
+
+  variables {
+    ingress = { certificate_arn = "arn:aws:acm:ap-northeast-1:111122223333:certificate/abc", cloudfront_origin_read_timeout = 90 }
+  }
+
+  expect_failures = [var.ingress]
+}
+
 run "an_unknown_kind_of_database" {
   command = plan
 

@@ -204,6 +204,31 @@ run "ingress_cloudfront" {
   }
 }
 
+run "ingress_cloudfront_while_its_origin_secret_rotates" {
+  command = plan
+
+  variables {
+    ingress = {
+      kind                                = "cloudfront"
+      certificate_arn                     = "arn:aws:acm:ap-northeast-1:111122223333:certificate/abc"
+      cloudfront_certificate_arn          = "arn:aws:acm:us-east-1:111122223333:certificate/abc"
+      cloudfront_origin_read_timeout      = 90
+      ssl_policy                          = "ELBSecurityPolicy-TLS13-1-3-2021-06"
+      idle_timeout                        = 90
+      deregistration_delay                = 10
+      health_check_path                   = "/livez"
+      origin_secret_version               = 2
+      origin_secret_accept_previous       = true
+      cloudfront_origin_keepalive_timeout = 10
+    }
+  }
+
+  assert {
+    condition     = random_password.origin_secret["0"].keepers.version == "2" && random_password.origin_secret["1"].keepers.version == "1"
+    error_message = "the slot of the new version must be generated again, and the other must keep the previous value"
+  }
+}
+
 run "ingress_cloudflare" {
   command = plan
 

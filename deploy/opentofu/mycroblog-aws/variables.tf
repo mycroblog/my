@@ -129,7 +129,7 @@ variable "network" {
 }
 
 variable "ingress" {
-  description = "How traffic reaches the tasks: an Application Load Balancer always, with a certificate for host in this region (certificate_arn, required). load-balancer (recommended) serves host from it, with the records in route53_zone_id or listed in dns_records; cloudfront puts CloudFront in front, with /media/ cached, and the load balancer admits CloudFront alone: it needs cloudfront_certificate_arn, a certificate in us-east-1; cloudflare puts the zone of cloudflare in front, and the server refuses what lacks a secret this module generates. media_host adds a cached media host on Cloudflare beside load-balancer or cloudflare, which the certificate must cover too."
+  description = "How traffic reaches the tasks: an Application Load Balancer always, with a certificate for host in this region (certificate_arn, required). load-balancer (recommended) serves host from it, with the records in route53_zone_id or listed in dns_records; cloudfront puts CloudFront in front, with /media/ cached, and the load balancer admits CloudFront alone: it needs cloudfront_certificate_arn, a certificate in us-east-1; cloudflare puts the zone of cloudflare in front, and the server refuses what lacks a secret this module generates. media_host adds a cached media host on Cloudflare beside load-balancer or cloudflare, which the certificate must cover too. ssl_policy, ip_address_type, idle_timeout, deregistration_delay, and health_check_path set the load balancer, and cloudfront_origin_read_timeout and cloudfront_origin_keepalive_timeout CloudFront's connection to it, each the module's default when left out. origin_secret_version, raised, generates a new origin secret; with cloudfront, origin_secret_accept_previous makes the load balancer accept the one before as well until CloudFront has the new one, so that nothing is refused: raise the version with it true, apply, wait for the distribution to be Deployed, set it false, and apply. With cloudflare the tasks read the new value only when they start, so force a new deployment of the service right after."
   type = object({
     kind = optional(string, "load-balancer")
 
@@ -138,12 +138,40 @@ variable "ingress" {
     host_is_apex    = optional(bool, false)
 
     # cloudfront
-    cloudfront_certificate_arn = optional(string)
-    cloudfront_price_class     = optional(string, "PriceClass_All")
+    cloudfront_certificate_arn          = optional(string)
+    cloudfront_price_class              = optional(string, "PriceClass_All")
+    cloudfront_origin_read_timeout      = optional(number)
+    cloudfront_origin_keepalive_timeout = optional(number)
 
     media_host = optional(string)
+
+    # The load balancer. Left out, each is the default of ingress-aws-alb.
+    ssl_policy           = optional(string)
+    ip_address_type      = optional(string)
+    idle_timeout         = optional(number)
+    deregistration_delay = optional(number)
+    health_check_path    = optional(string)
+
+    # The origin secret of cloudfront or cloudflare.
+    origin_secret_version         = optional(number, 1)
+    origin_secret_accept_previous = optional(bool, false)
   })
   nullable = false
+
+  validation {
+    condition     = var.ingress.origin_secret_version >= 1 && floor(var.ingress.origin_secret_version) == var.ingress.origin_secret_version
+    error_message = "ingress.origin_secret_version must be a whole number from 1."
+  }
+
+  validation {
+    condition     = !var.ingress.origin_secret_accept_previous || (var.ingress.kind == "cloudfront" && var.ingress.origin_secret_version > 1)
+    error_message = "ingress.origin_secret_accept_previous needs ingress.kind = cloudfront, whose load balancer accepts two values, and a raised origin_secret_version, whose previous value it accepts."
+  }
+
+  validation {
+    condition     = var.ingress.kind == "cloudfront" || (var.ingress.cloudfront_origin_read_timeout == null && var.ingress.cloudfront_origin_keepalive_timeout == null)
+    error_message = "ingress.cloudfront_origin_read_timeout and cloudfront_origin_keepalive_timeout need ingress.kind = cloudfront."
+  }
 
   validation {
     condition     = contains(["load-balancer", "cloudfront", "cloudflare"], var.ingress.kind)
