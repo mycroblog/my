@@ -74,7 +74,7 @@ func fanOutQueries(t *testing.T, n, servers int) (queries, deliveries int) {
 			}
 			for _, j := range todo {
 				done[j.ID] = true
-				count += queriesOf(tracer, ctx, func(ctx context.Context) {
+				count += queriesOf(ctx, tracer, func(ctx context.Context) {
 					if res := h(ctx, queue.Job{ID: j.ID, Type: j.Type, Payload: j.Payload}); res.Err() != nil {
 						t.Fatalf("fan-out: %v", res.Err())
 					}

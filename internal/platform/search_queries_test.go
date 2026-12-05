@@ -71,7 +71,7 @@ func searchQueries(t *testing.T, n int) (searching, syncing int) {
 		t.Fatal(err)
 	}
 	h, _, _ := app.Handlers.Lookup(search.JobSyncAuthor)
-	syncing = queriesOf(tracer, t.Context(), func(ctx context.Context) {
+	syncing = queriesOf(t.Context(), tracer, func(ctx context.Context) {
 		if res := h(ctx, queue.Job{Type: search.JobSyncAuthor, Payload: payload}); res.Err() != nil {
 			t.Fatalf("%s: %v", search.JobSyncAuthor, res.Err())
 		}

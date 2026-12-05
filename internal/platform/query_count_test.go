@@ -18,7 +18,7 @@ import (
 var measuredSpan = kernel.SpanSpec{Name: "my.test.measured", Kind: kernel.SpanInternal}
 
 // queriesOf counts the queries that fn makes under ctx: those of the trace it runs in.
-func queriesOf(tracer *testkit.Tracer, ctx context.Context, fn func(context.Context)) int {
+func queriesOf(ctx context.Context, tracer *testkit.Tracer, fn func(context.Context)) int {
 	ctx, span := tracer.Start(ctx, measuredSpan, kernel.Attrs{})
 	fn(ctx)
 	span.End("")
