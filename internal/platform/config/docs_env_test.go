@@ -19,8 +19,8 @@ func TestOperatorDocsNameRealSettings(t *testing.T) {
 		known[schema[i].env()] = true
 		known[schema[i].env()+"_FILE"] = true
 	}
-	// Names that the Compose files read, which do not reach the server.
-	for _, name := range []string{"MY_HTTP_PORT", "MY_VERSION", "MY_PREVIOUS_IMAGE", "MY_PREVIOUS_SCHEMA_IMAGE"} {
+	// Names that the Compose files and the Ansible playbook's my wrapper read, which do not reach the server.
+	for _, name := range []string{"MY_HTTP_PORT", "MY_VERSION", "MY_PREVIOUS_IMAGE", "MY_PREVIOUS_SCHEMA_IMAGE", "MY_BINARY"} {
 		known[name] = true
 	}
 	files, err := filepath.Glob("../../../docs/operations/*.md")

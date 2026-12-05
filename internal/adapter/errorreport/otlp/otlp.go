@@ -79,6 +79,9 @@ func New(ctx context.Context, opts Options) (*Client, error) {
 			// The send queue gives each report one attempt; a failure counts as failed.
 			otlploghttp.WithRetry(otlploghttp.RetryConfig{Enabled: false}),
 		}
+		if otel.DefaultInsecure(otel.SignalLogs) {
+			eopts = append(eopts, otlploghttp.WithInsecure())
+		}
 		if opts.HTTPClient != nil {
 			eopts = append(eopts, otlploghttp.WithHTTPClient(opts.HTTPClient))
 		}

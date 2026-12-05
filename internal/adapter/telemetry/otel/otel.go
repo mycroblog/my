@@ -105,6 +105,9 @@ func New(ctx context.Context, opts Options) (*Meter, error) {
 		m.handler = promhttp.HandlerFor(reg, promhttp.HandlerOpts{})
 	case ExporterOTLP:
 		var eopts []otlpmetrichttp.Option
+		if DefaultInsecure(SignalMetrics) {
+			eopts = append(eopts, otlpmetrichttp.WithInsecure())
+		}
 		if opts.HTTPClient != nil {
 			eopts = append(eopts, otlpmetrichttp.WithHTTPClient(opts.HTTPClient))
 		}
