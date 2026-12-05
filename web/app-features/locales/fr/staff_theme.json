@@ -262,5 +262,13 @@
   "staff_theme.invalid": {
     "defaultMessage": "{what, select, publish {Le brouillon n’a pas été publié : une mise à jour du serveur a changé les règles du thème, et le brouillon ne les respecte plus. Corrigez ce que le brouillon signale, enregistrez-le, puis publiez-le.} other {Le thème précédent n’a pas été restauré : une mise à jour du serveur a changé les règles du thème, et ce thème ne les respecte plus. Créez le thème voulu dans le brouillon, puis publiez-le.}}",
     "description": "On the theme's screen of the administration (/admin/theme), when the server refused to publish the draft or restore the previous theme because the set no longer meets a rule (an upgrade changed the defaults its pairs are checked with); in both cases a link to the draft's form follows (staff_theme.edit). Read by administrators."
+  },
+  "staff_theme.export": {
+    "defaultMessage": "Exporter",
+    "description": "On the theme's screen of the administration (/admin/theme), the button last among the draft's actions that downloads the draft as a JSON file (the theme file, which the draft's editor and the command line load). Read by administrators."
+  },
+  "staff_theme.file": {
+    "defaultMessage": "Fichier de thème",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
   }
 }
