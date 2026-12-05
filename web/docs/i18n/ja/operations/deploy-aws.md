@@ -1,9 +1,7 @@
-<!-- source: deploying-on-aws d7e8643cd93d -->
+<!-- source: deploying-on-aws 841e57d62951 -->
 # AWS へのデプロイ
 
 OpenTofu のモジュール [`mycroblog-aws`](../../deploy/opentofu/README.md#aws) で、AWS 上に `my` を動かす方法を説明します。Application Load Balancer の後ろの ECS on Fargate、データベースの中のジョブ、S3、SNS、Amazon SES を通したメールで構成します。ゼロまでスケールするものはありません。データベースを除いて、アイドル時でも月に約 $42 を見込み、[費用](#costs)を読んでください。
-
-**これは AWS にまだ一度も適用されたことがありません。** チェックは、モックしたプロバイダーと認証情報なしで計画を立てるだけなので、設定に矛盾がないことは分かっても、AWS がそれを受け付けることや、サーバーが起動することは分かりません。最初のデプロイはテストとして扱ってください。
 
 OpenTofu のデプロイに共通するもの、つまりモジュールの入力、シークレット、コンソール、アップグレードは、[OpenTofu でのデプロイ](deploy-opentofu.md)にあります。このページは、AWS に必要なことを補います。
 
@@ -119,12 +117,12 @@ module "mycroblog" {
 - **アラート**: `monitoring.notification_emails` の各アドレスには、SNS から購読のメールが届くので、それを承認する必要があります。
 - **最初の管理者**: リンクは CloudWatch Logs の `/ecs/<name>` に残り、アカウントのログを読める人なら誰でも使えます。
 
-<!-- source: the-console-and-upgrades-on-aws 0e4bc0bdeff2 -->
+<!-- source: the-console-and-upgrades-on-aws 9e8033394b1e -->
 ## AWS でのコンソールとアップグレード
 
 [コンソール](deploy-opentofu.md#the-console)と[アップグレード](deploy-opentofu.md#upgrading)は、適用する場所から `aws` を通して、単発の Fargate タスクを実行し、その出力を CloudWatch Logs から読みます。適用が中断されるとタスクは動き続け、次の適用はそれが終わるのを待ちます。アップグレードでは、すべてのタスク定義がイメージを含む新しいリビジョンを得ますが、サービスがそれを取り込むまで何も実行されません。各サービスは、新しいタスクが起動するのを待ち、既定のサービスではさらにロードバランサーのチェックに通るのを待ってから、古いタスクを外します。タスクが起動しないリビジョンは、デプロイのサーキットブレーカーが前のものに戻します。
 
-適用する場所の認証情報（または適用する CI のジョブのもの）には、適用自体に必要なものに加えて、次のものが必要です。
+マイグレーションとコンソールは、適用する場所（または適用する CI のジョブ）の認証情報で `aws` CLI を実行し、`aws` プロバイダーの `assume_role` は決して使いません。そのため、認証情報はデプロイ先のアカウントのものでなければならず、そうでないとマイグレーションは止まります。適用自体に必要なものに加えて、次のものが必要です。
 
 - マイグレーション: `ecs:RunTask`、`ecs:DescribeTasks`、`ecs:ListTasks`、`logs:FilterLogEvents`、タスクの 2 つのロールへの `iam:PassRole`。
 - コンソールには、さらに `ecs:DescribeServices`、`ecs:DescribeTaskDefinition`、`ecs:ListTagsForResource`、`ecs:RegisterTaskDefinition`。コンソールは最初に、動いているサービスのイメージを取るからです。

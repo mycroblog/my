@@ -85,7 +85,7 @@ Con `metrics_exporter = none`, construye las alertas a partir de lo que Cloud Ru
 
 La sección `monitoring` de [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) las crea como políticas con los nombres de la tabla de abajo, y [el README del módulo que hay detrás](../../deploy/opentofu/modules/internal/monitoring-gcp/README.md) enumera cada alerta que cubre de otra manera o que no puede expresar. Nunca se ha aplicado. Una métrica que solo produce el tráfico tiene huecos en un servicio que escala a cero, así que una alerta sobre su ausencia se dispara en falso; su comprobación de disponibilidad es lo que detecta un servidor inactivo caído.
 
-<!-- source: aws-ecs ce4eac5fd50d -->
+<!-- source: aws-ecs 6d8196f47f39 -->
 ### AWS ECS
 
 Con `metrics_exporter = emf`, CloudWatch Logs convierte las líneas del servidor en métricas en el espacio de nombres `metrics_emf_namespace`, con los
@@ -100,7 +100,7 @@ no se escriben en EMF; usa en su lugar las métricas de CPU y memoria del servic
 - **Correo** (`mail = ses`): las métricas de reputación de SES (tasas de rebote y de quejas) en CloudWatch.
 - **Coste**: un presupuesto de AWS Budgets con alertas ([Coste y presupuesto](#cost-and-budget)).
 
-La sección `monitoring` de [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) las crea como alarmas con los nombres de la tabla de abajo, y [el README del módulo que hay detrás](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) tiene la misma lista. Nunca se ha aplicado.
+La sección `monitoring` de [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) las crea como alarmas con los nombres de la tabla de abajo, y [el README del módulo que hay detrás](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) tiene la misma lista.
 
 <!-- source: the-alerts 6c941877891b -->
 ## Las alertas

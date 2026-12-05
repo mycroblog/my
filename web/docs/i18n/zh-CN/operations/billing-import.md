@@ -9,10 +9,10 @@
 
 对于 AWS 和 Google Cloud，本服务器的配置中不保存任何凭据。请为运行环境提供各服务商 SDK 的默认凭据链所读取的内容（AWS 为执行角色、环境变量或共享凭据文件；Google Cloud 为应用默认凭据）。Cloudflare 没有这样的凭据链，因此它的导入会从 [`billing_cloudflare_api_token`](#cloudflare-billing_sources--cloudflare) 读取 API 令牌。
 
-<!-- source: with-the-opentofu-modules 9f123e4796b9 -->
+<!-- source: with-the-opentofu-modules 4396f5549832 -->
 ## 使用 OpenTofu 模块
 
-在 Google Cloud 上，[`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) 的 `billing` 部分会设置 `billing_sources = gcp`，并通过 `billing_account_id`、`method`（`bigquery` 或 `budget`）和 `dataset_location` 完成本指南中服务商 API 允许自动完成的部分。它只导入 Google Cloud 的费用。在 AWS 上，AWS 示例中的模块 [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) 对 AWS 的费用做同样的事。两者都尚未在真实账号上应用过。
+在 Google Cloud 上，[`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) 的 `billing` 部分会设置 `billing_sources = gcp`，并通过 `billing_account_id`、`method`（`bigquery` 或 `budget`）和 `dataset_location` 完成本指南中服务商 API 允许自动完成的部分。它只导入 Google Cloud 的费用。在 AWS 上，AWS 示例中的模块 [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) 对 AWS 的费用做同样的事。Google Cloud 的那个尚未在真实账号上应用过。
 
 | 本指南中的步骤 | 使用模块时 |
 | --- | --- |

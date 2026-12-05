@@ -1,9 +1,7 @@
-<!-- source: deploying-on-aws d7e8643cd93d -->
+<!-- source: deploying-on-aws 841e57d62951 -->
 # 在 AWS 上部署
 
 本頁說明如何使用 OpenTofu 模組 [`mycroblog-aws`](../../deploy/opentofu/README.md#aws) 在 AWS 上執行 `my`：Application Load Balancer 後方的 Fargate ECS、保存在資料庫中的任務、S3、SNS，以及透過 Amazon SES 寄送的電子郵件。沒有任何東西會縮減至零：在資料庫之前，閒置時預計每月約 $42，請閱讀[費用](#costs)。
-
-**其中沒有任何東西曾在 AWS 上實際套用過。** 檢查是在模擬的 provider 上、沒有憑證的情況下規劃它，這只能說明設定前後一致，不能說明 AWS 會接受它，或伺服器能啟動。請把第一次部署當成測試。
 
 每個 OpenTofu 部署都共通的內容，包括模組的輸入、機密、主控台和升級，都在[以 OpenTofu 部署](deploy-opentofu.md)。本頁補充 AWS 所需要的部分。
 
@@ -119,12 +117,12 @@ module "mycroblog" {
 - **警示**：`monitoring.notification_emails` 的每個地址都會收到 SNS 的訂閱郵件，必須確認它。
 - **第一位管理員**：連結會留在 CloudWatch Logs 的 `/ecs/<name>` 中，任何能讀取帳號日誌的人都可以使用它。
 
-<!-- source: the-console-and-upgrades-on-aws 0e4bc0bdeff2 -->
+<!-- source: the-console-and-upgrades-on-aws 9e8033394b1e -->
 ## AWS 上的主控台與升級
 
 [主控台](deploy-opentofu.md#the-console)和[升級](deploy-opentofu.md#upgrading)會從你執行 apply 的地方，透過 `aws` 執行一次性的 Fargate task，並從 CloudWatch Logs 讀取它們的輸出。被中斷的 apply 會讓 task 繼續執行，下一次 apply 會等它結束。升級時，每個 task definition 都會得到帶有新映像檔的新 revision，在某個服務採用它之前，沒有東西會執行它；接著每個服務會等它的新 task 啟動（預設服務還要通過負載平衡器的檢查），舊的才會離開，而 deployment circuit breaker 會把 task 無法啟動的 revision 退回到前一個。
 
-執行 apply 的地方的憑證，或執行 apply 的 CI 任務的憑證，除了 apply 本身所需要的之外，還需要：
+遷移和主控台會以執行 apply 的地方（或執行 apply 的 CI 任務）的憑證執行 `aws` CLI，絕不會使用 `aws` provider 的 `assume_role`：這些憑證必須屬於該部署所在的帳號，否則遷移會停止。除了 apply 本身所需要的之外，它們還需要：
 
 - 遷移：`ecs:RunTask`、`ecs:DescribeTasks`、`ecs:ListTasks`、`logs:FilterLogEvents`，以及 task 兩個角色上的 `iam:PassRole`；
 - 主控台另外還需要：`ecs:DescribeServices`、`ecs:DescribeTaskDefinition`、`ecs:ListTagsForResource` 和 `ecs:RegisterTaskDefinition`，因為主控台會先取得正在執行的服務的映像檔。

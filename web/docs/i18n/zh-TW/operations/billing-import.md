@@ -11,10 +11,10 @@
 對於 AWS 和 Google Cloud，這個伺服器的設定中不保管任何憑證。請讓執行環境提供各供應商 SDK 預設憑證鏈所讀取的內容（AWS 是執行角色、環境變數或共用憑證檔案；Google Cloud 是 Application Default Credentials）。
 Cloudflare 沒有這樣的憑證鏈，所以它的匯入會從 [`billing_cloudflare_api_token`](#cloudflare-billing_sources--cloudflare) 讀取 API 權杖。
 
-<!-- source: with-the-opentofu-modules 9f123e4796b9 -->
+<!-- source: with-the-opentofu-modules 4396f5549832 -->
 ## 使用 OpenTofu 模組
 
-在 Google Cloud 上，[`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) 的 `billing` 區段會設定 `billing_sources = gcp`，並以 `billing_account_id`、`method`（`bigquery` 或 `budget`）和 `dataset_location` 完成本指南中供應商 API 允許的部分。它只匯入 Google Cloud 的費用。在 AWS 上，AWS 範例的模組 [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) 對 AWS 的費用做同樣的事。兩者都還沒有在真實的帳號上套用過。
+在 Google Cloud 上，[`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) 的 `billing` 區段會設定 `billing_sources = gcp`，並以 `billing_account_id`、`method`（`bigquery` 或 `budget`）和 `dataset_location` 完成本指南中供應商 API 允許的部分。它只匯入 Google Cloud 的費用。在 AWS 上，AWS 範例的模組 [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) 對 AWS 的費用做同樣的事。Google Cloud 的那個還沒有在真實的帳號上套用過。
 
 | 本指南中的步驟 | 使用模組時 |
 | --- | --- |

@@ -1,12 +1,9 @@
-<!-- source: deploying-on-aws d7e8643cd93d -->
+<!-- source: deploying-on-aws 841e57d62951 -->
 # Desplegar en AWS
 
 Cómo ejecutar `my` en AWS con el módulo de OpenTofu [`mycroblog-aws`](../../deploy/opentofu/README.md#aws): ECS en Fargate detrás de
 un Application Load Balancer, los jobs en la base de datos, S3, SNS y el correo mediante Amazon SES. Nada escala a cero: espera
 unos 42 $ al mes en reposo antes de la base de datos, y lee [Costos](#costs).
-
-**Nada de esto se ha aplicado nunca en AWS.** Las comprobaciones lo planifican con proveedores simulados y sin credenciales, lo que muestra que
-la configuración es coherente, no que AWS la acepte ni que el servidor arranque. Trata un primer despliegue como una prueba.
 
 Lo que comparte todo despliegue con OpenTofu, las entradas del módulo, sus secretos, la consola y las actualizaciones, está en
 [Desplegar con OpenTofu](deploy-opentofu.md). Esta página añade lo que AWS necesita.
@@ -155,7 +152,7 @@ Sigue [el primer despliegue](deploy-opentofu.md#first-deployment). En AWS, donde
 - **El primer administrador**: el enlace permanece en CloudWatch Logs, en `/ecs/<name>`, donde cualquiera que pueda leer los registros de la cuenta
   puede usarlo.
 
-<!-- source: the-console-and-upgrades-on-aws 0e4bc0bdeff2 -->
+<!-- source: the-console-and-upgrades-on-aws 9e8033394b1e -->
 ## La consola y las actualizaciones en AWS
 
 [La consola](deploy-opentofu.md#the-console) y [las actualizaciones](deploy-opentofu.md#upgrading) ejecutan tareas de Fargate puntuales desde donde
@@ -165,7 +162,7 @@ servicio la toma; cada servicio espera entonces a que arranquen sus tareas nueva
 comprobación del balanceador de carga, antes de que se vayan las antiguas, y el interruptor de circuito del despliegue devuelve una revisión cuyas tareas no arrancan a la
 anterior.
 
-Las credenciales de donde aplicas, o del trabajo de CI que aplica, necesitan además de lo que necesita el propio apply:
+La migración y la consola ejecutan la CLI `aws` con las credenciales de donde aplicas, o del trabajo de CI que aplica, nunca con el `assume_role` del proveedor `aws`: deben ser de la cuenta del despliegue, y la migración se detiene cuando no lo son. Necesitan además de lo que necesita el propio apply:
 
 - para la migración: `ecs:RunTask`, `ecs:DescribeTasks`, `ecs:ListTasks`, `logs:FilterLogEvents` e `iam:PassRole` sobre los
   dos roles de las tareas;

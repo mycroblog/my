@@ -84,7 +84,7 @@ Baue die Alarme mit `metrics_exporter = none` aus dem, was Cloud Run und Cloud L
 
 Der Abschnitt `monitoring` von [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) erzeugt diese als Richtlinien mit den Namen aus der Tabelle unten, und [die README des Moduls dahinter](../../deploy/opentofu/modules/internal/monitoring-gcp/README.md) listet jeden Alarm auf, den es anders abdeckt oder nicht ausdrücken kann. Er wurde noch nie angewendet. Eine Metrik, die nur Traffic erzeugt, hat bei einem Dienst, der auf null skaliert, Lücken, daher löst ein Alarm auf ihr Ausbleiben fälschlich aus; seine Uptime-Prüfung ist es, die einen toten, untätigen Server bemerkt.
 
-<!-- source: aws-ecs ce4eac5fd50d -->
+<!-- source: aws-ecs 6d8196f47f39 -->
 ### AWS ECS
 
 Mit `metrics_exporter = emf` macht CloudWatch Logs aus den Zeilen des Servers Metriken im Namespace `metrics_emf_namespace`, mit den Namen mit Punkten
@@ -99,7 +99,7 @@ werden nicht in EMF geschrieben; nutze stattdessen die CPU- und Speichermetriken
 - **E-Mail** (`mail = ses`): die SES-Reputationsmetriken (Bounce- und Beschwerderaten) in CloudWatch.
 - **Kosten**: ein AWS-Budgets-Budget mit Alarmen ([Kosten und Budget](#cost-and-budget)).
 
-Der Abschnitt `monitoring` von [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) erzeugt diese als Alarme mit den Namen aus der Tabelle unten, und [die README des Moduls dahinter](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) hat dieselbe Liste. Er wurde noch nie angewendet.
+Der Abschnitt `monitoring` von [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) erzeugt diese als Alarme mit den Namen aus der Tabelle unten, und [die README des Moduls dahinter](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) hat dieselbe Liste.
 
 <!-- source: the-alerts 6c941877891b -->
 ## Die Alarme

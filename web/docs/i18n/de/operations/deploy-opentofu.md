@@ -5,7 +5,7 @@ Was jede Bereitstellung mit den OpenTofu-Root-Modulen gemeinsam hat: [Auf Google
 [Auf AWS bereitstellen](deploy-aws.md) ergänzen, was ihre Plattform braucht. Beide Module brauchen
 [OpenTofu](https://opentofu.org) 1.11 oder neuer. Terraform wird nicht unterstützt.
 
-<!-- source: the-root-modules 4e0bf528bd0e -->
+<!-- source: the-root-modules 36b1148cb586 -->
 ## Die Root-Module
 
 Ein Block eines Root-Moduls stellt den ganzen Server bereit: den Dienst, seine Jobs und ein Backend für jede Rolle.
@@ -13,7 +13,7 @@ Ein Block eines Root-Moduls stellt den ganzen Server bereit: den Dienst, seine J
 | Root-Modul | Plattform | Beispiel zum Kopieren |
 | --- | --- | --- |
 | `mycroblog-gcp` | Cloud Run auf Google Cloud | `examples/gcp-cloud-run-neon` |
-| `mycroblog-aws` | ECS auf Fargate, auf AWS. Es wurde noch nie angewendet | `examples/aws-ecs-neon` |
+| `mycroblog-aws` | ECS auf Fargate, auf AWS | `examples/aws-ecs-neon` |
 
 Ein Beispiel besteht aus dem Provider der Plattform und einem Block, `module "mycroblog"`, dessen Quelle eine auf ein Release
 festgelegte Git-Quelle ist:
