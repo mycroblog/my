@@ -10,6 +10,7 @@ import type { ReactNode } from "react";
 import { Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Box, Pin } from "./layout";
+import { useImagesMove } from "./reduced-motion";
 
 // The body is a layout part, the flow of a text people wrote: it places the blocks of a renderer that writes them without
 // a class, so that its rules for the elements inside it (the gap of a nested quote, the indent of a list) are its own.
@@ -138,13 +139,14 @@ export type CustomEmojiProps = {
 
 /**
  * A custom emoji (ADR-0051 §4): its image at the size of the text around it, read and copied as `:shortcode:`. It
- * moves only when the reader allows motion, and shows its still image otherwise.
+ * moves where an animated image may (reduced-motion.tsx), and shows its still image otherwise.
  */
 export function CustomEmoji({ shortcode, url, staticUrl }: CustomEmojiProps) {
   const code = `:${shortcode}:`;
+  const moves = useImagesMove();
   return (
     <picture>
-      {url !== staticUrl && <source media="(prefers-reduced-motion: no-preference)" srcSet={url} />}
+      {url !== staticUrl && moves && <source srcSet={url} />}
       <Box
         as={<img src={staticUrl} alt={code} title={code} draggable={false} />}
         display="inline"

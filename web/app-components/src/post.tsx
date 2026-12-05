@@ -12,7 +12,8 @@
 // (post.reply, post.boost, post.favourite, post.more) act while focus is inside it. A screen may add a line of its own
 // over it (`context`: pinned, or the heading of a thread's replies), lines under the reactions (`details`: a focused
 // post's date and counts), and a line after the actions (`after`: a thread's fold), inside its surface. Its author's name leads to their profile and its time to the post's own page (paths.ts). It shows its
-// extent by a surface only while hovered or focused (Entry). A post that the reader's keyword filters matched
+// extent by a surface only while hovered or focused (Entry), and while a pointer hovers it its animated emoji and GIFs
+// move even when the app moves less. A post that the reader's keyword filters matched
 // (`filtered`, ADR-0157 §10) is folded whole under the line that names the filters, which the reader shows; a quoted
 // post that they matched is folded alone (post-filter.tsx). A post of an event's board (ADR-0161 §17) has the board's
 // glyph in place of the visibility's, no bookmark in its more menu and, as any post whose boost and quote are both
@@ -1245,7 +1246,7 @@ export function Post({
   );
   return (
     // Folded, the line of its filters names the entry, in its author's place.
-    <Entry lang={known(shown.language)} labelledBy={folded ? fold : name}>
+    <Entry lang={known(shown.language)} labelledBy={folded ? fold : name} movesWhileHovered>
       {context}
       {filtered.length === 0 ? (
         post

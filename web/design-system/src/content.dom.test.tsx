@@ -124,7 +124,7 @@ test("a shortened URL keeps every part in the link's text, so that it is copied 
   expect(screen.getByRole("link").textContent).toBe("https://example.com/a/long/path");
 });
 
-test("a custom emoji is an image read as its shortcode, which moves only where the reader allows motion", () => {
+test("a custom emoji is an image read as its shortcode, which moves only where an animated image may", () => {
   render(
     <p>
       <CustomEmoji shortcode="blobcat" url="https://m.example/blobcat.gif" staticUrl="https://m.example/blobcat.png" />
@@ -133,13 +133,13 @@ test("a custom emoji is an image read as its shortcode, which moves only where t
 
   const emoji = screen.getByRole<HTMLImageElement>("img", { name: ":blobcat:" });
   expect(emoji.title).toBe(":blobcat:");
-  // The image by itself is the still one; the moving one is offered under the reader's preference alone.
+  // The image by itself is the still one; the moving one is offered while the app moves.
   expect(emoji.getAttribute("src")).toBe("https://m.example/blobcat.png");
   const offered = Array.from(emoji.parentElement?.getElementsByTagName("source") ?? [], (source) => [
     source.getAttribute("media"),
     source.getAttribute("srcset"),
   ]);
-  expect(offered).toEqual([["(prefers-reduced-motion: no-preference)", "https://m.example/blobcat.gif"]]);
+  expect(offered).toEqual([[null, "https://m.example/blobcat.gif"]]);
 });
 
 test("a custom emoji that has no still image of its own offers its one image alone", () => {

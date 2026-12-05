@@ -19,6 +19,7 @@ import { Icon, type IconName } from "./icons";
 import { Box, Row, Stack } from "./layout";
 import { useReader } from "./locale";
 import { Preview, usePreviewState } from "./preview";
+import { ImagesMove } from "./reduced-motion";
 import { actionJoint } from "./sentence";
 import { ActionScope, HeardShortcuts } from "./shortcuts";
 import { RelativeTime } from "./time";
@@ -36,6 +37,11 @@ export type EntryProps = {
   lang?: string | undefined;
   /** The id of what names the entry (its author's name), for assistive technology. */
   labelledBy?: string | undefined;
+  /**
+   * Its animated images (custom emoji, GIFs) move while a pointer that hovers (not a touch) is over it, even when the
+   * app moves less (a post's, reduced-motion.tsx).
+   */
+  movesWhileHovered?: boolean | undefined;
   children: ReactNode;
 };
 
@@ -45,13 +51,16 @@ export type EntryProps = {
  * which a feed moves the focus between its entries; inside a FeedItem it states its position in the feed and carries
  * the item's key as `data-scroll-key`, by which a screen restores its position. It is the `ActionScope` of the focus
  * actions its parts declare (a post's reply), which act while focus is inside it. A story's preview of hover or
- * focus applies to the entry alone, not to the buttons inside it.
+ * focus applies to the entry alone, not to the buttons inside it; a preview of hover moves its images as a pointer does
+ * (`movesWhileHovered`).
  */
-export function Entry({ lang, labelledBy, children }: EntryProps) {
+export function Entry({ lang, labelledBy, movesWhileHovered = false, children }: EntryProps) {
   const position = useFeedPosition();
   const preview = usePreviewState();
   const { direction } = useReader(undefined);
   const [hovered, setHovered] = useState(false);
+  // Hovered by a pointer that hovers: a touch is over the entry only while it presses.
+  const [pointerOver, setPointerOver] = useState(false);
   const [focused, setFocused] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const focus = focused || preview === "focus-visible";
@@ -71,11 +80,13 @@ export function Entry({ lang, labelledBy, children }: EntryProps) {
           data-scroll-key={position?.key}
           data-focus-visible={focus || undefined}
           {...markedSurface(marked)}
-          onPointerEnter={() => {
+          onPointerEnter={(e) => {
             setHovered(true);
+            setPointerOver(e.pointerType !== "touch");
           }}
           onPointerLeave={() => {
             setHovered(false);
+            setPointerOver(false);
           }}
           onFocus={(e) => {
             setFocused(e.target === e.currentTarget && e.currentTarget.matches(":focus-visible"));
@@ -91,7 +102,9 @@ export function Entry({ lang, labelledBy, children }: EntryProps) {
       className={entry()}
     >
       <ActionScope target={ref}>
-        <Preview state={undefined}>{children}</Preview>
+        <ImagesMove when={movesWhileHovered && (pointerOver || preview === "hover")}>
+          <Preview state={undefined}>{children}</Preview>
+        </ImagesMove>
       </ActionScope>
     </Stack>
   );

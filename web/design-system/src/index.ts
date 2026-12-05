@@ -268,6 +268,7 @@ export {
   transitionTypes,
   type TransitionKind,
 } from "./motion";
+export { ImagesMove, motionReduced, useImagesMove, useMotionReduced } from "./reduced-motion";
 export type { Binding, Keymap, Scope } from "./keys";
 export {
   CallBar,

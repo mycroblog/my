@@ -169,7 +169,7 @@ describe("a hashtag in a post", () => {
 });
 
 describe("custom emoji", () => {
-  test("a shortcode of the text's emoji draws as its image, named by its shortcode, and moves only for a reader who allows motion", () => {
+  test("a shortcode of the text's emoji draws as its image, named by its shortcode, and moves while the app moves", () => {
     drawn("<p>look :blobcat:</p>", [blobcat]);
     const image = screen.getByRole<HTMLImageElement>("img", { name: ":blobcat:" });
 
@@ -177,7 +177,6 @@ describe("custom emoji", () => {
     expect(image.title).toBe(":blobcat:");
     const moving = image.closest("picture")?.querySelector("source");
     expect(moving?.getAttribute("srcset")).toBe("https://m.example/blobcat.gif");
-    expect(moving?.media).toBe("(prefers-reduced-motion: no-preference)");
   });
 
   test("only a shortcode of the text's emoji draws as an image; another stays text", () => {

@@ -16,6 +16,7 @@
 // the position is there to bring back.
 
 import { createContext, use, useLayoutEffect, type ReactNode } from "react";
+import { motionReduced } from "./reduced-motion";
 
 /** The part of an element the mechanism reads: a fake stands in for it in a test. */
 export type Box = { getBoundingClientRect(): { top: number; bottom: number }; readonly isConnected?: boolean };
@@ -137,10 +138,9 @@ export function anchoring<T extends Box>({
   };
 }
 
-/** Scrolls `scroller` to its top, gliding unless the reader asked for reduced motion. */
+/** Scrolls `scroller` to its top, gliding unless the app moves less. */
 export function scrollToTop(scroller: Element): void {
-  const reduced = scroller.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches ?? true;
-  scroller.scrollTo({ top: 0, behavior: reduced ? "instant" : "smooth" });
+  scroller.scrollTo({ top: 0, behavior: motionReduced(scroller.ownerDocument) ? "instant" : "smooth" });
 }
 
 /** A saved position: the key of the element at the top of the view and its offset, and the plain offset. */

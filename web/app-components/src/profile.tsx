@@ -31,7 +31,7 @@ export type ProfileHeadProps = {
   nameId: string;
   /** The banner's image; the raised surface without one. */
   banner?: string | undefined;
-  /** The moving banner of an animated `banner`, shown when the reader allows motion. */
+  /** The moving banner of an animated `banner`, shown where an animated image may move (ImagesMove). */
   bannerAnimated?: string | undefined;
   /** The avatar, at the preview's size. */
   avatar: ReactNode;

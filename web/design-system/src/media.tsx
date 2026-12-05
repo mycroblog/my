@@ -8,8 +8,9 @@
 // outweighs what carries it, and nothing in it plays or opens.
 //
 // A picture is a button: an image or a GIF opens the viewer at it (`onOpen`), a video plays where it is, with the
-// browser's controls, and opens whole from its corner. A GIF plays muted and looped, and stands still, on its first
-// frame, for a reader who prefers reduced motion. Marks sit in a picture's corners on a dark backing, in white at any
+// browser's controls, and opens whole from its corner. A GIF plays muted and looped where an animated image may move
+// (reduced-motion.tsx: while its post is hovered, when the app moves less), and stands still on its first frame
+// otherwise. Marks sit in a picture's corners on a dark backing, in white at any
 // scheme: ALT where it has a description, GIF, a video's length. Each picture's alternative text is its description;
 // one without one is named by its kind.
 //
@@ -19,8 +20,7 @@
 // until shown (the reader's privacy and bandwidth), and a press on them shows them too; sounds and files are folded out
 // of the layout. A link card's sensitive image takes the same line.
 
-import { useReducedMotion } from "motion/react";
-import { useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
 import { Button as AriaButton } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Blurhash } from "./blurhash";
@@ -30,6 +30,7 @@ import { Icon } from "./icons";
 import { Box, Pin, Row, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 import { usePreviewState } from "./preview";
+import { useImagesMove } from "./reduced-motion";
 
 export type MediaKind = "image" | "gifv" | "video" | "audio" | "unknown";
 
@@ -166,6 +167,29 @@ function usePreviewed() {
   );
 }
 
+/**
+ * Whether a GIF moves, and the ref of its player, which plays when it may move from then on (its post hovered) and
+ * stops on its first frame when it may no longer; whether it starts playing is its `autoPlay`.
+ */
+function useMovingGif() {
+  const moves = useImagesMove();
+  const ref = useRef<HTMLVideoElement>(null);
+  const was = useRef(moves);
+  useEffect(() => {
+    const player = ref.current;
+    if (was.current === moves) return;
+    was.current = moves;
+    if (player === null) return;
+    if (moves) {
+      player.play().catch(() => undefined);
+      return;
+    }
+    player.pause();
+    player.currentTime = 0;
+  }, [moves]);
+  return { moves, ref };
+}
+
 /** One picture of the grid: what it draws, what pressing it does, and its marks. */
 function Cell({
   item,
@@ -182,7 +206,7 @@ function Cell({
   const s = grid();
   const previewed = usePreviewed();
   const [playing, setPlaying] = useState(false);
-  const still = useReducedMotion() ?? false;
+  const gif = useMovingGif();
   const named =
     item.alt === "" ? t("media.open", { kind }) : t("media.open_described", { kind, description: item.alt });
   // Covered, nothing of the picture loads (neither the image nor a video's poster): its blurhash stands in for it.
@@ -233,13 +257,14 @@ function Cell({
       <Box
         as={
           <video
+            ref={gif.ref}
             src={item.href}
             poster={item.src}
             aria-label={item.alt === "" ? undefined : item.alt}
             muted
             loop
             playsInline
-            autoPlay={!still}
+            autoPlay={gif.moves}
           />
         }
         display="block"

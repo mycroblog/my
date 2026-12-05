@@ -3,11 +3,15 @@
 // The motion of each kind of change of screen (motion.tsx), as the rules theme.ts adds to the stylesheet. A View
 // Transition of a kind carries the kind as its type, and these rules move the element named `screen` (the frame's main
 // column) by it: a push and a pop shift it along the line, mirrored in a right-to-left page; a modal raises the new
-// screen over the old one. The page around it, and the frame's fixed bars, stay. A shared element (Shared) moves from its place on the old screen to its place on the new one in the kind's time. With reduced
-// motion nothing moves, even where a View Transition was started elsewhere. A modal over the page (the composer, the
+// screen over the old one. The page around it, and the frame's fixed bars, stay. A shared element (Shared) moves from its place on the old screen to its place on the new one in the kind's time. When the app
+// moves less (reduced-motion.tsx) nothing moves, even where a View Transition was started elsewhere. A modal over the page (the composer, the
 // keyboard shortcuts) is no navigation: Motion moves it (modal.tsx).
 
 type Rules = Record<string, Record<string, string> | Record<string, Record<string, string>>>;
+
+/** The pseudo-elements of every View Transition, under the root `root`. */
+const stilled = (root: string) =>
+  ["group", "old", "new"].map((part) => `${root}::view-transition-${part}(*)`).join(", ");
 
 /** The kinds that move, as View Transition types. */
 const moving = ["push", "pop", "modal"] as const;
@@ -60,7 +64,9 @@ export const transitionRules: Rules = {
   [`${during("modal")}::view-transition-new(screen)`]: {
     animation: "var(--transition-modal) var(--transition-ease-enter) both my-rise-in",
   },
+  // The app moves less (reduced-motion.tsx): as the app put it on the root, else as the device asks.
+  [stilled(':root[data-motion="reduce"]')]: { animation: "none !important" },
   "@media (prefers-reduced-motion: reduce)": {
-    "::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*)": { animation: "none !important" },
+    [stilled(":root:not([data-motion])")]: { animation: "none !important" },
   },
 };

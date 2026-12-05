@@ -12,6 +12,14 @@ export { namesCommandKey } from "./keyboard";
 export { watchKeyboardInset } from "./keyboard-inset";
 export { browserLanguages } from "./languages";
 export { audioOutputs, mediaDevices, watchMediaDevices, type AudioOutput } from "./media";
+export {
+  followMotionChoice,
+  keepMotionChoice,
+  readMotionChoice,
+  reducesMotion,
+  watchMotionChoice,
+  type MotionChoice,
+} from "./motion";
 export { oneTimeCodeField } from "./one-time-code";
 export { holdUnload, watchPageHide } from "./page";
 export {

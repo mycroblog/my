@@ -74,6 +74,7 @@ import { heardPointerDown } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row } from "./layout";
 import { stringsIn, useReader } from "./locale";
+import { motionReduced } from "./reduced-motion";
 
 /** An emoji the picker offers: a Unicode one, with its skin tones if it has them, or a custom one, as its image. */
 export type PickerEmoji =
@@ -474,9 +475,8 @@ function useVirtualRows(options: {
   };
 }
 
-/** Whether the reader allows motion, read when a category is pressed. */
-const allowsMotion = () =>
-  typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+/** Whether the app moves, read when a category is pressed. */
+const allowsMotion = () => !motionReduced();
 
 type CellProps = {
   id: string;

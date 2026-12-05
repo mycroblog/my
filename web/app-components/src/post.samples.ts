@@ -95,6 +95,8 @@ export type TimelinePost = {
   edited?: number;
   /** The names of the reader's keyword filters that it matched, which fold it (ADR-0157 §10). */
   filtered?: string[];
+  /** Its :sparkle: is animated, in its text and its reactions. */
+  animated?: boolean;
 };
 
 /**
@@ -716,6 +718,16 @@ export const emojis: ContentEmoji[] = Object.entries(emoji).map(([shortcode, src
   static_url: src,
 }));
 
+/** :sparkle: turning, its still image the one above. */
+const turningSparkle = tile(
+  `<g><path d="M16 2 L19 13 L30 16 L19 19 L16 30 L13 19 L2 16 L13 13Z" fill="#ffc94a"/><animateTransform attributeName="transform" type="rotate" from="0 16 16" to="360 16 16" dur="2s" repeatCount="indefinite"/></g>`,
+);
+
+/** The same emoji, :sparkle: animated. */
+const animatedEmojis: ContentEmoji[] = emojis.map((e) =>
+  e.shortcode === "sparkle" ? { ...e, url: turningSparkle } : e,
+);
+
 /** The server the reader is on: an account of it has a handle without its domain in `acct`. */
 const here = "my.example";
 
@@ -775,6 +787,7 @@ function roomOf(room: SampleRoom): PostVoiceRoom {
 export function statusOf(post: TimelinePost | QuotedPost, id = "quoted"): PostStatus {
   const full: Partial<TimelinePost> = post;
   const replyTo = full.replyTo === undefined ? undefined : accountOf({ name: "", handle: full.replyTo });
+  const used = full.animated === true ? animatedEmojis : emojis;
   const shown: PostStatus = {
     id,
     account: accountOf(post.author),
@@ -829,12 +842,12 @@ export function statusOf(post: TimelinePost | QuotedPost, id = "quoted"): PostSt
               url: `https://my.example/@${replyTo.acct}`,
             },
           ],
-    emojis,
+    emojis: used,
     replies_count: full.counts?.replies ?? 0,
     boosts_count: full.counts?.boosts ?? 0,
     favourites_count: full.counts?.favourites ?? 0,
     reactions: (full.reactions ?? []).map((r) => {
-      const custom = emojis.find((e) => `:${e.shortcode}:` === r.emoji);
+      const custom = used.find((e) => `:${e.shortcode}:` === r.emoji);
       return custom === undefined
         ? { name: r.emoji, count: r.count, me: r.mine ?? false }
         : { name: custom.shortcode, shortcode: custom.shortcode, emoji: custom, count: r.count, me: r.mine ?? false };
