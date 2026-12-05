@@ -58,7 +58,7 @@ aws acm wait certificate-validated --region ap-northeast-1 --certificate-arn "$C
 
 `ingress.kind = cloudfront` では、もう 1 つを `us-east-1` で要求します。CloudFront が証明書を受け取るのはそのリージョンだけです。`us-east-1` なら、1 つの証明書で両方をまかなえます。`ingress.media_host` を使うときは、証明書がそのホストも含む必要があります。
 
-<!-- source: 2-choose-the-database d9cc7b8b2210 -->
+<!-- source: 2-choose-the-database 9a86ed34ed29 -->
 ### 2. データベースを選ぶ
 
 `database.kind` で選びます。どちらでも、タスクは約 1 秒に 1 回データベースにジョブをポーリングするので、データベースは休みません。
@@ -76,7 +76,7 @@ Neon の Launch プランを見込んでください。コンピュートが止�
   database = { kind = "rds" }
 ```
 
-既定では 20 GB の `db.t4g.micro`（`instance_class`、`allocated_storage_gb`）で、自動バックアップを 7 日間保持し、削除保護が付きます。公開アドレスはなく、届くのはタスクだけなので、`pg_dump` は VPC の内側から実行する必要があり、アップグレードの前には、代わりにスナップショットを取ります。`aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade` です。プールの URL はありません。
+既定では 20 GB の `db.t4g.micro`（`instance_class`、`allocated_storage_gb`）で、自動バックアップを 7 日間保持し、削除保護が付きます。`instance_class`、`multi_az`、`engine_version` の変更は、その変更を含む適用で反映され、シングル AZ のインスタンスは数分間再起動します。`apply_immediately = false` にすると、代わりに `maintenance_window` まで保留されます。ストレージは `max_allocated_storage_gb`（既定は 100）まで自動で増えます。`parameters` は専用のパラメータグループを設定し、`pool_max_conns` は `url_parameters` に入れ、`password_version` を上げると新しいパスワードを作り、`performance_insights = true` で Performance Insights が有効になります。公開アドレスはなく、届くのはタスクだけなので、`pg_dump` は VPC の内側から実行する必要があり、アップグレードの前には、代わりにスナップショットを取ります。`aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade` です。プールの URL はありません。
 
 <!-- source: 3-write-the-block db167b7d9566 -->
 ### 3. ブロックを書く
@@ -145,6 +145,15 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 
 `monitoring` は、`/readyz` の CloudWatch Synthetics のカナリア、CloudWatch のメトリクス、そして[運用手順書](alerts.md#aws-ecs)と同じ名前のアラームを追加します。通知先は `notification_emails` のアドレスか、`notification_topic_arns` の SNS トピックです。この入力に既定値はありません。誰に通知するかを指定するか、`monitoring = null` にして全体を外してください。カナリアは実行のたびに課金され、その間隔が `uptime_period_minutes` で、既定では 15 です。[費用](#costs)を読んでください。
 
+<!-- source: the-alarms-of-rds e338ed6c605d -->
+### RDS のアラーム
+
+`database.kind = "rds"` のとき、`monitoring` はインスタンスも監視します。
+
+- **`MyRDSFreeStorageLow`**（page）: 空きストレージが `allocated_storage_gb` の 5% を下回っています。ストレージは `max_allocated_storage_gb` まで自動で増えるので、それか `allocated_storage_gb` を上げて適用してください。引き上げはすぐに反映されますが、RDS が次の引き上げを受け付けるのは前回から 6 時間後です。そのあと、何が増えているかを確認してください（[MyDatabaseStorageLarge](alerts.md#mydatabasestoragelarge)）。
+- **`MyRDSCPUHigh`**、**`MyRDSFreeableMemoryLow`**（ticket）: インスタンスが負荷に対して小さいか、クエリが遅いかです。`parameters` に `log_min_duration_statement` を入れて `postgresql` のログで遅いクエリを確認するか、Performance Insights を確認し、そのうえで `instance_class` を上げてください。
+- **`MyRDSConnectionsHigh`**（ticket）、`monitoring.database_connections_limit` を指定したとき: 接続数が `max_connections` に近づいています。`pool_max_conns` かタスクの数を下げるか、`parameters` で `max_connections` を `apply_method = "pending-reboot"` 付きで上げてください。
+
 <!-- source: choosing-the-backends b83753b1f860 -->
 ## バックエンドを選ぶ
 
@@ -189,7 +198,7 @@ ECS には常に VPC が必要です。推奨の `network.kind = "vpc"` は、`c
 
 あなたの方針がパブリックサブネットを禁じていないかぎり、`public-ip` を使ってください。費用がはるかに安く、開き方も変わりません。`vpc` は NAT ゲートウェイを最初のゾーンに 1 つ作るので、そのゾーンが落ちると、復旧するまでプライベートサブネットはインターネットを失います。RDS と ElastiCache はどちらでもプライベートサブネットにあり、外へ出る経路は要りません。
 
-<!-- source: how-traffic-reaches-the-service d009efcf3ee2 -->
+<!-- source: how-traffic-reaches-the-service de8e83477277 -->
 ## トラフィックがサービスに届く経路
 
 ロードバランサーは、`ingress.certificate_arn` の証明書付きで常にあり、タスクはそれだけを受け入れます。その前に何を置くかは `ingress.kind` で決まります。
@@ -206,7 +215,9 @@ CloudFront や Cloudflare の後ろでは、ヘッダーの値が OpenTofu の�
 
 `ingress.media_host` は、`load-balancer` や `cloudflare` と併用できる、Cloudflare 上のキャッシュされるメディアホストを、`cloudflare.zone_id` とともに追加します。削除したファイルは、パージするまでキャッシュに残ります。[CDN を通してメディアを配信する](cdn.md)を読んでください。Cloudflare を何かの前に置くときは、ダッシュボードで Bot Fight Mode をオフにしてください。`/ap/`、`/.well-known/`、`/api/` へのチャレンジは連合を壊し、モジュールはそれを管理しません。Cloudflare の種類は、モックしたプロバイダーでしか動かしていません。
 
-<!-- source: limits 42ed50837851 -->
+オリジンシークレットを変えるには、`ingress.origin_secret_version` を上げます。CloudFront の後ろでは、同時に `origin_secret_accept_previous = true` にして適用し、ロードバランサーが両方の値を受け入れるようにします。ディストリビューションが `Deployed` になるのを待ってから、`false` に戻して適用します。Cloudflare の後ろでは、サーバーは 1 つの値だけを確認し、タスクはそれを起動時に読みます。適用の直後にサービスの新しいデプロイを強制してください。そのあいだ、いくつかのリクエストは拒否されます。
+
+<!-- source: limits 296738f0fa5b -->
 ## 制限
 
 - **ヘルス**: ロードバランサーの唯一のチェックは `/readyz` を確認し、データベースが落ちているあいだはこれも失敗します。失敗が 2.5 分続くと ECS がタスクを置き換え、データベースが戻るまでそれを繰り返します。コンテナのチェックはないので、ロードバランサーのないワーカーは、不良なイメージでの失敗がログにしか現れません。
@@ -214,6 +225,8 @@ CloudFront や Cloudflare の後ろでは、ヘッダーの値が OpenTofu の�
 - **ストリーム**: ストリームは 30 秒ごとにハートビートを送り、ロードバランサーのアイドルタイムアウトの 60 秒より短くなっています。タスクが去るまで開いたままで、そのあとクライアントが再接続します。
 - **クライアントのアドレス**: レート制限は、サーバーが信頼するものに頼っていて、それはモジュールがイングレスから設定します。最初のリクエストのログでクライアントのアドレスを確認してください。ロードバランサーのサブネットや CloudFront のアドレスなら、設定が間違っています。
 - **ディスク**はタスクとともに消えるので、計画は SQLite と、ファイルシステム上のメディアを拒否します。
+- **スケーリング**: `service.desired_count` はサービスを作るときのタスク数で、そのあとの適用は実行中のタスク数を変えません。ECS で変えるか、サービスに自分のスケーリングポリシーを追加してください。どの `stream.kind` もすべてのタスクに届くので、タスクを増やすのにほかに必要なものはありません。
+- **サイズ**: `cpu` と `memory_mib` は [Fargate が動かす組み合わせ](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html#fargate-tasks-size)でなければならず、計画がそれを確認します。
 - カスタマーマネージドの KMS キーで暗号化した**シークレット**には `kms:Decrypt` も必要で、モジュールはこれを許可しません。
 
 <!-- source: costs 19e0e43bc201 -->

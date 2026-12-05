@@ -70,7 +70,7 @@ aws acm wait certificate-validated --region ap-northeast-1 --certificate-arn "$C
 Com `ingress.kind = cloudfront`, solicite um segundo em `us-east-1`, a única região de que o CloudFront aceita um; em `us-east-1`
 um certificado serve aos dois. Com `ingress.media_host`, o certificado também deve cobrir esse host.
 
-<!-- source: 2-choose-the-database d9cc7b8b2210 -->
+<!-- source: 2-choose-the-database 9a86ed34ed29 -->
 ### 2. Escolha o banco de dados
 
 `database.kind` o escolhe. De um jeito ou de outro, as tasks consultam o banco de dados em busca de jobs cerca de uma vez por segundo, então ele nunca descansa.
@@ -95,7 +95,11 @@ Espere o plano Launch do Neon: como o compute nunca para, as horas de compute do
 ```
 
 Por padrão é `db.t4g.micro` com 20 GB (`instance_class`, `allocated_storage_gb`), mantém 7 dias de backups automáticos e
-tem proteção contra exclusão. Ele não tem endereço público, então só as tasks o alcançam: um `pg_dump` precisa ser executado de dentro da VPC e,
+tem proteção contra exclusão. Uma mudança de `instance_class`, `multi_az` ou `engine_version` é aplicada no apply que a faz e
+reinicia por alguns minutos uma instância Single-AZ; `apply_immediately = false` a retém até `maintenance_window`. O armazenamento
+cresce sozinho até `max_allocated_storage_gb`, 100 por padrão. `parameters` define o próprio grupo de parâmetros, `pool_max_conns` vai
+em `url_parameters`, aumentar `password_version` gera uma nova senha e `performance_insights = true` ativa o Performance
+Insights. Ele não tem endereço público, então só as tasks o alcançam: um `pg_dump` precisa ser executado de dentro da VPC e,
 antes de uma atualização, um snapshot toma o lugar dele,
 `aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`. Ele não tem URL com pool.
 
@@ -188,6 +192,20 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 `notification_topic_arns`. A entrada não tem padrão: nomeie quem é notificado, ou defina `monitoring = null` para deixar tudo isso de fora.
 Cada execução do canary é cobrada, e `uptime_period_minutes`, 15 por padrão, é a frequência com que ele executa: leia [Custos](#costs).
 
+<!-- source: the-alarms-of-rds e338ed6c605d -->
+### Os alarmes do RDS
+
+Com `database.kind = "rds"`, `monitoring` também vigia a instância:
+
+- **`MyRDSFreeStorageLow`** (página): o armazenamento livre está abaixo de 5% de `allocated_storage_gb`. Ele cresce sozinho até
+  `max_allocated_storage_gb`, então aumente esse valor, ou `allocated_storage_gb`, e aplique; um aumento é aplicado na hora, e o RDS só aceita
+  outro seis horas depois do último. Depois veja o que cresce ([MyDatabaseStorageLarge](alerts.md#mydatabasestoragelarge)).
+- **`MyRDSCPUHigh`**, **`MyRDSFreeableMemoryLow`** (ticket): a instância é pequena demais para a carga, ou uma consulta está lenta. Veja
+  as consultas lentas dela no log `postgresql`, com `log_min_duration_statement` em `parameters`, ou no Performance Insights, e então
+  aumente `instance_class`.
+- **`MyRDSConnectionsHigh`** (ticket), com `monitoring.database_connections_limit`: as conexões estão perto de `max_connections`. Reduza
+  `pool_max_conns` ou as tasks, ou aumente `max_connections` em `parameters` com `apply_method = "pending-reboot"`.
+
 <!-- source: choosing-the-backends b83753b1f860 -->
 ## Escolher os backends
 
@@ -253,7 +271,7 @@ Use `public-ip`, a menos que uma política sua proíba sub-redes públicas: cust
 gateway, na primeira zona: quando essa zona cai, as sub-redes privadas perdem a internet até ela voltar. O RDS e o
 ElastiCache ficam nas sub-redes privadas com qualquer um dos dois, e não precisam de saída.
 
-<!-- source: how-traffic-reaches-the-service d009efcf3ee2 -->
+<!-- source: how-traffic-reaches-the-service de8e83477277 -->
 ## Como o tráfego chega ao serviço
 
 O balanceador de carga está sempre presente, com o certificado de `ingress.certificate_arn`, e as tasks admitem apenas ele.
@@ -276,7 +294,12 @@ endereços do CloudFront vêm da AWS quando você planeja, então aplique de vez
 na frente de qualquer coisa, desative o Bot Fight Mode no painel dele, já que um desafio em `/ap/`, `/.well-known/` ou `/api/` quebra a
 federação, e o módulo não o gerencia. Os tipos do Cloudflare só foram executados com provedores simulados.
 
-<!-- source: limits 42ed50837851 -->
+Para trocar o segredo da origem, aumente `ingress.origin_secret_version`. Atrás do CloudFront, defina junto `origin_secret_accept_previous = true`
+e aplique, para que o balanceador de carga aceite os dois valores; espere até a distribuição estar `Deployed`, depois defina como
+`false` e aplique. Atrás do Cloudflare o servidor verifica um único valor, que uma task lê quando inicia: force uma nova implantação do
+serviço logo depois do apply, e espere algumas requisições recusadas nesse meio-tempo.
+
+<!-- source: limits 296738f0fa5b -->
 ## Limites
 
 - **Saúde**: a única verificação do balanceador de carga consulta `/readyz`, que também falha enquanto o banco de dados está fora do ar: depois de 2,5 minutos de
@@ -288,6 +311,11 @@ federação, e o módulo não o gerencia. Os tipos do Cloudflare só foram execu
 - **Endereços de clientes**: os limites de taxa dependem do que o servidor considera confiável, o que o módulo define a partir do ingress. Verifique os endereços
   de clientes nos primeiros logs de requisições: um endereço das sub-redes do balanceador de carga, ou do CloudFront, significa que está errado.
 - **O disco** vai com a task, então o plano recusa SQLite e mídia no sistema de arquivos.
+- **Escala**: `service.desired_count` é a quantidade quando o serviço é criado, e um apply deixa a quantidade em execução como está
+  depois disso. Mude-a no ECS, ou adicione ao serviço uma política de escala sua. Todo `stream.kind` alcança todas as tasks, então
+  mais tasks não precisam de mais nada.
+- **Tamanhos**: `cpu` e `memory_mib` devem ser [um par que o Fargate executa](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html#fargate-tasks-size),
+  o que o plano verifica.
 - **Segredos** sob uma chave KMS gerenciada pelo cliente também precisam de `kms:Decrypt`, que o módulo não concede.
 
 <!-- source: costs 19e0e43bc201 -->

@@ -70,7 +70,7 @@ aws acm wait certificate-validated --region ap-northeast-1 --certificate-arn "$C
 Avec `ingress.kind = cloudfront`, demandez-en un second dans `us-east-1`, la seule région dont CloudFront accepte un certificat ; dans `us-east-1`,
 un seul certificat sert aux deux. Avec `ingress.media_host`, le certificat doit couvrir aussi cet hôte.
 
-<!-- source: 2-choose-the-database d9cc7b8b2210 -->
+<!-- source: 2-choose-the-database 9a86ed34ed29 -->
 ### 2. Choisir la base de données
 
 `database.kind` la choisit. Dans les deux cas, les tâches interrogent la base de données pour les jobs environ une fois par seconde ; elle ne se repose donc jamais.
@@ -88,14 +88,18 @@ créez un projet dans une région proche de la vôtre et copiez ses chaînes de 
 Comptez sur l’offre Launch de Neon : le calcul ne s’arrêtant jamais, les heures de calcul de l’offre Free sont épuisées en un mois.
 
 **`rds`** crée Amazon RDS pour PostgreSQL dans les sous-réseaux privés, avec un mot de passe que le module génère et écrit lui-même dans
-`<name>-database-url` ; il n’y a donc rien à remplir :
+`<name>-database-url` ; il n’y a donc rien à remplir :
 
 ```hcl
   database = { kind = "rds" }
 ```
 
 C’est par défaut du `db.t4g.micro` avec 20 Go (`instance_class`, `allocated_storage_gb`), avec 7 jours de sauvegardes automatiques et la
-protection contre la suppression. Elle n’a pas d’adresse publique ; seules les tâches l’atteignent : un `pg_dump` doit s’exécuter depuis l’intérieur du VPC, et
+protection contre la suppression. Un changement de `instance_class`, `multi_az` ou `engine_version` s’applique à l’application qui le fait, et
+redémarre pendant quelques minutes une instance Single-AZ ; `apply_immediately = false` le retient plutôt jusqu’à `maintenance_window`. Le stockage
+croît de lui-même jusqu’à `max_allocated_storage_gb`, 100 par défaut. `parameters` définit son propre groupe de paramètres, `pool_max_conns` va
+dans `url_parameters`, augmenter `password_version` génère un nouveau mot de passe, et `performance_insights = true` active Performance
+Insights. Elle n’a pas d’adresse publique ; seules les tâches l’atteignent : un `pg_dump` doit s’exécuter depuis l’intérieur du VPC, et
 avant une mise à niveau, un instantané en tient lieu,
 `aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`. Elle n’a pas d’URL poolée.
 
@@ -188,6 +192,20 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 `notification_topic_arns`. L’entrée n’a pas de valeur par défaut : nommez qui est notifié, ou définissez `monitoring = null` pour tout omettre.
 Chaque exécution du canary est facturée, et `uptime_period_minutes`, 15 par défaut, est la fréquence de ses exécutions : lisez [Coûts](#costs).
 
+<!-- source: the-alarms-of-rds e338ed6c605d -->
+### Les alarmes de RDS
+
+Avec `database.kind = "rds"`, `monitoring` surveille aussi l’instance :
+
+- **`MyRDSFreeStorageLow`** (page) : le stockage libre est inférieur à 5 % de `allocated_storage_gb`. Il croît de lui-même jusqu’à
+  `max_allocated_storage_gb` ; relevez donc cette valeur, ou `allocated_storage_gb`, et appliquez ; un relèvement s’applique aussitôt, et RDS
+  n’en admet un autre que six heures après le dernier. Regardez ensuite ce qui grossit ([MyDatabaseStorageLarge](alerts.md#mydatabasestoragelarge)).
+- **`MyRDSCPUHigh`**, **`MyRDSFreeableMemoryLow`** (ticket) : l’instance est trop petite pour la charge, ou une requête est lente. Regardez
+  ses requêtes lentes dans le journal `postgresql`, avec `log_min_duration_statement` dans `parameters`, ou dans Performance Insights, puis
+  relevez `instance_class`.
+- **`MyRDSConnectionsHigh`** (ticket), avec `monitoring.database_connections_limit` : les connexions approchent de `max_connections`. Abaissez
+  `pool_max_conns` ou les tâches, ou relevez `max_connections` dans `parameters` avec `apply_method = "pending-reboot"`.
+
 <!-- source: choosing-the-backends b83753b1f860 -->
 ## Choisir les backends
 
@@ -253,7 +271,7 @@ Utilisez `public-ip` sauf si une de vos politiques interdit les sous-réseaux pu
 passerelle NAT, dans la première zone : lorsque cette zone tombe, les sous-réseaux privés perdent internet jusqu’à son retour. RDS et
 ElastiCache vivent dans les sous-réseaux privés dans les deux cas, et n’ont besoin d’aucune sortie.
 
-<!-- source: how-traffic-reaches-the-service d009efcf3ee2 -->
+<!-- source: how-traffic-reaches-the-service de8e83477277 -->
 ## Comment le trafic atteint le service
 
 Le répartiteur de charge est toujours présent, avec le certificat de `ingress.certificate_arn`, et les tâches n’admettent que lui.
@@ -262,7 +280,7 @@ Le répartiteur de charge est toujours présent, avec le certificat de `ingress.
 | | `load-balancer` (recommandé) | `cloudfront` | `cloudflare` |
 | --- | --- | --- | --- |
 | `host` pointe vers | Le répartiteur de charge | Une distribution CloudFront | Cloudflare, qui se connecte au répartiteur de charge |
-| En cache | Rien | `/media/`, selon le `Cache-Control` du serveur | Rien sur `host` ; `media_host` ajoute un hôte en cache |
+| En cache | Rien | `/media/`, selon le `Cache-Control` du serveur | Rien sur `host` ; `media_host` ajoute un hôte en cache |
 | Enregistrements | Route 53 les crée avec `route53_zone_id`, ou `dns_records` les liste | Route 53 avec `route53_zone_id`, ou `dns_records` | Cloudflare le crée |
 | Exige | | `cloudfront_certificate_arn`, dans `us-east-1`. `cloudfront_price_class` choisit les emplacements de périphérie | `cloudflare = { zone_id = "..." }`, et le jeton dans `CLOUDFLARE_API_TOKEN` |
 | Ferme l’origine par | Le groupe de sécurité des tâches | Le groupe de sécurité du répartiteur de charge n’admet que CloudFront, et son listener refuse une requête sans un en-tête que CloudFront envoie | Un en-tête que la règle de Cloudflare ajoute, que le serveur vérifie |
@@ -276,7 +294,12 @@ adresses de CloudFront viennent d’AWS au moment du plan ; appliquez donc de 
 devant quoi que ce soit, désactivez Bot Fight Mode dans son tableau de bord, puisqu’un défi sur `/ap/`, `/.well-known/` ou `/api/` casse la
 fédération, et que le module ne le gère pas. Les kinds Cloudflare n’ont été exécutés que sur des fournisseurs simulés.
 
-<!-- source: limits 42ed50837851 -->
+Pour changer le secret d’origine, relevez `ingress.origin_secret_version`. Derrière CloudFront, définissez `origin_secret_accept_previous = true`
+avec lui et appliquez, afin que le répartiteur de charge accepte les deux valeurs ; attendez que la distribution soit `Deployed`, puis définissez-le à
+`false` et appliquez. Derrière Cloudflare, le serveur vérifie une seule valeur, qu’une tâche lit à son démarrage : forcez un nouveau déploiement du
+service juste après l’application, et attendez-vous à quelques requêtes refusées entre-temps.
+
+<!-- source: limits 296738f0fa5b -->
 ## Limites
 
 - **Santé** : l’unique vérification du répartiteur de charge interroge `/readyz`, qui échoue aussi tant que la base de données est indisponible : après 2,5 minutes
@@ -288,6 +311,11 @@ fédération, et que le module ne le gère pas. Les kinds Cloudflare n’ont ét
 - **Adresses des clients** : les limites de débit reposent sur ce que le serveur fait confiance, ce que le module définit à partir de l’ingress. Vérifiez les adresses des clients
   dans les premiers journaux de requêtes : une adresse des sous-réseaux du répartiteur de charge, ou de CloudFront, signifie qu’elle est fausse.
 - **Le disque** disparaît avec la tâche ; le plan refuse donc SQLite et les médias sur le système de fichiers.
+- **Mise à l’échelle** : `service.desired_count` est le nombre à la création du service, et une application laisse ensuite le nombre en cours
+  d’exécution tranquille. Changez-le dans ECS, ou ajoutez au service une politique de mise à l’échelle de votre cru. Chaque `stream.kind` atteint chaque tâche ; davantage
+  de tâches n’exigent donc rien d’autre.
+- **Tailles** : `cpu` et `memory_mib` doivent former [un couple que Fargate exécute](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html#fargate-tasks-size),
+  ce que le plan vérifie.
 - **Les secrets** sous une clé KMS gérée par le client ont aussi besoin de `kms:Decrypt`, que le module n’accorde pas.
 
 <!-- source: costs 19e0e43bc201 -->
