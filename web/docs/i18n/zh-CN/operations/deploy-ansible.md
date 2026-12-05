@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables 821d9dfa1085 -->
+<!-- source: variables f4b0ba4c979b -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -60,6 +60,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_meilisearch_master_key` | 无 | 配合 `my_meilisearch`：主密钥，至少 16 字节（`openssl rand -base64 32`）。请把它保存在 Ansible Vault 中 |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` 及其校验和 | Meilisearch 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | Meilisearch 的数据库 |
+| `my_plugins` | `{}` | 要安装的官方插件，每个都带上它的 `/etc/default` 文件中的环境变量（[插件](#plugins)） |
 | `my_sfu` | `false` | `true` 会用服务器自己的媒体节点运行语音聊天（[语音聊天](#voice-chat)）。需要 `my_postgres` 和 `my_caddy` |
 | `my_sfu_public_ip` | 默认路由的地址 | 主机的公网地址，媒体节点会把它提供给浏览器 |
 | `my_prometheus` | `false` | `true` 会安装带告警规则的 Prometheus（[监控](#monitoring)） |
@@ -114,6 +115,21 @@ my_config:
 设置 `my_valkey: true` 后，运行会从发行版安装 Valkey，关闭它的 TCP 端口，使它只监听 Unix 套接字 `/run/valkey/valkey-server.sock`，把用户 `my` 加入可以使用该套接字的组，并设置 `kv = valkey`、`stream = valkey` 和 `valkey_url`。没有密码。
 
 设置 `my_meilisearch: true` 后，运行会安装 `my_meilisearch_version` 的二进制文件并用 `my_meilisearch_sha256` 校验，把它作为服务 `meilisearch` 以带主密钥的生产模式运行在 `127.0.0.1:7700` 上，创建一个只能使用服务器索引的密钥（[Meilisearch](search-engines.md#meilisearch)），并用该密钥设置 `search = meilisearch`。索引可以从数据库重建（`sudo my search rebuild`，[全文搜索](search.md)），所以升级不会备份它。Meilisearch 的数据库不会自己在另一个版本中打开：更改 `my_meilisearch_version` 之前，请阅读 Meilisearch 关于更新的说明，或者清空 `my_meilisearch_dir` 并重建索引。
+
+<!-- source: plugins 085d18325e08 -->
+## 插件
+
+`my_plugins` 列出要在 Debian 13、Ubuntu 24.04 或 Ubuntu 26.04 上从 mycroblog/plugin 的 apt 仓库（<https://plugins.mycroblog.dev/>）安装的[官方插件](plugins.md)。每个插件带上它的 `/etc/default/<plugin>` 中的环境变量（从 vault 写入），或者 `{}`：
+
+```yaml
+my_plugins:
+  my-media-libvips: {}
+my_config:
+  media_image: plugin
+  plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+```
+
+运行会安装每个插件的最新版本，在 `unix:///run/<plugin>/plugin.sock` 上启动它，并把用户 `my` 加入插件的组。让服务器使用插件的设置写在 `my_config` 中。插件讲的是 my 某个版本的协议：更改 `my_version` 时，用 `apt` 升级插件，并用 `sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock` 检查它。
 
 <!-- source: postgresql 347122673a25 -->
 ## PostgreSQL
