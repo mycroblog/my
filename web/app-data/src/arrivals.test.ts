@@ -87,6 +87,18 @@ describe("while no screen shows the home timeline", () => {
     expect(cached(data)).toEqual([[...arrived.map((s) => s.id), ...first], second]);
   });
 
+  test("a status older than the newest one cached stays out, and a newer one beside it goes in", async () => {
+    const { fake, data, first, second } = await twoPages();
+    const [five] = fake.newPosts(1);
+    if (five === undefined) throw new Error("test: the fake made no posts");
+    // A post the server fetched after the fact: its ID is of its published time, before the newest cached.
+    const old = { ...five, id: "00000000-0000-7000-8000-000000000000" };
+    receiveHomeStatuses(data, [old]);
+    expect(cached(data)).toEqual([first, second]);
+    receiveHomeStatuses(data, [five, old]);
+    expect(cached(data)).toEqual([[five.id, ...first], second]);
+  });
+
   test("a status before the first page is fetched is left to that fetch", () => {
     const { fake, data } = timeline();
     receiveHomeStatuses(data, fake.newPosts(1));
@@ -118,6 +130,21 @@ describe("while a screen shows it", () => {
     receiveHomeStatuses(data, six);
     expect(cached(data)).toEqual([[...[...six, ...five, ...four].map((s) => s.id), ...first], second]);
     leave();
+  });
+
+  test("a status older than the newest one cached is neither held nor offered", async () => {
+    const { fake, data, first, second } = await twoPages();
+    const asked: Arrival[] = [];
+    const leave = showHomeTimeline(data, (arrival) => {
+      asked.push(arrival);
+      return false;
+    });
+    const [five] = fake.newPosts(1);
+    if (five === undefined) throw new Error("test: the fake made no posts");
+    receiveHomeStatuses(data, [{ ...five, id: "00000000-0000-7000-8000-000000000000" }]);
+    expect(asked).toEqual([]);
+    leave();
+    expect(cached(data)).toEqual([first, second]);
   });
 
   test("what is still held when the screen goes is put in", async () => {
