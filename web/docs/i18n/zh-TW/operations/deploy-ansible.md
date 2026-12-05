@@ -116,7 +116,7 @@ my_config:
 
 設定 `my_meilisearch: true` 後，執行會安裝 `my_meilisearch_version` 的二進位檔並以 `my_meilisearch_sha256` 驗證，把它作為服務 `meilisearch` 以含主金鑰的正式環境模式執行在 `127.0.0.1:7700` 上，建立一把只能使用伺服器索引的金鑰（[Meilisearch](search-engines.md#meilisearch)），並用該金鑰設定 `search = meilisearch`。索引可以從資料庫重建（`sudo my search rebuild`，[全文檢索](search.md)），所以升級不會備份它。Meilisearch 的資料庫不會自己在另一個版本中開啟：變更 `my_meilisearch_version` 之前，請閱讀 Meilisearch 關於更新的說明，或清空 `my_meilisearch_dir` 並重建索引。
 
-<!-- source: plugins 085d18325e08 -->
+<!-- source: plugins 007c03af5c16 -->
 ## 外掛
 
 `my_plugins` 列出要在 Debian 13、Ubuntu 24.04 或 Ubuntu 26.04 上從 mycroblog/plugin 的 apt 套件庫（<https://plugins.mycroblog.dev/>）安裝的[官方外掛](plugins.md)。每個外掛附上它的 `/etc/default/<plugin>` 中的環境變數（從 vault 寫入），或是 `{}`：
@@ -124,9 +124,16 @@ my_config:
 ```yaml
 my_plugins:
   my-media-libvips: {}
+  my-billing-neon:
+    NEON_API_KEY: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      ...
+    NEON_ORG_ID: org-example
 my_config:
   media_image: plugin
   plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+  billing_sources: plugin
+  plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
 ```
 
 執行會安裝每個外掛的最新版本，在 `unix:///run/<plugin>/plugin.sock` 上啟動它，並把使用者 `my` 加入外掛的群組。讓伺服器使用外掛的設定請寫在 `my_config` 中。外掛說的是 my 某個版本的協定：變更 `my_version` 時，請用 `apt` 升級外掛，並以 `sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock` 檢查它。

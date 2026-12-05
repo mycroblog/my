@@ -148,7 +148,7 @@ con esa clave. El índice puede reconstruirse a partir de la base de datos (`sud
 una actualización no hace copia de seguridad de él. La base de datos de Meilisearch no se abre por sí sola en otra versión: antes de cambiar
 `my_meilisearch_version`, lee las notas de Meilisearch sobre la actualización, o vacía `my_meilisearch_dir` y reconstruye el índice.
 
-<!-- source: plugins 085d18325e08 -->
+<!-- source: plugins 007c03af5c16 -->
 ## Plugins
 
 `my_plugins` nombra los [plugins oficiales](plugins.md) que se instalan desde el repositorio apt de mycroblog/plugin
@@ -158,9 +158,16 @@ de su `/etc/default/<plugin>`, escritas desde el vault, o `{}`:
 ```yaml
 my_plugins:
   my-media-libvips: {}
+  my-billing-neon:
+    NEON_API_KEY: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      ...
+    NEON_ORG_ID: org-example
 my_config:
   media_image: plugin
   plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+  billing_sources: plugin
+  plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
 ```
 
 La ejecución instala la versión más reciente de cada uno, lo inicia en `unix:///run/<plugin>/plugin.sock` y añade al
