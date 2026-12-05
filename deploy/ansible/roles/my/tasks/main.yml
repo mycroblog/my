@@ -25,6 +25,10 @@
   ansible.builtin.include_tasks: postgres.yml
   when: my_postgres
 
+- name: Install Garage
+  ansible.builtin.include_tasks: garage.yml
+  when: my_garage
+
 - name: Create the directories
   ansible.builtin.file:
     path: "{{ item.path }}"

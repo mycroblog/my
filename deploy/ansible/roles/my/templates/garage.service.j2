@@ -1,0 +1,23 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Garage, the S3 store of my
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=garage
+Group=garage
+Environment=RUST_LOG=garage=info
+ExecStart=/usr/local/bin/garage -c /etc/garage.toml server
+Restart=always
+RestartSec=5s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths={{ my_garage_dir }}
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

@@ -20,10 +20,17 @@ my_upstream: 127.0.0.1:8080
 my_config_all: >-
   {{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'}
      | combine({'database': 'postgres'} if my_postgres else {})
+     | combine({'blob': 's3', 'blob_s3_endpoint': 'http://127.0.0.1:3900', 'blob_s3_bucket': my_garage_bucket,
+                'blob_s3_region': 'us-east-1', 'blob_s3_path_style': true, 'blob_s3_access_key_id': my_garage_key_id}
+               if my_garage else {})
      | combine({'tls': 'off', 'listen': my_upstream, 'trusted_proxies': '127.0.0.1, ::1'} if my_caddy else {})
      | combine(my_config) }}
 my_database_url: "{{ 'postgres:///' ~ my_postgres_database ~ '?host=/var/run/postgresql' if my_postgres else my_data_dir ~ '/my.db' }}"
-my_secrets_all: "{{ {'kek': my_kek, 'database_url': my_database_url} | combine(my_secrets) }}"
+my_secrets_all: >-
+  {{ {'kek': my_kek, 'database_url': my_database_url}
+     | combine({'blob_s3_secret_access_key': my_garage_secret_key} if my_garage else {})
+     | combine(my_secrets) }}
+my_garage_admin: http://127.0.0.1:3903
 
 # /readyz, asked on this host: in plain HTTP with tls = off, otherwise in HTTPS for host, whose certificate may not be
 # trusted yet (an ACME staging directory).

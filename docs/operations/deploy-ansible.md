@@ -55,6 +55,13 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_config` | `{}` | Settings of the [configuration reference](../reference/configuration.md) other than secrets, by their keys, such as `tls_acme_agree_terms: true`. They override the playbook's own |
 | `my_secrets` | `{}` | Secret settings by their keys, such as `mail_smtp_password` or `vapid_private_key`. Each goes to a file that only the service's user reads, named by `MY_<KEY>_FILE`. Keep them in Ansible Vault |
 | `my_caddy` | `false` | `true` puts Caddy in front of the server ([Caddy](#caddy)) |
+| `my_garage` | `false` | `true` keeps the media in a bucket of Garage on the host ([Garage](#garage)) |
+| `my_garage_rpc_secret`, `my_garage_secret_key` | none | With `my_garage`: 64 hexadecimal digits each (`openssl rand -hex 32`). Keep them in Ansible Vault |
+| `my_garage_admin_token` | none | With `my_garage`: the token of Garage's admin API (`openssl rand -base64 32`). Keep it in Ansible Vault |
+| `my_garage_key_id` | none | With `my_garage`: the server's access key ID (`echo "GK$(openssl rand -hex 12)"`) |
+| `my_garage_bucket` | `my-media` | The bucket of the media |
+| `my_garage_version`, `my_garage_sha256` | `v2.1.0` and its checksums | The release of Garage, and the SHA-256 of its binary for `amd64` and `arm64` |
+| `my_garage_dir` | `/var/lib/garage` | The metadata and the data of Garage |
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
 | `my_postgres_database` | `my` | The name of the database |
@@ -90,6 +97,19 @@ the server, as `compose.caddy.yaml` does. The server then listens on `127.0.0.1:
 forwarded client address from the loopback only (`trusted_proxies`). Choose Caddy for what the server's own HTTPS gives
 up ([Compared with Caddy](running.md#checks-and-running-it)); during an upgrade, Caddy keeps answering on port 443 with
 the server's maintenance page.
+
+## Garage
+
+With `my_garage: true`, the run installs [Garage](https://garagehq.deuxfleurs.fr/) as one node that listens on the
+loopback, as `compose.s3.yaml` does with the profile `garage`: it downloads the binary of `my_garage_version`, checked
+against `my_garage_sha256`, runs it as the service `garage`, gives the node its role, imports the server's key, creates
+the bucket, and sets `blob = s3` and the `blob_s3_*` settings. The server keeps serving the media itself, so Garage is
+never reachable from the internet. An upgrade stops Garage for a moment and archives `my_garage_dir` as
+`my-<previous>-to-<new>-garage.tar.gz`.
+
+Choose it before the first run: the media do not move from the directory to the bucket by themselves. For a store
+elsewhere (Amazon S3, Cloudflare R2, MinIO, ...), leave `my_garage` false and set `blob: s3` and the `blob_s3_*` settings
+in `my_config`, and `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
 ## PostgreSQL
 
@@ -156,6 +176,11 @@ upgrade took, and run the previous release:
 sudo systemctl stop my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
+# with my_garage:
+sudo systemctl stop garage
+sudo find /var/lib/garage -mindepth 1 -delete
+sudo tar -C /var/lib/garage -xzf /var/backups/my/my-<previous>-to-<new>-garage.tar.gz
+sudo systemctl start garage
 # with my_postgres:
 sudo cat /var/backups/my/my-<previous>-to-<new>.dump | sudo -u postgres pg_restore --clean --if-exists --dbname=my
 ```

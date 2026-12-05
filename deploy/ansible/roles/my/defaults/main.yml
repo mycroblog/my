@@ -11,6 +11,18 @@ my_config_dir: /etc/my
 my_data_dir: /var/lib/my
 my_caddy: false
 
+my_garage: false
+my_garage_version: v2.1.0
+my_garage_sha256:
+  amd64: 543b0414d1464ab855ebe9b843938a5e5361fd24436891ce3dff9e03d02839d8
+  arm64: 65a1bedc9b6d5a2df788b55e81cb0013129326478fd94cf83a844ab278e8055f
+my_garage_dir: /var/lib/garage
+my_garage_bucket: my-media
+my_garage_rpc_secret: ""
+my_garage_admin_token: ""
+my_garage_key_id: ""
+my_garage_secret_key: ""
+
 my_postgres: false
 my_postgres_version: 18
 my_postgres_database: my

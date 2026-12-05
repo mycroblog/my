@@ -25,6 +25,36 @@ argument_specs:
       my_caddy:
         type: bool
         description: Install Caddy, which serves HTTPS for my_host on ports 80 and 443 and passes the requests to my on the loopback, instead of the server's own tls = acme.
+      my_garage:
+        type: bool
+        description: Install Garage on the host and keep the media in its bucket (blob = s3) instead of files. Choose it before the first run.
+      my_garage_version:
+        type: str
+        description: The release of Garage to install.
+      my_garage_sha256:
+        type: dict
+        description: The SHA-256 of the Garage binary of my_garage_version, by architecture (amd64, arm64).
+      my_garage_dir:
+        type: str
+        description: The metadata and the data of Garage.
+      my_garage_bucket:
+        type: str
+        description: The bucket of the media.
+      my_garage_rpc_secret:
+        type: str
+        no_log: true
+        description: Garage's RPC secret, 64 hexadecimal digits (openssl rand -hex 32). Keep it in Ansible Vault.
+      my_garage_admin_token:
+        type: str
+        no_log: true
+        description: The token of Garage's admin API (openssl rand -base64 32). Keep it in Ansible Vault.
+      my_garage_key_id:
+        type: str
+        description: The access key ID of the server, GK and 24 hexadecimal digits (echo "GK$(openssl rand -hex 12)").
+      my_garage_secret_key:
+        type: str
+        no_log: true
+        description: The secret key of the server, 64 hexadecimal digits (openssl rand -hex 32). Keep it in Ansible Vault.
       my_postgres:
         type: bool
         description: Install PostgreSQL on the host and run the database there instead of SQLite. Choose it before the first run.

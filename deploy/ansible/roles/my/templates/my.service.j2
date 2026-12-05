@@ -2,7 +2,7 @@
 [Unit]
 Description=my, the mycroblog server
 Wants=network-online.target
-After=network-online.target{{ ' postgresql.service' if my_postgres else '' }}
+After=network-online.target{{ ' postgresql.service' if my_postgres else '' }}{{ ' garage.service' if my_garage else '' }}
 
 [Service]
 User={{ my_user }}

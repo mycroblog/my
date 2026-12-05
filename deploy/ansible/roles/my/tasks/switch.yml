@@ -36,6 +36,25 @@
         creates: "{{ my_backup | replace('.tar.gz', '.dump') }}"
       when: my_postgres
 
+    - name: Back up Garage
+      when: my_garage
+      block:
+        # Garage's metadata is a SQLite database: stop Garage for a consistent copy.
+        - name: Stop Garage
+          ansible.builtin.systemd_service:
+            name: garage
+            state: stopped
+
+        - name: Archive the directory of Garage
+          ansible.builtin.command:
+            argv: [tar, -C, "{{ my_garage_dir }}", -czf, "{{ my_backup | replace('.tar.gz', '-garage.tar.gz') }}", .]
+            creates: "{{ my_backup | replace('.tar.gz', '-garage.tar.gz') }}"
+
+        - name: Start Garage
+          ansible.builtin.systemd_service:
+            name: garage
+            state: started
+
     - name: Back up the data directory
       ansible.builtin.command:
         argv: [tar, -C, "{{ my_data_dir }}", -czf, "{{ my_backup }}", .]
