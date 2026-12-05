@@ -3,9 +3,11 @@
 package moderation
 
 import (
+	"container/list"
 	"context"
 	"errors"
 	"slices"
+	"sync"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
@@ -23,7 +25,9 @@ type AccountDomains interface {
 // AccountPolicy is the RestrictionPolicy as far as moderation decides it: the
 // restrictions in effect on an account are those of its own actions (account_restrictions) and
 // those of its domain and the parent domains (domain_restrictions), read at the time of each
-// call. The other modules decide through it, never from the moderation tables: the content
+// call. It remembers the domain of the last AccountDomainsRemembered accounts it has read, since
+// an account's domain never changes, so that Restrictions and RestrictionsOf read only the
+// domains of accounts it has not seen. The other modules decide through it, never from the moderation tables: the content
 // module through Content, the identity module through LoginRestricted and Banned, the graph module
 // through InteractionRestricted, and the notification module through
 // UnsolicitedReachRestricted.
@@ -31,11 +35,68 @@ type AccountPolicy struct {
 	repo     Repository
 	accounts AccountDomains
 	clock    kernel.Clock
+	domains  *domainMemory
 }
 
 // NewAccountPolicy returns the AccountPolicy on repo.
 func NewAccountPolicy(repo Repository, accounts AccountDomains, clock kernel.Clock) *AccountPolicy {
-	return &AccountPolicy{repo: repo, accounts: accounts, clock: clock}
+	return &AccountPolicy{repo: repo, accounts: accounts, clock: clock, domains: newDomainMemory(AccountDomainsRemembered)}
+}
+
+// AccountDomainsRemembered is how many accounts' domains an AccountPolicy remembers at most, the
+// least recently used going first.
+const AccountDomainsRemembered = 10_000
+
+// domainMemory remembers the domains of accounts by ID, at most limit of them, the least recently
+// used going first. The requests of a process share it.
+type domainMemory struct {
+	limit int
+
+	mu      sync.Mutex
+	entries map[string]*list.Element
+	lru     *list.List // of domainEntry, the most recently used first
+}
+
+type domainEntry struct{ id, domain string }
+
+func newDomainMemory(limit int) *domainMemory {
+	return &domainMemory{limit: limit, entries: map[string]*list.Element{}, lru: list.New()}
+}
+
+// lookUp returns the remembered domains of ids, by ID, and the IDs it does not remember.
+func (m *domainMemory) lookUp(ids []string) (map[string]string, []string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	found := make(map[string]string, len(ids))
+	var missing []string
+	for _, id := range ids {
+		if el, ok := m.entries[id]; ok {
+			m.lru.MoveToFront(el)
+			found[id] = el.Value.(domainEntry).domain
+		} else if !slices.Contains(missing, id) {
+			missing = append(missing, id)
+		}
+	}
+	return found, missing
+}
+
+// remember stores the domains of domainOf, by account ID.
+func (m *domainMemory) remember(domainOf map[string]string) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	for id, d := range domainOf {
+		if el, ok := m.entries[id]; ok {
+			el.Value = domainEntry{id: id, domain: d}
+			m.lru.MoveToFront(el)
+			continue
+		}
+		m.entries[id] = m.lru.PushFront(domainEntry{id: id, domain: d})
+	}
+	for m.lru.Len() > m.limit {
+		last := m.lru.Back()
+		m.lru.Remove(last)
+		delete(m.entries, last.Value.(domainEntry).id)
+	}
 }
 
 // Restrictions returns the restrictions in effect on an account, in restriction order. An
@@ -46,12 +107,13 @@ func (p *AccountPolicy) Restrictions(ctx context.Context, accountID string) ([]m
 	if err != nil {
 		return nil, err
 	}
-	domain, err := p.accounts.AccountDomain(ctx, accountID)
-	switch {
-	case errors.Is(err, appaccount.ErrNotFound):
-		return rs, nil
-	case err != nil:
+	domainOf, err := p.domainsOf(ctx, []string{accountID})
+	if err != nil {
 		return nil, err
+	}
+	domain, ok := domainOf[accountID]
+	if !ok {
+		return rs, nil
 	}
 	domains := moderation.DomainAndParents(domain)
 	if len(domains) == 0 {
@@ -72,9 +134,43 @@ type accountDomainBatch interface {
 	AccountDomains(ctx context.Context, ids []string) (map[string]string, error)
 }
 
+// domainsOf returns the domains of the accounts of ids that exist, by ID: those it remembers, and
+// those of the others, read and then remembered. An account not found is not remembered, since
+// it may arrive later.
+func (p *AccountPolicy) domainsOf(ctx context.Context, ids []string) (map[string]string, error) {
+	domainOf, missing := p.domains.lookUp(ids)
+	if len(missing) == 0 {
+		return domainOf, nil
+	}
+	read := map[string]string{}
+	if b, ok := p.accounts.(accountDomainBatch); ok && len(missing) > 1 {
+		var err error
+		if read, err = b.AccountDomains(ctx, missing); err != nil {
+			return nil, err
+		}
+	} else {
+		for _, id := range missing {
+			d, err := p.accounts.AccountDomain(ctx, id)
+			switch {
+			case errors.Is(err, appaccount.ErrNotFound):
+			case err != nil:
+				return nil, err
+			default:
+				read[id] = d
+			}
+		}
+	}
+	p.domains.remember(read)
+	for id, d := range read {
+		domainOf[id] = d
+	}
+	return domainOf, nil
+}
+
 // RestrictionsOf returns the restrictions in effect on each of accountIDs, by account, as
-// Restrictions returns those of one, reading the accounts' own restrictions, their domains, and
-// the restrictions of those domains and their parents with one query each.
+// Restrictions returns those of one, reading the accounts' own restrictions, the domains of the
+// accounts it does not remember, and the restrictions of those domains and their parents with
+// one query each.
 func (p *AccountPolicy) RestrictionsOf(ctx context.Context, accountIDs []string) (map[string][]moderation.Restriction, error) {
 	out := make(map[string][]moderation.Restriction, len(accountIDs))
 	if len(accountIDs) == 0 {
@@ -85,22 +181,9 @@ func (p *AccountPolicy) RestrictionsOf(ctx context.Context, accountIDs []string)
 	if err != nil {
 		return nil, err
 	}
-	domainOf := map[string]string{}
-	if b, ok := p.accounts.(accountDomainBatch); ok {
-		if domainOf, err = b.AccountDomains(ctx, accountIDs); err != nil {
-			return nil, err
-		}
-	} else {
-		for _, id := range accountIDs {
-			d, err := p.accounts.AccountDomain(ctx, id)
-			switch {
-			case errors.Is(err, appaccount.ErrNotFound):
-			case err != nil:
-				return nil, err
-			default:
-				domainOf[id] = d
-			}
-		}
+	domainOf, err := p.domainsOf(ctx, accountIDs)
+	if err != nil {
+		return nil, err
 	}
 	var domains []string
 	for _, d := range domainOf {

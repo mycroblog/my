@@ -118,6 +118,10 @@ type Service struct {
 	keptAt   time.Time
 	kept     bool
 	gen      uint64
+
+	// published is what the Service keeps of the published announcements (#3718), under its own
+	// lock: see publishedAnnouncements.
+	published keptAnnouncements
 }
 
 // NewService returns a Service on d.

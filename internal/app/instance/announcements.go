@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/rivo/uniseg"
@@ -29,6 +30,9 @@ import (
 // once they commit (ADR-0050). A publication, and a revision that moves the start of the window
 // of a published announcement that has not shown yet, emit AnnouncementScheduled, from which the
 // notification module schedules the announcement notifications at ShowsFrom (ADR-0125 §2).
+// The readers' lists (ShownAnnouncements, ShownAnnouncementIDs, PastAnnouncements) read the
+// published announcements that the Service keeps for publishedAnnouncementsTTL; each change of an
+// announcement here drops them once it commits.
 
 // AnnouncementRepository is the persistence port of the announcements. It is part of Repository.
 type AnnouncementRepository interface {
@@ -257,6 +261,9 @@ func (s *Service) CreateAnnouncement(ctx context.Context, in CreateAnnouncementI
 		}
 		return scheduleIfPublished(ctx, tx, out)
 	})
+	if err == nil {
+		s.forgetPublishedAnnouncements()
+	}
 	return out, err
 }
 
@@ -326,6 +333,9 @@ func (s *Service) UpdateAnnouncement(ctx context.Context, in UpdateAnnouncementI
 		}
 		return nil
 	})
+	if err == nil {
+		s.forgetPublishedAnnouncements()
+	}
 	return out, err
 }
 
@@ -353,7 +363,7 @@ func (s *Service) DeleteAnnouncement(ctx context.Context, id, byUserID string) e
 		ID: s.d.IDs.NewID(), AnnouncementID: id, State: instance.AnnouncementDeleted, ChangedByUserID: byUserID, ChangedAt: now,
 	}
 	audit := s.audit(appmoderation.AuditAnnouncementDeleted, appmoderation.AuditTargetAnnouncement, id, "", change.ID, byUserID, now)
-	return s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
+	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		cur, err := s.d.Repository.Announcement(ctx, tx, id)
 		if err != nil {
 			return err
@@ -369,6 +379,10 @@ func (s *Service) DeleteAnnouncement(ctx context.Context, id, byUserID string) e
 		}
 		return tx.Emit(ctx, withLabel(audit, instance.AnnouncementLabel(cur.Revision.Title, cur.Revision.Body)))
 	})
+	if err == nil {
+		s.forgetPublishedAnnouncements()
+	}
+	return err
 }
 
 func (s *Service) setAnnouncementState(ctx context.Context, id, byUserID string, state instance.AnnouncementState, action appmoderation.AuditAction) (instance.Announcement, error) {
@@ -398,6 +412,9 @@ func (s *Service) setAnnouncementState(ctx context.Context, id, byUserID string,
 		}
 		return scheduleIfPublished(ctx, tx, out)
 	})
+	if err == nil {
+		s.forgetPublishedAnnouncements()
+	}
 	return out, err
 }
 
@@ -488,10 +505,62 @@ type ReaderAnnouncement struct {
 	Ended bool
 }
 
+// publishedAnnouncementsTTL is how long the Service keeps the published announcements it read
+// (#3718): a change that another process makes shows here within it, one this Service makes at
+// its next read.
+const publishedAnnouncementsTTL = 30 * time.Second
+
+// keptAnnouncements is the list of the published announcements that the Service keeps, read at
+// keptAt, while kept is true; gen counts the changes, so that a read that a change overtook keeps
+// nothing.
+type keptAnnouncements struct {
+	mu     sync.Mutex
+	list   []instance.Announcement
+	keptAt time.Time
+	kept   bool
+	gen    uint64
+}
+
+// publishedAnnouncements returns every published announcement, newest first, as the Service read
+// them within publishedAnnouncementsTTL, measured with Deps.Clock. The caller owns the returned
+// slice: it is a copy of the kept list.
+func (s *Service) publishedAnnouncements(ctx context.Context) ([]instance.Announcement, error) {
+	p := &s.published
+	p.mu.Lock()
+	if p.kept && s.d.Clock.Now().Sub(p.keptAt) < publishedAnnouncementsTTL {
+		list := slices.Clone(p.list)
+		p.mu.Unlock()
+		return list, nil
+	}
+	gen := p.gen
+	p.mu.Unlock()
+	at := s.d.Clock.Now()
+	list, err := s.d.Repository.ListAnnouncements(ctx, true)
+	if err != nil {
+		return nil, err
+	}
+	p.mu.Lock()
+	if p.gen == gen {
+		p.list, p.keptAt, p.kept = slices.Clone(list), at, true
+	}
+	p.mu.Unlock()
+	return list, nil
+}
+
+// forgetPublishedAnnouncements drops what the Service keeps of the published announcements, after
+// a change of an announcement commits.
+func (s *Service) forgetPublishedAnnouncements() {
+	p := &s.published
+	p.mu.Lock()
+	p.gen++
+	p.kept, p.list = false, nil
+	p.mu.Unlock()
+}
+
 // ShownAnnouncements returns the announcements that the users see now, those that started to
 // show last first, with whether the user userID has read each.
 func (s *Service) ShownAnnouncements(ctx context.Context, userID string) ([]ReaderAnnouncement, error) {
-	all, err := s.d.Repository.ListAnnouncements(ctx, true)
+	all, err := s.publishedAnnouncements(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -543,7 +612,7 @@ func NoticeOf(a instance.Announcement) AnnouncementNotice {
 // notifications stay listed: the notification module hides those of the withdrawn and the
 // ended announcements when it reads them (ADR-0125 §2).
 func (s *Service) ShownAnnouncementIDs(ctx context.Context) ([]string, error) {
-	all, err := s.d.Repository.ListAnnouncements(ctx, true)
+	all, err := s.publishedAnnouncements(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -570,7 +639,7 @@ type AnnouncementCursor struct {
 // with whether the user userID has read each and whether each has ended. more reports whether
 // another page follows.
 func (s *Service) PastAnnouncements(ctx context.Context, userID string, after AnnouncementCursor, limit int) (page []ReaderAnnouncement, more bool, err error) {
-	all, err := s.d.Repository.ListAnnouncements(ctx, true)
+	all, err := s.publishedAnnouncements(ctx)
 	if err != nil {
 		return nil, false, err
 	}
