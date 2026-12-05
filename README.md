@@ -102,9 +102,6 @@ the newest, `/v0.1/` and the like) and `/next/` for the development version.
   [API reference](https://mycroblog.dev/latest/api/), and the [client libraries](https://mycroblog.dev/latest/developers/libraries/)
 - **Reference**: the [configuration reference](https://mycroblog.dev/latest/reference/configuration/)
 
-> **Status: in development, before the first release (v0).** Data may not survive an upgrade before `v0.1.0`: the
-> database may have to be recreated. From `v0.1.0` on, every upgrade between releases keeps your data.
-
 ## Sponsors
 
 mycroblog is supported by its sponsors. Thank you! To join them, see

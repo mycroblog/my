@@ -21,6 +21,32 @@
   - `search`：写入的任务稍后会再次运行，而搜索会失败，所以用户会看到搜索不可用。
   - 决策钩子按 `hook_<hook>_on_failure` 的设置执行：`pass`、`retry`，或者（对于注册）`require_approval`。
 
+<!-- source: official-plugins 72f4ab8754a5 -->
+## 官方插件
+
+项目在 [mycroblog/plugin](https://github.com/mycroblog/plugin) 发布自己的插件：
+
+| 插件 | 类别 | 功能 |
+| --- | --- | --- |
+| `my-media-libvips` | `media_image` | 用 libvips 转换图片 |
+| `my-media-imagemagick` | `media_image` | 用 ImageMagick 7 转换图片 |
+| `my-media-ffmpeg` | `media_video`, `media_audio` | 用 FFmpeg 转换视频和音频 |
+| `my-billing-neon` | `billing` | 导入 Neon 组织的费用 |
+| `my-billing-mux` | `billing` | 把多个计费插件的条目合并导入 |
+
+每个插件都提供容器镜像 `ghcr.io/mycroblog/<plugin>`，以及适用于 Debian 13（trixie）、Ubuntu 24.04（noble）和 Ubuntu 26.04（resolute）的 Debian 软件包（amd64 和 arm64），来自 [plugins.mycroblog.dev](https://plugins.mycroblog.dev) 的 apt 仓库。媒体插件不提供 noble 版本，因为它的库太旧。按该页面的说明添加仓库并核对其签名密钥，然后安装插件：
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/mycroblog-archive-keyring.asc \
+  https://plugins.mycroblog.dev/apt/mycroblog-archive-keyring.asc
+echo "deb [signed-by=/usr/share/keyrings/mycroblog-archive-keyring.asc] https://plugins.mycroblog.dev/apt $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+  | sudo tee /etc/apt/sources.list.d/mycroblog.list
+sudo apt update
+sudo apt install my-media-libvips
+```
+
+软件包不会启动插件。请在 `/etc/default/<plugin>` 中设置它，然后运行 `sudo systemctl enable --now <plugin>`。插件以自己的用户运行，并监听 `unix:///run/<plugin>/plugin.sock`：把运行 `my` 的用户加入组 `<plugin>`，并把该地址设为[目标地址](#the-destination)。插件使用的是 `my` 某一个版本的协议，而仓库保留了每个版本，所以请固定与你的服务器匹配的那个版本（`sudo apt install <plugin>=<version>`，可用 `apt list -a <plugin>` 列出）。mycroblog/plugin 中每个插件的 README 说明了它的功能和设置方法。
+
 <!-- source: kinds 73da92ef7563 -->
 ## 类别
 

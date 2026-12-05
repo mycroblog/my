@@ -32,6 +32,39 @@ From the top of the diagram down:
   - `search`: the job of a write runs again later, and a search fails, so the person sees that the search is unavailable.
   - A decision hook does what `hook_<hook>_on_failure` says: `pass`, `retry`, or, for sign-ups, `require_approval`.
 
+## Official plugins
+
+The project publishes plugins of its own, from [mycroblog/plugin](https://github.com/mycroblog/plugin):
+
+| Plugin | Kind | Does |
+| --- | --- | --- |
+| `my-media-libvips` | `media_image` | Converts images with libvips |
+| `my-media-imagemagick` | `media_image` | Converts images with ImageMagick 7 |
+| `my-media-ffmpeg` | `media_video`, `media_audio` | Converts video and audio with FFmpeg |
+| `my-billing-neon` | `billing` | Imports the costs of a Neon organization |
+| `my-billing-mux` | `billing` | Imports the lines of several billing plugins together |
+
+Each is a container image, `ghcr.io/mycroblog/<plugin>`, and a Debian package for Debian 13 (trixie), Ubuntu 24.04
+(noble), and Ubuntu 26.04 (resolute), on amd64 and arm64, from the apt repository at
+[plugins.mycroblog.dev](https://plugins.mycroblog.dev). The media plugins are not on noble, whose libraries are too old.
+Add the repository, check its signing key as that page says, and install a plugin:
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/mycroblog-archive-keyring.asc \
+  https://plugins.mycroblog.dev/apt/mycroblog-archive-keyring.asc
+echo "deb [signed-by=/usr/share/keyrings/mycroblog-archive-keyring.asc] https://plugins.mycroblog.dev/apt $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+  | sudo tee /etc/apt/sources.list.d/mycroblog.list
+sudo apt update
+sudo apt install my-media-libvips
+```
+
+A package does not start the plugin. Set it up in `/etc/default/<plugin>`, then `sudo systemctl enable --now <plugin>`. It
+runs as its own user and listens on `unix:///run/<plugin>/plugin.sock`: add the user that runs `my` to the group
+`<plugin>`, and set that address as the [destination](#the-destination). A plugin speaks the protocol of one version of
+`my`, and the repository keeps every version, so pin the one that matches your server
+(`sudo apt install <plugin>=<version>`, listed by `apt list -a <plugin>`). Each plugin's README in mycroblog/plugin says
+what it does and how it is set up.
+
 ## Kinds
 
 Each kind has its own destination, under the settings `plugin_<kind>_*`. A dot in the name of a kind becomes `_` in the

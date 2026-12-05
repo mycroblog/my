@@ -572,7 +572,7 @@ modos. Una regla es una decisión del operador, y se aplica además de lo que lo
 - La API de administración es `/api/v1/admin/link_card_domains` (listar, definir; un `DELETE` con el dominio lo quita) y necesita el permiso de rol `manage_settings`. Un servidor conserva como máximo 1000 reglas, cada una con una nota de hasta 5000 caracteres.
 - Cada cambio se registra en el registro de auditoría (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
 
-<!-- source: theme 2a72544da522 -->
+<!-- source: theme fe7964e873ce -->
 ## Tema
 
 El tema de todo el servidor es un conjunto de sustituciones de los tokens de diseño del cliente web, con un valor claro y uno oscuro para cada color.
@@ -606,6 +606,11 @@ No hay CSS personalizado.
   al principio de «Editar el borrador» carga en el formulario un archivo así, exportado en este servidor, en otro o con la CLI;
   el borrador cambia solo cuando lo guardas. Las sustituciones de tokens que este servidor no tiene se omiten y se nombran; un archivo
   que no es este documento se rechaza, y el formulario conserva lo que tenía. El archivo no contiene icono ni logotipo.
+- [themes.mycroblog.dev](https://themes.mycroblog.dev) es el catálogo de temas oficiales, cada uno mostrado en las pantallas en
+  claro y en oscuro, y cada uno con las comprobaciones de abajo superadas. Descarga el `theme.json` de un tema desde su página y cárgalo con
+  «Archivo del tema», o aplícalo desde el servidor con
+  `curl -fsSL https://themes.mycroblog.dev/t/<id>.json | my instance theme set && my instance theme publish`. Su
+  zona de pruebas (playground) crea un tema en el navegador. Los temas están bajo CC0 1.0: úsalos y cámbialos libremente.
 - Cuando guardas y cuando publicas, el servidor comprueba la forma y el rango de los valores y el contraste de cada par de
   tokens de color (los tokens que no sustituyes usan sus valores predeterminados; WCAG 2.2 AA tanto en claro como en oscuro). Si falla alguna comprobación, no se
   guarda ni se publica nada.

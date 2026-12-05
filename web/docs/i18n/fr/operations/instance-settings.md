@@ -519,7 +519,7 @@ modes. Une règle est le choix de l’opérateur, et elle s’applique en plus d
 - L’API d’administration est `/api/v1/admin/link_card_domains` (lister, définir ; un `DELETE` avec le domaine le retire) et exige la permission de rôle `manage_settings`. Un serveur conserve au plus 1 000 règles, chacune avec une note de 5 000 caractères au plus.
 - Chaque changement est enregistré dans le journal d’audit (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
 
-<!-- source: theme 2a72544da522 -->
+<!-- source: theme fe7964e873ce -->
 ## Thème
 
 Le thème de tout le serveur est un ensemble de surcharges des jetons de conception du client web, avec une valeur claire et une valeur sombre pour chaque couleur.
@@ -553,6 +553,11 @@ Il n’y a pas de CSS personnalisé.
   en haut de « Modifier le brouillon » charge un tel fichier, exporté sur ce serveur, sur un autre, ou avec la CLI, dans le formulaire ;
   le brouillon ne change que lorsque vous l’enregistrez. Les surcharges de jetons que ce serveur n’a pas sont laissées de côté et nommées ; un fichier
   qui n’est pas ce document est refusé, et le formulaire garde ce qu’il avait. Le fichier ne contient ni icône ni logo.
+- [themes.mycroblog.dev](https://themes.mycroblog.dev) est le catalogue des thèmes officiels, chacun montré sur les écrans en
+  clair et en sombre, et chacun réussissant les vérifications ci-dessous. Téléchargez le `theme.json` d’un thème depuis sa page et chargez-le avec
+  « Fichier de thème », ou appliquez-le depuis le serveur avec
+  `curl -fsSL https://themes.mycroblog.dev/t/<id>.json | my instance theme set && my instance theme publish`. Son
+  terrain de jeu permet de créer un thème dans le navigateur. Les thèmes sont sous CC0 1.0 : utilisez-les et modifiez-les librement.
 - Lorsque vous enregistrez et lorsque vous publiez, le serveur vérifie la forme et la plage des valeurs et le contraste de chaque paire de
   jetons de couleur (les jetons que vous ne surchargez pas utilisent leurs valeurs par défaut ; WCAG 2.2 AA en clair comme en sombre). Si une vérification échoue, rien
   n’est enregistré ni publié.

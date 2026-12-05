@@ -32,6 +32,39 @@
   - `search`: 書き込みのジョブは後でもう一度実行され、検索は失敗するので、利用者には検索が使えないことが表示されます。
   - 判定フックは `hook_<hook>_on_failure` の指定に従います。`pass`、`retry`、登録の場合は `require_approval` です。
 
+<!-- source: official-plugins 72f4ab8754a5 -->
+## 公式のプラグイン
+
+プロジェクトは、[mycroblog/plugin](https://github.com/mycroblog/plugin) で独自のプラグインを公開しています。
+
+| プラグイン | 種類 | できること |
+| --- | --- | --- |
+| `my-media-libvips` | `media_image` | libvips で画像を変換します |
+| `my-media-imagemagick` | `media_image` | ImageMagick 7 で画像を変換します |
+| `my-media-ffmpeg` | `media_video`, `media_audio` | FFmpeg で動画と音声を変換します |
+| `my-billing-neon` | `billing` | Neon の組織の費用を取り込みます |
+| `my-billing-mux` | `billing` | 複数の課金プラグインの明細をまとめて取り込みます |
+
+どれも、コンテナイメージ `ghcr.io/mycroblog/<plugin>` と、Debian 13（trixie）、Ubuntu 24.04（noble）、Ubuntu 26.04（resolute）向けの
+Debian パッケージ（amd64 と arm64）として、[plugins.mycroblog.dev](https://plugins.mycroblog.dev) の apt リポジトリから提供されています。
+メディアのプラグインは、ライブラリが古すぎる noble にはありません。そのページの説明に従ってリポジトリを追加し、署名鍵を確認してから、
+プラグインをインストールします。
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/mycroblog-archive-keyring.asc \
+  https://plugins.mycroblog.dev/apt/mycroblog-archive-keyring.asc
+echo "deb [signed-by=/usr/share/keyrings/mycroblog-archive-keyring.asc] https://plugins.mycroblog.dev/apt $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+  | sudo tee /etc/apt/sources.list.d/mycroblog.list
+sudo apt update
+sudo apt install my-media-libvips
+```
+
+パッケージはプラグインを起動しません。`/etc/default/<plugin>` で設定してから、`sudo systemctl enable --now <plugin>` を実行してください。
+プラグインは専用のユーザーで動き、`unix:///run/<plugin>/plugin.sock` で待ち受けます。`my` を動かすユーザーをグループ `<plugin>` に追加し、
+そのアドレスを[宛先](#the-destination)に設定します。プラグインが話すのは `my` のあるバージョンのプロトコルで、リポジトリはすべてのバージョンを
+保持しているので、サーバーに合うものを固定してください（`sudo apt install <plugin>=<version>`。バージョンは `apt list -a <plugin>` で分かります）。
+各プラグインの働きと設定方法は、mycroblog/plugin にある各プラグインの README に書かれています。
+
 <!-- source: kinds 73da92ef7563 -->
 ## 種類
 
