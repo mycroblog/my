@@ -88,7 +88,7 @@ import { reportUnsaved } from "./unsaved";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the reader's filters, and the one of `id` unless it is a new one. */
+/** What the route's loader reads: the reader's filters, and the one of `id` unless it is a new one. */
 export async function loadFilterEdit(data: AppData, id: string | undefined): Promise<void> {
   await Promise.all([
     data.queryClient.query({ ...keywordFiltersQuery(data), staleTime: Infinity }),

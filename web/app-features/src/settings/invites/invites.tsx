@@ -30,7 +30,7 @@ import type { SettingsEntryProps } from "../entries";
 import { numberIn } from "../parts";
 import { CannotInvite, invitesPaths, Unread, useInviteFacts } from "./parts";
 
-/** What the loader of a screen of the Invites waits for: the first page of the list, from the cache when it has it. */
+/** What the loader of a screen of the Invites reads: the first page of the list, from the cache when it has it. */
 export async function loadInvitesSettings(data: AppData): Promise<void> {
   await loadOwnInvites(data);
 }

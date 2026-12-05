@@ -260,14 +260,13 @@ export type Motion = { duration: number; ease: string; reduced: "still" | "turn"
 export const motion: { readonly spin: Motion } = { spin: { duration: 800, ease: "linear", reduced: "still" } };
 
 /**
- * The motion of a change of screen, by its kind (ADR-0025 §4): how long a push, a pop, a modal and a replace take, in
- * ms; the easing of the screen that enters, which slows into place, of the one that leaves, which speeds away, and of
- * a crossfade, at an even pace since nothing moves; and how far a screen moves, in rem: sideways on a push or a pop,
- * up on a modal. With reduced motion no screen moves.
+ * The motion of a change of screen, by its kind (ADR-0025 §4): how long a push, a pop and a modal take, in ms; the
+ * easing of the screen that enters, which slows into place, and of the one that leaves, which speeds away; and how far
+ * a screen moves, in rem: sideways on a push or a pop, up on a modal. With reduced motion no screen moves.
  */
 export const transition = {
-  duration: { push: 300, pop: 250, modal: 300, replace: 150 },
-  ease: { enter: "cubic-bezier(0.05, 0.7, 0.1, 1)", exit: "cubic-bezier(0.3, 0, 0.8, 0.15)", crossfade: "linear" },
+  duration: { push: 300, pop: 250, modal: 300 },
+  ease: { enter: "cubic-bezier(0.05, 0.7, 0.1, 1)", exit: "cubic-bezier(0.3, 0, 0.8, 0.15)" },
   shift: 2,
   rise: 3,
 } as const;
@@ -811,7 +810,6 @@ export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Obje
   ...Object.entries(transition.duration).map(([kind, ms]): [string, string] => [`--transition-${kind}`, `${ms}ms`]),
   ["--transition-ease-enter", transition.ease.enter],
   ["--transition-ease-exit", transition.ease.exit],
-  ["--transition-ease-crossfade", transition.ease.crossfade],
   ["--transition-shift", `${transition.shift}rem`],
   ["--transition-rise", `${transition.rise}rem`],
   ["--spinner-size", `${spinner.size}em`],

@@ -13,7 +13,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/announcements/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadAnnouncement(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadAnnouncement(data, params.id));
+  },
   component: AnnouncementScreen,
   // A page of its own opens at its top.
   staticData: { scroll: "top" },

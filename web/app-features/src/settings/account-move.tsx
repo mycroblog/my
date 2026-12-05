@@ -60,7 +60,7 @@ import { Asking, Kept, ReadingNotice, useFaultFocus, useFocusAfterDialog } from 
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the reader's account and what it confirms with, from the cache when it has them. */
+/** What the route's loader reads: the reader's account and what it confirms with, from the cache when it has them. */
 export async function loadAccountMoveSettings(data: AppData): Promise<void> {
   await loadOwnAccount(data);
 }

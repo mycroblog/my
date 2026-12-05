@@ -88,7 +88,7 @@ const isRelationshipList = (path: string): path is RelationshipList => relations
 const most = 7;
 const few = 5;
 
-/** What the route's loader waits for: the first page of each list, from the cache when it has them. */
+/** What the route's loader reads: the first page of each list, from the cache when it has them. */
 export async function loadRelationshipSettings(data: AppData): Promise<void> {
   await Promise.all([
     data.queryClient.infiniteQuery({ ...blocksQuery(data), staleTime: Infinity }),

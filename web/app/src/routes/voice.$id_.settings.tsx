@@ -12,7 +12,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useNarrowViewport } from "../shell/viewport";
 
 export const Route = createFileRoute("/voice/$id_/settings")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadVoiceRoom(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadVoiceRoom(data, params.id));
+  },
   component: SettingsScreen,
   // A form of its own opens at its top.
   staticData: { scroll: "top" },

@@ -11,12 +11,13 @@ import { AccountActionRoute } from "../shell/staff-accounts";
 import { StaffSignedOut } from "../shell/staff-under";
 
 export const Route = createFileRoute("/moderation/accounts/$id/actions/$actionId")({
-  loader: ({ context, params }) =>
+  loader: ({ context, params }) => {
     screenLoad(context, (data) =>
       loadUnderEntry(data, "accounts", (d) =>
         Promise.all([loadAccountAction(d, params.actionId), loadModeratedAccount(d, params.id)]).then(() => undefined),
       ),
-    ),
+    );
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

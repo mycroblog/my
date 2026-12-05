@@ -14,7 +14,9 @@ import { useNarrowViewport } from "../shell/viewport";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/conversations/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadConversation(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadConversation(data, params.id));
+  },
   component: ConversationScreen,
   // Back on a conversation, the reader is where they left it.
   staticData: { scroll: "restore" },

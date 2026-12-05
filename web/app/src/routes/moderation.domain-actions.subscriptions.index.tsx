@@ -12,12 +12,13 @@ import { StaffSignedOut } from "../shell/staff-under";
 
 export const Route = createFileRoute("/moderation/domain-actions/subscriptions/")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, location }) =>
+  loader: ({ context, location }) => {
     screenLoad(context, (data) =>
       loadStaffEntry(data, "moderation", "domain-actions", {}, (d) =>
         loadDomainListsScreen(d, searchOfQuery(location.searchStr)),
       ),
-    ),
+    );
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

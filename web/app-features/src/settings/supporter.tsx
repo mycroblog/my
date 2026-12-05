@@ -56,7 +56,7 @@ import { Asking, ReadingNotice, useFocusAfterDialog, useMoment } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: who may subscribe and tip, and the reader's subscription. */
+/** What the route's loader reads: who may subscribe and tip, and the reader's subscription. */
 export async function loadSupporterSettings(data: AppData): Promise<void> {
   await loadSupporterAccess(data);
 }

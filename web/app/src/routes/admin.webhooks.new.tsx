@@ -9,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/webhooks/new")({
-  loader: ({ context }) => adminSubLoad(context, "manage_webhooks", () => Promise.resolve()),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_webhooks", () => Promise.resolve());
+  },
   component: NewWebhookPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

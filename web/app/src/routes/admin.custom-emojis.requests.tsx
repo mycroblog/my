@@ -11,10 +11,11 @@ import { useStaffAddress } from "../shell/staff-under";
 
 export const Route = createFileRoute("/admin/custom-emojis/requests")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, location }) =>
+  loader: ({ context, location }) => {
     adminSubLoad(context, "manage_custom_emojis", (data) =>
       loadEmojiRequestsScreen(data, searchOfQuery(location.searchStr)),
-    ),
+    );
+  },
   component: RequestsPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

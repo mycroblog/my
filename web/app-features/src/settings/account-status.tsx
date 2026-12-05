@@ -31,7 +31,7 @@ import { ReadingNotice, useMoment } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the actions in effect and the newest of them all, from the cache when it has them. */
+/** What the route's loader reads: the actions in effect and the newest of them all, from the cache when it has them. */
 export async function loadAccountStatus(data: AppData): Promise<void> {
   await Promise.all([
     data.queryClient.infiniteQuery({ ...ownModerationActionsQuery(data, true), staleTime: Infinity }),

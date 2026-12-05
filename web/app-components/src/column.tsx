@@ -7,7 +7,8 @@
 // feature passes on as it is, and each post's action goes to `onAction`. `moveFocus` moves the focus between the posts
 // of the column it is in, which the column's shortcuts of the next and the previous post use. The feed keeps the
 // reader's place as posts go in above; when they go in, and what the new posts' button says, is the feature's. Pulled
-// down at its top on a phone, it reads its newest again (`refresh`), once its first posts are there.
+// down at its top on a phone, it reads its newest again (`refresh`), once its first posts are there; while its first
+// page is read again behind the posts it shows (`refreshing`), the pull's mark shows at its top, at every width.
 // `ListColumn` is the same column of any list (the notifications, a profile's posts), each item drawn by its feature.
 
 import {
@@ -47,6 +48,11 @@ export type ColumnTimeline = {
    * they arrived or failed. Left out, the column cannot be pulled.
    */
   readonly refresh?: (() => Promise<unknown>) | undefined;
+  /**
+   * Whether the timeline's first page is being read again behind the posts shown, not a next page: the pull's mark
+   * shows at the column's top. Left out, the column never says so.
+   */
+  readonly refreshing?: boolean | undefined;
 };
 
 export type ColumnProps = ColumnTimeline & {
@@ -143,6 +149,7 @@ export function ListColumn<T>({
   fetchNextPage,
   refetch,
   refresh,
+  refreshing,
   words,
   empty,
   ...feed
@@ -183,6 +190,7 @@ export function ListColumn<T>({
       busy={status === "pending" || isFetchingNextPage}
       onNearEnd={asks ? fetchNextPage : undefined}
       onPull={status === "pending" ? undefined : refresh}
+      refreshing={refreshing}
       end={end}
       {...feed}
     >

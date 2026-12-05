@@ -11,10 +11,11 @@ import { DomainListRoute } from "../shell/staff-domains";
 import { StaffSignedOut } from "../shell/staff-under";
 
 export const Route = createFileRoute("/moderation/domain-actions/subscriptions/$id")({
-  loader: ({ context, params }) =>
+  loader: ({ context, params }) => {
     screenLoad(context, (data) =>
       loadStaffEntry(data, "moderation", "domain-actions", {}, (d) => loadDomainListSubscription(d, params.id)),
-    ),
+    );
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

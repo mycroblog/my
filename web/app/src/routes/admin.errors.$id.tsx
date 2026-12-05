@@ -10,8 +10,9 @@ import { screenLoad } from "../screen-load";
 import { ErrorGroupRoute } from "../shell/staff-operations";
 
 export const Route = createFileRoute("/admin/errors/$id")({
-  loader: ({ context, params }) =>
-    screenLoad(context, (data) => loadUnderOperations(data, "errors", (d) => loadError(d, params.id))),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadUnderOperations(data, "errors", (d) => loadError(d, params.id)));
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

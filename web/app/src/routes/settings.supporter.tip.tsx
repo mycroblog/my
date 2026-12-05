@@ -10,7 +10,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/supporter/tip")({
-  loader: ({ context }) => screenLoad(context, loadSupporterTip),
+  loader: ({ context }) => {
+    screenLoad(context, loadSupporterTip);
+  },
   component: TipScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

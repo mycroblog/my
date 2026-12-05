@@ -16,7 +16,9 @@ import { ProfileHeading } from "../shell/profile-heading";
 import { useVisitorSignIn } from "../shell/visitor";
 
 export const Route = createFileRoute("/")({
-  loader: ({ context }) => screenLoad(context, loadHomeTimeline),
+  loader: ({ context }) => {
+    screenLoad(context, loadHomeTimeline);
+  },
   component: Home,
   // A place of the navigation opens at its newest; going back to the home timeline, the reader is where they left it.
   staticData: { scroll: "back" },

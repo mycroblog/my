@@ -14,7 +14,9 @@ import { useNarrowViewport } from "../shell/viewport";
 import { signInReturningTo } from "../sign-in";
 
 export const Route = createFileRoute("/voice/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadVoiceRoom(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadVoiceRoom(data, params.id));
+  },
   component: VoiceRoomPage,
   // A page of its own opens at its top.
   staticData: { scroll: "top" },

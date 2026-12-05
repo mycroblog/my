@@ -39,7 +39,7 @@ import { useId, useRef, useState } from "react";
 import { stringsIn } from "../locale";
 import { listWriteError } from "./lists";
 
-/** What the members' loader waits for: the list and the first page of its members. */
+/** What the members' loader reads: the list and the first page of its members. */
 export async function loadListMembers(data: AppData, id: string): Promise<void> {
   await Promise.all([
     data.queryClient.query({ ...listQuery(data, id), staleTime: Infinity }),

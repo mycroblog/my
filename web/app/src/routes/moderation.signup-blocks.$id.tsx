@@ -11,8 +11,9 @@ import { SignupBlockRoute } from "../shell/staff-accounts";
 import { StaffSignedOut } from "../shell/staff-under";
 
 export const Route = createFileRoute("/moderation/signup-blocks/$id")({
-  loader: ({ context, params }) =>
-    screenLoad(context, (data) => loadUnderEntry(data, "signup-blocks", (d) => loadSignupBlock(d, params.id))),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadUnderEntry(data, "signup-blocks", (d) => loadSignupBlock(d, params.id)));
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

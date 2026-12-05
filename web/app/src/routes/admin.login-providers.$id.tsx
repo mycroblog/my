@@ -9,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/login-providers/$id")({
-  loader: ({ context }) => adminSubLoad(context, "manage_login_providers", loadLoginProviders),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_login_providers", loadLoginProviders);
+  },
   component: LoginProviderPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

@@ -16,7 +16,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/apps/authorized/$id")({
-  loader: ({ context }) => screenLoad(context, loadAppsSettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadAppsSettings);
+  },
   component: AuthorizedScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

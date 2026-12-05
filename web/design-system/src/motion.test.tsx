@@ -20,7 +20,7 @@ test("runTransition changes the screen at once outside a browser", async () => {
 });
 
 test("a router runs no View Transition where the browser has none", () => {
-  const kindOf = (to: string): TransitionKind => (to === "/" ? "replace" : "push");
+  const kindOf = (to: string): TransitionKind => (to === "/" ? "pop" : "push");
   expect(routerTransitions(kindOf, false)).toBe(false);
 });
 

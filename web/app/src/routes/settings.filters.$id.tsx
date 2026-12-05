@@ -19,7 +19,9 @@ import { useUnsavedGuard } from "../unsaved-guard";
 const filterOf = (id: string) => (id === "new" ? undefined : id);
 
 export const Route = createFileRoute("/settings/filters/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadFilterEdit(data, filterOf(params.id))),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadFilterEdit(data, filterOf(params.id)));
+  },
   component: FilterEditScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

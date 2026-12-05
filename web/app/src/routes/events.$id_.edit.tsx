@@ -12,7 +12,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/events/$id_/edit")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadEvent(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadEvent(data, params.id));
+  },
   component: EditScreen,
   // A form of its own opens at its top.
   staticData: { scroll: "top" },

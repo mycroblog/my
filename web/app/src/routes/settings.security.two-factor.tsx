@@ -10,7 +10,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/security/two-factor")({
-  loader: ({ context }) => screenLoad(context, loadSecuritySettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadSecuritySettings);
+  },
   component: TwoFactorScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

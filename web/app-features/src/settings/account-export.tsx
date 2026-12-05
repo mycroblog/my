@@ -53,7 +53,7 @@ import { archiveStateOf, useActionDate } from "./account";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the reader's exports, from the cache when it has them. */
+/** What the route's loader reads: the reader's exports, from the cache when it has them. */
 export async function loadAccountExport(data: AppData): Promise<void> {
   await data.queryClient.query({ ...dataExportsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

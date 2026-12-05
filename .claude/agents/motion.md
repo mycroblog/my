@@ -1,6 +1,6 @@
 ---
 name: motion
-description: The motion role of a UI change (ADR-0169 §2) - how a screen answers an action, how the states of its controls change, and the flow between screens (the interaction kinds push, pop, modal, replace and none, their time and easing), with its knowledge and the motion tokens. Use for a change of screen, a new control or state, or a motion, before the developer builds it.
+description: The motion role of a UI change (ADR-0169 §2) - how a screen answers an action, how the states of its controls change, and the flow between screens (the interaction kinds push, pop, modal and none, their time and easing), with its knowledge and the motion tokens. Use for a change of screen, a new control or state, or a motion, before the developer builds it.
 tools: Read, Bash, Edit, Write
 hooks:
   PreToolUse:

@@ -8,7 +8,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/closure/close")({
-  loader: ({ context }) => adminSubLoad(context, "manage_service_closure", loadClosureClose),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_service_closure", loadClosureClose);
+  },
   component: ClosureClosePage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

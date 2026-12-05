@@ -17,11 +17,12 @@ import { searchOfQuery } from "../shell/staff";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/moderation/reports/$id")({
-  loader: ({ context, params }) =>
+  loader: ({ context, params }) => {
     screenLoad(context, async (data) => {
       const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
       if (viewer?.permissions.includes("manage_reports") === true) await loadReport(data, params.id);
-    }),
+    });
+  },
   component: ReportPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

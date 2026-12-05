@@ -11,8 +11,9 @@ import { DomainAllowsRoute } from "../shell/staff-domains";
 import { StaffSignedOut } from "../shell/staff-under";
 
 export const Route = createFileRoute("/moderation/domain-actions/allowed")({
-  loader: ({ context }) =>
-    screenLoad(context, (data) => loadStaffEntry(data, "moderation", "domain-actions", {}, (d) => loadDomainAllows(d))),
+  loader: ({ context }) => {
+    screenLoad(context, (data) => loadStaffEntry(data, "moderation", "domain-actions", {}, (d) => loadDomainAllows(d)));
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

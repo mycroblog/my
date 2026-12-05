@@ -32,7 +32,7 @@ import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the reminders, from the cache when it has it. */
+/** What the route's loader reads: the reminders, from the cache when it has it. */
 export async function loadEventSettings(data: AppData): Promise<void> {
   await data.queryClient.query({ ...eventRemindersQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

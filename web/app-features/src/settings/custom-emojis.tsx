@@ -69,7 +69,7 @@ const ownEmojiPath = (id: string): string => `${entryPath}/${id}`;
 /** A shortcode as a text writes it, between colons. */
 const coded = (shortcode: string): string => `:${shortcode}:`;
 
-/** What the loader of a screen of the entry waits for: the reader's emoji and requests. */
+/** What the loader of a screen of the entry reads: the reader's emoji and requests. */
 export async function loadCustomEmojiSettings(data: AppData): Promise<void> {
   await loadOwnEmojis(data);
 }

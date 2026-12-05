@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/voice/$id_/invitations")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadVoiceRoom(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadVoiceRoom(data, params.id));
+  },
   component: InvitationsScreen,
   // A screen of its own opens at its top, where the search is.
   staticData: { scroll: "top" },

@@ -9,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/translation")({
-  loader: ({ context }) => adminSubLoad(context, "manage_settings", loadTranslationSettings),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_settings", loadTranslationSettings);
+  },
   component: TranslationPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

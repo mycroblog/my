@@ -16,7 +16,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/settings/$entry")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadSettingsEntry(data, params.entry)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadSettingsEntry(data, params.entry));
+  },
   component: EntryScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

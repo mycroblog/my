@@ -9,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/theme/draft")({
-  loader: ({ context }) => adminSubLoad(context, "manage_settings", loadTheme),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_settings", loadTheme);
+  },
   component: ThemeDraftPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

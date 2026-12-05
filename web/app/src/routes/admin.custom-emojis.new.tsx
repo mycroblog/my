@@ -9,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/custom-emojis/new")({
-  loader: ({ context }) => adminSubLoad(context, "manage_custom_emojis", () => Promise.resolve()),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_custom_emojis", () => Promise.resolve());
+  },
   component: NewEmojiPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

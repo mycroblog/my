@@ -105,5 +105,5 @@ test("a value that is no token is found", () => {
   ]);
   expect(strays("my-reaction var(--voice-reaction-duration) ease-out both")).toEqual(["ease-out"]);
   expect(strays("150ms cubic-bezier(0.4, 0, 0.2, 1)")).toEqual(["cubic-bezier(0.4, 0, 0.2, 1)", "150ms"]);
-  expect(strays("var(--transition-replace) var(--transition-ease-crossfade) both my-fade-in")).toEqual([]);
+  expect(strays("var(--transition-push) var(--transition-ease-enter) both my-push-in")).toEqual([]);
 });

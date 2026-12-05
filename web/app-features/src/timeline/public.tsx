@@ -20,7 +20,7 @@ import { usePostActions, usePostOwn, usePostPicker, usePostVoting } from "../pos
 import { TranslatablePost } from "../post-translation";
 import { useNewPostsColumn } from "./new-posts";
 
-/** What the route's loader waits for: the timeline's first page, from the cache unless a write marked it stale. */
+/** What the route's loader reads: the timeline's first page, from the cache unless a write marked it stale. */
 export async function loadPublicTimeline(data: AppData, kind: PublicTimelineKind): Promise<void> {
   await data.queryClient
     .infiniteQuery({ ...publicTimelineQuery(data, kind), staleTime: Infinity })

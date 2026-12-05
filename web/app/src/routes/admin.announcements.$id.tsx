@@ -11,8 +11,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/announcements/$id")({
-  loader: ({ context, params }) =>
-    adminSubLoad(context, "manage_announcements", (data) => loadAdminAnnouncement(data, params.id)),
+  loader: ({ context, params }) => {
+    adminSubLoad(context, "manage_announcements", (data) => loadAdminAnnouncement(data, params.id));
+  },
   component: AnnouncementPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

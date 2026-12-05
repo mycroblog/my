@@ -12,7 +12,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/settings/relationships/$list")({
-  loader: ({ context }) => screenLoad(context, loadRelationshipSettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadRelationshipSettings);
+  },
   component: RelationshipListRoute,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

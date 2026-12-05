@@ -123,7 +123,7 @@ export type StaffEntry = {
   /** Whether the server offers it at all (none on a one-person server); offered where left out. */
   readonly shown?: (facts: StaffFacts) => boolean;
   readonly Screen: ComponentType<StaffEntryProps>;
-  /** Reads what its screen shows at the query `search`, for the route's loader to wait for. */
+  /** Reads what its screen shows at the query `search`, for the route's loader to start. */
   readonly load?: (data: AppData, search: StaffSearch) => Promise<void>;
 };
 

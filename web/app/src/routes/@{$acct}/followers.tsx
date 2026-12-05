@@ -9,7 +9,9 @@ import { screenLoad } from "../../screen-load";
 import { FollowsScreen } from "../../shell/follows-screen";
 
 export const Route = createFileRoute("/@{$acct}/followers")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadFollows(data, params.acct, "followers")),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadFollows(data, params.acct, "followers"));
+  },
   component: Screen,
   staticData: { scroll: "top" },
 });

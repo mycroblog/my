@@ -11,7 +11,7 @@ import { FeedNotice, FrameFoot, LinkButton, RowItem, RowList, ShowMore, Stack, u
 import type { ReactNode } from "react";
 import { Retry, useEventStrings, type T } from "./parts";
 
-/** What the list's loader waits for: its first page, from the cache unless a write marked it stale. */
+/** What the list's loader reads: its first page, from the cache unless a write marked it stale. */
 export async function loadEvents(data: AppData): Promise<void> {
   await data.queryClient.infiniteQuery({ ...eventsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

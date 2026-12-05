@@ -16,7 +16,9 @@ import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/events/new")({
   // Whether the reader may create events, read before the form, so that it opens knowing.
-  loader: ({ context }) => screenLoad(context, loadMayCreateEvents),
+  loader: ({ context }) => {
+    screenLoad(context, loadMayCreateEvents);
+  },
   component: CreateScreen,
   // A form of its own opens at its top.
   staticData: { scroll: "top" },

@@ -33,7 +33,7 @@ afterEach(() => {
   reduceMotion(false);
 });
 
-const kinds = ["push", "pop", "modal", "replace"] as const;
+const kinds = ["push", "pop", "modal"] as const;
 
 test("each kind that moves is the type of its View Transition; none changes the screen at once", () => {
   for (const kind of kinds) expect(transitionTypes(kind)).toEqual([kind]);
@@ -76,12 +76,12 @@ test("runTransition changes the screen at once for no kind, with reduced motion,
 });
 
 test("a router moves by the kind of each navigation", () => {
-  const kindOf = (to: string): TransitionKind => (to === "/" ? "replace" : "push");
+  const kindOf = (to: string): TransitionKind => (to === "/" ? "pop" : "push");
 
   const transitions = routerTransitions(kindOf, true);
 
   if (transitions === false) throw new Error("no transitions in a browser with them");
-  expect(transitions.types("/")).toEqual(["replace"]);
+  expect(transitions.types("/")).toEqual(["pop"]);
   expect(transitions.types("/post")).toEqual(["push"]);
 });
 

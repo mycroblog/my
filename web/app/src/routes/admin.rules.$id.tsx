@@ -9,7 +9,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/rules/$id")({
-  loader: ({ context }) => adminSubLoad(context, "manage_rules", loadRules),
+  loader: ({ context }) => {
+    adminSubLoad(context, "manage_rules", loadRules);
+  },
   component: RulePage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

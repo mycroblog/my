@@ -80,7 +80,7 @@ import { browserOf } from "./user-agent";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: what the screen shows, and the instance, from the cache when it has them. */
+/** What the route's loader reads: what the screen shows, and the instance, from the cache when it has them. */
 export async function loadSecuritySettings(data: AppData): Promise<void> {
   await Promise.all([
     loadSecurity(data),

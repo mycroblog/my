@@ -17,7 +17,7 @@ export const Route = createFileRoute("/moderation/accounts/$id/actions/")({
   loader: ({ context, params, location }) => {
     const search = searchOfQuery(location.searchStr);
     const cursor = search["cursor"] === "" ? undefined : search["cursor"];
-    return screenLoad(context, (data) =>
+    screenLoad(context, (data) =>
       loadUnderEntry(data, "accounts", async (d) => {
         await Promise.all([
           loadModeratedAccount(d, params.id),

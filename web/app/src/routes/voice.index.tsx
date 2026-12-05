@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/voice/")({
-  loader: ({ context }) => screenLoad(context, loadVoiceRooms),
+  loader: ({ context }) => {
+    screenLoad(context, loadVoiceRooms);
+  },
   component: VoiceRoomsScreen,
   // A place of the menu opens at its top, where the rooms come first.
   staticData: { scroll: "top" },

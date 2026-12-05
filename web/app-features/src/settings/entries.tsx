@@ -7,9 +7,9 @@
 //
 // What an entry's conditions read of the reader is one hook's (`useSettingsFacts`). A fact no screen of the app has
 // read before the menu paints (whether the reader may create invites) is read by the settings' loader
-// (`loadSettingsFacts`), so that the menu comes with every entry it has instead of gaining one a moment later; on the
-// app's first load, whose loader does not wait, the menu paints its entries once that fact is known
-// (`useSettingsFactsKnown`), or once it has waited long enough for it (menu.tsx).
+// (`loadSettingsFacts`), which does not wait for it: so that the menu comes with every entry it has instead of gaining
+// one a moment later, it paints its entries once that fact is known (`useSettingsFactsKnown`), or once it has waited
+// long enough for it (menu.tsx).
 
 import {
   loadInviteRight,
@@ -137,7 +137,7 @@ export type SettingsEntry = {
   readonly count?: (facts: SettingsFacts) => number | undefined;
   /** Its screen: a `SettingsScreen` of the design system, headed by the entry's glyph and name. */
   readonly Screen: ComponentType<SettingsEntryProps>;
-  /** Reads what its screen shows, for the route's loader to wait for. */
+  /** Reads what its screen shows, for the route's loader to start. */
   readonly load?: (data: AppData) => Promise<void>;
 };
 
@@ -283,7 +283,7 @@ function useSupportersOffered(): boolean {
 
 /**
  * Reads what the entries' conditions read that the app has not read by the time the settings open (whether the reader
- * may create invites), for the settings' loader to wait for.
+ * may create invites), for the settings' loader to start.
  */
 export async function loadSettingsFacts(data: AppData): Promise<void> {
   await loadInviteRight(data);

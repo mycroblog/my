@@ -15,7 +15,9 @@ import { ScreenHeading } from "../shell/heading";
 import { signInReturningTo } from "../sign-in";
 
 export const Route = createFileRoute("/about/supporters")({
-  loader: ({ context }) => screenLoad(context, loadSupporters),
+  loader: ({ context }) => {
+    screenLoad(context, loadSupporters);
+  },
   component: SupportersPage,
   // A page of its own opens at its top.
   staticData: { scroll: "top" },

@@ -17,7 +17,9 @@ export const Route = createFileRoute("/lists/")({
     const add = search["add"];
     return typeof add === "string" && add !== "" ? { create: true, add } : { create: true };
   },
-  loader: ({ context }) => screenLoad(context, loadLists),
+  loader: ({ context }) => {
+    screenLoad(context, loadLists);
+  },
   component: ListsScreen,
   // A place of the navigation opens at its top.
   staticData: { scroll: "top" },

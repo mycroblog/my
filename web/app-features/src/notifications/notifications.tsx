@@ -77,7 +77,7 @@ import { loadWaitingCount, WaitingRow } from "./waiting";
 type T = ReturnType<typeof stringsIn>["t"];
 
 /**
- * What the route's loader waits for: the first page of all the notifications, the read marker and the count of the
+ * What the route's loader reads: the first page of all the notifications, the read marker and the count of the
  * requests, from the cache unless a write marked them stale. A failure is left to the screen.
  */
 export async function loadNotifications(data: AppData): Promise<void> {

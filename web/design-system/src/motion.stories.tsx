@@ -27,7 +27,6 @@ const about: Record<TransitionKind, string> = {
   push: `deeper, to what the reader opened · ${transition.duration.push} ms`,
   pop: `back out of it · ${transition.duration.pop} ms`,
   modal: `raised over the screen · ${transition.duration.modal} ms`,
-  replace: `a sibling in its place · ${transition.duration.replace} ms`,
   none: "no motion",
 };
 

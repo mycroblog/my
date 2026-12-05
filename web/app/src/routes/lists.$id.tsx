@@ -13,7 +13,9 @@ import { SignedOut } from "../shell/signed-out";
 import { useBack } from "../shell/back";
 
 export const Route = createFileRoute("/lists/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadListTimeline(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadListTimeline(data, params.id));
+  },
   component: ListScreen,
   // Back on a list, the reader is where they left its timeline.
   staticData: { scroll: "restore" },

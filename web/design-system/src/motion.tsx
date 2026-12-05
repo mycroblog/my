@@ -1,14 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The kinds of change of screen and their motion (ADR-0025 §4, ADR-0110 P2): every change of screen is one of five
+// The kinds of change of screen and their motion (ADR-0025 §4, ADR-0110 P2): every change of screen is one of four
 // kinds, which the app chooses for each navigation; the design system moves the screen by the kind with a View
 // Transition (motion-css.ts holds the motion), and moves the shared elements a feature names from their place on the
 // old screen to their place on the new one.
 //
 // - `push`: deeper, to what the reader opened; `pop`: back out of it. They mirror in a right-to-left page.
 // - `modal`: a screen raised over the one the reader was on.
-// - `replace`: a sibling in place of the screen, as between the places of the navigation.
-// - `none`: no motion, as for the first screen or a change of the address alone.
+// - `none`: no motion, as for the first screen, a change of the address alone, or a change between the places of the
+//   navigation.
 //
 // A browser without View Transitions and their types, or a reader who asks for reduced motion, sees the new screen at
 // once, with no motion. Whether the browser has them is the platform's to say (@my/platform supportsViewTransitions,
@@ -17,9 +17,9 @@
 import type { ReactNode } from "react";
 import { timeTransition } from "./measure";
 
-export type TransitionKind = "push" | "pop" | "modal" | "replace" | "none";
+export type TransitionKind = "push" | "pop" | "modal" | "none";
 
-export const transitionKinds: readonly TransitionKind[] = ["push", "pop", "modal", "replace", "none"];
+export const transitionKinds: readonly TransitionKind[] = ["push", "pop", "modal", "none"];
 
 const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 

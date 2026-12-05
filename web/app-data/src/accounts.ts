@@ -88,7 +88,7 @@ export function cachedAccount(data: AppData, acct: string): Account | undefined 
 }
 
 /**
- * What a route's loader waits for of the account of a handle: nothing when the cache holds a copy of it, which the
+ * What a route's loader reads of the account of a handle: nothing when the cache holds a copy of it, which the
  * account's query (accountByIdQuery) starts from, else its lookup; either again when a write marked it stale. It
  * rejects with the server's problem.
  */

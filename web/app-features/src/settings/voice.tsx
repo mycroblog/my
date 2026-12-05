@@ -23,7 +23,7 @@ import { ReadingNotice, useDates } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader waits for: the first page of the rooms, from the cache when it has it. */
+/** What the route's loader reads: the first page of the rooms, from the cache when it has it. */
 export async function loadVoiceSettings(data: AppData): Promise<void> {
   await data.queryClient.infiniteQuery({ ...voiceHistoryQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

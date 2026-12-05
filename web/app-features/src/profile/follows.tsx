@@ -35,7 +35,7 @@ import { stringsIn } from "../locale";
 type T = ReturnType<typeof stringsIn>["t"];
 
 /**
- * What the route of an account's list waits for: the account of the handle, then the list's first page with the
+ * What the route of an account's list reads: the account of the handle, then the list's first page with the
  * reader's relationships with its accounts, and the reader's own account. A failure is left to the screen.
  */
 export async function loadFollows(data: AppData, acct: string, list: FollowsList): Promise<void> {

@@ -11,7 +11,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/apps/$id")({
-  loader: ({ context, params }) => screenLoad(context, (data) => loadOwnApp(data, params.id)),
+  loader: ({ context, params }) => {
+    screenLoad(context, (data) => loadOwnApp(data, params.id));
+  },
   component: AppScreen,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

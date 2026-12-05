@@ -11,10 +11,11 @@ import { searchOfQuery } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/jobs/list")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
-  loader: ({ context, location }) =>
+  loader: ({ context, location }) => {
     screenLoad(context, (data) =>
       loadUnderOperations(data, "jobs", (d) => loadJobList(d, searchOfQuery(location.searchStr))),
-    ),
+    );
+  },
   component: Page,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

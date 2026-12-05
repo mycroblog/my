@@ -11,7 +11,9 @@ import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/people")({
-  loader: ({ context }) => screenLoad(context, loadPeople),
+  loader: ({ context }) => {
+    screenLoad(context, loadPeople);
+  },
   component: PeopleScreen,
   // A place of the navigation opens at its top.
   staticData: { scroll: "top" },

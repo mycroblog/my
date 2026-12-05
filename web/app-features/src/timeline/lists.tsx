@@ -54,12 +54,12 @@ import { useNewPostsColumn } from "./new-posts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the index's loader waits for: the reader's lists, from the cache unless a write marked them stale. */
+/** What the index's loader reads: the reader's lists, from the cache unless a write marked them stale. */
 export async function loadLists(data: AppData): Promise<void> {
   await data.queryClient.query({ ...listsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }
 
-/** What a list's loader waits for: the list and its first page. */
+/** What a list's loader reads: the list and its first page. */
 export async function loadListTimeline(data: AppData, id: string): Promise<void> {
   await Promise.all([
     data.queryClient.query({ ...listQuery(data, id), staleTime: Infinity }),

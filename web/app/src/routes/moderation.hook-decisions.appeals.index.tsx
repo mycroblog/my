@@ -15,7 +15,7 @@ export const Route = createFileRoute("/moderation/hook-decisions/appeals/")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
   loader: ({ context, location }) => {
     const search = searchOfQuery(location.searchStr);
-    return screenLoad(context, (data) =>
+    screenLoad(context, (data) =>
       loadUnderEntry(data, "hook-decisions", (d) =>
         loadModeratedHookAppeals(
           d,

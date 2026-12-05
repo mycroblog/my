@@ -12,8 +12,9 @@ import logo from "../../../brand/Wordmark-Primary-Color.svg";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/settings/$topic")({
-  loader: ({ context, params }) =>
-    adminSubLoad(context, "manage_settings", (data) => loadAdminSettingsTopic(data, params.topic)),
+  loader: ({ context, params }) => {
+    adminSubLoad(context, "manage_settings", (data) => loadAdminSettingsTopic(data, params.topic));
+  },
   component: AdminSettingsTopicPage,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

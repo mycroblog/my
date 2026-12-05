@@ -10,7 +10,9 @@ import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
 export const Route = createFileRoute("/settings/account/move")({
-  loader: ({ context }) => screenLoad(context, loadAccountMoveSettings),
+  loader: ({ context }) => {
+    screenLoad(context, loadAccountMoveSettings);
+  },
   component: AccountMoveRoute,
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },

@@ -54,14 +54,14 @@ import { NotificationRow } from "./notifications";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the screen of the requests waits for: their first page, from the cache unless a write marked it stale. */
+/** What the screen of the requests reads: their first page, from the cache unless a write marked it stale. */
 export async function loadHeld(data: AppData): Promise<void> {
   await data.queryClient
     .infiniteQuery({ ...notificationRequestsQuery(data), staleTime: Infinity })
     .catch(() => undefined);
 }
 
-/** What the screen of an account's held-back notifications waits for: its request and its first page. */
+/** What the screen of an account's held-back notifications reads: its request and its first page. */
 export async function loadHeldOf(data: AppData, id: string): Promise<void> {
   await Promise.all([
     data.queryClient.query({ ...notificationRequestQuery(data, id), staleTime: Infinity }),
