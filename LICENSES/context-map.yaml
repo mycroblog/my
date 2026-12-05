@@ -1,3 +1,3 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-docs: ["docs/adr/0011-license.md#4-ブランドの画像"]
+docs: ["project/adr/0011-license.md#4-ブランドの画像"]
 checks: [docs]

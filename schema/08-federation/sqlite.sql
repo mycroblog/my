@@ -6,7 +6,7 @@
 
 -- ---------------------------------------------------------------------------------------------
 -- federation: inbox, delivery, and remote instances
--- (docs/architecture/federation.md). Owned by internal/app/federation.
+-- (project/architecture/federation.md). Owned by internal/app/federation.
 -- ---------------------------------------------------------------------------------------------
 
 -- Event: an activity accepted at an inbox, once per activity_uri (synthesized from the body's

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Package adr lists the Architecture Decision Records in docs/adr from the working tree.
+// Package adr lists the Architecture Decision Records in project/adr from the working tree.
 package adr
 
 import (
@@ -13,7 +13,7 @@ import (
 )
 
 // Dir is the directory of the ADRs, relative to the repository root.
-const Dir = "docs/adr"
+const Dir = "project/adr"
 
 var (
 	reFile   = regexp.MustCompile(`^(\d{4})-.*\.md$`)
@@ -29,7 +29,7 @@ type ADR struct {
 	Path   string
 }
 
-// List reads every docs/adr/NNNN-*.md under root, ordered by number then file name.
+// List reads every project/adr/NNNN-*.md under root, ordered by number then file name.
 func List(root string) ([]ADR, error) {
 	entries, err := os.ReadDir(filepath.Join(root, Dir))
 	if err != nil {

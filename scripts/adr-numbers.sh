@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Fails when two files in docs/adr share a number, as two pull requests that each add an ADR can (ADR-0081),
-# or when a file uses a number docs/adr/aliases.yaml retired, which old issues and pull requests still mean.
+# Fails when two files in project/adr share a number, as two pull requests that each add an ADR can (ADR-0081),
+# or when a file uses a number project/adr/aliases.yaml retired, which old issues and pull requests still mean.
 # The pull request that entered the merge queue later renumbers its ADR.
-# Usage: scripts/adr-numbers.sh [dir]   (default: docs/adr)
+# Usage: scripts/adr-numbers.sh [dir]   (default: project/adr)
 set -euo pipefail
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-dir="${1:-$root/docs/adr}"
+dir="${1:-$root/project/adr}"
 
 dups="$(find "$dir" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.md' -printf '%f\n' | cut -c1-4 | sort | uniq -d)"
 if [[ -n "$dups" ]]; then

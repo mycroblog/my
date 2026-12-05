@@ -20,7 +20,7 @@
 #   role-hook.sh ts-test-developer  open paths only, and edits the test paths and its own knowledge only.
 #       test paths  go: *_test.go, testdata/, pkg/testkit/, internal/flowtest/, test/;
 #                   ts: *.test.ts(x), *.spec.ts(x), and the test/, fixtures/ and e2e/ directories under web/ and pkg/
-#       open paths  the test paths, its knowledge, docs/adr/, AGENTS.md, CLAUDE.md, the OpenAPI spec (api/spec/), the
+#       open paths  the test paths, its knowledge, project/adr/, AGENTS.md, CLAUDE.md, the OpenAPI spec (api/spec/), the
 #                   generated types of pkg/mykit (*.gen.go, *.gen.ts), and for ts the stories (*.stories.tsx)
 #     Glob lists names only and is allowed. Bash runs only these commands, joined by && || ; | & or a newline, with no
 #     command substitution and no redirection but to /dev/null or between streams: cd, ls, pwd, mkdir; head, tail, wc,
@@ -49,7 +49,7 @@ open_path() {
   local role=$1 lang=$2 p=$3
   [[ -n $p && $p != *..* ]] || return 1
   test_path "$lang" "$p" && return 0
-  [[ $p =~ (^|/)\.claude/knowledge/$role/ || $p =~ (^|/)docs/adr/[^/]+$ || $p =~ (^|/)(AGENTS|CLAUDE)\.md$ ||
+  [[ $p =~ (^|/)\.claude/knowledge/$role/ || $p =~ (^|/)project/adr/[^/]+$ || $p =~ (^|/)(AGENTS|CLAUDE)\.md$ ||
     $p =~ (^|/)api/spec/ || $p =~ (^|/)pkg/mykit/(.+/)?[^/]+\.gen\.(go|ts)$ ]] && return 0
   [[ $lang == ts && $p =~ \.stories\.tsx$ ]]
 }

@@ -88,7 +88,7 @@ catalog "$tmp/site"
 # stories: the components whose story file, or a file of the same name next to it, changed, in the order of the
 # catalog; not button-group for button.tsx, nothing outside web/, and no title that is not plain characters.
 printf '%s\n' web/design-system/src/button.tsx web/design-system/src/tokens.css web/app/src/home.stories.tsx \
-  web/design-system/src/other.tsx docs/adr/0165-ui-preview.md 'web/../design-system/src/button-group.tsx' >"$tmp/changed"
+  web/design-system/src/other.tsx project/adr/0165-ui-preview.md 'web/../design-system/src/button-group.tsx' >"$tmp/changed"
 got="$("$script" stories "$tmp/site" "$url" "$tmp/changed")"
 want="$(printf '%s\n' 'The components and the screens it changes, in the order of the catalog:' '' \
   "- [Tokens/Type]($url/?path=/story/tokens-type--type)" \

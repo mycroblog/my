@@ -90,7 +90,7 @@ Allow: /
 | クライアント API・AP の JSON・`/.well-known/` | `X-Robots-Tag: noindex` | 付けない（robots.txt で足りる） |
 
 - 外枠の ETag には、表明の値（サーバーの設定と持ち主の設定）を含める（ADR-0028 の「投稿の版」と同じ扱い）。
-- `noindex` はリンクプレビューを止めない（ADR-0028 と [link-previews.md](../operations/link-previews.md) のとおり）。
+- `noindex` はリンクプレビューを止めない（ADR-0028 と [link-previews.md](../../docs/operations/link-previews.md) のとおり）。
 - メディアは持ち主がキーに無く、CDN が直接返す構成もあるので、**持ち主ごとの AI の拒否はメディアに及ばない**。サーバー単位の表明は robots.txt で全体に効く。
   CDN でヘッダーを付ける方法をデプロイ文書に書く。
 

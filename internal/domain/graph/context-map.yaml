@@ -1,2 +1,2 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-docs: ["docs/adr/0020-data-modeling-principles.md"]
+docs: ["project/adr/0020-data-modeling-principles.md"]

@@ -1,11 +1,11 @@
 # testkit
 
 Port contract test suites, deterministic fakes (`Clock`, `IDGenerator`), and fixtures for adapter authors and for this
-repository's own tests ([ADR-0015](../../docs/adr/0015-testing-strategy.md)).
+repository's own tests ([ADR-0015](../../project/adr/0015-testing-strategy.md)).
 
 ## Layout
 
-The contracts are split by module ([ADR-0153](../../docs/adr/0153-test-boundaries.md) §3), so that a change to one
+The contracts are split by module ([ADR-0153](../../project/adr/0153-test-boundaries.md) §3), so that a change to one
 module's contracts reruns only the tests that use them:
 
 - `pkg/testkit/<module>test` holds the port contracts of one module of `internal/app`, the module whose port the
@@ -21,7 +21,7 @@ module's contracts reruns only the tests that use them:
 ## PostgreSQL test databases
 
 `pgtest.NewDatabase(t)` (package `pkg/testkit/pgtest`) returns the URL of a new database with the product schema, copied
-from a template database on one server per test binary ([ADR-0015](../../docs/adr/0015-testing-strategy.md)).
+from a template database on one server per test binary ([ADR-0015](../../project/adr/0015-testing-strategy.md)).
 The server is pgmem, PostgreSQL in memory inside the test process, unless `TEST_POSTGRES_URL` names an existing server
 or `TEST_POSTGRES=container` starts a container with testcontainers-go (`scripts/task.sh go:test-postgres`). The package's `TestMain`
 calls `os.Exit(pgtest.Main(m))` so that the server stops after the tests.
@@ -74,10 +74,10 @@ skipped.
 ## A whole server in the test process
 
 testkit holds no server: it depends only on application ports and domain types, never on the composition root
-(depguard, [ADR-0002](../../docs/adr/0002-modular-monolith-hexagonal.md)). The tests that drive the whole server over
+(depguard, [ADR-0002](../../project/adr/0002-modular-monolith-hexagonal.md)). The tests that drive the whole server over
 HTTP, such as the integration tests of the client libraries in `pkg/mykit/integration`
-([ADR-0093](../../docs/adr/0093-api-client-library-mykit.md) §8) and `pkg/mybot/integration`
-([ADR-0093](../../docs/adr/0093-api-client-library-mykit.md) §18), use `internal/platform/platformtest`:
+([ADR-0093](../../project/adr/0093-api-client-library-mykit.md) §8) and `pkg/mybot/integration`
+([ADR-0093](../../project/adr/0093-api-client-library-mykit.md) §18), use `internal/platform/platformtest`:
 `platformtest.Start(t, opts)` builds the App on a new SQLite database with the schema applied and serves it with
 `platform.Serve` on a free local port until the test ends, `User` creates a user, and `AuthorizationCode` issues the
 code that the web client's authorization page would, for the client to exchange at `POST /oauth/token`.
@@ -86,7 +86,7 @@ code that the web client's authorization page would, for the client to exchange 
 ## Federation fixtures
 
 `fixtures/federation/` holds AS2 documents (activities, objects, actors) that other implementations send, for the
-regression tests of [ADR-0006 §3](../../docs/adr/0006-federation-protocol-scope.md).
+regression tests of [ADR-0006 §3](../../project/adr/0006-federation-protocol-scope.md).
 `testkit.FederationFixtures()` returns them and `testkit.FederationFixturesFS()` exposes the tree.
 
 ### Layout

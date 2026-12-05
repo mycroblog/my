@@ -2,7 +2,7 @@
 
 For coding agents working in this repository. This file is an index and a list of traps: it holds only what no
 check, tool, or code can tell you. The rules of an area reach you from the check that enforces them, when you break
-them ([ADR-0000](docs/adr/0000-record-architecture-decisions.md) §6).
+them ([ADR-0000](project/adr/0000-record-architecture-decisions.md) §6).
 
 **mycroblog** is the project and the service, a microblog for the fediverse that starts small and grows with its
 community. This repository builds **`my`**, its ActivityPub server in Go, with a TypeScript web client under `web/`.
@@ -12,9 +12,9 @@ Prose says mycroblog for the project and the service and `my` for the server sof
 
 | What | Where |
 | --- | --- |
-| Decisions | [docs/adr/](docs/adr/README.md): Accepted ADRs are binding, Proposed ADRs are not yet decisions |
-| Scope, requirements (`FR-xxx`, `NFR-xxx`) | [docs/requirements/](docs/requirements/00-vision.md) |
-| Architecture | [docs/architecture/](docs/architecture/overview.md) |
+| Decisions | [project/adr/](project/adr/README.md): Accepted ADRs are binding, Proposed ADRs are not yet decisions |
+| Scope, requirements (`FR-xxx`, `NFR-xxx`) | [project/requirements/](project/requirements/00-vision.md) |
+| Architecture | [project/architecture/](project/architecture/overview.md) |
 | Tasks | GitHub issues and milestones of `mycroblog/my` |
 | The procedure | [/work-on-issue](.claude/skills/work-on-issue/SKILL.md) |
 

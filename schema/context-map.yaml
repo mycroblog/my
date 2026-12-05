@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-docs: ["docs/adr/0020-data-modeling-principles.md", "docs/adr/0023-declarative-schema-management.md"]
+docs: ["project/adr/0020-data-modeling-principles.md", "project/adr/0023-declarative-schema-management.md"]
 userdocs: ["docs/operations/privacy-policy-template.md", "docs/operations/processing-record-template.md"]
 checks: [go, schema]
 shared: true

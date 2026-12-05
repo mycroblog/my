@@ -32,7 +32,7 @@ for PostgreSQL, against the `public` schema of the target database). The same li
 
 ## Conventions
 
-Tables follow [ADR-0020](../docs/adr/0020-data-modeling-principles.md), and each module's data model is the package
+Tables follow [ADR-0020](../project/adr/0020-data-modeling-principles.md), and each module's data model is the package
 comment of its Go packages. There are no foreign keys: references between tables are logical, and contract tests keep
 them consistent.
 

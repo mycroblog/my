@@ -1,2 +1,2 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-docs: ["internal/app/gathering/doc.go", "docs/adr/0161-events.md"]
+docs: ["internal/app/gathering/doc.go", "project/adr/0161-events.md"]

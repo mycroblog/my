@@ -33,9 +33,9 @@ func TestList(t *testing.T) {
 		t.Fatal(err)
 	}
 	want := []ADR{
-		{Number: "0001", Title: "一つ目", Status: "Accepted", Path: "docs/adr/0001-a.md"},
-		{Number: "0002", Title: "二つ目", Status: "Superseded", Path: "docs/adr/0002-b.md"},
-		{Number: "0003", Title: "三つ目", Status: "Proposed", Path: "docs/adr/0003-c.md"},
+		{Number: "0001", Title: "一つ目", Status: "Accepted", Path: "project/adr/0001-a.md"},
+		{Number: "0002", Title: "二つ目", Status: "Superseded", Path: "project/adr/0002-b.md"},
+		{Number: "0003", Title: "三つ目", Status: "Proposed", Path: "project/adr/0003-c.md"},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("List = %+v, want %+v", got, want)

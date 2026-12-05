@@ -599,8 +599,8 @@ func maintainerTermsOf(d *document, terms map[string]*regexp.Regexp) []Finding {
 }
 
 var (
-	designDirs = []string{"docs/adr/", "docs/requirements/", "docs/architecture/"}
-	reGitHub   = regexp.MustCompile(`^https?://github\.com/mycroblog/my/(?:issues|pull|discussions)/\d+|^https?://github\.com/mycroblog/my/(?:blob|tree)/[^/]+/docs/(?:adr|requirements|architecture)/`)
+	designDirs = []string{"project/adr/", "project/requirements/", "project/architecture/"}
+	reGitHub   = regexp.MustCompile(`^https?://github\.com/mycroblog/my/(?:issues|pull|discussions)/\d+|^https?://github\.com/mycroblog/my/(?:blob|tree)/[^/]+/project/(?:adr|requirements|architecture)/`)
 	reCiteADR  = regexp.MustCompile(`\bADR-\d{4}\b`)
 	reCiteReq  = regexp.MustCompile(`\b(?:NFR-[A-Z]+-\d+|NFR-\d{3}|FR-\d{3})\b`)
 	reCiteNum  = regexp.MustCompile(`(?:^|[\s(（、,])(#\d{1,5})\b`)

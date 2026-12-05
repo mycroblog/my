@@ -238,7 +238,7 @@ LLM を翻訳の提供元にしない。どの版でも同梱しない。
 後続の作業:
 
 - #2232: `docs/operations/privacy-policy-template.md` と `processing-record-template.md`（§6）。
-- #2231: `docs/architecture/overview.md` のモジュール一覧。
+- #2231: `project/architecture/overview.md` のモジュール一覧。
 
 ## Open Questions / 要検証
 

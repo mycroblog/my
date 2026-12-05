@@ -26,7 +26,7 @@ TypeScript は `bun fmt` で整形する。依存は Dependabot で検知し更�
 | クライアントのルートの木（`routeTree.gen.ts`）とトークンの一覧 | **コミットしない** | 同上 |
 | `server` の疑似ロケール（`locales/{en-XA,ar-XB}/server/`） | コミットする（Go が読む） | `task i18n:gen` |
 | `client` の疑似ロケール（`locales/{en-XA,ar-XB}/client/`） | **コミットしない** | 開発の起動・E2E・クライアントのビルドの前 |
-| ADR の索引（`docs/adr/README.md` の表） | **持たない**（§3） | — |
+| ADR の索引（`project/adr/README.md` の表） | **持たない**（§3） | — |
 
 - コミットしない生成物は `.gitignore` に入れる。生成のタスクは `sources` と `generates` を宣言する（§4）。
   使う側のタスク（`web:build`・`i18n:test` など）は、生成のタスクを `deps` に持つ。入力が変わっていなければ、生成は飛ぶ。
@@ -48,8 +48,8 @@ Go が整形するのは `client` 以外の名前空間だけである（Go の�
 ### 3. ADR の索引と番号
 
 - README に表を持たず、運用の規則だけを残す。一覧は `scripts/agentkit.sh adr list`（番号・タイトル・Status。`--status Proposed` で絞る）で見る。
-  GitHub では、ディレクトリの一覧とコード検索（`path:docs/adr "Status: Proposed"`）で見る。
-- `scripts/adr-new.sh` は、作業ツリー・`docs/adr/aliases.yaml` の廃番・開いている PR（`gh pr list` と `gh pr diff --name-only`）にある ADR の番号の最大に 1 を足して番号を選ぶ。
+  GitHub では、ディレクトリの一覧とコード検索（`path:project/adr "Status: Proposed"`）で見る。
+- `scripts/adr-new.sh` は、作業ツリー・`project/adr/aliases.yaml` の廃番・開いている PR（`gh pr list` と `gh pr diff --name-only`）にある ADR の番号の最大に 1 を足して番号を選ぶ。
   それでも重なったときに備え、Merge Queue の `repo` ジョブで番号の重複を検査する。重なったら、後から並んだ PR が番号を付け直す。
 
 ### 4. タスクの実行器: go-task
