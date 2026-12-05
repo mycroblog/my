@@ -7,7 +7,7 @@ from Let's Encrypt ([Serving HTTPS from the server](running.md#serving-https-fro
 
 You need:
 
-- **The host**: Debian 12 or 13, or Ubuntu 24.04, on `amd64` or `arm64`, that you reach over SSH as a user who can `sudo`.
+- **The host**: Debian 12 or 13, or Ubuntu 24.04 or 26.04, on `amd64` or `arm64`, that you reach over SSH as a user who can `sudo`.
 - **The control machine**: `ansible-core` 2.15 or later. The playbook uses its built-in modules only.
 - **A domain** whose DNS points at the host, with ports 80 and 443 open to the internet.
 
