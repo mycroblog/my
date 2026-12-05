@@ -61,10 +61,11 @@
 2. **把数据移出去。** 数据库使用 PostgreSQL，媒体使用 S3 兼容存储桶或 Google Cloud Storage，并在媒体前面放置 CDN。服务器仍是一个进程，但不再依赖单块磁盘，下一阶段的多个进程也可以共享这些数据。如果可以，请在首次启动前做出决定：之后再把数据从 SQLite 和文件系统迁出是一项单独的工作（[需要备份的内容](backup.md#what-to-back-up)列出了需要迁移的内容）。
 3. **横向扩展。** 用 `role = web` 的进程处理请求，用 `role = worker` 的进程处理任务，按各自需要运行任意数量，并按任务类型拆分 worker（[拆分 worker](running.md#splitting-workers-by-job-type)）。有多个进程时，实时流需要一个能到达每个进程的代理（`postgres`、`valkey`、`sns` 或 `pubsub`），键值存储也应当共享（`db` 或 `valkey`），因为 `memory` 会让每个进程的速率限制和对重复发送的写入请求的应答彼此独立。任务队列继续留在 PostgreSQL 中，或迁移到 Google Cloud Tasks（[Cloud Tasks](running.md#cloud-tasks)）。
 
-<!-- source: ways-to-deploy eeb6d182d4dc -->
+<!-- source: ways-to-deploy 29f149be6aef -->
 ## 部署方式
 
 - 在一台机器上使用 **[Docker Compose](deploy-docker-compose.md)**：第一阶段，或者配合 PostgreSQL 和存储桶的第二阶段。
+- 在一台不使用容器的 VPS 上使用 **[Ansible](deploy-ansible.md)**：把发布版的二进制文件作为 systemd 服务运行。
 - **[Google Cloud](deploy-google-cloud.md)**：在 Cloud Run 上运行 `role = all`，PostgreSQL 使用 Neon 之类的服务，媒体存放在 Cloud Storage，任务使用 Cloud Tasks，流使用 Pub/Sub，没有人使用服务器时不运行任何实例。
 - **[AWS](deploy-aws.md)**：在 ECS Fargate 上运行 `role = all`，PostgreSQL 使用 Neon 之类的服务，媒体存放在 S3，任务放在数据库中，流使用 SNS。
 
