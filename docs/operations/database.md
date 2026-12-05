@@ -83,7 +83,7 @@ docker run --rm -e MY_DATABASE=postgres -e MY_DATABASE_URL='postgres://my:...@db
 
 ## The connection pool
 
-PostgreSQL's pool follows the `pool_*` parameters of `database_url`: `pool_max_conns` (by default the greater of 4 and the CPU count) and `pool_min_conns`, the connections it keeps when nothing is asked, with `pool_max_conn_idle_time` (30 minutes) closing the rest. Set `pool_min_conns` for an instance whose requests come far apart, or each one opens a connection.
+PostgreSQL's pool follows the `pool_*` parameters of `database_url`: `pool_max_conns` (by default the greater of 4 and the CPU count) and `pool_min_conns`, the connections it keeps when nothing is asked, with `pool_max_conn_idle_time` (30 minutes) closing the rest. Set `pool_min_conns` for an instance whose requests come far apart, or each one opens a connection. A page of posts (a timeline, the notifications) reads from the database on up to half the pool's connections at once, at most 8, so that its reads cost fewer round trips: a `pool_max_conns` of 16 gives a page all 8, and the default 4 only 2.
 
 SQLite takes `pool_max_conns` too, by the same default, and `pool_max_idle_conns`, the most idle connections it keeps, a ceiling and not a floor like `pool_min_conns` (by default all of them, and none is closed by time, so a quiet instance answers at once). A new connection parses the schema before its first query, which is why the pool keeps its connections.
 
