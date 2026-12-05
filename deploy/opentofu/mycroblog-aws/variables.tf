@@ -295,9 +295,14 @@ variable "media" {
 }
 
 variable "kv" {
-  description = "The store of caches and rate limits. db (recommended) keeps them in the database; elasticache creates ElastiCache Serverless for Valkey in the private subnets, which bills while idle; external reads a Valkey URL from a secret you fill, and with tls_ca the CA of its certificate from another."
+  description = "The store of caches and rate limits. db (recommended) keeps them in the database; elasticache creates ElastiCache Serverless for Valkey in the private subnets, which bills while idle, bounded by max_data_storage_gb (5) and max_ecpu_per_second (5000), with snapshot_retention_days of daily snapshots (none by default); external reads a Valkey URL from a secret you fill, and with tls_ca the CA of its certificate from another."
   type = object({
     kind = optional(string, "db")
+
+    # elasticache
+    max_data_storage_gb     = optional(number, 5)
+    max_ecpu_per_second     = optional(number, 5000)
+    snapshot_retention_days = optional(number, 0)
 
     # external
     tls_ca     = optional(bool, false)
@@ -393,7 +398,7 @@ variable "kek" {
 # The server
 
 variable "service" {
-  description = "Size and count of the tasks of the ECS service, which serves traffic and, without workers, runs every job. AWS bills a task for as long as it runs, idle or not: nothing here scales to zero."
+  description = "Size and count of the tasks of the ECS service, which serves traffic and, without workers, runs every job. AWS bills a task for as long as it runs, idle or not: nothing here scales to zero. cpu and memory_mib must be a pair that Fargate runs. desired_count is the count at creation: an apply leaves the running count alone afterwards, so that you scale it in ECS or with a scaling policy of your own, and more than one task needs a stream other than hub."
   type = object({
     cpu                        = optional(number, 256)
     memory_mib                 = optional(number, 1024)

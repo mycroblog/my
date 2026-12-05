@@ -74,3 +74,42 @@ run "no_subnet_fails" {
 
   expect_failures = [var.network]
 }
+
+run "the_usage_is_limited_and_nothing_is_snapshot" {
+  command = plan
+
+  assert {
+    condition     = aws_elasticache_serverless_cache.valkey.cache_usage_limits[0].data_storage[0].maximum == 5 && aws_elasticache_serverless_cache.valkey.cache_usage_limits[0].ecpu_per_second[0].maximum == 5000
+    error_message = "the cache must be limited by default, so that its bill is bounded"
+  }
+
+  assert {
+    condition     = aws_elasticache_serverless_cache.valkey.snapshot_retention_limit == 0
+    error_message = "the cache must keep no snapshot by default"
+  }
+}
+
+run "other_limits_and_snapshots" {
+  command = plan
+
+  variables {
+    max_data_storage_gb     = 20
+    max_ecpu_per_second     = 10000
+    snapshot_retention_days = 1
+  }
+
+  assert {
+    condition     = aws_elasticache_serverless_cache.valkey.cache_usage_limits[0].data_storage[0].maximum == 20 && aws_elasticache_serverless_cache.valkey.cache_usage_limits[0].ecpu_per_second[0].maximum == 10000 && aws_elasticache_serverless_cache.valkey.snapshot_retention_limit == 1
+    error_message = "the limits and the retention must reach the cache"
+  }
+}
+
+run "a_limit_below_what_aws_takes_fails" {
+  command = plan
+
+  variables {
+    max_ecpu_per_second = 500
+  }
+
+  expect_failures = [var.max_ecpu_per_second]
+}

@@ -51,6 +51,42 @@ variable "network" {
   }
 }
 
+variable "max_data_storage_gb" {
+  description = "The most data the cache may hold, in GB, from 1 to 5000. A serverless cache bills by what it holds, so a client that writes without bound stops here, where it would otherwise bill without one."
+  type        = number
+  default     = 5
+  nullable    = false
+
+  validation {
+    condition     = var.max_data_storage_gb >= 1 && var.max_data_storage_gb <= 5000 && floor(var.max_data_storage_gb) == var.max_data_storage_gb
+    error_message = "max_data_storage_gb must be a whole number from 1 to 5000."
+  }
+}
+
+variable "max_ecpu_per_second" {
+  description = "The most ElastiCache Processing Units the cache may use each second, from 1000 to 15000000. Requests above it are throttled."
+  type        = number
+  default     = 5000
+  nullable    = false
+
+  validation {
+    condition     = var.max_ecpu_per_second >= 1000 && var.max_ecpu_per_second <= 15000000 && floor(var.max_ecpu_per_second) == var.max_ecpu_per_second
+    error_message = "max_ecpu_per_second must be a whole number from 1000 to 15000000."
+  }
+}
+
+variable "snapshot_retention_days" {
+  description = "How many days of daily snapshots to keep, up to 35. 0, the default, keeps none: the cache holds caches and rate limits, which the server builds again."
+  type        = number
+  default     = 0
+  nullable    = false
+
+  validation {
+    condition     = var.snapshot_retention_days >= 0 && var.snapshot_retention_days <= 35 && floor(var.snapshot_retention_days) == var.snapshot_retention_days
+    error_message = "snapshot_retention_days must be a whole number from 0 to 35."
+  }
+}
+
 resource "aws_security_group" "cache" {
   name_prefix = "${var.name}-cache-"
   description = "The cache of ${var.name}: only its clients reach it."
@@ -95,6 +131,18 @@ resource "aws_elasticache_serverless_cache" "valkey" {
   engine             = "valkey"
   subnet_ids         = var.network.private_subnet_ids
   security_group_ids = [aws_security_group.cache.id]
+
+  cache_usage_limits {
+    data_storage {
+      maximum = var.max_data_storage_gb
+      unit    = "GB"
+    }
+    ecpu_per_second {
+      maximum = var.max_ecpu_per_second
+    }
+  }
+
+  snapshot_retention_limit = var.snapshot_retention_days
 }
 
 output "platform" {

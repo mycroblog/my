@@ -349,8 +349,11 @@ module "media_s3_compatible" {
 module "kv_elasticache" {
   source = "../modules/internal/kv-aws-elasticache"
 
-  name    = "${var.name}-valkey"
-  network = var.kv.kind == "elasticache" ? local.network : local.unused.network
+  name                    = "${var.name}-valkey"
+  network                 = var.kv.kind == "elasticache" ? local.network : local.unused.network
+  max_data_storage_gb     = var.kv.max_data_storage_gb
+  max_ecpu_per_second     = var.kv.max_ecpu_per_second
+  snapshot_retention_days = var.kv.snapshot_retention_days
 
   lifecycle {
     enabled = var.kv.kind == "elasticache"
