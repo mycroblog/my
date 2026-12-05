@@ -47,10 +47,10 @@ func NewAccountPolicy(repo Repository, accounts AccountDomains, clock kernel.Clo
 // least recently used going first.
 const AccountDomainsRemembered = 10_000
 
-// domainMemory remembers the domains of accounts by ID, at most max of them, the least recently
+// domainMemory remembers the domains of accounts by ID, at most limit of them, the least recently
 // used going first. The requests of a process share it.
 type domainMemory struct {
-	max int
+	limit int
 
 	mu      sync.Mutex
 	entries map[string]*list.Element
@@ -59,8 +59,8 @@ type domainMemory struct {
 
 type domainEntry struct{ id, domain string }
 
-func newDomainMemory(max int) *domainMemory {
-	return &domainMemory{max: max, entries: map[string]*list.Element{}, lru: list.New()}
+func newDomainMemory(limit int) *domainMemory {
+	return &domainMemory{limit: limit, entries: map[string]*list.Element{}, lru: list.New()}
 }
 
 // lookUp returns the remembered domains of ids, by ID, and the IDs it does not remember.
@@ -92,7 +92,7 @@ func (m *domainMemory) remember(domainOf map[string]string) {
 		}
 		m.entries[id] = m.lru.PushFront(domainEntry{id: id, domain: d})
 	}
-	for m.lru.Len() > m.max {
+	for m.lru.Len() > m.limit {
 		last := m.lru.Back()
 		m.lru.Remove(last)
 		delete(m.entries, last.Value.(domainEntry).id)

@@ -14,9 +14,7 @@ import (
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appmoderation "github.com/mycroblog/my/internal/app/moderation"
 	"github.com/mycroblog/my/internal/app/uow"
-	"github.com/mycroblog/my/internal/domain/account"
 	"github.com/mycroblog/my/internal/domain/moderation"
-	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // restrictionRepo is an appmoderation.Repository with the restrictions in effect of accounts and
@@ -162,10 +160,6 @@ func (d batchDomains) AccountDomains(_ context.Context, ids []string) (map[strin
 	return out, nil
 }
 
-func memoryClock() *testkit.Clock {
-	return testkit.NewClock(time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC))
-}
-
 // sameRestrictions compares restrictions as sets, a missing entry being none.
 func sameRestrictions(got, want []moderation.Restriction) bool {
 	set := func(rs []moderation.Restriction) []moderation.Restriction {
@@ -191,7 +185,7 @@ func memoryFixture() (*restrictionRepo, map[string]string, map[string][]moderati
 	repo.restrictAccount("local", moderation.RestrictPost)
 	domains := map[string]string{
 		"spammer": "spam.example",
-		"local":   account.LocalDomain,
+		"local":   "", // a local account: account.LocalDomain
 		"friend":  "ok.example",
 	}
 	want := map[string][]moderation.Restriction{
@@ -222,7 +216,7 @@ func TestRestrictionsOfRemembersDomains(t *testing.T) {
 			t.Parallel()
 			repo, domains, want := memoryFixture()
 			accounts := newCountingDomains(domains)
-			policy := appmoderation.NewAccountPolicy(repo, c.accounts(accounts), memoryClock())
+			policy := appmoderation.NewAccountPolicy(repo, c.accounts(accounts), nowClock{})
 
 			first, err := policy.RestrictionsOf(t.Context(), ids)
 			if err != nil {
@@ -267,7 +261,7 @@ func TestRestrictionsRemembersDomain(t *testing.T) {
 	t.Parallel()
 	repo, domains, want := memoryFixture()
 	accounts := newCountingDomains(domains)
-	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, memoryClock())
+	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, nowClock{})
 
 	for range 2 {
 		got, err := policy.Restrictions(t.Context(), "spammer")
@@ -296,7 +290,7 @@ func TestRestrictionsOfReadsOnlyMissingDomains(t *testing.T) {
 	t.Parallel()
 	repo, domains, want := memoryFixture()
 	accounts := newCountingDomains(domains)
-	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, memoryClock())
+	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, nowClock{})
 
 	if _, err := policy.RestrictionsOf(t.Context(), []string{"spammer"}); err != nil {
 		t.Fatal(err)
@@ -326,7 +320,7 @@ func TestRestrictionsOfReadsUnknownAccountsAgain(t *testing.T) {
 		repo, domains, _ := memoryFixture()
 		repo.restrictAccount("ghost", moderation.RestrictLogin)
 		accounts := newCountingDomains(domains)
-		policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, memoryClock())
+		policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, nowClock{})
 		ids := []string{"spammer", "ghost", "phantom"}
 		for i := range 2 {
 			got, err := policy.RestrictionsOf(t.Context(), ids)
@@ -348,7 +342,7 @@ func TestRestrictionsOfReadsUnknownAccountsAgain(t *testing.T) {
 		repo, domains, _ := memoryFixture()
 		repo.restrictAccount("ghost", moderation.RestrictLogin)
 		accounts := newCountingDomains(domains)
-		policy := appmoderation.NewAccountPolicy(repo, accounts, memoryClock())
+		policy := appmoderation.NewAccountPolicy(repo, accounts, nowClock{})
 		for i := range 2 {
 			got, err := policy.Restrictions(t.Context(), "ghost")
 			if err != nil || !sameRestrictions(got, []moderation.Restriction{moderation.RestrictLogin}) {
@@ -367,7 +361,7 @@ func TestRestrictionsOfRemembersNothingOnError(t *testing.T) {
 	t.Parallel()
 	repo, domains, want := memoryFixture()
 	accounts := newCountingDomains(domains)
-	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, memoryClock())
+	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, nowClock{})
 	ids := []string{"spammer", "local", "friend"}
 	broken := errors.New("database is down")
 
@@ -398,7 +392,7 @@ func TestRestrictionsOfSeesNewRestrictions(t *testing.T) {
 	t.Parallel()
 	repo, domains, want := memoryFixture()
 	accounts := newCountingDomains(domains)
-	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, memoryClock())
+	policy := appmoderation.NewAccountPolicy(repo, batchDomains{accounts}, nowClock{})
 	ids := []string{"spammer", "local", "friend"}
 
 	got, err := policy.RestrictionsOf(t.Context(), ids)
@@ -439,7 +433,7 @@ func TestRestrictionsRemembersBoundedDomains(t *testing.T) {
 		domains[id(i)] = fmt.Sprintf("d%d.example", i%7)
 	}
 	accounts := newCountingDomains(domains)
-	policy := appmoderation.NewAccountPolicy(newRestrictionRepo(), batchDomains{accounts}, memoryClock())
+	policy := appmoderation.NewAccountPolicy(newRestrictionRepo(), batchDomains{accounts}, nowClock{})
 	ctx := t.Context()
 	restrictions := func(i int) {
 		t.Helper()
