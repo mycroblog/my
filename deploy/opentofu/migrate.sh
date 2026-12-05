@@ -55,13 +55,22 @@ wait_gcp_cloud_run() {
 }
 
 # wait_aws_ecs MIGRATION waits until no task of the migration's family is running. The family runs nothing but the migration,
-# and a task that is still starting counts too, by its desired status.
+# and a task that is still starting counts too, by its desired status. It first checks that the CLI's credentials are of the
+# cluster's account: the CLI takes those of the environment, never the assume_role of the apply's provider.
 wait_aws_ecs() {
-  local region cluster family running waited=0
+  local region cluster family account caller running waited=0
   region="$(jq -er .region <<< "$1")" || return 1
   cluster="$(jq -er .cluster <<< "$1")" || return 1
   family="$(jq -er .task_definition <<< "$1")" || return 1
   # An ARN, arn:aws:ecs:<region>:<account>:task-definition/<family>:<revision>, or the family alone.
+  if [[ "$family" == arn:* ]]; then
+    account="$(cut -d: -f5 <<< "$family")"
+    caller="$(aws sts get-caller-identity --query Account --output text)" || return 1
+    if [ "$caller" != "$account" ]; then
+      echo "migrate.sh: the aws CLI runs as the account $caller, but the cluster $cluster is in $account. The migration takes the credentials of the environment, not the assume_role of the aws provider: apply with credentials of $account, such as AWS_PROFILE." >&2
+      return 1
+    fi
+  fi
   family="${family##*/}"
   family="${family%%:*}"
   while :; do

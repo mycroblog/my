@@ -54,6 +54,7 @@ if [ -n "${FAIL_ON:-}" ]; then
   case "$*" in *"$FAIL_ON"*) exit "${FAIL_CODE:-1}" ;; esac
 fi
 case "$*" in
+  "sts get-caller-identity"*) echo "${CALLER_ACCOUNT:-1}" ;;
   # The tasks of the migration still running: two for the first $RUNNING_POLLS reads, then none, which the CLI prints as None.
   "ecs list-tasks"*"--desired-status RUNNING"*)
     polls="$(cat "$CALLS.polls" 2> /dev/null || echo 0)"
@@ -244,6 +245,14 @@ last_wait="$(grep -n '^ecs list-tasks' "$CALLS" | tail -n 1 | cut -d: -f1)"
 grep -q 'waiting for t0 t1 of my-migrate' "$tmp/out" || fail "ecs migrate did not say what it waits for: $(cat "$tmp/out")"
 if FAIL_ON='ecs list-tasks' ecs_migrate --version 0.2.0; then fail "ecs migrate went on although it could not see the running tasks"; fi
 if grep -q '^ecs run-task' "$CALLS"; then fail "ecs migrate started a task without knowing what runs"; fi
+
+# migrate on ECS: with credentials of another account than the cluster's, it stops before it runs anything and says how to fix it.
+code=0
+CALLER_ACCOUNT=2 ecs_migrate --version 0.2.0 || code=$?
+[ "$code" = 1 ] || fail "ecs migrate exited $code with credentials of another account, want 1"
+if grep -q '^ecs ' "$CALLS"; then fail "ecs migrate called ECS with credentials of another account: $(cat "$CALLS")"; fi
+grep -q 'runs as the account 2, but the cluster my is in 1' "$tmp/out" || fail "ecs migrate did not name both accounts: $(cat "$tmp/out")"
+grep -q 'not the assume_role' "$tmp/out" || fail "ecs migrate did not say the fix: $(cat "$tmp/out")"
 
 # migrate on ECS: -allow-destructive only for the version named.
 ecs_migrate --version 0.3.0 --allow-destructive-for 0.3.0 || fail "ecs migrate failed: $(cat "$tmp/out")"
