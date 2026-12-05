@@ -136,11 +136,19 @@ export async function renderApp(
       <AppRoot router={router} visitor={data} unasked={unasked} />
     </I18nProvider>,
   );
-  const settled = () =>
+  // A feed draws the entries of its first screen, then the rest behind them (ListColumn): a screen is drawn once no
+  // feed has entries left to draw.
+  const drawn = () =>
     waitFor(() => {
+      if (document.querySelector("[data-feed-drawing]")) throw new Error("test: a feed has entries left to draw");
+    });
+  const settled = async () => {
+    await waitFor(() => {
       if (router.state.status !== "idle")
         throw new Error(`test: the app is still on its way to ${router.state.location.href}`);
     });
+    await drawn();
+  };
   await settled();
   const isAt = (path: string) => router.state.status === "idle" && router.state.location.href === path;
   return {
@@ -161,8 +169,8 @@ export async function renderApp(
       });
       await settled();
     },
-    arrived: (path) =>
-      new Promise<void>((resolve) => {
+    arrived: async (path) => {
+      await new Promise<void>((resolve) => {
         if (isAt(path)) {
           resolve();
           return;
@@ -173,7 +181,9 @@ export async function renderApp(
           stop();
           resolve();
         });
-      }),
+      });
+      await drawn();
+    },
     moves: () => moves,
   };
 }

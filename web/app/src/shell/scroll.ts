@@ -23,8 +23,11 @@ export function screenScrollOf(screen: string, entry: string, scroll: ScreenScro
   return scroll === "back" ? { key: `${screen} ${entry}`, mode: "restore" } : { key: screen, mode: scroll };
 }
 
-/** Restores or resets the page's position as the shown screen declares, whenever the screen changes. */
-export function useScreenScroll() {
+/**
+ * Restores or resets the page's position as the shown screen declares, whenever the screen changes; it answers whether
+ * the screen brings back a position it was left at (`RestoringPosition`).
+ */
+export function useScreenScroll(): boolean {
   const screen = useShownScreen();
   const scroll = useRouterState({ select: (state) => state.matches.at(-1)?.staticData.scroll ?? "top" });
   // The entry the screen showed in: the router's location is the new one by the time its matches are, and it is
@@ -33,5 +36,5 @@ export function useScreenScroll() {
   const [shown, setShown] = useState({ screen, entry });
   if (shown.screen !== screen) setShown({ screen, entry });
   const { key, mode } = screenScrollOf(screen, shown.screen === screen ? shown.entry : entry, scroll);
-  useScrollRestoration(key, mode);
+  return useScrollRestoration(key, mode);
 }

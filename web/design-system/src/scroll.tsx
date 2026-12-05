@@ -11,9 +11,11 @@
 //
 // A screen saves the page's position by a key as the reader scrolls, and restores it when it shows again: the element
 // with a `data-scroll-key` at the top of the view and its offset, so that what was inserted above while the screen was
-// away does not move it, else the plain offset. The app decides which screens restore and which open at the top.
+// away does not move it, else the plain offset. The app decides which screens restore and which open at the top. While a
+// screen brings a position back, what it shows is drawn whole at once (`useRestoringPosition`), so that the element of
+// the position is there to bring back.
 
-import { useLayoutEffect } from "react";
+import { createContext, use, useLayoutEffect, type ReactNode } from "react";
 
 /** The part of an element the mechanism reads: a fake stands in for it in a test. */
 export type Box = { getBoundingClientRect(): { top: number; bottom: number }; readonly isConnected?: boolean };
@@ -176,12 +178,22 @@ const saved = new Map<string, SavedPosition>();
 /** What a screen does with the page's position when it shows: restore the one it was left at, or open at the top. */
 export type ScrollMode = "restore" | "top";
 
+const Restoring = createContext(false);
+
+/** Says to what is inside whether the screen brings back a position it was left at (`useScrollRestoration`). */
+export function RestoringPosition({ value, children }: { value: boolean; children: ReactNode }) {
+  return <Restoring value={value}>{children}</Restoring>;
+}
+
+/** Whether the screen brings back a position it was left at, so that what it shows must be drawn whole at once. */
+export const useRestoringPosition = (): boolean => use(Restoring);
+
 /**
  * The page's position for the screen of `key`: while it shows, it is saved as the reader scrolls; when it shows,
  * `restore` brings back the position it was left at (the top the first time), and `top` opens it at the top. The
- * positions last as long as the page.
+ * positions last as long as the page. It answers whether the screen brings a position back (`RestoringPosition`).
  */
-export function useScrollRestoration(key: string, mode: ScrollMode): void {
+export function useScrollRestoration(key: string, mode: ScrollMode): boolean {
   useLayoutEffect(() => {
     const was = mode === "restore" ? saved.get(key) : undefined;
     if (was) restorePosition(document, was);
@@ -196,4 +208,5 @@ export function useScrollRestoration(key: string, mode: ScrollMode): void {
       window.removeEventListener("scroll", onScroll);
     };
   }, [key, mode]);
+  return mode === "restore" && saved.has(key);
 }

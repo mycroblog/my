@@ -10,7 +10,7 @@
 
 import { useInstance, usePermissions, useServerState, useWritesInFlight } from "@my/app-data";
 import { useVoiceCall } from "@my/app-features";
-import { FeedNotice, MenuSheet, NavigationProvider, showNewest } from "@my/design-system";
+import { FeedNotice, MenuSheet, NavigationProvider, RestoringPosition, showNewest } from "@my/design-system";
 import { watchKeyboardInset } from "@my/platform";
 import { createRootRouteWithContext, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -145,7 +145,7 @@ function Root() {
   const { data, config } = Route.useRouteContext();
   const signedIn = data !== null;
   useFocusOnNavigation();
-  useScreenScroll();
+  const restoring = useScreenScroll();
   useKeyboardInset();
   useThemePreviewSheet();
   return (
@@ -158,7 +158,9 @@ function Root() {
       }}
     >
       <ServerPage signedIn={signedIn} pathname={pathname}>
-        <Screens pathname={pathname} signedIn={signedIn} serverName={config.instanceName} />
+        <RestoringPosition value={restoring}>
+          <Screens pathname={pathname} signedIn={signedIn} serverName={config.instanceName} />
+        </RestoringPosition>
       </ServerPage>
     </NavigationProvider>
   );

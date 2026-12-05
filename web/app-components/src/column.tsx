@@ -10,6 +10,9 @@
 // down at its top on a phone, it reads its newest again (`refresh`), once its first posts are there; while its first
 // page is read again behind the posts it shows (`refreshing`), the pull's mark shows at its top, at every width.
 // `ListColumn` is the same column of any list (the notifications, a profile's posts), each item drawn by its feature.
+// A column that shows draws the entries of the first screen at once and the rest right after, behind what is shown, so
+// that a change of screen shows as soon as it can; while the rest is not drawn, it asks for no more. A screen that brings
+// back a position it was left at draws them all at once (`useRestoringPosition`).
 
 import {
   Feed,
@@ -19,13 +22,20 @@ import {
   TextButton,
   useAction,
   useLocale,
+  useRestoringPosition,
   type FeedProps,
   type NewItems,
 } from "@my/design-system";
 import { stringsIn } from "./locale";
 import { Post, type PostAction, type PostProps } from "./post";
 import type { PostStatus } from "./status";
-import type { ComponentType, ReactNode } from "react";
+import { startTransition, useEffect, useState, type ComponentType, type ReactNode } from "react";
+
+/** The shortest an entry stands, in CSS px: the first screen's entries are as many as fill the viewport at that height. */
+const shortestEntry = 150;
+
+/** How many entries the first screen of a column shows at most: the viewport's height over the shortest entry, and one. */
+const firstScreen = () => Math.ceil(window.innerHeight / shortestEntry) + 1;
 
 /** A timeline as the column reads it: the shape of what @my/app-data's timeline hooks return. */
 export type ColumnTimeline = {
@@ -155,6 +165,18 @@ export function ListColumn<T>({
   ...feed
 }: ListColumnProps<T>) {
   const { t } = stringsIn(useLocale().locale);
+  // The first screen's entries when the column shows, then all of them from a render of their own behind what is shown;
+  // from then on every change draws at once.
+  const restoring = useRestoringPosition();
+  const [whole, setWhole] = useState(restoring);
+  useEffect(() => {
+    if (!whole)
+      startTransition(() => {
+        setWhole(true);
+      });
+  }, [whole]);
+  const drawn = whole ? items : items.slice(0, firstScreen());
+  const all = drawn.length === items.length;
   const say = words ?? {
     loading: t("column.loading"),
     loadingMore: t("column.loading_more"),
@@ -181,13 +203,14 @@ export function ListColumn<T>({
       (empty ?? <FeedNotice>{say.empty}</FeedNotice>)
     ) : undefined;
   // After a failure it asks again only when the reader tries again, never by itself.
-  const asks = status === "success" && hasNextPage && !failedNextPage;
+  const asks = status === "success" && hasNextPage && !failedNextPage && all;
   return (
     <Feed
       label={label}
-      count={items.length}
+      count={drawn.length}
       more={status !== "success" || hasNextPage}
       busy={status === "pending" || isFetchingNextPage}
+      drawing={!all}
       onNearEnd={asks ? fetchNextPage : undefined}
       onPull={status === "pending" ? undefined : refresh}
       refreshing={refreshing}
@@ -195,7 +218,7 @@ export function ListColumn<T>({
       {...feed}
     >
       <Moves />
-      {items.map((item, i) => {
+      {drawn.map((item, i) => {
         const key = keyOf(item);
         return (
           <FeedItem key={key} id={key} position={i + 1}>
