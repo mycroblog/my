@@ -45,58 +45,103 @@ func (c *connections) acquire(ctx context.Context) (*pgxpool.Conn, error) {
 	return nil, err
 }
 
-// Exec runs a statement on a connection of the pool.
+// attempts bounds how often a statement starts again on another connection: once per connection of
+// the pool, and once more on a new one, as pgxpool bounds its own acquire.
+func (c *connections) attempts() int { return int(c.pool.Config().MaxConns) + 1 }
+
+// again reports whether a statement that failed with err runs again on another connection: the
+// connection failed before anything reached PostgreSQL (pgconn.SafeToRetry), as one that
+// PostgreSQL closed when it restarted does, and ctx has not ended. The failed connection is
+// closed, and the pool drops it when it is released.
+func again(ctx context.Context, err error) bool {
+	return err != nil && ctx.Err() == nil && pgconn.SafeToRetry(err)
+}
+
+// Exec runs a statement on a connection of the pool, again on another one when the first failed
+// before sending it (again).
 func (c *connections) Exec(ctx context.Context, sql string, args ...any) (pgconn.CommandTag, error) {
-	conn, err := c.acquire(ctx)
-	if err != nil {
-		return pgconn.CommandTag{}, err
-	}
-	defer conn.Release()
-	return conn.Exec(ctx, sql, args...)
-}
-
-// Query runs a query on a connection of the pool, which the rows give back once they end.
-func (c *connections) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
-	conn, err := c.acquire(ctx)
-	if err != nil {
-		return nil, err
-	}
-	rows, err := conn.Query(ctx, sql, args...)
-	if err != nil {
+	for n := 1; ; n++ {
+		conn, err := c.acquire(ctx)
+		if err != nil {
+			return pgconn.CommandTag{}, err
+		}
+		tag, err := conn.Exec(ctx, sql, args...)
 		conn.Release()
-		return nil, err
+		if n < c.attempts() && again(ctx, err) {
+			continue
+		}
+		return tag, err
 	}
-	return &releasedRows{Rows: rows, conn: conn}, nil
 }
 
-// QueryRow runs a query for one row on a connection of the pool, given back by Scan.
+// Query runs a query on a connection of the pool, which the rows give back once they end. A query
+// whose connection failed before sending it runs again on another one, also when the failure
+// shows only at the first row (again).
+func (c *connections) Query(ctx context.Context, sql string, args ...any) (pgx.Rows, error) {
+	for n := 1; ; n++ {
+		conn, err := c.acquire(ctx)
+		if err != nil {
+			return nil, err
+		}
+		rows, err := conn.Query(ctx, sql, args...)
+		if err != nil {
+			conn.Release()
+			if n < c.attempts() && again(ctx, err) {
+				continue
+			}
+			return nil, err
+		}
+		r := &releasedRows{Rows: rows, conn: conn}
+		// pgx reports a failed write of a prepared statement only when the rows are read: read the
+		// first row here, while nothing has reached the caller.
+		if r.Rows.Next() {
+			r.first = true
+			return r, nil
+		}
+		if n < c.attempts() && again(ctx, rows.Err()) {
+			r.Close()
+			continue
+		}
+		return r, nil
+	}
+}
+
+// QueryRow runs a query for one row on a connection of the pool, given back by Scan, as Query does.
 func (c *connections) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {
-	conn, err := c.acquire(ctx)
+	rows, err := c.Query(ctx, sql, args...)
 	if err != nil {
 		return failedRow{err: err}
 	}
-	return releasedRow{row: conn.QueryRow(ctx, sql, args...), conn: conn}
+	return rowOf{rows: rows}
 }
 
-// BeginTx starts a transaction on a connection of the pool, given back when it ends.
+// BeginTx starts a transaction on a connection of the pool, given back when it ends, on another
+// connection when the first failed before sending BEGIN (again).
 func (c *connections) BeginTx(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, error) {
-	conn, err := c.acquire(ctx)
-	if err != nil {
-		return nil, err
+	for n := 1; ; n++ {
+		conn, err := c.acquire(ctx)
+		if err != nil {
+			return nil, err
+		}
+		tx, err := conn.BeginTx(ctx, opts)
+		if err != nil {
+			conn.Release()
+			if n < c.attempts() && again(ctx, err) {
+				continue
+			}
+			return nil, err
+		}
+		return &releasedTx{Tx: tx, conn: conn}, nil
 	}
-	tx, err := conn.BeginTx(ctx, opts)
-	if err != nil {
-		conn.Release()
-		return nil, err
-	}
-	return &releasedTx{Tx: tx, conn: conn}, nil
 }
 
-// releasedRows gives its connection back once the rows end, as the rows of the pool do.
+// releasedRows gives its connection back once the rows end, as the rows of the pool do. Query has
+// already read the first row when first is set.
 type releasedRows struct {
 	pgx.Rows
-	conn *pgxpool.Conn
-	once sync.Once
+	conn  *pgxpool.Conn
+	once  sync.Once
+	first bool
 }
 
 func (r *releasedRows) release() { r.once.Do(r.conn.Release) }
@@ -109,6 +154,10 @@ func (r *releasedRows) Close() {
 
 // Next implements pgx.Rows.
 func (r *releasedRows) Next() bool {
+	if r.first {
+		r.first = false
+		return true
+	}
 	if r.Rows.Next() {
 		return true
 	}
@@ -116,19 +165,27 @@ func (r *releasedRows) Next() bool {
 	return false
 }
 
-// releasedRow gives its connection back when it is scanned.
-type releasedRow struct {
-	row  pgx.Row
-	conn *pgxpool.Conn
-}
+// rowOf is the first row of rows, as pgx's QueryRow gives it: Scan fails with pgx.ErrNoRows when
+// there is none, and closes the rows.
+type rowOf struct{ rows pgx.Rows }
 
 // Scan implements pgx.Row.
-func (r releasedRow) Scan(dest ...any) error {
-	defer r.conn.Release()
-	return r.row.Scan(dest...)
+func (r rowOf) Scan(dest ...any) error {
+	defer r.rows.Close()
+	if !r.rows.Next() {
+		if err := r.rows.Err(); err != nil {
+			return err
+		}
+		return pgx.ErrNoRows
+	}
+	if err := r.rows.Scan(dest...); err != nil {
+		return err
+	}
+	r.rows.Close()
+	return r.rows.Err()
 }
 
-// failedRow is the row of a query that got no connection.
+// failedRow is the row of a query that got no connection or failed to start.
 type failedRow struct{ err error }
 
 // Scan implements pgx.Row.
