@@ -87,10 +87,12 @@ function OwnProfile({ account, t }: { account: CredentialAccount; t: T }) {
       summary
       nameId={nameId}
       banner={account.header?.medium.url}
+      bannerAnimated={account.header?.animated?.medium.url}
       avatar={
         <Avatar
           name={nameOf(account)}
           src={account.avatar?.medium.url ?? account.avatar?.small.url}
+          animatedSrc={account.avatar?.animated?.medium.url ?? account.avatar?.animated?.small.url}
           size="preview"
           decorative
         />

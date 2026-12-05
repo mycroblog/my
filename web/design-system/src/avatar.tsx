@@ -9,6 +9,7 @@
 import { useState } from "react";
 import { tv } from "tailwind-variants/lite";
 import { Box, Row } from "./layout";
+import { MotionPicture } from "./motion-picture";
 
 /**
  * Where an avatar sits, which gives its size: inline beside a name, at the start of a list's row on one line (a
@@ -21,6 +22,8 @@ export type AvatarProps = {
   name: string;
   /** The image; without one, or when it fails to load, the initial stands in. */
   src?: string | undefined;
+  /** The moving image of an animated `src`, shown instead of it when the reader allows motion. */
+  animatedSrc?: string | undefined;
   size: AvatarSize;
   /** The name sits next to the avatar, which is then hidden from assistive technology. */
   decorative?: boolean;
@@ -63,7 +66,7 @@ function initialOf(name: string): string {
   return "";
 }
 
-export function Avatar({ name, src, size, decorative = false }: AvatarProps) {
+export function Avatar({ name, src, animatedSrc, size, decorative = false }: AvatarProps) {
   // The source that failed, so that a new source is tried again.
   const [failed, setFailed] = useState<string>();
   const s = avatar({ size });
@@ -79,19 +82,21 @@ export function Avatar({ name, src, size, decorative = false }: AvatarProps) {
       {...(decorative ? { "aria-hidden": true } : { role: "img", "aria-label": name })}
     >
       {shown ? (
-        <Box
-          full="both"
-          className={s.image()}
-          as={
-            <img
-              src={src}
-              alt=""
-              onError={() => {
-                setFailed(src);
-              }}
-            />
-          }
-        />
+        <MotionPicture animated={animatedSrc}>
+          <Box
+            full="both"
+            className={s.image()}
+            as={
+              <img
+                src={src}
+                alt=""
+                onError={() => {
+                  setFailed(src);
+                }}
+              />
+            }
+          />
+        </MotionPicture>
       ) : decorative ? (
         <Row
           as="span"

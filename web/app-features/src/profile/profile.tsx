@@ -598,6 +598,7 @@ function Head({
   const muteServer = useMuteDomain();
   const write = useAccountWrite(t);
   const avatar = account.avatar?.medium.url ?? account.avatar?.small.url;
+  const animatedAvatar = account.avatar?.animated?.medium.url ?? account.avatar?.animated?.small.url;
   // A moved account's main action leads to the account it moved to, which offers follow; its followers moved with it.
   const moved = account.moved;
   const goToNew = moved && (
@@ -609,7 +610,8 @@ function Head({
     <ProfileHead
       nameId={nameId}
       banner={account.header?.medium.url}
-      avatar={<Avatar name={nameOf(account)} src={avatar} size="preview" decorative />}
+      bannerAnimated={account.header?.animated?.medium.url}
+      avatar={<Avatar name={nameOf(account)} src={avatar} animatedSrc={animatedAvatar} size="preview" decorative />}
       actions={
         own ? (
           <LinkButton href={profileEditPath} size="timeline">

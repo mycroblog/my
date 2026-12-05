@@ -31,6 +31,8 @@ export type ProfileHeadProps = {
   nameId: string;
   /** The banner's image; the raised surface without one. */
   banner?: string | undefined;
+  /** The moving banner of an animated `banner`, shown when the reader allows motion. */
+  bannerAnimated?: string | undefined;
   /** The avatar, at the preview's size. */
   avatar: ReactNode;
   /** What the reader may do, at the end of the avatar's row. */
@@ -55,6 +57,7 @@ export type ProfileHeadProps = {
 export function ProfileHead({
   nameId,
   banner,
+  bannerAnimated,
   avatar,
   actions,
   name,
@@ -66,7 +69,15 @@ export function ProfileHead({
 }: ProfileHeadProps) {
   const { direction } = useLocale();
   return (
-    <BannerHead banner={banner} lead={avatar} end={actions} labelledBy={nameId} dir={direction} strip={summary}>
+    <BannerHead
+      banner={banner}
+      bannerAnimated={bannerAnimated}
+      lead={avatar}
+      end={actions}
+      labelledBy={nameId}
+      dir={direction}
+      strip={summary}
+    >
       <Stack gap="hair">
         <Row
           as={summary ? "p" : "h2"}
