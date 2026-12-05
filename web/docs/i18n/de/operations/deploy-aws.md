@@ -70,7 +70,7 @@ aws acm wait certificate-validated --region ap-northeast-1 --certificate-arn "$C
 Fordere mit `ingress.kind = cloudfront` ein zweites in `us-east-1` an, der einzigen Region, aus der CloudFront eines nimmt; in `us-east-1`
 bedient ein Zertifikat beide. Mit `ingress.media_host` muss das Zertifikat auch diesen Host abdecken.
 
-<!-- source: 2-choose-the-database d9cc7b8b2210 -->
+<!-- source: 2-choose-the-database 9a86ed34ed29 -->
 ### 2. Die Datenbank wählen
 
 `database.kind` wählt sie. In beiden Fällen fragen die Tasks die Datenbank etwa einmal pro Sekunde nach Jobs ab, sie ruht also nie.
@@ -95,7 +95,11 @@ Rechne mit Neons Launch-Tarif: Da die Compute nie anhält, sind die Compute-Stun
 ```
 
 Standardmäßig ist es `db.t4g.micro` mit 20 GB (`instance_class`, `allocated_storage_gb`), behält 7 Tage automatische Backups und
-hat Löschschutz. Es hat keine öffentliche Adresse, sodass nur die Tasks es erreichen: Ein `pg_dump` muss aus dem VPC heraus laufen, und
+hat Löschschutz. Eine Änderung von `instance_class`, `multi_az` oder `engine_version` greift mit dem Apply, das sie vornimmt, und
+startet eine Single-AZ-Instanz für einige Minuten neu; `apply_immediately = false` hält sie stattdessen bis `maintenance_window` zurück. Der Speicher
+wächst von selbst bis `max_allocated_storage_gb`, standardmäßig 100. `parameters` setzt eine eigene Parametergruppe, `pool_max_conns` gehört
+in `url_parameters`, ein höheres `password_version` erzeugt ein neues Passwort, und `performance_insights = true` schaltet Performance
+Insights ein. Es hat keine öffentliche Adresse, sodass nur die Tasks es erreichen: Ein `pg_dump` muss aus dem VPC heraus laufen, und
 vor einem Upgrade tritt ein Snapshot an seine Stelle,
 `aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`. Es hat keine gepoolte URL.
 
@@ -188,6 +192,20 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 `notification_topic_arns` benachrichtigen. Die Eingabe hat keinen Standardwert: Nenne, wer benachrichtigt wird, oder setze `monitoring = null`, um all das wegzulassen.
 Jeder Lauf des Canary wird abgerechnet, und `uptime_period_minutes`, standardmäßig 15, bestimmt, wie oft er läuft: Lies [Kosten](#costs).
 
+<!-- source: the-alarms-of-rds e338ed6c605d -->
+### Die Alarme von RDS
+
+Mit `database.kind = "rds"` überwacht `monitoring` auch die Instanz:
+
+- **`MyRDSFreeStorageLow`** (page): Der freie Speicher liegt unter 5 % von `allocated_storage_gb`. Er wächst von selbst bis
+  `max_allocated_storage_gb`, erhöhe also diesen Wert oder `allocated_storage_gb` und wende an; eine Erhöhung greift sofort, und RDS erlaubt
+  die nächste erst sechs Stunden nach der letzten. Sieh dann nach, was wächst ([MyDatabaseStorageLarge](alerts.md#mydatabasestoragelarge)).
+- **`MyRDSCPUHigh`**, **`MyRDSFreeableMemoryLow`** (ticket): Die Instanz ist für die Last zu klein, oder eine Abfrage ist langsam. Sieh dir
+  ihre langsamen Abfragen im `postgresql`-Log an, mit `log_min_duration_statement` in `parameters`, oder in Performance Insights, und erhöhe
+  dann `instance_class`.
+- **`MyRDSConnectionsHigh`** (ticket), mit `monitoring.database_connections_limit`: Die Verbindungen nähern sich `max_connections`. Senke
+  `pool_max_conns` oder die Tasks, oder erhöhe `max_connections` in `parameters` mit `apply_method = "pending-reboot"`.
+
 <!-- source: choosing-the-backends b83753b1f860 -->
 ## Die Backends wählen
 
@@ -253,7 +271,7 @@ Nutze `public-ip`, es sei denn, eine Richtlinie von dir verbietet öffentliche S
 Gateway an, in der ersten Zone: Fällt diese Zone aus, verlieren die privaten Subnetze das Internet, bis sie zurückkehrt. RDS und
 ElastiCache liegen bei beiden in den privaten Subnetzen und brauchen keinen Weg nach draußen.
 
-<!-- source: how-traffic-reaches-the-service d009efcf3ee2 -->
+<!-- source: how-traffic-reaches-the-service de8e83477277 -->
 ## Wie der Traffic den Dienst erreicht
 
 Der Load Balancer ist immer da, mit dem Zertifikat von `ingress.certificate_arn`, und die Tasks lassen nur ihn zu.
@@ -265,7 +283,7 @@ Der Load Balancer ist immer da, mit dem Zertifikat von `ingress.certificate_arn`
 | Gecacht | Nichts | `/media/`, nach dem `Cache-Control` des Servers | Nichts auf `host`; `media_host` fügt einen gecachten Host hinzu |
 | Einträge | Route 53 legt sie mit `route53_zone_id` an, oder `dns_records` listet sie auf | Route 53 mit `route53_zone_id` oder `dns_records` | Cloudflare legt ihn an |
 | Braucht | | `cloudfront_certificate_arn`, in `us-east-1`. `cloudfront_price_class` wählt die Edge-Standorte | `cloudflare = { zone_id = "..." }` und das Token in `CLOUDFLARE_API_TOKEN` |
-| Schließt die Origin durch | Die Security Group der Tasks | Die Security Group des Load Balancers lässt nur CloudFront zu, und sein Listener lehnt eine Anfrage ohne einen Header ab, den CloudFront sendet | Einen Header, den die Regel von Cloudflare hinzufügt und der Server prüft |
+| Schließt die Origin durch | Die Security Group der Tasks | Die Security Group des Load Balancers lässt nur CloudFront zu, und sein Listener lehnt eine Anfrage ohne einen Header ab, den CloudFront sendet | Einen Header, den die Regel von Cloudflare hinzufügt und den der Server prüft |
 
 Hinter CloudFront oder Cloudflare landet der Wert des Headers im OpenTofu-State, der privat bleiben muss. Ein Eintrag des
 Load Balancers von vor CloudFront muss zuerst weg: Ein bestehender Eintrag desselben Namens lässt das Apply fehlschlagen. Die
@@ -276,7 +294,12 @@ Adressen von CloudFront kommen beim Planen von AWS, wende also ab und zu an, son
 vor irgendetwas den Bot Fight Mode in seinem Dashboard aus, da eine Challenge auf `/ap/`, `/.well-known/` oder `/api/` die
 Föderation bricht, und das Modul ihn nicht verwaltet. Die Cloudflare-Arten liefen nur auf gemockten Providern.
 
-<!-- source: limits 42ed50837851 -->
+Um das Origin-Secret zu ändern, erhöhe `ingress.origin_secret_version`. Hinter CloudFront setze dazu `origin_secret_accept_previous = true`
+und wende an, damit der Load Balancer beide Werte akzeptiert; warte, bis die Distribution `Deployed` ist, setze es dann auf
+`false` und wende an. Hinter Cloudflare prüft der Server einen Wert, den ein Task beim Start liest: Erzwinge gleich nach dem Apply ein neues Deployment von
+dem Dienst und rechne währenddessen mit einigen abgelehnten Anfragen.
+
+<!-- source: limits 296738f0fa5b -->
 ## Limits
 
 - **Health**: Die einzige Prüfung des Load Balancers fragt `/readyz`, was auch fehlschlägt, solange die Datenbank ausgefallen ist: Nach 2,5 Minuten
@@ -288,6 +311,11 @@ Föderation bricht, und das Modul ihn nicht verwaltet. Die Cloudflare-Arten lief
 - **Client-Adressen**: Die Rate Limits stützen sich darauf, was der Server vertraut, was das Modul aus dem Ingress setzt. Prüfe die Client-
   Adressen in den ersten Request-Logs: Eine Adresse aus den Subnetzen des Load Balancers oder von CloudFront heißt, dass es falsch ist.
 - **Die Platte** geht mit dem Task, daher lehnt der Plan SQLite und Medien im Dateisystem ab.
+- **Skalierung**: `service.desired_count` ist die Anzahl, wenn der Dienst angelegt wird, und ein Apply lässt die laufende Anzahl danach
+  unverändert. Ändere sie in ECS oder füge dem Dienst eine eigene Scaling-Policy hinzu. Jede `stream.kind` erreicht jeden Task, mehr
+  Tasks brauchen also nichts weiter.
+- **Größen**: `cpu` und `memory_mib` müssen [ein Paar sein, das Fargate ausführt](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html#fargate-tasks-size),
+  was der Plan prüft.
 - **Secrets** unter einem vom Kunden verwalteten KMS-Schlüssel brauchen auch `kms:Decrypt`, das das Modul nicht gewährt.
 
 <!-- source: costs 19e0e43bc201 -->

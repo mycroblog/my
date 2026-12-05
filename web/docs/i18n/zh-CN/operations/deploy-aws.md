@@ -58,7 +58,7 @@ aws acm wait certificate-validated --region ap-northeast-1 --certificate-arn "$C
 
 使用 `ingress.kind = cloudfront` 时，请在 `us-east-1` 再申请一个，CloudFront 只接受该区域的证书；在 `us-east-1` 中，一个证书就能同时用于两者。使用 `ingress.media_host` 时，证书也必须覆盖该主机。
 
-<!-- source: 2-choose-the-database d9cc7b8b2210 -->
+<!-- source: 2-choose-the-database 9a86ed34ed29 -->
 ### 2. 选择数据库
 
 由 `database.kind` 决定。无论哪种，task 都会大约每秒向数据库轮询一次后台任务，因此数据库永远不会休息。
@@ -76,7 +76,7 @@ aws acm wait certificate-validated --region ap-northeast-1 --certificate-arn "$C
   database = { kind = "rds" }
 ```
 
-默认是 `db.t4g.micro` 和 20 GB（`instance_class`、`allocated_storage_gb`），保留 7 天的自动备份，并启用删除保护。它没有公开地址，只有 task 能访问它：`pg_dump` 必须从 VPC 内部运行，升级之前则用快照代替，`aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`。它没有池化 URL。
+默认是 `db.t4g.micro` 和 20 GB（`instance_class`、`allocated_storage_gb`），保留 7 天的自动备份，并启用删除保护。更改 `instance_class`、`multi_az` 或 `engine_version` 会在做出更改的那次 apply 中生效，并让单可用区实例重启几分钟；`apply_immediately = false` 则把更改推迟到 `maintenance_window`。存储空间会自动增长，上限为 `max_allocated_storage_gb`，默认是 100。`parameters` 设置它自己的参数组，`pool_max_conns` 放在 `url_parameters` 中，提高 `password_version` 会生成新密码，`performance_insights = true` 会开启 Performance Insights。它没有公开地址，只有 task 能访问它：`pg_dump` 必须从 VPC 内部运行，升级之前则用快照代替，`aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`。它没有池化 URL。
 
 <!-- source: 3-write-the-block db167b7d9566 -->
 ### 3. 编写块
@@ -145,6 +145,15 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 
 `monitoring` 会添加 `/readyz` 的 CloudWatch Synthetics canary、CloudWatch 中的指标，以及名称与[运维手册](alerts.md#aws-ecs)一致的告警，它们会通知 `notification_emails` 中的地址或 `notification_topic_arns` 中的 SNS 主题。该输入没有默认值：请指明通知谁，或者设置 `monitoring = null` 把这一切都省略。canary 的每次运行都会计费，`uptime_period_minutes`（默认为 15）是它的运行频率：请阅读[费用](#costs)。
 
+<!-- source: the-alarms-of-rds e338ed6c605d -->
+### RDS 的告警
+
+使用 `database.kind = "rds"` 时，`monitoring` 还会监控该实例：
+
+- **`MyRDSFreeStorageLow`**（page）：可用存储空间低于 `allocated_storage_gb` 的 5%。它会自动增长，直到 `max_allocated_storage_gb`，所以请提高这个值或 `allocated_storage_gb`，然后 apply；提高会立即生效，而 RDS 在上一次提高六小时之后才接受下一次。然后查看是什么在增长（[MyDatabaseStorageLarge](alerts.md#mydatabasestoragelarge)）。
+- **`MyRDSCPUHigh`**、**`MyRDSFreeableMemoryLow`**（ticket）：实例对于负载来说太小，或者有查询很慢。请在 `postgresql` 日志中查看它的慢查询（在 `parameters` 中设置 `log_min_duration_statement`），或者查看 Performance Insights，然后提高 `instance_class`。
+- **`MyRDSConnectionsHigh`**（ticket），配合 `monitoring.database_connections_limit`：连接数接近 `max_connections`。请降低 `pool_max_conns` 或 task 的数量，或者在 `parameters` 中用 `apply_method = "pending-reboot"` 提高 `max_connections`。
+
 <!-- source: choosing-the-backends b83753b1f860 -->
 ## 选择后端
 
@@ -189,7 +198,7 @@ task 需要一条通往互联网的出路，用于拉取镜像、访问数据库
 
 除非你的某项政策禁止使用公有子网，否则请使用 `public-ip`：它便宜得多，也不会更开放。`vpc` 会在第一个可用区中创建一个 NAT 网关：该可用区出故障时，私有子网在它恢复之前无法访问互联网。无论哪种方式，RDS 和 ElastiCache 都位于私有子网中，不需要出路。
 
-<!-- source: how-traffic-reaches-the-service d009efcf3ee2 -->
+<!-- source: how-traffic-reaches-the-service de8e83477277 -->
 ## 流量如何到达服务
 
 负载均衡器始终存在，使用 `ingress.certificate_arn` 的证书，task 只允许它访问。`ingress.kind` 决定在它前面放什么：
@@ -206,7 +215,9 @@ task 需要一条通往互联网的出路，用于拉取镜像、访问数据库
 
 `ingress.media_host` 会在 `load-balancer` 或 `cloudflare` 之外，借助 `cloudflare.zone_id` 在 Cloudflare 上添加一个带缓存的媒体主机。已删除的文件会一直留在缓存中，直到你清除它：请阅读[通过 CDN 提供媒体](cdn.md)。在任何东西前面使用 Cloudflare 时，请在它的控制面板中关闭 Bot Fight Mode，因为 `/ap/`、`/.well-known/` 或 `/api/` 上的质询会破坏联邦，而模块不管理它。Cloudflare 这几种只在模拟的 provider 上运行过。
 
-<!-- source: limits 42ed50837851 -->
+要更换源站密钥，请提高 `ingress.origin_secret_version`。在 CloudFront 之后，请同时设置 `origin_secret_accept_previous = true` 并 apply，使负载均衡器同时接受两个值；等到分配的状态变为 `Deployed`，再把它设为 `false` 并 apply。在 Cloudflare 之后，服务器只检查一个值，task 在启动时读取它：apply 之后请立即强制服务进行一次新的部署，并预期期间会有少量请求被拒绝。
+
+<!-- source: limits 296738f0fa5b -->
 ## 限制
 
 - **健康检查**：负载均衡器唯一的检查请求 `/readyz`，数据库宕机时它也会失败：失败 2.5 分钟后，ECS 会替换 task，并一直这样做，直到数据库恢复。没有容器检查，因此没有负载均衡器的 worker 遇到错误的镜像时，只会在它的日志中失败。
@@ -214,6 +225,8 @@ task 需要一条通往互联网的出路，用于拉取镜像、访问数据库
 - **流**：流每 30 秒发送一次心跳，短于负载均衡器 60 秒的空闲超时。它会一直保持打开，直到它的 task 退出，然后客户端会重新连接。
 - **客户端地址**：速率限制依赖服务器所信任的内容，这由模块根据 ingress 设置。请在第一批请求日志中检查客户端地址：如果是负载均衡器所在子网的地址，或 CloudFront 的地址，就说明设置有误。
 - **磁盘**随 task 一起消失，因此计划会拒绝 SQLite 和文件系统上的媒体。
+- **扩缩容**：`service.desired_count` 是创建服务时的数量，此后 apply 不会改动正在运行的数量。请在 ECS 中更改它，或者为服务添加你自己的扩缩容策略。每种 `stream.kind` 都能到达每个 task，因此增加 task 不需要其他任何东西。
+- **规格**：`cpu` 和 `memory_mib` 必须是[Fargate 支持的组合](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html#fargate-tasks-size)，计划会对此进行检查。
 - 使用客户管理的 KMS 密钥的**机密**还需要 `kms:Decrypt`，模块不会授予它。
 
 <!-- source: costs 19e0e43bc201 -->
