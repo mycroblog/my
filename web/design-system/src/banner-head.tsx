@@ -9,6 +9,7 @@
 
 import type { ReactNode } from "react";
 import { tv } from "tailwind-variants/lite";
+import { MotionPicture } from "./motion-picture";
 
 const head = tv({
   slots: {
@@ -36,11 +37,13 @@ const head = tv({
 /**
  * The banner, then the `lead` over its lower edge at the size of an avatar's preview and `end` at the other end of
  * that row, then `children`, each a head's gap under the one before. `banner` is the picture's address; the raised
- * surface stands in for none. The head is named by `labelledBy`, the id of its name, and reads in `dir`. `strip`: the
+ * surface stands in for none. `bannerAnimated` is the moving picture of an animated banner, shown when the reader allows
+ * motion. The head is named by `labelledBy`, the id of its name, and reads in `dir`. `strip`: the
  * head inside another screen, its banner a strip within it.
  */
 export function BannerHead({
   banner,
+  bannerAnimated,
   lead,
   end,
   labelledBy,
@@ -49,6 +52,7 @@ export function BannerHead({
   children,
 }: {
   banner?: string | undefined;
+  bannerAnimated?: string | undefined;
   lead: ReactNode;
   end?: ReactNode;
   labelledBy: string;
@@ -59,7 +63,13 @@ export function BannerHead({
   const s = head({ strip });
   const parts = (
     <>
-      <div className={s.banner()}>{banner !== undefined && <img className={s.image()} src={banner} alt="" />}</div>
+      <div className={s.banner()}>
+        {banner !== undefined && (
+          <MotionPicture animated={bannerAnimated}>
+            <img className={s.image()} src={banner} alt="" />
+          </MotionPicture>
+        )}
+      </div>
       <div className={s.row()}>
         <span className={s.lead()}>{lead}</span>
         {end !== undefined && <div className={s.end()}>{end}</div>}
