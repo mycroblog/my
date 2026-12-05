@@ -211,6 +211,26 @@
     "defaultMessage": "Sombre",
     "description": "An option of Light or dark on the Display and posting page: the app is always dark."
   },
+  "settings.display.motion": {
+    "defaultMessage": "Réduire les animations",
+    "description": "The label of the choice of whether the app reduces its motion, on the Display and posting page of the settings, under Light or dark (settings.display.theme): Same as the device, Reduce, or Don't reduce. Reduced motion stops animated custom emoji and GIFs and the transitions of the interface."
+  },
+  "settings.display.motion.about": {
+    "defaultMessage": "Réduites, les émojis animés et les GIF ne bougent que lorsque le pointeur survole leur publication, et les écrans changent sans animation. L’avatar, l’image d’en-tête et les émojis d’un profil bougent toujours. Conservé uniquement sur cet appareil, pas avec votre compte.",
+    "description": "The line under Reduce motion on the Display and posting page. First what reduced motion does: animated custom emoji (in names, posts, reactions) and the GIFs of posts stand still, and move while the pointer (mouse) is over the post that holds them (a touch screen keeps them still); the interface makes no transitions. On a profile's own screen, its avatar, header image and the emoji of its name and bio still move. Then, as settings.display.theme.about: unlike the other settings of the page, which are the account's, this choice is kept in this browser and does not follow the account to other devices."
+  },
+  "settings.display.motion.system": {
+    "defaultMessage": "Identique à l’appareil",
+    "description": "The first option of Reduce motion on the Display and posting page, the default: the app reduces motion when the device's system setting asks for less motion, and changes with it. Same words as settings.display.theme.system."
+  },
+  "settings.display.motion.reduce": {
+    "defaultMessage": "Réduire",
+    "description": "An option of Reduce motion on the Display and posting page: the app always reduces motion, whatever the device's setting says."
+  },
+  "settings.display.motion.full": {
+    "defaultMessage": "Ne pas réduire",
+    "description": "An option of Reduce motion on the Display and posting page: everything moves, even when the device's system setting asks for less motion."
+  },
   "settings.display.audience": {
     "defaultMessage": "Qui peut la voir",
     "description": "The label of the choice of the visibility a new post starts with, in the New posts section of the Display and posting page of the settings; the composer's words for it (compose.audience). Its options are the composer's visibilities (compose.visibility.*)."

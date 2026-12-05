@@ -211,6 +211,26 @@
     "defaultMessage": "深色",
     "description": "An option of Light or dark on the Display and posting page: the app is always dark."
   },
+  "settings.display.motion": {
+    "defaultMessage": "減少動態效果",
+    "description": "The label of the choice of whether the app reduces its motion, on the Display and posting page of the settings, under Light or dark (settings.display.theme): Same as the device, Reduce, or Don't reduce. Reduced motion stops animated custom emoji and GIFs and the transitions of the interface."
+  },
+  "settings.display.motion.about": {
+    "defaultMessage": "減少後，動態表情符號和 GIF 只在指標停留在其貼文上時才會動，畫面切換也不再有動畫。個人檔案的大頭貼、封面圖片和表情符號仍會動。只保存在這台裝置上，不會隨帳號保存。",
+    "description": "The line under Reduce motion on the Display and posting page. First what reduced motion does: animated custom emoji (in names, posts, reactions) and the GIFs of posts stand still, and move while the pointer (mouse) is over the post that holds them (a touch screen keeps them still); the interface makes no transitions. On a profile's own screen, its avatar, header image and the emoji of its name and bio still move. Then, as settings.display.theme.about: unlike the other settings of the page, which are the account's, this choice is kept in this browser and does not follow the account to other devices."
+  },
+  "settings.display.motion.system": {
+    "defaultMessage": "與裝置相同",
+    "description": "The first option of Reduce motion on the Display and posting page, the default: the app reduces motion when the device's system setting asks for less motion, and changes with it. Same words as settings.display.theme.system."
+  },
+  "settings.display.motion.reduce": {
+    "defaultMessage": "減少",
+    "description": "An option of Reduce motion on the Display and posting page: the app always reduces motion, whatever the device's setting says."
+  },
+  "settings.display.motion.full": {
+    "defaultMessage": "不減少",
+    "description": "An option of Reduce motion on the Display and posting page: everything moves, even when the device's system setting asks for less motion."
+  },
   "settings.display.audience": {
     "defaultMessage": "誰能看到",
     "description": "The label of the choice of the visibility a new post starts with, in the New posts section of the Display and posting page of the settings; the composer's words for it (compose.audience). Its options are the composer's visibilities (compose.visibility.*)."
