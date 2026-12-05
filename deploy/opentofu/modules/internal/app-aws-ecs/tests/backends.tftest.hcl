@@ -846,6 +846,15 @@ run "a_worker_is_a_service_with_no_way_in" {
     condition     = !contains([for e in jsondecode(aws_ecs_task_definition.task["migrate"].container_definitions)[0].environment : e.name], "MY_WORKER_JOB_TYPES_EXCEPT")
     error_message = "a one-off task runs no jobs, so it takes no split"
   }
+
+  # EC2 refuses a rule whose description has another character, such as an apostrophe, only when the apply creates it.
+  assert {
+    condition = alltrue([
+      for d in concat([for r in aws_vpc_security_group_egress_rule.out : r.description], [for r in aws_vpc_security_group_egress_rule.worker_out : r.description]) :
+      can(regex("^[a-zA-Z0-9. _:/()#,@\\[\\]+=&;{}!$*-]{0,255}$", d))
+    ])
+    error_message = "a rule's description must use only the characters that EC2 takes"
+  }
 }
 
 run "workers_that_the_queue_was_not_given_fail" {

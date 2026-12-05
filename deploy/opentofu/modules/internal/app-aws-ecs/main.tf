@@ -420,7 +420,7 @@ resource "aws_vpc_security_group_egress_rule" "worker_out" {
   for_each = local.worker_way_out
 
   security_group_id = aws_security_group.worker.id
-  description       = "The image, the database, the cloud's APIs, and federation"
+  description       = "The image, the database, the APIs of the cloud, and federation"
   ip_protocol       = "-1"
   cidr_ipv4         = each.value.cidr_ipv4
   cidr_ipv6         = each.value.cidr_ipv6
@@ -443,7 +443,7 @@ resource "aws_vpc_security_group_egress_rule" "out" {
   for_each = { ipv4 = { cidr_ipv4 = "0.0.0.0/0", cidr_ipv6 = null }, ipv6 = { cidr_ipv4 = null, cidr_ipv6 = "::/0" } }
 
   security_group_id = aws_security_group.task.id
-  description       = "The image, the database, the cloud's APIs, and federation"
+  description       = "The image, the database, the APIs of the cloud, and federation"
   ip_protocol       = "-1"
   cidr_ipv4         = each.value.cidr_ipv4
   cidr_ipv6         = each.value.cidr_ipv6
