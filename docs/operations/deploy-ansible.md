@@ -54,6 +54,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_kek` | none | The key encryption key, [`kek`](../reference/configuration.md#kek). Keep it in Ansible Vault |
 | `my_config` | `{}` | Settings of the [configuration reference](../reference/configuration.md) other than secrets, by their keys, such as `tls_acme_agree_terms: true`. They override the playbook's own |
 | `my_secrets` | `{}` | Secret settings by their keys, such as `mail_smtp_password` or `vapid_private_key`. Each goes to a file that only the service's user reads, named by `MY_<KEY>_FILE`. Keep them in Ansible Vault |
+| `my_caddy` | `false` | `true` puts Caddy in front of the server ([Caddy](#caddy)) |
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
 | `my_postgres_database` | `my` | The name of the database |
@@ -80,6 +81,15 @@ my_config:
   tls_acme_agree_terms: true
   tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
 ```
+
+## Caddy
+
+With `my_caddy: true`, the run installs Caddy from [its apt repository](https://caddyserver.com/docs/install#debian-ubuntu-raspbian),
+which serves `host` on ports 80 and 443 with a certificate it obtains and renews itself, and passes every request to
+the server, as `compose.caddy.yaml` does. The server then listens on `127.0.0.1:8080` with `tls = off`, and trusts the
+forwarded client address from the loopback only (`trusted_proxies`). Choose Caddy for what the server's own HTTPS gives
+up ([Compared with Caddy](running.md#checks-and-running-it)); during an upgrade, Caddy keeps answering on port 443 with
+the server's maintenance page.
 
 ## PostgreSQL
 
@@ -131,7 +141,7 @@ Then run the playbook as usual. When `my_version` differs from the running relea
 
 The maintenance mode serves plain HTTP on `listen`, or `:8080` when `listen` is unset, whatever `tls` says, so with
 `tls = acme` nothing answers on port 443 during the upgrade
-([Serving HTTPS from the server](running.md#serving-https-from-the-server)).
+([Serving HTTPS from the server](running.md#serving-https-from-the-server)); with [Caddy](#caddy), the maintenance page does.
 
 If `my upgrade` fails, the run stops with its output, the backup's name, and the server still in the maintenance mode on
 the previous release. Fix the cause and run the playbook again: the steps that completed find nothing left to do. A run

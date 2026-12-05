@@ -1,4 +1,9 @@
 # SPDX-License-Identifier: AGPL-3.0-only
+- name: Reload Caddy
+  ansible.builtin.systemd_service:
+    name: caddy
+    state: reloaded
+
 - name: Restart my
   ansible.builtin.systemd_service:
     name: my

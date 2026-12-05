@@ -9,6 +9,8 @@ my_user: my
 my_install_dir: /opt/my
 my_config_dir: /etc/my
 my_data_dir: /var/lib/my
+my_caddy: false
+
 my_postgres: false
 my_postgres_version: 18
 my_postgres_database: my

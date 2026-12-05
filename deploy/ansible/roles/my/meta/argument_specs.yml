@@ -22,6 +22,9 @@ argument_specs:
       my_secrets:
         type: dict
         description: Secret settings, each written to a file that the variable MY_<NAME>_FILE names. They override the role's own.
+      my_caddy:
+        type: bool
+        description: Install Caddy, which serves HTTPS for my_host on ports 80 and 443 and passes the requests to my on the loopback, instead of the server's own tls = acme.
       my_postgres:
         type: bool
         description: Install PostgreSQL on the host and run the database there instead of SQLite. Choose it before the first run.

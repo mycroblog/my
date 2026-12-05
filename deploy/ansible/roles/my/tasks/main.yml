@@ -162,6 +162,10 @@
     state: started
     daemon_reload: true
 
+- name: Install Caddy
+  ansible.builtin.include_tasks: caddy.yml
+  when: my_caddy
+
 - name: Wait for /readyz
   ansible.builtin.command:
     argv: "{{ my_readyz_command }}"
