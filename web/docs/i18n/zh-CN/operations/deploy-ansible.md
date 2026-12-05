@@ -152,12 +152,12 @@ my_config:
 
 除了 80 和 443，还要向互联网开放 UDP 7882 和 TCP 7881（`voice_sfu_udp_port` 和 `voice_sfu_tcp_port`）；运行结束时会打印这些端口。当主机在 NAT 之后，或者它的默认路由不是它的公网地址时，请设置 `my_sfu_public_ip`。升级会让三个服务都进入维护模式，每个服务有 35 秒的时间停止，足以让媒体节点把它的房间排空（[为部署排空一个节点](voice.md#drain-a-node-for-a-deploy)）。再次关闭 `my_sfu` 会停止并移除 `my-worker` 和 `my-sfu`。
 
-<!-- source: monitoring 77a5a12e9ce6 -->
+<!-- source: monitoring 0cd3e38c91dd -->
 ## 监控
 
 每个部分都是各自独立的选项，并且都只监听回环地址。
 
-- **`my_prometheus: true`** 会从发行版安装 Prometheus，监听 `127.0.0.1:9090`，设置 `metrics_exporter = prometheus`，并以任务名 `my` 抓取 `my` 的每个服务，告警规则取自该版本标签下的 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)（[告警](alerts.md)）。把告警送达相关的人（Alertmanager）由你自己负责；Prometheus 和 Grafana 会显示正在触发的告警。
+- **`my_prometheus: true`** 会从发行版安装 Prometheus，监听 `127.0.0.1:9090`，设置 `metrics_exporter = prometheus`，并以任务名 `my` 抓取 `my` 的每个服务，告警规则取自该版本标签下的 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)（[告警](alerts.md)）。Prometheus 和 Grafana 会显示正在触发的告警。要把告警送达相关的人，请自己运行 Alertmanager，并把它写进 `/etc/prometheus/alertmanagers.d/*.yml` 中的文件，例如 `- targets: ["127.0.0.1:9093"]`；Prometheus 会自行重新读取，无需重启。
   Prometheus 还会从 `/etc/prometheus/scrape.d/*.yml` 读取你自己的抓取配置，从 `/etc/prometheus/rules.d/*.yml` 读取规则文件，角色不会改动它们；如果 Prometheus 会拒绝其中某个文件，运行就会失败。Prometheus 在重启时（`sudo systemctl restart prometheus`）读取它们。以你自己安装的 node exporter 为例：
 
   ```yaml

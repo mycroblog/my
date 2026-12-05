@@ -152,12 +152,12 @@ my_config:
 
 80 と 443 のほかに、UDP 7882 と TCP 7881 をインターネットに開いてください（`voice_sfu_udp_port` と `voice_sfu_tcp_port`）。実行は最後にこれらのポートを表示します。ホストが NAT の内側にあるときや、デフォルトルートが公開アドレスでないときは、`my_sfu_public_ip` を設定してください。アップグレードは 3 つのサービスすべてをメンテナンスモードにし、それぞれに停止までの 35 秒を与えます。これでメディアノードがルームを退避させる時間がまかなえます（[デプロイのためにノードを退避させる](voice.md#drain-a-node-for-a-deploy)）。`my_sfu` を再び off にすると、`my-worker` と `my-sfu` を止めて取り除きます。
 
-<!-- source: monitoring 77a5a12e9ce6 -->
+<!-- source: monitoring 0cd3e38c91dd -->
 ## 監視
 
 それぞれが独立したオプションで、どれもループバックだけで待ち受けます。
 
-- **`my_prometheus: true`** は、Prometheus をディストリビューションから `127.0.0.1:9090` にインストールし、`metrics_exporter = prometheus` を設定して、`my` の各サービスをジョブ `my` としてスクレイプします。アラートのルールは、リリースのタグの [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) です（[アラート](alerts.md)）。アラートを人に届ける仕組み（Alertmanager）は各自で用意してください。発火しているアラートは Prometheus と Grafana に表示されます。
+- **`my_prometheus: true`** は、Prometheus をディストリビューションから `127.0.0.1:9090` にインストールし、`metrics_exporter = prometheus` を設定して、`my` の各サービスをジョブ `my` としてスクレイプします。アラートのルールは、リリースのタグの [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) です（[アラート](alerts.md)）。発火しているアラートは Prometheus と Grafana に表示されます。アラートを人に届けるには、自分で Alertmanager を動かし、`- targets: ["127.0.0.1:9093"]` のように `/etc/prometheus/alertmanagers.d/*.yml` のファイルに書いてください。Prometheus は再起動しなくても、このファイルを自分で読み直します。
   Prometheus は、自分で用意したスクレイプ設定を `/etc/prometheus/scrape.d/*.yml` から、ルールファイルを `/etc/prometheus/rules.d/*.yml` から読み込みます。ロールはこれらに手を触れません。Prometheus が受け付けないファイルがあると、実行は失敗します。Prometheus がこれらを読むのは再起動したとき（`sudo systemctl restart prometheus`）です。自分でインストールした node exporter なら次のようにします。
 
   ```yaml

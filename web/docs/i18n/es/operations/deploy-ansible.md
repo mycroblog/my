@@ -206,7 +206,7 @@ muestra los puertos al final. Cuando el host está detrás de NAT, o su ruta pre
 cubre el drenaje de sus salas por el nodo multimedia ([Drenar un nodo para un despliegue](voice.md#drain-a-node-for-a-deploy)).
 Volver a desactivar `my_sfu` detiene y elimina `my-worker` y `my-sfu`.
 
-<!-- source: monitoring 77a5a12e9ce6 -->
+<!-- source: monitoring 0cd3e38c91dd -->
 ## Monitorización
 
 Cada parte es una opción propia, y todas escuchan solo en el loopback.
@@ -214,7 +214,9 @@ Cada parte es una opción propia, y todas escuchan solo en el loopback.
 - **`my_prometheus: true`** instala Prometheus desde la distribución en `127.0.0.1:9090`, establece
   `metrics_exporter = prometheus` y recopila cada servicio de `my` bajo el job `my`, con las reglas de alerta de
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) en la etiqueta de la versión
-  ([alertas](alerts.md)). Enviar las alertas a las personas (Alertmanager) queda de tu parte; Prometheus y Grafana muestran las que están activas.
+  ([alertas](alerts.md)). Prometheus y Grafana muestran las que están activas. Para enviarlas a las personas, ejecuta tu propio Alertmanager
+  e indícalo en un archivo de `/etc/prometheus/alertmanagers.d/*.yml`, como `- targets: ["127.0.0.1:9093"]`,
+  que Prometheus vuelve a leer por sí mismo, sin reiniciarse.
   Prometheus también lee tus propias configuraciones de recopilación de `/etc/prometheus/scrape.d/*.yml` y archivos de reglas de
   `/etc/prometheus/rules.d/*.yml`, que el rol no toca; una ejecución falla cuando Prometheus rechazaría alguno. Prometheus
   los lee al reiniciarse (`sudo systemctl restart prometheus`). Para node exporter, instalado por ti:
