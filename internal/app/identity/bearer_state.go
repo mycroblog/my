@@ -11,7 +11,6 @@ import (
 	"github.com/mycroblog/my/internal/app/account"
 	appmoderation "github.com/mycroblog/my/internal/app/moderation"
 	"github.com/mycroblog/my/internal/app/uow"
-	domainaccount "github.com/mycroblog/my/internal/domain/account"
 )
 
 // BearerAccountStateTTL is how long AuthenticateBearer uses, in its process, the lifecycle state of
@@ -30,10 +29,16 @@ const bearerAccountStatesMax = 16384
 // identity module.
 type bearerAccountState struct {
 	// found is false when the user has no local account.
-	found      bool
-	life       domainaccount.LifecycleState
-	restricted bool
-	until      time.Time
+	found     bool
+	accountID string
+	active    bool
+	// deletionDueAt is set when the account's deletion is scheduled.
+	deletionDueAt *time.Time
+	deactivated   bool
+	// deactivationDueAt is when a deactivated account is deleted.
+	deactivationDueAt time.Time
+	restricted        bool
+	until             time.Time
 }
 
 // bearerAccountStates holds bearerAccountState by user ID, each until its until. It is safe for
@@ -77,7 +82,7 @@ func (c *bearerAccountStates) forgetAccount(accountID string) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	for id, st := range c.states {
-		if st.found && st.life.AccountID == accountID {
+		if st.found && st.accountID == accountID {
 			delete(c.states, id)
 		}
 	}
@@ -109,7 +114,13 @@ func (s *Service) readAccountState(ctx context.Context, userID string) (bearerAc
 	case err != nil:
 		return bearerAccountState{}, err
 	}
-	st := bearerAccountState{found: true, life: life}
+	st := bearerAccountState{found: true, accountID: life.AccountID, active: life.Active(), deactivated: life.Deactivated()}
+	if life.DeletionScheduled() {
+		st.deletionDueAt = life.DeletionDueAt
+	}
+	if st.deactivated {
+		st.deactivationDueAt = life.DeactivationDueAt()
+	}
 	if st.restricted, err = s.loginRestricted(ctx, life.AccountID); err != nil {
 		return bearerAccountState{}, err
 	}

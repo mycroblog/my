@@ -744,13 +744,12 @@ func (s *Service) accessOf(ctx context.Context, userID string, facts AccessFacts
 	if err != nil || !st.found {
 		return out, err
 	}
-	life := st.life
-	out.AccountID, out.AccountActive = life.AccountID, life.Active()
-	if life.DeletionScheduled() {
-		out.DeletionDueAt = life.DeletionDueAt
+	out.AccountID, out.AccountActive = st.accountID, st.active
+	if st.deletionDueAt != nil {
+		out.DeletionDueAt = st.deletionDueAt
 	}
-	if life.Deactivated() {
-		due := life.DeactivationDueAt()
+	if st.deactivated {
+		due := st.deactivationDueAt
 		out.Deactivated, out.DeletionDueAt = true, &due
 		prefs, err := s.d.Repository.FindPreferences(ctx, userID)
 		if err != nil && !errors.Is(err, ErrNotFound) {
