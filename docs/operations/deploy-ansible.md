@@ -151,9 +151,16 @@ its `/etc/default/<plugin>`, written from the vault, or `{}`:
 ```yaml
 my_plugins:
   my-media-libvips: {}
+  my-billing-neon:
+    NEON_API_KEY: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      ...
+    NEON_ORG_ID: org-example
 my_config:
   media_image: plugin
   plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+  billing_sources: plugin
+  plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
 ```
 
 The run installs the newest version of each, starts it on `unix:///run/<plugin>/plugin.sock`, and adds the user `my` to
