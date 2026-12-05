@@ -147,8 +147,8 @@ sudo systemctl stop my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
 # with my_postgres:
-sudo -u postgres pg_restore --clean --if-exists --dbname=my /var/backups/my/my-<previous>-to-<new>.dump
+sudo cat /var/backups/my/my-<previous>-to-<new>.dump | sudo -u postgres pg_restore --clean --if-exists --dbname=my
 ```
 
-Then set `my_version` back to the previous release and run the playbook. It points `/opt/my/current` back, leaves the
-maintenance mode, and starts the server.
+Then set `my_version` back to the previous release and run the playbook. It goes through the upgrade to that release,
+whose steps find nothing to do on the restored database, points `/opt/my/current` back, and starts the server.

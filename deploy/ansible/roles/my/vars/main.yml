@@ -10,6 +10,10 @@ my_release_dir: "{{ my_install_dir }}/releases/{{ my_tag }}"
 my_maintenance_port: "{{ (my_config_all.listen | default(':8080')).split(':') | last }}"
 my_backup: "{{ my_backup_dir }}/my-{{ my_current.stat.lnk_source | default('none') | basename }}-to-{{ my_tag }}.tar.gz"
 
+# The lines of `my upgrade` worth showing: the steps, their results, and the data upgrade steps, without the SQL and
+# the table of `my config check`.
+my_upgrade_lines: "^(==>|ok:|error:|warning:|[a-z_]+\\.[a-z_]+: )"
+
 my_config_all: >-
   {{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'}
      | combine({'database': 'postgres'} if my_postgres else {})

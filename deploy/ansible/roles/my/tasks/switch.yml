@@ -54,16 +54,18 @@
       ansible.builtin.fail:
         msg: |-
           my upgrade of {{ my_tag }} failed; the server stays in the maintenance mode on the release {{ my_current.stat.lnk_source | default('none') | basename }}.
-          {{ my_upgrade.stdout_lines | default([]) | reject('match', '^(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|PRAGMA|  )') | join('\n') }}
+          {% for line in my_upgrade.stdout_lines | default([]) | select('match', my_upgrade_lines) %}
+          {{ line }}
+          {% endfor %}
           {{ my_upgrade.stderr | default('') }}
           Fix the cause and run the playbook again: the steps that completed find nothing left to do.
           {% if my_current.stat.exists %}
           To roll back instead (docs/operations/deploy-ansible.md, "Rolling back"), restore {{ my_backup }} into {{ my_data_dir }}, set my_version to the previous release and run the playbook again.
           {% endif %}
 
-- name: Show the steps of my upgrade, without the SQL
+- name: Show the steps of my upgrade
   ansible.builtin.debug:
-    msg: "{{ my_upgrade.stdout_lines | reject('match', '^(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|PRAGMA|  )') }}"
+    msg: "{{ my_upgrade.stdout_lines | select('match', my_upgrade_lines) }}"
 
 - name: Point current at the release
   ansible.builtin.file:
