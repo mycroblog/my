@@ -205,6 +205,18 @@ Each part is an option of its own, and every one listens on the loopback only.
   `metrics_exporter = prometheus`, and scrapes each service of `my` under the job `my`, with the alert rules of
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) at the release's tag
   ([alerts](alerts.md)). Routing the alerts to people (Alertmanager) is left to you; Prometheus and Grafana show the firing ones.
+  Prometheus also reads your own scrape configs from `/etc/prometheus/scrape.d/*.yml` and rule files from
+  `/etc/prometheus/rules.d/*.yml`, which the role leaves alone; a run fails when Prometheus would refuse one. Prometheus
+  reads them when it restarts (`sudo systemctl restart prometheus`). For node exporter, installed by you:
+
+  ```yaml
+  # /etc/prometheus/scrape.d/node.yml
+  scrape_configs:
+    - job_name: node
+      static_configs:
+        - targets: ["127.0.0.1:9100"]
+  ```
+
 - **`my_otlp: true`** installs the OpenTelemetry Collector on `127.0.0.1:4318` and sets `traces_exporter = otlp`
   ([Traces](running.md#traces)). With `my_otlp_endpoint`, the Collector forwards the traces to that OTLP/HTTP endpoint,
   such as a tracing service, with `my_otlp_headers`. Raise `traces_sample_ratio` in `my_config` to keep more of them.
