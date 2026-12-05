@@ -7,7 +7,7 @@
 // on and fixed where the server requires them of everyone. Before the preferences are read the screen says that it
 // loads them, and when they cannot be read, that too. What a change does to the app (its language, its times, its
 // timelines) is the app's test and each feature's; what shows while a change is on its way, preferences.dom.test.tsx.
-// The theme is this device's alone: it shows at once, is kept in the browser, and sends nothing.
+// The theme and the motion are this device's alone: each shows at once, is kept in the browser, and sends nothing.
 
 import { describe, expect, onTestFinished, test } from "bun:test";
 import { instanceQuery, ruleOf, type PreferencesChange } from "@my/app-data";
@@ -23,11 +23,11 @@ import { SettingsEntryScreen } from "./screen";
 const languages = ["en", "ja"];
 
 /**
- * Draws Display and posting on the server `on`, in the main landmark as the shell places it, once the shell read the
+ * Draws Display and posting on the server `on` for a reader of `locale`, in the main landmark as the shell places it, once the shell read the
  * instance, and returns the reader's hands. The server's answers reach the screen when they come, not inside an act()
  * of the test, so React is told so until the test ends, and a test waits for what it asserts.
  */
-async function drawn({ data }: FakeData): Promise<UserEvent> {
+async function drawn({ data }: FakeData, locale = "en"): Promise<UserEvent> {
   const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
   const wrapped = environment.IS_REACT_ACT_ENVIRONMENT;
   environment.IS_REACT_ACT_ENVIRONMENT = false;
@@ -48,6 +48,7 @@ async function drawn({ data }: FakeData): Promise<UserEvent> {
         leave={() => undefined}
       />
     </main>,
+    locale,
   );
 }
 
@@ -608,5 +609,67 @@ describe("the theme is this device's, not the account's", () => {
     expect(localStorage.getItem("my:theme")).toBeNull();
     expect(applying()).toEqual(["(prefers-color-scheme: light)", "(prefers-color-scheme: dark)"]);
     expect(sent.seen).toHaveLength(0);
+  });
+});
+
+describe("reducing motion is this device's, not the account's (#3797)", () => {
+  const motion = "Reduce motion";
+  /** Forgets the choice when the test ends, as the device had none before it. */
+  const forgetting = () => {
+    onTestFinished(() => {
+      localStorage.removeItem("my:motion");
+      delete document.documentElement.dataset["motion"];
+    });
+  };
+
+  test("it follows the theme's row, and offers the device's, Reduce and Don't reduce, at the device's", async () => {
+    forgetting();
+    await read();
+
+    const display = section("Display").getAllByRole("combobox");
+    expect(display.indexOf(choice(motion))).toBe(display.indexOf(choice("Light or dark")) + 1);
+    expect(offered(motion)).toEqual(["Same as the device", "Reduce", "Don't reduce"]);
+    expect(chosen(motion)).toBe("Same as the device");
+  });
+
+  test("a choice applies at once and is kept here, with no PATCH; back to the device's forgets it", async () => {
+    forgetting();
+    const { fake, user } = await read();
+    const sent = fake.script("PATCH /preferences");
+
+    await user.selectOptions(choice(motion), "Reduce");
+    expect(chosen(motion)).toBe("Reduce");
+    expect(localStorage.getItem("my:motion")).toBe("reduce");
+    expect(document.documentElement.dataset["motion"]).toBe("reduce");
+
+    await user.selectOptions(choice(motion), "Don't reduce");
+    expect(localStorage.getItem("my:motion")).toBe("full");
+    expect(document.documentElement.dataset["motion"]).toBe("full");
+
+    await user.selectOptions(choice(motion), "Same as the device");
+    expect(localStorage.getItem("my:motion")).toBeNull();
+    expect(sent.seen).toHaveLength(0);
+  });
+
+  test("the choice kept on the device shows when the screen opens again, as after a reload", async () => {
+    forgetting();
+    localStorage.setItem("my:motion", "full");
+
+    await read();
+
+    expect(chosen(motion)).toBe("Don't reduce");
+  });
+
+  test("the choices read in the reader's locale", async () => {
+    forgetting();
+    await drawn(fakeData(), "ja");
+    const words = (row: HTMLSelectElement) => Array.from(row.options, (option) => option.textContent);
+
+    const row = await waitFor(() => {
+      const found = screen.queryAllByRole<HTMLSelectElement>("combobox").find((one) => words(one).includes("減らす"));
+      if (found === undefined) throw new Error("no choice offers 減らす");
+      return found;
+    });
+    expect(words(row)).toEqual(["端末と同じ", "減らす", "減らさない"]);
   });
 });

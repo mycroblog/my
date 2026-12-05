@@ -3,6 +3,7 @@
 One line each: `- <decision> — <why> — <from: the decider's correction or choice> — <YYYY-MM-DD> — held N / missed N`.
 
 - Name a component test `*.dom.test.tsx` (happy-dom), and `*.jsdom.test.tsx` only when happy-dom cannot decide it; run one with `bun test --preload ../devtools/src/happy-dom.ts <file>` (or `jsdom.ts`) from its package — a bare `bun test <file>` has no `document`, and a `*.test.tsx` must never get one — ADR-0171 §4 — 2026-11-17 — held 0 / missed 0
+- A part that hears a change of the root's attributes (`data-motion`) hears it after the change, outside React: make the change in `await act(async () => { change(); await Promise.resolve(); })`, and call `cleanup()` at the start of an `afterEach` that sets the root back — a sync `act` and a reset before the parts unmounted each warned "not wrapped in act" — #3797 — 2026-12-06 — held 0 / missed 0
 - Test a React Aria menu's keys on jsdom — on happy-dom the menu takes no focus when it opens, so the arrows, End and Enter reach no item; only Escape works — #3164 — 2026-11-17 — held 0 / missed 0
 - While a menu or a popover is open, find what is in it, never its button by role — the page outside it is `aria-hidden`, so `getByRole("button", { expanded: true })` finds nothing — #3164 — 2026-11-17 — held 0 / missed 0
 - Read the focus a part gives back when it closes inside `waitFor` on jsdom — it returns a frame after the close; on happy-dom at once — #3164 — 2026-11-17 — held 0 / missed 0
