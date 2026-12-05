@@ -1,0 +1,230 @@
+<!-- source: deploying-on-a-vps-with-ansible b0aab7bd841d -->
+# Ansible で VPS にデプロイする
+
+コンテナを使わずに、仮想専用サーバー（VPS）で `my` を動かす方法を説明します。Ansible の playbook が、リリースのバイナリ（[バイナリを入手する](running.md#get-the-binary)）を systemd のサービスとしてインストールします。既定はいちばん小さな構成です。プロセスは 1 つ（`role = all`）で、データベースは SQLite のファイル、メディアのファイルはディレクトリに置き、HTTPS は Let's Encrypt の証明書でサーバー自身が提供します（[サーバーから HTTPS を提供する](running.md#serving-https-from-the-server)）。
+
+必要なものは次のとおりです。
+
+- **ホスト**: `amd64` か `arm64` の Debian 12 か 13、または Ubuntu 24.04 か 26.04 で、`sudo` できるユーザーで SSH 接続できること。
+- **制御マシン**: `ansible-core` 2.15 以降。playbook は組み込みのモジュールだけを使います。
+- **ドメイン**: DNS がホストを指していて、ポート 80 と 443 がインターネットに開いていること。
+
+<!-- source: start-the-server c2a20462a8a3 -->
+## サーバーを起動する
+
+playbook は、ソースの [`deploy/ansible`](../../deploy/ansible/site.yml) にあります。動かすリリースのタグから取得してください。
+
+```sh
+git clone --depth 1 --branch v0.1.0 https://github.com/mycroblog/my.git
+cd my/deploy/ansible
+cp inventory.example.yml inventory.yml
+# Set the host, my_version and my_host in inventory.yml, then the key encryption key:
+ansible-vault encrypt_string "$(openssl rand -base64 32)" --name my_kek   # paste the output into inventory.yml
+ansible-playbook site.yml --ask-vault-pass
+```
+
+1 回の実行では、次のことを行います。
+
+1. `my_version` の `my_<version>_linux_<arch>.tar.gz` をダウンロードし、リリースの `SHA256SUMS` と照合します。一致しないアーカイブは、何もインストールする前に実行を止めます。
+2. それを `/opt/my/releases` の下の専用のディレクトリに、以前にインストールしたリリースと並べて展開します。
+3. 設定を書き込み、新しいバイナリで `my config check` を実行します。問題があれば、その出力とともに実行が止まり、サーバーはそれまでどおり動き続けます。
+4. そのリリースが動いているものでなければ、その `my upgrade` を実行してスキーマとデータのアップグレードの手順を適用し、`/opt/my/current` をそのリリースに向けます。最初の実行ではこれがデータベースを初期化し、インストール済みのインスタンスでは[アップグレード](#upgrade)になります。
+5. 何かが変わっていればサービスを再起動し、`/readyz` が `200` を返すまで待ちます。
+
+同じ変数で 2 回目を実行しても、何も変わりません。最初の証明書は、たいてい最初の起動から 1 分以内に取得されます。それまでのあいだ、実行は `/readyz` に問い合わせ続けます（既定では 5 分間）。
+
+鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
+
+<!-- source: variables 821d9dfa1085 -->
+## 変数
+
+`my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
+
+| 変数 | 既定値 | 内容 |
+| --- | --- | --- |
+| `my_version` | なし | 動かすリリース（`v0.1.0` など）。`latest` はありません。アップグレードのたびにこの変数を変えます |
+| `my_host` | なし | 設定 [`host`](../reference/configuration.md#host)。インスタンスのドメインです |
+| `my_kek` | なし | 鍵暗号化鍵 [`kek`](../reference/configuration.md#kek)。Ansible Vault に入れてください |
+| `my_config` | `{}` | [設定リファレンス](../reference/configuration.md)にある、シークレット以外の設定をキーで指定します（`tls_acme_agree_terms: true` など）。playbook 自身の設定より優先されます |
+| `my_secrets` | `{}` | シークレットの設定をキーで指定します（`mail_smtp_password` や `vapid_private_key` など）。それぞれ、サービスのユーザーだけが読めるファイルに書き込まれ、`MY_<KEY>_FILE` で指定されます。Ansible Vault に入れてください |
+| `my_caddy` | `false` | `true` でサーバーの前に Caddy を置きます（[Caddy](#caddy)） |
+| `my_garage` | `false` | `true` でメディアをホスト上の Garage のバケットに置きます（[Garage](#garage)） |
+| `my_garage_rpc_secret`, `my_garage_secret_key` | なし | `my_garage` のとき: それぞれ 16 進数 64 桁（`openssl rand -hex 32`）。Ansible Vault に入れてください |
+| `my_garage_admin_token` | なし | `my_garage` のとき: Garage の管理 API のトークン（`openssl rand -base64 32`）。Ansible Vault に入れてください |
+| `my_garage_key_id` | なし | `my_garage` のとき: サーバーのアクセスキー ID（`echo "GK$(openssl rand -hex 12)"`） |
+| `my_garage_bucket` | `my-media` | メディアのバケット |
+| `my_garage_version`, `my_garage_sha256` | `v2.1.0` とそのチェックサム | Garage のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
+| `my_garage_dir` | `/var/lib/garage` | Garage のメタデータとデータ |
+| `my_valkey` | `false` | `true` で `kv` と `stream` をホスト上の Valkey で動かします（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
+| `my_meilisearch` | `false` | `true` で全文検索をホスト上の Meilisearch で動かします（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
+| `my_meilisearch_master_key` | なし | `my_meilisearch` のとき: マスターキー。16 バイト以上（`openssl rand -base64 32`）。Ansible Vault に入れてください |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` とそのチェックサム | Meilisearch のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
+| `my_meilisearch_dir` | `/var/lib/meilisearch` | Meilisearch のデータベース |
+| `my_sfu` | `false` | `true` でサーバー自身のメディアノードを使って音声チャットを動かします（[音声チャット](#voice-chat)）。`my_postgres` と `my_caddy` が必要です |
+| `my_sfu_public_ip` | デフォルトルートのアドレス | ホストの公開アドレス。メディアノードがブラウザーに伝えます |
+| `my_prometheus` | `false` | `true` で Prometheus をアラートのルールとともにインストールします（[監視](#monitoring)） |
+| `my_otlp` | `false` | `true` で OpenTelemetry Collector をインストールし、トレースをそこに送ります（[監視](#monitoring)） |
+| `my_otlp_endpoint`, `my_otlp_headers` | なし | Collector が OTLP/HTTP でトレースを転送する先と、そのリクエストのヘッダー。ヘッダーは Ansible Vault に入れてください |
+| `my_grafana` | `false` | `true` で Grafana をダッシュボードとともに、`my_otlp` もあれば Tempo もインストールします。`my_prometheus` が必要です（[監視](#monitoring)） |
+| `my_grafana_admin_password` | なし | `my_grafana` のとき: ユーザー `admin` のパスワード。12 文字以上。Ansible Vault に入れてください |
+| `my_grafana_path` | なし | `my_grafana` と `my_caddy` のとき: Caddy が Grafana を提供する `host` のパス（`/grafana` など） |
+| `my_otelcol_version`, `my_tempo_version` とその `_sha256` | `0.166.0`、`3.1.1` とそのチェックサム | Collector と Tempo のリリースと、`amd64` と `arm64` のパッケージの SHA-256 |
+| `my_tempo_retention` | `168h` | Tempo がトレースを保持する期間 |
+| `my_postgres` | `false` | `true` でデータベースを SQLite ではなくホスト上の PostgreSQL で動かします（[PostgreSQL](#postgresql)） |
+| `my_postgres_version` | `18` | インストールする PostgreSQL のメジャーバージョン |
+| `my_postgres_database` | `my` | データベースの名前 |
+| `my_environment` | `{}` | `MY_*` 以外のサーバーの環境変数（`GOOGLE_APPLICATION_CREDENTIALS`、`AWS_REGION`、`OTEL_EXPORTER_OTLP_ENDPOINT` など）。値にシングルクォートと改行は含められません |
+| `my_credential_files` | `{}` | 名前ごとのファイル。`/etc/my/credentials/` に書き込まれ、`my` だけが読めます（Google のサービスアカウントの JSON キーなど）。中身は Ansible Vault に入れてください |
+| `my_release_url` | `https://github.com/mycroblog/my/releases/download` | アーカイブと `SHA256SUMS` のダウンロード元。ミラーのためのものです |
+| `my_user` | `my` | サーバーを動かすシステムユーザー |
+| `my_install_dir` | `/opt/my` | リリースと、動いているリリースへのリンク `current` |
+| `my_config_dir` | `/etc/my` | 設定、環境ファイル、シークレット |
+| `my_data_dir` | `/var/lib/my` | 作業ディレクトリ。SQLite のデータベース `my.db` と、`blobs` のメディアがあります |
+| `my_backup_dir` | `/var/backups/my` | アップグレードが最初に取る `my_data_dir` のアーカイブを書き込む場所 |
+| `my_upgrade_dry_run` | `false` | `true` で `my_version` へのアップグレードが何をするかを表示し、それ以外は何も変えません（[アップグレード](#upgrade)） |
+| `my_readyz_retries` | `60` | 実行が失敗するまでに、5 秒おきに `/readyz` に問い合わせる回数 |
+
+playbook は、`host` を `my_host` から、`tls = acme`、`blob_fs_dir`、シークレットの `kek` と `database_url`（SQLite のファイル）を設定します。`my_config` と `my_secrets` はこれらより優先されます。`tls = acme` には `tls_acme_agree_terms: true` が必要で、これによって認証局の利用規約に同意します。これがないと、`my config check` が実行を止めます。
+
+YAML では `"off"` と `"on"` を引用符で囲んでください。囲まないと YAML はこれらを真偽値として読み、`tls: off` は `my config check` で失敗します。
+
+Let's Encrypt の制限を消費せずに playbook を試すには、そのステージング環境から始めてください（[ACME の認証局の証明書](running.md#certificates-from-an-acme-certificate-authority)）。
+
+```yaml
+my_config:
+  tls_acme_agree_terms: true
+  tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
+```
+
+<!-- source: caddy 36ca1422729a -->
+## Caddy
+
+`my_caddy: true` にすると、実行は [Caddy の apt リポジトリ](https://caddyserver.com/docs/install#debian-ubuntu-raspbian)から Caddy をインストールします。Caddy は自分で取得・更新する証明書でポート 80 と 443 の `host` を提供し、`compose.caddy.yaml` と同じように、すべてのリクエストをサーバーに渡します。このときサーバーは `tls = off` で `127.0.0.1:8080` で待ち受け、転送されたクライアントのアドレスはループバックからのものだけを信頼します（`trusted_proxies`）。サーバー自身の HTTPS ではできないことのために Caddy を選んでください（[Caddy との比較](running.md#checks-and-running-it)）。アップグレード中も、Caddy はポート 443 でサーバーのメンテナンスページを返し続けます。
+
+<!-- source: garage 21d56344d8d9 -->
+## Garage
+
+`my_garage: true` にすると、実行は [Garage](https://garagehq.deuxfleurs.fr/) を、ループバックで待ち受ける 1 つのノードとしてインストールします。`compose.s3.yaml` のプロファイル `garage` と同じです。`my_garage_version` のバイナリをダウンロードして `my_garage_sha256` と照合し、サービス `garage` として動かし、ノードに役割を与え、サーバーのキーをインポートし、バケットを作り、`blob = s3` と `blob_s3_*` の設定を行います。メディアは引き続きサーバー自身が提供するので、Garage にインターネットから届くことはありません。アップグレードは Garage を少しのあいだ止め、`my_garage_dir` を `my-<previous>-to-<new>-garage.tar.gz` としてアーカイブします。
+
+これは最初の実行の前に選んでください。メディアはディレクトリからバケットへひとりでには移りません。ほかの場所のストア（Amazon S3、Cloudflare R2、MinIO など）を使うには、`my_garage` を false のままにして、`my_config` に `blob: s3` と `blob_s3_*` の設定を、`my_secrets` に `blob_s3_secret_access_key` を設定してください（[`blob`](../reference/configuration.md#blob)）。
+
+<!-- source: valkey-and-meilisearch 6618f8f1da94 -->
+## Valkey と Meilisearch
+
+`my_valkey: true` にすると、実行は Valkey をディストリビューションから（Debian 12 では `bookworm-backports` から）インストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。
+
+`my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。Meilisearch のデータベースは、別のバージョンではそのままでは開けません。`my_meilisearch_version` を変える前に、Meilisearch の更新についての説明を読むか、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
+
+<!-- source: postgresql 347122673a25 -->
+## PostgreSQL
+
+`my_postgres: true` にすると、実行は [PostgreSQL の apt リポジトリ](https://wiki.postgresql.org/wiki/Apt)から PostgreSQL をインストールします。これにより、サポートするどの OS にも同じバージョンが入ります。ロール `my` と、それが所有するデータベース `my` を作り、`database = postgres` を設定します。サーバーは Unix ソケットを通じて自分のユーザーのロールで接続するのでパスワードはなく、PostgreSQL は `localhost` だけで待ち受けたままです。アップグレードは、`my_data_dir` のアーカイブの隣に、データベースの `pg_dump --format=custom` も `my-<previous>-to-<new>.dump` として書き込みます。
+
+これは最初の実行の前に選んでください。あとからインスタンスを SQLite から PostgreSQL に移すのは、変数を変えれば済むことではありません。代わりにほかの場所の PostgreSQL サーバーを使うには、`my_postgres` を false のままにして、`my_config` に `database: postgres` を、`my_secrets` に `database_url` を設定してください。そのデータベースは、アップグレードの前に毎回自分でバックアップしてください（[バックアップ](database.md#backing-up)）。
+
+<!-- source: voice-chat 8418b8b4d497 -->
+## 音声チャット
+
+`my_sfu: true` にすると、サーバーは同じバイナリと設定の 3 つのサービスとして動きます。`compose.sfu.yaml` と同じです（[音声チャット](voice.md)）。`127.0.0.1:8080` の `role = web` の `my`、`127.0.0.1:8081` の `role = worker` の `my-worker`、`127.0.0.1:8082` の `role = sfu` の `my-sfu` です。実行は `voice = sfu`、`voice_sfu_public_ip`、`stream = postgres` を設定し（`my_valkey` のときは `stream = valkey` のままにします）、Caddy は `/voice/sfu` をメディアノードに、それ以外のすべてのリクエストを `my` に渡します。`my_postgres` と `my_caddy` が必要で、これらがないと実行を拒否します。
+
+80 と 443 のほかに、UDP 7882 と TCP 7881 をインターネットに開いてください（`voice_sfu_udp_port` と `voice_sfu_tcp_port`）。実行は最後にこれらのポートを表示します。ホストが NAT の内側にあるときや、デフォルトルートが公開アドレスでないときは、`my_sfu_public_ip` を設定してください。アップグレードは 3 つのサービスすべてをメンテナンスモードにし、それぞれに停止までの 35 秒を与えます。これでメディアノードがルームを退避させる時間がまかなえます（[デプロイのためにノードを退避させる](voice.md#drain-a-node-for-a-deploy)）。`my_sfu` を再び off にすると、`my-worker` と `my-sfu` を止めて取り除きます。
+
+<!-- source: monitoring acef127a52a7 -->
+## 監視
+
+それぞれが独立したオプションで、どれもループバックだけで待ち受けます。
+
+- **`my_prometheus: true`** は、Prometheus をディストリビューションから `127.0.0.1:9090` にインストールし、`metrics_exporter = prometheus` を設定して、`my` の各サービスをジョブ `my` としてスクレイプします。アラートのルールは、リリースのタグの [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) です（[アラート](alerts.md)）。アラートを人に届ける仕組み（Alertmanager）は各自で用意してください。発火しているアラートは Prometheus と Grafana に表示されます。
+- **`my_otlp: true`** は、OpenTelemetry Collector を `127.0.0.1:4318` にインストールし、`traces_exporter = otlp` を設定します（[トレース](running.md#traces)）。`my_otlp_endpoint` があると、Collector はトレースをその OTLP/HTTP のエンドポイント（トレースのサービスなど）に `my_otlp_headers` 付きで転送します。より多くを残すには、`my_config` の `traces_sample_ratio` を上げてください。
+- **`my_grafana: true`** は、[Grafana の apt リポジトリ](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)から Grafana を `127.0.0.1:3000` にインストールし、Prometheus をデータソースに、[`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) をダッシュボードにします。`my_otlp` もあれば、トレースを `my_tempo_retention` のあいだ保持する Tempo も、Grafana のトレースのデータソースとしてインストールします。サインアップと匿名のアクセスは無効です。`my_grafana_admin_password` は Grafana の最初の起動時に `admin` のパスワードになり、あとから変えるには `sudo grafana cli admin reset-admin-password` が必要です。
+
+Grafana には SSH トンネル `ssh -L 3000:127.0.0.1:3000 social.example` を通じて、`http://localhost:3000` で接続してください。`my_caddy` と `my_grafana_path: /grafana` があると、代わりに Caddy が `https://social.example/grafana/` で提供します。このとき Grafana を守るのはそのサインインだけです。
+
+<!-- source: media-in-amazon-s3-or-google-cloud-storage 9dd7d9b69c1b -->
+## Amazon S3 や Google Cloud Storage のメディア
+
+クラウドのバケットには専用の変数は要りません。その設定は `my_config` と `my_secrets` で、クラウドの SDK が読むものは `my_environment` と `my_credential_files` で渡します。`my_garage` は false のままにしてください。
+
+Amazon S3、または Cloudflare R2 などの S3 互換のストアを、アクセスキーで使う場合:
+
+```yaml
+my_config:
+  blob: s3
+  blob_s3_bucket: social-example-media
+  blob_s3_region: ap-northeast-1
+  blob_s3_access_key_id: AKIA...
+my_secrets:
+  blob_s3_secret_access_key: !vault |
+    ...
+```
+
+Google Cloud Storage をその JSON API（`blob = gcs`）で、バケットに書き込めるサービスアカウントのキーを Application Default Credentials として使う場合:
+
+```yaml
+my_config:
+  blob: gcs
+  blob_gcs_bucket: social-example-media
+my_environment:
+  GOOGLE_APPLICATION_CREDENTIALS: /etc/my/credentials/google.json
+my_credential_files:
+  google.json: !vault |
+    ...
+```
+
+Google Cloud Storage は HMAC キーで S3 API にも応答します。`blob: s3`、`blob_s3_endpoint: https://storage.googleapis.com` とし、HMAC キーを `blob_s3_access_key_id` と `blob_s3_secret_access_key` に設定します（[`blob`](../reference/configuration.md#blob)）。バケットはクラウド自身のツールでバックアップしてください（[バケットのメディア](backup.md#media-in-a-bucket)）。アップグレードがアーカイブするのはホストのディレクトリだけです。
+
+<!-- source: on-the-host 4806a8718320 -->
+## ホスト上のファイル
+
+| パス | 内容 |
+| --- | --- |
+| `/etc/systemd/system/my.service` | サービス。`/opt/my/current/my serve` をユーザー `my` で動かします。このユーザーはポート 80 と 443 を開けて、`/var/lib/my` にだけ書き込めます。サーバーには停止までに 35 秒を与えます（[サーバーを止める](running.md#stop-the-server)） |
+| `/etc/my/my.toml` | `my_config` の設定 |
+| `/etc/my/my.env` | `MY_CONFIG`、`my_environment` の変数、各シークレットの `MY_<KEY>_FILE`。サービスが読み込みます |
+| `/etc/my/secrets/` | シークレットごとに 1 つのファイル。`my` だけが読めます |
+| `/etc/my/credentials/` | `my_credential_files` のファイル。`my` だけが読めます |
+| `/usr/local/sbin/my` | サービスと同じユーザー、設定、作業ディレクトリで `my` のコマンドを実行します: `sudo my tls status`、`sudo my admin ...`（[管理 CLI](admin-cli.md)）。`MY_BINARY` で別のバイナリ（まだ動かしていないリリースなど）を指定できます |
+| `/opt/my/releases/<version>/` | インストールした各リリースと、その隣にあるアーカイブ |
+| `/var/backups/my/` | アップグレードが取ったアーカイブ |
+
+サーバーはジャーナルにログを書きます: `journalctl -u my`（`my_sfu` のときは `-u my-worker`、`-u my-sfu` も）。
+
+<!-- source: upgrade 28c81f1645e7 -->
+## アップグレード
+
+リリースノートを読んでから、`my_version` を新しいリリースに変え（飛ばしてよいリリースは[リリースを飛ばす](database.md#skipping-releases)にあります）、アップグレードが何をするかを確認します。次のコマンドは、インストール済みの設定で新しいリリースの `my upgrade -dry-run` を実行し、適用する SQL を表示して、それ以外は何も変えません。
+
+```sh
+ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+```
+
+そのあと、いつもどおり playbook を実行します。`my_version` が動いているリリースと違うときは、[アップグレード](database.md#upgrading)の手順に従います。
+
+1. systemd のドロップイン `/etc/systemd/system/my.service.d/maintenance.conf` を通じて、サーバーを[メンテナンスモード](maintenance.md)で再起動します。このドロップインは再起動後も残ります。
+2. SQLite のデータベースとメディアを含む `my_data_dir` を、`/var/backups/my/my-<previous>-to-<new>.tar.gz` としてアーカイブします。
+3. 新しいリリースの `my upgrade` を実行します。
+4. `/opt/my/current` を新しいリリースに向け、ドロップインを取り除いて再起動し、`/readyz` が `200` を返すまで待ちます。
+
+メンテナンスモードは、`tls` の値にかかわらず、`listen`（`listen` が未設定なら `:8080`）で平文の HTTP を提供します。そのため `tls = acme` では、アップグレード中はポート 443 で何も応答しません（[サーバーから HTTPS を提供する](running.md#serving-https-from-the-server)）。[Caddy](#caddy) があれば、メンテナンスページが応答します。
+
+`my upgrade` が失敗すると、実行はその出力とバックアップの名前を示して止まり、サーバーは前のリリースのままメンテナンスモードにとどまります。原因を直して、もう一度 playbook を実行してください。完了した手順には、やることが残っていません。`my_version` がすでに動いている実行は、サーバーに触れません。
+
+<!-- source: rolling-back fdff7ac1bc3d -->
+### ロールバック
+
+逆方向のマイグレーションはありません（[ロールバック](database.md#rolling-back)）。元に戻すには、アップグレードが取ったバックアップを復元し、前のリリースを動かします。
+
+```sh
+sudo systemctl stop my
+sudo find /var/lib/my -mindepth 1 -delete
+sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
+# with my_garage:
+sudo systemctl stop garage
+sudo find /var/lib/garage -mindepth 1 -delete
+sudo tar -C /var/lib/garage -xzf /var/backups/my/my-<previous>-to-<new>-garage.tar.gz
+sudo systemctl start garage
+# with my_postgres:
+sudo cat /var/backups/my/my-<previous>-to-<new>.dump | sudo -u postgres pg_restore --clean --if-exists --dbname=my
+```
+
+そのあと `my_version` を前のリリースに戻して、playbook を実行します。そのリリースへのアップグレードの手順を通りますが、復元したデータベースではどの手順もやることがなく、`/opt/my/current` を元に戻してサーバーを起動します。

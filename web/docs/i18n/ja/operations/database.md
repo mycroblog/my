@@ -87,10 +87,10 @@ docker run --rm -v my_data:/data -e MY_DATABASE=sqlite -e MY_DATABASE_URL=/data/
 docker run --rm -e MY_DATABASE=postgres -e MY_DATABASE_URL='postgres://my:...@db.example/my' my schema apply
 ```
 
-<!-- source: the-connection-pool 94890eb11897 -->
+<!-- source: the-connection-pool 6fa2378d943d -->
 ## コネクションプール
 
-PostgreSQL のプールは、`database_url` の `pool_*` パラメーターに従います。`pool_max_conns`（既定では 4 と CPU 数のうち大きいほう）と、何も要求されないときにも保つ接続数の `pool_min_conns` があり、`pool_max_conn_idle_time`（30 分）が残りを閉じます。リクエストの間隔が長いインスタンスでは `pool_min_conns` を設定してください。設定しないと、リクエストのたびに接続が開かれます。
+PostgreSQL のプールは、`database_url` の `pool_*` パラメーターに従います。`pool_max_conns`（既定では 4 と CPU 数のうち大きいほう）と、何も要求されないときにも保つ接続数の `pool_min_conns` があり、`pool_max_conn_idle_time`（30 分）が残りを閉じます。リクエストの間隔が長いインスタンスでは `pool_min_conns` を設定してください。設定しないと、リクエストのたびに接続が開かれます。投稿のページ（タイムラインや通知）は、往復の回数を減らすため、プールの接続の半分まで（最大 8）を同時に使ってデータベースを読みます。`pool_max_conns` が 16 ならページは 8 つすべてを使えますが、既定の 4 では 2 つです。
 
 SQLite も `pool_max_conns` を同じ既定値で受け付けます。さらに `pool_max_idle_conns` があり、保つアイドル接続の最大数を指定します。これは `pool_min_conns` のような下限ではなく上限です（既定ではすべての接続を保ち、時間では閉じないので、静かなインスタンスもすぐに応答します）。新しい接続は最初のクエリの前にスキーマを解析します。プールが接続を保つのはそのためです。
 
