@@ -297,6 +297,11 @@ type App struct {
 	runnerSource queue.Source
 	// dbPoolMax is the maximum of the database's connection pool.
 	dbPoolMax int
+	// pageReads is how many reads of a page of statuses run at once (content.ReaderDeps.PageReads):
+	// on PostgreSQL, where each costs a round trip, pageReads(dbPoolMax); on SQLite 0, in turn,
+	// since its statements cost no round trip and its driver allocates under one lock of the
+	// process, so reads at once only wait for each other.
+	pageReads int
 	// skippedJobTypes are the job types that worker_job_types leaves to other workers (ADR-0004).
 	skippedJobTypes []string
 	// wakeFinder finds the jobs of the database queue that need a wake-up signal.

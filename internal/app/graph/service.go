@@ -412,18 +412,27 @@ func (s *Service) Relationship(ctx context.Context, accountID, targetID string) 
 
 // Relationships returns the relationship of accountID with each of targetIDs, by target, as
 // Relationship returns one, with one query per part whatever the number of targets
-// (Repository.FindRelationshipParts).
+// (Repository.FindRelationshipParts), the parts and the notes read together (kernel.Concurrently).
 func (s *Service) Relationships(ctx context.Context, accountID string, targetIDs []string) (map[string]Relationship, error) {
 	out := make(map[string]Relationship, len(targetIDs))
 	if len(targetIDs) == 0 {
 		return out, nil
 	}
 	now := s.d.Clock.Now()
-	parts, err := s.d.Repository.FindRelationshipParts(ctx, accountID, targetIDs, now)
-	if err != nil {
-		return nil, err
-	}
-	notes, err := s.d.Repository.FindNotesOn(ctx, accountID, targetIDs)
+	var (
+		parts RelationshipParts
+		notes map[string]graph.Note
+	)
+	err := kernel.Concurrently(ctx, "graph.relationships",
+		func(ctx context.Context) (err error) {
+			parts, err = s.d.Repository.FindRelationshipParts(ctx, accountID, targetIDs, now)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			notes, err = s.d.Repository.FindNotesOn(ctx, accountID, targetIDs)
+			return err
+		},
+	)
 	if err != nil {
 		return nil, err
 	}

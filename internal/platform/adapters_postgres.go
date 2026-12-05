@@ -50,6 +50,7 @@ func (a *App) openPostgres(ctx context.Context, cfg *config.Config, queueOpts qu
 	a.ready = func(ctx context.Context) error { return d.Ready(ctx, tables) }
 	pool := d.Pool()
 	a.dbPoolMax = int(pool.Config().MaxConns)
+	a.pageReads = pageReads(a.dbPoolMax)
 	a.newPostgresBus = func(listenURL string) (stream.Bus, error) {
 		return pgstream.New(pgstream.Options{Pool: pool, Exec: d.Exec, ListenURL: listenURL, Reporter: a.ErrorReporter})
 	}

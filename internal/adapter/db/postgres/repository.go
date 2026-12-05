@@ -45,6 +45,22 @@ func (d *DB) In(tx uow.Tx) (*DB, error) {
 	return &DB{pool: d.pool, conns: d.conns, opts: d.opts, tx: pgTx, tracer: d.tracer}, nil
 }
 
+// ReadTogether runs reads that do not depend on each other, for the repositories' methods that
+// make several: on the pool, at once as far as the budget of ctx allows (kernel.Concurrently);
+// in the transaction of a copy that In made, in turn, since its one connection runs one statement
+// at a time.
+func (d *DB) ReadTogether(ctx context.Context, name string, reads ...func(ctx context.Context) error) error {
+	if d.tx == nil {
+		return kernel.Concurrently(ctx, name, reads...)
+	}
+	for _, read := range reads {
+		if err := read(ctx); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // QueryRow runs a statement that returns one row on the pool, for the statements that no
 // generated query covers (such as a look at information_schema).
 func (d *DB) QueryRow(ctx context.Context, sql string, args ...any) pgx.Row {

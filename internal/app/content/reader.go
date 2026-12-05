@@ -49,6 +49,11 @@ type ReaderDeps struct {
 	RemoteArticles RemoteArticleSanitizer
 	// Boards tells who reads the boards of the events (ADR-0161 §17); nil shows no board post.
 	Boards Boards
+	// PageReads is how many of the reads of a page of statuses run at once, their nested reads
+	// included (kernel.WithConcurrentReads); 0 or 1 runs them in turn. A Reader whose ports read
+	// in one transaction leaves it at 0: the transaction's one connection runs one statement at a
+	// time.
+	PageReads int
 }
 
 // Reader presents statuses to a viewer: one status, its thread, its edit history, and a local
