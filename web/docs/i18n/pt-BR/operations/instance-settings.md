@@ -527,7 +527,7 @@ modos. Uma regra é escolha do operador e se aplica além do que os próprios si
 - A API de administração é `/api/v1/admin/link_card_domains` (listar, definir; um `DELETE` com o domínio o remove) e exige a permissão de função `manage_settings`. Um servidor mantém no máximo 1.000 regras, cada uma com uma anotação de até 5.000 caracteres.
 - Toda alteração é registrada no registro de auditoria (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
 
-<!-- source: theme 1ada01b2db2e -->
+<!-- source: theme 2a72544da522 -->
 ## Tema
 
 O tema do servidor inteiro é um conjunto de substituições dos design tokens do cliente web, com um valor claro e um escuro para cada cor.
@@ -553,10 +553,14 @@ Não há CSS personalizado.
 - Você salva um conjunto como rascunho, o pré-visualiza e depois o publica; o tema em vigor não muda até você publicar. Cada salvamento
   substitui o rascunho inteiro, e cada publicação é uma nova revisão. Restaurar publica de novo o conjunto que estava em vigor
   antes do atual e deixa o rascunho como está.
-- No cliente web, **Administração > Tema** mostra o rascunho e o tema em vigor. Editar o rascunho mostra cada cor
-  para claro e escuro com o contraste de cada par que ela forma, e não salva um par abaixo do mínimo. Pré-visualizar mostra
-  o rascunho em todas as telas da aba do seu navegador até você pressioná-lo de novo; ninguém mais o vê. Publicar e Restaurar o
-  tema anterior estão na mesma tela. O ícone e o logotipo ficam em **Configurações do servidor > Ícone e logotipo**.
+- No cliente web, **Administração > Tema** mostra o rascunho e o tema em vigor. “Editar o rascunho” mostra cada cor
+  para claro e escuro com o contraste de cada par que ela forma, e não salva um par abaixo do mínimo. “Pré-visualizar” mostra
+  o rascunho em todas as telas da aba do seu navegador até você pressioná-lo de novo; ninguém mais o vê. “Publicar” e “Restaurar o
+  tema anterior” estão na mesma tela. O ícone e o logotipo ficam em **Configurações do servidor > Ícone e logotipo**.
+- “Exportar”, na mesma tela, salva o rascunho como um arquivo JSON, o documento de `my instance theme set` mais abaixo. “Arquivo do tema”,
+  no início de “Editar o rascunho”, carrega no formulário um arquivo desses, exportado neste servidor, em outro ou com a CLI;
+  o rascunho muda apenas quando você o salva. As substituições de tokens que este servidor não tem são deixadas de fora e nomeadas; um arquivo
+  que não é este documento é recusado, e o formulário mantém o que tinha. O arquivo não contém ícone nem logotipo.
 - Ao salvar e ao publicar, o servidor verifica a forma e a faixa dos valores e o contraste de cada par de
   tokens de cor (os tokens que você não substitui usam os padrões; WCAG 2.2 AA em claro e em escuro). Se qualquer verificação falhar, nada
   é salvo nem publicado.
