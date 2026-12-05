@@ -168,10 +168,10 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 
 `architecture = "arm64"` にすると、タスクは Graviton で動き、費用が下がります。リリースのイメージは両方に対応しています。
 
-<!-- source: email-through-amazon-ses 0d8bc9f93296 -->
+<!-- source: email-through-amazon-ses 3820315d0807 -->
 ## Amazon SES を通したメール
 
-既定の `mail.kind = "ses"` は、デプロイのリージョンの SES API で、`mail.from` のドメインから送信します。モジュールは、そのドメインの ID を Easy DKIM 付きで作り、タスクにその `ses:SendEmail` を許可するので、パスワードはありません。`mail.configuration_set` は構成セットを作ってすべてのメッセージに適用します。`existing_configuration_set = true` にすると、インスタンスで共有する構成セットを名指しでき、各インスタンスは、自分が送ったメールの通知にだけ動作します。SES があなたのユーザーに送信する前に、`tofu output dns_records` が一覧にするレコードを追加し、サンドボックスを抜けてください。手順と、サーバーがバウンスや苦情をどう知るかは、[Amazon SES でメールを送る](email-ses.md)にあります。
+既定の `mail.kind = "ses"` は、デプロイのリージョンの SES API で、`mail.from` のドメインから送信します。モジュールは、そのドメインの ID を Easy DKIM 付きで作り、タスクにその `ses:SendEmail` と `ses:SendRawEmail` を許可するので、パスワードはありません。`mail.configuration_set` は構成セットを作ってすべてのメッセージに適用します。`existing_configuration_set = true` にすると、インスタンスで共有する構成セットを名指しでき、各インスタンスは、自分が送ったメールの通知にだけ動作します。SES があなたのユーザーに送信する前に、`tofu output dns_records` が一覧にするレコードを追加し、サンドボックスを抜けてください。手順と、サーバーがバウンスや苦情をどう知るかは、[Amazon SES でメールを送る](email-ses.md)にあります。
 
 <!-- source: traces-to-x-ray e5ad1c35fdd5 -->
 ## X-Ray へのトレース

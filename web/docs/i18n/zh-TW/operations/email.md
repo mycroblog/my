@@ -59,14 +59,14 @@ fan-out 任務會為每位使用者記錄 `service_closure_emails` 的一列，�
 
 請以環境變數或檔案（`MY_MAIL_SMTP_PASSWORD` 或 `MY_MAIL_SMTP_PASSWORD_FILE`）傳入機密。不要寫在設定檔中。
 
-<!-- source: amazon-ses-api f2d42a2b8b19 -->
+<!-- source: amazon-ses-api 1e3fa430178b -->
 ### Amazon SES（API）
 
 在 AWS 上執行時，`mail = ses` 會使用 SES v2 API。憑證來自 AWS SDK 的預設憑證鏈（ECS 的任務角色、環境變數、共用設定檔），因此沒有需要設定的機密。
 
 1. 在 SES 中將 `mail_from` 的網域驗證為身分（identity），並啟用 Easy DKIM（見下文）。
 2. 申請正式環境存取權以離開沙盒。在沙盒中只能寄送給已驗證的地址。
-3. 允許執行角色對 `mail_from` 的身分（若使用 configuration set，也包括該 configuration set）執行 `ses:SendEmail`。
+3. 允許執行角色對 `mail_from` 的身分（若使用 configuration set，也包括該 configuration set）執行 `ses:SendEmail` 和 `ses:SendRawEmail`。
 
 [透過 Amazon SES 寄送電子郵件](email-ses.md)會逐步說明各項紀錄、沙盒和正式環境存取權的申請，以及 AWS 的 OpenTofu 模組替你完成了其中哪些部分。
 

@@ -168,10 +168,10 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 
 `architecture = "arm64"` 会让 task 运行在 Graviton 上，费用更低；发布的镜像两种架构都有。
 
-<!-- source: email-through-amazon-ses 0d8bc9f93296 -->
+<!-- source: email-through-amazon-ses 3820315d0807 -->
 ## 通过 Amazon SES 发送邮件
 
-默认的 `mail.kind = "ses"` 使用部署所在区域的 SES API，从 `mail.from` 所在的域名发送。模块会为该域名创建启用 Easy DKIM 的身份，并允许 task 对它执行 `ses:SendEmail`，因此不需要密码；`mail.configuration_set` 会创建一个配置集并应用于每封邮件，或者用 `existing_configuration_set = true` 指定一个各实例共用的配置集；这时每个实例只处理它自己所发邮件的通知。在 SES 向你的用户发送邮件之前，请添加 `tofu output dns_records` 列出的记录并退出沙盒：[通过 Amazon SES 发送电子邮件](email-ses.md)介绍了步骤，以及服务器如何得知退信和投诉。
+默认的 `mail.kind = "ses"` 使用部署所在区域的 SES API，从 `mail.from` 所在的域名发送。模块会为该域名创建启用 Easy DKIM 的身份，并允许 task 对它执行 `ses:SendEmail` 和 `ses:SendRawEmail`，因此不需要密码；`mail.configuration_set` 会创建一个配置集并应用于每封邮件，或者用 `existing_configuration_set = true` 指定一个各实例共用的配置集；这时每个实例只处理它自己所发邮件的通知。在 SES 向你的用户发送邮件之前，请添加 `tofu output dns_records` 列出的记录并退出沙盒：[通过 Amazon SES 发送电子邮件](email-ses.md)介绍了步骤，以及服务器如何得知退信和投诉。
 
 <!-- source: traces-to-x-ray e5ad1c35fdd5 -->
 ## 追踪到 X-Ray
