@@ -221,7 +221,7 @@ CREATE TABLE account_profile_field_sources (
 );
 
 -- ---------------------------------------------------------------------------------------------
--- account: remote actors and key rotation (docs/architecture/federation.md).
+-- account: remote actors and key rotation (project/architecture/federation.md).
 -- Owned by internal/app/account.
 -- ---------------------------------------------------------------------------------------------
 

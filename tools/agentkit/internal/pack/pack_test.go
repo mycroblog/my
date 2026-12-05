@@ -19,13 +19,13 @@ import (
 func TestBuild(t *testing.T) {
 	root := t.TempDir()
 	files := map[string]string{
-		"docs/requirements/01-functional.md":                   "# 機能要件\n\n| ID | 要件 | 優先度 |\n| --- | --- | --- |\n| FR-915 | 絵文字の作成の権限 | S |\n",
-		"docs/adr/0070-split.md":                               "# ADR-0070: 分割\n\n- Status: Accepted\n\n## Decision（決定）\n\n申請を別のリソースにする。\n",
-		"docs/adr/0071-later.md":                               "# ADR-0071: 後で\n\n- Status: Proposed\n\n## Decision（決定）\n\n未定。\n",
-		"docs/architecture/data-model/README.md":               "# データモデル\n\n## 節の一覧\n\n- [4. テーブル](04-tables/README.md)\n",
-		"docs/architecture/data-model/04-tables/README.md":     "## 4. テーブル\n\n- [4.4 content](04-content.md)\n",
-		"docs/architecture/data-model/04-tables/04-content.md": "### 4.4 content\n\n#### 申請\n\n`custom_emoji_requests` は申請。\n",
-		"schema/04-content/sqlite.sql":                         "CREATE TABLE custom_emoji_requests (\n  id TEXT PRIMARY KEY\n);\n",
+		"project/requirements/01-functional.md":                   "# 機能要件\n\n| ID | 要件 | 優先度 |\n| --- | --- | --- |\n| FR-915 | 絵文字の作成の権限 | S |\n",
+		"project/adr/0070-split.md":                               "# ADR-0070: 分割\n\n- Status: Accepted\n\n## Decision（決定）\n\n申請を別のリソースにする。\n",
+		"project/adr/0071-later.md":                               "# ADR-0071: 後で\n\n- Status: Proposed\n\n## Decision（決定）\n\n未定。\n",
+		"project/architecture/data-model/README.md":               "# データモデル\n\n## 節の一覧\n\n- [4. テーブル](04-tables/README.md)\n",
+		"project/architecture/data-model/04-tables/README.md":     "## 4. テーブル\n\n- [4.4 content](04-content.md)\n",
+		"project/architecture/data-model/04-tables/04-content.md": "### 4.4 content\n\n#### 申請\n\n`custom_emoji_requests` は申請。\n",
+		"schema/04-content/sqlite.sql":                            "CREATE TABLE custom_emoji_requests (\n  id TEXT PRIMARY KEY\n);\n",
 	}
 	for p, c := range files {
 		full := filepath.Join(root, p)
@@ -49,7 +49,7 @@ func TestBuild(t *testing.T) {
 	}
 	defer func() { _ = s.Close() }()
 	m := &ctxmap.Map{Dirs: map[string]ctxmap.Entry{"schema": {
-		Name: "schema", Docs: []string{"docs/architecture/data-model/04-tables/04-content.md#44-content"},
+		Name: "schema", Docs: []string{"project/architecture/data-model/04-tables/04-content.md#44-content"},
 		Userdocs: []string{"docs/operations/database.md#upgrading"},
 		Checks:   []string{"schema", "go"}, Shared: true,
 	}}}
@@ -90,8 +90,8 @@ func TestBuild(t *testing.T) {
 func TestBuildFollowsADRAliases(t *testing.T) {
 	root := t.TempDir()
 	files := map[string]string{
-		"docs/adr/0070-split.md": "# ADR-0070: 分割\n\n- Status: Accepted\n\n## Decision（決定）\n\n### 1. 申請\n\n申請を別のリソースにする。\n\n### 5. 上限\n\n上限を毎月戻す。\n",
-		"docs/adr/aliases.yaml":  "aliases:\n  ADR-0124: {to: ADR-0070, section: \"5\"}\n",
+		"project/adr/0070-split.md": "# ADR-0070: 分割\n\n- Status: Accepted\n\n## Decision（決定）\n\n### 1. 申請\n\n申請を別のリソースにする。\n\n### 5. 上限\n\n上限を毎月戻す。\n",
+		"project/adr/aliases.yaml":  "aliases:\n  ADR-0124: {to: ADR-0070, section: \"5\"}\n",
 	}
 	for p, c := range files {
 		full := filepath.Join(root, p)

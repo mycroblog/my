@@ -155,7 +155,7 @@ type App struct {
 	TagSearch *timeline.TagSearch
 	// Moderation records the actions on domains and accounts and the reports received from
 	// other servers; ModerationPolicy reads the restrictions they impose for federation and the
-	// media proxy (docs/architecture/federation.md §1), and AccountPolicy those that the
+	// media proxy (project/architecture/federation.md §1), and AccountPolicy those that the
 	// identity, graph, and content modules and the client API apply.
 	Moderation       *moderation.Service
 	ModerationPolicy *moderation.FederationPolicy

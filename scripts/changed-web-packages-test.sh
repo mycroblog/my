@@ -83,7 +83,7 @@ if ! grep -q 'web/brand/icon.svg belongs to no package' "$tmp/stderr"; then
 fi
 
 # What reaches no package's tests.
-expect "the documents alone" "" docs/adr/0079-ci-single-gate-merge-queue.md README.md
+expect "the documents alone" "" project/adr/0079-ci-single-gate-merge-queue.md README.md
 expect "the server's code" "" internal/app/content/text.go
 expect "the Storybook host, which nothing depends on" "" web/storybook/shot.ts
 expect "the documentation site, which the site context tests" "" web/docs/src/foo.ts

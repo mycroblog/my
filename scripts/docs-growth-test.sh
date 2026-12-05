@@ -19,7 +19,7 @@ g() { git -C "$repo" -c user.name=test -c user.email=test@example.com -c commit.
 bytes() { head -c "$1" /dev/zero | tr '\0' 'x'; }
 
 # reset puts the repository back at its base: one file of 1,000 bytes in each group, and a guide outside them.
-files=(docs/adr/0001-a.md docs/architecture/a.md docs/requirements/a.md tools/agentkit/docs/a.md
+files=(project/adr/0001-a.md project/architecture/a.md project/requirements/a.md tools/agentkit/docs/a.md
   tools/agentkit/context-map.yaml AGENTS.md .claude/skills/a/SKILL.md docs/guide/a.md)
 reset() {
   rm -rf "$repo"
@@ -47,29 +47,29 @@ expect() {
 }
 
 reset
-expect "no change" 0 '^docs/adr +1000 +1000 +\+0 '
+expect "no change" 0 '^project/adr +1000 +1000 +\+0 '
 
-bytes 1256 > "$repo/docs/adr/0001-a.md"
-expect "a fix within the allowance" 0 '^docs/adr +1000 +1256 +\+256 +256$'
+bytes 1256 > "$repo/project/adr/0001-a.md"
+expect "a fix within the allowance" 0 '^project/adr +1000 +1256 +\+256 +256$'
 
-bytes 1257 > "$repo/docs/adr/0001-a.md"
-expect "one byte over the allowance" 1 '^docs/adr .* <- grew$'
-expect "the file that grew" 1 '^    \+257  docs/adr/0001-a\.md$'
+bytes 1257 > "$repo/project/adr/0001-a.md"
+expect "one byte over the allowance" 1 '^project/adr .* <- grew$'
+expect "the file that grew" 1 '^    \+257  project/adr/0001-a\.md$'
 expect "the fix" 1 '^docs:growth: the prose grew\. Shorten what you touched'
 expect "the label" 1 'ask for the allow:docs-growth label'
 expect "growth the owner allowed" 0 'growth allowed' --allow-growth
 
 reset
-bytes 300 > "$repo/docs/adr/0002-b.md"
-expect "a new ADR, untracked" 1 '^    \+300  docs/adr/0002-b\.md \(new\)$'
-g rm -q docs/adr/0001-a.md
-expect "a new ADR that replaces a longer one" 0 '^docs/adr +1000 +300 +-700 '
+bytes 300 > "$repo/project/adr/0002-b.md"
+expect "a new ADR, untracked" 1 '^    \+300  project/adr/0002-b\.md \(new\)$'
+g rm -q project/adr/0001-a.md
+expect "a new ADR that replaces a longer one" 0 '^project/adr +1000 +300 +-700 '
 
 reset
-bytes 1500 > "$repo/docs/architecture/a.md"
-bytes 400 > "$repo/docs/architecture/b.md"
+bytes 1500 > "$repo/project/architecture/a.md"
+bytes 400 > "$repo/project/architecture/b.md"
 expect "two files grow, with the label" 0 '^architecture +1000 +1900 +\+900 ' --allow-growth
-bytes 100 > "$repo/docs/architecture/a.md"
+bytes 100 > "$repo/project/architecture/a.md"
 expect "a new file that a shorter one pays for" 0 '^architecture +1000 +500 +-500 '
 
 reset
@@ -85,34 +85,34 @@ bytes 600 > "$repo/internal/app/x/context-map.yaml"
 expect "a context-map.yaml in any directory" 1 '^context map +1000 +1600 '
 rm "$repo/internal/app/x/context-map.yaml"
 bytes 9000 > "$repo/.claude/skills/b/SKILL.md"
-expect "a skill has no budget" 0 '^docs/adr +1000 +1000 '
+expect "a skill has no budget" 0 '^project/adr +1000 +1000 '
 
 reset
-bytes 90000 > "$repo/docs/requirements/a.md"
-expect "the requirements grow within their budget" 0 '^docs/adr +1000 +1000 '
-bytes 97305 > "$repo/docs/requirements/b.md"
+bytes 90000 > "$repo/project/requirements/a.md"
+expect "the requirements grow within their budget" 0 '^project/adr +1000 +1000 '
+bytes 97305 > "$repo/project/requirements/b.md"
 expect "the requirements over their budget" 1 '^budget requirements: 187305 bytes in all, over 98304$'
 
 reset
-bytes 1500 > "$repo/docs/adr/0001-a.md"
-bytes 97305 > "$repo/docs/requirements/b.md"
-bytes 90000 > "$repo/docs/requirements/a.md"
+bytes 1500 > "$repo/project/adr/0001-a.md"
+bytes 97305 > "$repo/project/requirements/b.md"
+bytes 90000 > "$repo/project/requirements/a.md"
 expect "a group that grew and a budget exceeded, with the label" 1 'growth allowed' --allow-growth
 
 reset
 bytes 90000 > "$repo/docs/guide/a.md"
 bytes 90000 > "$repo/README.md"
 bytes 90000 > "$repo/.claude/settings.json"
-expect "the documents for users and operators are in no group" 0 '^docs/adr +1000 +1000 '
+expect "the documents for users and operators are in no group" 0 '^project/adr +1000 +1000 '
 
 # A branch behind its base: what main gained since the merge base is not the branch's to pay for, nor its credit.
 reset
 g checkout -q -b topic
 g checkout -q main
-bytes 5000 > "$repo/docs/adr/0001-a.md"
+bytes 5000 > "$repo/project/adr/0001-a.md"
 g commit -q -am "main grows"
 g checkout -q topic
-expect "the merge base, not the tip of the base" 0 '^docs/adr +1000 +1000 '
+expect "the merge base, not the tip of the base" 0 '^project/adr +1000 +1000 '
 
 expect "an unknown base" 2 'is not a commit here' --base no-such-ref
 expect "an unknown option" 2 '^usage|--base REF' --frobnicate

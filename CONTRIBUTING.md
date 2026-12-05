@@ -1,7 +1,7 @@
 # Contributing
 
 Human contributors and coding agents work by the same rules. [AGENTS.md](AGENTS.md) lists them in full, and the
-decisions behind them are the Architecture Decision Records indexed in [docs/adr/README.md](docs/adr/README.md).
+decisions behind them are the Architecture Decision Records indexed in [project/adr/README.md](project/adr/README.md).
 
 Everyone who takes part in the project follows the
 [code of conduct](https://github.com/mycroblog/.github/blob/main/CODE_OF_CONDUCT.md) of the mycroblog organization.
@@ -185,7 +185,7 @@ git config blame.ignoreRevsFile .git-blame-ignore-revs
 
 A pull request runs what its own files decide (formatting, licenses), and for a Go module it changes the lint and
 then the tests; the merge queue runs the compile, type, and test checks on the merged state, for the contexts the
-group changes, and is the only gate ([ADR-0079](docs/adr/0079-ci-single-gate-merge-queue.md)). The slow suite runs nightly, by hand, and
+group changes, and is the only gate ([ADR-0079](project/adr/0079-ci-single-gate-merge-queue.md)). The slow suite runs nightly, by hand, and
 before a release. A job is named `<subject>-<kind>` (`server-test`, `web-static`, `docs-lint`), and each step after the
 task it runs, so a failed step is reproduced with `scripts/task.sh <step name>`; `scripts/agentkit.sh pr jobs <pr>`
 prints where the time went. The workflows in `.github/workflows/` say in their own comments what each job guarantees
@@ -200,7 +200,7 @@ The desired-state schema files of each dialect are the source of truth. `my sche
 
 - The desired state is one directory per module, `schema/<NN>-<module>/`, with a file per dialect, `sqlite.sql` and
   `postgres.sql` ([schema/README.md](schema/README.md)). Edit both files of the module that owns the table in the same
-  pull request. Tables follow the kinds of [ADR-0020](docs/adr/0020-data-modeling-principles.md),
+  pull request. Tables follow the kinds of [ADR-0020](project/adr/0020-data-modeling-principles.md),
   [schema/README.md](schema/README.md#conventions) maps the logical types to each dialect's types, and each module's
   data model is the package comment of its Go packages.
 - What schemycro does not handle (extensions, sequences, identity columns, views, triggers) stays out of the desired state.
@@ -238,7 +238,7 @@ scripts/task.sh db:down                       # delete the container and its dat
   edit `api/openapi.yaml` by hand.
 - oapi-codegen (pinned in `tools/go.mod`) generates the Go strict server into
   `internal/interface/clientapi/api.gen.go`, which is committed.
-- The conventions are in [ADR-0016](docs/adr/0016-client-api-style.md); `api/redocly.yaml` and the tests of `internal/interface/clientapi` enforce them.
+- The conventions are in [ADR-0016](project/adr/0016-client-api-style.md); `api/redocly.yaml` and the tests of `internal/interface/clientapi` enforce them.
 
 ```sh
 scripts/task.sh api:generate  # bundle api/spec into api/openapi.yaml and regenerate from it
@@ -287,7 +287,7 @@ scripts/task.sh go:sqlc        # regenerate from sqlc.yaml
 scripts/task.sh go:sqlc-check  # fail when the generated code is stale (part of check)
 ```
 
-- Tests come in three layers ([ADR-0153](docs/adr/0153-test-boundaries.md)):
+- Tests come in three layers ([ADR-0153](project/adr/0153-test-boundaries.md)):
   - A **port contract** checks the methods of one repository on every adapter, with no service of another module
     (`webhooktest.WebhookRepositoryContract`).
   - A **flow** drives the use cases of the modules it crosses. It runs once, on SQLite, in
@@ -548,11 +548,11 @@ mark an ADR `Accepted`.
 - Documents for users, operators, and contributors are written in English only, with no Japanese copy: `README.md`,
   `CONTRIBUTING.md`, `docs/README.md`, `docs/operations/`, `docs/reference/`, `.claude/`, `schema/README.md`, the
   comments of `deploy/`, and the issue and pull request templates. The discussion forms are in Japanese and English.
-- Design documents (`docs/adr/`, `docs/requirements/`, `docs/architecture/`) are written in Japanese during v0.
+- Design documents (`project/adr/`, `project/requirements/`, `project/architecture/`) are written in Japanese during v0.
 - The documentation site's Japanese pages are machine translations that an agent writes into `web/docs/i18n/`, following
   the [`/translate-docs` skill](.claude/skills/translate-docs/SKILL.md). The English document is authoritative: change it,
   not only its translation. A pull request that changes English documents does not need to translate them too.
-- Documents for users and operators (`README.md`, `docs/operations/`, `docs/reference/`) explain the behaviour themselves. They do not link to or cite ADRs, `docs/requirements/`, `docs/architecture/`, or GitHub issues and pull
+- Documents for users and operators (`README.md`, `docs/operations/`, `docs/reference/`) explain the behaviour themselves. They do not link to or cite ADRs, `project/requirements/`, `project/architecture/`, or GitHub issues and pull
   requests; link only the other user and operator documents a reader needs.
 - A diagram in a document follows the [`/draw-diagram` skill](.claude/skills/draw-diagram/SKILL.md): hand-written SVG that switches
   between light and dark itself, with text alternatives.

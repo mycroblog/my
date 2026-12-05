@@ -1,2 +1,2 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-docs: ["docs/architecture/job-system.md", "docs/adr/0003-database-abstraction.md"]
+docs: ["project/architecture/job-system.md", "project/adr/0003-database-abstraction.md"]

@@ -13,7 +13,7 @@
 | NFR-COST-3 | Self-hosted は 1 vCPU / 1 GB RAM の VM で、SQLite 構成なら数十ユーザー規模を運営できること（要検証） |
 | NFR-COST-4 | リモートメディアは既定でキャッシュしない（プロキシ + CDN キャッシュ）。ストレージ消費を運営者が上限設定できる |
 | NFR-COST-5 | 連合配送はバッチ化・共有 inbox 利用・ドメイン単位の集約で、リクエスト数（= 課金単位）を抑える |
-| NFR-COST-6 | ターゲットごとに想定コスト（無料枠・固定費・従量）の目安を `docs/architecture/deployment-targets.md` に記載し、実測で更新する |
+| NFR-COST-6 | ターゲットごとに想定コスト（無料枠・固定費・従量）の目安を `project/architecture/deployment-targets.md` に記載し、実測で更新する |
 
 ## 可搬性・差し替え可能性（NFR-PORT）
 

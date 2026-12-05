@@ -1,2 +1,2 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-docs: ["docs/adr/0006-federation-protocol-scope.md", "docs/adr/0019-security-baseline.md","docs/operations/key-management.md"]
+docs: ["project/adr/0006-federation-protocol-scope.md", "project/adr/0019-security-baseline.md","docs/operations/key-management.md"]

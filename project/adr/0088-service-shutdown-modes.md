@@ -73,7 +73,7 @@
 
 ### 7. サービスの終了の機能要件
 
-`docs/requirements/01-functional.md` の「運用」の表に次を持つ。
+`project/requirements/01-functional.md` の「運用」の表に次を持つ。
 
 | ID | 要件 | 優先度 |
 | --- | --- | --- |
@@ -194,7 +194,7 @@
 
 ### 14. メンテナンスの機能要件
 
-`docs/requirements/01-functional.md` の「運用」の表に次を持つ。
+`project/requirements/01-functional.md` の「運用」の表に次を持つ。
 
 | ID | 要件 | 優先度 |
 | --- | --- | --- |
@@ -261,7 +261,7 @@
 - 設定 `status_page_url`（環境変数 `MY_STATUS_PAGE_URL`・設定ファイル。ADR-0010）: `https:` の絶対 URL のみ（空 = 未設定）。`my config check` で検証する。変更はプロセスの再起動で反映する
 - 設定に置くのは、**DB に届かないときにこそ要る値** だから。メンテナンスモード（§8）はアダプタを開かず設定だけを読み、この同じキーをメンテナンスのページ・Problem の `status_page_url`・
   書き出し（`my maintenance export`）に使う。メンテナンス専用のキーは持たない
-- [instance-settings.md](../operations/instance-settings.md) の「運営中に変える方針の値はインスタンス設定」という目安からは外れる。ステータスページの URL はめったに変わらず、
+- [instance-settings.md](../../docs/operations/instance-settings.md) の「運営中に変える方針の値はインスタンス設定」という目安からは外れる。ステータスページの URL はめったに変わらず、
   デプロイの構成（どこで運用の状態を告げるか）に近いので、再起動での反映で足りると判断する。同じキーをインスタンス設定に置かない（両方に同じキーを持たない規則）
 - 出す場所:
   - `GET /api/v1/instance` の `status_page_url`（未設定なら出さない）

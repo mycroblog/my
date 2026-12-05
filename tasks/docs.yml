@@ -32,7 +32,7 @@ tasks:
       - scripts/docs-growth.sh --base {{shellQuote .BASE}}{{if eq (.ALLOW_GROWTH | default "") "true"}} --allow-growth{{end}}
 
   adr-numbers:
-    desc: Fail if two files in docs/adr share a number
+    desc: Fail if two files in project/adr share a number
     cmds:
       - scripts/adr-numbers.sh
 

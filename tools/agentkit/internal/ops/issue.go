@@ -17,7 +17,7 @@ import (
 
 var reStatus = regexp.MustCompile(`(?m)^- Status:\s*([A-Za-z]+)`)
 
-// ADRStatus reads the status of ADR id (ADR-0070) from docs/adr in root, following a retired number to the ADR
+// ADRStatus reads the status of ADR id (ADR-0070) from project/adr in root, following a retired number to the ADR
 // that holds it now; "" when the ADR does not exist.
 func ADRStatus(root, id string) string {
 	aliases, err := adr.LoadAliases(root)
@@ -25,7 +25,7 @@ func ADRStatus(root, id string) string {
 		return "unknown"
 	}
 	num := strings.TrimPrefix(aliases.Current(id), "ADR-")
-	ms, _ := filepath.Glob(filepath.Join(root, "docs", "adr", num+"-*.md"))
+	ms, _ := filepath.Glob(filepath.Join(root, "project", "adr", num+"-*.md"))
 	if len(ms) == 0 {
 		return ""
 	}

@@ -275,7 +275,7 @@ third-party app is a 403**; the server also checks the user's role for each oper
 ## Versions and API stability
 
 The client API, `/api/v1`, follows the stability policy of the server
-([ADR-0090](../../docs/adr/0090-third-party-oauth-apps.md) section 8):
+([ADR-0090](../../project/adr/0090-third-party-oauth-apps.md) section 8):
 
 - Changes are additions by default: new fields, operations, scopes, and enum values are not breaking. mykit ignores
   fields and enum values it does not know, and your code should too.

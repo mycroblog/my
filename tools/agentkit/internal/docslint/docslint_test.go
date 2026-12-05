@@ -92,7 +92,7 @@ func TestJapanese(t *testing.T) {
 		"docs/ja.md":                 "# 使い方\n\n日本語の設計文書。\n",
 		"deploy/docker/compose.yaml": "# 開発環境\nservices: {}\n", // 1
 		"deploy/docker/other.txt":    "日本語\n",
-		"docs/adr/0001-x.md":         "# ADR-0001: 日本語\n",
+		"project/adr/0001-x.md":      "# ADR-0001: 日本語\n",
 	})
 	want := []string{"README.md:3:japanese", "README.md:4:japanese", "README.md:11:japanese", "deploy/docker/compose.yaml:1:japanese"}
 	if !reflect.DeepEqual(got, want) {
@@ -106,19 +106,19 @@ func TestDesignLinks(t *testing.T) {
 		"docs/operations/run.md": strings.Join([]string{
 			"# Run",
 			"See [the guide](other.md) and `ADR-0001` in code.",
-			"Decided in [ADR-0001](../adr/0001-x.md).",                    // 3
-			"See [the model](../architecture/model.md).",                  // 4
+			"Decided in [ADR-0001](../../project/adr/0001-x.md).",         // 3
+			"See [the model](../../project/architecture/model.md).",       // 4
 			"Tracked in https://github.com/mycroblog/my/issues/12.",       // 5
 			"Fixed by [the PR](https://github.com/mycroblog/my/pull/34).", // 6
 			"Per FR-101.", // 7
 			"(#123)",      // 8
-			"See [main](https://github.com/mycroblog/my/blob/main/docs/adr/0001-x.md).", // 9
+			"See [main](https://github.com/mycroblog/my/blob/main/project/adr/0001-x.md).", // 9
 			"Upstream [issue](https://github.com/other/repo/issues/1) and colour #fff.",
 		}, "\n"),
-		"docs/operations/other.md":   "# Other\n",
-		"docs/adr/0001-x.md":         "# ADR-0001\n",
-		"docs/architecture/model.md": "# Model\n",
-		"docs/agents/x.md":           "[ADR-0001](../adr/0001-x.md)\n",
+		"docs/operations/other.md":      "# Other\n",
+		"project/adr/0001-x.md":         "# ADR-0001\n",
+		"project/architecture/model.md": "# Model\n",
+		"docs/agents/x.md":              "[ADR-0001](../../project/adr/0001-x.md)\n",
 	})
 	want := []string{
 		"docs/operations/run.md:3:design-link", "docs/operations/run.md:3:design-link",
@@ -199,9 +199,9 @@ func TestPending(t *testing.T) {
 	c.Pending.DesignLinks = []string{"docs/operations/ja.md", "docs/operations/en.md"}
 	got := lint(t, c, map[string]string{
 		"README.md":             "# Readme\n",
-		"docs/operations/ja.md": "# 運用\n\n[ADR-0001](../adr/0001-x.md)\n",
+		"docs/operations/ja.md": "# 運用\n\n[ADR-0001](../../project/adr/0001-x.md)\n",
 		"docs/operations/en.md": "# Operation\n",
-		"docs/adr/0001-x.md":    "# ADR-0001\n",
+		"project/adr/0001-x.md": "# ADR-0001\n",
 	})
 	sort.Strings(got)
 	// en.md is listed twice but clean; gone.md does not exist; README.md is outside the rule.
@@ -261,13 +261,13 @@ func TestADRs(t *testing.T) {
 	root := t.TempDir()
 	good := "# ADR-0070: x\n\n- Status: Accepted\n\n## Decision（決定）\n\n### 1. a\n\n### 2. b\n\n§1 and §2. ADR-0003 §9. RFC 9421 §7. RFC 9421 の §8, §9.\n\n```\n> code\n§99\n```\n\n## 採らなかった案\n"
 	files := map[string]string{
-		"docs/adr/0003-x.md":    "# ADR-0003: y\n\n## Decision（決定）\n\n### 9. z\n\n§5.\n\n> 決定者の回答\n\n決定者の回答は残さない。\n",
-		"docs/adr/0070-x.md":    good,
-		"docs/adr/0071-x.md":    "# ADR-0071: z\n\n## 決定\n",
-		"docs/adr/aliases.yaml": "aliases:\n  ADR-0099: {to: ADR-0070}\n  ADR-0098: {to: ADR-0097}\n",
-		"internal/a.go":         "// ADR-0070 §2, ADR-0003 §9 and §8; ADR-0099; ADR-0001; ADR-0003 §C; ADR-0003 §Context.\n",
-		"tools/agentkit/docs/x": "ADR-0001\n",
-		"assets/a.bin":          "ADR-0001\x00",
+		"project/adr/0003-x.md":    "# ADR-0003: y\n\n## Decision（決定）\n\n### 9. z\n\n§5.\n\n> 決定者の回答\n\n決定者の回答は残さない。\n",
+		"project/adr/0070-x.md":    good,
+		"project/adr/0071-x.md":    "# ADR-0071: z\n\n## 決定\n",
+		"project/adr/aliases.yaml": "aliases:\n  ADR-0099: {to: ADR-0070}\n  ADR-0098: {to: ADR-0097}\n",
+		"internal/a.go":            "// ADR-0070 §2, ADR-0003 §9 and §8; ADR-0099; ADR-0001; ADR-0003 §C; ADR-0003 §Context.\n",
+		"tools/agentkit/docs/x":    "ADR-0001\n",
+		"assets/a.bin":             "ADR-0001\x00",
 	}
 	var paths []string
 	for p, body := range files {
@@ -291,15 +291,15 @@ func TestADRs(t *testing.T) {
 		got[i] = f.String()
 	}
 	want := []string{
-		"docs/adr/0003-x.md:7: adr-section: this ADR has no §5",
-		"docs/adr/0003-x.md:9: adr-format: a quotation: state the decision itself",
-		"docs/adr/0003-x.md:11: adr-format: the decider's answers do not belong in an ADR",
-		"docs/adr/0071-x.md: adr-format: lacks the section ## Decision（決定）",
-		"docs/adr/aliases.yaml: adr-citation: ADR-0098 -> ADR-0097: no such ADR",
 		"internal/a.go:1: adr-citation: ADR-0003 has no §8",
 		"internal/a.go:1: adr-citation: ADR-0099 is retired: cite ADR-0070",
 		"internal/a.go:1: adr-citation: ADR-0001 does not exist",
 		"internal/a.go:1: adr-citation: ADR-0003 has no §C",
+		"project/adr/0003-x.md:7: adr-section: this ADR has no §5",
+		"project/adr/0003-x.md:9: adr-format: a quotation: state the decision itself",
+		"project/adr/0003-x.md:11: adr-format: the decider's answers do not belong in an ADR",
+		"project/adr/0071-x.md: adr-format: lacks the section ## Decision（決定）",
+		"project/adr/aliases.yaml: adr-citation: ADR-0098 -> ADR-0097: no such ADR",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
