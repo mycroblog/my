@@ -433,19 +433,24 @@ func (p *InboxProcessor) restricted(ctx context.Context, in *InboxActivity) erro
 		return nil
 	}
 	domain := in.Activity.Actor.Host()
+	// Both are read together, and judged in turn as if read in turn: the domain first, so that the
+	// account's read, which a suspended domain does not need, cannot change what is decided.
 	var domainSuspended, accountSuspended bool
-	err := kernel.Concurrently(ctx, "federation.inbox.restricted", func(ctx context.Context) (err error) {
-		domainSuspended, err = p.d.Domains.FederationSuspended(ctx, domain)
-		return err
-	}, func(ctx context.Context) (err error) {
-		accountSuspended, err = p.d.Accounts.AccountFederationSuspended(ctx, in.Actor.Account.ID)
-		return err
+	var domainErr, accountErr error
+	_ = kernel.Concurrently(ctx, "federation.inbox.restricted", func(ctx context.Context) error {
+		domainSuspended, domainErr = p.d.Domains.FederationSuspended(ctx, domain)
+		return nil
+	}, func(ctx context.Context) error {
+		accountSuspended, accountErr = p.d.Accounts.AccountFederationSuspended(ctx, in.Actor.Account.ID)
+		return nil
 	})
 	switch {
-	case err != nil:
-		return err
+	case domainErr != nil:
+		return domainErr
 	case domainSuspended:
 		return fmt.Errorf("%w: the domain %s is suspended", ErrDropActivity, domain)
+	case accountErr != nil:
+		return accountErr
 	case accountSuspended:
 		return fmt.Errorf("%w: the account %s is suspended", ErrDropActivity, in.Actor.Account.URI)
 	}
