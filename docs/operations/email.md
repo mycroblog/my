@@ -81,7 +81,7 @@ ECS, environment variables, the shared configuration file), so there is no secre
 
 1. In SES, verify the domain of `mail_from` as an identity and enable Easy DKIM (see below).
 2. Request production access to leave the sandbox. In the sandbox you can only send to verified addresses.
-3. Allow `ses:SendEmail` for the execution role on the identity of `mail_from` (and on the configuration set, if you use one).
+3. Allow `ses:SendEmail` and `ses:SendRawEmail` for the execution role on the identity of `mail_from` (and on the configuration set, if you use one).
 
 [Sending email through Amazon SES](email-ses.md) walks through the records, the sandbox, and the request for production access,
 and what the OpenTofu module for AWS does of them.

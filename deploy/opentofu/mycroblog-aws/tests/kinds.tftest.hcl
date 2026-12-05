@@ -536,7 +536,7 @@ run "mail_ses_with_an_existing_configuration_set" {
   }
 
   assert {
-    condition     = module.app.env["MY_MAIL_SES_CONFIGURATION_SET"] == "shared-mail" && module.mail_ses.permissions[1].resource == "arn:aws:ses:ap-northeast-1:111122223333:configuration-set/shared-mail"
+    condition     = module.app.env["MY_MAIL_SES_CONFIGURATION_SET"] == "shared-mail" && contains([for p in module.mail_ses.permissions : p.resource], "arn:aws:ses:ap-northeast-1:111122223333:configuration-set/shared-mail")
     error_message = "the existing set must reach the app, and the permission reach the set"
   }
 }

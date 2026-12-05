@@ -138,7 +138,10 @@ run "plans_the_recommended_setup_from_the_fewest_inputs" {
       platform    = "aws"
       env         = { MY_MAIL = "ses", MY_MAIL_FROM = "noreply@social.example.org" }
       secret_env  = {}
-      permissions = [{ permission = "ses:SendEmail", resource = "arn:aws:ses:ap-northeast-1:111122223333:identity/social.example.org" }]
+      permissions = [
+        { permission = "ses:SendEmail", resource = "arn:aws:ses:ap-northeast-1:111122223333:identity/social.example.org" },
+        { permission = "ses:SendRawEmail", resource = "arn:aws:ses:ap-northeast-1:111122223333:identity/social.example.org" },
+      ]
       dns_records = [
         { name = "tokena._domainkey.social.example.org", type = "CNAME", rrdata = "tokena.dkim.amazonses.com" },
         { name = "tokenb._domainkey.social.example.org", type = "CNAME", rrdata = "tokenb.dkim.amazonses.com" },

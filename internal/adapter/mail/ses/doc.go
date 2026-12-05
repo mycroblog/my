@@ -7,8 +7,9 @@
 // word. SES replaces the Message-ID and the Date of the message with its own.
 //
 // The credentials come from the SDK's default chain (the execution role, the environment, the
-// shared files), so the server holds no SMTP password. The role needs ses:SendEmail on the
-// identity of the sender and, with a configuration set, on the configuration set.
+// shared files), so the server holds no SMTP password. The role needs ses:SendRawEmail, which
+// IAM checks for a SendEmail of raw content, and ses:SendEmail on the identity of the sender
+// and, with a configuration set, on the configuration set.
 //
 // MessageRejected (SES refused the content for good) fails with kernel.ErrMailRejected; every
 // other error, such as TooManyRequestsException, SendingPausedException,
