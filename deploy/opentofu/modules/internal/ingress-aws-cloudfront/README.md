@@ -2,7 +2,7 @@
 
 CloudFront serves `host` in front of the Application Load Balancer of [`ingress-aws-alb`](../ingress-aws-alb/README.md), for `app-aws-ecs`, with `/media/` cached at its edges and nothing else cached.
 
-**This module has never been applied.** The tests mock the provider, so they show that the configuration is consistent, not that AWS accepts it. What stays unverified is [listed below](#unverified).
+What stays unverified is [listed below](#unverified).
 
 ## Source
 
@@ -137,7 +137,6 @@ there. `host_is_apex` is an input because the labels of a name cannot tell: `soc
 
 ## Unverified
 
-- Everything against a real account.
 - The names `Managed-CachingDisabled` and `Managed-AllViewer`. AWS's guide lists these policies without the prefix, and the provider's documentation
   says that the API adds it. A wrong name fails the plan.
 - The shape of `X-Forwarded-For` through CloudFront and the load balancer. Check the client addresses in the first request logs: an address of CloudFront means that the trust list is stale or wrong.

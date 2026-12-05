@@ -11,7 +11,7 @@ One block of a root module deploys the whole server: the service, its jobs, and 
 | Root module | Platform | Example to copy |
 | --- | --- | --- |
 | `mycroblog-gcp` | Cloud Run on Google Cloud | `examples/gcp-cloud-run-neon` |
-| `mycroblog-aws` | ECS on Fargate, on AWS. It has never been applied | `examples/aws-ecs-neon` |
+| `mycroblog-aws` | ECS on Fargate, on AWS | `examples/aws-ecs-neon` |
 
 An example is the platform's provider and one block, `module "mycroblog"`, whose source is a Git source pinned to a
 release:

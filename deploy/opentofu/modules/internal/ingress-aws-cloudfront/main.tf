@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # CloudFront at host, in front of the load balancer of ingress-aws-alb with behind_cloudfront. It is no backend of the app: the
-# load balancer's module names what the server trusts. This module has never been applied: read the README.
+# load balancer's module names what the server trusts.
 
 terraform {
   required_version = ">= 1.11"

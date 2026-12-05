@@ -2,7 +2,6 @@
 
 # The server on Amazon ECS with Fargate: one service whose process stays up, and one-off tasks for the migration and the
 # console. ECS resolves each secret into a variable when a task starts, so no secret value reaches the plan or the state.
-# This module has never been applied: read the README.
 
 terraform {
   required_version = ">= 1.11"

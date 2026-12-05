@@ -5,9 +5,6 @@ that a new account starts in, and keep the account in good standing. The OpenTof
 default and creates the identity and the permission; the records and the request for production access are steps of your own.
 The settings themselves are in [Sending email](email.md#amazon-ses-api).
 
-**The AWS deployment has never been applied**, so these steps come from AWS's documentation and have not been followed end to
-end on a server of this project.
-
 ## 1. Add the records of the domain
 
 SES sends from a verified identity. `mycroblog-aws` creates the identity of the domain of `mail.from` (for

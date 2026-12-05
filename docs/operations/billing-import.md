@@ -12,7 +12,7 @@ Cloudflare has no such chain, so its import reads an API token from [`billing_cl
 
 ## With the OpenTofu modules
 
-On Google Cloud, the `billing` section of [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) sets `billing_sources = gcp` and does the parts of this guide that the provider's API allows, with `billing_account_id`, `method` (`bigquery` or `budget`), and `dataset_location`. It imports Google Cloud's costs alone. On AWS, the module [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) of the AWS example does the same for AWS's costs. Neither has been applied on a real account yet.
+On Google Cloud, the `billing` section of [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) sets `billing_sources = gcp` and does the parts of this guide that the provider's API allows, with `billing_account_id`, `method` (`bigquery` or `budget`), and `dataset_location`. It imports Google Cloud's costs alone. On AWS, the module [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) of the AWS example does the same for AWS's costs. The Google Cloud one has not been applied on a real account yet.
 
 | Step in this guide | With the modules |
 | --- | --- |

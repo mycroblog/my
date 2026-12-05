@@ -2,7 +2,7 @@
 
 Monitoring and alerts on CloudWatch for a server on ECS (`app-aws-ecs`) behind `ingress-aws-alb`: a Synthetics canary of `/readyz`, alarms with the names of [the runbook](../../../../../docs/operations/alerts.md), and an SNS topic with email subscriptions. It follows [the backend contract](../README.md#the-backend-contract).
 
-**This module has never been applied.** The tests mock the provider, so they show that the configuration is consistent, not that AWS accepts it or that an alarm fires. [What stays unverified](#what-stays-unverified) lists it.
+[What stays unverified](#what-stays-unverified) lists it.
 
 ## Source
 
@@ -152,7 +152,7 @@ A URL that holds a secret lands in the state if you make the subscription here, 
 
 ## What stays unverified
 
-Read from `tofu providers schema -json` and AWS's documents, and never run:
+Read from `tofu providers schema -json` and AWS's documents:
 
 - That the canary's script runs on that runtime without the Synthetics library, and that a thrown error fails the run. A Puppeteer runtime starts a browser it never uses here; a lighter one was not looked for.
 - That the zip's layout fits: the documents say scripts may sit at the root from `syn-nodejs-puppeteer-11.0`.

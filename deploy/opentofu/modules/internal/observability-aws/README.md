@@ -2,8 +2,6 @@
 
 Where the metrics, the traces, and the error reports of a server on ECS go, as the server's exporter settings. The metrics and the error reports ride on the log lines, which the tasks' log driver sends to CloudWatch Logs with the execution role. The traces go to X-Ray through the AWS Distro for OpenTelemetry collector, which the module asks the app to run beside the server in every task (`sidecars`), with the one permission it writes with. It creates nothing and declares no provider. It follows [the backend contract](../README.md#the-backend-contract). `mycroblog-aws` calls it for its section `observability`, and gives `monitoring-aws` the namespace it sets.
 
-**This module has never been applied.** Its test checks its outputs alone, so nothing has shown that X-Ray takes the spans the collector sends.
-
 | Input | Default | Meaning |
 | --- | --- | --- |
 | `metrics` | `cloudwatch` | Or `settings` |

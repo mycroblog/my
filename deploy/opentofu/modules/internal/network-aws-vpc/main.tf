@@ -1,8 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # A VPC on AWS that the other modules take as network = module.network: public and private subnets in each zone you name, and
-# one NAT gateway as an option. It reads nothing of another module, so nothing can be circular. This module has never been
-# applied: read the README.
+# one NAT gateway as an option. It reads nothing of another module, so nothing can be circular.
 
 terraform {
   required_version = ">= 1.11"
