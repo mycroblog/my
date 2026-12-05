@@ -127,7 +127,11 @@ func projectRevision(ctx context.Context, tx uow.Tx, repo Repository, rev conten
 // linked to its parent nor counted among its replies; a status that is not counted (a post of the
 // board of an event, which remote servers learn nothing of) counts among no posts of its author.
 func projectCreated(ctx context.Context, tx uow.Tx, repo Repository, s content.Status, rev content.Revision, held, counted bool) error {
-	if err := projectRevision(ctx, tx, repo, rev); err != nil {
+	// A new status has no head and no mentions yet, so its first revision supersedes nothing.
+	if err := repo.UpsertHead(ctx, tx, content.HeadOf(rev)); err != nil {
+		return err
+	}
+	if err := repo.InsertMentions(ctx, tx, rev.StatusID, rev.MentionedAccountIDs); err != nil {
 		return err
 	}
 	parent, replies, err := createdReplyLinks(ctx, tx, repo, s, held)
@@ -175,8 +179,14 @@ func createdReplyLinks(ctx context.Context, tx uow.Tx, repo Repository, s conten
 	if err != nil {
 		return nil, nil, err
 	}
+	return createdReplyLinksOf(ctx, tx, repo, s, held, all)
+}
+
+// createdReplyLinksOf is createdReplyLinks with all, the live replies to s that ListLiveRepliesTo
+// read inside tx under the same lock keys.
+func createdReplyLinksOf(ctx context.Context, tx uow.Tx, repo Repository, s content.Status, held bool, all []content.Status) (*content.ReplyLink, []content.Status, error) {
 	// A status that replies to itself is linked as a reply, below.
-	replies := slices.DeleteFunc(all, func(r content.Status) bool { return r.ID == s.ID })
+	replies := slices.DeleteFunc(slices.Clone(all), func(r content.Status) bool { return r.ID == s.ID })
 	if held {
 		return nil, replies, nil
 	}
@@ -200,7 +210,17 @@ func LinkCreated(ctx context.Context, tx uow.Tx, repo Repository, ev StatusCreat
 // createdEventLinks returns StatusCreated.ReplyLink and StatusCreated.LinkedReplies of the new
 // status s, which createdReplyLinks decides.
 func createdEventLinks(ctx context.Context, tx uow.Tx, repo Repository, s content.Status, held bool) (*content.ReplyLink, []content.ReplyLink, error) {
-	parent, replies, err := createdReplyLinks(ctx, tx, repo, s, held)
+	all, err := repo.ListLiveRepliesTo(ctx, tx, s.URI)
+	if err != nil {
+		return nil, nil, err
+	}
+	return createdEventLinksOf(ctx, tx, repo, s, held, all)
+}
+
+// createdEventLinksOf is createdEventLinks with all, the live replies to s that insertStatus read
+// (insertedStatus.LiveReplies): the lock keys it took keep them as they are until the commit.
+func createdEventLinksOf(ctx context.Context, tx uow.Tx, repo Repository, s content.Status, held bool, all []content.Status) (*content.ReplyLink, []content.ReplyLink, error) {
+	parent, replies, err := createdReplyLinksOf(ctx, tx, repo, s, held, all)
 	if err != nil {
 		return nil, nil, err
 	}

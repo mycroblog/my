@@ -75,7 +75,7 @@ func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedE
 				return err
 			}
 		}
-		if err := projectRevision(ctx, tx, repo, entry, rev.MentionedAccountIDs, rev.TagIDs, rev.RevisedAt); err != nil {
+		if err := projectFirstRevision(ctx, tx, repo, entry, rev.MentionedAccountIDs, rev.TagIDs, rev.RevisedAt); err != nil {
 			return err
 		}
 		if s.Visibility != appcontent.VisibilityDirect || ev.ConversationID == "" {
@@ -329,6 +329,17 @@ func projectRevision(ctx context.Context, tx uow.Tx, repo Repository, post Entry
 		}
 	}
 	return repo.ReplaceTags(ctx, tx, post, tags, revisedAt)
+}
+
+// projectFirstRevision is projectRevision of a new post, which has no direct recipients and no
+// tags yet.
+func projectFirstRevision(ctx context.Context, tx uow.Tx, repo Repository, post Entry, mentions, tags []string, revisedAt time.Time) error {
+	if post.Visibility == appcontent.VisibilityDirect {
+		if err := repo.InsertDirectRecipients(ctx, tx, post.ID, mentions); err != nil {
+			return err
+		}
+	}
+	return repo.InsertTags(ctx, tx, post, tags, revisedAt)
 }
 
 // blockExclusions are the exclusions of a block: the blocker excludes the blocked account, and

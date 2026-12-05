@@ -44,6 +44,8 @@ func (a *App) setUpInboxProcessor(cfg *config.Config, repo federationRepository,
 		Relays: a.Relays,
 		// The federation mode at the time of processing sorts the activities by flow (ADR-0006).
 		Modes: federationModes{a}, Host: cfg.Host,
+		// The reads of one activity share the budget of the reads of a page of statuses.
+		Reads: a.pageReads,
 		Clock: a.Clock, Logger: a.Logger,
 	})
 	federation.RegisterModerationHandlers(a.InboxProcessor, federation.ModerationHandlerDeps{

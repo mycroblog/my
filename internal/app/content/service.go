@@ -502,7 +502,7 @@ func (s *Service) CreateTx(ctx context.Context, tx uow.Tx, p PreparedCreate) (Po
 		// insertStatus took the lock keys of the status, which keep its reply links as the
 		// projector of StatusCreated finds them.
 		ev := StatusCreated{Status: p.st, Revision: rev, ConversationID: ins.ConversationID, HeldReply: p.reply != nil}
-		if ev.ReplyLink, ev.LinkedReplies, err = createdEventLinks(ctx, tx, repo, p.st, ev.HeldReply); err != nil {
+		if ev.ReplyLink, ev.LinkedReplies, err = createdEventLinksOf(ctx, tx, repo, p.st, ev.HeldReply, ins.LiveReplies); err != nil {
 			return Post{}, err
 		}
 		created = ev

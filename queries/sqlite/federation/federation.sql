@@ -20,6 +20,13 @@ ON CONFLICT (activity_uri) DO NOTHING;
 -- name: GetReceivedActivityDocument :one
 SELECT document FROM received_activity_documents WHERE activity_uri = @activity_uri;
 
+-- GetReceivedActivityWithDocument is GetReceivedActivity with the document, in one round trip;
+-- no row when either is missing.
+-- name: GetReceivedActivityWithDocument :one
+SELECT a.activity_uri, a.actor_uri, a.type, a.signature_scheme, a.trust, a.received_at, d.document
+FROM received_activities a JOIN received_activity_documents d ON d.activity_uri = a.activity_uri
+WHERE a.activity_uri = @activity_uri;
+
 -- DeleteUnconfirmedReceivedActivity removes an activity received with trust refetch, which its
 -- origin did not confirm; zero rows means there is none.
 -- name: DeleteUnconfirmedReceivedActivity :execrows
@@ -54,8 +61,13 @@ INSERT INTO remote_object_tombstones (uri, actor_uri, activity_uri, received_at)
 VALUES (@uri, @actor_uri, @activity_uri, @received_at)
 ON CONFLICT (uri, actor_uri) DO NOTHING;
 
+-- HasRemoteObjectTombstone reports whether one of uris, a JSON array, has a tombstone that
+-- actor_uri left.
 -- name: HasRemoteObjectTombstone :one
-SELECT EXISTS (SELECT 1 FROM remote_object_tombstones WHERE uri = @uri AND actor_uri = @actor_uri);
+SELECT EXISTS (
+  SELECT 1 FROM remote_object_tombstones
+  WHERE uri IN (SELECT value FROM json_each(CAST(sqlc.arg(uris) AS TEXT))) AND actor_uri = sqlc.arg(actor_uri)
+);
 
 -- name: DeleteRemoteObjectTombstonesBefore :execrows
 DELETE FROM remote_object_tombstones

@@ -200,7 +200,7 @@ func (s *Service) insertStatus(ctx context.Context, tx uow.Tx, st content.Status
 			}
 		}
 	}
-	return insertedStatus{ParentStored: parent != nil, ConversationID: conv.ID}, nil
+	return insertedStatus{ParentStored: parent != nil, ConversationID: conv.ID, LiveReplies: replies}, nil
 }
 
 // insertedStatus is what insertStatus reports of the status it inserted.
@@ -209,6 +209,10 @@ type insertedStatus struct {
 	ParentStored bool
 	// ConversationID is the conversation that the status belongs to once the merges are done.
 	ConversationID string
+	// LiveReplies are the statuses that reply to the status, neither deleted nor held, the status
+	// itself included when it replies to itself (Repository.ListLiveRepliesTo), as read under the
+	// lock keys of the status.
+	LiveReplies []content.Status
 }
 
 // finalConversationTx returns, inside tx, the conversation that id names, or the one it ended in

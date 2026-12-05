@@ -270,6 +270,10 @@ type Repository interface {
 	// ones out (deleting a row that drops to zero), and reads LastUsedAt of every tag of both
 	// again from the tag entries.
 	ReplaceTags(ctx context.Context, tx uow.Tx, e Entry, tagIDs []string, revisedAt time.Time) error
+	// InsertDirectRecipients is ReplaceDirectRecipients of a new entry, which has none yet.
+	InsertDirectRecipients(ctx context.Context, tx uow.Tx, entryID string, accountIDs []string) error
+	// InsertTags is ReplaceTags of a new entry, which has no tags yet.
+	InsertTags(ctx context.Context, tx uow.Tx, e Entry, tagIDs []string, revisedAt time.Time) error
 	// InsertReplayed writes the rows that a rebuild derived, in a number of statements that does
 	// not grow with them (ADR-0172 §4): the entries, their direct recipients, and their tag
 	// entries, skipping a row whose key exists, then adds usage[tag] posts to the usage of each

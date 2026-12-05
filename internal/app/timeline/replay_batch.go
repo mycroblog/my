@@ -127,6 +127,16 @@ func (b *replayBatch) ReplaceDirectRecipients(ctx context.Context, tx uow.Tx, en
 	return nil
 }
 
+// InsertDirectRecipients holds the recipients as ReplaceDirectRecipients does.
+func (b *replayBatch) InsertDirectRecipients(ctx context.Context, tx uow.Tx, entryID string, accountIDs []string) error {
+	return b.ReplaceDirectRecipients(ctx, tx, entryID, accountIDs)
+}
+
+// InsertTags holds the tags as ReplaceTags does.
+func (b *replayBatch) InsertTags(ctx context.Context, tx uow.Tx, e Entry, tagIDs []string, revisedAt time.Time) error {
+	return b.ReplaceTags(ctx, tx, e, tagIDs, revisedAt)
+}
+
 func (b *replayBatch) ReplaceTags(ctx context.Context, tx uow.Tx, e Entry, tagIDs []string, revisedAt time.Time) error {
 	if err := b.hold(ctx, tx); err != nil {
 		return err

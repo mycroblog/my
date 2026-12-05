@@ -280,8 +280,17 @@ func (r *StatusRepository) ReplaceMentions(ctx context.Context, tx uow.Tx, statu
 	if err := q.DeleteStatusMentions(ctx, statusID); err != nil {
 		return postgres.Wrap(err, "delete status mentions")
 	}
+	return r.InsertMentions(ctx, tx, statusID, accountIDs)
+}
+
+// InsertMentions implements content.Repository.
+func (r *StatusRepository) InsertMentions(ctx context.Context, tx uow.Tx, statusID string, accountIDs []string) error {
 	if len(accountIDs) == 0 {
 		return nil
+	}
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return err
 	}
 	return postgres.Wrap(q.InsertStatusMentions(ctx, contentgen.InsertStatusMentionsParams{AccountIds: accountIDs, StatusID: statusID}), "insert status mentions")
 }

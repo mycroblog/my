@@ -37,6 +37,7 @@ func TimelineContract(t *testing.T, newHarness TimelineFactory) {
 		run  func(t *testing.T, r *timelineRepo)
 	}{
 		{"InsertsUpdatesAndDeletesEntries", timelineRepoEntries},
+		{"InsertsTheTagsAndRecipientsOfANewEntry", timelineRepoNewEntry},
 		{"CountsTagUsage", timelineRepoTagUsage},
 		{"ListsTheHomeTimeline", timelineRepoHome},
 		{"ListsTheLocalAndFederatedTimelines", timelineRepoPublic},

@@ -19,8 +19,8 @@ import (
 // InboxContract verifies the methods of the inbox repository that the synchronous part of the
 // inbox records through, by those methods alone, the port contract of ADR-0153 §1: a received
 // activity is recorded once per activity URI with every field; its document reads back with the
-// bytes it was stored with; lookups of unknown activities and documents fail with ErrNotFound;
-// and KeptReceivedActivityTx finds an activity inside a transaction only while its document is
+// bytes it was stored with, alone or with its activity; lookups of unknown activities and
+// documents fail with ErrNotFound; and KeptReceivedActivityTx finds an activity inside a transaction only while its document is
 // kept. The inbox on top of it is InboxFlows, which internal/flowtest/federation runs once on
 // SQLite. Only the UnitOfWork and the Inbox of the harness are used.
 func InboxContract(t *testing.T, newHarness InboxFactory) {
@@ -29,6 +29,7 @@ func InboxContract(t *testing.T, newHarness InboxFactory) {
 		{"RecordsAnActivityOnce", inboxRepoRecordsOnce},
 		{"KeepsTheDocumentByteExact", inboxRepoKeepsDocumentByteExact},
 		{"ReadsAKeptActivityInATransaction", inboxRepoReadsKeptActivity},
+		{"ReadsAnActivityWithItsDocument", inboxRepoReadsWithDocument},
 	})
 }
 
@@ -36,7 +37,7 @@ func InboxContract(t *testing.T, newHarness InboxFactory) {
 // part of the inbox uses, by those methods alone, the port contract of ADR-0153 §1: an activity
 // of trust refetch is released with its document, so that it is recorded again, while one of
 // trust signed stays; and a tombstone of a remote object is recorded once per actor and URI and
-// holds back only the objects of its actor. The processing on top of it is InboxProcessingFlows,
+// holds back only the objects of its actor, looked up one URI or many at a time. The processing on top of it is InboxProcessingFlows,
 // which internal/flowtest/federation runs once on SQLite; RemoteFollowContract checks the
 // tombstones of follows. Only the UnitOfWork and the Inbox of the harness are used.
 func InboxProcessingContract(t *testing.T, newHarness InboxFactory) {
@@ -44,6 +45,7 @@ func InboxProcessingContract(t *testing.T, newHarness InboxFactory) {
 	inboxRepoRun(t, newHarness, []inboxRepoCase{
 		{"ReleasesOnlyUnconfirmedActivities", inboxRepoReleasesUnconfirmed},
 		{"RecordsTombstonesOncePerActor", inboxRepoRecordsTombstonesOnce},
+		{"FindsATombstoneOfAnyOfManyURIs", inboxRepoAnyTombstoned},
 	})
 }
 

@@ -3,8 +3,9 @@
 -- Conversations (ADR-0154, data-model 4.4): the resource, the conversation of each status, and
 -- the merges.
 
--- InsertConversationIfAbsent inserts a conversation unless one has its URI.
--- name: InsertConversationIfAbsent :exec
+-- InsertConversationIfAbsent inserts a conversation unless one has its URI; zero rows means one
+-- has.
+-- name: InsertConversationIfAbsent :execrows
 INSERT INTO conversations (id, uri, is_local) VALUES (?, ?, ?)
 ON CONFLICT (uri) DO NOTHING;
 

@@ -613,6 +613,39 @@ func (q *Queries) GetReceivedActivityDocument(ctx context.Context, activityUri s
 	return document, err
 }
 
+const getReceivedActivityWithDocument = `-- name: GetReceivedActivityWithDocument :one
+SELECT a.activity_uri, a.actor_uri, a.type, a.signature_scheme, a.trust, a.received_at, d.document
+FROM received_activities a JOIN received_activity_documents d ON d.activity_uri = a.activity_uri
+WHERE a.activity_uri = $1
+`
+
+type GetReceivedActivityWithDocumentRow struct {
+	ActivityUri     string
+	ActorUri        string
+	Type            string
+	SignatureScheme string
+	Trust           string
+	ReceivedAt      time.Time
+	Document        []byte
+}
+
+// GetReceivedActivityWithDocument is GetReceivedActivity with the document, in one round trip;
+// no row when either is missing.
+func (q *Queries) GetReceivedActivityWithDocument(ctx context.Context, activityUri string) (GetReceivedActivityWithDocumentRow, error) {
+	row := q.db.QueryRow(ctx, getReceivedActivityWithDocument, activityUri)
+	var i GetReceivedActivityWithDocumentRow
+	err := row.Scan(
+		&i.ActivityUri,
+		&i.ActorUri,
+		&i.Type,
+		&i.SignatureScheme,
+		&i.Trust,
+		&i.ReceivedAt,
+		&i.Document,
+	)
+	return i, err
+}
+
 const getRemoteInstance = `-- name: GetRemoteInstance :one
 SELECT domain, first_seen_at FROM remote_instances WHERE domain = $1
 `
@@ -625,16 +658,19 @@ func (q *Queries) GetRemoteInstance(ctx context.Context, domain string) (RemoteI
 }
 
 const hasRemoteObjectTombstone = `-- name: HasRemoteObjectTombstone :one
-SELECT EXISTS (SELECT 1 FROM remote_object_tombstones WHERE uri = $1 AND actor_uri = $2)
+SELECT EXISTS (
+  SELECT 1 FROM remote_object_tombstones WHERE uri = ANY($1::text[]) AND actor_uri = $2
+)
 `
 
 type HasRemoteObjectTombstoneParams struct {
-	Uri      string
+	Uris     []string
 	ActorUri string
 }
 
+// HasRemoteObjectTombstone reports whether one of uris has a tombstone that actor_uri left.
 func (q *Queries) HasRemoteObjectTombstone(ctx context.Context, arg HasRemoteObjectTombstoneParams) (bool, error) {
-	row := q.db.QueryRow(ctx, hasRemoteObjectTombstone, arg.Uri, arg.ActorUri)
+	row := q.db.QueryRow(ctx, hasRemoteObjectTombstone, arg.Uris, arg.ActorUri)
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
