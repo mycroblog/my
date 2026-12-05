@@ -15,6 +15,26 @@
     fail_msg: The names of my_environment are environment variables, and its values hold no single quote and no line break.
     quiet: true
 
+- name: Check the options that Grafana needs
+  ansible.builtin.assert:
+    that:
+      - my_prometheus
+      - my_grafana_admin_password | length >= 12
+      - not my_grafana_path or my_caddy
+      - not my_grafana_path or my_grafana_path is match('^/[A-Za-z0-9_-]+$')
+    fail_msg: >-
+      my_grafana needs my_prometheus, whose metrics its dashboard shows, and my_grafana_admin_password of at least 12
+      characters; my_grafana_path, such as /grafana, needs my_caddy.
+    quiet: true
+  when: my_grafana
+
+- name: Check the options that voice chat needs
+  ansible.builtin.assert:
+    that: [my_postgres, my_caddy, my_sfu_public_ip | length > 0]
+    fail_msg: my_sfu needs my_postgres and my_caddy, and my_sfu_public_ip when the host has no default route.
+    quiet: true
+  when: my_sfu
+
 - name: Install the packages the role uses
   ansible.builtin.apt:
     name: [ca-certificates, curl]
@@ -156,20 +176,6 @@
     dest: /usr/local/sbin/my
     mode: "0755"
 
-- name: Check the options that Grafana needs
-  ansible.builtin.assert:
-    that: my_prometheus
-    fail_msg: my_grafana needs my_prometheus, whose metrics its dashboard shows.
-    quiet: true
-  when: my_grafana
-
-- name: Check the options that voice chat needs
-  ansible.builtin.assert:
-    that: [my_postgres, my_caddy, my_sfu_public_ip | length > 0]
-    fail_msg: my_sfu needs my_postgres and my_caddy, and my_sfu_public_ip when the host has no default route.
-    quiet: true
-  when: my_sfu
-
 - name: Install the units
   ansible.builtin.template:
     src: my.service.j2
@@ -187,7 +193,7 @@
     state: stopped
     enabled: false
   loop: "{{ my_unit_names | difference(my_units | map(attribute='name')) }}"
-  when: ansible_facts.services is not defined or (item ~ '.service') in ansible_facts.services
+  # A unit that was never installed cannot be stopped; there is nothing to do then.
   failed_when: false
 
 - name: Remove the units that the options no longer use

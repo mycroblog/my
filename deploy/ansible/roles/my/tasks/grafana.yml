@@ -2,17 +2,6 @@
 # Grafana of its apt repository, on the loopback, with Prometheus (and Tempo with my_otlp) as data sources and the
 # dashboard of deploy/monitoring at the release's tag. With my_grafana_path, Caddy serves it under that path of host.
 
-- name: Check the variables of Grafana
-  ansible.builtin.assert:
-    that:
-      - my_grafana_admin_password | length >= 12
-      - not my_grafana_path or my_caddy
-      - not my_grafana_path or my_grafana_path is match('^/[A-Za-z0-9_-]+$')
-    fail_msg: >-
-      my_grafana needs my_grafana_admin_password of at least 12 characters; my_grafana_path, such as /grafana, needs
-      my_caddy.
-    quiet: true
-
 - name: Install what deb822_repository needs
   ansible.builtin.apt:
     name: python3-debian
