@@ -271,12 +271,22 @@ module "db_rds" {
   name                     = var.name
   network                  = var.database.kind == "rds" ? local.network : local.unused.network
   url_secret_name          = local.secret_ids.database_url
+  engine_version           = var.database.engine_version
   instance_class           = var.database.instance_class
   allocated_storage_gb     = var.database.allocated_storage_gb
   max_allocated_storage_gb = var.database.max_allocated_storage_gb
   backup_retention_days    = var.database.backup_retention_days
   multi_az                 = var.database.multi_az
   deletion_protection      = var.database.deletion_protection
+  apply_immediately        = var.database.apply_immediately
+  maintenance_window       = var.database.maintenance_window
+  backup_window            = var.database.backup_window
+  parameters               = var.database.parameters
+  log_export               = var.database.log_export
+  log_retention_days       = var.log_retention_days
+  performance_insights     = var.database.performance_insights
+  password_version         = var.database.password_version
+  url_parameters           = var.database.url_parameters
 
   lifecycle {
     enabled = var.database.kind == "rds"

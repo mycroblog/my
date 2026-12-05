@@ -337,6 +337,26 @@ run "an_unknown_kind_of_database" {
   expect_failures = [var.database]
 }
 
+run "rds_settings_on_an_external_database" {
+  command = plan
+
+  variables {
+    database = { url_parameters = { pool_max_conns = "16" } }
+  }
+
+  expect_failures = [var.database]
+}
+
+run "rds_storage_that_may_grow_less_than_it_has" {
+  command = plan
+
+  variables {
+    database = { kind = "rds", allocated_storage_gb = 50, max_allocated_storage_gb = 40 }
+  }
+
+  expect_failures = [var.database]
+}
+
 run "a_pooled_rds" {
   command = plan
 

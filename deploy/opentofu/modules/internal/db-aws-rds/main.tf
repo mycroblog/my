@@ -87,10 +87,15 @@ variable "url_secret_name" {
 }
 
 variable "engine_version" {
-  description = "PostgreSQL version of the instance. The server is tested on 18."
+  description = "PostgreSQL version of the instance, a major version such as 18 or a minor one such as 18.1. The server is tested on 18. The apply that names a new major version upgrades to it, through a parameter group of its family that it creates first."
   type        = string
   default     = "18"
   nullable    = false
+
+  validation {
+    condition     = can(regex("^[0-9]+(\\.[0-9]+)*$", var.engine_version))
+    error_message = "engine_version must be a version number, such as 18 or 18.1."
+  }
 }
 
 variable "instance_class" {
@@ -101,14 +106,14 @@ variable "instance_class" {
 }
 
 variable "allocated_storage_gb" {
-  description = "Storage at creation, in GB. It never shrinks."
+  description = "Storage, in GB. Raising it applies at once; it never shrinks."
   type        = number
   default     = 20
   nullable    = false
 }
 
 variable "max_allocated_storage_gb" {
-  description = "How far storage may grow by itself, in GB. Equal to allocated_storage_gb, it does not grow."
+  description = "How far storage may grow by itself, in GB: at least allocated_storage_gb, or 0 for no growth."
   type        = number
   default     = 100
   nullable    = false
@@ -135,6 +140,61 @@ variable "deletion_protection" {
   nullable    = false
 }
 
+variable "apply_immediately" {
+  description = "Applies a change of the instance, such as instance_class, multi_az, or engine_version, on the apply that makes it. A change of the class or of the version restarts a Single-AZ instance for a few minutes. False holds it until maintenance_window, and the plan shows no difference meanwhile."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+variable "maintenance_window" {
+  description = "When RDS may apply its own maintenance, and a change held by apply_immediately = false, as ddd:hh24:mi-ddd:hh24:mi in UTC, such as sun:18:00-sun:19:00. Null leaves it to AWS."
+  type        = string
+  default     = null
+}
+
+variable "backup_window" {
+  description = "When the daily backup runs, as hh24:mi-hh24:mi in UTC, at least 30 minutes, outside maintenance_window. Null leaves it to AWS."
+  type        = string
+  default     = null
+}
+
+variable "parameters" {
+  description = "Parameters of the instance's parameter group, by name, such as max_connections or log_min_duration_statement. apply_method is immediate, or pending-reboot for a static parameter, which RDS refuses to apply at once. Empty, the default, keeps every parameter at the family's default."
+  type = map(object({
+    value        = string
+    apply_method = optional(string, "immediate")
+  }))
+  default  = {}
+  nullable = false
+
+  validation {
+    condition     = alltrue([for p in values(var.parameters) : contains(["immediate", "pending-reboot"], p.apply_method)])
+    error_message = "A parameter's apply_method must be immediate or pending-reboot."
+  }
+}
+
+variable "log_export" {
+  description = "Exports the postgresql log of the instance to CloudWatch Logs, into a log group this module creates with log_retention_days."
+  type        = bool
+  default     = true
+  nullable    = false
+}
+
+variable "log_retention_days" {
+  description = "How long CloudWatch Logs keeps the exported log."
+  type        = number
+  default     = 30
+  nullable    = false
+}
+
+variable "performance_insights" {
+  description = "Turns on Performance Insights, with the 7 days of history that cost nothing more."
+  type        = bool
+  default     = false
+  nullable    = false
+}
+
 variable "password_version" {
   description = "Raise it to generate a new password, which goes to the instance and into a new version of the URL secret in the same apply. Also the way out of an apply that stopped halfway, and what writes the URL again after url_parameters changed. What already runs keeps the URL it started with."
   type        = number
@@ -155,12 +215,52 @@ locals {
   # The instance's own endpoint, not RDS Proxy: my schema apply holds a session-level lock. sslmode=require encrypts and does
   # not check the certificate, since the server image does not hold the CA bundle of RDS.
   url_after_password = "@${aws_db_instance.db.address}:${aws_db_instance.db.port}/${var.database}?${local.query}"
+
+  # The family of the parameter group follows the major version, as postgres18.
+  family = "postgres${split(".", var.engine_version)[0]}"
 }
 
 # Letters and digits only, so that the URL needs no escaping and RDS takes it; 40 of them are about 238 bits.
 ephemeral "random_password" "db" {
   length  = 40
   special = false
+}
+
+# The instance's own group from the first apply: moving an instance to another group later restarts it. A new major version
+# needs a group of its family, made before the instance moves to it and dropped after.
+resource "aws_db_parameter_group" "db" {
+  name_prefix = "${var.name}-${local.family}-"
+  family      = local.family
+  description = "Parameters of the database of my"
+
+  dynamic "parameter" {
+    for_each = var.parameters
+    content {
+      name         = parameter.key
+      value        = parameter.value.value
+      apply_method = parameter.value.apply_method
+    }
+  }
+
+  lifecycle {
+    create_before_destroy = true
+  }
+}
+
+# RDS writes to /aws/rds/instance/<identifier>/postgresql, and would make the group itself with no retention.
+resource "aws_cloudwatch_log_group" "postgresql" {
+  name              = "/aws/rds/instance/${var.name}/postgresql"
+  retention_in_days = var.log_retention_days
+
+  lifecycle {
+    enabled = var.log_export
+  }
+}
+
+# A part of the final snapshot's name that no other instance of this name had: one made again after a deletion would otherwise
+# find the name taken by the snapshot of the one before.
+resource "random_id" "final_snapshot" {
+  byte_length = 4
 }
 
 resource "aws_db_subnet_group" "db" {
@@ -205,6 +305,12 @@ resource "aws_db_instance" "db" {
   instance_class = var.instance_class
   db_name        = var.database
 
+  parameter_group_name        = aws_db_parameter_group.db.name
+  allow_major_version_upgrade = true
+  apply_immediately           = var.apply_immediately
+  maintenance_window          = var.maintenance_window
+  backup_window               = var.backup_window
+
   username            = var.username
   password_wo         = ephemeral.random_password.db.result
   password_wo_version = var.password_version
@@ -225,12 +331,23 @@ resource "aws_db_instance" "db" {
 
   deletion_protection       = var.deletion_protection
   skip_final_snapshot       = false
-  final_snapshot_identifier = "${var.name}-final"
+  final_snapshot_identifier = "${var.name}-final-${random_id.final_snapshot.hex}"
 
   auto_minor_version_upgrade = true
 
+  enabled_cloudwatch_logs_exports       = var.log_export ? ["postgresql"] : []
+  performance_insights_enabled          = var.performance_insights
+  performance_insights_retention_period = var.performance_insights ? 7 : null
+
+  depends_on = [aws_cloudwatch_log_group.postgresql]
+
   lifecycle {
     prevent_destroy = true
+
+    precondition {
+      condition     = var.max_allocated_storage_gb == 0 || var.max_allocated_storage_gb >= var.allocated_storage_gb
+      error_message = "max_allocated_storage_gb must be 0, for no growth, or at least allocated_storage_gb."
+    }
   }
 }
 
@@ -285,6 +402,11 @@ output "private_network" {
 output "pool_max_conns" {
   description = "pool_max_conns of url_parameters, or 0 for the server's default: what a worker's concurrency must stay below."
   value       = try(tonumber(var.url_parameters.pool_max_conns), 0)
+}
+
+output "instance_identifier" {
+  description = "The identifier of the instance, the DBInstanceIdentifier of its metrics in CloudWatch."
+  value       = aws_db_instance.db.identifier
 }
 
 output "url_without_password" {

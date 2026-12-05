@@ -189,21 +189,46 @@ variable "cloudflare" {
 # Backends
 
 variable "database" {
-  description = "The PostgreSQL database. external (recommended: Neon, or any PostgreSQL you run) reads its URL from a secret you fill; pooled adds a second secret for a pooled URL, which the service then uses. rds creates an instance and its password in the private subnets, which bills while idle."
+  description = "The PostgreSQL database. external (recommended: Neon, or any PostgreSQL you run) reads its URL from a secret you fill; pooled adds a second secret for a pooled URL, which the service then uses. rds creates an instance and its password in the private subnets, which bills while idle. A change of instance_class, multi_az, or engine_version applies on the apply that makes it, and restarts a Single-AZ instance for a few minutes, unless apply_immediately is false, which holds it until maintenance_window. parameters go to the instance's own parameter group; password_version, raised, generates a new password and writes the URL again, with url_parameters, such as pool_max_conns, beside sslmode; performance_insights turns on Performance Insights."
   type = object({
     kind   = optional(string, "external")
     pooled = optional(bool, false)
 
     # rds
+    engine_version           = optional(string, "18")
     instance_class           = optional(string, "db.t4g.micro")
     allocated_storage_gb     = optional(number, 20)
     max_allocated_storage_gb = optional(number, 100)
     backup_retention_days    = optional(number, 7)
     multi_az                 = optional(bool, false)
     deletion_protection      = optional(bool, true)
+    apply_immediately        = optional(bool, true)
+    maintenance_window       = optional(string)
+    backup_window            = optional(string)
+    parameters = optional(map(object({
+      value        = string
+      apply_method = optional(string, "immediate")
+    })), {})
+    log_export           = optional(bool, true)
+    performance_insights = optional(bool, false)
+    password_version     = optional(number, 1)
+    url_parameters       = optional(map(string), {})
   })
   default  = {}
   nullable = false
+
+  validation {
+    condition = var.database.kind == "rds" || (
+      var.database.maintenance_window == null && var.database.backup_window == null &&
+      length(var.database.parameters) == 0 && length(var.database.url_parameters) == 0
+    )
+    error_message = "database.maintenance_window, backup_window, parameters, and url_parameters need database.kind = rds: the URL of an external database is the one you fill in its secret."
+  }
+
+  validation {
+    condition     = var.database.max_allocated_storage_gb == 0 || var.database.max_allocated_storage_gb >= var.database.allocated_storage_gb
+    error_message = "database.max_allocated_storage_gb must be 0, for no growth, or at least allocated_storage_gb."
+  }
 
   validation {
     condition     = contains(["external", "rds"], var.database.kind)

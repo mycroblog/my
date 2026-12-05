@@ -94,3 +94,103 @@ run "one_subnet_fails" {
 
   expect_failures = [var.network]
 }
+
+run "a_change_applies_on_the_apply_that_makes_it" {
+  command = plan
+
+  assert {
+    condition     = aws_db_instance.db.apply_immediately && aws_db_instance.db.allow_major_version_upgrade
+    error_message = "a change of the class or the version must not wait for the maintenance window by default"
+  }
+}
+
+run "a_change_may_wait_for_the_windows" {
+  command = plan
+
+  variables {
+    apply_immediately  = false
+    maintenance_window = "sun:18:00-sun:19:00"
+    backup_window      = "16:00-16:30"
+  }
+
+  assert {
+    condition     = !aws_db_instance.db.apply_immediately && aws_db_instance.db.maintenance_window == "sun:18:00-sun:19:00" && aws_db_instance.db.backup_window == "16:00-16:30"
+    error_message = "apply_immediately and the windows must reach the instance"
+  }
+}
+
+run "the_instance_has_its_own_parameter_group" {
+  command = plan
+
+  variables {
+    engine_version = "18.1"
+    parameters = {
+      log_min_duration_statement = { value = "1000" }
+      max_connections            = { value = "200", apply_method = "pending-reboot" }
+    }
+  }
+
+  assert {
+    condition     = aws_db_parameter_group.db.family == "postgres18"
+    error_message = "the group must be of the family of the major version"
+  }
+
+  assert {
+    condition     = length(aws_db_parameter_group.db.parameter) == 2
+    error_message = "the parameters must reach the group"
+  }
+}
+
+run "the_log_is_exported_with_a_retention" {
+  command = plan
+
+  assert {
+    condition     = aws_db_instance.db.enabled_cloudwatch_logs_exports == toset(["postgresql"]) && aws_cloudwatch_log_group.postgresql.retention_in_days == 30
+    error_message = "the postgresql log must reach a log group with a retention"
+  }
+
+  assert {
+    condition     = !aws_db_instance.db.performance_insights_enabled
+    error_message = "Performance Insights must be off by default"
+  }
+}
+
+run "performance_insights_on_request" {
+  command = plan
+
+  variables {
+    performance_insights = true
+    log_export           = false
+  }
+
+  assert {
+    condition     = aws_db_instance.db.performance_insights_enabled && aws_db_instance.db.performance_insights_retention_period == 7
+    error_message = "performance_insights must turn it on, with the free retention"
+  }
+
+  assert {
+    condition     = length(aws_db_instance.db.enabled_cloudwatch_logs_exports) == 0
+    error_message = "log_export = false must export nothing"
+  }
+}
+
+run "storage_that_may_grow_less_than_it_has_fails" {
+  command = plan
+
+  variables {
+    allocated_storage_gb     = 50
+    max_allocated_storage_gb = 40
+  }
+
+  expect_failures = [aws_db_instance.db]
+}
+
+run "a_parameter_applied_in_an_unknown_way_fails" {
+  command = plan
+
+  variables {
+    parameters = { max_connections = { value = "200", apply_method = "later" } }
+  }
+
+  expect_failures = [var.parameters]
+}

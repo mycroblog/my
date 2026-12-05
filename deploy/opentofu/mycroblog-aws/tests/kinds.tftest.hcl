@@ -300,6 +300,33 @@ run "database_rds" {
   }
 }
 
+run "database_rds_with_a_pool_for_its_workers" {
+  command = plan
+
+  variables {
+    database = {
+      kind               = "rds"
+      engine_version     = "18.1"
+      apply_immediately  = false
+      maintenance_window = "sun:18:00-sun:19:00"
+      parameters         = { log_min_duration_statement = { value = "1000" } }
+      password_version   = 2
+      url_parameters     = { pool_max_conns = "16" }
+    }
+    workers = { delivery = { job_types = ["federation.fanout", "federation.deliver"], concurrency = 8 } }
+  }
+
+  assert {
+    condition     = module.db_rds.pool_max_conns == 16 && strcontains(module.db_rds.url_without_password, "pool_max_conns=16")
+    error_message = "url_parameters must reach the URL, so that a worker's concurrency fits the pool"
+  }
+
+  assert {
+    condition     = module.db_rds.instance_identifier == "my"
+    error_message = "the instance must be named from name"
+  }
+}
+
 # ---------------------------------------------------------------------------------------------------------------------------------
 # media
 

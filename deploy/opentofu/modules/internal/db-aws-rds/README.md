@@ -30,9 +30,14 @@ module "db" {
 | `name` | `my` | Start of the names |
 | `database`, `username` | `my` | Names in the URL: lower-case letters, digits, and underscores |
 | `url_secret_name` | `my-database-url` | Secret this module creates |
-| `engine_version` | `18` | PostgreSQL version |
+| `engine_version` | `18` | PostgreSQL version. A new major version is upgraded to by the apply that names it |
 | `instance_class` | `db.t4g.micro` | Instance class |
-| `allocated_storage_gb`, `max_allocated_storage_gb` | `20`, `100` | Storage at creation, and how far it grows by itself |
+| `allocated_storage_gb`, `max_allocated_storage_gb` | `20`, `100` | Storage, and how far it grows by itself: at least the first, or `0` for no growth |
+| `apply_immediately` | `true` | Applies a change of the instance on the apply that makes it. A new class or version restarts a Single-AZ instance for a few minutes. `false` holds it until `maintenance_window` |
+| `maintenance_window`, `backup_window` | AWS's choice | In UTC, as `sun:18:00-sun:19:00` and `16:00-16:30` |
+| `parameters` | `{}` | Parameters of the instance's own parameter group, by name: `value`, and `apply_method`, `immediate` or `pending-reboot` for a static one |
+| `log_export`, `log_retention_days` | `true`, `30` | The postgresql log in CloudWatch Logs, in a group this module creates |
+| `performance_insights` | `false` | Performance Insights, with the 7 days of history that cost nothing more |
 | `backup_retention_days` | `7` | Automated backups and point-in-time recovery, up to 35. `0` turns them off |
 | `multi_az` | `false` | A standby in another Availability Zone |
 | `deletion_protection` | `true` | Refuses to delete the instance in AWS. `prevent_destroy` refuses it in OpenTofu in any case |
@@ -47,6 +52,7 @@ module "db" {
 | `permissions` | Empty: the app module grants access to every secret it is given |
 | `security_group_ids` | The group that the app joins to reach the instance |
 | `private_network` | The VPC, which the app must have too |
+| `instance_identifier` | The instance's identifier, for its metrics in CloudWatch |
 | `url_without_password` | The URL in the secret, with `PASSWORD` in place of the password |
 
 ## RDS, not Aurora Serverless v2
@@ -101,7 +107,7 @@ maintenance mode. Nothing here does this for you, and no one has tried it.
 ## Removing it
 
 `prevent_destroy` stops any plan that would delete the instance, and `deletion_protection` stops the API. Deleting it leaves a final
-snapshot and keeps the automated backups, which go on costing until you delete them.
+snapshot, `<name>-final-<random>`, and keeps the automated backups, which go on costing until you delete them.
 
 ## What it costs
 
