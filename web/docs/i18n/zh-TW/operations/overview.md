@@ -62,10 +62,11 @@
 3. **向外擴充。** 為處理請求執行 `role = web` 的程序，為處理工作執行 `role = worker` 的程序，各需要多少就執行多少，並依工作類型拆分 worker（[依工作類型拆分 worker](running.md#splitting-workers-by-job-type)）。
    有多個程序時，即時串流需要一個能到達每個程序的代理（`postgres`、`valkey`、`sns` 或 `pubsub`），鍵值儲存也應該共用（`db` 或 `valkey`），因為 `memory` 會讓各程序的速率限制和對重新送出的寫入的回應各自獨立。工作佇列仍留在 PostgreSQL，或改用 Google Cloud Tasks（[Cloud Tasks](running.md#cloud-tasks)）。
 
-<!-- source: ways-to-deploy eeb6d182d4dc -->
+<!-- source: ways-to-deploy 29f149be6aef -->
 ## 部署方式
 
 - **[Docker Compose](deploy-docker-compose.md)**，在一台機器上：第一步，或搭配 PostgreSQL 與 bucket 的第二步。
+- **[Ansible](deploy-ansible.md)**，在一台不使用容器的 VPS 上：將發行版的二進位檔作為 systemd 服務執行。
 - **[Google Cloud](deploy-google-cloud.md)**：Cloud Run 上的 `role = all`、Neon 之類的 PostgreSQL、Cloud Storage 中的媒體、用 Cloud Tasks 處理工作，以及用 Pub/Sub 作為串流，沒有人使用伺服器時不會有執行個體在運作。
 - **[AWS](deploy-aws.md)**：ECS Fargate 上的 `role = all`、Neon 之類的 PostgreSQL、S3 中的媒體、資料庫中的工作，以及用 SNS 作為串流。
 
