@@ -26,7 +26,8 @@ import (
 // alone, audited, the window in which
 // the users see one, the list with the past ones, the administrators' pages of them by state, the times at which their notifications are
 // scheduled, each user's reads and their erasure, invalid input that writes nothing, and the
-// announcement_heads projection that equals a rebuild.
+// announcement_heads projection that equals a rebuild, and the published announcements that a
+// process keeps for 30 seconds.
 var instanceAnnouncementCases = []struct {
 	name string
 	run  func(t *testing.T, e *instanceEnv)
@@ -40,6 +41,7 @@ var instanceAnnouncementCases = []struct {
 	{"RejectsInvalidAnnouncements", instanceRejectsInvalidAnnouncements},
 	{"ErasesAnnouncementReads", instanceErasesAnnouncementReads},
 	{"AnnouncementProjectionEqualsRebuild", instanceAnnouncementProjectionEqualsRebuild},
+	{"KeepsPublishedAnnouncements", instanceKeepsPublishedAnnouncements},
 }
 
 const (
@@ -572,5 +574,214 @@ func instanceAnnouncementProjectionEqualsRebuild(t *testing.T, e *instanceEnv) {
 		if rebuilt, err := e.service.Announcements(ctx, appinstance.AnnouncementFilterAll, "", 1000); err != nil || !reflect.DeepEqual(incremental, rebuilt) {
 			t.Fatalf("round %d: incremental announcements differ from a rebuild (%v):\nincremental %+v\nrebuilt     %+v", round, err, incremental, rebuilt)
 		}
+	}
+}
+
+// countingPublishedAnnouncements counts the reads of the published announcements from the
+// database.
+type countingPublishedAnnouncements struct {
+	appinstance.Repository
+	reads int
+}
+
+func (c *countingPublishedAnnouncements) ListAnnouncements(ctx context.Context, publishedOnly bool) ([]instance.Announcement, error) {
+	if publishedOnly {
+		c.reads++
+	}
+	return c.Repository.ListAnnouncements(ctx, publishedOnly)
+}
+
+// instanceKeepsPublishedAnnouncements checks the published announcements that a process keeps for
+// 30 seconds (#3718), with two services standing for two processes: the readers' lists read the
+// database once within the interval, each caller with its own copy, and still follow the clock
+// for the windows; a change through the same service shows at the next read, a failed one keeps
+// what is kept; a change of another process shows once the interval is over, except to the reads
+// of one announcement, which read the database every time.
+func instanceKeepsPublishedAnnouncements(t *testing.T, e *instanceEnv) {
+	ctx := t.Context()
+	repo := &countingPublishedAnnouncements{Repository: e.h.Instance}
+	kept := appinstance.NewService(appinstance.Deps{
+		UnitOfWork: e.h.UnitOfWork, Repository: repo, Clock: e.clock, IDs: e.ids,
+		Blobs: e.blobs, Sealer: e.sealer, SingleUserAccounts: e.accounts,
+	})
+	shown := func() []string {
+		t.Helper()
+		list, err := kept.ShownAnnouncements(ctx, announcementReader)
+		if err != nil {
+			t.Fatalf("ShownAnnouncements = %v", err)
+		}
+		out := []string{}
+		for _, a := range list {
+			mark := ""
+			if a.Read {
+				mark = "*"
+			}
+			out = append(out, mark+a.Revision.Body)
+		}
+		return out
+	}
+	past := func() []string {
+		t.Helper()
+		page, _, err := kept.PastAnnouncements(ctx, announcementReader, appinstance.AnnouncementCursor{}, 100)
+		if err != nil {
+			t.Fatalf("PastAnnouncements = %v", err)
+		}
+		out := []string{}
+		for _, a := range page {
+			label := a.Revision.Body
+			if a.Ended {
+				label += " (ended)"
+			}
+			out = append(out, label)
+		}
+		return out
+	}
+	expect := func(step string, want []string, reads int) {
+		t.Helper()
+		if got := shown(); !reflect.DeepEqual(got, want) || repo.reads != reads {
+			t.Errorf("%s: shown = %q after %d reads, want %q after %d", step, got, repo.reads, want, reads)
+		}
+	}
+
+	// Another process (e.service) writes the announcements; this one reads them once within the
+	// interval.
+	base := e.clock.Now()
+	first := e.createAnnouncement(t, "first", true, time.Time{}, time.Time{})
+	e.createAnnouncement(t, "window", true, base.Add(10*time.Second), base.Add(20*time.Second))
+	draft := e.createAnnouncement(t, "draft", false, time.Time{}, time.Time{})
+	keptAt := e.clock.Now()
+	expect("first read", []string{"first"}, 1)
+	if got := past(); !reflect.DeepEqual(got, []string{"first"}) {
+		t.Errorf("past before the window = %q, want first", got)
+	}
+	ids, err := kept.ShownAnnouncementIDs(ctx)
+	if err != nil || !reflect.DeepEqual(ids, []string{first.ID}) {
+		t.Errorf("ShownAnnouncementIDs = %v, %v; want first", ids, err)
+	}
+	expect("repeated reads", []string{"first"}, 1)
+
+	// Each caller gets its own copy.
+	list, err := kept.ShownAnnouncements(ctx, announcementReader)
+	if err != nil || len(list) != 1 || len(ids) != 1 {
+		t.Fatalf("ShownAnnouncements = %+v, %v; ShownAnnouncementIDs = %v", list, err, ids)
+	}
+	list[0].Revision.Body = "changed by a caller"
+	ids[0] = "changed by a caller"
+	expect("after a caller changed its copy", []string{"first"}, 1)
+	if again, err := kept.ShownAnnouncementIDs(ctx); err != nil || !reflect.DeepEqual(again, []string{first.ID}) {
+		t.Errorf("ShownAnnouncementIDs after a caller changed its copy = %v, %v; want first", again, err)
+	}
+
+	// The windows follow the clock within the interval, without a new read.
+	e.clock.Set(base.Add(12 * time.Second))
+	expect("in the window", []string{"window", "first"}, 1)
+	if ids, err := kept.ShownAnnouncementIDs(ctx); err != nil || len(ids) != 2 {
+		t.Errorf("ShownAnnouncementIDs in the window = %v, %v; want two", ids, err)
+	}
+	e.clock.Set(base.Add(22 * time.Second))
+	expect("after the window", []string{"first"}, 1)
+	if got := past(); !reflect.DeepEqual(got, []string{"window (ended)", "first"}) || repo.reads != 1 {
+		t.Errorf("past after the window = %q after %d reads, want the ended window and first after 1", got, repo.reads)
+	}
+
+	// The reads of the reader are not kept.
+	if _, err := kept.MarkAnnouncementRead(ctx, announcementReader, first.ID); err != nil {
+		t.Fatalf("MarkAnnouncementRead = %v", err)
+	}
+	expect("after reading first", []string{"*first"}, 1)
+
+	// A change of another process shows once the interval is over; the reads of one
+	// announcement read the database every time.
+	other := e.createAnnouncement(t, "other", true, time.Time{}, time.Time{})
+	expect("another process's change within the interval", []string{"*first"}, 1)
+	if _, ok, err := kept.ShownAnnouncement(ctx, announcementReader, other.ID); err != nil || !ok {
+		t.Errorf("ShownAnnouncement(other) within the interval = %v, %v; want it shown", ok, err)
+	}
+	if got, err := kept.Announcement(ctx, other.ID); err != nil || got.ID != other.ID {
+		t.Errorf("Announcement(other) within the interval = %+v, %v; want it", got, err)
+	}
+	e.clock.Set(keptAt.Add(30*time.Second - time.Nanosecond))
+	expect("just before the end of the interval", []string{"*first"}, 1)
+	e.clock.Set(keptAt.Add(30 * time.Second))
+	expect("at the end of the interval", []string{"other", "*first"}, 2)
+	expect("within the next interval", []string{"other", "*first"}, 2)
+
+	// A change through the same service shows at the next read.
+	reads := repo.reads
+	change := func(step string, want []string, do func() error) {
+		t.Helper()
+		e.clock.Advance(time.Second)
+		if err := do(); err != nil {
+			t.Fatalf("%s = %v", step, err)
+		}
+		reads++
+		expect(step, want, reads)
+		expect(step+", read again", want, reads)
+	}
+	var created, dropped instance.Announcement
+	change("CreateAnnouncement", []string{"created", "other", "*first"}, func() (err error) {
+		created, err = kept.CreateAnnouncement(ctx, appinstance.CreateAnnouncementInput{
+			AnnouncementInput: appinstance.AnnouncementInput{Title: "created", Body: "created"}, Publish: true,
+		})
+		return err
+	})
+	change("UpdateAnnouncement", []string{"updated", "other", "*first"}, func() error {
+		_, err := kept.UpdateAnnouncement(ctx, appinstance.UpdateAnnouncementInput{
+			AnnouncementID: created.ID, AnnouncementInput: appinstance.AnnouncementInput{Title: "updated", Body: "updated"},
+		})
+		return err
+	})
+	change("CreateAnnouncement(draft)", []string{"updated", "other", "*first"}, func() (err error) {
+		dropped, err = kept.CreateAnnouncement(ctx, appinstance.CreateAnnouncementInput{
+			AnnouncementInput: appinstance.AnnouncementInput{Title: "dropped", Body: "dropped"},
+		})
+		return err
+	})
+	change("DeleteAnnouncement", []string{"updated", "other", "*first"}, func() error {
+		return kept.DeleteAnnouncement(ctx, dropped.ID, announcementAdmin)
+	})
+	change("PublishAnnouncement", []string{"draft", "updated", "other", "*first"}, func() error {
+		_, err := kept.PublishAnnouncement(ctx, draft.ID, announcementAdmin)
+		return err
+	})
+	change("WithdrawAnnouncement", []string{"draft", "updated", "*first"}, func() error {
+		_, err := kept.WithdrawAnnouncement(ctx, other.ID, announcementAdmin)
+		return err
+	})
+
+	// A failed change keeps what is kept.
+	for _, op := range []struct {
+		name string
+		want error
+		do   func() error
+	}{
+		{"UpdateAnnouncement(blank)", instance.ErrInvalidValue, func() error {
+			_, err := kept.UpdateAnnouncement(ctx, appinstance.UpdateAnnouncementInput{
+				AnnouncementID: created.ID, AnnouncementInput: appinstance.AnnouncementInput{Title: "t", Body: " "},
+			})
+			return err
+		}},
+		{"UpdateAnnouncement(withdrawn)", instance.ErrAnnouncementWithdrawn, func() error {
+			_, err := kept.UpdateAnnouncement(ctx, appinstance.UpdateAnnouncementInput{
+				AnnouncementID: other.ID, AnnouncementInput: appinstance.AnnouncementInput{Title: "t", Body: "t"},
+			})
+			return err
+		}},
+		{"PublishAnnouncement(withdrawn)", instance.ErrAnnouncementWithdrawn, func() error {
+			_, err := kept.PublishAnnouncement(ctx, other.ID, announcementAdmin)
+			return err
+		}},
+		{"DeleteAnnouncement(published)", instance.ErrAnnouncementNotDraft, func() error {
+			return kept.DeleteAnnouncement(ctx, first.ID, announcementAdmin)
+		}},
+		{"WithdrawAnnouncement(unknown)", appinstance.ErrNotFound, func() error {
+			_, err := kept.WithdrawAnnouncement(ctx, "0199f0e0-0000-7000-8000-0000000000ff", announcementAdmin)
+			return err
+		}},
+	} {
+		if err := op.do(); !errors.Is(err, op.want) {
+			t.Errorf("%s = %v, want %v", op.name, err, op.want)
+		}
+		expect("after a failed "+op.name, []string{"draft", "updated", "*first"}, reads)
 	}
 }
