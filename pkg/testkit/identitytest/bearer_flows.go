@@ -12,14 +12,16 @@ import (
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appidentity "github.com/mycroblog/my/internal/app/identity"
 	"github.com/mycroblog/my/internal/app/kernel"
+	appmoderation "github.com/mycroblog/my/internal/app/moderation"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/account"
 	"github.com/mycroblog/my/internal/domain/identity"
+	"github.com/mycroblog/my/internal/domain/moderation"
 )
 
-// The cases of AccountFlows on the bearer tokens of client API requests: what refuses a token
-// refuses it on the very next request, and the last use of a token family is recorded without a
-// write per request.
+// The cases of AccountFlows on the bearer tokens of client API requests: how fast a token follows
+// its revocation and its user's state, and the last use of a token family recorded without a write
+// per request.
 
 // wantBearer fails t unless AuthenticateBearer of token by s fails with want, or works when want is
 // nil.
@@ -34,26 +36,76 @@ func wantBearer(t *testing.T, s *appidentity.Service, token string, want error, 
 	}
 }
 
-// bearerRefusalsTakeEffectAtOnce checks that a token that just authenticated a request stops on
-// the next one, with the clock standing still, once it is revoked or its user may no longer use
-// the app (login restricted, deactivated, pending, rejected), and works again on the next one once
-// the user may.
-func bearerRefusalsTakeEffectAtOnce(t *testing.T, e *AccountEnv) {
+// emit commits ev in a transaction of its own, as the module that owns it does with its change.
+func (e *AccountEnv) emit(t *testing.T, ev uow.Event) {
+	t.Helper()
+	if err := e.H.UnitOfWork.Tx(t.Context(), func(tx uow.Tx) error { return tx.Emit(t.Context(), ev) }); err != nil {
+		t.Fatalf("emit %s = %v", ev.EventType(), err)
+	}
+}
+
+// bearerAccountStateWithHooks runs bearerAccountState in the process that records the changes,
+// whose service has its account state hooks: each change refuses or admits the very next request.
+func bearerAccountStateWithHooks(t *testing.T, e *AccountEnv) {
+	bearerAccountState(t, e, true)
+}
+
+// bearerAccountStateFromAnotherProcess runs bearerAccountState in a process without the hooks, as
+// one that another process's changes do not reach: each change takes effect once
+// BearerAccountStateTTL has passed, and may not before.
+func bearerAccountStateFromAnotherProcess(t *testing.T, e *AccountEnv) {
+	bearerAccountState(t, e, false)
+}
+
+// bearerAccountState checks how fast a token that just authenticated a request follows its user's
+// state. A login restriction (with the moderation module's events), its lift or expiry, a
+// deactivation and the reactivation take effect on the next request with the hooks, and at most
+// BearerAccountStateTTL late without them; a registration state that does not let the user in,
+// and a revocation, refuse the next request either way, with the clock standing still.
+func bearerAccountState(t *testing.T, e *AccountEnv, hooks bool) {
 	ctx := t.Context()
 	policy := loginPolicy{}
 	e.Identity = e.newIdentityWith(func(d *appidentity.Deps) { d.Logins = policy })
+	if hooks {
+		e.Identity.RegisterAccountStateHooks(e.Projectors)
+	}
 	alice := e.Register(t, "alice")
 	tokens, _ := e.WebTokensFor(t, alice.User.ID)
 	bob := e.Register(t, "bob")
 	bobTokens, _ := e.WebTokensFor(t, bob.User.ID)
 	wantBearer(t, e.Identity, tokens.AccessToken, nil, "a new token")
+	wantBearer(t, e.Identity, bobTokens.AccessToken, nil, "another new token")
+	// settle lets a change reach the process: nothing with the hooks, BearerAccountStateTTL
+	// without them.
+	when := "right after"
+	if !hooks {
+		when = "BearerAccountStateTTL after"
+	}
+	settle := func() {
+		if !hooks {
+			e.Clock.Advance(appidentity.BearerAccountStateTTL)
+		}
+	}
 
-	// A login restriction, and its end.
+	// A login restriction, and its lift; then another, and its expiry.
+	login := []moderation.Effect{{Restriction: moderation.RestrictLogin}}
 	policy[alice.AccountID] = true
-	wantBearer(t, e.Identity, tokens.AccessToken, appidentity.ErrAccountUnavailable, "right after a login restriction")
+	e.emit(t, appmoderation.AccountRestrictionsChanged{AccountID: alice.AccountID, Effects: login})
+	settle()
+	wantBearer(t, e.Identity, tokens.AccessToken, appidentity.ErrAccountUnavailable, when+" a login restriction")
 	wantBearer(t, e.Identity, bobTokens.AccessToken, nil, "another user's token during the restriction")
 	delete(policy, alice.AccountID)
-	wantBearer(t, e.Identity, tokens.AccessToken, nil, "right after the restriction ended")
+	e.emit(t, appmoderation.AccountRestrictionsChanged{AccountID: alice.AccountID})
+	settle()
+	wantBearer(t, e.Identity, tokens.AccessToken, nil, when+" the restriction was lifted")
+	policy[alice.AccountID] = true
+	e.emit(t, appmoderation.AccountRestrictionsChanged{AccountID: alice.AccountID, Effects: login})
+	settle()
+	wantBearer(t, e.Identity, tokens.AccessToken, appidentity.ErrAccountUnavailable, when+" a second login restriction")
+	delete(policy, alice.AccountID)
+	e.emit(t, appmoderation.AccountRestrictionsExpired{AccountID: alice.AccountID})
+	settle()
+	wantBearer(t, e.Identity, tokens.AccessToken, nil, when+" the restriction expired")
 
 	// A deactivation, and the reactivation.
 	record := func(kind account.LifecycleKind) {
@@ -65,11 +117,13 @@ func bearerRefusalsTakeEffectAtOnce(t *testing.T, e *AccountEnv) {
 		}
 	}
 	record(account.LifecycleDeactivated)
-	wantBearer(t, e.Identity, tokens.AccessToken, appidentity.ErrAccountUnavailable, "right after a deactivation")
+	settle()
+	wantBearer(t, e.Identity, tokens.AccessToken, appidentity.ErrAccountUnavailable, when+" a deactivation")
 	record(account.LifecycleReactivated)
-	wantBearer(t, e.Identity, tokens.AccessToken, nil, "right after the reactivation")
+	settle()
+	wantBearer(t, e.Identity, tokens.AccessToken, nil, when+" the reactivation")
 
-	// A registration state that does not let the user in, and one that does.
+	// A registration state that does not let the user in, and one that does, with no delay.
 	for _, step := range []struct {
 		state identity.RegistrationState
 		want  error
@@ -94,6 +148,34 @@ func bearerRefusalsTakeEffectAtOnce(t *testing.T, e *AccountEnv) {
 	}
 	wantBearer(t, e.Identity, bobTokens.AccessToken, appidentity.ErrInvalidAccessToken, "right after the revocation")
 	e.WantAccess(t, bobTokens.AccessToken, false, "right after the revocation")
+}
+
+// bearerEndingActionsRevokeTokens checks that the actions that end an account's use of the app
+// revoke its tokens in their transaction, so that even a process without the account state hooks,
+// whose state of the account is fresh, refuses the next request with the clock standing still: the
+// owner's deactivation, and a login restriction of moderation (its event, as the moderation module
+// commits it with the action).
+func bearerEndingActionsRevokeTokens(t *testing.T, e *AccountEnv) {
+	ctx := t.Context()
+	appidentity.RegisterLifecycleProjectors(e.Projectors, e.H.Identity, e.Accounts, e.Clock)
+	appidentity.RegisterModerationProjectors(e.Projectors, e.H.Identity, e.Accounts, e.Clock)
+	policy := loginPolicy{}
+	e.Identity = e.newIdentityWith(func(d *appidentity.Deps) { d.Logins = policy })
+	alice := e.Register(t, "alice")
+	tokens, _ := e.WebTokensFor(t, alice.User.ID)
+	bob := e.Register(t, "bob")
+	bobTokens, _ := e.WebTokensFor(t, bob.User.ID)
+	wantBearer(t, e.Identity, tokens.AccessToken, nil, "alice's new token")
+	wantBearer(t, e.Identity, bobTokens.AccessToken, nil, "bob's new token")
+
+	if _, err := e.Identity.DeactivateOwnAccount(ctx, alice.User.ID, appidentity.Confirmation{Password: sessionPassword}); err != nil {
+		t.Fatalf("DeactivateOwnAccount = %v", err)
+	}
+	wantBearer(t, e.Identity, tokens.AccessToken, appidentity.ErrInvalidAccessToken, "right after the owner's deactivation")
+
+	policy[bob.AccountID] = true
+	e.emit(t, appmoderation.AccountRestrictionsChanged{AccountID: bob.AccountID, Effects: []moderation.Effect{{Restriction: moderation.RestrictLogin}}})
+	wantBearer(t, e.Identity, bobTokens.AccessToken, appidentity.ErrInvalidAccessToken, "right after a login restriction")
 }
 
 // bearerWaitsForVerificationAndApproval checks that a sign-up's token is refused while its address

@@ -64,7 +64,8 @@ type AccountFactory func(t *testing.T, opts uow.Options) AccountHarness
 // sessions and grants while passkeys and TOTP stay), the OAuth 2.0
 // authorization server (registering the web client, exact redirect URIs, PKCE S256 only,
 // one-time codes, refresh token rotation that revokes the whole family on reuse, revocation,
-// bearer tokens refused on the next request and the throttled record of their last use,
+// bearer tokens that follow their user's state on the next request or within BearerAccountStateTTL
+// and the throttled record of their last use,
 // disabled and deleted clients refused with their token families revoked, the clients users
 // register with their revisions, rotated secrets stored as digests, the limit per user, tokens
 // issued to their owner, and clients that stop working with their owner),
@@ -164,7 +165,9 @@ func AccountFlows(t *testing.T, newHarness AccountFactory) {
 		{"ExpiresRefreshTokens", oauthRefreshTokensExpire},
 		{"RefreshesThirdPartyTokens", oauthRefreshesThirdPartyTokens},
 		{"RevokesTokens", oauthRevokesTokens},
-		{"RefusesBearersOnTheNextRequest", bearerRefusalsTakeEffectAtOnce},
+		{"FollowsTheAccountStateOfBearersOnTheNextRequest", bearerAccountStateWithHooks},
+		{"FollowsTheAccountStateOfBearersOfAnotherProcessWithinTheTTL", bearerAccountStateFromAnotherProcess},
+		{"RevokesBearersWithTheActionsThatEndTheirUse", bearerEndingActionsRevokeTokens},
 		{"AdmitsBearersOnTheRequestAfterVerificationOrApproval", bearerWaitsForVerificationAndApproval},
 		{"ThrottlesTheLastUseAcrossProcesses", bearerLastUseSkipsACounterStartedElsewhere},
 		{"DisablesAndDeletesClients", oauthDisablesAndDeletesClients},
