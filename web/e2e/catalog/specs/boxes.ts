@@ -48,8 +48,12 @@ export async function atRest<T>(read: () => Promise<T>): Promise<T> {
 export const boxesAtRest = <K extends string>(parts: Record<K, Locator>): Promise<Record<K, Box>> =>
   atRest(() => boxesOf(parts));
 
-/** The width of the page's viewport without its scrollbar, in CSS px. */
-export const pageWidth = (page: Page): Promise<number> => page.evaluate(() => document.documentElement.clientWidth);
+/**
+ * The width the page lays out in, in CSS px: its viewport without its scrollbar, or without the room kept for one
+ * (`scrollbar-gutter: stable`), which the root's `clientWidth` still counts while the page does not scroll.
+ */
+export const pageWidth = (page: Page): Promise<number> =>
+  page.evaluate(() => document.documentElement.getBoundingClientRect().width);
 
 /**
  * How the page scrolls sideways: by how much it is wider than its viewport, then the outermost few elements that reach

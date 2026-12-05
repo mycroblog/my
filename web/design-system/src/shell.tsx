@@ -57,11 +57,12 @@ const frame = tv({
     // dock: its scroll padding at the end is `--shell-dock`, the height the dock covers (useDockHeight). At every
     // width it keeps it clear of what is held at the viewport's bottom over the screen (`--shell-foot`, the height of
     // a `FrameFoot`), above the dock on a phone.
-    // The page keeps the room of its scrollbar whether it scrolls or not, so that the frame, centered in the viewport,
-    // stays where it is from a screen that scrolls to one that does not (a scrollbar over the page takes no room).
+    // From `tablet`, the page keeps the room of its scrollbar whether it scrolls or not, so that the frame, centered in
+    // the viewport, stays where it is from a screen that scrolls to one that does not (a scrollbar over the page takes
+    // no room). On a phone, the dock and the column reach both edges.
     root: [
       "box-border min-h-dvh bg-surface font-sans text-text [body:has(&)]:m-0 [html:has(&)]:bg-surface",
-      "[html:has(&)]:[scrollbar-gutter:stable]",
+      "tablet:[html:has(&)]:[scrollbar-gutter:stable]",
       "[--shell-call:0rem] has-[[data-frame-call]]:[--shell-call:var(--shell-call-bar)]",
       "[html:has(&)]:scroll-pb-[var(--shell-foot,0px)]",
       "max-tablet:[html:has(&)]:scroll-pb-[calc(var(--shell-dock,calc(var(--shell-bar)+var(--shell-call)))+var(--shell-foot,0px))]",
