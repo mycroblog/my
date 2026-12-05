@@ -135,9 +135,9 @@ run "plans_the_recommended_setup_from_the_fewest_inputs" {
   override_module {
     target = module.mail_ses
     outputs = {
-      platform    = "aws"
-      env         = { MY_MAIL = "ses", MY_MAIL_FROM = "noreply@social.example.org" }
-      secret_env  = {}
+      platform   = "aws"
+      env        = { MY_MAIL = "ses", MY_MAIL_FROM = "noreply@social.example.org" }
+      secret_env = {}
       permissions = [
         { permission = "ses:SendEmail", resource = "arn:aws:ses:ap-northeast-1:111122223333:identity/social.example.org" },
         { permission = "ses:SendRawEmail", resource = "arn:aws:ses:ap-northeast-1:111122223333:identity/social.example.org" },
