@@ -1,0 +1,230 @@
+<!-- source: deploying-on-a-vps-with-ansible b0aab7bd841d -->
+# 使用 Ansible 部署到 VPS
+
+本文介绍如何不使用容器，在虚拟专用服务器上运行 `my`：由一个 Ansible playbook 把某个版本的二进制文件（[获取二进制文件](running.md#get-the-binary)）安装为 systemd 服务。默认值是最小的配置：一个进程（`role = all`）使用一个 SQLite 文件，媒体文件放在一个目录中，由服务器自己提供 HTTPS，证书来自 Let's Encrypt（[由服务器提供 HTTPS](running.md#serving-https-from-the-server)）。
+
+你需要：
+
+- **主机**：Debian 12 或 13，或者 Ubuntu 24.04 或 26.04，架构为 `amd64` 或 `arm64`，你通过 SSH 以一个可以 `sudo` 的用户连接它。
+- **控制机**：`ansible-core` 2.15 或更高版本。playbook 只使用它的内置模块。
+- **一个域名**：其 DNS 指向该主机，并且 80 和 443 端口对互联网开放。
+
+<!-- source: start-the-server c2a20462a8a3 -->
+## 启动服务器
+
+playbook 位于源代码的 [`deploy/ansible`](../../deploy/ansible/site.yml) 中。请从你所运行版本的标签获取它：
+
+```sh
+git clone --depth 1 --branch v0.1.0 https://github.com/mycroblog/my.git
+cd my/deploy/ansible
+cp inventory.example.yml inventory.yml
+# Set the host, my_version and my_host in inventory.yml, then the key encryption key:
+ansible-vault encrypt_string "$(openssl rand -base64 32)" --name my_kek   # paste the output into inventory.yml
+ansible-playbook site.yml --ask-vault-pass
+```
+
+一次运行会：
+
+1. 下载 `my_version` 对应的 `my_<version>_linux_<arch>.tar.gz`，并用该版本的 `SHA256SUMS` 校验。如果压缩包不匹配，运行会在安装任何内容之前停止。
+2. 把它解压到 `/opt/my/releases` 下它自己的目录中，与之前安装的版本并列。
+3. 写入配置，并用新的二进制文件运行 `my config check`。出现问题时，运行会连同其输出一起停止，服务器保持原样继续运行。
+4. 如果该版本不是正在运行的版本，就运行它的 `my upgrade`，它会应用模式和数据升级步骤，然后让 `/opt/my/current` 指向它。首次运行时，这会初始化数据库；在已安装的实例上，这就是[升级](#upgrade)。
+5. 只要有任何内容发生了变化，就重启服务，并等到 `/readyz` 返回 `200`。
+
+使用相同变量再运行一次不会改变任何内容。第一张证书通常在首次启动后一分钟内到位；在此之前，运行会不断请求 `/readyz`，默认持续 5 分钟。
+
+密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
+
+<!-- source: variables 821d9dfa1085 -->
+## 变量
+
+`my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
+
+| 变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| `my_version` | 无 | 要运行的版本，例如 `v0.1.0`。没有 `latest`：每次升级都是对这个变量的一次更改 |
+| `my_host` | 无 | 设置 [`host`](../reference/configuration.md#host)，即实例的域名 |
+| `my_kek` | 无 | 密钥加密密钥，即 [`kek`](../reference/configuration.md#kek)。请把它保存在 Ansible Vault 中 |
+| `my_config` | `{}` | [配置参考](../reference/configuration.md)中除机密之外的设置，按其键名给出，例如 `tls_acme_agree_terms: true`。它们会覆盖 playbook 自己的设置 |
+| `my_secrets` | `{}` | 机密设置，按其键名给出，例如 `mail_smtp_password` 或 `vapid_private_key`。每一项都写入一个只有服务的用户能读取的文件，由 `MY_<KEY>_FILE` 指定。请把它们保存在 Ansible Vault 中 |
+| `my_caddy` | `false` | `true` 会在服务器前面放置 Caddy（[Caddy](#caddy)） |
+| `my_garage` | `false` | `true` 会把媒体保存在主机上 Garage 的一个存储桶中（[Garage](#garage)） |
+| `my_garage_rpc_secret`, `my_garage_secret_key` | 无 | 配合 `my_garage`：各为 64 位十六进制数字（`openssl rand -hex 32`）。请把它们保存在 Ansible Vault 中 |
+| `my_garage_admin_token` | 无 | 配合 `my_garage`：Garage 管理 API 的令牌（`openssl rand -base64 32`）。请把它保存在 Ansible Vault 中 |
+| `my_garage_key_id` | 无 | 配合 `my_garage`：服务器的访问密钥 ID（`echo "GK$(openssl rand -hex 12)"`） |
+| `my_garage_bucket` | `my-media` | 媒体的存储桶 |
+| `my_garage_version`, `my_garage_sha256` | `v2.1.0` 及其校验和 | Garage 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
+| `my_garage_dir` | `/var/lib/garage` | Garage 的元数据和数据 |
+| `my_valkey` | `false` | `true` 会在主机上用 Valkey 运行 `kv` 和 `stream`（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
+| `my_meilisearch` | `false` | `true` 会在主机上用 Meilisearch 运行全文搜索（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
+| `my_meilisearch_master_key` | 无 | 配合 `my_meilisearch`：主密钥，至少 16 字节（`openssl rand -base64 32`）。请把它保存在 Ansible Vault 中 |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` 及其校验和 | Meilisearch 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
+| `my_meilisearch_dir` | `/var/lib/meilisearch` | Meilisearch 的数据库 |
+| `my_sfu` | `false` | `true` 会用服务器自己的媒体节点运行语音聊天（[语音聊天](#voice-chat)）。需要 `my_postgres` 和 `my_caddy` |
+| `my_sfu_public_ip` | 默认路由的地址 | 主机的公网地址，媒体节点会把它提供给浏览器 |
+| `my_prometheus` | `false` | `true` 会安装带告警规则的 Prometheus（[监控](#monitoring)） |
+| `my_otlp` | `false` | `true` 会安装 OpenTelemetry Collector，并把追踪数据发送给它（[监控](#monitoring)） |
+| `my_otlp_endpoint`, `my_otlp_headers` | 无 | Collector 通过 OTLP/HTTP 转发追踪数据的目标，以及这些请求的请求头。请把请求头保存在 Ansible Vault 中 |
+| `my_grafana` | `false` | `true` 会安装带仪表板的 Grafana，配合 `my_otlp` 时还会安装 Tempo。需要 `my_prometheus`（[监控](#monitoring)） |
+| `my_grafana_admin_password` | 无 | 配合 `my_grafana`：用户 `admin` 的密码，至少 12 个字符。请把它保存在 Ansible Vault 中 |
+| `my_grafana_path` | 无 | 配合 `my_grafana` 和 `my_caddy`：`host` 下的一个路径，例如 `/grafana`，Caddy 在该路径下提供 Grafana |
+| `my_otelcol_version`, `my_tempo_version`, 及其 `_sha256` | `0.166.0`、`3.1.1` 及其校验和 | Collector 和 Tempo 的版本，以及它们的软件包在 `amd64` 和 `arm64` 上的 SHA-256 |
+| `my_tempo_retention` | `168h` | Tempo 保留追踪数据多久 |
+| `my_postgres` | `false` | `true` 会在主机上用 PostgreSQL 而不是 SQLite 运行数据库（[PostgreSQL](#postgresql)） |
+| `my_postgres_version` | `18` | 要安装的 PostgreSQL 主版本 |
+| `my_postgres_database` | `my` | 数据库名称 |
+| `my_environment` | `{}` | 服务器的 `MY_*` 之外的环境变量，例如 `GOOGLE_APPLICATION_CREDENTIALS`、`AWS_REGION` 或 `OTEL_EXPORTER_OTLP_ENDPOINT`。值中不能含有单引号和换行 |
+| `my_credential_files` | `{}` | 按名称给出的文件，写入 `/etc/my/credentials/`，只有 `my` 能读取，例如 Google 服务账号的 JSON 密钥。请把它们的内容保存在 Ansible Vault 中 |
+| `my_release_url` | `https://github.com/mycroblog/my/releases/download` | 下载压缩包和 `SHA256SUMS` 的地址，可用于镜像 |
+| `my_user` | `my` | 运行服务器的系统用户 |
+| `my_install_dir` | `/opt/my` | 各个版本，以及指向正在运行版本的链接 `current` |
+| `my_config_dir` | `/etc/my` | 配置、环境文件和机密 |
+| `my_data_dir` | `/var/lib/my` | 工作目录，其中有 SQLite 数据库 `my.db` 和 `blobs` 中的媒体 |
+| `my_backup_dir` | `/var/backups/my` | 升级时先为 `my_data_dir` 制作的归档的存放位置 |
+| `my_upgrade_dry_run` | `false` | `true` 会打印升级到 `my_version` 将会做的事，不做其他任何更改（[升级](#upgrade)） |
+| `my_readyz_retries` | `60` | 运行在失败之前请求 `/readyz` 的次数，每次间隔 5 秒 |
+
+playbook 会根据 `my_host` 设置 `host`，还会设置 `tls = acme`、`blob_fs_dir`，以及机密 `kek` 和 `database_url`（SQLite 文件）；`my_config` 和 `my_secrets` 会覆盖它们。`tls = acme` 需要 `tls_acme_agree_terms: true`，这表示你同意证书颁发机构的条款；没有它时，`my config check` 会让运行停止。
+
+在 YAML 中请给 `"off"` 和 `"on"` 加引号：不加引号时，YAML 会把它们读作布尔值，`tls: off` 无法通过 `my config check`。
+
+如果想在试用 playbook 时不消耗 Let's Encrypt 的限额，请先使用它的测试环境（[来自 ACME 证书颁发机构的证书](running.md#certificates-from-an-acme-certificate-authority)）：
+
+```yaml
+my_config:
+  tls_acme_agree_terms: true
+  tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
+```
+
+<!-- source: caddy 36ca1422729a -->
+## Caddy
+
+设置 `my_caddy: true` 后，运行会从[它的 apt 仓库](https://caddyserver.com/docs/install#debian-ubuntu-raspbian)安装 Caddy。Caddy 在 80 和 443 端口上提供 `host`，证书由它自己获取和续期，并把每个请求传给服务器，就像 `compose.caddy.yaml` 所做的那样。此时服务器监听 `127.0.0.1:8080`，`tls = off`，并且只信任来自回环地址的转发客户端地址（`trusted_proxies`）。如果需要服务器自己的 HTTPS 所不具备的功能，请选择 Caddy（[与 Caddy 的比较](running.md#checks-and-running-it)）；升级期间，Caddy 会继续在 443 端口上应答，并显示服务器的维护页面。
+
+<!-- source: garage 21d56344d8d9 -->
+## Garage
+
+设置 `my_garage: true` 后，运行会把 [Garage](https://garagehq.deuxfleurs.fr/) 安装为监听回环地址的单个节点，就像 `compose.s3.yaml` 用 `garage` profile 所做的那样：它下载 `my_garage_version` 的二进制文件并用 `my_garage_sha256` 校验，作为服务 `garage` 运行，给节点分配角色，导入服务器的密钥，创建存储桶，并设置 `blob = s3` 和 `blob_s3_*` 设置。媒体仍由服务器自己提供，所以 Garage 永远不会从互联网访问到。升级会让 Garage 短暂停止，并把 `my_garage_dir` 归档为 `my-<previous>-to-<new>-garage.tar.gz`。
+
+请在首次运行之前选定：媒体不会自己从目录迁移到存储桶。如果要用别处的存储（Amazon S3、Cloudflare R2、MinIO 等），请让 `my_garage` 保持 false，在 `my_config` 中设置 `blob: s3` 和 `blob_s3_*` 设置，并在 `my_secrets` 中设置 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。
+
+<!-- source: valkey-and-meilisearch 6618f8f1da94 -->
+## Valkey 和 Meilisearch
+
+设置 `my_valkey: true` 后，运行会从发行版安装 Valkey（在 Debian 12 上来自 `bookworm-backports`），关闭它的 TCP 端口，使它只监听 Unix 套接字 `/run/valkey/valkey-server.sock`，把用户 `my` 加入可以使用该套接字的组，并设置 `kv = valkey`、`stream = valkey` 和 `valkey_url`。没有密码。
+
+设置 `my_meilisearch: true` 后，运行会安装 `my_meilisearch_version` 的二进制文件并用 `my_meilisearch_sha256` 校验，把它作为服务 `meilisearch` 以带主密钥的生产模式运行在 `127.0.0.1:7700` 上，创建一个只能使用服务器索引的密钥（[Meilisearch](search-engines.md#meilisearch)），并用该密钥设置 `search = meilisearch`。索引可以从数据库重建（`sudo my search rebuild`，[全文搜索](search.md)），所以升级不会备份它。Meilisearch 的数据库不会自己在另一个版本中打开：更改 `my_meilisearch_version` 之前，请阅读 Meilisearch 关于更新的说明，或者清空 `my_meilisearch_dir` 并重建索引。
+
+<!-- source: postgresql 347122673a25 -->
+## PostgreSQL
+
+设置 `my_postgres: true` 后，运行会从 [PostgreSQL apt 仓库](https://wiki.postgresql.org/wiki/Apt)安装 PostgreSQL，使每个受支持的操作系统得到相同的版本，创建角色 `my` 和由它拥有的数据库 `my`，并设置 `database = postgres`。服务器通过 Unix 套接字，以它自己用户的角色连接，所以没有密码，PostgreSQL 也只监听 `localhost`。升级时还会在 `my_data_dir` 的归档旁边写入数据库的 `pg_dump --format=custom`，文件名为 `my-<previous>-to-<new>.dump`。
+
+请在首次运行之前选定：之后再把实例从 SQLite 迁移到 PostgreSQL，并不是改一下变量就行。如果要改用别处的 PostgreSQL 服务器，请让 `my_postgres` 保持 false，在 `my_config` 中设置 `database: postgres`，在 `my_secrets` 中设置 `database_url`；每次升级之前请自行备份该数据库（[备份](database.md#backing-up)）。
+
+<!-- source: voice-chat 8418b8b4d497 -->
+## 语音聊天
+
+设置 `my_sfu: true` 后，服务器会作为同一个二进制文件和同一份配置的三个服务运行，就像 `compose.sfu.yaml` 所做的那样（[语音聊天](voice.md)）：`my` 以 `role = web` 运行在 `127.0.0.1:8080`，`my-worker` 以 `role = worker` 运行在 `127.0.0.1:8081`，`my-sfu` 以 `role = sfu` 运行在 `127.0.0.1:8082`。运行会设置 `voice = sfu`、`voice_sfu_public_ip` 和 `stream = postgres`（配合 `my_valkey` 时则保持 `stream = valkey`），Caddy 把 `/voice/sfu` 传给媒体节点，其余每个请求传给 `my`。它需要 `my_postgres` 和 `my_caddy`，缺少它们时会拒绝运行。
+
+除了 80 和 443，还要向互联网开放 UDP 7882 和 TCP 7881（`voice_sfu_udp_port` 和 `voice_sfu_tcp_port`）；运行结束时会打印这些端口。当主机在 NAT 之后，或者它的默认路由不是它的公网地址时，请设置 `my_sfu_public_ip`。升级会让三个服务都进入维护模式，每个服务有 35 秒的时间停止，足以让媒体节点把它的房间排空（[为部署排空一个节点](voice.md#drain-a-node-for-a-deploy)）。再次关闭 `my_sfu` 会停止并移除 `my-worker` 和 `my-sfu`。
+
+<!-- source: monitoring acef127a52a7 -->
+## 监控
+
+每个部分都是各自独立的选项，并且都只监听回环地址。
+
+- **`my_prometheus: true`** 会从发行版安装 Prometheus，监听 `127.0.0.1:9090`，设置 `metrics_exporter = prometheus`，并以任务名 `my` 抓取 `my` 的每个服务，告警规则取自该版本标签下的 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)（[告警](alerts.md)）。把告警送达相关的人（Alertmanager）由你自己负责；Prometheus 和 Grafana 会显示正在触发的告警。
+- **`my_otlp: true`** 会安装监听 `127.0.0.1:4318` 的 OpenTelemetry Collector，并设置 `traces_exporter = otlp`（[追踪](running.md#traces)）。设置了 `my_otlp_endpoint` 时，Collector 会带着 `my_otlp_headers` 把追踪数据转发到该 OTLP/HTTP 端点，例如某个追踪服务。如果想保留更多追踪数据，请在 `my_config` 中调高 `traces_sample_ratio`。
+- **`my_grafana: true`** 会从[它的 apt 仓库](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)安装 Grafana，监听 `127.0.0.1:3000`，以 Prometheus 为数据源，并带有 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) 的仪表板。同时设置了 `my_otlp` 时，还会安装 Tempo，它按 `my_tempo_retention` 保留追踪数据，作为 Grafana 的追踪数据源。注册和匿名访问都是关闭的；`my_grafana_admin_password` 会在 Grafana 首次启动时成为 `admin` 的密码，之后要更改需要 `sudo grafana cli admin reset-admin-password`。
+
+请通过 SSH 隧道访问 Grafana：`ssh -L 3000:127.0.0.1:3000 social.example`，然后打开 `http://localhost:3000`。设置了 `my_caddy` 和 `my_grafana_path: /grafana` 时，Caddy 会改为在 `https://social.example/grafana/` 提供它，此时保护它的只有它自己的登录。
+
+<!-- source: media-in-amazon-s3-or-google-cloud-storage 9dd7d9b69c1b -->
+## Amazon S3 或 Google Cloud Storage 中的媒体
+
+云上的存储桶不需要专门的变量：它的设置通过 `my_config` 和 `my_secrets` 提供，云的 SDK 所读取的内容则通过 `my_environment` 和 `my_credential_files` 提供。请让 `my_garage` 保持 false。
+
+Amazon S3，或者 Cloudflare R2 这样的其他 S3 兼容存储，使用访问密钥：
+
+```yaml
+my_config:
+  blob: s3
+  blob_s3_bucket: social-example-media
+  blob_s3_region: ap-northeast-1
+  blob_s3_access_key_id: AKIA...
+my_secrets:
+  blob_s3_secret_access_key: !vault |
+    ...
+```
+
+通过 JSON API 使用 Google Cloud Storage（`blob = gcs`），把可以写入该存储桶的服务账号的密钥作为 Application Default Credentials：
+
+```yaml
+my_config:
+  blob: gcs
+  blob_gcs_bucket: social-example-media
+my_environment:
+  GOOGLE_APPLICATION_CREDENTIALS: /etc/my/credentials/google.json
+my_credential_files:
+  google.json: !vault |
+    ...
+```
+
+Google Cloud Storage 也可以通过 HMAC 密钥应答 S3 API：`blob: s3`、`blob_s3_endpoint: https://storage.googleapis.com`，并把 HMAC 密钥用作 `blob_s3_access_key_id` 和 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。请用云自己的工具备份存储桶（[存储桶中的媒体](backup.md#media-in-a-bucket)）：升级只会归档主机上的目录。
+
+<!-- source: on-the-host 4806a8718320 -->
+## 在主机上
+
+| 路径 | 说明 |
+| --- | --- |
+| `/etc/systemd/system/my.service` | 服务。它以用户 `my` 运行 `/opt/my/current/my serve`，该用户可以打开 80 和 443 端口，并且只能写入 `/var/lib/my`，服务器有 35 秒的时间停止（[停止服务器](running.md#stop-the-server)） |
+| `/etc/my/my.toml` | `my_config` 的设置 |
+| `/etc/my/my.env` | `MY_CONFIG`、`my_environment` 的变量，以及每个机密的 `MY_<KEY>_FILE`，由服务读取 |
+| `/etc/my/secrets/` | 每个机密一个文件，只有 `my` 能读取 |
+| `/etc/my/credentials/` | `my_credential_files` 的文件，只有 `my` 能读取 |
+| `/usr/local/sbin/my` | 像服务那样运行 `my` 的命令，使用它的用户、配置和工作目录：`sudo my tls status`、`sudo my admin ...`（[管理员 CLI](admin-cli.md)）。`MY_BINARY` 可以指定另一个二进制文件，例如尚未运行的版本 |
+| `/opt/my/releases/<version>/` | 每个已安装的版本，压缩包就在它旁边 |
+| `/var/backups/my/` | 升级所制作的归档 |
+
+服务器把日志写入 journal：`journalctl -u my`（配合 `my_sfu` 时还有 `-u my-worker` 和 `-u my-sfu`）。
+
+<!-- source: upgrade 28c81f1645e7 -->
+## 升级
+
+请阅读发布说明，然后把 `my_version` 改为新版本（[跳过版本](database.md#skipping-releases)说明哪些版本可以跳过），并检查升级会做什么。下面的命令会用已安装的配置运行新版本的 `my upgrade -dry-run`，打印它将应用的 SQL，不做其他任何更改：
+
+```sh
+ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+```
+
+然后照常运行 playbook。当 `my_version` 与正在运行的版本不同时，它会按照[升级](database.md#upgrading)进行：
+
+1. 通过 systemd drop-in `/etc/systemd/system/my.service.d/maintenance.conf`，以[维护模式](maintenance.md)重启服务器；该文件在重启系统后仍然保留。
+2. 把 `my_data_dir`（含 SQLite 数据库和媒体）归档为 `/var/backups/my/my-<previous>-to-<new>.tar.gz`。
+3. 运行新版本的 `my upgrade`。
+4. 让 `/opt/my/current` 指向新版本，移除 drop-in，重启，并等到 `/readyz` 返回 `200`。
+
+无论 `tls` 如何设置，维护模式都会在 `listen`（未设置 `listen` 时为 `:8080`）上提供纯 HTTP，所以在 `tls = acme` 时，升级期间 443 端口上没有任何应答（[由服务器提供 HTTPS](running.md#serving-https-from-the-server)）；使用 [Caddy](#caddy) 时，则由维护页面应答。
+
+如果 `my upgrade` 失败，运行会连同它的输出和备份的名称一起停止，服务器仍处于维护模式，运行着之前的版本。请排除原因后再次运行 playbook：已经完成的步骤会发现没有事情可做。如果 `my_version` 已经在运行，这次运行不会触碰服务器。
+
+<!-- source: rolling-back fdff7ac1bc3d -->
+### 回滚
+
+没有反向迁移（[回滚](database.md#rolling-back)）。要回到之前，请恢复升级所制作的备份，并运行之前的版本：
+
+```sh
+sudo systemctl stop my
+sudo find /var/lib/my -mindepth 1 -delete
+sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
+# with my_garage:
+sudo systemctl stop garage
+sudo find /var/lib/garage -mindepth 1 -delete
+sudo tar -C /var/lib/garage -xzf /var/backups/my/my-<previous>-to-<new>-garage.tar.gz
+sudo systemctl start garage
+# with my_postgres:
+sudo cat /var/backups/my/my-<previous>-to-<new>.dump | sudo -u postgres pg_restore --clean --if-exists --dbname=my
+```
+
+然后把 `my_version` 改回之前的版本并运行 playbook。它会经历升级到该版本的过程，其步骤在恢复后的数据库上发现没有事情可做，然后让 `/opt/my/current` 指回去，并启动服务器。

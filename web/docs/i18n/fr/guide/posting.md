@@ -85,7 +85,7 @@ la montrent à ces abonnés comme une publication réservée aux abonnés.
 - Les demandes qui vous attendent sont listées dans « En attente d’approbation », ouvert par la ligne en haut des notifications. « Approuver » ajoute la réponse, le boost ou la citation à votre publication, et la conversation en dessous affiche aussitôt une réponse approuvée ; « Refuser » la tient à l’écart.
 - Sur la publication de quelqu’un d’autre, « Répondre » n’est pas affiché et « Booster » ne peut pas être actionné lorsque son auteur ne vous le permet pas. Lorsque l’auteur les approuve à la main, le formulaire le dit avant que vous répondiez, et après que vous avez boosté, la publication indique « Boost en attente d’approbation ».
 
-<!-- source: after-posting 99874e06be54 -->
+<!-- source: after-posting d355305ee37d -->
 ## Après la publication
 
 Sous une publication, vous trouvez « Répondre », « Booster », « Citer », « Ajouter aux favoris », « Réagir » et « Plus ». « Plus » propose « Copier le lien », « Ouvrir la page d’origine » (pour une publication d’un autre serveur), « Partager » et « Ajouter aux marque-pages » ; vos marque-pages sont sur la page « Marque-pages », et vous seul les voyez ; les publications que vous avez mises en favori sont sur la page « Favoris ». Sur votre propre publication, « Plus » propose aussi « Modifier » (pas pour une publication avec un sondage), « Épingler au profil » (voir [Épingler des publications](profile.md#pinning-posts)), « Supprimer et réécrire… » et « Supprimer… ». Les deux suppressions demandent d’abord confirmation. « Supprimer… » retire la publication pour tout le monde, avec ses boosts et ses favoris ; « Supprimer et réécrire… » fait de même et ouvre le formulaire avec son texte, ses images et son sondage comme une nouvelle publication.
@@ -96,7 +96,7 @@ Un sondage accepte un vote, ou plusieurs lorsque son auteur le permet : choisi
 
 Une publication dans une autre langue que la vôtre propose « Traduire » lorsque le serveur dispose d’un service de traduction ou que votre navigateur sait traduire ; « Afficher l’original » revient en arrière. Derrière un avertissement de contenu, la ligne se trouve dans la bande de l’avertissement. Si le serveur envoie le texte des publications à un service de traduction, « Qui peut la voir » vous indique pour quels choix.
 
-Les images, les GIF, les vidéos et les fichiers audio s’affichent dans la publication. Choisissez une image pour ouvrir la visionneuse : balayez ou utilisez les flèches, zoomez et lisez sa description. Un média marqué comme sensible reste masqué sous une ligne comme « Image sensible », jusqu’à ce que vous choisissiez « Afficher ». Un lien dans une publication s’affiche sous forme de carte.
+Les images, les GIF, les vidéos et les fichiers audio s’affichent dans la publication. Choisissez une image pour ouvrir la visionneuse : balayez ou utilisez les flèches, zoomez et lisez sa description. Un média marqué comme sensible reste masqué sous une ligne comme « Image sensible », jusqu’à ce que vous choisissiez « Afficher ». Un lien dans une publication s’affiche sous forme de carte. Quand la publication se termine par ce lien, la carte prend sa place à la fin du texte.
 
 <!-- source: writing-an-article 7abd5d8b1ffd -->
 ## Rédiger un article

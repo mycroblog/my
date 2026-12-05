@@ -92,7 +92,7 @@ anderen anfragen, statt abgelehnt zu werden.
 - Anfragen, die auf dich warten, stehen unter „Wartet auf Genehmigung“, geöffnet über die Zeile ganz oben in den Benachrichtigungen. „Genehmigen“ fügt die Antwort, den Boost oder das Zitat zu deinem Beitrag hinzu, und die Unterhaltung darunter zeigt eine genehmigte Antwort sofort; „Ablehnen“ hält sie fern.
 - Unter dem Beitrag einer anderen Person wird „Antworten“ nicht angezeigt und „Boosten“ lässt sich nicht drücken, wenn der Autor es dir nicht erlaubt. Genehmigt der Autor sie von Hand, sagt das Formular das, bevor du antwortest, und nachdem du geboostet hast, steht am Beitrag „Boost wartet auf Genehmigung“.
 
-<!-- source: after-posting 99874e06be54 -->
+<!-- source: after-posting d355305ee37d -->
 ## Nach dem Veröffentlichen
 
 Unter einem Beitrag findest du „Antworten“, „Boosten“, „Zitieren“, „Favorisieren“, „Reagieren“ und „Mehr“. „Mehr“ enthält „Link kopieren“, „Originalseite öffnen“ (bei einem Beitrag von einem anderen Server), „Teilen“ und „Lesezeichen“; deine Lesezeichen stehen auf der Seite „Lesezeichen“, und nur du siehst sie. Die Beiträge, die du favorisiert hast, stehen auf der Seite „Favoriten“. Bei deinem eigenen Beitrag enthält es außerdem „Bearbeiten“ (nicht bei einem Beitrag mit Umfrage), „Im Profil anheften“ (siehe [Beiträge anheften](profile.md#pinning-posts)), „Löschen und neu verfassen …“ und „Löschen …“. Beide Löschungen fragen vorher nach. „Löschen …“ entfernt den Beitrag für alle, zusammen mit seinen Boosts und Favoriten; „Löschen und neu verfassen …“ tut dasselbe und öffnet das Formular mit seinem Text, seinen Bildern und seiner Umfrage als neuen Beitrag.
@@ -103,7 +103,7 @@ Bei einer Umfrage gibst du eine Stimme ab, oder mehrere, wenn ihr Autor es erlau
 
 Ein Beitrag in einer anderen Sprache als deiner hat „Übersetzen“, wenn der Server einen Übersetzungsdienst hat oder dein Browser übersetzen kann; „Original anzeigen“ geht zurück. Hinter einer Inhaltswarnung steht die Zeile im Band der Warnung. Sendet der Server den Text von Beiträgen an einen Übersetzungsdienst, sagt dir „Wer es sehen kann“, bei welchen Auswahlmöglichkeiten.
 
-Bilder, GIFs, Videos und Audio werden im Beitrag angezeigt. Wähle ein Bild, um die Ansicht zu öffnen: Wische oder nutze die Pfeile, zoome und lies die Beschreibung. Als sensibel markierte Medien bleiben unter einer Zeile wie „Sensibles Bild“ verborgen, bis du „Anzeigen“ wählst. Ein Link in einem Beitrag wird als Karte angezeigt.
+Bilder, GIFs, Videos und Audio werden im Beitrag angezeigt. Wähle ein Bild, um die Ansicht zu öffnen: Wische oder nutze die Pfeile, zoome und lies die Beschreibung. Als sensibel markierte Medien bleiben unter einer Zeile wie „Sensibles Bild“ verborgen, bis du „Anzeigen“ wählst. Ein Link in einem Beitrag wird als Karte angezeigt. Endet der Beitrag mit diesem Link, nimmt die Karte am Ende des Textes seinen Platz ein.
 
 <!-- source: writing-an-article 7abd5d8b1ffd -->
 ## Einen Artikel schreiben

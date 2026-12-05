@@ -1,0 +1,307 @@
+<!-- source: deploying-on-a-vps-with-ansible b0aab7bd841d -->
+# Desplegar en un VPS con Ansible
+
+Cómo ejecutar `my` en un servidor privado virtual sin contenedores: un playbook de Ansible instala el binario de una versión
+([Obtener el binario](running.md#get-the-binary)) como servicio de systemd. Los valores por defecto son la configuración más pequeña: un proceso
+(`role = all`) sobre un archivo SQLite, los archivos multimedia en un directorio y HTTPS servido por el propio servidor con un certificado
+de Let's Encrypt ([Servir HTTPS desde el servidor](running.md#serving-https-from-the-server)).
+
+Necesitas:
+
+- **El host**: Debian 12 o 13, o Ubuntu 24.04 o 26.04, en `amd64` o `arm64`, al que accedes por SSH como un usuario que puede usar `sudo`.
+- **La máquina de control**: `ansible-core` 2.15 o posterior. El playbook usa solo sus módulos integrados.
+- **Un dominio** cuyo DNS apunte al host, con los puertos 80 y 443 abiertos a internet.
+
+<!-- source: start-the-server c2a20462a8a3 -->
+## Iniciar el servidor
+
+El playbook está en [`deploy/ansible`](../../deploy/ansible/site.yml) del código fuente. Tómalo de la etiqueta de la versión
+que ejecutas:
+
+```sh
+git clone --depth 1 --branch v0.1.0 https://github.com/mycroblog/my.git
+cd my/deploy/ansible
+cp inventory.example.yml inventory.yml
+# Set the host, my_version and my_host in inventory.yml, then the key encryption key:
+ansible-vault encrypt_string "$(openssl rand -base64 32)" --name my_kek   # paste the output into inventory.yml
+ansible-playbook site.yml --ask-vault-pass
+```
+
+Una ejecución:
+
+1. Descarga `my_<version>_linux_<arch>.tar.gz` de `my_version` y lo comprueba con el `SHA256SUMS` de la versión. Un
+   archivo que no coincide detiene la ejecución antes de instalar nada.
+2. Lo descomprime en un directorio propio bajo `/opt/my/releases`, junto a las versiones instaladas antes.
+3. Escribe la configuración y ejecuta `my config check` con el binario nuevo. Un problema detiene la ejecución con su salida,
+   y el servidor sigue funcionando como estaba.
+4. Cuando la versión no es la que se está ejecutando, ejecuta su `my upgrade`, que aplica el esquema y los pasos de actualización de
+   datos, y luego apunta `/opt/my/current` a ella. En la primera ejecución esto inicializa la base de datos; en una instancia instalada
+   es una [actualización](#upgrade).
+5. Reinicia el servicio si algo cambió y espera hasta que `/readyz` responde `200`.
+
+Una segunda ejecución con las mismas variables no cambia nada. El primer certificado suele llegar en el minuto siguiente al primer
+inicio; hasta entonces, la ejecución sigue consultando `/readyz`, durante 5 minutos por defecto.
+
+Guarda la clave de cifrado de claves aparte de las copias de seguridad de la base de datos además de en el vault: una base de datos restaurada la necesita
+([Gestionar la clave](key-management.md)).
+
+<!-- source: variables 821d9dfa1085 -->
+## Variables
+
+`my_version`, `my_host` y `my_kek` son obligatorias; sin ellas la ejecución se detiene de inmediato.
+
+| Variable | Valor por defecto | Qué es |
+| --- | --- | --- |
+| `my_version` | ninguno | La versión que se ejecuta, como `v0.1.0`. No existe `latest`: cada actualización es un cambio de esta variable |
+| `my_host` | ninguno | El ajuste [`host`](../reference/configuration.md#host), el dominio de la instancia |
+| `my_kek` | ninguno | La clave de cifrado de claves, [`kek`](../reference/configuration.md#kek). Guárdala en Ansible Vault |
+| `my_config` | `{}` | Ajustes de la [referencia de configuración](../reference/configuration.md) distintos de los secretos, por sus claves, como `tls_acme_agree_terms: true`. Sustituyen a los propios del playbook |
+| `my_secrets` | `{}` | Ajustes secretos por sus claves, como `mail_smtp_password` o `vapid_private_key`. Cada uno va a un archivo que solo lee el usuario del servicio, nombrado por `MY_<KEY>_FILE`. Guárdalos en Ansible Vault |
+| `my_caddy` | `false` | `true` pone Caddy delante del servidor ([Caddy](#caddy)) |
+| `my_garage` | `false` | `true` mantiene el contenido multimedia en un bucket de Garage en el host ([Garage](#garage)) |
+| `my_garage_rpc_secret`, `my_garage_secret_key` | ninguno | Con `my_garage`: 64 dígitos hexadecimales cada una (`openssl rand -hex 32`). Guárdalas en Ansible Vault |
+| `my_garage_admin_token` | ninguno | Con `my_garage`: el token de la API de administración de Garage (`openssl rand -base64 32`). Guárdalo en Ansible Vault |
+| `my_garage_key_id` | ninguno | Con `my_garage`: el ID de la clave de acceso del servidor (`echo "GK$(openssl rand -hex 12)"`) |
+| `my_garage_bucket` | `my-media` | El bucket del contenido multimedia |
+| `my_garage_version`, `my_garage_sha256` | `v2.1.0` y sus sumas de comprobación | La versión de Garage y el SHA-256 de su binario para `amd64` y `arm64` |
+| `my_garage_dir` | `/var/lib/garage` | Los metadatos y los datos de Garage |
+| `my_valkey` | `false` | `true` ejecuta `kv` y `stream` sobre Valkey en el host ([Valkey y Meilisearch](#valkey-and-meilisearch)) |
+| `my_meilisearch` | `false` | `true` ejecuta la búsqueda de texto completo sobre Meilisearch en el host ([Valkey y Meilisearch](#valkey-and-meilisearch)) |
+| `my_meilisearch_master_key` | ninguno | Con `my_meilisearch`: la clave maestra, de al menos 16 bytes (`openssl rand -base64 32`). Guárdala en Ansible Vault |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` y sus sumas de comprobación | La versión de Meilisearch y el SHA-256 de su binario para `amd64` y `arm64` |
+| `my_meilisearch_dir` | `/var/lib/meilisearch` | La base de datos de Meilisearch |
+| `my_sfu` | `false` | `true` ejecuta el chat de voz con el nodo multimedia propio del servidor ([Chat de voz](#voice-chat)). Necesita `my_postgres` y `my_caddy` |
+| `my_sfu_public_ip` | la dirección de la ruta predeterminada | La dirección pública del host, que el nodo multimedia da a los navegadores |
+| `my_prometheus` | `false` | `true` instala Prometheus con las reglas de alerta ([Monitorización](#monitoring)) |
+| `my_otlp` | `false` | `true` instala el OpenTelemetry Collector y le envía las trazas ([Monitorización](#monitoring)) |
+| `my_otlp_endpoint`, `my_otlp_headers` | ninguno | Adónde reenvía el Collector las trazas por OTLP/HTTP, y las cabeceras de esas solicitudes. Guarda las cabeceras en Ansible Vault |
+| `my_grafana` | `false` | `true` instala Grafana con el panel, y Tempo con `my_otlp`. Necesita `my_prometheus` ([Monitorización](#monitoring)) |
+| `my_grafana_admin_password` | ninguno | Con `my_grafana`: la contraseña del usuario `admin`, de al menos 12 caracteres. Guárdala en Ansible Vault |
+| `my_grafana_path` | ninguno | Con `my_grafana` y `my_caddy`: una ruta de `host`, como `/grafana`, bajo la que Caddy sirve Grafana |
+| `my_otelcol_version`, `my_tempo_version` y sus `_sha256` | `0.166.0`, `3.1.1` y sus sumas de comprobación | Las versiones del Collector y de Tempo, y el SHA-256 de sus paquetes para `amd64` y `arm64` |
+| `my_tempo_retention` | `168h` | Cuánto tiempo conserva Tempo las trazas |
+| `my_postgres` | `false` | `true` ejecuta la base de datos sobre PostgreSQL en el host en lugar de SQLite ([PostgreSQL](#postgresql)) |
+| `my_postgres_version` | `18` | La versión mayor de PostgreSQL que se instala |
+| `my_postgres_database` | `my` | El nombre de la base de datos |
+| `my_environment` | `{}` | Variables de entorno del servidor distintas de `MY_*`, como `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION` u `OTEL_EXPORTER_OTLP_ENDPOINT`. Un valor no contiene comillas simples ni saltos de línea |
+| `my_credential_files` | `{}` | Archivos por nombre, escritos en `/etc/my/credentials/` y legibles solo por `my`, como la clave JSON de una cuenta de servicio de Google. Guarda su contenido en Ansible Vault |
+| `my_release_url` | `https://github.com/mycroblog/my/releases/download` | De dónde se descargan los archivos y `SHA256SUMS`, para un espejo |
+| `my_user` | `my` | El usuario del sistema que ejecuta el servidor |
+| `my_install_dir` | `/opt/my` | Las versiones y el enlace `current` a la que se ejecuta |
+| `my_config_dir` | `/etc/my` | La configuración, el archivo de entorno y los secretos |
+| `my_data_dir` | `/var/lib/my` | El directorio de trabajo, con la base de datos SQLite `my.db` y el contenido multimedia en `blobs` |
+| `my_backup_dir` | `/var/backups/my` | Dónde escribe una actualización el archivo de `my_data_dir` que toma primero |
+| `my_upgrade_dry_run` | `false` | `true` muestra lo que haría la actualización a `my_version` y no cambia nada más ([Actualizar](#upgrade)) |
+| `my_readyz_retries` | `60` | Cuántas veces, con 5 segundos de separación, consulta la ejecución `/readyz` antes de fallar |
+
+El playbook establece `host` a partir de `my_host`, `tls = acme` y `blob_fs_dir`, y los secretos `kek` y `database_url` (el
+archivo SQLite); `my_config` y `my_secrets` los sustituyen. `tls = acme` necesita `tls_acme_agree_terms: true`, con lo que
+aceptas los términos de la autoridad de certificación; `my config check` detiene la ejecución sin él.
+
+Pon `"off"` y `"on"` entre comillas en YAML: sin comillas, YAML los lee como booleanos, y `tls: off` falla en `my config check`.
+
+Para probar el playbook sin gastar los límites de Let's Encrypt, empieza con su entorno de pruebas (staging)
+([Certificados de una autoridad de certificación ACME](running.md#certificates-from-an-acme-certificate-authority)):
+
+```yaml
+my_config:
+  tls_acme_agree_terms: true
+  tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
+```
+
+<!-- source: caddy 36ca1422729a -->
+## Caddy
+
+Con `my_caddy: true`, la ejecución instala Caddy desde [su repositorio apt](https://caddyserver.com/docs/install#debian-ubuntu-raspbian),
+que sirve `host` en los puertos 80 y 443 con un certificado que obtiene y renueva él mismo, y pasa todas las solicitudes al
+servidor, como hace `compose.caddy.yaml`. Entonces el servidor escucha en `127.0.0.1:8080` con `tls = off` y confía en la
+dirección de cliente reenviada solo desde el loopback (`trusted_proxies`). Elige Caddy por lo que el HTTPS propio del servidor
+no ofrece ([Comparación con Caddy](running.md#checks-and-running-it)); durante una actualización, Caddy sigue respondiendo en el puerto 443 con
+la página de mantenimiento del servidor.
+
+<!-- source: garage 21d56344d8d9 -->
+## Garage
+
+Con `my_garage: true`, la ejecución instala [Garage](https://garagehq.deuxfleurs.fr/) como un nodo que escucha en el
+loopback, como hace `compose.s3.yaml` con el perfil `garage`: descarga el binario de `my_garage_version`, comprobado
+con `my_garage_sha256`, lo ejecuta como el servicio `garage`, da al nodo su rol, importa la clave del servidor, crea
+el bucket y establece `blob = s3` y los ajustes `blob_s3_*`. El servidor sigue sirviendo el contenido multimedia él mismo, así que Garage
+nunca es accesible desde internet. Una actualización detiene Garage un momento y archiva `my_garage_dir` como
+`my-<previous>-to-<new>-garage.tar.gz`.
+
+Elígelo antes de la primera ejecución: el contenido multimedia no pasa por sí solo del directorio al bucket. Para un almacén
+en otro lugar (Amazon S3, Cloudflare R2, MinIO, ...), deja `my_garage` en false y establece `blob: s3` y los ajustes `blob_s3_*`
+en `my_config`, y `blob_s3_secret_access_key` en `my_secrets` ([`blob`](../reference/configuration.md#blob)).
+
+<!-- source: valkey-and-meilisearch 6618f8f1da94 -->
+## Valkey y Meilisearch
+
+Con `my_valkey: true`, la ejecución instala Valkey desde la distribución (desde `bookworm-backports` en Debian 12), desactiva
+su puerto TCP para que escuche solo en el socket Unix `/run/valkey/valkey-server.sock`, añade al usuario `my` al
+grupo que puede usar el socket y establece `kv = valkey`, `stream = valkey` y `valkey_url`. No hay contraseña.
+
+Con `my_meilisearch: true`, la ejecución instala el binario de `my_meilisearch_version`, comprobado con
+`my_meilisearch_sha256`, como el servicio `meilisearch` en `127.0.0.1:7700` en modo de producción con la clave maestra, crea
+una clave que solo puede usar el índice del servidor ([Meilisearch](search-engines.md#meilisearch)) y establece `search = meilisearch`
+con esa clave. El índice puede reconstruirse a partir de la base de datos (`sudo my search rebuild`, [Búsqueda de texto completo](search.md)), así que
+una actualización no hace copia de seguridad de él. La base de datos de Meilisearch no se abre por sí sola en otra versión: antes de cambiar
+`my_meilisearch_version`, lee las notas de Meilisearch sobre la actualización, o vacía `my_meilisearch_dir` y reconstruye el índice.
+
+<!-- source: postgresql 347122673a25 -->
+## PostgreSQL
+
+Con `my_postgres: true`, la ejecución instala PostgreSQL desde el
+[repositorio apt de PostgreSQL](https://wiki.postgresql.org/wiki/Apt), para que todos los sistemas operativos admitidos obtengan la misma versión,
+crea el rol `my` y la base de datos `my` de la que es propietario, y establece `database = postgres`. El servidor se conecta por el
+socket Unix con el rol de su propio usuario, así que no hay contraseña, y PostgreSQL sigue escuchando solo en `localhost`.
+Una actualización también escribe un `pg_dump --format=custom` de la base de datos junto al archivo de `my_data_dir`, como
+`my-<previous>-to-<new>.dump`.
+
+Elígelo antes de la primera ejecución: pasar una instancia de SQLite a PostgreSQL más tarde no consiste en cambiar la
+variable. Para usar en cambio un servidor PostgreSQL en otro lugar, deja `my_postgres` en false y establece `database: postgres` en
+`my_config` y `database_url` en `my_secrets`; haz tú mismo la copia de seguridad de esa base de datos antes de cada actualización
+([Copias de seguridad](database.md#backing-up)).
+
+<!-- source: voice-chat 8418b8b4d497 -->
+## Chat de voz
+
+Con `my_sfu: true`, el servidor se ejecuta como tres servicios del mismo binario y la misma configuración, como hace `compose.sfu.yaml`
+([Chat de voz](voice.md)): `my` con `role = web` en `127.0.0.1:8080`, `my-worker` con `role = worker` en
+`127.0.0.1:8081` y `my-sfu` con `role = sfu` en `127.0.0.1:8082`. La ejecución establece `voice = sfu`,
+`voice_sfu_public_ip` y `stream = postgres` (o mantiene `stream = valkey` con `my_valkey`), y Caddy pasa
+`/voice/sfu` al nodo multimedia y todas las demás solicitudes a `my`. Necesita `my_postgres` y `my_caddy`, y se niega a ejecutarse
+sin ellos.
+
+Abre el puerto UDP 7882 y el TCP 7881 a internet además del 80 y el 443 (`voice_sfu_udp_port` y `voice_sfu_tcp_port`); la ejecución
+muestra los puertos al final. Cuando el host está detrás de NAT, o su ruta predeterminada no es su dirección pública, establece
+`my_sfu_public_ip`. Una actualización pone los tres servicios en modo de mantenimiento, y cada uno tiene 35 segundos para detenerse, lo que
+cubre el drenaje de sus salas por el nodo multimedia ([Drenar un nodo para un despliegue](voice.md#drain-a-node-for-a-deploy)).
+Volver a desactivar `my_sfu` detiene y elimina `my-worker` y `my-sfu`.
+
+<!-- source: monitoring acef127a52a7 -->
+## Monitorización
+
+Cada parte es una opción propia, y todas escuchan solo en el loopback.
+
+- **`my_prometheus: true`** instala Prometheus desde la distribución en `127.0.0.1:9090`, establece
+  `metrics_exporter = prometheus` y recopila cada servicio de `my` bajo el job `my`, con las reglas de alerta de
+  [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) en la etiqueta de la versión
+  ([alertas](alerts.md)). Enviar las alertas a las personas (Alertmanager) queda de tu parte; Prometheus y Grafana muestran las que están activas.
+- **`my_otlp: true`** instala el OpenTelemetry Collector en `127.0.0.1:4318` y establece `traces_exporter = otlp`
+  ([Trazas](running.md#traces)). Con `my_otlp_endpoint`, el Collector reenvía las trazas a ese endpoint OTLP/HTTP,
+  como un servicio de trazado, con `my_otlp_headers`. Sube `traces_sample_ratio` en `my_config` para conservar más.
+- **`my_grafana: true`** instala Grafana desde [su repositorio apt](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)
+  en `127.0.0.1:3000`, con Prometheus como fuente de datos y el panel de
+  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json). Con `my_otlp` también, instala además
+  Tempo, que conserva las trazas durante `my_tempo_retention`, como fuente de datos de trazas de Grafana. El registro y el acceso anónimo
+  están desactivados; `my_grafana_admin_password` pasa a ser la contraseña de `admin` cuando Grafana arranca por primera vez, y los cambios posteriores
+  necesitan `sudo grafana cli admin reset-admin-password`.
+
+Accede a Grafana mediante un túnel SSH, `ssh -L 3000:127.0.0.1:3000 social.example`, y luego `http://localhost:3000`. Con
+`my_caddy` y `my_grafana_path: /grafana`, Caddy lo sirve en cambio en `https://social.example/grafana/`, donde su
+inicio de sesión es lo único que lo protege.
+
+<!-- source: media-in-amazon-s3-or-google-cloud-storage 9dd7d9b69c1b -->
+## Multimedia en Amazon S3 o Google Cloud Storage
+
+Un bucket de una nube no necesita ninguna variable propia: sus ajustes pasan por `my_config` y `my_secrets`, y lo que lee el
+SDK de la nube, por `my_environment` y `my_credential_files`. Deja `my_garage` en false.
+
+Amazon S3, u otro almacén compatible con S3 como Cloudflare R2, con una clave de acceso:
+
+```yaml
+my_config:
+  blob: s3
+  blob_s3_bucket: social-example-media
+  blob_s3_region: ap-northeast-1
+  blob_s3_access_key_id: AKIA...
+my_secrets:
+  blob_s3_secret_access_key: !vault |
+    ...
+```
+
+Google Cloud Storage mediante su API JSON (`blob = gcs`), con la clave de una cuenta de servicio que puede escribir en el bucket
+como Application Default Credentials:
+
+```yaml
+my_config:
+  blob: gcs
+  blob_gcs_bucket: social-example-media
+my_environment:
+  GOOGLE_APPLICATION_CREDENTIALS: /etc/my/credentials/google.json
+my_credential_files:
+  google.json: !vault |
+    ...
+```
+
+Google Cloud Storage también responde a la API de S3 con una clave HMAC: `blob: s3`, `blob_s3_endpoint: https://storage.googleapis.com`
+y la clave HMAC como `blob_s3_access_key_id` y `blob_s3_secret_access_key` ([`blob`](../reference/configuration.md#blob)).
+Haz la copia de seguridad de un bucket con las herramientas propias de la nube ([multimedia en un bucket](backup.md#media-in-a-bucket)): una actualización archiva solo
+los directorios del host.
+
+<!-- source: on-the-host 4806a8718320 -->
+## En el host
+
+| Ruta | Qué es |
+| --- | --- |
+| `/etc/systemd/system/my.service` | El servicio. Ejecuta `/opt/my/current/my serve` como el usuario `my`, que puede abrir los puertos 80 y 443 y escribir solo en `/var/lib/my`, y da al servidor 35 segundos para detenerse ([Detener el servidor](running.md#stop-the-server)) |
+| `/etc/my/my.toml` | Los ajustes de `my_config` |
+| `/etc/my/my.env` | `MY_CONFIG`, las variables de `my_environment` y el `MY_<KEY>_FILE` de cada secreto, leídos por el servicio |
+| `/etc/my/secrets/` | Un archivo por secreto, legible solo por `my` |
+| `/etc/my/credentials/` | Los archivos de `my_credential_files`, legibles solo por `my` |
+| `/usr/local/sbin/my` | Ejecuta un comando de `my` como lo hace el servicio, con su usuario, configuración y directorio de trabajo: `sudo my tls status`, `sudo my admin ...` ([CLI de administración](admin-cli.md)). `MY_BINARY` nombra otro binario, como una versión que aún no se ejecuta |
+| `/opt/my/releases/<version>/` | Cada versión instalada, con su archivo al lado |
+| `/var/backups/my/` | Los archivos que toman las actualizaciones |
+
+El servidor escribe sus registros en el journal: `journalctl -u my` (y `-u my-worker`, `-u my-sfu` con `my_sfu`).
+
+<!-- source: upgrade 28c81f1645e7 -->
+## Actualizar
+
+Lee las notas de la versión y luego cambia `my_version` a la versión nueva ([Saltarse versiones](database.md#skipping-releases)
+indica cuáles puedes saltarte) y comprueba lo que haría la actualización. Esto ejecuta `my upgrade -dry-run` de la versión nueva con
+la configuración instalada, muestra el SQL que aplicaría y no cambia nada más:
+
+```sh
+ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+```
+
+Después ejecuta el playbook como de costumbre. Cuando `my_version` difiere de la versión en ejecución, sigue
+[Actualizar](database.md#upgrading):
+
+1. Reinicia el servidor en [modo de mantenimiento](maintenance.md), mediante el drop-in de systemd
+   `/etc/systemd/system/my.service.d/maintenance.conf`, que un reinicio de la máquina conserva.
+2. Archiva `my_data_dir`, con la base de datos SQLite y el contenido multimedia, como
+   `/var/backups/my/my-<previous>-to-<new>.tar.gz`.
+3. Ejecuta `my upgrade` de la versión nueva.
+4. Apunta `/opt/my/current` a la versión nueva, elimina el drop-in, reinicia y espera hasta que `/readyz` responde `200`.
+
+El modo de mantenimiento sirve HTTP sin cifrar en `listen`, o en `:8080` cuando `listen` no está definido, diga lo que diga `tls`, así que con
+`tls = acme` nada responde en el puerto 443 durante la actualización
+([Servir HTTPS desde el servidor](running.md#serving-https-from-the-server)); con [Caddy](#caddy), la página de mantenimiento sí.
+
+Si `my upgrade` falla, la ejecución se detiene con su salida, el nombre de la copia de seguridad y el servidor todavía en modo de mantenimiento con
+la versión anterior. Corrige la causa y ejecuta el playbook de nuevo: los pasos que se completaron no encuentran nada que hacer. Una ejecución
+cuyo `my_version` ya se está ejecutando no toca el servidor.
+
+<!-- source: rolling-back fdff7ac1bc3d -->
+### Volver atrás
+
+No hay migraciones inversas ([Volver atrás](database.md#rolling-back)). Para volver, restaura la copia de seguridad que tomó la
+actualización y ejecuta la versión anterior:
+
+```sh
+sudo systemctl stop my
+sudo find /var/lib/my -mindepth 1 -delete
+sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
+# with my_garage:
+sudo systemctl stop garage
+sudo find /var/lib/garage -mindepth 1 -delete
+sudo tar -C /var/lib/garage -xzf /var/backups/my/my-<previous>-to-<new>-garage.tar.gz
+sudo systemctl start garage
+# with my_postgres:
+sudo cat /var/backups/my/my-<previous>-to-<new>.dump | sudo -u postgres pg_restore --clean --if-exists --dbname=my
+```
+
+Luego establece `my_version` de nuevo en la versión anterior y ejecuta el playbook. Pasa por la actualización a esa versión,
+cuyos pasos no encuentran nada que hacer en la base de datos restaurada, apunta `/opt/my/current` de nuevo y arranca el servidor.

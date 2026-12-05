@@ -74,10 +74,10 @@ docker run --rm -v my_data:/data -e MY_DATABASE=sqlite -e MY_DATABASE_URL=/data/
 docker run --rm -e MY_DATABASE=postgres -e MY_DATABASE_URL='postgres://my:...@db.example/my' my schema apply
 ```
 
-<!-- source: the-connection-pool 94890eb11897 -->
+<!-- source: the-connection-pool 6fa2378d943d -->
 ## 連線池
 
-PostgreSQL 的連線池遵循 `database_url` 的 `pool_*` 參數：`pool_max_conns`（預設為 4 與 CPU 數量中較大的一個）與 `pool_min_conns`（沒有請求時仍保留的連線數），並由 `pool_max_conn_idle_time`（30 分鐘）關閉其餘的連線。如果實例的請求間隔很長，請設定 `pool_min_conns`，否則每個請求都要開啟一條連線。
+PostgreSQL 的連線池遵循 `database_url` 的 `pool_*` 參數：`pool_max_conns`（預設為 4 與 CPU 數量中較大的一個）與 `pool_min_conns`（沒有請求時仍保留的連線數），並由 `pool_max_conn_idle_time`（30 分鐘）關閉其餘的連線。如果實例的請求間隔很長，請設定 `pool_min_conns`，否則每個請求都要開啟一條連線。一頁貼文（時間軸、通知）會同時用最多一半的連線（至多 8 條）從資料庫讀取，讓讀取需要的往返次數更少：`pool_max_conns` 為 16 時，一頁可以用滿 8 條，預設的 4 則只有 2 條。
 
 SQLite 也接受 `pool_max_conns`（預設值相同），以及 `pool_max_idle_conns`，也就是它最多保留的閒置連線數。它是上限，而不是像 `pool_min_conns` 那樣的下限（預設為全部保留，也不會因時間而關閉任何連線，所以閒置的實例能立即回應）。新的連線在第一次查詢之前會先解析結構描述，這就是連線池要保留連線的原因。
 

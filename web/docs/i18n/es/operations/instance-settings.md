@@ -572,7 +572,7 @@ modos. Una regla es una decisión del operador, y se aplica además de lo que lo
 - La API de administración es `/api/v1/admin/link_card_domains` (listar, definir; un `DELETE` con el dominio lo quita) y necesita el permiso de rol `manage_settings`. Un servidor conserva como máximo 1000 reglas, cada una con una nota de hasta 5000 caracteres.
 - Cada cambio se registra en el registro de auditoría (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
 
-<!-- source: theme 1ada01b2db2e -->
+<!-- source: theme 2a72544da522 -->
 ## Tema
 
 El tema de todo el servidor es un conjunto de sustituciones de los tokens de diseño del cliente web, con un valor claro y uno oscuro para cada color.
@@ -598,10 +598,14 @@ No hay CSS personalizado.
 - Guardas un conjunto como borrador, lo previsualizas y luego lo publicas; el tema en vigor no cambia hasta que publicas. Cada guardado
   reemplaza todo el borrador, y cada publicación es una revisión nueva. Restaurar vuelve a publicar el conjunto que estaba en vigor
   antes del actual, y deja el borrador como está.
-- En el cliente web, **Administración > Tema** muestra el borrador y el tema en vigor. Editar el borrador muestra cada color
-  en claro y en oscuro con el contraste de cada par que forma, y no guarda un par por debajo de su mínimo. Previsualizar muestra
-  el borrador en cada pantalla de la pestaña de tu navegador hasta que lo pulsas de nuevo; nadie más lo ve. Publicar y Restaurar el
-  tema anterior están en la misma pantalla. El icono y el logotipo están en **Ajustes del servidor > Icono y logotipo**.
+- En el cliente web, **Administración > Tema** muestra el borrador y el tema en vigor. «Editar el borrador» muestra cada color
+  en claro y en oscuro con el contraste de cada par que forma, y no guarda un par por debajo de su mínimo. «Vista previa» muestra
+  el borrador en cada pantalla de la pestaña de tu navegador hasta que lo pulsas de nuevo; nadie más lo ve. «Publicar» y «Restaurar el
+  tema anterior» están en la misma pantalla. El icono y el logotipo están en **Configuración del servidor > Icono y logotipo**.
+- «Exportar», en la misma pantalla, guarda el borrador como un archivo JSON, el documento de `my instance theme set` que aparece más abajo. «Archivo del tema»
+  al principio de «Editar el borrador» carga en el formulario un archivo así, exportado en este servidor, en otro o con la CLI;
+  el borrador cambia solo cuando lo guardas. Las sustituciones de tokens que este servidor no tiene se omiten y se nombran; un archivo
+  que no es este documento se rechaza, y el formulario conserva lo que tenía. El archivo no contiene icono ni logotipo.
 - Cuando guardas y cuando publicas, el servidor comprueba la forma y el rango de los valores y el contraste de cada par de
   tokens de color (los tokens que no sustituyes usan sus valores predeterminados; WCAG 2.2 AA tanto en claro como en oscuro). Si falla alguna comprobación, no se
   guarda ni se publica nada.

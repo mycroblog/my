@@ -86,10 +86,10 @@ docker run --rm -v my_data:/data -e MY_DATABASE=sqlite -e MY_DATABASE_URL=/data/
 docker run --rm -e MY_DATABASE=postgres -e MY_DATABASE_URL='postgres://my:...@db.example/my' my schema apply
 ```
 
-<!-- source: the-connection-pool 94890eb11897 -->
+<!-- source: the-connection-pool 6fa2378d943d -->
 ## Der Connection-Pool
 
-Der Pool von PostgreSQL folgt den `pool_*`-Parametern von `database_url`: `pool_max_conns` (standardmäßig der größere Wert aus 4 und der CPU-Anzahl) und `pool_min_conns`, die Verbindungen, die er hält, wenn nichts angefragt wird, wobei `pool_max_conn_idle_time` (30 Minuten) den Rest schließt. Setze `pool_min_conns` für eine Instanz, deren Anfragen weit auseinanderliegen, sonst öffnet jede eine Verbindung.
+Der Pool von PostgreSQL folgt den `pool_*`-Parametern von `database_url`: `pool_max_conns` (standardmäßig der größere Wert aus 4 und der CPU-Anzahl) und `pool_min_conns`, die Verbindungen, die er hält, wenn nichts angefragt wird, wobei `pool_max_conn_idle_time` (30 Minuten) den Rest schließt. Setze `pool_min_conns` für eine Instanz, deren Anfragen weit auseinanderliegen, sonst öffnet jede eine Verbindung. Eine Seite mit Beiträgen (eine Timeline, die Benachrichtigungen) liest aus der Datenbank auf bis zur Hälfte der Verbindungen des Pools gleichzeitig, höchstens 8, damit ihre Lesevorgänge weniger Roundtrips kosten: Bei einem `pool_max_conns` von 16 bekommt eine Seite alle 8, beim Standardwert 4 nur 2.
 
 SQLite kennt ebenfalls `pool_max_conns`, mit demselben Standard, und `pool_max_idle_conns`, die höchste Anzahl untätiger Verbindungen, die es hält, eine Obergrenze und keine Untergrenze wie `pool_min_conns` (standardmäßig alle, und keine wird nach Zeit geschlossen, sodass eine ruhige Instanz sofort antwortet). Eine neue Verbindung liest das Schema ein, bevor sie ihre erste Abfrage ausführt, weshalb der Pool seine Verbindungen behält.
 

@@ -84,10 +84,11 @@ O binário e a imagem de contêiner publicados trazem todos os adaptadores da ta
    de taxa e as respostas a gravações reenviadas. A fila de jobs continua no
    PostgreSQL, ou passa para o Google Cloud Tasks ([Cloud Tasks](running.md#cloud-tasks)).
 
-<!-- source: ways-to-deploy eeb6d182d4dc -->
+<!-- source: ways-to-deploy 29f149be6aef -->
 ## Formas de implantar
 
 - **[Docker Compose](deploy-docker-compose.md)** em uma máquina: a primeira etapa, ou a segunda com PostgreSQL e um bucket.
+- **[Ansible](deploy-ansible.md)** em um VPS sem contêineres: o binário da versão como um serviço do systemd.
 - **[Google Cloud](deploy-google-cloud.md)**: `role = all` no Cloud Run, PostgreSQL como o Neon, mídia no Cloud Storage, Cloud
   Tasks para os jobs e Pub/Sub para o stream, sem nenhuma instância em execução enquanto ninguém usa o servidor.
 - **[AWS](deploy-aws.md)**: `role = all` no ECS Fargate, PostgreSQL como o Neon, mídia no S3, os jobs no banco de dados e o SNS

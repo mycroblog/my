@@ -95,7 +95,7 @@ aprovação” permite que todos os demais peçam, em vez de serem recusados.
 - Os pedidos que aguardam você são listados em “Aguardando aprovação”, aberto pela linha no topo das notificações. “Aprovar” adiciona a resposta, o impulso ou a citação à sua publicação, e a conversa sob ela mostra na hora uma resposta aprovada; “Recusar” a mantém de fora.
 - Na publicação de outra pessoa, “Responder” não aparece e “Impulsionar” não pode ser pressionado quando o autor não permite. Quando o autor os aprova manualmente, o formulário avisa antes de você responder, e depois de você impulsionar, a publicação diz “Impulso aguardando aprovação”.
 
-<!-- source: after-posting 99874e06be54 -->
+<!-- source: after-posting d355305ee37d -->
 ## Depois de publicar
 
 Sob uma publicação você encontra “Responder”, “Impulsionar”, “Citar”, “Favoritar”, “Reagir” e “Mais”. “Mais” tem “Copiar link”, “Abrir
@@ -119,7 +119,7 @@ o texto das publicações a um serviço de tradução, “Quem pode ver” diz p
 
 Imagens, GIFs, vídeo e áudio aparecem na publicação. Escolha uma imagem para abrir o visualizador: deslize ou use as setas, aplique zoom e
 leia a descrição. A mídia marcada como sensível fica oculta sob uma linha como “Imagem sensível”, até você escolher “Mostrar”. Um link em uma
-publicação aparece como um cartão.
+publicação aparece como um cartão. Quando a publicação termina com esse link, o cartão ocupa o lugar dele no fim do texto.
 
 <!-- source: writing-an-article 7abd5d8b1ffd -->
 ## Escrevendo um artigo
