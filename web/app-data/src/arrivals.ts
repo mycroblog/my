@@ -181,8 +181,21 @@ function offer(data: AppData, store: Store): void {
   if (store.policy?.(arrivalOf(data, store))) void take(data, store);
 }
 
-/** Hands new statuses of a streamed timeline (newest first), from the stream, to the timeline. */
-function receiveStatuses(data: AppData, timeline: StreamedTimeline, statuses: readonly Status[]): void {
+/**
+ * The ID of the newest status of the timeline's cached first page. IDs are ordered by time as strings (UUIDv7): a
+ * remote post's by its published time, so that a post the server fetched after the fact, such as the recent posts of an
+ * account just followed, has an older one.
+ */
+const newestCached = (data: AppData, timeline: StreamedTimeline): string | undefined =>
+  data.queryClient.getQueryData(queryKeyOf(data, timeline))?.pages[0]?.items[0]?.id;
+
+/**
+ * Hands new statuses of a streamed timeline (newest first), from the stream, to the timeline. A status no newer than
+ * the newest the timeline holds is left out: it belongs below the top, where it shows when the timeline is read again.
+ */
+function receiveStatuses(data: AppData, timeline: StreamedTimeline, received: readonly Status[]): void {
+  const newest = newestCached(data, timeline);
+  const statuses = newest === undefined ? received : received.filter((s) => s.id > newest);
   if (statuses.length === 0) return;
   const store = storeOf(data, timeline);
   if (!store.policy) {
