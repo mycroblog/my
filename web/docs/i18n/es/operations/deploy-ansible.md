@@ -1,4 +1,4 @@
-<!-- source: deploying-on-a-vps-with-ansible b0aab7bd841d -->
+<!-- source: deploying-on-a-vps-with-ansible 656b7d17e821 -->
 # Desplegar en un VPS con Ansible
 
 Cómo ejecutar `my` en un servidor privado virtual sin contenedores: un playbook de Ansible instala el binario de una versión
@@ -8,7 +8,7 @@ de Let's Encrypt ([Servir HTTPS desde el servidor](running.md#serving-https-from
 
 Necesitas:
 
-- **El host**: Debian 12 o 13, o Ubuntu 24.04 o 26.04, en `amd64` o `arm64`, al que accedes por SSH como un usuario que puede usar `sudo`.
+- **El host**: Debian 13, o Ubuntu 24.04 o 26.04, en `amd64` o `arm64`, al que accedes por SSH como un usuario que puede usar `sudo`.
 - **La máquina de control**: `ansible-core` 2.15 o posterior. El playbook usa solo sus módulos integrados.
 - **Un dominio** cuyo DNS apunte al host, con los puertos 80 y 443 abiertos a internet.
 
@@ -133,10 +133,10 @@ Elígelo antes de la primera ejecución: el contenido multimedia no pasa por sí
 en otro lugar (Amazon S3, Cloudflare R2, MinIO, ...), deja `my_garage` en false y establece `blob: s3` y los ajustes `blob_s3_*`
 en `my_config`, y `blob_s3_secret_access_key` en `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
-<!-- source: valkey-and-meilisearch 6618f8f1da94 -->
+<!-- source: valkey-and-meilisearch f37d58aa45b4 -->
 ## Valkey y Meilisearch
 
-Con `my_valkey: true`, la ejecución instala Valkey desde la distribución (desde `bookworm-backports` en Debian 12), desactiva
+Con `my_valkey: true`, la ejecución instala Valkey desde la distribución, desactiva
 su puerto TCP para que escuche solo en el socket Unix `/run/valkey/valkey-server.sock`, añade al usuario `my` al
 grupo que puede usar el socket y establece `kv = valkey`, `stream = valkey` y `valkey_url`. No hay contraseña.
 
