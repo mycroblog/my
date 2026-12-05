@@ -25,11 +25,13 @@ Given an epic or a milestone, you are the orchestrator. Before building:
 
 1. A red Nightly stops the line: fix it before starting more (`gh issue list --label ci:nightly-failure`).
 2. Claim each issue: `scripts/agentkit.sh issue claim <n> --plan "<one line>"`. It refuses what is blocked.
-3. One worktree and one branch per pull request, `<type>/<issue>-<slug>`; commit as the work goes. A spike's report
+3. One worktree and one branch per pull request, `<type>/<issue>-<slug>`, from `origin/main`; commit as the work goes. A spike's report
    is a comment on its issue; its code stays on an unmerged `spike/<issue>-<slug>` branch.
 4. Build: yourself for one small issue; otherwise up to four subagents at once. Across Go and TS, the OpenAPI
    contract first (ADR-0170 §4); per language, `go-developer` or `ts-developer`, then `go-test-developer` or
-   `ts-test-developer`, given the issue and the developer's report. `routine` for mechanical work; for a
+   `ts-test-developer`, given the issue, the developer's report, and the branch or commit that holds the
+   implementation, which it merges into its worktree. A role's worktree starts from your HEAD
+   (`worktree.baseRef`): commit, or bring in, what it builds on before you start it. `routine` for mechanical work; for a
    UI change, `visual` first in a story (ADR-0169 §9), `copy` for its strings, `motion` for its states and changes of
    screen, and a fresh `visual-evaluator` given only `web:shot`'s shots, the task and the constraints, before the
    decider picks; for a change of the way across screens, a fresh `walker` given only the demo's URL (`web:demo`),
