@@ -2,7 +2,8 @@
 
 // Display and posting, the entry of the settings at /settings/display (FR-007, FR-110, FR-114, FR-208): the language
 // and the time zone the app shows, each the account's choice or the browser's; the colour scheme, light, dark or the
-// device's, kept on this device alone (@my/platform's theme.ts); how large a link's preview is; what a new post starts
+// device's, and how much the app moves, the device's, reduced or in full, each kept on this device alone (@my/platform's
+// theme.ts and motion.ts); how large a link's preview is; what a new post starts
 // with (who can see it, its language, whether media needs a description, and who can reply to, boost and quote it,
 // each with the choices the composer offers for one post); and what the timelines show (the languages, none chosen meaning all, and new posts as they arrive). Where the server itself
 // requires a description of media, the switch of it stands on and cannot be changed. Every control saves at
@@ -38,7 +39,16 @@ import {
   useLocale,
   type SelectOption,
 } from "@my/design-system";
-import { keepThemeChoice, readThemeChoice, watchThemeChoice, type ThemeChoice } from "@my/platform";
+import {
+  keepMotionChoice,
+  keepThemeChoice,
+  readMotionChoice,
+  readThemeChoice,
+  watchMotionChoice,
+  watchThemeChoice,
+  type MotionChoice,
+  type ThemeChoice,
+} from "@my/platform";
 import { useId, useSyncExternalStore } from "react";
 import { asksApproval, choiceText, interactionChoices, interactions } from "../interactions";
 import { stringsIn } from "../locale";
@@ -225,6 +235,32 @@ function Theme({ t }: { t: T }) {
   );
 }
 
+/**
+ * The device's choice of how much the app moves (the device's, reduced, or in full), kept on this device and applied
+ * at once (@my/platform's motion.ts).
+ */
+function Motion({ t }: { t: T }) {
+  const choice = useSyncExternalStore(watchMotionChoice, readMotionChoice, () => "system" as const);
+  const options: readonly { value: MotionChoice; label: string }[] = [
+    { value: "system", label: t("settings.display.motion.system") },
+    { value: "reduce", label: t("settings.display.motion.reduce") },
+    { value: "full", label: t("settings.display.motion.full") },
+  ];
+  return (
+    <Choice
+      page={page}
+      label={t("settings.display.motion")}
+      about={t("settings.display.motion.about")}
+      options={options}
+      value={choice}
+      onChoose={(value) => {
+        keepMotionChoice(options.find((o) => o.value === value)?.value ?? "system");
+        return Promise.resolve();
+      }}
+    />
+  );
+}
+
 /** The sections of the screen, once the preferences are read. */
 function Sections({ preferences, languages }: { preferences: Preferences; languages: readonly string[] }) {
   const { locale } = useLocale();
@@ -268,6 +304,7 @@ function Sections({ preferences, languages }: { preferences: Preferences; langua
       </SettingsSection>
       <SettingsSection heading={t("settings.display.section.display")}>
         <Theme t={t} />
+        <Motion t={t} />
         <Choice
           page={page}
           label={t("settings.display.link_cards")}

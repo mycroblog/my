@@ -31,12 +31,13 @@
 // frames of a page, which read the viewport.
 
 import { transition } from "@my/design-tokens";
-import { AnimatePresence, domMin, LazyMotion, m, useIsPresent, useReducedMotion, type Variants } from "motion/react";
+import { AnimatePresence, domMin, LazyMotion, m, useIsPresent, type Variants } from "motion/react";
 import { createContext, use, useRef, type ReactNode } from "react";
 import { DismissButton, Overlay } from "react-aria/Overlay";
 import { useModalOverlay } from "react-aria/useModalOverlay";
 import { OverlayTriggerStateContext } from "react-aria-components";
 import { swipeBackingStyle, swipeSurfaceStyle, type SwipeState, type SwipeStyle } from "./swipe-close";
+import { useMotionReduced } from "./reduced-motion";
 
 /** The control points of a `cubic-bezier()` easing token, as Motion takes them. */
 export function curve(easing: string): [number, number, number, number] {
@@ -240,7 +241,7 @@ export function ModalLayer({
 }: ModalLayerProps) {
   const ref = useRef<HTMLDivElement>(null);
   const present = useIsPresent();
-  const reduced = useReducedMotion() ?? false;
+  const reduced = useMotionReduced();
   const nested = use(InModal);
   const state = {
     isOpen: present,

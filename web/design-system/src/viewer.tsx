@@ -19,7 +19,7 @@
 // locale.
 
 import { swipeClose, viewer as tokens } from "@my/design-tokens";
-import { m, useReducedMotion } from "motion/react";
+import { m } from "motion/react";
 import {
   useEffect,
   useRef,
@@ -46,6 +46,7 @@ import {
   type SwipeState,
   type SwipeStyle,
 } from "./swipe-close";
+import { useMotionReduced } from "./reduced-motion";
 
 const view = tv({
   slots: {
@@ -296,7 +297,7 @@ export function MediaViewer({ items, index, onIndexChange, onClose, layer = true
   // A swipe down that closes, over the page alone (`layer`), told from the one pointer down while not zoomed.
   const [swipe] = useState(swipeGesture);
   const [at, setAt] = useState<SwipeState>(swipeAtRest);
-  const reduced = useReducedMotion() ?? false;
+  const reduced = useMotionReduced();
   const item = items[index];
   if (item === undefined) return null;
   const description = item.alt;

@@ -22,7 +22,7 @@ export type AvatarProps = {
   name: string;
   /** The image; without one, or when it fails to load, the initial stands in. */
   src?: string | undefined;
-  /** The moving image of an animated `src`, shown instead of it when the reader allows motion. */
+  /** The moving image of an animated `src`, shown instead of it where an animated image may move. */
   animatedSrc?: string | undefined;
   size: AvatarSize;
   /** The name sits next to the avatar, which is then hidden from assistive technology. */

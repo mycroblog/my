@@ -21,6 +21,7 @@ import { tv } from "tailwind-variants/lite";
 import { Icon, type IconName } from "./icons";
 import { Box, Row, Stack } from "./layout";
 import { curve } from "./modal";
+import { useMotionReduced } from "./reduced-motion";
 
 const frame = tv({
   slots: {
@@ -263,7 +264,9 @@ const halfWay = (from: Point, to: Point) => ({ x: (from.x + to.x) / 2, y: (from.
  */
 export function FediverseFigure() {
   const s = figure();
-  const reduced = useReducedMotionConfig() ?? false;
+  // A story stills it with Motion's own setting (StillMotion of the samples).
+  const stilled = useReducedMotionConfig() ?? false;
+  const reduced = useMotionReduced() || stilled;
   const others = [servers.north, servers.east, servers.south];
   return (
     <Box full as={<svg className={s.root()} viewBox="0 0 480 210" aria-hidden="true" focusable="false" />}>

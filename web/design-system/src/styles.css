@@ -11,6 +11,21 @@
 @plugin "./theme.ts";
 
 /*
+ * `motion-reduce:` holds where the app moves less (reduced-motion.tsx): as the app put it on the root (`data-motion`,
+ * from the reader's choice on this device or the device's own), else, where nothing put it there, as the device asks.
+ */
+@custom-variant motion-reduce {
+  &:where(:root[data-motion="reduce"] *) {
+    @slot;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    &:where(:root:not([data-motion]) *) {
+      @slot;
+    }
+  }
+}
+
+/*
  * Where a box stands is its container's to say (ADR-0171 §3): a block of text has no margin of its own, nor has a
  * checkbox, so that no part takes the browser's off it, and a layout part alone sets the space around it. Without specificity, so that a
  * part that does set one (the text of a post, of an article) is heard.

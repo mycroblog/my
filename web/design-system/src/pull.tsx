@@ -22,7 +22,7 @@
 // mark for both, while a pull reads it too.
 
 import { feed as tokens, motion, transition } from "@my/design-tokens";
-import { AnimatePresence, domMin, LazyMotion, m, useReducedMotion } from "motion/react";
+import { AnimatePresence, domMin, LazyMotion, m } from "motion/react";
 import {
   createContext,
   use,
@@ -40,6 +40,7 @@ import { stringsIn, useReader } from "./locale";
 import { curve } from "./modal";
 import { scrollerOf, viewTopOf } from "./scroll";
 import { remOf } from "./swipe-close";
+import { useMotionReduced } from "./reduced-motion";
 
 const Pulls = createContext(false);
 
@@ -207,7 +208,7 @@ const pullRest = -tokens.pullMark;
  */
 function PullMark({ phase, distance, rest }: Pull & { rest: number }) {
   const s = pull({ phase });
-  const reduced = useReducedMotion() ?? false;
+  const reduced = useMotionReduced();
   const share = Math.min(1, distance / pullMeasure.threshold);
   const away = reduced || phase !== "pulling" ? 0 : 1 - share;
   const y = `${String(rest - away * tokens.pullMark)}rem`;

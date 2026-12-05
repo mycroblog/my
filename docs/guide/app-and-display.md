@@ -48,10 +48,10 @@ Under "Display":
 
 - **"Light or dark"**: "Same as the device", "Light", or "Dark". It is kept on this device only, not with your account,
   so each device can have its own.
+- **"Reduce motion"**: "Same as the device", "Reduce", or "Don't reduce". Reduced, screens change without moving, and
+  GIFs and animated custom emoji stay still, except while the pointer is over their post; a profile's avatar, header
+  image and emoji still move. Kept on this device only, as "Light or dark" is.
 - **"Link previews in posts"**: "Large" or "Small", the size of the card that shows a link in a post.
-
-The app follows your device's setting to reduce motion: with it on, screens change without moving, and GIFs and
-animated custom emoji stay still.
 
 ## Choosing what a new post starts with
 

@@ -10,22 +10,21 @@
 // - `none`: no motion, as for the first screen, a change of the address alone, or a change between the places of the
 //   navigation.
 //
-// A browser without View Transitions and their types, or a reader who asks for reduced motion, sees the new screen at
-// once, with no motion. Whether the browser has them is the platform's to say (@my/platform supportsViewTransitions,
+// A browser without View Transitions and their types, or an app that moves less (reduced-motion.tsx), shows the new
+// screen at once, with no motion. Whether the browser has them is the platform's to say (@my/platform supportsViewTransitions,
 // ADR-0025 §3): the app asks it and passes the answer in as `supported`.
 
 import type { ReactNode } from "react";
 import { timeTransition } from "./measure";
+import { motionReduced } from "./reduced-motion";
 
 export type TransitionKind = "push" | "pop" | "modal" | "none";
 
 export const transitionKinds: readonly TransitionKind[] = ["push", "pop", "modal", "none"];
 
-const reducedMotion = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-
 /** The View Transition types of a change of screen of `kind`, or false when the screen changes with no motion. */
 export function transitionTypes(kind: TransitionKind): string[] | false {
-  return kind === "none" || reducedMotion() ? false : [kind];
+  return kind === "none" || motionReduced() ? false : [kind];
 }
 
 /**

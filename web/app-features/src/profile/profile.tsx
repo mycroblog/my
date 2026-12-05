@@ -6,7 +6,8 @@
 // own, Edit profile, which leads to the form of the settings; on another's, the bell of its new posts while the
 // reader follows it, follow in its state, more: mute for a chosen time, block and remove a follower, each of the last
 // two after a confirmation, report it, and mute its server), the name with a locked account's lock and a bot's badge,
-// the handle with "Follows you" and the role badges, the bio, the fields, when it joined and its counts (each opening
+// the handle with "Follows you" and the role badges, the bio, the fields (its images moving even when the app moves
+// less), when it joined and its counts (each opening
 // its list, follows.tsx), the reader's private note on it, the lines of its state (blocked, muted, its server muted, locked,
 // remote), and the featured hashtags. A moved account (ADR-0089 §4) says where it moved, its main action leading
 // there, with neither follow nor "Follows you"; an account that is not there (§15) shows back and a line, whatever
@@ -75,6 +76,7 @@ import {
   FeedNotice,
   Icon,
   IconButton,
+  ImagesMove,
   MenuButton,
   MenuGroup,
   MenuItem,
@@ -860,7 +862,10 @@ export function Profile({
   const closed = account.locked && !own && !(relationship?.following ?? false);
   return (
     <ScreenStack>
-      <Head account={account} relationship={relationship} own={own} signIn={signIn} t={t} lang={lang} />
+      {/* The reader came to see this person: their avatar, header and emoji move even when the app moves less. */}
+      <ImagesMove>
+        <Head account={account} relationship={relationship} own={own} signIn={signIn} t={t} lang={lang} />
+      </ImagesMove>
       {blocked ? (
         <FeedNotice>{t("profile.blocked_posts")}</FeedNotice>
       ) : (

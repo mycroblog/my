@@ -35,6 +35,7 @@ import { ButtonBase } from "./button";
 import { Box, Layers, Stack } from "./layout";
 import { anchoring, scrollerOf, scrollToTop, viewTopOf, type Anchoring } from "./scroll";
 import { FeedPull, useFeedPulls } from "./pull";
+import { motionReduced } from "./reduced-motion";
 import { focusFrameHeading } from "./shell";
 import { actionJoint } from "./sentence";
 import { ActionScope } from "./shortcuts";
@@ -62,10 +63,10 @@ function entriesOf(feed: Element): HTMLElement[] {
 
 /**
  * Scrolls `entry` to the top of its scroller, below its scroll margin and the scroller's scroll padding (a sticky
- * header's), gliding unless the reader asked for reduced motion.
+ * header's), gliding unless the app moves less.
  */
 function scrollEntryToTop(entry: Element, jump = false): void {
-  const reduced = entry.ownerDocument.defaultView?.matchMedia("(prefers-reduced-motion: reduce)").matches ?? true;
+  const reduced = motionReduced(entry.ownerDocument);
   entry.scrollIntoView({ block: "start", inline: "nearest", behavior: reduced || jump ? "instant" : "smooth" });
 }
 

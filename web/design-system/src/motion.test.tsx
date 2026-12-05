@@ -25,9 +25,13 @@ test("a router runs no View Transition where the browser has none", () => {
 });
 
 test("push and pop mirror in a right-to-left page, and reduced motion stops every View Transition", () => {
+  const stilled = (root: string) =>
+    `${root}::view-transition-group(*), ${root}::view-transition-old(*), ${root}::view-transition-new(*)`;
   expect(transitionRules[':root[dir="rtl"]']).toEqual({ "--my-direction": "-1" });
   expect(JSON.stringify(transitionRules["@keyframes my-push-in"])).toContain("var(--my-direction)");
+  // As the app put it on the root, else as the device asks.
+  expect(transitionRules[stilled(':root[data-motion="reduce"]')]).toEqual({ animation: "none !important" });
   expect(transitionRules["@media (prefers-reduced-motion: reduce)"]).toEqual({
-    "::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*)": { animation: "none !important" },
+    [stilled(":root:not([data-motion])")]: { animation: "none !important" },
   });
 });
