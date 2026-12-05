@@ -18,5 +18,21 @@
   "room.entry_speaking": {
     "defaultMessage": "正在发言",
     "description": "Under the name of the voice chat room on the profile of an account that speaks in it: they are a speaker in it now."
+  },
+  "room.open_now": {
+    "defaultMessage": "现已开启",
+    "description": "On the card of a voice chat room in a post that links to it, over the room's name after the glyph of a call going on: the room is open. The same words as the rooms' screen (Open now)."
+  },
+  "room.ended": {
+    "defaultMessage": "已结束",
+    "description": "On the card of a voice chat room in a post that links to it, muted over the room's name, in place of Open now: the room has ended, and the card has no way in. A state, as the room's own End the room."
+  },
+  "room.speaking": {
+    "defaultMessage": "正在发言",
+    "description": "On the card of a voice chat room in a post that links to it, after the faces of up to three people who speak in it (not the host) and before how many are in it (a people glyph and a figure): the faces are the room's speakers. Shown only with faces, which assistive technology does not hear, so it stands alone too; lowercase in en, as it follows the faces mid-line."
+  },
+  "room.join": {
+    "defaultMessage": "加入",
+    "description": "The button at the end of the card of an open voice chat room in a post that links to it: opens the room's page, where the reader joins. Assistive technology hears the room's name after it (Join Morning coffee chat). The same words as the room's own Join."
   }
 }

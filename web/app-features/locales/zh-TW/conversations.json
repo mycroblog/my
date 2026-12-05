@@ -63,6 +63,10 @@
     "defaultMessage": "與 {names} 的私訊",
     "description": "The name of a conversation's posts, for assistive technology. names lists its other people."
   },
+  "conversations.new.title": {
+    "defaultMessage": "傳送私訊",
+    "description": "The row at the top of the list of direct messages that opens the screen where the reader starts direct messages with people they pick, the title of that screen, and the name of its form, for assistive technology, while no one is picked (then compose.in_place.form names them)."
+  },
   "conversations.new.hint": {
     "defaultMessage": "只有你選擇的人能看到。",
     "description": "The line under Send a direct message (conversations.new.title) on the list of direct messages: what is sent there reaches the people the reader picks and no one else."
@@ -74,6 +78,10 @@
   "conversations.new.find": {
     "defaultMessage": "名稱或 @name@example.com",
     "description": "The placeholder of the To field (conversations.new.to) on the Send a direct message screen: the reader types a name, or a whole handle, the example of which stays as it is, to find an account of this server or of another."
+  },
+  "conversations.new.add": {
+    "defaultMessage": "新增 {name}，{handle}",
+    "description": "The name, for assistive technology, of the row of an account found under the To field (conversations.new.to) of the Send a direct message screen: pressing the row anywhere adds the account to the people the direct message goes to; once added, the row reads Added (timeline.list_added). name is the account's display name; handle is its whole handle as the row shows it, @user@domain, also for a local account. The name holds the row's visible text in order, the display name then the handle, outside parentheses (WCAG 2.5.3, label in name), as compose.suggest.account writes them."
   },
   "conversations.new.remove": {
     "defaultMessage": "移除 {name}",

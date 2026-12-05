@@ -267,8 +267,44 @@
     "defaultMessage": "Exportar",
     "description": "On the theme's screen of the administration (/admin/theme), the button last among the draft's actions that downloads the draft as a JSON file (the theme file, which the draft's editor and the command line load). Read by administrators."
   },
+  "staff_theme.export.saved": {
+    "defaultMessage": "El borrador se exportó a {name}.",
+    "description": "On the theme's screen of the administration (/admin/theme), the line under the draft's actions after Export; name is the file's name (theme.json). Read by administrators."
+  },
   "staff_theme.file": {
     "defaultMessage": "Archivo del tema",
     "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
+  },
+  "staff_theme.file.about": {
+    "defaultMessage": "Rellena este formulario con un archivo de tema exportado aquí, en otro servidor o con la línea de comandos del servidor. El borrador solo cambia cuando guardas.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the heading of the theme file's section: what loading a file does (it fills the form), where such a file comes from, and that the draft changes only on Save. Read by administrators."
+  },
+  "staff_theme.file.label": {
+    "defaultMessage": "Archivo para cargar",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the label of the field of the theme file to load. Read by administrators."
+  },
+  "staff_theme.file.choose": {
+    "defaultMessage": "{chosen, select, yes {Cargar otro archivo} other {Cargar un archivo}}",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the button that opens the file picker to load a theme file; chosen is yes once a file was picked. Read by administrators."
+  },
+  "staff_theme.file.none": {
+    "defaultMessage": "Ningún archivo cargado",
+    "description": "On the theme editor of the administration (/admin/theme/draft), in the place of the file's name before a theme file was loaded. Read by administrators."
+  },
+  "staff_theme.file.loaded": {
+    "defaultMessage": "El tema del archivo se cargó en el formulario. Guarda para convertirlo en el borrador.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the theme file's field after a file was loaded with every change in it known to this server; Save is the button of the form. Read by administrators."
+  },
+  "staff_theme.file.dropped": {
+    "defaultMessage": "{count, plural, one {El tema del archivo se cargó en el formulario, excepto # cambio que este servidor no tiene: {tokens}. Guarda para convertirlo en el borrador.} other {El tema del archivo se cargó en el formulario, excepto # cambios que este servidor no tiene: {tokens}. Guarda para convertirlo en el borrador.}}",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the line under the theme file's field after a file was loaded with changes (token overrides) this server does not have, renamed or retired in another version, which were left out; tokens: their code names, such as color-link, in a list of the reader's language. Read by administrators."
+  },
+  "staff_theme.file.refused": {
+    "defaultMessage": "Este archivo no es un archivo de tema, así que el formulario no cambió. Carga un archivo exportado desde Tema en este servidor o en otro.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the error under the theme file's field when the file picked is not JSON or not of the theme file's shape; Theme is the name of this screen in the administration. Read by administrators."
+  },
+  "staff_theme.file.unread": {
+    "defaultMessage": "El navegador no pudo leer este archivo, así que el formulario no cambió. Cárgalo de nuevo o carga otro archivo.",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the error under the theme file's field when the browser could not read the file picked (moved, removed or not readable). Read by administrators."
   }
 }
