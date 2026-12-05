@@ -110,6 +110,10 @@ func timelineScene(t *testing.T, size int) (map[string]int, sceneOf) {
 	}
 	out := map[string]int{}
 	for _, path := range []string{"/timelines/local", "/timelines/home", "/timelines/federated"} {
+		// A first request fills what the server keeps between requests (the account state of a
+		// bearer, the rate limit's previous window), so that the request counted reads what any
+		// page reads, however long the setup took.
+		e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size))
 		before := queries()
 		page := e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size))
 		out[path] = queries() - before

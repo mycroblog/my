@@ -53,10 +53,16 @@ func accountListQueries(t *testing.T, n int) map[string]int {
 	}
 	out := map[string]int{}
 	count := func(name, path string, page any, items func() int) {
-		before := queries()
 		if !strings.Contains(path, "?") {
 			path += fmt.Sprintf("?limit=%d", n)
 		}
+		// A first request fills what the server keeps between requests (the account state of a
+		// bearer, the rate limit's previous window), so that the request counted reads what any
+		// page reads, however long the setup took.
+		if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
+			t.Fatalf("GET %s = %d", path, res.StatusCode)
+		}
+		before := queries()
 		if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
 			t.Fatalf("GET %s = %d", path, res.StatusCode)
 		}
