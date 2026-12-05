@@ -22,7 +22,7 @@ func queriesOf(ctx context.Context, tracer *testkit.Tracer, fn func(context.Cont
 	ctx, span := tracer.Start(ctx, measuredSpan, kernel.Attrs{})
 	fn(ctx)
 	span.End("")
-	return queriesIn(tracer, map[string]bool{tracer.LogIDs(ctx).TraceID: true})
+	return queriesIn(tracer, map[string]bool{tracer.LogIDs(ctx).TraceID: true}, 0)
 }
 
 // heldClock tells the time of its base, except while requestQueries holds it still.
@@ -56,6 +56,12 @@ func requestQueries(tracer *testkit.Tracer, clock heldClock, fn func()) int {
 	clock.at.Store(&now)
 	defer clock.at.Store(nil)
 	fn()
+	return queriesIn(tracer, serverTraces(tracer, fn), 0)
+}
+
+// serverTraces returns the traces of the server spans that start while fn runs: those of the
+// HTTP requests it sends.
+func serverTraces(tracer *testkit.Tracer, fn func()) map[string]bool {
 	from := len(tracer.Spans())
 	fn()
 	traces := map[string]bool{}
@@ -64,14 +70,23 @@ func requestQueries(tracer *testkit.Tracer, clock heldClock, fn func()) int {
 			traces[sp.TraceID] = true
 		}
 	}
-	return queriesIn(tracer, traces)
+	return traces
 }
 
-// queriesIn counts the query spans of traces. A query's span is named after its operation
-// (SELECT, BEGIN, ...) and carries it as an attribute; a transaction's span does not.
-func queriesIn(tracer *testkit.Tracer, traces map[string]bool) int {
+// streamQueries counts the queries that the streams of traces (serverTraces of the requests that
+// opened them) make while fn runs: a stream handles its signals in the trace of its request.
+func streamQueries(tracer *testkit.Tracer, traces map[string]bool, fn func()) int {
+	from := len(tracer.Spans())
+	fn()
+	return queriesIn(tracer, traces, from)
+}
+
+// queriesIn counts the query spans of traces from the from-th span the tracer recorded on. A
+// query's span is named after its operation (SELECT, BEGIN, ...) and carries it as an
+// attribute; a transaction's span does not.
+func queriesIn(tracer *testkit.Tracer, traces map[string]bool, from int) int {
 	count := 0
-	for _, sp := range tracer.Spans() {
+	for _, sp := range tracer.Spans()[from:] {
 		if traces[sp.TraceID] && sp.Attrs["db.operation.name"] != "" {
 			count++
 		}
