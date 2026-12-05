@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Prometheus of the distribution, on the loopback, scraping every service of my under the job my with the alert rules
-# of deploy/monitoring at the release's tag. scrape.d and rules.d hold the operator's own scrape configs and rule files.
+# of deploy/monitoring at the release's tag. scrape.d and rules.d hold the operator's own scrape configs and rule files,
+# and alertmanagers.d the targets of their Alertmanagers.
 
 - name: Install Prometheus
   ansible.builtin.apt:
@@ -27,12 +28,12 @@
   ansible.builtin.command: promtool check rules /etc/prometheus/my-alerts.yml
   changed_when: false
 
-- name: Create the directories of the operator's scrape configs and rule files
+- name: Create the directories of the operator's scrape configs, rule files, and Alertmanagers
   ansible.builtin.file:
     path: "/etc/prometheus/{{ item }}"
     state: directory
     mode: "0755"
-  loop: [scrape.d, rules.d]
+  loop: [scrape.d, rules.d, alertmanagers.d]
 
 - name: Write the configuration of Prometheus
   ansible.builtin.template:
