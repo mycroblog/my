@@ -80,6 +80,44 @@ argument_specs:
       my_sfu_public_ip:
         type: str
         description: The public address of the host, which the media node gives the browsers. The address of the default route by default.
+      my_prometheus:
+        type: bool
+        description: Install Prometheus on the host, scraping the server's metrics (metrics_exporter = prometheus) with the alert rules of deploy/monitoring.
+      my_otlp:
+        type: bool
+        description: Install the OpenTelemetry Collector on the host and send it the server's traces (traces_exporter = otlp).
+      my_otlp_endpoint:
+        type: str
+        description: The OTLP/HTTP endpoint the Collector forwards the traces to, such as a tracing service. Empty keeps them on the host (with my_grafana) or drops them.
+      my_otlp_headers:
+        type: dict
+        no_log: true
+        description: Headers of the forwarded requests, such as the service's token. Keep them in Ansible Vault.
+      my_otelcol_version:
+        type: str
+        description: The release of the OpenTelemetry Collector (otelcol) to install.
+      my_otelcol_sha256:
+        type: dict
+        description: The SHA-256 of the Collector's package of my_otelcol_version, by architecture (amd64, arm64).
+      my_grafana:
+        type: bool
+        description: Install Grafana on the host with the dashboard of deploy/monitoring, and Tempo for the traces with my_otlp. Needs my_prometheus.
+      my_grafana_admin_password:
+        type: str
+        no_log: true
+        description: The password of Grafana's user admin, at least 12 characters, set when Grafana first starts. Keep it in Ansible Vault.
+      my_grafana_path:
+        type: str
+        description: A path of my_host, such as /grafana, under which Caddy serves Grafana. Needs my_caddy. Empty keeps Grafana on the loopback.
+      my_tempo_version:
+        type: str
+        description: The release of Tempo to install.
+      my_tempo_sha256:
+        type: dict
+        description: The SHA-256 of Tempo's package of my_tempo_version, by architecture (amd64, arm64).
+      my_tempo_retention:
+        type: str
+        description: How long Tempo keeps the traces.
       my_postgres:
         type: bool
         description: Install PostgreSQL on the host and run the database there instead of SQLite. Choose it before the first run.

@@ -1,5 +1,11 @@
 # {{ ansible_managed }}
 {{ my_host }} {
+{% if my_grafana and my_grafana_path %}
+	@grafana path {{ my_grafana_path }} {{ my_grafana_path }}/*
+	handle @grafana {
+		reverse_proxy 127.0.0.1:3000
+	}
+{% endif %}
 {% if my_sfu %}
 	handle /voice/sfu {
 		reverse_proxy {{ my_units[2].listen }}

@@ -9,7 +9,7 @@ User={{ my_user }}
 Group={{ my_user }}
 EnvironmentFile={{ my_config_dir }}/my.env
 {% if unit.role is defined %}
-Environment=MY_ROLE={{ unit.role }} MY_LISTEN={{ unit.listen }}
+Environment=MY_ROLE={{ unit.role }} MY_LISTEN={{ unit.listen }} MY_METRICS_LISTEN={{ unit.metrics_listen }}
 {% endif %}
 WorkingDirectory={{ my_data_dir }}
 ExecStart={{ my_install_dir }}/current/my serve

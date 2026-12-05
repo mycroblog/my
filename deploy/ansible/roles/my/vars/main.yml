@@ -20,9 +20,9 @@ my_upstream: 127.0.0.1:8080
 # The services of my: one with role = all, or, with my_sfu, one per role on ports of their own
 # (deploy/docker/compose.sfu.yaml). A role and a listen address here override those of the configuration.
 my_units: >-
-  {{ [{'name': 'my', 'role': 'web', 'listen': my_upstream},
-      {'name': 'my-worker', 'role': 'worker', 'listen': '127.0.0.1:8081'},
-      {'name': 'my-sfu', 'role': 'sfu', 'listen': '127.0.0.1:8082'}]
+  {{ [{'name': 'my', 'role': 'web', 'listen': my_upstream, 'metrics_listen': '127.0.0.1:9464'},
+      {'name': 'my-worker', 'role': 'worker', 'listen': '127.0.0.1:8081', 'metrics_listen': '127.0.0.1:9465'},
+      {'name': 'my-sfu', 'role': 'sfu', 'listen': '127.0.0.1:8082', 'metrics_listen': '127.0.0.1:9466'}]
      if my_sfu else [{'name': 'my'}] }}
 my_unit_names: [my, my-worker, my-sfu]
 
@@ -30,6 +30,8 @@ my_config_all: >-
   {{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'}
      | combine({'database': 'postgres'} if my_postgres else {})
      | combine({'kv': 'valkey', 'stream': 'valkey'} if my_valkey else {})
+     | combine({'metrics_exporter': 'prometheus'} if my_prometheus else {})
+     | combine({'traces_exporter': 'otlp'} if my_otlp else {})
      | combine({'voice': 'sfu', 'voice_sfu_public_ip': my_sfu_public_ip} | combine({} if my_valkey else {'stream': 'postgres'})
                if my_sfu else {})
      | combine({'search': 'meilisearch', 'search_meilisearch_url': my_meilisearch_url} if my_meilisearch else {})
@@ -39,6 +41,9 @@ my_config_all: >-
      | combine({'tls': 'off', 'listen': my_upstream, 'trusted_proxies': '127.0.0.1, ::1'} if my_caddy else {})
      | combine(my_config) }}
 my_database_url: "{{ 'postgres:///' ~ my_postgres_database ~ '?host=/var/run/postgresql' if my_postgres else my_data_dir ~ '/my.db' }}"
+# The Collector speaks plain HTTP on the loopback; without a scheme the exporters of my use https.
+my_environment_all: >-
+  {{ ({'OTEL_EXPORTER_OTLP_ENDPOINT': 'http://127.0.0.1:4318'} if my_otlp else {}) | combine(my_environment) }}
 my_secrets_all: >-
   {{ {'kek': my_kek, 'database_url': my_database_url}
      | combine({'blob_s3_secret_access_key': my_garage_secret_key} if my_garage else {})
@@ -46,6 +51,7 @@ my_secrets_all: >-
      | combine({'search_meilisearch_api_key': my_meilisearch_api_key | default('')} if my_meilisearch else {})
      | combine(my_secrets) }}
 my_garage_admin: http://127.0.0.1:3903
+my_prometheus_listen: 127.0.0.1:9090
 my_valkey_socket: /run/valkey/valkey-server.sock
 my_meilisearch_url: http://127.0.0.1:7700
 my_meilisearch_key_uid: "{{ 'my' | to_uuid }}"

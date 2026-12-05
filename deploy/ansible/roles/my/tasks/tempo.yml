@@ -1,0 +1,35 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Tempo of its release package, on the loopback, keeping the traces that the Collector sends for Grafana.
+
+- name: Download Tempo
+  ansible.builtin.get_url:
+    url: "https://github.com/grafana/tempo/releases/download/v{{ my_tempo_version }}/tempo_{{ my_tempo_version }}_linux_{{ my_arch }}.deb"
+    checksum: "sha256:{{ my_tempo_sha256[my_arch] }}"
+    dest: "/var/cache/tempo_{{ my_tempo_version }}_linux_{{ my_arch }}.deb"
+    mode: "0644"
+
+- name: Install Tempo
+  ansible.builtin.apt:
+    deb: "/var/cache/tempo_{{ my_tempo_version }}_linux_{{ my_arch }}.deb"
+  register: my_tempo_package
+
+- name: Write the configuration of Tempo
+  ansible.builtin.template:
+    src: tempo.yaml.j2
+    dest: /etc/tempo/config.yml
+    mode: "0644"
+  register: my_tempo_config
+
+- name: Start Tempo
+  ansible.builtin.systemd_service:
+    name: tempo
+    enabled: true
+    state: "{{ 'restarted' if my_tempo_package.changed or my_tempo_config.changed else 'started' }}"
+
+- name: Wait for Tempo
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:3200/ready"
+  register: my_tempo_ready
+  until: my_tempo_ready.status == 200
+  retries: 30
+  delay: 2

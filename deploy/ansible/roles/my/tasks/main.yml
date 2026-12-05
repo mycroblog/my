@@ -156,6 +156,13 @@
     dest: /usr/local/sbin/my
     mode: "0755"
 
+- name: Check the options that Grafana needs
+  ansible.builtin.assert:
+    that: my_prometheus
+    fail_msg: my_grafana needs my_prometheus, whose metrics its dashboard shows.
+    quiet: true
+  when: my_grafana
+
 - name: Check the options that voice chat needs
   ansible.builtin.assert:
     that: [my_postgres, my_caddy, my_sfu_public_ip | length > 0]
@@ -229,6 +236,22 @@
 - name: Install Caddy
   ansible.builtin.include_tasks: caddy.yml
   when: my_caddy
+
+- name: Install Prometheus
+  ansible.builtin.include_tasks: prometheus.yml
+  when: my_prometheus
+
+- name: Install the OpenTelemetry Collector
+  ansible.builtin.include_tasks: otlp.yml
+  when: my_otlp
+
+- name: Install Tempo
+  ansible.builtin.include_tasks: tempo.yml
+  when: my_otlp and my_grafana
+
+- name: Install Grafana
+  ansible.builtin.include_tasks: grafana.yml
+  when: my_grafana
 
 - name: Wait for /readyz
   ansible.builtin.command:

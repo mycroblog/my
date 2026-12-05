@@ -38,6 +38,25 @@ my_meilisearch_master_key: ""
 my_sfu: false
 my_sfu_public_ip: "{{ ansible_facts.default_ipv4.address | default('') }}"
 
+my_prometheus: false
+
+my_otlp: false
+my_otlp_endpoint: ""
+my_otlp_headers: {}
+my_otelcol_version: 0.166.0
+my_otelcol_sha256:
+  amd64: 5034628965bf8c09e1618f32f337a574686eba6da24049b165b45de69e059d62
+  arm64: c5ed86c7ea47b121d8643fad229b62384d97d4ad001ded7d33ccdb7f4a62dd77
+
+my_grafana: false
+my_grafana_admin_password: ""
+my_grafana_path: ""
+my_tempo_version: 3.1.1
+my_tempo_sha256:
+  amd64: 79f3f8385ec4cf83ca79979e5da3258994791781281ae3be9abff0968b64fb26
+  arm64: f5cf0c9b5369229917e11e80fa1f57606211ac02729200b96f6200fe83fa0f9f
+my_tempo_retention: 168h
+
 my_postgres: false
 my_postgres_version: 18
 my_postgres_database: my

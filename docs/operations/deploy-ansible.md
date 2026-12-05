@@ -69,6 +69,14 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | The database of Meilisearch |
 | `my_sfu` | `false` | `true` runs voice chat with the server's own media node ([Voice chat](#voice-chat)). Needs `my_postgres` and `my_caddy` |
 | `my_sfu_public_ip` | the address of the default route | The public address of the host, which the media node gives the browsers |
+| `my_prometheus` | `false` | `true` installs Prometheus with the alert rules ([Monitoring](#monitoring)) |
+| `my_otlp` | `false` | `true` installs the OpenTelemetry Collector and sends it the traces ([Monitoring](#monitoring)) |
+| `my_otlp_endpoint`, `my_otlp_headers` | none | Where the Collector forwards the traces over OTLP/HTTP, and the headers of those requests. Keep the headers in Ansible Vault |
+| `my_grafana` | `false` | `true` installs Grafana with the dashboard, and Tempo with `my_otlp`. Needs `my_prometheus` ([Monitoring](#monitoring)) |
+| `my_grafana_admin_password` | none | With `my_grafana`: the password of the user `admin`, at least 12 characters. Keep it in Ansible Vault |
+| `my_grafana_path` | none | With `my_grafana` and `my_caddy`: a path of `host`, such as `/grafana`, under which Caddy serves Grafana |
+| `my_otelcol_version`, `my_tempo_version`, and their `_sha256` | `0.166.0`, `3.1.1`, and their checksums | The releases of the Collector and Tempo, and the SHA-256 of their packages for `amd64` and `arm64` |
+| `my_tempo_retention` | `168h` | How long Tempo keeps the traces |
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
 | `my_postgres_database` | `my` | The name of the database |
@@ -161,6 +169,28 @@ prints the ports at its end. When the host is behind NAT, or its default route i
 `my_sfu_public_ip`. An upgrade puts all three services in the maintenance mode, and each has 35 seconds to stop, which
 covers the media node's drain of its rooms ([Drain a node for a deploy](voice.md#drain-a-node-for-a-deploy)).
 Turning `my_sfu` off again stops and removes `my-worker` and `my-sfu`.
+
+## Monitoring
+
+Each part is an option of its own, and every one listens on the loopback only.
+
+- **`my_prometheus: true`** installs Prometheus from the distribution on `127.0.0.1:9090`, sets
+  `metrics_exporter = prometheus`, and scrapes each service of `my` under the job `my`, with the alert rules of
+  [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) at the release's tag
+  ([alerts](alerts.md)). Routing the alerts to people (Alertmanager) is left to you; Prometheus and Grafana show the firing ones.
+- **`my_otlp: true`** installs the OpenTelemetry Collector on `127.0.0.1:4318` and sets `traces_exporter = otlp`
+  ([Traces](running.md#traces)). With `my_otlp_endpoint`, the Collector forwards the traces to that OTLP/HTTP endpoint,
+  such as a tracing service, with `my_otlp_headers`. Raise `traces_sample_ratio` in `my_config` to keep more of them.
+- **`my_grafana: true`** installs Grafana from [its apt repository](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)
+  on `127.0.0.1:3000`, with Prometheus as its data source and the dashboard of
+  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json). With `my_otlp` too, it also installs
+  Tempo, which keeps the traces for `my_tempo_retention`, as Grafana's trace data source. Sign-up and anonymous access
+  are off; `my_grafana_admin_password` becomes the password of `admin` when Grafana first starts, and later changes
+  need `sudo grafana cli admin reset-admin-password`.
+
+Reach Grafana through an SSH tunnel, `ssh -L 3000:127.0.0.1:3000 social.example`, then `http://localhost:3000`. With
+`my_caddy` and `my_grafana_path: /grafana`, Caddy serves it at `https://social.example/grafana/` instead, where its
+sign-in is all that protects it.
 
 ## Media in Amazon S3 or Google Cloud Storage
 

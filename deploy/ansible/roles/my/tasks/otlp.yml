@@ -1,0 +1,31 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The OpenTelemetry Collector of its release package, on the loopback, receiving the traces of my over OTLP/HTTP and
+# sending them to my_otlp_endpoint and, with Grafana, to the local Tempo.
+
+- name: Download the OpenTelemetry Collector
+  ansible.builtin.get_url:
+    url: "https://github.com/open-telemetry/opentelemetry-collector-releases/releases/download/v{{ my_otelcol_version }}/otelcol_{{ my_otelcol_version }}_linux_{{ my_arch }}.deb"
+    checksum: "sha256:{{ my_otelcol_sha256[my_arch] }}"
+    dest: "/var/cache/otelcol_{{ my_otelcol_version }}_linux_{{ my_arch }}.deb"
+    mode: "0644"
+
+- name: Install the OpenTelemetry Collector
+  ansible.builtin.apt:
+    deb: "/var/cache/otelcol_{{ my_otelcol_version }}_linux_{{ my_arch }}.deb"
+  register: my_otelcol_package
+
+- name: Write the configuration of the Collector
+  ansible.builtin.template:
+    src: otelcol.yaml.j2
+    dest: /etc/otelcol/config.yaml
+    group: otel
+    mode: "0640"
+    validate: otelcol validate --config=%s
+  register: my_otelcol_config
+  no_log: "{{ my_otlp_headers | length > 0 }}"
+
+- name: Start the Collector
+  ansible.builtin.systemd_service:
+    name: otelcol
+    enabled: true
+    state: "{{ 'restarted' if my_otelcol_package.changed or my_otelcol_config.changed else 'started' }}"

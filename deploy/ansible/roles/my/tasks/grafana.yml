@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Grafana of its apt repository, on the loopback, with Prometheus (and Tempo with my_otlp) as data sources and the
+# dashboard of deploy/monitoring at the release's tag. With my_grafana_path, Caddy serves it under that path of host.
+
+- name: Check the variables of Grafana
+  ansible.builtin.assert:
+    that:
+      - my_grafana_admin_password | length >= 12
+      - not my_grafana_path or my_caddy
+      - not my_grafana_path or my_grafana_path is match('^/[A-Za-z0-9_-]+$')
+    fail_msg: >-
+      my_grafana needs my_grafana_admin_password of at least 12 characters; my_grafana_path, such as /grafana, needs
+      my_caddy.
+    quiet: true
+
+- name: Install what deb822_repository needs
+  ansible.builtin.apt:
+    name: python3-debian
+
+- name: Add the Grafana apt repository
+  ansible.builtin.deb822_repository:
+    name: grafana
+    uris: https://apt.grafana.com
+    suites: stable
+    components: main
+    signed_by: https://apt.grafana.com/gpg.key
+
+- name: Install Grafana
+  ansible.builtin.apt:
+    name: grafana
+    update_cache: true
+
+- name: Create the directory of the dashboards
+  ansible.builtin.file:
+    path: /var/lib/grafana/dashboards
+    state: directory
+    owner: grafana
+    group: grafana
+    mode: "0755"
+
+- name: Download the dashboard of the release
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/mycroblog/my/{{ my_tag }}/deploy/monitoring/grafana/my.json"
+    dest: /var/lib/grafana/dashboards/my.json
+    owner: grafana
+    group: grafana
+    mode: "0644"
+
+- name: Provision the data sources and the dashboard
+  ansible.builtin.template:
+    src: "{{ item.src }}"
+    dest: "/etc/grafana/provisioning/{{ item.dest }}"
+    group: grafana
+    mode: "0640"
+  loop:
+    - { src: grafana-datasources.yaml.j2, dest: datasources/my.yaml }
+    - { src: grafana-dashboards.yaml.j2, dest: dashboards/my.yaml }
+  register: my_grafana_provisioning
+
+- name: Create the drop-in directory of Grafana
+  ansible.builtin.file:
+    path: /etc/systemd/system/grafana-server.service.d
+    state: directory
+    mode: "0755"
+
+- name: Configure Grafana
+  ansible.builtin.template:
+    src: grafana.conf.j2
+    dest: /etc/systemd/system/grafana-server.service.d/my.conf
+    mode: "0600"
+  register: my_grafana_dropin
+  no_log: true
+
+- name: Start Grafana
+  ansible.builtin.systemd_service:
+    name: grafana-server
+    enabled: true
+    daemon_reload: true
+    state: "{{ 'restarted' if my_grafana_provisioning.changed or my_grafana_dropin.changed else 'started' }}"
+
+- name: Wait for Grafana
+  ansible.builtin.uri:
+    url: "http://127.0.0.1:3000{{ my_grafana_path }}/api/health"
+  register: my_grafana_ready
+  until: my_grafana_ready.status == 200
+  retries: 30
+  delay: 2
