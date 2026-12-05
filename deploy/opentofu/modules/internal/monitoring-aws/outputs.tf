@@ -35,9 +35,14 @@ output "topic_arn" {
 output "alerts" {
   description = "The alerts of docs/operations/alerts.md: those this module has, by name, and those it cannot express."
   value = {
-    alarms          = sort(keys(local.enabled_alarms))
-    not_expressible = local.not_expressible
+    alarms          = local.runbook_alarms
+    not_expressible = var.ecs == null ? concat(local.not_expressible, ["MyMemoryNearLimit"]) : local.not_expressible
   }
+}
+
+output "platform_alarms" {
+  description = "The alarms of what AWS runs for the server, outside the runbook: those of the RDS instance."
+  value       = sort([for name, alarm in local.enabled_alarms : name if try(alarm.platform, false)])
 }
 
 output "alarm_metrics" {

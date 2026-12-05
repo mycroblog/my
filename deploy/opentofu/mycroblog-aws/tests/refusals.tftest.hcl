@@ -398,6 +398,16 @@ run "rds_storage_that_may_grow_less_than_it_has" {
   expect_failures = [var.database]
 }
 
+run "a_connections_limit_without_rds" {
+  command = plan
+
+  variables {
+    monitoring = { notification_emails = ["ops@social.example.org"], database_connections_limit = 60 }
+  }
+
+  expect_failures = [var.monitoring]
+}
+
 run "a_pooled_rds" {
   command = plan
 

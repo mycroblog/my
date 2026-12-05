@@ -214,13 +214,71 @@ locals {
     },
   )
 
-  enabled_alarms = { for name, alarm in local.alarms : name => alarm if !contains(var.disabled_alerts, name) }
+  # MyMemoryNearLimit by service. ECS measures a service's memory as what its tasks use over what they reserve, so with one task,
+  # the default, it is the task's own, and with more an average. 81% of the task's memory is about 90% of GOMEMLIMIT, which the
+  # app module sets to 90% of it.
+  memory_alarms = var.ecs == null ? {} : {
+    for service in var.ecs.service_names : (service == var.ecs.service_names[0] ? "MyMemoryNearLimit" : "MyMemoryNearLimit-${service}") => {
+      alert      = "MyMemoryNearLimit"
+      severity   = "ticket", comparison = "GreaterThanThreshold", threshold = 81, missing = "notBreaching"
+      period     = 300, periods = 3
+      expression = "m"
+      metrics    = { m = { namespace = "AWS/ECS", name = "MemoryUtilization", stat = "Maximum", dimensions = { ClusterName = var.ecs.cluster_name, ServiceName = service } } }
+    }
+  }
+
+  # The alarms of the RDS instance, which are not in the runbook of the server: they watch what AWS runs for it.
+  rds_dimensions = { DBInstanceIdentifier = try(var.rds.identifier, "") }
+  rds_alarms = var.rds == null ? {} : merge(
+    {
+      # Storage grows by itself while free space is under 10% of it, up to max_allocated_storage_gb: under 5% of what it
+      # started with, it no longer grows.
+      MyRDSFreeStorageLow = {
+        platform   = true
+        severity   = "page", comparison = "LessThanThreshold", threshold = var.rds.allocated_storage_gb * 0.05 * 1073741824, missing = "notBreaching"
+        period     = 300, periods = 2
+        expression = "m"
+        metrics    = { m = { namespace = "AWS/RDS", name = "FreeStorageSpace", stat = "Minimum", dimensions = local.rds_dimensions } }
+      }
+      MyRDSCPUHigh = {
+        platform   = true
+        severity   = "ticket", comparison = "GreaterThanThreshold", threshold = 80, missing = "notBreaching"
+        period     = 300, periods = 3
+        expression = "m"
+        metrics    = { m = { namespace = "AWS/RDS", name = "CPUUtilization", stat = "Average", dimensions = local.rds_dimensions } }
+      }
+      MyRDSFreeableMemoryLow = {
+        platform   = true
+        severity   = "ticket", comparison = "LessThanThreshold", threshold = 104857600, missing = "notBreaching"
+        period     = 300, periods = 3
+        expression = "m"
+        metrics    = { m = { namespace = "AWS/RDS", name = "FreeableMemory", stat = "Minimum", dimensions = local.rds_dimensions } }
+      }
+    },
+    try(var.rds.connections_limit, null) == null ? {} : {
+      MyRDSConnectionsHigh = {
+        platform   = true
+        severity   = "ticket", comparison = "GreaterThanThreshold", threshold = var.rds.connections_limit, missing = "notBreaching"
+        period     = 300, periods = 2
+        expression = "m"
+        metrics    = { m = { namespace = "AWS/RDS", name = "DatabaseConnections", stat = "Maximum", dimensions = local.rds_dimensions } }
+      }
+    },
+  )
+
+  # alert is the name in disabled_alerts and in the runbook, where one alert has an alarm per service.
+  enabled_alarms = {
+    for name, alarm in merge(local.alarms, local.memory_alarms, local.rds_alarms) : name => alarm
+    if !contains(var.disabled_alerts, try(alarm.alert, name))
+  }
+  runbook_alarms = sort(distinct([for name, alarm in local.enabled_alarms : try(alarm.alert, name) if !try(alarm.platform, false)]))
+  rds_runbook    = "https://mycroblog.dev/latest/operations/deploy-aws/#the-alarms-of-rds"
 
   # What the module cannot express: the README says why for each.
   not_expressible = [
     "MyEmailFailing",
     "MyEmailRetrying",
-    "MyMemoryNearLimit",
+    # With the ECS service's metric, which is MyMemoryNearLimit's alarm when var.ecs is set.
     "MyProcessRestarting",
     "MyDBPoolSaturated",
     "MyDBPoolWaiting",
@@ -382,7 +440,7 @@ resource "aws_cloudwatch_metric_alarm" "alert" {
   for_each = local.enabled_alarms
 
   alarm_name          = each.key
-  alarm_description   = "Severity: ${each.value.severity}. Runbook: ${local.runbook}#${lower(each.key)}"
+  alarm_description   = "Severity: ${each.value.severity}. Runbook: ${try(each.value.platform, false) ? local.rds_runbook : "${local.runbook}#${lower(try(each.value.alert, each.key))}"}"
   comparison_operator = each.value.comparison
   threshold           = each.value.threshold
   evaluation_periods  = each.value.periods

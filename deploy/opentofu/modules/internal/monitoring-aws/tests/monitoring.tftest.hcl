@@ -262,3 +262,47 @@ run "the_outputs_fit_the_app" {
     error_message = "the app takes the setting"
   }
 }
+
+run "the_memory_of_each_service_and_the_rds_instance" {
+  command = plan
+
+  variables {
+    ecs = { cluster_name = "my", service_names = ["my", "my-delivery"] }
+    rds = { identifier = "my", allocated_storage_gb = 20, connections_limit = 60 }
+  }
+
+  assert {
+    condition     = contains(output.alerts.alarms, "MyMemoryNearLimit") && !contains(output.alerts.not_expressible, "MyMemoryNearLimit")
+    error_message = "MyMemoryNearLimit must be an alarm once the services are known"
+  }
+
+  assert {
+    condition     = anytrue([for q in aws_cloudwatch_metric_alarm.alert["MyMemoryNearLimit-my-delivery"].metric_query : try(q.metric[0].dimensions["ServiceName"] == "my-delivery" && q.metric[0].dimensions["ClusterName"] == "my", false)])
+    error_message = "each worker's service must have its own alarm"
+  }
+
+  assert {
+    condition     = toset(output.platform_alarms) == toset(["MyRDSCPUHigh", "MyRDSConnectionsHigh", "MyRDSFreeStorageLow", "MyRDSFreeableMemoryLow"])
+    error_message = "the RDS instance must have its alarms, outside the runbook's"
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.alert["MyRDSFreeStorageLow"].threshold == 1073741824 && contains(aws_cloudwatch_metric_alarm.alert["MyRDSFreeStorageLow"].alarm_actions, "arn:aws:sns:ap-northeast-1:111122223333:my-alerts")
+    error_message = "free storage under 5% of the first allocation must page"
+  }
+}
+
+run "the_alarms_of_a_service_and_of_rds_can_be_turned_off" {
+  command = plan
+
+  variables {
+    ecs             = { cluster_name = "my", service_names = ["my", "my-delivery"] }
+    rds             = { identifier = "my", allocated_storage_gb = 20 }
+    disabled_alerts = ["MyMemoryNearLimit", "MyRDSCPUHigh"]
+  }
+
+  assert {
+    condition     = !contains(output.alerts.alarms, "MyMemoryNearLimit") && toset(output.platform_alarms) == toset(["MyRDSFreeStorageLow", "MyRDSFreeableMemoryLow"])
+    error_message = "a disabled alert must leave out every alarm of its name, and no connections limit no connections alarm"
+  }
+}

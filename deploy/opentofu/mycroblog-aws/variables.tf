@@ -486,7 +486,7 @@ variable "secrets" {
 # Operations
 
 variable "monitoring" {
-  description = "Uptime canary, metrics in CloudWatch, and alarms. Required, with no default: name at least one of notification_emails and notification_topic_arns, since an alarm that notifies nobody is not an alert, or set null to create none. Every run of the canary is billed: uptime_period_minutes is the trade-off."
+  description = "Uptime canary, metrics in CloudWatch, and alarms. Required, with no default: name at least one of notification_emails and notification_topic_arns, since an alarm that notifies nobody is not an alert, or set null to create none. Every run of the canary is billed: uptime_period_minutes is the trade-off. MyMemoryNearLimit watches the memory of the service and of each worker. With database.kind = rds, alarms watch its free storage, CPU, and freeable memory, and with database_connections_limit, below max_connections, its connections."
   type = object({
     notification_emails          = optional(list(string), [])
     notification_topic_arns      = optional(list(string), [])
@@ -497,11 +497,17 @@ variable "monitoring" {
     database_size_limit_bytes      = optional(number)
     media_size_limit_bytes         = optional(number)
     remote_media_cache_limit_bytes = optional(number)
+    database_connections_limit     = optional(number)
   })
 
   validation {
     condition     = var.monitoring == null || length(try(var.monitoring.notification_emails, [])) + length(try(var.monitoring.notification_topic_arns, [])) > 0
     error_message = "monitoring must name at least one of notification_emails and notification_topic_arns, since an alarm that notifies nobody is not an alert, or be null to create none."
+  }
+
+  validation {
+    condition     = try(var.monitoring.database_connections_limit, null) == null || var.database.kind == "rds"
+    error_message = "monitoring.database_connections_limit alarms on the connections of the RDS instance: it needs database.kind = rds."
   }
 
   validation {

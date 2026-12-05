@@ -600,6 +600,17 @@ module "monitoring" {
   media_size_limit_bytes         = try(var.monitoring.media_size_limit_bytes, null)
   remote_media_cache_limit_bytes = try(var.monitoring.remote_media_cache_limit_bytes, null)
 
+  # By name, not from the app, which takes this module's settings.
+  ecs = {
+    cluster_name  = var.name
+    service_names = concat([var.name], [for key in sort(keys(var.workers)) : "${var.name}-${key}"])
+  }
+  rds = var.database.kind == "rds" ? {
+    identifier           = module.db_rds.instance_identifier
+    allocated_storage_gb = var.database.allocated_storage_gb
+    connections_limit    = try(var.monitoring.database_connections_limit, null)
+  } : null
+
   lifecycle {
     enabled = var.monitoring != null
   }

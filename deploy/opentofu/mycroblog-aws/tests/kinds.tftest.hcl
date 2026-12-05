@@ -350,6 +350,11 @@ run "database_rds_with_a_pool_for_its_workers" {
     condition     = module.db_rds.instance_identifier == "my"
     error_message = "the instance must be named from name"
   }
+
+  assert {
+    condition     = toset(module.monitoring.platform_alarms) == toset(["MyRDSCPUHigh", "MyRDSFreeStorageLow", "MyRDSFreeableMemoryLow"]) && contains(module.monitoring.alerts.alarms, "MyMemoryNearLimit")
+    error_message = "the RDS instance and the services, the worker's among them, must have their alarms"
+  }
 }
 
 # ---------------------------------------------------------------------------------------------------------------------------------
