@@ -1,12 +1,12 @@
 name: ADR / Decision request
-description: Discuss and decide an architecture decision recorded in docs/adr
+description: Discuss and decide an architecture decision recorded in project/adr
 type: ADR
 body:
   - type: input
     id: adr
     attributes:
       label: ADR file
-      placeholder: docs/adr/NNNN-title.md
+      placeholder: project/adr/NNNN-title.md
     validations:
       required: true
   - type: textarea

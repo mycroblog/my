@@ -63,63 +63,63 @@ rules:
       type: Info
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-tag:
     subject:
       type: Tag
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-operation:
     subject:
       type: Operation
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-operation-summary:
     subject:
       type: Operation
       property: summary
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-schema:
     subject:
       type: Schema
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-parameter:
     subject:
       type: Parameter
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-response:
     subject:
       type: Response
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-header:
     subject:
       type: Header
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   rule/no-design-references-security-scheme:
     subject:
       type: SecurityScheme
       property: description
     assertions:
-      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|docs\/(adr|architecture|operations|reference|requirements)|data-model|(client-api|federation|visibility)\.md|_revisions\b/
+      notPattern: /ADR-\d|\bN?FR-[A-Z0-9]|(docs\/(operations|reference)|project\/(adr|architecture|requirements))|data-model|(client-api|federation|visibility)\.md|_revisions\b/
     message: Public text does not cite ADRs, requirements, repository documents, or tables.
   # snake_case property and parameter names, like the rest of the API.
   rule/property-snake-case:

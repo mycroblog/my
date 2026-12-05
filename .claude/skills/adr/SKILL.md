@@ -1,11 +1,11 @@
 ---
 name: adr
-description: Draft a new Architecture Decision Record or revise an existing one in docs/adr, following this repo's ADR policy. Use when asked to write, update, or propose a design decision.
+description: Draft a new Architecture Decision Record or revise an existing one in project/adr, following this repo's ADR policy. Use when asked to write, update, or propose a design decision.
 ---
 
 # ADR skill
 
-Policy: ADR-0000 §1. Template: `docs/adr/template.md`.
+Policy: ADR-0000 §1. Template: `project/adr/template.md`.
 
 1. Find the ADR that owns the topic: `scripts/agentkit.sh adr list`, `scripts/agentkit.sh find <words> --kind adr`.
    One ADR per topic: if one owns it, edit it. Only for a topic none owns:
@@ -21,6 +21,6 @@ Policy: ADR-0000 §1. Template: `docs/adr/template.md`.
 3. Never set the status to Accepted or Rejected, and change the conclusion of an Accepted ADR only as the decider
    stated it, by rewriting the section. Propose any other change in the pull request.
 4. Mark unverified third-party facts as `要検証`, with the source and the date for the ones you verified.
-5. Merging an ADR into another retires its number in `docs/adr/aliases.yaml`. Never reuse a number.
+5. Merging an ADR into another retires its number in `project/adr/aliases.yaml`. Never reuse a number.
 6. `scripts/task.sh docs:check`. If the ADR needs the decider, open or update an issue of type ADR with the options
    and your recommendation in five lines, and link the pull request.

@@ -131,13 +131,13 @@ The protocol between the server and the plugins that do a job in its place, gene
 
 The requirements, the architecture, and the decision records are written in Japanese during v0.
 
-- [Vision and scope](requirements/00-vision.md)
-- [Functional requirements (v0)](requirements/01-functional.md)
-- [Non-functional requirements](requirements/02-non-functional.md)
-- [Glossary](requirements/03-glossary.md)
-- [Architecture overview: the main flows](architecture/overview.md)
-- [Data model](architecture/data-model.md)
-- [Federation design (ActivityPub server-to-server)](architecture/federation.md)
-- [Job system: components and fan-out](architecture/job-system.md)
-- [Deployment targets and low-cost setups](architecture/deployment-targets.md)
-- [Architecture Decision Records](adr/README.md)
+- [Vision and scope](../project/requirements/00-vision.md)
+- [Functional requirements (v0)](../project/requirements/01-functional.md)
+- [Non-functional requirements](../project/requirements/02-non-functional.md)
+- [Glossary](../project/requirements/03-glossary.md)
+- [Architecture overview: the main flows](../project/architecture/overview.md)
+- [Data model](../project/architecture/data-model.md)
+- [Federation design (ActivityPub server-to-server)](../project/architecture/federation.md)
+- [Job system: components and fan-out](../project/architecture/job-system.md)
+- [Deployment targets and low-cost setups](../project/architecture/deployment-targets.md)
+- [Architecture Decision Records](../project/adr/README.md)

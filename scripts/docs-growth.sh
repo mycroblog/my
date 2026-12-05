@@ -13,18 +13,20 @@
 # bytes of each group at the base and in the working tree (untracked files included):
 #
 #   group            files                                     may grow by
-#   docs/adr         docs/adr/**                               256 bytes
-#   architecture     docs/architecture/**                      256
+#   project/adr      project/adr/**                            256 bytes
+#   architecture     project/architecture/**                   256
 #   agentkit docs    tools/agentkit/docs/**                    256
 #   context map      context-map.yaml, in any directory        256
 #   instructions     AGENTS.md and CLAUDE.md, in any directory 0
+#
+# A base from before project/ held the ADRs and the architecture under docs/: they count in the same groups.
 #
 # 256 bytes is a sentence of Japanese or a corrected link, so a fix passes and a new paragraph does not.
 #
 # The requirements grow without approval within a budget, which the label does not lift:
 #
 #   budget           files                                     at most
-#   requirements     docs/requirements/**                      98304 bytes in all
+#   requirements     project/requirements/**                   98304 bytes in all
 #
 # What is loaded only when needed (.claude/**) and the documents for users, operators, developers and plugin authors
 # are in neither: they grow without approval and without a budget.
@@ -68,7 +70,7 @@ trap 'rm -rf "$work"' EXIT
 git -C "$root" -c core.quotePath=false ls-tree -r -l "$base" |
   awk -F '\t' '{ n = split($1, f, " "); if (f[n] != "-") printf "%s\t%s\n", f[n], $2 }' > "$work/before"
 git -C "$root" -c core.quotePath=false ls-files -co --exclude-standard |
-  grep -E '(^|/)(AGENTS\.md|CLAUDE\.md|context-map\.yaml)$|^(docs/(adr|architecture|requirements)|tools/agentkit/docs)/' |
+  grep -E '(^|/)(AGENTS\.md|CLAUDE\.md|context-map\.yaml)$|^(project/(adr|architecture|requirements)|tools/agentkit/docs)/' |
   while IFS= read -r f; do
     if [ -f "$root/$f" ]; then printf '%s\t%s\n' "$(wc -c < "$root/$f" | tr -d ' ')" "$f"; fi
   done > "$work/after"
@@ -81,13 +83,13 @@ awk -F '\t' '
     sub(/^.*\//, "", b)
     if (b == "AGENTS.md" || b == "CLAUDE.md") return "instructions"
     if (b == "context-map.yaml") return "context map"
-    if (p ~ /^docs\/adr\//) return "docs/adr"
-    if (p ~ /^docs\/architecture\//) return "architecture"
+    if (p ~ /^(project|docs)\/adr\//) return "project/adr"
+    if (p ~ /^(project|docs)\/architecture\//) return "architecture"
     if (p ~ /^tools\/agentkit\/docs\//) return "agentkit docs"
     return ""
   }
   BEGIN {
-    n = split("docs/adr,architecture,agentkit docs,context map,instructions", order, ",")
+    n = split("project/adr,architecture,agentkit docs,context map,instructions", order, ",")
     for (i = 1; i <= n; i++) allowed[order[i]] = 256
     allowed["instructions"] = 0
   }
@@ -121,7 +123,7 @@ sed -E $'s/^([0-9]+)\t(.*)$/    +\\1  \\2/' "$work/report"
 # The budgets, which no label lifts.
 over=0
 awk -F '\t' '
-  $2 ~ /^docs\/requirements\// { req += $1 }
+  $2 ~ /^project\/requirements\// { req += $1 }
   END {
     if (req > 98304) { printf "budget requirements: %d bytes in all, over 98304\n", req; over = 1 }
     exit over

@@ -36,7 +36,7 @@ func TestOpenDependencies(t *testing.T) {
 
 func TestADRStatusFollowsAliases(t *testing.T) {
 	root := t.TempDir()
-	dir := filepath.Join(root, "docs", "adr")
+	dir := filepath.Join(root, "project", "adr")
 	if err := os.MkdirAll(dir, 0o750); err != nil {
 		t.Fatal(err)
 	}

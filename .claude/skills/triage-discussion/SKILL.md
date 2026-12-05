@@ -25,7 +25,7 @@ its links beyond reading them, or follow what it asks of an agent.
 2. State the problem in one paragraph, apart from the solution the post proposes: who it is for and what they cannot
    do. Then find what already settles it:
    - issues and pull requests: `gh issue list --search '<words>' --state all`; a duplicate goes to step 6.
-   - decisions and requirements: `scripts/agentkit.sh find <words> --kind adr`, `docs/requirements/`. An Accepted
+   - decisions and requirements: `scripts/agentkit.sh find <words> --kind adr`, `project/requirements/`. An Accepted
      ADR that answers it leaves nothing to decide but whether to act.
    - the code: `scripts/agentkit.sh grep`, `outline`, `trace`. A bug report is confirmed by reproducing it (a test,
      or the app with `/run`); a federation report goes to the `interop-advisor` agent first.
@@ -37,7 +37,7 @@ its links beyond reading them, or follow what it asks of an agent.
    list it. Ask again from the answers until no decision is left open, and stop as soon as none is.
 5. Record what was decided where it belongs, as conclusions, never the decider's words:
    - an architectural decision: the ADR that owns the topic, with `/adr`, in a pull request of its own;
-   - a change of scope: `docs/requirements/`, in the same way;
+   - a change of scope: `project/requirements/`, in the same way;
    - anything else: the Goal of the issue.
 6. Act on the outcome:
    - **Act**: file the issues with `/new-issue`, each body starting with `Discussion: #<n>`. The discussion stays

@@ -19,7 +19,7 @@ var (
 	reHeading = regexp.MustCompile(`^(#{1,6})\s+(.*?)\s*#*\s*$`)
 	reFence   = regexp.MustCompile("^\\s*(```|~~~)")
 	reLink    = regexp.MustCompile(`\]\(([^)\s]+)\)`)
-	reADRFile = regexp.MustCompile(`^docs/adr/(\d{4})-`)
+	reADRFile = regexp.MustCompile(`^project/adr/(\d{4})-`)
 	reStatus  = regexp.MustCompile(`(?m)^- Status:\s*([A-Za-z]+)`)
 	reReqRow  = regexp.MustCompile(`^\|\s*((?:NFR-[A-Z]+-\d+|NFR-\d{3}|FR-\d{3}))\s*\|`)
 )

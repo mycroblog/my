@@ -18,7 +18,7 @@ Run it through `scripts/agentkit.sh <command>`, which builds `bin/agentkit` when
 | `cat` of a large document | `outline <path>`, then `show '<path>#<anchor>'`, `show 'federation.md§1'`, `show 'ADR-0070#decision'`, `show FR-915` |
 | Following a request through the layers by hand | `trace op:<operationId>` or `trace <GoName>`: handler → app → adapter → query → table |
 | Grepping for the users of a name | `refs <ref>`: what points at it (documents, code, queries, client calls) and what it points at |
-| Listing `docs/adr/` and opening every ADR | `adr list [--status Proposed]`: number, status (the first word of its `- Status:` line), and title |
+| Listing `project/adr/` and opening every ADR | `adr list [--status Proposed]`: number, status (the first word of its `- Status:` line), and title |
 | Fetching another server's code or a specification from the web | `src grep <name>[,<name>...] <pattern> [path ...] [grep flags]` and `src show <name>:<path>[:<line>\|:<from>-<to>]` over a copy of each repository of [.claude/sources.yaml](../../.claude/sources.yaml) at its ref, made once in the user cache (`src fetch`, `src list`; `AGENTKIT_SOURCES` moves it) and shared by the worktrees; each match is cited `<name>@<ref>:<path>:<line>`, and `show` refuses a citation of a ref no longer pinned |
 
 `show` prints the outline instead of the text when a node is bigger than `--max` tokens (default 12k), cuts a line
@@ -48,7 +48,7 @@ A document split into one file per section, a directory with a `README.md`, is l
 
 ## On-screen feedback
 
-The decider writes notes on the stories of the Storybook host ([ADR-0168](../../docs/adr/0168-on-screen-feedback.md)) and
+The decider writes notes on the stories of the Storybook host ([ADR-0168](../../project/adr/0168-on-screen-feedback.md)) and
 sends them as one batch, which the dev server writes to `.tmp/feedback/<batch>.json`.
 
 | Step | Run |
@@ -86,7 +86,7 @@ follow a rule yet: a pending entry fails once its file follows the rule, so the 
   before allows it).
 - Operator documents: no link to or citation of design records, issues, or pull requests; none of the
   `maintainer-terms`; no opening that only names the audience; the index links each of them.
-- ADR citations: each `ADR-NNNN` and `§k` resolves, and is not a number that `docs/adr/aliases.yaml` retired into
+- ADR citations: each `ADR-NNNN` and `§k` resolves, and is not a number that `project/adr/aliases.yaml` retired into
   another ADR (`show`, `find`, `refs`, `ctx`, and `issue claim` follow that file).
 - ADR shape: an ADR has a Decision section, no quotations, at most 6,000 characters (4,000 in Decision), no table of
   more than 8 rows, and no code span that names a path of three segments or more, a source or YAML file, a namespaced

@@ -11,7 +11,7 @@
 
 ### 1. 設定
 
-デプロイの設定（[設定のリファレンス](../reference/configuration.md)、環境変数 `MY_*`。秘密は `_FILE` でも渡せ、TOML には書けない）に置く。
+デプロイの設定（[設定のリファレンス](../../docs/reference/configuration.md)、環境変数 `MY_*`。秘密は `_FILE` でも渡せ、TOML には書けない）に置く。
 
 | キー | 値 | 既定 |
 | --- | --- | --- |

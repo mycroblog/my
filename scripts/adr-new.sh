@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # SPDX-License-Identifier: AGPL-3.0-only
 #
-# Creates a new ADR from docs/adr/template.md. Its number is one more than the largest number of the ADRs in the
-# working tree, of the retired numbers in docs/adr/aliases.yaml, and of the ADR files the open pull requests of
+# Creates a new ADR from project/adr/template.md. Its number is one more than the largest number of the ADRs in the
+# working tree, of the retired numbers in project/adr/aliases.yaml, and of the ADR files the open pull requests of
 # mycroblog/my add, so that parallel pull requests do not pick the same number and no number is used twice
 # (ADR-0081). Without a working gh, it uses the working tree only and says so.
 # Usage: scripts/adr-new.sh "Title of the decision" [kebab-slug]
@@ -14,7 +14,7 @@ if [[ $# -lt 1 || -z "$1" ]]; then
 fi
 
 root="$(cd "$(dirname "$0")/.." && pwd)"
-dir="$root/docs/adr"
+dir="$root/project/adr"
 repo="mycroblog/my"
 title="$1"
 # Non-ASCII titles cannot be slugified reliably; pass an explicit slug for them.
@@ -36,7 +36,7 @@ open_pr_adrs() {
   printf '%s\n' "$prs" | xargs -P 8 -I{} sh -c \
     'gh api --paginate "repos/$1/pulls/$2/files" --jq ".[].filename" || echo "warning: could not read the files of pull request #$2; the number ignores its ADRs" >&2' \
     _ "$repo" {} |
-    sed -n 's|^docs/adr/\([0-9]\{4\}-[^/]*\.md\)$|\1|p'
+    sed -n 's|^project/adr/\([0-9]\{4\}-[^/]*\.md\)$|\1|p'
 }
 
 names="$(find "$dir" -maxdepth 1 -name '[0-9][0-9][0-9][0-9]-*.md' -printf '%f\n')"

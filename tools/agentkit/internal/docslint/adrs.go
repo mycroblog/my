@@ -26,7 +26,7 @@ const (
 const adrSec = `(\d+(?:\.\d+)*|[A-Z]\b)`
 
 var (
-	reADRFile = regexp.MustCompile(`^docs/adr/(\d{4})-[^/]*\.md$`)
+	reADRFile = regexp.MustCompile(`^project/adr/(\d{4})-[^/]*\.md$`)
 	// A citation with its sections: ADR-0070, ADR-0070 §4, ADR-0070§4.1, §5 and §6.
 	reADRCite = regexp.MustCompile(`\bADR-(\d{4})\b((?:\s*§\s*` + adrSec + `(?:(?:\s*(?:,|、|・|and|と)\s*)§\s*` + adrSec + `)*)?)`)
 	reADRSec  = regexp.MustCompile(`§\s*` + adrSec)
@@ -38,7 +38,7 @@ var (
 )
 
 // adrShapeScope is the files the shape rule reads, as the patterns of docs/lint.yaml.
-var adrShapeScope = []string{"docs/adr/*.md"}
+var adrShapeScope = []string{"project/adr/*.md"}
 
 // ADRs checks the ADRs and the citations of them, in path and line order: each ADR-NNNN in files exists and is not
 // a retired number, each ADR-NNNN §k is a heading of that ADR, a bare §k inside an ADR is a heading of the same ADR,

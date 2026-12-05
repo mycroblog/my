@@ -6,7 +6,7 @@
 
 -- ---------------------------------------------------------------------------------------------
 -- moderation: actions on accounts and domains, the restrictions they impose, and reports
--- (docs/architecture/federation.md §1). Owned by internal/app/moderation.
+-- (project/architecture/federation.md §1). Owned by internal/app/moderation.
 -- ---------------------------------------------------------------------------------------------
 
 -- Event: a moderation action on an account. A ban never expires.

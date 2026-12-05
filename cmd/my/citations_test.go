@@ -18,7 +18,7 @@ import (
 // behaviour themselves. It reads every string literal of the commands, which covers the usage text
 // of every command, and of the server code that logs and exports metrics.
 func TestStringsCiteNoDecisionRecords(t *testing.T) {
-	citation := regexp.MustCompile(`\b(ADR|N?FR)-\d+|docs/(adr|requirements|architecture)\b`)
+	citation := regexp.MustCompile(`\b(ADR|N?FR)-\d+|project/(adr|requirements|architecture)\b`)
 	fset := token.NewFileSet()
 	for _, root := range []string{".", "../../internal/app", "../../internal/platform", "../../internal/adapter"} {
 		err := filepath.WalkDir(root, func(name string, d fs.DirEntry, err error) error {

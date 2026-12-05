@@ -107,17 +107,17 @@ func TestADRShape(t *testing.T) {
 	decision := "# ADR-0001: x\n\n## Decision（決定）\n\n"
 	root, paths := shapeRepo(t, map[string]string{
 		// The shape of a decision: the limits themselves, a fenced block, and product terms.
-		"docs/adr/0001-ok.md": decision + "`public` and `internal/domain`.\n\n" + rows(ADRMaxTableRows) +
+		"project/adr/0001-ok.md": decision + "`public` and `internal/domain`.\n\n" + rows(ADRMaxTableRows) +
 			"\n```\ninternal/app/content/service.go\n| not | a | table |\n```\n\n## 採らなかった案\n\n" + strings.Repeat("あ", 5000),
-		"docs/adr/0002-names.md": decision + "The port `kernel.HTTPClient` in `internal/kernel/http.go`,\nrun by `docs:rules`.\n",
-		"docs/adr/0003-table.md": decision + "text\n\n" + rows(ADRMaxTableRows+1),
-		"docs/adr/0004-long.md":  decision + strings.Repeat("あ", ADRMaxDecisionChars) + "\n\n## 経緯\n\n" + strings.Repeat("あ", 2000),
-		"docs/adr/0005-old.md":   decision + "`scripts/task.sh`\n",
-		"docs/adr/0006-done.md":  decision + "done\n",
-		"docs/adr/template.md":   "`scripts/task.sh`\n",
+		"project/adr/0002-names.md": decision + "The port `kernel.HTTPClient` in `internal/kernel/http.go`,\nrun by `docs:rules`.\n",
+		"project/adr/0003-table.md": decision + "text\n\n" + rows(ADRMaxTableRows+1),
+		"project/adr/0004-long.md":  decision + strings.Repeat("あ", ADRMaxDecisionChars) + "\n\n## 経緯\n\n" + strings.Repeat("あ", 2000),
+		"project/adr/0005-old.md":   decision + "`scripts/task.sh`\n",
+		"project/adr/0006-done.md":  decision + "done\n",
+		"project/adr/template.md":   "`scripts/task.sh`\n",
 	})
 	c := &Config{}
-	c.Pending.ADRShape = []string{"docs/adr/0005-old.md", "docs/adr/0006-done.md", "docs/adr/0007-gone.md"}
+	c.Pending.ADRShape = []string{"project/adr/0005-old.md", "project/adr/0006-done.md", "project/adr/0007-gone.md"}
 	fs, err := ADRs(root, paths, c)
 	if err != nil {
 		t.Fatal(err)
@@ -128,14 +128,14 @@ func TestADRShape(t *testing.T) {
 	}
 	names := ": " + adrHolds + "; the names of files, functions, tasks, and keys belong to the code, so name the concept"
 	want := []string{
-		"docs/adr/0002-names.md:5: adr-shape: `kernel.HTTPClient` names an identifier of the implementation" + names,
-		"docs/adr/0002-names.md:5: adr-shape: `internal/kernel/http.go` names a path of the implementation" + names,
-		"docs/adr/0002-names.md:6: adr-shape: `docs:rules` names a task of the implementation" + names,
-		"docs/adr/0003-table.md:7: adr-shape: a table of 9 rows, over 8: a list of jobs, keys, or tables transcribes the code; keep what was decided about them",
-		"docs/adr/0004-long.md: adr-shape: 6041 characters, over the 6000 of an ADR: " + adrHolds + "; what the code says stays in the code",
-		"docs/adr/0004-long.md: adr-shape: the Decision section has 4002 characters, over 4000: state what was decided and why; how it is built is in the code",
-		"docs/lint.yaml: pending: pending.adr-shape lists docs/adr/0006-done.md, which has the shape of an ADR now; remove it",
-		"docs/lint.yaml: pending: pending.adr-shape lists docs/adr/0007-gone.md, which does not exist; remove it",
+		"docs/lint.yaml: pending: pending.adr-shape lists project/adr/0006-done.md, which has the shape of an ADR now; remove it",
+		"docs/lint.yaml: pending: pending.adr-shape lists project/adr/0007-gone.md, which does not exist; remove it",
+		"project/adr/0002-names.md:5: adr-shape: `kernel.HTTPClient` names an identifier of the implementation" + names,
+		"project/adr/0002-names.md:5: adr-shape: `internal/kernel/http.go` names a path of the implementation" + names,
+		"project/adr/0002-names.md:6: adr-shape: `docs:rules` names a task of the implementation" + names,
+		"project/adr/0003-table.md:7: adr-shape: a table of 9 rows, over 8: a list of jobs, keys, or tables transcribes the code; keep what was decided about them",
+		"project/adr/0004-long.md: adr-shape: 6041 characters, over the 6000 of an ADR: " + adrHolds + "; what the code says stays in the code",
+		"project/adr/0004-long.md: adr-shape: the Decision section has 4002 characters, over 4000: state what was decided and why; how it is built is in the code",
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got\n%s\nwant\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))

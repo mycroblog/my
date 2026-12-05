@@ -165,7 +165,7 @@ job deps-license pr changed go.mod go.sum 'pkg/mykit/go.*' 'pkg/mybot/go.*' bun.
 job docs-lint pr changed '*.md' .markdownlint-cli2.jsonc tasks/docs.yml
 # What the change adds, against its base, which the decider's label admits: the size of the prose agents maintain
 # (docs:growth), the waivers of the copy lint (i18n:waivers), a schema change that loses data (db:lint).
-job docs-change pr changed 'docs/adr/*' 'docs/architecture/*' 'docs/requirements/*' 'tools/agentkit/docs/*' \
+job docs-change pr changed 'project/adr/*' 'project/architecture/*' 'project/requirements/*' 'tools/agentkit/docs/*' \
   context-map.yaml '*/context-map.yaml' AGENTS.md '*/AGENTS.md' CLAUDE.md '*/CLAUDE.md' '.claude/*.md' \
   scripts/docs-growth.sh tasks/docs.yml
 job i18n-change pr changed tools/i18n/waivers.json tools/i18n/src/waivers.ts tasks/i18n.yml

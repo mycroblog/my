@@ -15,4 +15,4 @@
 | コントラクトテスト | 1 つのポートに対し、全アダプタが共通で通すべきテストスイート |
 | Visibility | 投稿の公開範囲。名前は投稿が誰に向けたものかを言う: `public` 公開 / Public、`local` ご近所 / Neighbors、`unlisted` ひっそり公開 / Quiet public、`private` フォロワーのみ / Followers only、`direct` ダイレクト / Direct。`local` はローカルタイムラインに載るが外部へはフォロワーにだけ届く |
 | double-knocking | 署名方式を RFC 9421 で試し、失敗時に draft-cavage で再試行する手法 |
-| ADR | Architecture Decision Record。`docs/adr/` に置く設計判断の記録 |
+| ADR | Architecture Decision Record。`project/adr/` に置く設計判断の記録 |

@@ -92,7 +92,7 @@ lacks() {
 expect "a document, on a pull request" pr "source-license docs-lint" CONTRIBUTING.md
 expect "a document, in the merge queue" full "docs-static" CONTRIBUTING.md
 expect "a published document, in the merge queue" full "docs-static site-test site-build" docs/guide/posting.md
-expect "a decision, on a pull request" pr "source-license docs-lint docs-change" docs/adr/0079-ci-single-gate-merge-queue.md
+expect "a decision, on a pull request" pr "source-license docs-lint docs-change" project/adr/0079-ci-single-gate-merge-queue.md
 expect "a context map" pr "source-license docs-change" internal/app/content/context-map.yaml
 expect "an agents' instruction file in the server's code" pr "source-license docs-lint docs-change" internal/adapter/db/postgres/AGENTS.md
 expect "a shell script outside scripts/, on a pull request" pr "source-license shell-lint" test/federation-live/postgres-init.sh

@@ -253,7 +253,7 @@ NFR-OPS-2 の「任意で有効化」は、メトリクスは §2 の `otlp`、�
 
 ### 17. トレースのエクスポートの経路とサンプリング（NFR-COST）
 
-設定（`internal/platform/config`、[configuration.md](../reference/configuration.md) を再生成）:
+設定（`internal/platform/config`、[configuration.md](../../docs/reference/configuration.md) を再生成）:
 
 - `traces_exporter`: `none`（既定）| `otlp`。`otlp` は OTLP/HTTP（protobuf、gzip）で、宛先は OTel の標準の環境変数 `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` などで決める（§2 の `metrics_exporter = otlp` と同じ流儀）
 - `traces_sample_ratio`: 根の span を記録する割合（既定 0.01）。sampler は「親（信頼した入口の親、ジョブの link）に従い、親がなければ trace ID の比率」

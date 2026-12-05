@@ -44,28 +44,28 @@ func fixture(t *testing.T) (root, outside string) {
 	root, outside = filepath.Join(base, "my"), filepath.Join(base, "elsewhere")
 	big := "# Big\n\n" + strings.Repeat("本文。\n", 20000)
 	files := map[string]string{
-		"my/scripts/agentkit.sh":                     "#!/bin/sh\n",
-		"my/.gitignore":                              ".tmp/\nnode_modules/\n*.log\n",
-		"my/internal/app/content/service.go":         "package content\n\nfunc Create() {}\n",
-		"my/internal/app/content/service_test.go":    "package content\n",
-		"my/app/web/src/routes/login.tsx":            "export function Login() {}\n",
-		"my/app/web/package.json":                    "{}\n",
-		"my/docs/adr/0069-quote-posts.md":            "# ADR\n",
-		"my/docs/architecture/federation.md":         big,
-		"my/locales/en/client.json":                  "{}\n",
-		"my/locales/ja/client.json":                  "{}\n",
-		"my/api/openapi.yaml":                        "openapi: 3.1.0\n",
-		"my/tools/agentkit/go.mod":                   "module x\n",
-		"my/.tmp/agentkit/ctx/916.md":                big,
-		"my/.tmp/check.log":                          "ok\n",
-		"my/.tmp/edit.py":                            "print(1)\n",
-		"my/app/node_modules/react/index.js":         "module.exports = {}\n",
-		"my/check.log":                               "ok\n",
-		"elsewhere/big.md":                           big,
-		"elsewhere/pkg/mod/example.com/x@v1/x.go":    "package x\n",
-		"elsewhere/tool-results/b1.txt":              big,
-		"elsewhere/scratchpad/prompt.txt":            "x\n",
-		"elsewhere/scratchpad/docs/adr/0001-copy.md": "# copy\n",
+		"my/scripts/agentkit.sh":                        "#!/bin/sh\n",
+		"my/.gitignore":                                 ".tmp/\nnode_modules/\n*.log\n",
+		"my/internal/app/content/service.go":            "package content\n\nfunc Create() {}\n",
+		"my/internal/app/content/service_test.go":       "package content\n",
+		"my/app/web/src/routes/login.tsx":               "export function Login() {}\n",
+		"my/app/web/package.json":                       "{}\n",
+		"my/project/adr/0069-quote-posts.md":            "# ADR\n",
+		"my/project/architecture/federation.md":         big,
+		"my/locales/en/client.json":                     "{}\n",
+		"my/locales/ja/client.json":                     "{}\n",
+		"my/api/openapi.yaml":                           "openapi: 3.1.0\n",
+		"my/tools/agentkit/go.mod":                      "module x\n",
+		"my/.tmp/agentkit/ctx/916.md":                   big,
+		"my/.tmp/check.log":                             "ok\n",
+		"my/.tmp/edit.py":                               "print(1)\n",
+		"my/app/node_modules/react/index.js":            "module.exports = {}\n",
+		"my/check.log":                                  "ok\n",
+		"elsewhere/big.md":                              big,
+		"elsewhere/pkg/mod/example.com/x@v1/x.go":       "package x\n",
+		"elsewhere/tool-results/b1.txt":                 big,
+		"elsewhere/scratchpad/prompt.txt":               "x\n",
+		"elsewhere/scratchpad/project/adr/0001-copy.md": "# copy\n",
 	}
 	for p, body := range files {
 		full := filepath.Join(base, p)
@@ -148,18 +148,18 @@ func TestPreBash(t *testing.T) {
 		// Searching the repository.
 		{"grep -rn", `grep -rn "voice.room.details\|opened_at" --include=*.tsx . | grep -v "\.gen\." | head`, "search",
 			[]string{`scripts/agentkit.sh grep --kind ts 'voice.room.details\|opened_at'`}},
-		{"grep one file", `grep -n "web:test\|web:install" docs/adr/0069-quote-posts.md | head`, "search",
-			[]string{`scripts/agentkit.sh grep 'web:test\|web:install' docs/adr/0069-quote-posts.md`}},
+		{"grep one file", `grep -n "web:test\|web:install" project/adr/0069-quote-posts.md | head`, "search",
+			[]string{`scripts/agentkit.sh grep 'web:test\|web:install' project/adr/0069-quote-posts.md`}},
 		{"grep after cd", `cd app/web && grep -rn "ComposeEntry" src --include=*.tsx | grep -v test | head`, "search",
 			[]string{`grep --kind ts ComposeEntry app/web/src`}},
-		{"grep -i -l glob", `ls docs; grep -il 'quote' docs/adr/*.md`, "search", []string{"grep -i -l quote 'docs/adr/*.md'"}},
+		{"grep -i -l glob", `ls docs; grep -il 'quote' project/adr/*.md`, "search", []string{"grep -i -l quote 'project/adr/*.md'"}},
 		{"grep declaration", `grep -n "^func Create" -A45 internal/app/content/service.go`, "search",
 			[]string{"scripts/agentkit.sh show Create", "-C 45"}},
 		{"grep export function", `grep -n "export function Login" -B5 -A20 app/web/src/routes/login.tsx | head -40`, "search",
 			[]string{"scripts/agentkit.sh show Login"}},
 		{"rg", `rg -n "Announce" internal -g '*.go'`, "search", []string{"grep --kind go Announce internal"}},
 		{"rg no path", `rg Foo | head -20`, "search", []string{"scripts/agentkit.sh grep Foo`"}},
-		{"git grep", `git grep -n -i lambda -- docs scripts | cut -c1-180`, "search", []string{"grep -i lambda docs scripts"}},
+		{"git grep", `git grep -n -i lambda -- project scripts | cut -c1-180`, "search", []string{"grep -i lambda project scripts"}},
 		{"grep absolute", `grep -n "    StatusPage:" -A12 ` + root + `/api/openapi.yaml`, "search", []string{"-C 12", "api/openapi.yaml"}},
 		{"grep in sh -c", `timeout 60 bash -c 'grep -rn Foo internal'`, "search", nil},
 		{"grep variable set here", `f=internal/app/content/service.go; grep -n 'Create' "$f"`, "search", nil},
@@ -197,9 +197,9 @@ func TestPreBash(t *testing.T) {
 		{"sed -i outside", `sed -i 's/EXTRA EXTRA (/EXTRA (/' ` + outside + `/scratchpad/prompt.txt`, "", nil},
 		{"sed without -i", `sed 's/\x1b\[[0-9;]*m//g' .tmp/check.log | tail -3`, "", nil},
 		{"python reads the repository", "python3 - <<'EOF'\nimport json\nd=json.load(open('locales/en/client.json'))\nprint(len(d))\nEOF", "", nil},
-		{"python writes scratch", "python3 - <<'EOF'\ns=open('docs/adr/0069-quote-posts.md').read()\nopen('.tmp/out.md','w').write(s)\nEOF", "", nil},
+		{"python writes scratch", "python3 - <<'EOF'\ns=open('project/adr/0069-quote-posts.md').read()\nopen('.tmp/out.md','w').write(s)\nEOF", "", nil},
 		{"python writes outside", "python3 -c \"\np='" + outside + "/scratchpad/prompt.txt'\ns=open(p).read()\nopen(p,'w').write(s)\"", "", nil},
-		{"a script file", `python3 .tmp/edit.py docs/adr/0069-quote-posts.md`, "", nil},
+		{"a script file", `python3 .tmp/edit.py project/adr/0069-quote-posts.md`, "", nil},
 		{"xargs sed -i", `git ls-files '*.go' | xargs sed -i 's/a/b/'`, "", nil},
 
 		// Merging main.
@@ -319,13 +319,13 @@ func TestPreRead(t *testing.T) {
 		}
 		return run(t, "pre", map[string]any{"tool_name": "Read", "tool_input": in, "cwd": root})
 	}
-	big := filepath.Join(root, "docs/architecture/federation.md")
+	big := filepath.Join(root, "project/architecture/federation.md")
 	if out := read(big, nil); out == nil || out["permissionDecision"] != "deny" {
 		t.Errorf("reading a whole big document was not denied: %v", out)
 	}
 	for name, out := range map[string]map[string]any{
 		"in part":          read(big, map[string]any{"offset": 10, "limit": 50}),
-		"a small document": read(filepath.Join(root, "docs/adr/0069-quote-posts.md"), nil),
+		"a small document": read(filepath.Join(root, "project/adr/0069-quote-posts.md"), nil),
 		"the context pack": read(filepath.Join(root, ".tmp/agentkit/ctx/916.md"), nil),
 		"outside":          read(filepath.Join(outside, "big.md"), nil),
 		"harness output":   read(filepath.Join(outside, "tool-results/b1.txt"), nil),

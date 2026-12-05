@@ -44,20 +44,20 @@ func TestMarkdownADR(t *testing.T) {
 		"",
 		"#925 を見る。",
 	}, "\n")
-	r := Markdown("docs/adr/0070-permission-split.md", []byte(src))
+	r := Markdown("project/adr/0070-permission-split.md", []byte(src))
 	n := ids(r)
 	adr, ok := n["ADR-0070"]
 	if !ok || adr.Meta != "Accepted" || adr.Start != 1 || adr.End != 17 {
 		t.Errorf("ADR node = %+v", adr)
 	}
-	dec, ok := n["doc:docs/adr/0070-permission-split.md#decision決定"]
+	dec, ok := n["doc:project/adr/0070-permission-split.md#decision決定"]
 	if !ok || dec.Start != 5 || dec.OwnEnd != 8 || dec.End != 14 {
 		t.Errorf("Decision node = %+v (want lines 5, own end 8, end 14)", dec)
 	}
 	if _, ok := n["ADR-0070#decision決定"]; !ok {
 		t.Error("no ADR-0070#decision決定 alias")
 	}
-	sub := n["doc:docs/adr/0070-permission-split.md#1-権限"]
+	sub := n["doc:project/adr/0070-permission-split.md#1-権限"]
 	if sub.Meta != "§1" {
 		t.Errorf("section number = %q, want §1", sub.Meta)
 	}
@@ -65,19 +65,19 @@ func TestMarkdownADR(t *testing.T) {
 		t.Errorf("got %d nodes: %v", len(n), n)
 	}
 	id := dec.ID
-	for _, dst := range []string{"FR-915", "ident:custom_emojis", "doc:docs/architecture/overview.md#6-リポジトリ構成"} {
+	for _, dst := range []string{"FR-915", "ident:custom_emojis", "doc:project/architecture/overview.md#6-リポジトリ構成"} {
 		if !hasEdge(r, id, dst) {
 			t.Errorf("no edge %s -> %s", id, dst)
 		}
 	}
-	if !hasEdge(r, "doc:docs/adr/0070-permission-split.md#consequences", "issue:925") {
+	if !hasEdge(r, "doc:project/adr/0070-permission-split.md#consequences", "issue:925") {
 		t.Error("no edge to issue:925")
 	}
 }
 
 func TestMarkdownRequirements(t *testing.T) {
 	src := "# 機能要件\n\n| ID | 要件 | 優先度 |\n| --- | --- | --- |\n| FR-915 | 絵文字の作成の権限 | S |\n| NFR-COST-1 | コスト | M |\n"
-	n := ids(Markdown("docs/requirements/01-functional.md", []byte(src)))
+	n := ids(Markdown("project/requirements/01-functional.md", []byte(src)))
 	if r := n["FR-915"]; r.Kind != "requirement" || r.Start != 5 {
 		t.Errorf("FR-915 = %+v", r)
 	}
@@ -188,17 +188,17 @@ func TestLocale(t *testing.T) {
 
 func TestKind(t *testing.T) {
 	for p, want := range map[string]string{
-		"internal/interface/clientapi/api.gen.go":              "",
-		"internal/adapter/db/sqlite/accountgen/queries.go":     "",
-		"web/client/src/routeTree.gen.ts":                      "",
-		"web/client/src/App.tsx":                               "ts",
-		"locales/en-XA/client/settings.json":                   "",
-		"locales/ja/client/admin/report.json":                  "locale",
-		"queries/sqlite/queue/jobs.sql":                        "query",
-		"docs/architecture/data-model/04-tables/04-content.md": "md",
-		"internal/app/content/custom_emoji_request_test.go":    "go",
-		"schema/04-content/postgres.sql":                       "schema",
-		"schema/ddl/postgres.bootstrap.sql":                    "",
+		"internal/interface/clientapi/api.gen.go":                 "",
+		"internal/adapter/db/sqlite/accountgen/queries.go":        "",
+		"web/client/src/routeTree.gen.ts":                         "",
+		"web/client/src/App.tsx":                                  "ts",
+		"locales/en-XA/client/settings.json":                      "",
+		"locales/ja/client/admin/report.json":                     "locale",
+		"queries/sqlite/queue/jobs.sql":                           "query",
+		"project/architecture/data-model/04-tables/04-content.md": "md",
+		"internal/app/content/custom_emoji_request_test.go":       "go",
+		"schema/04-content/postgres.sql":                          "schema",
+		"schema/ddl/postgres.bootstrap.sql":                       "",
 	} {
 		if got := Kind(p); got != want {
 			t.Errorf("Kind(%q) = %q, want %q", p, got, want)
