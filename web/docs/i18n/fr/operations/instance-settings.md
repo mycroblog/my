@@ -519,7 +519,7 @@ modes. Une règle est le choix de l’opérateur, et elle s’applique en plus d
 - L’API d’administration est `/api/v1/admin/link_card_domains` (lister, définir ; un `DELETE` avec le domaine le retire) et exige la permission de rôle `manage_settings`. Un serveur conserve au plus 1 000 règles, chacune avec une note de 5 000 caractères au plus.
 - Chaque changement est enregistré dans le journal d’audit (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
 
-<!-- source: theme 1ada01b2db2e -->
+<!-- source: theme 2a72544da522 -->
 ## Thème
 
 Le thème de tout le serveur est un ensemble de surcharges des jetons de conception du client web, avec une valeur claire et une valeur sombre pour chaque couleur.
@@ -532,7 +532,7 @@ Il n’y a pas de CSS personnalisé.
   | Jetons | Type | Surcharge |
   | --- | --- | --- |
   | `color-surface`, `color-surface-raised`, `color-surface-raised-hover`, `color-surface-raised-pressed`, `color-surface-hover`, `color-surface-pressed`, `color-text`, `color-muted-text`, `color-accent`, `color-on-accent`, `color-accent-text`, `color-quote-bar` | couleur | `#rrggbb` pour le clair et pour le sombre |
-  | `font-sans-override`, `font-mono-override` | famille de polices | Noms de familles, séparés par des virgules (30 au plus), sans famille générique comme `sans-serif` ; mettez entre guillemets un nom contenant un mot qui commence par un chiffre, comme `"M PLUS 1p"` |
+  | `font-sans-override`, `font-mono-override` | famille de polices | Noms de familles, séparés par des virgules (30 au plus), sans famille générique comme `sans-serif` ; mettez entre guillemets un nom contenant un mot qui commence par un chiffre, comme `"M PLUS 1p"` |
   | `text-tagline`, `text-headline`, `text-heading`, `text-title`, `text-reading`, `text-body`, `text-caption` | longueur | `0` ou rem / px, de 0,625rem à 3rem |
   | `text-*--line-height` des mêmes sept | nombre | 1 à 2,5 |
   | `radius-control`, `radius-overlay` | longueur | 0 à 2rem |
@@ -545,10 +545,14 @@ Il n’y a pas de CSS personnalisé.
 - Vous enregistrez un ensemble comme brouillon, le prévisualisez, puis le publiez ; le thème en vigueur ne change pas tant que vous ne publiez pas. Chaque enregistrement
   remplace tout le brouillon, et chaque publication est une nouvelle révision. Restaurer publie de nouveau l’ensemble qui était en vigueur
   avant l’actuel, et laisse le brouillon tel quel.
-- Dans le client web, **Administration > Thème** affiche le brouillon et le thème en vigueur. Modifier le brouillon affiche chaque couleur
-  pour le clair et le sombre avec le contraste de chaque paire qu’elle forme, et n’enregistre pas une paire sous son minimum. Aperçu affiche
-  le brouillon sur chaque écran de l’onglet de votre navigateur jusqu’à ce que vous appuyiez de nouveau dessus ; personne d’autre ne le voit. Publier et Restaurer le
-  thème précédent se trouvent sur le même écran. L’icône et le logo se trouvent dans **Paramètres du serveur > Icône et logo**.
+- Dans le client web, **Administration > Thème** affiche le brouillon et le thème en vigueur. « Modifier le brouillon » affiche chaque couleur
+  pour le clair et le sombre avec le contraste de chaque paire qu’elle forme, et n’enregistre pas une paire sous son minimum. « Aperçu » affiche
+  le brouillon sur chaque écran de l’onglet de votre navigateur jusqu’à ce que vous appuyiez de nouveau dessus ; personne d’autre ne le voit. « Publier » et « Restaurer le
+  thème précédent » se trouvent sur le même écran. L’icône et le logo se trouvent dans **Paramètres du serveur > Icône et logo**.
+- « Exporter » sur le même écran enregistre le brouillon comme fichier JSON, le document de `my instance theme set` ci-dessous. « Fichier de thème »
+  en haut de « Modifier le brouillon » charge un tel fichier, exporté sur ce serveur, sur un autre, ou avec la CLI, dans le formulaire ;
+  le brouillon ne change que lorsque vous l’enregistrez. Les surcharges de jetons que ce serveur n’a pas sont laissées de côté et nommées ; un fichier
+  qui n’est pas ce document est refusé, et le formulaire garde ce qu’il avait. Le fichier ne contient ni icône ni logo.
 - Lorsque vous enregistrez et lorsque vous publiez, le serveur vérifie la forme et la plage des valeurs et le contraste de chaque paire de
   jetons de couleur (les jetons que vous ne surchargez pas utilisent leurs valeurs par défaut ; WCAG 2.2 AA en clair comme en sombre). Si une vérification échoue, rien
   n’est enregistré ni publié.
@@ -562,10 +566,10 @@ Il n’y a pas de CSS personnalisé.
   Manifest prennent la valeur du `color-surface` du thème. La version HTML de chaque e-mail que le serveur envoie à partir de là utilise
   les couleurs du thème publié, claires et sombres ; un brouillon n’atteint jamais l’e-mail.
 - Publier un ensemble sans jetons réinitialise le thème à la valeur par défaut, et la feuille de style n’est plus chargée.
-- Vous pouvez le modifier avec l’API cliente et avec la CLI. L’API cliente exige la permission de rôle `manage_settings` :
+- Vous pouvez le modifier avec l’API cliente et avec la CLI. L’API cliente exige la permission de rôle `manage_settings` :
   `GET /api/v1/admin/theme` lit le brouillon et l’ensemble en vigueur, `PUT /api/v1/admin/theme/draft` enregistre le brouillon,
   `GET /api/v1/admin/theme/draft/stylesheet` renvoie la feuille de style du brouillon pour l’aperçu, et `POST /api/v1/admin/theme/publish`
-  et `POST /api/v1/admin/theme/restore` publient. Les publications sont enregistrées dans le journal d’audit (`setting_changed`, cible
+  et `POST /api/v1/admin/theme/restore` publient. Les publications sont consignées dans le journal d’audit (`setting_changed`, cible
   `theme`).
 
 ```sh

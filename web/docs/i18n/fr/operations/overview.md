@@ -84,10 +84,11 @@ Le binaire publié et l’image de conteneur contiennent tous les adaptateurs du
    de débit et les réponses aux écritures renvoyées. La file des jobs reste dans
    PostgreSQL, ou passe à Google Cloud Tasks ([Cloud Tasks](running.md#cloud-tasks)).
 
-<!-- source: ways-to-deploy eeb6d182d4dc -->
+<!-- source: ways-to-deploy 29f149be6aef -->
 ## Façons de déployer
 
 - **[Docker Compose](deploy-docker-compose.md)** sur une seule machine : la première étape, ou la deuxième avec PostgreSQL et un bucket.
+- **[Ansible](deploy-ansible.md)** sur un seul VPS sans conteneurs : le binaire de la version comme service systemd.
 - **[Google Cloud](deploy-google-cloud.md)** : `role = all` sur Cloud Run, PostgreSQL comme Neon, médias dans Cloud Storage, Cloud
   Tasks pour les jobs et Pub/Sub pour le flux, sans aucune instance en marche tant que personne n’utilise le serveur.
 - **[AWS](deploy-aws.md)** : `role = all` sur ECS Fargate, PostgreSQL comme Neon, médias dans S3, jobs dans la base de données et SNS
