@@ -1,17 +1,15 @@
 name: UI preview cleanup
 
-# Deletes the Previews pr-<number> of the UI preview's Worker my-ui whose pull requests are closed or merged
-# (ADR-0165 §2), with `scripts/ui-preview.sh cleanup`: it lists the Previews of the Worker through the Cloudflare API
-# and asks GitHub for the state of each pull request. It runs when a pull request closes, and once every 24 hours and
-# on demand for any it missed. pull_request_target, the schedule, and workflow_dispatch all run main's workflow and
+# Deletes the Previews pr-<number> of the UI preview's Worker my-ui whose pull requests are closed or merged (ADR-0165
+# §2), once every 24 hours and on demand, with `scripts/ui-preview.sh cleanup`: it lists the Previews of the Worker
+# through the Cloudflare API and asks GitHub for the state of each pull request. It uses no pull_request_target, which
+# GitHub blocks on public repositories by default. A scheduled run and workflow_dispatch both run main's workflow and
 # script in the environment `doc-site` (deployment refs: main and the tags v*), which holds the secret
 # CLOUDFLARE_API_TOKEN and the variable CLOUDFLARE_ACCOUNT_ID. It never checks out or downloads anything of a pull
 # request, and the token of GitHub reads pull requests only. Run it with the input `dry-run` to list what it would
 # delete without deleting anything.
 
 on:
-  pull_request_target:
-    types: [closed]
   schedule:
     - cron: "17 4 * * *"
   workflow_dispatch:
@@ -29,9 +27,6 @@ concurrency:
 
 jobs:
   cleanup:
-    # The environment admits main's ref, which pull_request_target has for a pull request into main; the schedule
-    # deletes the Previews of the others.
-    if: github.event_name != 'pull_request_target' || github.event.pull_request.base.ref == 'main'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: doc-site
