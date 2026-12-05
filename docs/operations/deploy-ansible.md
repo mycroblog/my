@@ -204,7 +204,9 @@ Each part is an option of its own, and every one listens on the loopback only.
 - **`my_prometheus: true`** installs Prometheus from the distribution on `127.0.0.1:9090`, sets
   `metrics_exporter = prometheus`, and scrapes each service of `my` under the job `my`, with the alert rules of
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) at the release's tag
-  ([alerts](alerts.md)). Routing the alerts to people (Alertmanager) is left to you; Prometheus and Grafana show the firing ones.
+  ([alerts](alerts.md)). Prometheus and Grafana show the firing ones. To route them to people, run an Alertmanager of
+  your own and list it in a file of `/etc/prometheus/alertmanagers.d/*.yml`, such as `- targets: ["127.0.0.1:9093"]`,
+  which Prometheus reads again by itself, without a restart.
   Prometheus also reads your own scrape configs from `/etc/prometheus/scrape.d/*.yml` and rule files from
   `/etc/prometheus/rules.d/*.yml`, which the role leaves alone; a run fails when Prometheus would refuse one. Prometheus
   reads them when it restarts (`sudo systemctl restart prometheus`). For node exporter, installed by you:
