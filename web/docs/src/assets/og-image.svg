@@ -1,5 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-<!-- SPDX-License-Identifier: AGPL-3.0-only -->
+<!-- SPDX-License-Identifier: CC-BY-4.0 -->
 <!-- The og:image of the documentation site: the "my" wordmark of the design system (src/assets/wordmark-light.svg) centred on white.
      scripts/docs-og-image.sh renders it to public/og-image.png, which is committed. -->
 <rect x="0" y="0" width="1200" height="630" fill="#FFFFFF"/>

@@ -1092,7 +1092,7 @@ function MarkPlace({ as, children }: { as: ReactElement<{ className?: unknown }>
 
 /**
  * The mark at the top of the rail, a link to the app's start: the wordmark in its version for light and for dark, or
- * the instance's own logo in its place.
+ * the instance's own logo in its place, with its dark logo on dark backgrounds when it has one.
  */
 export function FrameMark({
   href,
@@ -1100,6 +1100,7 @@ export function FrameMark({
   light,
   dark,
   logo,
+  logoDark,
 }: {
   href: string;
   label: string;
@@ -1107,12 +1108,21 @@ export function FrameMark({
   dark: string;
   /** The instance's own logo, which takes the mark's place (ADR-0059 §8). */
   logo?: string | undefined;
+  /** The instance's logo for dark backgrounds, shown there in place of `logo` (ADR-0059 §8). */
+  logoDark?: string | undefined;
 }) {
   const s = frame();
   return (
     <MarkPlace as={<Link href={href} aria-label={label} />}>
       {logo !== undefined && logo !== "" ? (
-        <img className={s.logo()} src={logo} alt="" />
+        logoDark !== undefined && logoDark !== "" ? (
+          <>
+            <Box only="light" as={<img className={s.logo()} src={logo} alt="" />} />
+            <Box only="dark" as={<img className={s.logo()} src={logoDark} alt="" />} />
+          </>
+        ) : (
+          <img className={s.logo()} src={logo} alt="" />
+        )
       ) : (
         <>
           <Box only="light" as={<img className={s.markImage()} src={light} alt="" />} />

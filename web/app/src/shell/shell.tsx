@@ -287,7 +287,7 @@ function CallSlot({ call, onOpen }: { call: Call; onOpen: (href: string) => void
   );
 }
 
-/** The mark of the rail: the instance's own logo, else the built-in wordmark, named by the instance. */
+/** The mark of the rail: the instance's own logos, else the built-in wordmark, named by the instance. */
 function Mark({ instance, serverName }: { instance: Instance | undefined; serverName: string }) {
   return (
     <FrameMark
@@ -296,6 +296,7 @@ function Mark({ instance, serverName }: { instance: Instance | undefined; server
       light={wordmarkLight}
       dark={wordmarkDark}
       logo={instance?.logo?.svg_url}
+      logoDark={instance?.logo_dark?.svg_url}
     />
   );
 }
