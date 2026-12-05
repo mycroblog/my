@@ -62,11 +62,14 @@ variable "noncurrent_version_days" {
   }
 }
 
+# Every upload is in it, as the database is the rest: a plan that would delete it fails, as the database's does.
 resource "aws_s3_bucket" "media" {
   bucket = var.bucket_name
 
   lifecycle {
     enabled = !var.existing_bucket
+
+    prevent_destroy = true
   }
 }
 

@@ -30,5 +30,9 @@ module "blob" {
 | `secret_env` | Empty: no access key, the role is used |
 | `permissions` | Reading, writing, and deleting objects and stopping a multipart upload, under the prefix; listing the whole bucket, so that a missing object is a 404 |
 
+## Removing or moving the bucket
+
+The bucket this module creates has `prevent_destroy`: a plan that would delete it fails, whether through a new `bucket_name`, `existing_bucket`, or another kind of media. To keep the bucket and stop managing it, as when moving to `existing_bucket = true`, take it out of the state first with a `removed` block, or `tofu state rm`, of the bucket's resource. To delete it, copy what you keep, empty it, and take it out of the state the same way before deleting it in AWS.
+
 Versioning protects against a mistake, not against losing the account: keep a copy of the bucket in another account too
 ([Backup and restore](../../../../../docs/operations/backup.md#media-in-a-bucket)).
