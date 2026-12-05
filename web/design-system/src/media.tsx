@@ -168,11 +168,10 @@ function usePreviewed() {
 }
 
 /**
- * Whether a GIF moves, and the ref of its player, which plays when it may move from then on (its post hovered) and
- * stops on its first frame when it may no longer; whether it starts playing is its `autoPlay`.
+ * The ref of a GIF's player, which plays when it may move from then on (`moves`, its post hovered) and stops on its
+ * first frame when it may no longer; whether it starts playing is its `autoPlay`.
  */
-function useMovingGif() {
-  const moves = useImagesMove();
+function useMovingGif(moves: boolean) {
   const ref = useRef<HTMLVideoElement>(null);
   const was = useRef(moves);
   useEffect(() => {
@@ -187,7 +186,7 @@ function useMovingGif() {
     player.pause();
     player.currentTime = 0;
   }, [moves]);
-  return { moves, ref };
+  return ref;
 }
 
 /** One picture of the grid: what it draws, what pressing it does, and its marks. */
@@ -206,7 +205,8 @@ function Cell({
   const s = grid();
   const previewed = usePreviewed();
   const [playing, setPlaying] = useState(false);
-  const gif = useMovingGif();
+  const gifMoves = useImagesMove();
+  const gifPlayer = useMovingGif(gifMoves);
   const named =
     item.alt === "" ? t("media.open", { kind }) : t("media.open_described", { kind, description: item.alt });
   // Covered, nothing of the picture loads (neither the image nor a video's poster): its blurhash stands in for it.
@@ -257,14 +257,14 @@ function Cell({
       <Box
         as={
           <video
-            ref={gif.ref}
+            ref={gifPlayer}
             src={item.href}
             poster={item.src}
             aria-label={item.alt === "" ? undefined : item.alt}
             muted
             loop
             playsInline
-            autoPlay={gif.moves}
+            autoPlay={gifMoves}
           />
         }
         display="block"
