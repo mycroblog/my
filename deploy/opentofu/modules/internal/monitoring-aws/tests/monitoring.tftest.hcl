@@ -306,3 +306,16 @@ run "the_alarms_of_a_service_and_of_rds_can_be_turned_off" {
     error_message = "a disabled alert must leave out every alarm of its name, and no connections limit no connections alarm"
   }
 }
+
+run "the_alarms_are_named_from_name" {
+  command = plan
+
+  variables {
+    name = "tenant-a"
+  }
+
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.alert["MyTargetDown"].alarm_name == "tenant-a-MyTargetDown"
+    error_message = "two deployments in one region must not share an alarm's name"
+  }
+}

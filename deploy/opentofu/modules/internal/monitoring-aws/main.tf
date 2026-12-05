@@ -439,7 +439,8 @@ resource "aws_synthetics_canary" "ready" {
 resource "aws_cloudwatch_metric_alarm" "alert" {
   for_each = local.enabled_alarms
 
-  alarm_name          = each.key
+  # Named from name, as the topic and the canary are: alarm names are unique in an account and a region.
+  alarm_name          = "${var.name}-${each.key}"
   alarm_description   = "Severity: ${each.value.severity}. Runbook: ${try(each.value.platform, false) ? local.rds_runbook : "${local.runbook}#${lower(try(each.value.alert, each.key))}"}"
   comparison_operator = each.value.comparison
   threshold           = each.value.threshold
