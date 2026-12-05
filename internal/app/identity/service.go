@@ -186,6 +186,10 @@ type Service struct {
 	// recordedUses are the token families whose use this process recorded or found recorded,
 	// until it looks at the throttle again (recordTokenUse).
 	recordedUses tokenUses
+
+	// bearerStates are the states of users' accounts that AuthenticateBearer read, for
+	// BearerAccountStateTTL.
+	bearerStates bearerAccountStates
 }
 
 // NewService returns a Service on d.

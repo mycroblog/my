@@ -722,11 +722,14 @@ func (s *Service) UserAccess(ctx context.Context, userID string) (Access, error)
 	if err != nil {
 		return Access{}, err
 	}
-	return s.accessOf(ctx, userID, facts)
+	return s.accessOf(ctx, userID, facts, s.readAccountState)
 }
 
-// accessOf is UserAccess of a user whose access facts were read already.
-func (s *Service) accessOf(ctx context.Context, userID string, facts AccessFacts) (Access, error) {
+// accessOf is UserAccess of a user whose access facts were read already, with the state of the
+// user's local account from state.
+func (s *Service) accessOf(ctx context.Context, userID string, facts AccessFacts,
+	state func(ctx context.Context, userID string) (bearerAccountState, error),
+) (Access, error) {
 	out := Access{Registration: identity.RegistrationApproved, EmailVerificationRequired: s.d.RequireEmailVerification, EmailVerified: true}
 	if facts.Registration != "" {
 		out.Registration = facts.Registration
@@ -737,13 +740,11 @@ func (s *Service) accessOf(ctx context.Context, userID string, facts AccessFacts
 	if s.d.Accounts == nil {
 		return out, nil
 	}
-	life, err := s.d.Accounts.UserLifecycle(ctx, userID)
-	switch {
-	case errors.Is(err, account.ErrNotFound):
-		return out, nil
-	case err != nil:
-		return Access{}, err
+	st, err := state(ctx, userID)
+	if err != nil || !st.found {
+		return out, err
 	}
+	life := st.life
 	out.AccountID, out.AccountActive = life.AccountID, life.Active()
 	if life.DeletionScheduled() {
 		out.DeletionDueAt = life.DeletionDueAt
@@ -757,9 +758,7 @@ func (s *Service) accessOf(ctx context.Context, userID string, facts AccessFacts
 		}
 		out.DeletionDate = DeletionDateText(due, prefs.TimeZone)
 	}
-	if out.LoginRestricted, err = s.loginRestricted(ctx, life.AccountID); err != nil {
-		return Access{}, err
-	}
+	out.LoginRestricted = st.restricted
 	return out, nil
 }
 
