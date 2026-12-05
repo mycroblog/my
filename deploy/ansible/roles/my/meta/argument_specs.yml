@@ -74,6 +74,12 @@ argument_specs:
         type: str
         no_log: true
         description: The master key of Meilisearch, at least 16 bytes (openssl rand -base64 32). Keep it in Ansible Vault.
+      my_sfu:
+        type: bool
+        description: Run voice chat with the server's own media node (voice = sfu) as three services, web, worker and sfu. Needs my_postgres and my_caddy.
+      my_sfu_public_ip:
+        type: str
+        description: The public address of the host, which the media node gives the browsers. The address of the default route by default.
       my_postgres:
         type: bool
         description: Install PostgreSQL on the host and run the database there instead of SQLite. Choose it before the first run.

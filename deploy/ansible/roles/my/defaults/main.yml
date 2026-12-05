@@ -35,6 +35,9 @@ my_meilisearch_sha256:
 my_meilisearch_dir: /var/lib/meilisearch
 my_meilisearch_master_key: ""
 
+my_sfu: false
+my_sfu_public_ip: "{{ ansible_facts.default_ipv4.address | default('') }}"
+
 my_postgres: false
 my_postgres_version: 18
 my_postgres_database: my

@@ -1,6 +1,6 @@
 # {{ ansible_managed }}
 [Unit]
-Description=my, the mycroblog server
+Description=my, the mycroblog server{{ ' (role ' ~ unit.role ~ ')' if unit.role is defined else '' }}
 Wants=network-online.target
 After=network-online.target{{ ' postgresql.service' if my_postgres else '' }}{{ ' garage.service' if my_garage else '' }}{{ ' valkey-server.service' if my_valkey else '' }}{{ ' meilisearch.service' if my_meilisearch else '' }}
 
@@ -8,6 +8,9 @@ After=network-online.target{{ ' postgresql.service' if my_postgres else '' }}{{ 
 User={{ my_user }}
 Group={{ my_user }}
 EnvironmentFile={{ my_config_dir }}/my.env
+{% if unit.role is defined %}
+Environment=MY_ROLE={{ unit.role }} MY_LISTEN={{ unit.listen }}
+{% endif %}
 WorkingDirectory={{ my_data_dir }}
 ExecStart={{ my_install_dir }}/current/my serve
 Restart=always

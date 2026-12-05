@@ -59,7 +59,6 @@
     - { path: "{{ my_config_dir }}/credentials", group: "{{ my_user }}", mode: "0750" }
     - { path: "{{ my_data_dir }}", owner: "{{ my_user }}", group: "{{ my_user }}", mode: "0750" }
     - { path: "{{ my_backup_dir }}", mode: "0700" }
-    - { path: /etc/systemd/system/my.service.d, mode: "0755" }
 
 - name: Download the release, checked against its SHA256SUMS
   ansible.builtin.get_url:
@@ -157,11 +156,38 @@
     dest: /usr/local/sbin/my
     mode: "0755"
 
-- name: Install the unit
+- name: Check the options that voice chat needs
+  ansible.builtin.assert:
+    that: [my_postgres, my_caddy, my_sfu_public_ip | length > 0]
+    fail_msg: my_sfu needs my_postgres and my_caddy, and my_sfu_public_ip when the host has no default route.
+    quiet: true
+  when: my_sfu
+
+- name: Install the units
   ansible.builtin.template:
     src: my.service.j2
-    dest: /etc/systemd/system/my.service
+    dest: "/etc/systemd/system/{{ unit.name }}.service"
     mode: "0644"
+  loop: "{{ my_units }}"
+  loop_control:
+    loop_var: unit
+    label: "{{ unit.name }}"
+  notify: Restart my
+
+- name: Stop the services that the options no longer use
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ my_unit_names | difference(my_units | map(attribute='name')) }}"
+  when: ansible_facts.services is not defined or (item ~ '.service') in ansible_facts.services
+  failed_when: false
+
+- name: Remove the units that the options no longer use
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service"
+    state: absent
+  loop: "{{ my_unit_names | difference(my_units | map(attribute='name')) }}"
   notify: Restart my
 
 - name: Check the configuration with the release
@@ -182,8 +208,9 @@
 # Also after an upgrade that failed and was rolled back to the release that still runs.
 - name: Leave the maintenance mode
   ansible.builtin.file:
-    path: /etc/systemd/system/my.service.d/maintenance.conf
+    path: "/etc/systemd/system/{{ item }}.service.d/maintenance.conf"
     state: absent
+  loop: "{{ my_unit_names }}"
   notify: Restart my
 
 - name: Restart my if anything changed
@@ -191,10 +218,13 @@
 
 - name: Start my
   ansible.builtin.systemd_service:
-    name: my
+    name: "{{ item.name }}"
     enabled: true
     state: started
     daemon_reload: true
+  loop: "{{ my_units }}"
+  loop_control:
+    label: "{{ item.name }}"
 
 - name: Install Caddy
   ansible.builtin.include_tasks: caddy.yml
@@ -208,3 +238,22 @@
   retries: "{{ my_readyz_retries }}"
   delay: 5
   changed_when: false
+
+- name: Wait for /readyz of the worker and the media node
+  ansible.builtin.command:
+    argv: [curl, -fsS, "http://{{ item.listen }}/readyz"]
+  loop: "{{ my_units[1:] }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: my_readyz_more
+  until: my_readyz_more.rc == 0
+  retries: "{{ my_readyz_retries }}"
+  delay: 5
+  changed_when: false
+
+- name: Say which ports the media node needs
+  ansible.builtin.debug:
+    msg: >-
+      Open UDP {{ my_config_all.voice_sfu_udp_port | default(7882) }} and TCP {{ my_config_all.voice_sfu_tcp_port | default(7881) }}
+      to the internet: the browsers send the audio to {{ my_sfu_public_ip }} there.
+  when: my_sfu

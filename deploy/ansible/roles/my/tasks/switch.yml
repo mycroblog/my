@@ -5,20 +5,35 @@
 - name: Upgrade from the running release
   when: my_current.stat.exists
   block:
+    - name: Create the drop-in directories
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item.name }}.service.d"
+        state: directory
+        mode: "0755"
+      loop: "{{ my_units }}"
+      loop_control:
+        label: "{{ item.name }}"
+
     - name: Switch to the maintenance mode
       ansible.builtin.copy:
-        dest: /etc/systemd/system/my.service.d/maintenance.conf
+        dest: "/etc/systemd/system/{{ item.name }}.service.d/maintenance.conf"
         content: |
           # Managed by Ansible: the playbook upgrades my to {{ my_tag }} and removes this file when it is done.
           [Service]
           Environment=MY_MAINTENANCE=true
         mode: "0644"
+      loop: "{{ my_units }}"
+      loop_control:
+        label: "{{ item.name }}"
 
     - name: Restart in the maintenance mode
       ansible.builtin.systemd_service:
-        name: my
+        name: "{{ item.name }}"
         state: restarted
         daemon_reload: true
+      loop: "{{ my_units }}"
+      loop_control:
+        label: "{{ item.name }}"
 
     - name: Wait for the maintenance mode
       ansible.builtin.command:

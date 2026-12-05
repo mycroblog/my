@@ -67,6 +67,8 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_meilisearch_master_key` | none | With `my_meilisearch`: the master key, at least 16 bytes (`openssl rand -base64 32`). Keep it in Ansible Vault |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` and its checksums | The release of Meilisearch, and the SHA-256 of its binary for `amd64` and `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | The database of Meilisearch |
+| `my_sfu` | `false` | `true` runs voice chat with the server's own media node ([Voice chat](#voice-chat)). Needs `my_postgres` and `my_caddy` |
+| `my_sfu_public_ip` | the address of the default route | The public address of the host, which the media node gives the browsers |
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
 | `my_postgres_database` | `my` | The name of the database |
@@ -145,6 +147,21 @@ variable. To use a PostgreSQL server elsewhere instead, leave `my_postgres` fals
 `my_config` and `database_url` in `my_secrets`; back that database up yourself before each upgrade
 ([Backing up](database.md#backing-up)).
 
+## Voice chat
+
+With `my_sfu: true`, the server runs as three services of the same binary and configuration, as `compose.sfu.yaml`
+does ([Voice chat](voice.md)): `my` with `role = web` on `127.0.0.1:8080`, `my-worker` with `role = worker` on
+`127.0.0.1:8081`, and `my-sfu` with `role = sfu` on `127.0.0.1:8082`. The run sets `voice = sfu`,
+`voice_sfu_public_ip`, and `stream = postgres` (or keeps `stream = valkey` with `my_valkey`), and Caddy passes
+`/voice/sfu` to the media node and every other request to `my`. It needs `my_postgres` and `my_caddy`, and refuses to run
+without them.
+
+Open UDP 7882 and TCP 7881 to the internet besides 80 and 443 (`voice_sfu_udp_port` and `voice_sfu_tcp_port`); the run
+prints the ports at its end. When the host is behind NAT, or its default route is not its public address, set
+`my_sfu_public_ip`. An upgrade puts all three services in the maintenance mode, and each has 35 seconds to stop, which
+covers the media node's drain of its rooms ([Drain a node for a deploy](voice.md#drain-a-node-for-a-deploy)).
+Turning `my_sfu` off again stops and removes `my-worker` and `my-sfu`.
+
 ## Media in Amazon S3 or Google Cloud Storage
 
 A bucket of a cloud needs no variable of its own: its settings go through `my_config` and `my_secrets`, and what the
@@ -195,7 +212,7 @@ the host's directories.
 | `/opt/my/releases/<version>/` | Each installed release, with its archive next to it |
 | `/var/backups/my/` | The archives that upgrades take |
 
-The server logs to the journal: `journalctl -u my`.
+The server logs to the journal: `journalctl -u my` (and `-u my-worker`, `-u my-sfu` with `my_sfu`).
 
 ## Upgrade
 

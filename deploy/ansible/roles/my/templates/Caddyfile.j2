@@ -1,4 +1,11 @@
 # {{ ansible_managed }}
 {{ my_host }} {
-	reverse_proxy {{ my_upstream }}
+{% if my_sfu %}
+	handle /voice/sfu {
+		reverse_proxy {{ my_units[2].listen }}
+	}
+{% endif %}
+	handle {
+		reverse_proxy {{ my_upstream }}
+	}
 }
