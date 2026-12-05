@@ -718,11 +718,19 @@ type AccessFacts struct {
 // UserAccess returns what a user may do. A user without a registration state (created with
 // the CLI) is approved.
 func (s *Service) UserAccess(ctx context.Context, userID string) (Access, error) {
-	out := Access{Registration: identity.RegistrationApproved, EmailVerificationRequired: s.d.RequireEmailVerification, EmailVerified: true}
 	facts, err := s.d.Repository.FindAccessFacts(ctx, userID)
 	if err != nil {
 		return Access{}, err
 	}
+	return s.accessOf(ctx, userID, facts, s.readAccountState)
+}
+
+// accessOf is UserAccess of a user whose access facts were read already, with the state of the
+// user's local account from state.
+func (s *Service) accessOf(ctx context.Context, userID string, facts AccessFacts,
+	state func(ctx context.Context, userID string) (bearerAccountState, error),
+) (Access, error) {
+	out := Access{Registration: identity.RegistrationApproved, EmailVerificationRequired: s.d.RequireEmailVerification, EmailVerified: true}
 	if facts.Registration != "" {
 		out.Registration = facts.Registration
 	}
@@ -732,19 +740,16 @@ func (s *Service) UserAccess(ctx context.Context, userID string) (Access, error)
 	if s.d.Accounts == nil {
 		return out, nil
 	}
-	life, err := s.d.Accounts.UserLifecycle(ctx, userID)
-	switch {
-	case errors.Is(err, account.ErrNotFound):
-		return out, nil
-	case err != nil:
-		return Access{}, err
+	st, err := state(ctx, userID)
+	if err != nil || !st.found {
+		return out, err
 	}
-	out.AccountID, out.AccountActive = life.AccountID, life.Active()
-	if life.DeletionScheduled() {
-		out.DeletionDueAt = life.DeletionDueAt
+	out.AccountID, out.AccountActive = st.accountID, st.active
+	if st.deletionDueAt != nil {
+		out.DeletionDueAt = st.deletionDueAt
 	}
-	if life.Deactivated() {
-		due := life.DeactivationDueAt()
+	if st.deactivated {
+		due := st.deactivationDueAt
 		out.Deactivated, out.DeletionDueAt = true, &due
 		prefs, err := s.d.Repository.FindPreferences(ctx, userID)
 		if err != nil && !errors.Is(err, ErrNotFound) {
@@ -752,9 +757,7 @@ func (s *Service) UserAccess(ctx context.Context, userID string) (Access, error)
 		}
 		out.DeletionDate = DeletionDateText(due, prefs.TimeZone)
 	}
-	if out.LoginRestricted, err = s.loginRestricted(ctx, life.AccountID); err != nil {
-		return Access{}, err
-	}
+	out.LoginRestricted = st.restricted
 	return out, nil
 }
 

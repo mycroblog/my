@@ -296,3 +296,57 @@ func oauthRepoDisablement(t *testing.T, r *identityRepo) {
 		t.Errorf("ListOAuthClients = %+v, %v; want the client that is not deleted", list, err)
 	}
 }
+
+// oauthRepoBearerAccess checks that FindBearerTokenByAccessHash reads the access facts of the
+// token's user with the token, as FindAccessFacts returns them, at every step of a registration and
+// for each user apart.
+func oauthRepoBearerAccess(t *testing.T, r *identityRepo) {
+	ctx := t.Context()
+	alice, bob := r.user(t), r.user(t)
+	c := r.oauthClient(t, alice)
+	aliceTok, bobTok := r.token(t, c.ID, alice), r.token(t, c.ID, bob)
+	want := func(tok identity.AccessToken, want appidentity.AccessFacts, step string) {
+		t.Helper()
+		facts, err := r.h.Identity.FindAccessFacts(ctx, tok.UserID)
+		if err != nil || facts != want {
+			t.Fatalf("FindAccessFacts(%s) = %+v, %v; want %+v", step, facts, err, want)
+		}
+		got, err := r.h.Identity.FindBearerTokenByAccessHash(ctx, tok.AccessTokenHash)
+		if err != nil || got.Token.ID != tok.ID || got.Access != want {
+			t.Errorf("FindBearerTokenByAccessHash(%s) = token %s, access %+v, %v; want token %s, access %+v", step, got.Token.ID, got.Access, err, tok.ID, want)
+		}
+	}
+	// A user created with the CLI has neither a registration state nor an address.
+	want(aliceTok, appidentity.AccessFacts{}, "without a state or an address")
+	r.apply(t, alice, identity.RegistrationPending)
+	want(aliceTok, appidentity.AccessFacts{Registration: identity.RegistrationPending}, "pending without an address")
+	e := r.email(t, alice, "Alice@Example.com")
+	facts := appidentity.AccessFacts{Registration: identity.RegistrationPending, HasEmail: true, Email: e.Address}
+	want(aliceTok, facts, "pending with an unverified address")
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		return r.h.Identity.InsertEmailVerification(ctx, tx, identity.EmailVerification{EmailAddressID: e.ID, VerifiedAt: r.clock.Now()})
+	})
+	facts.EmailVerified = true
+	want(aliceTok, facts, "pending with a verified address")
+	for _, state := range []identity.RegistrationState{identity.RegistrationApproved, identity.RegistrationRejected} {
+		r.clock.Advance(time.Second)
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+			return r.h.Identity.UpsertRegistrationState(ctx, tx, identity.UserRegistrationState{UserID: alice, State: state, Since: r.clock.Now()})
+		})
+		facts.Registration = state
+		want(aliceTok, facts, string(state))
+	}
+	// Another user's token carries that user's facts, not alice's.
+	want(bobTok, appidentity.AccessFacts{}, "another user without a state or an address")
+	r.email(t, bob, "bob@example.com")
+	want(bobTok, appidentity.AccessFacts{HasEmail: true, Email: "bob@example.com"}, "another user with an unverified address")
+	want(aliceTok, facts, "alice after bob's address")
+	// A revoked token still carries its user's facts with its state.
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		_, err := r.h.Identity.InsertTokenRevocation(ctx, tx, identity.TokenRevocation{TokenID: aliceTok.ID, Reason: identity.TokenRevokedUser, RevokedAt: r.clock.Now()})
+		return err
+	})
+	if got, err := r.h.Identity.FindBearerTokenByAccessHash(ctx, aliceTok.AccessTokenHash); err != nil || !got.State.Revoked || got.Access != facts {
+		t.Errorf("FindBearerTokenByAccessHash(revoked) = state %+v, access %+v, %v; want revoked with %+v", got.State, got.Access, err, facts)
+	}
+}

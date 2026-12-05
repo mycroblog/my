@@ -112,7 +112,8 @@ FROM oauth_access_tokens t
 WHERE t.access_token_hash = $1;
 
 -- GetBearerTokenByAccessHash is GetAccessTokenByAccessHash with the public client_id and the
--- registration of the token's client, for the authentication of a client API request.
+-- registration of the token's client, and what GetUserAccessFacts reads of the token's user, for
+-- the authentication of a client API request in one statement.
 -- name: GetBearerTokenByAccessHash :one
 SELECT t.id, t.family_id, t.oauth_client_id, t.user_id, t.access_token_hash, t.refresh_token_hash, t.scope,
   t.rotated_from_token_id, t.issued_at, t.expires_at, t.refresh_expires_at,
@@ -122,9 +123,14 @@ SELECT t.id, t.family_id, t.oauth_client_id, t.user_id, t.access_token_hash, t.r
     WHERE d.oauth_client_id = t.oauth_client_id AND NOT EXISTS (SELECT 1 FROM oauth_client_disablement_lifts l WHERE l.disablement_id = d.id)
   ) AS client_disabled,
   EXISTS (SELECT 1 FROM oauth_client_deletions x WHERE x.oauth_client_id = t.oauth_client_id) AS client_deleted,
-  c.client_id AS client_public_id, c.registration AS client_registration
+  c.client_id AS client_public_id, c.registration AS client_registration,
+  s.state AS registration_state, e.id AS email_address_id, e.address AS email_address,
+  EXISTS (SELECT 1 FROM user_email_verifications v WHERE v.email_address_id = e.id) AS email_verified
 FROM oauth_access_tokens t
 JOIN oauth_clients c ON c.id = t.oauth_client_id
+LEFT JOIN user_registration_states s ON s.user_id = t.user_id
+LEFT JOIN user_primary_emails p ON p.user_id = t.user_id
+LEFT JOIN user_email_addresses e ON e.id = p.email_address_id
 WHERE t.access_token_hash = $1;
 
 -- AccessTokenByRefreshHash returns a token, whether it has a revocation, and whether its client is disabled

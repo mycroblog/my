@@ -41,15 +41,18 @@ type Bearer struct {
 // AuthenticateBearer authenticates the bearer access token of a client API request
 // (ADR-0019 §4). It fails with ErrInvalidAccessToken when the token is unknown, revoked, or
 // expired, and with ErrAccountUnavailable when the token is valid but its user cannot use the
-// app; the user's state is checked on every request, so that a token issued before a
-// moderator's decision stops working at once.
+// app. The token, its revocation, and the user's registration and email are read on every
+// request; the lifecycle state of the user's account and its login restriction are read at most
+// BearerAccountStateTTL before (ADR-0090 §19). A moderator's login restriction, a deactivation,
+// and a deletion revoke the user's tokens in their transaction, so they still refuse the next
+// request.
 func (s *Service) AuthenticateBearer(ctx context.Context, accessToken string) (Bearer, error) {
 	bt, err := s.authenticateBearerToken(ctx, accessToken)
 	if err != nil {
 		return Bearer{}, err
 	}
 	tok := bt.Token
-	access, err := s.UserAccess(ctx, tok.UserID)
+	access, err := s.accessOf(ctx, tok.UserID, bt.Access, s.bearerAccountState)
 	if err != nil {
 		return Bearer{}, err
 	}

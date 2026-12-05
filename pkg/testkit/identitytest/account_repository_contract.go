@@ -27,7 +27,7 @@ import (
 // accounts and of the accounts of a domain; and the reads inside a transaction. Of the identity
 // repository: users, password credentials with their removal, sessions with their revocations
 // and activity, TOTP enrollments with their recovery codes used once, passkeys with their
-// revocations, the OAuth clients, grants, codes, and tokens (with the disablement of a client and
+// revocations, the OAuth clients, grants, codes, and tokens read with their users' access facts (with the disablement of a client and
 // the revocation of its tokens), the data exports and CSV imports with their results recorded
 // once, the email suppressions derived from the failures and lifts, the service closure emails
 // recorded once per user, and the reads inside a transaction. The use cases on top of it
@@ -56,6 +56,7 @@ func AccountRepositoryContract(t *testing.T, newHarness AccountFactory) {
 		{"LocksTheSignInMethodsOfAUser", identityRepoLocksSignInMethods},
 		{"KeepsOAuthClientsAndTokens", oauthRepoClients},
 		{"DisablesOAuthClientsAndRevokesTheirTokens", oauthRepoDisablement},
+		{"FindsBearerTokensWithTheirUsersAccessFacts", oauthRepoBearerAccess},
 		{"KeepsDataExports", dataRepoExports},
 		{"KeepsDataImports", dataRepoImports},
 		{"DerivesEmailSuppressions", emailRepoSuppressions},

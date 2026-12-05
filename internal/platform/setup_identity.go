@@ -124,6 +124,7 @@ func (a *App) setUpIdentity(cfg *config.Config, repo identity.Repository) error 
 		WebOrigin:       cfg.WebOrigin,
 		MailSite:        a.mailSite,
 	})
+	a.Identity.RegisterAccountStateHooks(a.Projectors)
 	// The dynamically registered clients that nobody uses are deleted (ADR-0090 §1).
 	a.Identity.RegisterClientJobs(a.Handlers, a.Scheduler)
 	a.Identity.RegisterMailJobs(a.Handlers)
