@@ -465,7 +465,7 @@ when a new task fails its load balancer's check.
 
 ## AWS: unverified
 
-The modules for AWS test whether this contract holds on a second platform. `db-aws-rds`, `kv-aws-elasticache`, `kek-aws-kms`, `search-aws-opensearch`, and `translation-aws-translate` have never been applied.
+The modules for AWS test whether this contract holds on a second platform.
 
 `app-aws-ecs` runs the released image as it is, with its secrets from ECS and its one-off commands as tasks, so nothing is known to be missing: `modules/app-aws-ecs/README.md` says what stays unverified and what it costs. Unlike Cloud Run it costs money while idle.
 
