@@ -34,15 +34,14 @@ Sous « Langue et région » :
 
 Ces deux réglages sont conservés avec votre compte, de sorte que chaque appareil sur lequel vous vous connectez les utilise ; « Identique au navigateur » suit le navigateur de chaque appareil.
 
-<!-- source: choosing-how-it-looks f52fc090cedf -->
+<!-- source: choosing-how-it-looks 63567ce880be -->
 ## Choisir son apparence
 
 Sous « Affichage » :
 
 - **« Clair ou sombre »** : « Identique à l’appareil », « Clair » ou « Sombre ». Il n’est conservé que sur cet appareil, pas avec votre compte, de sorte que chaque appareil peut avoir le sien.
+- **« Réduire les animations »** : « Identique à l’appareil », « Réduire » ou « Ne pas réduire ». Réduites, les écrans changent sans mouvement, et les GIF et les émojis personnalisés animés restent immobiles, sauf lorsque le pointeur survole leur publication ; l’avatar, l’image d’en-tête et les émojis d’un profil bougent toujours. Comme « Clair ou sombre », il n’est conservé que sur cet appareil.
 - **« Aperçus de liens dans les publications »** : « Grand » ou « Petit », la taille de la carte qui affiche un lien dans une publication.
-
-L’application suit le réglage de votre appareil pour réduire les animations : lorsqu’il est activé, les écrans changent sans mouvement, et les GIF et les émojis personnalisés animés restent immobiles.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Choisir ce par quoi commence une nouvelle publication

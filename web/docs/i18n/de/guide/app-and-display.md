@@ -34,15 +34,14 @@ Unter „Sprache und Region“:
 
 Diese beiden werden bei deinem Konto gespeichert, sodass jedes Gerät, auf dem du dich anmeldest, sie verwendet; „Wie der Browser“ folgt dem Browser jedes Geräts.
 
-<!-- source: choosing-how-it-looks f52fc090cedf -->
+<!-- source: choosing-how-it-looks 63567ce880be -->
 ## Das Aussehen wählen
 
 Unter „Anzeige“:
 
 - **„Hell oder dunkel“**: „Wie das Gerät“, „Hell“ oder „Dunkel“. Es wird nur auf diesem Gerät gespeichert, nicht bei deinem Konto, sodass jedes Gerät sein eigenes haben kann.
+- **„Bewegung reduzieren“**: „Wie das Gerät“, „Reduzieren“ oder „Nicht reduzieren“. Reduziert wechseln Bildschirme ohne Bewegung, und GIFs und animierte eigene Emojis bleiben stehen, außer solange der Zeiger über ihrem Beitrag liegt; Avatar, Titelbild und Emojis eines Profils bewegen sich weiter. Wie „Hell oder dunkel“ wird es nur auf diesem Gerät gespeichert.
 - **„Link-Vorschauen in Beiträgen“**: „Groß“ oder „Klein“, die Größe der Karte, die einen Link in einem Beitrag zeigt.
-
-Die App folgt der Einstellung deines Geräts zum Reduzieren von Bewegung: Ist sie eingeschaltet, wechseln Bildschirme ohne Bewegung, und GIFs und animierte eigene Emojis bleiben stehen.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Festlegen, womit ein neuer Beitrag beginnt

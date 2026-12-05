@@ -46,17 +46,15 @@ Em “Idioma e região”:
 Esses dois ficam guardados com a sua conta, então todo dispositivo em que você entra os usa; “Igual ao navegador” segue o
 navegador de cada dispositivo.
 
-<!-- source: choosing-how-it-looks f52fc090cedf -->
+<!-- source: choosing-how-it-looks 63567ce880be -->
 ## Escolhendo a aparência
 
 Em “Exibição”:
 
 - **“Claro ou escuro”**: “Igual ao dispositivo”, “Claro” ou “Escuro”. Fica guardado só neste dispositivo, não na sua conta,
   então cada dispositivo pode ter o seu.
+- **“Reduzir movimento”**: “Igual ao dispositivo”, “Reduzir” ou “Não reduzir”. Reduzido, as telas mudam sem se mover, e GIFs e emojis personalizados animados ficam parados, exceto enquanto o ponteiro está sobre a publicação; o avatar, a imagem de cabeçalho e os emojis de um perfil continuam se movendo. Como “Claro ou escuro”, fica guardado só neste dispositivo.
 - **“Prévias de links nas publicações”**: “Grande” ou “Pequena”, o tamanho do cartão que mostra um link em uma publicação.
-
-O app segue a configuração do seu dispositivo para reduzir movimento: com ela ativada, as telas mudam sem se mover, e GIFs e
-emojis personalizados animados ficam parados.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Escolhendo com o que uma nova publicação começa
