@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 金鑰加密金鑰除了放在 vault 中，也要與資料庫備份分開保存：還原後的資料庫需要它（[管理金鑰加密金鑰](key-management.md)）。
 
-<!-- source: variables 821d9dfa1085 -->
+<!-- source: variables f4b0ba4c979b -->
 ## 變數
 
 `my_version`、`my_host` 和 `my_kek` 是必要的；缺少它們時，執行會立即停止。
@@ -60,6 +60,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_meilisearch_master_key` | 無 | 搭配 `my_meilisearch`：主金鑰，至少 16 位元組（`openssl rand -base64 32`）。請把它存放在 Ansible Vault 中 |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` 與其檢查碼 | Meilisearch 的版本，以及它在 `amd64` 和 `arm64` 上的二進位檔的 SHA-256 |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | Meilisearch 的資料庫 |
+| `my_plugins` | `{}` | 要安裝的官方外掛，每個都附上它的 `/etc/default` 檔案中的環境變數（[外掛](#plugins)） |
 | `my_sfu` | `false` | `true` 會以伺服器自己的媒體節點執行語音聊天（[語音聊天](#voice-chat)）。需要 `my_postgres` 和 `my_caddy` |
 | `my_sfu_public_ip` | 預設路由的位址 | 主機的公開位址，媒體節點會把它提供給瀏覽器 |
 | `my_prometheus` | `false` | `true` 會安裝附有警示規則的 Prometheus（[監控](#monitoring)） |
@@ -114,6 +115,28 @@ my_config:
 設定 `my_valkey: true` 後，執行會從發行版安裝 Valkey，關閉它的 TCP 連接埠，讓它只監聽 Unix socket `/run/valkey/valkey-server.sock`，把使用者 `my` 加入可以使用該 socket 的群組，並設定 `kv = valkey`、`stream = valkey` 和 `valkey_url`。沒有密碼。
 
 設定 `my_meilisearch: true` 後，執行會安裝 `my_meilisearch_version` 的二進位檔並以 `my_meilisearch_sha256` 驗證，把它作為服務 `meilisearch` 以含主金鑰的正式環境模式執行在 `127.0.0.1:7700` 上，建立一把只能使用伺服器索引的金鑰（[Meilisearch](search-engines.md#meilisearch)），並用該金鑰設定 `search = meilisearch`。索引可以從資料庫重建（`sudo my search rebuild`，[全文檢索](search.md)），所以升級不會備份它。Meilisearch 的資料庫不會自己在另一個版本中開啟：變更 `my_meilisearch_version` 之前，請閱讀 Meilisearch 關於更新的說明，或清空 `my_meilisearch_dir` 並重建索引。
+
+<!-- source: plugins 007c03af5c16 -->
+## 外掛
+
+`my_plugins` 列出要在 Debian 13、Ubuntu 24.04 或 Ubuntu 26.04 上從 mycroblog/plugin 的 apt 套件庫（<https://plugins.mycroblog.dev/>）安裝的[官方外掛](plugins.md)。每個外掛附上它的 `/etc/default/<plugin>` 中的環境變數（從 vault 寫入），或是 `{}`：
+
+```yaml
+my_plugins:
+  my-media-libvips: {}
+  my-billing-neon:
+    NEON_API_KEY: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      ...
+    NEON_ORG_ID: org-example
+my_config:
+  media_image: plugin
+  plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+  billing_sources: plugin
+  plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
+```
+
+執行會安裝每個外掛的最新版本，在 `unix:///run/<plugin>/plugin.sock` 上啟動它，並把使用者 `my` 加入外掛的群組。讓伺服器使用外掛的設定請寫在 `my_config` 中。外掛說的是 my 某個版本的協定：變更 `my_version` 時，請用 `apt` 升級外掛，並以 `sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock` 檢查它。
 
 <!-- source: postgresql 347122673a25 -->
 ## PostgreSQL

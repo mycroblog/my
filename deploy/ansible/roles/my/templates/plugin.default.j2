@@ -1,0 +1,4 @@
+# {{ ansible_managed }}
+{% for key, value in ({'ARGS': '-address unix:///run/' ~ item.key ~ '/plugin.sock -socket-mode 0660'} | combine(item.value | default({}, true))) | dictsort %}
+{{ key }}="{{ value }}"
+{% endfor %}

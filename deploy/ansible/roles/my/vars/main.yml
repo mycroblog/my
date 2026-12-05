@@ -40,6 +40,7 @@ my_config_all: >-
                if my_garage else {})
      | combine({'tls': 'off', 'listen': my_upstream, 'trusted_proxies': '127.0.0.1, ::1'} if my_caddy else {})
      | combine(my_config) }}
+my_plugin_environment: "{{ my_plugins.values() | map('default', {}, true) | list | combine }}"
 my_database_url: "{{ 'postgres:///' ~ my_postgres_database ~ '?host=/var/run/postgresql' if my_postgres else my_data_dir ~ '/my.db' }}"
 # The Collector listens on 127.0.0.1 only, which the default endpoint, localhost, may not reach when it resolves to ::1.
 my_environment_all: >-

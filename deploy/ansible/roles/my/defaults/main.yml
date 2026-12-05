@@ -57,6 +57,8 @@ my_tempo_sha256:
   arm64: f5cf0c9b5369229917e11e80fa1f57606211ac02729200b96f6200fe83fa0f9f
 my_tempo_retention: 168h
 
+my_plugins: {}
+
 my_postgres: false
 my_postgres_version: 18
 my_postgres_database: my

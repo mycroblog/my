@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
 
-<!-- source: variables 821d9dfa1085 -->
+<!-- source: variables f4b0ba4c979b -->
 ## 変数
 
 `my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
@@ -60,6 +60,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_meilisearch_master_key` | なし | `my_meilisearch` のとき: マスターキー。16 バイト以上（`openssl rand -base64 32`）。Ansible Vault に入れてください |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` とそのチェックサム | Meilisearch のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | Meilisearch のデータベース |
+| `my_plugins` | `{}` | インストールする公式プラグイン。それぞれに `/etc/default` のファイルの環境変数を添えます（[プラグイン](#plugins)） |
 | `my_sfu` | `false` | `true` でサーバー自身のメディアノードを使って音声チャットを動かします（[音声チャット](#voice-chat)）。`my_postgres` と `my_caddy` が必要です |
 | `my_sfu_public_ip` | デフォルトルートのアドレス | ホストの公開アドレス。メディアノードがブラウザーに伝えます |
 | `my_prometheus` | `false` | `true` で Prometheus をアラートのルールとともにインストールします（[監視](#monitoring)） |
@@ -114,6 +115,28 @@ my_config:
 `my_valkey: true` にすると、実行は Valkey をディストリビューションからインストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。
 
 `my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。Meilisearch のデータベースは、別のバージョンではそのままでは開けません。`my_meilisearch_version` を変える前に、Meilisearch の更新についての説明を読むか、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
+
+<!-- source: plugins 007c03af5c16 -->
+## プラグイン
+
+`my_plugins` には、Debian 13、Ubuntu 24.04、Ubuntu 26.04 で mycroblog/plugin の apt リポジトリ（<https://plugins.mycroblog.dev/>）からインストールする[公式プラグイン](plugins.md)を書きます。それぞれには、vault から書く `/etc/default/<plugin>` の環境変数か、`{}` を添えます。
+
+```yaml
+my_plugins:
+  my-media-libvips: {}
+  my-billing-neon:
+    NEON_API_KEY: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      ...
+    NEON_ORG_ID: org-example
+my_config:
+  media_image: plugin
+  plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+  billing_sources: plugin
+  plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
+```
+
+実行はそれぞれの最新版をインストールし、`unix:///run/<plugin>/plugin.sock` で起動し、ユーザー `my` をプラグインのグループに加えます。サーバーにプラグインを使わせる設定は `my_config` に書いてください。プラグインは my のあるリリースのプロトコルを話します。`my_version` を変えたら `apt` でプラグインもアップグレードし、`sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock` で確かめてください。
 
 <!-- source: postgresql 347122673a25 -->
 ## PostgreSQL

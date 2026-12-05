@@ -67,6 +67,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_meilisearch_master_key` | none | With `my_meilisearch`: the master key, at least 16 bytes (`openssl rand -base64 32`). Keep it in Ansible Vault |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` and its checksums | The release of Meilisearch, and the SHA-256 of its binary for `amd64` and `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | The database of Meilisearch |
+| `my_plugins` | `{}` | The official plugins to install, each with the environment variables of its `/etc/default` file ([Plugins](#plugins)) |
 | `my_sfu` | `false` | `true` runs voice chat with the server's own media node ([Voice chat](#voice-chat)). Needs `my_postgres` and `my_caddy` |
 | `my_sfu_public_ip` | the address of the default route | The public address of the host, which the media node gives the browsers |
 | `my_prometheus` | `false` | `true` installs Prometheus with the alert rules ([Monitoring](#monitoring)) |
@@ -140,6 +141,32 @@ a key that can use only the server's index ([Meilisearch](search-engines.md#meil
 with that key. The index can be rebuilt from the database (`sudo my search rebuild`, [Full-text search](search.md)), so
 an upgrade does not back it up. Meilisearch's database does not open in another version by itself: before changing
 `my_meilisearch_version`, read Meilisearch's notes on updating, or empty `my_meilisearch_dir` and rebuild the index.
+
+## Plugins
+
+`my_plugins` names [the official plugins](plugins.md) to install from the apt repository of mycroblog/plugin
+(<https://plugins.mycroblog.dev/>), on Debian 13, Ubuntu 24.04, or Ubuntu 26.04. Each takes the environment variables of
+its `/etc/default/<plugin>`, written from the vault, or `{}`:
+
+```yaml
+my_plugins:
+  my-media-libvips: {}
+  my-billing-neon:
+    NEON_API_KEY: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      ...
+    NEON_ORG_ID: org-example
+my_config:
+  media_image: plugin
+  plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+  billing_sources: plugin
+  plugin_billing_address: unix:///run/my-billing-neon/plugin.sock
+```
+
+The run installs the newest version of each, starts it on `unix:///run/<plugin>/plugin.sock`, and adds the user `my` to
+the plugin's group. Set the settings that make the server use it in `my_config`. A plugin speaks the protocol of a
+release of my: upgrade it with `apt` when you change `my_version`, and check it with
+`sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock`.
 
 ## PostgreSQL
 
