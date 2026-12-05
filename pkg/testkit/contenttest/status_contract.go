@@ -71,6 +71,7 @@ func StatusRepositoryContract(t *testing.T, newHarness StatusFactory) {
 		{"KeepsADeletionOverAConcurrentRevision", statusDeletionWinsOverConcurrentRevision},
 		{"StoresConversationsAndMerges", statusStoresConversations},
 		{"ReadsPrivateMentions", statusReadsPrivateMentions},
+		{"InsertsTheMentionsOfANewStatus", statusInsertsMentions},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { tc.run(t, newStatusEnv(t, newHarness)) })
@@ -1563,8 +1564,16 @@ func statusStoresConversations(t *testing.T, e *StatusEnv) {
 		if err != nil || got != remote {
 			t.Errorf("EnsureConversation of a stored IRI = %+v, %v; want %+v", got, err, remote)
 		}
+		got, err = repo.EnsureConversation(ctx, tx, content.Conversation{ID: e.IDs.NewID(), URI: local.URI})
+		if err != nil || got != local {
+			t.Errorf("EnsureConversation of a stored local IRI = %+v, %v; want %+v", got, err, local)
+		}
 		return nil
 	})
+	// What EnsureConversation returned is what reads back.
+	if got, err := repo.FindConversation(ctx, remote.ID); err != nil || got != remote {
+		t.Errorf("FindConversation = %+v, %v; want %+v", got, err, remote)
+	}
 	if got, err := repo.FindConversation(ctx, local.ID); err != nil || got != local {
 		t.Errorf("FindConversation = %+v, %v; want %+v", got, err, local)
 	}

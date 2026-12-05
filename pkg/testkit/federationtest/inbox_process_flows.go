@@ -70,6 +70,7 @@ func InboxProcessingFlows(t *testing.T, newHarness InboxFactory) {
 		})
 	}
 	t.Run("OrderAndDuplicates", func(t *testing.T) { inboxOrderAndDuplicates(t, newHarness) })
+	t.Run("DecidesTheSameWhateverTheReads", func(t *testing.T) { inboxSameWhateverTheReads(t, newHarness) })
 }
 
 // inboxProcessEnv is one database with an InboxProcessor on it and the stand-ins it uses.
