@@ -1,13 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A timeline's column, from what a timeline hook gives it: its posts as the entries of a named feed, and what it says
-// and offers while the timeline loads, fails, is empty, or has more. What a feed is to assistive technology and to the
-// keyboard is the design system's (feed.dom.test.tsx).
+// and offers while the timeline loads, fails, is empty, or has more; and how it draws a timeline longer than a screen
+// when it shows (#3723): the entries of its first screen first, then the rest. What a feed is to assistive technology
+// and to the keyboard is the design system's (feed.dom.test.tsx).
 
 import { describe, expect, onTestFinished, test } from "bun:test";
-import { act, cleanup, screen, within } from "@testing-library/react";
+import { I18nProvider, RestoringPosition } from "@my/design-system";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import { Column, type ColumnTimeline } from "./column";
 import { inLocale, lena, status as post } from "./test/post";
 
@@ -170,54 +174,59 @@ describe("its states", () => {
   });
 });
 
-describe("the next page", () => {
-  /** The browser's IntersectionObserver, held by the test: `reach` says that everything watched came into view. */
-  function watching() {
-    const watchers: { callback: IntersectionObserverCallback; watched: Element[]; self: IntersectionObserver }[] = [];
-    const real = globalThis.IntersectionObserver;
-    class Held implements IntersectionObserver {
-      readonly root = null;
-      readonly rootMargin = "";
-      readonly scrollMargin = "";
-      readonly thresholds = [];
-      readonly #watcher: (typeof watchers)[number];
-      constructor(callback: IntersectionObserverCallback) {
-        this.#watcher = { callback, watched: [], self: this };
-        watchers.push(this.#watcher);
-      }
-      observe(target: Element) {
-        this.#watcher.watched.push(target);
-      }
-      unobserve(target: Element) {
-        this.#watcher.watched = this.#watcher.watched.filter((element) => element !== target);
-      }
-      disconnect() {
-        this.#watcher.watched = [];
-      }
-      takeRecords() {
-        return [];
-      }
+/**
+ * The browser's IntersectionObserver, held by the test: `reach` says that everything watched came into view, inside
+ * `act` unless the test draws outside it (`inAct: false`).
+ */
+function watching() {
+  const watchers: { callback: IntersectionObserverCallback; watched: Element[]; self: IntersectionObserver }[] = [];
+  const real = globalThis.IntersectionObserver;
+  class Held implements IntersectionObserver {
+    readonly root = null;
+    readonly rootMargin = "";
+    readonly scrollMargin = "";
+    readonly thresholds = [];
+    readonly #watcher: (typeof watchers)[number];
+    constructor(callback: IntersectionObserverCallback) {
+      this.#watcher = { callback, watched: [], self: this };
+      watchers.push(this.#watcher);
     }
-    globalThis.IntersectionObserver = Held;
-    onTestFinished(() => {
-      globalThis.IntersectionObserver = real;
-    });
-    return {
-      reach: () => {
-        act(() => {
-          for (const { callback, watched, self } of watchers)
-            if (watched.length > 0)
-              callback(
-                watched.map(
-                  (target) => ({ isIntersecting: true, intersectionRatio: 1, target }) as IntersectionObserverEntry,
-                ),
-                self,
-              );
-        });
-      },
-    };
+    observe(target: Element) {
+      this.#watcher.watched.push(target);
+    }
+    unobserve(target: Element) {
+      this.#watcher.watched = this.#watcher.watched.filter((element) => element !== target);
+    }
+    disconnect() {
+      this.#watcher.watched = [];
+    }
+    takeRecords() {
+      return [];
+    }
   }
+  globalThis.IntersectionObserver = Held;
+  onTestFinished(() => {
+    globalThis.IntersectionObserver = real;
+  });
+  const callBack = () => {
+    for (const { callback, watched, self } of watchers)
+      if (watched.length > 0)
+        callback(
+          watched.map(
+            (target) => ({ isIntersecting: true, intersectionRatio: 1, target }) as IntersectionObserverEntry,
+          ),
+          self,
+        );
+  };
+  return {
+    reach: ({ inAct = true } = {}) => {
+      if (inAct) act(callBack);
+      else callBack();
+    },
+  };
+}
 
+describe("the next page", () => {
   test("near its end with more to come, it asks for the next page", () => {
     const { reach } = watching();
     const asked = column({ statuses: [status("a")], hasNextPage: true });
@@ -242,5 +251,173 @@ describe("the next page", () => {
     });
     reach();
     expect(failed).toEqual([]);
+  });
+});
+
+describe("a timeline longer than its first screen (#3723)", () => {
+  /** As many entries as fill the viewport, the column's first screen: one per 150 px of its height, and one more. */
+  const firstScreen = () => Math.ceil(window.innerHeight / 150) + 1;
+
+  /** Twenty posts, newest first: more than a first screen holds at any height a test gives. */
+  const twenty = Array.from({ length: 20 }, (_, i) => status(String(i + 1)));
+
+  /**
+   * Draws the column of a timeline of `statuses` with `over` in a root of the test's own, outside `act`, as the app
+   * draws a screen: what is drawn when it shows is in the document as `draw` returns, and what React draws after it
+   * (a transition) comes on its scheduler's own turn, which the test waits for. `draw` gives it other statuses.
+   */
+  function drawn(
+    statuses: readonly ReturnType<typeof status>[],
+    over: Partial<ColumnTimeline> = {},
+    restoring?: boolean,
+  ) {
+    cleanup();
+    const environment = globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean };
+    const wrapped = environment.IS_REACT_ACT_ENVIRONMENT;
+    environment.IS_REACT_ACT_ENVIRONMENT = false;
+    const place = document.body.appendChild(document.createElement("div"));
+    const root = createRoot(place);
+    onTestFinished(() => {
+      root.unmount();
+      place.remove();
+      if (wrapped === undefined) delete environment.IS_REACT_ACT_ENVIRONMENT;
+      else environment.IS_REACT_ACT_ENVIRONMENT = wrapped;
+    });
+    const asked: string[] = [];
+    const draw = (shown: readonly ReturnType<typeof status>[]) => {
+      const column = (
+        <Column
+          label="Home"
+          statuses={[...shown]}
+          status="success"
+          error={null}
+          hasNextPage={false}
+          isFetchingNextPage={false}
+          failedNextPage={false}
+          fetchNextPage={() => asked.push("next")}
+          refetch={() => asked.push("again")}
+          {...over}
+        />
+      );
+      flushSync(() => {
+        root.render(
+          <I18nProvider locale="en">
+            {restoring === undefined ? column : <RestoringPosition value={restoring}>{column}</RestoringPosition>}
+          </I18nProvider>,
+        );
+      });
+    };
+    draw(statuses);
+    return { asked, draw };
+  }
+
+  /** The names of the posts a test draws: the twenty, and a new one. */
+  const twentyAndMore = [...twenty.map((shown) => `Author of ${shown.id}`), "Author of new"];
+
+  /**
+   * What the column shows now: the names of its entries in their order, as a reader hears them, whether its feed is
+   * busy, and whether it is marked drawing.
+   */
+  function shows() {
+    const named = new Map<HTMLElement, string>();
+    for (const name of twentyAndMore)
+      for (const entry of within(feed()).queryAllByRole("article", { name })) named.set(entry, name);
+    return {
+      entries: within(feed())
+        .queryAllByRole("article")
+        .map((entry) => named.get(entry) ?? "an entry of no post drawn"),
+      busy: feed().getAttribute("aria-busy") === "true",
+      drawing: document.querySelectorAll("[data-feed-drawing]").length > 0,
+    };
+  }
+
+  /** Waits until the column has nothing left to draw. */
+  const whole = () =>
+    waitFor(() => {
+      if (document.querySelectorAll("[data-feed-drawing]").length > 0) throw new Error("test: the column still draws");
+    });
+
+  const authors = (from: number, to: number) => twentyAndMore.slice(from, to);
+
+  test("it draws the entries of its first screen first, the top ones, then all of them", async () => {
+    drawn(twenty);
+    const first = firstScreen();
+
+    expect(shows().entries).toEqual(authors(0, first));
+
+    await whole();
+    expect(shows().entries).toEqual(authors(0, 20));
+  });
+
+  test("its first screen is as many entries as fill the viewport's height", async () => {
+    const dom = Reflect.get(window, "happyDOM") as { setViewport: (size: { width: number; height: number }) => void };
+    const { innerWidth: width, innerHeight: height } = window;
+    dom.setViewport({ width, height: 300 });
+    onTestFinished(() => {
+      dom.setViewport({ width, height });
+    });
+    drawn(twenty);
+
+    expect(shows().entries).toEqual(authors(0, 3));
+
+    await whole();
+    expect(shows().entries).toHaveLength(20);
+  });
+
+  test("while it draws, its feed is busy and marked drawing; once drawn, neither", async () => {
+    drawn(twenty);
+
+    expect(shows()).toMatchObject({ busy: true, drawing: true });
+
+    await whole();
+    expect(shows()).toMatchObject({ busy: false, drawing: false });
+  });
+
+  test("while it draws it asks for no next page, though its end is near; once drawn, it asks once", async () => {
+    const { reach } = watching();
+    const { asked } = drawn(twenty, { hasNextPage: true });
+
+    reach({ inAct: false });
+    expect(asked).toEqual([]);
+
+    await whole();
+    await waitFor(() => {
+      if (asked.length === 0) reach({ inAct: false });
+      expect(asked).toEqual(["next"]);
+    });
+  });
+
+  test("once drawn, a post taken out of its timeline is gone at once, and a new one is there at once", async () => {
+    const { draw } = drawn(twenty);
+    await whole();
+
+    draw(twenty.filter((shown) => shown.id !== "3"));
+    expect(shows()).toEqual({
+      entries: authors(0, 20).filter((name) => name !== "Author of 3"),
+      busy: false,
+      drawing: false,
+    });
+
+    draw([status("new"), ...twenty]);
+    expect(shows()).toEqual({ entries: ["Author of new", ...authors(0, 20)], busy: false, drawing: false });
+  });
+
+  test("on a screen that brings back the position it was left at, it draws all its entries at once", () => {
+    drawn(twenty, {}, true);
+
+    expect(shows()).toEqual({ entries: authors(0, 20), busy: false, drawing: false });
+  });
+
+  test("on a screen that does not, it draws its first screen first, as with no screen's word", async () => {
+    drawn(twenty, {}, false);
+
+    expect(shows()).toEqual({ entries: authors(0, firstScreen()), busy: true, drawing: true });
+    await whole();
+  });
+
+  test("a timeline no longer than its first screen is drawn whole at once, and never marked drawing", () => {
+    drawn(twenty.slice(0, 2));
+
+    expect(shows()).toEqual({ entries: authors(0, 2), busy: false, drawing: false });
   });
 });

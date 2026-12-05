@@ -135,6 +135,33 @@ describe("a feed", () => {
     expect(screen.getByRole("feed", { name: "Home", busy: false })).not.toBeNull();
   });
 
+  test("while it draws entries it holds already, it is busy and marked drawing, whatever else it does; then neither", () => {
+    const drawing = () => document.querySelectorAll("[data-feed-drawing]").length;
+    const { rerender } = timeline({ count: 2, more: true, drawing: true });
+    expect(screen.getByRole("feed", { name: "Home", busy: true })).not.toBeNull();
+    expect(drawing()).toBe(1);
+
+    rerender(
+      <Feed label="Home" count={2} more busy={false} drawing={false}>
+        <FeedItem id="p1" position={1}>
+          <Entry>Post 1</Entry>
+        </FeedItem>
+        <FeedItem id="p2" position={2}>
+          <Entry>Post 2</Entry>
+        </FeedItem>
+      </Feed>,
+    );
+    expect(screen.getByRole("feed", { name: "Home", busy: false })).not.toBeNull();
+    expect(drawing()).toBe(0);
+  });
+
+  test("with no word of drawing, it is not marked drawing", () => {
+    timeline({ count: 2 });
+
+    expect(document.querySelectorAll("[data-feed-drawing]")).toHaveLength(0);
+    expect(screen.getByRole("feed", { name: "Home", busy: false })).not.toBeNull();
+  });
+
   test("with no entries it is no feed, busy while it loads, and its notice follows it as a status", () => {
     const { rerender } = render(
       <Feed label="Home" count={0} more busy end={<FeedNotice>Loading…</FeedNotice>}>
