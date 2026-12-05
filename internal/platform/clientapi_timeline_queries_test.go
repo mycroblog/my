@@ -34,7 +34,7 @@ func timelineQueries(t *testing.T, size int) map[string]int {
 // returns them with the app, the viewer bob, and the IDs of the statuses of bob's home page.
 func timelineScene(t *testing.T, size int) (map[string]int, sceneOf) {
 	t.Helper()
-	tracer := testkit.NewTracer()
+	tracer, clock := testkit.NewTracer(), newHeldClock(nil)
 	// Each post with a link links to a site of its own, with an image of its own.
 	png := testkit.FixturePNG(64, 48, false)
 	web := &pageWeb{hits: map[string]int{}, pages: map[string]webPage{}}
@@ -44,7 +44,7 @@ func timelineScene(t *testing.T, size int) (map[string]int, sceneOf) {
 		web.pages[site+"/i.png"] = webPage{http.StatusOK, "image/png", png}
 	}
 	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin})
-	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), Tracer: tracer, HTTPClient: web})
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), Tracer: tracer, HTTPClient: web, Clock: clock})
 	if err != nil {
 		t.Fatalf("NewApp: %v", err)
 	}
@@ -96,27 +96,11 @@ func timelineScene(t *testing.T, size int) (map[string]int, sceneOf) {
 		fetchLinkCard(t, app, p.Status.ID)
 	}
 
-	// A query's span is named after its operation (SELECT, BEGIN, ...) and carries it as an
-	// attribute; a transaction's span does not.
 	scene := sceneOf{app: app, viewer: bob}
-	queries := func() int {
-		n := 0
-		for _, sp := range tracer.Spans() {
-			if sp.Attrs["db.operation.name"] != "" {
-				n++
-			}
-		}
-		return n
-	}
 	out := map[string]int{}
 	for _, path := range []string{"/timelines/local", "/timelines/home", "/timelines/federated"} {
-		// A first request fills what the server keeps between requests (the account state of a
-		// bearer, the rate limit's previous window), so that the request counted reads what any
-		// page reads, however long the setup took.
-		e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size))
-		before := queries()
-		page := e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size))
-		out[path] = queries() - before
+		var page clientapi.StatusPage
+		out[path] = requestQueries(tracer, clock, func() { page = e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size)) })
 		if len(page.Items) < size*3/4 {
 			t.Fatalf("%s has %d statuses, want most of the %d", path, len(page.Items), size)
 		}

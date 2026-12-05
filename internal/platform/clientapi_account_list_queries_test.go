@@ -20,12 +20,12 @@ import (
 // him, and bob reads his relationships with them. Every query is one round trip (one call in pg_stat_statements).
 func accountListQueries(t *testing.T, n int) map[string]int {
 	t.Helper()
-	tracer := testkit.NewTracer()
+	tracer, clock := testkit.NewTracer(), newHeldClock(nil)
 	users := []string{"bob"}
 	for i := range n {
 		users = append(users, fmt.Sprintf("u%d", i))
 	}
-	c := newStatusesClientWith(t, nil, platform.AppOptions{Tracer: tracer}, users...)
+	c := newStatusesClientWith(t, nil, platform.AppOptions{Tracer: tracer, Clock: clock}, users...)
 	reacted := c.post("bob", map[string]any{"text": "react to this", "visibility": "public"})
 	for _, u := range users[1:] {
 		for _, req := range []struct {
@@ -42,31 +42,16 @@ func accountListQueries(t *testing.T, n int) map[string]int {
 			}
 		}
 	}
-	queries := func() int {
-		count := 0
-		for _, sp := range tracer.Spans() {
-			if sp.Attrs["db.operation.name"] != "" {
-				count++
-			}
-		}
-		return count
-	}
 	out := map[string]int{}
 	count := func(name, path string, page any, items func() int) {
 		if !strings.Contains(path, "?") {
 			path += fmt.Sprintf("?limit=%d", n)
 		}
-		// A first request fills what the server keeps between requests (the account state of a
-		// bearer, the rate limit's previous window), so that the request counted reads what any
-		// page reads, however long the setup took.
-		if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
-			t.Fatalf("GET %s = %d", path, res.StatusCode)
-		}
-		before := queries()
-		if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
-			t.Fatalf("GET %s = %d", path, res.StatusCode)
-		}
-		out[name] = queries() - before
+		out[name] = requestQueries(tracer, clock, func() {
+			if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
+				t.Fatalf("GET %s = %d", path, res.StatusCode)
+			}
+		})
 		if got := items(); got != n {
 			t.Fatalf("%s has %d accounts, want %d", path, got, n)
 		}

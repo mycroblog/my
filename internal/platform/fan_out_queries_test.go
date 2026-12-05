@@ -3,6 +3,7 @@
 package platform_test
 
 import (
+	"context"
 	"fmt"
 	"strings"
 	"testing"
@@ -54,15 +55,6 @@ func fanOutQueries(t *testing.T, n, servers int) (queries, deliveries int) {
 		remote(fmt.Sprintf("m%d", i), fmt.Sprintf("m%d.example", i))
 		mentions = append(mentions, fmt.Sprintf("@m%d@m%d.example", i, i))
 	}
-	total := func() int {
-		count := 0
-		for _, sp := range tracer.Spans() {
-			if sp.Attrs["db.operation.name"] != "" {
-				count++
-			}
-		}
-		return count
-	}
 	// Only the fan-out jobs count: the post and the other jobs it enqueues are not part of it.
 	// Each job is run once (it stays in the queue, which no runner works); the next batch or phase
 	// it enqueues is a new job.
@@ -82,11 +74,11 @@ func fanOutQueries(t *testing.T, n, servers int) (queries, deliveries int) {
 			}
 			for _, j := range todo {
 				done[j.ID] = true
-				before := total()
-				if res := h(ctx, queue.Job{ID: j.ID, Type: j.Type, Payload: j.Payload}); res.Err() != nil {
-					t.Fatalf("fan-out: %v", res.Err())
-				}
-				count += total() - before
+				count += queriesOf(ctx, tracer, func(ctx context.Context) {
+					if res := h(ctx, queue.Job{ID: j.ID, Type: j.Type, Payload: j.Payload}); res.Err() != nil {
+						t.Fatalf("fan-out: %v", res.Err())
+					}
+				})
 			}
 		}
 	}

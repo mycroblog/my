@@ -3,6 +3,7 @@
 package platform_test
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log/slog"
@@ -27,8 +28,9 @@ func searchQueries(t *testing.T, n int) (searching, syncing int) {
 	tracer := testkit.NewTracer()
 	index := fake.New()
 	clock := laterClock{steadyClock: newSteadyClock(), ahead: &atomic.Int64{}}
+	held := newHeldClock(clock)
 	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin})
-	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), SearchIndex: index, Clock: clock, Tracer: tracer})
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), SearchIndex: index, Clock: held, Tracer: tracer})
 	if err != nil {
 		t.Fatalf("NewApp: %v", err)
 	}
@@ -49,11 +51,10 @@ func searchQueries(t *testing.T, n int) (searching, syncing int) {
 	if got := e.found("needle"); len(got) != n {
 		t.Fatalf("the index has %d needles, want %d", len(got), n)
 	}
-	total := func() int { return count(ops(tracer)) }
-	before := total()
 	var page clientapi.StatusPage
-	e.want(e.do(http.MethodGet, fmt.Sprintf("/statuses/search?q=needle&limit=%d", n), viewer.token, nil, &page), http.StatusOK, "search")
-	searching = total() - before
+	searching = requestQueries(tracer, held, func() {
+		e.want(e.do(http.MethodGet, fmt.Sprintf("/statuses/search?q=needle&limit=%d", n), viewer.token, nil, &page), http.StatusOK, "search")
+	})
 	if len(page.Items) != n {
 		t.Fatalf("the search found %d statuses, want %d", len(page.Items), n)
 	}
@@ -70,24 +71,15 @@ func searchQueries(t *testing.T, n int) (searching, syncing int) {
 		t.Fatal(err)
 	}
 	h, _, _ := app.Handlers.Lookup(search.JobSyncAuthor)
-	before = total()
-	if res := h(t.Context(), queue.Job{Type: search.JobSyncAuthor, Payload: payload}); res.Err() != nil {
-		t.Fatalf("%s: %v", search.JobSyncAuthor, res.Err())
-	}
-	syncing = total() - before
+	syncing = queriesOf(t.Context(), tracer, func(ctx context.Context) {
+		if res := h(ctx, queue.Job{Type: search.JobSyncAuthor, Payload: payload}); res.Err() != nil {
+			t.Fatalf("%s: %v", search.JobSyncAuthor, res.Err())
+		}
+	})
 	if got := e.found("hay"); len(got) != n {
 		t.Fatalf("the index has %d hays, want %d", len(got), n)
 	}
 	return searching, syncing
-}
-
-// count sums the queries of byOp.
-func count(byOp map[string]int) int {
-	n := 0
-	for _, c := range byOp {
-		n += c
-	}
-	return n
 }
 
 // TestSearchQueries checks that a status search and an author's sync make a number of round trips

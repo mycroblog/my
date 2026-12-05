@@ -19,11 +19,11 @@ import (
 // Every query is one round trip (one call in pg_stat_statements).
 func voiceQueries(t *testing.T, n int) (room, list int) {
 	t.Helper()
-	tracer := testkit.NewTracer()
+	tracer, clock := testkit.NewTracer(), newHeldClock(nil)
 	cfg := loadConfig(t, map[string]string{
 		"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin, "MY_VOICE": "p2p", "MY_VOICE_STUN_URLS": "stun:stun.example.org", "MY_VOICE_MAX_PARTICIPANTS": "20", "MY_VOICE_MAX_OPEN_ROOMS": "20",
 	})
-	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), Tracer: tracer})
+	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler), Tracer: tracer, Clock: clock})
 	if err != nil {
 		t.Fatalf("NewApp: %v", err)
 	}
@@ -46,24 +46,17 @@ func voiceQueries(t *testing.T, n int) (room, list int) {
 		open(fmt.Sprintf("other%d", i))
 	}
 	e.drain()
-	total := func() int {
-		n := 0
-		for _, c := range ops(tracer) {
-			n += c
-		}
-		return n
-	}
-	before := total()
 	var got clientapi.VoiceRoom
-	e.want(e.do(http.MethodGet, "/voice/rooms/"+first, viewer.token, nil, &got), http.StatusOK, "get")
-	room = total() - before
+	room = requestQueries(tracer, clock, func() {
+		e.want(e.do(http.MethodGet, "/voice/rooms/"+first, viewer.token, nil, &got), http.StatusOK, "get")
+	})
 	if len(got.Participants) != n+1 {
 		t.Fatalf("the room has %d participants, want %d", len(got.Participants), n+1)
 	}
-	before = total()
 	var page clientapi.VoiceRoomPage
-	e.want(e.do(http.MethodGet, "/voice/rooms?limit=40", viewer.token, nil, &page), http.StatusOK, "list")
-	list = total() - before
+	list = requestQueries(tracer, clock, func() {
+		e.want(e.do(http.MethodGet, "/voice/rooms?limit=40", viewer.token, nil, &page), http.StatusOK, "list")
+	})
 	if len(page.Items) != n+1 {
 		t.Fatalf("the list has %d rooms, want %d", len(page.Items), n+1)
 	}
