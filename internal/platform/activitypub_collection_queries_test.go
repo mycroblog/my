@@ -68,21 +68,12 @@ func collectionScene(t *testing.T, n int) (map[string]int, *statusesClient) {
 			t.Fatalf("pin %s = %d", id, res.StatusCode)
 		}
 	}
-	queries := func() int {
-		count := 0
-		for _, sp := range tracer.Spans() {
-			if sp.Attrs["db.operation.name"] != "" {
-				count++
-			}
-		}
-		return count
-	}
 	out := map[string]int{}
 	actor := "/ap/actors/" + c.ids["alice"]
 	for name, want := range map[string]int{"followers?page=true": n, "outbox?page=true": min(n, 20), "featured": min(n, 5)} {
-		before := queries()
-		code, doc := apGet(t, c, actor+"/"+name)
-		out[name] = queries() - before
+		var code int
+		var doc map[string]any
+		out[name] = requestQueries(tracer, func() { code, doc = apGet(t, c, actor+"/"+name) })
 		items, _ := doc["orderedItems"].([]any)
 		if code != http.StatusOK || len(items) != want {
 			t.Fatalf("GET %s = %d with %d items, want %d", name, code, len(items), want)

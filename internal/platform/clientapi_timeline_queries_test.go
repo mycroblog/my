@@ -96,27 +96,15 @@ func timelineScene(t *testing.T, size int) (map[string]int, sceneOf) {
 		fetchLinkCard(t, app, p.Status.ID)
 	}
 
-	// A query's span is named after its operation (SELECT, BEGIN, ...) and carries it as an
-	// attribute; a transaction's span does not.
 	scene := sceneOf{app: app, viewer: bob}
-	queries := func() int {
-		n := 0
-		for _, sp := range tracer.Spans() {
-			if sp.Attrs["db.operation.name"] != "" {
-				n++
-			}
-		}
-		return n
-	}
 	out := map[string]int{}
 	for _, path := range []string{"/timelines/local", "/timelines/home", "/timelines/federated"} {
 		// A first request fills what the server keeps between requests (the account state of a
 		// bearer, the rate limit's previous window), so that the request counted reads what any
 		// page reads, however long the setup took.
 		e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size))
-		before := queries()
-		page := e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size))
-		out[path] = queries() - before
+		var page clientapi.StatusPage
+		out[path] = requestQueries(tracer, func() { page = e.page(t, &bob, path+fmt.Sprintf("?limit=%d", size)) })
 		if len(page.Items) < size*3/4 {
 			t.Fatalf("%s has %d statuses, want most of the %d", path, len(page.Items), size)
 		}

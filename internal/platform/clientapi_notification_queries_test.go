@@ -40,15 +40,6 @@ func notificationQueries(t *testing.T, n int) int {
 			}
 		}
 	}
-	queries := func() int {
-		count := 0
-		for _, sp := range tracer.Spans() {
-			if sp.Attrs["db.operation.name"] != "" {
-				count++
-			}
-		}
-		return count
-	}
 	// A first request fills what the server keeps between requests (the account state of a
 	// bearer, the rate limit's previous window), so that the request counted reads what any page
 	// reads, however long the setup took.
@@ -57,14 +48,15 @@ func notificationQueries(t *testing.T, n int) int {
 	if res := c.do("bob", http.MethodGet, path, nil, &page); res.StatusCode != http.StatusOK {
 		t.Fatalf("GET /notifications = %d", res.StatusCode)
 	}
-	before := queries()
-	if res := c.do("bob", http.MethodGet, path, nil, &page); res.StatusCode != http.StatusOK {
-		t.Fatalf("GET /notifications = %d", res.StatusCode)
-	}
+	queries := requestQueries(tracer, func() {
+		if res := c.do("bob", http.MethodGet, path, nil, &page); res.StatusCode != http.StatusOK {
+			t.Fatalf("GET /notifications = %d", res.StatusCode)
+		}
+	})
 	if len(page.Items) != 4*n {
 		t.Fatalf("bob has %d notifications, want %d", len(page.Items), 4*n)
 	}
-	return queries() - before
+	return queries
 }
 
 // TestNotificationQueries checks that the round trips of a page of notifications do not grow with

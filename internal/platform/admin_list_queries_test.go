@@ -29,25 +29,18 @@ func adminListQueries(t *testing.T, n int) (reports, accounts int) {
 			t.Fatalf("%s reports %s = %d", u, target, res.StatusCode)
 		}
 	}
-	total := func() int {
-		count := 0
-		for _, c := range ops(tracer) {
-			count += c
-		}
-		return count
-	}
-	before := total()
 	var rp clientapi.AdminReportPage
-	if res := c.do("admin", http.MethodGet, fmt.Sprintf("/admin/reports?limit=%d", n), nil, &rp); res.StatusCode != http.StatusOK || len(rp.Items) != n {
-		t.Fatalf("GET /admin/reports = %d with %d reports, want %d", res.StatusCode, len(rp.Items), n)
-	}
-	reports = total() - before
-	before = total()
+	reports = requestQueries(tracer, func() {
+		if res := c.do("admin", http.MethodGet, fmt.Sprintf("/admin/reports?limit=%d", n), nil, &rp); res.StatusCode != http.StatusOK || len(rp.Items) != n {
+			t.Fatalf("GET /admin/reports = %d with %d reports, want %d", res.StatusCode, len(rp.Items), n)
+		}
+	})
 	var ap clientapi.AdminAccountPage
-	if res := c.do("admin", http.MethodGet, fmt.Sprintf("/admin/accounts?limit=%d", n), nil, &ap); res.StatusCode != http.StatusOK || len(ap.Items) != n {
-		t.Fatalf("GET /admin/accounts = %d with %d accounts, want %d", res.StatusCode, len(ap.Items), n)
-	}
-	accounts = total() - before
+	accounts = requestQueries(tracer, func() {
+		if res := c.do("admin", http.MethodGet, fmt.Sprintf("/admin/accounts?limit=%d", n), nil, &ap); res.StatusCode != http.StatusOK || len(ap.Items) != n {
+			t.Fatalf("GET /admin/accounts = %d with %d accounts, want %d", res.StatusCode, len(ap.Items), n)
+		}
+	})
 	return reports, accounts
 }
 

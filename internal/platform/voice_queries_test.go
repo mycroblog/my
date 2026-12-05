@@ -46,24 +46,21 @@ func voiceQueries(t *testing.T, n int) (room, list int) {
 		open(fmt.Sprintf("other%d", i))
 	}
 	e.drain()
-	total := func() int {
-		n := 0
-		for _, c := range ops(tracer) {
-			n += c
-		}
-		return n
-	}
-	before := total()
+	// A first request fills what the server keeps between requests (the account state of a
+	// bearer, the rate limit's previous window), so that the request counted reads what any
+	// request reads, however long the setup took.
 	var got clientapi.VoiceRoom
 	e.want(e.do(http.MethodGet, "/voice/rooms/"+first, viewer.token, nil, &got), http.StatusOK, "get")
-	room = total() - before
+	room = requestQueries(tracer, func() {
+		e.want(e.do(http.MethodGet, "/voice/rooms/"+first, viewer.token, nil, &got), http.StatusOK, "get")
+	})
 	if len(got.Participants) != n+1 {
 		t.Fatalf("the room has %d participants, want %d", len(got.Participants), n+1)
 	}
-	before = total()
 	var page clientapi.VoiceRoomPage
-	e.want(e.do(http.MethodGet, "/voice/rooms?limit=40", viewer.token, nil, &page), http.StatusOK, "list")
-	list = total() - before
+	list = requestQueries(tracer, func() {
+		e.want(e.do(http.MethodGet, "/voice/rooms?limit=40", viewer.token, nil, &page), http.StatusOK, "list")
+	})
 	if len(page.Items) != n+1 {
 		t.Fatalf("the list has %d rooms, want %d", len(page.Items), n+1)
 	}

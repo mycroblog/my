@@ -50,11 +50,10 @@ func searchQueries(t *testing.T, n int) (searching, syncing int) {
 	if got := e.found("needle"); len(got) != n {
 		t.Fatalf("the index has %d needles, want %d", len(got), n)
 	}
-	total := func() int { return count(ops(tracer)) }
-	before := total()
 	var page clientapi.StatusPage
-	e.want(e.do(http.MethodGet, fmt.Sprintf("/statuses/search?q=needle&limit=%d", n), viewer.token, nil, &page), http.StatusOK, "search")
-	searching = total() - before
+	searching = requestQueries(tracer, func() {
+		e.want(e.do(http.MethodGet, fmt.Sprintf("/statuses/search?q=needle&limit=%d", n), viewer.token, nil, &page), http.StatusOK, "search")
+	})
 	if len(page.Items) != n {
 		t.Fatalf("the search found %d statuses, want %d", len(page.Items), n)
 	}
@@ -80,15 +79,6 @@ func searchQueries(t *testing.T, n int) (searching, syncing int) {
 		t.Fatalf("the index has %d hays, want %d", len(got), n)
 	}
 	return searching, syncing
-}
-
-// count sums the queries of byOp.
-func count(byOp map[string]int) int {
-	n := 0
-	for _, c := range byOp {
-		n += c
-	}
-	return n
 }
 
 // TestSearchQueries checks that a status search and an author's sync make a number of round trips

@@ -42,15 +42,6 @@ func accountListQueries(t *testing.T, n int) map[string]int {
 			}
 		}
 	}
-	queries := func() int {
-		count := 0
-		for _, sp := range tracer.Spans() {
-			if sp.Attrs["db.operation.name"] != "" {
-				count++
-			}
-		}
-		return count
-	}
 	out := map[string]int{}
 	count := func(name, path string, page any, items func() int) {
 		if !strings.Contains(path, "?") {
@@ -62,11 +53,11 @@ func accountListQueries(t *testing.T, n int) map[string]int {
 		if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
 			t.Fatalf("GET %s = %d", path, res.StatusCode)
 		}
-		before := queries()
-		if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
-			t.Fatalf("GET %s = %d", path, res.StatusCode)
-		}
-		out[name] = queries() - before
+		out[name] = requestQueries(tracer, func() {
+			if res := c.do("bob", http.MethodGet, path, nil, page); res.StatusCode != http.StatusOK {
+				t.Fatalf("GET %s = %d", path, res.StatusCode)
+			}
+		})
 		if got := items(); got != n {
 			t.Fatalf("%s has %d accounts, want %d", path, got, n)
 		}

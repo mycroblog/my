@@ -12,7 +12,6 @@ import (
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appfederation "github.com/mycroblog/my/internal/app/federation"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
-	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/account"
@@ -90,25 +89,6 @@ func fanOutQueries(t *testing.T, n, servers int) (queries, deliveries int) {
 	queries = run()
 	deliveries = len(mustJobs(t, c, appfederation.JobDeliver)) - accepts
 	return queries, deliveries
-}
-
-// measuredSpan is the root of the work whose queries queriesOf counts.
-var measuredSpan = kernel.SpanSpec{Name: "my.test.measured", Kind: kernel.SpanInternal}
-
-// queriesOf counts the queries that fn makes under ctx: those of the trace it runs in, not those
-// that other work of the App records meanwhile.
-func queriesOf(tracer *testkit.Tracer, ctx context.Context, fn func(context.Context)) int {
-	ctx, span := tracer.Start(ctx, measuredSpan, kernel.Attrs{})
-	fn(ctx)
-	span.End("")
-	trace := tracer.LogIDs(ctx).TraceID
-	count := 0
-	for _, sp := range tracer.Spans() {
-		if sp.TraceID == trace && sp.Attrs["db.operation.name"] != "" {
-			count++
-		}
-	}
-	return count
 }
 
 // mustJobs returns the jobs of jobType waiting in the queue of c.
