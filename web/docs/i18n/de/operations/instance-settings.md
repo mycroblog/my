@@ -575,7 +575,7 @@ Modi. Eine Regel ist die Entscheidung des Betreibers, und sie gilt zusätzlich z
 - Die Admin-API ist `/api/v1/admin/link_card_domains` (auflisten, festlegen; ein `DELETE` mit der Domain entfernt sie) und braucht die Rollenberechtigung `manage_settings`. Ein Server behält höchstens 1.000 Regeln, jede mit einer Notiz von bis zu 5.000 Zeichen.
 - Jede Änderung wird im Audit-Log festgehalten (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
 
-<!-- source: theme 2a72544da522 -->
+<!-- source: theme fe7964e873ce -->
 ## Design
 
 Das serverweite Design ist ein Satz von Überschreibungen der Design-Tokens des Webclients, mit je einem hellen und einem dunklen Wert für jede Farbe. Es gilt für den Webclient jedes Betrachters und für die Seiten, die der Server selbst rendert (Anmeldung, Registrierung, Nutzungsbedingungen usw.). Es gibt kein eigenes CSS.
@@ -598,6 +598,11 @@ Das serverweite Design ist ein Satz von Überschreibungen der Design-Tokens des 
   oben in „Entwurf bearbeiten“ lädt eine solche Datei, exportiert auf diesem Server, auf einem anderen oder mit der CLI, in das Formular;
   der Entwurf ändert sich erst, wenn du speicherst. Überschreibungen von Tokens, die dieser Server nicht hat, werden weggelassen und genannt; eine Datei,
   die nicht dieses Dokument ist, wird abgelehnt, und das Formular behält, was es hatte. Die Datei enthält weder Symbol noch Logo.
+- [themes.mycroblog.dev](https://themes.mycroblog.dev) ist der Katalog der offiziellen Designs, jedes gezeigt auf den Bildschirmen in Hell und
+  Dunkel, und jedes besteht die Prüfungen weiter unten. Lade die `theme.json` eines Designs von seiner Seite herunter und lade sie mit
+  „Designdatei“, oder wende es vom Server aus an mit
+  `curl -fsSL https://themes.mycroblog.dev/t/<id>.json | my instance theme set && my instance theme publish`. Sein
+  Playground erstellt ein Design im Browser. Die Designs stehen unter CC0 1.0: Nutze und ändere sie frei.
 - Beim Speichern und beim Veröffentlichen prüft der Server Form und Bereich der Werte und den Kontrast jedes Paars von Farb-Tokens (Tokens, die du nicht überschreibst, verwenden ihre Standardwerte; WCAG 2.2 AA in Hell und Dunkel). Schlägt eine Prüfung fehl, wird nichts gespeichert oder veröffentlicht.
 - Die Überschreibung eines Tokens, das eine neue Version umbenennt oder abschafft oder dessen Wert nicht mehr zum Token passt, lässt ein Upgrade nie scheitern. Sie bleibt im gespeicherten Satz, gilt aber nicht mehr: Die Admin-API führt sie unter `stale_tokens` auf, `my instance theme get` nennt sie, und das nächste Speichern des Entwurfs entfernt sie.
 - Das Stylesheet der veröffentlichten Revision wird unter `/theme/{revision ID}.css` ausgeliefert (`immutable`, lange im Cache). Die HTML-Hülle hat einen gemeinsamen Cache (60 Sekunden plus 300 Sekunden Revalidierung); es dauert also einige Minuten nach dem Veröffentlichen, bis alle es erhalten. Eine bereits geöffnete Seite behält das alte Aussehen, bis sie neu geladen wird.

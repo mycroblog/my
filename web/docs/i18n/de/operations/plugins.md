@@ -33,6 +33,40 @@ Vom oberen Rand des Diagramms nach unten:
   - `search`: Der Job eines Schreibvorgangs läuft später erneut, und eine Suche schlägt fehl, sodass die Person sieht, dass die Suche nicht verfügbar ist.
   - Ein Entscheidungs-Hook tut, was `hook_<hook>_on_failure` sagt: `pass`, `retry` oder, bei Registrierungen, `require_approval`.
 
+<!-- source: official-plugins 72f4ab8754a5 -->
+## Offizielle Plugins
+
+Das Projekt veröffentlicht eigene Plugins aus [mycroblog/plugin](https://github.com/mycroblog/plugin):
+
+| Plugin | Art | Aufgabe |
+| --- | --- | --- |
+| `my-media-libvips` | `media_image` | Konvertiert Bilder mit libvips |
+| `my-media-imagemagick` | `media_image` | Konvertiert Bilder mit ImageMagick 7 |
+| `my-media-ffmpeg` | `media_video`, `media_audio` | Konvertiert Video und Audio mit FFmpeg |
+| `my-billing-neon` | `billing` | Importiert die Kosten einer Neon-Organisation |
+| `my-billing-mux` | `billing` | Importiert die Zeilen mehrerer Billing-Plugins gemeinsam |
+
+Jedes ist ein Container-Image, `ghcr.io/mycroblog/<plugin>`, und ein Debian-Paket für Debian 13 (trixie), Ubuntu 24.04
+(noble) und Ubuntu 26.04 (resolute), auf amd64 und arm64, aus dem apt-Repository unter
+[plugins.mycroblog.dev](https://plugins.mycroblog.dev). Die Medien-Plugins gibt es nicht für noble, dessen Bibliotheken zu alt sind.
+Füge das Repository hinzu, prüfe seinen Signaturschlüssel, wie es auf dieser Seite steht, und installiere ein Plugin:
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/mycroblog-archive-keyring.asc \
+  https://plugins.mycroblog.dev/apt/mycroblog-archive-keyring.asc
+echo "deb [signed-by=/usr/share/keyrings/mycroblog-archive-keyring.asc] https://plugins.mycroblog.dev/apt $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+  | sudo tee /etc/apt/sources.list.d/mycroblog.list
+sudo apt update
+sudo apt install my-media-libvips
+```
+
+Ein Paket startet das Plugin nicht. Richte es in `/etc/default/<plugin>` ein, dann `sudo systemctl enable --now <plugin>`. Es
+läuft als eigener Benutzer und lauscht auf `unix:///run/<plugin>/plugin.sock`: Füge den Benutzer, der `my` ausführt, der Gruppe
+`<plugin>` hinzu und setze diese Adresse als [Ziel](#the-destination). Ein Plugin spricht das Protokoll einer Version von
+`my`, und das Repository behält jede Version, also pinne die, die zu deinem Server passt
+(`sudo apt install <plugin>=<version>`, aufgelistet mit `apt list -a <plugin>`). Die README jedes Plugins in mycroblog/plugin sagt,
+was es tut und wie es eingerichtet wird.
+
 <!-- source: kinds 73da92ef7563 -->
 ## Arten
 

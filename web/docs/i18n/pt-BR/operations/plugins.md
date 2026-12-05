@@ -33,6 +33,40 @@ Do topo do diagrama para baixo:
   - `search`: o job de uma gravação roda de novo mais tarde, e uma busca falha, de modo que a pessoa vê que a busca está indisponível.
   - Um hook de decisão faz o que `hook_<hook>_on_failure` diz: `pass`, `retry` ou, para cadastros, `require_approval`.
 
+<!-- source: official-plugins 72f4ab8754a5 -->
+## Plugins oficiais
+
+O projeto publica plugins próprios, de [mycroblog/plugin](https://github.com/mycroblog/plugin):
+
+| Plugin | Tipo | Função |
+| --- | --- | --- |
+| `my-media-libvips` | `media_image` | Converte imagens com libvips |
+| `my-media-imagemagick` | `media_image` | Converte imagens com ImageMagick 7 |
+| `my-media-ffmpeg` | `media_video`, `media_audio` | Converte vídeo e áudio com FFmpeg |
+| `my-billing-neon` | `billing` | Importa os custos de uma organização Neon |
+| `my-billing-mux` | `billing` | Importa juntas as linhas de vários plugins de cobrança |
+
+Cada um é uma imagem de contêiner, `ghcr.io/mycroblog/<plugin>`, e um pacote Debian para Debian 13 (trixie), Ubuntu 24.04
+(noble) e Ubuntu 26.04 (resolute), em amd64 e arm64, do repositório apt em
+[plugins.mycroblog.dev](https://plugins.mycroblog.dev). Os plugins de mídia não existem para o noble, cujas bibliotecas são antigas demais.
+Adicione o repositório, confira a chave de assinatura dele como essa página explica, e instale um plugin:
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/mycroblog-archive-keyring.asc \
+  https://plugins.mycroblog.dev/apt/mycroblog-archive-keyring.asc
+echo "deb [signed-by=/usr/share/keyrings/mycroblog-archive-keyring.asc] https://plugins.mycroblog.dev/apt $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+  | sudo tee /etc/apt/sources.list.d/mycroblog.list
+sudo apt update
+sudo apt install my-media-libvips
+```
+
+Um pacote não inicia o plugin. Configure-o em `/etc/default/<plugin>` e depois use `sudo systemctl enable --now <plugin>`. Ele
+roda como um usuário próprio e escuta em `unix:///run/<plugin>/plugin.sock`: adicione o usuário que executa o `my` ao grupo
+`<plugin>` e defina esse endereço como o [destino](#the-destination). Um plugin fala o protocolo de uma versão do
+`my`, e o repositório mantém todas as versões, então fixe a que corresponde ao seu servidor
+(`sudo apt install <plugin>=<version>`, listada por `apt list -a <plugin>`). O README de cada plugin em mycroblog/plugin diz
+o que ele faz e como configurá-lo.
+
 <!-- source: kinds 73da92ef7563 -->
 ## Tipos
 

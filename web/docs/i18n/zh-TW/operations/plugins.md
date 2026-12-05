@@ -21,6 +21,32 @@
   - `search`：寫入的任務稍後會再次執行，而搜尋會失敗，使用者會看到搜尋無法使用。
   - 決策 hook 會依照 `hook_<hook>_on_failure` 的設定處理：`pass`、`retry`，或者（註冊時）`require_approval`。
 
+<!-- source: official-plugins 72f4ab8754a5 -->
+## 官方外掛
+
+本專案自行發布外掛，來源是 [mycroblog/plugin](https://github.com/mycroblog/plugin)：
+
+| 外掛 | 種類 | 功能 |
+| --- | --- | --- |
+| `my-media-libvips` | `media_image` | 以 libvips 轉換圖片 |
+| `my-media-imagemagick` | `media_image` | 以 ImageMagick 7 轉換圖片 |
+| `my-media-ffmpeg` | `media_video`、`media_audio` | 以 FFmpeg 轉換影片與音訊 |
+| `my-billing-neon` | `billing` | 匯入 Neon 組織的費用 |
+| `my-billing-mux` | `billing` | 一併匯入多個帳務外掛的明細 |
+
+每個外掛都有一個容器映像檔 `ghcr.io/mycroblog/<plugin>`，以及適用於 Debian 13 (trixie)、Ubuntu 24.04 (noble) 和 Ubuntu 26.04 (resolute)、支援 amd64 與 arm64 的 Debian 套件，來源是 [plugins.mycroblog.dev](https://plugins.mycroblog.dev) 的 apt 套件庫。媒體外掛不提供 noble 版本，因為它的函式庫太舊。請加入套件庫，依該頁說明檢查它的簽署金鑰，然後安裝外掛：
+
+```sh
+sudo curl -fsSLo /usr/share/keyrings/mycroblog-archive-keyring.asc \
+  https://plugins.mycroblog.dev/apt/mycroblog-archive-keyring.asc
+echo "deb [signed-by=/usr/share/keyrings/mycroblog-archive-keyring.asc] https://plugins.mycroblog.dev/apt $(. /etc/os-release && echo "$VERSION_CODENAME") main" \
+  | sudo tee /etc/apt/sources.list.d/mycroblog.list
+sudo apt update
+sudo apt install my-media-libvips
+```
+
+套件不會啟動外掛。請在 `/etc/default/<plugin>` 中設定它，然後執行 `sudo systemctl enable --now <plugin>`。它以自己的使用者執行，並監聽 `unix:///run/<plugin>/plugin.sock`：請把執行 `my` 的使用者加入群組 `<plugin>`，並把該位址設為[目的地](#the-destination)。外掛使用的是某一版 `my` 的協定，而套件庫保留了每個版本，所以請固定為與你的伺服器相符的版本（`sudo apt install <plugin>=<version>`，可用 `apt list -a <plugin>` 列出）。每個外掛在 mycroblog/plugin 中的 README 都說明它的功能與設定方式。
+
 <!-- source: kinds 73da92ef7563 -->
 ## 種類
 

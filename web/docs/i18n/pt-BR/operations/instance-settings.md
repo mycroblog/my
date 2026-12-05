@@ -527,7 +527,7 @@ modos. Uma regra é escolha do operador e se aplica além do que os próprios si
 - A API de administração é `/api/v1/admin/link_card_domains` (listar, definir; um `DELETE` com o domínio o remove) e exige a permissão de função `manage_settings`. Um servidor mantém no máximo 1.000 regras, cada uma com uma anotação de até 5.000 caracteres.
 - Toda alteração é registrada no registro de auditoria (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
 
-<!-- source: theme 2a72544da522 -->
+<!-- source: theme fe7964e873ce -->
 ## Tema
 
 O tema do servidor inteiro é um conjunto de substituições dos design tokens do cliente web, com um valor claro e um escuro para cada cor.
@@ -561,6 +561,11 @@ Não há CSS personalizado.
   no início de “Editar o rascunho”, carrega no formulário um arquivo desses, exportado neste servidor, em outro ou com a CLI;
   o rascunho muda apenas quando você o salva. As substituições de tokens que este servidor não tem são deixadas de fora e nomeadas; um arquivo
   que não é este documento é recusado, e o formulário mantém o que tinha. O arquivo não contém ícone nem logotipo.
+- [themes.mycroblog.dev](https://themes.mycroblog.dev) é o catálogo dos temas oficiais, cada um mostrado nas telas em
+  claro e em escuro, e cada um passando nas verificações abaixo. Baixe o `theme.json` de um tema na página dele e carregue-o com
+  “Arquivo do tema”, ou aplique-o a partir do servidor com
+  `curl -fsSL https://themes.mycroblog.dev/t/<id>.json | my instance theme set && my instance theme publish`. O
+  playground dele cria um tema no navegador. Os temas estão sob CC0 1.0: use e altere-os livremente.
 - Ao salvar e ao publicar, o servidor verifica a forma e a faixa dos valores e o contraste de cada par de
   tokens de cor (os tokens que você não substitui usam os padrões; WCAG 2.2 AA em claro e em escuro). Se qualquer verificação falhar, nada
   é salvo nem publicado.
