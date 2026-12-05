@@ -262,5 +262,13 @@
   "staff_theme.invalid": {
     "defaultMessage": "{what, select, publish {No se publicó el borrador: una actualización del servidor cambió las reglas del tema y el borrador ya no las cumple. Corrige lo que marca el borrador, guárdalo y luego publícalo.} other {No se restauró el tema anterior: una actualización del servidor cambió las reglas del tema y ese tema ya no las cumple. Crea en el borrador el tema que quieras y luego publícalo.}}",
     "description": "On the theme's screen of the administration (/admin/theme), when the server refused to publish the draft or restore the previous theme because the set no longer meets a rule (an upgrade changed the defaults its pairs are checked with); in both cases a link to the draft's form follows (staff_theme.edit). Read by administrators."
+  },
+  "staff_theme.export": {
+    "defaultMessage": "Exportar",
+    "description": "On the theme's screen of the administration (/admin/theme), the button last among the draft's actions that downloads the draft as a JSON file (the theme file, which the draft's editor and the command line load). Read by administrators."
+  },
+  "staff_theme.file": {
+    "defaultMessage": "Archivo del tema",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
   }
 }

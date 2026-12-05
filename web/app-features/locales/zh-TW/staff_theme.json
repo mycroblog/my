@@ -262,5 +262,13 @@
   "staff_theme.invalid": {
     "defaultMessage": "{what, select, publish {草稿尚未發布：伺服器更新變更了佈景主題的規則，草稿已不符合。請修正草稿標示的部分，儲存後再發布。} other {先前的佈景主題尚未還原：伺服器更新變更了佈景主題的規則，該佈景主題已不符合。請在草稿中做出你想要的佈景主題，再發布。}}",
     "description": "On the theme's screen of the administration (/admin/theme), when the server refused to publish the draft or restore the previous theme because the set no longer meets a rule (an upgrade changed the defaults its pairs are checked with); in both cases a link to the draft's form follows (staff_theme.edit). Read by administrators."
+  },
+  "staff_theme.export": {
+    "defaultMessage": "匯出",
+    "description": "On the theme's screen of the administration (/admin/theme), the button last among the draft's actions that downloads the draft as a JSON file (the theme file, which the draft's editor and the command line load). Read by administrators."
+  },
+  "staff_theme.file": {
+    "defaultMessage": "佈景主題檔案",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
   }
 }

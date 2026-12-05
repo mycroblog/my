@@ -262,5 +262,13 @@
   "staff_theme.invalid": {
     "defaultMessage": "{what, select, publish {Der Entwurf wurde nicht veröffentlicht: Ein Server-Update hat die Regeln des Designs geändert, und der Entwurf erfüllt sie nicht mehr. Korrigiere, was der Entwurf markiert, speichere ihn und veröffentliche ihn dann.} other {Das vorherige Design wurde nicht wiederhergestellt: Ein Server-Update hat die Regeln des Designs geändert, und dieses Design erfüllt sie nicht mehr. Erstelle das gewünschte Design im Entwurf und veröffentliche es dann.}}",
     "description": "On the theme's screen of the administration (/admin/theme), when the server refused to publish the draft or restore the previous theme because the set no longer meets a rule (an upgrade changed the defaults its pairs are checked with); in both cases a link to the draft's form follows (staff_theme.edit). Read by administrators."
+  },
+  "staff_theme.export": {
+    "defaultMessage": "Exportieren",
+    "description": "On the theme's screen of the administration (/admin/theme), the button last among the draft's actions that downloads the draft as a JSON file (the theme file, which the draft's editor and the command line load). Read by administrators."
+  },
+  "staff_theme.file": {
+    "defaultMessage": "Designdatei",
+    "description": "On the theme editor of the administration (/admin/theme/draft), the heading of the section at the top that loads a theme file into the form. Read by administrators."
   }
 }
