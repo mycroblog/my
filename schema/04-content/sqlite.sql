@@ -22,6 +22,8 @@ CREATE TABLE statuses (
 ) STRICT;
 CREATE UNIQUE INDEX statuses_uri ON statuses (uri);
 CREATE INDEX statuses_author_account_id_id ON statuses (author_account_id, id);
+-- the latest live post of an author, for its post counter, without sorting all its statuses.
+CREATE INDEX statuses_author_account_id_published_at ON statuses (author_account_id, published_at);
 CREATE INDEX statuses_in_reply_to_uri ON statuses (in_reply_to_uri);
 
 -- Resource: a conversation (ADR-0154 §1), with the IRI that a remote post declared or that this
