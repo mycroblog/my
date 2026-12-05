@@ -89,7 +89,11 @@ Expect Neon's Launch plan: since the compute never stops, the Free plan's comput
 ```
 
 It is `db.t4g.micro` with 20 GB by default (`instance_class`, `allocated_storage_gb`), keeps 7 days of automated backups, and
-has deletion protection. It has no public address, so only the tasks reach it: a `pg_dump` must run from inside the VPC, and
+has deletion protection. A change of `instance_class`, `multi_az`, or `engine_version` applies on the apply that makes it, and
+restarts a Single-AZ instance for a few minutes; `apply_immediately = false` holds it until `maintenance_window` instead. Storage
+grows by itself up to `max_allocated_storage_gb`, 100 by default. `parameters` sets its own parameter group, `pool_max_conns` goes
+in `url_parameters`, raising `password_version` makes a new password, and `performance_insights = true` turns on Performance
+Insights. It has no public address, so only the tasks reach it: a `pg_dump` must run from inside the VPC, and
 before an upgrade a snapshot takes its place,
 `aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`. It has no pooled URL.
 
@@ -178,6 +182,19 @@ tofu output -json console | jq -c '.task_definition = "my-migrate" | .log_prefix
 `notification_topic_arns`. The input has no default: name who is notified, or set `monitoring = null` to leave all of it out.
 Every run of the canary is billed, and `uptime_period_minutes`, 15 by default, is how often it runs: read [Costs](#costs).
 
+### The alarms of RDS
+
+With `database.kind = "rds"`, `monitoring` also watches the instance:
+
+- **`MyRDSFreeStorageLow`** (page): free storage is under 5% of `allocated_storage_gb`. It grows by itself until
+  `max_allocated_storage_gb`, so raise that, or `allocated_storage_gb`, and apply; a raise applies at once, and RDS takes
+  another only six hours after the last. Then look at what grows ([MyDatabaseStorageLarge](alerts.md#mydatabasestoragelarge)).
+- **`MyRDSCPUHigh`**, **`MyRDSFreeableMemoryLow`** (ticket): the instance is too small for the load, or a query is slow. Look at
+  its slow queries in the `postgresql` log, with `log_min_duration_statement` in `parameters`, or at Performance Insights, then
+  raise `instance_class`.
+- **`MyRDSConnectionsHigh`** (ticket), with `monitoring.database_connections_limit`: the connections near `max_connections`. Lower
+  `pool_max_conns` or the tasks, or raise `max_connections` in `parameters` with `apply_method = "pending-reboot"`.
+
 ## Choosing the backends
 
 Every section defaults to the recommended kind; [change the `kind` of a section](deploy-opentofu.md#changing-a-backend) for
@@ -261,6 +278,11 @@ addresses come from AWS when you plan, so apply now and then, or an edge on a ne
 in front of anything, turn off Bot Fight Mode in its dashboard, since a challenge on `/ap/`, `/.well-known/`, or `/api/` breaks
 federation, and the module does not manage it. The Cloudflare kinds have run only on mocked providers.
 
+To change the origin secret, raise `ingress.origin_secret_version`. Behind CloudFront, set `origin_secret_accept_previous = true`
+with it and apply, so that the load balancer accepts both values; wait until the distribution is `Deployed`, then set it to
+`false` and apply. Behind Cloudflare the server checks one value, which a task reads when it starts: force a new deployment of
+the service right after the apply, and expect a few refused requests meanwhile.
+
 ## Limits
 
 - **Health**: the load balancer's one check asks `/readyz`, which also fails while the database is down: after 2.5 minutes of
@@ -272,6 +294,11 @@ federation, and the module does not manage it. The Cloudflare kinds have run onl
 - **Client addresses**: the rate limits rely on what the server trusts, which the module sets from the ingress. Check the client
   addresses in the first request logs: an address of the load balancer's subnets, or of CloudFront, means that it is wrong.
 - **The disk** goes with the task, so the plan refuses SQLite and media on the filesystem.
+- **Scaling**: `service.desired_count` is the count when the service is created, and an apply leaves the running count alone
+  afterwards. Change it in ECS, or add a scaling policy of your own on the service. Every `stream.kind` reaches every task, so
+  more tasks need nothing else.
+- **Sizes**: `cpu` and `memory_mib` must be [a pair Fargate runs](https://docs.aws.amazon.com/AmazonECS/latest/developerguide/fargate-tasks-services.html#fargate-tasks-size),
+  which the plan checks.
 - **Secrets** under a customer-managed KMS key also need `kms:Decrypt`, which the module does not grant.
 
 ## Costs

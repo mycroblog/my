@@ -106,6 +106,25 @@ variable "remote_media_cache_limit_bytes" {
   default     = null
 }
 
+variable "ecs" {
+  description = "The ECS cluster and the names of its services, the default one and each worker's, by name rather than from the app, which takes this module's settings. MyMemoryNearLimit is an alarm of each service. Null leaves it out."
+  type = object({
+    cluster_name  = string
+    service_names = list(string)
+  })
+  default = null
+}
+
+variable "rds" {
+  description = "The RDS instance of db-aws-rds: identifier and allocated_storage_gb, the storage it started with. Its alarms watch free storage, CPU, and freeable memory, and with connections_limit the connections. Null, for a database elsewhere, leaves them out."
+  type = object({
+    identifier           = string
+    allocated_storage_gb = number
+    connections_limit    = optional(number)
+  })
+  default = null
+}
+
 variable "disabled_alerts" {
   description = "Alerts of this module to leave out, by name. Each alarm metric is billed, so this is also the way to pay less."
   type        = set(string)

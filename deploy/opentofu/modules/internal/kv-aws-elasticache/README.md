@@ -29,6 +29,9 @@ module "kv" {
 | --- | --- | --- |
 | `network` | required | A network from [`network-aws-vpc`](../network-aws-vpc/README.md), or an object of [its shape](../README.md#the-network-on-aws). The cache takes its addresses in the private subnets |
 | `name` | `my-valkey` | The cache, and the start of the security groups' names |
+| `max_data_storage_gb` | `5` | The most data the cache holds, in GB. It bills by what it holds, so this bounds the bill |
+| `max_ecpu_per_second` | `5000` | The most processing units it uses each second; requests above are throttled |
+| `snapshot_retention_days` | `0` | Days of daily snapshots. None by default: caches and rate limits are built again |
 
 | Output | Value |
 | --- | --- |

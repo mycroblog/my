@@ -416,9 +416,11 @@ run "two_tasks_with_a_broker_pass" {
     env           = { MY_STREAM = "postgres" }
   }
 
+  # The service exists in the state of the runs above, with one task: the plan passes the check of the stream, and leaves the
+  # running count alone, which is the operator's once the service exists.
   assert {
-    condition     = aws_ecs_service.server.desired_count == 2
-    error_message = "a broker reaches every task"
+    condition     = aws_ecs_service.server.desired_count == 1
+    error_message = "a broker reaches every task, and an apply must leave the count of an existing service alone"
   }
 }
 
@@ -1034,4 +1036,69 @@ run "two_sidecars_of_one_name_fail" {
   }
 
   expect_failures = [var.backends]
+}
+
+run "a_size_fargate_does_not_run_fails" {
+  command = plan
+
+  variables {
+    cpu        = 256
+    memory_mib = 4096
+  }
+
+  expect_failures = [aws_iam_role.execution]
+}
+
+run "a_one_off_size_fargate_does_not_run_fails" {
+  command = plan
+
+  variables {
+    job_cpu        = 1024
+    job_memory_mib = 1024
+  }
+
+  expect_failures = [aws_iam_role.execution]
+}
+
+run "cpu_units_fargate_does_not_have_fail" {
+  command = plan
+
+  variables {
+    cpu        = 768
+    memory_mib = 2048
+  }
+
+  expect_failures = [aws_iam_role.execution]
+}
+
+run "the_largest_sizes_pass" {
+  command = plan
+
+  variables {
+    cpu            = 16384
+    memory_mib     = 122880
+    job_cpu        = 8192
+    job_memory_mib = 61440
+  }
+
+  assert {
+    condition     = aws_ecs_task_definition.task["server"].memory == "122880" && aws_ecs_task_definition.task["migrate"].cpu == "8192"
+    error_message = "a pair Fargate runs must pass"
+  }
+}
+
+run "a_worker_size_fargate_does_not_run_fails" {
+  command = plan
+
+  variables {
+    workers = {
+      delivery = { job_types = ["federation.fanout", "federation.deliver"], cpu = 512, memory_mib = 512 }
+    }
+    backends = [
+      { platform = "aws", secret_env = { MY_KEK = "arn:aws:secretsmanager:ap-northeast-1:111122223333:secret:kek-AbCdEf" }, env = { MY_DATABASE = "postgres", MY_BLOB = "s3" } },
+      { platform = "neutral", env = { MY_QUEUE = "db", MY_STREAM = "postgres" }, workers = { delivery = ["federation.deliver", "federation.fanout"] } },
+    ]
+  }
+
+  expect_failures = [aws_iam_role.execution]
 }

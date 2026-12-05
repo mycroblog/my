@@ -33,14 +33,17 @@ Add `module.monitoring` to `backends` of the app module: it sets the dimensions 
 | `uptime_path` | `/readyz` | Or `/healthz`, or `/api/v1/instance/health` |
 | `canary_runtime_version` | `syn-nodejs-puppeteer-18.0` | The newest on 2026-11-05. AWS retires old ones |
 | `database_size_limit_bytes`, `media_size_limit_bytes`, `remote_media_cache_limit_bytes` | null | The limits of the storage alarms. Null leaves the alarm out |
-| `disabled_alerts` | empty | Alerts to leave out, by name |
+| `ecs` | null | `cluster_name` and `service_names`, the default service's first: `MyMemoryNearLimit` alarms on each. Null leaves it out |
+| `rds` | null | `identifier`, `allocated_storage_gb`, and `connections_limit` of an instance of [`db-aws-rds`](../db-aws-rds/README.md): [the alarms of RDS](#the-alarms-of-rds). Null leaves them out |
+| `disabled_alerts` | empty | Alerts to leave out, by name. A name leaves out every alarm of it, one for each service of `MyMemoryNearLimit` |
 
 | Output | Value |
 | --- | --- |
 | `env` | `MY_METRICS_EMF_DIMENSIONS`. `MY_METRICS_EXPORTER` and `MY_METRICS_EMF_NAMESPACE` are set by [`observability-aws`](../observability-aws/README.md), whose namespace this module takes |
 | `secret_env`, `permissions` | Empty. The tasks' log driver writes the logs with the execution role, and CloudWatch Logs takes the metrics from them |
 | `canary_name`, `topic_arn` | The canary and the topic |
-| `alerts` | `alarms`, the alerts this module has, and `not_expressible` |
+| `alerts` | `alarms`, the alerts of the runbook this module has, and `not_expressible` |
+| `platform_alarms` | The alarms of the RDS instance, outside the runbook |
 | `alarm_metrics` | How many metrics the alarms read, each one billed |
 
 The dimensions are not an input. CloudWatch matches a metric on its exact set of dimensions, so one more label on a metric would leave its alarm with no data.
@@ -103,7 +106,7 @@ The rest of the bill: each custom metric costs $0.30 a month after the first 10,
 | `MyBillingImportFailing` | Covered differently | The maximum over all sources: the source is not a dimension |
 | `MyEmailFailing` | Not expressible | It needs the job type as a dimension, which would multiply the billed metrics by about 50 job types, and an alarm cannot match a pattern of names. SES's bounce and complaint metrics are the nearest |
 | `MyEmailRetrying` | Not expressible | The same |
-| `MyMemoryNearLimit` | Not expressible | ECS's `MemoryUtilization` is an average over a service's tasks, not one process near its limit, and `go.*` gauges come only with the snapshot job, from one process every 15 minutes |
+| `MyMemoryNearLimit` | Covered differently | With `ecs`, the service's `MemoryUtilization` over 81% of the task's memory, about 90% of `GOMEMLIMIT`, for 15 minutes, one alarm for each service. ECS measures what all of a service's tasks use over what they reserve, so with one task, the default, it is that task's, and with more an average that a single task near its limit can hide. Without `ecs` it is not expressible |
 | `MyProcessRestarting` | Not expressible | ECS replaces a task that stops and publishes no count of it: the service's events list the replacements |
 | `MyDBPoolSaturated` | Not expressible | The pool's gauges come only with the snapshot job, from one process every 15 minutes. Its effect shows in `MyHTTPErrorsHigh` and `MyAPILatencyHigh` |
 | `MyDBPoolWaiting` | Not expressible | The same |
@@ -112,6 +115,17 @@ The rest of the bill: each custom metric costs $0.30 a month after the first 10,
 | `MyTLSOrdersFailing` | Not expressible | The same: the server orders no certificate |
 
 The runbook's budget entry is outside this module: use AWS Budgets.
+
+## The alarms of RDS
+
+With `rds`, alarms watch what AWS runs for the database, which the runbook of the server does not cover. [Deploying on AWS](../../../../../docs/operations/deploy-aws.md#the-alarms-of-rds) says what to do about each.
+
+| Alarm | Severity | Fires when |
+| --- | --- | --- |
+| `MyRDSFreeStorageLow` | page | Free storage under 5% of `allocated_storage_gb` for 10 minutes. Storage grows by itself while free space is under 10%, so this means it reached `max_allocated_storage_gb`, or cannot grow yet |
+| `MyRDSCPUHigh` | ticket | CPU over 80% for 15 minutes |
+| `MyRDSFreeableMemoryLow` | ticket | Under 100 MiB of freeable memory for 15 minutes |
+| `MyRDSConnectionsHigh` | ticket | With `connections_limit`, more connections than it for 10 minutes. Set it below `max_connections` |
 
 ## Adding other notification channels
 

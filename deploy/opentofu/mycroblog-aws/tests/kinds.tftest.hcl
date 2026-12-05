@@ -204,6 +204,31 @@ run "ingress_cloudfront" {
   }
 }
 
+run "ingress_cloudfront_while_its_origin_secret_rotates" {
+  command = plan
+
+  variables {
+    ingress = {
+      kind                                = "cloudfront"
+      certificate_arn                     = "arn:aws:acm:ap-northeast-1:111122223333:certificate/abc"
+      cloudfront_certificate_arn          = "arn:aws:acm:us-east-1:111122223333:certificate/abc"
+      cloudfront_origin_read_timeout      = 90
+      ssl_policy                          = "ELBSecurityPolicy-TLS13-1-3-2021-06"
+      idle_timeout                        = 90
+      deregistration_delay                = 10
+      health_check_path                   = "/livez"
+      origin_secret_version               = 2
+      origin_secret_accept_previous       = true
+      cloudfront_origin_keepalive_timeout = 10
+    }
+  }
+
+  assert {
+    condition     = random_password.origin_secret["0"].keepers.version == "2" && random_password.origin_secret["1"].keepers.version == "1"
+    error_message = "the slot of the new version must be generated again, and the other must keep the previous value"
+  }
+}
+
 run "ingress_cloudflare" {
   command = plan
 
@@ -297,6 +322,38 @@ run "database_rds" {
   assert {
     condition     = output.secrets_to_fill == {}
     error_message = "RDS writes its own URL: there is nothing to fill for it"
+  }
+}
+
+run "database_rds_with_a_pool_for_its_workers" {
+  command = plan
+
+  variables {
+    database = {
+      kind               = "rds"
+      engine_version     = "18.1"
+      apply_immediately  = false
+      maintenance_window = "sun:18:00-sun:19:00"
+      parameters         = { log_min_duration_statement = { value = "1000" } }
+      password_version   = 2
+      url_parameters     = { pool_max_conns = "16" }
+    }
+    workers = { delivery = { job_types = ["federation.fanout", "federation.deliver"], concurrency = 8 } }
+  }
+
+  assert {
+    condition     = module.db_rds.pool_max_conns == 16 && strcontains(module.db_rds.url_without_password, "pool_max_conns=16")
+    error_message = "url_parameters must reach the URL, so that a worker's concurrency fits the pool"
+  }
+
+  assert {
+    condition     = module.db_rds.instance_identifier == "my"
+    error_message = "the instance must be named from name"
+  }
+
+  assert {
+    condition     = toset(module.monitoring.platform_alarms) == toset(["MyRDSCPUHigh", "MyRDSFreeStorageLow", "MyRDSFreeableMemoryLow"]) && contains(module.monitoring.alerts.alarms, "MyMemoryNearLimit")
+    error_message = "the RDS instance and the services, the worker's among them, must have their alarms"
   }
 }
 

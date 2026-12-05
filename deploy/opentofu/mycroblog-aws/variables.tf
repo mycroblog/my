@@ -129,7 +129,7 @@ variable "network" {
 }
 
 variable "ingress" {
-  description = "How traffic reaches the tasks: an Application Load Balancer always, with a certificate for host in this region (certificate_arn, required). load-balancer (recommended) serves host from it, with the records in route53_zone_id or listed in dns_records; cloudfront puts CloudFront in front, with /media/ cached, and the load balancer admits CloudFront alone: it needs cloudfront_certificate_arn, a certificate in us-east-1; cloudflare puts the zone of cloudflare in front, and the server refuses what lacks a secret this module generates. media_host adds a cached media host on Cloudflare beside load-balancer or cloudflare, which the certificate must cover too."
+  description = "How traffic reaches the tasks: an Application Load Balancer always, with a certificate for host in this region (certificate_arn, required). load-balancer (recommended) serves host from it, with the records in route53_zone_id or listed in dns_records; cloudfront puts CloudFront in front, with /media/ cached, and the load balancer admits CloudFront alone: it needs cloudfront_certificate_arn, a certificate in us-east-1; cloudflare puts the zone of cloudflare in front, and the server refuses what lacks a secret this module generates. media_host adds a cached media host on Cloudflare beside load-balancer or cloudflare, which the certificate must cover too. ssl_policy, ip_address_type, idle_timeout, deregistration_delay, and health_check_path set the load balancer, and cloudfront_origin_read_timeout and cloudfront_origin_keepalive_timeout CloudFront's connection to it, each the module's default when left out. origin_secret_version, raised, generates a new origin secret; with cloudfront, origin_secret_accept_previous makes the load balancer accept the one before as well until CloudFront has the new one, so that nothing is refused: raise the version with it true, apply, wait for the distribution to be Deployed, set it false, and apply. With cloudflare the tasks read the new value only when they start, so force a new deployment of the service right after."
   type = object({
     kind = optional(string, "load-balancer")
 
@@ -138,12 +138,40 @@ variable "ingress" {
     host_is_apex    = optional(bool, false)
 
     # cloudfront
-    cloudfront_certificate_arn = optional(string)
-    cloudfront_price_class     = optional(string, "PriceClass_All")
+    cloudfront_certificate_arn          = optional(string)
+    cloudfront_price_class              = optional(string, "PriceClass_All")
+    cloudfront_origin_read_timeout      = optional(number)
+    cloudfront_origin_keepalive_timeout = optional(number)
 
     media_host = optional(string)
+
+    # The load balancer. Left out, each is the default of ingress-aws-alb.
+    ssl_policy           = optional(string)
+    ip_address_type      = optional(string)
+    idle_timeout         = optional(number)
+    deregistration_delay = optional(number)
+    health_check_path    = optional(string)
+
+    # The origin secret of cloudfront or cloudflare.
+    origin_secret_version         = optional(number, 1)
+    origin_secret_accept_previous = optional(bool, false)
   })
   nullable = false
+
+  validation {
+    condition     = var.ingress.origin_secret_version >= 1 && floor(var.ingress.origin_secret_version) == var.ingress.origin_secret_version
+    error_message = "ingress.origin_secret_version must be a whole number from 1."
+  }
+
+  validation {
+    condition     = !var.ingress.origin_secret_accept_previous || (var.ingress.kind == "cloudfront" && var.ingress.origin_secret_version > 1)
+    error_message = "ingress.origin_secret_accept_previous needs ingress.kind = cloudfront, whose load balancer accepts two values, and a raised origin_secret_version, whose previous value it accepts."
+  }
+
+  validation {
+    condition     = var.ingress.kind == "cloudfront" || (var.ingress.cloudfront_origin_read_timeout == null && var.ingress.cloudfront_origin_keepalive_timeout == null)
+    error_message = "ingress.cloudfront_origin_read_timeout and cloudfront_origin_keepalive_timeout need ingress.kind = cloudfront."
+  }
 
   validation {
     condition     = contains(["load-balancer", "cloudfront", "cloudflare"], var.ingress.kind)
@@ -189,21 +217,46 @@ variable "cloudflare" {
 # Backends
 
 variable "database" {
-  description = "The PostgreSQL database. external (recommended: Neon, or any PostgreSQL you run) reads its URL from a secret you fill; pooled adds a second secret for a pooled URL, which the service then uses. rds creates an instance and its password in the private subnets, which bills while idle."
+  description = "The PostgreSQL database. external (recommended: Neon, or any PostgreSQL you run) reads its URL from a secret you fill; pooled adds a second secret for a pooled URL, which the service then uses. rds creates an instance and its password in the private subnets, which bills while idle. A change of instance_class, multi_az, or engine_version applies on the apply that makes it, and restarts a Single-AZ instance for a few minutes, unless apply_immediately is false, which holds it until maintenance_window. parameters go to the instance's own parameter group; password_version, raised, generates a new password and writes the URL again, with url_parameters, such as pool_max_conns, beside sslmode; performance_insights turns on Performance Insights."
   type = object({
     kind   = optional(string, "external")
     pooled = optional(bool, false)
 
     # rds
+    engine_version           = optional(string, "18")
     instance_class           = optional(string, "db.t4g.micro")
     allocated_storage_gb     = optional(number, 20)
     max_allocated_storage_gb = optional(number, 100)
     backup_retention_days    = optional(number, 7)
     multi_az                 = optional(bool, false)
     deletion_protection      = optional(bool, true)
+    apply_immediately        = optional(bool, true)
+    maintenance_window       = optional(string)
+    backup_window            = optional(string)
+    parameters = optional(map(object({
+      value        = string
+      apply_method = optional(string, "immediate")
+    })), {})
+    log_export           = optional(bool, true)
+    performance_insights = optional(bool, false)
+    password_version     = optional(number, 1)
+    url_parameters       = optional(map(string), {})
   })
   default  = {}
   nullable = false
+
+  validation {
+    condition = var.database.kind == "rds" || (
+      var.database.maintenance_window == null && var.database.backup_window == null &&
+      length(var.database.parameters) == 0 && length(var.database.url_parameters) == 0
+    )
+    error_message = "database.maintenance_window, backup_window, parameters, and url_parameters need database.kind = rds: the URL of an external database is the one you fill in its secret."
+  }
+
+  validation {
+    condition     = var.database.max_allocated_storage_gb == 0 || var.database.max_allocated_storage_gb >= var.database.allocated_storage_gb
+    error_message = "database.max_allocated_storage_gb must be 0, for no growth, or at least allocated_storage_gb."
+  }
 
   validation {
     condition     = contains(["external", "rds"], var.database.kind)
@@ -270,9 +323,14 @@ variable "media" {
 }
 
 variable "kv" {
-  description = "The store of caches and rate limits. db (recommended) keeps them in the database; elasticache creates ElastiCache Serverless for Valkey in the private subnets, which bills while idle; external reads a Valkey URL from a secret you fill, and with tls_ca the CA of its certificate from another."
+  description = "The store of caches and rate limits. db (recommended) keeps them in the database; elasticache creates ElastiCache Serverless for Valkey in the private subnets, which bills while idle, bounded by max_data_storage_gb (5) and max_ecpu_per_second (5000), with snapshot_retention_days of daily snapshots (none by default); external reads a Valkey URL from a secret you fill, and with tls_ca the CA of its certificate from another."
   type = object({
     kind = optional(string, "db")
+
+    # elasticache
+    max_data_storage_gb     = optional(number, 5)
+    max_ecpu_per_second     = optional(number, 5000)
+    snapshot_retention_days = optional(number, 0)
 
     # external
     tls_ca     = optional(bool, false)
@@ -368,7 +426,7 @@ variable "kek" {
 # The server
 
 variable "service" {
-  description = "Size and count of the tasks of the ECS service, which serves traffic and, without workers, runs every job. AWS bills a task for as long as it runs, idle or not: nothing here scales to zero."
+  description = "Size and count of the tasks of the ECS service, which serves traffic and, without workers, runs every job. AWS bills a task for as long as it runs, idle or not: nothing here scales to zero. cpu and memory_mib must be a pair that Fargate runs. desired_count is the count at creation: an apply leaves the running count alone afterwards, so that you scale it in ECS or with a scaling policy of your own, and more than one task needs a stream other than hub."
   type = object({
     cpu                        = optional(number, 256)
     memory_mib                 = optional(number, 1024)
@@ -428,7 +486,7 @@ variable "secrets" {
 # Operations
 
 variable "monitoring" {
-  description = "Uptime canary, metrics in CloudWatch, and alarms. Required, with no default: name at least one of notification_emails and notification_topic_arns, since an alarm that notifies nobody is not an alert, or set null to create none. Every run of the canary is billed: uptime_period_minutes is the trade-off."
+  description = "Uptime canary, metrics in CloudWatch, and alarms. Required, with no default: name at least one of notification_emails and notification_topic_arns, since an alarm that notifies nobody is not an alert, or set null to create none. Every run of the canary is billed: uptime_period_minutes is the trade-off. MyMemoryNearLimit watches the memory of the service and of each worker. With database.kind = rds, alarms watch its free storage, CPU, and freeable memory, and with database_connections_limit, below max_connections, its connections."
   type = object({
     notification_emails          = optional(list(string), [])
     notification_topic_arns      = optional(list(string), [])
@@ -439,11 +497,17 @@ variable "monitoring" {
     database_size_limit_bytes      = optional(number)
     media_size_limit_bytes         = optional(number)
     remote_media_cache_limit_bytes = optional(number)
+    database_connections_limit     = optional(number)
   })
 
   validation {
     condition     = var.monitoring == null || length(try(var.monitoring.notification_emails, [])) + length(try(var.monitoring.notification_topic_arns, [])) > 0
     error_message = "monitoring must name at least one of notification_emails and notification_topic_arns, since an alarm that notifies nobody is not an alert, or be null to create none."
+  }
+
+  validation {
+    condition     = try(var.monitoring.database_connections_limit, null) == null || var.database.kind == "rds"
+    error_message = "monitoring.database_connections_limit alarms on the connections of the RDS instance: it needs database.kind = rds."
   }
 
   validation {

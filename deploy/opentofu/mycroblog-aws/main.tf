@@ -133,14 +133,22 @@ locals {
 # 2. Generated values and secrets
 
 # CloudFront's header and the load balancer's rule, or Cloudflare's rule, hold the value, so it lands in the state either way;
-# generating it here saves a step.
+# generating it here saves a step. Two slots take turns, so that a rotation still has the value before it: the slot of the
+# parity of origin_secret_version is generated again when the version reaches it, and the other keeps the previous value.
 resource "random_password" "origin_secret" {
+  for_each = contains(["cloudfront", "cloudflare"], var.ingress.kind) ? toset(["0", "1"]) : toset([])
+
   length  = 64
   special = false
 
-  lifecycle {
-    enabled = contains(["cloudfront", "cloudflare"], var.ingress.kind)
+  keepers = {
+    version = tonumber(each.key) == var.ingress.origin_secret_version % 2 ? var.ingress.origin_secret_version : var.ingress.origin_secret_version - 1
   }
+}
+
+locals {
+  origin_secret          = try(random_password.origin_secret[tostring(var.ingress.origin_secret_version % 2)].result, null)
+  origin_secret_previous = try(random_password.origin_secret[tostring((var.ingress.origin_secret_version - 1) % 2)].result, null)
 }
 
 locals {
@@ -206,7 +214,9 @@ module "secrets" {
   # Created empty for you to fill, or written here: the section's module sets the setting from the ARN.
   referenced   = { for key in concat(keys(local.to_fill), local.generated) : key => local.secret_ids[key] }
   write_keys   = local.generated
-  write_values = var.ingress.kind == "cloudflare" ? { origin_secret = random_password.origin_secret.result } : {}
+  write_values = var.ingress.kind == "cloudflare" ? { origin_secret = local.origin_secret } : {}
+  # The origin secret is the only value written here: a new one is written with its version.
+  write_version = var.ingress.origin_secret_version
 }
 
 locals {
@@ -271,12 +281,22 @@ module "db_rds" {
   name                     = var.name
   network                  = var.database.kind == "rds" ? local.network : local.unused.network
   url_secret_name          = local.secret_ids.database_url
+  engine_version           = var.database.engine_version
   instance_class           = var.database.instance_class
   allocated_storage_gb     = var.database.allocated_storage_gb
   max_allocated_storage_gb = var.database.max_allocated_storage_gb
   backup_retention_days    = var.database.backup_retention_days
   multi_az                 = var.database.multi_az
   deletion_protection      = var.database.deletion_protection
+  apply_immediately        = var.database.apply_immediately
+  maintenance_window       = var.database.maintenance_window
+  backup_window            = var.database.backup_window
+  parameters               = var.database.parameters
+  log_export               = var.database.log_export
+  log_retention_days       = var.log_retention_days
+  performance_insights     = var.database.performance_insights
+  password_version         = var.database.password_version
+  url_parameters           = var.database.url_parameters
 
   lifecycle {
     enabled = var.database.kind == "rds"
@@ -339,8 +359,11 @@ module "media_s3_compatible" {
 module "kv_elasticache" {
   source = "../modules/internal/kv-aws-elasticache"
 
-  name    = "${var.name}-valkey"
-  network = var.kv.kind == "elasticache" ? local.network : local.unused.network
+  name                    = "${var.name}-valkey"
+  network                 = var.kv.kind == "elasticache" ? local.network : local.unused.network
+  max_data_storage_gb     = var.kv.max_data_storage_gb
+  max_ecpu_per_second     = var.kv.max_ecpu_per_second
+  snapshot_retention_days = var.kv.snapshot_retention_days
 
   lifecycle {
     enabled = var.kv.kind == "elasticache"
@@ -453,8 +476,15 @@ module "ingress_alb" {
   route53_zone_id = var.ingress.kind == "load-balancer" ? var.ingress.route53_zone_id : null
   host_is_apex    = var.ingress.host_is_apex
 
-  behind_cloudfront = var.ingress.kind == "cloudfront"
-  origin_secret     = var.ingress.kind == "cloudfront" ? random_password.origin_secret.result : null
+  behind_cloudfront      = var.ingress.kind == "cloudfront"
+  origin_secret          = var.ingress.kind == "cloudfront" ? local.origin_secret : null
+  origin_secret_previous = var.ingress.origin_secret_accept_previous ? local.origin_secret_previous : null
+
+  ssl_policy           = var.ingress.ssl_policy
+  ip_address_type      = var.ingress.ip_address_type
+  idle_timeout         = var.ingress.idle_timeout
+  deregistration_delay = var.ingress.deregistration_delay
+  health_check_path    = var.ingress.health_check_path
 }
 
 # Not a backend: the load balancer above names what the server trusts, and admits CloudFront alone.
@@ -470,6 +500,9 @@ module "ingress_cloudfront" {
   host_is_apex    = var.ingress.host_is_apex
   price_class     = var.ingress.cloudfront_price_class
 
+  origin_read_timeout      = var.ingress.cloudfront_origin_read_timeout
+  origin_keepalive_timeout = var.ingress.cloudfront_origin_keepalive_timeout
+
   lifecycle {
     enabled = var.ingress.kind == "cloudfront"
   }
@@ -482,7 +515,7 @@ module "ingress_cloudflare" {
   zone_id          = coalesce(try(var.cloudflare.zone_id, null), local.unused.id)
   host             = var.host
   origin_host      = module.ingress_alb.domain_name
-  origin_secret    = var.ingress.kind == "cloudflare" ? random_password.origin_secret.result : local.unused.origin_secret
+  origin_secret    = var.ingress.kind == "cloudflare" ? local.origin_secret : local.unused.origin_secret
   origin_secret_id = local.secret.origin_secret
   extra_rules      = try(module.ingress_media.rules, {})
 
@@ -566,6 +599,17 @@ module "monitoring" {
   database_size_limit_bytes      = try(var.monitoring.database_size_limit_bytes, null)
   media_size_limit_bytes         = try(var.monitoring.media_size_limit_bytes, null)
   remote_media_cache_limit_bytes = try(var.monitoring.remote_media_cache_limit_bytes, null)
+
+  # By name, not from the app, which takes this module's settings.
+  ecs = {
+    cluster_name  = var.name
+    service_names = concat([var.name], [for key in sort(keys(var.workers)) : "${var.name}-${key}"])
+  }
+  rds = var.database.kind == "rds" ? {
+    identifier           = module.db_rds.instance_identifier
+    allocated_storage_gb = var.database.allocated_storage_gb
+    connections_limit    = try(var.monitoring.database_connections_limit, null)
+  } : null
 
   lifecycle {
     enabled = var.monitoring != null

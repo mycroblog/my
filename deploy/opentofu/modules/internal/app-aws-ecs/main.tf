@@ -179,6 +179,21 @@ locals {
   }
   tasks = merge(local.long_running, local.worker_tasks, local.one_off)
 
+  # The memory sizes, in MiB, that Fargate runs with each number of CPU units. Any other pair passes the plan and fails the apply.
+  fargate_memory = {
+    256   = [512, 1024, 2048]
+    512   = range(1024, 4096 + 1, 1024)
+    1024  = range(2048, 8192 + 1, 1024)
+    2048  = range(4096, 16384 + 1, 1024)
+    4096  = range(8192, 30720 + 1, 1024)
+    8192  = range(16384, 61440 + 1, 4096)
+    16384 = range(32768, 122880 + 1, 8192)
+  }
+  tasks_fargate_refuses = [
+    for key, t in local.tasks : "${key} (${t.cpu} CPU units take ${try(join(", ", local.fargate_memory[tostring(t.cpu)]), "none: the CPU units must be 256, 512, 1024, 2048, 4096, 8192, or 16384")} MiB, not ${t.memory})"
+    if !contains(try(local.fargate_memory[tostring(t.cpu)], []), t.memory)
+  ]
+
   # What the backends run beside the server in every task, such as the collector of observability-aws. They take their CPU
   # units and memory from the task's, so the server is given the rest, and GOMEMLIMIT follows what is left of the memory.
   sidecars       = flatten([for b in var.backends : b.sidecars])
@@ -275,6 +290,10 @@ resource "aws_iam_role" "execution" {
     precondition {
       condition     = length(local.tasks_too_small) == 0
       error_message = "The sidecars take ${local.sidecar_cpu} CPU units and ${local.sidecar_memory} MiB from every task, which leaves the server less than 128 CPU units or 512 MiB in: ${join(", ", local.tasks_too_small)}. Give those tasks a larger size."
+    }
+    precondition {
+      condition     = length(local.tasks_fargate_refuses) == 0
+      error_message = "Fargate does not run these sizes: ${join("; ", local.tasks_fargate_refuses)}."
     }
     precondition {
       condition     = length(local.on_disk) == 0
@@ -556,6 +575,12 @@ resource "aws_ecs_service" "server" {
     # A new image reaches the workers before the service, which enqueues for them and takes the traffic.
     aws_ecs_service.worker,
   ]
+
+  # desired_count is the count at creation. Afterwards the count is the operator's, or a scaling policy's of their own, and an
+  # apply leaves it alone rather than undo it.
+  lifecycle {
+    ignore_changes = [desired_count]
+  }
 }
 
 # A service for each worker, with everything of the default service but what local.workers says, no load balancer, and a group

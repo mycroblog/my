@@ -258,7 +258,7 @@ variable "memory_mib" {
 }
 
 variable "desired_count" {
-  description = "Tasks of the service. Above 1 needs a stream other than hub, which the plan checks. An upgrade runs one more for a while."
+  description = "Tasks of the service when it is created. Afterwards an apply leaves the count alone: change it in ECS, or with a scaling policy of your own, which then needs a stream other than hub. Above 1 needs one too, which the plan checks. An upgrade runs one more for a while."
   type        = number
   default     = 1
   nullable    = false
