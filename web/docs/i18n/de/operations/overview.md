@@ -83,10 +83,11 @@ Die veröffentlichte Binärdatei und das Container-Image enthalten jeden Adapter
    und die Antworten auf erneut gesendete Schreibvorgänge jedes Prozesses getrennt hält. Die Job-Queue bleibt in
    PostgreSQL oder zieht zu Google Cloud Tasks um ([Cloud Tasks](running.md#cloud-tasks)).
 
-<!-- source: ways-to-deploy eeb6d182d4dc -->
+<!-- source: ways-to-deploy 29f149be6aef -->
 ## Bereitstellungswege
 
 - **[Docker Compose](deploy-docker-compose.md)** auf einer Maschine: der erste Schritt oder, mit PostgreSQL und einem Bucket, der zweite.
+- **[Ansible](deploy-ansible.md)** auf einem VPS ohne Container: die Binärdatei des Releases als systemd-Dienst.
 - **[Google Cloud](deploy-google-cloud.md)**: `role = all` auf Cloud Run, PostgreSQL wie Neon, Medien in Cloud Storage, Cloud
   Tasks für die Jobs und Pub/Sub für den Stream, ohne laufende Instanz, solange niemand den Server nutzt.
 - **[AWS](deploy-aws.md)**: `role = all` auf ECS Fargate, PostgreSQL wie Neon, Medien in S3, die Jobs in der Datenbank und SNS
