@@ -124,7 +124,7 @@ To work on mycroblog, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-[GNU Affero General Public License v3.0](LICENSE), with one exception: the following are under the MIT License, so
+[GNU Affero General Public License v3.0](LICENSE), with two exceptions. The following are under the MIT License, so
 that anyone can use the client API specification and the client libraries generated from it without the AGPL's
 conditions.
 
@@ -134,6 +134,12 @@ conditions.
 
 `api/plugin/`, the definitions of the plugin protocol, is under the MIT License too. A plugin runs as a separate process
 and talks to the server only through that protocol, so the AGPL does not extend to it, and it may have any license.
+
+The brand images are under [CC BY 4.0](LICENSES/CC-BY-4.0.txt), credited to mycroblog, so that anyone can show and
+change them without the AGPL's conditions: the files of `web/brand/`, the documentation site's icon, wordmarks, and
+link preview image (`web/docs/public/favicon.svg`, `web/docs/public/og-image.png`, `web/docs/src/assets/og-image.svg`,
+`web/docs/src/assets/wordmark-*.svg`), and the server's built-in link preview image
+(`internal/interface/web/preview-image.png`). The license grants no trademark rights.
 
 Everything else (the server, the web client, and the code they generate from `api/spec/` and `api/plugin/`) is
 AGPL-3.0-only.
