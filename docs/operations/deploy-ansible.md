@@ -7,7 +7,7 @@ from Let's Encrypt ([Serving HTTPS from the server](running.md#serving-https-fro
 
 You need:
 
-- **The host**: Debian 12 or 13, or Ubuntu 24.04 or 26.04, on `amd64` or `arm64`, that you reach over SSH as a user who can `sudo`.
+- **The host**: Debian 13, or Ubuntu 24.04 or 26.04, on `amd64` or `arm64`, that you reach over SSH as a user who can `sudo`.
 - **The control machine**: `ansible-core` 2.15 or later. The playbook uses its built-in modules only.
 - **A domain** whose DNS points at the host, with ports 80 and 443 open to the internet.
 
@@ -130,9 +130,9 @@ in `my_config`, and `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../ref
 
 ## Valkey and Meilisearch
 
-With `my_valkey: true`, the run installs Valkey from the distribution (from `bookworm-backports` on Debian 12), turns
-off its TCP port so that it listens on the Unix socket `/run/valkey/valkey-server.sock` only, adds the user `my` to the
-group that may use the socket, and sets `kv = valkey`, `stream = valkey`, and `valkey_url`. There is no password.
+With `my_valkey: true`, the run installs Valkey from the distribution, turns off its TCP port so that it listens on the
+Unix socket `/run/valkey/valkey-server.sock` only, adds the user `my` to the group that may use the socket, and sets
+`kv = valkey`, `stream = valkey`, and `valkey_url`. There is no password.
 
 With `my_meilisearch: true`, the run installs the binary of `my_meilisearch_version`, checked against
 `my_meilisearch_sha256`, as the service `meilisearch` on `127.0.0.1:7700` in production mode with the master key, creates

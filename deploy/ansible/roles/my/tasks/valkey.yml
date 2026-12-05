@@ -1,17 +1,10 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Valkey of the distribution (bookworm-backports on Debian 12) for kv and stream. It listens on a Unix socket only,
-# which the group valkey, and so the user of my, may use: there is no password and no TCP.
-
-- name: Add bookworm-backports
-  ansible.builtin.apt_repository:
-    repo: deb http://deb.debian.org/debian bookworm-backports main
-    filename: bookworm-backports
-  when: ansible_facts.distribution_release == 'bookworm'
+# Valkey of the distribution for kv and stream. It listens on a Unix socket only, which the group valkey, and so the
+# user of my, may use: there is no password and no TCP.
 
 - name: Install Valkey
   ansible.builtin.apt:
     name: valkey-server
-    default_release: "{{ 'bookworm-backports' if ansible_facts.distribution_release == 'bookworm' else omit }}"
     update_cache: true
 
 - name: Listen on the socket only

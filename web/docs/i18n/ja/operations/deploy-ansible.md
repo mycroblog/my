@@ -1,11 +1,11 @@
-<!-- source: deploying-on-a-vps-with-ansible b0aab7bd841d -->
+<!-- source: deploying-on-a-vps-with-ansible 656b7d17e821 -->
 # Ansible で VPS にデプロイする
 
 コンテナを使わずに、仮想専用サーバー（VPS）で `my` を動かす方法を説明します。Ansible の playbook が、リリースのバイナリ（[バイナリを入手する](running.md#get-the-binary)）を systemd のサービスとしてインストールします。既定はいちばん小さな構成です。プロセスは 1 つ（`role = all`）で、データベースは SQLite のファイル、メディアのファイルはディレクトリに置き、HTTPS は Let's Encrypt の証明書でサーバー自身が提供します（[サーバーから HTTPS を提供する](running.md#serving-https-from-the-server)）。
 
 必要なものは次のとおりです。
 
-- **ホスト**: `amd64` か `arm64` の Debian 12 か 13、または Ubuntu 24.04 か 26.04 で、`sudo` できるユーザーで SSH 接続できること。
+- **ホスト**: `amd64` か `arm64` の Debian 13、または Ubuntu 24.04 か 26.04 で、`sudo` できるユーザーで SSH 接続できること。
 - **制御マシン**: `ansible-core` 2.15 以降。playbook は組み込みのモジュールだけを使います。
 - **ドメイン**: DNS がホストを指していて、ポート 80 と 443 がインターネットに開いていること。
 
@@ -108,10 +108,10 @@ my_config:
 
 これは最初の実行の前に選んでください。メディアはディレクトリからバケットへひとりでには移りません。ほかの場所のストア（Amazon S3、Cloudflare R2、MinIO など）を使うには、`my_garage` を false のままにして、`my_config` に `blob: s3` と `blob_s3_*` の設定を、`my_secrets` に `blob_s3_secret_access_key` を設定してください（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch 6618f8f1da94 -->
+<!-- source: valkey-and-meilisearch f37d58aa45b4 -->
 ## Valkey と Meilisearch
 
-`my_valkey: true` にすると、実行は Valkey をディストリビューションから（Debian 12 では `bookworm-backports` から）インストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。
+`my_valkey: true` にすると、実行は Valkey をディストリビューションからインストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。
 
 `my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。Meilisearch のデータベースは、別のバージョンではそのままでは開けません。`my_meilisearch_version` を変える前に、Meilisearch の更新についての説明を読むか、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
 

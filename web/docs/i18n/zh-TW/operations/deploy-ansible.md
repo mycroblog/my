@@ -1,11 +1,11 @@
-<!-- source: deploying-on-a-vps-with-ansible b0aab7bd841d -->
+<!-- source: deploying-on-a-vps-with-ansible 656b7d17e821 -->
 # 用 Ansible 部署到 VPS
 
 本頁說明如何不使用容器，在虛擬私人伺服器上執行 `my`：由一份 Ansible playbook 把某個版本的二進位檔（[取得二進位檔](running.md#get-the-binary)）安裝為 systemd 服務。預設值是最小的配置：一個程序（`role = all`）搭配一個 SQLite 檔案，媒體檔案放在一個目錄中，由伺服器自己提供 HTTPS，憑證來自 Let's Encrypt（[由伺服器提供 HTTPS](running.md#serving-https-from-the-server)）。
 
 你需要：
 
-- **主機**：Debian 12 或 13，或 Ubuntu 24.04 或 26.04，架構為 `amd64` 或 `arm64`，你透過 SSH 以一位可以 `sudo` 的使用者連線到它。
+- **主機**：Debian 13，或 Ubuntu 24.04 或 26.04，架構為 `amd64` 或 `arm64`，你透過 SSH 以一位可以 `sudo` 的使用者連線到它。
 - **控制端機器**：`ansible-core` 2.15 或更新版本。playbook 只使用它的內建模組。
 - **一個網域**：其 DNS 指向該主機，且 80 和 443 連接埠對網際網路開放。
 
@@ -108,10 +108,10 @@ my_config:
 
 請在第一次執行之前決定：媒體不會自己從目錄搬到 bucket。如果要用別處的儲存服務（Amazon S3、Cloudflare R2、MinIO 等），請讓 `my_garage` 維持 false，在 `my_config` 中設定 `blob: s3` 和 `blob_s3_*` 設定，並在 `my_secrets` 中設定 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch 6618f8f1da94 -->
+<!-- source: valkey-and-meilisearch f37d58aa45b4 -->
 ## Valkey 與 Meilisearch
 
-設定 `my_valkey: true` 後，執行會從發行版安裝 Valkey（在 Debian 12 上來自 `bookworm-backports`），關閉它的 TCP 連接埠，讓它只監聽 Unix socket `/run/valkey/valkey-server.sock`，把使用者 `my` 加入可以使用該 socket 的群組，並設定 `kv = valkey`、`stream = valkey` 和 `valkey_url`。沒有密碼。
+設定 `my_valkey: true` 後，執行會從發行版安裝 Valkey，關閉它的 TCP 連接埠，讓它只監聽 Unix socket `/run/valkey/valkey-server.sock`，把使用者 `my` 加入可以使用該 socket 的群組，並設定 `kv = valkey`、`stream = valkey` 和 `valkey_url`。沒有密碼。
 
 設定 `my_meilisearch: true` 後，執行會安裝 `my_meilisearch_version` 的二進位檔並以 `my_meilisearch_sha256` 驗證，把它作為服務 `meilisearch` 以含主金鑰的正式環境模式執行在 `127.0.0.1:7700` 上，建立一把只能使用伺服器索引的金鑰（[Meilisearch](search-engines.md#meilisearch)），並用該金鑰設定 `search = meilisearch`。索引可以從資料庫重建（`sudo my search rebuild`，[全文檢索](search.md)），所以升級不會備份它。Meilisearch 的資料庫不會自己在另一個版本中開啟：變更 `my_meilisearch_version` 之前，請閱讀 Meilisearch 關於更新的說明，或清空 `my_meilisearch_dir` 並重建索引。
 
