@@ -10,8 +10,12 @@ my_release_dir: "{{ my_install_dir }}/releases/{{ my_tag }}"
 my_maintenance_port: "{{ (my_config_all.listen | default(':8080')).split(':') | last }}"
 my_backup: "{{ my_backup_dir }}/my-{{ my_current.stat.lnk_source | default('none') | basename }}-to-{{ my_tag }}.tar.gz"
 
-my_config_all: "{{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'} | combine(my_config) }}"
-my_secrets_all: "{{ {'kek': my_kek, 'database_url': my_data_dir ~ '/my.db'} | combine(my_secrets) }}"
+my_config_all: >-
+  {{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'}
+     | combine({'database': 'postgres'} if my_postgres else {})
+     | combine(my_config) }}
+my_database_url: "{{ 'postgres:///' ~ my_postgres_database ~ '?host=/var/run/postgresql' if my_postgres else my_data_dir ~ '/my.db' }}"
+my_secrets_all: "{{ {'kek': my_kek, 'database_url': my_database_url} | combine(my_secrets) }}"
 
 # /readyz, asked on this host: in plain HTTP with tls = off, otherwise in HTTPS for host, whose certificate may not be
 # trusted yet (an ACME staging directory).

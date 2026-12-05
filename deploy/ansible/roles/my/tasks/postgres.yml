@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# PostgreSQL of the PostgreSQL Global Development Group's packages, for the versions that my is tested with. The server
+# connects over the Unix socket as the role of its own user (peer authentication), so there is no password and no TCP.
+
+- name: Install what deb822_repository needs
+  ansible.builtin.apt:
+    name: python3-debian
+
+- name: Add the PostgreSQL apt repository
+  ansible.builtin.deb822_repository:
+    name: pgdg
+    uris: https://apt.postgresql.org/pub/repos/apt
+    suites: "{{ ansible_facts.distribution_release }}-pgdg"
+    components: main
+    signed_by: https://www.postgresql.org/media/keys/ACCC4CF8.asc
+
+- name: Install PostgreSQL
+  ansible.builtin.apt:
+    name: "postgresql-{{ my_postgres_version }}"
+    update_cache: true
+
+- name: Start PostgreSQL
+  ansible.builtin.systemd_service:
+    name: postgresql
+    enabled: true
+    state: started
+
+- name: Find the role and the database
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -tAc, "SELECT (SELECT count(*) FROM pg_roles WHERE rolname = '{{ my_user }}')::text || (SELECT count(*) FROM pg_database WHERE datname = '{{ my_postgres_database }}')::text"]
+  register: my_postgres_found
+  changed_when: false
+
+- name: Create the role
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, createuser, "{{ my_user }}"]
+  when: my_postgres_found.stdout[0] == '0'
+  changed_when: true
+
+- name: Create the database
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, createdb, --owner, "{{ my_user }}", "{{ my_postgres_database }}"]
+  when: my_postgres_found.stdout[1] == '0'
+  changed_when: true

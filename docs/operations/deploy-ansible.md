@@ -54,6 +54,9 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_kek` | none | The key encryption key, [`kek`](../reference/configuration.md#kek). Keep it in Ansible Vault |
 | `my_config` | `{}` | Settings of the [configuration reference](../reference/configuration.md) other than secrets, by their keys, such as `tls_acme_agree_terms: true`. They override the playbook's own |
 | `my_secrets` | `{}` | Secret settings by their keys, such as `mail_smtp_password` or `vapid_private_key`. Each goes to a file that only the service's user reads, named by `MY_<KEY>_FILE`. Keep them in Ansible Vault |
+| `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
+| `my_postgres_version` | `18` | The major version of PostgreSQL to install |
+| `my_postgres_database` | `my` | The name of the database |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | Where the archives and `SHA256SUMS` are downloaded from, for a mirror |
 | `my_user` | `my` | The system user that runs the server |
 | `my_install_dir` | `/opt/my` | The releases, and the link `current` to the running one |
@@ -77,6 +80,20 @@ my_config:
   tls_acme_agree_terms: true
   tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
 ```
+
+## PostgreSQL
+
+With `my_postgres: true`, the run installs PostgreSQL from the
+[PostgreSQL apt repository](https://wiki.postgresql.org/wiki/Apt), so that every supported OS gets the same version,
+creates the role `my` and the database `my` that it owns, and sets `database = postgres`. The server connects over the
+Unix socket as the role of its own user, so there is no password, and PostgreSQL keeps listening on `localhost` only.
+An upgrade also writes `pg_dump --format=custom` of the database next to the archive of `my_data_dir`, as
+`my-<previous>-to-<new>.dump`.
+
+Choose it before the first run: moving an instance from SQLite to PostgreSQL later is not a matter of changing the
+variable. To use a PostgreSQL server elsewhere instead, leave `my_postgres` false and set `database: postgres` in
+`my_config` and `database_url` in `my_secrets`; back that database up yourself before each upgrade
+([Backing up](database.md#backing-up)).
 
 ## On the host
 
@@ -129,6 +146,8 @@ upgrade took, and run the previous release:
 sudo systemctl stop my
 sudo find /var/lib/my -mindepth 1 -delete
 sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
+# with my_postgres:
+sudo -u postgres pg_restore --clean --if-exists --dbname=my /var/backups/my/my-<previous>-to-<new>.dump
 ```
 
 Then set `my_version` back to the previous release and run the playbook. It points `/opt/my/current` back, leaves the

@@ -21,6 +21,10 @@
     create_home: false
     shell: /usr/sbin/nologin
 
+- name: Install PostgreSQL
+  ansible.builtin.include_tasks: postgres.yml
+  when: my_postgres
+
 - name: Create the directories
   ansible.builtin.file:
     path: "{{ item.path }}"

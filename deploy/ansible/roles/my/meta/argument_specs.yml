@@ -22,6 +22,15 @@ argument_specs:
       my_secrets:
         type: dict
         description: Secret settings, each written to a file that the variable MY_<NAME>_FILE names. They override the role's own.
+      my_postgres:
+        type: bool
+        description: Install PostgreSQL on the host and run the database there instead of SQLite. Choose it before the first run.
+      my_postgres_version:
+        type: int
+        description: The major version of PostgreSQL to install.
+      my_postgres_database:
+        type: str
+        description: The name of the database, owned by the role of my_user.
       my_release_url:
         type: str
         description: Where the releases' archives and SHA256SUMS are downloaded from.

@@ -29,6 +29,13 @@
       delay: 5
       changed_when: false
 
+    - name: Back up the PostgreSQL database
+      # The user postgres cannot write to my_backup_dir: root writes what pg_dump prints.
+      ansible.builtin.shell:
+        cmd: "runuser -u postgres -- pg_dump --format=custom {{ my_postgres_database | quote }} > {{ my_backup | replace('.tar.gz', '.dump') | quote }}"
+        creates: "{{ my_backup | replace('.tar.gz', '.dump') }}"
+      when: my_postgres
+
     - name: Back up the data directory
       ansible.builtin.command:
         argv: [tar, -C, "{{ my_data_dir }}", -czf, "{{ my_backup }}", .]
