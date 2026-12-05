@@ -216,7 +216,8 @@ type OAuthRepository interface {
 	// its client. Expiry is the caller's to check.
 	FindAccessTokenByAccessHash(ctx context.Context, hash []byte) (identity.AccessToken, identity.TokenState, error)
 	// FindBearerTokenByAccessHash is FindAccessTokenByAccessHash with the public client_id and
-	// the registration of the token's client, with one query.
+	// the registration of the token's client, and with what FindAccessFacts returns of the
+	// token's user, with one query.
 	FindBearerTokenByAccessHash(ctx context.Context, hash []byte) (BearerToken, error)
 	// FindAccessTokensByAccessHashes returns the tokens of the access hashes of hashes that
 	// exist, by hash (as a string of its bytes), as FindAccessTokenByAccessHash returns each, with
@@ -989,8 +990,9 @@ func (s *Service) authenticateBearerToken(ctx context.Context, accessToken strin
 	return bt, nil
 }
 
-// BearerToken is an access token with its state and the facts of its client that a client API
-// request needs, as FindBearerTokenByAccessHash returns them.
+// BearerToken is an access token with its state, the facts of its client, and the access facts
+// of its user that a client API request needs, as FindBearerTokenByAccessHash returns them in one
+// read.
 type BearerToken struct {
 	Token identity.AccessToken
 	State identity.TokenState
@@ -998,6 +1000,8 @@ type BearerToken struct {
 	ClientPublicID string
 	// ClientRegistration is the route by which the client was registered.
 	ClientRegistration identity.OAuthClientRegistration
+	// Access is what FindAccessFacts returns of the token's user.
+	Access AccessFacts
 }
 
 // TokenWithState is an access token with its state, as FindAccessTokenByAccessHash returns them.

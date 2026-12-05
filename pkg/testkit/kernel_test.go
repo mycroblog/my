@@ -180,6 +180,121 @@ func TestRateLimiterSlidesItsWindow(t *testing.T) {
 	}
 }
 
+// TestRateLimiterProcessesAgreeAcrossWindows checks the limiters of several processes on one
+// store: whatever a limiter keeps of the previous window in its process, its decisions are those
+// of a limiter that starts afresh, at every point of the windows, so the previous window's events
+// count, weighted, including the events another process added after this one read the window.
+func TestRateLimiterProcessesAgreeAcrossWindows(t *testing.T) {
+	clock := testkit.NewClock(start) // start is on a minute boundary
+	kv := testkit.NewKeyValueStore(clock)
+	a, b := kernel.NewRateLimiter(kv, clock), kernel.NewRateLimiter(kv, clock)
+	lim := kernel.Limit{Name: "test", Max: 5, Window: time.Minute}
+	ctx := t.Context()
+	take := func(l *kernel.RateLimiter, n int) {
+		t.Helper()
+		for range n {
+			if err := l.Record(ctx, lim, "k"); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	// agree fails t unless a and b decide as a new limiter does, and returns the decision.
+	agree := func(what string) kernel.Decision {
+		t.Helper()
+		want, err := kernel.NewRateLimiter(kv, clock).Check(ctx, lim, "k")
+		if err != nil {
+			t.Fatal(err)
+		}
+		for name, l := range map[string]*kernel.RateLimiter{"a": a, "b": b} {
+			if got, err := l.Check(ctx, lim, "k"); err != nil || got != want {
+				t.Errorf("%s: Check of %s = %+v, %v; want %+v as a new limiter decides", what, name, got, err, want)
+			}
+		}
+		return want
+	}
+
+	// Window 0: b reads the window while a adds more events to it.
+	take(a, 2)
+	clock.Advance(10 * time.Second)
+	take(b, 1)
+	agree("window 0 after b's event")
+	clock.Advance(10 * time.Second)
+	take(a, 3) // six events in window 0
+	agree("window 0 after a's last events")
+
+	// Window 1: the six events weigh (60-s)/60*6, more than Max-1 until s = 10.
+	clock.Set(start.Add(time.Minute + 5*time.Second))
+	if d := agree("5 s into window 1"); d.Allowed {
+		t.Errorf("Check 5 s into window 1 = %+v, want refused: the previous window's 6 events weigh 5.5", d)
+	}
+	clock.Set(start.Add(time.Minute + 30*time.Second))
+	if d := agree("30 s into window 1"); !d.Allowed {
+		t.Errorf("Check 30 s into window 1 = %+v, want allowed: the previous window's 6 events weigh 3", d)
+	}
+	// Events of window 1 from either process count for both.
+	take(a, 1)
+	agree("window 1 after a's event")
+	take(b, 1)
+	if d := agree("window 1 after b's event"); d.Allowed {
+		t.Errorf("Check with 3 + 2 events = %+v, want refused", d)
+	}
+
+	// Window 2: window 0 no longer counts; window 1's two events do.
+	clock.Set(start.Add(2*time.Minute + 30*time.Second))
+	if d := agree("30 s into window 2"); !d.Allowed {
+		t.Errorf("Check 30 s into window 2 = %+v, want allowed", d)
+	}
+	// Window 4: neither counts; a quiet window between leaves nothing behind.
+	clock.Set(start.Add(4 * time.Minute))
+	fresh, err := kernel.NewRateLimiter(kv, clock).Check(ctx, lim, "unused")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if d := agree("window 4"); d != fresh {
+		t.Errorf("Check in window 4 = %+v, want %+v as for a key without events", d, fresh)
+	}
+}
+
+// TestRateLimiterTakeCountsThePreviousWindowOfAnotherProcess checks Take across a window boundary:
+// a process that filled a window refuses in the next as long as the weighted events of the
+// previous window leave no room, and so does another process that never saw that window, at the
+// same moments and with the same Retry-After.
+func TestRateLimiterTakeCountsThePreviousWindowOfAnotherProcess(t *testing.T) {
+	clock := testkit.NewClock(start)
+	kv := testkit.NewKeyValueStore(clock)
+	a, b := kernel.NewRateLimiter(kv, clock), kernel.NewRateLimiter(kv, clock)
+	lim := kernel.Limit{Name: "test", Max: 5, Window: time.Minute}
+	ctx := t.Context()
+	for i := range 5 {
+		if d, err := a.Take(ctx, lim, "k"); err != nil || !d.Allowed {
+			t.Fatalf("Take %d = %+v, %v; want allowed", i+1, d, err)
+		}
+	}
+	// a read window 0 as it ended; at 1 s into window 1 the 5 events weigh 4.9.
+	clock.Set(start.Add(time.Minute - time.Second))
+	if d, _ := a.Check(ctx, lim, "k"); d.Allowed {
+		t.Fatalf("Check at the end of the full window = %+v, want refused", d)
+	}
+	clock.Set(start.Add(time.Minute + time.Second))
+	da, err := a.Check(ctx, lim, "k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	db, err := b.Check(ctx, lim, "k")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// The next window starts in 59 s; the 5 events weigh 4 at 12 s into it, 71 s from now.
+	if da.Allowed || da != db || da.RetryAfter != 11*time.Second {
+		t.Errorf("Check 1 s into window 1: a = %+v, b = %+v; want both refused with retry after 11s", da, db)
+	}
+	for name, l := range map[string]*kernel.RateLimiter{"a": a, "b": b} {
+		if d, err := l.Take(ctx, lim, "k"); err != nil || d.Allowed {
+			t.Errorf("Take of %s 1 s into window 1 = %+v, %v; want refused", name, d, err)
+		}
+	}
+}
+
 func TestRateLimitedErrorMatchesErrRateLimited(t *testing.T) {
 	var err error = &kernel.RateLimitedError{RetryAfter: time.Second}
 	if !errors.Is(err, kernel.ErrRateLimited) {
