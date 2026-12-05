@@ -25,7 +25,7 @@
 #     Glob lists names only and is allowed. Bash runs only these commands, joined by && || ; | & or a newline, with no
 #     command substitution and no redirection but to /dev/null or between streams: cd, ls, pwd, mkdir; head, tail, wc,
 #     sort, uniq and grep given no file, as filters of a pipe; git status, add,
-#     commit, rev-parse; gh issue view, list; go test, vet, doc (the exported API: not -u, not -src); gofmt; bun test,
+#     commit, rev-parse, and merge (to bring the implementation's branch into the role's worktree); gh issue view, list; go test, vet, doc (the exported API: not -u, not -src); gofmt; bun test,
 #     run; bunx or bun --bun playwright; scripts/task.sh; scripts/agentkit.sh outline (the declarations, not
 #     their bodies), check, grep --only-tests, show of open paths. Quoted strings and heredoc bodies are data. Any other
 #     tool is refused, Agent included.
@@ -75,7 +75,7 @@ command_ok() {
     done
     return 0
     ;;
-  git) [[ $sub =~ ^(status|add|commit|rev-parse)$ ]] ;;
+  git) [[ $sub =~ ^(status|add|commit|rev-parse|merge)$ ]] ;;
   gh) [[ $sub == issue && ${w[2]:-} =~ ^(view|list)$ ]] ;;
   go)
     case $sub in
