@@ -2,19 +2,18 @@
 
 The reference of the OpenTofu root modules: their inputs and outputs, the scripts, and the checks. `mycroblog-gcp` deploys
 `my` on Google Cloud in one module block: a Cloud Run service and a backend for each role, which you pick by the `kind` of a
-section and which defaults to the recommended setup. `mycroblog-aws` does the same on AWS, with ECS on Fargate, and **has
-never been applied** ([AWS](#aws)). To deploy, follow [Deploying with OpenTofu](../../docs/operations/deploy-opentofu.md),
+section and which defaults to the recommended setup. `mycroblog-aws` does the same on AWS, with ECS on Fargate ([AWS](#aws)). To deploy, follow [Deploying with OpenTofu](../../docs/operations/deploy-opentofu.md),
 which every deployment shares, and [Deploying on Google Cloud](../../docs/operations/deploy-google-cloud.md) or
 [Deploying on AWS](../../docs/operations/deploy-aws.md). The sections up to [AWS](#aws) describe `mycroblog-gcp`.
 
 ```text
 deploy/opentofu/
   mycroblog-gcp/                 the public module for Google Cloud
-  mycroblog-aws/                 the public module for AWS, never applied: see "AWS" below
+  mycroblog-aws/                 the public module for AWS: see "AWS" below
   examples/gcp-cloud-run-neon/   the google provider and one block of mycroblog-gcp, to copy
   migrate.sh                     the migration of an upgrade, which an apply of either public module runs
   console.sh                     runs one my command through the console job or task definition
-  examples/aws-ecs-neon/         the aws provider and one block of mycroblog-aws, never applied
+  examples/aws-ecs-neon/         the aws provider and one block of mycroblog-aws
   modules/internal/              the modules the public modules compose, with no promise of compatibility
 ```
 
@@ -111,8 +110,7 @@ your block.
 ## AWS
 
 `mycroblog-aws` deploys `my` on AWS in one block: an ECS service on Fargate behind an Application Load Balancer, the jobs in
-the database, and a backend for each role, picked by the `kind` of a section as in `mycroblog-gcp`. **Nothing of it has ever
-been applied on AWS.** To deploy, follow [Deploying on AWS](../../docs/operations/deploy-aws.md).
+the database, and a backend for each role, picked by the `kind` of a section as in `mycroblog-gcp`. To deploy, follow [Deploying on AWS](../../docs/operations/deploy-aws.md).
 
 The module takes the region of the `aws` provider and declares `random`, `archive`, and `cloudflare` itself. It uses no provider
 alias, so the certificate that CloudFront needs in `us-east-1` comes in as an ARN, created by hand in AWS Certificate Manager

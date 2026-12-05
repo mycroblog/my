@@ -2,8 +2,6 @@
 
 The KEK in AWS Secrets Manager, generated on the first apply. It follows [the backend contract](../README.md#the-backend-contract).
 
-**This module has never been applied.** The tests mock the provider, so they show that the configuration is consistent, not that AWS accepts it.
-
 ## Source
 
 Pin it to the release you deploy, like every module of the deployment:

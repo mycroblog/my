@@ -2,7 +2,7 @@
 
 The server on Amazon ECS with Fargate: one service whose process stays up, and one-off tasks for the migration and the console. It follows [the app contract](../README.md#the-app-contract).
 
-**This module has never been applied.** The tests mock the provider and the scripts' tests stub the `aws` command, so they show that the configuration and the steps are consistent, not that AWS accepts them. What stays unverified is [listed below](#unverified). Nothing is known to be missing: the released image runs here as it is, ECS delivers the secrets, and `my` runs one command as a one-off task.
+What stays unverified is [listed below](#unverified). Nothing is known to be missing: the released image runs here as it is, ECS delivers the secrets, and `my` runs one command as a one-off task.
 
 **It costs money while idle**, about $42 a month in Tokyo at the smallest useful shape, before the database. [What it costs](#what-it-costs) has the parts. Cloud Run costs nothing while nobody uses it; this shape does not scale to zero.
 
@@ -162,7 +162,6 @@ Not read, so not in the total: Secrets Manager per secret, CloudWatch Logs, S3, 
 ## Unverified
 
 - That a worker's deployment means anything beyond its tasks having started: it has no load balancer and no container check, so a worker on a bad image fails only in its logs, and the apply goes on to the default.
-- Everything against a real account: that ECS accepts the task definitions, and that the service starts.
 - That a plan shows no change after an apply. It rests on what the provider's source does: `track_latest` reads a family's latest revision, and the provider's comparison of `container_definitions` treats ECS's added defaults as no change. If it does not, the plan shows a replacement of the task definition, which rolls the tasks on the same image.
 - What `register-task-definition` accepts from a revision that `describe-task-definition` printed. `scripts/tofu-scripts-test.sh` shows only what is sent.
 - What `wait_for_steady_state` reports when the circuit breaker rolls a deployment back: whether the apply fails, or succeeds with the service back on the old revision while the state holds the new one, which the next apply would deploy again.

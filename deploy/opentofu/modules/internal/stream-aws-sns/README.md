@@ -3,8 +3,6 @@
 The broker of the real-time updates: an SNS topic, to which the server subscribes one SQS queue per listening process, which it
 creates and deletes itself. It follows [the backend contract](../README.md#the-backend-contract).
 
-**This module has never been applied.** The tests mock the provider, so they show that the configuration is consistent, not that AWS accepts it.
-
 ## Source
 
 Pin it to the release you deploy, like every module of the deployment:

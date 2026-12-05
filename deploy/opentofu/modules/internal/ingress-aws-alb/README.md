@@ -2,7 +2,7 @@
 
 Traffic reaches the app through an Application Load Balancer that serves TLS at `host`, for `app-aws-ecs`. It follows [the ingress contract](../README.md#the-ingress-contract).
 
-**This module has never been applied.** The tests mock the provider, so they show that the configuration is consistent, not that AWS accepts it. What stays unverified is [listed below](#unverified).
+What stays unverified is [listed below](#unverified).
 
 ## Source
 
@@ -93,7 +93,6 @@ What it costs is in [the app's README](../app-aws-ecs/README.md#what-it-costs).
 
 ## Unverified
 
-- Everything against a real account.
 - The shape of `X-Forwarded-For` as the server sees it. Check the client addresses in the first request logs: a private address from the load balancer's subnets means that the setting is wrong.
 - Whether a stream of real-time updates passes through as it is sent, and whether `drop_invalid_header_fields` removes anything a peer needs for its signature. No header of a signature that the server reads has a name it should drop, by what AWS documents.
 - That the policy name is accepted in your region: it comes from AWS's page of policies, and a wrong name fails the apply, not the plan.

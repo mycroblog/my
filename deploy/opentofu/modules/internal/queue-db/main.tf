@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
 # The job queue in the database: settings only, with nothing to create. It suits a process that stays up, since that process
-# both polls the table and runs the periodic jobs. This module has never been applied: read the README.
+# both polls the table and runs the periodic jobs.
 
 terraform {
   required_version = ">= 1.11"

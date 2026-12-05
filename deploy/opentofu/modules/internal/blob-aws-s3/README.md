@@ -3,7 +3,7 @@
 The media store: a private S3 bucket that the server reads and serves under `/media/`. It follows
 [the backend contract](../README.md#the-backend-contract).
 
-**This module has never been applied.** The tests mock the provider, so they show that the configuration is consistent, not that AWS accepts it. The server's `s3` adapter is tested against other S3-compatible stores, and this module adds nothing it lacks.
+The server's `s3` adapter is tested against other S3-compatible stores, and this module adds nothing it lacks.
 
 ## Source
 

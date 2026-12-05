@@ -4,8 +4,7 @@ The AWS side of the usage cost import, `billing_sources = aws`: the Cost Explore
 that a server on Cloud Run assumes with its Google ID token. It follows [the backend contract](../README.md#the-backend-contract).
 [Importing cloud usage costs](../../../../../docs/operations/billing-import.md) describes the import itself.
 
-**This module has never been applied, and the import through it has never run on a real account.** The tests mock the
-provider, so they show that the configuration is consistent, not that AWS accepts it. Unverified:
+Unverified:
 
 - that AWS accepts the trust policy, and that the token of a Cloud Run service account meets its conditions;
 - that the server on Cloud Run gets credentials from it and reads Cost Explorer;

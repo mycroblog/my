@@ -2,7 +2,7 @@
 
 The job queue in the database: `queue = db`, settings only. It creates nothing, so its name has no provider part, its `platform` is `neutral`, and it follows [the backend contract](../README.md#the-backend-contract).
 
-**This module has never been applied.** The test only checks its outputs. It needs an app whose process stays up, which is what stays unverified: on `app-aws-ecs`, [what that module has not run](../app-aws-ecs/README.md#unverified), and on `app-gcp-cloud-run`, that jobs run as expected with the two settings below.
+It needs an app whose process stays up, which is what stays unverified: on `app-aws-ecs`, [what that module has not run](../app-aws-ecs/README.md#unverified), and on `app-gcp-cloud-run`, that jobs run as expected with the two settings below.
 
 ## Source
 

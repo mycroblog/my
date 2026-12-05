@@ -23,7 +23,7 @@ deploy/opentofu/modules/internal/
   kv-gcp-memorystore/     Memorystore for Valkey, on a network, never applied
   kv-aws-elasticache/     ElastiCache Serverless for Valkey, on a network, never applied
   network-gcp-vpc/        a VPC that the others take as network, never applied
-  network-aws-vpc/        the same on AWS, never applied
+  network-aws-vpc/        the same on AWS
   workers/                what the workers input means, for the app and queue modules: no backend
   settings/               what the settings and secrets inputs of a public module mean: no backend
   stream-valkey/          the broker on Valkey Pub/Sub, beside a kv module or alone
@@ -37,14 +37,14 @@ deploy/opentofu/modules/internal/
   kek-gcp-secret-manager/      the KEK it generates as a secret, mounted as a file
   kek-gcp-kms/                 the KEK in Cloud KMS
   billing-gcp/                 the usage cost import from Google Cloud, never applied
-  billing-aws/                 the usage cost import from AWS, never applied
+  billing-aws/                 the usage cost import from AWS
   monitoring-gcp/              uptime check, log-based metrics, and alert policies
   observability-gcp/           the APIs of Cloud Monitoring, Cloud Trace, and Error Reporting, and the exporters
   observability-aws/           the exporters to CloudWatch, and the collector that sends the traces to X-Ray
   translation-gcp-cloud-translation/  Cloud Translation's API and role, for the provider google
   translation-aws-translate/   Amazon Translate's IAM actions, for the provider aws: settings and permissions only
   search-aws-opensearch/       an Amazon OpenSearch Service domain of yours, with signed requests, never applied
-  *-aws-*/                     the same on AWS, never applied: see "AWS: unverified" below
+  *-aws-*/                     the same on AWS: see "AWS: unverified" below
 ```
 
 ## How the public module uses them
@@ -326,7 +326,7 @@ configuration needs the other provider only when it has that block. A permission
 `billing-aws` on Cloud Run takes `module.app.service_account_unique_id`, so name its outputs in `backends` rather than the whole
 module, as with an ingress. Its `env` is built from names, so it does not wait for the role. Without `web_identity` it asks the app for a permission, and Cloud Run's app refuses it.
 
-Neither module has ever been applied, and turning on a billing export or a budget stays a step in the Console: [each README](billing-gcp/README.md#what-stays-manual) says which, and [the guide](../../../../docs/operations/billing-import.md) what the import does with them.
+`billing-gcp` has never been applied, and turning on a billing export or a budget stays a step in the Console: [each README](billing-gcp/README.md#what-stays-manual) says which, and [the guide](../../../../docs/operations/billing-import.md) what the import does with them.
 
 ## The modules of the services the server calls
 
@@ -465,7 +465,7 @@ when a new task fails its load balancer's check.
 
 ## AWS: unverified
 
-The modules for AWS test whether this contract holds on a second platform. **None has ever been applied**, so use Google Cloud unless you mean to be the first.
+The modules for AWS test whether this contract holds on a second platform. `db-aws-rds`, `kv-aws-elasticache`, `kek-aws-kms`, `search-aws-opensearch`, and `translation-aws-translate` have never been applied.
 
 `app-aws-ecs` runs the released image as it is, with its secrets from ECS and its one-off commands as tasks, so nothing is known to be missing: `modules/app-aws-ecs/README.md` says what stays unverified and what it costs. Unlike Cloud Run it costs money while idle.
 

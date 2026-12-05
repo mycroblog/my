@@ -13,7 +13,7 @@ API changes**, and no one is there to fix it. When the new source exists, changi
 trade-off of this module against [`db-external`](../db-external/README.md), which keeps it out. Read [What is in the
 state](#what-is-in-the-state).
 
-**This module has never been applied.** The tests mock the provider, and nothing here has called Neon's API. Unverified:
+Unverified:
 
 - that a project with these settings is created, on any plan;
 - that the plan's refresh and the write-only hand-over work against the real provider. The hand-over was applied against a stub

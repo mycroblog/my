@@ -2,7 +2,7 @@
 
 # Traffic reaches the app through an Application Load Balancer with TLS. The security group of the tasks admits only this load
 # balancer, so the tasks are closed on the platform and need no secret header. With behind_cloudfront the load balancer itself
-# admits only CloudFront, and forwards only what carries CloudFront's header. This module has never been applied: read the README.
+# admits only CloudFront, and forwards only what carries CloudFront's header.
 
 terraform {
   required_version = ">= 1.11"

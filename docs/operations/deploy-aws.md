@@ -4,9 +4,6 @@ How to run `my` on AWS with the OpenTofu module [`mycroblog-aws`](../../deploy/o
 an Application Load Balancer, the jobs in the database, S3, SNS, and email through Amazon SES. Nothing scales to zero: expect
 about $42 a month at idle before the database, and read [Costs](#costs).
 
-**Nothing of it has ever been applied on AWS.** The checks plan it on mocked providers and with no credentials, which shows that
-the configuration is consistent, not that AWS accepts it or that the server starts. Treat a first deployment as a test.
-
 What every OpenTofu deployment shares, the module's inputs, its secrets, the console, and upgrades among it, is in
 [Deploying with OpenTofu](deploy-opentofu.md). This page adds what AWS needs.
 

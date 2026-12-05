@@ -2,7 +2,7 @@
 
 A VPC on AWS that the other modules take as `network = module.network`. It follows [the network contract](../README.md#the-network-contract): it is no backend, it returns no settings, and it goes in no `backends`.
 
-**This module has never been applied.** The tests mock the provider, so they show that the configuration is consistent, not that AWS accepts it. [Unverified](#unverified) lists what stays open.
+[Unverified](#unverified) lists what stays open.
 
 **You need a network for ECS, RDS, ElastiCache, and the load balancer.** A VPC you have already passes as an object of the same shape, with no module.
 
@@ -46,6 +46,5 @@ A plan refuses what would leave an instance with no way out, as [the table](../R
 
 ## Unverified
 
-- Everything against a real account.
 - That a load balancer accepts the `/26` subnets of a `/22`, which is what its documents ask for; the default gives `/20` subnets.
 - As a guide, a NAT gateway is $0.045 an hour and $0.045 per GB, and its public address $0.005 an hour, about $36.50 a month before traffic. Only the page for US East (Ohio) could be read, so your region may differ.

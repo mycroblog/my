@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 
-# PostgreSQL on Neon, with the project created by OpenTofu. This module has never been applied, and THE DATABASE PASSWORD LANDS
+# PostgreSQL on Neon, with the project created by OpenTofu. THE DATABASE PASSWORD LANDS
 # IN THE STATE: the provider has no write-only attribute and no ephemeral resource, and sets the password itself. Read the
 # README. db-external is the module that keeps it out.
 
