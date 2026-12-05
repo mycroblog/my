@@ -49,50 +49,46 @@ func homeStreamQueries(t *testing.T, n int) int {
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 	followers := make([]<-chan sseEvent, 2)
-	for i, v := range viewers {
-		req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+clientapi.BasePath+"/streaming", nil)
-		if err != nil {
-			t.Fatal(err)
+	traces := serverTraces(tracer, func() {
+		for i, v := range viewers {
+			req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL+clientapi.BasePath+"/streaming", nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.Header.Set("Authorization", "Bearer "+v.token)
+			res, err := srv.Client().Do(req)
+			if err != nil || res.StatusCode != http.StatusOK {
+				t.Fatalf("GET /streaming: %v", err)
+			}
+			t.Cleanup(func() { _ = res.Body.Close() })
+			events := readEvents(bufio.NewReader(res.Body))
+			if i < 2 {
+				followers[i] = events
+			}
 		}
-		req.Header.Set("Authorization", "Bearer "+v.token)
-		res, err := srv.Client().Do(req)
-		if err != nil || res.StatusCode != http.StatusOK {
-			t.Fatalf("GET /streaming: %v", err)
-		}
-		t.Cleanup(func() { _ = res.Body.Close() })
-		events := readEvents(bufio.NewReader(res.Body))
-		if i < 2 {
-			followers[i] = events
-		}
-	}
+	})
 	if !testkit.Eventually(t, 5*time.Second, func() bool { return app.Streams.Len() >= n }) {
 		t.Fatal("the streams did not subscribe")
 	}
-	total := func() int {
-		count := 0
-		for _, c := range ops(tracer) {
-			count += c
-		}
-		return count
-	}
 	signals := func() float64 { return meter.Sum("my.stream.signals", map[string]string{"my.stream.kind": "user"}) }
-	before, handled := total(), signals()
-	app.Streams.Publish(stream.Event{Kind: stream.KindHomeEntry, EntryID: post, AuthorAccountID: author.accountID})
-	for _, events := range followers {
-		select {
-		case ev := <-events:
-			if ev.name != "update" {
-				t.Fatalf("event %q, want update", ev.name)
+	handled := signals()
+	return streamQueries(tracer, traces, func() {
+		app.Streams.Publish(stream.Event{Kind: stream.KindHomeEntry, EntryID: post, AuthorAccountID: author.accountID})
+		for _, events := range followers {
+			select {
+			case ev := <-events:
+				if ev.name != "update" {
+					t.Fatalf("event %q, want update", ev.name)
+				}
+			case <-time.After(5 * time.Second):
+				t.Fatal("a follower got no update")
 			}
-		case <-time.After(5 * time.Second):
-			t.Fatal("a follower got no update")
 		}
-	}
-	// The other streams handle the signal too, sending nothing.
-	if !testkit.Eventually(t, 5*time.Second, func() bool { return signals() >= handled+float64(n) }) {
-		t.Fatalf("%v of %d streams handled the signal", signals()-handled, n)
-	}
-	return total() - before
+		// The other streams handle the signal too, sending nothing.
+		if !testkit.Eventually(t, 5*time.Second, func() bool { return signals() >= handled+float64(n) }) {
+			t.Fatalf("%v of %d streams handled the signal", signals()-handled, n)
+		}
+	})
 }
 
 // TestHomeStreamQueries checks that a new post makes a number of round trips on the user streams

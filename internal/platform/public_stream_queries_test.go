@@ -41,27 +41,22 @@ func publicStreamQueries(t *testing.T, n int) int {
 	ctx, cancel := context.WithCancel(t.Context())
 	t.Cleanup(cancel)
 	streams := make([]<-chan sseEvent, n)
-	for i, v := range viewers {
-		streams[i] = openTimelineStream(ctx, t, e, srv, v, "/streaming/timelines/local")
-	}
+	traces := serverTraces(tracer, func() {
+		for i, v := range viewers {
+			streams[i] = openTimelineStream(ctx, t, e, srv, v, "/streaming/timelines/local")
+		}
+	})
 	if !testkit.Eventually(t, 5*time.Second, func() bool { return app.Streams.Len() >= n }) {
 		t.Fatal("the streams did not subscribe")
 	}
-	total := func() int {
-		count := 0
-		for _, c := range ops(tracer) {
-			count += c
+	return streamQueries(tracer, traces, func() {
+		app.Streams.Publish(stream.Event{Kind: stream.KindPublicEntry, EntryID: post, OnLocal: true, OnFederated: true})
+		for i, events := range streams {
+			if got := nextUpdate(t, e, fmt.Sprintf("viewer%d", i), events, 5*time.Second); got != post {
+				t.Fatalf("viewer%d got %s, want %s", i, got, post)
+			}
 		}
-		return count
-	}
-	before := total()
-	app.Streams.Publish(stream.Event{Kind: stream.KindPublicEntry, EntryID: post, OnLocal: true, OnFederated: true})
-	for i, events := range streams {
-		if got := nextUpdate(t, e, fmt.Sprintf("viewer%d", i), events, 5*time.Second); got != post {
-			t.Fatalf("viewer%d got %s, want %s", i, got, post)
-		}
-	}
-	return total() - before
+	})
 }
 
 // TestPublicStreamQueries checks that a new public post makes a number of round trips on the
