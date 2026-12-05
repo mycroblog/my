@@ -53,14 +53,14 @@
 
 通过环境变量或文件（`MY_MAIL_SMTP_PASSWORD` 或 `MY_MAIL_SMTP_PASSWORD_FILE`）传递密钥。不要把它们写进配置文件。
 
-<!-- source: amazon-ses-api f2d42a2b8b19 -->
+<!-- source: amazon-ses-api 1e3fa430178b -->
 ### Amazon SES（API）
 
 在 AWS 上运行时，`mail = ses` 使用 SES v2 API。凭证来自 AWS SDK 的默认链（ECS 的任务角色、环境变量、共享配置文件），因此无需配置任何密钥。
 
 1. 在 SES 中，把 `mail_from` 的域名验证为身份，并启用 Easy DKIM（见下文）。
 2. 申请生产访问权限以离开沙盒。在沙盒中只能向已验证的地址发送。
-3. 允许执行角色对 `mail_from` 的身份（如果使用了配置集，还包括该配置集）执行 `ses:SendEmail`。
+3. 允许执行角色对 `mail_from` 的身份（如果使用了配置集，还包括该配置集）执行 `ses:SendEmail` 和 `ses:SendRawEmail`。
 
 [通过 Amazon SES 发送电子邮件](email-ses.md)逐步介绍了记录、沙盒、生产访问权限的申请，以及 AWS 的 OpenTofu 模块替你完成了其中哪些部分。
 

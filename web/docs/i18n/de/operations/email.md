@@ -78,7 +78,7 @@ in Punycode umgewandelt. An eine Adresse, deren lokaler Teil (vor dem `@`) nicht
 Übergib Secrets per Umgebungsvariable oder Datei (`MY_MAIL_SMTP_PASSWORD` oder `MY_MAIL_SMTP_PASSWORD_FILE`). Schreibe sie nicht in die
 Konfigurationsdatei.
 
-<!-- source: amazon-ses-api f2d42a2b8b19 -->
+<!-- source: amazon-ses-api 1e3fa430178b -->
 ### Amazon SES (API)
 
 Wenn du auf AWS läufst, nutzt `mail = ses` die SES-v2-API. Die Zugangsdaten kommen aus der Standardkette des AWS SDK (die Task-Rolle von
@@ -86,7 +86,7 @@ ECS, Umgebungsvariablen, die gemeinsame Konfigurationsdatei), daher gibt es kein
 
 1. Verifiziere in SES die Domain von `mail_from` als Identität und aktiviere Easy DKIM (siehe unten).
 2. Beantrage den Produktionszugriff, um die Sandbox zu verlassen. In der Sandbox kannst du nur an verifizierte Adressen senden.
-3. Erlaube `ses:SendEmail` für die Ausführungsrolle auf der Identität von `mail_from` (und auf dem Configuration Set, falls du eines nutzt).
+3. Erlaube `ses:SendEmail` und `ses:SendRawEmail` für die Ausführungsrolle auf der Identität von `mail_from` (und auf dem Configuration Set, falls du eines nutzt).
 
 [E-Mails über Amazon SES versenden](email-ses.md) führt durch die Einträge, die Sandbox und die Beantragung des Produktionszugriffs
 und zeigt, was das OpenTofu-Modul für AWS davon übernimmt.

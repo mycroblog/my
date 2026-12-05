@@ -79,7 +79,7 @@ internacionalizados são convertidos para Punycode. Não é possível enviar a u
 Passe os segredos por variável de ambiente ou arquivo (`MY_MAIL_SMTP_PASSWORD` ou `MY_MAIL_SMTP_PASSWORD_FILE`). Não os coloque
 no arquivo de configuração.
 
-<!-- source: amazon-ses-api f2d42a2b8b19 -->
+<!-- source: amazon-ses-api 1e3fa430178b -->
 ### Amazon SES (API)
 
 Quando você executa na AWS, `mail = ses` usa a API SES v2. As credenciais vêm da cadeia padrão do AWS SDK (a função da tarefa do
@@ -87,7 +87,7 @@ ECS, as variáveis de ambiente, o arquivo de configuração compartilhado), ent�
 
 1. No SES, verifique o domínio de `mail_from` como uma identidade e ative o Easy DKIM (veja abaixo).
 2. Solicite acesso de produção para sair do sandbox. No sandbox você só pode enviar para endereços verificados.
-3. Permita `ses:SendEmail` para a função de execução na identidade de `mail_from` (e no conjunto de configurações, se você usar um).
+3. Permita `ses:SendEmail` e `ses:SendRawEmail` para a função de execução na identidade de `mail_from` (e no conjunto de configurações, se você usar um).
 
 [Enviando e-mail pelo Amazon SES](email-ses.md) percorre os registros, o sandbox e o pedido de acesso de produção,
 e o que o módulo OpenTofu para a AWS faz deles.

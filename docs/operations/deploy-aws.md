@@ -213,7 +213,7 @@ another. The database is [above](#2-choose-the-database).
 ## Email through Amazon SES
 
 `mail.kind = "ses"`, the default, sends with the SES API in the region of the deployment, from the domain of `mail.from`. The
-module creates the domain's identity with Easy DKIM and allows the tasks `ses:SendEmail` on it, so there is no password, and
+module creates the domain's identity with Easy DKIM and allows the tasks `ses:SendEmail` and `ses:SendRawEmail` on it, so there is no password, and
 `mail.configuration_set` creates a configuration set and applies it to every message, or with
 `existing_configuration_set = true` names one that instances share; each instance then acts only on the notifications of the
 mail it sent. Before SES sends to your users, add the

@@ -78,7 +78,7 @@ convierten a Punycode. No se puede enviar a una dirección cuya parte local (ant
 Pasa los secretos por variable de entorno o por archivo (`MY_MAIL_SMTP_PASSWORD` o `MY_MAIL_SMTP_PASSWORD_FILE`). No los pongas en el
 archivo de configuración.
 
-<!-- source: amazon-ses-api f2d42a2b8b19 -->
+<!-- source: amazon-ses-api 1e3fa430178b -->
 ### Amazon SES (API)
 
 Cuando ejecutas en AWS, `mail = ses` usa la API SES v2. Las credenciales vienen de la cadena predeterminada del SDK de AWS (el rol de tarea de
@@ -86,7 +86,7 @@ ECS, las variables de entorno, el archivo de configuración compartido), así qu
 
 1. En SES, verifica el dominio de `mail_from` como identidad y activa Easy DKIM (ve abajo).
 2. Solicita el acceso a producción para salir del sandbox. En el sandbox solo puedes enviar a direcciones verificadas.
-3. Permite `ses:SendEmail` al rol de ejecución sobre la identidad de `mail_from` (y sobre el configuration set, si usas uno).
+3. Permite `ses:SendEmail` y `ses:SendRawEmail` al rol de ejecución sobre la identidad de `mail_from` (y sobre el configuration set, si usas uno).
 
 [Enviar correo con Amazon SES](email-ses.md) explica los registros, el sandbox y la solicitud de acceso a producción,
 y cuáles de ellos hace el módulo de OpenTofu para AWS.

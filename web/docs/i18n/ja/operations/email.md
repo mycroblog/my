@@ -64,14 +64,14 @@
 
 シークレットは環境変数またはファイル（`MY_MAIL_SMTP_PASSWORD` または `MY_MAIL_SMTP_PASSWORD_FILE`）で渡してください。設定ファイルには書かないでください。
 
-<!-- source: amazon-ses-api f2d42a2b8b19 -->
+<!-- source: amazon-ses-api 1e3fa430178b -->
 ### Amazon SES (API)
 
 AWS で動かすときは、`mail = ses` が SES v2 API を使います。認証情報は AWS SDK の既定のチェーン（ECS のタスクロール、環境変数、共有設定ファイル）から取得されるので、設定するシークレットはありません。
 
 1. SES で、`mail_from` のドメインを ID として検証し、Easy DKIM を有効にします（下記を参照）。
 2. サンドボックスから出るために、本番環境へのアクセスをリクエストします。サンドボックスでは、検証済みのアドレスにしか送れません。
-3. 実行ロールに、`mail_from` の ID（と、使っていれば設定セット）に対する `ses:SendEmail` を許可します。
+3. 実行ロールに、`mail_from` の ID（と、使っていれば設定セット）に対する `ses:SendEmail` と `ses:SendRawEmail` を許可します。
 
 [Amazon SES でメールを送る](email-ses.md)では、レコード、サンドボックス、本番環境へのアクセスのリクエストと、AWS 用の OpenTofu モジュールがそのうち何をするかを順に説明しています。
 

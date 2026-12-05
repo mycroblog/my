@@ -64,7 +64,7 @@ Chaque e-mail porte `Auto-Submitted: auto-generated`.
 Transmettez les secrets par variable d’environnement ou par fichier (`MY_MAIL_SMTP_PASSWORD` ou `MY_MAIL_SMTP_PASSWORD_FILE`). Ne les mettez pas dans le
 fichier de configuration.
 
-<!-- source: amazon-ses-api f2d42a2b8b19 -->
+<!-- source: amazon-ses-api 1e3fa430178b -->
 ### Amazon SES (API)
 
 Lorsque vous êtes sur AWS, `mail = ses` utilise l’API SES v2. Les identifiants proviennent de la chaîne par défaut du SDK AWS (le rôle de tâche d’
@@ -72,7 +72,7 @@ ECS, les variables d’environnement, le fichier de configuration partagé) ; 
 
 1. Dans SES, vérifiez le domaine de `mail_from` comme identité et activez Easy DKIM (voir ci-dessous).
 2. Demandez l’accès à la production pour sortir du bac à sable. Dans le bac à sable, vous ne pouvez envoyer qu’à des adresses vérifiées.
-3. Autorisez `ses:SendEmail` pour le rôle d’exécution sur l’identité de `mail_from` (et sur le jeu de configuration, si vous en utilisez un).
+3. Autorisez `ses:SendEmail` et `ses:SendRawEmail` pour le rôle d’exécution sur l’identité de `mail_from` (et sur le jeu de configuration, si vous en utilisez un).
 
 [Envoyer des e-mails avec Amazon SES](email-ses.md) détaille les enregistrements, le bac à sable et la demande d’accès à la production,
 et ce que le module OpenTofu pour AWS en fait.

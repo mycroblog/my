@@ -220,11 +220,11 @@ outro. O banco de dados está [acima](#2-choose-the-database).
 
 `architecture = "arm64"` executa as tasks no Graviton, que custa menos; a imagem lançada tem as duas.
 
-<!-- source: email-through-amazon-ses 0d8bc9f93296 -->
+<!-- source: email-through-amazon-ses 3820315d0807 -->
 ## E-mail pelo Amazon SES
 
 `mail.kind = "ses"`, o padrão, envia com a API do SES na região da implantação, a partir do domínio de `mail.from`. O
-módulo cria a identidade do domínio com Easy DKIM e permite às tasks `ses:SendEmail` nela, então não há senha, e
+módulo cria a identidade do domínio com Easy DKIM e permite às tasks `ses:SendEmail` e `ses:SendRawEmail` nela, então não há senha, e
 `mail.configuration_set` cria um conjunto de configurações e o aplica a toda mensagem, ou, com
 `existing_configuration_set = true`, nomeia um que as instâncias compartilham; cada instância então age apenas sobre as notificações do
 e-mail que enviou. Antes de o SES enviar aos seus usuários, adicione os

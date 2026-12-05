@@ -88,14 +88,16 @@ output "secret_env" {
 }
 
 output "permissions" {
-  description = "Sending from the identity and, with one, through the configuration set."
-  value = concat(
-    [{ permission = "ses:SendEmail", resource = aws_sesv2_email_identity.domain.arn }],
-    var.configuration_set == null ? [] : [{
-      permission = "ses:SendEmail"
-      resource   = var.existing_configuration_set ? data.aws_sesv2_configuration_set.existing.arn : aws_sesv2_configuration_set.this.arn
-    }],
-  )
+  description = "Sending from the identity and, with one, through the configuration set. IAM authorizes SES v2 SendEmail by its content, and the server sends raw content, which needs ses:SendRawEmail."
+  value = [
+    for pair in setproduct(
+      concat(
+        [aws_sesv2_email_identity.domain.arn],
+        var.configuration_set == null ? [] : [var.existing_configuration_set ? data.aws_sesv2_configuration_set.existing.arn : aws_sesv2_configuration_set.this.arn],
+      ),
+      ["ses:SendEmail", "ses:SendRawEmail"],
+    ) : { permission = pair[1], resource = pair[0] }
+  ]
 }
 
 output "dns_records" {

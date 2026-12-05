@@ -10,8 +10,13 @@ variables {
 
 run "without_a_configuration_set" {
   assert {
-    condition     = aws_sesv2_configuration_set.this == null && length(output.permissions) == 1 && aws_sesv2_email_identity.domain.email_identity == "social.example.org" && !contains(keys(output.env), "MY_MAIL_SES_CONFIGURATION_SET")
+    condition     = aws_sesv2_configuration_set.this == null && length(output.permissions) == 2 && aws_sesv2_email_identity.domain.email_identity == "social.example.org" && !contains(keys(output.env), "MY_MAIL_SES_CONFIGURATION_SET")
     error_message = "the identity is the sender's domain, and nothing else is created"
+  }
+
+  assert {
+    condition     = contains([for p in output.permissions : p.permission], "ses:SendRawEmail")
+    error_message = "the tasks must be allowed ses:SendRawEmail on the identity, which IAM checks for a SendEmail of raw content"
   }
 }
 
@@ -21,7 +26,7 @@ run "with_a_configuration_set" {
   }
 
   assert {
-    condition     = aws_sesv2_configuration_set.this.configuration_set_name == "my-mail" && length(output.permissions) == 2 && output.env["MY_MAIL_SES_CONFIGURATION_SET"] == "my-mail"
+    condition     = aws_sesv2_configuration_set.this.configuration_set_name == "my-mail" && length(output.permissions) == 4 && output.env["MY_MAIL_SES_CONFIGURATION_SET"] == "my-mail"
     error_message = "the permission must also reach the configuration set"
   }
 }
@@ -45,7 +50,7 @@ run "with_an_existing_configuration_set" {
   }
 
   assert {
-    condition     = output.permissions[1].resource == "arn:aws:ses:ap-northeast-1:111122223333:configuration-set/shared-mail"
+    condition     = toset([for p in output.permissions : p.permission if p.resource == "arn:aws:ses:ap-northeast-1:111122223333:configuration-set/shared-mail"]) == toset(["ses:SendEmail", "ses:SendRawEmail"])
     error_message = "the permission must reach the existing set"
   }
 }
