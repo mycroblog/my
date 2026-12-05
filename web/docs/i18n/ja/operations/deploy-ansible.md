@@ -152,12 +152,22 @@ my_config:
 
 80 と 443 のほかに、UDP 7882 と TCP 7881 をインターネットに開いてください（`voice_sfu_udp_port` と `voice_sfu_tcp_port`）。実行は最後にこれらのポートを表示します。ホストが NAT の内側にあるときや、デフォルトルートが公開アドレスでないときは、`my_sfu_public_ip` を設定してください。アップグレードは 3 つのサービスすべてをメンテナンスモードにし、それぞれに停止までの 35 秒を与えます。これでメディアノードがルームを退避させる時間がまかなえます（[デプロイのためにノードを退避させる](voice.md#drain-a-node-for-a-deploy)）。`my_sfu` を再び off にすると、`my-worker` と `my-sfu` を止めて取り除きます。
 
-<!-- source: monitoring acef127a52a7 -->
+<!-- source: monitoring 77a5a12e9ce6 -->
 ## 監視
 
 それぞれが独立したオプションで、どれもループバックだけで待ち受けます。
 
 - **`my_prometheus: true`** は、Prometheus をディストリビューションから `127.0.0.1:9090` にインストールし、`metrics_exporter = prometheus` を設定して、`my` の各サービスをジョブ `my` としてスクレイプします。アラートのルールは、リリースのタグの [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) です（[アラート](alerts.md)）。アラートを人に届ける仕組み（Alertmanager）は各自で用意してください。発火しているアラートは Prometheus と Grafana に表示されます。
+  Prometheus は、自分で用意したスクレイプ設定を `/etc/prometheus/scrape.d/*.yml` から、ルールファイルを `/etc/prometheus/rules.d/*.yml` から読み込みます。ロールはこれらに手を触れません。Prometheus が受け付けないファイルがあると、実行は失敗します。Prometheus がこれらを読むのは再起動したとき（`sudo systemctl restart prometheus`）です。自分でインストールした node exporter なら次のようにします。
+
+  ```yaml
+  # /etc/prometheus/scrape.d/node.yml
+  scrape_configs:
+    - job_name: node
+      static_configs:
+        - targets: ["127.0.0.1:9100"]
+  ```
+
 - **`my_otlp: true`** は、OpenTelemetry Collector を `127.0.0.1:4318` にインストールし、`traces_exporter = otlp` を設定します（[トレース](running.md#traces)）。`my_otlp_endpoint` があると、Collector はトレースをその OTLP/HTTP のエンドポイント（トレースのサービスなど）に `my_otlp_headers` 付きで転送します。より多くを残すには、`my_config` の `traces_sample_ratio` を上げてください。
 - **`my_grafana: true`** は、[Grafana の apt リポジトリ](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)から Grafana を `127.0.0.1:3000` にインストールし、Prometheus をデータソースに、[`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) をダッシュボードにします。`my_otlp` もあれば、トレースを `my_tempo_retention` のあいだ保持する Tempo も、Grafana のトレースのデータソースとしてインストールします。サインアップと匿名のアクセスは無効です。`my_grafana_admin_password` は Grafana の最初の起動時に `admin` のパスワードになり、あとから変えるには `sudo grafana cli admin reset-admin-password` が必要です。
 
