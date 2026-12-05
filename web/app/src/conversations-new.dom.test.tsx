@@ -28,8 +28,8 @@ const both = `${isolated(sam)}\\s+and\\s+${isolated(kobo)}`;
 /** The screen's name, on the entry of the list, its heading and its form while nobody is picked. */
 const title = "Send a direct message";
 /** The name of the row a search found that adds `name`, whose handle is `handle`. */
-const addRow = (name: string, handle: string) => new RegExp(`^Add ${isolated(name)} \\(${isolated(handle)}\\)$`);
-const handles: Record<string, string> = { [sam]: "@sam", [kobo]: "@kobo@bread.example" };
+const addRow = (name: string, handle: string) => new RegExp(`^Add ${isolated(name)}, ${isolated(handle)}$`);
+const handles: Record<string, string> = { [sam]: "@sam@demo.test", [kobo]: "@kobo@bread.example" };
 
 /** The entry of the list that opens the new message: its name, then the line under it. */
 const entry = () =>
@@ -205,7 +205,7 @@ test("a person picked reads Added when found again, and cannot be added twice", 
   const row = await within(people).findByRole("button", {
     name: (name) => plain(name).includes(sam) && /Added$/.test(name),
   });
-  expect(within(people).queryAllByRole("button", { name: addRow(sam, "@sam") })).toHaveLength(0);
+  expect(within(people).queryAllByRole("button", { name: addRow(sam, "@sam@demo.test") })).toHaveLength(0);
   expect(disabled(row)).toBe(true);
   await app.user.click(row);
   expect(main().getAllByRole("button", { name: `Remove ${sam}` })).toHaveLength(1);
