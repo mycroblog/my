@@ -153,7 +153,9 @@ service takes it; each service then waits for its new tasks to start, and on the
 check, before the old ones leave, and the deployment circuit breaker takes a revision whose tasks do not start back to the one
 before.
 
-The credentials where you apply, or of the CI job that applies, need beside what the apply itself needs:
+The migration and the console run the `aws` CLI with the credentials where you apply, or of the CI job that applies, never with
+the `assume_role` of the `aws` provider: they must be of the deployment's account, and the migration stops when they are not.
+They need beside what the apply itself needs:
 
 - for the migration: `ecs:RunTask`, `ecs:DescribeTasks`, `ecs:ListTasks`, `logs:FilterLogEvents`, and `iam:PassRole` on the
   tasks' two roles;
