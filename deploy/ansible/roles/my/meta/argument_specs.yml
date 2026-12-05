@@ -55,6 +55,25 @@ argument_specs:
         type: str
         no_log: true
         description: The secret key of the server, 64 hexadecimal digits (openssl rand -hex 32). Keep it in Ansible Vault.
+      my_valkey:
+        type: bool
+        description: Install Valkey on the host for kv and stream, reached over a Unix socket.
+      my_meilisearch:
+        type: bool
+        description: Install Meilisearch on the host for search = meilisearch.
+      my_meilisearch_version:
+        type: str
+        description: The release of Meilisearch to install.
+      my_meilisearch_sha256:
+        type: dict
+        description: The SHA-256 of the Meilisearch binary of my_meilisearch_version, by architecture (amd64, arm64).
+      my_meilisearch_dir:
+        type: str
+        description: The database of Meilisearch.
+      my_meilisearch_master_key:
+        type: str
+        no_log: true
+        description: The master key of Meilisearch, at least 16 bytes (openssl rand -base64 32). Keep it in Ansible Vault.
       my_postgres:
         type: bool
         description: Install PostgreSQL on the host and run the database there instead of SQLite. Choose it before the first run.

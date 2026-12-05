@@ -29,6 +29,14 @@
   ansible.builtin.include_tasks: garage.yml
   when: my_garage
 
+- name: Install Valkey
+  ansible.builtin.include_tasks: valkey.yml
+  when: my_valkey
+
+- name: Install Meilisearch
+  ansible.builtin.include_tasks: meilisearch.yml
+  when: my_meilisearch
+
 - name: Create the directories
   ansible.builtin.file:
     path: "{{ item.path }}"

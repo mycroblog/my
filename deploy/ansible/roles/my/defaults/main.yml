@@ -23,6 +23,16 @@ my_garage_admin_token: ""
 my_garage_key_id: ""
 my_garage_secret_key: ""
 
+my_valkey: false
+
+my_meilisearch: false
+my_meilisearch_version: v1.56.1
+my_meilisearch_sha256:
+  amd64: b2c7a647d4cdfdd7a901466bfd6797077b849e90f5eb2c0f5b1d05869592e27e
+  arm64: f73987f92b094fd15b79956f9bfc9e8fc7294ad6ad610ebf8a4403c170890726
+my_meilisearch_dir: /var/lib/meilisearch
+my_meilisearch_master_key: ""
+
 my_postgres: false
 my_postgres_version: 18
 my_postgres_database: my

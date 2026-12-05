@@ -20,6 +20,8 @@ my_upstream: 127.0.0.1:8080
 my_config_all: >-
   {{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'}
      | combine({'database': 'postgres'} if my_postgres else {})
+     | combine({'kv': 'valkey', 'stream': 'valkey'} if my_valkey else {})
+     | combine({'search': 'meilisearch', 'search_meilisearch_url': my_meilisearch_url} if my_meilisearch else {})
      | combine({'blob': 's3', 'blob_s3_endpoint': 'http://127.0.0.1:3900', 'blob_s3_bucket': my_garage_bucket,
                 'blob_s3_region': 'us-east-1', 'blob_s3_path_style': true, 'blob_s3_access_key_id': my_garage_key_id}
                if my_garage else {})
@@ -29,8 +31,13 @@ my_database_url: "{{ 'postgres:///' ~ my_postgres_database ~ '?host=/var/run/pos
 my_secrets_all: >-
   {{ {'kek': my_kek, 'database_url': my_database_url}
      | combine({'blob_s3_secret_access_key': my_garage_secret_key} if my_garage else {})
+     | combine({'valkey_url': 'unix://' ~ my_valkey_socket} if my_valkey else {})
+     | combine({'search_meilisearch_api_key': my_meilisearch_api_key | default('')} if my_meilisearch else {})
      | combine(my_secrets) }}
 my_garage_admin: http://127.0.0.1:3903
+my_valkey_socket: /run/valkey/valkey-server.sock
+my_meilisearch_url: http://127.0.0.1:7700
+my_meilisearch_key_uid: "{{ 'my' | to_uuid }}"
 
 # /readyz, asked on this host: in plain HTTP with tls = off, otherwise in HTTPS for host, whose certificate may not be
 # trusted yet (an ACME staging directory).

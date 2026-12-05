@@ -4,11 +4,10 @@
     name: caddy
     state: reloaded
 
-- name: Restart Garage
+- name: Restart Valkey
   ansible.builtin.systemd_service:
-    name: garage
+    name: valkey-server
     state: restarted
-    daemon_reload: true
 
 - name: Restart my
   ansible.builtin.systemd_service:

@@ -62,6 +62,11 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_garage_bucket` | `my-media` | The bucket of the media |
 | `my_garage_version`, `my_garage_sha256` | `v2.1.0` and its checksums | The release of Garage, and the SHA-256 of its binary for `amd64` and `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | The metadata and the data of Garage |
+| `my_valkey` | `false` | `true` runs `kv` and `stream` on Valkey on the host ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
+| `my_meilisearch` | `false` | `true` runs full-text search on Meilisearch on the host ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
+| `my_meilisearch_master_key` | none | With `my_meilisearch`: the master key, at least 16 bytes (`openssl rand -base64 32`). Keep it in Ansible Vault |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` and its checksums | The release of Meilisearch, and the SHA-256 of its binary for `amd64` and `arm64` |
+| `my_meilisearch_dir` | `/var/lib/meilisearch` | The database of Meilisearch |
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
 | `my_postgres_database` | `my` | The name of the database |
@@ -110,6 +115,19 @@ never reachable from the internet. An upgrade stops Garage for a moment and arch
 Choose it before the first run: the media do not move from the directory to the bucket by themselves. For a store
 elsewhere (Amazon S3, Cloudflare R2, MinIO, ...), leave `my_garage` false and set `blob: s3` and the `blob_s3_*` settings
 in `my_config`, and `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../reference/configuration.md#blob)).
+
+## Valkey and Meilisearch
+
+With `my_valkey: true`, the run installs Valkey from the distribution (from `bookworm-backports` on Debian 12), turns
+off its TCP port so that it listens on the Unix socket `/run/valkey/valkey-server.sock` only, adds the user `my` to the
+group that may use the socket, and sets `kv = valkey`, `stream = valkey`, and `valkey_url`. There is no password.
+
+With `my_meilisearch: true`, the run installs the binary of `my_meilisearch_version`, checked against
+`my_meilisearch_sha256`, as the service `meilisearch` on `127.0.0.1:7700` in production mode with the master key, creates
+a key that can use only the server's index ([Meilisearch](search-engines.md#meilisearch)), and sets `search = meilisearch`
+with that key. The index can be rebuilt from the database (`sudo my search rebuild`, [Full-text search](search.md)), so
+an upgrade does not back it up. Meilisearch's database does not open in another version by itself: before changing
+`my_meilisearch_version`, read Meilisearch's notes on updating, or empty `my_meilisearch_dir` and rebuild the index.
 
 ## PostgreSQL
 

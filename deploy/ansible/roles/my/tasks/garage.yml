@@ -48,7 +48,7 @@
     src: "/usr/local/lib/garage/garage-{{ my_garage_version }}"
     state: link
     force: true
-  notify: Restart Garage
+  register: my_garage_changed_0
 
 - name: Write the configuration of Garage
   ansible.builtin.template:
@@ -56,14 +56,14 @@
     dest: /etc/garage.toml
     group: garage
     mode: "0640"
-  notify: Restart Garage
+  register: my_garage_changed_1
 
 - name: Install the unit of Garage
   ansible.builtin.template:
     src: garage.service.j2
     dest: /etc/systemd/system/garage.service
     mode: "0644"
-  notify: Restart Garage
+  register: my_garage_changed_2
 
 - name: Start Garage
   ansible.builtin.systemd_service:
@@ -72,8 +72,12 @@
     state: started
     daemon_reload: true
 
+# Restarted here rather than by a handler: flushing the handlers would also restart my, which may not be installed yet.
 - name: Restart Garage if anything changed
-  ansible.builtin.meta: flush_handlers
+  ansible.builtin.systemd_service:
+    name: garage
+    state: restarted
+  when: my_garage_changed_0.changed or my_garage_changed_1.changed or my_garage_changed_2.changed
 
 - name: Wait for Garage
   ansible.builtin.uri:
