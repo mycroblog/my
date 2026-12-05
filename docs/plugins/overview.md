@@ -4,6 +4,8 @@ A plugin is a program of yours that the server calls to do a job in place of a b
 sending mail, searching posts, converting media, or deciding whether to accept a post. This chapter describes the calls and messages of
 each kind of plugin, as the protocol's definitions state them. [Plugins](../operations/plugins.md) explains how an
 operator connects one: its settings, the kinds, authentication, plain TCP, and what happens when a call fails.
+The official plugins, in [mycroblog/plugin](https://github.com/mycroblog/plugin), implement these definitions in Go and
+show how a plugin is built, tested, and packaged.
 
 ## The packages
 

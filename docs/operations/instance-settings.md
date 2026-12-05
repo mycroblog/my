@@ -588,6 +588,11 @@ There is no custom CSS.
   at the top of Edit the draft loads such a file, exported on this server, on another one, or with the CLI, into the form;
   the draft changes only when you save it. Overrides of tokens this server does not have are left out and named; a file
   that is not this document is refused, and the form keeps what it had. The file holds no icon or logo.
+- [themes.mycroblog.dev](https://themes.mycroblog.dev) is the catalog of official themes, each shown on the screens in
+  light and dark, and each passing the checks below. Download a theme's `theme.json` from its page and load it with
+  **Theme file**, or apply it from the server with
+  `curl -fsSL https://themes.mycroblog.dev/t/<id>.json | my instance theme set && my instance theme publish`. Its
+  playground makes a theme in the browser. The themes are under CC0 1.0: use and change them freely.
 - When you save and when you publish, the server checks the shape and range of the values and the contrast of every pair of
   color tokens (tokens you do not override use their defaults; WCAG 2.2 AA in both light and dark). If any check fails, nothing
   is saved or published.
