@@ -100,8 +100,19 @@ func (a *App) setUpStatusReader(statuses content.Repository, interactions conten
 		Statuses: statuses, Interactions: interactions, Accounts: a.Accounts, Relationships: a.Graph,
 		Restrictions: a.AccountPolicy.Content(), Media: a.Media, Clock: a.Clock, LinkCards: a.LinkCards,
 		Quotes: quotes, DomainMutes: a.Graph, RemoteArticles: newRemoteArticleSanitizer(),
-		Boards: contentBoards{a},
+		Boards: contentBoards{a}, PageReads: a.pageReads,
 	})
+}
+
+// maxPageReads bounds the reads of a page that run at once on a large pool: a stage of a page has
+// about a dozen reads.
+const maxPageReads = 8
+
+// pageReads is how many reads of a page of statuses run at once on a PostgreSQL pool of poolMax
+// connections: half of them, so that one request leaves the other half to the others, up to
+// maxPageReads.
+func pageReads(poolMax int) int {
+	return min(poolMax/2, maxPageReads)
 }
 
 // setUpPreviews builds the link previews of profiles and statuses and the Atom feeds (FR-213).

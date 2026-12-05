@@ -49,9 +49,16 @@ func notificationQueries(t *testing.T, n int) int {
 		}
 		return count
 	}
-	before := queries()
+	// A first request fills what the server keeps between requests (the account state of a
+	// bearer, the rate limit's previous window), so that the request counted reads what any page
+	// reads, however long the setup took.
 	var page clientapi.NotificationPage
-	if res := c.do("bob", http.MethodGet, fmt.Sprintf("/notifications?limit=%d", 4*n), nil, &page); res.StatusCode != http.StatusOK {
+	path := fmt.Sprintf("/notifications?limit=%d", 4*n)
+	if res := c.do("bob", http.MethodGet, path, nil, &page); res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /notifications = %d", res.StatusCode)
+	}
+	before := queries()
+	if res := c.do("bob", http.MethodGet, path, nil, &page); res.StatusCode != http.StatusOK {
 		t.Fatalf("GET /notifications = %d", res.StatusCode)
 	}
 	if len(page.Items) != 4*n {

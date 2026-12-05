@@ -11,6 +11,7 @@ import (
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/content"
 )
@@ -26,33 +27,49 @@ import (
 // authors and of the accounts they mention, and, for a signed-in viewer, the viewer's
 // relationships with the authors, the statuses that mention the viewer, and what the viewer did
 // with them. Anything else is read once, the first time a status needs it.
+//
+// The reads run in four stages, each needing what the ones before read: the statuses and their
+// quotes; the statuses they refer to and the states of the quotes; what the page needs of each
+// status; and what their revisions and reaction counts name. The reads of a stage run at once, as
+// many as PageReads allows (kernel.Concurrently), and in turn when it is 0 or 1.
 func (r *Reader) page(ctx context.Context, viewer Viewer, ids []string) (*Reader, error) {
-	statuses, err := r.d.Statuses.FindStatuses(ctx, ids)
+	ctx = kernel.WithConcurrentReads(ctx, r.d.PageReads)
+	signedIn := viewer.Kind == ViewerLocal && viewer.AccountID != ""
+	page := &pageStatuses{Repository: r.d.Statuses, byURI: map[string]string{}}
+	quotes := &pageQuotes{QuoteRepository: r.d.Quotes}
+	var asked []string
+	for _, id := range ids {
+		if !slices.Contains(asked, id) {
+			asked = append(asked, id)
+		}
+	}
+	// The statuses, and the quotes of those of them that exist.
+	err := kernel.Concurrently(ctx, "content.page.statuses",
+		func(ctx context.Context) (err error) {
+			page.statuses, err = r.d.Statuses.FindStatuses(ctx, ids)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			if r.d.Quotes != nil {
+				quotes.quotes, err = r.d.Quotes.FindQuotes(ctx, asked)
+			}
+			return err
+		},
+	)
 	if err != nil {
 		return nil, err
 	}
-	page := &pageStatuses{Repository: r.d.Statuses, statuses: statuses, byURI: map[string]string{}}
-	quotes := &pageQuotes{QuoteRepository: r.d.Quotes}
+	statuses := page.statuses
 	var quoting []string
-	for _, id := range ids {
-		if _, ok := statuses[id]; ok && !slices.Contains(quoting, id) {
+	for _, id := range asked {
+		if _, ok := statuses[id]; ok {
 			quoting = append(quoting, id)
 		}
 	}
-	if r.d.Quotes != nil {
-		quotes.quoting = quoting
-		if quotes.quotes, err = r.d.Quotes.FindQuotes(ctx, quoting); err != nil {
-			return nil, err
-		}
-		var quoted []string
-		for id := range quotes.quotes {
-			quoted = append(quoted, id)
-		}
-		if quotes.states, err = r.d.Quotes.FindQuoteStates(ctx, quoted); err != nil {
-			return nil, err
-		}
-	}
-	// The statuses replied to and quoted, which the page presents or decides about too.
+	maps.DeleteFunc(quotes.quotes, func(id string, _ content.Quote) bool { return !slices.Contains(quoting, id) })
+	quotes.quoting = quoting
+	// The statuses replied to and quoted, which the page presents or decides about too, and the
+	// states of the quotes.
 	var uris []string
 	for _, id := range quoting {
 		if u := statuses[id].InReplyToURI; u != "" {
@@ -62,7 +79,19 @@ func (r *Reader) page(ctx context.Context, viewer Viewer, ids []string) (*Reader
 			uris = append(uris, q.QuotedURI)
 		}
 	}
-	referred, err := r.d.Statuses.FindStatusesByURIs(ctx, uris)
+	var referred map[string]content.Status
+	err = kernel.Concurrently(ctx, "content.page.referred",
+		func(ctx context.Context) (err error) {
+			referred, err = r.d.Statuses.FindStatusesByURIs(ctx, uris)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			if r.d.Quotes != nil {
+				quotes.states, err = r.d.Quotes.FindQuoteStates(ctx, slices.Collect(maps.Keys(quotes.quotes)))
+			}
+			return err
+		},
+	)
 	if err != nil {
 		return nil, err
 	}
@@ -81,135 +110,164 @@ func (r *Reader) page(ctx context.Context, viewer Viewer, ids []string) (*Reader
 			live = append(live, id)
 		}
 	}
-	if page.deletions, err = r.d.Statuses.FindDeletions(ctx, live); err != nil {
-		return nil, err
-	}
-	var localReplies []string
+	// What the page needs of each status.
+	var authors []string
 	for _, id := range live {
-		if st := statuses[id]; st.IsLocal && st.InReplyToURI != "" {
-			localReplies = append(localReplies, id)
+		st := statuses[id]
+		authors = append(authors, st.AuthorAccountID)
+		if st.IsLocal && st.InReplyToURI != "" {
+			page.heldAmong = append(page.heldAmong, id)
 		}
-	}
-	page.heldAmong = localReplies
-	if page.held, err = r.d.Statuses.HeldRepliesAmong(ctx, nil, localReplies); err != nil {
-		return nil, err
-	}
-	for _, id := range live {
-		if statuses[id].IsLocal {
+		if st.IsLocal {
 			page.boardsAmong = append(page.boardsAmong, id)
-		}
-	}
-	if page.boards, err = r.d.Statuses.StatusBoardsAmong(ctx, nil, page.boardsAmong); err != nil {
-		return nil, err
-	}
-	if page.revisions, err = r.d.Statuses.FindCurrentRevisions(ctx, live); err != nil {
-		return nil, err
-	}
-	if page.counters, err = r.d.Statuses.FindCountersOf(ctx, live); err != nil {
-		return nil, err
-	}
-	if page.sensitive, err = r.d.Statuses.SensitivitiesOverridden(ctx, live); err != nil {
-		return nil, err
-	}
-	for _, rev := range page.revisions {
-		if rev.Poll != nil {
-			page.polls = append(page.polls, rev.Poll.ID)
-		}
-	}
-	if page.tallies, err = r.d.Statuses.FindPollTalliesOf(ctx, page.polls); err != nil {
-		return nil, err
-	}
-	if viewer.Kind == ViewerLocal && viewer.AccountID != "" {
-		page.voter = viewer.AccountID
-		if page.votes, err = r.d.Statuses.ListPollVotesIn(ctx, page.polls, viewer.AccountID); err != nil {
-			return nil, err
 		}
 	}
 	if r.d.Quotes != nil {
 		quotes.page = live
-		if quotes.policies, err = r.d.Quotes.FindInteractionPolicies(ctx, live); err != nil {
-			return nil, err
-		}
-		if viewer.Kind == ViewerLocal && viewer.AccountID != "" {
+		if signedIn {
 			quotes.viewer = viewer.AccountID
 			for _, id := range live {
 				quotes.uris = append(quotes.uris, statuses[id].URI)
 			}
-			if quotes.own, err = r.d.Quotes.ListOwnInteractions(ctx, viewer.AccountID, quotes.uris); err != nil {
-				return nil, err
-			}
 		}
 	}
-	var accountIDs, authors, tagIDs []string
-	for _, id := range live {
-		authors = append(authors, statuses[id].AuthorAccountID)
+	restrictions := &pageRestrictions{RestrictionPolicy: r.d.Restrictions, of: map[string]Restrictions{}}
+	relationships := &pageRelationships{Relationships: r.d.Relationships, of: map[[2]string]appgraph.Relationship{}}
+	interactions := &pageInteractions{InteractionRepository: r.d.Interactions, page: live}
+	reads := []func(context.Context) error{
+		func(ctx context.Context) (err error) {
+			page.deletions, err = r.d.Statuses.FindDeletions(ctx, live)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			page.held, err = r.d.Statuses.HeldRepliesAmong(ctx, nil, page.heldAmong)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			page.boards, err = r.d.Statuses.StatusBoardsAmong(ctx, nil, page.boardsAmong)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			page.revisions, err = r.d.Statuses.FindCurrentRevisions(ctx, live)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			page.counters, err = r.d.Statuses.FindCountersOf(ctx, live)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			page.sensitive, err = r.d.Statuses.SensitivitiesOverridden(ctx, live)
+			return err
+		},
+		func(ctx context.Context) error { return restrictions.load(ctx, authors) },
+		func(ctx context.Context) (err error) {
+			interactions.counts, err = r.d.Interactions.ListReactionCountsOf(ctx, live, content.MaxStatusReactions)
+			return err
+		},
 	}
-	accountIDs = slices.Clone(authors)
+	if r.d.Quotes != nil {
+		reads = append(reads, func(ctx context.Context) (err error) {
+			quotes.policies, err = r.d.Quotes.FindInteractionPolicies(ctx, live)
+			return err
+		})
+		if signedIn {
+			reads = append(reads, func(ctx context.Context) (err error) {
+				quotes.own, err = r.d.Quotes.ListOwnInteractions(ctx, viewer.AccountID, quotes.uris)
+				return err
+			})
+		}
+	}
+	if signedIn {
+		interactions.viewer = viewer.AccountID
+		reads = append(reads,
+			func(ctx context.Context) error { return relationships.load(ctx, viewer.AccountID, authors) },
+			func(ctx context.Context) (err error) {
+				interactions.mentioned, err = r.d.Interactions.MentionedIn(ctx, live, viewer.AccountID)
+				return err
+			},
+			func(ctx context.Context) (err error) {
+				interactions.own, err = r.d.Interactions.FindAccountInteractions(ctx, viewer.AccountID, live)
+				return err
+			},
+		)
+	}
+	if err := kernel.Concurrently(ctx, "content.page.parts", reads...); err != nil {
+		return nil, err
+	}
+	// What the revisions and the reaction counts name: polls, hashtags, accounts, link cards,
+	// custom emoji, and media.
+	accountIDs := slices.Clone(authors)
+	var tagIDs, emojiIDs, mediaIDs []string
 	for _, rev := range page.revisions {
 		accountIDs = append(accountIDs, rev.MentionedAccountIDs...)
 		tagIDs = append(tagIDs, rev.TagIDs...)
-	}
-	if page.tags, err = r.d.Statuses.FindTags(ctx, tagIDs); err != nil {
-		return nil, err
-	}
-	accounts := &pageAccounts{Accounts: r.d.Accounts, actors: map[string]*appaccount.Actor{}}
-	if err := accounts.load(ctx, accountIDs); err != nil {
-		return nil, err
-	}
-	restrictions := &pageRestrictions{RestrictionPolicy: r.d.Restrictions, of: map[string]Restrictions{}}
-	if err := restrictions.load(ctx, authors); err != nil {
-		return nil, err
-	}
-	relationships := &pageRelationships{Relationships: r.d.Relationships, of: map[[2]string]appgraph.Relationship{}}
-	interactions := &pageInteractions{InteractionRepository: r.d.Interactions, page: live}
-	if interactions.counts, err = r.d.Interactions.ListReactionCountsOf(ctx, live, content.MaxStatusReactions); err != nil {
-		return nil, err
-	}
-	if viewer.Kind == ViewerLocal && viewer.AccountID != "" {
-		if err := relationships.load(ctx, viewer.AccountID, authors); err != nil {
-			return nil, err
+		if rev.Poll != nil {
+			page.polls = append(page.polls, rev.Poll.ID)
 		}
-		interactions.viewer = viewer.AccountID
-		if interactions.mentioned, err = r.d.Interactions.MentionedIn(ctx, live, viewer.AccountID); err != nil {
-			return nil, err
+		for _, at := range rev.Attachments {
+			mediaIDs = append(mediaIDs, at.MediaID)
 		}
-		if interactions.own, err = r.d.Interactions.FindAccountInteractions(ctx, viewer.AccountID, live); err != nil {
-			return nil, err
+		if a := rev.Article; a != nil && a.Cover != nil {
+			mediaIDs = append(mediaIDs, a.Cover.MediaID)
 		}
 	}
-	p := *r
-	p.d.Statuses, p.d.Accounts, p.d.Relationships, p.d.Interactions = page, accounts, relationships, interactions
-	p.aud.statuses, p.aud.accounts, p.aud.relationships, p.aud.interactions = page, accounts, relationships, interactions
-	p.d.Restrictions, p.aud.restrictions = restrictions, restrictions
-	if r.d.LinkCards != nil {
-		if p.d.LinkCards, err = r.d.LinkCards.page(ctx, page.revisions, accounts); err != nil {
-			return nil, err
-		}
-	}
-	// The custom emoji of the reactions, which each status's reactions show.
-	var emojiIDs []string
 	for _, counts := range interactions.counts {
 		for _, c := range counts {
 			emojiIDs = append(emojiIDs, c.Emoji.CustomEmojiID)
 		}
 	}
-	p.reactionEmoji = map[string]*ReactionCustomEmoji{}
-	if err := (emojiCache{r: &p, seen: p.reactionEmoji}).load(ctx, emojiIDs); err != nil {
-		return nil, err
+	accounts := &pageAccounts{Accounts: r.d.Accounts, actors: map[string]*appaccount.Actor{}}
+	reactionEmoji := map[string]*ReactionCustomEmoji{}
+	var (
+		linkCards *LinkCards
+		media     *MediaService
+	)
+	reads = []func(context.Context) error{
+		// First, so that it reads the accounts that the creators of the link cards share with
+		// the page before the link cards ask for them.
+		func(ctx context.Context) error { return accounts.load(ctx, accountIDs) },
+		func(ctx context.Context) (err error) {
+			page.tallies, err = r.d.Statuses.FindPollTalliesOf(ctx, page.polls)
+			return err
+		},
+		func(ctx context.Context) (err error) {
+			page.tags, err = r.d.Statuses.FindTags(ctx, tagIDs)
+			return err
+		},
+		func(ctx context.Context) error { return (emojiCache{r: r, seen: reactionEmoji}).load(ctx, emojiIDs) },
+	}
+	if signedIn {
+		page.voter = viewer.AccountID
+		reads = append(reads, func(ctx context.Context) (err error) {
+			page.votes, err = r.d.Statuses.ListPollVotesIn(ctx, page.polls, viewer.AccountID)
+			return err
+		})
+	}
+	if r.d.LinkCards != nil {
+		reads = append(reads, func(ctx context.Context) (err error) {
+			linkCards, err = r.d.LinkCards.page(ctx, page.revisions, accounts)
+			return err
+		})
 	}
 	if r.d.Media != nil {
-		var mediaIDs []string
-		for _, rev := range page.revisions {
-			for _, at := range rev.Attachments {
-				mediaIDs = append(mediaIDs, at.MediaID)
-			}
-			if a := rev.Article; a != nil && a.Cover != nil {
-				mediaIDs = append(mediaIDs, a.Cover.MediaID)
-			}
-		}
-		if p.d.Media, err = r.d.Media.page(ctx, mediaIDs); err != nil {
-			return nil, err
-		}
+		reads = append(reads, func(ctx context.Context) (err error) {
+			media, err = r.d.Media.page(ctx, mediaIDs)
+			return err
+		})
+	}
+	if err := kernel.Concurrently(ctx, "content.page.named", reads...); err != nil {
+		return nil, err
+	}
+	p := *r
+	p.d.Statuses, p.d.Accounts, p.d.Relationships, p.d.Interactions = page, accounts, relationships, interactions
+	p.aud.statuses, p.aud.accounts, p.aud.relationships, p.aud.interactions = page, accounts, relationships, interactions
+	p.d.Restrictions, p.aud.restrictions = restrictions, restrictions
+	p.reactionEmoji = reactionEmoji
+	if r.d.LinkCards != nil {
+		p.d.LinkCards = linkCards
+	}
+	if r.d.Media != nil {
+		p.d.Media = media
 	}
 	if r.d.Quotes != nil {
 		p.d.Quotes = quotes
