@@ -45,7 +45,7 @@ inicialização; até lá, a execução continua consultando `/readyz`, por 5 mi
 Guarde a chave de criptografia de chaves separada dos backups do banco de dados, além de no vault: um banco de dados restaurado precisa dela
 ([Gerenciando a chave](key-management.md)).
 
-<!-- source: variables 821d9dfa1085 -->
+<!-- source: variables f4b0ba4c979b -->
 ## Variáveis
 
 `my_version`, `my_host` e `my_kek` são obrigatórias; sem elas a execução para de imediato.
@@ -70,6 +70,7 @@ Guarde a chave de criptografia de chaves separada dos backups do banco de dados,
 | `my_meilisearch_master_key` | nenhum | Com `my_meilisearch`: a chave mestra, de pelo menos 16 bytes (`openssl rand -base64 32`). Guarde-a no Ansible Vault |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` e seus checksums | A versão do Meilisearch e o SHA-256 do binário dele para `amd64` e `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | O banco de dados do Meilisearch |
+| `my_plugins` | `{}` | Os plugins oficiais a instalar, cada um com as variáveis de ambiente do seu arquivo em `/etc/default` ([Plugins](#plugins)) |
 | `my_sfu` | `false` | `true` executa o chat de voz com o nó de mídia próprio do servidor ([Chat de voz](#voice-chat)). Exige `my_postgres` e `my_caddy` |
 | `my_sfu_public_ip` | o endereço da rota padrão | O endereço público do host, que o nó de mídia informa aos navegadores |
 | `my_prometheus` | `false` | `true` instala o Prometheus com as regras de alerta ([Monitoramento](#monitoring)) |
@@ -146,6 +147,26 @@ uma chave que só pode usar o índice do servidor ([Meilisearch](search-engines.
 com essa chave. O índice pode ser reconstruído a partir do banco de dados (`sudo my search rebuild`, [Busca de texto completo](search.md)), então
 uma atualização não faz backup dele. O banco de dados do Meilisearch não abre sozinho em outra versão: antes de mudar
 `my_meilisearch_version`, leia as notas de atualização do Meilisearch, ou esvazie `my_meilisearch_dir` e reconstrua o índice.
+
+<!-- source: plugins 085d18325e08 -->
+## Plugins
+
+`my_plugins` nomeia os [plugins oficiais](plugins.md) a instalar a partir do repositório apt do mycroblog/plugin
+(<https://plugins.mycroblog.dev/>), no Debian 13, no Ubuntu 24.04 ou no Ubuntu 26.04. Cada um recebe as variáveis de
+ambiente do seu `/etc/default/<plugin>`, escritas a partir do vault, ou `{}`:
+
+```yaml
+my_plugins:
+  my-media-libvips: {}
+my_config:
+  media_image: plugin
+  plugin_media_image_address: unix:///run/my-media-libvips/plugin.sock
+```
+
+A execução instala a versão mais recente de cada um, inicia-o em `unix:///run/<plugin>/plugin.sock` e adiciona o
+usuário `my` ao grupo do plugin. Defina em `my_config` as configurações que fazem o servidor usá-lo. Um plugin fala o
+protocolo de uma versão do my: atualize-o com `apt` quando mudar `my_version`, e verifique-o com
+`sudo my plugin test --kind probe unix:///run/<plugin>/plugin.sock`.
 
 <!-- source: postgresql 347122673a25 -->
 ## PostgreSQL
