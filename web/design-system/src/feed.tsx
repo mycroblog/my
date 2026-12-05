@@ -9,7 +9,7 @@
 // gliding. Near its end it asks for more (onNearEnd). It is the `ActionScope` of the focus actions declared inside
 // it (the next and the previous post), which act while focus is on an entry or inside one.
 //
-// Its scroll (scroll.ts, ADR-0013 §4–§7): away from the top, entries inserted above leave what the reader sees where
+// Its scroll (scroll.tsx, ADR-0013 §4–§7): away from the top, entries inserted above leave what the reader sees where
 // it was; at the top they show. It says whether its top is in view (a mark at its top, seen by an
 // IntersectionObserver) and whether the reader is in it (focus or a selection inside), and floats the new entries'
 // button (NewItems) over its top, which brings the reader to the top and the focus to the screen's heading; so does
@@ -160,6 +160,11 @@ export type FeedProps = {
   more: boolean;
   /** Whether entries are being added or taken away (aria-busy). */
   busy: boolean;
+  /**
+   * Whether entries it holds are still to be drawn, after those of the first screen (aria-busy, and
+   * `data-feed-drawing` for what waits for a feed drawn whole).
+   */
+  drawing?: boolean | undefined;
   /** Asks for more entries when its end comes within a view's height; left out while none should be asked for. */
   onNearEnd?: (() => void) | undefined;
   /**
@@ -225,7 +230,7 @@ function selectsIn(el: Element): boolean {
 }
 
 /**
- * Keeps the place of what the reader sees in `list` as entries go in above it (scroll.ts), and tells `onTopChange`
+ * Keeps the place of what the reader sees in `list` as entries go in above it (scroll.tsx), and tells `onTopChange`
  * whether its top is in view, by the mark `top`. Returns its anchoring, once the list is there.
  */
 function useAnchoring(
@@ -299,6 +304,7 @@ export function Feed({
   count,
   more,
   busy,
+  drawing = false,
   onNearEnd,
   onPull,
   refreshing,
@@ -446,7 +452,8 @@ export function Feed({
             gap={tight ? "feed-tight" : "feed"}
             role={count > 0 ? "feed" : undefined}
             aria-label={count > 0 ? label : undefined}
-            aria-busy={busy}
+            aria-busy={busy || drawing}
+            data-feed-drawing={drawing ? "" : undefined}
             onKeyDown={onFeedKeyDown}
             onClick={(e) => {
               const entry = (e.target as Element).closest(entrySelector);

@@ -410,7 +410,7 @@ export {
   type PageTarget,
   type ShowMoreProps,
 } from "./pager";
-export { useScrollRestoration, type ScrollMode } from "./scroll";
+export { RestoringPosition, useRestoringPosition, useScrollRestoration, type ScrollMode } from "./scroll";
 export { ActionScope, helpAction, ShortcutProvider, useAction } from "./shortcuts";
 export { RelativeTime, type RelativeTimeProps } from "./time";
 export { dateFormat, instantAt, TimeZoneProvider, timeZoneName, useTimeZone, wallTime, type WallTime } from "./zone";
