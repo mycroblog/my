@@ -205,7 +205,7 @@ affiche les ports à la fin. Quand l’hôte est derrière un NAT, ou que sa rou
 couvre le drainage de ses salons par le nœud média ([Drainer un nœud avant un déploiement](voice.md#drain-a-node-for-a-deploy)).
 Désactiver à nouveau `my_sfu` arrête et supprime `my-worker` et `my-sfu`.
 
-<!-- source: monitoring 77a5a12e9ce6 -->
+<!-- source: monitoring 0cd3e38c91dd -->
 ## Surveillance
 
 Chaque élément est une option à part, et tous n’écoutent que sur la boucle locale.
@@ -213,7 +213,9 @@ Chaque élément est une option à part, et tous n’écoutent que sur la boucle
 - **`my_prometheus: true`** installe Prometheus depuis la distribution sur `127.0.0.1:9090`, définit
   `metrics_exporter = prometheus` et interroge chaque service de `my` sous le job `my`, avec les règles d’alerte de
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) au tag de la version
-  ([alertes](alerts.md)). Acheminer les alertes vers des personnes (Alertmanager) vous revient ; Prometheus et Grafana montrent celles qui se déclenchent.
+  ([alertes](alerts.md)). Prometheus et Grafana montrent celles qui se déclenchent. Pour les acheminer vers des personnes, faites tourner votre propre Alertmanager
+  et indiquez-le dans un fichier de `/etc/prometheus/alertmanagers.d/*.yml`, comme `- targets: ["127.0.0.1:9093"]`,
+  que Prometheus relit de lui-même, sans redémarrage.
   Prometheus lit aussi vos propres configurations de collecte dans `/etc/prometheus/scrape.d/*.yml` et vos fichiers de règles dans
   `/etc/prometheus/rules.d/*.yml`, auxquels le rôle ne touche pas ; une exécution échoue quand Prometheus en refuserait un. Prometheus
   les lit à son redémarrage (`sudo systemctl restart prometheus`). Pour node exporter, que vous avez installé :
