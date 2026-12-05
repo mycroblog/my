@@ -5,7 +5,7 @@ O que toda implantação com os módulos raiz do OpenTofu tem em comum: [Implant
 [Implantar na AWS](deploy-aws.md) acrescentam o que a plataforma de cada uma precisa. Os dois módulos exigem o
 [OpenTofu](https://opentofu.org) 1.11 ou posterior. O Terraform não é compatível.
 
-<!-- source: the-root-modules 4e0bf528bd0e -->
+<!-- source: the-root-modules 36b1148cb586 -->
 ## Os módulos raiz
 
 Um bloco de um módulo raiz implanta o servidor inteiro: o serviço, os jobs dele e um backend para cada função.
@@ -13,7 +13,7 @@ Um bloco de um módulo raiz implanta o servidor inteiro: o serviço, os jobs del
 | Módulo raiz | Plataforma | Exemplo para copiar |
 | --- | --- | --- |
 | `mycroblog-gcp` | Cloud Run no Google Cloud | `examples/gcp-cloud-run-neon` |
-| `mycroblog-aws` | ECS no Fargate, na AWS. Nunca foi aplicado | `examples/aws-ecs-neon` |
+| `mycroblog-aws` | ECS no Fargate, na AWS | `examples/aws-ecs-neon` |
 
 Um exemplo é o provedor da plataforma e um bloco, `module "mycroblog"`, cuja origem é uma fonte Git fixada em uma
 release:

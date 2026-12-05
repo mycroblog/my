@@ -1,13 +1,10 @@
-<!-- source: sending-email-through-amazon-ses 6deee2054246 -->
+<!-- source: sending-email-through-amazon-ses 2f01d12e766f -->
 # Envoyer des e-mails avec Amazon SES
 
 Comment préparer Amazon SES à envoyer les e-mails du serveur : vérifier le domaine de l’expéditeur avec des enregistrements DNS, sortir du bac à sable
 dans lequel démarre un nouveau compte, et maintenir le compte en règle. Le module OpenTofu [`mycroblog-aws`](deploy-aws.md#email-through-amazon-ses) envoie par SES par
 défaut et crée l’identité et l’autorisation ; les enregistrements et la demande d’accès à la production sont des étapes qui vous reviennent.
 Les réglages eux-mêmes sont dans [Envoyer des e-mails](email.md#amazon-ses-api).
-
-**Le déploiement AWS n’a jamais été appliqué**, de sorte que ces étapes viennent de la documentation d’AWS et n’ont pas été suivies de bout en
-bout sur un serveur de ce projet.
 
 <!-- source: 1-add-the-records-of-the-domain b96b2365fdd4 -->
 ## 1. Ajouter les enregistrements du domaine

@@ -3,7 +3,7 @@
 
 OpenTofu のルートモジュールを使うすべてのデプロイに共通することを説明します。[Google Cloud へのデプロイ](deploy-google-cloud.md)と [AWS へのデプロイ](deploy-aws.md)が、それぞれのプラットフォームに必要なことを補います。どちらのモジュールにも、[OpenTofu](https://opentofu.org) 1.11 以降が必要です。Terraform には対応していません。
 
-<!-- source: the-root-modules 4e0bf528bd0e -->
+<!-- source: the-root-modules 36b1148cb586 -->
 ## ルートモジュール
 
 ルートモジュールの 1 つのブロックで、サービス、そのジョブ、役割ごとのバックエンドを含む、サーバー全体をデプロイします。
@@ -11,7 +11,7 @@ OpenTofu のルートモジュールを使うすべてのデプロイに共通�
 | ルートモジュール | プラットフォーム | コピーする例 |
 | --- | --- | --- |
 | `mycroblog-gcp` | Google Cloud の Cloud Run | `examples/gcp-cloud-run-neon` |
-| `mycroblog-aws` | AWS の ECS on Fargate。まだ一度も適用されたことがありません | `examples/aws-ecs-neon` |
+| `mycroblog-aws` | AWS の ECS on Fargate | `examples/aws-ecs-neon` |
 
 例は、プラットフォームのプロバイダーと、1 つのブロック `module "mycroblog"` でできています。そのソースは、リリースに固定した Git のソースです。
 

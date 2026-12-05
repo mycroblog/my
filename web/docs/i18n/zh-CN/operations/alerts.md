@@ -64,7 +64,7 @@ promtool test rules alerts.test.yml
 
 [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 部分会以下表中的名称把它们创建为策略，[其背后模块的 README](../../deploy/opentofu/modules/internal/monitoring-gcp/README.md) 列出了它以不同方式覆盖或无法表达的每一项告警。它从未被应用过。只有流量才会产生的指标，在缩容到零的服务上会有空缺，因此针对其缺失的告警会误报；能发现空闲状态下服务器已挂掉的，是它的可用性检查。
 
-<!-- source: aws-ecs ce4eac5fd50d -->
+<!-- source: aws-ecs 6d8196f47f39 -->
 ### AWS ECS
 
 使用 `metrics_exporter = emf` 时，CloudWatch Logs 会把服务器的日志行转换为命名空间 `metrics_emf_namespace` 中的指标，使用带点号的名称（`my.job.duration`、`my.queue.oldest_ready_age`）。请求和任务耗时指标来自请求和任务的日志行，维度是你在 `metrics_emf_dimensions` 中列出的标签；要对失败的任务告警，请包含 `my.outcome`，要对 5xx 告警，请包含 `http.response.status_code`。实例级仪表（队列、媒体、数据库大小、远程服务器、账单导入、快照）由周期性的快照任务写入。Go 运行时指标（`go.*`）不会以 EMF 写入；请改用 ECS 服务的 CPU 和内存指标。
@@ -75,7 +75,7 @@ promtool test rules alerts.test.yml
 - **邮件**（`mail = ses`）：CloudWatch 中的 SES 信誉指标（退信率和投诉率）。
 - **费用**：带有告警的 AWS Budgets 预算（[费用和预算](#cost-and-budget)）。
 
-[`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 部分会以下表中的名称把这些创建为告警，[其背后模块的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 的列表相同。它从未被应用过。
+[`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 部分会以下表中的名称把这些创建为告警，[其背后模块的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 的列表相同。
 
 <!-- source: the-alerts 6c941877891b -->
 ## 告警列表

@@ -65,7 +65,7 @@ promtool test rules alerts.test.yml
 
 [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 區段會以下表的名稱將這些建立為政策，而[它背後模組的 README](../../deploy/opentofu/modules/internal/monitoring-gcp/README.md) 列出它以不同方式涵蓋或無法表達的每一項警示。它從未被套用過。只有流量才會產生的指標，在縮減至零的服務上會有空缺，所以針對它缺席的警示會誤報；能察覺閒置伺服器已經停擺的，是它的可用性檢查。
 
-<!-- source: aws-ecs ce4eac5fd50d -->
+<!-- source: aws-ecs 6d8196f47f39 -->
 ### AWS ECS
 
 使用 `metrics_exporter = emf` 時，CloudWatch Logs 會把伺服器的日誌行轉換為命名空間 `metrics_emf_namespace` 中的指標，使用以點分隔的名稱（`my.job.duration`、`my.queue.oldest_ready_age`）。請求和任務的持續時間指標來自請求和任務的日誌行，維度則是你在 `metrics_emf_dimensions` 中列出的標籤；若要針對失敗的任務發出警示，請包含 `my.outcome`，若要針對 5xx 發出警示，請包含 `http.response.status_code`。全實例的 gauge（佇列、媒體、資料庫大小、遠端伺服器、帳單匯入、快照）由定期快照任務寫入。Go 執行階段指標（`go.*`）不會以 EMF 寫入；請改用 ECS 服務的 CPU 和記憶體指標。
@@ -76,7 +76,7 @@ promtool test rules alerts.test.yml
 - **電子郵件**（`mail = ses`）：CloudWatch 中的 SES 信譽指標（退信率和投訴率）。
 - **費用**：設有警報的 AWS Budgets 預算（[費用與預算](#cost-and-budget)）。
 
-[`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 區段會以下表中的名稱把這些建立為警示，而[它背後模組的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 附有相同的清單。它從未被實際套用過。
+[`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 區段會以下表中的名稱把這些建立為警示，而[它背後模組的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 附有相同的清單。
 
 <!-- source: the-alerts 6c941877891b -->
 ## 警報一覽

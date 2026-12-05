@@ -5,7 +5,7 @@ Ce que partage tout déploiement avec les modules racine OpenTofu : [Déployer
 [Déployer sur AWS](deploy-aws.md) ajoutent ce dont leur plateforme a besoin. Les deux modules ont besoin
 d’[OpenTofu](https://opentofu.org) 1.11 ou version ultérieure. Terraform n’est pas pris en charge.
 
-<!-- source: the-root-modules 4e0bf528bd0e -->
+<!-- source: the-root-modules 36b1148cb586 -->
 ## Les modules racine
 
 Un seul bloc d’un module racine déploie tout le serveur : le service, ses jobs et un backend pour chaque rôle.
@@ -13,7 +13,7 @@ Un seul bloc d’un module racine déploie tout le serveur : le service, ses j
 | Module racine | Plateforme | Exemple à copier |
 | --- | --- | --- |
 | `mycroblog-gcp` | Cloud Run sur Google Cloud | `examples/gcp-cloud-run-neon` |
-| `mycroblog-aws` | ECS sur Fargate, sur AWS. Il n’a jamais été appliqué | `examples/aws-ecs-neon` |
+| `mycroblog-aws` | ECS sur Fargate, sur AWS | `examples/aws-ecs-neon` |
 
 Un exemple est le fournisseur de la plateforme et un seul bloc, `module "mycroblog"`, dont la source est une source Git épinglée à une
 version :

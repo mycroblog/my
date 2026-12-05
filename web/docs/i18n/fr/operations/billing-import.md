@@ -11,10 +11,10 @@ Les métriques comptent chaque tentative par source, résultat et type d’éche
 Pour AWS et Google Cloud, aucun identifiant n’est conservé dans la configuration de ce serveur. Donnez à l’environnement d’exécution ce que lit la chaîne d’identifiants par défaut du SDK de chaque fournisseur (pour AWS, le rôle d’exécution, les variables d’environnement ou les fichiers d’identifiants partagés ; pour Google Cloud, les Application Default Credentials).
 Cloudflare n’a pas de telle chaîne : son import lit donc un jeton d’API dans [`billing_cloudflare_api_token`](#cloudflare-billing_sources--cloudflare).
 
-<!-- source: with-the-opentofu-modules 9f123e4796b9 -->
+<!-- source: with-the-opentofu-modules 4396f5549832 -->
 ## Avec les modules OpenTofu
 
-Sur Google Cloud, la section `billing` de [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) définit `billing_sources = gcp` et réalise les parties de ce guide que l’API du fournisseur permet, avec `billing_account_id`, `method` (`bigquery` ou `budget`) et `dataset_location`. Elle importe les seuls coûts de Google Cloud. Sur AWS, le module [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) de l’exemple AWS fait de même pour les coûts d’AWS. Aucun n’a encore été appliqué sur un compte réel.
+Sur Google Cloud, la section `billing` de [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) définit `billing_sources = gcp` et réalise les parties de ce guide que l’API du fournisseur permet, avec `billing_account_id`, `method` (`bigquery` ou `budget`) et `dataset_location`. Elle importe les seuls coûts de Google Cloud. Sur AWS, le module [`billing-aws`](../../deploy/opentofu/modules/internal/billing-aws/README.md) de l’exemple AWS fait de même pour les coûts d’AWS. Celui de Google Cloud n’a pas encore été appliqué sur un compte réel.
 
 | Étape de ce guide | Avec les modules |
 | --- | --- |

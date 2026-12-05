@@ -1,12 +1,9 @@
-<!-- source: deploying-on-aws d7e8643cd93d -->
+<!-- source: deploying-on-aws 841e57d62951 -->
 # Implantar na AWS
 
 Como executar o `my` na AWS com o módulo do OpenTofu [`mycroblog-aws`](../../deploy/opentofu/README.md#aws): ECS no Fargate atrás de
 um Application Load Balancer, os jobs no banco de dados, S3, SNS e e-mail pelo Amazon SES. Nada escala a zero: espere
 cerca de US$ 42 por mês em repouso, antes do banco de dados, e leia [Custos](#costs).
-
-**Nada disso jamais foi aplicado na AWS.** As verificações o planejam com provedores simulados e sem credenciais, o que mostra que
-a configuração é consistente, não que a AWS a aceite nem que o servidor inicie. Trate uma primeira implantação como um teste.
 
 O que toda implantação com o OpenTofu tem em comum, as entradas do módulo, os segredos, o console e as atualizações, está em
 [Implantar com o OpenTofu](deploy-opentofu.md). Esta página acrescenta o que a AWS precisa.
@@ -155,7 +152,7 @@ padrão, `my`:
 - **O primeiro administrador**: o link fica no CloudWatch Logs, em `/ecs/<name>`, onde qualquer pessoa que possa ler os logs da conta
   pode usá-lo.
 
-<!-- source: the-console-and-upgrades-on-aws 0e4bc0bdeff2 -->
+<!-- source: the-console-and-upgrades-on-aws 9e8033394b1e -->
 ## O console e as atualizações na AWS
 
 [O console](deploy-opentofu.md#the-console) e as [atualizações](deploy-opentofu.md#upgrading) executam tasks avulsas do Fargate a partir de onde
@@ -165,7 +162,7 @@ serviço adotá-la; cada serviço então espera as novas tasks dele iniciarem, e
 balanceador de carga, antes de as antigas saírem, e o circuit breaker de implantação devolve uma revisão cujas tasks não iniciam à
 anterior.
 
-As credenciais de onde você aplica, ou do job de CI que aplica, precisam, além do que o próprio apply precisa:
+A migração e o console executam a CLI `aws` com as credenciais de onde você aplica, ou do job de CI que aplica, nunca com o `assume_role` do provedor `aws`: elas precisam ser da conta da implantação, e a migração para quando não são. Elas precisam, além do que o próprio apply precisa:
 
 - para a migração: `ecs:RunTask`, `ecs:DescribeTasks`, `ecs:ListTasks`, `logs:FilterLogEvents` e `iam:PassRole` nos
   dois papéis das tasks;

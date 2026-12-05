@@ -3,7 +3,7 @@
 
 使用 OpenTofu 根模块的每个部署所共有的内容：[在 Google Cloud 上部署](deploy-google-cloud.md)和[在 AWS 上部署](deploy-aws.md)补充各自平台所需要的内容。两个模块都需要 [OpenTofu](https://opentofu.org) 1.11 或更高版本。不支持 Terraform。
 
-<!-- source: the-root-modules 4e0bf528bd0e -->
+<!-- source: the-root-modules 36b1148cb586 -->
 ## 根模块
 
 根模块的一个块就能部署整个服务器：服务、它的后台任务，以及每个角色的后端。
@@ -11,7 +11,7 @@
 | 根模块 | 平台 | 可复制的示例 |
 | --- | --- | --- |
 | `mycroblog-gcp` | Google Cloud 上的 Cloud Run | `examples/gcp-cloud-run-neon` |
-| `mycroblog-aws` | AWS 上 Fargate 的 ECS。它从未被应用过 | `examples/aws-ecs-neon` |
+| `mycroblog-aws` | AWS 上 Fargate 的 ECS | `examples/aws-ecs-neon` |
 
 示例由平台的 provider 和一个块 `module "mycroblog"` 组成，其来源是固定在某个发布版本上的 Git 来源：
 

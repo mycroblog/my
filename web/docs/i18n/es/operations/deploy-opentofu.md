@@ -5,7 +5,7 @@ Lo que comparte todo despliegue con los módulos raíz de OpenTofu: [Desplegar e
 [Desplegar en AWS](deploy-aws.md) añaden lo que necesita su plataforma. Ambos módulos necesitan
 [OpenTofu](https://opentofu.org) 1.11 o posterior. Terraform no está soportado.
 
-<!-- source: the-root-modules 4e0bf528bd0e -->
+<!-- source: the-root-modules 36b1148cb586 -->
 ## Los módulos raíz
 
 Un bloque de un módulo raíz despliega todo el servidor: el servicio, sus jobs y un backend para cada rol.
@@ -13,7 +13,7 @@ Un bloque de un módulo raíz despliega todo el servidor: el servicio, sus jobs 
 | Módulo raíz | Plataforma | Ejemplo que copiar |
 | --- | --- | --- |
 | `mycroblog-gcp` | Cloud Run en Google Cloud | `examples/gcp-cloud-run-neon` |
-| `mycroblog-aws` | ECS en Fargate, en AWS. No se ha aplicado nunca | `examples/aws-ecs-neon` |
+| `mycroblog-aws` | ECS en Fargate, en AWS | `examples/aws-ecs-neon` |
 
 Un ejemplo es el proveedor de la plataforma y un bloque, `module "mycroblog"`, cuya fuente es una fuente de Git fijada a una
 versión:

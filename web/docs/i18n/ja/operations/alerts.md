@@ -82,7 +82,7 @@ promtool test rules alerts.test.yml
 
 [`mycroblog-gcp`](../../deploy/opentofu/README.md#sections) の `monitoring` セクションは、これらを下の表の名前のポリシーとして作ります。[その背後にあるモジュールの README](../../deploy/opentofu/modules/internal/monitoring-gcp/README.md) は、違う方法で扱うアラートや表現できないアラートを一覧にしています。このセクションはまだ一度も適用されたことがありません。トラフィックがあるときだけ生じるメトリクスは、ゼロまでスケールするサービスでは途切れるため、その欠落に対するアラートは誤って発生します。アイドル状態で停止したサーバーに気づくのは、その稼働時間チェックです。
 
-<!-- source: aws-ecs ce4eac5fd50d -->
+<!-- source: aws-ecs 6d8196f47f39 -->
 ### AWS ECS
 
 `metrics_exporter = emf` の場合、CloudWatch Logs はサーバーのログの行を名前空間 `metrics_emf_namespace` のメトリクスに変換します。名前はドット区切りのもの
@@ -97,7 +97,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 - **メール**（`mail = ses`）: CloudWatch にある SES の評価のメトリクス（バウンス率と苦情率）。
 - **費用**: アラートを設定した AWS Budgets の予算（[費用と予算](#cost-and-budget)）。
 
-[`mycroblog-aws`](../../deploy/opentofu/README.md#sections) の `monitoring` セクションは、これらを下の表の名前のアラームとして作ります。[その背後にあるモジュールの README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) にも同じ一覧があります。このセクションはまだ一度も適用されたことがありません。
+[`mycroblog-aws`](../../deploy/opentofu/README.md#sections) の `monitoring` セクションは、これらを下の表の名前のアラームとして作ります。[その背後にあるモジュールの README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) にも同じ一覧があります。
 
 <!-- source: the-alerts 6c941877891b -->
 ## アラートの一覧

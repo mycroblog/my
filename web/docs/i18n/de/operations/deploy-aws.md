@@ -1,12 +1,9 @@
-<!-- source: deploying-on-aws d7e8643cd93d -->
+<!-- source: deploying-on-aws 841e57d62951 -->
 # Auf AWS bereitstellen
 
 So betreibst du `my` auf AWS mit dem OpenTofu-Modul [`mycroblog-aws`](../../deploy/opentofu/README.md#aws): ECS auf Fargate hinter
 einem Application Load Balancer, die Jobs in der Datenbank, S3, SNS und E-Mail über Amazon SES. Nichts skaliert auf null: Rechne im Leerlauf mit
 etwa 42 $ im Monat vor der Datenbank und lies [Kosten](#costs).
-
-**Nichts davon wurde je auf AWS angewendet.** Die Prüfungen planen es mit gemockten Providern und ohne Zugangsdaten, was zeigt, dass
-die Konfiguration stimmig ist, nicht, dass AWS sie akzeptiert oder der Server startet. Behandle eine erste Bereitstellung als Test.
 
 Was jede OpenTofu-Bereitstellung gemeinsam hat, darunter die Eingaben des Moduls, seine Secrets, die Konsole und Upgrades, steht in
 [Mit OpenTofu bereitstellen](deploy-opentofu.md). Diese Seite ergänzt, was AWS braucht.
@@ -155,7 +152,7 @@ Folge [der ersten Bereitstellung](deploy-opentofu.md#first-deployment). Auf AWS,
 - **Der erste Administrator**: Der Link bleibt in CloudWatch Logs, in `/ecs/<name>`, wo ihn jeder verwenden kann, der die Logs des Kontos
   lesen kann.
 
-<!-- source: the-console-and-upgrades-on-aws 0e4bc0bdeff2 -->
+<!-- source: the-console-and-upgrades-on-aws 9e8033394b1e -->
 ## Die Konsole und Upgrades auf AWS
 
 [Die Konsole](deploy-opentofu.md#the-console) und [Upgrades](deploy-opentofu.md#upgrading) führen einmalige Fargate-Tasks von dort aus, wo
@@ -165,7 +162,7 @@ Dienst sie übernimmt; jeder Dienst wartet dann, bis seine neuen Tasks gestartet
 bestehen, bevor die alten gehen, und der Deployment Circuit Breaker setzt eine Revision, deren Tasks nicht starten, auf die
 vorherige zurück.
 
-Die Zugangsdaten dort, wo du anwendest, oder die des CI-Jobs, der anwendet, brauchen neben dem, was das Apply selbst braucht:
+Die Migration und die Konsole führen die `aws`-CLI mit den Zugangsdaten dort aus, wo du anwendest, oder mit denen des CI-Jobs, der anwendet, nie mit dem `assume_role` des `aws`-Providers: Sie müssen zum Konto der Bereitstellung gehören, und die Migration bricht ab, wenn sie es nicht tun. Sie brauchen neben dem, was das Apply selbst braucht:
 
 - für die Migration: `ecs:RunTask`, `ecs:DescribeTasks`, `ecs:ListTasks`, `logs:FilterLogEvents` und `iam:PassRole` auf den
   beiden Rollen der Tasks;
