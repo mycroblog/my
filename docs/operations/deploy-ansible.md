@@ -33,8 +33,8 @@ A run:
 3. Writes the configuration, and runs `my config check` with the new binary. A problem stops the run with its output,
    and the server keeps running as it was.
 4. When the release is not the one that runs, runs its `my upgrade`, which applies the schema and the data upgrade
-   steps ([Upgrading](database.md#upgrading)), then points `/opt/my/current` at it. On the first run this initializes the
-   database.
+   steps, then points `/opt/my/current` at it. On the first run this initializes the database; on an installed instance
+   it is an [upgrade](#upgrade).
 5. Restarts the service if anything changed, and waits until `/readyz` answers `200`.
 
 A second run with the same variables changes nothing. The first certificate usually comes within a minute of the first
@@ -59,6 +59,8 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_install_dir` | `/opt/my` | The releases, and the link `current` to the running one |
 | `my_config_dir` | `/etc/my` | The configuration, the environment file, and the secrets |
 | `my_data_dir` | `/var/lib/my` | The working directory, with the SQLite database `my.db` and the media in `blobs` |
+| `my_backup_dir` | `/var/backups/my` | Where an upgrade writes the archive of `my_data_dir` it takes first |
+| `my_upgrade_dry_run` | `false` | `true` prints what the upgrade to `my_version` would do and changes nothing else ([Upgrade](#upgrade)) |
 | `my_readyz_retries` | `60` | How many times, 5 seconds apart, the run asks `/readyz` before it fails |
 
 The playbook sets `host` from `my_host`, `tls = acme`, and `blob_fs_dir`, and the secrets `kek` and `database_url` (the
@@ -86,5 +88,48 @@ my_config:
 | `/etc/my/secrets/` | One file per secret, readable only by `my` |
 | `/usr/local/sbin/my` | Runs a command of `my` as the service does, with its user, configuration and working directory: `sudo my tls status`, `sudo my admin ...` ([admin CLI](admin-cli.md)). `MY_BINARY` names another binary, such as a release that does not run yet |
 | `/opt/my/releases/<version>/` | Each installed release, with its archive next to it |
+| `/var/backups/my/` | The archives that upgrades take |
 
 The server logs to the journal: `journalctl -u my`.
+
+## Upgrade
+
+Read the release notes, then change `my_version` to the new release ([Skipping releases](database.md#skipping-releases)
+says which you may skip) and check what the upgrade would do. This runs `my upgrade -dry-run` of the new release with
+the installed configuration, prints the SQL it would apply, and changes nothing else:
+
+```sh
+ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
+```
+
+Then run the playbook as usual. When `my_version` differs from the running release, it follows
+[Upgrading](database.md#upgrading):
+
+1. Restarts the server in the [maintenance mode](maintenance.md), through the systemd drop-in
+   `/etc/systemd/system/my.service.d/maintenance.conf`, which a reboot keeps.
+2. Archives `my_data_dir`, with the SQLite database and the media, as
+   `/var/backups/my/my-<previous>-to-<new>.tar.gz`.
+3. Runs `my upgrade` of the new release.
+4. Points `/opt/my/current` at the new release, removes the drop-in, restarts, and waits until `/readyz` answers `200`.
+
+The maintenance mode serves plain HTTP on `listen`, or `:8080` when `listen` is unset, whatever `tls` says, so with
+`tls = acme` nothing answers on port 443 during the upgrade
+([Serving HTTPS from the server](running.md#serving-https-from-the-server)).
+
+If `my upgrade` fails, the run stops with its output, the backup's name, and the server still in the maintenance mode on
+the previous release. Fix the cause and run the playbook again: the steps that completed find nothing left to do. A run
+whose `my_version` is already running does not touch the server.
+
+### Rolling back
+
+There are no reverse migrations ([Rolling back](database.md#rolling-back)). To go back, restore the backup that the
+upgrade took, and run the previous release:
+
+```sh
+sudo systemctl stop my
+sudo find /var/lib/my -mindepth 1 -delete
+sudo tar -C /var/lib/my -xzf /var/backups/my/my-<previous>-to-<new>.tar.gz
+```
+
+Then set `my_version` back to the previous release and run the playbook. It points `/opt/my/current` back, leaves the
+maintenance mode, and starts the server.

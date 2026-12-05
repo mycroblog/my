@@ -9,4 +9,6 @@ my_user: my
 my_install_dir: /opt/my
 my_config_dir: /etc/my
 my_data_dir: /var/lib/my
+my_backup_dir: /var/backups/my
 my_readyz_retries: 60
+my_upgrade_dry_run: false

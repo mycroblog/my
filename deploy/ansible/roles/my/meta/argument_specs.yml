@@ -37,6 +37,12 @@ argument_specs:
       my_data_dir:
         type: str
         description: The working directory, with the SQLite database and the media.
+      my_backup_dir:
+        type: str
+        description: Where an upgrade writes the archive of the data directory that it takes before my upgrade.
+      my_upgrade_dry_run:
+        type: bool
+        description: Print what my upgrade of my_version would do (my upgrade -dry-run) with the installed configuration, and change nothing else.
       my_readyz_retries:
         type: int
         description: How many times, 5 seconds apart, to ask /readyz before the run fails.

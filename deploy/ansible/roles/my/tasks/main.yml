@@ -33,6 +33,8 @@
     - { path: "{{ my_config_dir }}", group: "{{ my_user }}", mode: "0750" }
     - { path: "{{ my_config_dir }}/secrets", group: "{{ my_user }}", mode: "0750" }
     - { path: "{{ my_data_dir }}", owner: "{{ my_user }}", group: "{{ my_user }}", mode: "0750" }
+    - { path: "{{ my_backup_dir }}", mode: "0700" }
+    - { path: /etc/systemd/system/my.service.d, mode: "0755" }
 
 - name: Download the release, checked against its SHA256SUMS
   ansible.builtin.get_url:
@@ -53,6 +55,34 @@
     dest: "{{ my_release_dir }}"
     remote_src: true
     creates: "{{ my_release_dir }}/my"
+
+- name: Print what my upgrade would do, and stop
+  when: my_upgrade_dry_run
+  block:
+    - name: Find the installed configuration
+      ansible.builtin.stat:
+        path: "{{ my_config_dir }}/my.env"
+      register: my_installed
+
+    - name: Check that my is installed
+      ansible.builtin.assert:
+        that: my_installed.stat.exists
+        fail_msg: my_upgrade_dry_run needs an installed instance, whose configuration it uses.
+        quiet: true
+
+    - name: Run my upgrade -dry-run
+      ansible.builtin.command: /usr/local/sbin/my upgrade -dry-run
+      environment:
+        MY_BINARY: "{{ my_release_dir }}/my"
+      register: my_dry_run
+      changed_when: false
+
+    - name: Show the output of my upgrade -dry-run
+      ansible.builtin.debug:
+        var: my_dry_run.stdout_lines
+
+    - name: Stop here
+      ansible.builtin.meta: end_host
 
 - name: Write the configuration
   ansible.builtin.template:
@@ -110,6 +140,13 @@
 - name: Switch to the release
   ansible.builtin.include_tasks: switch.yml
   when: not my_current.stat.exists or my_current.stat.lnk_source != my_release_dir
+
+# Also after an upgrade that failed and was rolled back to the release that still runs.
+- name: Leave the maintenance mode
+  ansible.builtin.file:
+    path: /etc/systemd/system/my.service.d/maintenance.conf
+    state: absent
+  notify: Restart my
 
 - name: Restart my if anything changed
   ansible.builtin.meta: flush_handlers
