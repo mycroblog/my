@@ -36,7 +36,7 @@ import {
 } from "@my/design-system";
 import { PlainTextEditor } from "@my/design-system/editor";
 import { ago, images } from "@my/design-system/samples";
-import { AccountChip, AccountPick } from "./account";
+import { AccountChip, AccountPick, handleOf } from "./account";
 import { ConversationLine, ConversationReply, ConversationText } from "./conversation";
 import { accountOf } from "./post.samples";
 
@@ -60,7 +60,7 @@ const words = {
     to: "To",
     find: "Name or @name@example.com",
     found: "People found",
-    add: (name: string, handle: string) => `Add ${name} (@${handle})`,
+    add: (name: string, handle: string) => `Add ${name}, ${handle}`,
     added: "Added",
     removeName: (name: string) => `Remove ${name}`,
     form: (names: string) => `Your message to ${names}`,
@@ -93,7 +93,7 @@ const words = {
     to: "宛先",
     find: "名前か @name@example.com",
     found: "見つかった人",
-    add: (name: string, handle: string) => `${name} (@${handle}) を追加する`,
+    add: (name: string, handle: string) => `${name}、${handle} を追加する`,
     added: "追加済み",
     removeName: (name: string) => `${name} を外す`,
     form: (names: string) => `${names} へのメッセージ`,
@@ -286,7 +286,7 @@ function FoundPeople({ s, w }: { s: Sample; w: W }) {
         <AccountPick
           key={a.id}
           account={a}
-          label={w.add(a.display_name, a.acct)}
+          label={w.add(a.display_name, handleOf(a))}
           picked={picked.has(a.id) ? w.added : undefined}
           onPress={() => undefined}
         />

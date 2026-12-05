@@ -21,9 +21,9 @@ const escaped = (text: string) => text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 /** A name or a handle as a sentence holds it, isolated from the words around it or not. */
 const isolated = (text: string) => `${FSI}?${escaped(text)}${PDI}?`;
 /** The name of the row that adds `name`, whose handle is `handle`. */
-const addRow = (name: string, handle: string) => new RegExp(`^Add ${isolated(name)} \\(${isolated(handle)}\\)$`);
+const addRow = (name: string, handle: string) => new RegExp(`^Add ${isolated(name)}, ${isolated(handle)}$`);
 
-const sam = { query: "sam", name: "Sam Rivera", handle: "@sam" };
+const sam = { query: "sam", name: "Sam Rivera", handle: "@sam@demo.test" };
 const kobo = { query: "kobo", name: "Bakery Kobo", handle: "@kobo@bread.example" };
 
 /** The field of whom the message goes to. */

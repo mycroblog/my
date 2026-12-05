@@ -12,7 +12,7 @@
 // of the chip after it, else before it, else in the To field (the design system's RecipientField). What was added or
 // removed is said in a polite live region.
 
-import { AccountChip, AccountPick, nameOf, sentenceHandleOf } from "@my/app-components";
+import { AccountChip, AccountPick, handleOf, nameOf } from "@my/app-components";
 import { useAccountSearch, useConversationOfPost, type Account, type Status } from "@my/app-data";
 import {
   BackButton,
@@ -81,7 +81,7 @@ function Found({
         <AccountPick
           key={a.id}
           account={a}
-          label={t("conversations.new.add", { name: nameOf(a), handle: sentenceHandleOf(a) })}
+          label={t("conversations.new.add", { name: nameOf(a), handle: handleOf(a) })}
           picked={picked.has(a.id) ? t("timeline.list_added") : undefined}
           isDisabled={sending}
           onPress={() => {

@@ -123,10 +123,10 @@ export class NewMessage {
     return this.page.getByRole("main").getByRole("group", { name: "People found", exact: true });
   }
 
-  /** The row of what the search found that adds `name`, of the handle `@username`. */
+  /** The row of what the search found that adds `name`, of the whole handle `@username@domain`. */
   row(username: string, name: string): Locator {
     return this.found.getByRole("button", {
-      name: new RegExp(`^Add \\u2068?${escaped(name)}\\u2069? \\(\\u2068?@${escaped(username)}\\u2069?\\)$`),
+      name: new RegExp(`^Add \\u2068?${escaped(name)}\\u2069?, \\u2068?@${escaped(username)}@[^\\s\\u2069]+\\u2069?$`),
     });
   }
 
