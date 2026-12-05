@@ -171,6 +171,10 @@
     "defaultMessage": "Dieses Dateiformat wird nicht unterstützt. Lade ein Bild als JPEG, PNG, GIF oder WebP, ein Video als MP4 oder WebM oder eine Audiodatei als MP3, Ogg oder M4A hoch.",
     "description": "API error title for HTTP 415 when an uploaded file is not an accepted image, video, or audio format, or its declared type does not match its content. JPEG, PNG, GIF, WebP, MP4, WebM, MP3, Ogg, M4A are format names (not translated)."
   },
+  "errors.media_uploads_busy": {
+    "defaultMessage": "Der Server empfängt gerade zu viele Uploads. Versuche es gleich noch einmal.",
+    "description": "Title of the HTTP 503 API error when the server is already receiving as many media uploads as its memory allows; the client may retry after the Retry-After header."
+  },
   "errors.method_not_allowed": {
     "defaultMessage": "Die Methode {method} ist für diese Ressource nicht erlaubt.",
     "description": "API error message for HTTP 405. {method} is the HTTP method, e.g. DELETE (not translated)."

@@ -171,6 +171,10 @@
     "defaultMessage": "不支援這種檔案格式。請上傳 JPEG、PNG、GIF 或 WebP 圖片，MP4 或 WebM 影片，或 MP3、Ogg 或 M4A 音訊檔案。",
     "description": "API error title for HTTP 415 when an uploaded file is not an accepted image, video, or audio format, or its declared type does not match its content. JPEG, PNG, GIF, WebP, MP4, WebM, MP3, Ogg, M4A are format names (not translated)."
   },
+  "errors.media_uploads_busy": {
+    "defaultMessage": "伺服器目前收到的上傳太多。請稍候再試。",
+    "description": "Title of the HTTP 503 API error when the server is already receiving as many media uploads as its memory allows; the client may retry after the Retry-After header."
+  },
   "errors.method_not_allowed": {
     "defaultMessage": "這個資源不允許使用 {method} 方法。",
     "description": "API error message for HTTP 405. {method} is the HTTP method, e.g. DELETE (not translated)."

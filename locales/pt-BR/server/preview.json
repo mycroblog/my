@@ -50,5 +50,13 @@
   "preview.voice_room_ended": {
     "defaultMessage": "{room} — este chat de voz terminou",
     "description": "Title of the link preview (og:title and the page title) of a voice chat room that has ended, shown only when the instance shows the summaries of its rooms. {room} is the room's name."
+  },
+  "preview.voice_room_closed": {
+    "defaultMessage": "Um chat de voz em {server}",
+    "description": "Title of the link preview (og:title and the page title) of a voice chat room whose summary the instance does not show: it names nothing of the room, open or ended. {server} is the instance's name."
+  },
+  "preview.voice_room_closed_description": {
+    "defaultMessage": "Só os usuários de {server} podem entrar.",
+    "description": "Description of the link preview (og:description) of a voice chat room whose summary the instance does not show, under preview.voice_room_closed. {server} is the instance's name."
   }
 }

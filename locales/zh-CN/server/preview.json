@@ -50,5 +50,13 @@
   "preview.voice_room_ended": {
     "defaultMessage": "{room}——此语音聊天已结束",
     "description": "Title of the link preview (og:title and the page title) of a voice chat room that has ended, shown only when the instance shows the summaries of its rooms. {room} is the room's name."
+  },
+  "preview.voice_room_closed": {
+    "defaultMessage": "{server} 上的语音聊天",
+    "description": "Title of the link preview (og:title and the page title) of a voice chat room whose summary the instance does not show: it names nothing of the room, open or ended. {server} is the instance's name."
+  },
+  "preview.voice_room_closed_description": {
+    "defaultMessage": "只有 {server} 的用户可以加入。",
+    "description": "Description of the link preview (og:description) of a voice chat room whose summary the instance does not show, under preview.voice_room_closed. {server} is the instance's name."
   }
 }
