@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The feed (feed.tsx): its entries one under another, the new entries' button floating over its top while the page
-// scrolls, and the room it keeps above an entry it brings to the top.
+// scrolls, and the room it keeps above an entry it brings to the top; and, read again behind its entries, the pull's
+// mark at its top at every width (pull.stories.tsx, ReadAgain).
 
+import type { Locator } from "@playwright/test";
 import { expectNoComputedViolations } from "../axe";
 import { boxesAtRest, boxOf, covered, expectInViewport, expectMirrored, expectNoSidewaysScroll } from "../boxes";
-import { expect, test } from "../test";
+import { expect, from, minimum, pc, test } from "../test";
 
 const story = "design-system-layout-parts--long-feed";
 
@@ -61,4 +63,40 @@ test("a feed's entries stand one under another, and the new entries' button stay
     await open(story, { args: { newItems: false, tight: true } });
     await expect.poll(pitch).toBeLessThan(apart);
   });
+});
+
+/**
+ * Where the drawing of the pull's mark in `status` is painted, or why it is not: shown when it has a box inside the
+ * viewport and nothing on its way up the tree hides it or makes it clear.
+ */
+const markIn = (status: Locator) =>
+  status.evaluate((region) => {
+    const drawing = region.querySelector("svg");
+    if (drawing === null) return { shown: false, why: "no drawing", bottom: 0 };
+    const box = drawing.getBoundingClientRect();
+    if (box.width === 0 || box.height === 0) return { shown: false, why: "no box", bottom: box.bottom };
+    if (box.bottom <= 0 || box.top >= window.innerHeight)
+      return { shown: false, why: `outside the viewport at ${String(box.top)}`, bottom: box.bottom };
+    for (let el: Element | null = drawing; el !== null; el = el.parentElement) {
+      const style = getComputedStyle(el);
+      if (style.visibility === "hidden" || Number(style.opacity) === 0)
+        return { shown: false, why: `hidden by ${el.tagName}`, bottom: box.bottom };
+    }
+    return { shown: true, why: "", bottom: box.bottom };
+  });
+
+test("a feed read again behind its entries shows the pull's mark above them at every width", async ({ page, open }) => {
+  const status = page.getByRole("status").filter({ has: page.getByText("Loading what’s new…", { exact: true }) });
+  const feed = page.getByRole("feed", { name: "Home", exact: true });
+
+  await open("design-system-feed-pull--read-again");
+  for (const width of [minimum, from.tablet, from.desktop, pc])
+    await test.step(`at ${String(width)} px`, async () => {
+      await page.setViewportSize({ width, height: 800 });
+      await expect(status).toHaveCount(1);
+      await expect.poll(async () => (await markIn(status)).why).toBe("");
+      // The mark stands at the top of the feed, in the upper half of its two entries.
+      const box = await boxOf(feed);
+      await expect.poll(async () => (await markIn(status)).bottom).toBeLessThan((box.top + box.bottom) / 2);
+    });
 });

@@ -66,6 +66,12 @@ test("an on-screen Back pops to its parent whatever the history's index: in the 
   expect(navigationKind({ fromLocation: at(conversation, 0), toLocation: at("/conversations", 1) })).toBe("push");
 });
 
+test("a navigation moves in three kinds: push, pop, or none; no change replaces the screen with a crossfade", () => {
+  // @ts-expect-error -- `replace` is no kind of a navigation's move.
+  const replace: ReturnType<typeof navigationKind> = "replace";
+  expect(["push", "pop", "none"]).not.toContain(replace);
+});
+
 test("the mark of a Back moves neither a change between places nor a change of the address alone", () => {
   expect(navigationKind({ fromLocation: at("/notifications", 0), toLocation: back("/", 0) })).toBe("none");
   expect(navigationKind({ fromLocation: at("/", 0), toLocation: back("/notifications", 1) })).toBe("none");
