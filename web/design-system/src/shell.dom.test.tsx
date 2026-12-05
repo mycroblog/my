@@ -130,6 +130,19 @@ test("the mark is a link to the app's start named by its label, its images decor
   rerender(<FrameMark href="/" label="Hanami" light="/light.svg" dark="/dark.svg" logo="/hanami.svg" />);
   expect(screen.getByRole("link", { name: "Hanami" })).not.toBeNull();
   expect(decorations()).toEqual(["/hanami.svg"]);
+
+  // With a dark logo, each scheme shows its own.
+  rerender(
+    <FrameMark
+      href="/"
+      label="Hanami"
+      light="/light.svg"
+      dark="/dark.svg"
+      logo="/hanami.svg"
+      logoDark="/hanami-dark.svg"
+    />,
+  );
+  expect(new Set(decorations())).toEqual(new Set(["/hanami.svg", "/hanami-dark.svg"]));
 });
 
 test("the primary action is a button named by its label that carries its keys, and a click, Enter and Space each run it once", async () => {
