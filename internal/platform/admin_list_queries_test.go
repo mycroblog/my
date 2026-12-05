@@ -17,12 +17,12 @@ import (
 // Every query is one round trip (one call in pg_stat_statements).
 func adminListQueries(t *testing.T, n int) (reports, accounts int) {
 	t.Helper()
-	tracer := testkit.NewTracer()
+	tracer, clock := testkit.NewTracer(), newHeldClock(nil)
 	users := []string{"admin"}
 	for i := range n {
 		users = append(users, fmt.Sprintf("u%d", i))
 	}
-	c := newStatusesClientWith(t, nil, platform.AppOptions{Tracer: tracer}, users...)
+	c := newStatusesClientWith(t, nil, platform.AppOptions{Tracer: tracer, Clock: clock}, users...)
 	for i, u := range users[1:] {
 		target := users[1+(i+1)%n]
 		if res := c.do(u, http.MethodPost, "/reports", map[string]any{"account_id": c.ids[target], "category": "spam"}, nil); res.StatusCode != http.StatusCreated {
@@ -30,13 +30,13 @@ func adminListQueries(t *testing.T, n int) (reports, accounts int) {
 		}
 	}
 	var rp clientapi.AdminReportPage
-	reports = requestQueries(tracer, func() {
+	reports = requestQueries(tracer, clock, func() {
 		if res := c.do("admin", http.MethodGet, fmt.Sprintf("/admin/reports?limit=%d", n), nil, &rp); res.StatusCode != http.StatusOK || len(rp.Items) != n {
 			t.Fatalf("GET /admin/reports = %d with %d reports, want %d", res.StatusCode, len(rp.Items), n)
 		}
 	})
 	var ap clientapi.AdminAccountPage
-	accounts = requestQueries(tracer, func() {
+	accounts = requestQueries(tracer, clock, func() {
 		if res := c.do("admin", http.MethodGet, fmt.Sprintf("/admin/accounts?limit=%d", n), nil, &ap); res.StatusCode != http.StatusOK || len(ap.Items) != n {
 			t.Fatalf("GET /admin/accounts = %d with %d accounts, want %d", res.StatusCode, len(ap.Items), n)
 		}

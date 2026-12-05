@@ -4,6 +4,8 @@ package platform_test
 
 import (
 	"context"
+	"sync/atomic"
+	"time"
 
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/pkg/testkit"
@@ -23,9 +25,37 @@ func queriesOf(tracer *testkit.Tracer, ctx context.Context, fn func(context.Cont
 	return queriesIn(tracer, map[string]bool{tracer.LogIDs(ctx).TraceID: true})
 }
 
+// heldClock tells the time of its base, except while requestQueries holds it still.
+type heldClock struct {
+	base kernel.Clock
+	at   *atomic.Pointer[time.Time]
+}
+
+// newHeldClock returns a heldClock on base, or on a steadyClock when base is nil.
+func newHeldClock(base kernel.Clock) heldClock {
+	if base == nil {
+		base = newSteadyClock()
+	}
+	return heldClock{base: base, at: &atomic.Pointer[time.Time]{}}
+}
+
+func (c heldClock) Now() time.Time {
+	if at := c.at.Load(); at != nil {
+		return *at
+	}
+	return c.base.Now()
+}
+
 // requestQueries counts the queries of the HTTP requests that fn sends: those of the traces of
-// the server spans that start while it runs.
-func requestQueries(tracer *testkit.Tracer, fn func()) int {
+// the server spans that start while it runs. fn runs twice with the clock held still, and only
+// the second run counts: the first fills what the server keeps between requests (the account
+// state of a bearer, the rate limit's previous window), and the clock keeps it from expiring
+// however long the setup and the first run took.
+func requestQueries(tracer *testkit.Tracer, clock heldClock, fn func()) int {
+	now := clock.base.Now()
+	clock.at.Store(&now)
+	defer clock.at.Store(nil)
+	fn()
 	from := len(tracer.Spans())
 	fn()
 	traces := map[string]bool{}

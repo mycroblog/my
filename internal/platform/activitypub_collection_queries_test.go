@@ -22,12 +22,12 @@ import (
 // pg_stat_statements).
 func collectionScene(t *testing.T, n int) (map[string]int, *statusesClient) {
 	t.Helper()
-	tracer := testkit.NewTracer()
+	tracer, clock := testkit.NewTracer(), newHeldClock(nil)
 	users := []string{"alice"}
 	for i := range n {
 		users = append(users, fmt.Sprintf("f%d", i))
 	}
-	c := newStatusesClientWith(t, nil, platform.AppOptions{Tracer: tracer}, users...)
+	c := newStatusesClientWith(t, nil, platform.AppOptions{Tracer: tracer, Clock: clock}, users...)
 	ctx := t.Context()
 	for _, shortcode := range []string{"blobcat", "blobfox"} {
 		m, err := c.app.Media.Upload(ctx, appcontent.UploadInput{OwnerAccountID: c.ids["alice"], Content: bytes.NewReader(testkit.FixturePNG(32, 32, true)), Purpose: domcontent.PurposeEmoji})
@@ -73,7 +73,7 @@ func collectionScene(t *testing.T, n int) (map[string]int, *statusesClient) {
 	for name, want := range map[string]int{"followers?page=true": n, "outbox?page=true": min(n, 20), "featured": min(n, 5)} {
 		var code int
 		var doc map[string]any
-		out[name] = requestQueries(tracer, func() { code, doc = apGet(t, c, actor+"/"+name) })
+		out[name] = requestQueries(tracer, clock, func() { code, doc = apGet(t, c, actor+"/"+name) })
 		items, _ := doc["orderedItems"].([]any)
 		if code != http.StatusOK || len(items) != want {
 			t.Fatalf("GET %s = %d with %d items, want %d", name, code, len(items), want)
