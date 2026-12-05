@@ -83,6 +83,7 @@ The released binary and container image hold every adapter of the table.
 ## Ways to deploy
 
 - **[Docker Compose](deploy-docker-compose.md)** on one machine: the first step, or the second with PostgreSQL and a bucket.
+- **[Ansible](deploy-ansible.md)** on one VPS without containers: the release's binary as a systemd service.
 - **[Google Cloud](deploy-google-cloud.md)**: `role = all` on Cloud Run, PostgreSQL such as Neon, media in Cloud Storage, Cloud
   Tasks for the jobs, and Pub/Sub for the stream, with no instance running while nobody uses the server.
 - **[AWS](deploy-aws.md)**: `role = all` on ECS Fargate, PostgreSQL such as Neon, media in S3, the jobs in the database, and SNS

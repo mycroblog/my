@@ -1,0 +1,8 @@
+#!/bin/sh
+# {{ ansible_managed }}
+# Runs a command of my as the user {{ my_user }}, with the configuration of my.service: sudo my tls status
+# MY_BINARY names another binary, such as a release that is not running yet.
+set -eu
+binary=${MY_BINARY:-{{ my_install_dir }}/current/my}
+exec runuser -u {{ my_user }} -- env -i PATH=/usr/local/bin:/usr/bin:/bin LANG="${LANG:-C.UTF-8}" \
+  sh -c 'set -a; . {{ my_config_dir }}/my.env; set +a; cd {{ my_data_dir }}; exec "$0" "$@"' "$binary" "$@"

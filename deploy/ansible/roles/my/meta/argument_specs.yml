@@ -1,0 +1,42 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+argument_specs:
+  main:
+    short_description: Install my from a release binary as a systemd service
+    options:
+      my_version:
+        type: str
+        required: true
+        description: The release to run, such as v0.1.0. There is no latest.
+      my_host:
+        type: str
+        required: true
+        description: The setting host, the domain of the instance.
+      my_kek:
+        type: str
+        required: true
+        no_log: true
+        description: The key encryption key (openssl rand -base64 32). Keep it in Ansible Vault and back it up apart from the database.
+      my_config:
+        type: dict
+        description: Settings of the configuration reference other than secrets, written to the TOML file. They override the role's own.
+      my_secrets:
+        type: dict
+        description: Secret settings, each written to a file that the variable MY_<NAME>_FILE names. They override the role's own.
+      my_release_url:
+        type: str
+        description: Where the releases' archives and SHA256SUMS are downloaded from.
+      my_user:
+        type: str
+        description: The system user that runs the server.
+      my_install_dir:
+        type: str
+        description: The releases, one directory each, and the link current to the running one.
+      my_config_dir:
+        type: str
+        description: The TOML file, the environment file and the secrets.
+      my_data_dir:
+        type: str
+        description: The working directory, with the SQLite database and the media.
+      my_readyz_retries:
+        type: int
+        description: How many times, 5 seconds apart, to ask /readyz before the run fails.

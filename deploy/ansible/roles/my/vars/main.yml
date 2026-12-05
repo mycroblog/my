@@ -1,0 +1,18 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Derived from the variables of defaults/main.yml; not meant to be set.
+
+my_tag: "v{{ my_version | regex_replace('^v', '') }}"
+my_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+my_archive: "my_{{ my_tag }}_linux_{{ my_arch }}.tar.gz"
+my_release_dir: "{{ my_install_dir }}/releases/{{ my_tag }}"
+
+my_config_all: "{{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'} | combine(my_config) }}"
+my_secrets_all: "{{ {'kek': my_kek, 'database_url': my_data_dir ~ '/my.db'} | combine(my_secrets) }}"
+
+# /readyz, asked on this host: in plain HTTP with tls = off, otherwise in HTTPS for host, whose certificate may not be
+# trusted yet (an ACME staging directory).
+my_tls_off: "{{ (my_config_all.tls | string | lower) in ['off', 'false'] }}"
+my_listen_port: "{{ (my_config_all.listen | default(':8080' if my_tls_off else ':443')).split(':') | last }}"
+my_readyz_command: >-
+  {{ ['curl', '-fsS', 'http://127.0.0.1:' ~ my_listen_port ~ '/readyz'] if my_tls_off else
+     ['curl', '-fsSk', '--resolve', my_host ~ ':' ~ my_listen_port ~ ':127.0.0.1', 'https://' ~ my_host ~ ':' ~ my_listen_port ~ '/readyz'] }}

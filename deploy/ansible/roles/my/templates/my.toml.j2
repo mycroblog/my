@@ -1,0 +1,5 @@
+# {{ ansible_managed }}
+# The configuration of my (docs/reference/configuration.md). Secrets are not here: see my.env.
+{% for key, value in my_config_all | dictsort %}
+{{ key }} = {{ value | to_json }}
+{% endfor %}

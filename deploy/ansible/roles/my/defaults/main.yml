@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# meta/argument_specs.yml describes each variable.
+
+my_release_url: https://github.com/mycroblog/my/releases/download
+my_config: {}
+my_secrets: {}
+
+my_user: my
+my_install_dir: /opt/my
+my_config_dir: /etc/my
+my_data_dir: /var/lib/my
+my_readyz_retries: 60

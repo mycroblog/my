@@ -1,0 +1,90 @@
+# Deploying on a VPS with Ansible
+
+How to run `my` on a virtual private server without containers: an Ansible playbook installs the binary of a release
+([Get the binary](running.md#get-the-binary)) as a systemd service. The defaults are the smallest setup: one process
+(`role = all`) on a SQLite file, media files in a directory, and HTTPS served by the server itself with a certificate
+from Let's Encrypt ([Serving HTTPS from the server](running.md#serving-https-from-the-server)).
+
+You need:
+
+- **The host**: Debian 12 or 13, or Ubuntu 24.04, on `amd64` or `arm64`, that you reach over SSH as a user who can `sudo`.
+- **The control machine**: `ansible-core` 2.15 or later. The playbook uses its built-in modules only.
+- **A domain** whose DNS points at the host, with ports 80 and 443 open to the internet.
+
+## Start the server
+
+The playbook is in [`deploy/ansible`](../../deploy/ansible/site.yml) of the source. Take it from the tag of the release
+you run:
+
+```sh
+git clone --depth 1 --branch v0.1.0 https://github.com/mycroblog/my.git
+cd my/deploy/ansible
+cp inventory.example.yml inventory.yml
+# Set the host, my_version and my_host in inventory.yml, then the key encryption key:
+ansible-vault encrypt_string "$(openssl rand -base64 32)" --name my_kek   # paste the output into inventory.yml
+ansible-playbook site.yml --ask-vault-pass
+```
+
+A run:
+
+1. Downloads `my_<version>_linux_<arch>.tar.gz` of `my_version` and checks it against the release's `SHA256SUMS`. An
+   archive that does not match stops the run before anything is installed.
+2. Unpacks it into a directory of its own under `/opt/my/releases`, next to the releases installed before.
+3. Writes the configuration, and runs `my config check` with the new binary. A problem stops the run with its output,
+   and the server keeps running as it was.
+4. When the release is not the one that runs, runs its `my upgrade`, which applies the schema and the data upgrade
+   steps ([Upgrading](database.md#upgrading)), then points `/opt/my/current` at it. On the first run this initializes the
+   database.
+5. Restarts the service if anything changed, and waits until `/readyz` answers `200`.
+
+A second run with the same variables changes nothing. The first certificate usually comes within a minute of the first
+start; until it does, the run keeps asking `/readyz`, for 5 minutes by default.
+
+Keep the key encryption key apart from the database backups as well as in the vault: a restored database needs it
+([Managing the key](key-management.md)).
+
+## Variables
+
+`my_version`, `my_host`, and `my_kek` are required; the run stops at once without them.
+
+| Variable | Default | What it is |
+| --- | --- | --- |
+| `my_version` | none | The release to run, such as `v0.1.0`. There is no `latest`: each upgrade is a change of this variable |
+| `my_host` | none | The setting [`host`](../reference/configuration.md#host), the domain of the instance |
+| `my_kek` | none | The key encryption key, [`kek`](../reference/configuration.md#kek). Keep it in Ansible Vault |
+| `my_config` | `{}` | Settings of the [configuration reference](../reference/configuration.md) other than secrets, by their keys, such as `tls_acme_agree_terms: true`. They override the playbook's own |
+| `my_secrets` | `{}` | Secret settings by their keys, such as `mail_smtp_password` or `vapid_private_key`. Each goes to a file that only the service's user reads, named by `MY_<KEY>_FILE`. Keep them in Ansible Vault |
+| `my_release_url` | `https://github.com/mycroblog/my/releases/download` | Where the archives and `SHA256SUMS` are downloaded from, for a mirror |
+| `my_user` | `my` | The system user that runs the server |
+| `my_install_dir` | `/opt/my` | The releases, and the link `current` to the running one |
+| `my_config_dir` | `/etc/my` | The configuration, the environment file, and the secrets |
+| `my_data_dir` | `/var/lib/my` | The working directory, with the SQLite database `my.db` and the media in `blobs` |
+| `my_readyz_retries` | `60` | How many times, 5 seconds apart, the run asks `/readyz` before it fails |
+
+The playbook sets `host` from `my_host`, `tls = acme`, and `blob_fs_dir`, and the secrets `kek` and `database_url` (the
+SQLite file); `my_config` and `my_secrets` override them. `tls = acme` needs `tls_acme_agree_terms: true`, by which you
+agree to the certificate authority's terms; `my config check` stops the run without it.
+
+Quote `"off"` and `"on"` in YAML: unquoted, YAML reads them as booleans, and `tls: off` fails `my config check`.
+
+To try the playbook without spending Let's Encrypt's limits, start with its staging environment
+([Certificates from an ACME certificate authority](running.md#certificates-from-an-acme-certificate-authority)):
+
+```yaml
+my_config:
+  tls_acme_agree_terms: true
+  tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
+```
+
+## On the host
+
+| Path | What it is |
+| --- | --- |
+| `/etc/systemd/system/my.service` | The service. It runs `/opt/my/current/my serve` as the user `my`, which may open ports 80 and 443 and write only to `/var/lib/my`, and gives the server 35 seconds to stop ([Stop the server](running.md#stop-the-server)) |
+| `/etc/my/my.toml` | The settings of `my_config` |
+| `/etc/my/my.env` | `MY_CONFIG` and the `MY_<KEY>_FILE` of each secret, read by the service |
+| `/etc/my/secrets/` | One file per secret, readable only by `my` |
+| `/usr/local/sbin/my` | Runs a command of `my` as the service does, with its user, configuration and working directory: `sudo my tls status`, `sudo my admin ...` ([admin CLI](admin-cli.md)). `MY_BINARY` names another binary, such as a release that does not run yet |
+| `/opt/my/releases/<version>/` | Each installed release, with its archive next to it |
+
+The server logs to the journal: `journalctl -u my`.

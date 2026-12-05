@@ -1,0 +1,21 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The release differs from the running one, or nothing runs yet.
+
+- name: Apply the schema and the data upgrade steps of the release
+  ansible.builtin.command: /usr/local/sbin/my upgrade
+  environment:
+    MY_BINARY: "{{ my_release_dir }}/my"
+  register: my_upgrade
+  changed_when: true
+
+- name: Show the steps of my upgrade, without the SQL
+  ansible.builtin.debug:
+    msg: "{{ my_upgrade.stdout_lines | reject('match', '^(CREATE|ALTER|DROP|INSERT|UPDATE|DELETE|PRAGMA|  )') }}"
+
+- name: Point current at the release
+  ansible.builtin.file:
+    path: "{{ my_install_dir }}/current"
+    src: "{{ my_release_dir }}"
+    state: link
+    force: true
+  notify: Restart my
