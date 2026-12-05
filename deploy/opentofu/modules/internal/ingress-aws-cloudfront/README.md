@@ -137,8 +137,5 @@ there. `host_is_apex` is an input because the labels of a name cannot tell: `soc
 
 ## Unverified
 
-- The names `Managed-CachingDisabled` and `Managed-AllViewer`. AWS's guide lists these policies without the prefix, and the provider's documentation
-  says that the API adds it. A wrong name fails the plan.
-- The shape of `X-Forwarded-For` through CloudFront and the load balancer. Check the client addresses in the first request logs: an address of CloudFront means that the trust list is stale or wrong.
 - Whether a stream of real-time updates passes through CloudFront and the load balancer as it is sent.
 - That a listener rule matches the header's value exactly, given the case-insensitive match that AWS documents. The value is long enough that this costs nothing.
