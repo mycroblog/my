@@ -85,10 +85,11 @@ El binario publicado y la imagen de contenedor contienen todos los adaptadores d
    de tasa y las respuestas a escrituras reenviadas de cada proceso. La cola de jobs permanece en
    PostgreSQL, o pasa a Google Cloud Tasks ([Cloud Tasks](running.md#cloud-tasks)).
 
-<!-- source: ways-to-deploy eeb6d182d4dc -->
+<!-- source: ways-to-deploy 29f149be6aef -->
 ## Formas de desplegar
 
 - **[Docker Compose](deploy-docker-compose.md)** en una máquina: el primer paso, o el segundo con PostgreSQL y un bucket.
+- **[Ansible](deploy-ansible.md)** en un VPS sin contenedores: el binario de la versión como servicio de systemd.
 - **[Google Cloud](deploy-google-cloud.md)**: `role = all` en Cloud Run, PostgreSQL como Neon, multimedia en Cloud Storage, Cloud
   Tasks para los jobs y Pub/Sub para el stream, sin ninguna instancia en ejecución mientras nadie usa el servidor.
 - **[AWS](deploy-aws.md)**: `role = all` en ECS Fargate, PostgreSQL como Neon, multimedia en S3, los jobs en la base de datos y SNS
