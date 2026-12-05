@@ -1,0 +1,111 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Meilisearch of its release binary, on the loopback, for search. The server uses a key limited to its index
+# (docs/operations/search-engines.md), created with the master key under a fixed uid, so that every run finds it.
+
+- name: Check the master key
+  ansible.builtin.assert:
+    that: my_meilisearch_master_key | length >= 16
+    fail_msg: my_meilisearch needs my_meilisearch_master_key of at least 16 bytes (openssl rand -base64 32).
+    quiet: true
+
+- name: Create the user of Meilisearch
+  ansible.builtin.user:
+    name: meilisearch
+    system: true
+    home: "{{ my_meilisearch_dir }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Create the directories of Meilisearch
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.owner | default('root') }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: /usr/local/lib/meilisearch, mode: "0755" }
+    - { path: "{{ my_meilisearch_dir }}", owner: meilisearch, mode: "0750" }
+
+- name: Download Meilisearch
+  ansible.builtin.get_url:
+    url: "https://github.com/meilisearch/meilisearch/releases/download/{{ my_meilisearch_version }}/meilisearch-linux-{{ {'amd64': 'amd64', 'arm64': 'aarch64'}[my_arch] }}"
+    checksum: "sha256:{{ my_meilisearch_sha256[my_arch] }}"
+    dest: "/usr/local/lib/meilisearch/meilisearch-{{ my_meilisearch_version }}"
+    mode: "0755"
+
+- name: Point meilisearch at the version
+  ansible.builtin.file:
+    path: /usr/local/bin/meilisearch
+    src: "/usr/local/lib/meilisearch/meilisearch-{{ my_meilisearch_version }}"
+    state: link
+    force: true
+  register: my_meilisearch_changed_0
+
+- name: Write the environment of Meilisearch
+  ansible.builtin.template:
+    src: meilisearch.env.j2
+    dest: /etc/meilisearch.env
+    group: meilisearch
+    mode: "0640"
+  register: my_meilisearch_changed_1
+
+- name: Install the unit of Meilisearch
+  ansible.builtin.template:
+    src: meilisearch.service.j2
+    dest: /etc/systemd/system/meilisearch.service
+    mode: "0644"
+  register: my_meilisearch_changed_2
+
+- name: Start Meilisearch
+  ansible.builtin.systemd_service:
+    name: meilisearch
+    enabled: true
+    state: started
+    daemon_reload: true
+
+# Restarted here rather than by a handler: flushing the handlers would also restart my, which may not be installed yet.
+- name: Restart Meilisearch if anything changed
+  ansible.builtin.systemd_service:
+    name: meilisearch
+    state: restarted
+  when: my_meilisearch_changed_0.changed or my_meilisearch_changed_1.changed or my_meilisearch_changed_2.changed
+
+- name: Wait for Meilisearch
+  ansible.builtin.uri:
+    url: "{{ my_meilisearch_url }}/health"
+  register: my_meilisearch_health
+  until: my_meilisearch_health.status == 200
+  retries: 30
+  delay: 2
+
+- name: Find the key of my
+  ansible.builtin.uri:
+    url: "{{ my_meilisearch_url }}/keys/{{ my_meilisearch_key_uid }}"
+    headers: { Authorization: "Bearer {{ my_meilisearch_master_key }}" }
+    status_code: [200, 404]
+  register: my_meilisearch_key
+  no_log: true
+
+- name: Create the key of my
+  ansible.builtin.uri:
+    url: "{{ my_meilisearch_url }}/keys"
+    method: POST
+    headers: { Authorization: "Bearer {{ my_meilisearch_master_key }}" }
+    body_format: json
+    body:
+      uid: "{{ my_meilisearch_key_uid }}"
+      description: my
+      indexes: ["{{ my_config_all.search_meilisearch_index | default('my-statuses') }}"]
+      actions: [search, documents.add, documents.get, documents.delete, indexes.create, indexes.get, indexes.delete, settings.update, tasks.get]
+      expiresAt: null
+    status_code: [201]
+  register: my_meilisearch_key_created
+  when: my_meilisearch_key.status == 404
+  no_log: true
+  changed_when: true
+
+- name: Keep the key for the configuration
+  ansible.builtin.set_fact:
+    my_meilisearch_api_key: "{{ (my_meilisearch_key_created.json if my_meilisearch_key.status == 404 else my_meilisearch_key.json).key }}"
+  no_log: true

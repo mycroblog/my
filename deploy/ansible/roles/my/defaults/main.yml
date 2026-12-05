@@ -1,0 +1,66 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# meta/argument_specs.yml describes each variable.
+
+my_release_url: https://github.com/mycroblog/my/releases/download
+my_config: {}
+my_secrets: {}
+my_environment: {}
+my_credential_files: {}
+
+my_user: my
+my_install_dir: /opt/my
+my_config_dir: /etc/my
+my_data_dir: /var/lib/my
+my_caddy: false
+
+my_garage: false
+my_garage_version: v2.1.0
+my_garage_sha256:
+  amd64: 543b0414d1464ab855ebe9b843938a5e5361fd24436891ce3dff9e03d02839d8
+  arm64: 65a1bedc9b6d5a2df788b55e81cb0013129326478fd94cf83a844ab278e8055f
+my_garage_dir: /var/lib/garage
+my_garage_bucket: my-media
+my_garage_rpc_secret: ""
+my_garage_admin_token: ""
+my_garage_key_id: ""
+my_garage_secret_key: ""
+
+my_valkey: false
+
+my_meilisearch: false
+my_meilisearch_version: v1.56.1
+my_meilisearch_sha256:
+  amd64: b2c7a647d4cdfdd7a901466bfd6797077b849e90f5eb2c0f5b1d05869592e27e
+  arm64: f73987f92b094fd15b79956f9bfc9e8fc7294ad6ad610ebf8a4403c170890726
+my_meilisearch_dir: /var/lib/meilisearch
+my_meilisearch_master_key: ""
+
+my_sfu: false
+my_sfu_public_ip: "{{ ansible_facts.default_ipv4.address | default('') }}"
+
+my_prometheus: false
+
+my_otlp: false
+my_otlp_endpoint: ""
+my_otlp_headers: {}
+my_otelcol_version: 0.166.0
+my_otelcol_sha256:
+  amd64: 5034628965bf8c09e1618f32f337a574686eba6da24049b165b45de69e059d62
+  arm64: c5ed86c7ea47b121d8643fad229b62384d97d4ad001ded7d33ccdb7f4a62dd77
+
+my_grafana: false
+my_grafana_admin_password: ""
+my_grafana_path: ""
+my_tempo_version: 3.1.1
+my_tempo_sha256:
+  amd64: 79f3f8385ec4cf83ca79979e5da3258994791781281ae3be9abff0968b64fb26
+  arm64: f5cf0c9b5369229917e11e80fa1f57606211ac02729200b96f6200fe83fa0f9f
+my_tempo_retention: 168h
+
+my_postgres: false
+my_postgres_version: 18
+my_postgres_database: my
+
+my_backup_dir: /var/backups/my
+my_readyz_retries: 60
+my_upgrade_dry_run: false

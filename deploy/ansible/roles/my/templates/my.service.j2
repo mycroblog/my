@@ -1,0 +1,32 @@
+# {{ ansible_managed }}
+[Unit]
+Description=my, the mycroblog server{{ ' (role ' ~ unit.role ~ ')' if unit.role is defined else '' }}
+Wants=network-online.target
+After=network-online.target{{ ' postgresql.service' if my_postgres else '' }}{{ ' garage.service' if my_garage else '' }}{{ ' valkey-server.service' if my_valkey else '' }}{{ ' meilisearch.service' if my_meilisearch else '' }}
+
+[Service]
+User={{ my_user }}
+Group={{ my_user }}
+EnvironmentFile={{ my_config_dir }}/my.env
+{% if unit.role is defined %}
+Environment=MY_ROLE={{ unit.role }} MY_LISTEN={{ unit.listen }} MY_METRICS_LISTEN={{ unit.metrics_listen }}
+{% endif %}
+WorkingDirectory={{ my_data_dir }}
+ExecStart={{ my_install_dir }}/current/my serve
+Restart=always
+RestartSec=5s
+# The server shuts down within 28 seconds of SIGTERM (docs/operations/running.md, "Stop the server").
+TimeoutStopSec=35s
+# Ports 80 and 443 with tls = acme or files.
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+CapabilityBoundingSet=CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths={{ my_data_dir }}
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

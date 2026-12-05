@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+docs: ["docs/operations/database.md#upgrading"]
+userdocs: ["docs/operations/deploy-ansible.md"]
+checks: [docs]

@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Copy to inventory.yml and set the values. Keep the secrets in Ansible Vault:
+#
+#   ansible-vault encrypt_string "$(openssl rand -base64 32)" --name my_kek
+
+my:
+  hosts:
+    social.example:
+      ansible_user: admin
+  vars:
+    my_version: v0.1.0
+    my_host: social.example
+    my_kek: !vault |
+      $ANSIBLE_VAULT;1.1;AES256
+      ...
+    my_config:
+      tls_acme_agree_terms: true
+      tls_acme_email: ops@social.example

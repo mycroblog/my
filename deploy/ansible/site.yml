@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Installs my on the hosts of the group `my`, or upgrades it to `my_version`
+# (docs/operations/deploy-ansible.md).
+#
+#   ansible-playbook site.yml
+
+- name: Install my
+  hosts: my
+  become: true
+  roles:
+    - my

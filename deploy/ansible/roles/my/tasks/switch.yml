@@ -1,0 +1,110 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# The release differs from the running one, or nothing runs yet. An upgrade follows docs/operations/database.md,
+# "Upgrading": the maintenance mode, a backup, `my upgrade` of the new release, then the new release.
+
+- name: Upgrade from the running release
+  when: my_current.stat.exists
+  block:
+    - name: Create the drop-in directories
+      ansible.builtin.file:
+        path: "/etc/systemd/system/{{ item.name }}.service.d"
+        state: directory
+        mode: "0755"
+      loop: "{{ my_units }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Switch to the maintenance mode
+      ansible.builtin.copy:
+        dest: "/etc/systemd/system/{{ item.name }}.service.d/maintenance.conf"
+        content: |
+          # Managed by Ansible: the playbook upgrades my to {{ my_tag }} and removes this file when it is done.
+          [Service]
+          Environment=MY_MAINTENANCE=true
+        mode: "0644"
+      loop: "{{ my_units }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Restart in the maintenance mode
+      ansible.builtin.systemd_service:
+        name: "{{ item.name }}"
+        state: restarted
+        daemon_reload: true
+      loop: "{{ my_units }}"
+      loop_control:
+        label: "{{ item.name }}"
+
+    - name: Wait for the maintenance mode
+      ansible.builtin.command:
+        argv: [curl, -fsS, "http://127.0.0.1:{{ my_maintenance_port }}/readyz"]
+      register: my_maintenance_readyz
+      until: my_maintenance_readyz.rc == 0 and 'maintenance' in my_maintenance_readyz.stdout
+      retries: 12
+      delay: 5
+      changed_when: false
+
+    - name: Back up the PostgreSQL database
+      # The user postgres cannot write to my_backup_dir: root writes what pg_dump prints.
+      ansible.builtin.shell:
+        cmd: "runuser -u postgres -- pg_dump --format=custom {{ my_postgres_database | quote }} > {{ my_backup | replace('.tar.gz', '.dump') | quote }}"
+        creates: "{{ my_backup | replace('.tar.gz', '.dump') }}"
+      when: my_postgres
+
+    - name: Back up Garage
+      when: my_garage
+      block:
+        # Garage's metadata is a SQLite database: stop Garage for a consistent copy.
+        - name: Stop Garage
+          ansible.builtin.systemd_service:
+            name: garage
+            state: stopped
+
+        - name: Archive the directory of Garage
+          ansible.builtin.command:
+            argv: [tar, -C, "{{ my_garage_dir }}", -czf, "{{ my_backup | replace('.tar.gz', '-garage.tar.gz') }}", .]
+            creates: "{{ my_backup | replace('.tar.gz', '-garage.tar.gz') }}"
+
+        - name: Start Garage
+          ansible.builtin.systemd_service:
+            name: garage
+            state: started
+
+    - name: Back up the data directory
+      ansible.builtin.command:
+        argv: [tar, -C, "{{ my_data_dir }}", -czf, "{{ my_backup }}", .]
+        creates: "{{ my_backup }}"
+
+- name: Apply the schema and the data upgrade steps of the release
+  block:
+    - name: Run my upgrade
+      ansible.builtin.command: /usr/local/sbin/my upgrade
+      environment:
+        MY_BINARY: "{{ my_release_dir }}/my"
+      register: my_upgrade
+      changed_when: true
+  rescue:
+    - name: Say how to go on
+      ansible.builtin.fail:
+        msg: |-
+          my upgrade of {{ my_tag }} failed; the server stays in the maintenance mode on the release {{ my_current.stat.lnk_source | default('none') | basename }}.
+          {% for line in my_upgrade.stdout_lines | default([]) | select('match', my_upgrade_lines) %}
+          {{ line }}
+          {% endfor %}
+          {{ my_upgrade.stderr | default('') }}
+          Fix the cause and run the playbook again: the steps that completed find nothing left to do.
+          {% if my_current.stat.exists %}
+          To roll back instead (docs/operations/deploy-ansible.md, "Rolling back"), restore {{ my_backup }} into {{ my_data_dir }}, set my_version to the previous release and run the playbook again.
+          {% endif %}
+
+- name: Show the steps of my upgrade
+  ansible.builtin.debug:
+    msg: "{{ my_upgrade.stdout_lines | select('match', my_upgrade_lines) }}"
+
+- name: Point current at the release
+  ansible.builtin.file:
+    path: "{{ my_install_dir }}/current"
+    src: "{{ my_release_dir }}"
+    state: link
+    force: true
+  notify: Restart my

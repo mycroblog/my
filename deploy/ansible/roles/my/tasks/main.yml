@@ -1,0 +1,288 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+- name: Check the host
+  ansible.builtin.assert:
+    that:
+      - ansible_facts.architecture in ['x86_64', 'aarch64']
+      - ansible_facts.service_mgr == 'systemd'
+    fail_msg: my runs on linux/amd64 or linux/arm64 with systemd.
+    quiet: true
+
+- name: Check my_environment
+  ansible.builtin.assert:
+    that:
+      - my_environment.keys() | reject('match', '^[A-Z_][A-Z0-9_]*$') | list | length == 0
+      - my_environment.values() | map('string') | select('search', "['\\n]") | list | length == 0
+    fail_msg: The names of my_environment are environment variables, and its values hold no single quote and no line break.
+    quiet: true
+
+- name: Check the options that Grafana needs
+  ansible.builtin.assert:
+    that:
+      - my_prometheus
+      - my_grafana_admin_password | length >= 12
+      - not my_grafana_path or my_caddy
+      - not my_grafana_path or my_grafana_path is match('^/[A-Za-z0-9_-]+$')
+    fail_msg: >-
+      my_grafana needs my_prometheus, whose metrics its dashboard shows, and my_grafana_admin_password of at least 12
+      characters; my_grafana_path, such as /grafana, needs my_caddy.
+    quiet: true
+  when: my_grafana
+
+- name: Check the options that voice chat needs
+  ansible.builtin.assert:
+    that: [my_postgres, my_caddy, my_sfu_public_ip | length > 0]
+    fail_msg: my_sfu needs my_postgres and my_caddy, and my_sfu_public_ip when the host has no default route.
+    quiet: true
+  when: my_sfu
+
+- name: Install the packages the role uses
+  ansible.builtin.apt:
+    name: [ca-certificates, curl]
+    update_cache: true
+    cache_valid_time: 86400
+
+- name: Create the user
+  ansible.builtin.user:
+    name: "{{ my_user }}"
+    system: true
+    home: "{{ my_data_dir }}"
+    create_home: false
+    shell: /usr/sbin/nologin
+
+- name: Install PostgreSQL
+  ansible.builtin.include_tasks: postgres.yml
+  when: my_postgres
+
+- name: Install Garage
+  ansible.builtin.include_tasks: garage.yml
+  when: my_garage
+
+- name: Install Valkey
+  ansible.builtin.include_tasks: valkey.yml
+  when: my_valkey
+
+- name: Install Meilisearch
+  ansible.builtin.include_tasks: meilisearch.yml
+  when: my_meilisearch
+
+- name: Create the directories
+  ansible.builtin.file:
+    path: "{{ item.path }}"
+    state: directory
+    owner: "{{ item.owner | default('root') }}"
+    group: "{{ item.group | default('root') }}"
+    mode: "{{ item.mode }}"
+  loop:
+    - { path: "{{ my_install_dir }}/releases", mode: "0755" }
+    - { path: "{{ my_config_dir }}", group: "{{ my_user }}", mode: "0750" }
+    - { path: "{{ my_config_dir }}/secrets", group: "{{ my_user }}", mode: "0750" }
+    - { path: "{{ my_config_dir }}/credentials", group: "{{ my_user }}", mode: "0750" }
+    - { path: "{{ my_data_dir }}", owner: "{{ my_user }}", group: "{{ my_user }}", mode: "0750" }
+    - { path: "{{ my_backup_dir }}", mode: "0700" }
+
+- name: Download the release, checked against its SHA256SUMS
+  ansible.builtin.get_url:
+    url: "{{ my_release_url }}/{{ my_tag }}/{{ my_archive }}"
+    checksum: "sha256:{{ my_release_url }}/{{ my_tag }}/SHA256SUMS"
+    dest: "{{ my_install_dir }}/releases/{{ my_archive }}"
+    mode: "0644"
+
+- name: Create the release's directory
+  ansible.builtin.file:
+    path: "{{ my_release_dir }}"
+    state: directory
+    mode: "0755"
+
+- name: Unpack the release
+  ansible.builtin.unarchive:
+    src: "{{ my_install_dir }}/releases/{{ my_archive }}"
+    dest: "{{ my_release_dir }}"
+    remote_src: true
+    creates: "{{ my_release_dir }}/my"
+
+- name: Print what my upgrade would do, and stop
+  when: my_upgrade_dry_run
+  block:
+    - name: Find the installed configuration
+      ansible.builtin.stat:
+        path: "{{ my_config_dir }}/my.env"
+      register: my_installed
+
+    - name: Check that my is installed
+      ansible.builtin.assert:
+        that: my_installed.stat.exists
+        fail_msg: my_upgrade_dry_run needs an installed instance, whose configuration it uses.
+        quiet: true
+
+    - name: Run my upgrade -dry-run
+      ansible.builtin.command: /usr/local/sbin/my upgrade -dry-run
+      environment:
+        MY_BINARY: "{{ my_release_dir }}/my"
+      register: my_dry_run
+      changed_when: false
+
+    - name: Show the output of my upgrade -dry-run
+      ansible.builtin.debug:
+        var: my_dry_run.stdout_lines
+
+    - name: Stop here
+      ansible.builtin.meta: end_host
+
+- name: Write the configuration
+  ansible.builtin.template:
+    src: my.toml.j2
+    dest: "{{ my_config_dir }}/my.toml"
+    group: "{{ my_user }}"
+    mode: "0640"
+  notify: Restart my
+
+- name: Write the secrets
+  ansible.builtin.copy:
+    content: "{{ item.value }}\n"
+    dest: "{{ my_config_dir }}/secrets/{{ item.key }}"
+    owner: "{{ my_user }}"
+    group: "{{ my_user }}"
+    mode: "0600"
+  loop: "{{ my_secrets_all | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+  notify: Restart my
+
+- name: Write the credential files
+  ansible.builtin.copy:
+    content: "{{ item.value }}"
+    dest: "{{ my_config_dir }}/credentials/{{ item.key }}"
+    owner: "{{ my_user }}"
+    group: "{{ my_user }}"
+    mode: "0600"
+  loop: "{{ my_credential_files | dict2items }}"
+  loop_control:
+    label: "{{ item.key }}"
+  no_log: true
+  notify: Restart my
+
+- name: Write the environment
+  ansible.builtin.template:
+    src: my.env.j2
+    dest: "{{ my_config_dir }}/my.env"
+    group: "{{ my_user }}"
+    mode: "0640"
+  notify: Restart my
+
+- name: Install the command my, which runs as the service does
+  ansible.builtin.template:
+    src: my.sh.j2
+    dest: /usr/local/sbin/my
+    mode: "0755"
+
+- name: Install the units
+  ansible.builtin.template:
+    src: my.service.j2
+    dest: "/etc/systemd/system/{{ unit.name }}.service"
+    mode: "0644"
+  loop: "{{ my_units }}"
+  loop_control:
+    loop_var: unit
+    label: "{{ unit.name }}"
+  notify: Restart my
+
+- name: Stop the services that the options no longer use
+  ansible.builtin.systemd_service:
+    name: "{{ item }}"
+    state: stopped
+    enabled: false
+  loop: "{{ my_unit_names | difference(my_units | map(attribute='name')) }}"
+  # A unit that was never installed cannot be stopped; there is nothing to do then.
+  failed_when: false
+
+- name: Remove the units that the options no longer use
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service"
+    state: absent
+  loop: "{{ my_unit_names | difference(my_units | map(attribute='name')) }}"
+  notify: Restart my
+
+- name: Check the configuration with the release
+  ansible.builtin.command: /usr/local/sbin/my config check
+  environment:
+    MY_BINARY: "{{ my_release_dir }}/my"
+  changed_when: false
+
+- name: Find the running release
+  ansible.builtin.stat:
+    path: "{{ my_install_dir }}/current"
+  register: my_current
+
+- name: Switch to the release
+  ansible.builtin.include_tasks: switch.yml
+  when: not my_current.stat.exists or my_current.stat.lnk_source != my_release_dir
+
+# Also after an upgrade that failed and was rolled back to the release that still runs.
+- name: Leave the maintenance mode
+  ansible.builtin.file:
+    path: "/etc/systemd/system/{{ item }}.service.d/maintenance.conf"
+    state: absent
+  loop: "{{ my_unit_names }}"
+  notify: Restart my
+
+- name: Restart my if anything changed
+  ansible.builtin.meta: flush_handlers
+
+- name: Start my
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    enabled: true
+    state: started
+    daemon_reload: true
+  loop: "{{ my_units }}"
+  loop_control:
+    label: "{{ item.name }}"
+
+- name: Install Caddy
+  ansible.builtin.include_tasks: caddy.yml
+  when: my_caddy
+
+- name: Install Prometheus
+  ansible.builtin.include_tasks: prometheus.yml
+  when: my_prometheus
+
+- name: Install the OpenTelemetry Collector
+  ansible.builtin.include_tasks: otlp.yml
+  when: my_otlp
+
+- name: Install Tempo
+  ansible.builtin.include_tasks: tempo.yml
+  when: my_otlp and my_grafana
+
+- name: Install Grafana
+  ansible.builtin.include_tasks: grafana.yml
+  when: my_grafana
+
+- name: Wait for /readyz
+  ansible.builtin.command:
+    argv: "{{ my_readyz_command }}"
+  register: my_readyz
+  until: my_readyz.rc == 0
+  retries: "{{ my_readyz_retries }}"
+  delay: 5
+  changed_when: false
+
+- name: Wait for /readyz of the worker and the media node
+  ansible.builtin.command:
+    argv: [curl, -fsS, "http://{{ item.listen }}/readyz"]
+  loop: "{{ my_units[1:] }}"
+  loop_control:
+    label: "{{ item.name }}"
+  register: my_readyz_more
+  until: my_readyz_more.rc == 0
+  retries: "{{ my_readyz_retries }}"
+  delay: 5
+  changed_when: false
+
+- name: Say which ports the media node needs
+  ansible.builtin.debug:
+    msg: >-
+      Open UDP {{ my_config_all.voice_sfu_udp_port | default(7882) }} and TCP {{ my_config_all.voice_sfu_tcp_port | default(7881) }}
+      to the internet: the browsers send the audio to {{ my_sfu_public_ip }} there.
+  when: my_sfu

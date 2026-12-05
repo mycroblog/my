@@ -1,0 +1,24 @@
+# {{ ansible_managed }}
+[Unit]
+Description=Meilisearch, the search engine of my
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+User=meilisearch
+Group=meilisearch
+EnvironmentFile=/etc/meilisearch.env
+WorkingDirectory={{ my_meilisearch_dir }}
+ExecStart=/usr/local/bin/meilisearch
+Restart=always
+RestartSec=5s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ReadWritePaths={{ my_meilisearch_dir }}
+LimitNOFILE=65536
+
+[Install]
+WantedBy=multi-user.target

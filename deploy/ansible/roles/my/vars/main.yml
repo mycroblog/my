@@ -1,0 +1,65 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Derived from the variables of defaults/main.yml; not meant to be set.
+
+my_tag: "v{{ my_version | regex_replace('^v', '') }}"
+my_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
+my_archive: "my_{{ my_tag }}_linux_{{ my_arch }}.tar.gz"
+my_release_dir: "{{ my_install_dir }}/releases/{{ my_tag }}"
+
+# The maintenance mode serves plain HTTP on listen, or :8080 when it is unset (docs/operations/maintenance.md).
+my_maintenance_port: "{{ (my_config_all.listen | default(':8080')).split(':') | last }}"
+my_backup: "{{ my_backup_dir }}/my-{{ my_current.stat.lnk_source | default('none') | basename }}-to-{{ my_tag }}.tar.gz"
+
+# The lines of `my upgrade` worth showing: the steps, their results, and the data upgrade steps, without the SQL and
+# the table of `my config check`.
+my_upgrade_lines: "^(==>|ok:|error:|warning:|[a-z_]+\\.[a-z_]+: )"
+
+# Where Caddy passes the requests.
+my_upstream: 127.0.0.1:8080
+
+# The services of my: one with role = all, or, with my_sfu, one per role on ports of their own
+# (deploy/docker/compose.sfu.yaml). A role and a listen address here override those of the configuration.
+my_units: >-
+  {{ [{'name': 'my', 'role': 'web', 'listen': my_upstream, 'metrics_listen': '127.0.0.1:9464'},
+      {'name': 'my-worker', 'role': 'worker', 'listen': '127.0.0.1:8081', 'metrics_listen': '127.0.0.1:9465'},
+      {'name': 'my-sfu', 'role': 'sfu', 'listen': '127.0.0.1:8082', 'metrics_listen': '127.0.0.1:9466'}]
+     if my_sfu else [{'name': 'my'}] }}
+my_unit_names: [my, my-worker, my-sfu]
+
+my_config_all: >-
+  {{ {'host': my_host, 'tls': 'acme', 'blob_fs_dir': my_data_dir ~ '/blobs'}
+     | combine({'database': 'postgres'} if my_postgres else {})
+     | combine({'kv': 'valkey', 'stream': 'valkey'} if my_valkey else {})
+     | combine({'metrics_exporter': 'prometheus'} if my_prometheus else {})
+     | combine({'traces_exporter': 'otlp'} if my_otlp else {})
+     | combine({'voice': 'sfu', 'voice_sfu_public_ip': my_sfu_public_ip} | combine({} if my_valkey else {'stream': 'postgres'})
+               if my_sfu else {})
+     | combine({'search': 'meilisearch', 'search_meilisearch_url': my_meilisearch_url} if my_meilisearch else {})
+     | combine({'blob': 's3', 'blob_s3_endpoint': 'http://127.0.0.1:3900', 'blob_s3_bucket': my_garage_bucket,
+                'blob_s3_region': 'us-east-1', 'blob_s3_path_style': true, 'blob_s3_access_key_id': my_garage_key_id}
+               if my_garage else {})
+     | combine({'tls': 'off', 'listen': my_upstream, 'trusted_proxies': '127.0.0.1, ::1'} if my_caddy else {})
+     | combine(my_config) }}
+my_database_url: "{{ 'postgres:///' ~ my_postgres_database ~ '?host=/var/run/postgresql' if my_postgres else my_data_dir ~ '/my.db' }}"
+# The Collector speaks plain HTTP on the loopback; without a scheme the exporters of my use https.
+my_environment_all: >-
+  {{ ({'OTEL_EXPORTER_OTLP_ENDPOINT': 'http://127.0.0.1:4318'} if my_otlp else {}) | combine(my_environment) }}
+my_secrets_all: >-
+  {{ {'kek': my_kek, 'database_url': my_database_url}
+     | combine({'blob_s3_secret_access_key': my_garage_secret_key} if my_garage else {})
+     | combine({'valkey_url': 'unix://' ~ my_valkey_socket} if my_valkey else {})
+     | combine({'search_meilisearch_api_key': my_meilisearch_api_key | default('')} if my_meilisearch else {})
+     | combine(my_secrets) }}
+my_garage_admin: http://127.0.0.1:3903
+my_prometheus_listen: 127.0.0.1:9090
+my_valkey_socket: /run/valkey/valkey-server.sock
+my_meilisearch_url: http://127.0.0.1:7700
+my_meilisearch_key_uid: "{{ 'my' | to_uuid }}"
+
+# /readyz, asked on this host: in plain HTTP with tls = off, otherwise in HTTPS for host, whose certificate may not be
+# trusted yet (an ACME staging directory).
+my_tls_off: "{{ (my_config_all.tls | string | lower) in ['off', 'false'] }}"
+my_listen_port: "{{ (my_config_all.listen | default(':8080' if my_tls_off else ':443')).split(':') | last }}"
+my_readyz_command: >-
+  {{ ['curl', '-fsS', 'http://127.0.0.1:' ~ my_listen_port ~ '/readyz'] if my_tls_off else
+     ['curl', '-fsSk', '--resolve', my_host ~ ':' ~ my_listen_port ~ ':127.0.0.1', 'https://' ~ my_host ~ ':' ~ my_listen_port ~ '/readyz'] }}

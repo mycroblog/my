@@ -1,0 +1,37 @@
+# {{ ansible_managed }}
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 127.0.0.1:4318
+
+processors:
+  batch: {}
+
+exporters:
+{% if my_otlp_endpoint %}
+  otlphttp/remote:
+    endpoint: {{ my_otlp_endpoint | to_json }}
+{% if my_otlp_headers %}
+    headers:
+{% for key, value in my_otlp_headers | dictsort %}
+      {{ key | to_json }}: {{ value | to_json }}
+{% endfor %}
+{% endif %}
+{% endif %}
+{% if my_grafana %}
+  otlp/tempo:
+    endpoint: 127.0.0.1:4417
+    tls:
+      insecure: true
+{% endif %}
+{% if not my_otlp_endpoint and not my_grafana %}
+  debug: {}
+{% endif %}
+
+service:
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [batch]
+      exporters: {{ (['otlphttp/remote'] if my_otlp_endpoint else []) + (['otlp/tempo'] if my_grafana else []) or ['debug'] }}

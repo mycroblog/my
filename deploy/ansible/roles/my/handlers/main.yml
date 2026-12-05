@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+- name: Reload Caddy
+  ansible.builtin.systemd_service:
+    name: caddy
+    state: reloaded
+
+- name: Restart Valkey
+  ansible.builtin.systemd_service:
+    name: valkey-server
+    state: restarted
+
+- name: Restart my
+  ansible.builtin.systemd_service:
+    name: "{{ item.name }}"
+    state: restarted
+    daemon_reload: true
+  loop: "{{ my_units }}"
+  loop_control:
+    label: "{{ item.name }}"

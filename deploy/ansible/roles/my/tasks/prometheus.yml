@@ -1,0 +1,50 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Prometheus of the distribution, on the loopback, scraping every service of my under the job my with the alert rules
+# of deploy/monitoring at the release's tag.
+
+- name: Install Prometheus
+  ansible.builtin.apt:
+    name: prometheus
+    install_recommends: false
+
+- name: Listen on the loopback
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus
+    content: |
+      # Managed by Ansible
+      ARGS="--web.listen-address={{ my_prometheus_listen }}"
+    mode: "0644"
+  register: my_prometheus_args
+
+- name: Download the alert rules of the release
+  ansible.builtin.get_url:
+    url: "https://raw.githubusercontent.com/mycroblog/my/{{ my_tag }}/deploy/monitoring/prometheus/alerts.yml"
+    dest: /etc/prometheus/my-alerts.yml
+    mode: "0644"
+  register: my_prometheus_rules
+
+- name: Check the alert rules
+  ansible.builtin.command: promtool check rules /etc/prometheus/my-alerts.yml
+  changed_when: false
+
+- name: Write the configuration of Prometheus
+  ansible.builtin.template:
+    src: prometheus.yml.j2
+    dest: /etc/prometheus/prometheus.yml
+    mode: "0644"
+    validate: promtool check config %s
+  register: my_prometheus_config
+
+- name: Start Prometheus
+  ansible.builtin.systemd_service:
+    name: prometheus
+    enabled: true
+    state: "{{ 'restarted' if my_prometheus_args.changed or my_prometheus_rules.changed or my_prometheus_config.changed else 'started' }}"
+
+- name: Wait for Prometheus
+  ansible.builtin.uri:
+    url: "http://{{ my_prometheus_listen }}/-/ready"
+  register: my_prometheus_ready
+  until: my_prometheus_ready.status == 200
+  retries: 30
+  delay: 2

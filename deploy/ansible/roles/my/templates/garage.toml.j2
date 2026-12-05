@@ -1,0 +1,16 @@
+# {{ ansible_managed }}
+metadata_dir = "{{ my_garage_dir }}/meta"
+data_dir = "{{ my_garage_dir }}/data"
+db_engine = "sqlite"
+replication_factor = 1
+rpc_bind_addr = "127.0.0.1:3901"
+rpc_public_addr = "127.0.0.1:3901"
+rpc_secret = "{{ my_garage_rpc_secret }}"
+
+[s3_api]
+s3_region = "us-east-1"
+api_bind_addr = "127.0.0.1:3900"
+
+[admin]
+api_bind_addr = "127.0.0.1:3903"
+admin_token = "{{ my_garage_admin_token }}"

@@ -1,0 +1,15 @@
+# {{ ansible_managed }}
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+rule_files:
+  - /etc/prometheus/my-alerts.yml
+
+scrape_configs:
+  - job_name: my
+    static_configs:
+      - targets:
+{% for unit in my_units %}
+          - "{{ unit.metrics_listen | default(my_config_all.metrics_listen | default('127.0.0.1:9464')) }}"
+{% endfor %}
