@@ -7,10 +7,11 @@
 
 import type { ArticleLeaving } from "@my/app-features";
 import { useRouteContext, useRouter } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { useStrings } from "../locale";
 import { SignedOut } from "./signed-out";
 import { useBack } from "./back";
+import { useDocumentTitle } from "./title";
 
 /** The address of the editor of a new article, or of the reader's draft of an article of `draft`. */
 export const newArticlePath = (draft?: string) =>
@@ -27,10 +28,7 @@ export const isArticleEditor = (pathname: string) =>
 export function ArticleScreen({ children }: { children: ReactNode }) {
   const t = useStrings();
   const { data } = useRouteContext({ from: "__root__" });
-  const title = t("app.compose.article");
-  useEffect(() => {
-    document.title = title;
-  }, [title]);
+  useDocumentTitle(t("app.compose.article"));
   if (data === null) return <SignedOut />;
   return children;
 }

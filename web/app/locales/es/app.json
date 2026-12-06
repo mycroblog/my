@@ -455,6 +455,10 @@
     "defaultMessage": "Nuevo artículo",
     "description": "The item of the primary action's menu that opens the article editor."
   },
+  "app.document_title": {
+    "defaultMessage": "{page} | {server}",
+    "description": "The browser tab title of every screen of the app: the screen's title, then the server's name, as the sign-in pages' title (auth.document_title) has them. {server} is the server's display name, or its domain name when it has none."
+  },
   "app.voice_room": {
     "defaultMessage": "Sala de chat de voz",
     "description": "The heading of a voice chat room's page until its name is known, or when it is not shown to the reader."
