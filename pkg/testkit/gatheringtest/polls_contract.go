@@ -20,7 +20,8 @@ import (
 // confirmed, which keeps the event visible to them; the organizers add and withdraw candidates
 // but the last; confirming a candidate fixes the date, closes the poll, enqueues
 // event_schedule_confirmed for the voters and the invitees, and the reminders follow the date; a
-// date set on an unscheduled event confirms it the same way; and the heads rebuild unscheduled.
+// date set on an unscheduled event confirms it the same way; the answers carried under
+// attendee_approval automatic are approved; and the heads rebuild unscheduled.
 func PollContract(t *testing.T, newHarness Factory) {
 	t.Helper()
 	cases := []struct {
@@ -32,6 +33,7 @@ func PollContract(t *testing.T, newHarness Factory) {
 		{"ChangesTheCandidates", changesCandidates},
 		{"ConfirmsACandidate", confirms},
 		{"ConfirmsADateWithoutACandidate", confirmsByUpdate},
+		{"ApprovesCarriedAnswersAutomatically", carriesApprovedAnswers},
 		{"RebuildsAnUnscheduledHead", rebuildsPoll},
 	}
 	for _, tc := range cases {

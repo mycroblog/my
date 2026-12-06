@@ -37,7 +37,9 @@ type Factory func(t *testing.T, opts uow.Options) Harness
 // places, date, and co-organizers; each visibility shows it to exactly the accounts it names, and
 // a block hides it both ways; a physical or URL place reaches only the approved attendees unless
 // the event shows it to every viewer; the organizer and the co-organizers are approved
-// attendees whose approval cannot change; a place URL other than http or https is refused; a full
+// attendees whose approval cannot change; under attendee_approval automatic an answer of going or
+// maybe is approved unless the organizers revoked it last, and turning it on approves the current
+// attendees but the revoked while turning it off keeps the approvals; a place URL other than http or https is refused; a full
 // event refuses new answers of going; a canceled or started event takes no answers; the
 // co-organizers are bounded and change what they may; the upcoming events list by the nearest
 // start; the erasure empties the revisions of an account; and the projections rebuild from the
@@ -54,6 +56,9 @@ func GatheringContract(t *testing.T, newHarness Factory) {
 		{"KeepsTheEventForTheInvitedAndTheAnswered", invitedAndAnswered},
 		{"ShowsPlacesToTheApproved", places},
 		{"NeverAsksTheOrganizersForApproval", organizersApproved},
+		{"KeepsTheAttendeeApprovalSetting", approvalSetting},
+		{"ApprovesAttendeesAutomatically", approvesAutomatically},
+		{"TurnsAutomaticApprovalOnAndOff", turnsApprovalOnAndOff},
 		{"RefusesURLsOtherThanHTTP", urls},
 		{"RefusesGoingToAFullEvent", capacity},
 		{"ClosesCanceledAndStartedEvents", closed},
