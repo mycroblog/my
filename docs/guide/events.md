@@ -27,7 +27,8 @@ see.
 An event whose date is not set yet has a "Date poll": a table of the candidate dates, one row each, with how many
 people "Can go", answered "Maybe", and "Can't go". Choose your answer in each row under "Your answer"; it is saved at
 once, and you can change it until the date is set. Your name and answers show to everyone who can see the event, and
-"Who answered" lists them for a date. You can answer "Going" under "Your answer" for the event once its date is set.
+"Who answered" lists them for a date. When a date is set, your answer to it becomes your answer for the event ("Can
+go" is "Going", "Maybe" stays "Maybe"), which you can change under "Your answer".
 
 The organizer and the co-organizers add a date under "Add a candidate date", "Withdraw" one (a poll keeps at least
 one), and choose "Set this date" to fix the event's date. The poll then stops taking answers, and the people who

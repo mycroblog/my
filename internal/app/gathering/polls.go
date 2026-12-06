@@ -390,8 +390,8 @@ func (s *Service) Ballots(ctx context.Context, accountID, id, candidateID string
 
 // Confirm fixes the date of the event id to its candidate candidateID, by its organizer or a
 // co-organizer (ADR-0161 §7): the poll then takes no more answers, the reminders and the start
-// follow the date, and the voters and the invitees are told with event_schedule_confirmed. The
-// candidate must still start after now. It fails with ErrNotFound for an unknown or withdrawn
+// follow the date, the candidate's answers become the RSVP (carryVotes), and the voters and the
+// invitees are told with event_schedule_confirmed. The candidate must still start after now. It fails with ErrNotFound for an unknown or withdrawn
 // candidate, ErrNotOrganizer, ErrClosed, ErrScheduled for an event whose date was confirmed, and
 // a *gathering.SettingsError of FieldStartsAt for a candidate that started.
 func (s *Service) Confirm(ctx context.Context, accountID, id, candidateID string) (View, error) {
@@ -420,10 +420,52 @@ func (s *Service) Confirm(ctx context.Context, accountID, id, candidateID string
 		if err := s.d.Repository.InsertConfirmationCandidate(ctx, tx, conf.ID, candidateID); err != nil {
 			return err
 		}
-		return tx.Emit(ctx, ScheduleConfirmed{Confirmation: conf, CandidateID: candidateID})
+		if err := tx.Emit(ctx, ScheduleConfirmed{Confirmation: conf, CandidateID: candidateID}); err != nil {
+			return err
+		}
+		return s.carryVotes(ctx, tx, id, candidateID, now)
 	})
 	if err != nil {
 		return View{}, err
 	}
 	return s.Get(ctx, accountID, id)
+}
+
+// carryVotesBatch is the number of answers carryVotes reads at once.
+const carryVotesBatch = 500
+
+// carryVotes records the answers to the confirmed candidate candidateID of the event id as the
+// RSVP of each voter, inside the confirmation's transaction (ADR-0161 §7): yes is going and maybe is
+// maybe, and no is not carried. The voters said they could come on that date, so they are not
+// asked again; going answers past the capacity stay, as when the capacity is lowered (§8).
+func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, id, candidateID string, now time.Time) error {
+	after := ""
+	for {
+		bs, err := s.d.Repository.Ballots(ctx, tx, candidateID, "", after, carryVotesBatch)
+		if err != nil {
+			return err
+		}
+		for _, b := range bs {
+			var answer gathering.Answer
+			switch b.Vote {
+			case gathering.VoteYes:
+				answer = gathering.AnswerGoing
+			case gathering.VoteMaybe:
+				answer = gathering.AnswerMaybe
+			default:
+				continue
+			}
+			r := RSVP{ID: s.d.IDs.NewID(), GatheringID: id, AccountID: b.AccountID, Answer: answer, AnsweredAt: now}
+			if err := s.d.Repository.InsertRSVP(ctx, tx, r); err != nil {
+				return err
+			}
+			if err := tx.Emit(ctx, Answered{RSVP: r}); err != nil {
+				return err
+			}
+		}
+		if len(bs) < carryVotesBatch {
+			return nil
+		}
+		after = bs[len(bs)-1].AccountID
+	}
 }
