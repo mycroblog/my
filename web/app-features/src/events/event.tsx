@@ -10,9 +10,10 @@
 // - Its description, a URL in it a link that says it leaves the site and where.
 // - Its places (places.tsx), the voice room's state among them; while its room is open, the way in at the frame's foot.
 // - Once its date is fixed, the reader's answer (going, maybe, not going), which saves as it is pressed and changes
-//   until the start; going is refused at capacity, and the line under the answers says why an answer cannot be given;
-//   and the calendar file of the event to download, a cancelled one's too. While its date is polled, the poll
-//   (poll.tsx) in their place.
+//   until the start; going is refused at capacity, and the line under the answers says why an answer cannot be given.
+//   While its date is polled, the poll (poll.tsx) in their place.
+// - Once its date is fixed and until it ends, the calendar file of the event to download, a cancelled one's too, from
+//   an icon button at the end of its title, its name in a tooltip; what came of it under the event's date.
 // - Its organizers, and who is going and maybe (people.tsx); an organizer the reader may not see (`unavailable`) is
 //   named as unavailable here and wherever the event names its organizer, with no link and nothing to do with it.
 // - For another reader, More in its head, which reports the event and its organizer (manage.tsx, report.tsx).
@@ -61,6 +62,7 @@ import {
   GroupHeading,
   HeadcountMark,
   Icon,
+  IconButton,
   ModalPresence,
   Row,
   SaveState,
@@ -299,8 +301,11 @@ function Answering({
   );
 }
 
-/** The calendar file of the event, to download: the button stays, and what came of it is said beside it. */
-function Calendar({ writes, say, t }: { writes: EventWrites; say: Say; t: T }) {
+/**
+ * The calendar file of the event, to download from an icon button in the title's actions: `busy` while it comes, and
+ * what came of it (`result`), said in the page's live region and shown to the eye under the event's date (`Result`).
+ */
+function useCalendar(writes: EventWrites, say: Say, t: T) {
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string | null>(null);
   const download = () => {
@@ -325,21 +330,10 @@ function Calendar({ writes, say, t }: { writes: EventWrites; say: Say; t: T }) {
       },
     );
   };
-  return (
-    <Stack gap="entry-line">
-      <Box>
-        <Button size="target" busy={busy} onPress={download}>
-          {t("events.calendar")}
-        </Button>
-      </Box>
-      {/* For the eye: the page's live region says it. */}
-      {result !== null && (
-        <Box as="p" tone="muted" dir="auto" aria-hidden="true">
-          {result}
-        </Box>
-      )}
-    </Stack>
-  );
+  return {
+    result,
+    button: <IconButton icon="addToCalendar" label={t("events.calendar")} tip busy={busy} onPress={download} />,
+  };
 }
 
 /** The tabs under the event's head, for a reader of its board. */
@@ -389,6 +383,7 @@ function Shown({
   t: T;
 }) {
   const writes = useEventWrites(event.id);
+  const calendar = useCalendar(writes, say, t);
   const now = useMoment(event);
   const phase = eventPhase(event, now);
   const room = eventRoom(event, now);
@@ -441,20 +436,16 @@ function Shown({
           </div>
         </Stack>
       ) : (
-        <Stack gap="entry-room">
-          <Stack id={answers}>
-            <Answering
-              event={event}
-              phase={phase}
-              writes={writes}
-              saving={saving}
-              setSaving={setSaving}
-              onPressed={pressedAnswer}
-              t={t}
-            />
-          </Stack>
-          {/* A cancelled event's file says it is cancelled, which updates the entry a calendar imported before. */}
-          {phase !== "ended" && <Calendar writes={writes} say={say} t={t} />}
+        <Stack id={answers}>
+          <Answering
+            event={event}
+            phase={phase}
+            writes={writes}
+            saving={saving}
+            setSaving={setSaving}
+            onPressed={pressedAnswer}
+            t={t}
+          />
         </Stack>
       )}
       <Organizers event={event} t={t} />
@@ -467,22 +458,32 @@ function Shown({
         ref={title}
         back={<BackButton onPress={onBack}>{t("events.back")}</BackButton>}
         actions={
-          <EventMenu
-            event={event}
-            onCancel={() => {
-              setCancelling(true);
-            }}
-            onReport={() => {
-              setReporting(true);
-            }}
-            t={t}
-          />
+          <>
+            {/* A cancelled event's file says it is cancelled, which updates the entry a calendar imported before. */}
+            {phase !== "polling" && phase !== "ended" && calendar.button}
+            <EventMenu
+              event={event}
+              onCancel={() => {
+                setCancelling(true);
+              }}
+              onReport={() => {
+                setReporting(true);
+              }}
+              t={t}
+            />
+          </>
         }
       >
         {event.title}
       </ScreenTitle>
       <State event={event} phase={phase} t={t} />
       <When event={event} phase={phase} t={t} />
+      {/* For the eye: the page's live region says it. */}
+      {calendar.result !== null && (
+        <Box as="p" tone="muted" dir="auto" aria-hidden="true">
+          {calendar.result}
+        </Box>
+      )}
       {readable ? (
         <TabRow
           label={event.title}

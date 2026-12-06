@@ -43,6 +43,7 @@ import {
   IconCalendarEventFilled,
   IconCalendarExclamation,
   IconCalendarMinus,
+  IconCalendarPlus,
   IconCalendarTime,
   IconCalendarX,
   IconChartBar,
@@ -374,6 +375,8 @@ export const icons = {
   eventStarted: { off: IconCalendarBolt },
   roomUnavailable: { off: IconMicrophoneOff },
   board: { off: IconMessages },
+  // An event's file, to add to the reader's own calendar: a calendar with a plus.
+  addToCalendar: { off: IconCalendarPlus },
   // The places of an event by kind (its voice chat room is `room`, an address online `link`): a place in person, a
   // pin on a map. The answers to it and to its date poll: going or can go, maybe, not going or cannot, each a shape
   // of its own, so that a column of counts and the reader's own answer say which by shape as well as by word.

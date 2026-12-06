@@ -232,6 +232,7 @@ export function ButtonBase({
   "aria-description": description,
   "data-action": action,
   touch,
+  tipped = false,
   children,
   ...rest
 }: Omit<ButtonProps, "kind" | "size"> & {
@@ -240,6 +241,8 @@ export function ButtonBase({
   pressed?: boolean | undefined;
   /** What assistive technology reads after the name (an icon button's exact count). */
   "aria-description"?: string | undefined;
+  /** The trigger of a tooltip that repeats its name (an icon button's): the tooltip describes nothing more. */
+  tipped?: boolean | undefined;
 }) {
   const preview = usePreviewState();
   const s = button({ kind, size, busy });
@@ -259,6 +262,7 @@ export function ButtonBase({
               aria-pressed={pressed}
               aria-keyshortcuts={keyshortcuts}
               aria-description={description}
+              aria-describedby={tipped ? undefined : props["aria-describedby"]}
               aria-busy={busy || undefined}
               data-hovered={isHovered || preview === "hover" || undefined}
               data-pressed={isPressed || preview === "pressed" || undefined}
