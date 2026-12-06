@@ -45,7 +45,7 @@ but nothing is sent to or received from that relay, and the admin area says so i
 - A post is not ingested when its domain or account has a `suspend` (a federation restriction) or a `limit` (a restriction that removes it from public places).
 - A post that arrived only through a relay is removed from public view after the instance setting `relay_status_retention_days` (default 7). A post that a local person replied to, boosted, favorited or bookmarked,
   and the posts of authors that a local person follows, get the same retention as other remote posts (`remote_status_retention_days`).
-- Ingesting costs one fetch from the origin per post (plus a fetch of the actor for an unknown author). At the limit of 1,000 an hour, that is at most 24,000 fetches a day.
+- Ingesting costs one fetch from the origin per post (plus a fetch of the actor for an unknown author, and another ten minutes later when it has no avatar). At the limit of 1,000 an hour, that is at most 24,000 fetches a day.
 
 The settings are in the [configuration reference](../reference/configuration.md#relay_max_activities_per_hour). The result of ingesting is also exported as the metric `my.relay.activities` (see [Running the server](running.md)).
 
