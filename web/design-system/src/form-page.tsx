@@ -206,6 +206,8 @@ const form = tv({
     title: "text-title",
     // Wrapping between phrases, never inside a word of ja, as a field's error does.
     hint: "text-caption text-muted-text [word-break:auto-phrase]",
+    // A checkbox's hint, starting where its label does.
+    checkHint: "ps-form-page-check-label text-caption text-muted-text [word-break:auto-phrase]",
     label: "font-label",
     input: [
       "box-border rounded-control border-0 bg-surface-raised px-control-timeline-inline font-sans",
@@ -597,9 +599,9 @@ export function FieldNote({ id, children }: { id?: string | undefined; children:
 }
 
 /**
- * A checkbox with its label at its end, its error under it; it posts `value` under `name` when checked. `touch`: the
- * label, its press target, is a finger's target tall, the box at its middle (one of a settings section's checkboxes,
- * one under another).
+ * A checkbox with its label at its end, its hint (at `<id>-hint`, in place of which an error stands) or its error under
+ * it, both starting where the label does; it posts `value` under `name` when checked. `touch`: the label, its press
+ * target, is a finger's target tall, the box at its middle (one of a settings section's checkboxes, one under another).
  */
 export function CheckField({
   id,
@@ -611,6 +613,7 @@ export function CheckField({
   onChange,
   required,
   error,
+  hint,
   describedBy,
   touch = false,
   disabled,
@@ -625,13 +628,17 @@ export function CheckField({
   onChange?: ((checked: boolean) => void) | undefined;
   required?: boolean | undefined;
   error?: string | undefined;
+  /** A line that describes it, under it, while it has no error. */
+  hint?: string | undefined;
   describedBy?: string | undefined;
   touch?: boolean | undefined;
   /** It cannot be changed now (the form it is in is being sent): dimmed, as every disabled control. */
   disabled?: boolean | undefined;
 }) {
   const s = form();
-  const described = [describedBy, error && `${id}-error`].filter((part) => part).join(" ") || undefined;
+  const hinted = !error && hint !== undefined;
+  const described =
+    [describedBy, error && `${id}-error`, hinted && `${id}-hint`].filter((part) => part).join(" ") || undefined;
   const look = [touch ? "min-h-icon-button-touch" : "", disabled === true ? "opacity-disabled" : ""].join(" ").trim();
   return (
     <Stack gap="form-page-field-gap">
@@ -662,6 +669,11 @@ export function CheckField({
         />
         <span>{label}</span>
       </Row>
+      {hinted && (
+        <p id={`${id}-hint`} className={s.checkHint()}>
+          {hint}
+        </p>
+      )}
       {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Stack>
   );

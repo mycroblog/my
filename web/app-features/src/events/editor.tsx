@@ -390,6 +390,7 @@ function Choice<K extends string>({
   hint,
   id,
   nested = false,
+  under,
 }: {
   heading: string;
   keys: readonly K[];
@@ -403,6 +404,8 @@ function Choice<K extends string>({
   id?: string | undefined;
   /** A choice of what is checked above it (who speaks in the room), under a field's label, not a group's heading. */
   nested?: boolean | undefined;
+  /** What belongs to an option, set in under it (the setting only that option has). */
+  under?: Partial<Record<K, ReactNode>> | undefined;
 }) {
   const hinted = error === undefined && hint !== undefined;
   return (
@@ -421,7 +424,7 @@ function Choice<K extends string>({
         }
         label={heading}
         multiple={false}
-        items={keys.map((key) => ({ key, label: words(key) }))}
+        items={keys.map((key) => ({ key, label: words(key), nested: under?.[key] }))}
         chosen={[keys.indexOf(value)]}
         onChange={([i]) => {
           const key = keys[i ?? -1];
@@ -847,38 +850,37 @@ function EventForm({
         </Stack>
 
         {hasShownPlace && (
-          <Stack gap="entry-line">
-            <Choice
-              id={fieldId("place_disclosure")}
-              heading={t("events.form.disclosure")}
-              keys={eventPlaceDisclosures}
-              words={(disclosure) => t("events.form.disclosure_choice", { disclosure })}
-              value={draft.disclosure}
-              onChange={(disclosure) => {
-                change({ disclosure });
-              }}
-              error={shown.fields.place_disclosure}
-            />
-            {draft.disclosure === "approved" && (
-              <Stack gap="form-page-field-gap">
-                <CheckField
-                  id={`${id}-attendee_approval`}
-                  name="attendee_approval"
-                  value="automatic"
-                  touch
-                  label={t("events.form.auto_approval")}
-                  describedBy={`${id}-attendee_approval-hint`}
-                  checked={draft.autoApproval}
-                  onChange={(autoApproval) => {
-                    change({ autoApproval });
-                  }}
-                />
-                <Box as="p" id={`${id}-attendee_approval-hint`} text="caption" tone="muted">
-                  {t("events.form.auto_approval_hint")}
-                </Box>
-              </Stack>
-            )}
-          </Stack>
+          <Choice
+            id={fieldId("place_disclosure")}
+            heading={t("events.form.disclosure")}
+            keys={eventPlaceDisclosures}
+            words={(disclosure) => t("events.form.disclosure_choice", { disclosure })}
+            value={draft.disclosure}
+            onChange={(disclosure) => {
+              change({ disclosure });
+            }}
+            error={shown.fields.place_disclosure}
+            under={{
+              // Approving at once is a way of approving: only the approved attendees' choice has it.
+              approved:
+                draft.disclosure === "approved" ? (
+                  <NestedFields>
+                    <CheckField
+                      id={`${id}-attendee_approval`}
+                      name="attendee_approval"
+                      value="automatic"
+                      touch
+                      label={t("events.form.auto_approval")}
+                      hint={t("events.form.auto_approval_hint")}
+                      checked={draft.autoApproval}
+                      onChange={(autoApproval) => {
+                        change({ autoApproval });
+                      }}
+                    />
+                  </NestedFields>
+                ) : undefined,
+            }}
+          />
         )}
 
         {organizer ? (
