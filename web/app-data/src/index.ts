@@ -137,6 +137,7 @@ export {
   type EventCancellation,
   type EventCancelReason,
   type EventCandidate,
+  type EventAttendeeApproval,
   type EventCandidateCreate,
   type EventCreate,
   type EventInvitation,
