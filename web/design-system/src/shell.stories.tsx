@@ -53,6 +53,16 @@ import { dateFormat } from "./zone";
 const wordmark = (fill: string) =>
   `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 24" width="44" height="24"><text x="2" y="19" font-family="system-ui, sans-serif" font-size="21" font-style="italic" font-weight="800" fill="${fill}">my</text></svg>`)}`;
 
+// A server's own wordmark in the text's color of a scheme, drawn in paths: a ring and two strokes over a bar, 1160 by
+// 668 as a server's was (ratio 1.74), or four times as wide as it is tall (`long`), wider than the rail.
+const ownWordmark = (fill: string, long = false) => {
+  const [w, h, width] = long ? [400, 100, 2672] : [174, 100, 1160];
+  const strokes = long
+    ? `<path d="M110 24 V76 M110 24 L140 76 V24 M170 24 V76 H200 M230 24 V76 M230 24 H262 M230 50 H256 M290 24 L320 76 M320 24 L290 76 M350 24 V76 H382"/>`
+    : `<path d="M98 24 L116 76 M124 24 L142 76 M150 24 V76"/>`;
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${width}" height="668"><g fill="none" stroke="${fill}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"><circle cx="50" cy="50" r="28"/>${strokes}</g><circle cx="50" cy="50" r="8" fill="${fill}"/><rect x="88" y="86" width="${w - 96}" height="6" rx="3" fill="${fill}" opacity=".45"/></svg>`)}`;
+};
+
 type Who = "reader" | "staff" | "visitor";
 type At = "/" | "/local" | "/public" | "/notifications" | "/direct" | "/search" | "/@yuki" | "/settings";
 
@@ -63,8 +73,11 @@ type ShellState = {
   /** The timelines the server offers besides home. */
   timelines?: ("local" | "federated")[];
   singleUser?: boolean;
-  /** The server's own logo in place of the wordmark. */
-  logo?: boolean;
+  /**
+   * The server's own logo in place of the wordmark: a square one, or a wordmark with its version for dark, as wide as a
+   * server's was (`wide`) or wider than the rail (`long`).
+   */
+  logo?: boolean | "wide" | "long";
   closure?: boolean;
   connection?: "offline" | "outage";
   call?: boolean;
@@ -612,7 +625,14 @@ function Shell(state: ShellState) {
           label="my.example"
           light={wordmark(color.text.light)}
           dark={wordmark(color.text.dark)}
-          logo={logo ? images.logo : undefined}
+          logo={
+            logo === "wide" || logo === "long"
+              ? ownWordmark(color.text.light, logo === "long")
+              : logo
+                ? images.logo
+                : undefined
+          }
+          logoDark={logo === "wide" || logo === "long" ? ownWordmark(color.text.dark, logo === "long") : undefined}
         />
         {primary}
         {list(side)}
@@ -689,6 +709,8 @@ export const Home: Story = { args: {} };
 export const Staff: Story = { args: { who: "staff", at: "/notifications" } };
 export const TimelinesOff: Story = { args: { timelines: [], at: "/@yuki" } };
 export const SingleUser: Story = { args: { singleUser: true, logo: true } };
+export const WideLogo: Story = { args: { logo: "wide" } };
+export const LongLogo: Story = { args: { logo: "long" } };
 export const SignedOut: Story = {
   args: { who: "visitor", at: "/local", around: "some" },
 };
