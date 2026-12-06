@@ -51,10 +51,6 @@
     "defaultMessage": "未讀",
     "description": "The mark of an unread notification, for assistive technology."
   },
-  "notifications.read_all": {
-    "defaultMessage": "全部標示為已讀",
-    "description": "The button over the notifications that marks every notification read."
-  },
   "notifications.dismiss": {
     "defaultMessage": "關閉通知",
     "description": "The button or menu item at the end of a notification that takes it out of the list for good."

@@ -2,7 +2,7 @@
 
 import { expect, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
-import { renderApp, type AppOptions, type TestApp } from "./test/app";
+import { renderApp, type AppOptions } from "./test/app";
 import { fakeApp } from "./test/server";
 
 test("the address /notifications opens the screen of the reader's notifications, under its title", async () => {
@@ -49,152 +49,25 @@ test("a visitor at the notifications is asked to sign in, in their language", as
   expect(within(main).getByRole("link", { name: "ログイン" }).getAttribute("href")).toBe("/login");
 });
 
-// A notification the reader acts on becomes read, which the feature's tests hold (web/app-features/src/notifications/
-// notifications.dom.test.tsx); here, what the app around the list adds: the navigation's count, the shortcuts' keys,
-// and a hashtag's link, which the app opens. The scenario's notifications, newest first: Hana reacted to, boosted
-// and favourited sam's post, Yuki favourited it, Yuki mentioned sam in three posts, then Marco, Layla, Yuki and Hana
-// followed sam. Unless a test says otherwise, the reader has not read the three newest.
+// What the app around the list adds: a dismissal's notice, and the address a push opens, which the navigation counts.
 
-const everything = { unreadNotifications: 11 } as const;
-
-/** The notifications of sam, with the marker's requests scripted to be counted. */
+/** The notifications of sam. */
 async function inbox(options: AppOptions = {}) {
   const app = await renderApp("/notifications", { viewer: "sam", ...options });
-  const marker = app.fake.script("PUT /notifications/marker");
   const feed = () => within(screen.getByRole("main")).getByRole("feed", { name: "Notifications" });
-  return { app, marker, feed };
+  return { app, feed };
 }
 
 /** The rows of the scenario's notifications that carry something to press: each is found in the feed it is in. */
 const rows = {
   follow: (feed: HTMLElement) => within(feed).getByRole("article", { name: "Marco followed you" }),
-  boost: (feed: HTMLElement) => within(feed).getByRole("article", { name: "Hana 花 boosted your post" }),
-  /** Yuki's mention of sam: a post with its reply, boost, favourite, react and more. */
-  mention: (feed: HTMLElement) => {
-    const row = within(feed)
-      .getAllByRole("article")
-      .find((article) => article.textContent.includes("北側の尾根道です"));
-    if (row === undefined) throw new Error("test: no notification of the mention");
-    return row;
-  },
 };
-
-const unreadMark = (row: HTMLElement) => within(row).queryByRole("img", { name: "Unread" });
 
 /** How many the navigation says are unread: its Notifications link, which the rail and the tab bar both render. */
 const unreadCount = () => {
   const [link] = screen.getAllByRole("link", { name: /^Notifications/ });
   return Number(/(\d+) unread/.exec(link?.textContent ?? "")?.[1] ?? "0");
 };
-
-/** Waits until `row` shows no Unread mark and the navigation counts `unread`. */
-const becomesRead = (row: () => HTMLElement, unread: number) =>
-  waitFor(() => {
-    if (unreadMark(row()) !== null) throw new Error("test: the row still says Unread");
-    if (unreadCount() !== unread) throw new Error(`test: the navigation counts ${String(unreadCount())} unread`);
-  });
-
-/** Sees that `row` is unread still, and the navigation counts `unread`. */
-const staysUnread = (row: HTMLElement, unread: number) => {
-  expect(unreadMark(row)).not.toBeNull();
-  expect(unreadCount()).toBe(unread);
-};
-
-/** The focus on `element`, as a reader's Tab or a script's gives it. */
-const focus = (element: HTMLElement) => {
-  element.focus();
-  expect(document.activeElement).toBe(element);
-};
-
-test("the navigation counts the unread notifications, and a click on the words of one lowers the count", async () => {
-  const { app, feed } = await inbox(everything);
-  expect(unreadCount()).toBe(11);
-
-  await app.user.click(within(rows.boost(feed())).getByText(/^Day 3 of the sourdough/));
-  await becomesRead(() => rows.boost(feed()), 10);
-});
-
-// A link of the row, followed by a pointer and by Enter: the app leaves the list, and the row is read when it is back.
-
-const presses: [string, (app: TestApp) => Promise<void>][] = [
-  ["a pointer", (app) => app.user.click(document.activeElement as HTMLElement)],
-  ["Enter", (app) => app.user.keyboard("{Enter}")],
-];
-
-for (const [how, press] of presses) {
-  test(`following a hashtag in the post of a notification by ${how} reads it`, async () => {
-    const { app, feed } = await inbox(everything);
-    focus(within(rows.boost(feed())).getByRole("link", { name: /baking$/ }));
-    await press(app);
-    await waitFor(() => {
-      expect(app.path()).not.toBe("/notifications");
-    });
-    expect(unreadCount()).toBe(10);
-    await app.back();
-    await becomesRead(() => rows.boost(feed()), 10);
-  });
-}
-
-// A shortcut's key on the focused post that asks something of it.
-
-for (const [key, asks] of [
-  ["r", "reply"],
-  ["b", "boost"],
-  ["f", "favourite"],
-] as const) {
-  test(`the key ${key} on the focused notification asks to ${asks}, and reads it`, async () => {
-    const { app, feed } = await inbox(everything);
-    focus(rows.mention(feed()));
-    await app.user.keyboard(key);
-    await becomesRead(() => rows.mention(feed()), 10);
-  });
-}
-
-test("the key m on the focused notification opens its More menu, and reads it", async () => {
-  const { app, feed } = await inbox(everything);
-  focus(rows.mention(feed()));
-
-  await app.user.keyboard("m");
-
-  expect(await screen.findByRole("menu", { name: "More" })).toBeDefined();
-  await becomesRead(() => rows.mention(feed()), 10);
-});
-
-// The keys of what is not the notification's own do not read it: a new post (n) and the help (?), also on a
-// notification drawn as one line, which declares no shortcut of its own.
-
-for (const [key, opens, dialog] of [
-  ["n", "the composer", "New post"],
-  ["?", "the shortcuts' help", /shortcuts/i],
-] as const) {
-  for (const row of ["mention", "follow"] as const) {
-    test(`the key ${key} on the focused ${row === "mention" ? "mention" : "follow"} opens ${opens}, and does not read it`, async () => {
-      const { app, feed, marker } = await inbox(everything);
-      const focused = rows[row](feed());
-      focus(focused);
-
-      await app.user.keyboard(key);
-
-      expect(await screen.findByRole("dialog", { name: dialog })).toBeDefined();
-      staysUnread(focused, 11);
-      expect(marker.seen).toHaveLength(0);
-    });
-  }
-}
-
-test("moving to the next and the previous notification does not read either", async () => {
-  const { app, feed, marker } = await inbox(everything);
-  const row = rows.mention(feed());
-  focus(row);
-  await app.user.keyboard("j");
-  expect(document.activeElement).not.toBe(row);
-  const next = document.activeElement as HTMLElement;
-  await app.user.keyboard("k");
-  expect(document.activeElement).toBe(row);
-  staysUnread(row, 11);
-  expect(unreadMark(next)).not.toBeNull();
-  expect(marker.seen).toHaveLength(0);
-});
 
 test("a dismissal the server fails brings the notification back with a notice, whose Try again dismisses it for good", async () => {
   const { app, feed } = await inbox({ dismissFails: true });
@@ -225,6 +98,39 @@ test("a dismissal the server fails brings the notification back with a notice, w
   // Kept by the server: the list read again leaves it out.
   const { data: page } = await app.data.api.GET("/notifications");
   expect(page?.items.filter((item) => item.type === "follow" && item.account?.username === "marco")).toHaveLength(0);
+});
+
+// Opening the screen reads what it shows (#3821).
+
+test("opening the notifications reads them: the navigation counts none unread, and each that was unread keeps its mark", async () => {
+  const on = fakeApp({ viewer: "sam" });
+  const marker = on.fake.script("PUT /notifications/marker");
+  const { data: page } = await on.data.api.GET("/notifications");
+  const newest = page?.items[0]?.id ?? "none";
+  const { feed } = await inbox({ on });
+
+  await marker.served();
+  await waitFor(() => {
+    expect(unreadCount()).toBe(0);
+  });
+  expect(marker.seen.map((s) => s.body.last_read_id)).toEqual([newest]);
+  expect(within(feed()).getAllByRole("img", { name: "Unread" })).toHaveLength(3);
+});
+
+test("the address of the Mentions tab reads the mentions alone, and the navigation counts the rest", async () => {
+  // Every notification of sam unread: Yuki's three mentions among eleven.
+  const on = fakeApp({ viewer: "sam", unreadNotifications: 11 });
+  const read = on.fake.script("POST /notifications/{id}/read");
+  const marker = on.fake.script("PUT /notifications/marker");
+  await renderApp("/notifications?tab=mentions", { on });
+
+  await waitFor(() => {
+    expect(read.seen).toHaveLength(3);
+  });
+  await waitFor(() => {
+    expect(unreadCount()).toBe(8);
+  });
+  expect(marker.seen).toHaveLength(0);
 });
 
 // The notification a push or an email opens.

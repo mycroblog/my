@@ -4,14 +4,16 @@
 // it, which each notification's `read` tells. A notification the stream receives goes to the top of each cached list it
 // belongs to and counts as unread; after a break of the stream, the lists and the counts are read again.
 //
-// The reader reads a notification by clicking it or by scrolling it out above the view, newest first, so the newest
-// are read before the older ones under them. The marker moves up to the newest notification below which every one is
-// read: once the reader read the oldest unread one, or all of them. A notification read above an unread one is sent to
-// the server on its own. From the read until the server's answer, it counts as read here, in the list's marks and in
-// the unread count.
+// The notifications' screen reads what its tab shows while the page is visible (useNotificationVisit): when it opens,
+// when the tab changes, when the page shows again, and as the list grows (a page more, a notification the stream
+// brings). Under all, the marker moves to the newest notification; under the mentions, each unread one listed is read.
+// The notifications that were unread when the screen opened keep their mark until it is left. Elsewhere one is read
+// when the reader follows it (the latest beside the main column, the address a push opens). A notification read one by
+// one moves the marker up to the newest below which every one is read, and is sent to the server on its own above an
+// unread one. From the read until the server's answer, it counts as read here, in the marks and in the unread count.
 import { ProblemError, type components } from "@mycroblog/mykit";
-import { useQuery } from "@tanstack/react-query";
-import { useSyncExternalStore } from "react";
+import { hashKey, useQuery } from "@tanstack/react-query";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AppData } from "./app-data";
 import { receiveInteractionRequests } from "./approvals";
 import { receiveFollowRequests } from "./follow-requests";
@@ -231,7 +233,7 @@ function advance(data: AppData, id: string): Promise<void> {
   return store.moving;
 }
 
-/** Counts the notification of `id` as read (acted on, or scrolled out above the view), and tells the server. */
+/** Counts the notification of `id` as read, and tells the server. */
 function readNotification(data: AppData, id: string): Promise<void> {
   const store = storeOf(data);
   const marker = markerOf(data);
@@ -267,15 +269,28 @@ export function readAnnouncementNotifications(data: AppData, id: string): void {
   for (const notification of told) void readNotification(data, notification);
 }
 
-/** Moves the marker to the newest notification the cache holds: every one is read. It rejects with the problem. */
-async function readAllNotifications(data: AppData): Promise<void> {
-  let newest: string | undefined;
-  for (const { queryKey } of lists(data)) {
-    const first = data.queryClient.getQueryData<Pages<NotificationItem>>(queryKey)?.pages[0]?.items[0];
-    if (first !== undefined && newer(first.id, newest)) newest = first.id;
+/**
+ * Reads what the cached list of `filter` holds, after the writes before: under all, the marker moves to its newest
+ * notification; under the mentions, each unread one is read on its own. A failure leaves them unread on the server.
+ */
+function readListed(data: AppData, filter: NotificationFilter): void {
+  const items = (
+    data.queryClient.getQueryData<Pages<NotificationItem>>(notificationsQuery(data, filter).queryKey)?.pages ?? []
+  ).flatMap((page) => page.items);
+  if (filter !== "all") {
+    for (const n of items) if (!n.read) void readNotification(data, n.id);
+    return;
   }
-  if (newest === undefined || !newer(newest, markerOf(data)?.last_read_id)) return;
-  await putMarker(data, newest);
+  const newest = items[0]?.id;
+  if (newest === undefined) return;
+  const store = storeOf(data);
+  store.moving = store.moving
+    .then(async () => {
+      if (newer(newest, markerOf(data)?.last_read_id)) await putMarker(data, newest);
+    })
+    .catch(() => {
+      // The server keeps them unread; the next read moves the marker again.
+    });
 }
 
 // ---- Dismissing ----------------------------------------------------------------------------------------------------
@@ -459,17 +474,15 @@ export function useNotifications(filter: NotificationFilter): PagedList<Notifica
   return { ...list, items, refresh };
 }
 
-/** What the list reads of the marker, and how the reader reads notifications. */
+/** What a list reads of the marker, and how the reader reads a notification by following it. */
 export type NotificationReads = {
   /** Whether the notification of `id` is unread; false until the marker is known. */
   readonly unread: (id: string) => boolean;
-  /** Reads the notification of `id`: the reader acted on it, or it scrolled out above the view. */
+  /** Reads the notification of `id`: the reader followed it. */
   readonly read: (id: string) => void;
-  /** Reads every notification; it resolves once the server moved the marker, and rejects with its problem. */
-  readonly readAll: () => Promise<void>;
 };
 
-/** The read marker as the list shows it. */
+/** The read marker as a list shows it. */
 export function useNotificationReads(): NotificationReads {
   const data = useAppData();
   const seen = useSeen(data);
@@ -479,7 +492,66 @@ export function useNotificationReads(): NotificationReads {
     read: (id) => {
       void readNotification(data, id);
     },
-    readAll: () => readAllNotifications(data),
+  };
+}
+
+const visibility = {
+  subscribe: (listener: () => void) => {
+    document.addEventListener("visibilitychange", listener);
+    return () => {
+      document.removeEventListener("visibilitychange", listener);
+    };
+  },
+  visible: () => document.visibilityState !== "hidden",
+};
+
+/** What was unread when a visit of the notifications' screen began: those past the marker not read on their own. */
+type VisitStart = { readonly last: string | undefined; readonly read: ReadonlySet<string> };
+
+function visitStart(data: AppData): VisitStart | undefined {
+  const marker = markerOf(data);
+  if (marker === undefined) return undefined;
+  const last = marker.last_read_id;
+  const store = storeOf(data);
+  const read = new Set<string>();
+  for (const { queryKey } of lists(data))
+    for (const page of data.queryClient.getQueryData<Pages<NotificationItem>>(queryKey)?.pages ?? [])
+      for (const n of page.items) if (newer(n.id, last) && (n.read || store.seen.has(n.id))) read.add(n.id);
+  return { last, read };
+}
+
+/** A visit of the notifications' screen: which notifications show the unread mark in it. */
+export type NotificationVisit = {
+  /**
+   * Whether the notification of `id` shows the unread mark: it was unread when the visit began, or it came since.
+   * False until the marker is known.
+   */
+  readonly marked: (id: string) => boolean;
+};
+
+/**
+ * One visit of the notifications' screen, from its mount to its unmount, showing the tab of `filter`: while the page is
+ * visible, it reads what the tab lists, now and as the list changes (see the top of this file).
+ */
+export function useNotificationVisit(filter: NotificationFilter): NotificationVisit {
+  const data = useAppData();
+  const marker = useQuery(notificationMarkerQuery(data)).data;
+  const visible = useSyncExternalStore(visibility.subscribe, visibility.visible, () => true);
+  const [start, setStart] = useState(() => visitStart(data));
+  // The marker was not known when the screen opened: the visit begins once it is.
+  if (start === undefined && marker !== undefined) setStart(visitStart(data));
+  const begun = start !== undefined;
+  useEffect(() => {
+    if (!begun || !visible) return;
+    const hash = hashKey(notificationsQuery(data, filter).queryKey);
+    readListed(data, filter);
+    return data.queryClient.getQueryCache().subscribe((event) => {
+      if (event.type === "updated" && event.action.type === "success" && event.query.queryHash === hash)
+        readListed(data, filter);
+    });
+  }, [data, filter, begun, visible]);
+  return {
+    marked: (id) => start !== undefined && newer(id, start.last) && !start.read.has(id),
   };
 }
 

@@ -90,7 +90,6 @@ export {
   CaptionName,
   Embed,
   Entry,
-  HeardActions,
   LivePart,
   Stamp,
   type BylineProps,

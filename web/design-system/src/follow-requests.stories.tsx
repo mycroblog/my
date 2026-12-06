@@ -14,7 +14,6 @@ import { Avatar } from "./avatar";
 import { Button, TextButton } from "./button";
 import { Entry } from "./entry";
 import { FeedNotice } from "./feed";
-import { IconButton } from "./icon-button";
 import { AccountRow, BackButton, NoticeLine, OpenRow, ScreenStack, ScreenTitle, StateText, TabRow } from "./list";
 import { PreviewItems } from "./preview";
 import { ago, images } from "./samples";
@@ -31,7 +30,6 @@ const words = {
     all: "All",
     mentions: "Mentions",
     filters: "Show",
-    readAll: "Mark all as read",
     requests: "Follow requests",
     requestsCount: (n: number) => `${String(n)} follow ${n === 1 ? "request" : "requests"}`,
     waitingCount: (n: number) => `${String(n)} waiting for your approval`,
@@ -53,7 +51,6 @@ const words = {
     all: "すべて",
     mentions: "メンション",
     filters: "表示",
-    readAll: "すべて既読にする",
     requests: "フォローリクエスト",
     requestsCount: (n: number) => `フォローリクエスト ${String(n)}件`,
     waitingCount: (n: number) => `承認待ち ${String(n)}件`,
@@ -118,7 +115,6 @@ function InNotifications() {
           ]}
           current={tab}
           onChange={setTab}
-          end={<IconButton icon="read" label={w.readAll} />}
         >
           <ScreenStack>
             <div>

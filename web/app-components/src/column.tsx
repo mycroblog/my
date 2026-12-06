@@ -139,7 +139,7 @@ export type ListColumnProps<T> = Omit<ColumnTimeline, "statuses"> & {
   words?: ListWords | undefined;
   /** What the column says when the list is empty, with the feature's next action; a plain line of `words` by default. */
   empty?: ReactNode;
-} & Pick<FeedProps, "onTopChange" | "onReaderChange" | "newItems" | "onPassed" | "onEntryClick">;
+} & Pick<FeedProps, "onTopChange" | "onReaderChange" | "newItems" | "onEntryClick">;
 
 /**
  * A list's column: its entries in a feed, as a timeline's column shows its posts, with the same notices of loading,
