@@ -65,7 +65,8 @@ Choose "New event" on the list of events. The editor asks for:
   yours. An event lasts at most 7 days and starts within a year. To let people choose the date, pick "Ask people to
   answer candidate dates" and enter up to 20 candidates instead, each with its start and end.
 - **Places**: "Meet in person" (a name, an address, and an optional map link) and "Online link" (a name and a URL),
-  and **Who sees the place and the link**: "Only the attendees you approve" or "Everyone who sees the event". When
+  and **Who sees the place and the link**: "Only the attendees you approve" (where "Approve everyone who answers going or maybe" approves them as they
+  answer) or "Everyone who sees the event". When
   voice chat is on and you can start rooms, "Voice chat room" opens a room for the event at its start, with **Who can
   speak without asking**.
 - **Who sees the event**: everyone on this server, the organizer's followers, the people the organizer follows, mutual
