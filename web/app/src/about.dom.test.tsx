@@ -142,7 +142,7 @@ test("the about page opens a document, which leads back to it", async () => {
   await app.user.click(main().getByRole("link", { name: "Terms of service" }));
   await app.arrived("/about/terms");
   expect(await main().findByRole("heading", { level: 2, name: "Terms of service" })).toBeDefined();
-  expect(app.title()).toBe("Terms of service");
+  expect(app.title()).toBe("Terms of service | mycroblog demo");
   await app.user.click(main().getByRole("button", { name: "About this server" }));
   await app.arrived("/about");
   expect(await main().findByRole("region", { name: "Server" })).toBeDefined();
@@ -159,7 +159,7 @@ for (const [path, title, says] of [
       const heading = await main().findByRole("heading", { level: 2, name: title });
       expect(heading.parentElement?.textContent).toContain("Last revised");
       expect(main().getByRole("heading", { level: 1 }).textContent).toBe(title);
-      expect(app.title()).toBe(title);
+      expect(app.title()).toBe(`${title} | mycroblog demo`);
     });
   }
 }
@@ -208,7 +208,7 @@ test("the about page leads to the link card crawler's page, which leads back", a
   await app.user.click(main().getByRole("link", { name: "What that crawler does, and how a website refuses it" }));
   await app.arrived("/about/crawler");
   expect(await main().findByRole("heading", { level: 2, name: "Link card crawler" })).toBeDefined();
-  expect(app.title()).toBe("Link card crawler");
+  expect(app.title()).toBe("Link card crawler | mycroblog demo");
   await app.user.click(main().getByRole("button", { name: "About this server" }));
   await app.arrived("/about");
 });

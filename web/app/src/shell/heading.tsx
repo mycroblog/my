@@ -6,14 +6,16 @@
 import { focusFrameHeading, FrameHeading } from "@my/design-system";
 import { useEffect, useRef } from "react";
 import { useShownScreen } from "./screen";
+import { useDocumentTitle } from "./title";
 
 const headingId = "screen-heading";
 
-/** The screen's h1, for assistive technology (the navigation shows where the reader is), and the document's title. */
+/**
+ * The screen's h1, for assistive technology (the navigation shows where the reader is), and the document's title, with
+ * the server's name.
+ */
 export function ScreenHeading({ children }: { children: string }) {
-  useEffect(() => {
-    document.title = children;
-  }, [children]);
+  useDocumentTitle(children);
   return <FrameHeading id={headingId}>{children}</FrameHeading>;
 }
 

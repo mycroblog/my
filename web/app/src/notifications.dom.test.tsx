@@ -8,7 +8,8 @@ import { fakeApp } from "./test/server";
 test("the address /notifications opens the screen of the reader's notifications, under its title", async () => {
   const app = await renderApp("/notifications", { viewer: "sam" });
 
-  expect(app.title()).toBe("Notifications");
+  // The tab names the server after the screen.
+  expect(app.title()).toBe("Notifications | mycroblog demo");
   const main = screen.getByRole("main");
   expect(within(main).getByRole("heading", { level: 1, name: "Notifications" })).toBeDefined();
   expect(within(main).getByRole("feed", { name: "Notifications" })).toBeDefined();
@@ -22,12 +23,12 @@ test("a notification's line leads to what it tells of, where the screen's headin
 
   const heading = await within(screen.getByRole("main")).findByRole("heading", { level: 1, name: /^Yuki 雪/ });
   expect(app.path()).toBe("/@yuki");
-  expect(app.title()).toBe(heading.textContent);
+  expect(app.title()).toBe(`${heading.textContent} | mycroblog demo`);
   expect(app.focused()).toBe(heading);
 
   await app.back();
   expect(app.path()).toBe("/notifications");
-  expect(app.title()).toBe("Notifications");
+  expect(app.title()).toBe("Notifications | mycroblog demo");
 });
 
 test("a visitor at the address a push opens is asked to sign in, and the link comes back to that address", async () => {

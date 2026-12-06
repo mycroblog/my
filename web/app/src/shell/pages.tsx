@@ -20,11 +20,12 @@ import {
   useTimeZone,
   type FormPageServer,
 } from "@my/design-system";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import wordmarkDark from "../../../brand/Wordmark-DarkBg.svg";
 import wordmarkLight from "../../../brand/Wordmark-Primary-Color.svg";
 import { useStrings } from "../locale";
 import { SignOutConfirm } from "../sign-out";
+import { useDocumentTitle } from "./title";
 
 /** The built-in wordmark, for light and dark, which a page of its own shows for a server without a logo. */
 export const wordmark = { light: wordmarkLight, dark: wordmarkDark };
@@ -53,13 +54,6 @@ export function PageFooter({ statusPage }: { statusPage: string | undefined }) {
   );
 }
 
-/** Names the document after the page's title. */
-function useTitle(title: string) {
-  useEffect(() => {
-    document.title = title;
-  }, [title]);
-}
-
 /**
  * The page of the server's maintenance, in place of every screen. The server reads no database while it is under
  * maintenance (ADR-0088 §10), so the page shows nothing of it but what its maintenance problem says: no name, no logo,
@@ -71,7 +65,7 @@ export function MaintenancePage({ maintenance }: { maintenance: Maintenance }) {
   const timeZone = useTimeZone();
   const statusPage = useStatusPageUrl();
   const title = t("app.maintenance_title");
-  useTitle(title);
+  useDocumentTitle(title);
   const until =
     maintenance.until === undefined
       ? undefined
