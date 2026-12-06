@@ -6,7 +6,7 @@
 // mark; a single choice among a few short options side by side, as segments (a period, an amount); and a share of a
 // whole as a bar. Every word is the caller's.
 
-import { useId, type ReactElement, type ReactNode, type Ref } from "react";
+import { Fragment, useId, type ReactElement, type ReactNode, type Ref } from "react";
 import { tv } from "tailwind-variants/lite";
 import { FieldError } from "./form-page";
 import { IconButton } from "./icon-button";
@@ -29,6 +29,9 @@ const choice = tv({
     // Over the whole of its row and not drawn: a press or a click anywhere on the option lands on the control itself.
     input: "cursor-pointer opacity-0 disabled:cursor-default",
     label: "[overflow-wrap:anywhere]",
+    // What belongs to an option, under it: starting where its mark does, in its words' size, the room under it as
+    // tight as an option's own.
+    nested: "px-poll-option-inline pb-control-form-line text-body text-text",
     // An option as it is written: its text on the surface it stands on, the ring around it on focus; its line is as
     // tall as the field, which cuts what reaches under a shorter line (the tail of a g).
     field: [
@@ -103,8 +106,16 @@ function MarkPlace({ children }: { children: ReactNode }) {
   );
 }
 
-/** One option open to a choice; `ref` that of its input, for a list that grows under Show more (`useAddedFocus`). */
-export type ChoiceItem = { key: string; label: ReactNode; ref?: Ref<HTMLInputElement> | undefined };
+/**
+ * One option open to a choice; `ref` that of its input, for a list that grows under Show more (`useAddedFocus`);
+ * `nested`, what belongs to it, right under it (a setting that only it has: `NestedFields`).
+ */
+export type ChoiceItem = {
+  key: string;
+  label: ReactNode;
+  ref?: Ref<HTMLInputElement> | undefined;
+  nested?: ReactNode;
+};
 
 /**
  * The options open to a choice, named `label`: a radio or a checkbox each, as a pressable row headed by its mark;
@@ -145,40 +156,42 @@ export function ChoiceList({
       {items.map((item, i) => {
         const on = chosen.includes(i);
         return (
-          <Row
-            key={item.key}
-            as="label"
-            anchor="isolate"
-            align="start"
-            gap="entry-caption"
-            className={s.row()}
-            data-pressed={(!disabled && preview[item.key] === "pressed") || undefined}
-          >
-            <Pin
-              cover
-              full="both"
-              as={
-                <input
-                  ref={item.ref}
-                  className={s.input()}
-                  type={multiple ? "checkbox" : "radio"}
-                  name={name}
-                  checked={on}
-                  disabled={disabled}
-                  onChange={() => {
-                    if (!multiple) onChange([i]);
-                    else onChange(on ? chosen.filter((c) => c !== i) : [...chosen, i].sort((a, b) => a - b));
-                  }}
-                />
-              }
-            />
-            <MarkPlace>
-              <ChoiceMark multiple={multiple} on={on} />
-            </MarkPlace>
-            <Box as="span" grow className={s.label()} dir="auto">
-              {item.label}
-            </Box>
-          </Row>
+          <Fragment key={item.key}>
+            <Row
+              as="label"
+              anchor="isolate"
+              align="start"
+              gap="entry-caption"
+              className={s.row()}
+              data-pressed={(!disabled && preview[item.key] === "pressed") || undefined}
+            >
+              <Pin
+                cover
+                full="both"
+                as={
+                  <input
+                    ref={item.ref}
+                    className={s.input()}
+                    type={multiple ? "checkbox" : "radio"}
+                    name={name}
+                    checked={on}
+                    disabled={disabled}
+                    onChange={() => {
+                      if (!multiple) onChange([i]);
+                      else onChange(on ? chosen.filter((c) => c !== i) : [...chosen, i].sort((a, b) => a - b));
+                    }}
+                  />
+                }
+              />
+              <MarkPlace>
+                <ChoiceMark multiple={multiple} on={on} />
+              </MarkPlace>
+              <Box as="span" grow className={s.label()} dir="auto">
+                {item.label}
+              </Box>
+            </Row>
+            {item.nested !== undefined && <Box className={s.nested()}>{item.nested}</Box>}
+          </Fragment>
         );
       })}
     </Stack>

@@ -97,7 +97,7 @@ func (q *Queries) EraseGatheringRevision(ctx context.Context, id string) error {
 const getGathering = `-- name: GetGathering :one
 SELECT g.id, g.organizer_account_id, g.created_at,
   h.revision_id, CAST(COALESCE(h.confirmation_id, '') AS TEXT) AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
-  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.revised_by_account_id, v.revised_at,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
   CAST(COALESCE(c.confirmed_by_account_id, '') AS TEXT) AS confirmed_by_account_id, CAST(COALESCE(c.confirmed_at, 0) AS INTEGER) AS confirmed_at,
   x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
   (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
@@ -126,6 +126,7 @@ type GetGatheringRow struct {
 	PlaceDisclosure      string
 	Capacity             int64
 	BoardWriters         string
+	AttendeeApproval     string
 	RevisedByAccountID   string
 	RevisedAt            int64
 	ConfirmedByAccountID string
@@ -160,6 +161,7 @@ func (q *Queries) GetGathering(ctx context.Context, id string) (GetGatheringRow,
 		&i.PlaceDisclosure,
 		&i.Capacity,
 		&i.BoardWriters,
+		&i.AttendeeApproval,
 		&i.RevisedByAccountID,
 		&i.RevisedAt,
 		&i.ConfirmedByAccountID,
@@ -467,8 +469,8 @@ func (q *Queries) InsertGatheringRSVPApproval(ctx context.Context, arg InsertGat
 }
 
 const insertGatheringRevision = `-- name: InsertGatheringRevision :exec
-INSERT INTO gathering_revisions (id, gathering_id, title, description, visibility, time_zone, place_disclosure, capacity, board_writers, revised_by_account_id, revised_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+INSERT INTO gathering_revisions (id, gathering_id, title, description, visibility, time_zone, place_disclosure, capacity, board_writers, attendee_approval, revised_by_account_id, revised_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
 `
 
 type InsertGatheringRevisionParams struct {
@@ -481,6 +483,7 @@ type InsertGatheringRevisionParams struct {
 	PlaceDisclosure    string
 	Capacity           int64
 	BoardWriters       string
+	AttendeeApproval   string
 	RevisedByAccountID string
 	RevisedAt          int64
 }
@@ -496,6 +499,7 @@ func (q *Queries) InsertGatheringRevision(ctx context.Context, arg InsertGatheri
 		arg.PlaceDisclosure,
 		arg.Capacity,
 		arg.BoardWriters,
+		arg.AttendeeApproval,
 		arg.RevisedByAccountID,
 		arg.RevisedAt,
 	)
@@ -553,6 +557,50 @@ func (q *Queries) InsertGatheringScheduleConfirmation(ctx context.Context, arg I
 		arg.ConfirmedAt,
 	)
 	return err
+}
+
+const listApprovableGatheringAttendees = `-- name: ListApprovableGatheringAttendees :many
+SELECT t.account_id FROM gathering_attendees t
+WHERE t.gathering_id = ?1 AND t.answer IN ('going', 'maybe') AND t.approved = 0
+  AND (CAST(?2 AS TEXT) = '' OR t.account_id = CAST(?2 AS TEXT))
+  AND NOT EXISTS (
+    SELECT 1 FROM gathering_rsvp_approvals a
+    WHERE a.id = (
+      SELECT a2.id FROM gathering_rsvp_approvals a2 WHERE a2.gathering_id = t.gathering_id AND a2.account_id = t.account_id ORDER BY a2.id DESC LIMIT 1
+    ) AND a.change = 'revoked'
+  )
+ORDER BY t.rsvp_id
+`
+
+type ListApprovableGatheringAttendeesParams struct {
+	GatheringID string
+	AccountID   string
+}
+
+// ListApprovableGatheringAttendees returns the accounts of the attendees of an event who answer
+// going or maybe, are not approved, and whose newest approval change is not a revocation, in the
+// order of their answers; only account_id unless it is empty.
+func (q *Queries) ListApprovableGatheringAttendees(ctx context.Context, arg ListApprovableGatheringAttendeesParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listApprovableGatheringAttendees, arg.GatheringID, arg.AccountID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var account_id string
+		if err := rows.Scan(&account_id); err != nil {
+			return nil, err
+		}
+		items = append(items, account_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const listGatheringAttendees = `-- name: ListGatheringAttendees :many
@@ -810,7 +858,7 @@ func (q *Queries) ListGatheringViewerFacts(ctx context.Context, arg ListGatherin
 const listUpcomingGatherings = `-- name: ListUpcomingGatherings :many
 SELECT g.id, g.organizer_account_id, g.created_at,
   h.revision_id, CAST(COALESCE(h.confirmation_id, '') AS TEXT) AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
-  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.revised_by_account_id, v.revised_at,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
   CAST(COALESCE(c.confirmed_by_account_id, '') AS TEXT) AS confirmed_by_account_id, CAST(COALESCE(c.confirmed_at, 0) AS INTEGER) AS confirmed_at,
   x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
   (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
@@ -850,6 +898,7 @@ type ListUpcomingGatheringsRow struct {
 	PlaceDisclosure      string
 	Capacity             int64
 	BoardWriters         string
+	AttendeeApproval     string
 	RevisedByAccountID   string
 	RevisedAt            int64
 	ConfirmedByAccountID string
@@ -895,6 +944,7 @@ func (q *Queries) ListUpcomingGatherings(ctx context.Context, arg ListUpcomingGa
 			&i.PlaceDisclosure,
 			&i.Capacity,
 			&i.BoardWriters,
+			&i.AttendeeApproval,
 			&i.RevisedByAccountID,
 			&i.RevisedAt,
 			&i.ConfirmedByAccountID,

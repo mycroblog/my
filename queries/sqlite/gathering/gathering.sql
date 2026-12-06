@@ -6,8 +6,8 @@
 INSERT INTO gatherings (id, organizer_account_id, created_at) VALUES (?, ?, ?);
 
 -- name: InsertGatheringRevision :exec
-INSERT INTO gathering_revisions (id, gathering_id, title, description, visibility, time_zone, place_disclosure, capacity, board_writers, revised_by_account_id, revised_at)
-VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+INSERT INTO gathering_revisions (id, gathering_id, title, description, visibility, time_zone, place_disclosure, capacity, board_writers, attendee_approval, revised_by_account_id, revised_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
 -- name: InsertGatheringRevisionPlace :exec
 INSERT INTO gathering_revision_places (revision_id, position, kind, name, address, url, speakers) VALUES (?, ?, ?, ?, ?, ?, ?);
@@ -43,7 +43,7 @@ ON CONFLICT (gathering_id) DO NOTHING;
 -- name: GetGathering :one
 SELECT g.id, g.organizer_account_id, g.created_at,
   h.revision_id, CAST(COALESCE(h.confirmation_id, '') AS TEXT) AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
-  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.revised_by_account_id, v.revised_at,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
   CAST(COALESCE(c.confirmed_by_account_id, '') AS TEXT) AS confirmed_by_account_id, CAST(COALESCE(c.confirmed_at, 0) AS INTEGER) AS confirmed_at,
   x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
   (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
@@ -60,7 +60,7 @@ WHERE g.id = ?;
 -- name: ListUpcomingGatherings :many
 SELECT g.id, g.organizer_account_id, g.created_at,
   h.revision_id, CAST(COALESCE(h.confirmation_id, '') AS TEXT) AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
-  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.revised_by_account_id, v.revised_at,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
   CAST(COALESCE(c.confirmed_by_account_id, '') AS TEXT) AS confirmed_by_account_id, CAST(COALESCE(c.confirmed_at, 0) AS INTEGER) AS confirmed_at,
   x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
   (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
@@ -98,6 +98,21 @@ SELECT gathering_id, account_id, rsvp_id, answer, approved FROM gathering_attend
 WHERE gathering_id = sqlc.arg(gathering_id) AND answer IN ('going', 'maybe') AND rsvp_id > CAST(sqlc.arg(after_id) AS TEXT)
 ORDER BY rsvp_id
 LIMIT sqlc.arg(row_limit);
+
+-- ListApprovableGatheringAttendees returns the accounts of the attendees of an event who answer
+-- going or maybe, are not approved, and whose newest approval change is not a revocation, in the
+-- order of their answers; only account_id unless it is empty.
+-- name: ListApprovableGatheringAttendees :many
+SELECT t.account_id FROM gathering_attendees t
+WHERE t.gathering_id = sqlc.arg(gathering_id) AND t.answer IN ('going', 'maybe') AND t.approved = 0
+  AND (CAST(sqlc.arg(account_id) AS TEXT) = '' OR t.account_id = CAST(sqlc.arg(account_id) AS TEXT))
+  AND NOT EXISTS (
+    SELECT 1 FROM gathering_rsvp_approvals a
+    WHERE a.id = (
+      SELECT a2.id FROM gathering_rsvp_approvals a2 WHERE a2.gathering_id = t.gathering_id AND a2.account_id = t.account_id ORDER BY a2.id DESC LIMIT 1
+    ) AND a.change = 'revoked'
+  )
+ORDER BY t.rsvp_id;
 
 -- GetGatheringInvitation returns the invitation of an account to an event and whether it was
 -- revoked.

@@ -5,7 +5,7 @@ description: |
   places that the user sees: `hidden_places` lists the kinds of the others, whose details never
   reach the client.
 type: object
-required: [id, organizer, coorganizers, title, description, visibility, time_zone, place_disclosure, capacity, board_writers, places, hidden_places, starts_at, ends_at, state, going_count, created_at, revised_at, revision_count, viewer]
+required: [id, organizer, coorganizers, title, description, visibility, time_zone, place_disclosure, capacity, board_writers, attendee_approval, places, hidden_places, starts_at, ends_at, state, going_count, created_at, revised_at, revision_count, viewer]
 properties:
   id:
     $ref: ./Id.yaml
@@ -39,6 +39,8 @@ properties:
     type: integer
   board_writers:
     $ref: ./EventBoardWriters.yaml
+  attendee_approval:
+    $ref: ./EventAttendeeApproval.yaml
   places:
     type: array
     items:

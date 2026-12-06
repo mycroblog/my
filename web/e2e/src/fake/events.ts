@@ -35,6 +35,8 @@ export type FakeEventPlan = ServerEventPlan & {
   readonly coorganizers?: readonly string[];
   readonly visibility?: Schema<"EventVisibility">;
   readonly placeDisclosure?: Schema<"EventPlaceDisclosure">;
+  /** How those who answer going or maybe are approved; the server's default (`manual`) without one. */
+  readonly attendeeApproval?: Schema<"EventAttendeeApproval">;
   readonly capacity?: number;
   readonly places?: readonly Place[];
   readonly candidates?: readonly Slot[];
@@ -348,6 +350,7 @@ type Held = {
   visibility: Schema<"EventVisibility">;
   timeZone: string;
   placeDisclosure: Schema<"EventPlaceDisclosure">;
+  attendeeApproval: Schema<"EventAttendeeApproval">;
   capacity: number;
   boardWriters: Schema<"EventBoardWriters">;
   places: Place[];
@@ -359,6 +362,8 @@ type Held = {
   confirmed: string | undefined;
   /** The answers to the event, in the order they were last given. */
   rsvps: { by: string; answer: Answer; approved: boolean }[];
+  /** The usernames whose approval an organizer removed last: automatic approval leaves them unapproved (§6). */
+  readonly revoked: Set<string>;
   readonly invitations: { id: string; by: string; invitedBy: string; at: number; revoked: boolean }[];
   cancellation: Schema<"EventCancellation"> | undefined;
   readonly createdAt: number;
@@ -468,6 +473,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       visibility: plan.visibility ?? "public",
       timeZone: plan.timeZone,
       placeDisclosure: plan.placeDisclosure ?? "approved",
+      attendeeApproval: plan.attendeeApproval ?? "manual",
       capacity: plan.capacity ?? 0,
       boardWriters: plan.boardWriters ?? "coorganizers",
       places,
@@ -475,6 +481,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       candidates,
       votes,
       confirmed: undefined,
+      revoked: new Set(),
       rsvps: (plan.attendees ?? [])
         .filter((a) => c.accountOf(a.by) !== undefined)
         .map((a) => ({ by: a.by, answer: a.answer, approved: a.approved === true && a.answer !== "declined" })),
@@ -588,6 +595,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       visibility: e.visibility,
       time_zone: e.timeZone,
       place_disclosure: e.placeDisclosure,
+      attendee_approval: e.attendeeApproval,
       capacity: e.capacity,
       board_writers: e.boardWriters,
       places: e.places.filter((p) => seesPlace(e, p)).map((p) => ({ ...p })),
@@ -665,6 +673,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
     visibility: string;
     timeZone: string;
     placeDisclosure: string;
+    attendeeApproval: string;
     capacity: number;
     places: readonly Place[];
   }): Refusal | null => {
@@ -674,6 +683,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       return invalid("visibility");
     if (!knownZone(s.timeZone)) return invalid("time_zone");
     if (!["approved", "viewers"].includes(s.placeDisclosure)) return invalid("place_disclosure");
+    if (!["manual", "automatic"].includes(s.attendeeApproval)) return invalid("attendee_approval");
     if (!Number.isInteger(s.capacity) || s.capacity < 0 || s.capacity > 10_000) return invalid("capacity");
     const kinds = s.places.map((p) => p.kind);
     const valid = (p: Place) => {
@@ -799,6 +809,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
         visibility: body.visibility ?? "public",
         timeZone: body.time_zone ?? "UTC",
         placeDisclosure: body.place_disclosure ?? "approved",
+        attendeeApproval: body.attendee_approval ?? "manual",
         capacity: body.capacity ?? 0,
         places: (body.places ?? []).map(placeIn),
       };
@@ -847,6 +858,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
         votes: new Map(),
         confirmed: undefined,
         rsvps: [],
+        revoked: new Set(),
         invitations: [],
         cancellation: undefined,
         createdAt: now,
@@ -876,6 +888,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
         visibility: body.visibility ?? e.visibility,
         timeZone: body.time_zone ?? e.timeZone,
         placeDisclosure: body.place_disclosure ?? e.placeDisclosure,
+        attendeeApproval: body.attendee_approval ?? e.attendeeApproval,
         capacity: body.capacity ?? e.capacity,
         places: body.places === undefined ? e.places : body.places.map(placeIn),
       };
@@ -891,6 +904,9 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
         return refused(422, "event-voice-unavailable", "The event cannot be held in a voice chat room");
       // A voice place kept keeps what came of its room.
       const room = e.places.find((p) => p.kind === "voice");
+      // Turning automatic approval on approves those going or maybe now; turning it off keeps every approval (§6).
+      if (settings.attendeeApproval === "automatic" && e.attendeeApproval !== "automatic")
+        for (const r of e.rsvps) if (r.answer !== "declined" && !e.revoked.has(r.by)) r.approved = true;
       Object.assign(e, settings);
       e.places = settings.places.map((p) =>
         p.kind === "voice" && room !== undefined
@@ -935,7 +951,13 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
         return refused(409, "event-full", "The event is full");
       e.rsvps = [
         ...e.rsvps.filter((r) => r.by !== viewer),
-        { by: viewer, answer: body.answer, approved: body.answer !== "declined" && before?.approved === true },
+        {
+          by: viewer,
+          answer: body.answer,
+          approved:
+            body.answer !== "declined" &&
+            (before?.approved === true || (e.attendeeApproval === "automatic" && !e.revoked.has(viewer))),
+        },
       ];
       return ok(e);
     },
@@ -954,6 +976,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       if (r === undefined || r.answer === "declined")
         return refused(422, "event-not-attending", "This account does not attend the event");
       r.approved = true;
+      e.revoked.delete(r.by);
       return { status: 200, body: attendeeShown(e, r) };
     },
     "DELETE /events/{id}/attendees/{account_id}/approval": ({ params }) => {
@@ -964,6 +987,7 @@ export function eventHandlers(c: EventContext): { handlers: Handlers; events: Fa
       const r = u === undefined ? undefined : rsvpOf(e, u);
       if (r === undefined) return c.notFound();
       r.approved = false;
+      e.revoked.add(r.by);
       return { status: 200, body: attendeeShown(e, r) };
     },
     "GET /events/{id}/calendar.ics": ({ params }) => {

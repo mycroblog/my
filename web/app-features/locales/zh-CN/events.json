@@ -619,10 +619,6 @@
     "defaultMessage": "{approved, select, yes {批准} other {撤销批准}}",
     "description": "An item of the menu an organizer opens on an attendee going or maybe: approved is yes (approves them) or other (takes the approval back)."
   },
-  "events.approval.about": {
-    "defaultMessage": "之后对方就能看到线下和线上的地点。",
-    "description": "Under Approve in an attendee's menu: what the approval changes for them."
-  },
   "events.approval.approved": {
     "defaultMessage": "已批准",
     "description": "Beside an attendee of an event, for its organizers, once an organizer approved them."

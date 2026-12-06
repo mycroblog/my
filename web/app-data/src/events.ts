@@ -46,6 +46,8 @@ export type EventInvitation = Schemas["EventInvitation"];
 export type EventPlace = Schemas["EventPlace"];
 /** The kind of a place. */
 export type EventPlaceKind = Schemas["EventPlaceKind"];
+/** Whether those who answer going or maybe are approved by the organizers, or at once. */
+export type EventAttendeeApproval = Schemas["EventAttendeeApproval"];
 /** Who sees the in-person and URL places: the approved attendees only, or everyone who sees the event. */
 export type EventPlaceDisclosure = Schemas["EventPlaceDisclosure"];
 /** The reader's reminders of the events they answered going or maybe. */

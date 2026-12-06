@@ -29,6 +29,10 @@ properties:
     description: Who posts on the event's board; `coorganizers` when omitted.
     allOf:
       - $ref: ./EventBoardWriters.yaml
+  attendee_approval:
+    description: How the attendees are approved; `manual` when omitted.
+    allOf:
+      - $ref: ./EventAttendeeApproval.yaml
   places:
     description: Up to 3 places, one of each kind.
     type: array

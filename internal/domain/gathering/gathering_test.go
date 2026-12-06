@@ -138,6 +138,7 @@ func validSettings() gathering.Settings {
 	return gathering.Settings{
 		Title: "Picnic", Visibility: gathering.VisibilityPublic, TimeZone: "Asia/Tokyo",
 		PlaceDisclosure: gathering.DisclosureApproved, BoardWriters: gathering.BoardWritersCoorganizers,
+		AttendeeApproval: gathering.AttendeeApprovalManual,
 		Places: []gathering.Place{
 			{Kind: gathering.PlacePhysical, Name: "Park", Address: "1-1 Chiyoda", URL: "https://maps.example/park"},
 			{Kind: gathering.PlaceURL, Name: "Stream", URL: "http://stream.example/live"},
@@ -178,6 +179,7 @@ func TestSettingsValidate(t *testing.T) {
 		{"voice with a name", func(s *gathering.Settings) { s.Places[2].Name = "Room" }, gathering.FieldPlaces},
 		{"long address", func(s *gathering.Settings) { s.Places[0].Address = strings.Repeat("a", 501) }, gathering.FieldPlaces},
 		{"unknown kind", func(s *gathering.Settings) { s.Places[0].Kind = "boat" }, gathering.FieldPlaces},
+		{"attendee approval", func(s *gathering.Settings) { s.AttendeeApproval = "auto" }, gathering.FieldAttendeeApproval},
 	} {
 		s := validSettings()
 		s.Places = append([]gathering.Place{}, s.Places...)
@@ -186,6 +188,26 @@ func TestSettingsValidate(t *testing.T) {
 		if err := s.Validate(count); !errors.As(err, &se) || se.Field != tc.field {
 			t.Errorf("%s: Validate = %v, want the field %s", tc.name, err, tc.field)
 		}
+	}
+}
+
+// TestAttendeeApproval checks the values of attendee_approval: manual, the default, and automatic
+// (ADR-0161 §6).
+func TestAttendeeApproval(t *testing.T) {
+	if gathering.DefaultAttendeeApproval != gathering.AttendeeApprovalManual {
+		t.Errorf("DefaultAttendeeApproval = %q, want manual", gathering.DefaultAttendeeApproval)
+	}
+	for a, want := range map[gathering.AttendeeApproval]bool{
+		gathering.AttendeeApprovalManual: true, gathering.AttendeeApprovalAutomatic: true, "": false, "auto": false, "Manual": false,
+	} {
+		if got := a.Valid(); got != want {
+			t.Errorf("AttendeeApproval(%q).Valid() = %v, want %v", a, got, want)
+		}
+	}
+	s := validSettings()
+	s.AttendeeApproval = gathering.AttendeeApprovalAutomatic
+	if err := s.Validate(count); err != nil {
+		t.Errorf("Validate with automatic = %v", err)
 	}
 }
 

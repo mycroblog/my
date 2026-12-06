@@ -255,6 +255,10 @@ type Repository interface {
 	// Attendees returns at most limit attendees of an event who answer going or maybe, in the
 	// order of their answers, after the answer afterRSVPID unless it is "".
 	Attendees(ctx context.Context, tx uow.Tx, gatheringID, afterRSVPID string, limit int) ([]Attendee, error)
+	// ApprovableAttendees returns the accounts of the attendees of an event who answer going or
+	// maybe, are not approved, and whose newest approval change is not a revocation, in the order
+	// of their answers; only accountID unless it is "".
+	ApprovableAttendees(ctx context.Context, tx uow.Tx, gatheringID, accountID string) ([]string, error)
 	// FindInvitation returns the invitation of an account to an event; ErrNotFound without one.
 	FindInvitation(ctx context.Context, tx uow.Tx, gatheringID, accountID string) (InvitationRecord, error)
 	// Invitations returns at most limit invitations of an event that were not revoked, in the

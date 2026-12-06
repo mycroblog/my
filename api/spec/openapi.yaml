@@ -1958,6 +1958,8 @@ components:
       $ref: ./components/schemas/EventAnswer.yaml
     EventAttendee:
       $ref: ./components/schemas/EventAttendee.yaml
+    EventAttendeeApproval:
+      $ref: ./components/schemas/EventAttendeeApproval.yaml
     EventAttendeePage:
       $ref: ./components/schemas/EventAttendeePage.yaml
     EventBallot:

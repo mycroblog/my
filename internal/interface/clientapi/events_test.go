@@ -33,11 +33,21 @@ type fakeEvents struct {
 	patches []appgathering.Patch
 	answers []gathering.Answer
 	queries []appgathering.ListQuery
+	// approval is the event's attendee_approval, manual when empty; approved is whether the
+	// viewer is approved.
+	approval gathering.AttendeeApproval
+	approved bool
+	// attendees are the attendees the event lists.
+	attendees []appgathering.Attendee
 }
 
 var eventStart = time.Date(2026, 12, 1, 12, 0, 0, 0, time.UTC)
 
 func (f *fakeEvents) view() appgathering.View {
+	approval := f.approval
+	if approval == "" {
+		approval = gathering.AttendeeApprovalManual
+	}
 	return appgathering.View{
 		Record: appgathering.Record{
 			Gathering: appgathering.Gathering{ID: eventID, OrganizerAccountID: aliceAccountID, CreatedAt: eventStart.Add(-48 * time.Hour)},
@@ -50,7 +60,7 @@ func (f *fakeEvents) view() appgathering.View {
 			},
 			Revision: appgathering.Revision{Settings: gathering.Settings{
 				Title: "Picnic", Visibility: gathering.VisibilityPublic, TimeZone: "Asia/Tokyo", PlaceDisclosure: gathering.DisclosureApproved,
-				BoardWriters: gathering.BoardWritersCoorganizers,
+				BoardWriters: gathering.BoardWritersCoorganizers, AttendeeApproval: approval,
 				Places: []gathering.Place{
 					{Kind: gathering.PlacePhysical, Name: "Secret park", Address: "1-1 Hidden"},
 					{Kind: gathering.PlaceVoice, Speakers: gathering.SpeakersManual},
@@ -59,7 +69,7 @@ func (f *fakeEvents) view() appgathering.View {
 			Coorganizers: []appgathering.Coorganizer{{AccountID: bobAccountID}, {AccountID: aliceAccountID}},
 			Revisions:    1,
 		},
-		Viewer:       appgathering.ViewerState{Answer: gathering.AnswerMaybe},
+		Viewer:       appgathering.ViewerState{Answer: gathering.AnswerMaybe, Approved: f.approved},
 		Places:       []gathering.Place{{Kind: gathering.PlaceVoice, Speakers: gathering.SpeakersManual}},
 		HiddenPlaces: []gathering.PlaceKind{gathering.PlacePhysical},
 		Room:         f.room,
@@ -122,6 +132,10 @@ func (f *fakeEvents) Update(_ context.Context, _, _ string, p appgathering.Patch
 func (f *fakeEvents) Answer(_ context.Context, _, _ string, a gathering.Answer) (appgathering.View, error) {
 	f.answers = append(f.answers, a)
 	return f.view(), f.err
+}
+
+func (f *fakeEvents) Attendees(context.Context, string, string, string, int) ([]appgathering.Attendee, bool, error) {
+	return f.attendees, false, f.err
 }
 
 func newEventsEnv(t *testing.T, f clientapi.Events) *authEnv {
@@ -236,6 +250,82 @@ func TestEventProblems(t *testing.T) {
 		res := e.sendJSON(t, http.MethodPatch, "/events/"+eventID, "events", `{"title":"New"}`)
 		if res.StatusCode != tc.status || problemType(t, res) != tc.typ {
 			t.Errorf("%v: %d, want %d %s", tc.err, res.StatusCode, tc.status, tc.typ)
+		}
+	}
+}
+
+// TestEventAttendeeApproval checks attendee_approval in the client API (ADR-0161 §6): an event
+// reads it; a new event takes it or leaves it to the default; a revision changes it or, without
+// it, keeps it; an unknown value is a 422 about the field; and the approval reads from the
+// attendees and the viewer.
+func TestEventAttendeeApproval(t *testing.T) {
+	f := &fakeEvents{}
+	e := newEventsEnv(t, f)
+	if ev := decode[clientapi.Event](t, e.send(t, http.MethodGet, "/events/"+eventID, "read-events", "")); ev.AttendeeApproval != clientapi.EventAttendeeApprovalManual {
+		t.Errorf("attendee_approval = %q, want manual", ev.AttendeeApproval)
+	}
+	f.approval, f.approved = gathering.AttendeeApprovalAutomatic, true
+	ev := decode[clientapi.Event](t, e.send(t, http.MethodGet, "/events/"+eventID, "read-events", ""))
+	if ev.AttendeeApproval != clientapi.EventAttendeeApprovalAutomatic || !ev.Viewer.Approved {
+		t.Errorf("attendee_approval = %q, viewer approved %v; want automatic and approved", ev.AttendeeApproval, ev.Viewer.Approved)
+	}
+
+	const create = `{"title":"Picnic","starts_at":"2026-12-01T21:00:00+09:00","ends_at":"2026-12-01T23:00:00+09:00"`
+	for _, tc := range []struct {
+		body string
+		want gathering.AttendeeApproval
+	}{
+		{create + `}`, ""},
+		{create + `,"attendee_approval":"manual"}`, gathering.AttendeeApprovalManual},
+		{create + `,"attendee_approval":"automatic"}`, gathering.AttendeeApprovalAutomatic},
+	} {
+		f.created = nil
+		res := e.sendJSON(t, http.MethodPost, "/events", "events", tc.body)
+		if res.StatusCode != http.StatusCreated || len(f.created) != 1 {
+			t.Errorf("create %s = %d", tc.body, res.StatusCode)
+			continue
+		}
+		got := f.created[0].Settings.AttendeeApproval
+		if tc.want == "" && got != "" && got != gathering.AttendeeApprovalManual {
+			t.Errorf("create without attendee_approval = %q, want the default", got)
+		} else if tc.want != "" && got != tc.want {
+			t.Errorf("create %s = %q, want %q", tc.body, got, tc.want)
+		}
+	}
+
+	for _, tc := range []struct {
+		body string
+		want *gathering.AttendeeApproval
+	}{
+		{`{"title":"New"}`, nil},
+		{`{"attendee_approval":"automatic"}`, new(gathering.AttendeeApprovalAutomatic)},
+		{`{"attendee_approval":"manual"}`, new(gathering.AttendeeApprovalManual)},
+	} {
+		f.patches = nil
+		res := e.sendJSON(t, http.MethodPatch, "/events/"+eventID, "events", tc.body)
+		if res.StatusCode != http.StatusOK || len(f.patches) != 1 {
+			t.Errorf("update %s = %d", tc.body, res.StatusCode)
+			continue
+		}
+		if got := f.patches[0].AttendeeApproval; (got == nil) != (tc.want == nil) || got != nil && *got != *tc.want {
+			t.Errorf("update %s = %v, want %v", tc.body, got, tc.want)
+		}
+	}
+
+	// An unknown value reaches the service, whose SettingsError is a 422 about the field (the
+	// spec's enum keeps the test from sending one).
+	f.err = &gathering.SettingsError{Field: gathering.FieldAttendeeApproval}
+	res := e.sendJSON(t, http.MethodPatch, "/events/"+eventID, "events", `{"attendee_approval":"automatic"}`)
+	if p := decodeProblem(t, res); res.StatusCode != http.StatusUnprocessableEntity || deref(p.Field) != "attendee_approval" {
+		t.Errorf("a SettingsError of attendee_approval = %d, field %q; want 422 attendee_approval", res.StatusCode, deref(p.Field))
+	}
+
+	f.err = nil
+	for _, want := range []bool{true, false} {
+		f.attendees = []appgathering.Attendee{{GatheringID: eventID, AccountID: aliceAccountID, RSVPID: confirmationID, Answer: gathering.AnswerGoing, Approved: want}}
+		page := decode[clientapi.EventAttendeePage](t, e.send(t, http.MethodGet, "/events/"+eventID+"/attendees", "read-events", ""))
+		if len(page.Items) != 1 || page.Items[0].Account.Id != aliceAccountID || page.Items[0].Approved != want {
+			t.Errorf("attendees = %+v, want alice approved %v", page.Items, want)
 		}
 	}
 }

@@ -13,9 +13,9 @@
 
 //
 // And for the organizer (#3238): the list without Create an event, the form that creates one (and its address for a
-// reader who may not), changing an event as its organizer and as a co-organizer (and the address for another reader
-// and for a cancelled event), the invitations and the co-organizers (and their addresses for a reader who does not
-// choose them), and the voice room that could not open, said to its organizer; and an event whose organizer the reader
+// reader who may not), changing an event as its organizer (and one that approves its attendees automatically) and as a
+// co-organizer (and the address for another reader and for a cancelled event), the invitations and the co-organizers
+// (and their addresses for a reader who does not choose them), and the voice room that could not open, said to its organizer; and an event whose organizer the reader
 // may not see, in the list, on its page, in its form and at its co-organizers (#3387). The poll's dates' actions and the
 // approvals show in Poll and CoOrganized, and none asked of its organizers in OrganizersAttending.
 
@@ -159,6 +159,21 @@ const cancelledOwn: FakeEventPlan = {
   cancelled: { reason: "organizer", note: "Too much wind." },
 };
 
+/** An event the reader organizes that approves its attendees automatically (ADR-0161 §6). */
+const autoApproved: FakeEventPlan = {
+  key: "own-auto",
+  organizer: "yuki",
+  title: "Board game evening",
+  description: "Bring a game you like to teach.",
+  timeZone: "Asia/Tokyo",
+  inDays: 9,
+  hour: 18,
+  hours: 3,
+  places: [{ kind: "physical", name: "The corner café", address: "2-3 Station Street" }],
+  attendeeApproval: "automatic",
+  attendees: [{ by: "sam", answer: "going", approved: true }],
+};
+
 /** The scenario with the reader's own events of these stories beside the fake's. */
 const ownEvents = { seed: { ...scenario, events: [...scenario.events, unopened, cancelledOwn] } };
 
@@ -177,6 +192,13 @@ export const CreateEventNotAllowed: Story = {
 };
 /** Changing an event the reader organizes whose date is polled: its settings, the poll left to its page. */
 export const EditEvent: Story = { parameters: screen({ at: "/events/{event:photo-walk}/edit" }) };
+/** Changing an event that approves its attendees automatically: the box checked under who sees the places. */
+export const EditAutoApproval: Story = {
+  parameters: screen({
+    at: "/events/{event:own-auto}/edit",
+    server: { seed: { ...scenario, events: [...scenario.events, autoApproved] } },
+  }),
+};
 /** Changing an event the reader co-organizes: its places, and who sees it said, the organizer's to change. */
 export const EditCoOrganized: Story = { parameters: screen({ at: "/events/{event:bread-class}/edit" }) };
 /** The form's address for a reader who does not organize the event. */

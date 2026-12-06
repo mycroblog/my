@@ -21,6 +21,8 @@ properties:
     description: Who posts on the event's board; only the organizer changes it.
     allOf:
       - $ref: ./EventBoardWriters.yaml
+  attendee_approval:
+    $ref: ./EventAttendeeApproval.yaml
   places:
     type: array
     items:

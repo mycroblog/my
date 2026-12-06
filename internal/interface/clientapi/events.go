@@ -221,7 +221,7 @@ func (s *Server) newEvents(ctx context.Context, views []appgathering.View) ([]Ev
 			Places: make([]EventPlace, 0, len(v.Places)), HiddenPlaces: make([]EventPlaceKind, 0, len(v.HiddenPlaces)),
 			StartsAt: v.Head.Schedule.StartsAt.UTC(), EndsAt: v.Head.Schedule.EndsAt.UTC(), State: EventState(v.Head.State),
 			GoingCount: v.Head.GoingCount, CreatedAt: v.CreatedAt.UTC(), RevisedAt: v.Revision.RevisedAt.UTC(), RevisionCount: v.Revisions,
-			BoardWriters: EventBoardWriters(st.BoardWriters),
+			BoardWriters: EventBoardWriters(st.BoardWriters), AttendeeApproval: EventAttendeeApproval(st.AttendeeApproval),
 			Viewer: EventViewer{
 				Organizer: v.Viewer.Organizer, Coorganizer: v.Viewer.Coorganizer, Invited: v.Viewer.Invited, Approved: v.Viewer.Approved,
 				Board: EventBoardAccess{Readable: v.Viewer.Board.Reads, Writable: v.Viewer.Board.Writes},
@@ -374,6 +374,9 @@ func (s *Server) CreateEvent(ctx context.Context, req CreateEventRequestObject) 
 	if b.BoardWriters != nil {
 		in.Settings.BoardWriters = gathering.BoardWriters(*b.BoardWriters)
 	}
+	if b.AttendeeApproval != nil {
+		in.Settings.AttendeeApproval = gathering.AttendeeApproval(*b.AttendeeApproval)
+	}
 	view, err := events.Create(ctx, v.AccountID, in)
 	if err != nil {
 		p, err := s.eventFail(ctx, err)
@@ -427,6 +430,10 @@ func (s *Server) UpdateEvent(ctx context.Context, req UpdateEventRequestObject) 
 	if b.BoardWriters != nil {
 		w := gathering.BoardWriters(*b.BoardWriters)
 		patch.BoardWriters = &w
+	}
+	if b.AttendeeApproval != nil {
+		a := gathering.AttendeeApproval(*b.AttendeeApproval)
+		patch.AttendeeApproval = &a
 	}
 	switch {
 	case b.StartsAt != nil && b.EndsAt != nil:

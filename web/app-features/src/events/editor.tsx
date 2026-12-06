@@ -35,6 +35,7 @@ import {
   useEventWrites,
   useMayCreateEvents,
   useMayOpenVoiceRooms,
+  type EventAttendeeApproval,
   type EventBoardWriters,
   type EventCreate,
   type EventPlace,
@@ -99,6 +100,8 @@ type Draft = {
   readonly onlineName: string;
   readonly onlineUrl: string;
   readonly disclosure: EventPlaceDisclosure;
+  /** Whether those who answer going or maybe are approved at once (ADR-0161 §6). */
+  readonly autoApproval: boolean;
   readonly visibility: EventVisibility;
   /** Who writes on the event's board (ADR-0161 §17). */
   readonly boardWriters: EventBoardWriters;
@@ -162,6 +165,7 @@ function newDraft(timeZone: string): Draft {
     onlineName: "",
     onlineUrl: "",
     disclosure: "approved",
+    autoApproval: false,
     visibility: "public",
     boardWriters: "coorganizers",
     capacity: 0,
@@ -195,6 +199,7 @@ function draftOf(event: ServerEvent): Draft {
     onlineName: online?.name ?? "",
     onlineUrl: online?.url ?? "",
     disclosure: event.place_disclosure,
+    autoApproval: event.attendee_approval === "automatic",
     visibility: event.visibility,
     boardWriters: event.board_writers,
     capacity: event.capacity,
@@ -385,6 +390,7 @@ function Choice<K extends string>({
   hint,
   id,
   nested = false,
+  under,
 }: {
   heading: string;
   keys: readonly K[];
@@ -398,6 +404,8 @@ function Choice<K extends string>({
   id?: string | undefined;
   /** A choice of what is checked above it (who speaks in the room), under a field's label, not a group's heading. */
   nested?: boolean | undefined;
+  /** What belongs to an option, set in under it (the setting only that option has). */
+  under?: Partial<Record<K, ReactNode>> | undefined;
 }) {
   const hinted = error === undefined && hint !== undefined;
   return (
@@ -416,7 +424,7 @@ function Choice<K extends string>({
         }
         label={heading}
         multiple={false}
-        items={keys.map((key) => ({ key, label: words(key) }))}
+        items={keys.map((key) => ({ key, label: words(key), nested: under?.[key] }))}
         chosen={[keys.indexOf(value)]}
         onChange={([i]) => {
           const key = keys[i ?? -1];
@@ -852,6 +860,26 @@ function EventForm({
               change({ disclosure });
             }}
             error={shown.fields.place_disclosure}
+            under={{
+              // Approving at once is a way of approving: only the approved attendees' choice has it.
+              approved:
+                draft.disclosure === "approved" ? (
+                  <NestedFields>
+                    <CheckField
+                      id={`${id}-attendee_approval`}
+                      name="attendee_approval"
+                      value="automatic"
+                      touch
+                      label={t("events.form.auto_approval")}
+                      hint={t("events.form.auto_approval_hint")}
+                      checked={draft.autoApproval}
+                      onChange={(autoApproval) => {
+                        change({ autoApproval });
+                      }}
+                    />
+                  </NestedFields>
+                ) : undefined,
+            }}
           />
         )}
 
@@ -940,6 +968,9 @@ function EventForm({
   );
 }
 
+/** How the draft approves its attendees, as the API takes it. */
+const approvalOf = (draft: Draft): EventAttendeeApproval => (draft.autoApproval ? "automatic" : "manual");
+
 /** A new event from the draft. */
 function createOf(draft: Draft, voiceOffered: boolean): EventCreate {
   const zone = draft.timeZone;
@@ -959,6 +990,7 @@ function createOf(draft: Draft, voiceOffered: boolean): EventCreate {
     visibility: draft.visibility,
     time_zone: zone,
     place_disclosure: draft.disclosure,
+    attendee_approval: approvalOf(draft),
     capacity: draft.capacity,
     board_writers: draft.boardWriters,
     ...(places.length === 0 ? {} : { places }),
@@ -967,8 +999,8 @@ function createOf(draft: Draft, voiceOffered: boolean): EventCreate {
 }
 
 /**
- * The change of `event` the draft makes: every setting, the date once it changed, the visibility and who writes on the
- * board its organizer's.
+ * The change of `event` the draft makes: every setting, the approval of attendees and the date once they changed, the
+ * visibility and who writes on the board its organizer's.
  */
 function updateOf(event: ServerEvent, draft: Draft, voiceOffered: boolean): EventUpdate {
   const zone = draft.timeZone;
@@ -986,6 +1018,7 @@ function updateOf(event: ServerEvent, draft: Draft, voiceOffered: boolean): Even
     place_disclosure: draft.disclosure,
     capacity: draft.capacity,
     places: placesOf(draft, voiceOffered),
+    ...(approvalOf(draft) === event.attendee_approval ? {} : { attendee_approval: approvalOf(draft) }),
     ...(event.viewer.organizer && draft.visibility !== event.visibility ? { visibility: draft.visibility } : {}),
     ...(event.viewer.organizer && draft.boardWriters !== event.board_writers
       ? { board_writers: draft.boardWriters }

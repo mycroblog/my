@@ -135,12 +135,31 @@ func (w BoardWriters) Valid() bool {
 	return w == BoardWritersOrganizer || w == BoardWritersCoorganizers || w == BoardWritersReaders
 }
 
+// AttendeeApproval is how the attendees of an event are approved
+// (gathering_revisions.attendee_approval, ADR-0161 §6).
+type AttendeeApproval string
+
+// The ways of approving the attendees.
+const (
+	// AttendeeApprovalManual: the organizer or a co-organizer approves each attendee.
+	AttendeeApprovalManual AttendeeApproval = "manual"
+	// AttendeeApprovalAutomatic: an answer of going or maybe is approved when it is recorded,
+	// unless the account's approval was revoked last.
+	AttendeeApprovalAutomatic AttendeeApproval = "automatic"
+)
+
+// Valid reports whether a is a known way of approving the attendees.
+func (a AttendeeApproval) Valid() bool {
+	return a == AttendeeApprovalManual || a == AttendeeApprovalAutomatic
+}
+
 // Defaults of a new event (ADR-0161 §5, §6).
 const (
-	DefaultVisibility      = VisibilityPublic
-	DefaultPlaceDisclosure = DisclosureApproved
-	DefaultSpeakers        = SpeakersManual
-	DefaultBoardWriters    = BoardWritersCoorganizers
+	DefaultVisibility       = VisibilityPublic
+	DefaultPlaceDisclosure  = DisclosureApproved
+	DefaultSpeakers         = SpeakersManual
+	DefaultBoardWriters     = BoardWritersCoorganizers
+	DefaultAttendeeApproval = AttendeeApprovalManual
 )
 
 // Answer is an attendee's answer (gathering_rsvps.answer).
@@ -245,6 +264,8 @@ type Settings struct {
 	Places []Place
 	// BoardWriters is who writes on the event's board.
 	BoardWriters BoardWriters
+	// AttendeeApproval is how the attendees are approved.
+	AttendeeApproval AttendeeApproval
 }
 
 // Place returns the place of kind k, false without one.
@@ -262,18 +283,19 @@ type Field string
 
 // The fields of the settings and the schedule.
 const (
-	FieldTitle           Field = "title"
-	FieldDescription     Field = "description"
-	FieldVisibility      Field = "visibility"
-	FieldTimeZone        Field = "time_zone"
-	FieldPlaceDisclosure Field = "place_disclosure"
-	FieldCapacity        Field = "capacity"
-	FieldPlaces          Field = "places"
-	FieldStartsAt        Field = "starts_at"
-	FieldEndsAt          Field = "ends_at"
-	FieldCandidates      Field = "candidates"
-	FieldNote            Field = "note"
-	FieldBoardWriters    Field = "board_writers"
+	FieldTitle            Field = "title"
+	FieldDescription      Field = "description"
+	FieldVisibility       Field = "visibility"
+	FieldTimeZone         Field = "time_zone"
+	FieldPlaceDisclosure  Field = "place_disclosure"
+	FieldCapacity         Field = "capacity"
+	FieldPlaces           Field = "places"
+	FieldStartsAt         Field = "starts_at"
+	FieldEndsAt           Field = "ends_at"
+	FieldCandidates       Field = "candidates"
+	FieldNote             Field = "note"
+	FieldBoardWriters     Field = "board_writers"
+	FieldAttendeeApproval Field = "attendee_approval"
 )
 
 // SettingsError reports the invalid setting.
@@ -290,8 +312,8 @@ type GraphemeCounter func(s string) int
 // characters; a description of at most MaxDescriptionLength characters without control
 // characters other than line breaks; a known visibility and disclosure; a time zone that
 // ValidTimeZone accepts; a capacity of 0 to MaxCapacity; at most MaxPlaces places, one of each
-// kind, each valid for its kind (validPlace); and known writers of the board. It returns a
-// *SettingsError.
+// kind, each valid for its kind (validPlace); known writers of the board; and a known way of approving
+// the attendees. It returns a *SettingsError.
 func (s Settings) Validate(graphemes GraphemeCounter) error {
 	invalid := func(f Field) error { return &SettingsError{Field: f} }
 	switch {
@@ -311,6 +333,8 @@ func (s Settings) Validate(graphemes GraphemeCounter) error {
 		return invalid(FieldPlaces)
 	case !s.BoardWriters.Valid():
 		return invalid(FieldBoardWriters)
+	case !s.AttendeeApproval.Valid():
+		return invalid(FieldAttendeeApproval)
 	}
 	return nil
 }

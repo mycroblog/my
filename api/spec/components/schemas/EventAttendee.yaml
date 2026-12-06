@@ -10,7 +10,8 @@ properties:
   approved:
     description: |
       Whether the attendee sees the places shown to the approved: the organizer or a co-organizer
-      approved the answer, or the attendee organizes the event (`organizes`).
+      approved the answer, the event approved it automatically (`attendee_approval`), or the
+      attendee organizes the event (`organizes`).
     type: boolean
   organizes:
     description: |

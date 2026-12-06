@@ -5,6 +5,7 @@ package gathering
 import (
 	"context"
 	"errors"
+	"time"
 
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/gathering"
@@ -20,7 +21,8 @@ var ErrAttendeeOrganizes = errors.New("gathering: the account organizes the even
 // Answer records the answer of accountID to the event id (ADR-0161 §8): going, maybe, or
 // declined, changed as often as the account likes until the event starts. A new answer of going
 // to an event whose attendees who answer going reached its capacity fails with ErrFull; maybe
-// and declined never do. An answer of declined ends an approval. It fails with ErrNotFound,
+// and declined never do. An answer of declined ends an approval; on an event whose attendees are
+// approved automatically, an answer of going or maybe is approved (approveAttendees). It fails with ErrNotFound,
 // ErrInvalidAnswer, ErrClosed for an event that started or was canceled, and ErrUnscheduled for
 // an event whose date poll was not confirmed yet.
 func (s *Service) Answer(ctx context.Context, accountID, id string, answer gathering.Answer) (View, error) {
@@ -65,7 +67,10 @@ func (s *Service) Answer(ctx context.Context, accountID, id string, answer gathe
 		if err := s.d.Repository.InsertRSVP(ctx, tx, r); err != nil {
 			return err
 		}
-		return tx.Emit(ctx, Answered{RSVP: r})
+		if err := tx.Emit(ctx, Answered{RSVP: r}); err != nil {
+			return err
+		}
+		return s.approveAttendees(ctx, tx, rec, accountID, rec.OrganizerAccountID, now)
 	})
 	if err != nil {
 		return View{}, err
@@ -120,6 +125,34 @@ func (s *Service) Approve(ctx context.Context, byAccountID, id, accountID string
 // with ErrNotFound for an account that did not answer.
 func (s *Service) RevokeApproval(ctx context.Context, byAccountID, id, accountID string) (Attendee, error) {
 	return s.changeApproval(ctx, byAccountID, id, accountID, gathering.ApprovalRevoked)
+}
+
+// approveAttendees approves, in tx, by byAccountID, the attendees of the event rec whose
+// attendees are approved automatically (ADR-0161 §6): those who answer going or maybe, are not
+// approved, and whose approval was not revoked last, but the organizer and the co-organizers,
+// who are always approved; only accountID unless it is "". On an event whose attendees are
+// approved by hand, it does nothing.
+func (s *Service) approveAttendees(ctx context.Context, tx uow.Tx, rec Record, accountID, byAccountID string, now time.Time) error {
+	if rec.Revision.Settings.AttendeeApproval != gathering.AttendeeApprovalAutomatic {
+		return nil
+	}
+	ids, err := s.d.Repository.ApprovableAttendees(ctx, tx, rec.ID, accountID)
+	if err != nil {
+		return err
+	}
+	for _, a := range ids {
+		if rec.Organizes(a) {
+			continue
+		}
+		ap := Approval{ID: s.d.IDs.NewID(), GatheringID: rec.ID, AccountID: a, Change: gathering.Approved, ChangedByAccountID: byAccountID, ChangedAt: now}
+		if err := s.d.Repository.InsertApproval(ctx, tx, ap); err != nil {
+			return err
+		}
+		if err := tx.Emit(ctx, ApprovalChanged{Approval: ap}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 func (s *Service) changeApproval(ctx context.Context, byAccountID, id, accountID string, change gathering.ApprovalChange) (Attendee, error) {
