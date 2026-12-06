@@ -627,10 +627,6 @@
     "defaultMessage": "{approved, select, yes {Approve} other {Remove the approval}}",
     "description": "An item of the menu an organizer opens on an attendee going or maybe: approved is yes (approves them) or other (takes the approval back)."
   },
-  "events.approval.about": {
-    "defaultMessage": "They then see the places in person and online.",
-    "description": "Under Approve in an attendee's menu: what the approval changes for them."
-  },
   "events.approval.approved": {
     "defaultMessage": "Approved",
     "description": "Beside an attendee of an event, for its organizers, once an organizer approved them."
