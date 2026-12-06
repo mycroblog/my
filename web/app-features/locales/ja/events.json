@@ -487,6 +487,14 @@
     "defaultMessage": "{disclosure, select, approved {承認した参加者だけ} other {イベントが見える全員}}",
     "description": "An option of who sees an event's places in person and online: disclosure is approved (the attendees the organizers approve) or other (viewers: everyone who sees the event). The voice chat room is shown to everyone who sees the event either way."
   },
+  "events.form.auto_approval": {
+    "defaultMessage": "「行く」か「たぶん」と答えた全員を承認する",
+    "description": "The checkbox of an event's attendee_approval (on is automatic, off is manual, the default), in its form, under the choice of who sees the places (events.form.disclosure), shown when the places are shown only to the attendees the organizers approve. On, an answer of going or maybe is approved at once, so the places show to that person."
+  },
+  "events.form.auto_approval_hint": {
+    "defaultMessage": "すでに答えた人も承認します。承認を取り消した人は、承認し直すまでそのままです。オフにしても、承認は残ります。",
+    "description": "Under the checkbox events.form.auto_approval in an event's form: turning it on also approves the attendees going or maybe now, except those whose approval an organizer removed (events.approval.op), who stay unapproved until approved by hand; turning it off keeps every approval made."
+  },
   "events.form.visibility": {
     "defaultMessage": "イベントを見られる人",
     "description": "The heading of the choice of who sees an event, in its form; also the choice's name."
