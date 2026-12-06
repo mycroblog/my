@@ -15061,6 +15061,7 @@ export interface components {
             /** @description How many attendees may answer `going`; 0 for no limit. */
             capacity: number;
             board_writers: components["schemas"]["EventBoardWriters"];
+            attendee_approval: components["schemas"]["EventAttendeeApproval"];
             places: components["schemas"]["EventPlace"][];
             /** @description The kinds of the places that the user does not see. */
             hidden_places: components["schemas"]["EventPlaceKind"][];
@@ -15101,7 +15102,8 @@ export interface components {
             answer: components["schemas"]["EventAnswer"];
             /**
              * @description Whether the attendee sees the places shown to the approved: the organizer or a co-organizer
-             *     approved the answer, or the attendee organizes the event (`organizes`).
+             *     approved the answer, the event approved it automatically (`attendee_approval`), or the
+             *     attendee organizes the event (`organizes`).
              */
             approved: boolean;
             /**
@@ -15110,6 +15112,15 @@ export interface components {
              */
             organizes: boolean;
         };
+        /**
+         * @description How the attendees of an event are approved: `manual` the organizer or a co-organizer approves
+         *     each, and `automatic` an answer of `going` or `maybe` is approved when it is given (or carried
+         *     from the date poll), unless the organizers revoked that attendee's approval last. Turning it to
+         *     `automatic` approves the attendees who answer `going` or `maybe` and were not revoked; turning
+         *     it back to `manual` keeps every approval.
+         * @enum {string}
+         */
+        EventAttendeeApproval: "manual" | "automatic";
         /** @description A page of the attendees of an event, in the order of their answers. */
         EventAttendeePage: components["schemas"]["PageInfo"] & {
             items: components["schemas"]["EventAttendee"][];
@@ -15238,6 +15249,8 @@ export interface components {
             capacity?: number;
             /** @description Who posts on the event's board; `coorganizers` when omitted. */
             board_writers?: components["schemas"]["EventBoardWriters"];
+            /** @description How the attendees are approved; `manual` when omitted. */
+            attendee_approval?: components["schemas"]["EventAttendeeApproval"];
             /** @description Up to 3 places, one of each kind. */
             places?: components["schemas"]["EventPlace"][];
             /**
@@ -15377,6 +15390,7 @@ export interface components {
             capacity?: number;
             /** @description Who posts on the event's board; only the organizer changes it. */
             board_writers?: components["schemas"]["EventBoardWriters"];
+            attendee_approval?: components["schemas"]["EventAttendeeApproval"];
             places?: components["schemas"]["EventPlace"][];
             /** Format: date-time */
             starts_at?: string;

@@ -23989,6 +23989,7 @@ components:
         - place_disclosure
         - capacity
         - board_writers
+        - attendee_approval
         - places
         - hidden_places
         - starts_at
@@ -24032,6 +24033,8 @@ components:
           type: integer
         board_writers:
           $ref: '#/components/schemas/EventBoardWriters'
+        attendee_approval:
+          $ref: '#/components/schemas/EventAttendeeApproval'
         places:
           type: array
           items:
@@ -24094,13 +24097,25 @@ components:
         approved:
           description: |
             Whether the attendee sees the places shown to the approved: the organizer or a co-organizer
-            approved the answer, or the attendee organizes the event (`organizes`).
+            approved the answer, the event approved it automatically (`attendee_approval`), or the
+            attendee organizes the event (`organizes`).
           type: boolean
         organizes:
           description: |
             Whether the attendee is the organizer or a co-organizer of the event now. Such an attendee
             is always `approved`, and their approval cannot be changed.
           type: boolean
+    EventAttendeeApproval:
+      description: |
+        How the attendees of an event are approved: `manual` the organizer or a co-organizer approves
+        each, and `automatic` an answer of `going` or `maybe` is approved when it is given (or carried
+        from the date poll), unless the organizers revoked that attendee's approval last. Turning it to
+        `automatic` approves the attendees who answer `going` or `maybe` and were not revoked; turning
+        it back to `manual` keeps every approval.
+      type: string
+      enum:
+        - manual
+        - automatic
     EventAttendeePage:
       description: A page of the attendees of an event, in the order of their answers.
       allOf:
@@ -24327,6 +24342,10 @@ components:
           description: Who posts on the event's board; `coorganizers` when omitted.
           allOf:
             - $ref: '#/components/schemas/EventBoardWriters'
+        attendee_approval:
+          description: How the attendees are approved; `manual` when omitted.
+          allOf:
+            - $ref: '#/components/schemas/EventAttendeeApproval'
         places:
           description: Up to 3 places, one of each kind.
           type: array
@@ -24547,6 +24566,8 @@ components:
           description: Who posts on the event's board; only the organizer changes it.
           allOf:
             - $ref: '#/components/schemas/EventBoardWriters'
+        attendee_approval:
+          $ref: '#/components/schemas/EventAttendeeApproval'
         places:
           type: array
           items:

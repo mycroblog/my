@@ -45,6 +45,7 @@ type GatheringRevision struct {
 	RevisedByAccountID string
 	RevisedAt          int64
 	BoardWriters       string
+	AttendeeApproval   string
 }
 
 type GatheringRevisionPlace struct {

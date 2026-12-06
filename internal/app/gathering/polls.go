@@ -400,7 +400,8 @@ func (s *Service) Confirm(ctx context.Context, accountID, id, candidateID string
 	}
 	now := s.now()
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-		if _, err := s.lockedPoll(ctx, tx, id); err != nil {
+		rec, err := s.lockedPoll(ctx, tx, id)
+		if err != nil {
 			return err
 		}
 		c, err := s.d.Repository.FindCandidate(ctx, tx, id, candidateID)
@@ -423,7 +424,7 @@ func (s *Service) Confirm(ctx context.Context, accountID, id, candidateID string
 		if err := tx.Emit(ctx, ScheduleConfirmed{Confirmation: conf, CandidateID: candidateID}); err != nil {
 			return err
 		}
-		return s.carryVotes(ctx, tx, id, candidateID, now)
+		return s.carryVotes(ctx, tx, rec, candidateID, now)
 	})
 	if err != nil {
 		return View{}, err
@@ -434,11 +435,14 @@ func (s *Service) Confirm(ctx context.Context, accountID, id, candidateID string
 // carryVotesBatch is the number of answers carryVotes reads at once.
 const carryVotesBatch = 500
 
-// carryVotes records the answers to the confirmed candidate candidateID of the event id as the
+// carryVotes records the answers to the confirmed candidate candidateID of the event rec as the
 // RSVP of each voter, inside the confirmation's transaction (ADR-0161 §7): yes is going and maybe is
 // maybe, and no is not carried. The voters said they could come on that date, so they are not
-// asked again; going answers past the capacity stay, as when the capacity is lowered (§8).
-func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, id, candidateID string, now time.Time) error {
+// asked again; going answers past the capacity stay, as when the capacity is lowered (§8). On an
+// event whose attendees are approved automatically, each answer carried is approved as an answer
+// is (approveAttendees, §6).
+func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, rec Record, candidateID string, now time.Time) error {
+	id := rec.ID
 	after := ""
 	for {
 		bs, err := s.d.Repository.Ballots(ctx, tx, candidateID, "", after, carryVotesBatch)
@@ -460,6 +464,9 @@ func (s *Service) carryVotes(ctx context.Context, tx uow.Tx, id, candidateID str
 				return err
 			}
 			if err := tx.Emit(ctx, Answered{RSVP: r}); err != nil {
+				return err
+			}
+			if err := s.approveAttendees(ctx, tx, rec, b.AccountID, rec.OrganizerAccountID, now); err != nil {
 				return err
 			}
 		}

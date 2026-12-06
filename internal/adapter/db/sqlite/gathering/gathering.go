@@ -52,6 +52,7 @@ func (r *Repository) InsertRevision(ctx context.Context, tx uow.Tx, rev appgathe
 	if err := q.InsertGatheringRevision(ctx, gatheringgen.InsertGatheringRevisionParams{
 		ID: rev.ID, GatheringID: rev.GatheringID, Title: s.Title, Description: s.Description, Visibility: string(s.Visibility),
 		TimeZone: s.TimeZone, PlaceDisclosure: string(s.PlaceDisclosure), Capacity: toInt(s.Capacity), BoardWriters: string(s.BoardWriters),
+		AttendeeApproval:   string(s.AttendeeApproval),
 		RevisedByAccountID: rev.RevisedByAccountID, RevisedAt: toTime(rev.RevisedAt),
 	}); err != nil {
 		return wrap(err, "insert gathering revision")
@@ -165,7 +166,7 @@ func recordOf(row gatheringgen.GetGatheringRow) appgathering.Record {
 			Settings: gathering.Settings{
 				Title: row.Title, Description: row.Description, Visibility: gathering.Visibility(row.Visibility), TimeZone: row.TimeZone,
 				PlaceDisclosure: gathering.PlaceDisclosure(row.PlaceDisclosure), Capacity: fromInt(row.Capacity),
-				BoardWriters: gathering.BoardWriters(row.BoardWriters),
+				BoardWriters: gathering.BoardWriters(row.BoardWriters), AttendeeApproval: gathering.AttendeeApproval(row.AttendeeApproval),
 			},
 		},
 		Confirmation: appgathering.Confirmation{
@@ -300,6 +301,16 @@ func (r *Repository) Attendees(ctx context.Context, tx uow.Tx, gatheringID, afte
 		out[i] = attendeeOf(row)
 	}
 	return out, nil
+}
+
+// ApprovableAttendees implements appgathering.Repository.
+func (r *Repository) ApprovableAttendees(ctx context.Context, tx uow.Tx, gatheringID, accountID string) ([]string, error) {
+	q, err := r.q(tx)
+	if err != nil {
+		return nil, err
+	}
+	ids, err := q.ListApprovableGatheringAttendees(ctx, gatheringgen.ListApprovableGatheringAttendeesParams{GatheringID: gatheringID, AccountID: accountID})
+	return ids, wrap(err, "list approvable gathering attendees")
 }
 
 // FindInvitation implements appgathering.Repository.

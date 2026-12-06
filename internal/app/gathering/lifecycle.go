@@ -10,8 +10,9 @@ import (
 	"github.com/mycroblog/my/internal/domain/gathering"
 )
 
-// CreateInput is a new event as its organizer gives it. The empty visibility, disclosure, and
-// speakers of a voice place take their defaults, and the empty time zone the organizer's
+// CreateInput is a new event as its organizer gives it. The empty visibility, disclosure,
+// writers of the board, way of approving the attendees, and speakers of a voice place take their
+// defaults, and the empty time zone the organizer's
 // (ADR-0161 §5). It has either a fixed date (Schedule) or the candidates of a date poll
 // (Candidates, ADR-0161 §7), not both.
 type CreateInput struct {
@@ -31,6 +32,8 @@ type Patch struct {
 	Places          *[]gathering.Place
 	Schedule        *gathering.Schedule
 	BoardWriters    *gathering.BoardWriters
+	// AttendeeApproval turned to automatic approves the current attendees (approveAttendees).
+	AttendeeApproval *gathering.AttendeeApproval
 }
 
 // withDefaults fills the defaults of the empty settings.
@@ -43,6 +46,9 @@ func withDefaults(s gathering.Settings) gathering.Settings {
 	}
 	if s.BoardWriters == "" {
 		s.BoardWriters = gathering.DefaultBoardWriters
+	}
+	if s.AttendeeApproval == "" {
+		s.AttendeeApproval = gathering.DefaultAttendeeApproval
 	}
 	s.Places = placesWithDefaults(s.Places)
 	return s
@@ -187,9 +193,13 @@ func patched(cur gathering.Settings, p Patch) (gathering.Settings, bool) {
 	if p.BoardWriters != nil {
 		next.BoardWriters = *p.BoardWriters
 	}
+	if p.AttendeeApproval != nil {
+		next.AttendeeApproval = *p.AttendeeApproval
+	}
 	changed := next.Title != cur.Title || next.Description != cur.Description || next.TimeZone != cur.TimeZone ||
 		next.Visibility != cur.Visibility || next.PlaceDisclosure != cur.PlaceDisclosure || next.Capacity != cur.Capacity ||
-		!slices.Equal(next.Places, cur.Places) || next.BoardWriters != cur.BoardWriters
+		!slices.Equal(next.Places, cur.Places) || next.BoardWriters != cur.BoardWriters ||
+		next.AttendeeApproval != cur.AttendeeApproval
 	return next, changed
 }
 
@@ -197,7 +207,10 @@ func patched(cur gathering.Settings, p Patch) (gathering.Settings, bool) {
 // (ADR-0161 §4, §5). Only the organizer changes the visibility and the writers of the board
 // (ErrOrganizerOnly, ADR-0161 §17); the organizer's
 // eligibility is checked when the organizer revises (ErrNotEligible), and the organizer's right to
-// a voice chat room when a voice place is added (ErrVoiceUnavailable). A new date is a new
+// a voice chat room when a voice place is added (ErrVoiceUnavailable). A revision that turns the
+// way of approving the attendees from manual to automatic approves, in its transaction, the
+// attendees who answer going or maybe and whose approval was not revoked last, by accountID
+// (approveAttendees, ADR-0161 §6); turning it back to manual keeps every approval. A new date is a new
 // confirmation, checked as a new event's; on an event that polls its date, it confirms that date
 // without a candidate, as Confirm does. It fails with ErrNotFound, ErrNotOrganizer, ErrClosed,
 // and a *gathering.SettingsError.
@@ -261,6 +274,13 @@ func (s *Service) Update(ctx context.Context, accountID, id string, p Patch) (Vi
 			}
 			if err := tx.Emit(ctx, Revised{Revision: rev, Previous: rec.Revision}); err != nil {
 				return err
+			}
+			if rec.Revision.Settings.AttendeeApproval != gathering.AttendeeApprovalAutomatic &&
+				next.AttendeeApproval == gathering.AttendeeApprovalAutomatic {
+				rec.Revision = rev
+				if err := s.approveAttendees(ctx, tx, rec, "", accountID, now); err != nil {
+					return err
+				}
 			}
 		}
 		if sched != nil {

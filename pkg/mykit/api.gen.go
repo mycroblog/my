@@ -2454,6 +2454,24 @@ func (e EventAnswer) Valid() bool {
 	}
 }
 
+// Defines values for EventAttendeeApproval.
+const (
+	EventAttendeeApprovalAutomatic EventAttendeeApproval = "automatic"
+	EventAttendeeApprovalManual    EventAttendeeApproval = "manual"
+)
+
+// Valid indicates whether the value is a known member of the EventAttendeeApproval enum.
+func (e EventAttendeeApproval) Valid() bool {
+	switch e {
+	case EventAttendeeApprovalAutomatic:
+		return true
+	case EventAttendeeApprovalManual:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for EventBoardWriters.
 const (
 	EventBoardWritersCoorganizers EventBoardWriters = "coorganizers"
@@ -11885,6 +11903,13 @@ type ErrorGroupState string
 // places that the user sees: `hidden_places` lists the kinds of the others, whose details never
 // reach the client.
 type Event struct {
+	// AttendeeApproval How the attendees of an event are approved: `manual` the organizer or a co-organizer approves
+	// each, and `automatic` an answer of `going` or `maybe` is approved when it is given (or carried
+	// from the date poll), unless the organizers revoked that attendee's approval last. Turning it to
+	// `automatic` approves the attendees who answer `going` or `maybe` and were not revoked; turning
+	// it back to `manual` keeps every approval.
+	AttendeeApproval EventAttendeeApproval `json:"attendee_approval"`
+
 	// BoardWriters Who posts on the board of an event, among those who read it: `organizer` the organizer alone,
 	// `coorganizers` the organizer and the co-organizers, and `readers` everyone who reads the board.
 	// The board is read by the organizer, the co-organizers, and the users who see the event and
@@ -11972,13 +11997,21 @@ type EventAttendee struct {
 	Answer EventAnswer `json:"answer"`
 
 	// Approved Whether the attendee sees the places shown to the approved: the organizer or a co-organizer
-	// approved the answer, or the attendee organizes the event (`organizes`).
+	// approved the answer, the event approved it automatically (`attendee_approval`), or the
+	// attendee organizes the event (`organizes`).
 	Approved bool `json:"approved"`
 
 	// Organizes Whether the attendee is the organizer or a co-organizer of the event now. Such an attendee
 	// is always `approved`, and their approval cannot be changed.
 	Organizes bool `json:"organizes"`
 }
+
+// EventAttendeeApproval How the attendees of an event are approved: `manual` the organizer or a co-organizer approves
+// each, and `automatic` an answer of `going` or `maybe` is approved when it is given (or carried
+// from the date poll), unless the organizers revoked that attendee's approval last. Turning it to
+// `automatic` approves the attendees who answer `going` or `maybe` and were not revoked; turning
+// it back to `manual` keeps every approval.
+type EventAttendeeApproval string
 
 // EventAttendeePage A page of the attendees of an event, in the order of their answers.
 type EventAttendeePage struct {
@@ -12118,6 +12151,9 @@ type EventCandidateList struct {
 // EventCreate A new event, either with a fixed date (`starts_at` and `ends_at`) or with the candidate dates
 // of a date poll (`candidates`), not both.
 type EventCreate struct {
+	// AttendeeApproval How the attendees are approved; `manual` when omitted.
+	AttendeeApproval *EventAttendeeApproval `json:"attendee_approval,omitempty"`
+
 	// BoardWriters Who posts on the event's board; `coorganizers` when omitted.
 	BoardWriters *EventBoardWriters `json:"board_writers,omitempty"`
 
@@ -12276,6 +12312,13 @@ type EventState string
 // date (`starts_at` and `ends_at` together) is checked as a new event's; on an `unscheduled`
 // event, it fixes the date without a candidate and ends the date poll.
 type EventUpdate struct {
+	// AttendeeApproval How the attendees of an event are approved: `manual` the organizer or a co-organizer approves
+	// each, and `automatic` an answer of `going` or `maybe` is approved when it is given (or carried
+	// from the date poll), unless the organizers revoked that attendee's approval last. Turning it to
+	// `automatic` approves the attendees who answer `going` or `maybe` and were not revoked; turning
+	// it back to `manual` keeps every approval.
+	AttendeeApproval *EventAttendeeApproval `json:"attendee_approval,omitempty"`
+
 	// BoardWriters Who posts on the event's board; only the organizer changes it.
 	BoardWriters *EventBoardWriters `json:"board_writers,omitempty"`
 	Capacity     *int               `json:"capacity,omitempty"`
