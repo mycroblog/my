@@ -53,7 +53,7 @@ type RemoteActorFactory func(t *testing.T, opts uow.Options) RemoteActorHarness
 // implementations (snapshots, sanitized profile revisions, keys, handles, the server seen), key
 // rotation under the same key ID, handles that WebFinger does not confirm, documents whose id has
 // another origin, the fetch rules (signed GET, Content-Type, failures remembered, 410 Gone), the
-// periodic refresh of followed stale actors, NodeInfo observations, the public key resolver, that
+// periodic refresh of followed stale actors, the refetch of a new actor served without its icon, NodeInfo observations, the public key resolver, that
 // the handle projection equals a rebuild, the resolution of handles and URLs (FR-305), the Update
 // and Delete that remote actors send of themselves, the shared inboxes
 // known to the instance, and documents with NUL in every string (stored as U+FFFD).
@@ -76,6 +76,7 @@ func RemoteActorFlows(t *testing.T, newHarness RemoteActorFactory) {
 		{"RechecksGoneActors", remoteRechecksGoneActors},
 		{"DeleteSettlesAGoneMark", remoteDeleteSettlesAGoneMark},
 		{"RefreshesFollowedStaleActors", remoteRefreshesStaleActors},
+		{"RefetchesANewActorWithoutAnIcon", remoteRefetchesIconlessActors},
 		{"ObservesNodeInfo", remoteObservesNodeInfo},
 		{"ResolvesPublicKeys", remoteResolvesPublicKeys},
 		{"RebuildsHandles", remoteRebuildsHandles},
@@ -913,6 +914,55 @@ func remoteRefreshesStaleActors(t *testing.T, e *remoteEnv) {
 	}
 	if head, _ := e.accounts.RemoteHead(ctx, ids[1]); head.Stale(e.clock.Now()) {
 		t.Error("the actor whose key was used is still stale")
+	}
+}
+
+// A server may serve a reduced profile, without its icon, to a signer it does not know yet, as
+// Friendica does: an actor stored for the first time without an icon is fetched once more
+// IconlessRefetchAfter later, and only once.
+func remoteRefetchesIconlessActors(t *testing.T, e *remoteEnv) {
+	full := fixtureActor(t, "mastodon/4.8/actor")
+	var doc map[string]any
+	if err := json.Unmarshal(full, &doc); err != nil {
+		t.Fatal(err)
+	}
+	delete(doc, "icon")
+	delete(doc, "image")
+	reduced, _ := json.Marshal(doc)
+
+	id, _, _ := e.serveActor(reduced)
+	stored := e.clock.Now()
+	a := e.resolve(t, id)
+	if a.Profile != nil && a.Profile.AvatarMediaID != "" {
+		t.Fatalf("profile = %+v, want no avatar from the reduced document", a.Profile)
+	}
+	jobs := e.jobs.take(appfederation.JobRefreshActor)
+	if len(jobs) != 1 || !jobs[0].RunAt.Equal(stored.Add(appfederation.IconlessRefetchAfter)) {
+		t.Fatalf("refetches = %+v, want one at %v", jobs, stored.Add(appfederation.IconlessRefetchAfter))
+	}
+
+	// By then the server serves the full profile; the refetch stores it and schedules nothing more.
+	e.serveActor(full)
+	_ = e.jobs.Enqueue(t.Context(), jobs...)
+	if n := e.run(t, appfederation.JobRefreshActor); n != 1 {
+		t.Fatalf("%d refetches ran, want 1", n)
+	}
+	got, err := e.accounts.FindByID(t.Context(), a.Account.ID)
+	if err != nil || got.Profile == nil || got.Profile.AvatarMediaID == "" {
+		t.Errorf("profile after the refetch = %+v, %v; want an avatar", got.Profile, err)
+	}
+
+	// An actor already stored is not refetched early when a later fetch has no icon either.
+	e.serveActor(reduced)
+	e.refresh(t, id)
+	if n := len(e.jobs.take(appfederation.JobRefreshActor)); n != 0 {
+		t.Errorf("%d refetches of a stored actor without an icon, want 0", n)
+	}
+	// An actor with its icon is not refetched early.
+	other, _, _ := e.serveActor(fixtureActor(t, "misskey/2025.4/actor"))
+	e.resolve(t, other)
+	if n := len(e.jobs.take(appfederation.JobRefreshActor)); n != 0 {
+		t.Errorf("%d refetches of a new actor with its icon, want 0", n)
 	}
 }
 

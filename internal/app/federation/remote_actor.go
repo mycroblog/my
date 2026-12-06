@@ -36,6 +36,11 @@ const (
 	// KeyResolveTimeout bounds fetching the actor of an unknown key for an inbound signature
 	// (ADR-0006 §6); storing it is not cut.
 	KeyResolveTimeout = 5 * time.Second
+	// IconlessRefetchAfter is how long after storing an actor for the first time without an icon it
+	// is fetched once more. A server may serve a reduced profile to a signer it does not know yet,
+	// as Friendica does while it fetches the signer's actor in the background; by then it knows
+	// this instance's actor.
+	IconlessRefetchAfter = 10 * time.Minute
 )
 
 // RemoteAccounts is the part of the account module's public API that stores and reads remote
@@ -225,11 +230,29 @@ func (r *RemoteActors) RecheckDeletion(ctx context.Context, accountID string) (a
 	return appaccount.RecheckRestored, nil
 }
 
-// store saves a fetched actor in the account module and records its server.
+// store saves a fetched actor in the account module and records its server. An actor stored for
+// the first time without an icon is fetched once more IconlessRefetchAfter later.
 func (r *RemoteActors) store(ctx context.Context, actor *federation.Actor, raw []byte) (appaccount.Actor, error) {
+	first := false
+	if actor.Icon == "" {
+		_, err := r.d.Accounts.FindByURI(ctx, string(actor.ID))
+		switch {
+		case errors.Is(err, appaccount.ErrNotFound):
+			first = true
+		case err != nil:
+			return appaccount.Actor{}, err
+		}
+	}
 	stored, err := r.storeAfter(ctx, actor, raw, nil)
 	if errors.Is(err, appaccount.ErrActorDeleted) {
 		return r.d.Accounts.FindByURI(ctx, string(actor.ID)) // a deleted actor stays deleted, and stays erased
+	}
+	if err == nil && first {
+		job := refreshJob(stored.Account.ID)
+		job.RunAt = r.d.Clock.Now().Add(IconlessRefetchAfter)
+		if err := r.d.Jobs.Enqueue(ctx, job); err != nil {
+			r.d.Logger.WarnContext(ctx, "enqueue the refetch of an actor without an icon", slog.String("account_id", stored.Account.ID), slog.Any("error", err))
+		}
 	}
 	return stored, err
 }

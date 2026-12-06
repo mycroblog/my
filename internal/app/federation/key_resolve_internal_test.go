@@ -18,6 +18,7 @@ import (
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
+	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/uow"
 )
 
@@ -154,10 +155,15 @@ func keyResolver(t *testing.T, n *redirectNet, accounts *keyAccounts, timeout ti
 	t.Helper()
 	return &RemoteActors{d: RemoteActorsDeps{
 		UnitOfWork: keyUnitOfWork{}, Accounts: accounts, Instances: keyInstances{},
-		Fetcher: testFetcher(t, n), HTTP: n, Clock: fixedClock{},
+		Fetcher: testFetcher(t, n), HTTP: n, Jobs: keyJobs{}, Clock: fixedClock{},
 		Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), KeyResolveTimeout: timeout,
 	}}
 }
+
+// keyJobs takes the jobs that resolving a key enqueues, which these tests do not run.
+type keyJobs struct{}
+
+func (keyJobs) Enqueue(context.Context, ...queue.NewJob) error { return nil }
 
 // A server that does not answer within the timeout makes the key unavailable (503, which the
 // sender retries), never an unexpected error.
