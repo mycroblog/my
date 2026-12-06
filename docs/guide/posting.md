@@ -8,7 +8,7 @@ characters are left. Besides text you can:
 - Attach images, video, or audio with "Add images, video, or audio". Describe each attachment for people who cannot see
   or hear it; some servers require a description for every attachment, and "Require media descriptions" in the
   ["Display and posting"](app-and-display.md#choosing-what-a-new-post-starts-with) settings requires it of your own posts.
-  Location and other metadata are removed from the files.
+  Location and other metadata are removed from the files. A post with attachments needs no text.
 - "Add a poll", with options and a duration, and the choices "Allow choosing several options" and "Hide the votes until the poll ends".
 - "Add a content warning". Readers see the warning first and choose "Show content".
 - Choose "Hide the images until readers show them" to mark the media as sensitive.
