@@ -798,6 +798,7 @@ export function MenuButton({
   open,
   onOpenChange,
   sub,
+  tip,
   "aria-keyshortcuts": keyshortcuts,
   "data-action": action,
   children,
@@ -818,6 +819,8 @@ export function MenuButton({
   onOpenChange?: ((open: boolean) => void) | undefined;
   /** The submenu shown in its place (`MenuSurface`). */
   sub?: MenuSurfaceProps["sub"];
+  /** Its label in a tooltip as the pointer rests on it or the keyboard focuses it, as the icon button's `tip`. */
+  tip?: boolean | undefined;
   /** The keys that open the menu (what `useAction` returns). */
   "aria-keyshortcuts"?: string | undefined;
   /** The ID of the action that opens the menu (what `useAction` returns), by which its press is timed. */
@@ -832,6 +835,7 @@ export function MenuButton({
           label={label}
           count={count}
           pressed={pressed}
+          tip={tip}
           aria-keyshortcuts={keyshortcuts}
           data-action={action}
         />
