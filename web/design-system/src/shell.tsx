@@ -117,8 +117,9 @@ const frame = tv({
       "data-pressed:translate-y-press data-focus-visible:shadow-focus desktop:justify-start desktop:px-shell-item-inline",
     ],
     markImage: "h-shell-mark",
-    // An instance's own logo: square, at the mark's height, in the rail and the sidebar alike.
-    logo: "size-shell-mark rounded-control object-contain",
+    // An instance's own logo, drawn as the built-in mark is: at the mark's height, its width by its ratio, and never
+    // wider than the mark's place (the rail), where it shrinks whole, keeping its ratio.
+    logo: "h-shell-mark rounded-control object-contain",
   },
 });
 
@@ -1117,11 +1118,11 @@ export function FrameMark({
       {logo !== undefined && logo !== "" ? (
         logoDark !== undefined && logoDark !== "" ? (
           <>
-            <Box only="light" as={<img className={s.logo()} src={logo} alt="" />} />
-            <Box only="dark" as={<img className={s.logo()} src={logoDark} alt="" />} />
+            <Box only="light" max="full" as={<img className={s.logo()} src={logo} alt="" />} />
+            <Box only="dark" max="full" as={<img className={s.logo()} src={logoDark} alt="" />} />
           </>
         ) : (
-          <img className={s.logo()} src={logo} alt="" />
+          <Box max="full" as={<img className={s.logo()} src={logo} alt="" />} />
         )
       ) : (
         <>
