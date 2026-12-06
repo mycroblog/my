@@ -51,10 +51,6 @@
     "defaultMessage": "Ungelesen",
     "description": "The mark of an unread notification, for assistive technology."
   },
-  "notifications.read_all": {
-    "defaultMessage": "Alle als gelesen markieren",
-    "description": "The button over the notifications that marks every notification read."
-  },
   "notifications.dismiss": {
     "defaultMessage": "Benachrichtigung verwerfen",
     "description": "The button or menu item at the end of a notification that takes it out of the list for good."

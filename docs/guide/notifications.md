@@ -27,10 +27,9 @@ Choosing a notification opens what it is about.
 
 ## Reading and filtering
 
-"All" lists everything, newest first; "Mentions" lists mentions, quotes, and new posts you asked for. A notification
-becomes read when you click it or act on it, or when it scrolls out above the view; "Mark all as read" reads them all.
-What you read stays read in every tab, on every device, and after you reload, even when older notifications are still
-unread. New notifications join the list while the page is open.
+"All" lists everything, newest first; "Mentions" lists mentions, quotes, and new posts you asked for. Opening a tab
+reads what it lists, and new ones are read as they arrive while the page is in view; those that were unread keep
+their mark until you leave. Read stays read on every device.
 "Dismiss notification" in a notification's menu removes it. "Mute thread" in a post's menu stops the notifications of
 its thread.
 
