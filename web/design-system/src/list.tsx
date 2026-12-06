@@ -864,6 +864,7 @@ export function ScreenTitle({ glyph, count, actions, back, children, ref }: Scre
       <Row align="baseline" gap="screen-head-room">
         <Box
           grow
+          clip="marks"
           as={
             ref === undefined ? (
               <h2 className={s.title()} />

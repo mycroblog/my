@@ -105,7 +105,7 @@ export function PollResults({
                   <ChoiceMark multiple={multiple} on={item.mine} plain />
                 </Row>
               )}
-              <Box as="span" grow breaks="anywhere" weight={weight} dir="auto">
+              <Box as="span" grow clip="marks" breaks="anywhere" weight={weight} dir="auto">
                 {item.label}
                 {item.mine && <Spoken>{` (${mineLabel})`}</Spoken>}
               </Box>

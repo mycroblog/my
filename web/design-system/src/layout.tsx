@@ -209,7 +209,16 @@ const MAX = {
   "media-card": "max-h-media-card-max",
 } as const;
 
-const CLIP = { both: "overflow-hidden", x: "overflow-x-hidden", y: "overflow-y-hidden" } as const;
+// What a text someone wrote paints is cut half a line of its own text past its box (`marks`), on every side: with the
+// line's own half-leading, room for every mark a script stacks by right (Vietnamese's two tiers over a capital, Thai's
+// tone over its vowel, the harakat under a letter, Tibetan's stacks under its letters), for a link's focus ring and an
+// italic's overhang, and far short of the space between two entries, so that marks stacked by the dozen on a letter
+// paint over no other post. The box keeps its layout: a clip makes no scroll container. A browser that does not know
+// the margin (Safari 26) cuts nothing, since a cut at the box itself would cut what the line holds by right; Chromium
+// takes the margin only where both axes clip.
+const MARKS =
+  "supports-[overflow-clip-margin:0px]:overflow-clip supports-[overflow-clip-margin:0px]:[overflow-clip-margin:0.5lh]";
+const CLIP = { both: "overflow-hidden", x: "overflow-x-hidden", y: "overflow-y-hidden", marks: MARKS } as const;
 const SCROLL = { both: "overflow-auto", x: "overflow-x-auto", y: "overflow-y-auto" } as const;
 const LINES = { 1: "truncate", 2: "line-clamp-2", 3: "line-clamp-3" } as const;
 const LAYER = { 1: "z-1", 2: "z-2", 3: "z-3", 10: "z-10", 20: "z-20", 50: "z-50", 60: "z-60" } as const;
@@ -318,8 +327,11 @@ type Placement = {
   baseline?: keyof typeof BASELINE | undefined;
   /** Its layer over what it overlaps, where the order of the document does not say. */
   layer?: keyof typeof LAYER | undefined;
-  /** What does not fit is cut off. */
-  clip?: boolean | "x" | "y" | undefined;
+  /**
+   * What does not fit is cut off. `marks`: what its glyphs paint is cut half a line past its box, for a text someone
+   * wrote, whose marks stacked by the dozen on a letter would paint over what is around it.
+   */
+  clip?: boolean | "x" | "y" | "marks" | undefined;
   /** What does not fit scrolls inside it. */
   scroll?: "x" | "y" | "both" | undefined;
   /** Its text keeps to so many lines, ending in an ellipsis. */
