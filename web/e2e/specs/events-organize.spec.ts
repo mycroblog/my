@@ -64,9 +64,10 @@ test("an organizer creates a polled event with a voice room, confirms a date, ap
   // The voice chat room the form chose is the event's place, to open at its start.
   await expect(page.getByRole("main").getByText(/^Opens when the event starts$/)).toBeVisible();
 
-  // The second person answers going; the place in person is hidden from them until an organizer approves them.
+  // The second person, who could go on that date, is going by that answer; the place in person is hidden from them
+  // until an organizer approves them.
   await attending.open();
-  await attending.answer("Going");
+  await expect(attending.answers.getByRole("radio", { name: "Going", exact: true })).toBeChecked();
   // The page says the place is held back, so that its absence is the server's and not a page still drawing.
   await expect(
     attendeePage.getByRole("main").getByText(/^In person: the place is shown to the attendees the organizers approve$/),
