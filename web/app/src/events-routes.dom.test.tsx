@@ -215,6 +215,22 @@ test("for an organizer the title's row ends with Add to calendar, then Manage th
   expect(main().getAllByRole("button", { name: "Add to calendar" })).toHaveLength(1);
 });
 
+test("the title's icon buttons show their names in a tooltip as the pointer rests on them", async () => {
+  const { app } = await atEvent("bread-class");
+  const title = app.fake.events.shown("bread-class")?.title ?? "";
+  for (const name of ["Add to calendar", "Manage the event"]) {
+    // React Aria opens a tooltip on hover once the pointer has moved on the page.
+    await app.user.hover(main().getByRole("heading", { name: title, level: 2 }));
+    await app.user.hover(main().getByRole("button", { name }));
+    const tip = await screen.findByRole("tooltip", { name }, { timeout: 3000 });
+    expect(words(tip)).toBe(name);
+    await app.user.unhover(main().getByRole("button", { name }));
+    await waitFor(() => {
+      if (screen.queryAllByRole("tooltip").length !== 0) throw new Error(`test: the tooltip of ${name} stays open`);
+    });
+  }
+});
+
 test("an ended event offers no calendar file", async () => {
   await atEvent("picnic");
   expectTitleActions("Picnic by the river", ["More"]);
