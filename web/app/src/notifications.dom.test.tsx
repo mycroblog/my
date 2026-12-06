@@ -100,6 +100,39 @@ test("a dismissal the server fails brings the notification back with a notice, w
   expect(page?.items.filter((item) => item.type === "follow" && item.account?.username === "marco")).toHaveLength(0);
 });
 
+// Opening the screen reads what it shows (#3821).
+
+test("opening the notifications reads them: the navigation counts none unread, and each that was unread keeps its mark", async () => {
+  const on = fakeApp({ viewer: "sam" });
+  const marker = on.fake.script("PUT /notifications/marker");
+  const { data: page } = await on.data.api.GET("/notifications");
+  const newest = page?.items[0]?.id ?? "none";
+  const { feed } = await inbox({ on });
+
+  await marker.served();
+  await waitFor(() => {
+    expect(unreadCount()).toBe(0);
+  });
+  expect(marker.seen.map((s) => s.body.last_read_id)).toEqual([newest]);
+  expect(within(feed()).getAllByRole("img", { name: "Unread" })).toHaveLength(3);
+});
+
+test("the address of the Mentions tab reads the mentions alone, and the navigation counts the rest", async () => {
+  // Every notification of sam unread: Yuki's three mentions among eleven.
+  const on = fakeApp({ viewer: "sam", unreadNotifications: 11 });
+  const read = on.fake.script("POST /notifications/{id}/read");
+  const marker = on.fake.script("PUT /notifications/marker");
+  await renderApp("/notifications?tab=mentions", { on });
+
+  await waitFor(() => {
+    expect(read.seen).toHaveLength(3);
+  });
+  await waitFor(() => {
+    expect(unreadCount()).toBe(8);
+  });
+  expect(marker.seen).toHaveLength(0);
+});
+
 // The notification a push or an email opens.
 
 test("the address of a notification a push opens reads it, and the reader goes on to what it tells of", async () => {

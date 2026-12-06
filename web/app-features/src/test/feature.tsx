@@ -37,7 +37,7 @@ export function fakeData(options: FakeOptions = {}): FakeData {
 }
 
 /** The app's data on `fake`, with a cache of its own: another load of the app, or another device. */
-function dataOn(fake: FakeApi): FakeData {
+export function dataOn(fake: FakeApi): FakeData {
   const requests: string[] = [];
   const api = createClient({
     server: fakeOrigin,
