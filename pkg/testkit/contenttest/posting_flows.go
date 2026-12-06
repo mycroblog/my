@@ -936,6 +936,27 @@ func postingAttachesMedia(t *testing.T, e *postingEnv) {
 	if err != nil || !reflect.DeepEqual(edited.Revision.Attachments, []content.Attachment{{Position: 0, MediaID: first, Description: "a dog"}}) {
 		t.Errorf("Edit = %+v, %v; want the one attachment", edited.Revision.Attachments, err)
 	}
+
+	// Media need no text: an empty or blank text with them is stored empty, and without them it
+	// is still refused, on a new post and on an edit.
+	for _, text := range []string{"", " \n\t"} {
+		only, err := e.content.Create(ctx, appcontent.CreateInput{
+			AuthorAccountID: alice, Visibility: content.VisibilityPublic,
+			TextInput: appcontent.TextInput{Text: text, Media: []appcontent.MediaInput{{MediaID: e.upload(t, alice, content.MediaReady)}}},
+		})
+		if err != nil || only.Revision.Source == nil || only.Revision.Source.Text != "" || len(only.Revision.Attachments) != 1 {
+			t.Errorf("Create with media and the text %q = %+v, %v; want an empty text and the attachment", text, only.Revision, err)
+		}
+	}
+	captionless, err := e.content.Edit(ctx, appcontent.EditInput{
+		AccountID: alice, StatusID: p.Status.ID, TextInput: appcontent.TextInput{Media: []appcontent.MediaInput{{MediaID: first}}},
+	})
+	if err != nil || captionless.Revision.Source == nil || captionless.Revision.Source.Text != "" || len(captionless.Revision.Attachments) != 1 {
+		t.Errorf("Edit to media without text = %+v, %v; want an empty text and the attachment", captionless.Revision, err)
+	}
+	if _, err := e.content.Edit(ctx, appcontent.EditInput{AccountID: alice, StatusID: p.Status.ID}); !errors.Is(err, appcontent.ErrEmptyText) {
+		t.Errorf("Edit to neither text nor media = %v, want ErrEmptyText", err)
+	}
 }
 
 // postingRequiresDescriptions checks the require_media_description setting (FR-105): while it is

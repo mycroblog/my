@@ -36,7 +36,7 @@ var (
 	// ErrReplyTargetNotFound reports a reply to a status that does not exist, is deleted, or
 	// that the author may not see.
 	ErrReplyTargetNotFound = errors.New("content: the status replied to is not found")
-	// ErrEmptyText reports a status without text.
+	// ErrEmptyText reports a status with neither text nor media.
 	ErrEmptyText = errors.New("content: the text is empty")
 	// ErrTextTooLong reports a text and content warning longer than max_status_length.
 	ErrTextTooLong = errors.New("content: the text is too long")
@@ -260,7 +260,8 @@ type Post struct {
 
 // TextInput is the content of a post or an edit.
 type TextInput struct {
-	// Text is the plain text the author typed (FR-103). It must not be blank.
+	// Text is the plain text the author typed (FR-103). It may be blank only when Media is not
+	// empty, and is then stored empty.
 	Text string
 	// SpoilerText is the content warning, "" for none (FR-104).
 	SpoilerText string
@@ -1014,7 +1015,11 @@ func (s *Service) prepareText(ctx context.Context, author appaccount.Actor, in T
 		}
 	}
 	if strings.TrimSpace(in.Text) == "" {
-		return preparedText{}, ErrEmptyText
+		// Media need no text, as a photo needs no caption; a blank text with them is kept empty.
+		if len(in.Media) == 0 {
+			return preparedText{}, ErrEmptyText
+		}
+		in.Text = ""
 	}
 	limit, err := s.d.MaxStatusLength(ctx)
 	if err != nil {
