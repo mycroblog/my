@@ -251,6 +251,8 @@ func confirms(t *testing.T, e *dueEnv) {
 	cs := e.candidateList(t, alice, v.ID)
 	chosen := cs[1]
 	e.vote(t, bob, v.ID, chosen.ID, gathering.VoteYes)
+	e.vote(t, dave, v.ID, chosen.ID, gathering.VoteMaybe)
+	e.vote(t, carol, v.ID, chosen.ID, gathering.VoteNo)
 	e.vote(t, carol, v.ID, cs[0].ID, gathering.VoteNo)
 	e.outbox.Take()
 
@@ -276,12 +278,23 @@ func confirms(t *testing.T, e *dueEnv) {
 		t.Errorf("Candidates after the confirmation = %+v, want the second confirmed", marked)
 	}
 
-	// The reminders and the start follow the confirmed date.
+	// The answers to the confirmed candidate are the RSVP: yes is going, maybe is maybe, no is
+	// not carried.
+	for who, want := range map[string]gathering.Answer{bob: gathering.AnswerGoing, dave: gathering.AnswerMaybe} {
+		if a, err := e.h.Gathering.FindAttendee(ctx, nil, v.ID, who); err != nil || a.Answer != want {
+			t.Errorf("attendee %s after the confirmation = %+v, %v; want %s", who, a, err, want)
+		}
+	}
+	if a, err := e.h.Gathering.FindAttendee(ctx, nil, v.ID, carol); !errors.Is(err, appgathering.ErrNotFound) {
+		t.Errorf("attendee carol, who answered no = %+v, %v; want none", a, err)
+	}
+	if got.Head.GoingCount != 1 {
+		t.Errorf("going count after the confirmation = %d, want 1", got.Head.GoingCount)
+	}
+
+	// The reminders and the start follow the confirmed date, and the carried going answer.
 	start := chosen.Schedule.StartsAt
-	// The voice place of the settings adds the check of its room one day before.
-	wantDue(t, "confirmed without attendees", e.due(t, v.ID), start.Add(-gathering.RoomCheckBefore))
-	e.answer(t, bob, v.ID, gathering.AnswerGoing)
-	wantDue(t, "bob going", e.due(t, v.ID), start.Add(-24*time.Hour))
+	wantDue(t, "bob going by his vote", e.due(t, v.ID), start.Add(-24*time.Hour))
 
 	_, err = e.svc.Vote(ctx, carol, v.ID, chosen.ID, gathering.VoteYes)
 	wantErr(t, "a vote after the confirmation", err, appgathering.ErrScheduled)
@@ -290,6 +303,17 @@ func confirms(t *testing.T, e *dueEnv) {
 	_, err = e.svc.AddCandidate(ctx, alice, v.ID, e.candidates(4)[3])
 	wantErr(t, "a candidate after the confirmation", err, appgathering.ErrScheduled)
 	wantErr(t, "a withdrawal after the confirmation", e.svc.WithdrawCandidate(ctx, alice, v.ID, cs[0].ID), appgathering.ErrScheduled)
+
+	// Going answers carried past the capacity stay, as when the capacity is lowered.
+	full := settings("Small", gathering.VisibilityPublic)
+	full.Capacity = 1
+	small := e.createPoll(t, alice, full, 1)
+	only := e.candidateList(t, alice, small.ID)[0].ID
+	e.vote(t, bob, small.ID, only, gathering.VoteYes)
+	e.vote(t, dave, small.ID, only, gathering.VoteYes)
+	if got, err := e.svc.Confirm(ctx, alice, small.ID, only); err != nil || got.Head.GoingCount != 2 {
+		t.Errorf("Confirm past the capacity = going %d, %v; want 2", got.Head.GoingCount, err)
+	}
 
 	// A started candidate is not confirmed.
 	late := e.createPoll(t, alice, settings("Late", gathering.VisibilityPublic), 1)
