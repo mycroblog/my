@@ -19131,7 +19131,10 @@ export interface components {
              */
             url: string;
         };
-        /** @description The plain text; the server links mentions, hashtags, and URLs. */
+        /**
+         * @description The plain text; the server links mentions, hashtags, and URLs. It may be empty or blank only when
+         *     the status has media, and is then stored empty; without media, an empty text is a 422.
+         */
         StatusText: string;
         /**
          * @description The voice chat room of the first link in a status's text to a room of this server

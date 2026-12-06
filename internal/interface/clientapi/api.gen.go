@@ -10680,7 +10680,8 @@ type CreateStatusRequest struct {
 	// SpoilerText The content warning; omitted or empty for none. It counts toward `max_post_characters`.
 	SpoilerText *SpoilerText `json:"spoiler_text,omitempty"`
 
-	// Text The plain text; the server links mentions, hashtags, and URLs.
+	// Text The plain text; the server links mentions, hashtags, and URLs. It may be empty or blank only when
+	// the status has media, and is then stored empty; without media, an empty text is a 422.
 	Text StatusText `json:"text"`
 
 	// Visibility Who may see a status: `public` everyone, listed on public timelines;
@@ -11644,7 +11645,8 @@ type EditStatusRequest struct {
 	// SpoilerText The content warning; omitted or empty for none. It counts toward `max_post_characters`.
 	SpoilerText *SpoilerText `json:"spoiler_text,omitempty"`
 
-	// Text The plain text; the server links mentions, hashtags, and URLs.
+	// Text The plain text; the server links mentions, hashtags, and URLs. It may be empty or blank only when
+	// the status has media, and is then stored empty; without media, an empty text is a 422.
 	Text StatusText `json:"text"`
 }
 
@@ -12044,7 +12046,8 @@ type EventBoardPostCreate struct {
 	// SpoilerText The content warning; omitted or empty for none. It counts toward `max_post_characters`.
 	SpoilerText *SpoilerText `json:"spoiler_text,omitempty"`
 
-	// Text The plain text; the server links mentions, hashtags, and URLs.
+	// Text The plain text; the server links mentions, hashtags, and URLs. It may be empty or blank only when
+	// the status has media, and is then stored empty; without media, an empty text is a 422.
 	Text StatusText `json:"text"`
 }
 
@@ -17190,7 +17193,8 @@ type StatusTag struct {
 	Url string `json:"url"`
 }
 
-// StatusText The plain text; the server links mentions, hashtags, and URLs.
+// StatusText The plain text; the server links mentions, hashtags, and URLs. It may be empty or blank only when
+// the status has media, and is then stored empty; without media, an empty text is a 422.
 type StatusText = string
 
 // StatusTranslation A post in another language. It belongs to the version of the post that was current when it was asked for.
