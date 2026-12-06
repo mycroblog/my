@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The body of a text people wrote (content.tsx): a word no line holds wraps anywhere, a mention and a hashtag never
-// break inside, the hidden parts of a shortened address take no room, and quotes and lists indent on the start side.
+// The body of a text people wrote (content.tsx): a word no line holds wraps anywhere, a mention and a hashtag break
+// inside only when no line holds them, the hidden parts of a shortened address take no room, and quotes and lists indent on the start side.
 
 import { expectNoComputedViolations } from "../axe";
 import { boxesAtRest, boxOf, expectInside, expectMirrored, expectNoSidewaysScroll, linesOf } from "../boxes";
@@ -22,6 +22,7 @@ test("a written text at the minimum width: long words wrap, links stay whole, qu
   };
   const mention = page.getByRole("link", { name: "@bartholomew_maximilian", exact: true });
   const hashtag = page.getByRole("link", { name: "#SlowMorningsByTheSea", exact: true });
+  const longHashtag = page.getByRole("link", { name: /^#Donaudampf.+$/ });
 
   await open(story);
   await expectNoSidewaysScroll(page);
@@ -31,6 +32,11 @@ test("a written text at the minimum width: long words wrap, links stay whole, qu
     await expect.poll(() => linesOf(parts.word)).toBeGreaterThan(2);
     await expectInside(parts.word, page);
     await expectInside(parts.code, page);
+  });
+
+  await test.step("a hashtag no line holds wraps inside the body", async () => {
+    await expect.poll(() => linesOf(longHashtag)).toBeGreaterThan(1);
+    await expectInside(longHashtag, page);
   });
 
   await test.step("quotes and lists indent on the start side, and end where the paragraphs do", () => {
