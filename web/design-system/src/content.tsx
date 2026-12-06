@@ -60,10 +60,11 @@ export type ContentLinkKind = "link" | "mention" | "hashtag";
 
 // A link takes the accent and is underlined as the design system's text links are, so that it tells from the text
 // around it without its color (WCAG 1.4.1); its target reaches the minimum around its text without moving the line
-// (WCAG 2.5.8); a mention or a hashtag breaks only around it, never inside.
+// (WCAG 2.5.8); a mention or a hashtag breaks only around it, and inside only when it is longer than its line, as a
+// long word does.
 const link = tv({
   base: "text-accent-text underline underline-offset-[0.15em] py-content-link-reach",
-  variants: { kind: { link: "", mention: "whitespace-nowrap", hashtag: "whitespace-nowrap" } },
+  variants: { kind: { link: "", mention: "[word-break:keep-all]", hashtag: "[word-break:keep-all]" } },
 });
 
 export type ContentLinkProps = {

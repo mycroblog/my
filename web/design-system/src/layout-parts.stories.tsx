@@ -490,6 +490,12 @@ export const WrittenText: Story = {
         </ContentLink>
       </p>
       <p>
+        A hashtag no line holds:{" "}
+        <ContentLink href="/tags/long" kind="hashtag" inApp>
+          #{longWord}
+        </ContentLink>
+      </p>
+      <p>
         A shortened address:{" "}
         <ContentLink href="https://example.com/a/very/long/path/to/a/page/that/goes/on?and=on" kind="link">
           <UrlPart part="hidden">https://</UrlPart>
