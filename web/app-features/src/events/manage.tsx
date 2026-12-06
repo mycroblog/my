@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // What the organizers do with an event from its page (ADR-0161 §4, FR-940, FR-944): its menu in the page's head,
-// "Manage the event", for the organizer and the co-organizers of an event that was not cancelled: changing it, its
+// "Manage the event" (the dots of More, its name in a tooltip), for the organizer and the co-organizers of an event that was not cancelled: changing it, its
 // invitations, and for the organizer alone its co-organizers and cancelling it, asked first with a note the attendees
 // read. The menu is a sheet on a phone (the app's MenuSheet) and a popover from a tablet, as a voice room's is. Another
 // reader has More there, which reports the event and its organizer (report.tsx); a co-organizer, the menu's last group.
@@ -16,7 +16,6 @@ import {
   MenuButton,
   MenuGroup,
   MenuItem,
-  MenuSurface,
   PanelDialog,
   Row,
   Stack,
@@ -63,20 +62,15 @@ export function EventMenu({
   if (!managesEvent(event)) {
     if (report === null) return null;
     return (
-      <MenuButton icon="more" label={t("report.more")} open={open} onOpenChange={onOpenChange}>
+      <MenuButton icon="more" label={t("report.more")} tip open={open} onOpenChange={onOpenChange}>
         {report}
       </MenuButton>
     );
   }
   const organizer = event.viewer.organizer;
   return (
-    <MenuSurface
-      trigger={<Button size="target">{t("events.manage")}</Button>}
-      label={t("events.manage")}
-      placement="bottom end"
-      open={open}
-      onOpenChange={onOpenChange}
-    >
+    // The same dots as another reader's More: the menu of what may be done with the event, at the title's end.
+    <MenuButton icon="more" label={t("events.manage")} tip open={open} onOpenChange={onOpenChange}>
       <MenuGroup>
         <MenuItem id="edit" icon="edit" href={eventEditPath(event.id)}>
           {t("events.edit")}
@@ -98,7 +92,7 @@ export function EventMenu({
         </MenuGroup>
       )}
       {report}
-    </MenuSurface>
+    </MenuButton>
   );
 }
 

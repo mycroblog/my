@@ -12,13 +12,13 @@
 // real server is admin-theme.spec.ts's; the file's reading and writing alone is web/app-features'
 // (staff/theme/file.test.ts).
 
-import { afterEach, expect, onTestFinished, spyOn, test } from "bun:test";
+import { afterEach, expect, test } from "bun:test";
 import { color } from "@my/design-tokens";
 import { themeTokens } from "@my/design-tokens/theme";
 import type { FakeOptions } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp, words, type TestApp } from "./test/app";
-import { chooseFiles } from "./test/files";
+import { chooseFiles, savedFiles } from "./test/files";
 import { fakeApp } from "./test/server";
 import { rail } from "./test/viewport";
 
@@ -348,31 +348,6 @@ test("a theme the server refuses to restore is said in its section, with a link 
 });
 
 // The theme file.
-
-/**
- * The files the app saves from now to the test's end, each as its name and its content: the browser's download is
- * caught at the object URL it is given and at the press of its link, which happy-dom would otherwise follow.
- */
-function savedFiles(): { name: string; blob: Blob }[] {
-  const blobs = new Map<string, Blob>();
-  const saved: { name: string; blob: Blob }[] = [];
-  const made = spyOn(URL, "createObjectURL").mockImplementation((object: Blob | MediaSource) => {
-    const url = `blob:test/${String(blobs.size)}`;
-    if (object instanceof Blob) blobs.set(url, object);
-    return url;
-  });
-  const revoked = spyOn(URL, "revokeObjectURL").mockImplementation(() => undefined);
-  const pressed = spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(function (this: HTMLAnchorElement) {
-    const blob = blobs.get(this.getAttribute("href") ?? "");
-    if (blob !== undefined) saved.push({ name: this.download, blob });
-  });
-  onTestFinished(() => {
-    made.mockRestore();
-    revoked.mockRestore();
-    pressed.mockRestore();
-  });
-  return saved;
-}
 
 /** Waits until a status of the screen says `sentence`, and says what they said instead. */
 const statusSays = (sentence: string | RegExp) =>

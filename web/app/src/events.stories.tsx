@@ -95,7 +95,7 @@ export const VoiceBefore: Story = { parameters: screen({ at: "/events/{event:rad
 export const VoiceOpen: Story = { parameters: screen({ at: "/events/{event:coffee-voice}" }) };
 /** A voice place whose room could not open at the start, and why; the event goes on. */
 export const VoiceUnavailable: Story = { parameters: screen({ at: "/events/{event:trail-talk}" }) };
-/** A cancelled event: who cancelled it and the organizer's note, the answers closed, no calendar file. */
+/** A cancelled event: who cancelled it and the organizer's note, the answers closed, its calendar file still offered. */
 export const Cancelled: Story = { parameters: screen({ at: "/events/{event:flea-market}" }) };
 /** An event that ended. */
 export const Ended: Story = { parameters: screen({ at: "/events/{event:picnic}" }) };

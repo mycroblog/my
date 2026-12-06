@@ -2,7 +2,8 @@
 
 // The events for the attendee (ADR-0161 §7–§12, §15; FR-943, FR-946–948, FR-952), on the fake API: what a story cannot
 // reach, as it follows a press. Answering an event saves at once and lists the reader among those going; a going the
-// server refuses at capacity says so; the calendar file downloads and is said; a date of a poll answered saves with
+// server refuses at capacity says so; the calendar file is an icon button at the end of the title's row, before the
+// menu, for an event not ended and with its date, and downloads and is said (saved, failed, no date yet); a date of a poll answered saves with
 // its counts; Join the room of an event joins it and opens the room; an event's notification leads to it; the
 // reminders save at once and come back to the defaults; and a visitor is asked to sign in, back to the event. What
 // each state looks like is the stories' (events.stories.tsx).
@@ -12,6 +13,7 @@ import { fakeOrigin, scenario, type FakeEventPlan } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp, words } from "./test/app";
 import { callsOnFakes } from "./test/call";
+import { savedFiles } from "./test/files";
 import { fakeApp } from "./test/server";
 
 /** Renders the app at the page of the fake's event of `key`. */
@@ -28,6 +30,34 @@ const says = (sentence: string) =>
   waitFor(() => {
     const said = [words(screen.getByRole("main")), ...screen.queryAllByRole("status").map((s) => words(s))];
     if (!said.some((text) => text.includes(sentence))) throw new Error(`test: the page says ${JSON.stringify(said)}`);
+  });
+
+/** Expects the row of the event's title `title` to end with the buttons `names`, in this order, and no other. */
+function expectTitleActions(title: string, names: readonly string[]): void {
+  const row = main().getByRole("heading", { name: title, level: 2 }).parentElement;
+  if (row === null) throw new Error("test: the title has no row");
+  expect(within(row).getAllByRole("button")).toEqual(names.map((name) => within(row).getByRole("button", { name })));
+}
+
+/**
+ * Waits until what came of the calendar file is said: in the page's live region, and in a line shown after the
+ * event's date, before its tabs.
+ */
+const calendarSays = (sentence: string) =>
+  waitFor(() => {
+    const regions = screen.queryAllByRole("status");
+    if (!regions.some((r) => words(r) === sentence))
+      throw new Error(`test: the live regions say ${JSON.stringify(regions.map((r) => words(r)))}`);
+    const shown = main()
+      .queryAllByText(sentence)
+      .filter((line) => !regions.some((r) => r.contains(line)));
+    if (shown.length !== 1) throw new Error(`test: the page shows ${String(shown.length)} lines of ${sentence}`);
+    const [line] = shown;
+    const [date] = main().getAllByRole("time");
+    const tabs = main().getByRole("tablist");
+    if (line === undefined || date === undefined) throw new Error("test: the page has no date");
+    expect(date.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(line.compareDocumentPosition(tabs) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
 /** Events of `organizer` in UTC at noon, `inDays` days after the seed runs, titled `${title} ${index}`. */
@@ -173,6 +203,30 @@ test("an event that started offers its calendar file", async () => {
   expect(main().getAllByRole("button", { name: "Add to calendar" })).toHaveLength(1);
 });
 
+test("the title's row ends with Add to calendar, then the event's menu, and the page has no other", async () => {
+  await atEvent("book-swap");
+  expectTitleActions("Book swap", ["Add to calendar", "More"]);
+  expect(main().getAllByRole("button", { name: "Add to calendar" })).toHaveLength(1);
+});
+
+test("for an organizer the title's row ends with Add to calendar, then Manage the event", async () => {
+  const { app } = await atEvent("bread-class");
+  expectTitleActions(app.fake.events.shown("bread-class")?.title ?? "", ["Add to calendar", "Manage the event"]);
+  expect(main().getAllByRole("button", { name: "Add to calendar" })).toHaveLength(1);
+});
+
+test("an ended event offers no calendar file", async () => {
+  await atEvent("picnic");
+  expectTitleActions("Picnic by the river", ["More"]);
+  expect(main().queryAllByRole("button", { name: "Add to calendar" })).toHaveLength(0);
+});
+
+test("an event whose date is polled offers no calendar file", async () => {
+  const { app } = await atEvent("photo-walk");
+  expectTitleActions(app.fake.events.shown("photo-walk")?.title ?? "", ["Manage the event"]);
+  expect(main().queryAllByRole("button", { name: "Add to calendar" })).toHaveLength(0);
+});
+
 test("answering going saves at once, and the reader is then among those going", async () => {
   const { app } = await atEvent("garden-day");
   const answers = main().getByRole("radiogroup", { name: "Your answer" });
@@ -235,8 +289,8 @@ test("the answers close as the event starts, with the page left open and no read
 });
 
 test("a cancelled event offers its calendar file, which says it is cancelled", async () => {
-  await atEvent("flea-market");
-  expect(main().getByRole("button", { name: "Add to calendar" })).toBeDefined();
+  const { app } = await atEvent("flea-market");
+  expectTitleActions(app.fake.events.shown("flea-market")?.title ?? "", ["Add to calendar", "More"]);
 });
 
 test("the column beside the timeline says of an event whose date is polled that it is, not a date", async () => {
@@ -253,10 +307,31 @@ test("the column beside the timeline says of an event whose date is polled that 
 
 test("Add to calendar downloads the event's file and says so, the focus staying on the button", async () => {
   const { app, id } = await atEvent("book-swap");
+  const files = savedFiles();
   const button = main().getByRole("button", { name: "Add to calendar" });
   await app.user.click(button);
-  await says(`Downloaded ${id}.ics.`);
+  const sentence = `Downloaded ${id}.ics. Open it to add the event to your calendar.`;
+  await calendarSays(sentence);
+  expect(files.map((f) => f.name)).toEqual([`${id}.ics`]);
+  expect(await files[0]?.blob.text()).toContain("SUMMARY:Book swap");
   expect(app.focused()).toBe(button);
+});
+
+test("a calendar file that could not be downloaded says so, to the eye and in the live region", async () => {
+  const { app } = await atEvent("book-swap");
+  app.fake.script("GET /events/{id}/calendar.ics", { times: 1, fail: 500 });
+  await app.user.click(main().getByRole("button", { name: "Add to calendar" }));
+  await calendarSays("The calendar file could not be downloaded. Try again in a moment.");
+});
+
+test("a calendar file refused as the date is not decided says so, to the eye and in the live region", async () => {
+  const { app } = await atEvent("book-swap");
+  app.fake.script("GET /events/{id}/calendar.ics", {
+    times: 1,
+    fail: { status: 409, type: "/api/v1/problems/event-unscheduled", title: "The date is not confirmed yet" },
+  });
+  await app.user.click(main().getByRole("button", { name: "Add to calendar" }));
+  await calendarSays("The calendar file can be downloaded once the date is decided.");
 });
 
 test("answering a date of a poll saves at once with its counts", async () => {

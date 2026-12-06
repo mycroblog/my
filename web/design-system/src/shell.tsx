@@ -33,6 +33,7 @@ import {
 import { Button as AriaButton, Link, Tooltip, TooltipTrigger } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { ButtonBase } from "./button";
+import { tooltipLook } from "./icon-button";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row, Stack, type Gap } from "./layout";
 import { UnreadMark } from "./list";
@@ -1487,7 +1488,7 @@ const callLook = tv({
       "cursor-pointer rounded-control border-0 bg-text font-sans text-caption font-label text-surface",
       "outline-hidden data-pressed:translate-y-press data-focus-visible:shadow-focus",
     ],
-    tooltip: "rounded-control bg-text px-shell-inset py-shell-toast-inset text-caption text-surface",
+    tooltip: tooltipLook,
     // The room's glyph while the call connects again: a spinner of its size.
     spinner: [
       "box-border size-icon-action rounded-full border-spinner border-solid border-spinner-track border-t-current",

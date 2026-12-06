@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 import { expect, test } from "bun:test";
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { I18nProvider } from "react-aria-components";
 import { IconButton } from "./icon-button";
@@ -101,4 +101,46 @@ test("a disabled icon button is disabled and a click does not press it", async (
 
   await user.click(button);
   expect(presses).toBe(0);
+});
+
+test("a tip shows its label in a tooltip as the keyboard focuses it, and names the button by the label alone", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <button type="button">Before</button>
+      <IconButton icon="addToCalendar" label="Add to calendar" tip />
+    </>,
+  );
+  const button = screen.getByRole("button", { name: "Add to calendar" });
+  expect(screen.queryAllByRole("tooltip")).toHaveLength(0);
+
+  await user.tab();
+  await user.tab();
+  expect(document.activeElement).toBe(button);
+  const tip = await screen.findByRole("tooltip");
+  expect(tip.textContent).toBe("Add to calendar");
+  // The tooltip repeats the name: no description says it again.
+  const described = (button.getAttribute("aria-describedby") ?? "").split(" ").filter((id) => id !== "");
+  expect(described.map((id) => document.getElementById(id)?.textContent ?? "")).not.toContain("Add to calendar");
+  expect(button.hasAttribute("aria-description")).toBe(false);
+
+  await user.tab({ shift: true });
+  await waitFor(() => {
+    if (screen.queryAllByRole("tooltip").length !== 0) throw new Error("test: the tooltip stays open after the blur");
+  });
+});
+
+test("a tip shows its label in a tooltip as the pointer rests on it", async () => {
+  const user = userEvent.setup();
+  render(
+    <>
+      <p>Elsewhere</p>
+      <IconButton icon="addToCalendar" label="Add to calendar" tip />
+    </>,
+  );
+  // React Aria opens a tooltip on hover once the pointer has moved on the page.
+  await user.hover(screen.getByText("Elsewhere"));
+  await user.hover(screen.getByRole("button", { name: "Add to calendar" }));
+  const tip = await screen.findByRole("tooltip", {}, { timeout: 3000 });
+  expect(tip.textContent).toBe("Add to calendar");
 });
