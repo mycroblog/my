@@ -62,7 +62,7 @@ export function EventMenu({
   if (!managesEvent(event)) {
     if (report === null) return null;
     return (
-      <MenuButton icon="more" label={t("report.more")} open={open} onOpenChange={onOpenChange}>
+      <MenuButton icon="more" label={t("report.more")} tip open={open} onOpenChange={onOpenChange}>
         {report}
       </MenuButton>
     );
