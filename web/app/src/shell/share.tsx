@@ -60,12 +60,12 @@ export type ShareActions = {
 /** A button of the page: its words, its weight, and what it does. */
 type Action = {
   readonly label: string;
-  readonly kind: "primary" | "secondary" | "quiet";
+  readonly kind: "primary" | "secondary";
   readonly onPress: () => void;
 };
 
-/** The line under the heading: quiet, at the body's size when it is what the reader must do, or busy. */
-type Line = { readonly text: ReactNode; readonly as: "quiet" | "body" | "busy" };
+/** The line under the heading: quiet, or quiet with a spinner while something is under way. */
+type Line = { readonly text: ReactNode; readonly as: "quiet" | "busy" };
 
 /** How an account the reader gave shows: a handle with its `@`, a URL as it is. */
 const shownAccount = (account: string) => (/^https?:/iu.test(account) ? account : `@${account}`);
@@ -81,13 +81,13 @@ function says(t: T, state: ShareState, actions: ShareActions): { title: string; 
   const home = (kind: Action["kind"]): Action => ({ label: t("app.share_home"), kind, onPress: actions.onHome });
   const close = (kind: Action["kind"]): Action[] =>
     actions.onClose === undefined ? [] : [{ label: t("app.share_close"), kind, onPress: actions.onClose }];
-  const refusedLine: Line = { text: t("app.share_close_refused"), as: "body" };
+  const refusedLine: Line = { text: t("app.share_close_refused"), as: "quiet" };
   switch (state.kind) {
     case "looking-up":
       return {
         title: t("app.share_title", { kind: state.answer }),
         line: { text: t("app.share_looking_up", { kind: state.answer }), as: "busy" },
-        buttons: [home("quiet")],
+        buttons: [home("secondary")],
       };
     case "composing":
       return { title: t("app.share_title", { kind: state.as }), buttons: [] };
@@ -116,7 +116,7 @@ function says(t: T, state: ShareState, actions: ShareActions): { title: string; 
       return {
         title: t("app.intent_follow_title"),
         line: { text: t("app.intent_follow_looking_up", { account: shownAccount(state.account) }), as: "busy" },
-        buttons: [home("quiet")],
+        buttons: [home("secondary")],
       };
     case "account-not-found":
       return {
@@ -127,7 +127,13 @@ function says(t: T, state: ShareState, actions: ShareActions): { title: string; 
             t,
             "app.intent_account_not_found_why",
             {},
-            { account: <bdi>{shownAccount(state.account)}</bdi> },
+            {
+              account: (
+                <bdi>
+                  <strong>{shownAccount(state.account)}</strong>
+                </bdi>
+              ),
+            },
           ),
           as: "quiet",
         },
@@ -166,7 +172,7 @@ export function SharePage({
             </CaptionLine>
           ) : (
             line !== undefined && (
-              <FormText muted={line.as === "quiet"} role="status">
+              <FormText muted role="status">
                 {line.text}
               </FormText>
             )
