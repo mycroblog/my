@@ -4,14 +4,14 @@ package instance
 
 import (
 	"context"
-	"errors"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/instance"
 )
 
 // ErrNotFound reports that no row matches a lookup.
-var ErrNotFound = errors.New("instance: not found")
+var ErrNotFound = kernel.NotFound("instance: not found")
 
 // Repository is the persistence port of the instance module's settings, texts, rules, theme, brand images,
 // announcements, service closure, secrets, domains, and TLS certificates. The database adapters implement it and

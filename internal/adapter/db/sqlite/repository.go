@@ -24,7 +24,7 @@ import (
 // bind their generated queries (package <module>gen) to it.
 func (d *DB) Reader() dbtrace.DBTX {
 	if d.tx != nil {
-		return dbtrace.Wrap(d.tx, d.tracer, dbtrace.SystemSQLite)
+		return dbtrace.WrapUnder(d.txSpan, d.tx, d.tracer, dbtrace.SystemSQLite)
 	}
 	checkSecondConnection(d.db)
 	return dbtrace.Wrap(d.db, d.tracer, dbtrace.SystemSQLite)
@@ -34,11 +34,11 @@ func (d *DB) Reader() dbtrace.DBTX {
 // transaction (their ...Tx variants): they run the method that reads outside transactions on a
 // repository over the copy.
 func (d *DB) In(tx uow.Tx) (*DB, error) {
-	sqlTx, err := d.txOf(tx)
+	t, err := d.ownTx(tx)
 	if err != nil {
 		return nil, err
 	}
-	return &DB{db: d.db, reads: d.reads, opts: d.opts, tx: sqlTx, tracer: d.tracer}, nil
+	return &DB{db: d.db, reads: d.reads, opts: d.opts, tx: t.tx, txSpan: t.span, tracer: d.tracer}, nil
 }
 
 // SQLDB returns the connection pool, for the statements that no generated query covers (such as

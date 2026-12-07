@@ -48,6 +48,8 @@ type DB struct {
 	opts  uow.Options
 	// tx is the transaction that the reads of a copy made by in run in, nil for the pool.
 	tx *sql.Tx
+	// txSpan is the context of the span of tx's attempt, which the spans of the reads go under.
+	txSpan context.Context
 	// tracer records the spans of the transactions and the queries (SetTracer).
 	tracer kernel.Tracer
 }
@@ -276,7 +278,8 @@ func (d *DB) Read(ctx context.Context, fn func(tx uow.Tx) error) (err error) {
 		return fmt.Errorf("sqlite: begin: %w", err)
 	}
 	defer func() { _ = sqlTx.Rollback() }()
-	tx := &Tx{tx: sqlTx, owner: d.db, db: dbtrace.Wrap(sqlTx, d.tracer, dbtrace.SystemSQLite), projectors: d.opts.Projectors, readOnly: true}
+	tx := d.newTx(sctx, sqlTx)
+	tx.readOnly = true
 	return holdingTransaction(d.db, func() error { return fn(tx) })
 }
 
@@ -294,7 +297,7 @@ func (d *DB) trial(ctx context.Context, fn func(tx uow.Tx) error) (err error) {
 		return fmt.Errorf("sqlite: begin: %w", err)
 	}
 	defer func() { _ = sqlTx.Rollback() }()
-	tx := &Tx{tx: sqlTx, owner: d.db, db: dbtrace.Wrap(sqlTx, d.tracer, dbtrace.SystemSQLite), projectors: d.opts.Projectors}
+	tx := d.newTx(sctx, sqlTx)
 	return holdingTransaction(d.db, func() error { return fn(tx) })
 }
 
@@ -312,7 +315,7 @@ func (d *DB) attempt(ctx context.Context, fn func(tx uow.Tx) error) (err error) 
 			_ = sqlTx.Rollback()
 		}
 	}()
-	tx := &Tx{tx: sqlTx, owner: d.db, db: dbtrace.Wrap(sqlTx, d.tracer, dbtrace.SystemSQLite), projectors: d.opts.Projectors}
+	tx := d.newTx(sctx, sqlTx)
 	if err := holdingTransaction(d.db, func() error { return fn(tx) }); err != nil {
 		return err
 	}
@@ -327,6 +330,16 @@ func (d *DB) attempt(ctx context.Context, fn func(tx uow.Tx) error) (err error) 
 	committed = true
 	d.opts.Projectors.Committed(ctx, tx.events)
 	return nil
+}
+
+// newTx returns the Tx of sqlTx, whose queries have their spans under sctx, the context of the
+// span of the transaction's attempt.
+func (d *DB) newTx(sctx context.Context, sqlTx *sql.Tx) *Tx {
+	return &Tx{
+		tx: sqlTx, owner: d.db, span: sctx,
+		db:         dbtrace.WrapUnder(sctx, sqlTx, d.tracer, dbtrace.SystemSQLite),
+		projectors: d.opts.Projectors,
+	}
 }
 
 // isRetryable reports whether err is a lock timeout that a new transaction may get past.
@@ -348,8 +361,10 @@ type Tx struct {
 	// owner is the database the transaction runs in: a Tx works only with the repositories of
 	// that database.
 	owner *sql.DB
-	// db runs the queries of tx, with their spans.
+	// db runs the queries of tx, with their spans under the span of the attempt, which span
+	// holds.
 	db         dbtrace.DBTX
+	span       context.Context
 	projectors *uow.Projectors
 	// events are the events emitted so far, for the commit hooks.
 	events []uow.Event

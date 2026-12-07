@@ -4,16 +4,16 @@ package gathering
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/gathering"
 )
 
 // ErrNotFound reports an event, an attendee, or an invitation that does not exist; the use cases
 // also report an event that the viewer does not see with it.
-var ErrNotFound = errors.New("gathering: not found")
+var ErrNotFound = kernel.NotFound("gathering: not found")
 
 // Gathering is an event (gatherings).
 type Gathering struct {

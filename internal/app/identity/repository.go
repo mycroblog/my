@@ -7,12 +7,13 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/identity"
 )
 
 // ErrNotFound reports that no row matches a lookup.
-var ErrNotFound = errors.New("identity: not found")
+var ErrNotFound = kernel.NotFound("identity: not found")
 
 // ErrEmailTaken reports that another user already has the email address as primary address.
 var ErrEmailTaken = errors.New("identity: email address is taken")
