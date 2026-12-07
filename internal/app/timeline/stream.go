@@ -21,6 +21,8 @@ import (
 // LocalEntry or PublicEntry. A direct post signals its conversation to each of its parties,
 // whose streams ask StreamConversation. A deletion that the streams tell (StatusDeleted.Streamed)
 // signals the deleted status, whose streams ask DeletedAudience, and so does an edit (content.status_revised).
+// A reaction, a favourite, or a boost, made or undone, local or remote, signals that its status
+// changed (PublishStatusChanged).
 func RegisterCommitHooks(r *uow.Projectors, pub stream.Publisher) {
 	r.OnCommit(appcontent.EventStatusCreated, func(_ context.Context, e uow.Event) {
 		st := e.(appcontent.StatusCreated).Status
@@ -38,6 +40,22 @@ func RegisterCommitHooks(r *uow.Projectors, pub stream.Publisher) {
 	r.OnCommit(appcontent.EventBoosted, func(_ context.Context, e uow.Event) {
 		b := e.(appcontent.Boosted).Boost
 		pub.Publish(stream.Event{Kind: stream.KindHomeEntry, EntryID: b.ID, AuthorAccountID: b.BoosterAccountID})
+		PublishStatusChanged(pub, e.(appcontent.Boosted).Status)
+	})
+	r.OnCommit(appcontent.EventBoostRetracted, func(_ context.Context, e uow.Event) {
+		PublishStatusChanged(pub, e.(appcontent.BoostRetracted).Status)
+	})
+	r.OnCommit(appcontent.EventFavourited, func(_ context.Context, e uow.Event) {
+		PublishStatusChanged(pub, e.(appcontent.Favourited).Status)
+	})
+	r.OnCommit(appcontent.EventUnfavourited, func(_ context.Context, e uow.Event) {
+		PublishStatusChanged(pub, e.(appcontent.Unfavourited).Status)
+	})
+	r.OnCommit(appcontent.EventReacted, func(_ context.Context, e uow.Event) {
+		PublishStatusChanged(pub, e.(appcontent.Reacted).Status)
+	})
+	r.OnCommit(appcontent.EventUnreacted, func(_ context.Context, e uow.Event) {
+		PublishStatusChanged(pub, e.(appcontent.Unreacted).Status)
 	})
 	r.OnCommit(appcontent.EventStatusDeleted, func(_ context.Context, e uow.Event) {
 		publishDeleted(pub, e.(appcontent.StatusDeleted))
@@ -85,6 +103,24 @@ func publishEdited(pub stream.Publisher, e appcontent.StatusRevised) {
 			pub.Publish(ev)
 		}
 	}
+}
+
+// PublishStatusChanged signals that what the status st shows besides its revision changed (its
+// reactions, its counts, or its link card), with the author and the visibility from which the
+// timeline streams decide whether they may list it; each stream reads the status back as its
+// viewer may see it.
+func PublishStatusChanged(pub stream.Publisher, st appcontent.StatusRef) {
+	if st.ID == "" || st.AuthorAccountID == "" {
+		return
+	}
+	domain, err := domainOf(st.IsLocal, st.URI)
+	if err != nil {
+		return // a remote status without a host was never stored
+	}
+	pub.Publish(stream.Event{
+		Kind: stream.KindStatusChanged, EntryID: st.ID, AuthorAccountID: st.AuthorAccountID,
+		AuthorDomain: domain, Visibility: string(st.Visibility),
+	})
 }
 
 // publishDeleted signals the deletion d to the streams when they tell their viewers of it

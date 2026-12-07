@@ -38,7 +38,9 @@ get:
       the status now (its visibility, their follows, the accounts it mentions, and blocks
       apply), not without the `read:direct` scope for a `direct` post. The keyword filters of
       the home timeline apply as for `update`: a status that a warning filter matches arrives
-      with `filtered`, and one that a hiding filter matches sends a `delete` instead.
+      with `filtered`, and one that a hiding filter matches sends a `delete` instead. It is also
+      sent when the reactions, the favourite or boost counts, or the link card of the status
+      change, at most once every 2 seconds per status; then a hiding filter sends nothing.
     - `delete`: remove a status that the user may have seen: it was deleted by its author, a
       moderator, or its remote server, or it was edited and a hiding keyword filter of the
       home timeline now matches it. `data` is `{"id": "<status id>"}`; remove the status, and

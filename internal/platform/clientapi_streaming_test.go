@@ -125,6 +125,12 @@ func TestStreamingDeliversHomeEntriesAndNotifications(t *testing.T) {
 	if st.Id != boost || st.Boost == nil || st.Boost.Id != carolsPost {
 		t.Errorf("update = %+v, want bob's boost %s of %s", st, boost, carolsPost)
 	}
+	// The boost changed the boost count of carol's post, which alice may see.
+	st = clientapi.Status{}
+	next("status_update", "Status", &st)
+	if st.Id != carolsPost || st.BoostsCount != 1 {
+		t.Errorf("status_update = %s with %d boosts, want carol's post %s with 1", st.Id, st.BoostsCount, carolsPost)
+	}
 
 	// carol follows alice: a follow notification.
 	e.follow(t, carol, alice)

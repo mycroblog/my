@@ -11,6 +11,7 @@ import (
 	"github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/queue"
+	"github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/domain/moderation"
 	"github.com/mycroblog/my/internal/platform/config"
 )
@@ -37,6 +38,12 @@ func (a *App) setUpLinkCards(cfg *config.Config, repo content.LinkCardRepository
 		Language:   a.Instance.DefaultLocale,
 		LocalHosts: localHosts(cfg),
 		Clock:      a.Clock, IDs: a.IDs, Logger: a.Logger, Meter: a.Meter,
+		// Reads a.Streams when a card changes, after setUpStreams.
+		Changed: func(st content.StatusRef) {
+			if a.Streams != nil {
+				timeline.PublishStatusChanged(a.Streams, st)
+			}
+		},
 	})
 	a.LinkCards.RegisterProjectors(a.Projectors)
 	a.LinkCards.RegisterJobs(a.Handlers, a.Scheduler)

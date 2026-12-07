@@ -5,6 +5,7 @@ package stream
 import (
 	"context"
 	"sync"
+	"time"
 )
 
 // Defaults of the zero fields of HubOptions.
@@ -12,6 +13,9 @@ const (
 	DefaultMaxPerAccount = 8
 	DefaultMaxTotal      = 1000
 	DefaultBuffer        = 64
+	// DefaultChangeInterval is the shortest time between two KindStatusChanged signals of one
+	// status that a Hub delivers.
+	DefaultChangeInterval = 2 * time.Second
 )
 
 // HubOptions bound a Hub. Zero fields take the defaults above.
@@ -26,6 +30,11 @@ type HubOptions struct {
 	// A subscription whose buffer is full when a signal arrives ends, so that one slow
 	// subscriber never delays the others or the publisher.
 	Buffer int
+	// ChangeInterval is the shortest time between two KindStatusChanged signals of one status
+	// that the Hub delivers: it delivers the first at once, holds those that follow within the
+	// interval, and delivers the last of them when the interval ends, so that a status that many
+	// react to makes each stream read it again at most once an interval.
+	ChangeInterval time.Duration
 }
 
 // Hub is the in-process broker: it implements Publisher and Subscriber for the subscribers of
@@ -46,6 +55,17 @@ type Hub struct {
 	// opened numbers the subscriptions in the order they opened.
 	opened uint64
 	closed bool
+	// changes holds the statuses whose KindStatusChanged signal was delivered within the last
+	// ChangeInterval, and changeSeq numbers the deliveries.
+	changes   map[string]*heldChange
+	changeSeq uint64
+}
+
+// heldChange is a status whose KindStatusChanged signal was delivered within the last
+// ChangeInterval: timer ends the interval, and next, when held, is the signal to deliver then.
+type heldChange struct {
+	timer *time.Timer
+	next  *Event
 }
 
 var (
@@ -66,10 +86,13 @@ func NewHub(o HubOptions) *Hub {
 	if o.Buffer <= 0 {
 		o.Buffer = DefaultBuffer
 	}
+	if o.ChangeInterval <= 0 {
+		o.ChangeInterval = DefaultChangeInterval
+	}
 	return &Hub{
 		o: o, subs: map[*subscription]struct{}{}, accounts: map[*subscription]struct{}{},
 		byAccount: map[string]map[*subscription]struct{}{}, byTimeline: map[string]map[*subscription]struct{}{},
-		byRoom: map[string]map[*subscription]struct{}{},
+		byRoom: map[string]map[*subscription]struct{}{}, changes: map[string]*heldChange{},
 	}
 }
 
@@ -171,15 +194,62 @@ func remove(m map[string]map[*subscription]struct{}, key string, s *subscription
 // Publish implements Publisher. A signal of KindNotifications, KindNotificationsRead, or
 // KindConversation goes to the account subscriptions of its account, one of KindHomeEntry or
 // KindAnnouncement to every account subscription, one of KindPublicEntry to the timeline subscriptions of the timelines it names,
-// one of KindStatusDeleted, and one of KindStatusEdited without AccountID, to every account and timeline subscription
+// one of KindStatusDeleted, KindStatusChanged, and one of KindStatusEdited without AccountID, to every account and timeline subscription
 // (one of KindStatusEdited with AccountID to the account subscriptions of AccountID), and a voice signal to the subscriptions of its room. An internal signal (Kind.IsInternal) goes
-// to none.
+// to none. A KindStatusChanged signal is coalesced per status (HubOptions.ChangeInterval).
 func (h *Hub) Publish(e Event) {
 	if e.Kind.IsInternal() {
 		return
 	}
 	h.mu.Lock()
 	defer h.mu.Unlock()
+	if e.Kind == KindStatusChanged {
+		h.changeLocked(e)
+		return
+	}
+	h.publishLocked(e)
+}
+
+// changeLocked delivers the KindStatusChanged signal e at once when no signal of its status was
+// delivered within the last ChangeInterval, and holds it otherwise, in place of any held before,
+// until the interval ends; h.mu is held.
+func (h *Hub) changeLocked(e Event) {
+	if h.closed || (len(h.accounts) == 0 && len(h.byTimeline) == 0) {
+		return // no subscription to deliver to, as in a process that only publishes
+	}
+	if held, ok := h.changes[e.EntryID]; ok {
+		held.next = &e
+		return
+	}
+	held := &heldChange{}
+	h.changes[e.EntryID] = held
+	h.deliverChangeLocked(held, e)
+}
+
+// deliverChangeLocked delivers the KindStatusChanged signal e, numbered, and starts the interval
+// of held, at whose end the signal held meanwhile is delivered; h.mu is held.
+func (h *Hub) deliverChangeLocked(held *heldChange, e Event) {
+	h.changeSeq++
+	e.ChangeSeq = h.changeSeq
+	h.publishLocked(e)
+	held.timer = time.AfterFunc(h.o.ChangeInterval, func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		if h.changes[e.EntryID] != held {
+			return // the Hub closed
+		}
+		if held.next == nil {
+			delete(h.changes, e.EntryID)
+			return
+		}
+		next := *held.next
+		held.next = nil
+		h.deliverChangeLocked(held, next)
+	})
+}
+
+// publishLocked hands e to the subscriptions it goes to; h.mu is held.
+func (h *Hub) publishLocked(e Event) {
 	switch {
 	case e.Kind == KindNotifications, e.Kind == KindNotificationsRead, e.Kind == KindConversation:
 		h.deliverLocked(h.byAccount[e.AccountID], e)
@@ -194,7 +264,7 @@ func (h *Hub) Publish(e Event) {
 		h.deliverLocked(h.byRoom[e.RoomID], e)
 	case e.Kind == KindStatusEdited && e.AccountID != "":
 		h.deliverLocked(h.byAccount[e.AccountID], e)
-	case e.Kind == KindStatusDeleted, e.Kind == KindStatusEdited:
+	case e.Kind == KindStatusDeleted, e.Kind == KindStatusEdited, e.Kind == KindStatusChanged:
 		h.deliverLocked(h.accounts, e)
 		for _, subs := range h.byTimeline {
 			h.deliverLocked(subs, e)
@@ -233,6 +303,10 @@ func (h *Hub) Close() {
 	h.closed = true
 	for s := range h.subs {
 		h.removeLocked(s)
+	}
+	for id, held := range h.changes {
+		held.timer.Stop()
+		delete(h.changes, id)
 	}
 }
 
