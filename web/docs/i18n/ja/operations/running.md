@@ -371,7 +371,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 - 請求がスパムフィルタで落ちないようにしてください。
 - 公開してよいアドレスを使ってください。情報のページ、ランディングページ、NodeInfo で誰でも見られます。
 
-<!-- source: metrics b5d4583b213b -->
+<!-- source: metrics b2af61c5b443 -->
 ## メトリクス
 
 設定 `metrics_exporter` (既定値 `none`) で、サービスのメトリクスを出力します。関連する設定は[設定リファレンス](../reference/configuration.md)にあります。
@@ -426,8 +426,9 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.voice.sfu.client.packet_loss` | ヒストグラム、パーセント | なし (参加者までの経路での損失。参加者の RTCP レポートによる) |
 | `my.voice.sfu.offer.wait` | ヒストグラム、秒 | なし (参加者の参加からメディアノードの最初のオファーまでの時間) |
 | `my.errors.exported` | カウンター | `my.outcome` (`success` / `dropped` / `failed`: `errors_exporter` のサービスへのエラーの報告 1 件ごとに 1。`dropped` は、すでに 1,000 件の報告が待っていたか、サービスがサーバーに送る速度を落とすよう求めたために、報告を送らなかったことを表します。サーバーは、もう一度送るまでサービスが求めるだけ待ちます。`failed` は、サービスに届かないか、サービスが報告を拒否したことを表します。報告は一度だけ送り、再試行はしません。停止の開始から 2 秒たってもまだ待っている報告は失われます) |
-| `my.queue.ready` | ゲージ | `my.job.type` (データベースのキューにある、実行できるジョブの数) |
-| `my.queue.oldest_ready_age` | ゲージ、秒 | `my.job.type` (データベースのキューで、種類ごとに最も古い実行できるジョブが待っている時間。実行できるジョブのない種類には値がありません) |
+| `my.queue.ready` | ゲージ | `my.job.type` (データベースのキューにある、ワーカーがいま実行できるジョブの数) |
+| `my.queue.blocked` | ゲージ | `my.job.type` (同じ順序キーの先行するジョブを待っている、期限の来たジョブの数。これを読むアラートはありません) |
+| `my.queue.oldest_ready_age` | ゲージ、秒 | `my.job.type` (種類ごとに、ワーカーがいま実行できる最も古いジョブが待っている時間。そのようなジョブのない種類には値がありません) |
 | `my.queue.dead` | ゲージ | なし |
 | `my.instance.users`、`my.instance.statuses` | ゲージ | なし (NodeInfo と同じ、ローカルのユーザー数と投稿数) |
 | `my.media.stored_bytes` | ゲージ、バイト | `my.media.origin` (`local` / `remote_cache`) |
@@ -556,7 +557,7 @@ SIGTERM か SIGINT を受け取ると、サーバーは穏やかに停止しま�
 
 データベース、キーバリューストア、キューの作業をするときは、停止する代わりにメンテナンスモード (`MY_MAINTENANCE=true`) で再起動してください。[メンテナンス](maintenance.md)を参照してください。
 
-<!-- source: the-job-queue-and-failed-dead-jobs 1fd5aaccbff5 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
 ## ジョブキューと失敗した (dead) ジョブ
 
 [ジョブ](../reference/jobs.md)に、すべてのジョブの種類について、何をするか、何がきっかけで始まるか、どう再試行するか、もう一度実行すると何が起きるかが載っています。
@@ -583,8 +584,11 @@ SIGTERM か SIGINT を受け取ると、サーバーは穏やかに停止しま�
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
 my job retry <id> [<id>...]  # reset the attempt count and put the job back in the queue to run immediately
 my job delete <id> [<id>...] # remove without running
+my job cancel <id> [<id>...] # remove a queued or retrying job without running it
 my job types                 # print every job type of this release
 ```
+
+`my job cancel` は、ジョブのページにある待機中のジョブの ID を受け取ります。そのジョブの順序キーで後ろにあるジョブは、そのあと実行されます。ワーカーが実行中のジョブは拒否されます。
 
 - 同じ冪等キーのジョブがすでに待っているなら、そのジョブが再試行するジョブの代わりになります。ジョブのハンドラーは冪等なので、同じジョブを何度戻しても安全です。
 - 不明な ID は表示され、コマンドは終了コード 1 で終わります。ほかの ID はそのまま処理されます。終了コード 2 は使い方の誤りを表します。
