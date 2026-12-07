@@ -5,7 +5,8 @@
 // will read in it and the part over the limit marked (the editor of text.tsx, a chunk of its own that comes with this
 // one, which layer.tsx loads once the page is idle or the composer first opens), the suggestions for the word at its caret
 // (suggest.tsx) and the emoji button at the end of its first line (emoji.tsx), the images as rows with their
-// descriptions or the poll as a card, the form's error (what the server refused of an input it named stands under that
+// descriptions under which a checkbox marks them sensitive (checked and locked while a content warning has words, which
+// marks them too, its hint saying so), or the poll as a card, the form's error (what the server refused of an input it named stands under that
 // input, the problem's title alone here), and the row
 // that sends it: its tools (images, poll, content warning, the audience and the language as glyphs that open their
 // menus, the one menu of the design system), the count, and Post. The audience menu is the article editor's too
@@ -344,6 +345,7 @@ export function ComposerView({
   const cwRef = useRef<EditorHandle>(null);
   const errorId = useId();
   const cwErrorId = useId();
+  const sensitiveId = useId();
   const { t, lang } = stringsIn(locale);
   const [open, setOpen] = useState<AudiencePanel | "language" | "schedule" | undefined>(
     opened === "drafts" || opened === "delete" || opened === "drop" ? undefined : opened,
@@ -402,6 +404,8 @@ export function ComposerView({
   const textError =
     over && !editorsDown ? t("compose.too_long", { max: settings.maxChars }) : fieldError(refused, "text");
   const cwError = fieldError(refused, "cw");
+  // A content warning with words marks the images too, as the post is sent (model.ts).
+  const warned = (draft.cw?.trim() ?? "") !== "";
   // A reply whose post is gone cannot be posted (the server refuses it) until made a new post: its alert offers that,
   // or Delete…, and stands close under its text, which keeps no room beyond its lines.
   const orphan = orphanOf(c);
@@ -797,6 +801,20 @@ export function ComposerView({
               />
             ))}
           </AttachmentList>
+        )}
+        {draft.attachments.length > 0 && (
+          <CheckField
+            id={sensitiveId}
+            name="sensitive"
+            value="1"
+            label={t("compose.sensitive")}
+            checked={draft.sensitive === true || warned}
+            disabled={warned || busy}
+            hint={warned ? t("compose.sensitive.warned") : undefined}
+            onChange={(sensitive) => {
+              c.change({ sensitive });
+            }}
+          />
         )}
         {draft.poll && (
           <Poll

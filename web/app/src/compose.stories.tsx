@@ -270,6 +270,17 @@ const states = {
       attachments: [image(0, "ready", w.alt), image(1, "ready"), image(2, "processing"), image(3, "failed")],
     }),
   },
+  // Its images marked sensitive: by the checkbox under them, or by a content warning, which keeps it checked.
+  "images-sensitive": {
+    name: "Images marked sensitive",
+    target: nw,
+    draft: (d, w) => ({ ...d, text: w.images, sensitive: true, attachments: [image(0, "ready", w.alt)] }),
+  },
+  "images-cw": {
+    name: "Images under a content warning",
+    target: nw,
+    draft: (d, w) => ({ ...d, cw: w.cw, text: w.cwText, attachments: [image(0, "ready", w.alt)] }),
+  },
   reply: { name: "Reply", target: (fake) => ({ kind: "reply", id: idOf(fake, "sam-bread") }), draft: (d) => d },
   quote: {
     name: "Quote",
@@ -282,6 +293,16 @@ const states = {
   edit: {
     name: "Edit",
     target: (fake) => ({ kind: "edit", id: idOf(fake, "yuki-ridge"), source: sourceOf(idOf(fake, "yuki-ridge")) }),
+    draft: (d, w) => ({ ...d, text: w.edit, language: "ja", attachments: [image(0, "ready", w.alt)] }),
+  },
+  // The reader's post whose images are sensitive, opened to edit: the checkbox starts checked.
+  "edit-sensitive": {
+    name: "Edit, images sensitive",
+    target: (fake) => ({
+      kind: "edit",
+      id: idOf(fake, "yuki-ridge"),
+      source: { ...sourceOf(idOf(fake, "yuki-ridge")), sensitive: true },
+    }),
     draft: (d, w) => ({ ...d, text: w.edit, language: "ja", attachments: [image(0, "ready", w.alt)] }),
   },
   // Sending it later (ADR-0156): a time set, the form of the time open, a time too near, the menu of the ways to send
@@ -506,6 +527,10 @@ export const ContentWarning: Story = shows("cw");
  */
 export const Marks: Story = shows("marks");
 export const Images: Story = shows("images");
+/** One image marked sensitive: the checkbox under the images checked. */
+export const ImagesSensitive: Story = shows("images-sensitive");
+/** An image under a content warning: the checkbox checked and disabled, the line under it saying the warning hides it. */
+export const ImagesUnderWarning: Story = shows("images-cw");
 export const Reply: Story = shows("reply");
 export const Quote: Story = shows("quote");
 export const Poll: Story = shows("poll");
@@ -515,6 +540,8 @@ export const PollSeveralChoices: Story = shows("poll-multiple");
  * and one muted line over the text says the audience stays as posted.
  */
 export const Edit: Story = shows("edit");
+/** Editing the reader's post whose images are sensitive: the checkbox starts checked, and may be unchecked. */
+export const EditSensitive: Story = shows("edit-sensitive");
 /** A time set: one line over the row says when it goes out, and Schedule takes Post's place. */
 export const Scheduled: Story = shows("scheduled");
 /** The form of the time open: one field of the date and the time, the reader's zone and the server's limits under it. */
