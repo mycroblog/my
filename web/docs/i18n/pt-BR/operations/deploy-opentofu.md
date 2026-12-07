@@ -5,7 +5,7 @@ O que toda implantação com os módulos raiz do OpenTofu tem em comum: [Implant
 [Implantar na AWS](deploy-aws.md) acrescentam o que a plataforma de cada uma precisa. Os dois módulos exigem o
 [OpenTofu](https://opentofu.org) 1.11 ou posterior. O Terraform não é compatível.
 
-<!-- source: the-root-modules 36b1148cb586 -->
+<!-- source: the-root-modules eca08d05b4ca -->
 ## Os módulos raiz
 
 Um bloco de um módulo raiz implanta o servidor inteiro: o serviço, os jobs dele e um backend para cada função.
@@ -20,7 +20,7 @@ release:
 
 ```hcl
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.1.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.1.1&depth=1"
 
   host = "social.example.org"
   # the sections, below

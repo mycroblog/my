@@ -11,7 +11,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "kek" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/kek-aws-kms?ref=v0.1.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/kek-aws-kms?ref=v0.1.1&depth=1"
   # ...
 }
 ```
