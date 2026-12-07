@@ -52,9 +52,13 @@ export function QuoteContext({
   onRemove: () => void;
 }) {
   const shown = status.boost ?? status;
+  // A video or a GIF without a preview shows its file's first frame.
   const media = shown.media_attachments.flatMap((m) => {
-    const src = m.preview_url ?? m.url;
-    return src === undefined ? [] : [{ id: m.id, src, alt: m.description ?? "", kind: m.type, blurhash: m.blurhash }];
+    const moving = m.type === "video" || m.type === "gifv";
+    const src = m.preview_url ?? (moving ? undefined : m.url);
+    return src === undefined && m.url === undefined
+      ? []
+      : [{ id: m.id, src: src ?? "", alt: m.description ?? "", kind: m.type, href: m.url, blurhash: m.blurhash }];
   });
   return (
     <ComposerQuote removeLabel={removeLabel} onRemove={onRemove}>

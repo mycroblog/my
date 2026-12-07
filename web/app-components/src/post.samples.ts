@@ -6,7 +6,7 @@
 // `statusOf` turns a fixture into the status the API would send for it, its text rendered as the server renders it
 // (the fake server of @my/e2e), and `translationOf` into the translation it would answer, which the post draws.
 
-import { images, type Visibility } from "@my/design-system/samples";
+import { images, sampleVideo, type Visibility } from "@my/design-system/samples";
 import { serverHtml } from "@my/e2e/fake";
 import type { PostEdit } from "./edit-history";
 import type { ContentEmoji } from "./post-content";
@@ -490,6 +490,17 @@ export const mediaPosts: TimelinePost[] = [
       author: mika,
     },
     counts: { replies: 3, boosts: 12, favourites: 40 },
+  },
+  {
+    // A remote video whose server declared no poster: its first frame shows.
+    id: "video-unposted",
+    lang: "en",
+    author: ravi,
+    ago: 35 * minute,
+    visibility: "public",
+    text: "One second of dusk from the ridge.",
+    media: [{ kind: "video", alt: "Dusk over dark hills", src: "", href: sampleVideo, duration: 1 }],
+    counts: { replies: 0, boosts: 1, favourites: 3 },
   },
   {
     id: "video",
