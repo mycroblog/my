@@ -91,6 +91,10 @@ const tile = tv({
     corner: "box-border p-media-badge",
     mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
     play: "rounded-full bg-media-badge p-media-mark text-caption text-on-media ring-1 ring-on-media/50",
+    // A sound's disc, the play disc's size: on the tile's plain surface, not on a picture, it takes the viewer's
+    // near-opaque black to read as dark as a play disc on its picture, and its outlined note an action's size to fill
+    // the disc as the solid triangle does.
+    note: "rounded-full bg-viewer-scrim p-media-mark-glyph text-caption text-on-media ring-1 ring-on-media/50",
   },
 });
 
@@ -427,8 +431,8 @@ function PreviewTile({ item, sensitive, t }: { item: MediaItem; sensitive: boole
           className={kind === "audio" ? undefined : "text-muted-text"}
         >
           {kind === "audio" ? (
-            <Row as="span" align="center" justify="center" className={s.play()}>
-              <Icon name="audio" place="caption" />
+            <Row as="span" align="center" justify="center" className={s.note()}>
+              <Icon name="audio" place="action" />
             </Row>
           ) : (
             <Icon name="file" place="action" />
