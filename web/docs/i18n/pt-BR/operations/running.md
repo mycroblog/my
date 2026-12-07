@@ -79,45 +79,45 @@ Quando a requisição ou o job executou operações de fila, de armazenamento ch
 quando ele tem um. Quando não é zero, `my.db.client.connection.waits`, `db.client.connection.wait_time` (segundos) e `db.client.connection.timeouts`: o aumento
 desde a linha anterior do processo, então a soma deles nas linhas é o total do processo.
 
-<!-- source: error-reports b70c69ddef24 -->
+<!-- source: error-reports 0228af7c33dd -->
 ### Relatórios de erro
 
 O guia [Relatório de erros](error-reporting.md) explica onde ler essas linhas em cada plataforma, a tela Erros, as notificações e o envio de relatórios a um rastreador de erros.
 
-O servidor reporta os erros que precisam da atenção do operador como uma linha `error report` cada:
+O servidor relata os erros que precisam da atenção do operador como uma linha `error report` cada um:
 
-- um pânico em um handler HTTP, um job ou uma tarefa em segundo plano;
-- um erro por trás de uma resposta 5xx da API de cliente, da API de administração, das páginas de login, do ActivityPub, do OAuth ou de mídia;
-- um job que falha de vez (`dead`): ele esgotou as tentativas ou se recusou a executar de novo. As entregas que desistiram porque o outro servidor continuou falhando não são reportadas;
+- um panic em um handler HTTP, um job ou uma tarefa em segundo plano;
+- um erro por trás de uma resposta 5xx da API de cliente, da API de administração, das páginas de login, do ActivityPub, do OAuth ou da mídia;
+- um job que falha de vez (`dead`): esgotou as tentativas ou se recusou a executar de novo. As entregas que desistiram porque o outro servidor continuava falhando não são relatadas;
 - uma falha ao iniciar: uma configuração inválida, ou um banco de dados ou adaptador que não pode ser configurado.
 
-Respostas 4xx, novas tentativas de jobs, o modo de manutenção, verificações de prontidão com falha, requisições cujo cliente saiu e falhas causadas por outros servidores não são reportadas; as métricas e as demais linhas de log cobrem esses casos.
+Respostas 4xx, novas tentativas de jobs, o modo de manutenção, verificações de prontidão que falharam, requisições cujo cliente foi embora e falhas causadas por outros servidores não são relatadas; as métricas e as demais linhas de log cobrem esses casos.
 
-Quando o cliente de uma requisição vai embora, as outras linhas de erro do servidor para essa requisição são escritas em `INFO` em vez de `ERROR`, já que a maioria delas apenas diz que a requisição foi cancelada.
+Quando o cliente de uma requisição vai embora, as outras linhas de erro do servidor para essa requisição são escritas em `INFO` em vez de `WARN` ou `ERROR`, já que a maioria só diz que a requisição foi cancelada.
 
-A linha está na forma que o Google Cloud Error Reporting lê: no Cloud Run, os relatórios aparecem no Error Reporting agrupados como erros, sem nenhuma configuração. Em outras plataformas, é uma linha JSON simples:
+A linha está na forma que o Google Cloud Error Reporting lê: no Cloud Run, os relatórios aparecem no Error Reporting agrupados como erros sem nenhuma configuração. Em outras plataformas é uma linha JSON simples:
 
 | Campo | Valor |
 | --- | --- |
 | `@type`, `serviceContext` | O tipo de evento do Error Reporting, e `{"service": "my", "version": "<version>"}` |
-| `my.error.fingerprint` | 32 dígitos hexadecimais que são os mesmos para toda ocorrência do mesmo erro: montados a partir da origem, do local, do tipo do erro e das funções do servidor na pilha, sem números de linha |
+| `my.error.fingerprint` | 32 dígitos hexadecimais iguais para toda ocorrência do mesmo erro: construídos a partir da origem, do lugar, do tipo do erro e das funções do servidor na pilha, sem números de linha |
 | `my.error.source`, `my.error.kind` | `server` (ou `web`), e `panic` ou `error` |
-| `my.error.where` | Onde aconteceu: `<surface> <method> <route>` para uma requisição (como `client_api GET /api/v1/statuses/{id}`), o tipo do job para um job, o nome da tarefa para uma tarefa em segundo plano, `startup` para uma falha ao iniciar |
-| `context.httpRequest` | Para um erro de uma requisição: `method`, `url` (a rota, como `/api/v1/statuses/{id}`, nunca o caminho que o cliente pediu) e `responseStatusCode`, o status respondido (500) |
+| `my.error.where` | Onde aconteceu: `<surface> <method> <route>` para uma requisição (como `client_api GET /api/v1/statuses/{id}`), o tipo de job para um job, o nome da tarefa para uma tarefa em segundo plano, `startup` para uma falha ao iniciar |
 | `my.role`, `deployment.environment.name` | O `role` do processo e `errors_environment` |
-| `request_id`, `job_id`, `attempt`, `trace_id`, `span_id` | Os IDs para encontrar as linhas de requisição ou de job do mesmo erro, quando ele os tem |
-| `message` | Por último na linha: `<type>: <message>`, uma quebra de linha e a pilha do Go |
+| `request_id`, `job_id`, `attempt`, `trace_id`, `span_id` | Os IDs para encontrar as linhas da requisição ou do job do mesmo erro, quando ele os tem |
+| `context.httpRequest` | Para um erro de uma requisição: `method`, `url` (a rota, como `/api/v1/statuses/{id}`, nunca o caminho que o cliente pediu) e `responseStatusCode`, o status respondido (500) |
+| `message` | No fim da linha: `<type>: <message>`, uma quebra de linha e a pilha do Go |
 
-Antes de um relatório sair do processo, a mensagem tem URLs, endereços de e-mail, handles `@user@host`, endereços IP, UUIDs e ULIDs e números de 10 dígitos ou mais substituídos por `<url>`, `<email>`, `<acct>`, `<ip>`, `<id>` e `<n>`, e é cortada em 1 KiB.
-A pilha mantém as posições de arquivo, mas não os valores dos argumentos das linhas de função (eles aparecem como `(...)`), e é cortada em 16 KiB. Nenhum relatório traz corpo de requisição, cabeçalho, query, cookie, conta, nome de usuário, endereço IP ou User-Agent.
-Nenhuma outra linha traz uma pilha; assim, o Error Reporting encontra apenas as pilhas dessas linhas.
+Antes de um relatório sair do processo, na mensagem as URLs, os endereços de e-mail, os identificadores `@user@host`, os endereços IP, os UUIDs e ULIDs e os números de 10 dígitos ou mais são substituídos por `<url>`, `<email>`, `<acct>`, `<ip>`, `<id>` e `<n>`, e ela é cortada em 1 KiB.
+A pilha mantém as posições de arquivo mas não os valores dos argumentos das suas linhas de função (eles aparecem como `(...)`), e é cortada em 16 KiB. Nenhum relatório carrega corpo de requisição, cabeçalho, query, cookie, conta, nome de usuário, endereço IP ou User-Agent.
+Nenhuma outra linha carrega uma pilha, então o Error Reporting encontra apenas as pilhas dessas linhas.
 
-O nome de um campo é uma única chave que contém `.`; ela não é aninhada. Coloque-o entre aspas nos filtros e extrações do Cloud Logging (por exemplo `jsonPayload."http.route"`, e `EXTRACT(jsonPayload.duration_seconds)` para o valor de uma distribuição).
+O nome de um campo é uma chave única que contém `.`; ele não é aninhado. Coloque-o entre aspas em filtros e extrações do Cloud Logging (por exemplo `jsonPayload."http.route"`, e `EXTRACT(jsonPayload.duration_seconds)` para um valor de distribuição).
 Os campos usados como rótulos recebem valores de um conjunto finito apenas; `url.path`, `request_id` e `job_id` nunca são rótulos.
 
-Com `metrics_exporter = emf`, essas duas linhas são as próprias linhas EMF. A linha `http request` traz o valor de `http.server.request.duration`, e a linha `job` traz os valores de `my.job.duration` e `my.job.wait` (chaves com o nome das métricas),
-além da diretiva `_aws`, `service.name`, `service.version`, `my.role` e `service.namespace` (o `host`). Essas três métricas não são escritas em nenhuma outra linha. Os campos que você escolhe em `metrics_emf_dimensions` são escritos como strings, como o EMF exige (por exemplo, a dimensão `http.response.status_code` é `"200"`).
-Os logs vão para a saída de erro padrão e as demais linhas EMF vão para a saída padrão. O driver de log `awslogs` do ECS envia ambas ao CloudWatch Logs, de modo que as métricas são extraídas de ambas.
+Com `metrics_exporter = emf`, essas duas linhas são as próprias linhas EMF. A linha `http request` carrega o valor de `http.server.request.duration`, e a linha `job` carrega os valores de `my.job.duration` e `my.job.wait` (chaves com o nome das métricas),
+além da diretiva `_aws`, `service.name`, `service.version`, `my.role` e `service.namespace` (o `host`). Essas três métricas não são escritas em nenhuma outra linha. Os campos que você escolhe em `metrics_emf_dimensions` são escritos como strings, como o EMF exige (por exemplo a dimensão `http.response.status_code` é `"200"`).
+Os logs vão para a saída de erro padrão e as outras linhas EMF vão para a saída padrão. O driver de log `awslogs` do ECS envia ambas ao CloudWatch Logs, então as métricas são extraídas das duas.
 
 <!-- source: docker-compose-files eab514676a87 -->
 ## Arquivos do Docker Compose
@@ -531,42 +531,43 @@ As métricas estão listadas abaixo. No Prometheus, `.` em um nome vira `_` e um
 As verificações de saúde (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) não são medidas. Nenhum rótulo contém um domínio remoto, uma conta, uma URL nem um IP de cliente.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` e `my.billing.import.failing` são valores da instância inteira: todo processo informa o mesmo valor a partir de um snapshot guardado no armazenamento chave-valor.
 
-<!-- source: system-metrics 973069859f11 -->
+<!-- source: system-metrics a978cfca0721 -->
 ### Métricas do sistema
 
-As métricas sobre o processo, o runtime do Go e as conexões com recursos são exportadas pelo mesmo `metrics_exporter`.
-A CPU do contêiner, a memória, o número de instâncias e as requisições de entrada ficam com as métricas da plataforma; estas cobrem a saturação dentro do processo que a plataforma não vê.
-Não as use para disparar o escalonamento; use-as para alertas e para estimar o limite de instâncias.
+As métricas do processo, do runtime do Go e das conexões com recursos são exportadas pelo mesmo `metrics_exporter`.
+A CPU, a memória, a contagem de instâncias e as requisições de entrada do contêiner ficam por conta das métricas da plataforma; estas cobrem a saturação dentro do processo, que a plataforma não enxerga.
+Não as use para disparar o escalonamento; use-as para alertas e para estimar o teto de instâncias.
 
 | Métrica | Tipo | Rótulos |
 | --- | --- | --- |
-| `go.memory.used`, `go.memory.limit`, `go.memory.gc.goal` | Medidor, bytes | Apenas `go.memory.used` tem `go.memory.type` (`stack` / `other`). `go.memory.limit` aparece apenas quando `GOMEMLIMIT` está definido |
-| `go.memory.allocated`, `go.memory.allocations` | Contador | Nenhum |
-| `go.goroutine.count`, `go.processor.limit`, `go.config.gogc` | Medidor | Nenhum |
-| `go.schedule.duration`, `go.memory.gc.pause.duration` | Histograma, segundos | Nenhum (a espera de se tornar executável até executar, e as pausas do GC) |
-| `go.memory.gc.cycles` | Contador | Nenhum |
+| `go.memory.used`, `go.memory.limit`, `go.memory.gc.goal` | Gauge, bytes | Só `go.memory.used` tem `go.memory.type` (`stack` / `other`). `go.memory.limit` aparece apenas quando `GOMEMLIMIT` está definido |
+| `go.memory.allocated`, `go.memory.allocations` | Counter | Nenhum |
+| `go.goroutine.count`, `go.processor.limit`, `go.config.gogc` | Gauge | Nenhum |
+| `go.schedule.duration`, `go.memory.gc.pause.duration` | Histogram, segundos | Nenhum (a espera desde que se torna executável até executar, e as pausas do GC) |
+| `go.memory.gc.cycles` | Counter | Nenhum |
 | `process.cpu.time` | Observable Counter, segundos (total desde o início) | `cpu.mode` (`user` / `system`) |
-| `process.memory.usage` | Medidor, bytes | Nenhum (memória residente, RSS) |
-| `process.unix.file_descriptor.count`, `my.process.file_descriptor.limit` | Medidor | Nenhum (descritores de arquivo abertos e o limite) |
-| `process.uptime` | Medidor, segundos | Nenhum |
-| `db.client.connection.count` | Medidor | `db.client.connection.pool.name` (`postgres` / `sqlite`), `db.client.connection.state` (`idle` / `used`) |
-| `db.client.connection.max` | Medidor | `db.client.connection.pool.name` |
-| `db.client.connection.wait_time`, `my.db.client.connection.waits`, `db.client.connection.timeouts` | Observable Counter (total desde o início; segundos ou contagem) | `db.client.connection.pool.name`. `timeouts` é apenas do PostgreSQL |
-| `my.adapter.operation.duration` | Histograma, segundos | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs`), `my.operation`, `my.outcome` (`success` / `error`) |
-| `my.adapter.connections` | UpDownCounter | `my.adapter` (conexões `valkey` e assinantes de `stream.<stream>`) |
-| `my.adapter.reconnects` | Contador | `my.adapter` |
-| `http.client.request.duration` | Histograma, segundos | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` e assim por diante), `error.type` (`forbidden_destination` é uma recusa da proteção contra SSRF) |
+| `process.memory.usage` | Gauge, bytes | Nenhum (memória residente, RSS) |
+| `process.unix.file_descriptor.count`, `my.process.file_descriptor.limit` | Gauge | Nenhum (descritores de arquivo abertos e o limite) |
+| `process.uptime` | Gauge, segundos | Nenhum |
+| `db.client.connection.count` | Gauge | `db.client.connection.pool.name` (`postgres` / `sqlite`), `db.client.connection.state` (`idle` / `used`) |
+| `db.client.connection.max` | Gauge | `db.client.connection.pool.name` |
+| `db.client.connection.wait_time`, `my.db.client.connection.waits`, `db.client.connection.timeouts` | Observable Counter (total desde o início; segundos ou quantidade) | `db.client.connection.pool.name`. `timeouts` é só do PostgreSQL |
+| `my.adapter.operation.duration` | Histogram, segundos | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs` / `blob.s3` / `blob.gcs`), `my.operation`, `my.outcome` (`success` / `error`). Os limites vão até 5 minutos |
+| `my.adapter.operation.size` | Histogram, bytes | Como `my.adapter.operation.duration`, para o `put` de blob que teve sucesso e o `get` que encontrou o blob: o tamanho do blob. Divida a taxa de `my_adapter_operation_duration_seconds_sum` pela de `my_adapter_operation_size_bytes_sum`, ambas com `my_operation="put",my_outcome="success"`, para ler os segundos por byte do armazenamento de blobs; um `get` mede só o tempo até o blob poder ser lido |
+| `my.adapter.connections` | UpDownCounter | `my.adapter` (conexões do `valkey` e assinantes de `stream.<stream>`) |
+| `my.adapter.reconnects` | Counter | `my.adapter` |
+| `http.client.request.duration` | Histogram, segundos | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` e assim por diante), `error.type` (`forbidden_destination` é uma recusa da proteção contra SSRF) |
 | `http.client.open_connections` | UpDownCounter | Nenhum |
-| `my.readiness.failures` | Contador | Nenhum |
-| `my.readiness.shared` | Contador | Nenhum. Um por requisição de prontidão que tomou o resultado de uma verificação já em execução em vez de iniciar uma |
-| `my.http.origin_refused` | Contador | Nenhum. Um por requisição recusada porque não veio pela CDN ([`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn)). Sondagens do endereço da origem o aumentam devagar; um salto enquanto o tráfego para significa que a CDN deixou de enviar o cabeçalho. O modo de manutenção não mede nada, então apenas o log de acesso dele as mostra |
+| `my.readiness.failures` | Counter | Nenhum |
+| `my.readiness.shared` | Counter | Nenhum. Um por requisição de prontidão que aproveitou o resultado de uma verificação já em andamento em vez de iniciar uma |
+| `my.http.origin_refused` | Counter | Nenhum. Um por requisição recusada por não ter passado pela CDN ([`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn)). Sondagens ao endereço da origem o aumentam devagar; um salto enquanto o tráfego para significa que a CDN deixou de enviar o cabeçalho. O modo de manutenção não mede nada, então só o log de acesso dele as mostra |
 
-- As métricas do runtime do Go (`go.*`) são exportadas apenas por `prometheus` e `otlp`. Com `emf`, um job periódico de snapshot grava os medidores do processo e do pool de conexões e os contadores observáveis.
-- As esperas do pool e o tempo de CPU são Observable Counters: o pool e o kernel guardam totais desde o início, e eles são lidos no momento da coleta. No Prometheus são contadores `_total` (como `process_cpu_time_seconds_total`), no OTLP são somas monotônicas, e você vê o crescimento deles com o `rate()` do PromQL.
+- As métricas do runtime do Go (`go.*`) só são exportadas por `prometheus` e `otlp`. Com `emf`, um job periódico de snapshot grava os gauges e os observable counters do processo e do pool de conexões.
+- As esperas do pool e o tempo de CPU são Observable Counters: o pool e o kernel guardam totais desde o início, e eles são lidos na hora da coleta. No Prometheus são contadores `_total` (como `process_cpu_time_seconds_total`), no OTLP são somas monotônicas, e você vê o crescimento deles com `rate()` do PromQL.
   O `emf` não tem contadores totais, então grava o aumento desde a gravação anterior (some-os com a estatística Sum do CloudWatch).
-- O `claim` da fila só é medido quando pega um job ou falha. O polling de um worker em espera não registra nada.
-- `db.client.connection.pending_requests` não é exportada: as estatísticas do pgx e do `database/sql` não informam quantas estão esperando, então o número e a duração das esperas a substituem.
-- Crie alertas para a razão da soma de `go.memory.used` para `go.memory.limit` e para o crescimento de `db.client.connection.wait_time` (o limite do pool está sendo atingido).
+- O `claim` da fila só é medido quando pega um job ou falha. A sondagem de um worker em espera não registra nada.
+- `db.client.connection.pending_requests` não é exportado: as estatísticas do pgx e do `database/sql` não informam quantas estão esperando, então o número e a duração das esperas o substituem.
+- Alerte sobre a razão entre a soma de `go.memory.used` e `go.memory.limit`, e sobre o crescimento de `db.client.connection.wait_time` (o limite do pool está sendo atingido).
 
 <!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
 ### Limite de memória (`GOMEMLIMIT`)
@@ -576,7 +577,7 @@ Sem ela, o Go roda com o padrão (sem limite), e o heap não é coletado com ant
 Com um limite de memória do contêiner, defina-a para cerca de 90% desse limite (por exemplo `GOMEMLIMIT=460MiB` para um contêiner de 512 MiB). Os módulos do OpenTofu a definem assim para cada serviço, a partir do tamanho dele.
 Não defina `GOMAXPROCS`: o padrão do Go acompanha o limite de CPU do contêiner.
 
-<!-- source: traces 9c11f8b1c990 -->
+<!-- source: traces b94f1e05fbe7 -->
 ## Traces
 
 A configuração `traces_exporter` (padrão `none`) exporta traces distribuídos. As configurações relacionadas estão na [referência de configuração](../reference/configuration.md).
@@ -584,25 +585,28 @@ A configuração `traces_exporter` (padrão `none`) exporta traces distribuídos
 | Span | Nome | Atributos |
 | --- | --- | --- |
 | Requisição HTTP (servidor) | `<method> <http.route>` (`<method>` para uma requisição que não chegou a uma rota) | `http.request.method`, `http.route`, `http.response.status_code`, `my.surface`. Um 5xx é uma falha |
-| Execução de job (consumidor) | O tipo do job (`my.job.type`) | `my.job.type`, `my.job.attempt`, `my.outcome`. Cada nova tentativa é um span separado |
+| Execução de job (consumer) | O tipo do job (`my.job.type`) | `my.job.type`, `my.job.attempt`, `my.outcome`. Cada nova tentativa é um span separado |
 | Transação | `my.db.transaction` | `db.system.name`. Cada nova tentativa é um span separado |
-| Query (cliente) | O nome da query do sqlc (como `InsertJobs`; caso contrário, a primeira palavra do SQL, como `BEGIN`) | `db.system.name`, `db.operation.name` |
+| Consulta (cliente) | O nome da consulta do sqlc (como `InsertJobs`; senão a primeira palavra do SQL, como `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Entrega (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
-| HTTP de saída (cliente) | `<method>` | `http.request.method`, `server.address` (somente o nome do host de destino), `http.response.status_code`. Um 4xx ou 5xx é uma falha |
+| HTTP de saída (cliente) | `<method>` | `http.request.method`, `server.address` (só o nome do host de destino), `http.response.status_code`. Um 4xx ou 5xx é uma falha |
+| Operação de fila, chave-valor, stream e blob (cliente) | `<my.adapter> <my.operation>` (como `blob.s3 put`) | `my.adapter`, `my.operation` |
+| Chamada de plugin (cliente) | O procedimento (como `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Uma falha tem o código Connect dela como `error.type` |
+| Trabalho em segundo plano | `my.queue.poll` (`my.job.type` do job que pegou), `my.queue.schedule`, `my.metrics.collect`, `my.stream.heartbeat`, `my.diagnostics.flush`, `my.readiness`, `my.instance.verify_domains`, `my.startup` (a preparação depois que os domínios são verificados) | A raiz das consultas do trabalho que nenhuma requisição ou job executa |
 
-Um span com falha tem `error.type` (um nome finito como `timeout`, ou um código de status). Os atributos nunca contêm IDs de conta, publicação ou job, URLs, caminhos ou queries, IPs de cliente, valores de User-Agent, texto SQL ou strings de erro.
-`server.address` deixa os nomes de host dos servidores remotos com o receptor, de modo que você decide por quanto tempo o receptor os guarda e quem pode vê-los. As verificações de saúde e as requisições recusadas por `origin_secret` não criam span.
+Um span com falha tem `error.type` (um nome finito como `timeout`, ou um código de status). Os atributos nunca contêm IDs de conta, de post ou de job, URLs, caminhos ou queries, IPs de clientes, valores de User-Agent, texto SQL nem strings de erro.
+`server.address` deixa os nomes de host dos servidores remotos com o receptor, então você decide por quanto tempo o receptor os guarda e quem pode vê-los. As verificações de saúde (exceto a verificação de prontidão delas, `my.readiness`) e as requisições recusadas por `origin_secret` não criam nenhum span.
 
-- Uma execução de job não é filha do span que a enfileirou (em geral uma requisição HTTP). Ela é a **raiz de um novo trace** com um link para o span que a enfileirou. Em um visualizador, siga o link a partir do trace da requisição.
-- Um `traceparent` recebido só se torna o pai quando o par conectado está em `trusted_proxies` e, com [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn), a requisição traz o segredo. Caso contrário, é descartado e um novo trace começa. O `tracestate` é sempre descartado. O HTTP de saída (federação, WebFinger, mídia, Web Push e assim por diante) não carrega `traceparent`.
-- Amostragem: uma requisição é registrada se o pai dela, vindo de um proxy confiável, foi registrado, ou se o alvo do link de um job foi registrado; caso contrário, é registrada na proporção `traces_sample_ratio` (padrão 0,01). Reduzir a proporção nunca deixa sem trace os jobs que continuam uma requisição registrada.
+- A execução de um job não é filha do span que o enfileirou (normalmente uma requisição HTTP). Ela é a **raiz de um novo trace** com um link para o span que a enfileirou. Em um visualizador, siga o link a partir do trace da requisição.
+- Um `traceparent` de entrada se torna o pai apenas quando o par que se conecta está em `trusted_proxies` e, com [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn), a requisição carrega o segredo. Caso contrário ele é descartado e um novo trace começa. `tracestate` é sempre descartado. O HTTP de saída (federação, WebFinger, mídia, Web Push e assim por diante) não carrega `traceparent`.
+- Amostragem: uma requisição é registrada se o pai dela, vindo de um proxy confiável, foi registrado, ou se o destino do link de um job foi registrado; caso contrário é registrada na razão `traces_sample_ratio` (padrão 0,01). Reduzir a razão nunca deixa os jobs que continuam uma requisição registrada sem o seu trace.
 
 | Destino | Configurações | Caminho |
 | --- | --- | --- |
-| Padrão, auto-hospedagem pequena | `traces_exporter = none` | Nenhum span é exportado. Siga `request_id` e `job_id` nos logs. Se um proxy confiável fornecer um `traceparent`, o `trace_id` e o `span_id` dele são adicionados aos logs |
-| Auto-hospedagem (Jaeger, Tempo, um OpenTelemetry Collector e assim por diante) | `traces_exporter = otlp`, `traces_flush = batch` | Enviado por OTLP/HTTP ao receptor em `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_ENDPOINT`, padrão `http://localhost:4318`). Os cabeçalhos de autenticação vão em `OTEL_EXPORTER_OTLP_HEADERS`. Para manter com segurança os erros e os traces lentos, use a amostragem tail do Collector |
-| Google Cloud | `traces_exporter = none`, ou `otlp` com `traces_flush = unit` e `otlp_auth = google` | O Cloud Trace mostra o trace que o Cloud Run registra de cada requisição e, com `otlp`, os spans do servidor dentro dele, enviados a `https://telemetry.googleapis.com` com o token da conta de serviço: [Implantar no Google Cloud](deploy-google-cloud.md#traces) |
-| AWS | `traces_exporter = otlp`, para um coletor em cada task | X-Ray: [Traces para o X-Ray](deploy-aws.md#traces-to-x-ray) |
+| Padrão, autohospedado pequeno | `traces_exporter = none` | Nenhum span é exportado. Siga `request_id` e `job_id` nos logs. Se um proxy confiável fornecer um `traceparent`, o `trace_id` e o `span_id` dele são adicionados aos logs |
+| Autohospedado (Jaeger, Tempo, um OpenTelemetry Collector e assim por diante) | `traces_exporter = otlp`, `traces_flush = batch` | Enviado por OTLP/HTTP ao receptor em `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_ENDPOINT`, padrão `http://localhost:4318`). Os cabeçalhos de autenticação vão em `OTEL_EXPORTER_OTLP_HEADERS`. Para manter com confiabilidade os erros e os traces lentos, use o tail sampling do Collector |
+| Google Cloud | `traces_exporter = none`, ou `otlp` com `traces_flush = unit` e `otlp_auth = google` | O Cloud Trace mostra o trace que o Cloud Run registra de cada requisição e, com `otlp`, os spans do servidor dentro dele, enviados para `https://telemetry.googleapis.com` com o token da conta de serviço: [Implantação no Google Cloud](deploy-google-cloud.md#traces) |
+| AWS | `traces_exporter = otlp`, para um collector em cada tarefa | X-Ray: [Traces para o X-Ray](deploy-aws.md#traces-to-x-ray) |
 
 <!-- source: profiles d19dd2bf22e2 -->
 ## Profiles
@@ -870,7 +874,7 @@ Assim, uma fila que não dá conta recebe até 500 sinais duplicados por minuto.
 3. Para remover uma fila, tire-a das rotas em todos os lugares primeiro, e espere até que esteja vazia antes de excluí-la. Um sinal em uma fila excluída se perde, mas não o job: a varredura sinaliza o job de novo quando ele estiver vencido há 2 minutos.
    Uma task do Cloud Tasks pode guardar o sinal de um job com até 30 dias de antecedência, então um job que vence depois da espera é simplesmente sinalizado pela varredura quando chega a hora dele.
 
-<!-- source: health-checks e268d13fe7f2 -->
+<!-- source: health-checks 570a77196796 -->
 ## Verificações de saúde
 
 | Caminho | Tipo | Quando retorna 200 |
@@ -879,20 +883,20 @@ Assim, uma fila que não dá conta recebe até 500 sinais duplicados por minuto.
 | `GET /readyz`, `GET /health/ready` | readiness | O banco de dados está acessível e o schema foi aplicado |
 | `GET /api/v1/instance/health` | Monitoramento de disponibilidade, páginas de status e clientes (servido pela função `web`) | O mesmo que a readiness. O resultado fica em cache no processo por 60 segundos |
 
-- O Cloud Run reserva alguns caminhos que terminam em `z`, `/healthz` entre eles, e os responde por conta própria com um `404`; atrás dele, chame `/health/live` e `/health/ready`, que respondem o mesmo.
+- O Cloud Run reserva alguns caminhos que terminam em `z`, entre eles `/healthz`, e os responde ele mesmo com um `404`; atrás dele, chame `/health/live` e `/health/ready`, que respondem o mesmo.
 - Um 200 de qualquer um deles tem o corpo `{"status":"ok"}`.
-- `/readyz` verifica o banco de dados a cada requisição, e as requisições simultâneas compartilham uma verificação.
-- `/api/v1/instance/health` retorna 200 e `{"status":"ok","checked_at":"<RFC 3339>"}` quando saudável, e 503 e `{"status":"unavailable","checked_at":...}` em caso de falha (`Cache-Control: no-store`).
-  Cada processo toca o banco de dados no máximo uma vez por minuto, não importa com que frequência seja monitorado ou requisitado, e não olha nem o token de acesso nem o limite de requisições. Aponte os monitores de disponibilidade para este endpoint, não para a probe (`/readyz` ou `/health/ready`).
-  Para a configuração por serviço, o intervalo de monitoramento e o custo, e como a manutenção é tratada, veja o [guia de monitoramento de disponibilidade](monitoring.md).
-- Os três registram no nível Debug no log de acesso e não criam span de trace.
-- Quando a readiness não é atendida, a resposta é 503 com um corpo RFC 9457 `application/problem+json`.
-  O `title` dele é traduzido conforme o `Accept-Language` e não contém detalhes internos. A causa (um erro de conexão ou os nomes das tabelas ausentes) vai para o log.
-- Uma verificação de readiness é interrompida após 3 segundos.
-- A readiness também exige que o banco de dados contenha o `host` e o `account_domain` configurados, ou que o processo consiga registrá-los.
-- **Schema aplicado** significa que toda tabela que os arquivos de schema do banco de dados (`schema/<NN>-<module>/<dialect>.sql`) declaram com `CREATE TABLE` existe
+- `/readyz` verifica o banco de dados a cada requisição, e requisições simultâneas compartilham uma verificação.
+- `/api/v1/instance/health` retorna 200 e `{"status":"ok","checked_at":"<RFC 3339>"}` quando está saudável, e 503 e `{"status":"unavailable","checked_at":...}` em caso de falha (`Cache-Control: no-store`).
+  Cada processo toca o banco de dados no máximo uma vez por minuto, não importa a frequência com que é monitorado ou requisitado, e não olha nem o token de acesso nem o limite de taxa. Aponte os monitores de disponibilidade para este endpoint, não para a sonda (`/readyz` ou `/health/ready`).
+  Para a configuração de cada serviço, o intervalo de monitoramento e o custo, e como a manutenção é tratada, veja o [guia de monitoramento de disponibilidade](monitoring.md).
+- Todos os três registram no nível Debug no log de acesso e não criam nenhum span de requisição; uma verificação de prontidão é um span `my.readiness`.
+- Quando a prontidão não é atendida, a resposta é 503 com um corpo `application/problem+json` da RFC 9457.
+  O `title` dele é traduzido conforme `Accept-Language` e não contém nenhum detalhe interno. A causa (um erro de conexão, ou os nomes das tabelas ausentes) vai para o log.
+- Uma verificação de prontidão é interrompida após 3 segundos.
+- A prontidão também exige que o banco de dados contenha o `host` e o `account_domain` configurados, ou que o processo tenha conseguido gravá-los.
+- **Schema aplicado** significa que existe toda tabela que os arquivos de schema do banco de dados (`schema/<NN>-<module>/<dialect>.sql`) declaram com `CREATE TABLE`
   (o SQLite é verificado por `sqlite_schema`, o PostgreSQL por `current_schema()` da conexão). `my schema apply` aplica o schema inteiro, então uma tabela ausente significa que o schema não foi aplicado ou é mais antigo que o binário.
-  Diferenças de colunas e índices não são verificadas; `my schema apply -dry-run` exibe o que mudaria.
+  Diferenças de colunas e índices não são verificadas; `my schema apply -dry-run` mostra o que mudaria.
 
 <!-- source: requests-that-bypass-the-cdn 2cca4127af07 -->
 ## Requisições que contornam a CDN
