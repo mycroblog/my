@@ -127,3 +127,4 @@ enum:
   - funding_meter_rail
   - ux_measurement
   - ux_measurement_share
+  - navigation_order

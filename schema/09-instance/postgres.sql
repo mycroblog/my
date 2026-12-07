@@ -14,7 +14,8 @@
 -- type: a scalar, or one of the structured values no query filters by item (ADR-0020 rule 4): the
 -- ordered list of usernames of featured_accounts, the ordered list of providers of
 -- translation_providers, the provider=visibility|visibility pairs of
--- translation_provider_visibilities, and the client_id=requests pairs of oauth_client_rate_limits.
+-- translation_provider_visibilities, the client_id=requests pairs of oauth_client_rate_limits, and
+-- the ordered places of navigation_order.
 -- revised_by_user_id is NULL for a change from the CLI.
 CREATE TABLE instance_setting_revisions (
   id uuid NOT NULL PRIMARY KEY,
@@ -54,7 +55,7 @@ CREATE TABLE instance_setting_revisions (
     'article_authoring', 'max_article_bytes', 'max_article_images', 'auto_delete_default_keep_articles', 'auto_delete_max_allow_articles', 'event_creators',
     'event_records_retention_days',
     'funding_meter_visibility', 'funding_meter_target_amount', 'funding_meter_target_currency', 'funding_meter_rail',
-    'ux_measurement', 'ux_measurement_share'
+    'ux_measurement', 'ux_measurement_share', 'navigation_order'
   )),
   value text NOT NULL,
   revised_by_user_id uuid,

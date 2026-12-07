@@ -2375,6 +2375,22 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       ...(o.push === true ? ["web_push"] : []),
       ...(o.translation?.provider !== undefined ? ["translation"] : []),
     ],
+    // The server's default order of the navigation while navigation_order is unset (ADR-0110 §11).
+    navigation: {
+      bar: [
+        "home",
+        "local",
+        "federated",
+        "notifications",
+        "search",
+        "direct_messages",
+        "profile",
+        "bookmarks",
+        "favourites",
+        "settings",
+      ],
+      menu: ["lists", "announcements", "voice_rooms", "events", "supporters", "funding"],
+    },
     single_user: o.singleUser === true,
     ...(o.singleUser === true ? { single_user_account: fullAccount(personOf(admin)) } : {}),
     ...(o.logo === true ? { logo: brandImage(logoSvg("#2f6f8f")), logo_dark: brandImage(logoSvg("#8fc7e0")) } : {}),

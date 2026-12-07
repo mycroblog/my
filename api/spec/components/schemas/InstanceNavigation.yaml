@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+description: |
+  The server's default order of the navigation, the instance setting `navigation_order`, for
+  readers whose device holds no order of their own and for visitors (ADR-0110 §11). Every place
+  is in one of the two lists, once: a place the setting leaves out joins the end of `menu`. The
+  lists include the places this server does not offer now (a timeline that is off, voice rooms
+  while off, no funding meter); clients leave those out.
+type: object
+required: [bar, menu]
+properties:
+  bar:
+    description: The places before the divider, in order.
+    type: array
+    items:
+      $ref: ./NavigationPlace.yaml
+  menu:
+    description: The places after the divider ("from here, in the menu"), in order.
+    type: array
+    items:
+      $ref: ./NavigationPlace.yaml

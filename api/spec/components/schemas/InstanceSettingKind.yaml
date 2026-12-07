@@ -12,5 +12,8 @@ description: |
   comma-separated `provider=visibility|visibility` pairs, or empty for none. `decimal`: a
   decimal number that is not negative in the major unit of a currency (`1650`, `12.34`), or
   empty for none. `currency`: an ISO 4217 code such as `JPY`, or empty for none.
+  `navigation_order`: comma-separated places of the navigation (`NavigationPlace`), each at most
+  once, with `menu` once as the divider after which the places go into the menu; a place left
+  out joins the end of the menu.
 type: string
-enum: [bool, int, enum, locale, media, account, email, uri, accounts, client_limits, provider_list, provider_visibilities, decimal, currency]
+enum: [bool, int, enum, locale, media, account, email, uri, accounts, client_limits, provider_list, provider_visibilities, decimal, currency, navigation_order]

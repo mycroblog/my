@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 description: Public information about the instance.
 type: object
-required: [domain, name, version, source_url, registrations, login_providers_only, limits, timelines, federation, sends_email, rules, search_indexing, ai_usage, link_cards, link_cards_ignore_robots_txt, finance_visibility, income_visibility, supporters_enabled, tips_enabled, supporter_list_visibility, domain_actions_visibility, voice_enabled, voice_room_starters, event_creators, full_text_search, translation, single_user, landing_fediverse_explanation, landing_features, features]
+required: [domain, name, version, source_url, registrations, login_providers_only, limits, timelines, federation, sends_email, rules, search_indexing, ai_usage, link_cards, link_cards_ignore_robots_txt, finance_visibility, income_visibility, supporters_enabled, tips_enabled, supporter_list_visibility, domain_actions_visibility, voice_enabled, voice_room_starters, event_creators, full_text_search, translation, single_user, landing_fediverse_explanation, landing_features, features, navigation]
 properties:
   domain:
     description: The domain that serves the instance.
@@ -55,6 +55,8 @@ properties:
     $ref: ./InstanceLimits.yaml
   timelines:
     $ref: ./InstanceTimelines.yaml
+  navigation:
+    $ref: ./InstanceNavigation.yaml
   federation:
     $ref: ./InstanceFederation.yaml
   closure:

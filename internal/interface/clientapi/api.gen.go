@@ -3270,6 +3270,7 @@ const (
 	InstanceSettingKeyMemberInviteMaxLifetimeSeconds     InstanceSettingKey = "member_invite_max_lifetime_seconds"
 	InstanceSettingKeyMemberInviteMaxUses                InstanceSettingKey = "member_invite_max_uses"
 	InstanceSettingKeyModerationActionsRetentionDays     InstanceSettingKey = "moderation_actions_retention_days"
+	InstanceSettingKeyNavigationOrder                    InstanceSettingKey = "navigation_order"
 	InstanceSettingKeyOauthClientRateLimits              InstanceSettingKey = "oauth_client_rate_limits"
 	InstanceSettingKeyOauthMetadataDocumentClients       InstanceSettingKey = "oauth_metadata_document_clients"
 	InstanceSettingKeyPreviewImage                       InstanceSettingKey = "preview_image"
@@ -3485,6 +3486,8 @@ func (e InstanceSettingKey) Valid() bool {
 		return true
 	case InstanceSettingKeyModerationActionsRetentionDays:
 		return true
+	case InstanceSettingKeyNavigationOrder:
+		return true
 	case InstanceSettingKeyOauthClientRateLimits:
 		return true
 	case InstanceSettingKeyOauthMetadataDocumentClients:
@@ -3575,6 +3578,7 @@ const (
 	InstanceSettingKindInt                  InstanceSettingKind = "int"
 	InstanceSettingKindLocale               InstanceSettingKind = "locale"
 	InstanceSettingKindMedia                InstanceSettingKind = "media"
+	InstanceSettingKindNavigationOrder      InstanceSettingKind = "navigation_order"
 	InstanceSettingKindProviderList         InstanceSettingKind = "provider_list"
 	InstanceSettingKindProviderVisibilities InstanceSettingKind = "provider_visibilities"
 	InstanceSettingKindUri                  InstanceSettingKind = "uri"
@@ -3604,6 +3608,8 @@ func (e InstanceSettingKind) Valid() bool {
 	case InstanceSettingKindLocale:
 		return true
 	case InstanceSettingKindMedia:
+		return true
+	case InstanceSettingKindNavigationOrder:
 		return true
 	case InstanceSettingKindProviderList:
 		return true
@@ -4045,6 +4051,66 @@ func (e ModerationAppealState) Valid() bool {
 	case ModerationAppealStatePending:
 		return true
 	case ModerationAppealStateUpheld:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for NavigationPlace.
+const (
+	NavigationPlaceAnnouncements  NavigationPlace = "announcements"
+	NavigationPlaceBookmarks      NavigationPlace = "bookmarks"
+	NavigationPlaceDirectMessages NavigationPlace = "direct_messages"
+	NavigationPlaceEvents         NavigationPlace = "events"
+	NavigationPlaceFavourites     NavigationPlace = "favourites"
+	NavigationPlaceFederated      NavigationPlace = "federated"
+	NavigationPlaceFunding        NavigationPlace = "funding"
+	NavigationPlaceHome           NavigationPlace = "home"
+	NavigationPlaceLists          NavigationPlace = "lists"
+	NavigationPlaceLocal          NavigationPlace = "local"
+	NavigationPlaceNotifications  NavigationPlace = "notifications"
+	NavigationPlaceProfile        NavigationPlace = "profile"
+	NavigationPlaceSearch         NavigationPlace = "search"
+	NavigationPlaceSettings       NavigationPlace = "settings"
+	NavigationPlaceSupporters     NavigationPlace = "supporters"
+	NavigationPlaceVoiceRooms     NavigationPlace = "voice_rooms"
+)
+
+// Valid indicates whether the value is a known member of the NavigationPlace enum.
+func (e NavigationPlace) Valid() bool {
+	switch e {
+	case NavigationPlaceAnnouncements:
+		return true
+	case NavigationPlaceBookmarks:
+		return true
+	case NavigationPlaceDirectMessages:
+		return true
+	case NavigationPlaceEvents:
+		return true
+	case NavigationPlaceFavourites:
+		return true
+	case NavigationPlaceFederated:
+		return true
+	case NavigationPlaceFunding:
+		return true
+	case NavigationPlaceHome:
+		return true
+	case NavigationPlaceLists:
+		return true
+	case NavigationPlaceLocal:
+		return true
+	case NavigationPlaceNotifications:
+		return true
+	case NavigationPlaceProfile:
+		return true
+	case NavigationPlaceSearch:
+		return true
+	case NavigationPlaceSettings:
+		return true
+	case NavigationPlaceSupporters:
+		return true
+	case NavigationPlaceVoiceRooms:
 		return true
 	default:
 		return false
@@ -8705,6 +8771,9 @@ type AdminSetting struct {
 	// comma-separated `provider=visibility|visibility` pairs, or empty for none. `decimal`: a
 	// decimal number that is not negative in the major unit of a currency (`1650`, `12.34`), or
 	// empty for none. `currency`: an ISO 4217 code such as `JPY`, or empty for none.
+	// `navigation_order`: comma-separated places of the navigation (`NavigationPlace`), each at most
+	// once, with `menu` once as the divider after which the places go into the menu; a place left
+	// out joins the end of the menu.
 	Kind InstanceSettingKind `json:"kind"`
 
 	// Maximum The greatest value of an `int` setting; omitted for other kinds.
@@ -13096,6 +13165,13 @@ type Instance struct {
 	// Name The display name of the instance; the domain when the instance has none.
 	Name string `json:"name"`
 
+	// Navigation The server's default order of the navigation, the instance setting `navigation_order`, for
+	// readers whose device holds no order of their own and for visitors (ADR-0110 §11). Every place
+	// is in one of the two lists, once: a place the setting leaves out joins the end of `menu`. The
+	// lists include the places this server does not offer now (a timeline that is off, voice rooms
+	// while off, no funding meter); clients leave those out.
+	Navigation InstanceNavigation `json:"navigation"`
+
 	// PrivacyPolicyUrl The web client's page of the instance's privacy policy (`/about/privacy`), which needs no
 	// sign-in and shows `GET /instance/documents/privacy_policy`; omitted when the instance has
 	// none.
@@ -13466,6 +13542,19 @@ type InstanceLimits struct {
 	RequireMediaDescription bool `json:"require_media_description"`
 }
 
+// InstanceNavigation The server's default order of the navigation, the instance setting `navigation_order`, for
+// readers whose device holds no order of their own and for visitors (ADR-0110 §11). Every place
+// is in one of the two lists, once: a place the setting leaves out joins the end of `menu`. The
+// lists include the places this server does not offer now (a timeline that is off, voice rooms
+// while off, no funding meter); clients leave those out.
+type InstanceNavigation struct {
+	// Bar The places before the divider, in order.
+	Bar []NavigationPlace `json:"bar"`
+
+	// Menu The places after the divider ("from here, in the menu"), in order.
+	Menu []NavigationPlace `json:"menu"`
+}
+
 // InstanceOverview The counts of the instance (`GET /instance/overview`), omitted while the instance setting
 // `public_counts` is off.
 type InstanceOverview struct {
@@ -13532,6 +13621,9 @@ type InstanceSettingKey string
 // comma-separated `provider=visibility|visibility` pairs, or empty for none. `decimal`: a
 // decimal number that is not negative in the major unit of a currency (`1650`, `12.34`), or
 // empty for none. `currency`: an ISO 4217 code such as `JPY`, or empty for none.
+// `navigation_order`: comma-separated places of the navigation (`NavigationPlace`), each at most
+// once, with `menu` once as the divider after which the places go into the menu; a place left
+// out joins the end of the menu.
 type InstanceSettingKind string
 
 // InstanceTextKey The key of an instance text: the name (one line), the short and full descriptions,
@@ -14587,6 +14679,11 @@ type MutedAccount struct {
 	// HideNotifications Whether the mute also hides the account's notifications.
 	HideNotifications bool `json:"hide_notifications"`
 }
+
+// NavigationPlace A place of the navigation that readers may sort (ADR-0110 §11). The places of the reader's
+// rights (moderation, admin, finance) and "about this server" are not among them. New places may
+// be added; clients leave out the ones they do not know.
+type NavigationPlace string
 
 // NewCustomEmojiRequest A new custom emoji request: `create` takes the `shortcode` of the new emoji, and `image` the
 // `emoji_id` of a local emoji that the user made. `media_id` is an upload of the user that
