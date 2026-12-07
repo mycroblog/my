@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"net/netip"
 	"strconv"
 	"sync"
@@ -210,8 +209,7 @@ func (l *RateLimiter) incr(ctx context.Context, lim Limit, w window, key string)
 // decide estimates the events in the sliding window from the previous and current window
 // counts and allows the event when the estimate plus pending stays at most Max.
 func decide(lim Limit, w window, prev, cur, pending int64) Decision {
-	weight := float64(lim.Window-w.elapsed) / float64(lim.Window)
-	estimate := int64(math.Ceil(float64(prev)*weight)) + cur
+	estimate := previousShare(lim, w.elapsed, prev) + cur
 	d := Decision{Reset: lim.Window - w.elapsed}
 	if estimate+pending <= lim.Max {
 		d.Allowed = true
@@ -222,18 +220,39 @@ func decide(lim Limit, w window, prev, cur, pending int64) Decision {
 	return d
 }
 
-// retryAfter returns how long until the estimate drops below Max, so that one more event fits.
+// previousShare returns the previous window's count weighted by how much of that window the
+// sliding window still covers at elapsed, rounded up: ceil(prev*(W-elapsed)/W). It computes in
+// whole milliseconds, as window does, so that retryAfter can find exactly when it drops.
+func previousShare(lim Limit, elapsed time.Duration, prev int64) int64 {
+	w := lim.Window.Milliseconds()
+	return (prev*(w-elapsed.Milliseconds()) + w - 1) / w
+}
+
+// retryAfter returns how long until one more Take is allowed: until the estimate plus that
+// event stays at most Max. It is a whole number of milliseconds, since window truncates the
+// clock to them, so a Take after waiting it falls in the millisecond it aims at or later.
 func retryAfter(lim Limit, w window, prev, cur int64) time.Duration {
-	window := float64(lim.Window)
 	if cur < lim.Max {
-		// The previous window's share has to shrink: prev*(W-t)/W <= Max-cur-1 for t in this window.
-		room := float64(lim.Max - cur - 1)
-		t := time.Duration(window - room*window/float64(prev))
+		// The previous window's share has to shrink: previousShare(t) <= Max-cur-1 for t in this window.
+		t := shrinkTime(lim, prev, lim.Max-cur-1)
 		return max(t-w.elapsed, time.Millisecond)
 	}
-	// Wait for the next window, where this one is the previous: cur*(W-t)/W <= Max-1.
-	t := time.Duration(window - float64(lim.Max-1)*window/float64(cur))
-	return lim.Window - w.elapsed + max(t, time.Millisecond)
+	// Wait for the next window, where this one is the previous: previousShare(t) <= Max-1.
+	return lim.Window - w.elapsed + max(shrinkTime(lim, cur, lim.Max-1), time.Millisecond)
+}
+
+// shrinkTime returns the earliest whole millisecond t of a window at which a previous window
+// of count n weighs at most room: ceil(n*(W-t)/W) <= room, that is n*(W-t) <= room*W. A
+// negative room is never reached within the window, which it returns whole.
+func shrinkTime(lim Limit, n, room int64) time.Duration {
+	w := lim.Window.Milliseconds()
+	switch {
+	case room < 0:
+		return lim.Window
+	case n == 0:
+		return 0
+	}
+	return time.Duration(max(w-room*w/n, 0)) * time.Millisecond
 }
 
 // ClientKey returns the rate-limit key of a client IP address: the address itself for IPv4

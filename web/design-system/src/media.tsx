@@ -5,7 +5,7 @@
 // the same screen at PC: one alone, two side by side, three or four in a grid of two by two. A sound is a row of its
 // own under them, a play button, its description and its length; a file of a kind the client cannot show is a link
 // to it. As a preview (in a quoted post), each picture is a small tile in a row, so that what is embedded never
-// outweighs what carries it, and nothing in it plays or opens.
+// outweighs what carries it, and nothing in it plays or opens; a video's and a GIF's carry their marks at its size.
 //
 // A picture is a button: an image or a GIF opens the viewer at it (`onOpen`), a video plays where it is, with the
 // browser's controls, and opens whole from its corner. A GIF plays muted and looped where an animated image may move
@@ -14,20 +14,23 @@
 // scheme: ALT where it has a description, GIF, a video's length. Each picture's alternative text is its description;
 // one without one is named by its kind.
 //
+// A video or a GIF without a poster of its own (a remote one whose server declared none) shows its first frame instead:
+// the video itself, of which only its metadata and that frame load, never playing.
+//
 // Sensitive media (`sensitive`) stays covered until the reader shows it, apart from a content warning, which folds
 // the text: one muted line above it names what it is by kind and count ("4 sensitive images") and ends in a button,
 // Show, then Hide, in the same place and words in both states; the pictures under it are their blurhash, nothing of them loaded
 // until shown (the reader's privacy and bandwidth), and a press on them shows them too; sounds and files are folded out
 // of the layout. A link card's sensitive image takes the same line.
 
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Button as AriaButton } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Blurhash } from "./blurhash";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
-import { Box, Pin, Row, Stack } from "./layout";
+import { Box, Layers, Pin, Row, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 import { usePreviewState } from "./preview";
 import { useImagesMove } from "./reduced-motion";
@@ -35,7 +38,10 @@ import { useImagesMove } from "./reduced-motion";
 export type MediaKind = "image" | "gifv" | "video" | "audio" | "unknown";
 
 export type MediaItem = {
-  /** Where the picture is served: a preview's own rendition when there is one, a video's or a sound's poster. */
+  /**
+   * Where the picture is served: a preview's own rendition when there is one, a video's or a sound's poster; empty for
+   * a video or a GIF without one, which shows its first frame.
+   */
   src: string;
   /** The alternative text; empty for none. */
   alt: string;
@@ -69,10 +75,26 @@ const grid = tv({
     press: ["cursor-zoom-in rounded-control border-0 bg-transparent p-0 outline-hidden", pictureShade],
     marks: "pointer-events-none",
     mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
-    play: "pointer-events-none size-media-play rounded-full bg-media-badge text-on-media",
+    // A thin light ring keeps the disc's edge on a dark picture, where its backing alone would merge into it.
+    play: "pointer-events-none size-media-play rounded-full bg-media-badge text-on-media ring-1 ring-on-media/50",
     corner: "rounded-control bg-media-badge text-on-media",
-    tile: "h-media-preview-height w-media-preview-width rounded-control bg-surface-raised",
-    tilePicture: "object-cover",
+  },
+});
+
+// A quoted post's small tile: its picture under the mark of its kind, a video's play disc in its middle and a GIF's
+// mark in its corner, as on a picture at the full width, at the tile's size; a sound's note on the same disc.
+const tile = tv({
+  slots: {
+    root: "h-media-preview-height w-media-preview-width rounded-control bg-surface-raised",
+    // As large as the tile, whatever the picture's own size: a blurhash's square would make the cell taller.
+    picture: "h-media-preview-height w-media-preview-width object-cover",
+    corner: "box-border p-media-badge",
+    mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
+    play: "rounded-full bg-media-badge p-media-mark text-caption text-on-media ring-1 ring-on-media/50",
+    // A sound's disc, the play disc's size: on the tile's plain surface, not on a picture, it takes the viewer's
+    // near-opaque black to read as dark as a play disc on its picture, and its outlined note an action's size to fill
+    // the disc as the solid triangle does.
+    note: "rounded-full bg-viewer-scrim p-media-mark-glyph text-caption text-on-media ring-1 ring-on-media/50",
   },
 });
 
@@ -149,6 +171,45 @@ const kindOf = (m: MediaItem): MediaKind => m.kind ?? "image";
 const isPicture = (m: MediaItem) => ["image", "gifv", "video"].includes(kindOf(m));
 
 type T = ReturnType<typeof stringsIn>["t"];
+
+/**
+ * The address a video's first frame is drawn from: the file at its start (a media fragment), which Safari needs to paint
+ * a frame of a video that has not played; an address that already has a fragment is kept.
+ */
+const firstFrameOf = (href: string) => (href.includes("#") ? href : `${href}#t=0.001`);
+
+/**
+ * A picture's still, to give a `Box` as what it draws: its image (`src`), or for a video or a GIF without one, its first
+ * frame (`video`, the file), drawn by the video itself, which loads only its metadata and never plays, takes no focus and
+ * has no controls. The still is named by `alt` as an image is, and hidden from a screen reader when that is empty.
+ */
+export function stillOf({
+  src,
+  alt,
+  video,
+}: {
+  src: string;
+  alt: string;
+  video?: string | undefined;
+}): ReactElement<{ className?: string }> {
+  if (src !== "" || video === undefined || video === "") return <img src={src} alt={alt} />;
+  return (
+    <video
+      src={firstFrameOf(video)}
+      preload="metadata"
+      muted
+      playsInline
+      disablePictureInPicture
+      {...(alt === "" ? { "aria-hidden": true } : { "aria-label": alt })}
+    />
+  );
+}
+
+/** The file whose first frame stands for a picture without a poster: a video's or a GIF's. */
+const frameOf = (m: MediaItem) => (kindOf(m) === "video" || kindOf(m) === "gifv" ? m.href : undefined);
+
+/** A video's poster, none when it has none (an empty `poster` is not one). */
+const posterOf = (m: MediaItem) => (m.src === "" ? undefined : m.src);
 
 /** Gives the focus to a video's player, a tab stop, as it takes the place of the play button, which had it. */
 const takeFocus = (player: HTMLVideoElement | null) => {
@@ -237,7 +298,7 @@ function Cell({
               ref={takeFocus}
               tabIndex={0}
               src={item.href}
-              poster={item.src}
+              poster={posterOf(item)}
               aria-label={item.alt === "" ? undefined : item.alt}
               controls
               autoPlay
@@ -259,7 +320,7 @@ function Cell({
           <video
             ref={gifPlayer}
             src={item.href}
-            poster={item.src}
+            poster={posterOf(item)}
             aria-label={item.alt === "" ? undefined : item.alt}
             muted
             loop
@@ -273,8 +334,9 @@ function Cell({
         className={s.picture()}
       />
     ) : (
+      // A video's first frame is not heard: the play button over it is named by its description.
       <Box
-        as={<img src={item.src} alt={item.alt} />}
+        as={stillOf({ src: item.src, alt: kind === "video" && item.src === "" ? "" : item.alt, video: frameOf(item) })}
         display="block"
         full="both"
         shrink="block"
@@ -333,6 +395,63 @@ function MediaIconButton({ icon, label, onPress }: { icon: "whole" | "hidden"; l
     <Row as="span" className="[color-scheme:dark] [&>button]:text-on-media">
       <IconButton icon={icon} label={label} onPress={onPress} />
     </Row>
+  );
+}
+
+/**
+ * A quoted post's tile: a picture's still (its blurhash when sensitive), a sound's or a file's glyph, and over a video
+ * or a GIF the mark of its kind, which is not heard: the still or the glyph is named by the kind and the description
+ * instead (an image's by its description alone). It has no press of its own and is not positioned, its mark laid over
+ * it in one cell, so that a link reaching over what holds it (a quoted post's time) takes the press on it.
+ */
+function PreviewTile({ item, sensitive, t }: { item: MediaItem; sensitive: boolean; t: T }) {
+  const kind = kindOf(item);
+  const s = tile();
+  const named = kind === "video" || kind === "gifv" || kind === "audio";
+  const alt = !named
+    ? item.alt
+    : item.alt === ""
+      ? t("media.preview", { kind })
+      : t("media.preview_described", { kind, description: item.alt });
+  const still = sensitive ? (
+    <Box as={<Blurhash hash={item.blurhash} />} display="block" className={s.picture()} />
+  ) : (
+    <Box as={stillOf({ src: item.src, alt, video: frameOf(item) })} display="block" className={s.picture()} />
+  );
+  return (
+    <Layers as="span" clip rigid className={s.root()}>
+      {isPicture(item) ? (
+        still
+      ) : (
+        <Row
+          as={kind === "audio" ? <span role="img" aria-label={alt} /> : "span"}
+          full="both"
+          align="center"
+          justify="center"
+          className={kind === "audio" ? undefined : "text-muted-text"}
+        >
+          {kind === "audio" ? (
+            <Row as="span" align="center" justify="center" className={s.note()}>
+              <Icon name="audio" place="action" />
+            </Row>
+          ) : (
+            <Icon name="file" place="action" />
+          )}
+        </Row>
+      )}
+      {kind === "video" && (
+        <Row as="span" full="both" align="center" justify="center" aria-hidden="true">
+          <Row as="span" align="center" justify="center" className={s.play()}>
+            <Icon name="play" place="caption" />
+          </Row>
+        </Row>
+      )}
+      {kind === "gifv" && (
+        <Row as="span" full="both" align="end" aria-hidden="true" className={s.corner()}>
+          <span className={s.mark()}>{t("media.gif")}</span>
+        </Row>
+      )}
+    </Layers>
   );
 }
 
@@ -576,25 +695,10 @@ export function MediaGrid({
   const covered = sensitive && !shown;
   if (size === "preview") {
     // A preview never shows sensitive media: its blurhash stands in for it, and nothing of it loads.
-    const s = grid();
     return (
       <Row wrap gap="media">
         {items.map((m) => (
-          // A preview has no press of its own and is not positioned, so that a link reaching over what holds it (a
-          // quoted post's time) takes the press on it.
-          <Box as="span" key={m.id} clip rigid className={s.tile()}>
-            {isPicture(m) ? (
-              sensitive ? (
-                <Box as={<Blurhash hash={m.blurhash} />} display="block" full="both" className={s.tilePicture()} />
-              ) : (
-                <Box as={<img src={m.src} alt={m.alt} />} display="block" full="both" className={s.tilePicture()} />
-              )
-            ) : (
-              <Row as="span" full="both" align="center" justify="center" className="text-muted-text">
-                <Icon name={kindOf(m) === "audio" ? "audio" : "file"} place="action" />
-              </Row>
-            )}
-          </Box>
+          <PreviewTile key={m.id} item={m} sensitive={sensitive} t={t} />
         ))}
       </Row>
     );

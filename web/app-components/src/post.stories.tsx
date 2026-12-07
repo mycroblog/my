@@ -12,7 +12,7 @@
 // one's own post and another's, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
 // history; and what a post carries besides images: its link card in both sizes, without an image and with its author,
 // the card of the voice chat room it links to, open and ended,
-// a video, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, and the media viewer opened
+// a video, one without a poster, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, and the media viewer opened
 // from it; and a post that the reader's keyword filters matched: folded under the filter's name, shown, behind a
 // content warning too, as a boost, matched by several filters, its quoted post alone, and in ja. Each post answers its
 // actions as the timeline's do, in a column of the timeline's width.
@@ -599,6 +599,8 @@ export const FilteredJapanese: Story = {
   ),
 };
 export const Images: Story = { ...fixed, render: () => <Shown post={byId("ravi-two")} /> };
+/** A remote video whose server declared no poster: its first frame under the play disc, until it plays. */
+export const VideoWithoutPoster: Story = { ...fixed, render: () => <Shown post={byId("video-unposted")} /> };
 export const Quoting: Story = { ...fixed, render: () => <Shown post={byId("ravi-quote")} /> };
 export const Reactions: Story = { ...fixed, render: () => <Shown post={byId("hana-four")} /> };
 export const OwnReaction: Story = { ...fixed, render: () => <Shown post={ownReaction} /> };

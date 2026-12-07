@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { I18nProvider } from "react-aria-components";
 import { Button } from "./button";
-import { AudioRow, FileLink, MediaGrid, SensitiveLine, type MediaItem } from "./media";
+import { AudioRow, FileLink, MediaGrid, SensitiveLine, stillOf, type MediaItem } from "./media";
 
 const picture: MediaItem = {
   id: "p",
@@ -48,7 +48,7 @@ const many = (item: MediaItem, n: number) =>
 const inLocale = (locale: string, node: ReactNode) => render(<I18nProvider locale={locale}>{node}</I18nProvider>);
 
 /** A video or a sound has no role to find it by: the players of the document, in its order. */
-const players = (kind: "video" | "audio") => Array.from(document.getElementsByTagName(kind));
+const players = <K extends "video" | "audio">(kind: K) => Array.from(document.getElementsByTagName(kind));
 
 /** Every address the document would have the browser fetch from the media's server. */
 const asked = () =>
@@ -381,6 +381,16 @@ describe("sensitive media", () => {
     expect(asked()).toEqual([]);
   });
 
+  test("as a quoted post's previews, a video, a GIF and a sound are named by their kinds, an image by its description", () => {
+    render(<MediaGrid items={[picture, video, gif, sound]} size="preview" />);
+
+    expect(
+      screen.getAllByRole("img").map((still) => still.getAttribute("aria-label") ?? still.getAttribute("alt")),
+    ).toEqual(["A ridge at dawn", "Video: Waves at dusk", "GIF", "Audio: Rain on a tin roof"]);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByText("GIF")?.closest("[aria-hidden]")).not.toBeNull();
+  });
+
   test("the line alone says what it covers and whether it is shown, and a press asks to toggle it", async () => {
     const user = userEvent.setup();
     let toggles = 0;
@@ -405,5 +415,237 @@ describe("sensitive media", () => {
       </>,
     );
     expect(screen.getByRole("button", { name: "非表示", description: "Sensitive image", expanded: true })).toBe(button);
+  });
+});
+
+describe("a video or a GIF without a poster shows its first frame (#3830)", () => {
+  const unposted: MediaItem = { ...video, id: "u", src: "" };
+  const unstilled: MediaItem = { ...gif, id: "w", src: "", alt: "Gulls" };
+
+  /** Whether `player` is a still: the first frame of `href`, loading only its metadata, never playing, never focused. */
+  const stillOfFile = (player: HTMLVideoElement | undefined, href: string) => ({
+    src: player?.getAttribute("src"),
+    preload: player?.getAttribute("preload"),
+    plays: ["controls", "autoplay", "loop", "tabindex", "poster"].filter((name) => player?.hasAttribute(name)),
+    href,
+  });
+  const aStill = (href: string) => ({ src: `${href}#t=0.001`, preload: "metadata", plays: [], href });
+
+  test("a still with a picture is its image, named by its description", () => {
+    render(
+      stillOf({ src: "https://m.example/v-poster.webp", alt: "Waves at dusk", video: "https://m.example/v.webm" }),
+    );
+
+    expect(screen.getByRole("img", { name: "Waves at dusk" }).getAttribute("src")).toBe(
+      "https://m.example/v-poster.webp",
+    );
+    expect(players("video")).toEqual([]);
+  });
+
+  test("a still without a picture is the first frame of its video, muted, inline, never played nor focused", () => {
+    render(stillOf({ src: "", alt: "Waves at dusk", video: "https://m.example/v.webm" }));
+
+    const [player] = players("video");
+    expect(stillOfFile(player, "https://m.example/v.webm")).toEqual(aStill("https://m.example/v.webm"));
+    expect(["muted", "playsinline", "disablepictureinpicture"].map((name) => player?.hasAttribute(name))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(player?.getAttribute("aria-label")).toBe("Waves at dusk");
+    expect(player?.hasAttribute("aria-hidden")).toBe(false);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  test("a still without a description is hidden from a screen reader, and a fragment of its own is kept", () => {
+    render(stillOf({ src: "", alt: "", video: "https://m.example/v.webm#t=3" }));
+
+    const [player] = players("video");
+    expect(player?.getAttribute("src")).toBe("https://m.example/v.webm#t=3");
+    expect(player?.getAttribute("aria-hidden")).toBe("true");
+    expect(player?.hasAttribute("aria-label")).toBe(false);
+  });
+
+  test("in a post, the first frame is drawn under the play button, hidden from a screen reader, with Open video", () => {
+    render(<MediaGrid items={[unposted, { ...unposted, id: "undescribed", alt: "" }]} onOpen={() => undefined} />);
+
+    const stills = players("video");
+    expect(stills.map((player) => stillOfFile(player, "https://m.example/v.webm"))).toEqual([
+      aStill("https://m.example/v.webm"),
+      aStill("https://m.example/v.webm"),
+    ]);
+    expect(stills.map((player) => player.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(screen.getByRole("button", { name: "Play video: Waves at dusk" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Play video" })).not.toBeNull();
+    expect(screen.getAllByRole("button", { name: "Open video" })).toHaveLength(2);
+    expect(screen.getAllByText("1:32")).toHaveLength(2);
+  });
+
+  test("a press on Play plays the video from its file, with no empty poster", async () => {
+    const user = userEvent.setup();
+    render(<MediaGrid items={[unposted]} onOpen={() => undefined} />);
+
+    await user.click(screen.getByRole("button", { name: "Play video: Waves at dusk" }));
+
+    const playing = players("video").filter((player) => player.hasAttribute("controls"));
+    expect(playing.map((player) => player.getAttribute("src"))).toEqual(["https://m.example/v.webm"]);
+    expect(playing[0]?.getAttribute("aria-label")).toBe("Waves at dusk");
+    expect(playing[0]?.hasAttribute("poster")).toBe(false);
+  });
+
+  test("a GIF without a still loops from its file with no empty poster", () => {
+    render(<MediaGrid items={[unstilled]} onOpen={() => undefined} />);
+
+    const [player] = players("video");
+    expect(player?.getAttribute("src")).toBe("https://m.example/g.mp4");
+    expect(player?.hasAttribute("poster")).toBe(false);
+    expect(screen.getByRole("button", { name: "Open GIF: Gulls" })).not.toBeNull();
+  });
+
+  test("as a quoted post's previews, a video's and a GIF's first frames are named by their kinds and descriptions", () => {
+    render(<MediaGrid items={[unposted, unstilled]} size="preview" />);
+
+    const stills = players("video");
+    expect(stills.map((player) => player.getAttribute("aria-label"))).toEqual(["Video: Waves at dusk", "GIF: Gulls"]);
+    expect(stills.map((player) => stillOfFile(player, player.getAttribute("src")?.split("#")[0] ?? ""))).toEqual([
+      aStill("https://m.example/v.webm"),
+      aStill("https://m.example/g.mp4"),
+    ]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+  });
+
+  test("sensitive and covered, only the blurhash is drawn: no video and no file asked for, until it is shown", async () => {
+    const user = userEvent.setup();
+    render(<MediaGrid items={[unposted, unstilled]} sensitive onOpen={() => undefined} />);
+
+    expect(players("video")).toEqual([]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(asked()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Show", expanded: false }));
+
+    expect(players("video").map((player) => player.getAttribute("src"))).toEqual([
+      "https://m.example/v.webm#t=0.001",
+      "https://m.example/g.mp4",
+    ]);
+  });
+
+  test("sensitive previews are covered too, with no video", () => {
+    render(<MediaGrid items={[unposted, unstilled]} size="preview" sensitive />);
+
+    expect(players("video")).toEqual([]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(asked()).toEqual([]);
+  });
+});
+
+describe("a quoted post's preview tiles are marked by their kind (#3840)", () => {
+  const unposted: MediaItem = { ...video, id: "u", src: "" };
+  const unstilled: MediaItem = { ...gif, id: "w", src: "" };
+
+  /**
+   * The marks of the document, in its order: what is drawn for the eye alone, each the outermost element hidden from
+   * screen readers that holds a glyph (`glyph`) or words (the words). A blurhash's cover holds neither.
+   */
+  const marks = () =>
+    Array.from(document.querySelectorAll("[aria-hidden='true']"))
+      .filter((hidden) => hidden.parentElement?.closest("[aria-hidden='true']") == null)
+      .flatMap((hidden) => {
+        const words = hidden.textContent.trim();
+        if (words !== "") return [words];
+        return hidden.matches("svg") || hidden.querySelector("svg") !== null ? ["glyph"] : [];
+      });
+
+  /** The names of the tiles' pictures, an image's or a sound's by its role, a first frame's by its label. */
+  const names = () => [
+    ...screen.getAllByRole("img").map((still) => still.getAttribute("aria-label") ?? still.getAttribute("alt")),
+    ...players("video").map((player) => player.getAttribute("aria-label")),
+  ];
+
+  test("an image's tile is its picture named by its description, with no mark", () => {
+    render(<MediaGrid items={[picture]} size="preview" />);
+
+    expect(screen.getByRole("img", { name: "A ridge at dawn" }).getAttribute("src")).toBe(picture.src);
+    expect(marks()).toEqual([]);
+  });
+
+  test("each kind's tile carries its own mark: a video's a glyph, a GIF's the word GIF, a sound's and a file's a glyph", () => {
+    const tiles: [MediaItem, string[]][] = [
+      [video, ["glyph"]],
+      [unposted, ["glyph"]],
+      [gif, ["GIF"]],
+      [unstilled, ["GIF"]],
+      [sound, ["glyph"]],
+      // A file's tile is unchanged: its glyph, as before.
+      [file, ["glyph"]],
+    ];
+    const drawn = tiles.map(([item]) => {
+      const { unmount } = render(<MediaGrid items={[item]} size="preview" />);
+      const mark = marks();
+      unmount();
+      return [item.id, mark];
+    });
+
+    expect(drawn).toEqual(tiles.map(([item, mark]) => [item.id, mark]));
+  });
+
+  test("each kind's tile is named by its kind, then its description where it has one", () => {
+    render(
+      <MediaGrid
+        items={[
+          { ...video, alt: "" },
+          { ...gif, alt: "Gulls" },
+          { ...sound, alt: "" },
+          { ...unposted, alt: "" },
+          { ...unstilled, alt: "Gulls" },
+        ]}
+        size="preview"
+      />,
+    );
+
+    expect(names()).toEqual(["Video", "GIF: Gulls", "Audio", "Video", "GIF: Gulls"]);
+  });
+
+  test("sensitive and covered, the tiles carry the same marks, and no picture is read", () => {
+    render(<MediaGrid items={[picture, video, gif]} size="preview" sensitive />);
+
+    expect(marks()).toEqual(["glyph", "GIF"]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(asked()).toEqual([]);
+  });
+
+  test("the marks add no button and no tab stop: the keyboard goes past the previews", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Button>Before</Button>
+        <MediaGrid items={[picture, video, unposted, gif, sound]} size="preview" />
+        <Button>After</Button>
+      </>,
+    );
+
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Before", "After"]);
+    // Nothing else the keyboard reaches: no link, no field, no element put in the tab order.
+    expect(
+      document.querySelectorAll(
+        "[tabindex]:not([tabindex='-1']):not(button), a[href], input, select, textarea, video[controls]",
+      ),
+    ).toHaveLength(0);
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+  });
+
+  test("the names read in the reader's locale", () => {
+    inLocale(
+      "ja",
+      <MediaGrid
+        items={[picture, video, { ...gif, alt: "" }, { ...sound, alt: "" }, { ...unstilled, alt: "Gulls" }]}
+        size="preview"
+      />,
+    );
+
+    expect(names()).toEqual(["A ridge at dawn", "動画: Waves at dusk", "GIF", "音声", "GIF: Gulls"]);
   });
 });

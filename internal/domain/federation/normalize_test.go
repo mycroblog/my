@@ -309,6 +309,32 @@ func TestNormalizeAttachmentsAndURL(t *testing.T) {
 	equal(t, "string url", object(t, `{"type":"Note","id":"https://a.example/n/1","url":"https://a.example/@a/1"}`).URL, federation.IRI("https://a.example/@a/1"))
 }
 
+// TestNormalizeAttachmentIcons checks the still that a video or audio attachment declares as its
+// icon: a Mastodon (and my) Image with a url, an Image whose url is a Link, a Link, a bare IRI,
+// and the first usable one of a list; an attachment without one, and an Image, have none.
+func TestNormalizeAttachmentIcons(t *testing.T) {
+	o := object(t, `{"type":"Note","id":"https://a.example/n/1","attachment":[
+		{"type":"Document","mediaType":"video/mp4","url":"https://a.example/m/v.mp4","icon":{"type":"Image","mediaType":"image/png","url":"https://a.example/m/p.png"}},
+		{"type":"Video","url":"https://a.example/m/2.mp4","icon":"https://a.example/m/2.jpg"},
+		{"type":"Audio","url":"https://a.example/m/3.mp3","icon":[{"type":"Image"},{"type":"Image","url":{"type":"Link","href":"https://a.example/m/3.webp","mediaType":"image/webp"}}]},
+		{"type":"Document","mediaType":"video/mp4","url":"https://a.example/m/4.mp4","icon":{"type":"Link","href":"https://a.example/m/4.png","mediaType":"image/png"}}]}`)
+	equal(t, "len(Attachments)", len(o.Attachments), 4)
+	equal(t, "an Image icon", o.Attachments[0], federation.Attachment{
+		Type: "Document", URL: "https://a.example/m/v.mp4", MediaType: "video/mp4",
+		Icon: federation.Link{Href: "https://a.example/m/p.png", MediaType: "image/png"},
+	})
+	equal(t, "an IRI icon", o.Attachments[1].Icon, federation.Link{Href: "https://a.example/m/2.jpg"})
+	equal(t, "the first usable icon of a list", o.Attachments[2].Icon, federation.Link{Href: "https://a.example/m/3.webp", MediaType: "image/webp"})
+	equal(t, "a Link icon", o.Attachments[3].Icon, federation.Link{Href: "https://a.example/m/4.png", MediaType: "image/png"})
+
+	none := object(t, `{"type":"Note","id":"https://a.example/n/1","attachment":[
+		{"type":"Document","mediaType":"video/mp4","url":"https://a.example/m/v.mp4"},
+		{"type":"Image","url":"https://a.example/m/1.png","icon":{"type":"Image","url":"https://a.example/m/i.png"}}]}`)
+	equal(t, "len(Attachments) without icons", len(none.Attachments), 2)
+	equal(t, "no icon", none.Attachments[0].Icon, federation.Link{})
+	equal(t, "the icon of an Image", none.Attachments[1].Icon, federation.Link{})
+}
+
 func TestNormalizeOmittedAttachments(t *testing.T) {
 	o := object(t, `{"type":"Note","id":"https://a.example/n/1","attachment":[
 		{"type":"Image","url":"https://a.example/m/1.png"},{"type":"Image","url":"https://a.example/m/2.png"},

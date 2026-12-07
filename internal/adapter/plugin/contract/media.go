@@ -50,6 +50,12 @@ var mediaImageCases = []Case{
 
 var mediaVideoCases = []Case{
 	{
+		Name: "describe",
+		Run:  mediaDescribeVideo,
+		// Unimplemented passes: such a plugin gets the built-in codecs only.
+		Note: "the server accepts HEVC uploads only as Describe declares it, and sends them to Remux to convert to H.264",
+	},
+	{
 		Name: "remux_video",
 		Run:  mediaRemuxVideo,
 		// The server checks the container and its tracks; it cannot know every box that can hold metadata.
@@ -152,6 +158,19 @@ func mediaProcessAnimation(ctx context.Context, env Env) error {
 // unimplemented passes, as one that declares none.
 func mediaDescribe(ctx context.Context, env Env) error {
 	p, err := mediaImageProcessor(env)
+	if err != nil {
+		return err
+	}
+	if err := p.Describe(ctx); err != nil {
+		return describeCallError(env, err)
+	}
+	return nil
+}
+
+// mediaDescribeVideo asks the plugin which video codecs it converts to H.264. A plugin that answers unimplemented passes,
+// as one that declares none.
+func mediaDescribeVideo(ctx context.Context, env Env) error {
+	p, err := mediaVideoProcessor(env)
 	if err != nil {
 		return err
 	}

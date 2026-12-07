@@ -64,7 +64,7 @@ type RemoteStatusFactory func(t *testing.T, opts uow.Options) RemoteStatusHarnes
 // the Notes of the major implementations (the federation fixtures) are ingested with IDs whose
 // time is their published time; Creates unrelated to a local account are not stored, while
 // follows, mentions, addressing, and replies into local threads bring posts in; the declared
-// attachments, custom emoji, hashtags, mentions, and polls are recorded and the HTML sanitized;
+// attachments with the icons of videos as their posters, custom emoji, hashtags, mentions, and polls are recorded and the HTML sanitized;
 // an old Update makes no revision and a recent Update of an unknown post is its Create; Deletes
 // leave tombstones; and the timeline and notification projectors see remote posts. The parent of a
 // reply is fetched one level; an opened thread fetches its ancestors and replies within
@@ -85,6 +85,7 @@ func RemoteStatusFlows(t *testing.T, newHarness RemoteStatusFactory) {
 		{"StoresOnlyCreatesRelatedToLocalAccounts", remoteScope},
 		{"JoinsAndMergesConversations", remoteConversations},
 		{"RecordsTheDeclaredParts", remoteRecordsParts},
+		{"RecordsTheIconsOfVideosAsPosters", remoteRecordsVideoPosters},
 		{"KeepsTheAuthorAndTheOrigin", remoteChecksAuthor},
 		{"TakesTheAddressingOfTheActivityOnlyFromTheAuthor", remoteTakesAddressingFromTheAuthor},
 		{"RevisesOnlyWithNewerUpdates", remoteRevises},

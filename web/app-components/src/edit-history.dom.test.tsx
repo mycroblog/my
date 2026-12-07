@@ -148,3 +148,41 @@ test("it reads in the reader's locale", () => {
   expect(words(changed(within(current), "deletion"))).toBe("削除ここから tomorrow 削除ここまで");
   expect(words(edit)).toContain("削除された画像");
 });
+
+test("a version's video or GIF without a preview is its first frame, one with a preview its preview (#3830)", () => {
+  cleanup();
+  const waves = {
+    id: "v",
+    type: "video",
+    url: "https://m.example/v.webm",
+    description: "Waves at dusk",
+  } as const;
+  const gulls = { id: "g", type: "gifv", url: "https://m.example/g.mp4", description: "Gulls" } as const;
+  const tide = {
+    id: "t",
+    type: "video",
+    url: "https://m.example/t.webm",
+    preview_url: "https://m.example/t.webp",
+    description: "The tide",
+  } as const;
+  inLocale(
+    <EditHistory
+      layer={false}
+      edits={[version("<p>Sea</p>", "2026-11-14T03:00:00Z", [waves, gulls, tide])]}
+      onClose={() => undefined}
+    />,
+  );
+  const dialog = screen.getByRole("dialog");
+
+  // A video has no role: the elements are what draw the frames.
+  const frames = Array.from(dialog.getElementsByTagName("video"));
+  expect(frames.map((frame) => frame.getAttribute("src"))).toEqual([
+    "https://m.example/v.webm#t=0.001",
+    "https://m.example/g.mp4#t=0.001",
+  ]);
+  expect(frames.map((frame) => frame.getAttribute("aria-label"))).toEqual(["Waves at dusk", "Gulls"]);
+  expect(frames.map((frame) => frame.getAttribute("preload"))).toEqual(["metadata", "metadata"]);
+  expect(frames.some((frame) => frame.hasAttribute("controls") || frame.hasAttribute("autoplay"))).toBe(false);
+  expect(within(dialog).queryByRole("img", { name: /Waves at dusk|Gulls/ })).toBeNull();
+  expect(within(dialog).getByRole("img", { name: "The tide" }).getAttribute("src")).toBe("https://m.example/t.webp");
+});

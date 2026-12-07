@@ -230,6 +230,26 @@ export const RowBareLongWord: Story = {
   ),
 };
 
+/**
+ * A text cut to one line beside what keeps its size, whose marks are clipped half a line past its box (a display name
+ * before the time): it gives way to the row's width and ends in an ellipsis.
+ */
+export const RowOneLine: Story = {
+  name: "Row, a text cut to one line",
+  render: () => (
+    <div style={frame}>
+      <Row align="baseline" gap="entry-caption">
+        <Box as="bdi" lines={1} clip="marks">
+          {long}
+        </Box>
+        <Box rigid>
+          <Block style={quiet}>End</Block>
+        </Box>
+      </Row>
+    </div>
+  ),
+};
+
 /** A short label that keeps its words whole beside a text that wraps: the text gives way first. */
 export const RowWords: Story = {
   name: "Row, a label's words kept whole",

@@ -11,6 +11,7 @@ import (
 	"github.com/mycroblog/my/internal/adapter/telemetry/sysmetrics"
 	"github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/media"
+	"github.com/mycroblog/my/internal/app/queue"
 	mediahttp "github.com/mycroblog/my/internal/interface/media"
 	"github.com/mycroblog/my/internal/platform/config"
 )
@@ -59,9 +60,15 @@ func (a *App) setMediaProcessor(cfg *config.Config) error {
 
 // setMedia builds the media use cases, and registers their jobs and schedules.
 func (a *App) setMedia(cfg *config.Config, repo content.MediaRepository, emojis content.CustomEmojiRepository) error {
+	// The probes of remote images are enqueued in the transactions that record them, as are the
+	// uploads' processing jobs.
+	outbox := a.Outbox
+	if outbox == nil {
+		outbox = queue.AfterCommit(a.Projectors, a.Jobs, a.Logger)
+	}
 	a.Media = content.NewMediaService(content.MediaDeps{
 		UnitOfWork: a.UnitOfWork, Repository: repo, Blobs: a.Blobs, Processor: a.MediaProcessor,
-		Outbox: a.Outbox, Jobs: a.Jobs, Clock: a.Clock, IDs: a.IDs,
+		Outbox: outbox, Jobs: a.Jobs, Clock: a.Clock, IDs: a.IDs,
 		Limits: media.Limits{
 			MaxBytes: cfg.MediaMaxImageBytes, MaxSide: cfg.MediaMaxImageSide, MaxPixels: cfg.MediaMaxImagePixels,
 		},

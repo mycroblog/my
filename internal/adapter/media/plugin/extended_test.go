@@ -391,22 +391,22 @@ func TestRunDescribesAtOnceAndAtTheInterval(t *testing.T) {
 		}
 	})
 
-	t.Run("without a plugin of images", func(t *testing.T) {
+	t.Run("without a plugin of images or videos", func(t *testing.T) {
 		t.Parallel()
 		h, rec := fakeplugin.Connect(fakeplugin.Options{Media: newDecoding(), MediaInputFormats: allExtended})
 		p, err := mediaplugin.New(mediaplugin.Options{
-			Builtin: native.New(native.Options{}), Video: newConn(t, kind.MediaVideo, kind.Destination{Address: fakeplugin.ServeUnix(t, h)}),
+			Builtin: native.New(native.Options{}), Audio: newConn(t, kind.MediaAudio, kind.Destination{Address: fakeplugin.ServeUnix(t, h)}),
 			DescribeInterval: time.Millisecond,
 		})
 		if err != nil {
 			t.Fatal(err)
 		}
-		promptly(t, "Run without a plugin of images", func() { p.Run(t.Context()) })
+		promptly(t, "Run without a plugin of images or videos", func() { p.Run(t.Context()) })
 		if err := p.Describe(t.Context()); err != nil {
-			t.Errorf("Describe without a plugin of images = %v", err)
+			t.Errorf("Describe without a plugin of images or videos = %v", err)
 		}
 		if n := rec.Calls(); n != 0 {
-			t.Errorf("%d calls reached the plugin of videos", n)
+			t.Errorf("%d calls reached the plugin of audio files", n)
 		}
 		assertBuiltInOnly(t, p)
 	})

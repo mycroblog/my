@@ -54,6 +54,10 @@ type MediaRepository interface {
 	InsertRemoteMedia(ctx context.Context, tx uow.Tx, m content.RemoteMedia) (bool, error)
 	// RemoteMediaByURL returns the remote media file of an owner with a URL.
 	RemoteMediaByURL(ctx context.Context, tx uow.Tx, ownerAccountID, remoteURL string) (content.RemoteMedia, error)
+	// SetRemoteMediaProbe sets the blurhash, width, and height that the server read from a
+	// remote image (zero width and height for unknown). It reports false, and sets nothing, when
+	// the file is gone or has a blurhash.
+	SetRemoteMediaProbe(ctx context.Context, tx uow.Tx, mediaID, blurhash string, width, height int) (bool, error)
 
 	// UpsertRemoteMediaCache records a copy of a remote file, replacing the entry of its URL.
 	UpsertRemoteMediaCache(ctx context.Context, tx uow.Tx, e content.RemoteMediaCacheEntry) error

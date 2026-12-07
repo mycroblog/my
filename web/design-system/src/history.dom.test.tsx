@@ -127,3 +127,33 @@ test("a version with no image draws no list", () => {
 
   expect(container.childElementCount).toBe(0);
 });
+
+test("a video without a poster is its first frame, named by its description, marked as an image is (#3830)", () => {
+  render(
+    <DiffMedia
+      marks={marks}
+      items={[
+        { id: "v", src: "", video: "https://m.example/v.webm", alt: "Waves at dusk", kind: "added" },
+        {
+          id: "w",
+          src: "https://m.example/w-poster.webp",
+          video: "https://m.example/w.webm",
+          alt: "Gulls",
+          kind: "same",
+        },
+      ]}
+    />,
+  );
+  const [added, kept] = within(screen.getByRole("list")).getAllByRole("listitem");
+  if (added === undefined || kept === undefined) throw new Error("the list has no two images");
+
+  // A video has no role: the element is what draws the frame.
+  const frame = within(added).getByRole("insertion").querySelector("video");
+  expect(frame?.getAttribute("src")).toBe("https://m.example/v.webm#t=0.001");
+  expect(frame?.getAttribute("preload")).toBe("metadata");
+  expect(frame?.getAttribute("aria-label")).toBe("Waves at dusk");
+  expect(["controls", "autoplay"].map((name) => frame?.hasAttribute(name))).toEqual([false, false]);
+  expect(within(added).queryByRole("img")).toBeNull();
+  expect(within(kept).getByRole("img", { name: "Gulls" }).getAttribute("src")).toBe("https://m.example/w-poster.webp");
+  expect(kept.querySelector("video")).toBeNull();
+});

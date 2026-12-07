@@ -36,9 +36,14 @@ export type PostEdit = {
 
 /** A version's images as previews, each kept, added since `before`, or (after them) removed since. */
 function imagesOf(edit: PostEdit, before: PostEdit | undefined): DiffImage[] {
+  // A video or a GIF without a preview shows its file's first frame.
   const tile = (m: PostMedia, kind: DiffImage["kind"]) => {
-    const src = m.preview_url ?? m.url;
-    return src === undefined ? [] : [{ id: m.id, src, alt: m.description ?? "", kind }];
+    const moving = m.type === "video" || m.type === "gifv";
+    const src = m.preview_url ?? (moving ? undefined : m.url);
+    const video = moving ? m.url : undefined;
+    return src === undefined && video === undefined
+      ? []
+      : [{ id: m.id, src: src ?? "", alt: m.description ?? "", kind, video }];
   };
   if (before === undefined) return edit.media_attachments.flatMap((m) => tile(m, "same"));
   const had = new Set(before.media_attachments.map((m) => m.id));

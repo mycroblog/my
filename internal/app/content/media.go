@@ -79,8 +79,9 @@ type MediaDeps struct {
 	Repository MediaRepository
 	Blobs      blob.Store
 	Processor  media.Processor
-	// Outbox enqueues the processing job in the upload's transaction. When it is nil (the
-	// inline queue), Jobs enqueues it after the commit.
+	// Outbox enqueues the processing job in the upload's transaction, and the probe of a remote
+	// image in the transaction that records it. When it is nil, Jobs enqueues the processing
+	// job after the commit, and remote images are not probed.
 	Outbox queue.Outbox
 	Jobs   queue.JobQueue
 	Clock  kernel.Clock
@@ -159,6 +160,7 @@ func (s *MediaService) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.
 	reg.Register(JobPurgeReplacedMedia, s.handlePurgeReplaced)
 	reg.Register(JobReprocessWalk, s.handleReprocessWalk)
 	reg.Register(JobReprocess, s.handleReprocess)
+	reg.Register(JobProbeRemoteImage, s.handleProbeRemoteImage)
 	sched.Add(queue.Schedule{Name: JobCleanupMedia, Every: DefaultCleanupInterval, Job: queue.NewJob{Type: JobCleanupMedia}})
 	sched.Add(queue.Schedule{Name: JobPurgeReplacedMedia, Every: DefaultCleanupInterval, Job: queue.NewJob{Type: JobPurgeReplacedMedia}})
 }
@@ -765,24 +767,35 @@ func (s *MediaService) image(variants []content.MediaVariant) (Image, bool) {
 // RemoteImage returns the image of a remote media file through the media proxy:
 // the file itself as the medium and large variants, with the declared dimensions, and, for
 // a file that may be an image, the proxy's small still variant as the small one (ADR-0005 §10);
-// a video or audio file (gifv included) is its Media alone. It returns false when no proxy is
+// a video or audio file (gifv included) is its Media, with the still variants of its declared
+// poster (RemoteMedia.PosterMediaID) when it has one. It returns false when no proxy is
 // configured.
 func (s *MediaService) RemoteImage(m content.RemoteMedia) (Image, bool) {
 	if s.d.Proxy == nil {
 		return Image{}, false
 	}
-	full := ImageVariant{URL: s.d.Proxy.URL(m.MediaID, ProxyFull), Width: m.Width, Height: m.Height}
-	small := full
 	switch m.DeclaredMediaType {
 	case content.MediaTypeVideo, content.MediaTypeGIFV, content.MediaTypeAudio:
-		full.ContentType = m.DeclaredContentType
-		return Image{Media: &full}, true
-	default:
-		if s.d.Proxy.d.Processor != nil {
-			small = ImageVariant{URL: s.d.Proxy.URL(m.MediaID, ProxySmall)}
+		file := ImageVariant{
+			URL: s.d.Proxy.URL(m.MediaID, ProxyFull), ContentType: m.DeclaredContentType, Width: m.Width, Height: m.Height,
 		}
+		img := Image{Media: &file}
+		if m.PosterMediaID != "" {
+			img.Still = s.remoteStill(content.RemoteMedia{MediaID: m.PosterMediaID})
+		}
+		return img, true
 	}
-	return Image{Still: ImageVariants{Small: small, Medium: full, Large: full}}, true
+	return Image{Still: s.remoteStill(m)}, true
+}
+
+// remoteStill returns the still variants of a remote image through the media proxy.
+func (s *MediaService) remoteStill(m content.RemoteMedia) ImageVariants {
+	full := ImageVariant{URL: s.d.Proxy.URL(m.MediaID, ProxyFull), Width: m.Width, Height: m.Height}
+	small := full
+	if s.d.Proxy.d.Processor != nil {
+		small = ImageVariant{URL: s.d.Proxy.URL(m.MediaID, ProxySmall)}
+	}
+	return ImageVariants{Small: small, Medium: full, Large: full}
 }
 
 // ErrNotOwner reports a change to a media file of another account.

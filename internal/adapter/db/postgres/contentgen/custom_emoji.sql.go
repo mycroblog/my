@@ -82,10 +82,11 @@ WHERE remote_media.media_id = $1
   AND NOT EXISTS (SELECT 1 FROM status_revision_attachments a WHERE a.media_id = $1)
   AND NOT EXISTS (SELECT 1 FROM status_revision_article_covers ac WHERE ac.media_id = $1)
   AND NOT EXISTS (SELECT 1 FROM status_revision_article_images ai WHERE ai.media_id = $1)
+  AND NOT EXISTS (SELECT 1 FROM remote_media v WHERE v.poster_media_id = $1)
 `
 
 // DeleteUnreferencedRemoteMedia deletes the remote subtype of a remote media file while no
-// custom emoji image and no attachment uses it.
+// custom emoji image, no attachment, and no remote file's poster reference uses it.
 func (q *Queries) DeleteUnreferencedRemoteMedia(ctx context.Context, mediaID string) (int64, error) {
 	result, err := q.db.Exec(ctx, deleteUnreferencedRemoteMedia, mediaID)
 	if err != nil {

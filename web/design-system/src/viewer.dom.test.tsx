@@ -127,6 +127,18 @@ test("a picture zooms in and back out by one button; a video plays with the brow
   expect(within(dialog).getByText("Waves at dusk")).not.toBeNull();
 });
 
+test("a video without a poster plays in the viewer from its file with no empty poster (#3830)", async () => {
+  const user = userEvent.setup();
+  const [, , posted] = items;
+  if (posted === undefined) throw new Error("test: no video");
+  const { dialog } = await opened(user, { media: [{ ...posted, src: "" }] });
+
+  const video = dialog.querySelector("video");
+  expect(video?.getAttribute("src")).toBe("https://m.example/v.webm");
+  expect(video?.hasAttribute("controls")).toBe(true);
+  expect(video?.hasAttribute("poster")).toBe(false);
+});
+
 test("the viewer has Close always, and Previous and Next where there is one, which ask for the move", async () => {
   const user = userEvent.setup();
   const { dialog, calls } = await opened(user);
