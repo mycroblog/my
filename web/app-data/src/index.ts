@@ -741,6 +741,7 @@ export {
   remoteOf,
   tagResultsQuery,
   usePostSearchOffered,
+  useRemoteAccount,
   useSearch,
   type Found,
   type SearchResults,
