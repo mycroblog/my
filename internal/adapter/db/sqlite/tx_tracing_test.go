@@ -41,12 +41,13 @@ func wantAttempts(t *testing.T, tr *testkit.Tracer, want ...[]string) []testkit.
 	if len(txs) != len(want) {
 		t.Fatalf("%d transaction spans, want %d: %+v", len(txs), len(want), tr.Spans())
 	}
-	for i, s := range txs {
+	for i, w := range want {
+		s := txs[i]
 		if s.ParentID != "" {
 			t.Errorf("attempt %d has parent %q, want a root (the caller holds no span)", i+1, s.ParentID)
 		}
-		if got := childNames(tr, s.SpanID); !slices.Equal(got, want[i]) {
-			t.Errorf("children of attempt %d = %q, want %q", i+1, got, want[i])
+		if got := childNames(tr, s.SpanID); !slices.Equal(got, w) {
+			t.Errorf("children of attempt %d = %q, want %q", i+1, got, w)
 		}
 	}
 	for _, s := range tr.Spans() {
