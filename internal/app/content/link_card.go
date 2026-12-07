@@ -187,6 +187,9 @@ type LinkCardsDeps struct {
 	Clock       kernel.Clock
 	IDs         kernel.IDGenerator
 	Logger      *slog.Logger
+	// Changed is told of a status whose card changed after the fetch of the card committed (the
+	// streams send the status again); nil tells nothing.
+	Changed func(st StatusRef)
 	// Meter records my.link_card.host_pauses; nil records nothing.
 	Meter kernel.Meter
 }
@@ -455,6 +458,8 @@ func (l *LinkCards) checkRedirect(hold *linkCardHostHold, refused func(ctx conte
 // keeps the page already read (linkCardPending).
 // It reports retry when another job is fetching the URL. Failures of the page are remembered and
 // are not errors; any other error is a failure of the stores.
+// A fetch that records the card, finds it fresh (another status's fetch recorded it since this
+// one was enqueued), or removes it as robots.txt says, tells Changed of the status.
 func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err error) {
 	if on, err := l.enabled(ctx); err != nil || !on {
 		return false, err
@@ -468,6 +473,7 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 	}
 	switch c, err := l.d.Repository.FindLinkCard(ctx, u); {
 	case err == nil && !c.Stale(l.d.Clock.Now()):
+		l.changed(ctx, statusID)
 		return false, nil
 	case err != nil && !errors.Is(err, ErrNotFound):
 		return false, err
@@ -524,6 +530,7 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 			if err := l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.DeleteLinkCard(ctx, tx, u) }); err != nil {
 				return false, err
 			}
+			l.changed(ctx, statusID)
 		}
 		if err := l.d.KV.Set(ctx, LinkCardFailureNamespace, key, []byte(failure), LinkCardFailureTTL); err != nil {
 			return false, fmt.Errorf("write link card failure memory: %w", err)
@@ -533,7 +540,27 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 	if err != nil {
 		return false, err
 	}
-	return false, l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.UpsertLinkCard(ctx, tx, card) })
+	if err := l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.UpsertLinkCard(ctx, tx, card) }); err != nil {
+		return false, err
+	}
+	l.changed(ctx, statusID)
+	return false, nil
+}
+
+// changed tells Changed of the status statusID, unless it is gone; a failed read tells nothing,
+// as the streams are best effort.
+func (l *LinkCards) changed(ctx context.Context, statusID string) {
+	if l.d.Changed == nil {
+		return
+	}
+	st, err := l.d.Statuses.FindLiveStatus(ctx, statusID)
+	if err != nil {
+		if !errors.Is(err, ErrNotFound) {
+			l.d.Logger.WarnContext(ctx, "read the status of a link card", slog.String("status_id", statusID), slog.Any("error", err))
+		}
+		return
+	}
+	l.d.Changed(RefOf(st))
 }
 
 // fetchCard returns the card of u: it reads the page, or the page that a postponed fetch kept, and

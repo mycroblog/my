@@ -4331,7 +4331,9 @@ export interface paths {
          *       the status now (its visibility, their follows, the accounts it mentions, and blocks
          *       apply), not without the `read:direct` scope for a `direct` post. The keyword filters of
          *       the home timeline apply as for `update`: a status that a warning filter matches arrives
-         *       with `filtered`, and one that a hiding filter matches sends a `delete` instead.
+         *       with `filtered`, and one that a hiding filter matches sends a `delete` instead. It is also
+         *       sent when the reactions, the favourite or boost counts, or the link card of the status
+         *       change, at most once every 2 seconds per status; then a hiding filter sends nothing.
          *     - `delete`: remove a status that the user may have seen: it was deleted by its author, a
          *       moderator, or its remote server, or it was edited and a hiding keyword filter of the
          *       home timeline now matches it. `data` is `{"id": "<status id>"}`; remove the status, and
@@ -4394,7 +4396,8 @@ export interface paths {
          *       their `local` posts; the federated timeline has the public posts of local and remote
          *       accounts, never `local` posts, and neither has boosts. A remote post arrives when the
          *       server stores it.
-         *     - `status_update`: a status that the timeline may list for the user was edited, as
+         *     - `status_update`: a status that the timeline may list for the user was edited, or its
+         *       reactions, counts, or link card changed, as
          *       `GET /api/v1/streaming` sends it, with the keyword filters of the public timelines.
          *       `data` is a `Status`.
          *     - `delete`: a status that the timeline may have listed for the user was deleted, or was

@@ -86,7 +86,8 @@ func (s *Server) registerStreaming(r Router) {
 // announcement_removed, data its ID), the counts of the notification requests when they
 // change (event notification_requests, data a NotificationRequestSummary), the reads of the
 // notifications on a device (event notifications_read, data a NotificationsRead), the edits of the statuses that the viewer may see
-// (event status_update, data a Status, or delete when a hide filter now matches it), and the deletions of
+// (event status_update, data a Status, or delete when a hide filter now matches it) and the changes of their
+// reactions, counts, and link cards (event status_update), and the deletions of
 // the statuses that the viewer may have seen (event delete, data the status's ID). The stream subscribes to the signals of stream.Subscriber and reads
 // each change back through the use cases, as the viewer would see it in the home timeline or
 // the notification list. It ends when the client goes, the subscription ends (the broker shuts
@@ -112,6 +113,7 @@ func (s *Server) serveStreaming(w http.ResponseWriter, r *http.Request) {
 	defer s.home.register(v.AccountID)()
 	defer s.deleted.register(v.AccountID)()
 	defer s.edited.register(v.AccountID)()
+	defer s.changed.register(v.AccountID)()
 
 	home, err := s.timelineQuery(ctx, &v, nil, nil, true)
 	if err != nil {
@@ -300,6 +302,8 @@ func (st *streamState) handle(ctx context.Context, e stream.Event) error {
 		return st.deleted(ctx, e)
 	case stream.KindStatusEdited:
 		return st.edited(ctx, e, timeline.FilterContextHome)
+	case stream.KindStatusChanged:
+		return st.changed(ctx, e, timeline.FilterContextHome)
 	}
 	return nil
 }
@@ -384,9 +388,20 @@ func (st *streamState) edited(ctx context.Context, e stream.Event, c timeline.Fi
 	} else if e.AccountID != id {
 		return nil
 	}
-	views, err := st.s.o.TimelineReader.Views(ctx, viewer, []string{e.EntryID})
+	if err := st.statusUpdate(ctx, viewer, e.EntryID, c, true); err != nil {
+		return err
+	}
+	st.sentEdits.add(e.RevisionID)
+	return nil
+}
+
+// statusUpdate sends the status id as the viewer sees it now (event status_update), with the
+// keyword filters of c; nothing when the viewer may not see it. When a hide filter of c matches
+// it, it sends its removal (event delete) if hidden is true, and nothing otherwise.
+func (st *streamState) statusUpdate(ctx context.Context, viewer appcontent.Viewer, id string, c timeline.FilterContext, hidden bool) error {
+	views, err := st.s.o.TimelineReader.Views(ctx, viewer, []string{id})
 	if err != nil {
-		return fmt.Errorf("the edited status %s: %w", e.EntryID, err)
+		return fmt.Errorf("the status %s: %w", id, err)
 	}
 	if len(views) == 0 {
 		return nil // the viewer may not see it, or it is gone
@@ -399,16 +414,57 @@ func (st *streamState) edited(ctx context.Context, e stream.Event, c timeline.Fi
 	if err != nil {
 		return err
 	}
-	if applyJudgement(&status, f.Judge(views[0], ""), false) {
-		err = st.event("status_update", status)
-	} else {
-		err = st.event("delete", statusDeleted{ID: e.EntryID})
+	switch {
+	case applyJudgement(&status, f.Judge(views[0], ""), false):
+		return st.event("status_update", status)
+	case hidden:
+		return st.event("delete", statusDeleted{ID: id})
 	}
-	if err != nil {
-		return err
-	}
-	st.sentEdits.add(e.RevisionID)
 	return nil
+}
+
+// statusAudienceBatch tells which of many local accounts may see a status, with a number of
+// queries that does not grow with them, as *appcontent.Reader does.
+type statusAudienceBatch interface {
+	VisibleToLocal(ctx context.Context, statusID string, viewerIDs []string) (map[string]bool, error)
+}
+
+var _ statusAudienceBatch = (*appcontent.Reader)(nil)
+
+// changed sends the status of the change e (its reactions, counts, or link card) as the viewer
+// sees it now (event status_update), with the keyword filters of c; nothing when a hide filter of
+// c matches it, which the change did not make. It goes to the viewers that may see the status,
+// its mentioned accounts and the recipients of a direct post included, which the streams of the
+// process decide once together when the TimelineReader can (statusAudienceBatch); each reads the
+// status back as its viewer may see it, so a viewer that may not gets nothing. A token without
+// read:direct gets no change of a direct post. The Hub numbers each delivery (ChangeSeq), and
+// coalesces those of one status, so the stream does not remember what it sent.
+func (st *streamState) changed(ctx context.Context, e stream.Event, c timeline.FilterContext) error {
+	if st.s.o.TimelineReader == nil || e.EntryID == "" || e.AuthorAccountID == "" {
+		return nil
+	}
+	viewer := localContentViewer(st.viewer)
+	if appcontent.Visibility(e.Visibility) == appcontent.VisibilityDirect && viewer.DirectDenied {
+		return nil
+	}
+	if batch, ok := st.s.o.TimelineReader.(statusAudienceBatch); ok && e.ChangeSeq != 0 {
+		audience := func(ctx context.Context, ids []string) (map[string]bool, error) {
+			return batch.VisibleToLocal(ctx, e.EntryID, ids)
+		}
+		id := st.viewer.AccountID
+		ok, err := st.s.changed.decide(ctx, strconv.FormatUint(e.ChangeSeq, 10), id, audience)
+		if errors.Is(err, errNotAsked) {
+			// The stream opened after the decision: Views decides for its viewer alone.
+			ok, err = true, nil
+		}
+		if err != nil {
+			return fmt.Errorf("the audience of the changed status %s: %w", e.EntryID, err)
+		}
+		if !ok {
+			return nil
+		}
+	}
+	return st.statusUpdate(ctx, viewer, e.EntryID, c, false)
 }
 
 // conversation sends the conversation of e as the viewer's list of direct messages shows it

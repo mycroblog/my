@@ -483,6 +483,9 @@ type Server struct {
 	// edited decides which streams of the process, of every kind, send the edit of a status that
 	// they are not told of as a mentioned account.
 	edited *audienceGate
+	// changed decides which streams of the process, of every kind, send a status whose reactions,
+	// counts, or link card changed.
+	changed *audienceGate
 	// monitor checks the tokens of the open streams of the process on every heartbeat; nil
 	// leaves each stream to check its own.
 	monitor *streamMonitor
@@ -526,7 +529,7 @@ func New(o Options) *Server {
 	}
 	meter := kernel.MeterOrNop(o.Meter)
 	s := &Server{o: o, streams: meter.UpDownCounter(StreamConnections), signals: meter.Counter(StreamSignals),
-		home: newHomeGate(), deleted: newAudienceGate(), edited: newAudienceGate(), public: newPublicDispatch(),
+		home: newHomeGate(), deleted: newAudienceGate(), edited: newAudienceGate(), changed: newAudienceGate(), public: newPublicDispatch(),
 		uploads: semaphore.NewWeighted(o.UploadBudget), uploadBudget: o.UploadBudget}
 	if b, ok := o.Authenticator.(bearerBatch); ok {
 		every := o.StreamHeartbeat

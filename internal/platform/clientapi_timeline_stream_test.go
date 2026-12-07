@@ -43,23 +43,34 @@ func openTimelineStream(ctx context.Context, t *testing.T, e *timelineAPI, srv *
 // within timeout.
 func nextUpdate(t *testing.T, e *timelineAPI, name string, events <-chan sseEvent, timeout time.Duration) string {
 	t.Helper()
+	ev, id := nextStatusEvent(t, e, name, events, timeout)
+	if ev != "update" {
+		t.Fatalf("%s: event %q of %s, want update", name, ev, id)
+	}
+	return id
+}
+
+// nextStatusEvent returns the name and the ID of the Status of the next event of events, which
+// must be an update or a status_update within timeout.
+func nextStatusEvent(t *testing.T, e *timelineAPI, name string, events <-chan sseEvent, timeout time.Duration) (string, string) {
+	t.Helper()
 	select {
 	case ev, ok := <-events:
 		if !ok {
 			t.Fatalf("%s ended before an update", name)
 		}
-		if ev.name != "update" {
-			t.Fatalf("%s: event %q (%s), want update", name, ev.name, ev.data)
+		if ev.name != "update" && ev.name != "status_update" {
+			t.Fatalf("%s: event %q (%s), want update or status_update", name, ev.name, ev.data)
 		}
 		e.spec.ValidateSchema(t, "Status", ev.data)
 		var st clientapi.Status
 		if err := json.Unmarshal(ev.data, &st); err != nil {
 			t.Fatal(err)
 		}
-		return st.Id
+		return ev.name, st.Id
 	case <-time.After(timeout):
 		t.Fatalf("%s: no update within %s", name, timeout)
-		return ""
+		return "", ""
 	}
 }
 
@@ -115,12 +126,22 @@ func TestTimelineStreamsDeliverWhatTheTimelinesList(t *testing.T) {
 		"alice's federated": {alice, "/timelines/federated", []string{ja, last}},
 		"erin's local":      {erin, "/timelines/local", []string{muted, blocker, local, last}},
 	} {
-		var got []string
-		for range tc.want {
-			got = append(got, nextUpdate(t, e, name, streams[name], 5*time.Second))
+		// The boost is no new post, but it changes the boost count of the earlier post, which
+		// each of the timelines may list: a status_update of it comes before the last post.
+		var got, changed []string
+		for len(got) < len(tc.want) {
+			ev, id := nextStatusEvent(t, e, name, streams[name], 5*time.Second)
+			if ev == "status_update" {
+				changed = append(changed, id)
+				continue
+			}
+			got = append(got, id)
 		}
 		if !slices.Equal(got, tc.want) {
 			t.Errorf("%s stream = %v, want %v", name, got, tc.want)
+		}
+		if !slices.Equal(changed, []string{before}) {
+			t.Errorf("%s stream sent status_update of %v, want of %s", name, changed, before)
 		}
 		// The REST timeline lists the same new posts.
 		var listed []string

@@ -55,6 +55,12 @@ const (
 	// AccountID, an account the status mentions that may see it for that reason alone (of a
 	// private or direct status), it goes to the account subscriptions of AccountID.
 	KindStatusEdited Kind = "status_edited"
+	// KindStatusChanged signals that what the status EntryID of AuthorAccountID shows besides its
+	// revision changed: its reactions, its favourite or boost counts, or its link card. It goes,
+	// as KindStatusDeleted does, to every account and timeline subscription, each of which reads
+	// the status back as its viewer may see it. A Hub coalesces the signals of one status to at
+	// most one every HubOptions.ChangeInterval, and numbers each one it delivers (ChangeSeq).
+	KindStatusChanged Kind = "status_changed"
 
 	// The signals of a voice chat room (ADR-0101 §3) go to the room subscriptions of their
 	// RoomID only. KindVoiceRoom signals that the room or its participants changed: each
@@ -123,19 +129,23 @@ type Event struct {
 	// read marker moved.
 	NotificationID string
 	// EntryID is the ID of the new timeline entry (KindHomeEntry, KindPublicEntry): a status ID
-	// for a post, a boost ID for a boost; and the deleted or edited status of KindStatusDeleted
-	// and KindStatusEdited.
+	// for a post, a boost ID for a boost; and the deleted, edited, or changed status of
+	// KindStatusDeleted, KindStatusEdited, and KindStatusChanged.
 	EntryID string
 	// RevisionID is the new revision of the status of KindStatusEdited.
 	RevisionID string
 	// AuthorAccountID is the account of a KindHomeEntry entry: the author of the post, or the
 	// booster. "" for a signal of a process that did not send it, which every stream checks. It
-	// is the author of the status of KindStatusDeleted and KindStatusEdited.
+	// is the author of the status of KindStatusDeleted, KindStatusEdited, and KindStatusChanged.
 	AuthorAccountID string
 	// AuthorDomain ("" for a local author) and Visibility are those of the status of
-	// KindStatusDeleted and KindStatusEdited.
+	// KindStatusDeleted, KindStatusEdited, and KindStatusChanged.
 	AuthorDomain string
 	Visibility   string
+	// ChangeSeq numbers the KindStatusChanged signals that a Hub delivers, from 1, so that the
+	// streams of a process tell one delivery from another; the publisher leaves it 0, and it is
+	// not sent to other processes.
+	ChangeSeq uint64
 	// OnLocal and OnFederated name the public timelines that may list the post of a
 	// KindPublicEntry signal; at least one is set.
 	OnLocal     bool
