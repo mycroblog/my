@@ -344,18 +344,17 @@ func (r *Registry) reserved(ctx context.Context, node string) (int, error) {
 	if err != nil {
 		return 0, err
 	}
-	sum := 0
-	for _, res := range rs {
-		sum += res.Max
-	}
-	return sum, nil
+	return sum(rs), nil
 }
 
 // reserve reserves maximum for a room on a node whose capacity is capacity, and reports whether it
-// fit. A room reserved there already fits.
-func (r *Registry) reserve(ctx context.Context, node, room string, maximum, capacity int) (bool, error) {
-	fit := false
-	err := r.update(ctx, NamespaceReserved, node, LeaseTTL, func(old []byte) ([]byte, bool, error) {
+// fit. A room reserved there already fits. The reservations of rooms assigned to another node,
+// left by a placement that lost its room to another, take no room and are dropped, as Renew drops
+// them. unsettled reports that it did not fit while the node held a reservation of a room that is
+// assigned to no node yet: a placement in progress, which may still lose its room and free it.
+func (r *Registry) reserve(ctx context.Context, node, room string, maximum, capacity int) (fit, unsettled bool, err error) {
+	err = r.update(ctx, NamespaceReserved, node, LeaseTTL, func(old []byte) ([]byte, bool, error) {
+		fit, unsettled = false, false
 		rs, err := decodeReservations(old)
 		if err != nil {
 			return nil, false, err
@@ -364,18 +363,41 @@ func (r *Registry) reserve(ctx context.Context, node, room string, maximum, capa
 			fit = true
 			return nil, false, nil
 		}
-		sum := 0
-		for _, res := range rs {
-			sum += res.Max
+		if sum(rs)+maximum > capacity {
+			now := r.clock.Now()
+			for other, res := range rs {
+				a, ok, err := r.Assignment(ctx, other)
+				if err != nil {
+					return nil, false, err
+				}
+				switch {
+				case ok && a.Node == node:
+				case !ok && now.Sub(res.At) < reservationGrace:
+					unsettled = true
+				default:
+					delete(rs, other)
+				}
+			}
+			if sum(rs)+maximum > capacity {
+				return nil, false, nil
+			}
+			unsettled = false
 		}
-		if fit = sum+maximum <= capacity; !fit {
-			return nil, false, nil
-		}
+		fit = true
 		rs[room] = reservation{Max: maximum, At: r.clock.Now()}
 		next, err := json.Marshal(rs)
 		return next, true, err
 	})
-	return fit, err
+	return fit, unsettled, err
+}
+
+// sum returns the sum of the reserved maximums.
+func sum(rs map[string]reservation) int {
+	total := 0
+	for _, res := range rs {
+		total += res.Max
+	}
+	return total
 }
 
 // unreserve drops the reservation of a room on a node.
@@ -403,9 +425,10 @@ func (r *Registry) unreserve(ctx context.Context, node, room string) error {
 // maximums that still has room for maximum (ADR-0101 §14). When no other node has room, a room on a
 // live node that is draining (or avoid) stays there; one on no live node fails with
 // ErrNoCapacity. Concurrent placements of the room agree on one node, and no reservation ever
-// takes a node past its capacity.
+// takes a node past its capacity. A room that fits nowhere only because of placements still in
+// progress is placed again once they settle, not refused.
 func (r *Registry) Place(ctx context.Context, room string, maximum int, avoid string) (NodeLease, error) {
-	for range casAttempts {
+	for attempt := range casAttempts {
 		raw, err := r.get(ctx, NamespaceRoom, room)
 		if err != nil {
 			return NodeLease{}, err
@@ -431,16 +454,17 @@ func (r *Registry) Place(ctx context.Context, room string, maximum int, avoid st
 		if err != nil {
 			return NodeLease{}, err
 		}
-		lost := false
+		lost, unsettled := false, false
 		for _, n := range nodes {
 			if assigned && n.ID == cur.Node {
 				continue
 			}
-			fit, err := r.reserve(ctx, n.ID, room, maximum, n.Capacity)
+			fit, waiting, err := r.reserve(ctx, n.ID, room, maximum, n.Capacity)
 			if err != nil {
 				return NodeLease{}, err
 			}
 			if !fit {
+				unsettled = unsettled || waiting
 				continue
 			}
 			next, err := json.Marshal(Assignment{Node: n.ID, Max: maximum})
@@ -478,6 +502,9 @@ func (r *Registry) Place(ctx context.Context, room string, maximum int, avoid st
 		}
 		if holder != nil {
 			return *holder, nil
+		}
+		if unsettled && attempt < casAttempts-1 {
+			continue
 		}
 		return NodeLease{}, ErrNoCapacity
 	}
