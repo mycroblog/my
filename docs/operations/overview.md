@@ -38,7 +38,7 @@ Where a part keeps data, choose it before the first start: the data does not mov
 | Key-value store, for caches, rate limits, and the answers kept for a day to writes sent again | [`kv`](../reference/configuration.md#kv) | `db` (a table in the database), `memory` (each process on its own), `valkey` (Valkey or another Redis-protocol server, shared by every process) | [`kv`](../reference/configuration.md#kv) |
 | Media storage | [`blob`](../reference/configuration.md#blob) | `fs` (a directory), `s3` (Amazon S3, Cloudflare R2, MinIO, Garage, and other S3-compatible stores), `gcs` (Google Cloud Storage) | [Docker Compose files](running.md#docker-compose-files), [backing up media](backup.md#media-in-a-bucket) |
 | Media processing | [`media_image`](../reference/configuration.md#media_image), [`media_video`](../reference/configuration.md#media_video), [`media_audio`](../reference/configuration.md#media_audio), one for each kind of file | `native` (in the server), `plugin` (a plugin of yours converts the files of that kind) | [Converting media](plugins.md#converting-media) |
-| Real-time stream between processes | [`stream`](../reference/configuration.md#stream) | `hub` (inside one process), `postgres` (`LISTEN` / `NOTIFY`), `valkey`, `sns` (Amazon SNS and SQS), `pubsub` (Google Cloud Pub/Sub) | [`stream`](../reference/configuration.md#stream) |
+| Real-time stream between processes | [`stream`](../reference/configuration.md#stream) | `hub` (inside one process), `postgres` (`LISTEN` / `NOTIFY`), `valkey`, `nats` (core NATS), `sns` (Amazon SNS and SQS), `pubsub` (Google Cloud Pub/Sub) | [`stream`](../reference/configuration.md#stream) |
 | Key manager, which encrypts the accounts' private keys | [`key_manager`](../reference/configuration.md#key_manager) | `local` (a key-encryption key you keep), `gcpkms` (Google Cloud KMS), `awskms` (AWS KMS), `plugin` | [Managing the key](key-management.md) |
 | Email | [`mail`](../reference/configuration.md#mail) | `none`, `smtp`, `ses` (Amazon SES), `plugin` | [Sending email](email.md) |
 | CAPTCHA | [`captcha`](../reference/configuration.md#captcha) | `none`, `turnstile` (Cloudflare Turnstile), `hcaptcha`, `recaptcha` (Google reCAPTCHA v2) | [CAPTCHA](captcha.md) |
@@ -76,8 +76,10 @@ The released binary and container image hold every adapter of the table.
 3. **Scale out.** Run processes with `role = web` for the requests and `role = worker` for the jobs, as many as each
    needs, and split the workers by job type ([splitting workers](running.md#splitting-workers-by-job-type)).
    With more than one process, the real-time stream needs a broker that reaches every process (`postgres`, `valkey`,
-   `sns`, or `pubsub`), and the key-value store should be shared (`db` or `valkey`), since `memory` keeps the rate
-   limits and the answers to writes sent again of each process apart. The job queue stays in
+   `nats`, `sns`, or `pubsub`), and the key-value store should be shared (`db` or `valkey`), since `memory` keeps the rate
+   limits and the answers to writes sent again of each process apart. `postgres` needs nothing more, but serializes
+   each `NOTIFY` at commit; `valkey` sends every signal through one channel, which a Valkey cluster does not spread;
+   `nats` suits many processes, since a NATS cluster spreads the fan-out over its nodes. The job queue stays in
    PostgreSQL, or moves to Google Cloud Tasks ([Cloud Tasks](running.md#cloud-tasks)).
 
 ## Ways to deploy

@@ -194,6 +194,10 @@ type Config struct {
 	StreamSQSQueuePrefix           string
 	StreamPubSubTopic              string
 	StreamPubSubSubscriptionPrefix string
+	StreamNATSURL                  string
+	StreamNATSTLSCAFile            string
+	StreamNATSCredsFile            string
+	StreamNATSSubjectPrefix        string
 	KeyManager                     string
 	KEK                            []byte
 	PreviousKEKs                   [][]byte
@@ -528,6 +532,10 @@ func (c *Config) LogValue() slog.Value {
 		slog.String("stream_sns_queue_prefix", c.StreamSQSQueuePrefix),
 		slog.String("stream_pubsub_topic", c.StreamPubSubTopic),
 		slog.String("stream_pubsub_subscription_prefix", c.StreamPubSubSubscriptionPrefix),
+		slog.String("stream_nats_url", redact(c.StreamNATSURL != "")),
+		slog.String("stream_nats_tls_ca_file", c.StreamNATSTLSCAFile),
+		slog.String("stream_nats_creds_file", c.StreamNATSCredsFile),
+		slog.String("stream_nats_subject_prefix", c.StreamNATSSubjectPrefix),
 		slog.String("key_manager", c.KeyManager),
 		slog.String("kek", redact(len(c.KEK) > 0)),
 		slog.Int("kek_previous", len(c.PreviousKEKs)),

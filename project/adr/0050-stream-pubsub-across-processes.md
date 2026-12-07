@@ -7,7 +7,7 @@
 
 ## Decision（決定）
 
-プロセス単位の放送のポート `stream.Bus` と、共通の中継 `stream.Relay`（`Hub` + `Bus`）を置き、`Bus` のアダプタとして `postgres`、`valkey`、`sns`（SNS + SQS）、`pubsub`（Google Cloud Pub/Sub）を用意する。
+プロセス単位の放送のポート `stream.Bus` と、共通の中継 `stream.Relay`（`Hub` + `Bus`）を置き、`Bus` のアダプタとして `postgres`、`valkey`、`nats`（core NATS）、`sns`（SNS + SQS）、`pubsub`（Google Cloud Pub/Sub）を用意する。
 アダプタは「すべてのプロセスへ同報し、受け取る」ことだけを実装し、購読の振り分け・上限・遅い購読者の切断は `Hub` が持つ。
 SQLite（単一プロセス）と `role = all` の 1 プロセス構成は `Hub` だけで動く。
 
@@ -80,6 +80,17 @@ type Listener interface {
     公開エンドポイント（Valkey 9.0 以上、IAM 認証のみ、追加料金なし）なら VPC は要らないが、提供リージョンと valkey-go の IAM 認証の対応は要検証
   - Memorystore for Valkey は最小の shared-core-nano でも $0.0318 / 時間（約 $23 / 月）で SLA がなく、Private Service Connect と Cloud Run の Direct VPC egress が要る。GCP に scale to zero の Valkey は見つからなかった
 
+#### `stream/nats`（core NATS）
+
+- 1 つのサブジェクト `<stream_nats_subject_prefix>stream` に publish し、listener ごとの専用の接続で subscribe する。JetStream は使わない。
+  NATS のクラスタは購読者のいるノードにだけ配るので、fan-out がノードに分かれる（Valkey Cluster の 1 チャネルは全ノードに届くか、sharded なら 1 シャードに集まる）
+- 送信: `Bus` ごとに 1 つの共有の接続（最初の `Send` で開く）。自動で再接続するが、再接続中の送信は溜めず（`ReconnectBufSize(-1)`）、つながるか `ctx` が終わるまで送り直す。サーバーの応答は待たない（at-most-once）
+- 受信: listener の接続は再接続しない（`NoReconnect`）。nats.go の再接続・再購読はその間の損失を隠すので、接続が閉じたら `Broken` にする。
+  受けた知らせが購読の保留の上限（既定 65,536 件）を超えると、クライアントは捨てて slow consumer の非同期エラーを出す。そのとき接続を閉じて `Broken` にする
+- `Listen` は SUB の後に PING / PONG を待ち、サーバーが購読を持ってから返る。サーバーに残る資源は接続だけなので、`stream.Sweeper` は要らない
+- 認証: URL の userinfo（ユーザーとパスワード、またはトークン）か `.creds` ファイル。TLS は `tls://` か CA ファイル
+- クライアント: nats.go（Apache-2.0、pure Go）。版は `go.mod` が固定し、cooldown（ADR-0081 §10）を守る
+
 #### `stream/sns`（Amazon SNS 標準トピック → プロセスごとの SQS キュー）
 
 - SQS は point-to-point なので、全プロセスへの同報には SNS のトピックからプロセスごとのキューへ配る形にする
@@ -124,7 +135,7 @@ type Listener interface {
 | ターゲット | `stream` |
 | --- | --- |
 | Self-hosted（SQLite、または 1 プロセスの `role = all`） | `hub` |
-| Self-hosted（PostgreSQL で複数プロセス・レプリカ） | `postgres`。Valkey を動かしている構成（`kv = valkey`）は `valkey` も可 |
+| Self-hosted（PostgreSQL で複数プロセス・レプリカ） | `postgres`。Valkey を動かしている構成（`kv = valkey`）は `valkey`、NATS を動かしている構成は `nats` も可 |
 | Google Cloud（Cloud Run） | `pubsub` |
 | AWS（ECS Fargate） | `sns` |
 
@@ -132,9 +143,10 @@ type Listener interface {
 
 | 設定 | 内容 |
 | --- | --- |
-| `stream` | `hub`（既定）/ `postgres` / `valkey` / `sns` / `pubsub` |
+| `stream` | `hub`（既定）/ `postgres` / `valkey` / `nats` / `sns` / `pubsub` |
 | `stream_postgres_url` | `LISTEN` に使う直接の接続先（既定は `database_url`）。`stream = postgres` は `database = postgres` のときだけ |
 | `valkey_url`（`_FILE` 可）、`valkey_tls_ca_file`、`valkey_key_prefix` | `kv = valkey` と共有（必須の条件に `stream = valkey` を足す） |
+| `stream_nats_url`（`_FILE` 可）、`stream_nats_tls_ca_file`、`stream_nats_creds_file`、`stream_nats_subject_prefix`（既定 `my.`） | `stream = nats`。URL は必須で、カンマ区切りでクラスタの複数のノード |
 | `stream_sns_topic_arn`、`stream_sns_queue_prefix` | AWS。認証とリージョンは SDK の既定の連鎖 |
 | `stream_pubsub_topic`、`stream_pubsub_subscription_prefix` | GCP（`projects/<p>/topics/<t>`） |
 
@@ -149,6 +161,7 @@ type Listener interface {
 | --- | --- | --- |
 | `postgres` | pgmem（ADR-0015） | `scripts/task.sh go:test-postgres` の `postgres:18-alpine` |
 | `valkey` | miniredis（MIT、pure Go、`PUBLISH` / `SUBSCRIBE` と RESP3）。版は `go.mod` が固定する | testcontainers-go の `modules/valkey`（MIT）と `valkey/valkey:9.1.2-alpine` |
+| `nats` | nats-server（Apache-2.0、pure Go）をテストのプロセスの中で動かす。本物のサーバーなので遅い検査は置かない | なし |
 | `pubsub` | `cloud.google.com/go/pubsub/v2/pstest`（Go のプロセス内の偽サーバー、Apache-2.0） | Pub/Sub エミュレータ（`google-cloud-cli:<版>-emulators` を testcontainers-go の `modules/gcloud/pubsub` で起動。アカウント不要。エミュレータは期限切れと保持期間に対応しない） |
 | `sns` | アダプタが使う SNS / SQS の操作を狭いインターフェイスにし、testkit のメモリの偽物で確かめる | Floci 2.1.0（MIT、`floci/floci:2.1.0`。キューの `Policy`、`CreatedTimestamp`、SNS → SQS と `RawMessageDelivery`、削除済みキューの `QueueDoesNotExist` に対応）のコンテナ |
 
@@ -167,6 +180,7 @@ type Listener interface {
 
 出典（2026-10-19 確認）:
 [Valkey Pub/Sub](https://valkey.io/topics/pubsub/) /
+[NATS: slow consumers](https://docs.nats.io/running-a-nats-service/nats_admin/slow_consumers) /
 [PostgreSQL 18 NOTIFY](https://www.postgresql.org/docs/18/sql-notify.html) /
 [PostgreSQL async.c（REL_18_STABLE）](https://github.com/postgres/postgres/blob/REL_18_STABLE/src/backend/commands/async.c) /
 [Neon: LISTEN / NOTIFY](https://neon.com/guides/pub-sub-listen-notify) /
@@ -200,7 +214,6 @@ type Listener interface {
 - AWS AppSync Events / IoT Core / API Gateway WebSocket: 配信 1 件ごとの課金で無料枠は 12 か月のみ。ブラウザ向けで、プロセスの同報には割高
 - Pub/Sub の push / Eventarc: 1 件が 1 つの HTTP リクエストになり、Cloud Run の 1 インスタンスにしか届かない
 - Firestore のリアルタイムリスナー: 全インスタンスが listen できるが、書き込み 1 + 読み取り N で Pub/Sub より高く、文書の形に合わない
-- NATS core: Self-hosted なら 0 だが、Valkey と役割が重なる（コミュニティアダプタは受け入れる）
 
 ## Consequences（影響）
 

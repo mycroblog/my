@@ -272,7 +272,7 @@ Every node exports its own `my.voice.sfu.*` metrics ([Metrics](running.md#metric
 ## Deployment notes
 
 - **Two streams per user**: during a call a participant holds the room's own event stream (Server-Sent Events) in addition to the stream the app always opens. Size connection limits for two long-lived requests per user in a call.
-- **Several processes**: use a shared stream adapter (`stream` set to `postgres`, `valkey`, `sns` or `pubsub`), as for the rest of the app. With `stream = hub` and a `role` other than `all`, the server warns at start that voice chat will not work across processes.
+- **Several processes**: use a shared stream adapter (`stream` set to `postgres`, `valkey`, `nats`, `sns` or `pubsub`), as for the rest of the app. With `stream = hub` and a `role` other than `all`, the server warns at start that voice chat will not work across processes.
 - **Cloud Run**: a stream is a request, and CPU is allocated while it is open. When the request timeout cuts it, the client reconnects. Set the timeout as long as you can: `service.request_timeout_seconds` of [Deploying on Google Cloud](deploy-google-cloud.md#limits).
 - **Media nodes need a VM**: a media node of `sfu` takes audio over UDP in a long-running process, which Cloud Run cannot host ([Cloud Run](#cloud-run)).
 
