@@ -107,6 +107,8 @@ func (a *App) newStreamBus(ctx context.Context, cfg *config.Config, processID st
 		return b, nil, err
 	case "pubsub":
 		return a.newPubSubBus(ctx, cfg, processID)
+	case "nats":
+		return a.newNATSBus(ctx, cfg, processID)
 	default:
 		return nil, nil, fmt.Errorf("stream %q is not implemented yet", cfg.Stream)
 	}

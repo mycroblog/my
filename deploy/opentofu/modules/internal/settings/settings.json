@@ -983,6 +983,22 @@
     "env": "MY_STREAM",
     "secret": false
   },
+  "stream_nats_creds_file": {
+    "env": "MY_STREAM_NATS_CREDS_FILE",
+    "secret": false
+  },
+  "stream_nats_subject_prefix": {
+    "env": "MY_STREAM_NATS_SUBJECT_PREFIX",
+    "secret": false
+  },
+  "stream_nats_tls_ca_file": {
+    "env": "MY_STREAM_NATS_TLS_CA_FILE",
+    "secret": false
+  },
+  "stream_nats_url": {
+    "env": "MY_STREAM_NATS_URL",
+    "secret": true
+  },
   "stream_postgres_url": {
     "env": "MY_STREAM_POSTGRES_URL",
     "secret": true

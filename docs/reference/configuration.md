@@ -123,6 +123,10 @@ An instance setting that has never been set reads as its default, which is defin
 | [`stream_sns_queue_prefix`](#stream_sns_queue_prefix) | `MY_STREAM_SNS_QUEUE_PREFIX` | none | when `stream = sns` | no |
 | [`stream_pubsub_topic`](#stream_pubsub_topic) | `MY_STREAM_PUBSUB_TOPIC` | none | when `stream = pubsub` | no |
 | [`stream_pubsub_subscription_prefix`](#stream_pubsub_subscription_prefix) | `MY_STREAM_PUBSUB_SUBSCRIPTION_PREFIX` | none | when `stream = pubsub` | no |
+| [`stream_nats_url`](#stream_nats_url) | `MY_STREAM_NATS_URL` | none | when `stream = nats` | yes |
+| [`stream_nats_tls_ca_file`](#stream_nats_tls_ca_file) | `MY_STREAM_NATS_TLS_CA_FILE` | none | no | no |
+| [`stream_nats_creds_file`](#stream_nats_creds_file) | `MY_STREAM_NATS_CREDS_FILE` | none | no | no |
+| [`stream_nats_subject_prefix`](#stream_nats_subject_prefix) | `MY_STREAM_NATS_SUBJECT_PREFIX` | `my.` | no | no |
 | [`key_manager`](#key_manager) | `MY_KEY_MANAGER` | `local` | no | no |
 | [`kek`](#kek) | `MY_KEK` | none | when `key_manager = local` | yes |
 | [`kek_previous`](#kek_previous) | `MY_KEK_PREVIOUS` | none | no | yes |
@@ -1001,6 +1005,7 @@ Broker that carries the signals of the real-time updates (`GET /api/v1/streaming
 | `valkey` | Valkey Pub/Sub on `valkey_url`, with the channel `{valkey_key_prefix}stream`. |
 | `sns` | An Amazon SNS standard topic (`stream_sns_topic_arn`) that fans out to one SQS queue per listening process (`stream_sns_queue_prefix`); credentials and settings from the AWS SDK's default chain. |
 | `pubsub` | A Google Cloud Pub/Sub topic (`stream_pubsub_topic`) with one subscription per listening process (`stream_pubsub_subscription_prefix`); Application Default Credentials, or the emulator at `PUBSUB_EMULATOR_HOST`. |
+| `nats` | Core NATS on `stream_nats_url`, with the subject `{stream_nats_subject_prefix}stream`; no JetStream. A NATS cluster spreads the fan-out over its nodes, which one Valkey channel does not. |
 
 ### `stream_postgres_url`
 
@@ -1041,6 +1046,38 @@ Start of the IDs of the per-process subscriptions of `stream = pubsub`, `{prefix
 - Environment variable: `MY_STREAM_PUBSUB_SUBSCRIPTION_PREFIX`
 - Default: none
 - Required: when `stream = pubsub`
+
+### `stream_nats_url`
+
+NATS server of `stream = nats`: `nats://host[:port]`, or `tls://host[:port]` for TLS, or several separated by commas for a cluster. A user and password (`nats://user:password@host`) or a token (`nats://token@host`) go in the URL.
+
+- Environment variable: `MY_STREAM_NATS_URL` or `MY_STREAM_NATS_URL_FILE`
+- Default: none
+- Required: when `stream = nats`
+
+### `stream_nats_tls_ca_file`
+
+PEM file of the certificate authorities that the TLS certificate of `stream_nats_url` chains to, for a private CA. Setting it requires TLS whatever the scheme; empty uses the system roots.
+
+- Environment variable: `MY_STREAM_NATS_TLS_CA_FILE`
+- Default: none
+- Required: no
+
+### `stream_nats_creds_file`
+
+NATS credentials file (`.creds`, a user JWT and its NKey seed) of `stream = nats`, for a server with decentralized authentication. The file holds the secret; it is read again at each connection.
+
+- Environment variable: `MY_STREAM_NATS_CREDS_FILE`
+- Default: none
+- Required: no
+
+### `stream_nats_subject_prefix`
+
+Start of the subject `{prefix}stream` of `stream = nats`, so that several instances can share a NATS server: tokens separated by dots, with no empty token, no wildcard (`*`, `>`), and no white space.
+
+- Environment variable: `MY_STREAM_NATS_SUBJECT_PREFIX`
+- Default: `my.`
+- Required: no
 
 ### `key_manager`
 

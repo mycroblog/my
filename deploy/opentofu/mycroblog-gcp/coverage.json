@@ -99,6 +99,7 @@
     "http_allow_private_networks": "the SSRF guard stays on",
     "listen": "the container port is fixed",
     "mail_ses_*": "Amazon SES, on AWS",
+    "stream_nats_*": "the module runs no NATS server, and stream.kind offers no nats",
     "stream_sns_*": "Amazon SNS, on AWS",
     "search_opensearch_aws_*": "signing needs AWS credentials, which Cloud Run does not have",
     "translator_aws_region": "Amazon Translate needs AWS credentials, which Cloud Run does not have",
