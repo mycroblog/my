@@ -137,6 +137,20 @@ SET locked_by = NULL, locked_until = NULL,
   attempt = @new_attempt, run_at = @run_at, last_error = @last_error
 WHERE id = @id AND locked_by = @worker AND attempt = @attempt;
 
+-- ReleaseJobUnordered is ReleaseJob that also takes the job out of its ordering key, so that the
+-- later jobs of the key no longer wait for it.
+-- name: ReleaseJobUnordered :execrows
+UPDATE jobs
+SET locked_by = NULL, locked_until = NULL, ordering_key = NULL,
+  attempt = @new_attempt, run_at = @run_at, last_error = @last_error
+WHERE id = @id AND locked_by = @worker AND attempt = @attempt;
+
+-- CancelJob deletes the job @id unless a worker holds its lease at @now, and returns its ordering
+-- key.
+-- name: CancelJob :one
+DELETE FROM jobs WHERE id = @id AND (locked_until IS NULL OR locked_until <= CAST(@now AS INTEGER))
+RETURNING ordering_key;
+
 -- name: InsertDeadJobFromClaim :execrows
 INSERT INTO dead_jobs (id, type, payload, idempotency_key, ordering_key, trace_parent, attempt, last_error, created_at, failed_at)
 SELECT j.id, j.type, j.payload, j.idempotency_key, j.ordering_key, j.trace_parent, j.attempt, @last_error, j.created_at, @failed_at
@@ -180,15 +194,24 @@ WHERE id IN (
   ORDER BY d.failed_at, d.id LIMIT sqlc.arg(batch_limit)
 );
 
--- CountReadyJobs counts the due, unleased jobs of each type, with the earliest run_at among
--- them, for the queue gauges of the metrics snapshot (ADR-0055 section 4). It counts the jobs
--- that their ordering key holds back too.
+-- CountReadyJobs counts, by type, the due, unleased jobs that a claim at @now could take (ready),
+-- with the earliest run_at among them (0 when none is ready), and those that their ordering key
+-- holds back as ClaimJob does (blocked), for the queue gauges of the metrics snapshot (ADR-0055
+-- section 4).
 -- name: CountReadyJobs :many
-SELECT type, COUNT(*) AS ready, CAST(MIN(run_at) AS INTEGER) AS oldest_run_at
-FROM jobs
-WHERE run_at <= @now AND (locked_until IS NULL OR locked_until <= @now)
-GROUP BY type
-ORDER BY type;
+SELECT d.type, CAST(SUM(1 - d.held) AS INTEGER) AS ready, CAST(SUM(d.held) AS INTEGER) AS blocked,
+  CAST(COALESCE(MIN(CASE WHEN d.held = 0 THEN d.run_at END), 0) AS INTEGER) AS oldest_run_at
+FROM (
+  SELECT j.type, j.run_at, EXISTS (
+      SELECT 1 FROM jobs AS k
+      WHERE k.ordering_key = j.ordering_key AND k.id <> j.id
+        AND (k.locked_until > CAST(@now AS INTEGER) OR k.created_at < j.created_at OR (k.created_at = j.created_at AND k.id < j.id))
+    ) AS held
+  FROM jobs AS j
+  WHERE j.run_at <= CAST(@now AS INTEGER) AND (j.locked_until IS NULL OR j.locked_until <= CAST(@now AS INTEGER))
+) AS d
+GROUP BY d.type
+ORDER BY d.type;
 
 -- name: CountDeadJobs :one
 SELECT COUNT(*) FROM dead_jobs;

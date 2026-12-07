@@ -90,8 +90,8 @@ type JobSummary struct {
 	// Counts holds the jobs of every state, dead jobs included, by state and type, sorted by
 	// state then type; states and types without jobs are left out.
 	Counts []JobCount
-	// OldestReadyAt is the earliest RunAt among the due jobs that no worker holds; zero when
-	// none is.
+	// OldestReadyAt is the earliest RunAt among the ready jobs (Backlog.Ready): due, held by no
+	// worker, and not held back by their ordering key; zero when none is.
 	OldestReadyAt time.Time
 	// OldestReadyByType is the same for each type with such a job (ADR-0004 §17).
 	OldestReadyByType map[string]time.Time
@@ -110,6 +110,15 @@ type JobInspector interface {
 	GetJob(ctx context.Context, now time.Time, id string) (PendingJob, error)
 	// SummarizeJobs counts the jobs by state and type at now.
 	SummarizeJobs(ctx context.Context, now time.Time) (JobSummary, error)
+}
+
+// JobCanceler removes pending jobs that no worker runs, for an operator (my job cancel). The
+// database queue and the inline queue implement it.
+type JobCanceler interface {
+	// CancelJob removes the pending job id at now without running it, so that the later jobs of
+	// its ordering key no longer wait for it. It returns ErrJobRunning when a worker holds the
+	// job's lease, and ErrJobNotFound when no pending job has the ID.
+	CancelJob(ctx context.Context, now time.Time, id string) error
 }
 
 // StateAt returns the state at now of a pending job with the given attempt count and lease.

@@ -35,8 +35,14 @@ const (
 // The instance-wide gauges of ADR-0055 §3, reported from the snapshot.
 var (
 	QueueReady = kernel.Instrument{
-		Name: "my.queue.ready", Unit: "{job}", Description: "Jobs of the database queue that are due and that no worker holds.",
-		LabelKeys: []string{queue.LabelJobType},
+		Name: "my.queue.ready", Unit: "{job}",
+		Description: "Jobs of the database queue that a worker could run now: due, held by no worker, and not held back by their ordering key.",
+		LabelKeys:   []string{queue.LabelJobType},
+	}
+	QueueBlocked = kernel.Instrument{
+		Name: "my.queue.blocked", Unit: "{job}",
+		Description: "Jobs of the database queue that are due but wait for an earlier job of their ordering key.",
+		LabelKeys:   []string{queue.LabelJobType},
 	}
 	QueueOldestReadyAge = kernel.Instrument{
 		Name: "my.queue.oldest_ready_age", Unit: "s", Description: "Time the oldest ready job of each type of the database queue has waited.",
@@ -79,6 +85,13 @@ func (s *Service) RegisterGauges(m kernel.Meter) {
 	m.Gauge(QueueReady, s.gauge(func(snap Snapshot, o kernel.GaugeObserver) {
 		if snap.Queue != nil {
 			for t, n := range snap.Queue.Ready {
+				o.Observe(float64(n), kernel.NewLabels(queue.LabelJobType, t))
+			}
+		}
+	}))
+	m.Gauge(QueueBlocked, s.gauge(func(snap Snapshot, o kernel.GaugeObserver) {
+		if snap.Queue != nil {
+			for t, n := range snap.Queue.Blocked {
 				o.Observe(float64(n), kernel.NewLabels(queue.LabelJobType, t))
 			}
 		}
@@ -201,12 +214,17 @@ func snapshotAttrs(snap Snapshot) []any {
 		for _, t := range slices.Sorted(maps.Keys(q.Ready)) {
 			ready = append(ready, slog.Int64(t, q.Ready[t]))
 		}
+		blocked := make([]any, 0, len(q.Blocked))
+		for _, t := range slices.Sorted(maps.Keys(q.Blocked)) {
+			blocked = append(blocked, slog.Int64(t, q.Blocked[t]))
+		}
 		ages := make([]any, 0, len(q.OldestReadyAges))
 		for _, t := range slices.Sorted(maps.Keys(q.OldestReadyAges)) {
 			ages = append(ages, slog.Float64(t, q.OldestReadyAges[t]))
 		}
 		attrs = append(attrs,
 			slog.Group(QueueReady.Name, ready...),
+			slog.Group(QueueBlocked.Name, blocked...),
 			slog.Group(QueueOldestReadyAge.Name, ages...),
 			slog.Float64(logOldestReadyAgeMax, q.OldestReadyAge),
 			slog.Int64(QueueDead.Name, q.Dead),

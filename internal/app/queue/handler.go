@@ -36,6 +36,8 @@ type Result struct {
 	err     error
 	// remote marks a failure that a remote server causes (RetryRemote).
 	remote bool
+	// unordered takes the job out of its ordering key (Unordered).
+	unordered bool
 }
 
 // Done reports that the job finished; the runner removes it.
@@ -63,6 +65,16 @@ func Postpone(after time.Duration) Result {
 	return Result{outcome: outcomePostpone, after: after}
 }
 
+// Unordered returns the Retry r that also takes the job out of its ordering key: the later jobs
+// of the key no longer wait for it, and it runs again as a job without a key, keeping its attempt
+// count and backoff. It is for a job that waits on something its key's later jobs do not need,
+// such as a third server that does not answer; those jobs may then run before it. On another
+// Result it changes nothing.
+func (r Result) Unordered() Result {
+	r.unordered = r.IsRetry()
+	return r
+}
+
 // Fail reports that the job can never succeed; the runner moves it to the dead jobs at once.
 func Fail(cause error) Result { return Result{outcome: outcomeFail, err: cause} }
 
@@ -87,6 +99,18 @@ func (r Result) Err() error { return r.err }
 
 // IsRemote reports whether r is a RetryRemote.
 func (r Result) IsRemote() bool { return r.remote }
+
+// IsUnordered reports whether r is a Retry that takes the job out of its ordering key (Unordered).
+func (r Result) IsUnordered() bool { return r.unordered }
+
+// jobIDKey is the context key of the ID of the job a handler runs.
+type jobIDKey struct{}
+
+// RunningJobID returns the ID of the job whose handler ctx belongs to, "" outside a handler.
+func RunningJobID(ctx context.Context) string {
+	id, _ := ctx.Value(jobIDKey{}).(string)
+	return id
+}
 
 // JobHandlerRegistry maps job types to handlers and their retry policies. The zero value is
 // empty and ready to use. It is safe for concurrent use; register every handler at startup,

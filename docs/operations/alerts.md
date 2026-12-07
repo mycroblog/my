@@ -142,7 +142,8 @@ These tools come back in most of the runbook entries below.
   the oldest waiting job; its **Jobs** page (`/admin/jobs/list`) lists the jobs of one state, and each job's page has its last error and the attempts that did not succeed. Pending jobs are listed only for the queues kept in the database
   (`queue = db` and `cloudtasks`); failed jobs and attempts are listed for every queue.
 - **The `my job` command** on a host that has the server's configuration (`queue = db` and `cloudtasks`):
-  `my job list` lists the failed jobs, newest first; `my job retry <id>...` puts them back in the queue; `my job delete <id>...` drops them.
+  `my job list` lists the failed jobs, newest first; `my job retry <id>...` puts them back in the queue; `my job delete <id>...` drops them;
+  `my job cancel <id>...` drops a pending job, so that the jobs behind it in its ordering key run.
   Jobs are safe to run again.
 - **The remote servers screen** (Moderation → Remote servers, `/moderation/instances`, needs `manage_domains`): every server this server knows, with its software and state;
   filter to those that deliveries failed to reach or the paused ones. "Resume deliveries" marks a server available again. "Open a server" opens the page of any server by its domain, listed or not.
@@ -182,7 +183,8 @@ Fix:
 
 ### MyQueueStalled
 
-The oldest ready job has waited over 30 minutes: nothing is being processed, or almost nothing.
+The oldest ready job has waited over 30 minutes: nothing is being processed, or almost nothing. A job that waits for an earlier job of its
+ordering key (one that is retrying) is not ready; `my_queue_blocked` counts those.
 
 Check:
 

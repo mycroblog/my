@@ -51,7 +51,11 @@ type store interface {
 	claim(ctx context.Context, tx uow.Tx, worker string, now, until time.Time) (queue.Job, bool, error)
 	claimOfTypes(ctx context.Context, tx uow.Tx, types []string, worker string, now, until time.Time) (queue.Job, bool, error)
 	deleteClaimed(ctx context.Context, tx uow.Tx, id, worker string, attempt int) (int64, error)
-	release(ctx context.Context, tx uow.Tx, id, worker string, attempt, newAttempt int, runAt time.Time, lastErr string) (int64, error)
+	// release ends the claim; unordered also takes the job out of its ordering key.
+	release(ctx context.Context, tx uow.Tx, id, worker string, attempt, newAttempt int, runAt time.Time, lastErr string, unordered bool) (int64, error)
+	// cancel deletes the job id unless it is leased at now, and returns its ordering key and
+	// whether it deleted it.
+	cancel(ctx context.Context, tx uow.Tx, id string, now time.Time) (string, bool, error)
 	insertDeadFromClaim(ctx context.Context, tx uow.Tx, id, worker string, attempt int, lastErr string, failedAt time.Time) (int64, error)
 	listDead(ctx context.Context, tx uow.Tx, jobType string, after queue.DeadJobPosition, limit int) ([]queue.DeadJob, error)
 	getDead(ctx context.Context, tx uow.Tx, id string) (queue.DeadJob, bool, error)
@@ -97,6 +101,7 @@ var (
 	_ queue.DeadJobs      = (*Queue)(nil)
 	_ queue.BacklogReader = (*Queue)(nil)
 	_ queue.JobInspector  = (*Queue)(nil)
+	_ queue.JobCanceler   = (*Queue)(nil)
 	_ queue.AttemptLog    = (*Queue)(nil)
 	_ queue.WakeFinder    = (*Queue)(nil)
 )
@@ -394,9 +399,72 @@ func (q *Queue) Complete(ctx context.Context, worker string, j queue.Job) error 
 // Release implements queue.Source. The database has no delay limit, so runAt is used as is.
 func (q *Queue) Release(ctx context.Context, worker string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
 	return q.db.Tx(ctx, func(tx uow.Tx) error {
-		n, err := q.st.release(ctx, tx, j.ID, worker, j.Attempt, attempt, kernel.Normalize(runAt), lastErr)
+		n, err := q.st.release(ctx, tx, j.ID, worker, j.Attempt, attempt, kernel.Normalize(runAt), lastErr, false)
 		return claimResult("release", n, err)
 	})
+}
+
+// ReleaseUnordered implements queue.Source: Release, with the job's ordering key cleared.
+func (q *Queue) ReleaseUnordered(ctx context.Context, worker string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	return q.db.Tx(ctx, func(tx uow.Tx) error {
+		n, err := q.st.release(ctx, tx, j.ID, worker, j.Attempt, attempt, kernel.Normalize(runAt), lastErr, true)
+		return claimResult("release", n, err)
+	})
+}
+
+// CancelJob implements queue.JobCanceler. With a Waker, it signals the next job of the
+// canceled job's ordering key, whose signal was dropped while the job held it back.
+func (q *Queue) CancelJob(ctx context.Context, now time.Time, id string) error {
+	if !kernel.ValidID(id) {
+		return queue.ErrJobNotFound
+	}
+	now = kernel.Normalize(now)
+	var (
+		key  string
+		next queue.Wake
+		wake bool
+	)
+	err := q.db.Tx(ctx, func(tx uow.Tx) error {
+		k, deleted, err := q.st.cancel(ctx, tx, id, now)
+		switch {
+		case err != nil:
+			return err
+		case !deleted:
+			_, found, err := q.st.jobLease(ctx, tx, id)
+			if err == nil && found {
+				return queue.ErrJobRunning
+			}
+			if err == nil {
+				err = queue.ErrJobNotFound
+			}
+			return err
+		}
+		key = k
+		if q.opts.Waker == nil || key == "" {
+			return nil
+		}
+		next, wake, err = q.st.nextOfKey(ctx, tx, key)
+		return err
+	})
+	switch {
+	case errors.Is(err, queue.ErrJobRunning), errors.Is(err, queue.ErrJobNotFound):
+		return err
+	case err != nil:
+		return fmt.Errorf("queue/db: cancel job: %w", err)
+	}
+	if wake {
+		next.At = later(next.At, now)
+		queue.WakeJobs(ctx, q.opts.Waker, q.opts.Logger, next)
+	}
+	return nil
+}
+
+// later returns the later of a and b.
+func later(a, b time.Time) time.Time {
+	if a.After(b) {
+		return a
+	}
+	return b
 }
 
 // Bury implements queue.Source.
@@ -584,6 +652,31 @@ func (q *Queue) SummarizeJobs(ctx context.Context, now time.Time) (queue.JobSumm
 		return queue.JobSummary{}, fmt.Errorf("queue/db: summarize jobs: %w", err)
 	}
 	return s, nil
+}
+
+// backlog builds a queue.Backlog from the rows of CountReadyJobs.
+type backlog struct{ queue.Backlog }
+
+func newBacklog(n int) backlog {
+	return backlog{queue.Backlog{
+		Ready: make(map[string]int64, n), Blocked: make(map[string]int64, n), OldestReadyByType: make(map[string]time.Time, n),
+	}}
+}
+
+// add records the counts of jobType; oldest is the earliest run_at of its ready jobs, unused when
+// none is ready.
+func (b *backlog) add(jobType string, ready, blocked int64, oldest time.Time) {
+	if blocked > 0 {
+		b.Blocked[jobType] = blocked
+	}
+	if ready == 0 {
+		return
+	}
+	b.Ready[jobType] = ready
+	b.OldestReadyByType[jobType] = oldest
+	if b.OldestReadyAt.IsZero() || oldest.Before(b.OldestReadyAt) {
+		b.OldestReadyAt = oldest
+	}
 }
 
 // pendingJob sets the state of j at now.

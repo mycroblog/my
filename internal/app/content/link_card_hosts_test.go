@@ -224,6 +224,10 @@ func (s *burstSource) Release(_ context.Context, _ string, j queue.Job, attempt 
 	return nil
 }
 
+func (s *burstSource) ReleaseUnordered(ctx context.Context, w string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	return s.Release(ctx, w, j, attempt, runAt, lastErr)
+}
+
 func (s *burstSource) Bury(_ context.Context, _ string, j queue.Job, _ string, _ time.Time) error {
 	s.remove(j.ID)
 	s.dead = append(s.dead, j)

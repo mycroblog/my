@@ -140,6 +140,20 @@ SET locked_by = NULL, locked_until = NULL,
   attempt = sqlc.arg(new_attempt), run_at = sqlc.arg(run_at), last_error = sqlc.arg(last_error)
 WHERE id = sqlc.arg(id) AND locked_by = sqlc.arg(worker) AND attempt = sqlc.arg(attempt);
 
+-- ReleaseJobUnordered is ReleaseJob that also takes the job out of its ordering key, so that the
+-- later jobs of the key no longer wait for it.
+-- name: ReleaseJobUnordered :execrows
+UPDATE jobs
+SET locked_by = NULL, locked_until = NULL, ordering_key = NULL,
+  attempt = sqlc.arg(new_attempt), run_at = sqlc.arg(run_at), last_error = sqlc.arg(last_error)
+WHERE id = sqlc.arg(id) AND locked_by = sqlc.arg(worker) AND attempt = sqlc.arg(attempt);
+
+-- CancelJob deletes the job @id unless a worker holds its lease at @now, and returns its ordering
+-- key.
+-- name: CancelJob :one
+DELETE FROM jobs WHERE id = sqlc.arg(id) AND (locked_until IS NULL OR locked_until <= sqlc.arg(now)::timestamptz)
+RETURNING ordering_key;
+
 -- name: InsertDeadJobFromClaim :execrows
 INSERT INTO dead_jobs (id, type, payload, idempotency_key, ordering_key, trace_parent, attempt, last_error, created_at, failed_at)
 SELECT j.id, j.type, j.payload, j.idempotency_key, j.ordering_key, j.trace_parent, j.attempt, sqlc.arg(last_error), j.created_at, sqlc.arg(failed_at)
@@ -183,15 +197,24 @@ WHERE id IN (
   ORDER BY d.failed_at, d.id LIMIT sqlc.arg(batch_limit)
 );
 
--- CountReadyJobs counts the due, unleased jobs of each type, with the earliest run_at among
--- them, for the queue gauges of the metrics snapshot (ADR-0055 section 4). It counts the jobs
--- that their ordering key holds back too.
+-- CountReadyJobs counts, by type, the due, unleased jobs that a claim at @now could take (ready),
+-- with the earliest run_at among them (@now when none is ready), and those that their ordering key
+-- holds back as PickJob does (blocked), for the queue gauges of the metrics snapshot (ADR-0055
+-- section 4).
 -- name: CountReadyJobs :many
-SELECT type, COUNT(*) AS ready, CAST(MIN(run_at) AS timestamptz) AS oldest_run_at
-FROM jobs
-WHERE run_at <= sqlc.arg(now) AND (locked_until IS NULL OR locked_until <= sqlc.arg(now))
-GROUP BY type
-ORDER BY type;
+SELECT d.type, COUNT(*) FILTER (WHERE NOT d.held) AS ready, COUNT(*) FILTER (WHERE d.held) AS blocked,
+  CAST(COALESCE(MIN(d.run_at) FILTER (WHERE NOT d.held), sqlc.arg(now)) AS timestamptz) AS oldest_run_at
+FROM (
+  SELECT j.type, j.run_at, EXISTS (
+      SELECT 1 FROM jobs AS k
+      WHERE k.ordering_key = j.ordering_key AND k.id <> j.id
+        AND (k.locked_until > sqlc.arg(now) OR k.created_at < j.created_at OR (k.created_at = j.created_at AND k.id < j.id))
+    ) AS held
+  FROM jobs AS j
+  WHERE j.run_at <= sqlc.arg(now) AND (j.locked_until IS NULL OR j.locked_until <= sqlc.arg(now))
+) AS d
+GROUP BY d.type
+ORDER BY d.type;
 
 -- name: CountDeadJobs :one
 SELECT COUNT(*) FROM dead_jobs;

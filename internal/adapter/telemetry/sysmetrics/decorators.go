@@ -218,6 +218,13 @@ func (s *source) Release(ctx context.Context, worker string, j queue.Job, attemp
 	return err
 }
 
+func (s *source) ReleaseUnordered(ctx context.Context, worker string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	start := time.Now()
+	err := s.next.ReleaseUnordered(ctx, worker, j, attempt, runAt, lastErr)
+	s.ops.done(ctx, "release", start, err, leaseLost)
+	return err
+}
+
 func (s *source) Bury(ctx context.Context, worker string, j queue.Job, lastErr string, failedAt time.Time) error {
 	start := time.Now()
 	err := s.next.Bury(ctx, worker, j, lastErr, failedAt)

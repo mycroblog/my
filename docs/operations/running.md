@@ -495,8 +495,9 @@ The metrics are listed below. In Prometheus, `.` in a name becomes `_` and a uni
 | `my.voice.sfu.client.packet_loss` | Histogram, percent | None (the loss on the way to the participants, from their RTCP reports) |
 | `my.voice.sfu.offer.wait` | Histogram, seconds | None (the time from a participant's join to the media node's first offer) |
 | `my.errors.exported` | Counter | `my.outcome` (`success` / `dropped` / `failed`: one per error report for the service of `errors_exporter`. `dropped` means the report was not sent because 1,000 reports were already waiting or the service asked the server to slow down, and the server waits as long as the service asks before sending again; `failed` means the service could not be reached or refused the report. A report is sent once and never retried, and the reports still waiting 2 seconds into a shutdown are lost) |
-| `my.queue.ready` | Gauge | `my.job.type` (the number of runnable jobs in the database queue) |
-| `my.queue.oldest_ready_age` | Gauge, seconds | `my.job.type` (how long the oldest runnable job of each type in the database queue has waited; a type with no runnable job has no value) |
+| `my.queue.ready` | Gauge | `my.job.type` (the number of jobs in the database queue that a worker could run now) |
+| `my.queue.blocked` | Gauge | `my.job.type` (the number of due jobs that wait for an earlier job of their ordering key; no alert reads it) |
+| `my.queue.oldest_ready_age` | Gauge, seconds | `my.job.type` (how long the oldest job of each type that a worker could run now has waited; a type with no such job has no value) |
 | `my.queue.dead` | Gauge | None |
 | `my.instance.users`, `my.instance.statuses` | Gauge | None (the local user and post counts, as in NodeInfo) |
 | `my.media.stored_bytes` | Gauge, bytes | `my.media.origin` (`local` / `remote_cache`) |
@@ -649,8 +650,11 @@ A job whose handler decided it failed for good, and a job that used up its retri
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
 my job retry <id> [<id>...]  # reset the attempt count and put the job back in the queue to run immediately
 my job delete <id> [<id>...] # remove without running
+my job cancel <id> [<id>...] # remove a queued or retrying job without running it
 my job types                 # print every job type of this release
 ```
+
+`my job cancel` takes the ID of a pending job from the jobs page; the jobs behind it in its ordering key then run. It refuses a job that a worker is running.
 
 - If a job with the same idempotency key is already waiting, that job stands in for the retried one. Job handlers are idempotent, so putting the same job back any number of times is safe.
 - An unknown ID is printed and the command exits with code 1; the other IDs are still processed. Exit code 2 means a usage error.

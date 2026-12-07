@@ -2364,13 +2364,14 @@ Its help is the help of [`my invite`](#my-invite).
 
 ## `my job`
 
-Subcommands: [`delete`](#my-job-delete), [`list`](#my-job-list), [`retry`](#my-job-retry), [`types`](#my-job-types).
+Subcommands: [`cancel`](#my-job-cancel), [`delete`](#my-job-delete), [`list`](#my-job-list), [`retry`](#my-job-retry), [`types`](#my-job-types).
 
 ```text
 Usage:
   my job list [-config <file>] [-limit <n>]
   my job retry [-config <file>] <id>...
   my job delete [-config <file>] <id>...
+  my job cancel [-config <file>] <id>...
   my job types
 
 Dead jobs are the jobs of the database queue (queue = db) that failed for good or
@@ -2380,9 +2381,24 @@ each named dead job again with a fresh attempt count, to run now; when a job
 with the same idempotency key is pending, that job stands in for it. delete
 removes each named dead job without running it. Dead jobs that nobody retries
 are deleted after dead_job_retention. The exit code is 1 when any ID
-names no dead job; the other IDs are still handled. types prints every job type
-of this release, the names that worker_job_types and the queue routes take.
+names no dead job; the other IDs are still handled. cancel removes each named
+pending (queued or retrying) job without running it, so that the jobs behind it
+in its ordering key run; it refuses a job that a worker is running, and exits
+with 1 like delete. types prints every job type of this release, the names that
+worker_job_types and the queue routes take.
 ```
+
+### `my job cancel`
+
+```text
+my job cancel [-config <file>] <id>...
+```
+
+| Flag | Default | Description |
+| --- | --- | --- |
+| `-config <string>` |  | TOML config file (default: $MY_CONFIG) |
+
+Its help is the help of [`my job`](#my-job).
 
 ### `my job delete`
 

@@ -768,6 +768,11 @@ func (s *oneJobSource) Release(_ context.Context, _ string, _ queue.Job, attempt
 	return nil
 }
 
+// ReleaseUnordered implements queue.Source; a job of its own has no ordering key to leave.
+func (s *oneJobSource) ReleaseUnordered(ctx context.Context, w string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	return s.Release(ctx, w, j, attempt, runAt, lastErr)
+}
+
 func (s *oneJobSource) Bury(_ context.Context, _ string, _ queue.Job, lastErr string, _ time.Time) error {
 	s.leased, s.buried = false, true
 	s.job.LastError = lastErr
