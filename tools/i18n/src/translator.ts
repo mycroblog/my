@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Formats catalog messages with FormatJS intl-messageformat the way internal/i18n formats them, for the parity
 // golden file (generate.ts).
-import { type Formatters, IntlMessageFormat } from "intl-messageformat";
+import { IntlMessageFormat } from "intl-messageformat";
 import { type Catalog, formattingLocale, SOURCE } from "./catalog";
 
 /**
@@ -40,41 +40,12 @@ export function fallbackChain(locale: string): string[] {
   return chain;
 }
 
-/** One formatter per constructor and arguments, as FormatJS's default formatters keep them. */
-function memoized<A extends unknown[], T>(make: (...args: A) => T): (...args: A) => T {
-  const cache = new Map<string, T>();
-  return (...args) => {
-    const key = JSON.stringify(args);
-    let value = cache.get(key);
-    if (value === undefined) {
-      value = make(...args);
-      cache.set(key, value);
-    }
-    return value;
-  };
-}
-
 /**
- * The formatters of every message. Numbers group their digits from four digits on in every locale (useGrouping
- * "always"), as internal/i18n formats them: its engine does not apply CLDR's minimumGroupingDigits, which keeps
- * 1234 ungrouped in es, pl and pt-PT (ADR-0009 §1).
+ * Compiles message for locale with FormatJS's own formatters: numbers follow CLDR (1234 stays ungrouped in es, pl
+ * and pt-PT by minimumGroupingDigits), as internal/i18n and the web client's Intl.NumberFormat format them.
  */
-const formatters: Formatters = {
-  getNumberFormat: memoized(
-    // FormatJS's options type is wider than TypeScript's Intl lib (trailingZeroDisplay "stripToMinimum"); the
-    // runtime's Intl.NumberFormat takes or rejects each value itself.
-    (...[locales, opts]: Parameters<Formatters["getNumberFormat"]>) =>
-      new Intl.NumberFormat(locales, { useGrouping: "always", ...opts } as Intl.NumberFormatOptions),
-  ),
-  getDateTimeFormat: memoized(
-    (...args: ConstructorParameters<typeof Intl.DateTimeFormat>) => new Intl.DateTimeFormat(...args),
-  ),
-  getPluralRules: memoized((...args: ConstructorParameters<typeof Intl.PluralRules>) => new Intl.PluralRules(...args)),
-};
-
-/** Compiles message for locale with the formatters that match internal/i18n. */
 export const compileMessage = (message: string, locale: string): IntlMessageFormat =>
-  new IntlMessageFormat(message, formattingLocale(locale), undefined, { formatters });
+  new IntlMessageFormat(message, formattingLocale(locale));
 
 export type Translate = (id: string, args?: Record<string, string | number>) => string;
 
