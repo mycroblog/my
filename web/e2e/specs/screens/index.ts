@@ -41,6 +41,7 @@ export { ReportPanel, type ReportReason } from "./report";
 export { ForgotPassword, PasswordReset } from "./reset";
 export { Security, TwoFactorSetup, virtualAuthenticator } from "./security";
 export { DisplaySettings, Landing, Settings } from "./settings";
+export { Share } from "./share";
 export { signInAs, SignIn, type Passkey } from "./sign-in";
 export { SignUp } from "./sign-up";
 export { StaffAccounts } from "./staff-accounts";
