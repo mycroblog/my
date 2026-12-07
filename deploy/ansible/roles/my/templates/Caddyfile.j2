@@ -15,3 +15,14 @@
 		reverse_proxy {{ my_upstream }}
 	}
 }
+{% if my_caddy_media and my_media_site %}
+
+{{ my_media_site }} {
+	handle /media/* {
+		reverse_proxy {{ my_upstream }}
+	}
+	handle {
+		respond 404
+	}
+}
+{% endif %}
