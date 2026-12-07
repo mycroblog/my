@@ -79,7 +79,7 @@ Wenn die Anfrage oder der Job Operationen von Queue, Key-Value-Store, Stream ode
 Maximum des Pools, wenn er eines hat. Wenn nicht null: `my.db.client.connection.waits`, `db.client.connection.wait_time` (Sekunden) und `db.client.connection.timeouts`: die Zunahme
 seit der vorherigen Zeile des Prozesses, sodass ihre Summe über die Zeilen die Gesamtzahl des Prozesses ist.
 
-<!-- source: error-reports b70c69ddef24 -->
+<!-- source: error-reports 0228af7c33dd -->
 ### Fehlerberichte
 
 Die Anleitung [Fehlerberichte](error-reporting.md) behandelt, wo du diese Zeilen auf jeder Plattform liest, den Fehler-Bildschirm, Benachrichtigungen und das Senden von Berichten an einen Error-Tracker.
@@ -93,7 +93,7 @@ Der Server meldet die Fehler, die die Aufmerksamkeit des Betreibers brauchen, al
 
 4xx-Antworten, Job-Wiederholungen, der Wartungsmodus, fehlgeschlagene Readiness-Prüfungen, Anfragen, deren Client wegging, und Fehler, die andere Server verursachen, werden nicht gemeldet; die Metriken und die anderen Logzeilen decken sie ab.
 
-Geht der Client einer Anfrage weg, werden die anderen Fehlerzeilen des Servers für diese Anfrage mit `INFO` statt `ERROR` geschrieben, da die meisten von ihnen nur sagen, dass die Anfrage abgebrochen wurde.
+Geht der Client einer Anfrage weg, werden die anderen Fehlerzeilen des Servers für diese Anfrage mit `INFO` statt `WARN` oder `ERROR` geschrieben, da die meisten von ihnen nur sagen, dass die Anfrage abgebrochen wurde.
 
 Die Zeile hat die Form, die Google Cloud Error Reporting liest: Auf Cloud Run erscheinen die Berichte ohne jede Einrichtung als Fehler gruppiert in Error Reporting. Auf anderen Plattformen ist sie eine einfache JSON-Zeile:
 
@@ -530,7 +530,7 @@ Die Metriken sind unten aufgelistet. In Prometheus wird `.` in einem Namen zu `_
 Health Checks (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) werden nicht gemessen. Kein Label enthält eine entfernte Domain, ein Konto, eine URL oder eine Client-IP.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` und `my.billing.import.failing` sind Werte der ganzen Instanz: Jeder Prozess meldet denselben Wert aus einem Snapshot, der im Key-Value-Store aufbewahrt wird.
 
-<!-- source: system-metrics 973069859f11 -->
+<!-- source: system-metrics a978cfca0721 -->
 ### Systemmetriken
 
 Metriken über den Prozess, die Go-Laufzeit und Verbindungen zu Ressourcen werden über denselben `metrics_exporter` exportiert.
@@ -551,7 +551,8 @@ Verwende sie nicht, um Skalierung auszulösen; verwende sie für Alarme und zur 
 | `db.client.connection.count` | Gauge | `db.client.connection.pool.name` (`postgres` / `sqlite`), `db.client.connection.state` (`idle` / `used`) |
 | `db.client.connection.max` | Gauge | `db.client.connection.pool.name` |
 | `db.client.connection.wait_time`, `my.db.client.connection.waits`, `db.client.connection.timeouts` | Observable Counter (Summe seit dem Start; Sekunden oder Anzahl) | `db.client.connection.pool.name`. `timeouts` gibt es nur bei PostgreSQL |
-| `my.adapter.operation.duration` | Histogramm, Sekunden | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs`), `my.operation`, `my.outcome` (`success` / `error`) |
+| `my.adapter.operation.duration` | Histogramm, Sekunden | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs` / `blob.s3` / `blob.gcs`), `my.operation`, `my.outcome` (`success` / `error`). Die Grenzen reichen bis zu 5 Minuten |
+| `my.adapter.operation.size` | Histogramm, Bytes | Wie `my.adapter.operation.duration`, für das erfolgreiche Blob-`put` und das `get`, das den Blob fand: die Größe des Blobs. Teile die Rate von `my_adapter_operation_duration_seconds_sum` durch die von `my_adapter_operation_size_bytes_sum`, beide mit `my_operation="put",my_outcome="success"`, um die Sekunden pro Byte des Blob-Speichers zu lesen; ein `get` misst nur die Zeit, bis der Blob gelesen werden kann |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (`valkey`-Verbindungen und `stream.<stream>`-Abonnenten) |
 | `my.adapter.reconnects` | Zähler | `my.adapter` |
 | `http.client.request.duration` | Histogramm, Sekunden | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` und so weiter), `error.type` (`forbidden_destination` ist eine Ablehnung durch den SSRF-Schutz) |
@@ -575,7 +576,7 @@ Ohne sie läuft Go mit seinem Standard (kein Limit), und der Heap sammelt nicht 
 Setze sie bei einem Speicherlimit des Containers auf etwa 90 % dieses Limits (zum Beispiel `GOMEMLIMIT=460MiB` für einen Container mit 512 MiB). Die OpenTofu-Module setzen sie so für jeden Dienst, aus seiner Größe.
 Setze `GOMAXPROCS` nicht: Der Standard von Go folgt dem CPU-Limit des Containers.
 
-<!-- source: traces 9c11f8b1c990 -->
+<!-- source: traces b94f1e05fbe7 -->
 ## Traces
 
 Die Einstellung `traces_exporter` (Standard `none`) exportiert verteilte Traces. Die zugehörigen Einstellungen stehen in der [Konfigurationsreferenz](../reference/configuration.md).
@@ -588,9 +589,12 @@ Die Einstellung `traces_exporter` (Standard `none`) exportiert verteilte Traces.
 | Abfrage (Client) | Der sqlc-Abfragename (etwa `InsertJobs`; sonst das erste Wort des SQL, etwa `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Zustellung (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
 | Ausgehendes HTTP (Client) | `<method>` | `http.request.method`, `server.address` (nur der Hostname des Ziels), `http.response.status_code`. Ein 4xx oder 5xx ist ein Fehler |
+| Operation auf Queue, Key-Value, Stream und Blob (Client) | `<my.adapter> <my.operation>` (etwa `blob.s3 put`) | `my.adapter`, `my.operation` |
+| Plugin-Aufruf (Client) | Die Prozedur (etwa `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Ein Fehler hat seinen Connect-Code als `error.type` |
+| Hintergrundarbeit | `my.queue.poll` (`my.job.type` des Jobs, den er genommen hat), `my.queue.schedule`, `my.metrics.collect`, `my.stream.heartbeat`, `my.diagnostics.flush`, `my.readiness`, `my.instance.verify_domains`, `my.startup` (die Vorbereitung, sobald die Domains verifiziert sind) | Die Wurzel der Abfragen von Arbeit, die keine Anfrage und kein Job ausführt |
 
 Ein fehlgeschlagener Span hat `error.type` (ein endlicher Name wie `timeout` oder ein Statuscode). Attribute enthalten nie Konto-, Beitrags- oder Job-IDs, URLs, Pfade oder Queries, Client-IPs, User-Agent-Werte, SQL-Text oder Fehlerstrings.
-`server.address` überlässt die Hostnamen entfernter Server dem Empfänger, sodass du entscheidest, wie lange der Empfänger sie behält und wer sie sehen kann. Health-Checks und die von `origin_secret` abgelehnten Anfragen erzeugen keinen Span.
+`server.address` überlässt die Hostnamen entfernter Server dem Empfänger, sodass du entscheidest, wie lange der Empfänger sie behält und wer sie sehen kann. Health-Checks (außer ihrer Readiness-Prüfung `my.readiness`) und die von `origin_secret` abgelehnten Anfragen erzeugen keinen Span.
 
 - Eine Job-Ausführung ist kein Kind des Spans, der sie eingereiht hat (meist eine HTTP-Anfrage). Sie ist die **Wurzel eines neuen Traces** mit einem Link zum einreihenden Span. Folge in einem Viewer dem Link vom Trace der Anfrage.
 - Ein eingehendes `traceparent` wird nur zum Parent, wenn der verbindende Peer in `trusted_proxies` steht und, bei [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn), die Anfrage das Geheimnis trägt. Andernfalls wird es verworfen und ein neuer Trace beginnt. `tracestate` wird immer verworfen. Ausgehendes HTTP (Föderation, WebFinger, Medien, Web Push und so weiter) trägt kein `traceparent`.
@@ -869,7 +873,7 @@ Eine Queue, die nicht mithalten kann, erhält also bis zu 500 doppelte Signale p
 3. Um eine Queue zu entfernen, nimm sie zuerst überall aus den Routen und warte, bis sie leer ist, bevor du sie löschst. Ein Signal in einer gelöschten Queue geht verloren, nicht sein Job: Der Durchlauf signalisiert den Job erneut, sobald er seit 2 Minuten fällig ist.
    Ein Cloud-Tasks-Task kann ein Signal für einen Job bis zu 30 Tage im Voraus halten, ein Job, der später als die Wartezeit fällig ist, wird also einfach vom Durchlauf signalisiert, wenn seine Zeit kommt.
 
-<!-- source: health-checks e268d13fe7f2 -->
+<!-- source: health-checks 570a77196796 -->
 ## Health-Checks
 
 | Pfad | Art | Wann er 200 zurückgibt |
@@ -884,7 +888,7 @@ Eine Queue, die nicht mithalten kann, erhält also bis zu 500 doppelte Signale p
 - `/api/v1/instance/health` gibt bei Gesundheit 200 und `{"status":"ok","checked_at":"<RFC 3339>"}` zurück und bei einem Fehler 503 und `{"status":"unavailable","checked_at":...}` (`Cache-Control: no-store`).
   Jeder Prozess berührt die Datenbank höchstens einmal pro Minute, wie oft er auch überwacht oder angefragt wird, und er schaut weder auf das Zugriffstoken noch auf das Ratenlimit. Richte Uptime-Monitore auf diesen Endpunkt, nicht auf den Probe (`/readyz` oder `/health/ready`).
   Zu Einrichtung pro Dienst, Monitoring-Intervall und Kosten und dazu, wie Wartung behandelt wird, siehe die [Anleitung zum Uptime-Monitoring](monitoring.md).
-- Alle drei loggen im Access-Log auf Debug-Stufe und erzeugen keinen Trace-Span.
+- Alle drei loggen im Access-Log auf Debug-Stufe und erzeugen keinen Request-Span; eine Readiness-Prüfung ist ein Span `my.readiness`.
 - Ist die Readiness nicht erfüllt, ist die Antwort 503 mit einem RFC-9457-Body `application/problem+json`.
   Sein `title` wird gemäß `Accept-Language` übersetzt und enthält keine internen Details. Die Ursache (ein Verbindungsfehler oder die Namen fehlender Tabellen) geht ins Log.
 - Eine Readiness-Prüfung wird nach 3 Sekunden abgebrochen.

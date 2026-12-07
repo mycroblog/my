@@ -20,7 +20,7 @@ os que o Prometheus enxerga: os pontos viram sublinhados, e os sufixos de unidad
 | Google Cloud (Cloud Run) | `metrics_exporter = none` | Políticas de alerta do Cloud Monitoring sobre uma verificação de disponibilidade, as métricas da plataforma e métricas baseadas em logs (veja [Cloud Run](#google-cloud-cloud-run)) |
 | AWS (ECS) | `metrics_exporter = emf` | Alarmes do CloudWatch sobre as métricas que o CloudWatch Logs extrai (veja [AWS ECS](#aws-ecs)) |
 
-<!-- source: prometheus-and-alertmanager 8e8dcaa334e9 -->
+<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
 ### Prometheus e Alertmanager
 
 As regras estão em [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml). Copie o arquivo para junto do seu
@@ -38,30 +38,35 @@ scrape_configs:
 
 - `metrics_listen` tem como padrão `127.0.0.1:9464`, que só um Prometheus no mesmo host alcança. No Docker Compose ou no Kubernetes, defina
   `MY_METRICS_LISTEN=0.0.0.0:9464` e mantenha a porta na rede privada: o listener não tem autenticação.
-- Colete de todos os processos (cada processo com `role = web` e `role = worker` tem seu próprio listener). Os gauges de fila, mídia, tamanho do banco de dados,
-  servidores remotos, importação de cobrança e snapshot trazem o mesmo valor de toda a instância em cada processo, por isso as regras usam o máximo deles.
-- Toda regra tem um rótulo `severity`: **`page`** precisa de alguém agora (os usuários são afetados ou logo serão), **`ticket`** pode esperar o horário comercial.
-  Encaminhe cada um para receptores diferentes no Alertmanager. O `runbook_url` de cada regra aponta para a seção correspondente abaixo.
-- Os limites são pontos de partida para um servidor pequeno. Observe os valores por uma semana e ajuste os limites e as durações de `for` ao seu tráfego.
+- Faça o scrape de todos os processos (cada processo `role = web` e `role = worker` tem o seu próprio listener). Os gauges da fila, da mídia, do tamanho do banco de dados,
+  dos servidores remotos, da importação de cobrança e do snapshot carregam o mesmo valor para toda a instância em cada processo, então as regras tomam o máximo deles.
+- Toda regra tem um rótulo `severity`: **`page`** precisa de alguém agora (usuários estão afetados ou logo estarão), **`ticket`** pode esperar o horário comercial.
+  Encaminhe-as para receptores diferentes no Alertmanager. O `runbook_url` de cada regra aponta para a sua seção abaixo.
+- Os limites são pontos de partida para um servidor pequeno. Observe os valores por uma semana e ajuste os limites e as durações `for` ao seu tráfego.
   `MyRemoteMediaCacheOverLimit`, `MyMediaStorageLarge` e `MyDatabaseStorageLarge` trazem tamanhos que você deve ajustar aos seus próprios limites.
-- Durante o modo de manutenção, o servidor não serve métricas e responde `503`, então `MyTargetDown` e os alertas de HTTP disparam.
-  Silencie os alertas no Alertmanager para o período antes de começar ([Manutenção](maintenance.md#steps)).
+- Durante o modo de manutenção o servidor não serve métricas e responde `503`, então `MyTargetDown` e os alertas de HTTP disparam.
+  Silencie os alertas no Alertmanager para a janela antes de começar ([Manutenção](maintenance.md#steps)).
 
-Depois de alterar as regras, verifique o arquivo e execute seus testes unitários (`alerts.test.yml`) com o `promtool`, que acompanha o Prometheus:
+As regras do host, do PostgreSQL e do Valkey estão em `node-alerts.yml`, `postgres-alerts.yml` e `valkey-alerts.yml`, ao lado desse arquivo,
+para o node exporter, o `postgres_exporter` e o `redis_exporter`, coletados sob os jobs `node`, `postgres` e `valkey`. O playbook do Ansible
+instala esses exporters como opções ([Monitoramento](deploy-ansible.md#monitoring)).
+
+Depois de mudar as regras, verifique os arquivos e execute os testes unitários deles (`*.test.yml`) com o `promtool`, que vem com o Prometheus:
 
 ```sh
 cd deploy/monitoring/prometheus
-promtool check rules alerts.yml
-promtool test rules alerts.test.yml
+promtool check rules alerts.yml node-alerts.yml postgres-alerts.yml valkey-alerts.yml
+promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.yml valkey-alerts.test.yml
 ```
 
-<!-- source: grafana-dashboard 42687b654de7 -->
+<!-- source: grafana-dashboard 0f330435806c -->
 ### Painel do Grafana
 
 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) é um painel do Grafana com as mesmas métricas do Prometheus:
 a taxa de requisições, os códigos de status e a latência; as execuções de jobs, o tempo de worker de cada tipo de job e a fila; as entregas, as atividades da caixa de entrada
 e os servidores remotos; e a CPU e a memória de cada processo. Importe-o no Grafana (**Dashboards** → **New** → **Import**) e escolha a sua
-fonte de dados do Prometheus; a variável **Job** dele seleciona o job de coleta (`my` por padrão).
+fonte de dados do Prometheus; a variável **Job** dele seleciona o job de scrape (`my` por padrão). `node.json`, `postgres.json` e `valkey.json`
+ao lado dele mostram os exporters do host, do PostgreSQL (com as instruções mais lentas de `pg_stat_statements`) e do Valkey.
 
 <!-- source: google-cloud-cloud-run 0db55ed9d56b -->
 ### Google Cloud (Cloud Run)
@@ -102,7 +107,7 @@ não são gravadas em EMF; use no lugar as métricas de CPU e de memória do ser
 
 A seção `monitoring` do [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) cria esses itens como alarmes com os nomes da tabela abaixo, e [o README do módulo por trás dela](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) traz a mesma lista.
 
-<!-- source: the-alerts 6c941877891b -->
+<!-- source: the-alerts 06d86e8ce2b7 -->
 ## Os alertas
 
 Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente. “–” na coluna de regra significa que ainda não há métrica para isso; verifique como descrito.
@@ -139,6 +144,19 @@ Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente.
 | TLS | [`MyTLSCertificateExpiring`](#mytlscertificateexpiring) | `my_tls_certificate_expiry_seconds` | menos de 7 dias em qualquer processo por 15 min | page | Renovações falhando há semanas, um processo que não carrega o certificado renovado, arquivos de certificado que nada renova |
 | TLS | [`MyTLSOrdersFailing`](#mytlsordersfailing) | `my_tls_order_consecutive_failures` | 3 ou mais por 5 min | ticket | O DNS não aponta mais para o servidor, portas 80 e 443 bloqueadas, os limites de taxa ou uma indisponibilidade da autoridade certificadora |
 | Custo | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 1 por 6 h | ticket | Permissões ausentes, a exportação de cobrança não configurada, o limite de requisições atingido, o provedor indisponível |
+| Host | [`MyHostExporterDown`](#myhostexporterdown) | `up{job="node"}` | 0 por 5 min | ticket | O node exporter parou; os alertas do host abaixo não veem nada |
+| Host | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | menos de 10% por 15 min | page | Crescimento do banco de dados, da mídia, dos logs ou dos backups das atualizações |
+| Host | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | `predict_linear` de `node_filesystem_avail_bytes` sobre 6 h | cheio em 24 h, com menos de 40% livre, por 1 h | ticket | O mesmo; uma rajada de mídia remota, um log que transborda |
+| Host | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | menos de 10% por 15 min | ticket | Um host pequeno demais para os seus serviços, um vazamento, Valkey sem `maxmemory` |
+| Host | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 por 15 min | ticket | Um serviço que caiu e parou de reiniciar, um timer cujo job falha |
+| PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`, `pg_up` | 0 por 5 min | ticket | O exporter parou, o PostgreSQL está fora do ar, a role do exporter perdeu o acesso |
+| PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | mais de 80% por 15 min | ticket | Pools de muitos processos acima de `max_connections`, conexões deixadas abertas |
+| PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | mais de 5 por hora | ticket | Transações que pegam as mesmas linhas em ordens diferentes |
+| PostgreSQL | [`MyPostgresLongTransaction`](#mypostgreslongtransaction) | `pg_stat_activity_max_tx_duration` | mais de 1 h por 5 min | ticket | Uma sessão deixada ociosa em uma transação, uma consulta travada, uma operação manual longa |
+| Valkey | [`MyValkeyExporterDown`](#myvalkeyexporterdown) | `up{job="valkey"}`, `redis_up` | 0 por 5 min | ticket | O exporter parou, o Valkey está fora do ar, o exporter perdeu o acesso ao socket |
+| Valkey | [`MyValkeyMemoryNearMax`](#myvalkeymemorynearmax) | `redis_memory_used_bytes` / `redis_memory_max_bytes` | mais de 90% por 15 min | ticket | `maxmemory` pequeno demais para os limites de taxa e os caches do tráfego |
+| Valkey | [`MyValkeyEvicting`](#myvalkeyevicting) | `redis_evicted_keys_total` | qualquer aumento por 15 min | ticket | O mesmo; o Valkey descarta chaves para ficar abaixo de `maxmemory` |
+| Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | qualquer aumento em 15 min | ticket | `maxclients` atingido por processos demais ou por conexões vazadas |
 | Custo | Orçamento excedido | – | – | – | Tráfego, armazenamento ou uma configuração errada custando mais que o planejado ([abaixo](#cost-and-budget)) |
 
 <!-- source: where-to-look 4b34f865825e -->
@@ -614,6 +632,136 @@ Verifique:
 Corrija:
 
 - Corrija a causa e depois execute `my tls renew -host <host>`: ele pede na hora, sem esperar.
+
+<!-- source: myhostexporterdown 67087535d498 -->
+### MyHostExporterDown
+
+O Prometheus não consegue fazer o scrape do node exporter, então os alertas do host abaixo não podem disparar.
+
+**Verifique** `systemctl status prometheus-node-exporter` e o log dele (`journalctl -u prometheus-node-exporter`).
+
+**Corrija** iniciando-o de novo (`sudo systemctl restart prometheus-node-exporter`), ou execute o playbook outra vez.
+
+<!-- source: myhostdiskalmostfull 249c42228947 -->
+### MyHostDiskAlmostFull
+
+Um sistema de arquivos do host tem menos de 10% do seu espaço livre. Quando o disco enche, o PostgreSQL ou o SQLite param de gravar e
+o servidor falha.
+
+Verifique:
+
+- `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: o que ocupa o espaço.
+- O banco de dados (`my_db_size_bytes`), a mídia no diretório de dados, os logs (`journalctl --disk-usage`) e os
+  arquivos que as atualizações deixam no diretório de backup (`/var/backups/my` com o playbook do Ansible).
+
+Corrija:
+
+- Apague os arquivos de atualizações antigas e os dumps de que você não precisa mais, e reduza o journal (`sudo journalctl --vacuum-size=500M`).
+- Encurte a retenção da mídia remota ([MyRemoteMediaCacheOverLimit](#myremotemediacacheoverlimit)) ou aumente o disco.
+
+<!-- source: myhostdiskfillingup fe9bd5c6744e -->
+### MyHostDiskFillingUp
+
+No ritmo das últimas 6 horas, um sistema de arquivos enche em um dia. Siga [MyHostDiskAlmostFull](#myhostdiskalmostfull) antes que ele dispare.
+
+<!-- source: myhostmemorylow f3e5eec75f45 -->
+### MyHostMemoryLow
+
+Menos de 10% da memória do host está disponível. Mais adiante, o kernel mata um processo, muitas vezes o maior: o PostgreSQL, o Valkey ou o servidor.
+
+**Verifique** com `top` ou `ps aux --sort=-rss | head` qual processo retém a memória e se ela continua crescendo enquanto a carga está estável.
+
+**Corrija** dando mais memória ao host, definindo `maxmemory` no Valkey ([MyValkeyMemoryNearMax](#myvalkeymemorynearmax)) ou reduzindo
+`shared_buffers` e `work_mem` do PostgreSQL. Relate um processo do servidor que não para de crescer.
+
+<!-- source: myhostsystemdunitfailed 7c4e1bc558ec -->
+### MyHostSystemdUnitFailed
+
+Uma unit do systemd está no estado failed: ela caiu e parou de reiniciar, ou um serviço oneshot, como o job de um timer, falhou.
+
+**Verifique** `systemctl --failed` e `journalctl -u <unit>`.
+
+**Corrija** a causa indicada no log e depois `sudo systemctl restart <unit>`, ou `sudo systemctl reset-failed <unit>` para uma unit de que você não precisa mais.
+
+<!-- source: mypostgresexporterdown 192c5740c3d6 -->
+### MyPostgresExporterDown
+
+O Prometheus não consegue fazer o scrape do exporter do PostgreSQL, ou o exporter não consegue alcançar o PostgreSQL (`pg_up` é 0). Enquanto isso, os alertas do PostgreSQL abaixo não podem
+disparar.
+
+Verifique:
+
+- `systemctl status postgresql postgres-exporter` e `journalctl -u postgres-exporter`: PostgreSQL fora do ar, ou uma conexão recusada.
+- Quando o PostgreSQL está fora do ar, o servidor também não está pronto ([MyNotReady](#mynotready)).
+
+Corrija:
+
+- Inicie o que parou. Se o log disser que a role `prometheus` não consegue se conectar, execute o playbook outra vez, que a cria.
+
+<!-- source: mypostgresconnectionshigh 9142411fd2b0 -->
+### MyPostgresConnectionsHigh
+
+Mais de 80% de `max_connections` do PostgreSQL estão em uso. No limite, as novas conexões falham e, com elas, as requisições e os jobs do servidor.
+
+**Verifique** com `SELECT usename, application_name, state, count(*) FROM pg_stat_activity GROUP BY 1, 2, 3 ORDER BY 4 DESC;` como `postgres`
+quais processos retêm as conexões e quantas estão ociosas.
+
+**Corrija** reduzindo `pool_max_conns` em `database_url` para que os processos juntos fiquem abaixo do limite
+([MyDBPoolSaturated](#mydbpoolsaturated)), ou aumentando `max_connections` e reiniciando o PostgreSQL.
+
+<!-- source: mypostgresdeadlocks ff778cbfa613 -->
+### MyPostgresDeadlocks
+
+O PostgreSQL encontrou mais de 5 deadlocks em uma hora. Ele cancela uma transação de cada um, então uma requisição responde com um erro ou um job é executado de novo mais tarde.
+
+**Verifique** o log do PostgreSQL (`/var/log/postgresql/` no Debian e no Ubuntu): cada deadlock lista as instruções envolvidas.
+
+**Corrija** relatando as instruções junto com a versão do servidor. Deadlocks ocasionais sob carga são repetidos e não exigem nenhuma ação.
+
+<!-- source: mypostgreslongtransaction ece7398d6c64 -->
+### MyPostgresLongTransaction
+
+Uma transação está aberta há mais de uma hora. Ela segura o autovacuum, então as tabelas incham, e pode manter locks pelos quais outras esperam.
+
+**Verifique** `SELECT pid, usename, application_name, state, now() - xact_start AS age, query FROM pg_stat_activity ORDER BY xact_start LIMIT 5;` como `postgres`.
+
+**Corrija** encerrando uma sessão de que você não precisa com `SELECT pg_terminate_backend(<pid>);`. Um `pg_dump` longo do backup de uma atualização termina sozinho.
+Relate uma consulta do servidor que continue aberta.
+
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
+### MyValkeyExporterDown
+
+O Prometheus não consegue fazer o scrape do exporter do Valkey, ou o exporter não consegue alcançar o Valkey (`redis_up` é 0). Enquanto isso, os alertas do Valkey abaixo não podem disparar.
+
+**Verifique** `systemctl status valkey-server prometheus-redis-exporter` e `journalctl -u prometheus-redis-exporter`. Quando o Valkey está fora do ar, as operações
+de KV do servidor também falham ([MyAdapterErrors](#myadaptererrors)).
+
+**Corrija** iniciando o que parou. Se o exporter tiver o acesso ao socket negado, execute o playbook outra vez, que adiciona o usuário `prometheus` ao grupo `valkey`.
+
+<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+### MyValkeyMemoryNearMax
+
+O Valkey usa mais de 90% do seu `maxmemory`. No limite, ele expulsa chaves ou recusa gravações, conforme a sua `maxmemory-policy`. Este alerta
+precisa de `maxmemory`, que o Valkey deixa indefinido por padrão; sem ele, observe a memória do host ([MyHostMemoryLow](#myhostmemorylow)).
+
+**Verifique** o painel **Valkey**: se a memória acompanha o tráfego ou continua crescendo, e o número de chaves.
+
+**Corrija** aumentando `maxmemory` em `/etc/valkey/valkey.conf` dentro da memória do host, e reinicie o Valkey.
+
+<!-- source: myvalkeyevicting ca029276acea -->
+### MyValkeyEvicting
+
+O Valkey remove chaves para ficar abaixo de `maxmemory`. O servidor guarda ali os seus limites de taxa e a memória das buscas que falharam, então uma chave
+expulsa esquece cedo demais um limite ou uma falha. Siga [MyValkeyMemoryNearMax](#myvalkeymemorynearmax).
+
+<!-- source: myvalkeyrejectingconnections a1a306cf7209 -->
+### MyValkeyRejectingConnections
+
+O Valkey recusou conexões em `maxclients`, então as operações de KV e de stream do servidor falharam.
+
+**Verifique** `sudo valkey-cli -s /run/valkey/valkey-server.sock info clients`, e quantos processos do servidor estão em execução.
+
+**Corrija** aumentando `maxclients` em `/etc/valkey/valkey.conf` e reiniciando o Valkey, ou encontre o processo que vaza conexões.
 
 <!-- source: telling-users-about-an-incident e8cb0ca13fe8 -->
 ## Avisar os usuários sobre um incidente

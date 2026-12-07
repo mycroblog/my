@@ -44,7 +44,7 @@ Start; bis dahin fragt der Lauf weiter `/readyz` ab, standardmäßig 5 Minuten l
 Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzlich zum Vault: Eine wiederhergestellte Datenbank braucht ihn
 ([Den Schlüssel verwalten](key-management.md)).
 
-<!-- source: variables f4b0ba4c979b -->
+<!-- source: variables 42bd35247f49 -->
 ## Variablen
 
 `my_version`, `my_host` und `my_kek` sind erforderlich; ohne sie bricht der Lauf sofort ab.
@@ -57,6 +57,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_config` | `{}` | Einstellungen der [Konfigurationsreferenz](../reference/configuration.md), die keine Secrets sind, nach ihren Schlüsseln, etwa `tls_acme_agree_terms: true`. Sie überschreiben die eigenen des Playbooks |
 | `my_secrets` | `{}` | Geheime Einstellungen nach ihren Schlüsseln, etwa `mail_smtp_password` oder `vapid_private_key`. Jede kommt in eine Datei, die nur der Nutzer des Dienstes liest, benannt nach `MY_<KEY>_FILE`. Bewahre sie in Ansible Vault auf |
 | `my_caddy` | `false` | `true` setzt Caddy vor den Server ([Caddy](#caddy)) |
+| `my_caddy_media` | `true` | Mit `my_caddy`: liefert `/media/` auch auf dem Host von `media_origin` aus, wenn er nicht `my_host` ist ([Caddy](#caddy)). `false` überlässt diesen Host etwas anderem |
 | `my_garage` | `false` | `true` hält die Medien in einem Bucket von Garage auf dem Host ([Garage](#garage)) |
 | `my_garage_rpc_secret`, `my_garage_secret_key` | keiner | Mit `my_garage`: je 64 Hexadezimalziffern (`openssl rand -hex 32`). Bewahre sie in Ansible Vault auf |
 | `my_garage_admin_token` | keiner | Mit `my_garage`: das Token der Admin-API von Garage (`openssl rand -base64 32`). Bewahre es in Ansible Vault auf |
@@ -73,6 +74,8 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_sfu` | `false` | `true` betreibt den Sprachchat mit dem eigenen Medienknoten des Servers ([Sprachchat](#voice-chat)). Braucht `my_postgres` und `my_caddy` |
 | `my_sfu_public_ip` | die Adresse der Default-Route | Die öffentliche Adresse des Hosts, die der Medienknoten den Browsern nennt |
 | `my_prometheus` | `false` | `true` installiert Prometheus mit den Alarmregeln ([Überwachung](#monitoring)) |
+| `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` installiert den Exporter des Hosts, von PostgreSQL oder von Valkey, mit seinen Alarmregeln und seinem Dashboard. Jeder braucht `my_prometheus`, und die letzten beiden `my_postgres` bzw. `my_valkey` ([Überwachung](#monitoring)) |
+| `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` und seine Prüfsummen | Das Release des PostgreSQL-Exporters und die SHA-256 seines Archivs für `amd64` und `arm64` |
 | `my_otlp` | `false` | `true` installiert den OpenTelemetry Collector und sendet ihm die Traces ([Überwachung](#monitoring)) |
 | `my_otlp_endpoint`, `my_otlp_headers` | keiner | Wohin der Collector die Traces per OTLP/HTTP weiterleitet, und die Header dieser Anfragen. Bewahre die Header in Ansible Vault auf |
 | `my_grafana` | `false` | `true` installiert Grafana mit dem Dashboard und, mit `my_otlp`, Tempo. Braucht `my_prometheus` ([Überwachung](#monitoring)) |
@@ -109,7 +112,7 @@ my_config:
   tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
 ```
 
-<!-- source: caddy 36ca1422729a -->
+<!-- source: caddy faa0ba8bad82 -->
 ## Caddy
 
 Mit `my_caddy: true` installiert der Lauf Caddy aus [dessen apt-Repository](https://caddyserver.com/docs/install#debian-ubuntu-raspbian),
@@ -118,6 +121,13 @@ den Server weitergibt, wie es `compose.caddy.yaml` tut. Der Server lauscht dann 
 weitergeleiteten Client-Adresse nur vom Loopback aus (`trusted_proxies`). Wähle Caddy wegen dessen, worauf das eigene HTTPS des Servers
 verzichtet ([Im Vergleich zu Caddy](running.md#checks-and-running-it)); bei einem Upgrade antwortet Caddy weiter auf Port 443 mit
 der Wartungsseite des Servers.
+
+Nennt `media_origin` in `my_config` einen anderen Host, etwa `https://media.example.org` für ein
+[CDN vor den Medien](cdn.md), liefert Caddy auch diesen Host aus: Es gibt `/media/` an den Server weiter und antwortet auf
+jeden anderen Pfad mit `404`. Das CDN kann seine Anfragen dann mit diesem `Host` senden, wie es Cloudflare unterhalb des Enterprise-Tarifs tut.
+Caddy bezieht das Zertifikat dieses Hosts wie das von `host`, daher muss das CDN einfaches HTTP auf Port 80 an den Server weitergeben
+(bei Cloudflare lasse „Always Use HTTPS“ aus). Setze `my_caddy_media: false`, wenn etwas anderes als dieses Caddy
+den Medien-Host ausliefert.
 
 <!-- source: garage 21d56344d8d9 -->
 ## Garage
@@ -205,7 +215,7 @@ gibt die Ports an seinem Ende aus. Liegt der Host hinter NAT oder ist seine Defa
 Leeren der Räume durch den Medienknoten abdeckt ([Einen Knoten für ein Deployment leeren](voice.md#drain-a-node-for-a-deploy)).
 Wird `my_sfu` wieder ausgeschaltet, werden `my-worker` und `my-sfu` gestoppt und entfernt.
 
-<!-- source: monitoring 0cd3e38c91dd -->
+<!-- source: monitoring 049a7eb46c7c -->
 ## Überwachung
 
 Jeder Teil ist eine eigene Option, und jeder lauscht nur auf dem Loopback.
@@ -218,22 +228,20 @@ Jeder Teil ist eine eigene Option, und jeder lauscht nur auf dem Loopback.
   Prometheus liest sie von selbst neu, ohne Neustart.
   Prometheus liest außerdem deine eigenen Scrape-Konfigurationen aus `/etc/prometheus/scrape.d/*.yml` und Regeldateien aus
   `/etc/prometheus/rules.d/*.yml`, die die Rolle unangetastet lässt; ein Lauf schlägt fehl, wenn Prometheus eine davon ablehnen würde. Prometheus
-  liest sie beim Neustart (`sudo systemctl restart prometheus`). Für den node exporter, den du selbst installiert hast:
-
-  ```yaml
-  # /etc/prometheus/scrape.d/node.yml
-  scrape_configs:
-    - job_name: node
-      static_configs:
-        - targets: ["127.0.0.1:9100"]
-  ```
-
+  liest sie beim Neustart (`sudo systemctl restart prometheus`).
+- **`my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter: true`** installieren die Exporter des Hosts auf
+  `127.0.0.1:9100`, des PostgreSQL von `my_postgres` auf `127.0.0.1:9187` und des Valkey von `my_valkey` auf
+  `127.0.0.1:9121`. Prometheus fragt jeden unter seinem eigenen Job ab, `node`, `postgres` oder `valkey`, mit seinen Alarmregeln
+  ([Alarme](alerts.md#the-alerts)); eine eigene Scrape-Konfiguration in `scrape.d` mit demselben Job-Namen lässt den Lauf fehlschlagen. Der
+  Node Exporter und der Redis-Exporter kommen aus der Distribution, der PostgreSQL-Exporter aus seiner Release-Binärdatei. Er verbindet sich als
+  die Rolle `prometheus`, ein Mitglied von `pg_monitor`, und liest `pg_stat_statements`, das der Lauf in
+  `shared_preload_libraries` lädt, wobei PostgreSQL einmal neu gestartet wird, und in der Datenbank anlegt.
 - **`my_otlp: true`** installiert den OpenTelemetry Collector auf `127.0.0.1:4318` und setzt `traces_exporter = otlp`
   ([Traces](running.md#traces)). Mit `my_otlp_endpoint` leitet der Collector die Traces an diesen OTLP/HTTP-Endpunkt weiter,
   etwa einen Tracing-Dienst, mit `my_otlp_headers`. Erhöhe `traces_sample_ratio` in `my_config`, um mehr davon zu behalten.
 - **`my_grafana: true`** installiert Grafana aus [dessen apt-Repository](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)
   auf `127.0.0.1:3000`, mit Prometheus als Datenquelle und dem Dashboard von
-  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json). Mit `my_otlp` installiert es außerdem
+  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) sowie dem jedes Exporters. Mit `my_otlp` installiert es außerdem
   Tempo, das die Traces für `my_tempo_retention` aufbewahrt, als Trace-Datenquelle von Grafana. Registrierung und anonymer Zugriff
   sind aus; `my_grafana_admin_password` wird beim ersten Start von Grafana zum Passwort von `admin`, und spätere Änderungen
   brauchen `sudo grafana cli admin reset-admin-password`.

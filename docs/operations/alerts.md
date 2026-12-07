@@ -686,7 +686,7 @@ Prometheus cannot scrape the Valkey exporter, or the exporter cannot reach Valke
 **Check** `systemctl status valkey-server prometheus-redis-exporter` and `journalctl -u prometheus-redis-exporter`. When Valkey is down, the server's
 KV operations fail too ([MyAdapterErrors](#myadaptererrors)).
 
-**Fix** start what stopped. If the exporter is refused the socket, run the playbook again, which adds the user `prometheus` to the group `valkey`.
+**Fix** start what stopped. If the exporter is refused access to the socket, run the playbook again, which adds the user `prometheus` to the group `valkey`.
 
 ### MyValkeyMemoryNearMax
 

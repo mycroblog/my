@@ -56,7 +56,7 @@ service:
 
 当 `metrics_exporter = none` 时，`http request` 和 `job` 行还会携带适配器和数据库连接池的[系统指标](#system-metrics)。当请求或任务执行了队列、键值存储、流或 blob 操作时：`my.adapter.operations.total`、`my.adapter.errors.total`，以及 `my.adapter.errors`，即按 `my.adapter` 统计的错误（例如 `{"kv.valkey": 2}`）。`db.client.connection.usage`，即已用连接数与连接池最大值之比（如果它有最大值）。不为零时，还有 `my.db.client.connection.waits`、`db.client.connection.wait_time`（秒）和 `db.client.connection.timeouts`：它们是自该进程上一行以来的增量，因此各行之和就是该进程的总数。
 
-<!-- source: error-reports b70c69ddef24 -->
+<!-- source: error-reports 0228af7c33dd -->
 ### 错误报告
 
 [错误报告](error-reporting.md)指南介绍了在各个平台上到哪里查看这些行、“错误”页面、通知，以及如何把报告发送到错误追踪服务。
@@ -70,7 +70,7 @@ service:
 
 4xx 响应、任务重试、维护模式、失败的就绪检查、客户端已离开的请求，以及由其他服务器引起的失败不会上报；指标和其他日志行会覆盖它们。
 
-当请求的客户端离开时，服务器为该请求写的其他错误行会以 `INFO` 而不是 `ERROR` 写入，因为其中大多数只是说明请求被取消了。
+当请求的客户端离开时，服务器为该请求写的其他错误行会以 `INFO` 而不是 `WARN` 或 `ERROR` 写入，因为其中大多数只是说明请求被取消了。
 
 这一行采用 Google Cloud Error Reporting 读取的形式：在 Cloud Run 上，无需任何设置，报告就会作为错误分组显示在 Error Reporting 中。在其他平台上，它是一行普通的 JSON：
 
@@ -394,7 +394,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 健康检查（`/healthz`、`/readyz`、`/health/live`、`/health/ready`）不会被统计。任何标签都不包含远程域名、账号、URL 或客户端 IP。`my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances` 和 `my.billing.import.failing` 是整个实例的值：每个进程都从保存在键值存储中的同一份快照报告相同的值。
 
-<!-- source: system-metrics 973069859f11 -->
+<!-- source: system-metrics a978cfca0721 -->
 ### 系统指标
 
 关于进程、Go 运行时以及与资源的连接的指标，通过同一个 `metrics_exporter` 导出。容器的 CPU、内存、实例数和入站请求交给平台的指标；这些指标覆盖的是平台看不到的进程内部的饱和情况。不要用它们来触发扩缩容；请把它们用于告警和估算实例数上限。
@@ -413,7 +413,8 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 | `db.client.connection.count` | Gauge | `db.client.connection.pool.name`（`postgres` / `sqlite`）、`db.client.connection.state`（`idle` / `used`） |
 | `db.client.connection.max` | Gauge | `db.client.connection.pool.name` |
 | `db.client.connection.wait_time`、`my.db.client.connection.waits`、`db.client.connection.timeouts` | Observable Counter（自启动以来的总计；秒或次数） | `db.client.connection.pool.name`。`timeouts` 仅适用于 PostgreSQL |
-| `my.adapter.operation.duration` | Histogram，秒 | `my.adapter`（`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs`）、`my.operation`、`my.outcome`（`success` / `error`） |
+| `my.adapter.operation.duration` | Histogram，秒 | `my.adapter`（`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs` / `blob.s3` / `blob.gcs`）、`my.operation`、`my.outcome`（`success` / `error`）。边界值最大到 5 分钟 |
+| `my.adapter.operation.size` | Histogram，字节 | 同 `my.adapter.operation.duration`，针对成功的 blob `put` 和找到了 blob 的 `get`：blob 的大小。把 `my_adapter_operation_duration_seconds_sum` 的速率除以 `my_adapter_operation_size_bytes_sum` 的速率（两者都带 `my_operation="put",my_outcome="success"`），就能读出 blob 存储每字节所需的秒数；`get` 只衡量直到可以读取 blob 为止的时间 |
 | `my.adapter.connections` | UpDownCounter | `my.adapter`（`valkey` 连接，以及 `stream.<stream>` 订阅者） |
 | `my.adapter.reconnects` | Counter | `my.adapter` |
 | `http.client.request.duration` | Histogram，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防护拒绝） |
@@ -433,7 +434,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 `GOMEMLIMIT` 是由运营者设置的 Go 运行时环境变量；应用程序不会自行选择它。如果不设置，Go 会以默认值（无上限）运行，堆在接近容器内存上限时也不会积极回收。在有容器内存上限时，请把它设置为该上限的 90% 左右（例如 512 MiB 的容器设置 `GOMEMLIMIT=460MiB`）。OpenTofu 模块会根据每个服务的大小这样设置它。不要设置 `GOMAXPROCS`：Go 的默认值会跟随容器的 CPU 上限。
 
-<!-- source: traces 9c11f8b1c990 -->
+<!-- source: traces b94f1e05fbe7 -->
 ## 追踪
 
 设置 `traces_exporter`（默认 `none`）用于导出分布式追踪。相关设置见[配置参考](../reference/configuration.md)。
@@ -446,8 +447,11 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 | 查询（客户端） | sqlc 的查询名（例如 `InsertJobs`；否则为 SQL 的第一个词，例如 `BEGIN`） | `db.system.name`、`db.operation.name` |
 | 投递（`my.delivery`） | `my.delivery` | `activity.type`、`my.outcome` |
 | 出站 HTTP（客户端） | `<method>` | `http.request.method`、`server.address`（仅目标主机名）、`http.response.status_code`。4xx 或 5xx 视为失败 |
+| 队列、键值、流和 blob 操作（客户端） | `<my.adapter> <my.operation>`（例如 `blob.s3 put`） | `my.adapter`、`my.operation` |
+| 插件调用（客户端） | 过程（例如 `my.media.v1.MediaService/Process`） | `my.plugin.kind`。失败时其 Connect 代码作为 `error.type` |
+| 后台工作 | `my.queue.poll`（它所领取任务的 `my.job.type`）、`my.queue.schedule`、`my.metrics.collect`、`my.stream.heartbeat`、`my.diagnostics.flush`、`my.readiness`、`my.instance.verify_domains`、`my.startup`（域名验证完成后的准备工作） | 不由任何请求或任务运行的工作的查询的根 |
 
-失败的 span 带有 `error.type`（例如 `timeout` 这样取值有限的名称，或状态码）。属性中从不包含账号、帖子或任务的 ID、URL、路径或查询、客户端 IP、User-Agent 值、SQL 文本或错误字符串。`server.address` 会把远程服务器的主机名留在接收端，因此由你决定接收端保留它们多久、谁可以查看。健康检查和被 `origin_secret` 拒绝的请求不会创建 span。
+失败的 span 带有 `error.type`（例如 `timeout` 这样取值有限的名称，或状态码）。属性中从不包含账号、帖子或任务的 ID、URL、路径或查询、客户端 IP、User-Agent 值、SQL 文本或错误字符串。`server.address` 会把远程服务器的主机名留在接收端，因此由你决定接收端保留它们多久、谁可以查看。健康检查（它们的就绪检查 `my.readiness` 除外）和被 `origin_secret` 拒绝的请求不会创建 span。
 
 - 任务执行不是把它加入队列的 span（通常是 HTTP 请求）的子 span。它是一条**新追踪的根**，并带有指向加入队列的 span 的链接。在查看器中，请从请求的追踪沿着链接查看。
 - 只有当连接方位于 `trusted_proxies` 中，并且在使用 [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn) 时请求带有该密钥，传入的 `traceparent` 才会成为父级。否则它会被丢弃，并开始一条新追踪。`tracestate` 总是被丢弃。出站 HTTP（联邦、WebFinger、媒体、Web Push 等）不携带 `traceparent`。
@@ -680,7 +684,7 @@ max by (my_job_type) (my_queue_oldest_ready_age_seconds) > 1800
 
 **排序键**依然有效：由数据库决定什么可以运行。同一键的任务可能位于不同的队列，但停滞的队列也会延迟其键下较晚的任务。
 
-<!-- source: health-checks e268d13fe7f2 -->
+<!-- source: health-checks 570a77196796 -->
 ## 健康检查
 
 | 路径 | 类型 | 何时返回 200 |
@@ -693,7 +697,7 @@ max by (my_job_type) (my_queue_oldest_ready_age_seconds) > 1800
 - 其中任何一个返回 200 时，响应体为 `{"status":"ok"}`。
 - `/readyz` 在每次请求时都检查数据库，并发的请求共用一次检查。
 - `/api/v1/instance/health` 在健康时返回 200 和 `{"status":"ok","checked_at":"<RFC 3339>"}`，失败时返回 503 和 `{"status":"unavailable","checked_at":...}`（`Cache-Control: no-store`）。无论被监控或请求得多频繁，每个进程每分钟最多访问一次数据库，并且它既不查看访问令牌，也不受速率限制约束。请把可用性监控指向这个端点，而不是探针（`/readyz` 或 `/health/ready`）。关于各服务的设置、监控间隔和成本，以及如何处理维护，参见[可用性监控指南](monitoring.md)。
-- 这三个端点在访问日志中都以 Debug 级别记录，并且不创建追踪 span。
+- 这三个端点在访问日志中都以 Debug 级别记录，并且不创建请求 span；就绪检查是一个 `my.readiness` span。
 - 就绪条件不满足时，响应为 503，响应体为 RFC 9457 的 `application/problem+json`。其 `title` 会根据 `Accept-Language` 进行翻译，且不包含任何内部细节。原因（连接错误，或缺失的表名）会写入日志。
 - 单次就绪检查在 3 秒后中止。
 - 就绪还要求数据库中保存着已配置的 `host` 和 `account_domain`，或者进程能够记录它们。

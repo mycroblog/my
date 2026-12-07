@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables f4b0ba4c979b -->
+<!-- source: variables 42bd35247f49 -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -48,6 +48,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_config` | `{}` | [配置参考](../reference/configuration.md)中除机密之外的设置，按其键名给出，例如 `tls_acme_agree_terms: true`。它们会覆盖 playbook 自己的设置 |
 | `my_secrets` | `{}` | 机密设置，按其键名给出，例如 `mail_smtp_password` 或 `vapid_private_key`。每一项都写入一个只有服务的用户能读取的文件，由 `MY_<KEY>_FILE` 指定。请把它们保存在 Ansible Vault 中 |
 | `my_caddy` | `false` | `true` 会在服务器前面放置 Caddy（[Caddy](#caddy)） |
+| `my_caddy_media` | `true` | 配合 `my_caddy`：当 `media_origin` 的主机不是 `my_host` 时，也在该主机上提供 `/media/`（[Caddy](#caddy)）。`false` 会把该主机留给其他程序 |
 | `my_garage` | `false` | `true` 会把媒体保存在主机上 Garage 的一个存储桶中（[Garage](#garage)） |
 | `my_garage_rpc_secret`, `my_garage_secret_key` | 无 | 配合 `my_garage`：各为 64 位十六进制数字（`openssl rand -hex 32`）。请把它们保存在 Ansible Vault 中 |
 | `my_garage_admin_token` | 无 | 配合 `my_garage`：Garage 管理 API 的令牌（`openssl rand -base64 32`）。请把它保存在 Ansible Vault 中 |
@@ -64,6 +65,8 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_sfu` | `false` | `true` 会用服务器自己的媒体节点运行语音聊天（[语音聊天](#voice-chat)）。需要 `my_postgres` 和 `my_caddy` |
 | `my_sfu_public_ip` | 默认路由的地址 | 主机的公网地址，媒体节点会把它提供给浏览器 |
 | `my_prometheus` | `false` | `true` 会安装带告警规则的 Prometheus（[监控](#monitoring)） |
+| `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` 会安装主机、PostgreSQL 或 Valkey 的 exporter，并带上它的告警规则和仪表板。每一个都需要 `my_prometheus`，后两个还分别需要 `my_postgres` 或 `my_valkey`（[监控](#monitoring)） |
+| `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` 及其校验和 | PostgreSQL exporter 的版本，以及它的归档文件在 `amd64` 和 `arm64` 上的 SHA-256 |
 | `my_otlp` | `false` | `true` 会安装 OpenTelemetry Collector，并把追踪数据发送给它（[监控](#monitoring)） |
 | `my_otlp_endpoint`, `my_otlp_headers` | 无 | Collector 通过 OTLP/HTTP 转发追踪数据的目标，以及这些请求的请求头。请把请求头保存在 Ansible Vault 中 |
 | `my_grafana` | `false` | `true` 会安装带仪表板的 Grafana，配合 `my_otlp` 时还会安装 Tempo。需要 `my_prometheus`（[监控](#monitoring)） |
@@ -97,10 +100,12 @@ my_config:
   tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
 ```
 
-<!-- source: caddy 36ca1422729a -->
+<!-- source: caddy faa0ba8bad82 -->
 ## Caddy
 
 设置 `my_caddy: true` 后，运行会从[它的 apt 仓库](https://caddyserver.com/docs/install#debian-ubuntu-raspbian)安装 Caddy。Caddy 在 80 和 443 端口上提供 `host`，证书由它自己获取和续期，并把每个请求传给服务器，就像 `compose.caddy.yaml` 所做的那样。此时服务器监听 `127.0.0.1:8080`，`tls = off`，并且只信任来自回环地址的转发客户端地址（`trusted_proxies`）。如果需要服务器自己的 HTTPS 所不具备的功能，请选择 Caddy（[与 Caddy 的比较](running.md#checks-and-running-it)）；升级期间，Caddy 会继续在 443 端口上应答，并显示服务器的维护页面。
+
+当 `my_config` 中的 `media_origin` 指向另一个主机时，例如用于[媒体前面的 CDN](cdn.md) 的 `https://media.example.org`，Caddy 也会提供该主机：它把 `/media/` 传给服务器，并对其他所有路径应答 `404`。这样 CDN 就可以带着该 `Host` 发送请求，就像 Cloudflare 在企业版以下的套餐中所做的那样。Caddy 获取该主机证书的方式与获取 `host` 的证书相同，因此 CDN 必须把 80 端口上的明文 HTTP 传给服务器（在 Cloudflare 上，请关闭“Always Use HTTPS”）。当提供媒体主机的不是这个 Caddy 时，请设置 `my_caddy_media: false`。
 
 <!-- source: garage 21d56344d8d9 -->
 ## Garage
@@ -152,24 +157,16 @@ my_config:
 
 除了 80 和 443，还要向互联网开放 UDP 7882 和 TCP 7881（`voice_sfu_udp_port` 和 `voice_sfu_tcp_port`）；运行结束时会打印这些端口。当主机在 NAT 之后，或者它的默认路由不是它的公网地址时，请设置 `my_sfu_public_ip`。升级会让三个服务都进入维护模式，每个服务有 35 秒的时间停止，足以让媒体节点把它的房间排空（[为部署排空一个节点](voice.md#drain-a-node-for-a-deploy)）。再次关闭 `my_sfu` 会停止并移除 `my-worker` 和 `my-sfu`。
 
-<!-- source: monitoring 0cd3e38c91dd -->
+<!-- source: monitoring 049a7eb46c7c -->
 ## 监控
 
 每个部分都是各自独立的选项，并且都只监听回环地址。
 
 - **`my_prometheus: true`** 会从发行版安装 Prometheus，监听 `127.0.0.1:9090`，设置 `metrics_exporter = prometheus`，并以任务名 `my` 抓取 `my` 的每个服务，告警规则取自该版本标签下的 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)（[告警](alerts.md)）。Prometheus 和 Grafana 会显示正在触发的告警。要把告警送达相关的人，请自己运行 Alertmanager，并把它写进 `/etc/prometheus/alertmanagers.d/*.yml` 中的文件，例如 `- targets: ["127.0.0.1:9093"]`；Prometheus 会自行重新读取，无需重启。
-  Prometheus 还会从 `/etc/prometheus/scrape.d/*.yml` 读取你自己的抓取配置，从 `/etc/prometheus/rules.d/*.yml` 读取规则文件，角色不会改动它们；如果 Prometheus 会拒绝其中某个文件，运行就会失败。Prometheus 在重启时（`sudo systemctl restart prometheus`）读取它们。以你自己安装的 node exporter 为例：
-
-  ```yaml
-  # /etc/prometheus/scrape.d/node.yml
-  scrape_configs:
-    - job_name: node
-      static_configs:
-        - targets: ["127.0.0.1:9100"]
-  ```
-
+  Prometheus 还会从 `/etc/prometheus/scrape.d/*.yml` 读取你自己的抓取配置，从 `/etc/prometheus/rules.d/*.yml` 读取规则文件，角色不会改动它们；如果 Prometheus 会拒绝其中某个文件，运行就会失败。Prometheus 在重启时（`sudo systemctl restart prometheus`）读取它们。
+- **`my_node_exporter`、`my_postgres_exporter`、`my_valkey_exporter: true`** 会分别安装主机的 exporter（监听 `127.0.0.1:9100`）、`my_postgres` 的 PostgreSQL 的 exporter（监听 `127.0.0.1:9187`）和 `my_valkey` 的 Valkey 的 exporter（监听 `127.0.0.1:9121`）。Prometheus 以各自的任务名 `node`、`postgres` 或 `valkey` 抓取它们，并带上它们的告警规则（[告警](alerts.md#the-alerts)）；如果你在 `scrape.d` 中自己的抓取配置使用了相同的任务名，运行就会失败。node 和 Redis 的 exporter 来自发行版，PostgreSQL 的 exporter 来自它的发布版二进制文件。它以角色 `prometheus` 连接，该角色是 `pg_monitor` 的成员，并读取 `pg_stat_statements`；运行会把它加载到 `shared_preload_libraries` 中（因此会重启一次 PostgreSQL），并在数据库中创建它。
 - **`my_otlp: true`** 会安装监听 `127.0.0.1:4318` 的 OpenTelemetry Collector，并设置 `traces_exporter = otlp`（[追踪](running.md#traces)）。设置了 `my_otlp_endpoint` 时，Collector 会带着 `my_otlp_headers` 把追踪数据转发到该 OTLP/HTTP 端点，例如某个追踪服务。如果想保留更多追踪数据，请在 `my_config` 中调高 `traces_sample_ratio`。
-- **`my_grafana: true`** 会从[它的 apt 仓库](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)安装 Grafana，监听 `127.0.0.1:3000`，以 Prometheus 为数据源，并带有 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) 的仪表板。同时设置了 `my_otlp` 时，还会安装 Tempo，它按 `my_tempo_retention` 保留追踪数据，作为 Grafana 的追踪数据源。注册和匿名访问都是关闭的；`my_grafana_admin_password` 会在 Grafana 首次启动时成为 `admin` 的密码，之后要更改需要 `sudo grafana cli admin reset-admin-password`。
+- **`my_grafana: true`** 会从[它的 apt 仓库](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)安装 Grafana，监听 `127.0.0.1:3000`，以 Prometheus 为数据源，并带有 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) 的仪表板，以及每个 exporter 的仪表板。同时设置了 `my_otlp` 时，还会安装 Tempo，它按 `my_tempo_retention` 保留追踪数据，作为 Grafana 的追踪数据源。注册和匿名访问都是关闭的；`my_grafana_admin_password` 会在 Grafana 首次启动时成为 `admin` 的密码，之后要更改需要 `sudo grafana cli admin reset-admin-password`。
 
 请通过 SSH 隧道访问 Grafana：`ssh -L 3000:127.0.0.1:3000 social.example`，然后打开 `http://localhost:3000`。设置了 `my_caddy` 和 `my_grafana_path: /grafana` 时，Caddy 会改为在 `https://social.example/grafana/` 提供它，此时保护它的只有它自己的登录。
 

@@ -78,7 +78,7 @@ HTTP リクエストとジョブの実行は、それぞれ終わったときに
 プールに上限があるときは、上限に対する使用中の接続である `db.client.connection.usage` です。0 でないときは、`my.db.client.connection.waits`、`db.client.connection.wait_time` (秒)、`db.client.connection.timeouts` で、
 そのプロセスの前の行からの増分なので、行をまたいで合計すればプロセス全体の値になります。
 
-<!-- source: error-reports b70c69ddef24 -->
+<!-- source: error-reports 0228af7c33dd -->
 ### エラーの報告
 
 各プラットフォームでこれらの行をどこで読むか、「エラー」画面、通知、エラートラッカーへの送信は、[エラーの報告](error-reporting.md)のガイドで説明しています。
@@ -92,7 +92,7 @@ HTTP リクエストとジョブの実行は、それぞれ終わったときに
 
 4xx レスポンス、ジョブの再試行、メンテナンスモード、readiness チェックの失敗、クライアントが去ったリクエスト、ほかのサーバーが原因の失敗は報告しません。これらはメトリクスとほかのログ行で扱います。
 
-リクエストのクライアントが去ったとき、そのリクエストについてサーバーが出すほかのエラー行は、`ERROR` ではなく `INFO` で書かれます。そのほとんどは、リクエストが取り消されたことを伝えるだけだからです。
+リクエストのクライアントが去ったとき、そのリクエストについてサーバーが出すほかのエラー行は、`WARN` や `ERROR` ではなく `INFO` で書かれます。そのほとんどは、リクエストが取り消されたことを伝えるだけだからです。
 
 この行は Google Cloud Error Reporting が読む形です。Cloud Run では、設定なしで報告が Error Reporting にエラーとしてまとめて表示されます。ほかのプラットフォームでは、ただの JSON の行です。
 
@@ -445,7 +445,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 ヘルスチェック (`/healthz`、`/readyz`、`/health/live`、`/health/ready`) は計測しません。リモートのドメイン、アカウント、URL、クライアントの IP を含むラベルはありません。
 `my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances`、`my.billing.import.failing` はインスタンス全体の値です。どのプロセスも、キーバリューストアに保存された 1 つのスナップショットから同じ値を報告します。
 
-<!-- source: system-metrics 973069859f11 -->
+<!-- source: system-metrics a978cfca0721 -->
 ### システムのメトリクス
 
 プロセス、Go のランタイム、リソースへの接続についてのメトリクスも、同じ `metrics_exporter` で出力します。
@@ -466,7 +466,8 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `db.client.connection.count` | ゲージ | `db.client.connection.pool.name` (`postgres` / `sqlite`)、`db.client.connection.state` (`idle` / `used`) |
 | `db.client.connection.max` | ゲージ | `db.client.connection.pool.name` |
 | `db.client.connection.wait_time`、`my.db.client.connection.waits`、`db.client.connection.timeouts` | Observable Counter (起動からの合計。秒または回数) | `db.client.connection.pool.name`。`timeouts` は PostgreSQL だけです |
-| `my.adapter.operation.duration` | ヒストグラム、秒 | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs`)、`my.operation`、`my.outcome` (`success` / `error`) |
+| `my.adapter.operation.duration` | ヒストグラム、秒 | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs` / `blob.s3` / `blob.gcs`)、`my.operation`、`my.outcome` (`success` / `error`)。境界値は最大 5 分までです |
+| `my.adapter.operation.size` | ヒストグラム、バイト | `my.adapter.operation.duration` と同じ。成功したブロブの `put` と、ブロブが見つかった `get` について、そのブロブのサイズです。`my_adapter_operation_duration_seconds_sum` の変化率を `my_adapter_operation_size_bytes_sum` の変化率で割ると (どちらも `my_operation="put",my_outcome="success"` で)、ブロブストアの 1 バイトあたりの秒数が読めます。`get` が測るのは、ブロブを読めるようになるまでの時間だけです |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (`valkey` の接続と、`stream.<stream>` の購読者) |
 | `my.adapter.reconnects` | カウンター | `my.adapter` |
 | `http.client.request.duration` | ヒストグラム、秒 | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`)、`http.request.method`、`my.http.status_class` (`2xx` など)、`error.type` (`forbidden_destination` は SSRF ガードによる拒否) |
@@ -490,7 +491,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 コンテナにメモリの上限があるときは、その上限の 90% ほどに設定してください (たとえば 512 MiB のコンテナなら `GOMEMLIMIT=460MiB`)。OpenTofu のモジュールは、サービスごとにそのサイズから設定します。
 `GOMAXPROCS` は設定しないでください。Go の既定値がコンテナの CPU の上限に従います。
 
-<!-- source: traces 9c11f8b1c990 -->
+<!-- source: traces b94f1e05fbe7 -->
 ## トレース
 
 設定 `traces_exporter` (既定値 `none`) で、分散トレースを出力します。関連する設定は[設定リファレンス](../reference/configuration.md)にあります。
@@ -503,9 +504,12 @@ sha256sum --ignore-missing -c SHA256SUMS
 | クエリ (クライアント) | sqlc のクエリ名 (`InsertJobs` など。それ以外は `BEGIN` など SQL の最初の単語) | `db.system.name`、`db.operation.name` |
 | 配送 (`my.delivery`) | `my.delivery` | `activity.type`、`my.outcome` |
 | 外向きの HTTP (クライアント) | `<method>` | `http.request.method`、`server.address` (送り先のホスト名だけ)、`http.response.status_code`。4xx と 5xx は失敗です |
+| キュー、キーバリュー、ストリーム、ブロブの操作 (クライアント) | `<my.adapter> <my.operation>` (`blob.s3 put` など) | `my.adapter`、`my.operation` |
+| プラグインの呼び出し (クライアント) | プロシージャ (`my.media.v1.MediaService/Process` など) | `my.plugin.kind`。失敗には Connect のコードが `error.type` として付きます |
+| バックグラウンドの処理 | `my.queue.poll` (取得したジョブの `my.job.type`)、`my.queue.schedule`、`my.metrics.collect`、`my.stream.heartbeat`、`my.diagnostics.flush`、`my.readiness`、`my.instance.verify_domains`、`my.startup` (ドメインの検証後の準備) | リクエストもジョブも実行しない処理のクエリのルート |
 
 失敗したスパンには `error.type` (`timeout` のような有限の名前、またはステータスコード) があります。属性には、アカウント・投稿・ジョブの ID、URL、パスやクエリ、クライアントの IP、User-Agent の値、SQL の文、エラーの文字列は決して含まれません。
-`server.address` によってリモートのサーバーのホスト名が受信側に残るので、受信側がそれをどれだけの期間保存し、誰が見られるかはあなたが決めます。ヘルスチェックと、`origin_secret` で拒否したリクエストはスパンを作りません。
+`server.address` によってリモートのサーバーのホスト名が受信側に残るので、受信側がそれをどれだけの期間保存し、誰が見られるかはあなたが決めます。ヘルスチェック (readiness のチェックである `my.readiness` を除く) と、`origin_secret` で拒否したリクエストはスパンを作りません。
 
 - ジョブの実行は、それをキューに入れたスパン (ふつうは HTTP リクエスト) の子ではありません。キューに入れたスパンへのリンクを持つ、**新しいトレースのルート**です。ビューアーでは、リクエストのトレースからリンクをたどってください。
 - 受け取った `traceparent` が親になるのは、接続してきた相手が `trusted_proxies` に含まれ、さらに [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn) を使うならリクエストがそのシークレットを持っているときだけです。そうでなければ捨てて、新しいトレースを始めます。`tracestate` は常に捨てます。外向きの HTTP (連合、WebFinger、メディア、Web Push など) には `traceparent` を付けません。
@@ -777,7 +781,7 @@ tick が必要なのは既定のキューだけです。
 3. キューを取り除くには、まずすべての場所で振り分けからそのキューを外し、空になるのを待ってから削除します。削除したキューにある通知は失われますが、ジョブは失われません。ジョブが期限から 2 分たつと、掃き出しがもう一度通知します。
    Cloud Tasks のタスクは 30 日先までのジョブの通知を保持できるので、待つ期間より後に期限が来るジョブは、その時が来たときに掃き出しが通知するだけです。
 
-<!-- source: health-checks e268d13fe7f2 -->
+<!-- source: health-checks 570a77196796 -->
 ## ヘルスチェック
 
 | パス | 種類 | 200 を返すとき |
@@ -792,7 +796,7 @@ tick が必要なのは既定のキューだけです。
 - `/api/v1/instance/health` は、正常なら 200 と `{"status":"ok","checked_at":"<RFC 3339>"}` を、失敗なら 503 と `{"status":"unavailable","checked_at":...}` を返します (`Cache-Control: no-store`)。
   どれだけ頻繁に監視されたり要求されたりしても、各プロセスがデータベースに触れるのは最大で 1 分に 1 回で、アクセストークンもレート制限も見ません。死活監視はプローブ (`/readyz` や `/health/ready`) ではなく、このエンドポイントに向けてください。
   サービスごとの設定、監視の間隔と費用、メンテナンスの扱いは、[死活監視のガイド](monitoring.md)を参照してください。
-- 3 つとも、アクセスログには Debug レベルで書き、トレースのスパンは作りません。
+- 3 つとも、アクセスログには Debug レベルで書き、リクエストのスパンは作りません。readiness のチェックは `my.readiness` のスパンになります。
 - readiness を満たさないときは、RFC 9457 の `application/problem+json` の本文を持つ 503 を返します。
   その `title` は `Accept-Language` に従って翻訳され、内部の詳細は含みません。原因 (接続のエラーや、ないテーブルの名前) はログに出ます。
 - 1 回の readiness の確認は 3 秒で打ち切ります。

@@ -57,7 +57,7 @@ service:
 使用 `metrics_exporter = none` 時，`http request` 和 `job` 行還會帶有轉接器和資料庫連線池的[系統指標](#system-metrics)。
 當請求或任務執行了佇列、鍵值、串流或 blob 操作時：`my.adapter.operations.total`、`my.adapter.errors.total`，以及 `my.adapter.errors`，也就是依 `my.adapter` 分類的錯誤（例如 `{"kv.valkey": 2}`）。`db.client.connection.usage`，也就是已使用的連線數除以連線池的上限（有上限時）。不為零時，還有 `my.db.client.connection.waits`、`db.client.connection.wait_time`（秒）和 `db.client.connection.timeouts`：它們是自該程序上一行以來的增加量，因此各行的總和就是該程序的總數。
 
-<!-- source: error-reports b70c69ddef24 -->
+<!-- source: error-reports 0228af7c33dd -->
 ### 錯誤回報
 
 [錯誤回報](error-reporting.md)指南說明在各平台上去哪裡閱讀這些行、「錯誤」畫面、通知，以及把回報傳送到錯誤追蹤服務。
@@ -71,7 +71,7 @@ service:
 
 4xx 回應、任務重試、維護模式、失敗的就緒檢查、用戶端已離開的請求，以及由其他伺服器造成的失敗都不會回報；指標和其他日誌行涵蓋了這些情況。
 
-當請求的用戶端離開時，伺服器針對該請求的其他錯誤行會以 `INFO` 而不是 `ERROR` 寫入，因為它們大多只是表示請求已被取消。
+當請求的用戶端離開時，伺服器針對該請求的其他錯誤行會以 `INFO` 而不是 `WARN` 或 `ERROR` 寫入，因為它們大多只是表示請求已被取消。
 
 這一行採用 Google Cloud Error Reporting 讀取的格式：在 Cloud Run 上，回報會在不做任何設定的情況下出現在 Error Reporting 中，並依錯誤分組。在其他平台上，它是一般的 JSON 行：
 
@@ -396,7 +396,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 健康檢查（`/healthz`、`/readyz`、`/health/live`、`/health/ready`）不會被量測。任何標籤都不包含遠端網域、帳號、URL 或用戶端 IP。`my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances` 和 `my.billing.import.failing` 是整個實例的值：每個程序都會從保存在鍵值儲存中的同一份快照回報相同的值。
 
-<!-- source: system-metrics 973069859f11 -->
+<!-- source: system-metrics a978cfca0721 -->
 ### 系統指標
 
 關於程序、Go 執行階段以及與資源之連線的指標，會透過同一個 `metrics_exporter` 匯出。容器的 CPU、記憶體、執行個體數和輸入請求交給平台的指標；這些指標涵蓋的是平台看不到的程序內部飽和狀態。不要用它們來觸發擴展；請把它們用於警示和估算執行個體數上限。
@@ -415,7 +415,8 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `db.client.connection.count` | 量測計 | `db.client.connection.pool.name`（`postgres` / `sqlite`）、`db.client.connection.state`（`idle` / `used`） |
 | `db.client.connection.max` | 量測計 | `db.client.connection.pool.name` |
 | `db.client.connection.wait_time`、`my.db.client.connection.waits`、`db.client.connection.timeouts` | Observable Counter（自啟動以來的總計；秒或次數） | `db.client.connection.pool.name`。`timeouts` 僅限 PostgreSQL |
-| `my.adapter.operation.duration` | 直方圖，秒 | `my.adapter`（`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs`）、`my.operation`、`my.outcome`（`success` / `error`） |
+| `my.adapter.operation.duration` | 直方圖，秒 | `my.adapter`（`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs` / `blob.s3` / `blob.gcs`）、`my.operation`、`my.outcome`（`success` / `error`）。上限最高到 5 分鐘 |
+| `my.adapter.operation.size` | 直方圖，位元組 | 與 `my.adapter.operation.duration` 相同，對象是成功的 blob `put` 和找到 blob 的 `get`：blob 的大小。把 `my_adapter_operation_duration_seconds_sum` 的速率除以 `my_adapter_operation_size_bytes_sum` 的速率（兩者都帶 `my_operation="put",my_outcome="success"`），即可得到 blob 儲存每位元組所需的秒數；`get` 只量測到 blob 可以讀取為止的時間 |
 | `my.adapter.connections` | UpDownCounter | `my.adapter`（`valkey` 連線，以及 `stream.<stream>` 訂閱者） |
 | `my.adapter.reconnects` | 計數器 | `my.adapter` |
 | `http.client.request.duration` | 直方圖，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防護拒絕） |
@@ -426,7 +427,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 - Go 執行階段指標（`go.*`）只由 `prometheus` 和 `otlp` 匯出。使用 `emf` 時，定期的快照任務會寫入程序和連線池的量測計與 Observable Counter。
 - 連線池等待和 CPU 時間是 Observable Counter：連線池和核心會保存自啟動以來的總計，並在收集時讀取。在 Prometheus 中它們是 `_total` 計數器（例如 `process_cpu_time_seconds_total`），在 OTLP 中是單調遞增的總和，你可以用 PromQL 的 `rate()` 查看其增長。`emf` 沒有總計型的計數器，所以它會寫入自上次寫入以來的增加量（用 CloudWatch 的 Sum 統計值加總）。
-- 佇列的 `claim` 只在取得任務或失敗時才會量測。等待中的任務程序的輪詢不會記錄任何東西。
+- 佇列的 `claim` 只在取得任務或失敗時才會量測。等待中的 worker 的輪詢不會記錄任何東西。
 - `db.client.connection.pending_requests` 不會匯出：pgx 和 `database/sql` 的統計資料不會回報有多少請求在等待，所以改以等待的次數和時間代替。
 - 請針對 `go.memory.used` 的總和與 `go.memory.limit` 的比率，以及 `db.client.connection.wait_time` 的增長（表示已達連線池上限）設定警示。
 
@@ -435,7 +436,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 `GOMEMLIMIT` 是由營運者設定的 Go 執行階段環境變數；應用程式不會自行決定。沒有設定時，Go 以其預設值（無上限）執行，堆積在接近容器記憶體上限時也不會積極回收。有容器記憶體上限時，請把它設為該上限的約 90%（例如 512 MiB 的容器設為 `GOMEMLIMIT=460MiB`）。OpenTofu 模組會依每個服務的大小，為它如此設定。不要設定 `GOMAXPROCS`：Go 的預設值會依循容器的 CPU 上限。
 
-<!-- source: traces 9c11f8b1c990 -->
+<!-- source: traces b94f1e05fbe7 -->
 ## 追蹤
 
 設定 `traces_exporter`（預設 `none`）會匯出分散式追蹤。相關設定請參閱[設定參考](../reference/configuration.md)。
@@ -448,10 +449,13 @@ sha256sum --ignore-missing -c SHA256SUMS
 | 查詢（用戶端） | sqlc 的查詢名稱（例如 `InsertJobs`；否則為 SQL 的第一個字，例如 `BEGIN`） | `db.system.name`、`db.operation.name` |
 | 傳送（`my.delivery`） | `my.delivery` | `activity.type`、`my.outcome` |
 | 對外 HTTP（用戶端） | `<method>` | `http.request.method`、`server.address`（只有目的地的主機名稱）、`http.response.status_code`。4xx 或 5xx 視為失敗 |
+| 佇列、鍵值、串流與 blob 操作（用戶端） | `<my.adapter> <my.operation>`（例如 `blob.s3 put`） | `my.adapter`、`my.operation` |
+| 外掛呼叫（用戶端） | 程序（例如 `my.media.v1.MediaService/Process`） | `my.plugin.kind`。失敗時以其 Connect 代碼作為 `error.type` |
+| 背景工作 | `my.queue.poll`（它所領取任務的 `my.job.type`）、`my.queue.schedule`、`my.metrics.collect`、`my.stream.heartbeat`、`my.diagnostics.flush`、`my.readiness`、`my.instance.verify_domains`、`my.startup`（網域驗證後的準備工作） | 不由任何請求或任務執行的工作，其查詢的根 |
 
-失敗的 span 帶有 `error.type`（例如 `timeout` 這類有限的名稱，或狀態碼）。屬性絕不包含帳號、貼文或任務的 ID、URL、路徑或查詢、用戶端 IP、User-Agent 的值、SQL 文字或錯誤字串。`server.address` 會把遠端伺服器的主機名稱留在接收端，所以由你決定接收端要保存它們多久，以及誰可以檢視。健康檢查和被 `origin_secret` 拒絕的請求不會建立 span。
+失敗的 span 帶有 `error.type`（例如 `timeout` 這類有限的名稱，或狀態碼）。屬性絕不包含帳號、貼文或任務的 ID、URL、路徑或查詢、用戶端 IP、User-Agent 的值、SQL 文字或錯誤字串。`server.address` 會把遠端伺服器的主機名稱留在接收端，所以由你決定接收端要保存它們多久，以及誰可以檢視。健康檢查（它們的就緒檢查 `my.readiness` 除外）和被 `origin_secret` 拒絕的請求不會建立 span。
 
-- 任務執行不是把它放入佇列的 span（通常是 HTTP 請求）的子項。它是 **新追蹤的根**，並帶有指向放入佇列之 span 的連結。在檢視器中，請從請求的追蹤沿著連結查看。
+- 任務執行不是把它放入佇列的 span（通常是 HTTP 請求）的子項。它是**新追蹤的根**，並帶有指向放入佇列之 span 的連結。在檢視器中，請從請求的追蹤沿著連結查看。
 - 只有在連線的對象位於 `trusted_proxies` 中，而且（使用 [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn) 時）請求帶有該密鑰時，傳入的 `traceparent` 才會成為父項。否則它會被捨棄，並開始新的追蹤。`tracestate` 一律會被捨棄。對外的 HTTP（聯邦、WebFinger、媒體、Web Push 等）不帶 `traceparent`。
 - 取樣：如果請求來自受信任代理的父項已被記錄，或任務的連結目標已被記錄，該請求或任務就會被記錄；否則以 `traces_sample_ratio`（預設 0.01）的比率記錄。降低比率絕不會讓延續已記錄請求的任務缺少它們的追蹤。
 
@@ -683,7 +687,7 @@ max by (my_job_type) (my_queue_oldest_ready_age_seconds) > 1800
 2. 在每個程序上變更路由。在路由不一致的期間，訊號會送到任一個佇列，任務會在兩個地方執行。
 3. 要移除佇列，請先從每個地方的路由中拿掉它，並等它清空後再刪除。被刪除之佇列中的訊號會遺失，但任務不會：一旦任務到期滿 2 分鐘，清查就會再次為它發出訊號。Cloud Tasks 的任務可以為最多 30 天後才到期的任務保存訊號，所以到期時間晚於等待時間的任務，只會在時候到了時由清查發出訊號。
 
-<!-- source: health-checks e268d13fe7f2 -->
+<!-- source: health-checks 570a77196796 -->
 ## 健康檢查
 
 | 路徑 | 種類 | 回傳 200 的條件 |
@@ -696,7 +700,7 @@ max by (my_job_type) (my_queue_oldest_ready_age_seconds) > 1800
 - 其中任何一個回傳 200 時，內文為 `{"status":"ok"}`。
 - `/readyz` 每次請求都會檢查資料庫，同時的請求共用一次檢查。
 - `/api/v1/instance/health` 正常時回傳 200 和 `{"status":"ok","checked_at":"<RFC 3339>"}`，失敗時回傳 503 和 `{"status":"unavailable","checked_at":...}`（`Cache-Control: no-store`）。無論被監控或請求的頻率多高，每個程序每分鐘最多存取資料庫一次，而且它既不檢查存取權杖，也不檢查速率限制。請讓運作時間監控指向這個端點，而不是探測用的端點（`/readyz` 或 `/health/ready`）。各服務的設定方式、監控間隔與費用，以及維護的處理方式，請參閱[運作時間監控指南](monitoring.md)。
-- 這三者在存取日誌中都以 Debug 等級記錄，也不會建立追蹤 span。
+- 這三者在存取日誌中都以 Debug 等級記錄，也不會建立請求 span；就緒檢查是一個 `my.readiness` span。
 - 未達就緒時，回應為 503，內文為 RFC 9457 的 `application/problem+json`。其 `title` 會依 `Accept-Language` 翻譯，不包含任何內部細節。原因（連線錯誤，或缺少的資料表名稱）會記錄在日誌中。
 - 一次就緒檢查會在 3 秒後中斷。
 - 就緒還要求資料庫中保存著設定的 `host` 和 `account_domain`，或程序能夠記錄它們。

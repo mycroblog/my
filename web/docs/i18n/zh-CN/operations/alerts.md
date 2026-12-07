@@ -15,7 +15,7 @@
 | Google Cloud（Cloud Run） | `metrics_exporter = none` | 基于可用性检查、平台指标和基于日志的指标的 Cloud Monitoring 告警策略（参见 [Cloud Run](#google-cloud-cloud-run)） |
 | AWS（ECS） | `metrics_exporter = emf` | 基于 CloudWatch Logs 提取的指标的 CloudWatch 告警（参见 [AWS ECS](#aws-ecs)） |
 
-<!-- source: prometheus-and-alertmanager 8e8dcaa334e9 -->
+<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
 ### Prometheus 和 Alertmanager
 
 规则位于 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)。把该文件复制到你的 `prometheus.yml` 旁边并加载它：
@@ -36,18 +36,23 @@ scrape_configs:
 - 这些阈值是针对小型服务器的起点。观察一周的数值，再根据你的流量调整阈值和 `for` 持续时间。`MyRemoteMediaCacheOverLimit`、`MyMediaStorageLarge` 和 `MyDatabaseStorageLarge` 中的大小必须按你自己的限制设置。
 - 维护模式期间，服务器不提供指标并返回 `503`，因此 `MyTargetDown` 和 HTTP 告警会触发。请在开始之前，在 Alertmanager 中为这段时间静默告警（[维护](maintenance.md#steps)）。
 
-更改规则后，用 Prometheus 自带的 `promtool` 检查文件并运行其单元测试（`alerts.test.yml`）：
+主机、PostgreSQL 和 Valkey 的规则位于它旁边的 `node-alerts.yml`、`postgres-alerts.yml` 和 `valkey-alerts.yml` 中，
+对应以任务名 `node`、`postgres` 和 `valkey` 抓取的 node exporter、`postgres_exporter` 和 `redis_exporter`。Ansible
+playbook 把这些 exporter 作为可选项安装（[监控](deploy-ansible.md#monitoring)）。
+
+更改规则后，用 Prometheus 自带的 `promtool` 检查这些文件并运行它们的单元测试（`*.test.yml`）：
 
 ```sh
 cd deploy/monitoring/prometheus
-promtool check rules alerts.yml
-promtool test rules alerts.test.yml
+promtool check rules alerts.yml node-alerts.yml postgres-alerts.yml valkey-alerts.yml
+promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.yml valkey-alerts.test.yml
 ```
 
-<!-- source: grafana-dashboard 42687b654de7 -->
+<!-- source: grafana-dashboard 0f330435806c -->
 ### Grafana 仪表盘
 
-[`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) 是基于同一组 Prometheus 指标的 Grafana 仪表盘：请求速率、状态码和延迟；任务运行次数、各任务类型的 worker 耗时和队列；投递、收件箱活动和远程服务器；以及每个进程的 CPU 和内存。在 Grafana 中导入它（**Dashboards** → **New** → **Import**），并选择你的 Prometheus 数据源；它的 **Job** 变量用于选择抓取任务（默认是 `my`）。
+[`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) 是基于同一组 Prometheus 指标的 Grafana 仪表盘：请求速率、状态码和延迟；任务运行次数、各任务类型的 worker 耗时和队列；投递、收件箱活动和远程服务器；以及每个进程的 CPU 和内存。在 Grafana 中导入它（**Dashboards** → **New** → **Import**），并选择你的 Prometheus 数据源；它的 **Job** 变量用于选择抓取任务（默认是 `my`）。它旁边的 `node.json`、`postgres.json` 和 `valkey.json`
+分别展示主机、PostgreSQL（包括 `pg_stat_statements` 中最慢的语句）和 Valkey 的 exporter。
 
 <!-- source: google-cloud-cloud-run 0db55ed9d56b -->
 ### Google Cloud（Cloud Run）
@@ -77,7 +82,7 @@ promtool test rules alerts.test.yml
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 部分会以下表中的名称把这些创建为告警，[其背后模块的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 的列表相同。
 
-<!-- source: the-alerts 6c941877891b -->
+<!-- source: the-alerts 06d86e8ce2b7 -->
 ## 告警列表
 
 严重程度：**page** = 立即处理，**ticket** = 在工作时间处理。规则列中的“–”表示目前还没有对应的指标；请按说明进行检查。
@@ -114,6 +119,19 @@ promtool test rules alerts.test.yml
 | TLS | [`MyTLSCertificateExpiring`](#mytlscertificateexpiring) | `my_tls_certificate_expiry_seconds` | 任一进程中低于 7 天，持续 15 分钟 | page | 续期已失败数周、进程没有加载已续期的证书、没有任何东西为证书文件续期 |
 | TLS | [`MyTLSOrdersFailing`](#mytlsordersfailing) | `my_tls_order_consecutive_failures` | 3 次或更多，持续 5 分钟 | ticket | DNS 不再指向服务器、80 和 443 端口被阻止、证书颁发机构的速率限制或故障 |
 | 费用 | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 为 1，持续 6 小时 | ticket | 缺少权限、未设置账单导出、达到请求上限、服务商不可用 |
+| 主机 | [`MyHostExporterDown`](#myhostexporterdown) | `up{job="node"}` | 为 0，持续 5 分钟 | ticket | node exporter 已停止；下面的主机告警什么也看不到 |
+| 主机 | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | 低于 10%，持续 15 分钟 | page | 数据库、媒体、日志或升级备份的增长 |
+| 主机 | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | 6 小时内 `node_filesystem_avail_bytes` 的 `predict_linear` | 24 小时内写满，且空闲低于 40%，持续 1 小时 | ticket | 同上；远程媒体的突发增长、日志泛滥 |
+| 主机 | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | 低于 10%，持续 15 分钟 | ticket | 主机相对于其服务太小、内存泄漏、没有设置 `maxmemory` 的 Valkey |
+| 主机 | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 为 1，持续 15 分钟 | ticket | 崩溃后不再重启的服务、任务失败的定时器 |
+| PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`、`pg_up` | 为 0，持续 5 分钟 | ticket | exporter 已停止、PostgreSQL 已停止、exporter 的角色失去了访问权限 |
+| PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | 超过 80%，持续 15 分钟 | ticket | 多个进程的连接池加起来超过 `max_connections`、连接一直保持打开 |
+| PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | 一小时内超过 5 次 | ticket | 以不同顺序获取相同行的事务 |
+| PostgreSQL | [`MyPostgresLongTransaction`](#mypostgreslongtransaction) | `pg_stat_activity_max_tx_duration` | 超过 1 小时，持续 5 分钟 | ticket | 在事务中保持空闲的会话、卡住的查询、耗时很长的手动操作 |
+| Valkey | [`MyValkeyExporterDown`](#myvalkeyexporterdown) | `up{job="valkey"}`、`redis_up` | 为 0，持续 5 分钟 | ticket | exporter 已停止、Valkey 已停止、exporter 失去了对套接字的访问 |
+| Valkey | [`MyValkeyMemoryNearMax`](#myvalkeymemorynearmax) | `redis_memory_used_bytes` / `redis_memory_max_bytes` | 超过 90%，持续 15 分钟 | ticket | `maxmemory` 对流量的速率限制和缓存来说太小 |
+| Valkey | [`MyValkeyEvicting`](#myvalkeyevicting) | `redis_evicted_keys_total` | 任何增长，持续 15 分钟 | ticket | 同上；Valkey 为保持在 `maxmemory` 之内而丢弃键 |
+| Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | 15 分钟内任何增长 | ticket | 过多进程或泄漏的连接达到了 `maxclients` |
 | 费用 | 超出预算 | – | – | – | 流量、存储或配置错误导致费用超出计划（[见下文](#cost-and-budget)） |
 
 <!-- source: where-to-look 4b34f865825e -->
@@ -538,6 +556,134 @@ Go 运行时使用了超过 90% 的 `GOMEMLIMIT`。接近上限时，垃圾回�
 处理：
 
 - 修复原因，然后运行 `my tls renew -host <host>`：它会立即下单，无需等待。
+
+<!-- source: myhostexporterdown 67087535d498 -->
+### MyHostExporterDown
+
+Prometheus 无法抓取 node exporter，因此下面的主机告警无法触发。
+
+**检查**：`systemctl status prometheus-node-exporter` 及其日志（`journalctl -u prometheus-node-exporter`）。
+
+**处理**：重新启动它（`sudo systemctl restart prometheus-node-exporter`），或者再运行一次 playbook。
+
+<!-- source: myhostdiskalmostfull 249c42228947 -->
+### MyHostDiskAlmostFull
+
+主机的某个文件系统剩余空间不足 10%。磁盘写满后，PostgreSQL 或 SQLite 会停止写入，服务器也会随之出错。
+
+检查：
+
+- `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`：是什么占用了空间。
+- 数据库（`my_db_size_bytes`）、数据目录下的媒体、日志（`journalctl --disk-usage`），以及升级留在备份目录中的
+  归档文件（使用 Ansible playbook 时为 `/var/backups/my`）。
+
+处理：
+
+- 删除不再需要的旧升级归档和转储文件，并清理 journal（`sudo journalctl --vacuum-size=500M`）。
+- 缩短远程媒体的保留时间（[MyRemoteMediaCacheOverLimit](#myremotemediacacheoverlimit)），或者扩大磁盘。
+
+<!-- source: myhostdiskfillingup fe9bd5c6744e -->
+### MyHostDiskFillingUp
+
+按最近 6 小时的速度，某个文件系统会在一天内写满。请在它触发之前按照 [MyHostDiskAlmostFull](#myhostdiskalmostfull) 处理。
+
+<!-- source: myhostmemorylow f3e5eec75f45 -->
+### MyHostMemoryLow
+
+主机可用内存不足 10%。再往下，内核会杀掉某个进程，通常是最大的那个：PostgreSQL、Valkey 或服务器。
+
+**检查**：`top` 或 `ps aux --sort=-rss | head`：哪个进程占用了内存，以及在负载平稳时它是否仍在不断增长。
+
+**处理**：给主机增加内存，设置 Valkey 的 `maxmemory`（[MyValkeyMemoryNearMax](#myvalkeymemorynearmax)），或者调低 PostgreSQL 的
+`shared_buffers` 和 `work_mem`。如果某个服务器进程持续增长，请报告。
+
+<!-- source: myhostsystemdunitfailed 7c4e1bc558ec -->
+### MyHostSystemdUnitFailed
+
+某个 systemd 单元处于 failed 状态：它崩溃后不再重启，或者某个 oneshot 服务（例如定时器的任务）失败了。
+
+**检查**：`systemctl --failed` 和 `journalctl -u <unit>`。
+
+**处理**：根据日志中的原因修复，然后运行 `sudo systemctl restart <unit>`；对于不再需要的单元，运行 `sudo systemctl reset-failed <unit>`。
+
+<!-- source: mypostgresexporterdown 192c5740c3d6 -->
+### MyPostgresExporterDown
+
+Prometheus 无法抓取 PostgreSQL exporter，或者 exporter 无法连接到 PostgreSQL（`pg_up` 为 0）。在此期间，下面的 PostgreSQL 告警无法触发。
+
+检查：
+
+- `systemctl status postgresql postgres-exporter` 和 `journalctl -u postgres-exporter`：PostgreSQL 已停止，或者连接被拒绝。
+- PostgreSQL 停止时，服务器也不是就绪状态（[MyNotReady](#mynotready)）。
+
+处理：
+
+- 启动已停止的服务。如果日志显示角色 `prometheus` 无法连接，请再运行一次 playbook，它会创建该角色。
+
+<!-- source: mypostgresconnectionshigh 9142411fd2b0 -->
+### MyPostgresConnectionsHigh
+
+PostgreSQL 的 `max_connections` 已使用超过 80%。到达上限后，新的连接会失败，服务器的请求和任务也会随之失败。
+
+**检查**：以 `postgres` 身份运行 `SELECT usename, application_name, state, count(*) FROM pg_stat_activity GROUP BY 1, 2, 3 ORDER BY 4 DESC;`：
+哪些进程持有连接，其中有多少处于空闲。
+
+**处理**：调低 `database_url` 中的 `pool_max_conns`，使各进程的总和保持在上限之内
+（[MyDBPoolSaturated](#mydbpoolsaturated)），或者调高 `max_connections` 并重启 PostgreSQL。
+
+<!-- source: mypostgresdeadlocks ff778cbfa613 -->
+### MyPostgresDeadlocks
+
+PostgreSQL 在一小时内发现了超过 5 次死锁。它会取消每次死锁中的一个事务，因此请求会返回错误，或者任务稍后重新运行。
+
+**检查**：PostgreSQL 的日志（Debian 和 Ubuntu 上为 `/var/log/postgresql/`）：每次死锁都会列出所涉及的语句。
+
+**处理**：请连同服务器的版本一起报告这些语句。负载下偶尔出现的死锁会被重试，无需处理。
+
+<!-- source: mypostgreslongtransaction ece7398d6c64 -->
+### MyPostgresLongTransaction
+
+有一个事务已经打开超过一小时。它会阻碍 autovacuum，使表膨胀，还可能持有其他事务正在等待的锁。
+
+**检查**：以 `postgres` 身份运行 `SELECT pid, usename, application_name, state, now() - xact_start AS age, query FROM pg_stat_activity ORDER BY xact_start LIMIT 5;`。
+
+**处理**：用 `SELECT pg_terminate_backend(<pid>);` 结束不需要的会话。升级备份中耗时很长的 `pg_dump` 会自行结束。
+如果某个服务器的查询一直保持打开，请报告。
+
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
+### MyValkeyExporterDown
+
+Prometheus 无法抓取 Valkey exporter，或者 exporter 无法连接到 Valkey（`redis_up` 为 0）。在此期间，下面的 Valkey 告警无法触发。
+
+**检查**：`systemctl status valkey-server prometheus-redis-exporter` 和 `journalctl -u prometheus-redis-exporter`。Valkey 停止时，服务器的
+KV 操作也会失败（[MyAdapterErrors](#myadaptererrors)）。
+
+**处理**：启动已停止的服务。如果 exporter 被拒绝访问套接字，请再运行一次 playbook，它会把用户 `prometheus` 加入组 `valkey`。
+
+<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+### MyValkeyMemoryNearMax
+
+Valkey 使用的内存超过了 `maxmemory` 的 90%。到达上限后，它会按 `maxmemory-policy` 淘汰键或拒绝写入。这条告警
+需要设置 `maxmemory`，而 Valkey 默认不设置它；没有设置时，请关注主机的内存（[MyHostMemoryLow](#myhostmemorylow)）。
+
+**检查**：**Valkey** 仪表盘：内存是否随流量变化，还是在持续增长，以及键的数量。
+
+**处理**：在主机内存允许的范围内调高 `/etc/valkey/valkey.conf` 中的 `maxmemory`，并重启 Valkey。
+
+<!-- source: myvalkeyevicting ca029276acea -->
+### MyValkeyEvicting
+
+Valkey 正在删除键，以保持在 `maxmemory` 之内。服务器把它的速率限制和失败获取的记忆保存在那里，所以被淘汰的
+键会过早地忘记某个限制或某次失败。请按照 [MyValkeyMemoryNearMax](#myvalkeymemorynearmax) 处理。
+
+<!-- source: myvalkeyrejectingconnections a1a306cf7209 -->
+### MyValkeyRejectingConnections
+
+Valkey 在 `maxclients` 处拒绝了连接，因此服务器的 KV 和流操作失败了。
+
+**检查**：`sudo valkey-cli -s /run/valkey/valkey-server.sock info clients`，以及服务器运行了多少个进程。
+
+**处理**：调高 `/etc/valkey/valkey.conf` 中的 `maxclients` 并重启 Valkey，或者找出泄漏连接的进程。
 
 <!-- source: telling-users-about-an-incident e8cb0ca13fe8 -->
 ## 向用户通报故障

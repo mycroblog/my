@@ -45,7 +45,7 @@ inicialização; até lá, a execução continua consultando `/readyz`, por 5 mi
 Guarde a chave de criptografia de chaves separada dos backups do banco de dados, além de no vault: um banco de dados restaurado precisa dela
 ([Gerenciando a chave](key-management.md)).
 
-<!-- source: variables f4b0ba4c979b -->
+<!-- source: variables 42bd35247f49 -->
 ## Variáveis
 
 `my_version`, `my_host` e `my_kek` são obrigatórias; sem elas a execução para de imediato.
@@ -55,53 +55,56 @@ Guarde a chave de criptografia de chaves separada dos backups do banco de dados,
 | `my_version` | nenhum | A versão a executar, como `v0.1.0`. Não existe `latest`: cada atualização é uma mudança desta variável |
 | `my_host` | nenhum | A configuração [`host`](../reference/configuration.md#host), o domínio da instância |
 | `my_kek` | nenhum | A chave de criptografia de chaves, [`kek`](../reference/configuration.md#kek). Guarde-a no Ansible Vault |
-| `my_config` | `{}` | Configurações da [referência de configuração](../reference/configuration.md) que não sejam segredos, por suas chaves, como `tls_acme_agree_terms: true`. Elas substituem as do próprio playbook |
-| `my_secrets` | `{}` | Configurações secretas por suas chaves, como `mail_smtp_password` ou `vapid_private_key`. Cada uma vai para um arquivo que apenas o usuário do serviço lê, nomeado por `MY_<KEY>_FILE`. Guarde-as no Ansible Vault |
+| `my_config` | `{}` | Configurações da [referência de configuração](../reference/configuration.md) além dos segredos, pelas suas chaves, como `tls_acme_agree_terms: true`. Elas substituem as do próprio playbook |
+| `my_secrets` | `{}` | Configurações secretas pelas suas chaves, como `mail_smtp_password` ou `vapid_private_key`. Cada uma vai para um arquivo que só o usuário do serviço lê, nomeado por `MY_<KEY>_FILE`. Guarde-as no Ansible Vault |
 | `my_caddy` | `false` | `true` coloca o Caddy na frente do servidor ([Caddy](#caddy)) |
-| `my_garage` | `false` | `true` mantém a mídia em um bucket do Garage no host ([Garage](#garage)) |
-| `my_garage_rpc_secret`, `my_garage_secret_key` | nenhum | Com `my_garage`: 64 dígitos hexadecimais cada uma (`openssl rand -hex 32`). Guarde-as no Ansible Vault |
+| `my_caddy_media` | `true` | Com `my_caddy`: serve também `/media/` no host de `media_origin`, quando não é `my_host` ([Caddy](#caddy)). `false` deixa esse host para outra coisa |
+| `my_garage` | `false` | `true` guarda a mídia em um bucket do Garage no host ([Garage](#garage)) |
+| `my_garage_rpc_secret`, `my_garage_secret_key` | nenhum | Com `my_garage`: 64 dígitos hexadecimais cada um (`openssl rand -hex 32`). Guarde-os no Ansible Vault |
 | `my_garage_admin_token` | nenhum | Com `my_garage`: o token da API de administração do Garage (`openssl rand -base64 32`). Guarde-o no Ansible Vault |
 | `my_garage_key_id` | nenhum | Com `my_garage`: o ID da chave de acesso do servidor (`echo "GK$(openssl rand -hex 12)"`) |
 | `my_garage_bucket` | `my-media` | O bucket da mídia |
-| `my_garage_version`, `my_garage_sha256` | `v2.1.0` e seus checksums | A versão do Garage e o SHA-256 do binário dele para `amd64` e `arm64` |
+| `my_garage_version`, `my_garage_sha256` | `v2.1.0` e seus checksums | A versão do Garage e o SHA-256 do binário dela para `amd64` e `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | Os metadados e os dados do Garage |
 | `my_valkey` | `false` | `true` executa `kv` e `stream` no Valkey do host ([Valkey e Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` executa a busca de texto completo no Meilisearch do host ([Valkey e Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch_master_key` | nenhum | Com `my_meilisearch`: a chave mestra, de pelo menos 16 bytes (`openssl rand -base64 32`). Guarde-a no Ansible Vault |
-| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` e seus checksums | A versão do Meilisearch e o SHA-256 do binário dele para `amd64` e `arm64` |
+| `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` e seus checksums | A versão do Meilisearch e o SHA-256 do binário dela para `amd64` e `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | O banco de dados do Meilisearch |
 | `my_plugins` | `{}` | Os plugins oficiais a instalar, cada um com as variáveis de ambiente do seu arquivo em `/etc/default` ([Plugins](#plugins)) |
-| `my_sfu` | `false` | `true` executa o chat de voz com o nó de mídia próprio do servidor ([Chat de voz](#voice-chat)). Exige `my_postgres` e `my_caddy` |
-| `my_sfu_public_ip` | o endereço da rota padrão | O endereço público do host, que o nó de mídia informa aos navegadores |
+| `my_sfu` | `false` | `true` executa o chat de voz com o nó de mídia próprio do servidor ([Chat de voz](#voice-chat)). Precisa de `my_postgres` e `my_caddy` |
+| `my_sfu_public_ip` | o endereço da rota padrão | O endereço público do host, que o nó de mídia entrega aos navegadores |
 | `my_prometheus` | `false` | `true` instala o Prometheus com as regras de alerta ([Monitoramento](#monitoring)) |
+| `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` instala o exporter do host, do PostgreSQL ou do Valkey, com as suas regras de alerta e o seu painel. Cada um precisa de `my_prometheus`, e os dois últimos de `my_postgres` ou `my_valkey` ([Monitoramento](#monitoring)) |
+| `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` e seus checksums | A versão do exporter do PostgreSQL e o SHA-256 do arquivo dela para `amd64` e `arm64` |
 | `my_otlp` | `false` | `true` instala o OpenTelemetry Collector e envia a ele os traces ([Monitoramento](#monitoring)) |
 | `my_otlp_endpoint`, `my_otlp_headers` | nenhum | Para onde o Collector encaminha os traces por OTLP/HTTP, e os cabeçalhos dessas requisições. Guarde os cabeçalhos no Ansible Vault |
-| `my_grafana` | `false` | `true` instala o Grafana com o painel, e o Tempo com `my_otlp`. Exige `my_prometheus` ([Monitoramento](#monitoring)) |
-| `my_grafana_admin_password` | nenhum | Com `my_grafana`: a senha do usuário `admin`, com pelo menos 12 caracteres. Guarde-a no Ansible Vault |
+| `my_grafana` | `false` | `true` instala o Grafana com o painel, e o Tempo com `my_otlp`. Precisa de `my_prometheus` ([Monitoramento](#monitoring)) |
+| `my_grafana_admin_password` | nenhum | Com `my_grafana`: a senha do usuário `admin`, de pelo menos 12 caracteres. Guarde-a no Ansible Vault |
 | `my_grafana_path` | nenhum | Com `my_grafana` e `my_caddy`: um caminho de `host`, como `/grafana`, sob o qual o Caddy serve o Grafana |
 | `my_otelcol_version`, `my_tempo_version` e seus `_sha256` | `0.166.0`, `3.1.1` e seus checksums | As versões do Collector e do Tempo, e o SHA-256 dos pacotes deles para `amd64` e `arm64` |
 | `my_tempo_retention` | `168h` | Por quanto tempo o Tempo guarda os traces |
 | `my_postgres` | `false` | `true` executa o banco de dados no PostgreSQL do host em vez do SQLite ([PostgreSQL](#postgresql)) |
-| `my_postgres_version` | `18` | A versão principal do PostgreSQL a instalar |
+| `my_postgres_version` | `18` | A versão maior do PostgreSQL a instalar |
 | `my_postgres_database` | `my` | O nome do banco de dados |
-| `my_environment` | `{}` | Variáveis de ambiente do servidor que não sejam `MY_*`, como `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION` ou `OTEL_EXPORTER_OTLP_ENDPOINT`. Um valor não contém aspas simples nem quebra de linha |
-| `my_credential_files` | `{}` | Arquivos por nome, gravados em `/etc/my/credentials/` e legíveis apenas por `my`, como a chave JSON de uma conta de serviço do Google. Guarde o conteúdo deles no Ansible Vault |
+| `my_environment` | `{}` | Variáveis de ambiente do servidor além de `MY_*`, como `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION` ou `OTEL_EXPORTER_OTLP_ENDPOINT`. Um valor não contém aspas simples nem quebras de linha |
+| `my_credential_files` | `{}` | Arquivos por nome, gravados em `/etc/my/credentials/` e legíveis só por `my`, como a chave JSON de uma conta de serviço do Google. Guarde o conteúdo deles no Ansible Vault |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | De onde os arquivos e o `SHA256SUMS` são baixados, para um espelho |
 | `my_user` | `my` | O usuário do sistema que executa o servidor |
 | `my_install_dir` | `/opt/my` | As versões, e o link `current` para a que está em execução |
 | `my_config_dir` | `/etc/my` | A configuração, o arquivo de ambiente e os segredos |
 | `my_data_dir` | `/var/lib/my` | O diretório de trabalho, com o banco de dados SQLite `my.db` e a mídia em `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Onde uma atualização grava o arquivo de `my_data_dir` que ela faz primeiro |
-| `my_upgrade_dry_run` | `false` | `true` mostra o que a atualização para `my_version` faria e não muda mais nada ([Atualizar](#upgrade)) |
+| `my_upgrade_dry_run` | `false` | `true` mostra o que a atualização para `my_version` faria e não muda mais nada ([Atualização](#upgrade)) |
 | `my_readyz_retries` | `60` | Quantas vezes, com 5 segundos de intervalo, a execução consulta `/readyz` antes de falhar |
 
 O playbook define `host` a partir de `my_host`, `tls = acme` e `blob_fs_dir`, e os segredos `kek` e `database_url` (o
-arquivo SQLite); `my_config` e `my_secrets` os substituem. `tls = acme` exige `tls_acme_agree_terms: true`, com o qual você
+arquivo SQLite); `my_config` e `my_secrets` os substituem. `tls = acme` precisa de `tls_acme_agree_terms: true`, com o qual você
 aceita os termos da autoridade certificadora; `my config check` interrompe a execução sem ele.
 
 Coloque `"off"` e `"on"` entre aspas no YAML: sem aspas, o YAML os lê como booleanos, e `tls: off` falha em `my config check`.
 
-Para testar o playbook sem gastar os limites do Let's Encrypt, comece pelo ambiente de testes (staging) dele
+Para experimentar o playbook sem gastar os limites do Let's Encrypt, comece pelo ambiente de staging dele
 ([Certificados de uma autoridade certificadora ACME](running.md#certificates-from-an-acme-certificate-authority)):
 
 ```yaml
@@ -110,15 +113,22 @@ my_config:
   tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
 ```
 
-<!-- source: caddy 36ca1422729a -->
+<!-- source: caddy faa0ba8bad82 -->
 ## Caddy
 
 Com `my_caddy: true`, a execução instala o Caddy a partir do [repositório apt dele](https://caddyserver.com/docs/install#debian-ubuntu-raspbian),
-que serve `host` nas portas 80 e 443 com um certificado que ele mesmo obtém e renova, e repassa toda requisição ao
-servidor, como faz o `compose.caddy.yaml`. O servidor então escuta em `127.0.0.1:8080` com `tls = off` e confia no
-endereço do cliente encaminhado apenas pelo loopback (`trusted_proxies`). Escolha o Caddy pelo que o HTTPS do próprio servidor
+que serve `host` nas portas 80 e 443 com um certificado que ele mesmo obtém e renova, e repassa cada requisição ao
+servidor, como faz o `compose.caddy.yaml`. O servidor então escuta em `127.0.0.1:8080` com `tls = off`, e confia no
+endereço de cliente encaminhado apenas a partir do loopback (`trusted_proxies`). Escolha o Caddy pelo que o HTTPS do próprio servidor
 não oferece ([Comparação com o Caddy](running.md#checks-and-running-it)); durante uma atualização, o Caddy continua respondendo na porta 443 com
 a página de manutenção do servidor.
+
+Quando `media_origin` em `my_config` nomeia outro host, como `https://media.example.org` para uma
+[CDN na frente da mídia](cdn.md), o Caddy serve esse host também: ele repassa `/media/` ao servidor e responde `404` a
+qualquer outro caminho. A CDN pode então enviar as suas requisições com esse `Host`, como o Cloudflare faz abaixo do plano Enterprise.
+O Caddy obtém o certificado desse host como faz com o de `host`, então a CDN deve repassar HTTP simples na porta 80 ao servidor
+(no Cloudflare, deixe “Always Use HTTPS” desativado). Defina `my_caddy_media: false` quando algo diferente deste Caddy
+servir o host da mídia.
 
 <!-- source: garage 21d56344d8d9 -->
 ## Garage
@@ -206,42 +216,40 @@ mostra as portas no fim. Quando o host está atrás de NAT, ou a rota padrão de
 cobre o esvaziamento das salas pelo nó de mídia ([Esvaziar um nó para uma implantação](voice.md#drain-a-node-for-a-deploy)).
 Desativar `my_sfu` de novo para e remove `my-worker` e `my-sfu`.
 
-<!-- source: monitoring 0cd3e38c91dd -->
+<!-- source: monitoring 049a7eb46c7c -->
 ## Monitoramento
 
 Cada parte é uma opção própria, e todas escutam apenas no loopback.
 
-- **`my_prometheus: true`** instala o Prometheus a partir da distribuição em `127.0.0.1:9090`, define
-  `metrics_exporter = prometheus` e coleta cada serviço do `my` sob o job `my`, com as regras de alerta de
+- **`my_prometheus: true`** instala o Prometheus da distribuição em `127.0.0.1:9090`, define
+  `metrics_exporter = prometheus` e faz o scrape de cada serviço do `my` sob o job `my`, com as regras de alerta de
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) na tag da versão
-  ([alertas](alerts.md)). O Prometheus e o Grafana mostram os que estão disparados. Para encaminhá-los às pessoas, rode seu próprio Alertmanager
-  e indique-o em um arquivo de `/etc/prometheus/alertmanagers.d/*.yml`, como `- targets: ["127.0.0.1:9093"]`,
-  que o Prometheus relê sozinho, sem reiniciar.
-  O Prometheus também lê suas próprias configurações de coleta de `/etc/prometheus/scrape.d/*.yml` e arquivos de regras de
-  `/etc/prometheus/rules.d/*.yml`, que o papel não altera; uma execução falha quando o Prometheus recusaria algum deles. O Prometheus
-  os lê ao reiniciar (`sudo systemctl restart prometheus`). Para o node exporter, instalado por você:
-
-  ```yaml
-  # /etc/prometheus/scrape.d/node.yml
-  scrape_configs:
-    - job_name: node
-      static_configs:
-        - targets: ["127.0.0.1:9100"]
-  ```
-
+  ([alertas](alerts.md)). O Prometheus e o Grafana mostram as que estão disparando. Para encaminhá-las a pessoas, execute um Alertmanager
+  próprio e liste-o em um arquivo de `/etc/prometheus/alertmanagers.d/*.yml`, como `- targets: ["127.0.0.1:9093"]`,
+  que o Prometheus lê de novo sozinho, sem reiniciar.
+  O Prometheus também lê as suas próprias configurações de scrape de `/etc/prometheus/scrape.d/*.yml` e arquivos de regras de
+  `/etc/prometheus/rules.d/*.yml`, que o role deixa em paz; uma execução falha quando o Prometheus recusaria um deles. O Prometheus
+  os lê quando reinicia (`sudo systemctl restart prometheus`).
+- **`my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter: true`** instalam os exporters do host em
+  `127.0.0.1:9100`, do PostgreSQL de `my_postgres` em `127.0.0.1:9187` e do Valkey de `my_valkey` em
+  `127.0.0.1:9121`. O Prometheus faz o scrape de cada um sob o seu próprio job, `node`, `postgres` ou `valkey`, com as suas regras de alerta
+  ([alertas](alerts.md#the-alerts)); uma configuração de scrape sua em `scrape.d` com o mesmo nome de job faz a execução falhar. Os
+  exporters do node e do Redis vêm da distribuição, o do PostgreSQL do binário da versão dele. Ele se conecta como
+  a role `prometheus`, membro de `pg_monitor`, e lê `pg_stat_statements`, que a execução carrega em
+  `shared_preload_libraries`, reiniciando o PostgreSQL uma vez, e cria no banco de dados.
 - **`my_otlp: true`** instala o OpenTelemetry Collector em `127.0.0.1:4318` e define `traces_exporter = otlp`
-  ([Traces](running.md#traces)). Com `my_otlp_endpoint`, o Collector encaminha os traces para esse endpoint OTLP/HTTP,
-  como um serviço de tracing, com `my_otlp_headers`. Aumente `traces_sample_ratio` em `my_config` para guardar mais deles.
+  ([Traces](running.md#traces)). Com `my_otlp_endpoint`, o Collector encaminha os traces a esse endpoint OTLP/HTTP,
+  como um serviço de tracing, com `my_otlp_headers`. Aumente `traces_sample_ratio` em `my_config` para manter mais deles.
 - **`my_grafana: true`** instala o Grafana a partir do [repositório apt dele](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)
   em `127.0.0.1:3000`, com o Prometheus como fonte de dados e o painel de
-  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json). Com `my_otlp` também, instala ainda
-  o Tempo, que guarda os traces por `my_tempo_retention`, como fonte de dados de traces do Grafana. O cadastro e o acesso anônimo
-  ficam desativados; `my_grafana_admin_password` vira a senha de `admin` quando o Grafana inicia pela primeira vez, e mudanças posteriores
-  exigem `sudo grafana cli admin reset-admin-password`.
+  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json), e o de cada exporter. Com
+  `my_otlp` também, instala ainda o Tempo, que guarda os traces por `my_tempo_retention`, como fonte de dados de traces do Grafana.
+  O cadastro e o acesso anônimo ficam desativados; `my_grafana_admin_password` passa a ser a senha de `admin` quando o Grafana
+  inicia pela primeira vez, e mudanças posteriores precisam de `sudo grafana cli admin reset-admin-password`.
 
 Acesse o Grafana por um túnel SSH, `ssh -L 3000:127.0.0.1:3000 social.example`, e depois `http://localhost:3000`. Com
-`my_caddy` e `my_grafana_path: /grafana`, o Caddy o serve em vez disso em `https://social.example/grafana/`, onde o
-login dele é a única proteção.
+`my_caddy` e `my_grafana_path: /grafana`, o Caddy o serve em vez disso em `https://social.example/grafana/`, onde
+o login dele é tudo o que o protege.
 
 <!-- source: media-in-amazon-s3-or-google-cloud-storage 9dd7d9b69c1b -->
 ## Mídia no Amazon S3 ou no Google Cloud Storage
