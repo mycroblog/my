@@ -16247,7 +16247,7 @@ export interface components {
         };
         /**
          * @description The server's default order of the navigation, the instance setting `navigation_order`, for
-         *     readers whose device holds no order of their own and for visitors (ADR-0110 §11). Every place
+         *     readers whose device holds no order of their own and for visitors. Every place
          *     is in one of the two lists, once: a place the setting leaves out joins the end of `menu`. The
          *     lists include the places this server does not offer now (a timeline that is off, voice rooms
          *     while off, no funding meter); clients leave those out.
@@ -16259,7 +16259,7 @@ export interface components {
             menu: components["schemas"]["NavigationPlace"][];
         };
         /**
-         * @description A place of the navigation that readers may sort (ADR-0110 §11). The places of the reader's
+         * @description A place of the navigation that readers may sort. The places of the reader's
          *     rights (moderation, admin, finance) and "about this server" are not among them. New places may
          *     be added; clients leave out the ones they do not know.
          * @enum {string}
