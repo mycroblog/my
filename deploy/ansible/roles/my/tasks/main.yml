@@ -28,6 +28,27 @@
     quiet: true
   when: my_grafana
 
+- name: Check the options that the node exporter needs
+  ansible.builtin.assert:
+    that: [my_prometheus]
+    fail_msg: my_node_exporter needs my_prometheus, which scrapes it.
+    quiet: true
+  when: my_node_exporter
+
+- name: Check the options that the PostgreSQL exporter needs
+  ansible.builtin.assert:
+    that: [my_prometheus, my_postgres]
+    fail_msg: my_postgres_exporter needs my_prometheus, which scrapes it, and my_postgres, the PostgreSQL that it measures.
+    quiet: true
+  when: my_postgres_exporter
+
+- name: Check the options that the Valkey exporter needs
+  ansible.builtin.assert:
+    that: [my_prometheus, my_valkey]
+    fail_msg: my_valkey_exporter needs my_prometheus, which scrapes it, and my_valkey, the Valkey that it measures.
+    quiet: true
+  when: my_valkey_exporter
+
 - name: Check the options that voice chat needs
   ansible.builtin.assert:
     that: [my_postgres, my_caddy, my_sfu_public_ip | length > 0]

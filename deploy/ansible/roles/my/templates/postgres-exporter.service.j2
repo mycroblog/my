@@ -1,0 +1,21 @@
+# {{ ansible_managed }}
+[Unit]
+Description=The Prometheus exporter of PostgreSQL for my
+After=postgresql.service
+
+[Service]
+# The role prometheus, a member of pg_monitor, by peer authentication over the socket (postgres.yml).
+User=prometheus
+Group=prometheus
+Environment="DATA_SOURCE_NAME=host=/var/run/postgresql dbname={{ my_postgres_database }} user=prometheus sslmode=disable"
+ExecStart=/usr/local/bin/postgres_exporter --web.listen-address={{ (my_exporters | selectattr('name', 'eq', 'postgres') | first).listen }} --collector.stat_statements --collector.stat_statements.include_query
+Restart=always
+RestartSec=5s
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+
+[Install]
+WantedBy=multi-user.target

@@ -71,6 +71,8 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_sfu` | `false` | `true` runs voice chat with the server's own media node ([Voice chat](#voice-chat)). Needs `my_postgres` and `my_caddy` |
 | `my_sfu_public_ip` | the address of the default route | The public address of the host, which the media node gives the browsers |
 | `my_prometheus` | `false` | `true` installs Prometheus with the alert rules ([Monitoring](#monitoring)) |
+| `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` installs the exporter of the host, of PostgreSQL, or of Valkey, with its alert rules and dashboard. Each needs `my_prometheus`, and the last two `my_postgres` or `my_valkey` ([Monitoring](#monitoring)) |
+| `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` and its checksums | The release of the PostgreSQL exporter, and the SHA-256 of its archive for `amd64` and `arm64` |
 | `my_otlp` | `false` | `true` installs the OpenTelemetry Collector and sends it the traces ([Monitoring](#monitoring)) |
 | `my_otlp_endpoint`, `my_otlp_headers` | none | Where the Collector forwards the traces over OTLP/HTTP, and the headers of those requests. Keep the headers in Ansible Vault |
 | `my_grafana` | `false` | `true` installs Grafana with the dashboard, and Tempo with `my_otlp`. Needs `my_prometheus` ([Monitoring](#monitoring)) |
@@ -209,25 +211,23 @@ Each part is an option of its own, and every one listens on the loopback only.
   which Prometheus reads again by itself, without a restart.
   Prometheus also reads your own scrape configs from `/etc/prometheus/scrape.d/*.yml` and rule files from
   `/etc/prometheus/rules.d/*.yml`, which the role leaves alone; a run fails when Prometheus would refuse one. Prometheus
-  reads them when it restarts (`sudo systemctl restart prometheus`). For node exporter, installed by you:
-
-  ```yaml
-  # /etc/prometheus/scrape.d/node.yml
-  scrape_configs:
-    - job_name: node
-      static_configs:
-        - targets: ["127.0.0.1:9100"]
-  ```
-
+  reads them when it restarts (`sudo systemctl restart prometheus`).
+- **`my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter: true`** install the exporters of the host on
+  `127.0.0.1:9100`, of the PostgreSQL of `my_postgres` on `127.0.0.1:9187`, and of the Valkey of `my_valkey` on
+  `127.0.0.1:9121`. Prometheus scrapes each under its own job, `node`, `postgres`, or `valkey`, with its alert rules
+  ([alerts](alerts.md#the-alerts)); a scrape config of your own in `scrape.d` with the same job name fails the run. The
+  node and Redis exporters come from the distribution, the PostgreSQL exporter from its release binary. It connects as
+  the role `prometheus`, a member of `pg_monitor`, and reads `pg_stat_statements`, which the run loads in
+  `shared_preload_libraries`, restarting PostgreSQL once, and creates in the database.
 - **`my_otlp: true`** installs the OpenTelemetry Collector on `127.0.0.1:4318` and sets `traces_exporter = otlp`
   ([Traces](running.md#traces)). With `my_otlp_endpoint`, the Collector forwards the traces to that OTLP/HTTP endpoint,
   such as a tracing service, with `my_otlp_headers`. Raise `traces_sample_ratio` in `my_config` to keep more of them.
 - **`my_grafana: true`** installs Grafana from [its apt repository](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)
   on `127.0.0.1:3000`, with Prometheus as its data source and the dashboard of
-  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json). With `my_otlp` too, it also installs
-  Tempo, which keeps the traces for `my_tempo_retention`, as Grafana's trace data source. Sign-up and anonymous access
-  are off; `my_grafana_admin_password` becomes the password of `admin` when Grafana first starts, and later changes
-  need `sudo grafana cli admin reset-admin-password`.
+  [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json), and that of each exporter. With
+  `my_otlp` too, it also installs Tempo, which keeps the traces for `my_tempo_retention`, as Grafana's trace data source.
+  Sign-up and anonymous access are off; `my_grafana_admin_password` becomes the password of `admin` when Grafana first
+  starts, and later changes need `sudo grafana cli admin reset-admin-password`.
 
 Reach Grafana through an SSH tunnel, `ssh -L 3000:127.0.0.1:3000 social.example`, then `http://localhost:3000`. With
 `my_caddy` and `my_grafana_path: /grafana`, Caddy serves it at `https://social.example/grafana/` instead, where its
