@@ -580,8 +580,8 @@
     "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Posted, over the buttons Close window and Go to Home."
   },
   "app.share_close_refused": {
-    "defaultMessage": "このタブは手動で閉じてください。ブラウザがこのページから閉じさせませんでした。",
-    "description": "On the share page (/share, /intent?reply=), the one line under Posted after the reader pressed Close window and the browser refused it (a browser closes only a window a page opened, so this is a tab the reader opened): what to do first, then why. Go to Home stays under it."
+    "defaultMessage": "ブラウザが閉じなかったため、手動で閉じてください。",
+    "description": "On the share page (/share, /intent?reply=), the one line under Posted after the reader pressed Close window and the browser refused it (a browser closes only a window a page opened by script): the refusal, then to close the window or tab yourself. Go to Home stays under it."
   },
   "app.share_left": {
     "defaultMessage": "まだ投稿していません",
@@ -624,8 +624,8 @@
     "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The heading when the account to follow was not found."
   },
   "app.intent_account_not_found_why": {
-    "defaultMessage": "{account} は見つかりませんでした。アカウントがもう存在しないか、そのサーバーが応答していない可能性があります。検索で探すか、しばらくしてからもう一度試してください。",
-    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: the quiet line under Account not found, over the buttons Search for this account and Go to Home. {account} is the handle, such as @kai@far.example, or the address it was given, rendered as a part of its own (formatParts, in a bdi) so a translation may place it anywhere."
+    "defaultMessage": "{account} は見つかりませんでした。",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: the one quiet line under Account not found, over the buttons Search for this account and Go to Home, which are its next steps. {account} is the handle, such as @kai@far.example, or the address it was given, rendered as a part of its own (bold)."
   },
   "app.intent_search": {
     "defaultMessage": "このアカウントを検索する",
