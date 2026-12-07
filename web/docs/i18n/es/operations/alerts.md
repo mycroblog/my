@@ -728,7 +728,7 @@ Una transacción lleva abierta más de una hora. Retiene el autovacuum, así que
 **Soluciona** terminando una sesión que no necesites con `SELECT pg_terminate_backend(<pid>);`. Un `pg_dump` largo de la copia de seguridad de una actualización termina por sí solo.
 Informa de una consulta del servidor que siga abierta.
 
-<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
 ### MyValkeyExporterDown
 
 Prometheus no puede consultar el exporter de Valkey, o el exporter no puede llegar a Valkey (`redis_up` vale 0). Mientras tanto, las alertas de Valkey de abajo no pueden saltar.
@@ -736,7 +736,7 @@ Prometheus no puede consultar el exporter de Valkey, o el exporter no puede lleg
 **Comprueba** `systemctl status valkey-server prometheus-redis-exporter` y `journalctl -u prometheus-redis-exporter`. Cuando Valkey está caído, las operaciones
 KV del servidor también fallan ([MyAdapterErrors](#myadaptererrors)).
 
-**Soluciona** iniciando lo que se detuvo. Si al exporter se le deniega el socket, ejecuta otra vez el playbook, que añade el usuario `prometheus` al grupo `valkey`.
+**Soluciona** iniciando lo que se detuvo. Si al exporter se le deniega el acceso al socket, ejecuta otra vez el playbook, que añade el usuario `prometheus` al grupo `valkey`.
 
 <!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
 ### MyValkeyMemoryNearMax

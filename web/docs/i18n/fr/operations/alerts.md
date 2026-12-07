@@ -728,7 +728,7 @@ Une transaction est ouverte depuis plus d’une heure. Elle retient l’autovacu
 **Corrigez** en terminant une session dont vous n’avez pas besoin avec `SELECT pg_terminate_backend(<pid>);`. Un long `pg_dump` de la sauvegarde d’une mise à niveau se termine tout seul.
 Signalez une requête du serveur qui reste ouverte.
 
-<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
 ### MyValkeyExporterDown
 
 Prometheus ne peut pas collecter l’exporter Valkey, ou l’exporter ne peut pas joindre Valkey (`redis_up` vaut 0). Les alertes Valkey ci-dessous ne peuvent pas se déclencher entre-temps.

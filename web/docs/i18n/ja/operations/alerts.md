@@ -721,7 +721,7 @@ PostgreSQL が 1 時間に 5 件を超えるデッドロックを検出しまし
 **対処**: 不要なセッションは `SELECT pg_terminate_backend(<pid>);` で終了させます。アップグレードのバックアップの長い `pg_dump` は、自然に終わります。
 開いたままのサーバーのクエリは報告してください。
 
-<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
 ### MyValkeyExporterDown
 
 Prometheus が Valkey エクスポーターをスクレイプできないか、エクスポーターが Valkey に届きません（`redis_up` が 0）。その間、下の Valkey のアラートは発生できません。
@@ -729,7 +729,7 @@ Prometheus が Valkey エクスポーターをスクレイプできないか、�
 **確認**: `systemctl status valkey-server prometheus-redis-exporter` と `journalctl -u prometheus-redis-exporter`。Valkey が停止していると、サーバーの
 KV の操作も失敗します（[MyAdapterErrors](#myadaptererrors)）。
 
-**対処**: 止まっているものを起動します。エクスポーターがソケットを拒否されるときは、playbook をもう一度実行してください。ユーザー `prometheus` をグループ `valkey` に加えます。
+**対処**: 止まっているものを起動します。エクスポーターがソケットへのアクセスを拒否されるときは、playbook をもう一度実行してください。ユーザー `prometheus` をグループ `valkey` に加えます。
 
 <!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
 ### MyValkeyMemoryNearMax

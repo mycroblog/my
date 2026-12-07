@@ -650,7 +650,7 @@ PostgreSQL 在一小时内发现了超过 5 次死锁。它会取消每次死锁
 **处理**：用 `SELECT pg_terminate_backend(<pid>);` 结束不需要的会话。升级备份中耗时很长的 `pg_dump` 会自行结束。
 如果某个服务器的查询一直保持打开，请报告。
 
-<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
 ### MyValkeyExporterDown
 
 Prometheus 无法抓取 Valkey exporter，或者 exporter 无法连接到 Valkey（`redis_up` 为 0）。在此期间，下面的 Valkey 告警无法触发。

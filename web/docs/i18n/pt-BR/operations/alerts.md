@@ -728,7 +728,7 @@ Uma transação está aberta há mais de uma hora. Ela segura o autovacuum, ent�
 **Corrija** encerrando uma sessão de que você não precisa com `SELECT pg_terminate_backend(<pid>);`. Um `pg_dump` longo do backup de uma atualização termina sozinho.
 Relate uma consulta do servidor que continue aberta.
 
-<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
 ### MyValkeyExporterDown
 
 O Prometheus não consegue fazer o scrape do exporter do Valkey, ou o exporter não consegue alcançar o Valkey (`redis_up` é 0). Enquanto isso, os alertas do Valkey abaixo não podem disparar.
@@ -736,7 +736,7 @@ O Prometheus não consegue fazer o scrape do exporter do Valkey, ou o exporter n
 **Verifique** `systemctl status valkey-server prometheus-redis-exporter` e `journalctl -u prometheus-redis-exporter`. Quando o Valkey está fora do ar, as operações
 de KV do servidor também falham ([MyAdapterErrors](#myadaptererrors)).
 
-**Corrija** iniciando o que parou. Se o exporter tiver o socket negado, execute o playbook outra vez, que adiciona o usuário `prometheus` ao grupo `valkey`.
+**Corrija** iniciando o que parou. Se o exporter tiver o acesso ao socket negado, execute o playbook outra vez, que adiciona o usuário `prometheus` ao grupo `valkey`.
 
 <!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
 ### MyValkeyMemoryNearMax

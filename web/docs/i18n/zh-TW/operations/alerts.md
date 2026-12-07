@@ -644,7 +644,7 @@ PostgreSQL 在一小時內發現超過 5 次死結。它會取消每次死結中
 
 **處理**用 `SELECT pg_terminate_backend(<pid>);` 結束你不需要的工作階段。升級備份的長時間 `pg_dump` 會自行結束。請回報持續保持開啟的伺服器查詢。
 
-<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
 ### MyValkeyExporterDown
 
 Prometheus 無法擷取 Valkey exporter，或 exporter 無法連到 Valkey（`redis_up` 為 0）。在此期間，下方的 Valkey 警報無法觸發。

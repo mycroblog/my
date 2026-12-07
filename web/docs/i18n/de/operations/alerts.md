@@ -727,7 +727,7 @@ Eine Transaktion ist seit mehr als einer Stunde offen. Sie hält Autovacuum auf,
 **Behebe** es, indem du eine Sitzung, die du nicht brauchst, mit `SELECT pg_terminate_backend(<pid>);` beendest. Ein langer `pg_dump` des Backups eines Upgrades endet von selbst.
 Melde eine Abfrage des Servers, die offen bleibt.
 
-<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+<!-- source: myvalkeyexporterdown 8b68f1df57c3 -->
 ### MyValkeyExporterDown
 
 Prometheus kann den Valkey-Exporter nicht abrufen, oder der Exporter erreicht Valkey nicht (`redis_up` ist 0). Die Valkey-Alarme unten können währenddessen nicht auslösen.
