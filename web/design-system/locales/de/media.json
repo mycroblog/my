@@ -82,5 +82,13 @@
   "media.audio": {
     "defaultMessage": "Audio",
     "description": "What an attached sound without a description is called, in the row that plays it."
+  },
+  "media.preview": {
+    "defaultMessage": "{kind, select, video {Video} gifv {GIF} other {Audio}}",
+    "description": "The screen reader's name of a small preview of a video, a GIF or a sound in a quoted post, without a description; the mark of its kind on the preview is not read. kind is video, gifv for a short silent loop, or audio."
+  },
+  "media.preview_described": {
+    "defaultMessage": "{kind, select, video {Video} gifv {GIF} other {Audio}}: {description}",
+    "description": "The screen reader's name of a small preview of a video, a GIF or a sound in a quoted post, with a description (alternative text); the mark of its kind on the preview is not read. kind is video, gifv for a short silent loop, or audio; description is the poster's own text, in any language."
   }
 }

@@ -111,6 +111,26 @@
     "defaultMessage": "加入圖片",
     "description": "The tool of the composer's row that opens the file picker to attach images (or a video or an audio file)."
   },
+  "compose.drop": {
+    "defaultMessage": "放開以新增附件",
+    "description": "Shown over the composer while files are dragged over it and dropping them attaches them (as compose.attach does); also what a drag state says to assistive technology."
+  },
+  "compose.drop.poll": {
+    "defaultMessage": "含投票的貼文無法新增檔案。移除投票後即可新增。",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post has a poll, so a drop attaches nothing. Remove the poll is the tool compose.poll.off."
+  },
+  "compose.drop.full": {
+    "defaultMessage": "{max, plural, other {一則貼文最多可新增 # 個檔案。移除一個後才能再新增。}}",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post already has as many files as it can attach, so a drop attaches nothing. max is that number."
+  },
+  "compose.drop.sending": {
+    "defaultMessage": "傳送貼文期間無法新增檔案。",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it as the post is being sent (posted, saved or scheduled), so a drop attaches nothing."
+  },
+  "compose.drop.skipped": {
+    "defaultMessage": "{count, plural, other {有 # 個檔案未新增。}}{max, plural, other {一則貼文只能新增圖片、影片和音訊，最多 # 個檔案。}}",
+    "description": "Said in the composer's form error after files dropped on the composer or pasted in its text left some out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
+  },
   "compose.poll.on": {
     "defaultMessage": "加入投票",
     "description": "The tool of the composer's row that adds a poll to the post."

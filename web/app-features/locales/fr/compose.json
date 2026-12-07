@@ -111,6 +111,26 @@
     "defaultMessage": "Ajouter des images",
     "description": "The tool of the composer's row that opens the file picker to attach images (or a video or an audio file)."
   },
+  "compose.drop": {
+    "defaultMessage": "Déposez pour joindre",
+    "description": "Shown over the composer while files are dragged over it and dropping them attaches them (as compose.attach does); also what a drag state says to assistive technology."
+  },
+  "compose.drop.poll": {
+    "defaultMessage": "Une publication avec un sondage ne peut pas contenir de fichiers. Retirez le sondage pour en joindre.",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post has a poll, so a drop attaches nothing. Remove the poll is the tool compose.poll.off."
+  },
+  "compose.drop.full": {
+    "defaultMessage": "{max, plural, one {Une publication peut contenir au maximum # fichier. Retirez-le pour en joindre un autre.} other {Une publication peut contenir au maximum # fichiers. Retirez-en un pour en joindre un autre.}}",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post already has as many files as it can attach, so a drop attaches nothing. max is that number."
+  },
+  "compose.drop.sending": {
+    "defaultMessage": "Impossible de joindre des fichiers pendant l’envoi de la publication.",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it as the post is being sent (posted, saved or scheduled), so a drop attaches nothing."
+  },
+  "compose.drop.skipped": {
+    "defaultMessage": "{count, plural, one {# fichier n’a pas été joint.} other {# fichiers n’ont pas été joints.}} {max, plural, one {Une publication ne peut contenir que des images, des vidéos et des fichiers audio, au maximum # fichier.} other {Une publication ne peut contenir que des images, des vidéos et des fichiers audio, au maximum # fichiers.}}",
+    "description": "Said in the composer's form error after files dropped on the composer or pasted in its text left some out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
+  },
   "compose.poll.on": {
     "defaultMessage": "Ajouter un sondage",
     "description": "The tool of the composer's row that adds a poll to the post."
