@@ -446,7 +446,7 @@ Si ejecutas una versión oficial sin modificar, conserva el valor por defecto.
 - Asegúrate de que el filtro de spam no descarte las solicitudes.
 - Usa una dirección que no te importe hacer pública: cualquiera puede verla en la página de información, la página de inicio y en NodeInfo.
 
-<!-- source: metrics b5d4583b213b -->
+<!-- source: metrics b2af61c5b443 -->
 ## Métricas
 
 El ajuste `metrics_exporter` (`none` por defecto) exporta las métricas del servicio. Sus ajustes relacionados están en la [referencia de configuración](../reference/configuration.md).
@@ -501,8 +501,9 @@ Las métricas se enumeran abajo. En Prometheus, `.` en un nombre pasa a `_` y se
 | `my.voice.sfu.client.packet_loss` | Histograma, porcentaje | Ninguna (la pérdida en el camino hacia los participantes, según sus informes RTCP) |
 | `my.voice.sfu.offer.wait` | Histograma, segundos | Ninguna (el tiempo desde que un participante se une hasta la primera oferta del nodo de medios) |
 | `my.errors.exported` | Contador | `my.outcome` (`success` / `dropped` / `failed`: uno por informe de error para el servicio de `errors_exporter`. `dropped` significa que el informe no se envió porque ya esperaban 1000 informes o el servicio pidió al servidor que fuera más despacio, y el servidor espera lo que el servicio pida antes de enviar de nuevo; `failed` significa que no se pudo llegar al servicio o este rechazó el informe. Un informe se envía una vez y nunca se reintenta, y los informes que aún esperan 2 segundos después de iniciarse un apagado se pierden) |
-| `my.queue.ready` | Indicador | `my.job.type` (el número de jobs ejecutables en la cola de la base de datos) |
-| `my.queue.oldest_ready_age` | Indicador, segundos | `my.job.type` (cuánto ha esperado el job ejecutable más antiguo de cada tipo en la cola de la base de datos; un tipo sin jobs ejecutables no tiene valor) |
+| `my.queue.ready` | Indicador | `my.job.type` (el número de jobs de la cola de la base de datos que un worker podría ejecutar ahora) |
+| `my.queue.blocked` | Indicador | `my.job.type` (el número de jobs vencidos que esperan a un job anterior de su clave de orden; ninguna alerta lo lee) |
+| `my.queue.oldest_ready_age` | Indicador, segundos | `my.job.type` (cuánto ha esperado el job más antiguo de cada tipo que un worker podría ejecutar ahora; un tipo sin ese job no tiene valor) |
 | `my.queue.dead` | Indicador | Ninguna |
 | `my.instance.users`, `my.instance.statuses` | Indicador | Ninguna (los recuentos de usuarios locales y publicaciones, como en NodeInfo) |
 | `my.media.stored_bytes` | Indicador, bytes | `my.media.origin` (`local` / `remote_cache`) |
@@ -634,7 +635,7 @@ La línea de registro `serve failed` nombra la tarea, y el proceso termina con e
 
 Para trabajar en la base de datos, el almacén clave-valor o la cola, reinicia en modo de mantenimiento (`MY_MAINTENANCE=true`) en lugar de detenerlo. Consulta [Mantenimiento](maintenance.md).
 
-<!-- source: the-job-queue-and-failed-dead-jobs 1fd5aaccbff5 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
 ## La cola de jobs y los jobs fallidos (muertos)
 
 [Jobs](../reference/jobs.md) enumera cada tipo de job: qué hace, qué lo inicia, cómo se reintenta y qué hace ejecutarlo de nuevo.
@@ -661,8 +662,11 @@ Un job cuyo handler decidió que falló definitivamente, y un job que agotó sus
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
 my job retry <id> [<id>...]  # reset the attempt count and put the job back in the queue to run immediately
 my job delete <id> [<id>...] # remove without running
+my job cancel <id> [<id>...] # remove a queued or retrying job without running it
 my job types                 # print every job type of this release
 ```
+
+`my job cancel` toma el ID de un job pendiente de la página de jobs; los jobs que van detrás de él en su clave de orden se ejecutan entonces. Rechaza un job que un worker está ejecutando.
 
 - Si ya espera un job con la misma clave de idempotencia, ese job sustituye al reintentado. Los handlers de jobs son idempotentes, así que devolver el mismo job a la cola cualquier número de veces es seguro.
 - Un ID desconocido se imprime y el comando termina con el código 1; los demás ID se procesan igualmente. El código de salida 2 significa un error de uso.

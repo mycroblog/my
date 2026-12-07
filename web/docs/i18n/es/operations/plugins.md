@@ -440,20 +440,22 @@ Un `outcome` ausente o desconocido, una llamada fallida y una página que incump
 de tal página. Una llamada dura como máximo `plugin_search_timeout` (10 segundos de forma predeterminada), y 10 segundos diga lo que diga ese
 configuración.
 
-<!-- source: converting-media 14a4c14a3699 -->
+<!-- source: converting-media 0b1c828cba98 -->
 ## Convertir archivos multimedia
 
 Un plugin de multimedia hace la parte pesada del procesamiento de las subidas, de modo que pueda ejecutarse en otra máquina. Hay tres tipos,
 y eliges cada uno por separado:
 
 - `media_image` recodifica las imágenes en sus variantes.
-- `media_video` reempaqueta videos: archivos con una pista de video, con o sin sonido.
+- `media_video` reempaqueta videos: archivos con una pista de video, con o sin sonido. Puede convertir videos HEVC a H.264.
 - `media_audio` reempaqueta archivos solo de audio.
 
 El servidor sigue haciendo el resto por sí mismo. Detecta el formato de cada subida, distingue los videos de los archivos de audio, comprueba cada
 subida frente a los límites cuando llega y hace las vistas previas de los archivos multimedia remotos. Un tipo cuya configuración sigue en `native` se
-procesa en el servidor. Un plugin `media_image` también puede aceptar subidas AVIF, HEIC y APNG, que el servidor nunca
-decodifica: acepta las que su plugin declara, después de leer sus dimensiones y fotogramas de sus cabeceras.
+procesa en el servidor. Un plugin `media_image` también puede aceptar subidas AVIF, HEIC y APNG, y un plugin `media_video`
+videos HEVC, como las grabaciones de «alta eficiencia» de los teléfonos, que el servidor nunca
+decodifica: acepta las que su plugin declara, después de leer sus dimensiones, fotogramas y duración de sus cabeceras. Sin un plugin así, un video HEVC
+se rechaza como códec no admitido.
 
 ```sh
 # Only videos go to a plugin, on a machine of its own; images and audio stay in the server.
@@ -481,12 +483,12 @@ encargarse de más de un tipo: dale la misma dirección para cada uno. Cada tipo
   acción que necesita de inmediato la imagen de un emoji personalizado, como copiar un emoji remoto o aceptar una solicitud de uno, falla
   mientras falla el plugin.
 
-<!-- source: the-contract-2 480cea98aa91 -->
+<!-- source: the-contract-2 e5a6c17cd208 -->
 ### El contrato
 
 El servicio es `my.plugin.media.v1.MediaService`, con los RPC `Process` para una imagen y `Remux` para un archivo de video o audio,
-y `Describe`, que declara los formatos, además de JPEG, PNG, GIF y WebP, que acepta `Process`. El servidor llama a
-`Describe` al arrancar y cada 5 minutos; un plugin que no lo tiene recibe solo esos cuatro, y un APNG como un PNG fijo. Los dos
+y `Describe`, que declara los formatos, además de JPEG, PNG, GIF y WebP, que acepta `Process`, y los códecs de video
+que `Remux` convierte a H.264. El servidor llama a `Describe` al arrancar y cada 5 minutos; un plugin que no lo tiene recibe solo esos cuatro, un APNG como un PNG fijo y ningún HEVC. Los dos
 otros transmiten en ambos sentidos, así que el plugin necesita una biblioteca de Connect o gRPC y HTTP/2: `proto` o `grpc`, sobre TLS con ALPN
 `h2`, o sobre HTTP/2 sin cifrar (h2c) en un socket Unix o TCP sin cifrar.
 
@@ -502,7 +504,7 @@ Una llamada es semidúplex:
 `Process` devuelve las salidas fijas pequeña, mediana y grande, y puede devolver las tres animadas de una imagen de más de un
 fotograma; cada salida animada debe tener al menos dos fotogramas. Las salidas pequeña y mediana son WebP; la salida fija grande es un JPEG o un PNG (siempre un PNG para un emoji personalizado),
 y la animada grande, un GIF. `Remux` devuelve el archivo en su propio contenedor sin metadatos, y la imagen de portada que
-incrusta, si la hay. El servidor lee como máximo el doble del límite de imagen de `Process`, y de `Remux` el límite de video para el
+incrusta, si la hay; un video de un códec declarado vuelve en H.264, dentro del límite de video. El servidor lee como máximo el doble del límite de imagen de `Process`, y de `Remux` el límite de video para el
 archivo y el límite de imagen para su portada.
 
 | `outcome` | Significado | Qué hace el servidor |
