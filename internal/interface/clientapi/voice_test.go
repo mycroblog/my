@@ -27,6 +27,8 @@ type fakeVoiceRooms struct {
 	queries  []appvoice.ListQuery
 	ops      []string
 	limits   []int
+	// signals records the inputs of Signal.
+	signals []appvoice.SignalInput
 	// summary is the summary of the room, nil for an unknown room; historyAfter records the
 	// cursors of the history.
 	summary      *appvoice.Summary
