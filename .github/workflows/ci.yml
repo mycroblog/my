@@ -64,7 +64,7 @@ name: CI
 #   of the runner: side by side they only wait for each other, and a test that waits passes its limit. `parallel:` is
 #   for checks that read files and take a second or two.
 # - What takes minutes and uses every core gets runners of its own, by layer (server-test), by package
-#   (web-test), by contract (server-contract), or by shard (web-e2e).
+#   (web-test), by contract (server-contract), or by shard (web-stories-test, web-e2e).
 # - A job sets up only what its checks need. The Go and Bun caches come from main.yml (ADR-0079 §7), which builds them
 #   with the same tasks: a job that builds with other flags finds nothing there. The browser and Bun of the browser
 #   jobs come in an image (web-browser-image).
@@ -1047,9 +1047,15 @@ jobs:
   web-stories-test:
     # The tests in a browser on the built catalog of the Storybook host (ADR-0171 §1, §4), with the E2E tests' runner
     # and no server: the layout tests of the design system's layout parts and overlays, and the browser tests of the
-    # parts.
+    # parts. Two jobs side by side, each building the catalog (in seconds, less than an artifact of its fonts takes to
+    # pass between jobs) and running half of each kind of test (Playwright's --shard): a page that shows a story costs
+    # most of a test's time, and one runner took most of a run's limit for the layout tests alone.
     needs: [select, web-browser-image]
     if: contains(fromJSON(needs.select.outputs.jobs), 'web-stories-test')
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2]
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -1084,9 +1090,13 @@ jobs:
       - name: Build the catalog
         run: scripts/task.sh web:stories
       - name: web:layout-test-built
-        run: scripts/task.sh web:layout-test-built
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: scripts/task.sh web:layout-test-built -- --shard="$SHARD/2"
       - name: web:browser-test-built
-        run: scripts/task.sh web:browser-test-built
+        env:
+          SHARD: ${{ matrix.shard }}
+        run: scripts/task.sh web:browser-test-built -- --shard="$SHARD/2"
 
   web-e2e-build:
     # The test build of bin/my, with the web client embedded, built once for the jobs of web-e2e, so that every one of

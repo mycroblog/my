@@ -24,9 +24,10 @@ export default defineConfig({
   outputDir: "../../../.tmp/catalog/test-results",
   forbidOnly: process.env["CI"] !== undefined,
   retries: 0,
-  // A run that hangs ends here rather than at the job's limit: the layout tests take two thirds of it on a CI runner
-  // of four cores, where a page that shows a story costs most of a test's time (web/storybook's preview). The
-  // check of every story takes minutes, and its task gives its run a limit of its own (`--global-timeout`).
+  // A run that hangs ends here rather than at the job's limit. A page that shows a story costs most of a test's time
+  // (web/storybook's preview): on a CI runner of four cores the layout tests take two thirds of this, so CI runs half
+  // of them on each of two (ci.yml's web-stories-test), a third of this each. The check of every story takes minutes,
+  // and its task gives its run a limit of its own (`--global-timeout`).
   globalTimeout: 60_000,
   // A story is a page of its own with no state behind it, so every test runs beside the others, one per core: what a
   // test waits for is the browser drawing the page.
