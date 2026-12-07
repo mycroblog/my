@@ -572,7 +572,7 @@ The setting `traces_exporter` (default `none`) exports distributed traces. Its r
 | Outgoing HTTP (client) | `<method>` | `http.request.method`, `server.address` (the destination host name only), `http.response.status_code`. A 4xx or 5xx is a failure |
 | Queue, key-value, stream and blob operation (client) | `<my.adapter> <my.operation>` (such as `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Plugin call (client) | The procedure (such as `my.media.v1.MediaService/Process`) | `my.plugin.kind`. A failure has its Connect code as `error.type` |
-| Background work | `my.queue.poll` (`my.job.type` of the job it claimed), `my.queue.schedule`, `my.metrics.collect`, `my.stream.heartbeat`, `my.diagnostics.flush`, `my.readiness`, `my.instance.verify_domains` | The root of the queries of work that no request or job runs |
+| Background work | `my.queue.poll` (`my.job.type` of the job it claimed), `my.queue.schedule`, `my.metrics.collect`, `my.stream.heartbeat`, `my.diagnostics.flush`, `my.readiness`, `my.instance.verify_domains`, `my.startup` (the preparation once the domains are verified) | The root of the queries of work that no request or job runs |
 
 A failed span has `error.type` (a finite name such as `timeout`, or a status code). Attributes never contain account, post or job IDs, URLs, paths or queries, client IPs, User-Agent values, SQL text or error strings.
 `server.address` leaves the host names of remote servers with the receiver, so you decide how long the receiver keeps them and who can view them. Health checks (except their readiness check, `my.readiness`) and the requests refused by `origin_secret` create no span.

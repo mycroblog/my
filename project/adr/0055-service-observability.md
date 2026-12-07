@@ -218,7 +218,7 @@ NFR-OPS-2 の「任意で有効化」は、メトリクスは §2 の `otlp`、�
   - 外向きの HTTP: `internal/adapter/httpclient`（`kernel.HTTPClient`）
   - DB: `UnitOfWork.Tx` の 1 回の実行（再試行ごと）と、sqlc の 1 クエリ。PostgreSQL は pgx の `QueryTracer`、SQLite は sqlc の `DBTX` を包むラッパーで作る（新しい依存なし）
   - キュー・KV・ストリーム・blob の 1 操作（`my.adapter.operation.duration` と同じ場所）と、プラグインの 1 呼び出し
-  - 要求・ジョブの外の処理（キューの poll、指標の収集、ストリームの heartbeat など）は、その名前の根の span を作る。DB の span を捨てず親を持たせるため
+  - 要求・ジョブ外の処理（起動、キューの poll、指標収集、ストリームの heartbeat など）は、その名前の根 span を作る。DB の span を捨てず親を持たせるため
   - Inbox の受理・配送の 1 回・ストリームの publish（`internal/app/federation`・`stream`）は、必要なら port で internal の span を足す
 
 ### 14. ジョブへの引き継ぎ（新しいトレース + link）

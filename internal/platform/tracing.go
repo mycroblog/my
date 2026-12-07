@@ -73,11 +73,14 @@ func (h traceIDHandler) WithGroup(name string) slog.Handler {
 const headerTraceParent = "Traceparent"
 
 // ReadinessSpan is the span of one readiness check (ADR-0055 §13), whose request no span traces
-// (isHealthCheck), and VerifyDomainsSpan that of a retry of the check of the configured domains
-// while the process waits for them: each gives the queries of its work a parent.
+// (isHealthCheck); VerifyDomainsSpan that of a check of the configured domains, at the start and
+// at each retry while the process waits for them; and StartupSpan that of the preparation of the
+// first requests and jobs once the domains are verified (afterDomainsVerified). Each gives the
+// queries of its work a parent.
 var (
 	ReadinessSpan     = kernel.SpanSpec{Name: "my.readiness", Kind: kernel.SpanInternal}
 	VerifyDomainsSpan = kernel.SpanSpec{Name: "my.instance.verify_domains", Kind: kernel.SpanInternal}
+	StartupSpan       = kernel.SpanSpec{Name: "my.startup", Kind: kernel.SpanInternal}
 )
 
 // HTTPServerSpan is the span of an HTTP request (ADR-0055 §13), named "<method> <http.route>"
