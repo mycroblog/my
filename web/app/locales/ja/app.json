@@ -568,8 +568,8 @@
     "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under the heading while the post the shared post replies to ({kind} reply) or quotes (other) is looked up, by its ID here or its URL on its server; the composer opens when it is found or not."
   },
   "app.share_not_found": {
-    "defaultMessage": "{kind, select, reply {返信先の投稿が見つからなかったため、新しい投稿になります。} other {引用する投稿が見つからなかったため、引用なしの投稿になります。}}",
-    "description": "In the composer the share page opens, one line with a caution icon over the text: the post the shared post was to reply to ({kind} reply) or quote (other) was not found (deleted, not visible to the reader, or its server did not answer), so the composer opened as a new post with the shared text."
+    "defaultMessage": "{kind, select, reply {返信先の投稿が見つかりません。} other {引用する投稿が見つかりません。}}",
+    "description": "In the composer the share page opens, one line with a caution icon over the text, which must fit one line at 320 px: the post the shared post was to reply to ({kind} reply) or quote (other) was not found (deleted, not visible to the reader, or its server did not answer). The composer opened as a new post with the shared text, which its title New post says."
   },
   "app.share_posted": {
     "defaultMessage": "投稿しました",
@@ -588,8 +588,8 @@
     "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Saved, over the buttons Close window and Go to Home: the post saved as a draft or scheduled is in the composer's list of drafts and scheduled posts."
   },
   "app.share_close_refused": {
-    "defaultMessage": "ブラウザがこのタブを閉じませんでした。手動で閉じてください。",
-    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. In place of the line under Posted after the reader pressed Close window and the browser refused it (a browser closes only a window a page opened, so this is a tab the reader opened). Go to Home stays under it."
+    "defaultMessage": "このタブは手動で閉じてください。ブラウザがこのページから閉じさせませんでした。",
+    "description": "On the share page (/share, /intent?reply=), the one line under Posted after the reader pressed Close window and the browser refused it (a browser closes only a window a page opened, so this is a tab the reader opened): what to do first, then why. Go to Home stays under it."
   },
   "app.share_left": {
     "defaultMessage": "まだ投稿していません",
@@ -625,10 +625,10 @@
   },
   "app.intent_account_not_found_why": {
     "defaultMessage": "{account} は見つかりませんでした。アカウントがもう存在しないか、そのサーバーが応答していない可能性があります。検索で探すか、しばらくしてからもう一度試してください。",
-    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The quiet line under Account not found ({account}: the handle, such as @kai@far.example, or the address it was given), over the buttons Search and Go to Home."
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: the quiet line under Account not found, over the buttons Search for this account and Go to Home. {account} is the handle, such as @kai@far.example, or the address it was given, rendered as a part of its own (formatParts, in a bdi) so a translation may place it anywhere."
   },
   "app.intent_search": {
-    "defaultMessage": "検索する",
-    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The primary button when the account to follow was not found: opens search with the account's handle or address in it."
+    "defaultMessage": "このアカウントを検索する",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: the primary button when the account to follow was not found; opens search with the account's handle or address in it."
   }
 }
