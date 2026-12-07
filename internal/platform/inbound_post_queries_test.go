@@ -72,8 +72,8 @@ func TestInboundPostQueries(t *testing.T) {
 	}
 	var names []string
 	for _, sp := range spans[was:] {
-		op := sp.Attrs["db.operation.name"]
-		if op == "" {
+		op, ok := counted(sp)
+		if !ok {
 			continue
 		}
 		root := sp

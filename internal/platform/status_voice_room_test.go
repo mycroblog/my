@@ -194,7 +194,7 @@ func TestStatusVoiceRoomQueries(t *testing.T) {
 		queries := func() int {
 			n := 0
 			for _, sp := range tracer.Spans() {
-				if sp.Attrs["db.operation.name"] != "" {
+				if _, ok := counted(sp); ok {
 					n++
 				}
 			}
