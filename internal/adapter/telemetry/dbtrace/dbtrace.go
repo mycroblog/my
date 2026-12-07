@@ -83,13 +83,37 @@ func StartTx(ctx context.Context, t kernel.Tracer, system string) (context.Conte
 	return t.Start(ctx, TxSpan, kernel.NewAttrs(kernel.StringAttr(AttrSystem, system)))
 }
 
-// End ends a database span with the error type of err; sql.ErrNoRows is an answer, not a
-// failure.
+// End ends a database span with the error type of err. A lookup that finds nothing is an
+// answer, not a failure: sql.ErrNoRows (which pgx.ErrNoRows is too) and a module's not-found
+// error (kernel.ErrNotFound) end the span without an error.
 func End(s kernel.Span, err error) {
-	if errors.Is(err, sql.ErrNoRows) {
+	if errors.Is(err, sql.ErrNoRows) || errors.Is(err, kernel.ErrNotFound) {
 		err = nil
 	}
 	s.End(kernel.ErrorType(err))
+}
+
+// Under returns ctx with the span of parent as the parent of the spans it starts: its
+// deadline, cancellation and values are those of ctx, except for the values that parent
+// holds, which hide those of ctx. A query of a transaction runs under the span of the
+// transaction's attempt this way, on whatever context the caller passes to the repository.
+func Under(ctx, parent context.Context) context.Context {
+	if parent == nil {
+		return ctx
+	}
+	return under{Context: ctx, parent: parent}
+}
+
+type under struct {
+	context.Context
+	parent context.Context
+}
+
+func (c under) Value(key any) any {
+	if v := c.parent.Value(key); v != nil {
+		return v
+	}
+	return c.Context.Value(key)
 }
 
 // DBTX is what the sqlc code of database/sql runs its queries on.
@@ -110,14 +134,32 @@ func Wrap(db DBTX, t kernel.Tracer, system string) DBTX {
 	return traced{db: db, t: t, system: system}
 }
 
+// WrapUnder is Wrap with the spans of the queries under the span of parent (Under), for the
+// queries of a transaction under the span of its attempt, on whatever context they run.
+func WrapUnder(parent context.Context, db DBTX, t kernel.Tracer, system string) DBTX {
+	if kernel.IsNopTracer(t) {
+		return db
+	}
+	return traced{db: db, t: t, system: system, parent: parent}
+}
+
 type traced struct {
 	db     DBTX
 	t      kernel.Tracer
 	system string
+	// parent is the context of the span the queries go under, or nil for the span of the
+	// caller's context.
+	parent context.Context
+}
+
+// start starts the span of query; the query itself runs on the caller's ctx.
+func (d traced) start(ctx context.Context, query string) kernel.Span {
+	_, s := StartQuery(Under(ctx, d.parent), d.t, d.system, query)
+	return s
 }
 
 func (d traced) ExecContext(ctx context.Context, query string, args ...any) (sql.Result, error) {
-	ctx, s := StartQuery(ctx, d.t, d.system, query)
+	s := d.start(ctx, query)
 	r, err := d.db.ExecContext(ctx, query, args...)
 	End(s, err)
 	return r, err
@@ -128,14 +170,14 @@ func (d traced) PrepareContext(ctx context.Context, query string) (*sql.Stmt, er
 }
 
 func (d traced) QueryContext(ctx context.Context, query string, args ...any) (*sql.Rows, error) {
-	ctx, s := StartQuery(ctx, d.t, d.system, query)
+	s := d.start(ctx, query)
 	r, err := d.db.QueryContext(ctx, query, args...)
 	End(s, err)
 	return r, err
 }
 
 func (d traced) QueryRowContext(ctx context.Context, query string, args ...any) *sql.Row {
-	ctx, s := StartQuery(ctx, d.t, d.system, query)
+	s := d.start(ctx, query)
 	r := d.db.QueryRowContext(ctx, query, args...)
 	End(s, r.Err())
 	return r

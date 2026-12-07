@@ -20,12 +20,13 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/diagnostics"
 )
 
 // ErrNotFound reports an unknown error group.
-var ErrNotFound = errors.New("diagnostics: not found")
+var ErrNotFound = kernel.NotFound("diagnostics: not found")
 
 // ErrInvalidActor reports an actor that cannot change a group's state: a user without an ID,
 // another kind with one, or the system.

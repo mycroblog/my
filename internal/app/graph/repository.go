@@ -7,6 +7,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/graph"
 )
@@ -14,7 +15,7 @@ import (
 var (
 	// ErrNotFound reports that no row matches a lookup, or that a command finds no follow or
 	// follow request to act on.
-	ErrNotFound = errors.New("graph: not found")
+	ErrNotFound = kernel.NotFound("graph: not found")
 	// ErrAlreadyRecorded reports a second acceptance, rejection, or termination of one follow, or
 	// a second retraction of one block.
 	ErrAlreadyRecorded = errors.New("graph: the follow or block already has this event")

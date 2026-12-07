@@ -66,6 +66,42 @@ func TestPlaceNeverPassesTheCapacity(t *testing.T) {
 	}
 }
 
+// TestPlaceLeavesOutTheReservationsOfLostPlacements places a room on a node whose only
+// reservation is one a placement left when the room went to another node, and refuses a room only
+// for a placement in progress when that placement holds the room it needs.
+func TestPlaceLeavesOutTheReservationsOfLostPlacements(t *testing.T) {
+	clock := testkit.NewClock(time.Date(2026, 11, 27, 9, 0, 0, 0, time.UTC))
+	kv := testkit.NewKeyValueStore(clock)
+	reg := sfu.NewRegistry(kv, clock)
+	for _, n := range []sfu.NodeLease{{ID: "a", URL: "wss://a", Capacity: 10}, {ID: "b", URL: "wss://b", Capacity: 10}} {
+		if err := reg.Register(t.Context(), n); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n, err := reg.Place(t.Context(), "won", 10, ""); err != nil || n.ID != "a" {
+		t.Fatalf("Place(won) = %+v, %v, want node a", n, err)
+	}
+	// The placement of "won" that lost the room to node a, before it drops its reservation on b.
+	reserve := func(node, room string) {
+		t.Helper()
+		b := fmt.Appendf(nil, `{%q:{"max":10,"at":%q}}`, room, clock.Now().Format(time.RFC3339Nano))
+		if err := kv.Set(t.Context(), sfu.NamespaceReserved, node, b, sfu.LeaseTTL); err != nil {
+			t.Fatal(err)
+		}
+	}
+	reserve("b", "won")
+	if n, err := reg.Place(t.Context(), "next", 10, ""); err != nil || n.ID != "b" {
+		t.Errorf("Place(next) = %+v, %v, want node b, whose reservation of won is left out", n, err)
+	}
+
+	// A placement of "pending" in progress holds node b: the room may still go there, so "late"
+	// waits for it and, when it does not settle, gets ErrNoCapacity.
+	reserve("b", "pending")
+	if _, err := reg.Place(t.Context(), "late", 10, ""); !errors.Is(err, sfu.ErrNoCapacity) {
+		t.Errorf("Place(late) = %v, want ErrNoCapacity while pending holds node b", err)
+	}
+}
+
 // TestPlaceMovesAwayFromADrainingNode places a room again when its node drains or is gone, and
 // keeps it on a draining node when no other node has room.
 func TestPlaceMovesAwayFromADrainingNode(t *testing.T) {
