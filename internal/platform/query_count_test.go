@@ -81,15 +81,27 @@ func streamQueries(tracer *testkit.Tracer, traces map[string]bool, fn func()) in
 	return queriesIn(tracer, traces, from)
 }
 
-// queriesIn counts the query spans of traces from the from-th span the tracer recorded on. A
-// query's span is named after its operation (SELECT, BEGIN, ...) and carries it as an
-// attribute; a transaction's span does not.
+// queriesIn counts the query spans (counted) of traces from the from-th span the tracer recorded
+// on.
 func queriesIn(tracer *testkit.Tracer, traces map[string]bool, from int) int {
 	count := 0
 	for _, sp := range tracer.Spans()[from:] {
-		if traces[sp.TraceID] && sp.Attrs["db.operation.name"] != "" {
+		if _, ok := counted(sp); ok && traces[sp.TraceID] {
 			count++
 		}
 	}
 	return count
+}
+
+// counted returns the operation of sp when it is a query that the query budgets count. A
+// query's span is named after its operation and carries it as an attribute; a transaction's
+// span does not. The statements that begin and end a transaction (BEGIN, COMMIT, ROLLBACK) are
+// not counted: the budgets count the queries of the work, not how many transactions it takes.
+func counted(sp testkit.RecordedSpan) (string, bool) {
+	switch op := sp.Attrs["db.operation.name"]; op {
+	case "", "BEGIN", "COMMIT", "ROLLBACK":
+		return "", false
+	default:
+		return op, true
+	}
 }

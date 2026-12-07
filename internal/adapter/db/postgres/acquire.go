@@ -27,6 +27,8 @@ type connections struct {
 	// timeouts counts the acquisitions that the bound ended: pgx counts those with the ones whose
 	// caller gave up (CanceledAcquireCount), which are not the database's doing.
 	timeouts atomic.Int64
+	// tracer puts the queries of a transaction under the span of its attempt (BeginTx).
+	tracer *tracerRef
 }
 
 // acquire returns a connection of the pool. It fails with an error wrapping kernel.ErrDatabaseBusy
@@ -121,22 +123,26 @@ func (c *connections) QueryRow(ctx context.Context, sql string, args ...any) pgx
 }
 
 // BeginTx starts a transaction on a connection of the pool, given back when it ends, on another
-// connection when the first failed before sending BEGIN (again).
+// connection when the first failed before sending BEGIN (again). The span in ctx, the span of the
+// transaction's attempt, is the parent of the spans of BEGIN, of every query of the transaction,
+// and of its COMMIT or ROLLBACK, whatever context they run on.
 func (c *connections) BeginTx(ctx context.Context, opts pgx.TxOptions) (pgx.Tx, error) {
 	for n := 1; ; n++ {
 		conn, err := c.acquire(ctx)
 		if err != nil {
 			return nil, err
 		}
+		c.tracer.hold(ctx, conn.Conn())
 		tx, err := conn.BeginTx(ctx, opts)
 		if err != nil {
+			c.tracer.release(conn.Conn())
 			conn.Release()
 			if n < c.attempts() && again(ctx, err) {
 				continue
 			}
 			return nil, err
 		}
-		return &releasedTx{Tx: tx, conn: conn}, nil
+		return &releasedTx{Tx: tx, conn: conn, tracer: c.tracer}, nil
 	}
 }
 
@@ -200,11 +206,17 @@ func (r failedRow) Scan(...any) error { return r.err }
 // be rolled back, which finds the transaction closed and releases nothing twice.
 type releasedTx struct {
 	pgx.Tx
-	conn *pgxpool.Conn
-	once sync.Once
+	conn   *pgxpool.Conn
+	tracer *tracerRef
+	once   sync.Once
 }
 
-func (t *releasedTx) release() { t.once.Do(t.conn.Release) }
+func (t *releasedTx) release() {
+	t.once.Do(func() {
+		t.tracer.release(t.conn.Conn())
+		t.conn.Release()
+	})
+}
 
 // Commit implements pgx.Tx.
 func (t *releasedTx) Commit(ctx context.Context) error {

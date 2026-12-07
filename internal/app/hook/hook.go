@@ -22,6 +22,7 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/hook"
 )
@@ -339,7 +340,7 @@ type SensitivityMark struct {
 }
 
 // ErrNotFound reports an unknown decision.
-var ErrNotFound = errors.New("hook: decision not found")
+var ErrNotFound = kernel.NotFound("hook: decision not found")
 
 // ErrAppealNotFound reports an unknown appeal, or a decision that is not the account's.
 var ErrAppealNotFound = errors.New("hook: appeal not found")

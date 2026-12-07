@@ -4,18 +4,18 @@ package federation
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/federation"
 )
 
 // ErrNotFound reports that no row matches a lookup.
-var ErrNotFound = errors.New("federation: not found")
+var ErrNotFound = kernel.NotFound("federation: not found")
 
 // Repository is the persistence port of the federation module's outbound side: outbound
 // activities, their documents, their deliveries, and the health of remote servers.
