@@ -7,12 +7,13 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/voice"
 )
 
 // ErrNotFound reports a room, a participant, an invitation, or a host grace that does not exist.
-var ErrNotFound = errors.New("voice: not found")
+var ErrNotFound = kernel.NotFound("voice: not found")
 
 // ErrInAnotherRoom reports a participation of an account that already has a participation that
 // has not ended, in another room or in the same one (two joins that raced): an account has one

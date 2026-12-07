@@ -55,6 +55,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_config` | `{}` | Settings of the [configuration reference](../reference/configuration.md) other than secrets, by their keys, such as `tls_acme_agree_terms: true`. They override the playbook's own |
 | `my_secrets` | `{}` | Secret settings by their keys, such as `mail_smtp_password` or `vapid_private_key`. Each goes to a file that only the service's user reads, named by `MY_<KEY>_FILE`. Keep them in Ansible Vault |
 | `my_caddy` | `false` | `true` puts Caddy in front of the server ([Caddy](#caddy)) |
+| `my_caddy_media` | `true` | With `my_caddy`: serve `/media/` on the host of `media_origin` too, when it is not `my_host` ([Caddy](#caddy)). `false` leaves that host to something else |
 | `my_garage` | `false` | `true` keeps the media in a bucket of Garage on the host ([Garage](#garage)) |
 | `my_garage_rpc_secret`, `my_garage_secret_key` | none | With `my_garage`: 64 hexadecimal digits each (`openssl rand -hex 32`). Keep them in Ansible Vault |
 | `my_garage_admin_token` | none | With `my_garage`: the token of Garage's admin API (`openssl rand -base64 32`). Keep it in Ansible Vault |
@@ -117,6 +118,13 @@ the server, as `compose.caddy.yaml` does. The server then listens on `127.0.0.1:
 forwarded client address from the loopback only (`trusted_proxies`). Choose Caddy for what the server's own HTTPS gives
 up ([Compared with Caddy](running.md#checks-and-running-it)); during an upgrade, Caddy keeps answering on port 443 with
 the server's maintenance page.
+
+When `media_origin` in `my_config` names another host, such as `https://media.example.org` for a
+[CDN in front of media](cdn.md), Caddy serves that host too: it passes `/media/` to the server and answers `404` to
+every other path. The CDN can then send its requests with that `Host`, as Cloudflare does below the Enterprise plan.
+Caddy obtains that host's certificate as it does `host`'s, so the CDN must pass plain HTTP on port 80 to the server
+(on Cloudflare, leave "Always Use HTTPS" off). Set `my_caddy_media: false` when something other than this Caddy
+serves the media host.
 
 ## Garage
 

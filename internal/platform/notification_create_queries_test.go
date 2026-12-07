@@ -47,11 +47,11 @@ func mentionQueries(t *testing.T, n int) map[string]int {
 	return out
 }
 
-// ops counts the queries a tracer recorded by operation.
+// ops counts the queries a tracer recorded by operation (counted).
 func ops(tracer *testkit.Tracer) map[string]int {
 	out := map[string]int{}
 	for _, sp := range tracer.Spans() {
-		if op := sp.Attrs["db.operation.name"]; op != "" {
+		if op, ok := counted(sp); ok {
 			out[op]++
 		}
 	}

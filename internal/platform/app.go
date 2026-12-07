@@ -887,6 +887,9 @@ func (a *App) Ready(ctx context.Context) error {
 	return nil
 }
 
+// mediaProxyCloseTimeout bounds the wait of Close for the copies of remote media being written.
+const mediaProxyCloseTimeout = 5 * time.Second
+
 // Handle registers h for pattern (an http.ServeMux pattern) on the HTTP server of the web role,
 // as a route of the web surface. Call it before Serve.
 func (a *App) Handle(pattern string, h http.Handler) { a.handle(pattern, h, surfaceWeb) }
@@ -897,6 +900,15 @@ func (a *App) handle(pattern string, h http.Handler, surface string) {
 
 // Close releases the database connections.
 func (a *App) Close() error {
+	if a.MediaProxy != nil {
+		// The copies of remote media that responses left to write go before the blob store and
+		// the database they write to.
+		ctx, cancel := context.WithTimeout(context.Background(), mediaProxyCloseTimeout)
+		if err := a.MediaProxy.Close(ctx); err != nil {
+			a.Logger.Warn("remote media copies canceled at the shutdown", slog.Any("error", err))
+		}
+		cancel()
+	}
 	if a.closeStreams != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), streamsCloseTimeout)
 		a.shutDownStreams(ctx)
