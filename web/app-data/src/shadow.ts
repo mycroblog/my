@@ -297,6 +297,22 @@ export function receiveGone(data: AppData, id: string): void {
   shadowGone(data, id).confirm();
 }
 
+/**
+ * The status as the server shows it to the reader now (the stream's `status_update`: an edit, its marks or counts, its
+ * link card): every copy of it, alone, inside a boost or quoted, shows it at once, as do those of the fetches begun
+ * before; the writes the server took before give way to it, and those still in flight show over it.
+ */
+export function receiveStatus(data: AppData, status: Status): void {
+  const shadow = shadowOf(data.queryClient);
+  if (shadow.gone.has(status.id)) return;
+  shadow.step += 1;
+  const layer: Layer = { key: undefined, change: () => status, settled: shadow.step, stale: new WeakSet() };
+  for (const copy of cachedCopies(data.queryClient)) if (copy.id === status.id) layer.stale.add(copy);
+  const inFlight = (shadow.layers.get(status.id) ?? []).filter((l) => l.settled === undefined);
+  shadow.layers.set(status.id, [layer, ...inFlight]);
+  changed(shadow);
+}
+
 // ---- Reading -------------------------------------------------------------------------------------------------------
 
 /** How a copy of a status shows: through the shadow, or undefined when it is gone (or boosts one gone). */

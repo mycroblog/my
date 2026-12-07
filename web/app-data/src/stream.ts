@@ -18,6 +18,7 @@ import {
   receiveListStatuses,
   receivePublicGap,
   receivePublicStatuses,
+  receiveStatusUpdate,
 } from "./arrivals";
 import { receiveConversation, receiveConversationsGap } from "./conversations";
 import {
@@ -328,9 +329,9 @@ export function useTimelineStream(kind: PublicTimelineKind): void {
 type SharedMessage = Exclude<StreamMessage, { kind: "ask" | "retry" }>;
 
 /**
- * Puts what the stream says into the cache: new statuses of the home timeline or of a list, a deleted status, a
- * notification, the count of the notification requests, what the reader read on a device, a conversation of the direct
- * messages, or a break.
+ * Puts what the stream says into the cache: new statuses of the home timeline or of a list, a changed status, a
+ * deleted status, a notification, the count of the notification requests, what the reader read on a device, a
+ * conversation of the direct messages, or a break.
  */
 function route(data: AppData, message: Exclude<SharedMessage, { kind: "state" }>): void {
   if (message.kind === "gap") {
@@ -347,6 +348,9 @@ function route(data: AppData, message: Exclude<SharedMessage, { kind: "state" }>
       break;
     case "list_update":
       receiveListStatuses(data, event.listId, [event.status]);
+      break;
+    case "status_update":
+      receiveStatusUpdate(data, event.status);
       break;
     case "delete":
       receiveDeletion(data, event.id);
@@ -369,7 +373,10 @@ function route(data: AppData, message: Exclude<SharedMessage, { kind: "state" }>
   }
 }
 
-/** Puts what the stream of the public timeline of `kind` says into the cache: a new status, a deleted one, or a break. */
+/**
+ * Puts what the stream of the public timeline of `kind` says into the cache: a new status, a changed one, a deleted
+ * one, or a break.
+ */
 function routeTimeline(
   data: AppData,
   kind: PublicTimelineKind,
@@ -381,6 +388,7 @@ function routeTimeline(
   }
   const { event } = message;
   if (event.type === "update") receivePublicStatuses(data, kind, [event.status]);
+  else if (event.type === "status_update") receiveStatusUpdate(data, event.status);
   else if (event.type === "delete") receiveDeletion(data, event.id);
 }
 
