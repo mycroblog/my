@@ -29,7 +29,9 @@ const config: StorybookConfig = {
   // Axe on each story, in its panel; the notes of the decider on the stories, on the dev server only (ADR-0168).
   addons: ["@storybook/addon-a11y", "@my/devtools/storybook"],
   core: { disableTelemetry: true, disableWhatsNewNotifications: true },
-  typescript: { reactDocgen: false },
+  // No builder docgen: the stories declare their argTypes. Server docgen needs TypeScript 6 or 7.1, so on the
+  // workspace's 7.0 it warns and reads no props, as the stories expect.
+  features: { docgenServer: true },
   viteFinal: (vite) =>
     mergeConfig(vite, {
       plugins: [react(), tailwindcss({ optimize: false }), themeReload()],
