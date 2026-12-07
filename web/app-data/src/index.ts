@@ -619,11 +619,13 @@ export {
   useNotificationReads,
   useNotificationRequestSummary,
   useNotifications,
+  useNotificationVisit,
   useUnreadNotifications,
   type NotificationFilter,
   type NotificationItem,
   type OneNotification,
   type NotificationReads,
+  type NotificationVisit,
   type NotificationRequestSummary,
   type NotificationType,
 } from "./notifications";

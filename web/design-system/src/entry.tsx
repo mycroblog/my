@@ -21,7 +21,7 @@ import { useReader } from "./locale";
 import { Preview, usePreviewState } from "./preview";
 import { ImagesMove } from "./reduced-motion";
 import { actionJoint } from "./sentence";
-import { ActionScope, HeardShortcuts } from "./shortcuts";
+import { ActionScope } from "./shortcuts";
 import { RelativeTime } from "./time";
 
 const entry = tv({
@@ -147,42 +147,6 @@ export function LivePart({ children }: { children: ReactNode }) {
   return (
     <div aria-live="polite" className="contents">
       {children}
-    </div>
-  );
-}
-
-// What a press of Enter or Space acts on. React Aria runs such a press of its controls itself, with no click.
-const pressed = 'a[href], button, summary, [role="button"], [role="link"], [role^="menuitem"]';
-const pressedBySpace = 'button, summary, [role="button"], [role^="menuitem"]';
-
-/** Whether a press on `on` is one on the entry of `around`: see `HeardActions`. */
-function acts(around: Element, on: Element): boolean {
-  // A press in what the entry opened reaches it through React's tree, from outside its own elements.
-  return around.contains(on) || on.closest('[role^="menuitem"]:not([aria-disabled="true"])') !== null;
-}
-
-/**
- * Around an entry, with no box of its own: hears every press of the reader on it (a notification is read once the
- * reader has shown that they saw it), by a pointer or by Enter or Space, on its words or on a control of it, the one
- * that opens a menu or a picker included, and on an item of a menu it opened. It hears the press before the control
- * that takes it, where a feed's `onEntryClick` hears only a press no control took. It hears as well each action
- * declared inside it that ran on its shortcut's key (`HeardShortcuts`): a post's reply, or more, which opens its menu;
- * not one declared around it (the feed's next entry). It may hear one press twice.
- */
-export function HeardActions({ onAct, children }: { onAct: () => void; children: ReactNode }) {
-  return (
-    <div
-      className="contents"
-      onClickCapture={(e) => {
-        if (acts(e.currentTarget, e.target as Element)) onAct();
-      }}
-      onKeyDownCapture={(e) => {
-        const on = e.target as Element;
-        const by = e.key === "Enter" ? pressed : e.key === " " ? pressedBySpace : undefined;
-        if (by !== undefined && !e.repeat && on.matches(by) && acts(e.currentTarget, on)) onAct();
-      }}
-    >
-      <HeardShortcuts onAct={onAct}>{children}</HeardShortcuts>
     </div>
   );
 }

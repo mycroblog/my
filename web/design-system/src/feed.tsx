@@ -15,7 +15,7 @@
 // button (NewItems) over its top, which brings the reader to the top and the focus to the screen's heading; so does
 // `showNewest`, as a press of that button, when the reader chooses the place already shown. When to insert is its
 // owner's to decide. Each entry carries its key as `data-scroll-key`, by which a screen restores its position, and by
-// which the feed tells which entry went out above the view (onPassed) or was clicked (onEntryClick). Where the app lets
+// which the feed tells which entry was clicked (onEntryClick). Where the app lets
 // feeds be pulled (a phone's, `FeedPulls`), one with `onPull` is read anew by a pull from its top (pull.tsx). While its
 // owner reads its first page again behind the entries it shows (`refreshing`), the pull's mark shows at its top in its
 // loading phase, at every width.
@@ -190,11 +190,6 @@ export type FeedProps = {
   /** The new entries' button, floating over the feed's top; left out while there are none to tell of. */
   newItems?: NewItems | undefined;
   /**
-   * Hears the key of an entry once it went out above the view (its end above the view's top, below the scroller's
-   * padding), and of each entry above the view when the feed shows it.
-   */
-  onPassed?: ((key: string) => void) | undefined;
-  /**
    * Hears the key of an entry the reader clicked or tapped, however deep inside it. A press that a control inside it
    * takes (a button, a menu) is the control's alone, and is not heard.
    */
@@ -314,7 +309,6 @@ export function Feed({
   onTopChange,
   onReaderChange,
   newItems,
-  onPassed,
   onEntryClick,
   tight = false,
 }: FeedProps) {
@@ -398,34 +392,6 @@ export function Feed({
       observer.disconnect();
     };
   }, [asks, busy, count]);
-  const hears = onPassed !== undefined;
-  const passed = useEffectEvent((key: string) => {
-    onPassed?.(key);
-  });
-  useEffect(() => {
-    const el = list.current;
-    if (!el || !hears || typeof IntersectionObserver === "undefined") return;
-    const scroller = scrollerOf(el);
-    const page = scroller === el.ownerDocument.scrollingElement;
-    // Observed anew whenever the entries change, so that a new entry is heard too.
-    const observer = new IntersectionObserver(
-      (records) => {
-        for (const r of records) {
-          const key = r.target.getAttribute("data-scroll-key");
-          const top = r.rootBounds?.top ?? 0;
-          if (key !== null && !r.isIntersecting && r.boundingClientRect.bottom <= top) passed(key);
-        }
-      },
-      {
-        root: page ? null : scroller,
-        rootMargin: `${-(viewTopOf(scroller) - (page ? 0 : scroller.getBoundingClientRect().top))}px 0px 0px 0px`,
-      },
-    );
-    for (const entry of entriesOf(el)) observer.observe(entry);
-    return () => {
-      observer.disconnect();
-    };
-  }, [hears, count]);
   return (
     <Stack as={<div ref={root} />} gap="feed" className={s.root()}>
       {/* The list, the mark at its top and the new entries' button share the first row, so that neither the mark nor

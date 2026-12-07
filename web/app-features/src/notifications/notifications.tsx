@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The reader's notifications (FR-205, ADR-0158 §7, the rough of #3047), newest first, one entry each: over them the
-// tabs (all, or the mentions) with mark-all-read at the row's end, then, under all, the row of the requests the
-// notification policy holds back. Each unread notification (newer than the read marker) carries its own mark, and is
-// read once the reader acts on it or it goes out above the view (@my/app-data moves the marker): a press on its words,
-// on a control or a link of it, or on an item of a menu of it; opening a menu is not yet an action. That of an
-// announcement the reader marked read elsewhere is read with it. Over them all, a row counts the follow requests and
+// tabs (all, or the mentions), then, under all, the row of the requests the notification policy holds back. Opening
+// the screen reads what its tab lists, and so does a change of tab, a page more, and a notification that comes while
+// the page is visible (@my/app-data's useNotificationVisit). Each notification that was unread when the screen opened,
+// or came since, carries its own mark until the screen is left. Over them all, a row counts the follow requests and
 // opens their screen (follow-requests.tsx), and one under it what waits for the reader's approval (waiting.tsx), where
 // those are answered: their notifications here are plain lines. A notification that asks for an answer of its own
 // (follow back) has it as the primary button; that of a scheduled post that could not be published opens its draft in
@@ -34,9 +33,9 @@ import {
   notificationsQuery,
   refusalDetail,
   useDismissNotification,
-  useNotificationReads,
   useNotificationRequestSummary,
   useNotifications,
+  useNotificationVisit,
   type AppData,
   type NotificationFilter,
   type NotificationItem,
@@ -47,7 +46,6 @@ import {
   Entry,
   Excerpt,
   FeedNotice,
-  HeardActions,
   IconButton,
   MenuButton,
   MenuGroup,
@@ -59,10 +57,9 @@ import {
   ScreenStack,
   TabRow,
   TextButton,
-  useAction,
   useLocale,
 } from "@my/design-system";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { FollowOf } from "../account-follow";
 import { stringsIn } from "../locale";
 import { ReportDialog } from "../report";
@@ -336,11 +333,6 @@ export function NotificationRow({
   return <Line n={n} unread={mark} t={t} instance={instance} held={held} />;
 }
 
-function ReadAll({ t, onPress }: { t: T; onPress: () => void }) {
-  const keys = useAction("notifications.read_all", onPress, { scope: "screen", label: t("notifications.read_all") });
-  return <IconButton icon="read" label={t("notifications.read_all")} onPress={onPress} {...keys} />;
-}
-
 function Requests({ t }: { t: T }) {
   const summary = useNotificationRequestSummary();
   if (summary === undefined || summary.accounts_count === 0) return null;
@@ -354,14 +346,18 @@ function Requests({ t }: { t: T }) {
   );
 }
 
-function List({ filter, t, instance }: { filter: NotificationFilter; t: T; instance: string }) {
+function List({
+  filter,
+  marked,
+  t,
+  instance,
+}: {
+  filter: NotificationFilter;
+  marked: (id: string) => boolean;
+  t: T;
+  instance: string;
+}) {
   const { items, ...list } = useNotifications(filter);
-  const reads = useNotificationReads();
-  // An announcement the reader marked read elsewhere (its page, its line above the home timeline) has its notification
-  // read with it.
-  useEffect(() => {
-    for (const n of items) if (n.announcement?.read === true && reads.unread(n.id)) reads.read(n.id);
-  });
   return (
     <ListColumn
       {...list}
@@ -375,21 +371,8 @@ function List({ filter, t, instance }: { filter: NotificationFilter; t: T; insta
         failedMore: t("notifications.failed_more"),
         empty: t("notifications.empty"),
       }}
-      onPassed={reads.read}
     >
-      {(n) => {
-        // The one place where a notification is read by what the reader does on it, whatever the row holds, now or
-        // later: a press on it, the one that opens a menu or a picker included, or on an item of a menu of it, and
-        // a shortcut's key that acts on it (reply, boost, favourite, more). Either shows that the reader saw it.
-        const read = () => {
-          reads.read(n.id);
-        };
-        return (
-          <HeardActions onAct={read}>
-            <NotificationRow n={n} unread={reads.unread(n.id)} t={t} instance={instance} />
-          </HeardActions>
-        );
-      }}
+      {(n) => <NotificationRow n={n} unread={marked(n.id)} t={t} instance={instance} />}
     </ListColumn>
   );
 }
@@ -410,7 +393,7 @@ export function Notifications({
 }) {
   const { t } = stringsIn(useLocale().locale);
   const [filter, setFilter] = useState<NotificationFilter>(defaultFilter);
-  const reads = useNotificationReads();
+  const visit = useNotificationVisit(filter);
   return (
     <ScreenStack>
       {gone && <FeedNotice start>{t("notifications.gone")}</FeedNotice>}
@@ -423,20 +406,12 @@ export function Notifications({
         ]}
         current={filter}
         onChange={setFilter}
-        end={
-          <ReadAll
-            t={t}
-            onPress={() => {
-              void reads.readAll().catch(() => undefined);
-            }}
-          />
-        }
       >
         <ScreenStack>
           <FollowRequestsRow t={t} />
           <WaitingRow t={t} />
           {filter === "all" && <Requests t={t} />}
-          <List filter={filter} t={t} instance={instance} />
+          <List filter={filter} marked={visit.marked} t={t} instance={instance} />
         </ScreenStack>
       </TabRow>
     </ScreenStack>

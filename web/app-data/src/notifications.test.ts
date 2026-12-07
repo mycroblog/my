@@ -174,13 +174,6 @@ test("a notification at or under the marker is read already, and reading it asks
   expect(moves()).toEqual([]);
 });
 
-test("reading all moves the marker to the newest notification", async () => {
-  const { data, id, moves } = await server(3, 3);
-  await read(data).reads.readAll();
-  expect(moves()).toEqual([id(3)]);
-  expect(read(data).count).toBe(0);
-});
-
 test("a notification from the stream goes to the top of the lists it belongs to, unread", async () => {
   const { fake, data, id } = await server(2, 1);
   await data.queryClient.infiniteQuery(notificationsQuery(data, "mentions"));
