@@ -466,6 +466,8 @@ func instanceProjectionEqualsRebuild(t *testing.T, e *instanceEnv) {
 			return []string{"", "one", "two,one"}[rng.IntN(3)]
 		case instance.KindProviderVisibilities:
 			return []string{"", "one=", "one=public|direct,two=local"}[rng.IntN(3)]
+		case instance.KindNavigationOrder:
+			return []string{"menu", "home,menu", "search, home ,menu,local"}[rng.IntN(3)]
 		default:
 			return locales[rng.IntN(len(locales))]
 		}

@@ -257,6 +257,10 @@ const (
 	SettingAutoDeleteMaxAllowVisibilities SettingKey = "auto_delete_max_allow_visibilities"
 	SettingAutoDeleteMaxAllowThresholds   SettingKey = "auto_delete_max_allow_thresholds"
 	SettingAutoDeleteGraceDays            SettingKey = "auto_delete_grace_days"
+
+	// SettingNavigationOrder is the server's default order of the navigation, for readers whose
+	// device holds no order of their own and for visitors (ADR-0110 §11); see ParseNavigationOrder.
+	SettingNavigationOrder SettingKey = "navigation_order"
 )
 
 // RegistrationMode is the value of SettingRegistrationMode (FR-001).
@@ -513,6 +517,9 @@ const (
 	KindDecimal Kind = "decimal"
 	// KindCurrency is an ISO 4217 alphabetic code, upper case ("JPY"), or "" for none.
 	KindCurrency Kind = "currency"
+	// KindNavigationOrder is comma-separated places of the navigation, each at most once, with
+	// NavigationMenuDivider exactly once (ParseNavigationOrder).
+	KindNavigationOrder Kind = "navigation_order"
 )
 
 // The defaults and bounds of the translation settings (ADR-0148 §9, §11).
@@ -993,6 +1000,10 @@ var definitions = []Definition{
 		Key: SettingMaxArticleImages, Kind: KindInt, Default: strconv.Itoa(DefaultMaxArticleImages), Min: 0, Max: MaxMaxArticleImages,
 		Doc: "The most images of the author's own uploads in the body of an article, besides its cover (ADR-0160 §5).",
 	},
+	{
+		Key: SettingNavigationOrder, Kind: KindNavigationOrder, Default: defaultNavigationOrder,
+		Doc: "The default order of the navigation for readers whose device holds none of their own and for visitors: comma-separated places, with menu once where the menu starts. A place left out joins the end of the menu (ADR-0110 §11).",
+	},
 }
 
 // autoDeleteDefaultKeep is the definition of an exception of the server default of the automatic
@@ -1141,6 +1152,12 @@ func (d Definition) Parse(raw string) (string, error) {
 			return "", invalid("is not an ISO 4217 currency code")
 		}
 		return code, nil
+	case KindNavigationOrder:
+		v, err := canonicalNavigationOrder(raw)
+		if err != nil {
+			return "", invalid(err.Error())
+		}
+		return v, nil
 	}
 	return "", invalid("has an unknown kind " + string(d.Kind))
 }

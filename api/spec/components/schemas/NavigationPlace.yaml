@@ -1,0 +1,7 @@
+# SPDX-License-Identifier: MIT
+description: |
+  A place of the navigation that readers may sort. The places of the reader's
+  rights (moderation, admin, finance) and "about this server" are not among them. New places may
+  be added; clients leave out the ones they do not know.
+type: string
+enum: [home, local, federated, notifications, direct_messages, search, profile, bookmarks, favourites, settings, lists, announcements, voice_rooms, events, supporters, funding]

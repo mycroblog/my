@@ -2116,6 +2116,10 @@ components:
       $ref: ./components/schemas/InstanceAudience.yaml
     InstanceFullTextSearch:
       $ref: ./components/schemas/InstanceFullTextSearch.yaml
+    InstanceNavigation:
+      $ref: ./components/schemas/InstanceNavigation.yaml
+    NavigationPlace:
+      $ref: ./components/schemas/NavigationPlace.yaml
     InstanceSettingKey:
       $ref: ./components/schemas/InstanceSettingKey.yaml
     InstanceSettingKind:

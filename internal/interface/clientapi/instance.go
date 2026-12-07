@@ -137,6 +137,9 @@ func (s *Server) GetInstance(ctx context.Context, _ GetInstanceRequestObject) (G
 	authoring := InstanceArticleAuthoring(settings.ArticleAuthoring())
 	out.ArticleAuthoring = &authoring
 	out.Timelines = InstanceTimelines{Local: InstanceAudience(settings.LocalTimelineVisibility()), Federated: InstanceAudience(settings.FederatedTimelineVisibility())}
+	// The default order of the navigation, every place included: the client leaves out the ones
+	// this server does not offer (ADR-0110 §11).
+	out.Navigation = instanceNavigation(settings.NavigationOrder())
 	// The direction the instance federates in, by which clients offer the operations on remote
 	// accounts and posts (FR-413, ADR-0006).
 	out.Federation = InstanceFederation{Mode: InstanceFederationMode(federationMode(settings))}
@@ -457,4 +460,17 @@ func (s *Server) instanceFullTextSearch(ctx context.Context) (InstanceFullTextSe
 		out.Visibilities = append(out.Visibilities, Visibility(v))
 	}
 	return out, nil
+}
+
+// instanceNavigation is the item of GET /instance that gives the server's default order of the
+// navigation (ADR-0110 §11).
+func instanceNavigation(o instance.NavigationOrder) InstanceNavigation {
+	places := func(in []instance.NavigationPlace) []NavigationPlace {
+		out := make([]NavigationPlace, len(in))
+		for i, p := range in {
+			out[i] = NavigationPlace(p)
+		}
+		return out
+	}
+	return InstanceNavigation{Bar: places(o.Bar), Menu: places(o.Menu)}
 }

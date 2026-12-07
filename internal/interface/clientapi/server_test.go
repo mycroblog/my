@@ -65,7 +65,12 @@ func TestGetInstance(t *testing.T) {
 		// Unset, every local user may write articles (ADR-0160 §3).
 		ArticleAuthoring: new(clientapi.InstanceArticleAuthoringEveryone),
 		Timelines:        clientapi.InstanceTimelines{Local: clientapi.InstanceAudienceEveryone, Federated: clientapi.InstanceAudienceSignedIn},
-		Rules:            []clientapi.InstanceRule{},
+		// Unset, the navigation keeps the order it had before readers could sort it (ADR-0110 §11).
+		Navigation: clientapi.InstanceNavigation{
+			Bar:  []clientapi.NavigationPlace{"home", "local", "federated", "notifications", "search", "direct_messages", "profile", "bookmarks", "favourites", "settings"},
+			Menu: []clientapi.NavigationPlace{"lists", "announcements", "voice_rooms", "events", "supporters", "funding"},
+		},
+		Rules: []clientapi.InstanceRule{},
 		// Unset, the instance federates both ways (ADR-0006).
 		Federation: clientapi.InstanceFederation{Mode: clientapi.InstanceFederationModeBoth},
 		// Unset, the instance denies search engines and AI (ADR-0057).
