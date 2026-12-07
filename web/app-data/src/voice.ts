@@ -79,9 +79,26 @@ export function voiceHistoryQuery({ api, queries }: AppData) {
   );
 }
 
-/** The open rooms the viewer sees (of `tag`, with one), for their list; nothing is read while `enabled` is false. */
+/**
+ * `rooms` with each room once, where it first came. The server orders the open rooms by their participants, which
+ * change between two pages, so a room that moved up while the reader read on comes again on a later page.
+ */
+function eachRoomOnce(rooms: readonly VoiceRoom[]): readonly VoiceRoom[] {
+  const seen = new Set<string>();
+  return rooms.filter((room) => {
+    if (seen.has(room.id)) return false;
+    seen.add(room.id);
+    return true;
+  });
+}
+
+/**
+ * The open rooms the viewer sees (of `tag`, with one), for their list, each room once (`eachRoomOnce`); nothing is
+ * read while `enabled` is false.
+ */
 export function useVoiceRooms(tag?: string, enabled = true): PagedList<VoiceRoom> {
-  return usePagedList(voiceRoomsQuery(useAppData(), tag), enabled);
+  const list = usePagedList(voiceRoomsQuery(useAppData(), tag), enabled);
+  return { ...list, items: eachRoomOnce(list.items) };
 }
 
 /**
