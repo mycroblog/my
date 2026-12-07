@@ -153,6 +153,41 @@ describe("runStream", () => {
     }
   });
 
+  test("delivers the edit of a status on the user's stream and on the timeline streams", async () => {
+    for (const timeline of [undefined, "local", "federated"] as const) {
+      const f = connections(
+        () =>
+          sse([
+            ": connected\n\n",
+            'event: status_update\ndata: {"id":"s1","content":"<p>edited</p>"}\n\n',
+            "event: status_update\ndata: not json\n\n",
+            'event: status_update\ndata: {"content":"<p>no id</p>"}\n\n',
+            'event: delete\ndata: {"id":"s0"}\n\n',
+          ]),
+        () => sse([": connected\n\n"], { hold: true }),
+      );
+      const r = await run(
+        {
+          fetch: f.fetch,
+          sleep: fakeSleep().sleep,
+          tokenSource: staticToken("a0"),
+          ...(timeline === undefined ? {} : { timeline }),
+        },
+        1,
+      );
+      expect(r.opens).toEqual([false, true]);
+      expect(f.requests.map(({ request }) => new URL(request.url).pathname)).toEqual(
+        Array(2).fill(timeline === undefined ? "/api/v1/streaming" : `/api/v1/streaming/timelines/${timeline}`),
+      );
+      expect(r.events).toEqual([
+        { type: "status_update", status: expect.objectContaining({ id: "s1", content: "<p>edited</p>" }) },
+        { type: "delete", id: "s0" },
+      ]);
+      // The two edits it cannot read are skipped and reported, and the stream goes on.
+      expect(r.errors).toHaveLength(2);
+    }
+  });
+
   test("drops a stream whose heartbeats stop and connects again", async () => {
     const f = connections(() => sse([": connected\n\n"], { hold: true }));
     const r = await run({ fetch: f.fetch, sleep: fakeSleep().sleep, heartbeatTimeout: 50 }, 1);
@@ -265,6 +300,16 @@ describe("parseStreamEvent", () => {
     expect(() => parseStreamEvent({ event: "list_update", data: '{"list_id":"l1"}' })).toThrow();
     expect(() => parseStreamEvent({ event: "list_update", data: '{"id":"s1"}' })).toThrow();
     expect(parseStreamEvent({ event: "message", data: "x" })).toEqual({ type: "unknown", event: "message", data: "x" });
+  });
+
+  test("reads an edited status as status_update, and throws for one without a string id", () => {
+    expect(parseStreamEvent({ event: "status_update", data: '{"id":"s1","content":"<p>edited</p>"}' })).toEqual({
+      type: "status_update",
+      status: expect.objectContaining({ id: "s1", content: "<p>edited</p>" }),
+    });
+    expect(() => parseStreamEvent({ event: "status_update", data: "{}" })).toThrow();
+    expect(() => parseStreamEvent({ event: "status_update", data: '{"id":1}' })).toThrow();
+    expect(() => parseStreamEvent({ event: "status_update", data: '"s1"' })).toThrow();
   });
 });
 
