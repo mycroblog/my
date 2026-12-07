@@ -17,6 +17,10 @@ my_upgrade_lines: "^(==>|ok:|error:|warning:|[a-z_]+\\.[a-z_]+: )"
 
 # Where Caddy passes the requests.
 my_upstream: 127.0.0.1:8080
+# The host (and port) of media_origin when it is not my_host: the site of Caddy that serves /media/ there.
+my_media_site: >-
+  {{ (my_config.media_origin | urlsplit('netloc'))
+     if my_config.media_origin | default('') and (my_config.media_origin | urlsplit('hostname')) != my_host else '' }}
 
 # The services of my: one with role = all, or, with my_sfu, one per role on ports of their own
 # (deploy/docker/compose.sfu.yaml). A role and a listen address here override those of the configuration.

@@ -25,6 +25,9 @@ argument_specs:
       my_caddy:
         type: bool
         description: Install Caddy, which serves HTTPS for my_host on ports 80 and 443 and passes the requests to my on the loopback, instead of the server's own tls = acme.
+      my_caddy_media:
+        type: bool
+        description: With my_caddy, when media_origin in my_config names a host other than my_host, Caddy also serves HTTPS for that host and passes its /media/ to my. false leaves that host to something else.
       my_garage:
         type: bool
         description: Install Garage on the host and keep the media in its bucket (blob = s3) instead of files. Choose it before the first run.
