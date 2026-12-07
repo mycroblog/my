@@ -6,8 +6,8 @@
   "workspaces": ["web/*", "tools/i18n", "pkg/mykit/ts", "pkg/mybot/ts"],
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
-    "knip": "6.48.0",
-    "oxlint": "1.95.0",
+    "knip": "6.51.1",
+    "oxlint": "1.96.0",
     "oxlint-tsgolint": "7.0.2009",
     "typescript": "7.0.2"
   },
