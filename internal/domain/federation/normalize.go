@@ -693,6 +693,9 @@ func (n normalizer) attachments(v any) ([]Attachment, int) {
 		if a.MediaType == "" {
 			a.MediaType = l.MediaType
 		}
+		if a.Type != "Image" {
+			a.Icon = n.image(o.get("icon"))
+		}
 		if fp := list(o.get("focalPoint")); len(fp) == 2 {
 			x, okX := number(fp[0])
 			y, okY := number(fp[1])
@@ -745,23 +748,31 @@ func (n normalizer) displayURL(v any) IRI {
 }
 
 // imageURL reads an icon or image: an IRI, a Link, or an Image object (or a list of them).
-func (n normalizer) imageURL(v any) IRI {
+func (n normalizer) imageURL(v any) IRI { return n.image(v).Href }
+
+// image reads an icon or image as imageURL does, with its mediaType: the Image object's, or else
+// that of the Link in its url.
+func (n normalizer) image(v any) Link {
 	for _, v := range list(v) {
 		switch v := v.(type) {
 		case string:
 			if h := n.normalizeIRI(v); h != "" {
-				return h
+				return Link{Href: h}
 			}
 		case object:
-			if h := n.firstLink(v.get("url")).Href; h != "" {
-				return h
+			mediaType := strings.TrimSpace(str(v.get("mediaType")))
+			if l := n.firstLink(v.get("url")); l.Href != "" {
+				if mediaType == "" {
+					mediaType = l.MediaType
+				}
+				return Link{Href: l.Href, MediaType: mediaType}
 			}
 			if h := n.normalizeIRI(str(v.get("href"))); h != "" {
-				return h
+				return Link{Href: h, MediaType: mediaType}
 			}
 		}
 	}
-	return ""
+	return Link{}
 }
 
 func isLink(o object) bool {

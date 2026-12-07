@@ -35,7 +35,7 @@ func (r *MediaRepository) InsertRemoteMedia(ctx context.Context, tx uow.Tx, m co
 		MediaID: m.MediaID, OwnerAccountID: m.OwnerAccountID, RemoteUrl: m.RemoteURL,
 		DeclaredContentType: postgres.ToNullString(m.DeclaredContentType), DeclaredMediaType: string(m.DeclaredMediaType), Purpose: string(m.Purpose),
 		Width: width, Height: height, Blurhash: postgres.ToNullString(m.Blurhash),
-		FocusX: fx, FocusY: fy, Description: postgres.ToNullString(m.Description),
+		FocusX: fx, FocusY: fy, Description: postgres.ToNullString(m.Description), PosterMediaID: postgres.ToNullString(m.PosterMediaID),
 	})
 	return n > 0, postgres.Wrap(err, "insert remote media")
 }
@@ -83,10 +83,30 @@ func remoteMedia(row contentgen.RemoteMedium) content.RemoteMedia {
 		MediaID: row.MediaID, OwnerAccountID: row.OwnerAccountID, RemoteURL: row.RemoteUrl,
 		DeclaredContentType: postgres.FromNullString(row.DeclaredContentType), DeclaredMediaType: content.MediaType(row.DeclaredMediaType), Purpose: content.MediaPurpose(row.Purpose),
 		Width: fromNullInt32(row.Width), Height: fromNullInt32(row.Height), Blurhash: postgres.FromNullString(row.Blurhash),
-		Description: postgres.FromNullString(row.Description),
+		Description: postgres.FromNullString(row.Description), PosterMediaID: postgres.FromNullString(row.PosterMediaID),
 	}
 	if row.FocusX != nil && row.FocusY != nil {
 		m.Focus = &content.MediaFocus{MediaID: row.MediaID, X: *row.FocusX, Y: *row.FocusY}
 	}
 	return m
+}
+
+// SetRemoteMediaProbe implements content.MediaRepository.
+func (r *MediaRepository) SetRemoteMediaProbe(ctx context.Context, tx uow.Tx, mediaID, blurhash string, width, height int) (bool, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return false, err
+	}
+	w, err := toNullInt32(width, "width")
+	if err != nil {
+		return false, err
+	}
+	h, err := toNullInt32(height, "height")
+	if err != nil {
+		return false, err
+	}
+	n, err := q.SetRemoteMediaProbe(ctx, contentgen.SetRemoteMediaProbeParams{
+		Blurhash: postgres.ToNullString(blurhash), Width: w, Height: h, MediaID: mediaID,
+	})
+	return n > 0, postgres.Wrap(err, "set remote media probe")
 }

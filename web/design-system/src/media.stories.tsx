@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The media of an entry: Default, driven by the Controls (how many pictures, their kinds, and sensitive), and a story
-// per state: one to four images, a video and a GIF with their marks, a sound and a file, the previews of a quoted post,
+// per state: one to four images, a video and a GIF with their marks, a video without a poster, a sound and a file, the previews of a quoted post,
 // and sensitive media of each kind under its line, in a column of a post's width; and how a picture and a covered one
 // look at rest, hovered and pressed.
 
@@ -9,7 +9,7 @@ import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { MediaGrid, type MediaItem } from "./media";
-import { pictures } from "./media.samples";
+import { pictures, sampleVideo } from "./media.samples";
 import { Preview, type PreviewState } from "./preview";
 
 const rem = (px: number) => `${px / rootPx}rem`;
@@ -41,6 +41,16 @@ const video: MediaItem = {
   alt: "Waves at dusk",
   kind: "video",
   duration: 92,
+  blurhash: blurhashes.night,
+};
+/** A remote video whose server declared no poster: its first frame shows. */
+const unposted: MediaItem = {
+  id: "u",
+  src: "",
+  alt: "Dusk over dark hills",
+  kind: "video",
+  href: sampleVideo,
+  duration: 1,
   blurhash: blurhashes.night,
 };
 const gif: MediaItem = { id: "g", src: pictures.forest, alt: "", kind: "gifv", blurhash: blurhashes.forest };
@@ -108,6 +118,21 @@ export const VideoAndGif: Story = {
       <MediaGrid items={[video]} onOpen={open} />
       <MediaGrid items={[gif]} onOpen={open} />
       <MediaGrid items={[samples[0] ?? video, gif, video]} onOpen={open} />
+    </Column>
+  ),
+};
+/**
+ * A video without a poster: its first frame under the play disc, alone and beside an image; as a quoted post's tile;
+ * and sensitive, its blurhash with nothing of it loaded.
+ */
+export const VideoWithoutPoster: Story = {
+  ...fixed,
+  render: () => (
+    <Column>
+      <MediaGrid items={[unposted]} onOpen={open} />
+      <MediaGrid items={[samples[0] ?? unposted, unposted]} onOpen={open} />
+      <MediaGrid items={[unposted, samples[1] ?? unposted]} size="preview" />
+      <MediaGrid items={[unposted]} sensitive onOpen={open} />
     </Column>
   ),
 };

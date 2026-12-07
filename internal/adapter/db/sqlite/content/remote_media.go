@@ -27,7 +27,7 @@ func (r *MediaRepository) InsertRemoteMedia(ctx context.Context, tx uow.Tx, m co
 		MediaID: m.MediaID, OwnerAccountID: m.OwnerAccountID, RemoteUrl: m.RemoteURL,
 		DeclaredContentType: sqlite.ToNullString(m.DeclaredContentType), DeclaredMediaType: string(m.DeclaredMediaType), Purpose: string(m.Purpose),
 		Width: toNullInt(m.Width), Height: toNullInt(m.Height), Blurhash: sqlite.ToNullString(m.Blurhash),
-		FocusX: fx, FocusY: fy, Description: sqlite.ToNullString(m.Description),
+		FocusX: fx, FocusY: fy, Description: sqlite.ToNullString(m.Description), PosterMediaID: sqlite.ToNullString(m.PosterMediaID),
 	})
 	return n > 0, sqlite.Wrap(err, "insert remote media")
 }
@@ -79,10 +79,22 @@ func remoteMedia(row contentgen.RemoteMedium) content.RemoteMedia {
 		MediaID: row.MediaID, OwnerAccountID: row.OwnerAccountID, RemoteURL: row.RemoteUrl,
 		DeclaredContentType: row.DeclaredContentType.String, DeclaredMediaType: content.MediaType(row.DeclaredMediaType), Purpose: content.MediaPurpose(row.Purpose),
 		Width: int(row.Width.Int64), Height: int(row.Height.Int64), Blurhash: row.Blurhash.String,
-		Description: row.Description.String,
+		Description: row.Description.String, PosterMediaID: row.PosterMediaID.String,
 	}
 	if row.FocusX.Valid && row.FocusY.Valid {
 		m.Focus = &content.MediaFocus{MediaID: row.MediaID, X: row.FocusX.Float64, Y: row.FocusY.Float64}
 	}
 	return m
+}
+
+// SetRemoteMediaProbe implements content.MediaRepository.
+func (r *MediaRepository) SetRemoteMediaProbe(ctx context.Context, tx uow.Tx, mediaID, blurhash string, width, height int) (bool, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return false, err
+	}
+	n, err := q.SetRemoteMediaProbe(ctx, contentgen.SetRemoteMediaProbeParams{
+		Blurhash: sqlite.ToNullString(blurhash), Width: toNullInt(width), Height: toNullInt(height), MediaID: mediaID,
+	})
+	return n > 0, sqlite.Wrap(err, "set remote media probe")
 }

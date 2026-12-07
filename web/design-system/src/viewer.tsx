@@ -249,11 +249,13 @@ function Stage({
   const s = view({ zoomed: zoom > 1 });
   const kind = item.kind ?? "image";
   // The description is the caption under the picture, read there: the picture itself is not named by it again.
+  // A video without a poster (`src` empty) has none: it starts playing, and its first frame is what shows.
+  const poster = item.src === "" ? undefined : item.src;
   const element =
     kind === "video" ? (
-      <video src={item.href} poster={item.src} controls autoPlay playsInline />
+      <video src={item.href} poster={poster} controls autoPlay playsInline />
     ) : kind === "gifv" ? (
-      <video src={item.href} poster={item.src} muted loop autoPlay playsInline />
+      <video src={item.href} poster={poster} muted loop autoPlay playsInline />
     ) : undefined;
   return (
     <Row full="both" shrink="block" align="center" justify="center" className={s.stage()} data-viewer-stage="">

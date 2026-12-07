@@ -250,7 +250,8 @@ type imageSource interface {
 }
 
 // newRemoteAttachment presents a remote media file (appcontent.MediaView of a Media with Remote)
-// as the MediaAttachment schema: ready, with what the remote server declared and the file served
+// as the MediaAttachment schema: ready, with what the remote server declared (or the instance
+// read from an image declared without a blurhash) and the file, and the poster of a video, served
 // through the media proxy (ADR-0005 §10). The instance does not process it, so it has no
 // variants.
 func newRemoteAttachment(m appcontent.Media, img appcontent.Image) MediaAttachment {

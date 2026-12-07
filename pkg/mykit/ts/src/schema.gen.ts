@@ -16649,9 +16649,11 @@ export interface components {
          *     attachment has none.
          *
          *     A file of a remote status is always `ready`: the instance does not process it, so it has
-         *     no `variants`; `url` and `preview_url` are its media proxy URLs,
-         *     `remote_url` its URL on the remote server, and `meta`, `blurhash`, and `type` what the
-         *     remote server declared.
+         *     no `variants`; `url` and `preview_url` are its media proxy URLs (a video's or audio
+         *     file's `preview_url` is the poster it declared), `remote_url` its URL on the remote server,
+         *     and `meta`, `blurhash`, and `type` what the remote server declared. An image declared
+         *     without a blurhash gets one, and its undeclared width and height, once the instance has
+         *     read it in the background.
          */
         MediaAttachment: {
             id: components["schemas"]["Id"];

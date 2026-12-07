@@ -14,13 +14,16 @@
 // scheme: ALT where it has a description, GIF, a video's length. Each picture's alternative text is its description;
 // one without one is named by its kind.
 //
+// A video or a GIF without a poster of its own (a remote one whose server declared none) shows its first frame instead:
+// the video itself, of which only its metadata and that frame load, never playing.
+//
 // Sensitive media (`sensitive`) stays covered until the reader shows it, apart from a content warning, which folds
 // the text: one muted line above it names what it is by kind and count ("4 sensitive images") and ends in a button,
 // Show, then Hide, in the same place and words in both states; the pictures under it are their blurhash, nothing of them loaded
 // until shown (the reader's privacy and bandwidth), and a press on them shows them too; sounds and files are folded out
 // of the layout. A link card's sensitive image takes the same line.
 
-import { useEffect, useId, useRef, useState, type ComponentProps, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentProps, type ReactElement, type ReactNode } from "react";
 import { Button as AriaButton } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Blurhash } from "./blurhash";
@@ -35,7 +38,10 @@ import { useImagesMove } from "./reduced-motion";
 export type MediaKind = "image" | "gifv" | "video" | "audio" | "unknown";
 
 export type MediaItem = {
-  /** Where the picture is served: a preview's own rendition when there is one, a video's or a sound's poster. */
+  /**
+   * Where the picture is served: a preview's own rendition when there is one, a video's or a sound's poster; empty for
+   * a video or a GIF without one, which shows its first frame.
+   */
   src: string;
   /** The alternative text; empty for none. */
   alt: string;
@@ -150,6 +156,45 @@ const isPicture = (m: MediaItem) => ["image", "gifv", "video"].includes(kindOf(m
 
 type T = ReturnType<typeof stringsIn>["t"];
 
+/**
+ * The address a video's first frame is drawn from: the file at its start (a media fragment), which Safari needs to paint
+ * a frame of a video that has not played; an address that already has a fragment is kept.
+ */
+const firstFrameOf = (href: string) => (href.includes("#") ? href : `${href}#t=0.001`);
+
+/**
+ * A picture's still, to give a `Box` as what it draws: its image (`src`), or for a video or a GIF without one, its first
+ * frame (`video`, the file), drawn by the video itself, which loads only its metadata and never plays, takes no focus and
+ * has no controls. The still is named by `alt` as an image is, and hidden from a screen reader when that is empty.
+ */
+export function stillOf({
+  src,
+  alt,
+  video,
+}: {
+  src: string;
+  alt: string;
+  video?: string | undefined;
+}): ReactElement<{ className?: string }> {
+  if (src !== "" || video === undefined || video === "") return <img src={src} alt={alt} />;
+  return (
+    <video
+      src={firstFrameOf(video)}
+      preload="metadata"
+      muted
+      playsInline
+      disablePictureInPicture
+      {...(alt === "" ? { "aria-hidden": true } : { "aria-label": alt })}
+    />
+  );
+}
+
+/** The file whose first frame stands for a picture without a poster: a video's or a GIF's. */
+const frameOf = (m: MediaItem) => (kindOf(m) === "video" || kindOf(m) === "gifv" ? m.href : undefined);
+
+/** A video's poster, none when it has none (an empty `poster` is not one). */
+const posterOf = (m: MediaItem) => (m.src === "" ? undefined : m.src);
+
 /** Gives the focus to a video's player, a tab stop, as it takes the place of the play button, which had it. */
 const takeFocus = (player: HTMLVideoElement | null) => {
   player?.focus({ preventScroll: true });
@@ -237,7 +282,7 @@ function Cell({
               ref={takeFocus}
               tabIndex={0}
               src={item.href}
-              poster={item.src}
+              poster={posterOf(item)}
               aria-label={item.alt === "" ? undefined : item.alt}
               controls
               autoPlay
@@ -259,7 +304,7 @@ function Cell({
           <video
             ref={gifPlayer}
             src={item.href}
-            poster={item.src}
+            poster={posterOf(item)}
             aria-label={item.alt === "" ? undefined : item.alt}
             muted
             loop
@@ -273,8 +318,9 @@ function Cell({
         className={s.picture()}
       />
     ) : (
+      // A video's first frame is not heard: the play button over it is named by its description.
       <Box
-        as={<img src={item.src} alt={item.alt} />}
+        as={stillOf({ src: item.src, alt: kind === "video" && item.src === "" ? "" : item.alt, video: frameOf(item) })}
         display="block"
         full="both"
         shrink="block"
@@ -587,7 +633,12 @@ export function MediaGrid({
               sensitive ? (
                 <Box as={<Blurhash hash={m.blurhash} />} display="block" full="both" className={s.tilePicture()} />
               ) : (
-                <Box as={<img src={m.src} alt={m.alt} />} display="block" full="both" className={s.tilePicture()} />
+                <Box
+                  as={stillOf({ src: m.src, alt: m.alt, video: frameOf(m) })}
+                  display="block"
+                  full="both"
+                  className={s.tilePicture()}
+                />
               )
             ) : (
               <Row as="span" full="both" align="center" justify="center" className="text-muted-text">

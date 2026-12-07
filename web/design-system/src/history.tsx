@@ -11,6 +11,7 @@
 import type { ReactNode } from "react";
 import { tv } from "tailwind-variants/lite";
 import { Box, Row, Stack } from "./layout";
+import { stillOf } from "./media";
 
 const history = tv({
   slots: {
@@ -143,8 +144,11 @@ export function DiffText({
   );
 }
 
-/** An image of a version, as a small preview: kept, added or removed. */
-export type DiffImage = { id: string; src: string; alt: string; kind: DiffKind };
+/**
+ * An image of a version, as a small preview: kept, added or removed; a video without a poster (`src` empty) shows the
+ * first frame of its file (`video`).
+ */
+export type DiffImage = { id: string; src: string; alt: string; kind: DiffKind; video?: string | undefined };
 
 /**
  * A version's images as small previews, what it changed marked as its words are: an added image on the tint, a removed
@@ -156,7 +160,7 @@ export function DiffMedia({ items, marks }: { items: readonly DiffImage[]; marks
   return (
     <Row as="ul" wrap gap="media" className={s.media()}>
       {items.map((m) => {
-        const image = <Box as={<img src={m.src} alt={m.alt} />} display="block" className={s.image()} />;
+        const image = <Box as={stillOf(m)} display="block" className={s.image()} />;
         return (
           <Box
             as="li"
