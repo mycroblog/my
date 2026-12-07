@@ -20,7 +20,7 @@ los que ve Prometheus: los puntos se convierten en guiones bajos y se añaden lo
 | Google Cloud (Cloud Run) | `metrics_exporter = none` | Políticas de alertas de Cloud Monitoring sobre una comprobación de disponibilidad, las métricas de la plataforma y métricas basadas en registros (consulta [Cloud Run](#google-cloud-cloud-run)) |
 | AWS (ECS) | `metrics_exporter = emf` | Alarmas de CloudWatch sobre las métricas que extrae CloudWatch Logs (consulta [AWS ECS](#aws-ecs)) |
 
-<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
+<!-- source: prometheus-and-alertmanager 3f4a8e325bc3 -->
 ### Prometheus y Alertmanager
 
 Las reglas están en [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml). Copia el archivo junto a tu
@@ -41,7 +41,8 @@ scrape_configs:
 - Consulta todos los procesos (cada proceso `role = web` y `role = worker` tiene su propio listener). Los indicadores de la cola, los archivos multimedia, el tamaño de la base de datos,
   los servidores remotos, la importación de facturación y la instantánea llevan el mismo valor para toda la instancia en cada proceso, así que las reglas toman su máximo.
 - Cada regla tiene una etiqueta `severity`: **`page`** necesita a alguien ahora (hay usuarios afectados o los habrá pronto), **`ticket`** puede esperar al horario laboral.
-  Enrútalas a receptores distintos en Alertmanager. El `runbook_url` de cada regla apunta a su sección de abajo.
+  Enrútalas a receptores distintos en Alertmanager; el `my_alertmanager` del playbook de Ansible lo hace
+  ([Monitorización](deploy-ansible.md#monitoring)). El `runbook_url` de cada regla apunta a su sección de abajo.
 - Los umbrales son puntos de partida para un servidor pequeño. Observa los valores durante una semana y ajusta los umbrales y las duraciones `for` a tu tráfico.
   `MyRemoteMediaCacheOverLimit`, `MyMediaStorageLarge` y `MyDatabaseStorageLarge` llevan tamaños que debes ajustar a tus propios límites.
 - Durante el modo de mantenimiento el servidor no sirve métricas y responde `503`, así que saltan `MyTargetDown` y las alertas de HTTP.

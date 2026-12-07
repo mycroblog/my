@@ -45,7 +45,7 @@ inicio; hasta entonces, la ejecución sigue consultando `/readyz`, durante 5 min
 Guarda la clave de cifrado de claves aparte de las copias de seguridad de la base de datos además de en el vault: una base de datos restaurada la necesita
 ([Gestionar la clave](key-management.md)).
 
-<!-- source: variables 42bd35247f49 -->
+<!-- source: variables 37acb2fa2f22 -->
 ## Variables
 
 `my_version`, `my_host` y `my_kek` son obligatorias; sin ellas la ejecución se detiene de inmediato.
@@ -77,6 +77,10 @@ Guarda la clave de cifrado de claves aparte de las copias de seguridad de la bas
 | `my_prometheus` | `false` | `true` instala Prometheus con las reglas de alerta ([Monitorización](#monitoring)) |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` instala el exporter del host, de PostgreSQL o de Valkey, con sus reglas de alerta y su panel. Cada uno necesita `my_prometheus`, y los dos últimos `my_postgres` o `my_valkey` ([Monitorización](#monitoring)) |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` y sus sumas de comprobación | La versión del exporter de PostgreSQL y el SHA-256 de su archivo para `amd64` y `arm64` |
+| `my_alertmanager` | `false` | `true` instala Alertmanager, que envía las alertas según su severidad. Necesita `my_prometheus` ([Monitorización](#monitoring)) |
+| `my_alertmanager_receivers` | `[]` | Cada uno `{type: email, to: [...]}` o `{type: slack, discord or webhook, url: ...}`, con `severities`, `[page, ticket]` por defecto. Guarda las URL en Ansible Vault |
+| `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | ninguno, y `true` | Con un receptor `email`: el servidor SMTP (`host:port`), el remitente, las credenciales si las pide y si se exige STARTTLS. Guarda la contraseña en Ansible Vault |
+| `my_alertmanager_config` | ninguno | El YAML de tu propia configuración de Alertmanager, escrito en lugar de la del rol |
 | `my_otlp` | `false` | `true` instala el OpenTelemetry Collector y le envía las trazas ([Monitorización](#monitoring)) |
 | `my_otlp_endpoint`, `my_otlp_headers` | ninguno | A dónde reenvía el Collector las trazas por OTLP/HTTP y las cabeceras de esas solicitudes. Guarda las cabeceras en Ansible Vault |
 | `my_grafana` | `false` | `true` instala Grafana con el panel, y Tempo con `my_otlp`. Necesita `my_prometheus` ([Monitorización](#monitoring)) |
@@ -216,7 +220,7 @@ muestra los puertos al final. Cuando el host está detrás de NAT, o su ruta pre
 cubre el drenaje de sus salas por el nodo multimedia ([Drenar un nodo para un despliegue](voice.md#drain-a-node-for-a-deploy)).
 Volver a desactivar `my_sfu` detiene y elimina `my-worker` y `my-sfu`.
 
-<!-- source: monitoring 049a7eb46c7c -->
+<!-- source: monitoring 3ea8f30b2f48 -->
 ## Monitorización
 
 Cada parte es una opción propia, y todas escuchan solo en el loopback.
@@ -224,9 +228,9 @@ Cada parte es una opción propia, y todas escuchan solo en el loopback.
 - **`my_prometheus: true`** instala Prometheus desde la distribución en `127.0.0.1:9090`, define
   `metrics_exporter = prometheus` y consulta cada servicio de `my` bajo el job `my`, con las reglas de alerta de
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) en la etiqueta de la versión
-  ([alertas](alerts.md)). Prometheus y Grafana muestran las que están saltando. Para enrutarlas a personas, ejecuta un Alertmanager
-  propio y añádelo a un archivo de `/etc/prometheus/alertmanagers.d/*.yml`, como `- targets: ["127.0.0.1:9093"]`,
-  que Prometheus vuelve a leer por sí mismo, sin reiniciarse.
+  ([alertas](alerts.md)). Prometheus y Grafana muestran las que están saltando; `my_alertmanager` las envía a personas. Para usar
+  en su lugar un Alertmanager propio, añádelo a un archivo de `/etc/prometheus/alertmanagers.d/*.yml`, como
+  `- targets: ["alertmanager.internal:9093"]`, que Prometheus vuelve a leer por sí mismo, sin reiniciarse.
   Prometheus lee además tus propias configuraciones de scrape de `/etc/prometheus/scrape.d/*.yml` y archivos de reglas de
   `/etc/prometheus/rules.d/*.yml`, que el rol deja intactos; una ejecución falla cuando Prometheus rechazaría uno. Prometheus
   los lee al reiniciarse (`sudo systemctl restart prometheus`).
@@ -237,6 +241,15 @@ Cada parte es una opción propia, y todas escuchan solo en el loopback.
   exporters de node y de Redis vienen de la distribución, el de PostgreSQL de su binario de la versión. Se conecta como
   el rol `prometheus`, miembro de `pg_monitor`, y lee `pg_stat_statements`, que la ejecución carga en
   `shared_preload_libraries`, reiniciando PostgreSQL una vez, y crea en la base de datos.
+- **`my_alertmanager: true`** instala Alertmanager desde la distribución en `127.0.0.1:9093`, sin su puerto de clúster,
+  y lo añade a `/etc/prometheus/alertmanagers.d/my.yml`. Envía cada alerta a los receptores de
+  `my_alertmanager_receivers` que aceptan su severidad: un `page` de inmediato y otra vez cada hora, un `ticket` agrupado y
+  otra vez cada día ([severidades](alerts.md#prometheus-and-alertmanager)). Un receptor es un `email` a las direcciones de
+  `to`, a través de `my_alertmanager_smtp_*`, o un POST a `url`: un webhook entrante de Slack o Mattermost (`slack`), de
+  Discord (`discord`) o el JSON de Alertmanager (`webhook`). Guarda las URL y la contraseña en Ansible Vault. Para
+  otros receptores y rutas, pon una configuración propia en `my_alertmanager_config`, que la ejecución comprueba con
+  `amtool check-config` y escribe en lugar de la del rol, como
+  `my_alertmanager_config: "{{ lookup('file', 'alertmanager.yml') }}"`.
 - **`my_otlp: true`** instala el OpenTelemetry Collector en `127.0.0.1:4318` y define `traces_exporter = otlp`
   ([Trazas](running.md#traces)). Con `my_otlp_endpoint`, el Collector reenvía las trazas a ese endpoint OTLP/HTTP,
   como un servicio de trazado, con `my_otlp_headers`. Sube `traces_sample_ratio` en `my_config` para conservar más.
@@ -250,6 +263,9 @@ Cada parte es una opción propia, y todas escuchan solo en el loopback.
 Accede a Grafana mediante un túnel SSH, `ssh -L 3000:127.0.0.1:3000 social.example`, y luego `http://localhost:3000`. Con
 `my_caddy` y `my_grafana_path: /grafana`, Caddy la sirve en su lugar en `https://social.example/grafana/`, donde
 su inicio de sesión es lo único que la protege.
+
+Alertmanager no tiene inicio de sesión, así que se queda en el loopback y Caddy nunca lo sirve. Accede a su interfaz, para silenciar alertas
+durante el mantenimiento, mediante un túnel SSH, `ssh -L 9093:127.0.0.1:9093 social.example`, y luego `http://localhost:9093`.
 
 <!-- source: media-in-amazon-s3-or-google-cloud-storage 9dd7d9b69c1b -->
 ## Multimedia en Amazon S3 o Google Cloud Storage
