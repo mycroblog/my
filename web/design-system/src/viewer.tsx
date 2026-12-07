@@ -157,10 +157,6 @@ type Point = { x: number; y: number };
 /** The longest side of the box a picture of unknown size takes from its preview's shape: past any screen, so it fits. */
 const unknownSide = 4096;
 
-/** A transparent picture of `width` × `height` px, which takes the box the original will take before it comes. */
-const sizer = (width: number, height: number) =>
-  `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${String(width)}" height="${String(height)}"/>`)}`;
-
 /**
  * A picture, whole in the room from the start: its original once it has come; until then, and when it fails, its
  * preview (which the post showed, so cached) in the box the original takes, by the original's size, else by the
@@ -217,10 +213,16 @@ function Picture({
         }}
       />
     );
+  // The box the original takes is an empty canvas of its size, which the room sizes as it sizes a picture (its shape,
+  // whole in the room, never past its own size) and which has no source for the app's policy to refuse (`img-src`,
+  // shell.go); the preview is its background. Nothing draws on it, so it holds no bitmap.
   return (
-    <img
-      src={sizer(size.width, size.height)}
-      {...common}
+    <canvas
+      width={size.width}
+      height={size.height}
+      aria-hidden="true"
+      className={className}
+      onDoubleClick={onDoubleClick}
       style={{
         ...style,
         backgroundImage: `url(${JSON.stringify(item.src)})`,
