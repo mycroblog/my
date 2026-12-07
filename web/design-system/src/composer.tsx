@@ -81,9 +81,10 @@ const frame = tv({
 });
 
 // The mark of files dragged over the frame, over all it holds. Where a drop attaches them: what it holds washed back by
-// the page's surface, a dashed line inside its edge (a place to drop on), and in its middle, on the page's own surface,
-// the paperclip over its sentence. Where a drop takes nothing, quieter: no line, the page's surface over all it holds,
-// and the sign of what is not allowed, muted, over its sentence. The sentence's lines are balanced. Nothing is drawn
+// the page's surface, a dashed line inside its edge (a place to drop on), and in its middle the paperclip over its
+// sentence, strong. Where a drop takes nothing, quieter: the page's surface over all it holds within a solid hairline
+// at its edge (so that the frame keeps its place on a phone, where it is the page's colour), and the sign of what is
+// not allowed over its sentence, both muted and regular. The sentence's lines are balanced. Nothing is drawn
 // while no files are over it, and it never takes the pointer, which reaches what is under it.
 const dropMark = tv({
   slots: {
@@ -96,7 +97,7 @@ const dropMark = tv({
   },
   compoundVariants: [
     { over: true, refused: false, class: { root: "border-2 border-dashed border-text bg-surface/90" } },
-    { over: true, refused: true, class: { root: "bg-surface" } },
+    { over: true, refused: true, class: { root: "border border-surface-raised-pressed bg-surface" } },
   ],
 });
 
@@ -119,20 +120,13 @@ function DropMark({ over, drop }: { over: boolean; drop: ComposerDrop }) {
         <Column
           align="center"
           gap="entry-caption"
-          surface={drop.takes ? "page" : undefined}
-          radius={drop.takes ? "control" : undefined}
           pad="embed"
           text="body"
-          weight="label"
+          tone={drop.takes ? undefined : "muted"}
+          weight={drop.takes ? "label" : "normal"}
           breaks="phrase"
         >
-          {drop.takes ? (
-            <Icon name="attach" place="action" />
-          ) : (
-            <Box as="span" tone="muted">
-              <Icon name="block" place="action" />
-            </Box>
-          )}
+          {drop.takes ? <Icon name="attach" place="action" /> : <Icon name="block" place="action" />}
           <span className={s.say()}>{drop.label}</span>
         </Column>
       )}
