@@ -129,7 +129,7 @@
   },
   "compose.drop.skipped": {
     "defaultMessage": "{count, plural, other {ファイル # 個を添付しませんでした。}}{max, plural, other {添付できるのは画像・動画・音声で、# 個までです。}}",
-    "description": "Said in the composer after a drop that left some files out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
+    "description": "Said in the composer's form error after files dropped on the composer or pasted in its text left some out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
   },
   "compose.poll.on": {
     "defaultMessage": "投票を付ける",

@@ -7,7 +7,9 @@
 // description; the settings of a poll under its options, its duration
 // a select that opens the one menu (menu.tsx); and the notice of a discarded post
 // with its Undo. Its head may hold more before close, and a line over the row may say how the post is
-// sent (when it is scheduled for); with neither tools nor an action (the drafts), it has no row. The frame tells how it is left: its close button and Escape (`onClose`, meant), and a
+// sent (when it is scheduled for); with neither tools nor an action (the drafts), it has no row. Files dragged from
+// outside the page over the frame mark it, with a line in its middle that says a drop attaches them or why it cannot
+// (file-drop.ts). The frame tells how it is left: its close button and Escape (`onClose`, meant), and a
 // press on the backdrop (`onDismiss`, by accident), and neither while what was written is sent (`busy`). On a phone,
 // where it is a screen of its own over the page, a swipe down closes it as close does (swipe-close.tsx): from its head
 // or its row, and from what is written only while that is at its top, nothing selected, and the drag starts at once.
@@ -31,10 +33,11 @@ import {
 import { Button as AriaButton, Dialog, Heading, Link as AriaLink } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Button } from "./button";
+import { useFileDrop, type FileDrop } from "./file-drop";
 import { FieldError } from "./form-page";
 import { IconButton } from "./icon-button";
 import { Icon, type IconName } from "./icons";
-import { Box, Pin, Row, Stack } from "./layout";
+import { Box, Column, Pin, Row, Stack } from "./layout";
 import { useReader } from "./locale";
 import { MenuGroup, MenuItem, MenuSurface } from "./menu";
 import { ModalLayer } from "./modal";
@@ -77,6 +80,45 @@ const frame = tv({
   },
 });
 
+// The mark of files dragged over the frame: a dashed line inside its edge around its middle line, over what it holds
+// dimmed by the page's surface; muted where a drop takes nothing. Nothing is drawn while no files are over it, and it
+// never takes the pointer, which reaches what is under it.
+const dropMark = tv({
+  base: "pointer-events-none rounded-[inherit] text-center",
+  variants: {
+    over: { true: "border-2 border-dashed border-text bg-surface/90" },
+    refused: { true: "border-muted-text" },
+  },
+});
+
+/**
+ * What the frame says while files are dragged over it, in its middle: that a drop attaches them, or why it cannot. It
+ * is a polite live region there from the start, empty while no files are over it.
+ */
+function DropMark({ over, drop }: { over: boolean; drop: ComposerDrop }) {
+  return (
+    <Column
+      as={<Pin cover layer={10} />}
+      align="center"
+      justify="center"
+      gap="entry-caption"
+      pad="embed"
+      text="body"
+      weight="label"
+      breaks="phrase"
+      role="status"
+      className={dropMark({ over, refused: over && !drop.takes })}
+    >
+      {over && (
+        <>
+          {drop.takes && <Icon name="attach" place="action" />}
+          <span>{drop.label}</span>
+        </>
+      )}
+    </Column>
+  );
+}
+
 /**
  * The frame of the composer, one of the frames of a page: the head (the title, then what ends it), what is written
  * and at its end what stands over the row and the row of the tools, the count and the action. On a phone it is a screen
@@ -98,6 +140,7 @@ function ComposerPanel({
   tools,
   count,
   action,
+  drop,
   children,
 }: {
   swipe: { on: () => boolean; setAt: Dispatch<SetStateAction<SwipeState>>; onClose: () => void };
@@ -112,6 +155,7 @@ function ComposerPanel({
   tools: ReactNode;
   count: ReactNode;
   action: ReactNode;
+  drop: { mark: ComposerDrop; at: FileDrop } | undefined;
   children: ReactNode;
 }) {
   const s = frame({ dialog: true, layer, room });
@@ -131,6 +175,7 @@ function ComposerPanel({
       className={phone === "dialog" ? `${s.panel()} h-auto rounded-overlay p-dialog shadow-overlay` : s.panel()}
       dir={dir}
       onKeyDown={onKeyDown}
+      {...drop?.at.handlers}
     >
       <Row align="center" justify="between" gap="entry-caption" bleedEnd="icon-button-inline">
         {title}
@@ -153,9 +198,22 @@ function ComposerPanel({
           </Row>
         </div>
       )}
+      {drop !== undefined && <DropMark over={drop.at.over} drop={drop.mark} />}
     </div>
   );
 }
+
+/** Files dropped on the composer: what it says while they are dragged over it, and what takes them. */
+export type ComposerDrop = {
+  /** What it says while files are dragged over it: that a drop attaches them, or, refused, why it cannot. */
+  label: string;
+  /** A drop takes the files; false, a drop takes nothing (a poll, the limit reached, while it is sent). */
+  takes: boolean;
+  /** The files dropped, while it takes them. */
+  onFiles: (files: File[]) => void;
+  /** A specimen opens with files dragged over it. */
+  over?: boolean | undefined;
+};
 
 export type ComposerFrameProps = {
   /** The title of what is written: a new post, a reply, a quote. */
@@ -192,6 +250,8 @@ export type ComposerFrameProps = {
   count?: ReactNode;
   /** The action that sends it (Post), and what stands at its end. */
   action?: ReactNode;
+  /** Files dropped on it from outside the page; without it, a drop of files on it takes nothing. */
+  drop?: ComposerDrop | undefined;
   children: ReactNode;
 };
 
@@ -214,6 +274,7 @@ export function ComposerFrame({
   tools,
   count,
   action,
+  drop,
   children,
 }: ComposerFrameProps) {
   const leave = (how: () => void) => {
@@ -223,6 +284,14 @@ export function ComposerFrame({
   const titleId = useId();
   // Where a swipe down on it stands, which moves it over the page (`ModalLayer`).
   const [at, setAt] = useState(swipeAtRest);
+  // While it is shown, a drop of files anywhere else on the page takes nothing, in place of the browser leaving the app.
+  const fileDrop = useFileDrop({
+    takes: drop?.takes ?? false,
+    onFiles: (files) => {
+      drop?.onFiles(files);
+    },
+    defaultOver: drop?.over,
+  });
   const panel = (
     <ComposerPanel
       swipe={{
@@ -276,6 +345,7 @@ export function ComposerFrame({
       tools={tools}
       count={count}
       action={action}
+      drop={drop === undefined ? undefined : { mark: drop, at: fileDrop }}
     >
       {children}
     </ComposerPanel>
