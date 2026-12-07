@@ -24,7 +24,7 @@ var fakeTranslationProviders = func(context.Context, *config.Config, *slog.Logge
 func (a *App) setUpTranslation(ctx context.Context, cfg *config.Config, repo translation.Repository, opts AppOptions) error {
 	// An adapter adds itself to this list, with its API key from the deployment configuration, so
 	// that no key reaches the settings or the API (ADR-0148 §15).
-	plugin, err := pluginTranslationProviders(cfg, a.Meter)
+	plugin, err := pluginTranslationProviders(cfg, a.Meter, a.Tracer)
 	if err != nil {
 		return err
 	}

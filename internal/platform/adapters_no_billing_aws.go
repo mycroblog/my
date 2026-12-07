@@ -15,6 +15,6 @@ import (
 func init() { billingSourceAdapters["aws"] = newAWSBillingSource }
 
 // newAWSBillingSource reports that the build tag no_billing_aws left the AWS billing adapter out.
-func newAWSBillingSource(context.Context, *config.Config, kernel.Meter) (finance.BillingSource, error) {
+func newAWSBillingSource(context.Context, *config.Config, kernel.Meter, kernel.Tracer) (finance.BillingSource, error) {
 	return nil, config.ExcludedError("billing_sources", "aws", "no_billing_aws")
 }

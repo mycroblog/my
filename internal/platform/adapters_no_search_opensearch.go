@@ -17,6 +17,6 @@ func init() { searchIndexAdapters["opensearch"] = newOpenSearchIndex }
 
 // newOpenSearchIndex reports that the build tag no_search_opensearch left the OpenSearch adapter
 // out.
-func newOpenSearchIndex(context.Context, *config.Config, *slog.Logger, kernel.Meter) (search.Index, error) {
+func newOpenSearchIndex(context.Context, *config.Config, *slog.Logger, kernel.Meter, kernel.Tracer) (search.Index, error) {
 	return nil, config.ExcludedError("search", "opensearch", "no_search_opensearch")
 }

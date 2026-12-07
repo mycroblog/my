@@ -24,7 +24,7 @@ const cloudflareBillingTimeout = 30 * time.Second
 // §11). It reads with billing_cloudflare_api_token, never with the CLOUDFLARE_* variables of the
 // environment. Cloudflare's API is a destination the operator chose, so the client is not the
 // SSRF-guarded kernel.HTTPClient; it follows no redirect, so that the token reaches Cloudflare only.
-func newCloudflareBillingSource(_ context.Context, cfg *config.Config, _ kernel.Meter) (finance.BillingSource, error) {
+func newCloudflareBillingSource(_ context.Context, cfg *config.Config, _ kernel.Meter, _ kernel.Tracer) (finance.BillingSource, error) {
 	return billingcloudflare.New(billingcloudflare.Options{
 		AccountID: cfg.BillingCloudflareAccountID,
 		Token:     cfg.BillingCloudflareAPIToken,

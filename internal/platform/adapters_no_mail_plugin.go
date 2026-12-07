@@ -10,6 +10,6 @@ import (
 )
 
 // newPluginMailer reports that the build tag no_plugins left the plugins out.
-func newPluginMailer(*config.Config, kernel.Meter) (kernel.Mailer, error) {
+func newPluginMailer(*config.Config, kernel.Meter, kernel.Tracer) (kernel.Mailer, error) {
 	return nil, config.ExcludedError("mail", "plugin", "no_plugins")
 }

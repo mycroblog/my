@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"sync"
 	"time"
 
@@ -15,13 +16,13 @@ import (
 	"github.com/mycroblog/my/internal/app/stream"
 )
 
-// KV measures the operations of the key-value store s, whose adapter is named adapter (such
-// as kv.valkey). A Get of a missing key is a success.
-func KV(s kernel.KeyValueStore, m kernel.Meter, adapter string) kernel.KeyValueStore {
-	if !measures(m) {
+// KV measures and traces the operations of the key-value store s, whose adapter is named
+// adapter (such as kv.valkey). A Get of a missing key is a success.
+func KV(s kernel.KeyValueStore, m kernel.Meter, t kernel.Tracer, adapter string) kernel.KeyValueStore {
+	if !decorates(m, t) {
 		return s
 	}
-	return &kv{next: s, ops: newOperations(m, adapter)}
+	return &kv{next: s, ops: newOperations(m, t, adapter)}
 }
 
 type kv struct {
@@ -32,23 +33,23 @@ type kv struct {
 func keyNotFound(err error) bool { return errors.Is(err, kernel.ErrKeyNotFound) }
 
 func (s *kv) Get(ctx context.Context, namespace, key string) ([]byte, error) {
-	start := time.Now()
-	v, err := s.next.Get(ctx, namespace, key)
-	s.ops.done(ctx, "get", start, err, keyNotFound)
+	octx, op := s.ops.begin(ctx, "get")
+	v, err := s.next.Get(octx, namespace, key)
+	s.ops.done(ctx, op, err, keyNotFound)
 	return v, err
 }
 
 // GetMany implements kernel.KeyValueBatch, through the batch read of the store when it has one.
 func (s *kv) GetMany(ctx context.Context, namespace string, keys []string) (map[string][]byte, error) {
-	start := time.Now()
+	octx, op := s.ops.begin(ctx, "get_many")
 	var out map[string][]byte
 	var err error
 	if b, ok := s.next.(kernel.KeyValueBatch); ok {
-		out, err = b.GetMany(ctx, namespace, keys)
+		out, err = b.GetMany(octx, namespace, keys)
 	} else {
 		out = make(map[string][]byte, len(keys))
 		for _, key := range keys {
-			v, gerr := s.next.Get(ctx, namespace, key)
+			v, gerr := s.next.Get(octx, namespace, key)
 			switch {
 			case keyNotFound(gerr):
 			case gerr != nil:
@@ -61,55 +62,55 @@ func (s *kv) GetMany(ctx context.Context, namespace string, keys []string) (map[
 			}
 		}
 	}
-	s.ops.done(ctx, "get_many", start, err, nil)
+	s.ops.done(ctx, op, err, nil)
 	return out, err
 }
 
 func (s *kv) Set(ctx context.Context, namespace, key string, value []byte, ttl time.Duration) error {
-	start := time.Now()
-	err := s.next.Set(ctx, namespace, key, value, ttl)
-	s.ops.done(ctx, "set", start, err, nil)
+	octx, op := s.ops.begin(ctx, "set")
+	err := s.next.Set(octx, namespace, key, value, ttl)
+	s.ops.done(ctx, op, err, nil)
 	return err
 }
 
 func (s *kv) Delete(ctx context.Context, namespace, key string) error {
-	start := time.Now()
-	err := s.next.Delete(ctx, namespace, key)
-	s.ops.done(ctx, "delete", start, err, nil)
+	octx, op := s.ops.begin(ctx, "delete")
+	err := s.next.Delete(octx, namespace, key)
+	s.ops.done(ctx, op, err, nil)
 	return err
 }
 
 func (s *kv) IncrBy(ctx context.Context, namespace, key string, n int64, ttl time.Duration) (int64, error) {
-	start := time.Now()
-	v, err := s.next.IncrBy(ctx, namespace, key, n, ttl)
-	s.ops.done(ctx, "incr_by", start, err, nil)
+	octx, op := s.ops.begin(ctx, "incr_by")
+	v, err := s.next.IncrBy(octx, namespace, key, n, ttl)
+	s.ops.done(ctx, op, err, nil)
 	return v, err
 }
 
 func (s *kv) CompareAndSwap(ctx context.Context, namespace, key string, old, value []byte, ttl time.Duration) (bool, error) {
-	start := time.Now()
-	ok, err := s.next.CompareAndSwap(ctx, namespace, key, old, value, ttl)
-	s.ops.done(ctx, "compare_and_swap", start, err, nil)
+	octx, op := s.ops.begin(ctx, "compare_and_swap")
+	ok, err := s.next.CompareAndSwap(octx, namespace, key, old, value, ttl)
+	s.ops.done(ctx, op, err, nil)
 	return ok, err
 }
 
 func (s *kv) DeleteExpired(ctx context.Context, limit int) (int64, error) {
-	start := time.Now()
-	v, err := s.next.DeleteExpired(ctx, limit)
-	s.ops.done(ctx, "delete_expired", start, err, nil)
+	octx, op := s.ops.begin(ctx, "delete_expired")
+	v, err := s.next.DeleteExpired(octx, limit)
+	s.ops.done(ctx, op, err, nil)
 	return v, err
 }
 
-// Blobs measures the operations of the blob store s, whose adapter is named adapter (such as
-// blob.fs). A Get or Head of a missing blob is a success; a Get measures the time until the
+// Blobs measures and traces the operations of the blob store s, whose adapter is named adapter
+// (such as blob.fs). A Get or Head of a missing blob is a success; a Get measures the time until the
 // blob can be read, not the read. A Put that succeeds and a Get that finds the blob also
 // record its size in AdapterOperationSize; a UnitLineMeter does not.
-func Blobs(s blob.Store, m kernel.Meter, adapter string) blob.Store {
-	if !measures(m) {
+func Blobs(s blob.Store, m kernel.Meter, t kernel.Tracer, adapter string) blob.Store {
+	if !decorates(m, t) {
 		return s
 	}
-	b := &blobs{next: s, ops: newOperations(m, adapter)}
-	if !b.ops.perUnit {
+	b := &blobs{next: s, ops: newOperations(m, t, adapter)}
+	if b.ops.h != nil && !b.ops.perUnit {
 		b.size = m.Histogram(AdapterOperationSize)
 	}
 	return b
@@ -118,7 +119,7 @@ func Blobs(s blob.Store, m kernel.Meter, adapter string) blob.Store {
 type blobs struct {
 	next blob.Store
 	ops  operations
-	size kernel.Histogram // nil on a UnitLineMeter
+	size kernel.Histogram // nil on a UnitLineMeter and without a Meter
 }
 
 func blobNotFound(err error) bool { return errors.Is(err, blob.ErrNotFound) }
@@ -133,9 +134,9 @@ func (s *blobs) sized(ctx context.Context, op string, info blob.Info) {
 }
 
 func (s *blobs) Put(ctx context.Context, key string, r io.Reader, opts blob.PutOptions) (blob.Info, error) {
-	start := time.Now()
-	info, err := s.next.Put(ctx, key, r, opts)
-	s.ops.done(ctx, "put", start, err, nil)
+	octx, op := s.ops.begin(ctx, "put")
+	info, err := s.next.Put(octx, key, r, opts)
+	s.ops.done(ctx, op, err, nil)
 	if err == nil {
 		s.sized(ctx, "put", info)
 	}
@@ -143,9 +144,9 @@ func (s *blobs) Put(ctx context.Context, key string, r io.Reader, opts blob.PutO
 }
 
 func (s *blobs) Get(ctx context.Context, key string) (io.ReadCloser, blob.Info, error) {
-	start := time.Now()
-	rc, info, err := s.next.Get(ctx, key)
-	s.ops.done(ctx, "get", start, err, blobNotFound)
+	octx, op := s.ops.begin(ctx, "get")
+	rc, info, err := s.next.Get(octx, key)
+	s.ops.done(ctx, op, err, blobNotFound)
 	if err == nil {
 		s.sized(ctx, "get", info)
 	}
@@ -153,28 +154,28 @@ func (s *blobs) Get(ctx context.Context, key string) (io.ReadCloser, blob.Info, 
 }
 
 func (s *blobs) Head(ctx context.Context, key string) (blob.Info, error) {
-	start := time.Now()
-	info, err := s.next.Head(ctx, key)
-	s.ops.done(ctx, "head", start, err, blobNotFound)
+	octx, op := s.ops.begin(ctx, "head")
+	info, err := s.next.Head(octx, key)
+	s.ops.done(ctx, op, err, blobNotFound)
 	return info, err
 }
 
 func (s *blobs) Delete(ctx context.Context, key string) error {
-	start := time.Now()
-	err := s.next.Delete(ctx, key)
-	s.ops.done(ctx, "delete", start, err, nil)
+	octx, op := s.ops.begin(ctx, "delete")
+	err := s.next.Delete(octx, key)
+	s.ops.done(ctx, op, err, nil)
 	return err
 }
 
 func (s *blobs) PublicURL(key string) string { return s.next.PublicURL(key) }
 
-// Jobs measures the enqueues of the job queue q, whose adapter is named adapter (such as
-// queue.db).
-func Jobs(q queue.JobQueue, m kernel.Meter, adapter string) queue.JobQueue {
-	if !measures(m) {
+// Jobs measures and traces the enqueues of the job queue q, whose adapter is named adapter
+// (such as queue.db).
+func Jobs(q queue.JobQueue, m kernel.Meter, t kernel.Tracer, adapter string) queue.JobQueue {
+	if !decorates(m, t) {
 		return q
 	}
-	return &jobs{next: q, ops: newOperations(m, adapter)}
+	return &jobs{next: q, ops: newOperations(m, t, adapter)}
 }
 
 type jobs struct {
@@ -183,21 +184,42 @@ type jobs struct {
 }
 
 func (q *jobs) Enqueue(ctx context.Context, js ...queue.NewJob) error {
-	start := time.Now()
-	err := q.next.Enqueue(ctx, js...)
-	q.ops.done(ctx, "enqueue", start, err, nil)
+	js = q.traced(ctx, js)
+	octx, op := q.ops.begin(ctx, "enqueue")
+	err := q.next.Enqueue(octx, js...)
+	q.ops.done(ctx, op, err, nil)
 	return err
 }
 
-// Source measures the operations of the pull queue s, whose adapter is named adapter (such as
-// queue.db). A lease lost to another worker is a success: the queue answered. A claim that
-// finds no due job is not measured, so that an idle worker's polls record nothing (an
-// exporter that writes each measurement, emf, would write a line per poll).
-func Source(s queue.Source, m kernel.Meter, adapter string) queue.Source {
-	if !measures(m) {
+// traced returns js with the TraceParent of those that have none set to the span of ctx, so that
+// a job links to the span that enqueued it rather than to the span of the enqueue (ADR-0055 §14).
+// It copies js before it changes them.
+func (q *jobs) traced(ctx context.Context, js []queue.NewJob) []queue.NewJob {
+	if q.ops.tracer == nil {
+		return js
+	}
+	tp := q.ops.tracer.Inject(ctx)
+	if tp == "" {
+		return js
+	}
+	out := slices.Clone(js)
+	for i := range out {
+		if out[i].TraceParent == "" {
+			out[i].TraceParent = tp
+		}
+	}
+	return out
+}
+
+// Source measures and traces the operations of the pull queue s, whose adapter is named adapter
+// (such as queue.db). A lease lost to another worker is a success: the queue answered. A claim
+// that finds no due job is traced but not measured, so that an idle worker's polls record no
+// metric (an exporter that writes each measurement, emf, would write a line per poll).
+func Source(s queue.Source, m kernel.Meter, t kernel.Tracer, adapter string) queue.Source {
+	if !decorates(m, t) {
 		return s
 	}
-	return &source{next: s, ops: newOperations(m, adapter)}
+	return &source{next: s, ops: newOperations(m, t, adapter)}
 }
 
 type source struct {
@@ -208,10 +230,12 @@ type source struct {
 func leaseLost(err error) bool { return errors.Is(err, queue.ErrLeaseLost) }
 
 func (s *source) Claim(ctx context.Context, worker string, now time.Time, lease time.Duration) (queue.Job, bool, error) {
-	start := time.Now()
-	j, ok, err := s.next.Claim(ctx, worker, now, lease)
+	octx, op := s.ops.begin(ctx, "claim")
+	j, ok, err := s.next.Claim(octx, worker, now, lease)
 	if ok || err != nil {
-		s.ops.done(ctx, "claim", start, err, nil)
+		s.ops.done(ctx, op, err, nil)
+	} else {
+		op.end(false, nil)
 	}
 	return j, ok, err
 }
@@ -219,51 +243,51 @@ func (s *source) Claim(ctx context.Context, worker string, now time.Time, lease 
 // ClaimJob is measured as the operation claim, whatever its outcome: it answers a signal, not a
 // poll.
 func (s *source) ClaimJob(ctx context.Context, id, worker string, now time.Time, lease time.Duration) (queue.ClaimResult, error) {
-	start := time.Now()
-	r, err := s.next.ClaimJob(ctx, id, worker, now, lease)
-	s.ops.done(ctx, "claim", start, err, nil)
+	octx, op := s.ops.begin(ctx, "claim")
+	r, err := s.next.ClaimJob(octx, id, worker, now, lease)
+	s.ops.done(ctx, op, err, nil)
 	return r, err
 }
 
 func (s *source) Complete(ctx context.Context, worker string, j queue.Job) error {
-	start := time.Now()
-	err := s.next.Complete(ctx, worker, j)
-	s.ops.done(ctx, "complete", start, err, leaseLost)
+	octx, op := s.ops.begin(ctx, "complete")
+	err := s.next.Complete(octx, worker, j)
+	s.ops.done(ctx, op, err, leaseLost)
 	return err
 }
 
 func (s *source) Release(ctx context.Context, worker string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
-	start := time.Now()
-	err := s.next.Release(ctx, worker, j, attempt, runAt, lastErr)
-	s.ops.done(ctx, "release", start, err, leaseLost)
+	octx, op := s.ops.begin(ctx, "release")
+	err := s.next.Release(octx, worker, j, attempt, runAt, lastErr)
+	s.ops.done(ctx, op, err, leaseLost)
 	return err
 }
 
 func (s *source) ReleaseUnordered(ctx context.Context, worker string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
-	start := time.Now()
-	err := s.next.ReleaseUnordered(ctx, worker, j, attempt, runAt, lastErr)
-	s.ops.done(ctx, "release", start, err, leaseLost)
+	octx, op := s.ops.begin(ctx, "release")
+	err := s.next.ReleaseUnordered(octx, worker, j, attempt, runAt, lastErr)
+	s.ops.done(ctx, op, err, leaseLost)
 	return err
 }
 
 func (s *source) Bury(ctx context.Context, worker string, j queue.Job, lastErr string, failedAt time.Time) error {
-	start := time.Now()
-	err := s.next.Bury(ctx, worker, j, lastErr, failedAt)
-	s.ops.done(ctx, "bury", start, err, leaseLost)
+	octx, op := s.ops.begin(ctx, "bury")
+	err := s.next.Bury(octx, worker, j, lastErr, failedAt)
+	s.ops.done(ctx, op, err, leaseLost)
 	return err
 }
 
-// Bus measures the sends and listens of the stream bus b, whose adapter is named adapter (such
+// Bus measures and traces the sends and listens of the stream bus b, whose adapter is named adapter (such
 // as stream.postgres), and counts its listener as a long-lived connection: open from Listen
 // until it breaks or closes, and a reconnect when Listen follows an earlier listener.
 // Sweeping is not measured; take the Sweeper from b before wrapping it. reporter receives a
 // panic of the goroutine that waits for the listener's end (kernel.Go).
-func Bus(b stream.Bus, m kernel.Meter, adapter string, reporter kernel.ErrorReporter) stream.Bus {
-	if !measures(m) {
+func Bus(b stream.Bus, m kernel.Meter, t kernel.Tracer, adapter string, reporter kernel.ErrorReporter) stream.Bus {
+	if !decorates(m, t) {
 		return b
 	}
 	return &bus{
-		next: b, ops: newOperations(m, adapter),
+		next: b, ops: newOperations(m, t, adapter),
 		conns: m.UpDownCounter(AdapterConnections), reconnects: m.Counter(AdapterReconnects),
 		labels: kernel.NewLabels(LabelAdapter, adapter), reporter: reporter,
 	}
@@ -282,17 +306,17 @@ type bus struct {
 }
 
 func (b *bus) Send(ctx context.Context, payload []byte) error {
-	start := time.Now()
-	err := b.next.Send(ctx, payload)
-	b.ops.done(ctx, "send", start, err, nil)
+	octx, op := b.ops.begin(ctx, "send")
+	err := b.next.Send(octx, payload)
+	b.ops.done(ctx, op, err, nil)
 	return err
 }
 
 func (b *bus) Listen(ctx context.Context, receive func(payload []byte)) (stream.Listener, error) {
-	start := time.Now()
-	l, err := b.next.Listen(ctx, receive)
-	b.ops.done(ctx, "listen", start, err, nil)
-	if err != nil {
+	octx, op := b.ops.begin(ctx, "listen")
+	l, err := b.next.Listen(octx, receive)
+	b.ops.done(ctx, op, err, nil)
+	if err != nil || b.ops.h == nil {
 		return l, err
 	}
 	b.mu.Lock()

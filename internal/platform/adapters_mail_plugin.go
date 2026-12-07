@@ -13,8 +13,8 @@ import (
 
 // newPluginMailer returns the Mailer of mail = plugin (ADR-0146 §11). It opens no connection: a plugin that is down at
 // start delays the email, and the server still starts (ADR-0146 §15).
-func newPluginMailer(cfg *config.Config, meter kernel.Meter) (kernel.Mailer, error) {
-	conn, err := NewPluginConn(cfg, kind.Mailer, meter)
+func newPluginMailer(cfg *config.Config, meter kernel.Meter, tracer kernel.Tracer) (kernel.Mailer, error) {
+	conn, err := NewPluginConn(cfg, kind.Mailer, meter, tracer)
 	if err != nil {
 		return nil, err
 	}

@@ -267,7 +267,7 @@ func (a *App) registerBusinessMetrics(r *uow.Projectors) {
 func (a *App) registerMetricsSnapshot() {
 	backlog, _ := a.source.(queue.BacklogReader)
 	a.MetricsSnapshot = metrics.NewService(metrics.Deps{
-		KV: a.KV, Clock: a.Clock, Logger: a.Logger, Backlog: backlog, Totals: a.instanceTotals,
+		KV: a.KV, Clock: a.Clock, Logger: a.Logger, Tracer: a.Tracer, Backlog: backlog, Totals: a.instanceTotals,
 		KnownJobType: func(t string) bool { _, _, ok := a.Handlers.Lookup(t); return ok },
 	})
 	if !kernel.IsNop(a.Meter) {

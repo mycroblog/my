@@ -19,6 +19,11 @@ type bearerBatch interface {
 	RecordBearerUse(ctx context.Context, accessToken string)
 }
 
+// HeartbeatSpan is the span of one heartbeat check of the open streams of the process
+// (ADR-0055 §13): the read of their tokens and of the service closure, and the record of the
+// tokens' use.
+var HeartbeatSpan = kernel.SpanSpec{Name: "my.stream.heartbeat", Kind: kernel.SpanInternal}
+
 // streamMonitor checks, once per heartbeat for every open stream of the process, that the access
 // tokens are still valid and that the service closure lets the streams stay, with one query for
 // the tokens and one read of the closure, and ends the streams that may not stay. It runs while
@@ -106,10 +111,13 @@ func (m *streamMonitor) check() bool {
 
 	ctx, cancel := context.WithTimeout(context.Background(), m.every)
 	defer cancel()
+	ctx, span := m.s.o.Tracer.Start(ctx, HeartbeatSpan, kernel.Attrs{})
 	valid, err := m.batch.ValidBearers(ctx, tokens)
 	if err != nil {
+		span.End(kernel.ErrorType(err))
 		return true // a failed read keeps the streams; the next heartbeat reads again
 	}
+	defer span.End("")
 	closed := m.s.streamClosed(ctx)
 	now := time.Now()
 	for _, c := range conns {

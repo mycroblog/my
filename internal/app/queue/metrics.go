@@ -33,6 +33,14 @@ var JobSpan = kernel.SpanSpec{
 	Name: "my.job", Kind: kernel.SpanConsumer, AttrKeys: []string{LabelJobType, AttrJobAttempt, LabelOutcome},
 }
 
+// PollSpan is the span of one poll of a pull runner (ADR-0055 §13): the claim of a due job, with
+// the my.job.type of the job it claimed, if any.
+var PollSpan = kernel.SpanSpec{Name: "my.queue.poll", Kind: kernel.SpanInternal, AttrKeys: []string{LabelJobType}}
+
+// ScheduleSpan is the span of one tick of a Scheduler (ADR-0055 §13): the enqueues of the
+// periodic jobs whose slot came.
+var ScheduleSpan = kernel.SpanSpec{Name: "my.queue.schedule", Kind: kernel.SpanInternal}
+
 // JobTypeOther is the my.job.type of a job whose type has no handler, which is not one of the
 // finite set of registered types.
 const JobTypeOther = "other"

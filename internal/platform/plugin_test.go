@@ -20,13 +20,13 @@ func TestNewPluginConn(t *testing.T) {
 	addr := fakeplugin.ServeUnix(t, h)
 	cfg := &config.Config{Host: "social.example", Plugins: map[string]kind.Destination{kind.Mailer: {Address: addr}}}
 
-	if _, err := NewPluginConn(cfg, "nope", kernel.NopMeter{}); err == nil {
+	if _, err := NewPluginConn(cfg, "nope", kernel.NopMeter{}, kernel.NopTracer{}); err == nil {
 		t.Error("an unknown kind: no error")
 	}
-	if _, err := NewPluginConn(cfg, kind.Billing, kernel.NopMeter{}); err == nil {
+	if _, err := NewPluginConn(cfg, kind.Billing, kernel.NopMeter{}, kernel.NopTracer{}); err == nil {
 		t.Error("a kind without an address: no error")
 	}
-	conn, err := NewPluginConn(cfg, kind.Mailer, kernel.NopMeter{})
+	conn, err := NewPluginConn(cfg, kind.Mailer, kernel.NopMeter{}, kernel.NopTracer{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -28,7 +28,7 @@ func (a *App) setUpKV(ctx context.Context, cfg *config.Config) error {
 	default:
 		return fmt.Errorf("kv %q is not implemented yet", cfg.KV)
 	}
-	a.KV = sysmetrics.KV(a.KV, a.Meter, "kv."+cfg.KV)
+	a.KV = sysmetrics.KV(a.KV, a.Meter, a.Tracer, "kv."+cfg.KV)
 	a.RateLimiter = kernel.NewRateLimiter(a.KV, a.Clock)
 	a.registerKVCleanup()
 	return nil

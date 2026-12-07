@@ -5,7 +5,8 @@
 // the database adapters (their RegisterMetrics), the operations of the queue, key-value,
 // stream, and blob adapters (the KV, Blobs, Bus, Jobs, and Source decorators), the long-lived
 // connections (TrackConn), and the outbound HTTP of internal/adapter/httpclient. The Go
-// runtime metrics come from the otel adapter.
+// runtime metrics come from the otel adapter. The same decorators start a span of AdapterSpan
+// for each operation (ADR-0055 §13).
 //
 // Names follow the OpenTelemetry semantic conventions where they define the metric and start
 // with "my." otherwise (ADR-0055 §3). Labels never carry a remote host, an account, a URL, or a
@@ -16,7 +17,8 @@
 // with the decorators when it assembles them. With metrics_exporter = none, whose Meter is a
 // UnitLineMeter, the decorators and RegisterPool put the adapter operations and the pools' use
 // on the line that ends each unit of work instead (ADR-0055 §5); every decorator returns the
-// adapter itself when the Meter records nothing and is no UnitLineMeter (kernel.NopMeter).
+// adapter itself when the Meter records nothing and is no UnitLineMeter (kernel.NopMeter) and
+// the Tracer records nothing (kernel.NopTracer).
 package sysmetrics
 
 import (
@@ -70,6 +72,14 @@ var (
 	}
 )
 
+// AdapterSpan is the span of one operation of the queue, key-value, stream, and blob adapters
+// (ADR-0055 §13), named "<my.adapter> <my.operation>" (such as "blob.s3 put"). A failed
+// operation ends it with its error.type; its attributes never carry a key, a URL, or an
+// account.
+var AdapterSpan = kernel.SpanSpec{
+	Name: "my.adapter.operation", Kind: kernel.SpanClient, AttrKeys: []string{LabelAdapter, LabelOperation},
+}
+
 // measures reports whether the decorators measure the operations of the adapters on m: m
 // records them, or it is a UnitLineMeter, which counts them on the line of each unit of work.
 func measures(m kernel.Meter) bool {
@@ -77,30 +87,79 @@ func measures(m kernel.Meter) bool {
 	return lines || !kernel.IsNop(m)
 }
 
+// decorates reports whether the decorators wrap an adapter for m and t: m measures the
+// operations or t records their spans.
+func decorates(m kernel.Meter, t kernel.Tracer) bool {
+	return measures(m) || !kernel.IsNopTracer(t)
+}
+
 // operations records the duration and outcome of the operations of one adapter, or, on a
-// UnitLineMeter, counts them in the unit of work of their context.
+// UnitLineMeter, counts them in the unit of work of their context, and traces each.
 type operations struct {
-	h       kernel.Histogram
+	h       kernel.Histogram // nil when the Meter measures nothing
 	adapter string
 	perUnit bool
+	tracer  kernel.Tracer // nil when the Tracer records nothing
 }
 
-func newOperations(m kernel.Meter, adapter string) operations {
-	_, perUnit := m.(*UnitLineMeter)
-	return operations{h: m.Histogram(AdapterOperationDuration), adapter: adapter, perUnit: perUnit}
+func newOperations(m kernel.Meter, t kernel.Tracer, adapter string) operations {
+	o := operations{adapter: adapter}
+	if measures(m) {
+		_, o.perUnit = m.(*UnitLineMeter)
+		o.h = m.Histogram(AdapterOperationDuration)
+	}
+	if !kernel.IsNopTracer(t) {
+		o.tracer = t
+	}
+	return o
 }
 
-// done records the operation op that started at start and failed with err, unless ok says
-// that err is an answer rather than a failure.
-func (o operations) done(ctx context.Context, op string, start time.Time, err error, ok func(error) bool) {
+// operation is one operation in progress.
+type operation struct {
+	op    string
+	start time.Time
+	span  kernel.Span // nil without a Tracer
+}
+
+// begin starts the operation op, with its span as the child of the span in ctx; the adapter
+// runs it with the returned context.
+func (o operations) begin(ctx context.Context, op string) (context.Context, operation) {
+	r := operation{op: op, start: time.Now()}
+	if o.tracer != nil {
+		ctx, r.span = o.tracer.Start(ctx, AdapterSpan.Named(o.adapter+" "+op),
+			kernel.NewAttrs(kernel.StringAttr(LabelAdapter, o.adapter), kernel.StringAttr(LabelOperation, op)))
+	}
+	return ctx, r
+}
+
+// done ends the operation r, which failed with err unless ok says that err is an answer rather
+// than a failure.
+func (o operations) done(ctx context.Context, r operation, err error, ok func(error) bool) {
+	failed := err != nil && (ok == nil || !ok(err))
+	r.end(failed, err)
+	if o.h == nil {
+		return
+	}
 	outcome := OutcomeSuccess
-	if err != nil && (ok == nil || !ok(err)) {
+	if failed {
 		outcome = OutcomeError
 	}
 	if o.perUnit {
-		countInUnit(ctx, o.adapter, outcome == OutcomeError)
+		countInUnit(ctx, o.adapter, failed)
 		return
 	}
-	o.h.Record(context.WithoutCancel(ctx), time.Since(start).Seconds(),
-		kernel.NewLabels(LabelAdapter, o.adapter, LabelOperation, op, LabelOutcome, outcome))
+	o.h.Record(context.WithoutCancel(ctx), time.Since(r.start).Seconds(),
+		kernel.NewLabels(LabelAdapter, o.adapter, LabelOperation, r.op, LabelOutcome, outcome))
+}
+
+// end ends the span of r alone, for an operation that is not measured.
+func (r operation) end(failed bool, err error) {
+	if r.span == nil {
+		return
+	}
+	errorType := ""
+	if failed {
+		errorType = kernel.ErrorType(err)
+	}
+	r.span.End(errorType)
 }

@@ -559,7 +559,7 @@ func NewApp(ctx context.Context, cfg *config.Config, opts AppOptions) (_ *App, e
 	}
 	a.setUpDeadJobPurger(cfg)
 	if a.Mailer = opts.Mailer; a.Mailer == nil {
-		if a.Mailer, err = newMailer(ctx, cfg, a.Logger, a.Meter); err != nil {
+		if a.Mailer, err = newMailer(ctx, cfg, a.Logger, a.Meter, a.Tracer); err != nil {
 			return nil, err
 		}
 	}
@@ -689,7 +689,7 @@ func NewApp(ctx context.Context, cfg *config.Config, opts AppOptions) (_ *App, e
 // e2e_fakes, ADR-0015 §6): the files of that build add theirs, and any other build has none.
 var testBuildMailers = map[string]func(ctx context.Context, cfg *config.Config, logger *slog.Logger) (kernel.Mailer, error){}
 
-func newMailer(ctx context.Context, cfg *config.Config, logger *slog.Logger, meter kernel.Meter) (kernel.Mailer, error) {
+func newMailer(ctx context.Context, cfg *config.Config, logger *slog.Logger, meter kernel.Meter, tracer kernel.Tracer) (kernel.Mailer, error) {
 	switch cfg.Mail {
 	case "", "none":
 		return mailnone.New(logger, mailnone.Options{LogMessages: cfg.Profile == "development"}), nil
@@ -701,7 +701,7 @@ func newMailer(ctx context.Context, cfg *config.Config, logger *slog.Logger, met
 	case "ses":
 		return newSESMailer(ctx, cfg)
 	case "plugin":
-		return newPluginMailer(cfg, meter)
+		return newPluginMailer(cfg, meter, tracer)
 	default:
 		if build, ok := testBuildMailers[cfg.Mail]; ok {
 			return build(ctx, cfg, logger)
@@ -842,7 +842,7 @@ const keyManagerPlugin = "plugin"
 func (a *App) newKMSKeyManager(ctx context.Context, cfg *config.Config, managerKind, key string, previous []string) (kernel.KeyManager, error) {
 	switch managerKind {
 	case keyManagerPlugin:
-		km, closer, err := newPluginKeyManager(ctx, cfg, a.Meter)
+		km, closer, err := newPluginKeyManager(ctx, cfg, a.Meter, a.Tracer)
 		if err != nil {
 			return nil, err
 		}

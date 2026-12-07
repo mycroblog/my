@@ -85,11 +85,17 @@ func TestRunnerTracesJobRuns(t *testing.T) {
 		{name: "flaky", errorType: "timeout", attrs: map[string]string{"my.job.type": "flaky", "my.job.attempt": "1", "my.outcome": "retry"}},
 		{name: queue.JobTypeOther, errorType: "_OTHER", attrs: map[string]string{"my.job.type": "other", "my.job.attempt": "1", "my.outcome": "retry"}},
 	}
-	if len(tr.spans) != len(want) {
-		t.Fatalf("spans = %d, want %d", len(tr.spans), len(want))
+	var runs []*recordedSpan // the spans of the polls (queue.PollSpan) aside
+	for _, s := range tr.spans {
+		if s.name != queue.PollSpan.Name {
+			runs = append(runs, s)
+		}
+	}
+	if len(runs) != len(want) {
+		t.Fatalf("spans = %d, want %d", len(runs), len(want))
 	}
 	for i, w := range want {
-		got := tr.spans[i]
+		got := runs[i]
 		if got.name != w.name || got.link != w.link || got.errorType != w.errorType || !got.ended || len(got.attrs) != len(w.attrs) {
 			t.Errorf("span %d = %+v, want %+v", i, *got, w)
 			continue

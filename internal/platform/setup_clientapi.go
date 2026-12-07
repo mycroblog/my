@@ -143,7 +143,7 @@ func (a *App) setUpClientAPI(cfg *config.Config, version string, accountLimit ke
 			s, err := a.Instance.Settings(ctx)
 			return s.OAuthClientRateLimits(), err
 		}, a.Clock, a.Logger),
-		Locales: a.Locales, RequestID: RequestID, Logger: a.Logger, Meter: a.Meter,
+		Locales: a.Locales, RequestID: RequestID, Logger: a.Logger, Meter: a.Meter, Tracer: a.Tracer,
 		ErrorReporter: a.ErrorReporter,
 	})
 	api.Register(clientAPIRouter{a})

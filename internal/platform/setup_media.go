@@ -50,7 +50,7 @@ func (a *App) setMediaProcessor(cfg *config.Config) error {
 		a.MediaProcessor = builtin
 		return nil
 	}
-	p, err := newPluginMediaProcessor(cfg, builtin, a.Meter)
+	p, err := newPluginMediaProcessor(cfg, builtin, a.Meter, a.Tracer)
 	if err != nil {
 		return err
 	}
@@ -102,19 +102,19 @@ func (a *App) setBlobs(cfg *config.Config) error {
 		if err != nil {
 			return err
 		}
-		a.Blobs, a.closeBlobs = sysmetrics.Blobs(store, a.Meter, "blob."+cfg.Blob), store.Close
+		a.Blobs, a.closeBlobs = sysmetrics.Blobs(store, a.Meter, a.Tracer, "blob."+cfg.Blob), store.Close
 	case "s3":
 		store, err := newS3Blobs(context.Background(), cfg)
 		if err != nil {
 			return err
 		}
-		a.Blobs = sysmetrics.Blobs(store, a.Meter, "blob."+cfg.Blob)
+		a.Blobs = sysmetrics.Blobs(store, a.Meter, a.Tracer, "blob."+cfg.Blob)
 	case "gcs":
 		store, closer, err := newGCSBlobs(context.Background(), cfg)
 		if err != nil {
 			return err
 		}
-		a.Blobs, a.closeBlobs = sysmetrics.Blobs(store, a.Meter, "blob."+cfg.Blob), closer.Close
+		a.Blobs, a.closeBlobs = sysmetrics.Blobs(store, a.Meter, a.Tracer, "blob."+cfg.Blob), closer.Close
 	default:
 		return fmt.Errorf("blob %q is not implemented yet", cfg.Blob)
 	}

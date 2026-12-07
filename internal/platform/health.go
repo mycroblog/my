@@ -45,7 +45,9 @@ func (a *App) readyCheck(ctx context.Context) error {
 	ctx = context.WithoutCancel(ctx)
 	checkCtx, cancel := context.WithTimeout(ctx, readinessTimeout)
 	defer cancel()
+	checkCtx, span := kernel.TracerOrNop(a.Tracer).Start(checkCtx, ReadinessSpan, kernel.Attrs{})
 	run.err = a.Ready(checkCtx)
+	span.End(kernel.ErrorType(run.err))
 	if run.err != nil {
 		a.Logger.WarnContext(ctx, "not ready", slog.Any("error", run.err))
 		a.readinessFailures.Add(ctx, 1, kernel.Labels{})

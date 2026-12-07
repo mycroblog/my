@@ -16,6 +16,6 @@ func init() { billingSourceAdapters["cloudflare"] = newCloudflareBillingSource }
 
 // newCloudflareBillingSource reports that the build tag no_billing_cloudflare left the Cloudflare
 // billing adapter out.
-func newCloudflareBillingSource(context.Context, *config.Config, kernel.Meter) (finance.BillingSource, error) {
+func newCloudflareBillingSource(context.Context, *config.Config, kernel.Meter, kernel.Tracer) (finance.BillingSource, error) {
 	return nil, config.ExcludedError("billing_sources", "cloudflare", "no_billing_cloudflare")
 }

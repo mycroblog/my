@@ -31,7 +31,7 @@ const elasticsearchTimeout = time.Minute
 
 // newElasticsearchIndex returns the Index of search = elasticsearch, with the index created or
 // upgraded to the mapping of this build.
-func newElasticsearchIndex(ctx context.Context, cfg *config.Config, logger *slog.Logger, _ kernel.Meter) (search.Index, error) {
+func newElasticsearchIndex(ctx context.Context, cfg *config.Config, logger *slog.Logger, _ kernel.Meter, _ kernel.Tracer) (search.Index, error) {
 	client := searchHTTPClient(elasticsearchTimeout)
 	if cfg.SearchElasticsearchTLSCAFile != "" {
 		pem, err := os.ReadFile(cfg.SearchElasticsearchTLSCAFile)

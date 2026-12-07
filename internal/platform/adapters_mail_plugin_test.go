@@ -26,7 +26,7 @@ func TestNewMailerOfAPlugin(t *testing.T) {
 		Mail: "plugin", MailFrom: "noreply@social.example",
 		Plugins: map[string]kind.Destination{kind.Mailer: {Address: fakeplugin.ServeUnix(t, h)}},
 	}
-	mailer, err := newMailer(t.Context(), cfg, nil, kernel.NopMeter{})
+	mailer, err := newMailer(t.Context(), cfg, nil, kernel.NopMeter{}, kernel.NopTracer{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestNewMailerOfAPlugin(t *testing.T) {
 	}
 
 	cfg.Plugins[kind.Mailer] = kind.Destination{Address: "unix:///nowhere/mailer.sock"}
-	mailer, err = newMailer(t.Context(), cfg, nil, kernel.NopMeter{})
+	mailer, err = newMailer(t.Context(), cfg, nil, kernel.NopMeter{}, kernel.NopTracer{})
 	if err != nil {
 		t.Fatalf("a plugin that is down stopped the start: %v", err)
 	}
@@ -55,7 +55,7 @@ func TestNewMailerOfAPlugin(t *testing.T) {
 	}
 
 	cfg.Plugins = nil
-	if _, err := newMailer(t.Context(), cfg, nil, kernel.NopMeter{}); err == nil {
+	if _, err := newMailer(t.Context(), cfg, nil, kernel.NopMeter{}, kernel.NopTracer{}); err == nil {
 		t.Error("no address: no error")
 	}
 }

@@ -19,6 +19,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -44,6 +45,12 @@ const (
 	LabelCode = "my.plugin.code"
 )
 
+// CallSpan is the span of one call of a plugin (ADR-0055 §13), from the wait for its turn to the
+// end of its response, named after the procedure without its leading slash (such as
+// my.media.v1.MediaService/Process), one of the kinds' procedures fixed in code. A failed call
+// ends it with its Connect code as its error.type.
+var CallSpan = kernel.SpanSpec{Name: "my.plugin.call", Kind: kernel.SpanClient, AttrKeys: []string{LabelKind}}
+
 // InstanceHeader is the request header that names the calling instance on every call of every kind (ADR-0146 §6).
 // It names the instance and authenticates nothing.
 const InstanceHeader = "My-Instance"
@@ -57,6 +64,8 @@ type Options struct {
 	Instance string
 	// Meter counts the failed calls; nil counts nothing.
 	Meter kernel.Meter
+	// Tracer records a span of CallSpan for each call; nil records nothing.
+	Tracer kernel.Tracer
 	// KeepDetail leaves the message of a failure in the error. The server discards it, since a plugin's free text must
 	// reach no log (ADR-0146 §10); only `my plugin test` keeps it, to show the person who runs it.
 	KeepDetail bool
@@ -126,6 +135,7 @@ func New(o Options) (*Conn, error) {
 		meter = kernel.NopMeter{}
 	}
 	calls := &calls{
+		tracer:     kernel.TracerOrNop(o.Tracer),
 		kind:       o.Kind.Name,
 		timeout:    timeout,
 		slots:      make(chan struct{}, o.Kind.Concurrency),
@@ -218,6 +228,7 @@ func (h headers) RoundTrip(r *http.Request) (*http.Response, error) {
 
 // calls applies a kind's rules to each call.
 type calls struct {
+	tracer     kernel.Tracer
 	kind       string
 	timeout    time.Duration
 	slots      chan struct{}
@@ -229,6 +240,7 @@ type calls struct {
 // intercept is the connect.ClientInterceptor of a Conn.
 func (c *calls) intercept(next connect.ClientFunc) connect.ClientFunc {
 	return func(ctx context.Context, spec connect.Spec) (connect.ClientStream, error) {
+		ctx, span := c.tracer.Start(ctx, CallSpan.Named(strings.TrimPrefix(spec.Procedure, "/")), kernel.NewAttrs(kernel.StringAttr(LabelKind, c.kind)))
 		// The deadline runs while the call waits for its turn too: the caller's wait is what it bounds.
 		ctx, cancel := context.WithTimeout(ctx, c.timeout)
 		start := time.Now()
@@ -239,15 +251,22 @@ func (c *calls) intercept(next connect.ClientFunc) connect.ClientFunc {
 			c.waits.Record(ctx, time.Since(start).Seconds(), kernel.NewLabels(LabelKind, c.kind))
 			err := ctx.Err()
 			cancel()
+			span.End(codeOf(err).String())
 			return nil, c.fail(ctx, err)
 		}
 		s := &stream{calls: c, ctx: ctx}
 		s.done = func() {
 			cancel()
 			<-c.slots
+			errorType := ""
+			if code := s.failed.Load(); code != nil {
+				errorType = code.String()
+			}
+			span.End(errorType)
 		}
 		inner, err := next(ctx, spec)
 		if err != nil {
+			s.failed.Store(new(codeOf(err)))
 			err = c.fail(ctx, err)
 			s.finish()
 			return nil, err
@@ -292,6 +311,8 @@ type stream struct {
 	done    func()
 	once    sync.Once
 	counted atomic.Bool
+	// failed is the code of the call's first failure, which ends its span.
+	failed atomic.Pointer[connect.Code]
 }
 
 func (s *stream) finish() { s.once.Do(s.done) }
@@ -302,6 +323,7 @@ func (s *stream) failure(err error) error {
 		return err
 	}
 	if s.counted.CompareAndSwap(false, true) {
+		s.failed.Store(new(codeOf(err)))
 		return s.calls.fail(s.ctx, err)
 	}
 	return s.calls.mapped(err, codeOf(err))

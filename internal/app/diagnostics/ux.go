@@ -96,6 +96,8 @@ type UXSummary struct {
 type UXOptions struct {
 	Repository UXRepository
 	Clock      kernel.Clock
+	// Tracer records a span of FlushSpan for each flush that writes; nil records nothing.
+	Tracer kernel.Tracer
 	// Meter records the UX metrics; nil records none.
 	Meter kernel.Meter
 	// Reporter reports a panic of the goroutine of the writes (kernel.Go).
@@ -113,6 +115,7 @@ type UXOptions struct {
 type UX struct {
 	repo     UXRepository
 	clock    kernel.Clock
+	tracer   kernel.Tracer
 	reporter kernel.ErrorReporter
 	interval time.Duration
 	manual   bool
@@ -148,7 +151,7 @@ func NewUX(o UXOptions) *UX {
 	}
 	abort, cancelAbort := context.WithCancel(context.Background())
 	u := &UX{
-		repo: o.Repository, clock: o.Clock, reporter: o.Reporter, interval: o.Interval, manual: o.Manual,
+		repo: o.Repository, clock: o.Clock, tracer: kernel.TracerOrNop(o.Tracer), reporter: o.Reporter, interval: o.Interval, manual: o.Manual,
 		pending: map[uxKey]int64{}, names: map[diagnostics.UXMetric]map[string]struct{}{},
 		stop: make(chan struct{}), done: make(chan struct{}), abort: abort, cancelAbort: cancelAbort,
 	}
@@ -247,6 +250,10 @@ func (u *UX) Flush(ctx context.Context) error {
 	pending := u.pending
 	u.pending = map[uxKey]int64{}
 	u.mu.Unlock()
+	if len(pending) == 0 {
+		return nil
+	}
+	ctx, span := u.tracer.Start(ctx, FlushSpan, kernel.Attrs{})
 	var errs []error
 	for k, n := range pending {
 		wctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
@@ -258,7 +265,9 @@ func (u *UX) Flush(ctx context.Context) error {
 			errs = append(errs, err)
 		}
 	}
-	return errors.Join(errs...)
+	err := errors.Join(errs...)
+	span.End(kernel.ErrorType(err))
+	return err
 }
 
 // Close writes what the UX holds and stops its goroutine, waiting until ctx ends at most. When

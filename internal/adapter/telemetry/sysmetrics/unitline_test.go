@@ -171,34 +171,34 @@ func TestDecoratorsWrapForTheUnitLine(t *testing.T) {
 	blobs := newBlobs()
 	q := newInline()
 	bus := stream.NewMemoryBroker().Bus()
-	if got := sysmetrics.KV(kv, kernel.NopMeter{}, "kv.test"); got != kernel.KeyValueStore(kv) {
+	if got := sysmetrics.KV(kv, kernel.NopMeter{}, kernel.NopTracer{}, "kv.test"); got != kernel.KeyValueStore(kv) {
 		t.Error("KV wraps the store with NopMeter")
 	}
-	if got := sysmetrics.KV(kv, m, "kv.test"); got == kernel.KeyValueStore(kv) {
+	if got := sysmetrics.KV(kv, m, kernel.NopTracer{}, "kv.test"); got == kernel.KeyValueStore(kv) {
 		t.Error("KV returns the bare store with a UnitLineMeter")
 	}
-	if got := sysmetrics.Blobs(blobs, kernel.NopMeter{}, "blob.test"); got != blob.Store(blobs) {
+	if got := sysmetrics.Blobs(blobs, kernel.NopMeter{}, kernel.NopTracer{}, "blob.test"); got != blob.Store(blobs) {
 		t.Error("Blobs wraps the store with NopMeter")
 	}
-	if got := sysmetrics.Blobs(blobs, m, "blob.test"); got == blob.Store(blobs) {
+	if got := sysmetrics.Blobs(blobs, m, kernel.NopTracer{}, "blob.test"); got == blob.Store(blobs) {
 		t.Error("Blobs returns the bare store with a UnitLineMeter")
 	}
-	if got := sysmetrics.Jobs(q, kernel.NopMeter{}, "queue.test"); got != queue.JobQueue(q) {
+	if got := sysmetrics.Jobs(q, kernel.NopMeter{}, kernel.NopTracer{}, "queue.test"); got != queue.JobQueue(q) {
 		t.Error("Jobs wraps the queue with NopMeter")
 	}
-	if got := sysmetrics.Jobs(q, m, "queue.test"); got == queue.JobQueue(q) {
+	if got := sysmetrics.Jobs(q, m, kernel.NopTracer{}, "queue.test"); got == queue.JobQueue(q) {
 		t.Error("Jobs returns the bare queue with a UnitLineMeter")
 	}
-	if got := sysmetrics.Source(q, kernel.NopMeter{}, "queue.test"); got != queue.Source(q) {
+	if got := sysmetrics.Source(q, kernel.NopMeter{}, kernel.NopTracer{}, "queue.test"); got != queue.Source(q) {
 		t.Error("Source wraps the queue with NopMeter")
 	}
-	if got := sysmetrics.Source(q, m, "queue.test"); got == queue.Source(q) {
+	if got := sysmetrics.Source(q, m, kernel.NopTracer{}, "queue.test"); got == queue.Source(q) {
 		t.Error("Source returns the bare queue with a UnitLineMeter")
 	}
-	if got := sysmetrics.Bus(bus, kernel.NopMeter{}, "stream.test", nil); got != bus {
+	if got := sysmetrics.Bus(bus, kernel.NopMeter{}, kernel.NopTracer{}, "stream.test", nil); got != bus {
 		t.Error("Bus wraps the bus with NopMeter")
 	}
-	if got := sysmetrics.Bus(bus, m, "stream.test", nil); got == bus {
+	if got := sysmetrics.Bus(bus, m, kernel.NopTracer{}, "stream.test", nil); got == bus {
 		t.Error("Bus returns the bare bus with a UnitLineMeter")
 	}
 }
@@ -211,12 +211,12 @@ func newClock() *testkit.Clock { return testkit.NewClock(time.Date(2026, 1, 2, 3
 func TestUnitLineAdapterOperations(t *testing.T) {
 	t.Run("every decorated adapter is counted", func(t *testing.T) {
 		m := sysmetrics.NewUnitLineMeter()
-		kv := sysmetrics.KV(testkit.NewKeyValueStore(newClock()), m, "kv.test")
-		blobs := sysmetrics.Blobs(newBlobs(), m, "blob.test")
+		kv := sysmetrics.KV(testkit.NewKeyValueStore(newClock()), m, kernel.NopTracer{}, "kv.test")
+		blobs := sysmetrics.Blobs(newBlobs(), m, kernel.NopTracer{}, "blob.test")
 		q := newInline()
-		jobs := sysmetrics.Jobs(q, m, "queue.test")
-		source := sysmetrics.Source(q, m, "queue.test")
-		bus := sysmetrics.Bus(stream.NewMemoryBroker().Bus(), m, "stream.test", nil)
+		jobs := sysmetrics.Jobs(q, m, kernel.NopTracer{}, "queue.test")
+		source := sysmetrics.Source(q, m, kernel.NopTracer{}, "queue.test")
+		bus := sysmetrics.Bus(stream.NewMemoryBroker().Bus(), m, kernel.NopTracer{}, "stream.test", nil)
 
 		ctx, end := m.Begin(t.Context())
 		defer end()
@@ -243,8 +243,8 @@ func TestUnitLineAdapterOperations(t *testing.T) {
 
 	t.Run("errors by adapter", func(t *testing.T) {
 		m := sysmetrics.NewUnitLineMeter()
-		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, "kv.test")
-		blobs := sysmetrics.Blobs(failingBlobs{newBlobs()}, m, "blob.test")
+		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, kernel.NopTracer{}, "kv.test")
+		blobs := sysmetrics.Blobs(failingBlobs{newBlobs()}, m, kernel.NopTracer{}, "blob.test")
 		ctx, end := m.Begin(t.Context())
 		defer end()
 		for range 2 {
@@ -269,8 +269,8 @@ func TestUnitLineAdapterOperations(t *testing.T) {
 
 	t.Run("a missing key or blob is not an error", func(t *testing.T) {
 		m := sysmetrics.NewUnitLineMeter()
-		kv := sysmetrics.KV(testkit.NewKeyValueStore(newClock()), m, "kv.test")
-		blobs := sysmetrics.Blobs(newBlobs(), m, "blob.test")
+		kv := sysmetrics.KV(testkit.NewKeyValueStore(newClock()), m, kernel.NopTracer{}, "kv.test")
+		blobs := sysmetrics.Blobs(newBlobs(), m, kernel.NopTracer{}, "blob.test")
 		ctx, end := m.Begin(t.Context())
 		defer end()
 		if _, err := kv.Get(ctx, "ns", "missing"); !errors.Is(err, kernel.ErrKeyNotFound) {
@@ -297,7 +297,7 @@ func TestUnitLineAdapterOperations(t *testing.T) {
 
 	t.Run("operations outside a unit are counted nowhere", func(t *testing.T) {
 		m := sysmetrics.NewUnitLineMeter()
-		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, "kv.test")
+		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, kernel.NopTracer{}, "kv.test")
 		if err := kv.Set(t.Context(), "ns", "k", []byte("v"), 0); err != nil {
 			t.Fatal(err)
 		}
@@ -323,7 +323,7 @@ func TestUnitLineAdapterOperations(t *testing.T) {
 
 	t.Run("a nested unit counts its own", func(t *testing.T) {
 		m := sysmetrics.NewUnitLineMeter()
-		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, "kv.test")
+		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, kernel.NopTracer{}, "kv.test")
 		outer, endOuter := m.Begin(t.Context())
 		defer endOuter()
 		if err := kv.Set(outer, "ns", "k", []byte("v"), 0); err != nil {
@@ -353,7 +353,7 @@ func TestUnitLineAdapterOperations(t *testing.T) {
 	t.Run("concurrent operations of a unit are all counted", func(t *testing.T) {
 		const n = 64
 		m := sysmetrics.NewUnitLineMeter()
-		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, "kv.test")
+		kv := sysmetrics.KV(failingKV{testkit.NewKeyValueStore(newClock())}, m, kernel.NopTracer{}, "kv.test")
 		ctx, end := m.Begin(t.Context())
 		defer end()
 		var wg sync.WaitGroup

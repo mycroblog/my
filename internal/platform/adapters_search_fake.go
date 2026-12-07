@@ -24,7 +24,7 @@ func init() { searchIndexAdapters["fake"] = newFakeSearchIndex }
 
 // newFakeSearchIndex returns the Index of search = fake, whose documents live in this process
 // only. Like the configuration's check, it refuses any profile but development.
-func newFakeSearchIndex(ctx context.Context, cfg *config.Config, logger *slog.Logger, _ kernel.Meter) (search.Index, error) {
+func newFakeSearchIndex(ctx context.Context, cfg *config.Config, logger *slog.Logger, _ kernel.Meter, _ kernel.Tracer) (search.Index, error) {
 	if cfg.Profile != "development" {
 		return nil, errors.New("fake needs profile = development: it is an index in memory for tests")
 	}

@@ -58,7 +58,7 @@ func (a *App) setUpStreams(ctx context.Context, cfg *config.Config, bus stream.B
 	sweeper, sweeps := bus.(stream.Sweeper)
 	if measured {
 		// The adapter operations and the listener's connection of ADR-0055 §10
-		bus = sysmetrics.Bus(bus, a.Meter, "stream."+cfg.Stream, a.ErrorReporter)
+		bus = sysmetrics.Bus(bus, a.Meter, a.Tracer, "stream."+cfg.Stream, a.ErrorReporter)
 	}
 	if sweeps {
 		// The sweep keeps the resources of the processes whose marker is in the shared KV.

@@ -17,6 +17,6 @@ func init() { searchIndexAdapters["elasticsearch"] = newElasticsearchIndex }
 
 // newElasticsearchIndex reports that the build tag no_search_elasticsearch left the Elasticsearch
 // adapter out.
-func newElasticsearchIndex(context.Context, *config.Config, *slog.Logger, kernel.Meter) (search.Index, error) {
+func newElasticsearchIndex(context.Context, *config.Config, *slog.Logger, kernel.Meter, kernel.Tracer) (search.Index, error) {
 	return nil, config.ExcludedError("search", "elasticsearch", "no_search_elasticsearch")
 }

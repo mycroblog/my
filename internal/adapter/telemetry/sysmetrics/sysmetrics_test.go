@@ -30,7 +30,7 @@ func checkMeter(t *testing.T, m *testkit.Meter) {
 
 func TestDecoratorsReturnTheAdapterWithoutAMeter(t *testing.T) {
 	s := memory.New(system.Clock{})
-	if got := sysmetrics.KV(s, kernel.NopMeter{}, "kv.memory"); got != kernel.KeyValueStore(s) {
+	if got := sysmetrics.KV(s, kernel.NopMeter{}, kernel.NopTracer{}, "kv.memory"); got != kernel.KeyValueStore(s) {
 		t.Error("KV wraps the store with NopMeter")
 	}
 	if sysmetrics.NewConnCounter(nil, "valkey") != nil {
@@ -40,7 +40,7 @@ func TestDecoratorsReturnTheAdapterWithoutAMeter(t *testing.T) {
 
 func TestKV(t *testing.T) {
 	m := testkit.NewMeter()
-	s := sysmetrics.KV(memory.New(system.Clock{}), m, "kv.memory")
+	s := sysmetrics.KV(memory.New(system.Clock{}), m, kernel.NopTracer{}, "kv.memory")
 	ctx := t.Context()
 	if _, err := s.Get(ctx, "ns", "missing"); !errors.Is(err, kernel.ErrKeyNotFound) {
 		t.Fatalf("Get = %v", err)
@@ -64,7 +64,7 @@ func (failingKV) Delete(context.Context, string, string) error { return errors.N
 
 func TestKVError(t *testing.T) {
 	m := testkit.NewMeter()
-	s := sysmetrics.KV(failingKV{}, m, "kv.test")
+	s := sysmetrics.KV(failingKV{}, m, kernel.NopTracer{}, "kv.test")
 	if err := s.Delete(t.Context(), "ns", "k"); err == nil {
 		t.Fatal("Delete succeeded")
 	}
@@ -82,7 +82,7 @@ func (idleSource) Claim(context.Context, string, time.Time, time.Duration) (queu
 
 func TestSourceSkipsIdleClaims(t *testing.T) {
 	m := testkit.NewMeter()
-	s := sysmetrics.Source(idleSource{}, m, "queue.test")
+	s := sysmetrics.Source(idleSource{}, m, kernel.NopTracer{}, "queue.test")
 	if _, ok, err := s.Claim(t.Context(), "w", time.Now(), time.Minute); ok || err != nil {
 		t.Fatalf("Claim = %v, %v", ok, err)
 	}
@@ -96,7 +96,7 @@ func TestBusCountsTheListener(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		m := testkit.NewMeter()
 		broker := stream.NewMemoryBroker()
-		b := sysmetrics.Bus(broker.Bus(), m, "stream.memory", nil)
+		b := sysmetrics.Bus(broker.Bus(), m, kernel.NopTracer{}, "stream.memory", nil)
 		ctx := t.Context()
 		conns := func() float64 {
 			return m.Sum(sysmetrics.AdapterConnections.Name, map[string]string{"my.adapter": "stream.memory"})

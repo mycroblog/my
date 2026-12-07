@@ -43,7 +43,8 @@ type Scheduler struct {
 	schedules []Schedule
 	last      map[string]int64
 	// kv, when set, holds the slots instead of last (UseSharedSlots).
-	kv kernel.KeyValueStore
+	kv     kernel.KeyValueStore
+	tracer kernel.Tracer
 }
 
 // NewScheduler returns a scheduler with no schedules that enqueues on q. A nil logger means
@@ -52,7 +53,7 @@ func NewScheduler(q JobQueue, clock kernel.Clock, logger *slog.Logger) *Schedule
 	if logger == nil {
 		logger = slog.Default()
 	}
-	return &Scheduler{q: q, clock: clock, logger: logger, last: map[string]int64{}}
+	return &Scheduler{q: q, clock: clock, logger: logger, last: map[string]int64{}, tracer: kernel.NopTracer{}}
 }
 
 // Add registers a schedule. It panics on an empty or repeated name, a period under a second,
@@ -86,6 +87,8 @@ func (s *Scheduler) Tick(ctx context.Context) {
 	now := s.clock.Now()
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	ctx, span := s.tracer.Start(ctx, ScheduleSpan, kernel.Attrs{})
+	defer span.End("")
 	for _, sc := range s.schedules {
 		slot := now.UnixMilli() / sc.Every.Milliseconds()
 		if s.kv != nil {
@@ -110,6 +113,14 @@ func (s *Scheduler) enqueue(ctx context.Context, sc Schedule, slot int64) bool {
 		return false
 	}
 	return true
+}
+
+// UseTracer makes each Tick a span of ScheduleSpan on t, so that its enqueues have a parent
+// (ADR-0055 §13). Call it at startup, before Tick.
+func (s *Scheduler) UseTracer(t kernel.Tracer) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.tracer = kernel.TracerOrNop(t)
 }
 
 // schedulerSlotNamespace is the key-value namespace of the slots of UseSharedSlots, one key per

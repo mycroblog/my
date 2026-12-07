@@ -17,9 +17,9 @@ func (a *App) setUpDiagnostics(repo diagnostics.Repository, ux diagnostics.UXRep
 	a.Diagnostics = diagnostics.NewService(diagnostics.Deps{UnitOfWork: a.UnitOfWork, Repository: repo, Clock: a.Clock, IDs: a.IDs})
 	a.Diagnostics.RegisterJobs(a.Handlers, a.Scheduler)
 	a.ErrorReporter.AddSink(diagnostics.NewRecorder(diagnostics.RecorderOptions{
-		Service: a.Diagnostics, Clock: a.Clock, Reporter: a.ErrorReporter,
+		Service: a.Diagnostics, Clock: a.Clock, Tracer: a.Tracer, Reporter: a.ErrorReporter,
 	}))
-	a.UXMeasurements = diagnostics.NewUX(diagnostics.UXOptions{Repository: ux, Clock: a.Clock, Meter: a.Meter, Reporter: a.ErrorReporter})
+	a.UXMeasurements = diagnostics.NewUX(diagnostics.UXOptions{Repository: ux, Clock: a.Clock, Tracer: a.Tracer, Meter: a.Meter, Reporter: a.ErrorReporter})
 	a.UXMeasurements.RegisterJobs(a.Handlers, a.Scheduler)
 }
 
