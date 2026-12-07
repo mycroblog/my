@@ -8,7 +8,7 @@
 // A component's story runs under the shortcuts of the app's keymap, its menus shown as the app shows them by the
 // viewport (a sheet on a phone, a popover from `tablet`), in the system's sans; a screen's story
 // (`parameters.screen`) is the whole app, which places its own, and shows its reader's own language where their
-// account chose one. The loader reads the strings of the toolbar's locales before a story renders, and asks
+// account chose one. The loader reads the strings of the toolbar's locale before a story renders, and asks
 // @my/platform whether the browser runs view transitions, which a story of the design system cannot ask itself
 // (ADR-0028 §17). The accessibility panel checks a story with the axe rules of the tags of ADR-0110 §9.
 
@@ -27,9 +27,9 @@ import type { Decorator, Preview } from "@storybook/react-vite";
 import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 
 /**
- * The toolbar's locales, the only ones a story shows its parts in (a part given a locale of its own is given ja). The
- * loader reads their strings on demand, as the app's entry reads its reader's, so that a page runs the code of these
- * three catalogs and not that of every locale's, which was a third of what it ran to show a story.
+ * The toolbar's locales. The loader reads the strings of the toolbar's on demand, as the app's entry reads its
+ * reader's, and a story that shows a part in another locale loads that locale's itself: a page runs the code of one
+ * catalog and not that of every locale's, which was a third of what it ran to show a story.
  */
 const locales = ["en", "ja", "ar-XB"] as const;
 const themes = ["light", "dark"] as const;
@@ -117,8 +117,8 @@ const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 const preview: Preview = {
   decorators: [page],
   loaders: [
-    async () => {
-      await Promise.all(locales.map(loadStrings));
+    async ({ globals }) => {
+      await loadStrings(typeof globals["locale"] === "string" ? globals["locale"] : "en");
       return { viewTransitions: supportsViewTransitions() };
     },
   ],
