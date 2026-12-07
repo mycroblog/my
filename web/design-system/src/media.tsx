@@ -5,7 +5,7 @@
 // the same screen at PC: one alone, two side by side, three or four in a grid of two by two. A sound is a row of its
 // own under them, a play button, its description and its length; a file of a kind the client cannot show is a link
 // to it. As a preview (in a quoted post), each picture is a small tile in a row, so that what is embedded never
-// outweighs what carries it, and nothing in it plays or opens.
+// outweighs what carries it, and nothing in it plays or opens; a video's and a GIF's carry their marks at its size.
 //
 // A picture is a button: an image or a GIF opens the viewer at it (`onOpen`), a video plays where it is, with the
 // browser's controls, and opens whole from its corner. A GIF plays muted and looped where an animated image may move
@@ -30,7 +30,7 @@ import { Blurhash } from "./blurhash";
 import { Button } from "./button";
 import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
-import { Box, Pin, Row, Stack } from "./layout";
+import { Box, Layers, Pin, Row, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 import { usePreviewState } from "./preview";
 import { useImagesMove } from "./reduced-motion";
@@ -77,8 +77,19 @@ const grid = tv({
     mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
     play: "pointer-events-none size-media-play rounded-full bg-media-badge text-on-media",
     corner: "rounded-control bg-media-badge text-on-media",
-    tile: "h-media-preview-height w-media-preview-width rounded-control bg-surface-raised",
-    tilePicture: "object-cover",
+  },
+});
+
+// A quoted post's small tile: its picture under the mark of its kind, a video's play disc in its middle and a GIF's
+// mark in its corner, as on a picture at the full width, at the tile's size; a sound's glyph alone.
+const tile = tv({
+  slots: {
+    root: "h-media-preview-height w-media-preview-width rounded-control bg-surface-raised",
+    // As large as the tile, whatever the picture's own size: a blurhash's square would make the cell taller.
+    picture: "h-media-preview-height w-media-preview-width object-cover",
+    corner: "box-border p-media-badge",
+    mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
+    play: "rounded-full bg-media-badge p-media-mark text-caption text-on-media",
   },
 });
 
@@ -382,6 +393,57 @@ function MediaIconButton({ icon, label, onPress }: { icon: "whole" | "hidden"; l
   );
 }
 
+/**
+ * A quoted post's tile: a picture's still (its blurhash when sensitive), a sound's or a file's glyph, and over a video
+ * or a GIF the mark of its kind, which is not heard: the still or the glyph is named by the kind and the description
+ * instead (an image's by its description alone). It has no press of its own and is not positioned, its mark laid over
+ * it in one cell, so that a link reaching over what holds it (a quoted post's time) takes the press on it.
+ */
+function PreviewTile({ item, sensitive, t }: { item: MediaItem; sensitive: boolean; t: T }) {
+  const kind = kindOf(item);
+  const s = tile();
+  const named = kind === "video" || kind === "gifv" || kind === "audio";
+  const alt = !named
+    ? item.alt
+    : item.alt === ""
+      ? t("media.preview", { kind })
+      : t("media.preview_described", { kind, description: item.alt });
+  const still = sensitive ? (
+    <Box as={<Blurhash hash={item.blurhash} />} display="block" className={s.picture()} />
+  ) : (
+    <Box as={stillOf({ src: item.src, alt, video: frameOf(item) })} display="block" className={s.picture()} />
+  );
+  return (
+    <Layers as="span" clip rigid className={s.root()}>
+      {isPicture(item) ? (
+        still
+      ) : (
+        <Row
+          as={kind === "audio" ? <span role="img" aria-label={alt} /> : "span"}
+          full="both"
+          align="center"
+          justify="center"
+          className="text-muted-text"
+        >
+          <Icon name={kind === "audio" ? "audio" : "file"} place="action" />
+        </Row>
+      )}
+      {kind === "video" && (
+        <Row as="span" full="both" align="center" justify="center" aria-hidden="true">
+          <Row as="span" align="center" justify="center" className={s.play()}>
+            <Icon name="play" place="caption" />
+          </Row>
+        </Row>
+      )}
+      {kind === "gifv" && (
+        <Row as="span" full="both" align="end" aria-hidden="true" className={s.corner()}>
+          <span className={s.mark()}>{t("media.gif")}</span>
+        </Row>
+      )}
+    </Layers>
+  );
+}
+
 /** The pictures' box at the full width, laid out by how many there are. */
 function Pictures({
   items,
@@ -622,30 +684,10 @@ export function MediaGrid({
   const covered = sensitive && !shown;
   if (size === "preview") {
     // A preview never shows sensitive media: its blurhash stands in for it, and nothing of it loads.
-    const s = grid();
     return (
       <Row wrap gap="media">
         {items.map((m) => (
-          // A preview has no press of its own and is not positioned, so that a link reaching over what holds it (a
-          // quoted post's time) takes the press on it.
-          <Box as="span" key={m.id} clip rigid className={s.tile()}>
-            {isPicture(m) ? (
-              sensitive ? (
-                <Box as={<Blurhash hash={m.blurhash} />} display="block" full="both" className={s.tilePicture()} />
-              ) : (
-                <Box
-                  as={stillOf({ src: m.src, alt: m.alt, video: frameOf(m) })}
-                  display="block"
-                  full="both"
-                  className={s.tilePicture()}
-                />
-              )
-            ) : (
-              <Row as="span" full="both" align="center" justify="center" className="text-muted-text">
-                <Icon name={kindOf(m) === "audio" ? "audio" : "file"} place="action" />
-              </Row>
-            )}
-          </Box>
+          <PreviewTile key={m.id} item={m} sensitive={sensitive} t={t} />
         ))}
       </Row>
     );

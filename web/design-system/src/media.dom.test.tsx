@@ -381,6 +381,16 @@ describe("sensitive media", () => {
     expect(asked()).toEqual([]);
   });
 
+  test("as a quoted post's previews, a video, a GIF and a sound are named by their kinds, an image by its description", () => {
+    render(<MediaGrid items={[picture, video, gif, sound]} size="preview" />);
+
+    expect(
+      screen.getAllByRole("img").map((still) => still.getAttribute("aria-label") ?? still.getAttribute("alt")),
+    ).toEqual(["A ridge at dawn", "Video: Waves at dusk", "GIF", "Audio: Rain on a tin roof"]);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByText("GIF")?.closest("[aria-hidden]")).not.toBeNull();
+  });
+
   test("the line alone says what it covers and whether it is shown, and a press asks to toggle it", async () => {
     const user = userEvent.setup();
     let toggles = 0;
@@ -493,11 +503,11 @@ describe("a video or a GIF without a poster shows its first frame (#3830)", () =
     expect(screen.getByRole("button", { name: "Open GIF: Gulls" })).not.toBeNull();
   });
 
-  test("as a quoted post's previews, a video's and a GIF's first frames are named by their descriptions", () => {
+  test("as a quoted post's previews, a video's and a GIF's first frames are named by their kinds and descriptions", () => {
     render(<MediaGrid items={[unposted, unstilled]} size="preview" />);
 
     const stills = players("video");
-    expect(stills.map((player) => player.getAttribute("aria-label"))).toEqual(["Waves at dusk", "Gulls"]);
+    expect(stills.map((player) => player.getAttribute("aria-label"))).toEqual(["Video: Waves at dusk", "GIF: Gulls"]);
     expect(stills.map((player) => stillOfFile(player, player.getAttribute("src")?.split("#")[0] ?? ""))).toEqual([
       aStill("https://m.example/v.webm"),
       aStill("https://m.example/g.mp4"),

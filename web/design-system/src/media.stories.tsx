@@ -145,13 +145,16 @@ export const AudioAndFile: Story = {
     </Column>
   ),
 };
-/** A quoted post's media: small tiles, sensitive ones blurred. */
+/**
+ * A quoted post's media: small tiles, each marked by its kind (an image, a video with a poster and one with its first
+ * frame, a GIF and a sound); sensitive ones blurred.
+ */
 export const Previews: Story = {
   ...fixed,
   render: () => (
     <Column>
-      <MediaGrid items={[...samples.slice(0, 2), audio]} size="preview" />
-      <MediaGrid items={samples.slice(0, 2)} size="preview" sensitive />
+      <MediaGrid items={[samples[0] ?? video, video, unposted, gif, audio]} size="preview" />
+      <MediaGrid items={[samples[0] ?? video, video, gif]} size="preview" sensitive />
     </Column>
   ),
 };
