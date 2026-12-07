@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/blob"
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/media"
@@ -82,8 +83,15 @@ func newCacheEnv(t *testing.T, e *mediaEnv, maxSize int64) *cacheEnv {
 // environment's.
 func (c *cacheEnv) proxyOn(t *testing.T, repo appcontent.MediaRepository, maxSize int64) *appcontent.MediaProxy {
 	t.Helper()
+	return c.proxyWith(t, repo, c.blobs, c.net, maxSize)
+}
+
+// proxyWith returns a media proxy of the environment on other ports, which wrap the
+// environment's. The proxy is closed when the test ends, before the database is.
+func (c *cacheEnv) proxyWith(t *testing.T, repo appcontent.MediaRepository, blobs blob.Store, net kernel.HTTPClient, maxSize int64) *appcontent.MediaProxy {
+	t.Helper()
 	p, err := appcontent.NewMediaProxy(appcontent.ProxyDeps{
-		Repository: repo, HTTP: c.net, Accounts: remoteDomains{}, Policy: noMediaRejects{},
+		Repository: repo, HTTP: net, Accounts: remoteDomains{}, Policy: noMediaRejects{},
 		Settings: func(context.Context) (appcontent.ProxySettings, error) {
 			c.mu.Lock()
 			defer c.mu.Unlock()
@@ -91,13 +99,18 @@ func (c *cacheEnv) proxyOn(t *testing.T, repo appcontent.MediaRepository, maxSiz
 			s.MaxCacheSize = maxSize
 			return s, nil
 		},
-		UnitOfWork: c.h.UnitOfWork, Blobs: c.blobs, Clock: c.clock, ProfileImages: c.referrers,
+		UnitOfWork: c.h.UnitOfWork, Blobs: blobs, Clock: c.clock, ProfileImages: c.referrers,
 		Keys: [][]byte{bytes.Repeat([]byte("k"), 32)}, BaseURL: "https://social.example",
 		Processor: testkit.FakeMediaProcessor{},
 	})
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+		defer cancel()
+		_ = p.Close(ctx)
+	})
 	return p
 }
 
@@ -124,22 +137,45 @@ func (c *cacheEnv) record(t *testing.T, remoteURL string) content.RemoteMedia {
 	return m
 }
 
-// open opens a remote media file through the proxy and checks that it serves the file.
+// open opens a remote media file through the proxy, checks that it serves the file, and waits
+// for the copies that the proxy writes after the response.
 func (c *cacheEnv) open(t *testing.T, m content.RemoteMedia) {
 	t.Helper()
-	u, err := url.Parse(c.proxy.URL(m.MediaID, appcontent.ProxyFull))
-	if err != nil {
-		t.Fatal(err)
-	}
-	pm, err := c.proxy.Open(t.Context(), m.MediaID, string(appcontent.ProxyFull), u.Query().Get("sig"))
+	pm, got, err := serveRemote(t, c.proxy, m, appcontent.ProxyFull)
 	if err != nil {
 		t.Fatalf("Open(%s): %v", m.RemoteURL, err)
 	}
+	if !bytes.Equal(got, c.data) || pm.ContentType != "image/png" || pm.Length != int64(len(c.data)) {
+		t.Fatalf("Open(%s) = %s, %d, %d bytes", m.RemoteURL, pm.ContentType, pm.Length, len(got))
+	}
+	c.flush(t, c.proxy)
+}
+
+// flush waits for the copies that proxy writes after its responses.
+func (c *cacheEnv) flush(t *testing.T, proxy *appcontent.MediaProxy) {
+	t.Helper()
+	if err := proxy.Flush(t.Context()); err != nil {
+		t.Fatalf("Flush: %v", err)
+	}
+}
+
+// serveRemote opens the variant of a remote media file through proxy and reads it whole.
+func serveRemote(t *testing.T, proxy *appcontent.MediaProxy, m content.RemoteMedia, variant appcontent.ProxyVariant) (*appcontent.ProxiedMedia, []byte, error) {
+	t.Helper()
+	u, err := url.Parse(proxy.URL(m.MediaID, variant))
+	if err != nil {
+		t.Fatal(err)
+	}
+	pm, err := proxy.Open(t.Context(), m.MediaID, string(variant), u.Query().Get("sig"))
+	if err != nil {
+		return nil, nil, err
+	}
 	defer func() { _ = pm.Body.Close() }()
 	got, err := io.ReadAll(pm.Body)
-	if err != nil || !bytes.Equal(got, c.data) || pm.ContentType != "image/png" || pm.Length != int64(len(c.data)) {
-		t.Fatalf("Open(%s) = %s, %d, %d bytes, %v", m.RemoteURL, pm.ContentType, pm.Length, len(got), err)
+	if err != nil {
+		return nil, nil, err
 	}
+	return pm, got, nil
 }
 
 func (c *cacheEnv) entry(t *testing.T, remoteURL string) (content.RemoteMediaCacheEntry, bool) {
@@ -284,6 +320,7 @@ func mediaCachesSmallRemoteVariants(t *testing.T, e *mediaEnv) {
 		if err != nil || !bytes.Equal(got, want.Data) || pm.ContentType != want.ContentType || pm.Length != int64(len(want.Data)) {
 			t.Fatalf("Open(small) = %s, %d, %d bytes, %v; want the preview", pm.ContentType, pm.Length, len(got), err)
 		}
+		c.flush(t, c.proxy)
 	}
 	key := m.RemoteURL + "#small-attachment-230400px"
 
@@ -342,6 +379,7 @@ func mediaCachesSmallRemoteVariants(t *testing.T, e *mediaEnv) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		c.flush(t, c.proxy)
 		return got
 	}
 	left := focused(mediaOwner, &content.MediaFocus{X: -0.5, Y: 0.25})
