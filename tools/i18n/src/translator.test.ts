@@ -13,12 +13,12 @@ describe("createTranslator", () => {
     expect(createTranslator(catalogs, "ar-XB")("server:errors.not_found")).toStartWith("‮");
   });
 
-  test("groups four-digit numbers in every locale, as internal/i18n does", () => {
+  test("groups digits by CLDR, as internal/i18n does: four-digit numbers stay whole in es", () => {
     expect(createTranslator(catalogs, "en")("server:config.errors", { count: 1234 })).toBe(
       "Found 1,234 configuration errors.",
     );
     expect(createTranslator(catalogs, "es")("server:config.errors", { count: 1234 })).toBe(
-      "Se encontraron 1.234 errores de configuración.",
+      "Se encontraron 1234 errores de configuración.",
     );
     expect(createTranslator(catalogs, "pt-BR")("server:config.errors", { count: 1234 })).toBe(
       "Foram encontrados 1.234 erros de configuração.",
