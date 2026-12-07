@@ -48,7 +48,7 @@ const many = (item: MediaItem, n: number) =>
 const inLocale = (locale: string, node: ReactNode) => render(<I18nProvider locale={locale}>{node}</I18nProvider>);
 
 /** A video or a sound has no role to find it by: the players of the document, in its order. */
-const players = (kind: "video" | "audio") => Array.from(document.getElementsByTagName(kind));
+const players = <K extends "video" | "audio">(kind: K) => Array.from(document.getElementsByTagName(kind));
 
 /** Every address the document would have the browser fetch from the media's server. */
 const asked = () =>
