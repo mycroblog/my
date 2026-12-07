@@ -1422,6 +1422,7 @@ export {
   voiceRoomsQuery,
   voiceRoomSummaryQuery,
   voiceSelfOperation,
+  voiceSignalRetryAfterMs,
   voiceStreamDelays,
   voiceStreamSilence,
   VoiceStreamSilentError,

@@ -9,7 +9,8 @@
 // - The room's stream runs on the same session for the whole call (app-data's runVoiceStream opens it again whenever it
 //   drops), and its events go on: `state` to the cache and the audio's roster, `signal` to the audio, `mic` and
 //   `reaction` to the state, `muted` turns the microphone off, and `removed`, `replaced` and `ended` end the call. A stream the server refuses (a 404: it holds the session no more) ends it as
-//   `lost`.
+//   `lost`. A signal the server refuses for too many (429) goes back to the audio as SignalThrottled, which sends it
+//   again after Retry-After.
 // - 10 minutes before a P2P grant expires (halfway through a shorter lifetime, counted from the server's time of the
 //   answer, and never within 30 seconds of the last) the call asks for a new one and gives it to the audio (`renew`:
 //   new TURN credentials and an ICE restart); the same credentials again wait and ask later. An SFU's grant only
@@ -39,6 +40,7 @@ import {
   voiceHostOperation,
   voiceRoomLeft,
   voiceSelfOperation,
+  voiceSignalRetryAfterMs,
   type AppData,
   type ServerTime,
   type VoiceGrant,
@@ -50,7 +52,15 @@ import {
   type VoiceSelfOperation,
   type VoiceStreamEvent,
 } from "@my/app-data";
-import type { ConnectionState, RoomEnvironment, RoomGrant, RoomMember, RoomSession, RoomSessionOptions } from "@my/rtc";
+import {
+  SignalThrottled,
+  type ConnectionState,
+  type RoomEnvironment,
+  type RoomGrant,
+  type RoomMember,
+  type RoomSession,
+  type RoomSessionOptions,
+} from "@my/rtc";
 
 /** How often the session sends its heartbeat (ADR-0100 §6). */
 export const heartbeatInterval = 15_000;
@@ -264,14 +274,20 @@ export class VoiceCall {
       environment,
       requestGrant: () => this.#takeGrant(),
       signaling: {
-        send: async ({ to, kind, sdp, candidate }) => {
+        send: async ({ to, kind, sdp, candidate, candidates }) => {
           if (this.#over()) return;
-          await sendVoiceSignal(data, this.roomId, this.session, {
-            to,
-            kind,
-            ...(sdp === undefined ? {} : { sdp }),
-            ...(candidate === undefined ? {} : { candidate }),
-          });
+          try {
+            await sendVoiceSignal(data, this.roomId, this.session, {
+              to,
+              kind,
+              ...(sdp === undefined ? {} : { sdp }),
+              ...(candidate === undefined ? {} : { candidate }),
+              ...(candidates === undefined ? {} : { candidates: [...candidates] }),
+            });
+          } catch (error) {
+            const waitMs = voiceSignalRetryAfterMs(error);
+            throw waitMs === null ? error : new SignalThrottled(waitMs, error);
+          }
         },
       },
     });
@@ -465,8 +481,8 @@ export class VoiceCall {
         this.#react(event.participant, event.emoji);
         return;
       case "signal": {
-        const { from, kind, sdp, candidate } = event.signal;
-        this.#audio.receiveSignal({ from, kind, sdp, candidate });
+        const { from, kind, sdp, candidate, candidates } = event.signal;
+        this.#audio.receiveSignal({ from, kind, sdp, candidate, candidates });
         return;
       }
       case "muted":

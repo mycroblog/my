@@ -3,8 +3,11 @@
 // one of the two speaks (two listeners never connect). Of the two, the session with the greater ID sends the first
 // offer; after that, either renegotiates by the perfect negotiation pattern of WebRTC, with the session of the smaller
 // ID polite (MDN, "Establishing a connection: The WebRTC perfect negotiation pattern"). Signals go out through the
-// signaling port, one at a time and in order for each pair, and come in through `receiveSignal`. Only the browser's
-// WebRTC is used.
+// signaling port, one at a time and in order for each pair, and come in through `receiveSignal`. The candidates a pair
+// gathers within `candidateWait` go out together in one signal (at most `maxSignalCandidates` and `maxSignalBytes`
+// each), sent before any other signal to the pair so that a description never overtakes them. A signal the server
+// refuses for too many (SignalThrottled) is sent again after the wait it asks for, ahead of the signals after it. Only
+// the browser's WebRTC is used.
 //
 // Each pair carries one audio transceiver. A speaker sends and receives; anyone else only receives (`recvonly`), which
 // is all the server relays from a participant who may not speak. A speaker who goes back to listening stops the
@@ -39,6 +42,7 @@ import {
   type RoomSessionSnapshot,
   type Signal,
   type SignalingPort,
+  SignalThrottled,
 } from "./types";
 
 /** How long a polite side waits for its first offer, and an offer for its answer, before asking again. */
@@ -49,6 +53,39 @@ export const resendWait = 3_000;
 
 /** How long a pair whose ICE is disconnected waits for it to come back by itself before it restarts ICE. */
 export const disconnectWait = 3_000;
+
+/** How long a pair gathers candidates before it sends them in one signal. */
+export const candidateWait = 50;
+
+/** The most candidates one signal carries (ADR-0101 §4). */
+export const maxSignalCandidates = 32;
+
+/** The most bytes the candidates of one signal take together (ADR-0101 §4). */
+export const maxSignalBytes = 16 << 10;
+
+/** The longest a signal refused for too many waits before it is sent again, whatever the server asks. */
+export const maxSignalWait = 10_000;
+
+const encoder = new TextEncoder();
+
+/** `candidates` cut into the signals that carry them: each within maxSignalCandidates and maxSignalBytes. */
+function batches(candidates: readonly string[]): string[][] {
+  const out: string[][] = [];
+  let batch: string[] = [];
+  let bytes = 0;
+  for (const candidate of candidates) {
+    const size = encoder.encode(candidate).length;
+    if (batch.length > 0 && (batch.length === maxSignalCandidates || bytes + size > maxSignalBytes)) {
+      out.push(batch);
+      batch = [];
+      bytes = 0;
+    }
+    batch.push(candidate);
+    bytes += size;
+  }
+  if (batch.length > 0) out.push(batch);
+  return out;
+}
 
 /** The JSON of a candidate, with only the members the server relays. */
 function candidateJson(candidate: RTCIceCandidate): string {
@@ -112,6 +149,11 @@ class Peer {
   #disconnectTimer: ReturnType<typeof setTimeout> | undefined;
   /** The candidates that came before the remote description they belong to. */
   #pendingCandidates: RTCIceCandidateInit[] = [];
+  /** The candidates gathered and not yet sent, and the wait before they go out together. */
+  #gathered: string[] = [];
+  #gatherTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Ends the wait of a refused signal before it is sent again (the pair closed). */
+  #wake: (() => void) | null = null;
   /** The signals to send, one after another. */
   #sending: Promise<void> = Promise.resolve();
   /** The signals received, handled one after another. */
@@ -136,7 +178,15 @@ class Peer {
       void this.#offer();
     };
     pc.onicecandidate = ({ candidate }) => {
-      if (candidate !== null) this.#send({ kind: "candidate", candidate: candidateJson(candidate) });
+      // Null: the gathering ended, and no candidate comes to join the ones waiting.
+      if (candidate === null) {
+        this.#sendGathered();
+        return;
+      }
+      this.#gathered.push(candidateJson(candidate));
+      this.#gatherTimer ??= setTimeout(() => {
+        this.#sendGathered();
+      }, candidateWait);
     };
     pc.ontrack = ({ track, streams }) => {
       const stream = streams[0] ?? environment.createStream([track]);
@@ -281,23 +331,59 @@ class Peer {
     }
   }
 
+  /** Sends a signal other than a candidate, after the candidates gathered before it. */
   #send(signal: Signal): void {
+    this.#sendGathered();
+    this.#enqueue(signal);
+  }
+
+  /** Sends the candidates gathered so far, in as few signals as their limits allow. */
+  #sendGathered(): void {
+    clearTimeout(this.#gatherTimer);
+    this.#gatherTimer = undefined;
+    for (const candidates of batches(this.#gathered.splice(0))) this.#enqueue({ kind: "candidate", candidates });
+  }
+
+  #enqueue(signal: Signal): void {
     const to = this.remote;
     this.#sending = this.#sending.then(async () => {
-      if (this.#closed) return;
-      try {
-        await this.#signaling.send({ ...signal, to });
-      } catch (error) {
-        warn(`could not send the ${signal.kind}`, error);
-        // A description that the other side never gets leaves the pair waiting: negotiate again a little later, with
-        // the role that the latest roster gives (the server refuses a description that its role does not allow).
-        if (signal.kind === "offer" || signal.kind === "answer") {
-          clearTimeout(this.#resendTimer);
-          this.#resendTimer = setTimeout(() => {
-            void this.#renegotiate();
-          }, resendWait);
+      for (;;) {
+        if (this.#closed) return;
+        try {
+          await this.#signaling.send({ ...signal, to });
+          return;
+        } catch (error) {
+          if (error instanceof SignalThrottled) {
+            // The same signal again, before the ones after it: the order of the pair holds.
+            await this.#pause(Math.min(Math.max(error.waitMs, 0), maxSignalWait));
+            continue;
+          }
+          warn(`could not send the ${signal.kind}`, error);
+          // A description that the other side never gets leaves the pair waiting: negotiate again a little later,
+          // with the role that the latest roster gives (the server refuses a description that its role does not
+          // allow).
+          if (signal.kind === "offer" || signal.kind === "answer") {
+            clearTimeout(this.#resendTimer);
+            this.#resendTimer = setTimeout(() => {
+              void this.#renegotiate();
+            }, resendWait);
+          }
+          return;
         }
       }
+    });
+  }
+
+  /** Waits `ms`, or until the pair closes. */
+  #pause(ms: number): Promise<void> {
+    return new Promise((resolve) => {
+      const done = () => {
+        clearTimeout(timer);
+        this.#wake = null;
+        resolve();
+      };
+      const timer = setTimeout(done, ms);
+      this.#wake = done;
     });
   }
 
@@ -365,9 +451,18 @@ class Peer {
         return;
       }
       case "candidate": {
-        const candidate = JSON.parse(signal.candidate ?? "{}") as RTCIceCandidateInit;
-        if (pc.remoteDescription === null) this.#pendingCandidates.push(candidate);
-        else await this.#addCandidate(candidate);
+        // One candidate, or several gathered together: each in its order, as one of its own.
+        for (const json of signal.candidates ?? [signal.candidate ?? "{}"]) {
+          let candidate: RTCIceCandidateInit;
+          try {
+            candidate = JSON.parse(json) as RTCIceCandidateInit;
+          } catch (error) {
+            warn("could not read a candidate", error);
+            continue;
+          }
+          if (pc.remoteDescription === null) this.#pendingCandidates.push(candidate);
+          else await this.#addCandidate(candidate);
+        }
         return;
       }
       case "restart": {
@@ -401,6 +496,9 @@ class Peer {
     clearTimeout(this.#answerTimer);
     clearTimeout(this.#resendTimer);
     clearTimeout(this.#disconnectTimer);
+    clearTimeout(this.#gatherTimer);
+    this.#gathered = [];
+    this.#wake?.();
     this.#pc.onnegotiationneeded = null;
     this.#pc.onicecandidate = null;
     this.#pc.ontrack = null;
