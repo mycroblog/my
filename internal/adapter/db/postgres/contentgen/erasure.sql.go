@@ -382,6 +382,7 @@ WHERE r.owner_account_id = $1
   AND NOT EXISTS (SELECT 1 FROM status_revision_article_covers ac WHERE ac.media_id = r.media_id)
   AND NOT EXISTS (SELECT 1 FROM status_revision_article_images ai WHERE ai.media_id = r.media_id)
   AND NOT EXISTS (SELECT 1 FROM custom_emoji_images c WHERE c.media_id = r.media_id)
+  AND NOT EXISTS (SELECT 1 FROM remote_media v WHERE v.poster_media_id = r.media_id)
 ORDER BY r.media_id LIMIT $2
 `
 
@@ -390,7 +391,8 @@ type ListRemoteMediaToEraseParams struct {
 	Lim       int32
 }
 
-// The remote media files of the account that no attachment and no custom emoji uses, up to lim.
+// The remote media files of the account that no attachment, no custom emoji, and no kept
+// remote file as its poster uses, up to lim.
 // A status that the moderation records keep keeps its attachments until a later run.
 func (q *Queries) ListRemoteMediaToErase(ctx context.Context, arg ListRemoteMediaToEraseParams) ([]string, error) {
 	rows, err := q.db.Query(ctx, listRemoteMediaToErase, arg.AccountID, arg.Lim)

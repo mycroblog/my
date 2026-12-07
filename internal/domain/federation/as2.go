@@ -273,6 +273,9 @@ type Attachment struct {
 	FocalPoint *[2]float64
 	Width      int
 	Height     int
+	// Icon is the still that a video or audio file declares as its poster (its first usable
+	// icon, with the mediaType of the Image or the Link); empty for none.
+	Icon Link
 }
 
 // PollOption is one choice of a Question.

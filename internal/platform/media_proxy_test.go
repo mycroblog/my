@@ -46,7 +46,8 @@ func remoteServer(t *testing.T) (*httptest.Server, *atomic.Int32, []byte) {
 }
 
 // recordRemote records a remote media file of the instance actor at remoteURL and returns the
-// path and query of its proxy URL.
+// path and query of its proxy URL. It declares a blurhash, so that only the proxy's requests
+// fetch the file (an image without one is fetched once more, in the background, to read it).
 func recordRemote(t *testing.T, app *platform.App, remoteURL string) string {
 	t.Helper()
 	owner, err := app.Accounts.EnsureInstanceActor(t.Context())
@@ -57,6 +58,7 @@ func recordRemote(t *testing.T, app *platform.App, remoteURL string) string {
 	err = app.UnitOfWork.Tx(t.Context(), func(tx uow.Tx) error {
 		m, err = app.Media.RecordRemoteMedia(t.Context(), tx, content.RemoteMediaInput{
 			OwnerAccountID: owner.ID, RemoteURL: remoteURL, DeclaredMediaType: domain.MediaTypeImage,
+			Blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
 		})
 		return err
 	})

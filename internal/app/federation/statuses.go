@@ -701,7 +701,7 @@ func (h *StatusHandlers) inputOf(author appaccount.Actor, fallback federation.Au
 	for _, at := range obj.Attachments {
 		in.Attachments = append(in.Attachments, appcontent.RemoteAttachmentInput{
 			Type: at.Type, URL: string(at.URL), ContentType: at.MediaType, Description: at.Name, Blurhash: at.Blurhash,
-			Width: at.Width, Height: at.Height, Focus: at.FocalPoint,
+			Width: at.Width, Height: at.Height, Focus: at.FocalPoint, PosterURL: string(at.Icon.Href), PosterContentType: at.Icon.MediaType,
 		})
 	}
 	in.OmittedAttachments = obj.OmittedAttachments

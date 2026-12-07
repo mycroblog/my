@@ -100,6 +100,10 @@ type RemoteAttachmentInput struct {
 	Height      int
 	// Focus is the focalPoint (x, y), nil when undeclared.
 	Focus *[2]float64
+	// PosterURL and PosterContentType are the still that a video or audio file declares (its
+	// icon) and its mediaType; "" for none.
+	PosterURL         string
+	PosterContentType string
 }
 
 // RemotePollInput is the poll of a remote Question.
@@ -528,6 +532,7 @@ func (s *Service) remoteAttachments(ctx context.Context, tx uow.Tx, in RemoteSta
 			OwnerAccountID: in.AuthorAccountID, RemoteURL: a.URL, DeclaredContentType: a.ContentType, DeclaredMediaType: content.DeclaredMediaType(a.Type, a.ContentType),
 			Purpose: content.PurposeAttachment,
 			Width:   max(a.Width, 0), Height: max(a.Height, 0), Blurhash: a.Blurhash, Focus: focus, Description: description,
+			PosterURL: a.PosterURL, PosterContentType: a.PosterContentType,
 		})
 		if err != nil {
 			return nil, 0, err

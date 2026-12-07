@@ -9,28 +9,34 @@ VALUES (@revision_id, @activity_uri, @html_policy_version, @omitted_attachment_c
 -- name: InsertRemoteMedia :execrows
 INSERT INTO remote_media (
   media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 ) VALUES (
   @media_id, @owner_account_id, @remote_url, @declared_content_type, @declared_media_type, @purpose, @width, @height,
-  @blurhash, @focus_x, @focus_y, @description
+  @blurhash, @focus_x, @focus_y, @description, @poster_media_id
 )
 ON CONFLICT (owner_account_id, remote_url) DO NOTHING;
 
 -- name: GetRemoteMediaByURL :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 FROM remote_media WHERE owner_account_id = @owner_account_id AND remote_url = @remote_url;
 
 -- name: GetRemoteMedia :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 FROM remote_media WHERE media_id = @media_id;
+
+-- SetRemoteMediaProbe sets the blurhash, width, and height that the server read from a remote
+-- image whose document declared no blurhash; a blurhash set meanwhile is kept.
+-- name: SetRemoteMediaProbe :execrows
+UPDATE remote_media SET blurhash = @blurhash, width = @width, height = @height
+WHERE media_id = @media_id AND blurhash IS NULL;
 
 -- ListRemoteMedia returns the remote media files with an ID in @media_ids, for the images of a
 -- page of accounts.
 -- name: ListRemoteMedia :many
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 FROM remote_media WHERE media_id IN (SELECT value FROM json_each(CAST(@media_ids AS TEXT))) ORDER BY media_id;
 
 -- name: UpsertRemoteMediaCache :exec

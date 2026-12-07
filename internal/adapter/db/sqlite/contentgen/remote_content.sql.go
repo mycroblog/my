@@ -189,7 +189,7 @@ func (q *Queries) GetPollStatus(ctx context.Context, pollID string) (string, err
 
 const getRemoteMedia = `-- name: GetRemoteMedia :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 FROM remote_media WHERE media_id = ?1
 `
 
@@ -209,13 +209,14 @@ func (q *Queries) GetRemoteMedia(ctx context.Context, mediaID string) (RemoteMed
 		&i.FocusX,
 		&i.FocusY,
 		&i.Description,
+		&i.PosterMediaID,
 	)
 	return i, err
 }
 
 const getRemoteMediaByURL = `-- name: GetRemoteMediaByURL :one
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 FROM remote_media WHERE owner_account_id = ?1 AND remote_url = ?2
 `
 
@@ -240,6 +241,7 @@ func (q *Queries) GetRemoteMediaByURL(ctx context.Context, arg GetRemoteMediaByU
 		&i.FocusX,
 		&i.FocusY,
 		&i.Description,
+		&i.PosterMediaID,
 	)
 	return i, err
 }
@@ -444,10 +446,10 @@ func (q *Queries) InsertPollVote(ctx context.Context, arg InsertPollVoteParams) 
 const insertRemoteMedia = `-- name: InsertRemoteMedia :execrows
 INSERT INTO remote_media (
   media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 ) VALUES (
   ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8,
-  ?9, ?10, ?11, ?12
+  ?9, ?10, ?11, ?12, ?13
 )
 ON CONFLICT (owner_account_id, remote_url) DO NOTHING
 `
@@ -465,6 +467,7 @@ type InsertRemoteMediaParams struct {
 	FocusX              sql.NullFloat64
 	FocusY              sql.NullFloat64
 	Description         sql.NullString
+	PosterMediaID       sql.NullString
 }
 
 func (q *Queries) InsertRemoteMedia(ctx context.Context, arg InsertRemoteMediaParams) (int64, error) {
@@ -481,6 +484,7 @@ func (q *Queries) InsertRemoteMedia(ctx context.Context, arg InsertRemoteMediaPa
 		arg.FocusX,
 		arg.FocusY,
 		arg.Description,
+		arg.PosterMediaID,
 	)
 	if err != nil {
 		return 0, err
@@ -845,7 +849,7 @@ func (q *Queries) ListPollVotesOfAccount(ctx context.Context, arg ListPollVotesO
 
 const listRemoteMedia = `-- name: ListRemoteMedia :many
 SELECT media_id, owner_account_id, remote_url, declared_content_type, declared_media_type, purpose, width, height,
-  blurhash, focus_x, focus_y, description
+  blurhash, focus_x, focus_y, description, poster_media_id
 FROM remote_media WHERE media_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT))) ORDER BY media_id
 `
 
@@ -873,6 +877,7 @@ func (q *Queries) ListRemoteMedia(ctx context.Context, mediaIds string) ([]Remot
 			&i.FocusX,
 			&i.FocusY,
 			&i.Description,
+			&i.PosterMediaID,
 		); err != nil {
 			return nil, err
 		}
@@ -908,6 +913,33 @@ func (q *Queries) LockRemoteMediaCache(ctx context.Context, url string) (RemoteM
 		&i.LastAccessedAt,
 	)
 	return i, err
+}
+
+const setRemoteMediaProbe = `-- name: SetRemoteMediaProbe :execrows
+UPDATE remote_media SET blurhash = ?1, width = ?2, height = ?3
+WHERE media_id = ?4 AND blurhash IS NULL
+`
+
+type SetRemoteMediaProbeParams struct {
+	Blurhash sql.NullString
+	Width    sql.NullInt64
+	Height   sql.NullInt64
+	MediaID  string
+}
+
+// SetRemoteMediaProbe sets the blurhash, width, and height that the server read from a remote
+// image whose document declared no blurhash; a blurhash set meanwhile is kept.
+func (q *Queries) SetRemoteMediaProbe(ctx context.Context, arg SetRemoteMediaProbeParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, setRemoteMediaProbe,
+		arg.Blurhash,
+		arg.Width,
+		arg.Height,
+		arg.MediaID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
 }
 
 const sumRemoteMediaCacheSize = `-- name: SumRemoteMediaCacheSize :one

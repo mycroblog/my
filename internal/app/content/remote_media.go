@@ -39,12 +39,36 @@ type RemoteMediaInput struct {
 	Blurhash      string
 	Focus         *content.MediaFocus
 	Description   string
+	// PosterURL and PosterContentType are the still that a video or audio file declares (the
+	// icon of its document) and its AS2 mediaType; "" for none. They are ignored for an image.
+	PosterURL         string
+	PosterContentType string
 }
 
 // RecordRemoteMedia records a remote media file inside tx: the media file (origin remote) and
 // its remote subtype with the declared values (ADR-0005 §10). The file
 // is not fetched. Recording the same owner and URL again returns the file recorded first.
+//
+// The declared poster of a video or audio file is recorded as a remote image of its own, which
+// the file refers to (RemoteMedia.PosterMediaID). An attachment image that declares no
+// blurhash, new or recorded before, gets a JobProbeRemoteImage in tx, which reads its blurhash
+// (and its dimensions when undeclared) through the media proxy; without an Outbox or a proxy
+// that can process images, it keeps none.
 func (s *MediaService) RecordRemoteMedia(ctx context.Context, tx uow.Tx, in RemoteMediaInput) (content.RemoteMedia, error) {
+	m, err := s.recordRemoteMedia(ctx, tx, in)
+	if err != nil {
+		return content.RemoteMedia{}, err
+	}
+	if m.Purpose == content.PurposeAttachment && m.DeclaredMediaType == content.MediaTypeImage && m.Blurhash == "" &&
+		s.d.Outbox != nil && s.d.Proxy != nil && s.d.Proxy.d.Processor != nil {
+		if err := s.d.Outbox.EnqueueTx(ctx, tx, probeRemoteImageJob(m.MediaID)); err != nil {
+			return content.RemoteMedia{}, err
+		}
+	}
+	return m, nil
+}
+
+func (s *MediaService) recordRemoteMedia(ctx context.Context, tx uow.Tx, in RemoteMediaInput) (content.RemoteMedia, error) {
 	existing, err := s.d.Repository.RemoteMediaByURL(ctx, tx, in.OwnerAccountID, in.RemoteURL)
 	switch {
 	case err == nil:
@@ -67,6 +91,19 @@ func (s *MediaService) RecordRemoteMedia(ctx context.Context, tx uow.Tx, in Remo
 	}
 	if in.Focus != nil {
 		m.Focus = &content.MediaFocus{MediaID: m.MediaID, X: in.Focus.X, Y: in.Focus.Y}
+	}
+	switch kind {
+	case content.MediaTypeVideo, content.MediaTypeGIFV, content.MediaTypeAudio:
+		if in.PosterURL != "" && in.PosterURL != in.RemoteURL {
+			poster, err := s.recordRemoteMedia(ctx, tx, RemoteMediaInput{
+				OwnerAccountID: in.OwnerAccountID, RemoteURL: in.PosterURL, DeclaredContentType: in.PosterContentType,
+				DeclaredMediaType: content.MediaTypeImage, Purpose: content.PurposeAttachment,
+			})
+			if err != nil {
+				return content.RemoteMedia{}, err
+			}
+			m.PosterMediaID = poster.MediaID
+		}
 	}
 	file := content.MediaFile{ID: m.MediaID, OwnerAccountID: in.OwnerAccountID, Origin: content.MediaOriginRemote, CreatedAt: s.d.Clock.Now()}
 	if err := s.d.Repository.InsertMediaFile(ctx, tx, file); err != nil {

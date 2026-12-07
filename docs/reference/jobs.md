@@ -4,7 +4,7 @@ Every job type the server runs and every job it starts on a schedule: what the j
 again by hand does. Use this page to read the types on the admin jobs page, in `my job list`, and in the `my.job.*` metrics. How the queue runs, and the commands and pages that manage it, are in
 [The job queue and failed (dead) jobs](../operations/running.md#the-job-queue-and-failed-dead-jobs).
 
-The server has 109 job types. 46 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
+The server has 110 job types. 46 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
 
 A worker can run only some of these types: [Splitting workers by job type](../operations/running.md#splitting-workers-by-job-type).
 
@@ -62,6 +62,7 @@ A job type can also be registered or do its work only with some settings; **Need
 | `media.purge_replaced` | Deletes the old versions of images that a newer version replaced more than `media_replaced_retention` ago. An image's current version is never deleted. | Schedule | Default | Next run |
 | `media.reprocess_walk` | Walks the uploaded images last processed before a time and queues a `media.reprocess` for each, one batch per minute. | `my admin media reprocess` | Default | Safe |
 | `media.reprocess` | Processes one image again with the current settings, from its large version. An image processed since the time, or that the processor no longer accepts, stays as it is. | `media.reprocess_walk` | Default | Safe |
+| `media.probe_remote_image` | Fetches a remote post's image that came without a blurhash, under the media proxy's rules, and records its blurhash and undeclared size. A refused fetch records nothing. | A remote post or edit | Default | Safe |
 | `media.purge_remote_cache` | Deletes the copies in the remote media cache past their expiry or over the size limit. | Schedule | Default | Next run |
 | `content.close_poll` | Closes one poll when its end has passed. A job that runs early waits until the end. | A post with a poll, due at the poll's end | Default | Safe |
 | `content.publish_scheduled_draft` | Publishes one scheduled draft as a new post or article, with the checks of a new one at that time, and deletes the draft. A draft that cannot be published (the author may not post, the post it replies to or quotes is gone, a file is not usable, the checks or the automated review refuse it) stays a draft, its schedule ends as failed, and the author gets a `scheduled_status_failed` notification. A schedule that was cancelled or moved ends the job without doing anything. A job that runs early waits until the time, also beyond the delay limit of the queue. | Scheduling a draft, due at its time | Default, only for failures of this server's stores and the automated review that may pass | Safe: a draft is published once |

@@ -167,7 +167,7 @@ func (r *Reader) ArticleBody(ctx context.Context, rev content.Revision) (string,
 	}
 	src := make(map[string]string, len(views))
 	for _, v := range views {
-		if v.Media.Remote != nil && v.Image.HasStill() {
+		if v.Media.Remote != nil && v.Image.Media == nil && v.Image.HasStill() {
 			src[v.Media.Remote.RemoteURL] = v.Image.Still.Large.URL
 		}
 	}
