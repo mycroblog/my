@@ -685,7 +685,6 @@ Valkey 在 `maxclients` 处拒绝了连接，因此服务器的 KV 和流操作�
 
 **处理**：调高 `/etc/valkey/valkey.conf` 中的 `maxclients` 并重启 Valkey，或者找出泄漏连接的进程。
 
-
 <!-- source: telling-users-about-an-incident e8cb0ca13fe8 -->
 ## 向用户通报故障
 
