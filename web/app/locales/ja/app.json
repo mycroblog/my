@@ -558,5 +558,69 @@
   "app.closure_notice_due": {
     "defaultMessage": "このサーバーは閉鎖日の {closes} を過ぎ、いつ閉鎖してもおかしくありません。{until} までにデータをエクスポートしてください。",
     "description": "The notice on every screen once the closing date of the announced closure has passed and the administrators have not closed the server yet, which they do by hand ({closes}, the closing date; {until}, the last day to take the data away, which holds after the closure too; both dates written out in the reader's language). It cannot be dismissed; parallel to app.closure_notice."
+  },
+  "app.share_title": {
+    "defaultMessage": "{kind, select, reply {返信} quote {引用} other {新しい投稿}}",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The heading and the document's title while the post to answer is looked up and behind the composer: what the composer opens as ({kind}: reply, quote, or other for a new post, also when the post to answer was not found). As the composer's own titles."
+  },
+  "app.share_looking_up": {
+    "defaultMessage": "{kind, select, reply {返信先の投稿を探しています…} other {引用する投稿を探しています…}}",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under the heading while the post the shared post replies to ({kind} reply) or quotes (other) is looked up, by its ID here or its URL on its server; the composer opens when it is found or not."
+  },
+  "app.share_not_found": {
+    "defaultMessage": "{kind, select, reply {返信先の投稿が見つからなかったため、新しい投稿になります。} other {引用する投稿が見つからなかったため、引用なしの投稿になります。}}",
+    "description": "In the composer the share page opens, one line with a caution icon over the text: the post the shared post was to reply to ({kind} reply) or quote (other) was not found (deleted, not visible to the reader, or its server did not answer), so the composer opened as a new post with the shared text."
+  },
+  "app.share_posted": {
+    "defaultMessage": "投稿しました",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The heading once the reader has posted from the composer."
+  },
+  "app.share_posted_where": {
+    "defaultMessage": "投稿はホームタイムラインに表示されています。",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Posted, over the buttons Close window and Go to Home."
+  },
+  "app.share_close_refused": {
+    "defaultMessage": "ブラウザがこのタブを閉じませんでした。手動で閉じてください。",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. In place of the line under Posted after the reader pressed Close window and the browser refused it (a browser closes only a window a page opened, so this is a tab the reader opened). Go to Home stays under it."
+  },
+  "app.share_left": {
+    "defaultMessage": "まだ投稿していません",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The heading after the reader closed the composer without posting. The text is kept by the page, and Back to your post opens it again."
+  },
+  "app.share_left_kept": {
+    "defaultMessage": "書いた内容は、このウィンドウを閉じるまで残っています。",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Not posted yet: the composer was closed without posting, and the page keeps the text until the window closes (it is not saved as a draft)."
+  },
+  "app.share_back": {
+    "defaultMessage": "投稿に戻る",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The primary button after the composer was closed without posting: opens the composer again with what the reader wrote."
+  },
+  "app.share_home": {
+    "defaultMessage": "ホームに移動",
+    "description": "On the share page (/share, /intent?reply=) and the intents page (/intent?follow=), bare pages another site or app opens, usually in a popup: a button that leaves the page for the home timeline (Home, the place of the navigation)."
+  },
+  "app.share_close": {
+    "defaultMessage": "ウィンドウを閉じる",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. A button that closes the window or popup the page was opened in: the primary one after posting, the last one after the composer was closed without posting."
+  },
+  "app.intent_follow_title": {
+    "defaultMessage": "アカウントをフォロー",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The heading and the document's title while the account is looked up."
+  },
+  "app.intent_follow_looking_up": {
+    "defaultMessage": "{account} をそのサーバーに問い合わせています…",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The quiet line under the heading while the account is looked up ({account}: the handle, such as @kai@far.example, or the address it was given). As search writes it."
+  },
+  "app.intent_account_not_found": {
+    "defaultMessage": "アカウントが見つかりません",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The heading when the account to follow was not found."
+  },
+  "app.intent_account_not_found_why": {
+    "defaultMessage": "{account} は見つかりませんでした。アカウントがもう存在しないか、そのサーバーが応答していない可能性があります。検索で探すか、しばらくしてからもう一度試してください。",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The quiet line under Account not found ({account}: the handle, such as @kai@far.example, or the address it was given), over the buttons Search and Go to Home."
+  },
+  "app.intent_search": {
+    "defaultMessage": "検索する",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The primary button when the account to follow was not found: opens search with the account's handle or address in it."
   }
 }
