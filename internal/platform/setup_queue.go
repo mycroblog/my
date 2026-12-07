@@ -28,10 +28,11 @@ func (a *App) setUpQueue(cfg *config.Config, inlineMaxDelay time.Duration) error
 		// Set with the database above.
 	case "cloudtasks":
 		// The jobs are in the database queue, whose operations are measured as queue.db.
-		a.Jobs = sysmetrics.Jobs(a.Jobs, a.Meter, "queue.db")
-		src := sysmetrics.Source(a.source, a.Meter, "queue.db")
+		a.Jobs = sysmetrics.Jobs(a.Jobs, a.Meter, a.Tracer, "queue.db")
+		src := sysmetrics.Source(a.source, a.Meter, a.Tracer, "queue.db")
 		a.pushReceiver = queue.NewPushReceiver(src, a.Handlers, a.waker, a.wakeFinder, runnerOpts)
 		a.Scheduler = queue.NewScheduler(a.Jobs, a.Clock, a.Logger)
+		a.Scheduler.UseTracer(a.Tracer)
 		return nil
 	case "inline":
 		q := inline.New(inline.Options{Clock: a.Clock, IDs: a.IDs, Tracer: a.Tracer, MaxDelay: inlineMaxDelay})
@@ -46,12 +47,13 @@ func (a *App) setUpQueue(cfg *config.Config, inlineMaxDelay time.Duration) error
 	}
 	if a.Runner == nil {
 		// The adapter operations of ADR-0055 §10; the inline queue runs the jobs in Enqueue.
-		a.Jobs = sysmetrics.Jobs(a.Jobs, a.Meter, "queue."+cfg.Queue)
-		a.runnerSource = sysmetrics.Source(a.source, a.Meter, "queue."+cfg.Queue)
+		a.Jobs = sysmetrics.Jobs(a.Jobs, a.Meter, a.Tracer, "queue."+cfg.Queue)
+		a.runnerSource = sysmetrics.Source(a.source, a.Meter, a.Tracer, "queue."+cfg.Queue)
 		a.Runner = queue.NewPullRunner(a.runnerSource, a.Handlers, runnerOpts)
 		a.runJobs = a.Runner.RunUntil
 	}
 	a.Scheduler = queue.NewScheduler(a.Jobs, a.Clock, a.Logger)
+	a.Scheduler.UseTracer(a.Tracer)
 	return nil
 }
 
@@ -84,7 +86,7 @@ func (a *App) setUpWorkerJobTypes(cfg *config.Config) error {
 		return fmt.Errorf("worker_job_types: %w", err)
 	}
 	a.skippedJobTypes = skip
-	a.runnerSource = sysmetrics.Source(a.dbQueue.OnlyTypes(run), a.Meter, "queue."+cfg.Queue)
+	a.runnerSource = sysmetrics.Source(a.dbQueue.OnlyTypes(run), a.Meter, a.Tracer, "queue."+cfg.Queue)
 	a.Runner = queue.NewPullRunner(a.runnerSource, a.Handlers, a.runnerOptions())
 	a.runJobs = a.Runner.RunUntil
 	return nil

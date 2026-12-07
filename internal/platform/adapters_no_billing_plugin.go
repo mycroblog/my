@@ -15,6 +15,6 @@ import (
 func init() { billingSourceAdapters[finance.SourcePlugin] = newPluginBillingSource }
 
 // newPluginBillingSource reports that the build tag no_plugins left the plugins out.
-func newPluginBillingSource(context.Context, *config.Config, kernel.Meter) (finance.BillingSource, error) {
+func newPluginBillingSource(context.Context, *config.Config, kernel.Meter, kernel.Tracer) (finance.BillingSource, error) {
 	return nil, config.ExcludedError("billing_sources", finance.SourcePlugin, "no_plugins")
 }

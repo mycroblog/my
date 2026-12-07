@@ -13,6 +13,6 @@ import (
 )
 
 // newPluginKeyManager reports that the build tag no_plugins left the plugins out.
-func newPluginKeyManager(context.Context, *config.Config, kernel.Meter) (kernel.KeyManager, io.Closer, error) {
+func newPluginKeyManager(context.Context, *config.Config, kernel.Meter, kernel.Tracer) (kernel.KeyManager, io.Closer, error) {
 	return nil, nil, config.ExcludedError("key_manager", "plugin", "no_plugins")
 }

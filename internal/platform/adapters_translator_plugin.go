@@ -16,11 +16,11 @@ import (
 // enable, when the configuration gives it a destination (ADR-0148 §14). It opens no connection: a plugin that is down at
 // start fails translations, and the server still starts (ADR-0146 §15). Only the name reaches a client, never the
 // destination (ADR-0146 §5).
-func pluginTranslationProviders(cfg *config.Config, meter kernel.Meter) ([]translation.Provider, error) {
+func pluginTranslationProviders(cfg *config.Config, meter kernel.Meter, tracer kernel.Tracer) ([]translation.Provider, error) {
 	if !cfg.PluginDestination(kind.Translator).Enabled() {
 		return nil, nil
 	}
-	conn, err := NewPluginConn(cfg, kind.Translator, meter)
+	conn, err := NewPluginConn(cfg, kind.Translator, meter, tracer)
 	if err != nil {
 		return nil, err
 	}

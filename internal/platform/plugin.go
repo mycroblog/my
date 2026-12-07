@@ -17,7 +17,7 @@ import (
 // settings select. The server builds it only for a selected kind, so one that delegates nothing opens no connection
 // (ADR-0146 §4). A build with the tag no_plugins has neither this nor those adapters: their file there reports
 // config.ExcludedError instead, as newSFU does.
-func NewPluginConn(cfg *config.Config, name string, meter kernel.Meter) (*client.Conn, error) {
+func NewPluginConn(cfg *config.Config, name string, meter kernel.Meter, tracer kernel.Tracer) (*client.Conn, error) {
 	k, ok := kind.ByName(name)
 	if !ok {
 		return nil, fmt.Errorf("plugin: unknown kind %q", name)
@@ -26,5 +26,5 @@ func NewPluginConn(cfg *config.Config, name string, meter kernel.Meter) (*client
 	if !d.Enabled() {
 		return nil, fmt.Errorf("plugin: %s is required", k.Key(kind.SuffixAddress))
 	}
-	return client.New(client.Options{Kind: k, Destination: d, Instance: cfg.Host, Meter: meter})
+	return client.New(client.Options{Kind: k, Destination: d, Instance: cfg.Host, Meter: meter, Tracer: tracer})
 }

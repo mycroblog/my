@@ -22,7 +22,7 @@ import (
 // declares it.
 func TestAdapterOperationDurationBuckets(t *testing.T) {
 	m := testkit.NewMeter()
-	s := sysmetrics.Blobs(newBlobs(), m, "blob.test")
+	s := sysmetrics.Blobs(newBlobs(), m, kernel.NopTracer{}, "blob.test")
 	if _, err := s.Put(t.Context(), "a/b.txt", bytes.NewReader([]byte("x")), blob.PutOptions{}); err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestBlobsRecordsSizes(t *testing.T) {
 
 	t.Run("put and get", func(t *testing.T) {
 		m := testkit.NewMeter()
-		s := sysmetrics.Blobs(newBlobs(), m, "blob.test")
+		s := sysmetrics.Blobs(newBlobs(), m, kernel.NopTracer{}, "blob.test")
 		ctx := t.Context()
 		if _, err := s.Put(ctx, "a/b.bin", bytes.NewReader(content), blob.PutOptions{}); err != nil {
 			t.Fatal(err)
@@ -134,7 +134,7 @@ func TestBlobsRecordsSizes(t *testing.T) {
 	t.Run("nothing for the other operations", func(t *testing.T) {
 		m := testkit.NewMeter()
 		mem := newBlobs()
-		s := sysmetrics.Blobs(mem, m, "blob.test")
+		s := sysmetrics.Blobs(mem, m, kernel.NopTracer{}, "blob.test")
 		ctx := t.Context()
 		if _, err := mem.Put(ctx, "a/b.bin", bytes.NewReader(content), blob.PutOptions{}); err != nil {
 			t.Fatal(err)
@@ -148,7 +148,7 @@ func TestBlobsRecordsSizes(t *testing.T) {
 		if err := s.Delete(ctx, "a/b.bin"); err != nil {
 			t.Fatal(err)
 		}
-		broken := sysmetrics.Blobs(brokenBlobs{newBlobs()}, m, "blob.test")
+		broken := sysmetrics.Blobs(brokenBlobs{newBlobs()}, m, kernel.NopTracer{}, "blob.test")
 		if _, err := broken.Put(ctx, "a/c.bin", bytes.NewReader(content), blob.PutOptions{}); err == nil {
 			t.Fatal("Put succeeded")
 		}
@@ -166,7 +166,7 @@ func TestBlobsRecordsSizes(t *testing.T) {
 
 	t.Run("not on the unit line", func(t *testing.T) {
 		m := sysmetrics.NewUnitLineMeter()
-		s := sysmetrics.Blobs(newBlobs(), m, "blob.test")
+		s := sysmetrics.Blobs(newBlobs(), m, kernel.NopTracer{}, "blob.test")
 		ctx, end := m.Begin(t.Context())
 		defer end()
 		if _, err := s.Put(ctx, "a/b.bin", bytes.NewReader(content), blob.PutOptions{}); err != nil {

@@ -126,7 +126,15 @@ type Deps struct {
 	// Logger receives the failures to compute the snapshot and the line of JobSnapshot; the
 	// default is slog.Default().
 	Logger *slog.Logger
+	// Tracer records a span of CollectSpan for each collection that reads the KeyValueStore;
+	// nil records nothing.
+	Tracer kernel.Tracer
 }
+
+// CollectSpan is the span of a collection of the gauges that reads the snapshot again (ADR-0055
+// §13): the read of the KeyValueStore and, when this process takes the lock, the queries that
+// compute the stale parts.
+var CollectSpan = kernel.SpanSpec{Name: "my.metrics.collect", Kind: kernel.SpanInternal}
 
 // Service keeps the snapshot of one process.
 type Service struct {
@@ -145,6 +153,7 @@ func NewService(d Deps) *Service {
 	if d.Logger == nil {
 		d.Logger = slog.Default()
 	}
+	d.Tracer = kernel.TracerOrNop(d.Tracer)
 	return &Service{d: d}
 }
 
@@ -159,10 +168,13 @@ func (s *Service) Current(ctx context.Context) (Snapshot, error) {
 	if !s.readAt.IsZero() && now.Sub(s.readAt) < CacheTTL {
 		return s.cached, nil
 	}
+	ctx, span := s.d.Tracer.Start(ctx, CollectSpan, kernel.Attrs{})
 	snap, err := s.read(ctx)
 	if err != nil {
+		span.End(kernel.ErrorType(err))
 		return Snapshot{}, err
 	}
+	defer span.End("")
 	queueStale, totalsStale := s.stale(snap, now)
 	if queueStale || totalsStale {
 		snap = s.refreshLocked(ctx, snap, queueStale, totalsStale)

@@ -25,6 +25,7 @@ var allowedSpanAttributes = map[string]bool{
 	"http.request.method": true, "http.route": true, "http.response.status_code": true, "my.surface": true,
 	"my.job.type": true, "my.job.attempt": true, "my.outcome": true, "activity.type": true,
 	"db.system.name": true, "db.operation.name": true, "error.type": true, "server.address": true,
+	"my.adapter": true, "my.operation": true, "my.plugin.kind": true,
 }
 
 const (

@@ -18,8 +18,8 @@ import (
 // newPluginKeyManager returns the KeyManager of the key_manager plugin after its self-test. Unlike every other kind, a
 // plugin that does not answer in time or fails the test stops the start (ADR-0146 §14, §15): the server opens secrets as
 // it starts, and it must not run on a plugin that may not protect them.
-func newPluginKeyManager(ctx context.Context, cfg *config.Config, meter kernel.Meter) (kernel.KeyManager, io.Closer, error) {
-	conn, err := NewPluginConn(cfg, kind.KeyManager, meter)
+func newPluginKeyManager(ctx context.Context, cfg *config.Config, meter kernel.Meter, tracer kernel.Tracer) (kernel.KeyManager, io.Closer, error) {
+	conn, err := NewPluginConn(cfg, kind.KeyManager, meter, tracer)
 	if err != nil {
 		return nil, nil, fmt.Errorf("key_manager = plugin: %w", err)
 	}

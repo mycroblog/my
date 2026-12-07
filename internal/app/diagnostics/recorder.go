@@ -31,10 +31,16 @@ const (
 	abortGrace = time.Second
 )
 
+// FlushSpan is the span of one write of the counts that a Recorder or a UX held (ADR-0055 §13),
+// so that the writes of their goroutines have a parent.
+var FlushSpan = kernel.SpanSpec{Name: "my.diagnostics.flush", Kind: kernel.SpanInternal}
+
 // RecorderOptions configure a Recorder.
 type RecorderOptions struct {
 	Service *Service
 	Clock   kernel.Clock
+	// Tracer records a span of FlushSpan for each flush that writes; nil records nothing.
+	Tracer kernel.Tracer
 	// Reporter reports a panic of the Recorder's goroutine (kernel.Go).
 	Reporter kernel.ErrorReporter
 	// Interval is the period of the flushes; zero means FlushInterval.
@@ -54,6 +60,7 @@ type RecorderOptions struct {
 // database. A write that fails is dropped: the logs and the metrics keep the exact numbers.
 type Recorder struct {
 	svc      *Service
+	tracer   kernel.Tracer
 	clock    kernel.Clock
 	reporter kernel.ErrorReporter
 	interval time.Duration
@@ -112,7 +119,7 @@ func NewRecorder(o RecorderOptions) *Recorder {
 	abort, cancelAbort := context.WithCancel(context.Background())
 	return &Recorder{
 		abort: abort, cancelAbort: cancelAbort,
-		svc: o.Service, clock: o.Clock, reporter: o.Reporter, interval: o.Interval, manual: o.Manual,
+		svc: o.Service, clock: o.Clock, tracer: kernel.TracerOrNop(o.Tracer), reporter: o.Reporter, interval: o.Interval, manual: o.Manual,
 		first: make(chan firstReport, firstQueue),
 		seen:  map[seenKey]struct{}{}, pending: map[countKey]*pendingCount{},
 		stop: make(chan struct{}), done: make(chan struct{}),
@@ -232,9 +239,11 @@ func (r *Recorder) flush(ctx context.Context) {
 	for _, ev := range latest {
 		samples = append(samples, sampleOf(ev))
 	}
-	wctx, cancel := r.writeContext(context.WithoutCancel(ctx))
+	ctx, span := r.tracer.Start(context.WithoutCancel(ctx), FlushSpan, kernel.Attrs{})
+	wctx, cancel := r.writeContext(ctx)
 	defer cancel()
-	_ = r.svc.AddOccurrences(wctx, counts, samples) // dropped: the reporter never reports itself
+	err := r.svc.AddOccurrences(wctx, counts, samples) // dropped: the reporter never reports itself
+	span.End(kernel.ErrorType(err))
 }
 
 // writeContext bounds a write by writeTimeout and by the abort of Close.

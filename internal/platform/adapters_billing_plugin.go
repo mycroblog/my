@@ -20,12 +20,12 @@ func init() { billingSourceAdapters[finance.SourcePlugin] = newPluginBillingSour
 
 // newPluginBillingSource returns the BillingSource of billing_sources = plugin (ADR-0146 §11). It opens no connection: a
 // plugin that is down at start fails its imports, and the server still starts (ADR-0146 §15).
-func newPluginBillingSource(_ context.Context, cfg *config.Config, meter kernel.Meter) (finance.BillingSource, error) {
+func newPluginBillingSource(_ context.Context, cfg *config.Config, meter kernel.Meter, tracer kernel.Tracer) (finance.BillingSource, error) {
 	location, err := time.LoadLocation(cfg.PluginBillingLocation)
 	if err != nil {
 		return nil, fmt.Errorf("plugin_billing_location: %w", err)
 	}
-	conn, err := NewPluginConn(cfg, kind.Billing, meter)
+	conn, err := NewPluginConn(cfg, kind.Billing, meter, tracer)
 	if err != nil {
 		return nil, err
 	}

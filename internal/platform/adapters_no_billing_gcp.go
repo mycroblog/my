@@ -16,6 +16,6 @@ func init() { billingSourceAdapters["gcp"] = newGCPBillingSource }
 
 // newGCPBillingSource reports that the build tag no_billing_gcp left the Google Cloud billing
 // adapter out.
-func newGCPBillingSource(context.Context, *config.Config, kernel.Meter) (finance.BillingSource, error) {
+func newGCPBillingSource(context.Context, *config.Config, kernel.Meter, kernel.Tracer) (finance.BillingSource, error) {
 	return nil, config.ExcludedError("billing_sources", "gcp", "no_billing_gcp")
 }

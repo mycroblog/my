@@ -18,7 +18,7 @@ func newHookPlugins(cfg *config.Config, a *App) (map[hook.Name]apphook.Plugin, e
 		if !cfg.PluginDestination(string(name)).Enabled() {
 			continue
 		}
-		conn, err := NewPluginConn(cfg, string(name), a.Meter)
+		conn, err := NewPluginConn(cfg, string(name), a.Meter, a.Tracer)
 		if err != nil {
 			return nil, err
 		}

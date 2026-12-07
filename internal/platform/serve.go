@@ -345,6 +345,8 @@ func domainsSettled(verified, stop <-chan struct{}) bool {
 // afterDomainsVerified prepares what the first requests and jobs of the process expect. None of it
 // is a reason not to start: each logs its failure, and the next start, or the first use, does it.
 func (a *App) afterDomainsVerified(ctx context.Context) {
+	ctx, span := kernel.TracerOrNop(a.Tracer).Start(ctx, StartupSpan, kernel.Attrs{})
+	defer span.End("")
 	// A new version may add permissions that the built-in admin role must hold (ADR-0058 §4).
 	// Every role does this, so an upgrade needs no manual step whichever process starts first;
 	// the transaction is short and idempotent, and concurrent starts converge on the same rows.

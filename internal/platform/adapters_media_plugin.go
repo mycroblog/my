@@ -17,7 +17,7 @@ import (
 // of each such kind re-encodes or remuxes, and builtin processes the other kinds, inspects, previews, and checks every
 // output. It opens no connection: a plugin that is down at start delays the processing of media, and the server still
 // starts (ADR-0146 §15).
-func newPluginMediaProcessor(cfg *config.Config, builtin media.Processor, meter kernel.Meter) (media.Processor, error) {
+func newPluginMediaProcessor(cfg *config.Config, builtin media.Processor, meter kernel.Meter, tracer kernel.Tracer) (media.Processor, error) {
 	o := mediaplugin.Options{Builtin: builtin, CoverMaxBytes: cfg.MediaMaxImageBytes}
 	for _, c := range []struct {
 		setting string
@@ -31,7 +31,7 @@ func newPluginMediaProcessor(cfg *config.Config, builtin media.Processor, meter 
 		if c.setting != "plugin" {
 			continue
 		}
-		conn, err := NewPluginConn(cfg, c.name, meter)
+		conn, err := NewPluginConn(cfg, c.name, meter, tracer)
 		if err != nil {
 			return nil, err
 		}

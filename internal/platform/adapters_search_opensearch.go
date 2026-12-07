@@ -30,7 +30,7 @@ const openSearchHTTPTimeout = 15 * time.Minute
 
 // newOpenSearchIndex returns the Index of search = opensearch, after creating its index or moving
 // its alias to the index of this release's mapping.
-func newOpenSearchIndex(ctx context.Context, cfg *config.Config, logger *slog.Logger, _ kernel.Meter) (search.Index, error) {
+func newOpenSearchIndex(ctx context.Context, cfg *config.Config, logger *slog.Logger, _ kernel.Meter, _ kernel.Tracer) (search.Index, error) {
 	o := opensearch.Options{
 		URL: cfg.SearchOpenSearchURL, Index: cmp.Or(cfg.SearchOpenSearchIndex, opensearch.DefaultIndex),
 		Username: cfg.SearchOpenSearchUsername, Password: cfg.SearchOpenSearchPassword,

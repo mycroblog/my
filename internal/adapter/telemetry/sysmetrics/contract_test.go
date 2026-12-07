@@ -31,14 +31,14 @@ func recordingMeter(t *testing.T) *testkit.Meter {
 
 func TestKVContract(t *testing.T) {
 	kerneltest.KeyValueStoreContract(t, func(t *testing.T, clock *testkit.Clock) kernel.KeyValueStore {
-		return sysmetrics.KV(memory.New(clock), recordingMeter(t), "kv.memory")
+		return sysmetrics.KV(memory.New(clock), recordingMeter(t), kernel.NopTracer{}, "kv.memory")
 	})
 }
 
 func TestBlobsContract(t *testing.T) {
 	blobtest.BlobStoreContract(t, func(t *testing.T) blob.Store {
 		store := testkit.NewMemoryBlobStore(testkit.NewClock(time.Date(2026, 1, 2, 3, 4, 5, 0, time.UTC)))
-		return sysmetrics.Blobs(store, recordingMeter(t), "blob.memory")
+		return sysmetrics.Blobs(store, recordingMeter(t), kernel.NopTracer{}, "blob.memory")
 	})
 }
 
@@ -47,8 +47,8 @@ func TestJobsAndSourceContract(t *testing.T) {
 		q := inline.New(inline.Options{Clock: clock, IDs: testkit.NewIDGenerator(clock)})
 		m := recordingMeter(t)
 		return queuetest.QueueHarness{
-			Queue:    sysmetrics.Jobs(q, m, "queue.inline"),
-			Source:   sysmetrics.Source(q, m, "queue.inline"),
+			Queue:    sysmetrics.Jobs(q, m, kernel.NopTracer{}, "queue.inline"),
+			Source:   sysmetrics.Source(q, m, kernel.NopTracer{}, "queue.inline"),
 			DeadJobs: q,
 		}
 	})
@@ -59,11 +59,13 @@ func TestBusContract(t *testing.T) {
 		broker := stream.NewMemoryBroker()
 		m := recordingMeter(t)
 		return streamtest.StreamBus{
-			NewBus: func(*testing.T) stream.Bus { return sysmetrics.Bus(broker.Bus(), m, "stream.memory", nil) },
+			NewBus: func(*testing.T) stream.Bus {
+				return sysmetrics.Bus(broker.Bus(), m, kernel.NopTracer{}, "stream.memory", nil)
+			},
 			Unreachable: func(*testing.T) stream.Bus {
 				unreachable := stream.NewMemoryBroker()
 				unreachable.SetUnreachable(true)
-				return sysmetrics.Bus(unreachable.Bus(), m, "stream.memory", nil)
+				return sysmetrics.Bus(unreachable.Bus(), m, kernel.NopTracer{}, "stream.memory", nil)
 			},
 			Break:     func(*testing.T) { broker.Break() },
 			Resources: func(*testing.T) int { return broker.Listeners() },

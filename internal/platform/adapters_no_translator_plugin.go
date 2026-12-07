@@ -12,6 +12,6 @@ import (
 
 // pluginTranslationProviders returns no provider: the configuration of this build refuses every plugin address, and
 // translation_providers ignores an ID that the server has no provider for.
-func pluginTranslationProviders(*config.Config, kernel.Meter) ([]translation.Provider, error) {
+func pluginTranslationProviders(*config.Config, kernel.Meter, kernel.Tracer) ([]translation.Provider, error) {
 	return nil, nil
 }

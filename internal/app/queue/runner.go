@@ -246,7 +246,18 @@ func (r *PullRunner) runOnce(ctx context.Context, claimed func()) (bool, error) 
 	// monotonic clock first, so that it never ends after the lease the Source records.
 	leaseEnd := time.Now().Add(r.opts.Lease)
 	now := r.opts.Clock.Now()
-	j, ok, err := r.src.Claim(ctx, r.opts.Worker, now, r.opts.Lease)
+	// The poll is a span of its own, so that the claim's queries have a parent; the run of the
+	// job it claims is the root of another trace (ADR-0055 §13, §14).
+	pctx, span := r.opts.Tracer.Start(ctx, PollSpan, kernel.Attrs{})
+	j, ok, err := r.src.Claim(pctx, r.opts.Worker, now, r.opts.Lease)
+	if ok && span.Recording() {
+		jobType := j.Type
+		if _, _, found := r.reg.Lookup(jobType); !found {
+			jobType = JobTypeOther
+		}
+		span.Set(kernel.StringAttr(LabelJobType, jobType))
+	}
+	span.End(kernel.ErrorType(err))
 	if err != nil || !ok {
 		return false, err
 	}

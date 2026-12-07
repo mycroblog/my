@@ -12,6 +12,7 @@ import (
 	"github.com/mycroblog/my/internal/app/blob"
 	appfinance "github.com/mycroblog/my/internal/app/finance"
 	"github.com/mycroblog/my/internal/app/instance"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	domaininstance "github.com/mycroblog/my/internal/domain/instance"
 	"github.com/mycroblog/my/internal/platform/config"
@@ -58,7 +59,9 @@ const defaultDomainsRetry = 5 * time.Second
 func (a *App) verifyDomainsAtStart(ctx context.Context, checkOnly bool) error {
 	ctx, cancel := context.WithTimeout(ctx, domainsStartTimeout)
 	defer cancel()
+	ctx, span := kernel.TracerOrNop(a.Tracer).Start(ctx, VerifyDomainsSpan, kernel.Attrs{})
 	var err error
+	defer func() { span.End(kernel.ErrorType(err)) }()
 	if checkOnly {
 		// The App stays unverified: it records nothing, and these commands never call Ready.
 		err = a.Instance.CheckDomains(ctx, a.configuredDomains())
@@ -99,7 +102,9 @@ func (a *App) awaitDomains(ctx context.Context, interval time.Duration) error {
 			return nil
 		case <-ticker.C:
 		}
-		err := a.verifyDomains(ctx)
+		vctx, span := kernel.TracerOrNop(a.Tracer).Start(ctx, VerifyDomainsSpan, kernel.Attrs{})
+		err := a.verifyDomains(vctx)
+		span.End(kernel.ErrorType(err))
 		if err == nil {
 			return nil
 		}

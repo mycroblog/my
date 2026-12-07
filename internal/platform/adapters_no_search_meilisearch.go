@@ -16,7 +16,7 @@ import (
 // The build tag no_search_meilisearch left the Meilisearch adapter out; the configuration refuses
 // search = meilisearch first, and this stands in for a configuration built without that check.
 func init() {
-	searchIndexAdapters["meilisearch"] = func(context.Context, *config.Config, *slog.Logger, kernel.Meter) (search.Index, error) {
+	searchIndexAdapters["meilisearch"] = func(context.Context, *config.Config, *slog.Logger, kernel.Meter, kernel.Tracer) (search.Index, error) {
 		return nil, config.ExcludedError("search", "meilisearch", "no_search_meilisearch")
 	}
 }

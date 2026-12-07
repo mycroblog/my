@@ -213,10 +213,12 @@ NFR-OPS-2 の「任意で有効化」は、メトリクスは §2 の `otlp`、�
   - `none`（既定）: span を記録しない。ただし基盤から受けた `traceparent` があれば、その trace ID を `LogIDs` で返す（§18）
   - `otel`: OTel Go SDK の `sdk/trace` と OTLP/HTTP のエクスポーター（`otlptracehttp`）。resource は §6 と同じ
 - span を作る場所は境界とアダプタに限る。ドメイン（`internal/domain`）は計測しない。§1 で計測のある場所と同じ:
-  - HTTP のサーバー: `internal/platform` のミドルウェア（`accessLog` と同じ場所）。名前は `<method> <http.route>`
-  - ジョブの実行: `internal/app/queue` の runner（`Meter.Begin` と同じ場所）。名前は `my.job.type`
-  - 外向きの HTTP: `internal/adapter/httpclient`（`kernel.HTTPClient`）。連合の取得・配送、WebFinger、メディアのプロキシ、リンクのカード、Web Push
+  - HTTP のサーバー: `accessLog` と同じミドルウェア。名前は `<method> <http.route>`
+  - ジョブの実行: queue の runner の `Meter.Begin` と同じ場所。名前は `my.job.type`
+  - 外向きの HTTP: `internal/adapter/httpclient`（`kernel.HTTPClient`）
   - DB: `UnitOfWork.Tx` の 1 回の実行（再試行ごと）と、sqlc の 1 クエリ。PostgreSQL は pgx の `QueryTracer`、SQLite は sqlc の `DBTX` を包むラッパーで作る（新しい依存なし）
+  - キュー・KV・ストリーム・blob の 1 操作（`my.adapter.operation.duration` と同じ場所）と、プラグインの 1 呼び出し
+  - 要求・ジョブ外の処理（起動、キューの poll、指標収集、ストリームの heartbeat など）は、その名前の根 span を作る。DB の span を捨てず親を持たせるため
   - Inbox の受理・配送の 1 回・ストリームの publish（`internal/app/federation`・`stream`）は、必要なら port で internal の span を足す
 
 ### 14. ジョブへの引き継ぎ（新しいトレース + link）
@@ -244,7 +246,7 @@ NFR-OPS-2 の「任意で有効化」は、メトリクスは §2 の `otlp`、�
 §6 のラベルの規則を span の属性にも当てはめ、トレースは時系列でないので濃度の制限だけを次のように緩める:
 
 - 許す: HTTP の `http.request.method`・`http.route`（パターン）・`http.response.status_code`・`my.surface`、ジョブの `my.job.type`・`my.job.attempt`・`my.outcome`、
-  `activity.type`、DB の `db.system.name`・`db.operation.name`（sqlc のクエリ名）、`error.type`（エラーの種類の有限の名前）、
+  `activity.type`、DB の `db.system.name`・`db.operation.name`（sqlc のクエリ名）、`my.adapter`・`my.operation`・`my.plugin.kind`、`error.type`（エラーの種類の有限の名前）、
   外向きの HTTP の `server.address`（宛先のホスト名だけ。運用者が配送の失敗を調べるため）と `http.response.status_code`
 - 入れない: アカウント・投稿・ジョブの ID、ユーザー名、URL の全体・パス・クエリ（`url.full`・`url.path`。Actor の URL はユーザー名を含む）、クライアント IP、User-Agent、
   OAuth のアプリケーション、SQL の本文とパラメーター（`db.query.text`）、エラーの文字列（URL・ユーザー名を含みうるので `error.type` だけにする）、リクエスト・応答の本文

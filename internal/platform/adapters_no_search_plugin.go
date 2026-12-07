@@ -16,6 +16,6 @@ import (
 func init() { searchIndexAdapters["plugin"] = newPluginSearchIndex }
 
 // newPluginSearchIndex reports that the build tag no_plugins left the plugins out.
-func newPluginSearchIndex(context.Context, *config.Config, *slog.Logger, kernel.Meter) (search.Index, error) {
+func newPluginSearchIndex(context.Context, *config.Config, *slog.Logger, kernel.Meter, kernel.Tracer) (search.Index, error) {
 	return nil, config.ExcludedError("search", "plugin", "no_plugins")
 }

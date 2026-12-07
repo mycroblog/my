@@ -11,7 +11,7 @@ import (
 )
 
 // newPluginMediaProcessor reports that the build tag no_plugins left the plugins out.
-func newPluginMediaProcessor(cfg *config.Config, _ media.Processor, _ kernel.Meter) (media.Processor, error) {
+func newPluginMediaProcessor(cfg *config.Config, _ media.Processor, _ kernel.Meter, _ kernel.Tracer) (media.Processor, error) {
 	key := "media_image"
 	switch {
 	case cfg.MediaImage == "plugin":

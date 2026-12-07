@@ -15,7 +15,7 @@ import (
 
 // billingSourceAdapters builds the BillingSource of each name of billing_sources whose adapter is
 // in this build (ADR-0068 §10): the files of the adapters, under their build tags, add theirs.
-var billingSourceAdapters = map[string]func(ctx context.Context, cfg *config.Config, meter kernel.Meter) (finance.BillingSource, error){}
+var billingSourceAdapters = map[string]func(ctx context.Context, cfg *config.Config, meter kernel.Meter, tracer kernel.Tracer) (finance.BillingSource, error){}
 
 // setUpFinance builds the finance module (ADR-0067, ADR-0068): its projectors, the service, the
 // sources of billing_sources with the AWS request caps, and the jobs of the billing imports.
@@ -30,7 +30,7 @@ func (a *App) setUpFinance(ctx context.Context, cfg *config.Config, repo finance
 		if !ok {
 			return fmt.Errorf("billing_sources = %s: this build has no adapter of %s", name, name)
 		}
-		src, err := build(ctx, cfg, a.Meter)
+		src, err := build(ctx, cfg, a.Meter, a.Tracer)
 		if err != nil {
 			return fmt.Errorf("billing_sources = %s: %w", name, err)
 		}

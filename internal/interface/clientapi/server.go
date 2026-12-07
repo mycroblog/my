@@ -456,6 +456,9 @@ type Options struct {
 	// Meter records my.stream.connections (ADR-0055 §3); nil records nothing. The HTTP
 	// metrics of every operation are recorded around the Router.
 	Meter kernel.Meter
+	// Tracer records a span of HeartbeatSpan for each heartbeat check of the open streams; nil
+	// records nothing. The spans of the requests are started around the Router.
+	Tracer kernel.Tracer
 	// ErrorReporter receives the errors behind a 500 answer (ADR-0103 §2) and those that the web
 	// client reports (client_errors.go); nil drops them.
 	ErrorReporter kernel.ErrorReporter
@@ -506,6 +509,7 @@ func New(o Options) *Server {
 	if o.Logger == nil {
 		o.Logger = slog.Default()
 	}
+	o.Tracer = kernel.TracerOrNop(o.Tracer)
 	if o.RequestID == nil {
 		o.RequestID = func(context.Context) string { return "" }
 	}

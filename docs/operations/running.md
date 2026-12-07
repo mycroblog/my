@@ -570,9 +570,12 @@ The setting `traces_exporter` (default `none`) exports distributed traces. Its r
 | Query (client) | The sqlc query name (such as `InsertJobs`; otherwise the first word of the SQL, such as `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Delivery (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
 | Outgoing HTTP (client) | `<method>` | `http.request.method`, `server.address` (the destination host name only), `http.response.status_code`. A 4xx or 5xx is a failure |
+| Queue, key-value, stream and blob operation (client) | `<my.adapter> <my.operation>` (such as `blob.s3 put`) | `my.adapter`, `my.operation` |
+| Plugin call (client) | The procedure (such as `my.media.v1.MediaService/Process`) | `my.plugin.kind`. A failure has its Connect code as `error.type` |
+| Background work | `my.queue.poll` (`my.job.type` of the job it claimed), `my.queue.schedule`, `my.metrics.collect`, `my.stream.heartbeat`, `my.diagnostics.flush`, `my.readiness`, `my.instance.verify_domains`, `my.startup` (the preparation once the domains are verified) | The root of the queries of work that no request or job runs |
 
 A failed span has `error.type` (a finite name such as `timeout`, or a status code). Attributes never contain account, post or job IDs, URLs, paths or queries, client IPs, User-Agent values, SQL text or error strings.
-`server.address` leaves the host names of remote servers with the receiver, so you decide how long the receiver keeps them and who can view them. Health checks and the requests refused by `origin_secret` create no span.
+`server.address` leaves the host names of remote servers with the receiver, so you decide how long the receiver keeps them and who can view them. Health checks (except their readiness check, `my.readiness`) and the requests refused by `origin_secret` create no span.
 
 - A job execution is not a child of the span that enqueued it (usually an HTTP request). It is the **root of a new trace** with a link to the enqueuing span. In a viewer, follow the link from the request's trace.
 - An incoming `traceparent` becomes the parent only when the connecting peer is in `trusted_proxies` and, with [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn), the request carries the secret. Otherwise it is discarded and a new trace starts. `tracestate` is always discarded. Outgoing HTTP (federation, WebFinger, media, Web Push and so on) carries no `traceparent`.
@@ -856,7 +859,7 @@ So a queue that cannot keep up gets up to 500 duplicate signals a minute. They d
 - `/api/v1/instance/health` returns 200 and `{"status":"ok","checked_at":"<RFC 3339>"}` when healthy, and 503 and `{"status":"unavailable","checked_at":...}` on failure (`Cache-Control: no-store`).
   Each process touches the database at most once a minute however often it is monitored or requested, and it looks at neither the access token nor the rate limit. Point uptime monitors at this endpoint, not at the probe (`/readyz` or `/health/ready`).
   For per-service setup, monitoring interval and cost, and how maintenance is treated, see the [uptime monitoring guide](monitoring.md).
-- All three log at the Debug level in the access log and create no trace span.
+- All three log at the Debug level in the access log and create no request span; a readiness check is a `my.readiness` span.
 - When readiness is not met, the response is 503 with an RFC 9457 `application/problem+json` body.
   Its `title` is translated according to `Accept-Language` and contains no internal detail. The cause (a connection error, or the names of missing tables) goes to the log.
 - One readiness check is cut off after 3 seconds.
