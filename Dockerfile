@@ -13,7 +13,7 @@
 FROM --platform=$BUILDPLATFORM oven/bun:1.4.5-slim@sha256:b780593f3e10918cbdaec3d5a08d52224b9198069a65eb47812085c2ec007643 AS bun
 
 # The Go toolchain, of the build stages and the development image.
-FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:430985542100b871e108ccc00e8dcc5eef08ca14ee5825e98ebf563d8ffec4ee AS go
+FROM --platform=$BUILDPLATFORM golang:1.27.4-trixie@sha256:0265811751813d84b20ece57dc7af6c2f9832595c5e8dc3d138f05aca9f9bf28 AS go
 
 # What internal/interface/web embeds (ADR-0028): `scripts/task.sh web:build` on Bun (ADR-0025 §10), the Vite build of
 # web/app with its auth entry and the license notices of the npm packages it bundles, and the files of web/brand. The
