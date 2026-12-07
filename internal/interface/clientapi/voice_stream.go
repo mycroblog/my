@@ -321,6 +321,9 @@ func (vs *voiceStream) handle(ctx context.Context, e stream.Event) error {
 			if m.Signal.Candidate != "" {
 				sig.Candidate = &m.Signal.Candidate
 			}
+			if m.Signal.Candidates != nil {
+				sig.Candidates = &m.Signal.Candidates
+			}
 			return vs.event("signal", sig)
 		}
 	}
@@ -348,6 +351,9 @@ func (s *Server) SendVoiceSignal(ctx context.Context, req SendVoiceSignalRequest
 	}
 	b := req.Body
 	in := appvoice.SignalInput{Session: b.Session, To: b.To, Kind: appvoice.SignalKind(b.Kind), SDP: deref(b.Sdp), Candidate: deref(b.Candidate)}
+	if b.Candidates != nil {
+		in.Candidates = *b.Candidates
+	}
 	if err := rooms.Signal(ctx, v.AccountID, req.Id, in); err != nil {
 		p, err := s.voiceFail(ctx, err)
 		return respond[SendVoiceSignaldefaultApplicationProblemPlusJSONResponse](p, err)

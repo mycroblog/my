@@ -18634,13 +18634,18 @@ type VoiceSession struct {
 }
 
 // VoiceSignal A WebRTC signal from a session of the user to another session of a voice chat room. An
-// `offer` and an `answer` carry `sdp` and no `candidate`, a `candidate` carries `candidate` and
-// no `sdp`, and a `restart`, which asks the other session to restart ICE, carries neither.
+// `offer` and an `answer` carry `sdp` and no candidate, a `candidate` carries exactly one of
+// `candidate` and `candidates` and no `sdp`, and a `restart`, which asks the other session to
+// restart ICE, carries neither.
 type VoiceSignal struct {
 	// Candidate An ICE candidate, as the JSON of an `RTCIceCandidateInit` with only `candidate`, `sdpMid`,
 	// `sdpMLineIndex`, and `usernameFragment`; `candidate` is empty (no more candidates) or a
 	// `candidate:` attribute on one line.
 	Candidate *string `json:"candidate,omitempty"`
+
+	// Candidates Up to 32 ICE candidates gathered together, in order, each as `candidate` is; they and
+	// `sdp` take at most 16 KiB together.
+	Candidates *[]string `json:"candidates,omitempty"`
 
 	// Kind The kind of a WebRTC signal.
 	Kind VoiceSignalKind `json:"kind"`
@@ -18712,8 +18717,11 @@ type VoiceStreamReaction struct {
 
 // VoiceStreamSignal The data of a `signal` event of a voice chat room stream.
 type VoiceStreamSignal struct {
-	// Candidate The ICE candidate of a `candidate`.
+	// Candidate The ICE candidate of a `candidate` that was sent with `candidate`.
 	Candidate *string `json:"candidate,omitempty"`
+
+	// Candidates The ICE candidates, in order, of a `candidate` that was sent with `candidates`.
+	Candidates *[]string `json:"candidates,omitempty"`
 
 	// From The session that sent the signal.
 	From string `json:"from"`
