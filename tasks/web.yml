@@ -325,14 +325,15 @@ tasks:
       - bun web/design-tokens/src/theme-tokens.ts
 
   # The checks of what the production build holds (ADR-0171 §2), which need no browser and no server. The build is the
-  # app's (web/app), which this builds apart from web:build's, into .tmp/, so that the two can run at once. It fails
+  # app's (web/app), which this builds apart from web:build's, into .tmp/, so that the two can run at once (Vite's lock,
+  # which refuses a second build of the same project, is bypassed for this reason). It fails
   # when the output contains @my/devtools, which only the Storybook host loads, lacks the license notice of a font it
   # ships, or holds the editor in a chunk that an entry loads with the page.
   build-check:
     desc: Build web/app for production into .tmp/build-check and fail if the build contains @my/devtools (ADR-0168 §3), ships a font without its license notice, loads Lexical with an entry, or loads a locale's strings but en's with index.html or auth.html rather than on demand
     deps: [generated]
     cmds:
-      - cd web/app && bun --bun vite build --logLevel warn --outDir ../../.tmp/build-check --emptyOutDir
+      - cd web/app && bun --bun vite build --bypass-lock --logLevel warn --outDir ../../.tmp/build-check --emptyOutDir
       - bun web/devtools/src/absent.ts .tmp/build-check
       - bun web/app/scripts/build-check.ts .tmp/build-check
       - bun web/app/scripts/locale-chunks.ts .tmp/build-check
