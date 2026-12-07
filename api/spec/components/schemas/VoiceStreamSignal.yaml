@@ -13,5 +13,10 @@ properties:
     description: The session description of an offer or an answer.
     type: string
   candidate:
-    description: The ICE candidate of a `candidate`.
+    description: The ICE candidate of a `candidate` that was sent with `candidate`.
     type: string
+  candidates:
+    description: The ICE candidates, in order, of a `candidate` that was sent with `candidates`.
+    type: array
+    items:
+      type: string

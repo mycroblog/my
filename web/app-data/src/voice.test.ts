@@ -2,7 +2,7 @@
 
 import { expect, test } from "bun:test";
 import { createFakeApi, fakeOrigin } from "@my/e2e/fake";
-import { createClient } from "@mycroblog/mykit";
+import { createClient, ProblemError } from "@mycroblog/mykit";
 import { createAppData } from "./app-data";
 import { fakeData } from "./test/data";
 import {
@@ -11,6 +11,7 @@ import {
   parseVoiceStreamEvent,
   runVoiceStream,
   sendVoiceHeartbeat,
+  voiceSignalRetryAfterMs,
   voiceStreamDelays,
   type VoiceStreamEvent,
 } from "./voice";
@@ -160,4 +161,27 @@ test("a leave names its session, and one of a session the reader joined past cha
   await leaveVoiceRoom(data, room, second.session, { end: true });
   expect(requests.at(-1)).toBe(`DELETE /voice/rooms/${room}/participation?session=${second.session}&end=true`);
   expect(fake.voice.joined()).toBeNull();
+});
+
+/** The problem of a refused signal of `status`, with a Retry-After of `retryAfter` when given. */
+function refusal(status: number, retryAfter?: string): ProblemError {
+  const headers = new Headers({ "Content-Type": "application/problem+json" });
+  if (retryAfter !== undefined) headers.set("Retry-After", retryAfter);
+  return new ProblemError({ type: "about:blank", title: "Too Many Requests", status }, headers);
+}
+
+test("the wait of a signal refused for too many: Retry-After in whole seconds, else a second", () => {
+  expect(voiceSignalRetryAfterMs(refusal(429, "3"))).toBe(3_000);
+  expect(voiceSignalRetryAfterMs(refusal(429, "1"))).toBe(1_000);
+  expect(voiceSignalRetryAfterMs(refusal(429))).toBe(1_000);
+  expect(voiceSignalRetryAfterMs(refusal(429, "1.5"))).toBe(1_000);
+  expect(voiceSignalRetryAfterMs(refusal(429, "soon"))).toBe(1_000);
+  expect(voiceSignalRetryAfterMs(refusal(429, "Wed, 21 Oct 2026 07:28:00 GMT"))).toBe(1_000);
+});
+
+test("a signal refused otherwise has no wait", () => {
+  expect(voiceSignalRetryAfterMs(refusal(422))).toBeNull();
+  expect(voiceSignalRetryAfterMs(refusal(503, "3"))).toBeNull();
+  expect(voiceSignalRetryAfterMs(new Error("429"))).toBeNull();
+  expect(voiceSignalRetryAfterMs(undefined)).toBeNull();
 });

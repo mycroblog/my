@@ -9,6 +9,8 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"slices"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -24,9 +26,9 @@ import (
 // TestVoiceStreamsAcrossProcesses runs two web Apps on one database and one broker, as two
 // processes (ADR-0101 §3, §4, §6): alice hosts a room through one and bob joins it through the
 // other, each with a room stream of their own process. A raised hand reaches the other
-// process's stream as state, and a signal, a reaction, the microphone, and a mute, sent
-// through one process, reach the stream of the other; every event matches the spec. On the
-// in-memory Bus and on stream = postgres (pgmem in pull requests).
+// process's stream as state, and a signal, batched and single candidates, a reaction, the
+// microphone, and a mute, sent through one process, reach the stream of the other; every event
+// matches the spec. On the in-memory Bus and on stream = postgres (pgmem in pull requests).
 func TestVoiceStreamsAcrossProcesses(t *testing.T) {
 	t.Parallel()
 	for _, tt := range []struct {
@@ -186,6 +188,7 @@ func checkVoiceStreamsAcrossProcesses(t *testing.T, a, b *platform.App) {
 	if sig.From != joined.Session || sig.Kind != clientapi.VoiceSignalKindAnswer {
 		t.Errorf("signal = %+v, want bob's answer", sig)
 	}
+	checkVoiceCandidates(t, ea, streamB, path, alice.token, opened.Session, joined.Session)
 
 	// bob reacts through b; alice's stream in a receives it.
 	eb.want(eb.do(http.MethodPost, path+"/reactions", bob, map[string]any{"emoji": "👏"}, nil), http.StatusNoContent, "react through b")
@@ -220,5 +223,68 @@ func checkVoiceStreamsAcrossProcesses(t *testing.T, a, b *platform.App) {
 	streamB.next("removed", "VoiceStreamEnd", &end)
 	if end.Reason != "left" {
 		t.Errorf("removed = %+v, want left", end)
+	}
+}
+
+// checkVoiceCandidates has the session from of token send candidates to the session to, whose
+// stream is peer (ADR-0101 §4): a batch arrives as candidates in order, a single candidate as
+// candidate, and a candidates field the relay refuses is a 422 that names it.
+func checkVoiceCandidates(t *testing.T, e *accountsEnv, peer *voiceStream, path, token, from, to string) {
+	t.Helper()
+	candidate := func(i int) string {
+		return `{"candidate":"candidate:` + strconv.Itoa(i) + ` 1 udp 2122260223 192.0.2.1 54321 typ host","sdpMid":"0","sdpMLineIndex":0}`
+	}
+	batch := []string{candidate(2), candidate(1), candidate(3)}
+	e.want(e.do(http.MethodPost, path+"/signals", token, map[string]any{
+		"session": from, "to": to, "kind": "candidate", "candidates": batch,
+	}, nil), http.StatusNoContent, "a batched candidate signal")
+	var sig clientapi.VoiceStreamSignal
+	peer.next("signal", "VoiceStreamSignal", &sig)
+	if sig.From != from || sig.Kind != clientapi.VoiceSignalKindCandidate || sig.Candidate != nil || sig.Candidates == nil || !slices.Equal(*sig.Candidates, batch) {
+		t.Errorf("signal = %+v, want the batch of candidates in order", sig)
+	}
+	e.want(e.do(http.MethodPost, path+"/signals", token, map[string]any{
+		"session": from, "to": to, "kind": "candidate", "candidate": candidate(4),
+	}, nil), http.StatusNoContent, "a single candidate signal")
+	sig = clientapi.VoiceStreamSignal{}
+	peer.next("signal", "VoiceStreamSignal", &sig)
+	if sig.Kind != clientapi.VoiceSignalKindCandidate || sig.Candidate == nil || *sig.Candidate != candidate(4) || sig.Candidates != nil {
+		t.Errorf("signal = %+v, want the single candidate as candidate", sig)
+	}
+
+	many := make([]string, 33)
+	for i := range many {
+		many[i] = candidate(i)
+	}
+	// 32 candidates of 520 bytes each, over the 16 KiB of a signal together.
+	large := make([]string, 32)
+	for i := range large {
+		c := candidate(i)
+		large[i] = strings.Replace(c, " typ host", " typ host ufrag "+strings.Repeat("a", 520-len(c)-len(" ufrag ")), 1)
+	}
+	offer := "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=sendrecv\r\n"
+	for _, tc := range []struct {
+		what string
+		body map[string]any
+	}{
+		{"an offer with candidates", map[string]any{"kind": "offer", "sdp": offer, "candidates": batch}},
+		{"a restart with candidates", map[string]any{"kind": "restart", "candidates": batch}},
+		{"both candidate and candidates", map[string]any{"kind": "candidate", "candidate": candidate(1), "candidates": batch}},
+		{"empty candidates", map[string]any{"kind": "candidate", "candidates": []string{}}},
+		{"33 candidates", map[string]any{"kind": "candidate", "candidates": many}},
+		{"candidates over 16 KiB", map[string]any{"kind": "candidate", "candidates": large}},
+		{"a malformed entry", map[string]any{"kind": "candidate", "candidates": []string{candidate(1), "c"}}},
+	} {
+		tc.body["session"], tc.body["to"] = from, to
+		res := e.do(http.MethodPost, path+"/signals", token, tc.body, nil)
+		var p clientapi.Problem
+		if res.StatusCode == http.StatusUnprocessableEntity {
+			if err := json.NewDecoder(res.Body).Decode(&p); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if res.StatusCode != http.StatusUnprocessableEntity || p.Field == nil || *p.Field != "candidates" {
+			t.Errorf("%s = %d %+v, want 422 of candidates", tc.what, res.StatusCode, p)
+		}
 	}
 }

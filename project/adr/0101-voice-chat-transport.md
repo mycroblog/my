@@ -122,9 +122,9 @@ type Grant struct {
 - **結ぶ組**: 少なくとも一方が話者（ホスト・共同ホストで話している人を含む）である 2 つのセッションを結ぶ。聞き手どうしは結ばない。聞き手が話者になったら、まだ結んでいないすべての参加者と結び、話者が聞き手に戻ったら、聞き手どうしになった組を切る。
   人数の上限（§1 の `voice_max_participants`。既定 10）で、組の数は最大 45 に収まる。P2P ではこの上限を 50 までにする。
 - **offer する側**: 結ぶ組のうち、セッションの ID が大きい側が最初の offer を送る。再ネゴシエーションは WebRTC の perfect negotiation の手順に従い、ID が小さい側を polite とする。
-- **送り方**: `POST /voice/rooms/{id}/signals`（`write:voice`）に `{session, to, kind, sdp?, candidate?}`（`kind` は `offer` / `answer` / `candidate` / `restart`）。サーバーは次を検査し、満たさなければ `422` で中継しない:
+- **送り方**: `POST /voice/rooms/{id}/signals`（`write:voice`）に `{session, to, kind, sdp?, candidate?}`（`kind` は `offer` / `answer` / `candidate` / `restart`。`candidate` の代わりに最大 32 個をまとめた `candidates` も可）。サーバーは次を検査し、満たさなければ `422` で中継しない:
   - 送り手と宛先が同じルームの生きたセッションで、§4 の結ぶ組である
-  - 本文は 16 KiB まで。セッションごとに 1 秒に 20 件まで（`KeyValueStore` のレート制限、`429`）
+  - 本文は 16 KiB まで。セッションごとに 1 秒に 40 件まで（`KeyValueStore` のレート制限、`429`。クライアントは `Retry-After` の後に順に送り直す。数人で最初の 1 秒に候補が 20 を超え、落ちると繋がらない組が出るため）
   - SDP の `m=` 行は `audio` だけ（`video`・`application` を拒む。音声のみ、データチャネルも使わない）
   - 送り手が話せない（ADR-0100 §4 の `CanSpeakFreely` が偽で、話者でない）とき、`m=audio` の向きは `recvonly` か `inactive` だけ。`sendrecv` / `sendonly` を含む offer と answer を拒む
 - **運び方**: 検査を通った本文を `KeyValueStore` に 30 秒の期限で置き、`voice_signal` の知らせで ID を流す。宛先のセッションのストリームを持つプロセスが読み、`signal` として送る。届かなかった本文は期限で消える（クライアントは ICE の再起動でやり直す）。

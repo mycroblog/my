@@ -6,13 +6,22 @@
 // and its environment.
 
 export { browserEnvironment, microphoneConstraints, type BrowserMedia } from "./browser";
-export { disconnectWait, offerWait, resendWait } from "./p2p";
+export {
+  candidateWait,
+  disconnectWait,
+  maxSignalBytes,
+  maxSignalCandidates,
+  maxSignalWait,
+  offerWait,
+  resendWait,
+} from "./p2p";
 export { qualityInterval } from "./quality";
 export { createRoomSession, UnsupportedRoomKindError } from "./session";
 export { talkingHold, talkingSample, talkingThreshold } from "./talking";
 export {
   rtcConfiguration,
   RoomSessionFailure,
+  SignalThrottled,
   type ConnectionQuality,
   type ConnectionState,
   type IceServer,
