@@ -323,7 +323,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 - 確認垃圾郵件過濾不會擋掉索取請求。
 - 使用你願意公開的地址：任何人都能在資訊頁面、入口頁面和 NodeInfo 中看到它。
 
-<!-- source: metrics b5d4583b213b -->
+<!-- source: metrics b2af61c5b443 -->
 ## 指標
 
 設定 `metrics_exporter`（預設 `none`）會匯出服務指標。相關設定請參閱[設定參考](../reference/configuration.md)。
@@ -378,8 +378,9 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.voice.sfu.client.packet_loss` | 直方圖，百分比 | 無（到參與者途中的封包遺失，來自他們的 RTCP 報告） |
 | `my.voice.sfu.offer.wait` | 直方圖，秒 | 無（從參與者加入到媒體節點送出第一個 offer 的時間） |
 | `my.errors.exported` | 計數器 | `my.outcome`（`success` / `dropped` / `failed`：傳給 `errors_exporter` 服務的每份錯誤回報計一次。`dropped` 表示因為已有 1,000 份回報在等待，或服務要求伺服器放慢速度而沒有傳送，伺服器會依服務要求的時間等待後才再次傳送；`failed` 表示無法連線到服務或服務拒絕了回報。回報只會傳送一次，絕不重試，而關機開始 2 秒後仍在等待的回報會遺失） |
-| `my.queue.ready` | 量測計 | `my.job.type`（資料庫佇列中可執行的任務數） |
-| `my.queue.oldest_ready_age` | 量測計，秒 | `my.job.type`（資料庫佇列中各類型最舊的可執行任務已等待的時間；沒有可執行任務的類型沒有值） |
+| `my.queue.ready` | 量測計 | `my.job.type`（資料庫佇列中工作程序現在就能執行的任務數） |
+| `my.queue.blocked` | 量測計 | `my.job.type`（已到期但在等待其順序鍵中較早任務的任務數；沒有警示讀取它） |
+| `my.queue.oldest_ready_age` | 量測計，秒 | `my.job.type`（各類型中工作程序現在就能執行的最舊任務已等待的時間；沒有這類任務的類型沒有值） |
 | `my.queue.dead` | 量測計 | 無 |
 | `my.instance.users`、`my.instance.statuses` | 量測計 | 無（本站的使用者數和貼文數，與 NodeInfo 相同） |
 | `my.media.stored_bytes` | 量測計，位元組 | `my.media.origin`（`local` / `remote_cache`） |
@@ -494,7 +495,7 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 
 若要對資料庫、鍵值儲存或佇列進行作業，請改以維護模式（`MY_MAINTENANCE=true`）重新啟動，而不是停止。請參閱[維護](maintenance.md)。
 
-<!-- source: the-job-queue-and-failed-dead-jobs 1fd5aaccbff5 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
 ## 任務佇列與失敗（dead）的任務
 
 [任務](../reference/jobs.md)列出了每種任務類型：它做什麼、由什麼啟動、如何重試，以及重新執行時會發生什麼事。
@@ -516,8 +517,11 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
 my job retry <id> [<id>...]  # reset the attempt count and put the job back in the queue to run immediately
 my job delete <id> [<id>...] # remove without running
+my job cancel <id> [<id>...] # remove a queued or retrying job without running it
 my job types                 # print every job type of this release
 ```
+
+`my job cancel` 接受任務頁面上待處理任務的 ID；其順序鍵中排在它後面的任務隨後會執行。它會拒絕正由工作程序執行的任務。
 
 - 如果已經有相同冪等金鑰的任務在等待，那個任務就會代替被重試的任務。任務處理常式是冪等的，所以把同一個任務放回佇列多少次都是安全的。
 - 未知的 ID 會被顯示出來，指令以代碼 1 結束；其他 ID 仍會被處理。結束代碼 2 表示用法錯誤。

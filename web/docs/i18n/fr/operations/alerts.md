@@ -139,7 +139,7 @@ Gravité : **page** = agir tout de suite, **ticket** = pendant les heures de t
 | Coût | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 1 pendant 6 h | ticket | Permissions manquantes, l’export de facturation n’est pas configuré, le plafond de requêtes est atteint, le fournisseur est indisponible |
 | Coût | Budget dépassé | – | – | – | Trafic, stockage ou une mauvaise configuration qui coûte plus que prévu ([ci-dessous](#cost-and-budget)) |
 
-<!-- source: where-to-look 3211df763cac -->
+<!-- source: where-to-look 4b34f865825e -->
 ## Où regarder
 
 Ces outils reviennent dans la plupart des entrées du guide d’exploitation ci-dessous.
@@ -148,7 +148,8 @@ Ces outils reviennent dans la plupart des entrées du guide d’exploitation ci-
   le plus ancien job en attente ; sa page **Jobs** (`/admin/jobs/list`) liste les jobs d’un état, et la page de chaque job contient sa dernière erreur et les tentatives qui n’ont pas abouti. Les jobs en attente ne sont listés que pour les files conservées dans la base de données
   (`queue = db` et `cloudtasks`) ; les jobs en échec et les tentatives sont listés pour toutes les files.
 - **La commande `my job`** sur un hôte qui dispose de la configuration du serveur (`queue = db` et `cloudtasks`) :
-  `my job list` liste les jobs en échec, les plus récents en premier ; `my job retry <id>...` les remet dans la file ; `my job delete <id>...` les abandonne.
+  `my job list` liste les jobs en échec, les plus récents en premier ; `my job retry <id>...` les remet dans la file ; `my job delete <id>...` les abandonne ;
+  `my job cancel <id>...` abandonne un job en attente, afin que les jobs derrière lui dans sa clé d’ordre s’exécutent.
   Les jobs peuvent être réexécutés sans risque.
 - **L’écran des serveurs distants** (Modération → Serveurs distants, `/moderation/instances`, exige `manage_domains`) : chaque serveur que ce serveur connaît, avec son logiciel et son état ;
   filtrez pour ne garder que ceux que les livraisons n’ont pas pu atteindre ou ceux dont les livraisons sont suspendues. « Reprendre les livraisons » marque de nouveau un serveur comme disponible. « Ouvrir un serveur » ouvre la page de n’importe quel serveur par son domaine, listé ou non.
@@ -188,10 +189,11 @@ Correctif :
 - Exécutez davantage de processus worker (`role = worker`), ou donnez plus de CPU à ceux qui existent.
 - Si un type de tâche est lent, trouvez-le dans les lignes de journal `job` (`duration_seconds`) et cherchez les erreurs de ce type.
 
-<!-- source: myqueuestalled c92f00f06f95 -->
+<!-- source: myqueuestalled b0794fc9efea -->
 ### MyQueueStalled
 
-La plus ancienne tâche prête attend depuis plus de 30 minutes : rien n’est traité, ou presque rien.
+La plus ancienne tâche prête attend depuis plus de 30 minutes : rien n’est traité, ou presque rien. Une tâche qui attend une tâche antérieure de sa
+clé d’ordre (une qui est relancée) n’est pas prête ; `my_queue_blocked` les compte.
 
 À vérifier :
 

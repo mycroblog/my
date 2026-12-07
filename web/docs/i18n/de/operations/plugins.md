@@ -440,20 +440,22 @@ Ein fehlendes oder unbekanntes `outcome`, ein fehlgeschlagener Aufruf und eine S
 von einer solchen Seite wird angezeigt. Ein Aufruf dauert höchstens `plugin_search_timeout` (standardmäßig 10 Sekunden) und 10 Sekunden, was auch immer diese
 Einstellung sagt.
 
-<!-- source: converting-media 14a4c14a3699 -->
+<!-- source: converting-media 0b1c828cba98 -->
 ## Medien konvertieren
 
 Ein Medien-Plugin erledigt den schweren Teil der Verarbeitung von Uploads, sodass sie auf einer anderen Maschine laufen kann. Es gibt drei Arten,
 und du wählst jede für sich:
 
 - `media_image` kodiert Bilder in ihre Varianten neu.
-- `media_video` remuxt Videos: Dateien mit einer Videospur, mit oder ohne Ton.
+- `media_video` remuxt Videos: Dateien mit einer Videospur, mit oder ohne Ton. Es kann HEVC-Videos in H.264 umwandeln.
 - `media_audio` remuxt reine Audiodateien.
 
 Der Server erledigt den Rest weiterhin selbst. Er erkennt das Format jedes Uploads, unterscheidet Videos von Audiodateien, prüft jeden
 Upload bei seinem Eintreffen gegen die Limits und erstellt die Vorschauen von Remote-Medien. Eine Art, deren Einstellung `native` bleibt, wird
-im Server verarbeitet. Ein `media_image`-Plugin darf auch Uploads von AVIF, HEIC und APNG übernehmen, die der Server nie dekodiert:
-Er akzeptiert die, die sein Plugin angibt, nachdem er ihre Abmessungen und Frames aus ihren Headern gelesen hat.
+im Server verarbeitet. Ein `media_image`-Plugin darf auch Uploads von AVIF, HEIC und APNG übernehmen und ein `media_video`-Plugin
+HEVC-Videos, etwa die „Hohe Effizienz“-Aufnahmen von Smartphones, die der Server nie dekodiert:
+Er akzeptiert die, die sein Plugin angibt, nachdem er ihre Abmessungen, Frames und Dauer aus ihren Headern gelesen hat. Ohne ein solches Plugin
+wird ein HEVC-Video als nicht unterstützter Codec abgewiesen.
 
 ```sh
 # Only videos go to a plugin, on a machine of its own; images and audio stay in the server.
@@ -481,12 +483,12 @@ mehr als eine Art übernehmen: Gib ihm für jede dieselbe Adresse. Jede Art füh
   Aktion, die das Bild eines eigenen Emojis sofort braucht, etwa das Kopieren eines Remote-Emojis oder das Annehmen einer Anfrage dafür, schlägt fehl,
   solange das Plugin es tut.
 
-<!-- source: the-contract-2 480cea98aa91 -->
+<!-- source: the-contract-2 e5a6c17cd208 -->
 ### Der Vertrag
 
 Der Dienst ist `my.plugin.media.v1.MediaService`, mit den RPCs `Process` für ein Bild und `Remux` für eine Video- oder Audiodatei
-und `Describe`, das die Formate jenseits von JPEG, PNG, GIF und WebP angibt, die `Process` annimmt. Der Server ruft
-`Describe` beim Start und alle 5 Minuten auf; ein Plugin ohne es bekommt nur diese vier und ein APNG als stehendes PNG. Die beiden
+und `Describe`, das die Formate jenseits von JPEG, PNG, GIF und WebP angibt, die `Process` annimmt, und die Video-Codecs,
+die `Remux` in H.264 umwandelt. Der Server ruft `Describe` beim Start und alle 5 Minuten auf; ein Plugin ohne es bekommt nur diese vier, ein APNG als stehendes PNG und kein HEVC. Die beiden
 anderen streamen in beide Richtungen, das Plugin braucht also eine Connect- oder gRPC-Bibliothek und HTTP/2: `proto` oder `grpc`, über TLS mit ALPN
 `h2` oder über unverschlüsseltes HTTP/2 (h2c) auf einem Unix-Socket oder einfachem TCP.
 
@@ -502,7 +504,7 @@ Ein Aufruf ist halbduplex:
 `Process` gibt die kleine, mittlere und große Standbild-Ausgabe zurück und die drei bewegten eines Bildes mit mehr als einem
 Frame; jede bewegte Ausgabe muss mindestens zwei Frames haben. Die kleine und die mittlere Ausgabe sind WebP; die große Standbild-Ausgabe ist ein JPEG oder ein PNG (bei einem eigenen Emoji immer ein PNG),
 und die große bewegte ein GIF. `Remux` gibt die Datei in ihrem eigenen Container ohne Metadaten zurück und das Titelbild, das sie
-einbettet, falls vorhanden. Der Server liest von `Process` höchstens das Doppelte des Bildlimits und von `Remux` das Videolimit für die
+einbettet, falls vorhanden; ein Video eines angegebenen Codecs kommt in H.264 zurück, innerhalb des Videolimits. Der Server liest von `Process` höchstens das Doppelte des Bildlimits und von `Remux` das Videolimit für die
 Datei und das Bildlimit für ihr Cover.
 
 | `outcome` | Bedeutung | Was der Server tut |

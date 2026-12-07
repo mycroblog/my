@@ -116,13 +116,13 @@ promtool test rules alerts.test.yml
 | 费用 | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 为 1，持续 6 小时 | ticket | 缺少权限、未设置账单导出、达到请求上限、服务商不可用 |
 | 费用 | 超出预算 | – | – | – | 流量、存储或配置错误导致费用超出计划（[见下文](#cost-and-budget)） |
 
-<!-- source: where-to-look 3211df763cac -->
+<!-- source: where-to-look 4b34f865825e -->
 ## 查看哪里
 
 下面的运维手册条目中，大多会再次用到这些工具。
 
 - **任务页面**（管理 → 任务，`/admin/jobs`，需要 `manage_jobs`）：按状态（排队中、运行中、重试中、失败）和类型统计的数量，以及等待最久的任务；它的**任务**页面（`/admin/jobs/list`）列出某一状态的任务，每个任务的页面有它最近的错误和未成功的尝试。待处理的任务只会列出保存在数据库中的队列的（`queue = db` 和 `cloudtasks`）；失败的任务和尝试则会列出所有队列的。
-- **`my job` 命令**，在具有服务器配置的主机上运行（`queue = db` 和 `cloudtasks`）：`my job list` 按最新在前列出失败的任务；`my job retry <id>...` 把它们放回队列；`my job delete <id>...` 丢弃它们。任务可以安全地重新运行。
+- **`my job` 命令**，在具有服务器配置的主机上运行（`queue = db` 和 `cloudtasks`）：`my job list` 按最新在前列出失败的任务；`my job retry <id>...` 把它们放回队列；`my job delete <id>...` 丢弃它们；`my job cancel <id>...` 丢弃一个待处理的任务，让其顺序键中排在它后面的任务得以运行。任务可以安全地重新运行。
 - **远程服务器页面**（审核 → 远程服务器，`/moderation/instances`，需要 `manage_domains`）：本服务器所知的每一台服务器，带有它的软件和状态；可以筛选出投递未能到达的服务器，或已暂停的服务器。“恢复投递”会把服务器重新标为可用。“打开服务器”会按域名打开任意服务器的页面，无论它是否在列表中。
 - **日志**：标准错误上的 JSON 行。每个 HTTP 请求以一行 `msg` 为 `http request` 的日志结束，每次任务运行以一行 `msg` 为 `job` 的日志结束（成功为 `INFO`，重试为 `WARN`，彻底失败的任务为 `ERROR`，并带有 `error`、`job_id` 和 `my.job.type`）。请求内部的日志行带有它的 `request_id`，客户端看到的是 `X-Request-Id`。
   - `federation.deliver` 一次运行的日志行还会说明投递去了哪里以及结果如何：`my.delivery.domain`（远程服务器的域名）、`activity.type`（例如 `Create`）、`my.delivery.outcome`（`succeeded`、`retryable_failure`、`permanent_failure` 或 `skipped`），以及 `http.response.status_code`（收件箱的响应，在它没有响应或没有发送任何内容时不存在）。`my.outcome` 仍是这次任务运行的结果。该日志行从不写出发送者、活动或收件箱 URL。Cloud Logging：`jsonPayload.msg="job" AND jsonPayload."my.job.type"="federation.deliver" AND jsonPayload."my.delivery.domain"="remote.example"`
@@ -152,10 +152,10 @@ promtool test rules alerts.test.yml
 - 运行更多 worker 进程（`role = worker`），或为现有进程分配更多 CPU。
 - 如果某种任务类型很慢，在 `job` 日志行（`duration_seconds`）中找到它，并查找该类型的错误。
 
-<!-- source: myqueuestalled c92f00f06f95 -->
+<!-- source: myqueuestalled b0794fc9efea -->
 ### MyQueueStalled
 
-最早就绪的任务已等待超过 30 分钟：没有任何任务在处理，或几乎没有。
+最早就绪的任务已等待超过 30 分钟：没有任何任务在处理，或几乎没有。等待其顺序键中较早任务（正在重试的那个）的任务不算就绪；`my_queue_blocked` 统计的就是这些任务。
 
 检查：
 

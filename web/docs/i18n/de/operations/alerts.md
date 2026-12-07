@@ -140,7 +140,7 @@ Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. �
 | Kosten | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 1 für 6 Std. | ticket | Fehlende Berechtigungen, der Billing-Export ist nicht eingerichtet, das Anfragelimit ist erreicht, der Anbieter ist nicht verfügbar |
 | Kosten | Budget überschritten | – | – | – | Traffic, Speicher oder eine Fehlkonfiguration kosten mehr als geplant ([unten](#cost-and-budget)) |
 
-<!-- source: where-to-look 3211df763cac -->
+<!-- source: where-to-look 4b34f865825e -->
 ## Wo du nachsehen kannst
 
 Diese Werkzeuge kehren in den meisten der folgenden Runbook-Einträge wieder.
@@ -149,7 +149,8 @@ Diese Werkzeuge kehren in den meisten der folgenden Runbook-Einträge wieder.
   der am längsten wartende Job; seine Seite **Jobs** (`/admin/jobs/list`) listet die Jobs eines Zustands auf, und die Seite jedes Jobs zeigt seinen letzten Fehler und die Versuche, die nicht erfolgreich waren. Ausstehende Jobs werden nur für die Queues aufgelistet, die in der Datenbank liegen
   (`queue = db` und `cloudtasks`); fehlgeschlagene Jobs und Versuche werden für jede Queue aufgelistet.
 - **Der Befehl `my job`** auf einem Host, der die Konfiguration des Servers hat (`queue = db` und `cloudtasks`):
-  `my job list` listet die fehlgeschlagenen Jobs auf, die neuesten zuerst; `my job retry <id>...` stellt sie zurück in die Queue; `my job delete <id>...` verwirft sie.
+  `my job list` listet die fehlgeschlagenen Jobs auf, die neuesten zuerst; `my job retry <id>...` stellt sie zurück in die Queue; `my job delete <id>...` verwirft sie;
+  `my job cancel <id>...` verwirft einen wartenden Job, damit die Jobs dahinter in seinem Ordnungsschlüssel laufen.
   Jobs können gefahrlos erneut laufen.
 - **Der Bildschirm für entfernte Server** (Moderation → Entfernte Server, `/moderation/instances`, braucht `manage_domains`): jeder Server, den dieser Server kennt, mit seiner Software und seinem Zustand;
   filtere auf die, die Zustellungen nicht erreichen konnten, oder auf die pausierten. „Zustellungen fortsetzen“ markiert einen Server wieder als verfügbar. „Server öffnen“ öffnet die Seite eines beliebigen Servers anhand seiner Domain, ob aufgelistet oder nicht.
@@ -189,10 +190,11 @@ Beheben:
 - Starte weitere Worker-Prozesse (`role = worker`) oder gib den vorhandenen mehr CPU.
 - Wenn ein Job-Typ langsam ist, finde ihn in den `job`-Logzeilen (`duration_seconds`) und suche nach Fehlern dieses Typs.
 
-<!-- source: myqueuestalled c92f00f06f95 -->
+<!-- source: myqueuestalled b0794fc9efea -->
 ### MyQueueStalled
 
-Der am längsten bereite Job wartet seit über 30 Minuten: Nichts oder fast nichts wird verarbeitet.
+Der am längsten bereite Job wartet seit über 30 Minuten: Nichts oder fast nichts wird verarbeitet. Ein Job, der auf einen früheren Job seines
+Ordnungsschlüssels wartet (einen, der wiederholt wird), ist nicht bereit; `my_queue_blocked` zählt diese.
 
 Prüfen:
 

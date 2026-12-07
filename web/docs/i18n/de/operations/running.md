@@ -456,7 +456,7 @@ Betreibst du ein unverändertes offizielles Release, behalte den Standard.
 - Stelle sicher, dass der Spamfilter Anfragen nicht verwirft.
 - Verwende eine Adresse, die du gern öffentlich machst: Jeder kann sie auf der Informationsseite, der Startseite und in NodeInfo sehen.
 
-<!-- source: metrics b5d4583b213b -->
+<!-- source: metrics b2af61c5b443 -->
 ## Metriken
 
 Die Einstellung `metrics_exporter` (Standard `none`) exportiert Dienstmetriken. Ihre zugehörigen Einstellungen stehen in der [Konfigurationsreferenz](../reference/configuration.md).
@@ -511,8 +511,9 @@ Die Metriken sind unten aufgelistet. In Prometheus wird `.` in einem Namen zu `_
 | `my.voice.sfu.client.packet_loss` | Histogramm, Prozent | Keine (der Verlust auf dem Weg zu den Teilnehmern, aus ihren RTCP-Berichten) |
 | `my.voice.sfu.offer.wait` | Histogramm, Sekunden | Keine (die Zeit vom Beitritt eines Teilnehmers bis zum ersten Offer des Medienknotens) |
 | `my.errors.exported` | Zähler | `my.outcome` (`success` / `dropped` / `failed`: eines pro Fehlerbericht für den Dienst von `errors_exporter`. `dropped` heißt, der Bericht wurde nicht gesendet, weil bereits 1.000 Berichte warteten oder der Dienst den Server gebeten hat, langsamer zu werden, und der Server wartet, so lange der Dienst es verlangt, bevor er wieder sendet; `failed` heißt, der Dienst war nicht erreichbar oder hat den Bericht abgelehnt. Ein Bericht wird einmal gesendet und nie wiederholt, und die Berichte, die 2 Sekunden nach Beginn eines Herunterfahrens noch warten, gehen verloren) |
-| `my.queue.ready` | Gauge | `my.job.type` (die Zahl der ausführbaren Jobs in der Datenbank-Queue) |
-| `my.queue.oldest_ready_age` | Gauge, Sekunden | `my.job.type` (wie lange der älteste ausführbare Job jedes Typs in der Datenbank-Queue gewartet hat; ein Typ ohne ausführbaren Job hat keinen Wert) |
+| `my.queue.ready` | Gauge | `my.job.type` (die Zahl der Jobs in der Datenbank-Queue, die ein Worker jetzt ausführen könnte) |
+| `my.queue.blocked` | Gauge | `my.job.type` (die Zahl der fälligen Jobs, die auf einen früheren Job ihres Ordnungsschlüssels warten; kein Alarm liest sie) |
+| `my.queue.oldest_ready_age` | Gauge, Sekunden | `my.job.type` (wie lange der älteste Job jedes Typs gewartet hat, den ein Worker jetzt ausführen könnte; ein Typ ohne einen solchen Job hat keinen Wert) |
 | `my.queue.dead` | Gauge | Keine |
 | `my.instance.users`, `my.instance.statuses` | Gauge | Keine (die Zahlen lokaler Benutzer und Beiträge, wie in NodeInfo) |
 | `my.media.stored_bytes` | Gauge, Bytes | `my.media.origin` (`local` / `remote_cache`) |
@@ -644,7 +645,7 @@ Die Logzeile `serve failed` nennt die Aufgabe, und der Prozess endet mit Exit-Co
 
 Starte für Arbeiten an der Datenbank, dem Key-Value-Speicher oder der Warteschlange statt eines Stopps im Wartungsmodus neu (`MY_MAINTENANCE=true`). Siehe [Wartung](maintenance.md).
 
-<!-- source: the-job-queue-and-failed-dead-jobs 1fd5aaccbff5 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
 ## Die Job-Queue und fehlgeschlagene (tote) Jobs
 
 [Jobs](../reference/jobs.md) listet jeden Job-Typ auf: was er tut, was ihn startet, wie er wiederholt wird und was eine erneute Ausführung bewirkt.
@@ -671,8 +672,11 @@ Ein Job, bei dem der Handler entschieden hat, dass er endgültig fehlschlug, und
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
 my job retry <id> [<id>...]  # reset the attempt count and put the job back in the queue to run immediately
 my job delete <id> [<id>...] # remove without running
+my job cancel <id> [<id>...] # remove a queued or retrying job without running it
 my job types                 # print every job type of this release
 ```
+
+`my job cancel` nimmt die ID eines wartenden Jobs von der Jobs-Seite; die Jobs dahinter in seinem Ordnungsschlüssel laufen dann. Es weist einen Job ab, den ein Worker gerade ausführt.
 
 - Wartet bereits ein Job mit demselben Idempotenzschlüssel, vertritt dieser Job den wiederholten. Job-Handler sind idempotent, daher ist es sicher, denselben Job beliebig oft zurückzulegen.
 - Eine unbekannte ID wird ausgegeben, und das Kommando endet mit Exit-Code 1; die anderen IDs werden trotzdem verarbeitet. Exit-Code 2 bedeutet einen Aufruffehler.

@@ -439,19 +439,19 @@ Um `outcome` ausente ou desconhecido, uma chamada que falhou e uma página que q
 dessa página é mostrado. Uma chamada dura no máximo `plugin_search_timeout` (10 segundos por padrão), e 10 segundos seja qual for o valor dessa
 configuração.
 
-<!-- source: converting-media 14a4c14a3699 -->
+<!-- source: converting-media 0b1c828cba98 -->
 ## Converter mídia
 
 Um plugin de mídia faz a parte pesada do processamento de envios, para que possa rodar em outra máquina. Há três tipos,
 e você escolhe cada um separadamente:
 
 - `media_image` recodifica imagens em suas variantes.
-- `media_video` faz o remux de vídeos: arquivos com uma faixa de vídeo, com ou sem som.
+- `media_video` faz o remux de vídeos: arquivos com uma faixa de vídeo, com ou sem som. Ele pode converter vídeos HEVC para H.264.
 - `media_audio` faz o remux de arquivos somente de áudio.
 
 O servidor ainda faz o resto por conta própria. Ele detecta o formato de cada envio, distingue vídeos de arquivos de áudio, verifica cada
 envio contra os limites quando chega e cria as prévias de mídia remota. Um tipo cuja configuração continua `native` é
-processado no servidor. Um plugin `media_image` também pode receber envios AVIF, HEIC e APNG, que o servidor nunca decodifica: ele aceita os que o plugin declara, depois de ler as dimensões e os quadros a partir dos cabeçalhos deles.
+processado no servidor. Um plugin `media_image` também pode receber envios AVIF, HEIC e APNG, e um plugin `media_video` vídeos HEVC, como as gravações de “alta eficiência” dos celulares, que o servidor nunca decodifica: ele aceita os que o plugin declara, depois de ler as dimensões, os quadros e a duração a partir dos cabeçalhos deles. Sem um plugin assim, um vídeo HEVC é recusado como codec não suportado.
 
 ```sh
 # Only videos go to a plugin, on a machine of its own; images and audio stay in the server.
@@ -479,12 +479,12 @@ assumir mais de um tipo: dê a ele o mesmo endereço para cada um. Cada tipo exe
   ação que precisa da imagem de um emoji personalizado na hora, como copiar um emoji remoto ou aceitar um pedido de emoji, falha
   enquanto o plugin falhar.
 
-<!-- source: the-contract-2 480cea98aa91 -->
+<!-- source: the-contract-2 e5a6c17cd208 -->
 ### O contrato
 
 O serviço é `my.plugin.media.v1.MediaService`, com os RPCs `Process` para uma imagem e `Remux` para um arquivo de vídeo ou áudio,
-e `Describe`, que declara os formatos além de JPEG, PNG, GIF e WebP que `Process` aceita. O servidor chama
-`Describe` na inicialização e a cada 5 minutos; um plugin sem ele recebe apenas esses quatro, e um APNG como um PNG estático. Os dois
+e `Describe`, que declara os formatos além de JPEG, PNG, GIF e WebP que `Process` aceita, e os codecs de vídeo
+que `Remux` converte para H.264. O servidor chama `Describe` na inicialização e a cada 5 minutos; um plugin sem ele recebe apenas esses quatro, um APNG como um PNG estático e nenhum HEVC. Os dois
 outros transmitem nos dois sentidos, então o plugin precisa de uma biblioteca Connect ou gRPC e de HTTP/2: `proto` ou `grpc`, sobre TLS com ALPN
 `h2`, ou sobre HTTP/2 em texto simples (h2c) em um socket Unix ou TCP simples.
 
@@ -500,7 +500,7 @@ Uma chamada é half-duplex:
 `Process` retorna as saídas estáticas pequena, média e grande, e pode retornar as três animadas de uma imagem com mais de um
 quadro; cada saída animada deve ter pelo menos dois quadros. As saídas pequena e média são WebP; a saída estática grande é um JPEG ou um PNG (sempre um PNG para um emoji personalizado),
 e a animada grande, um GIF. `Remux` retorna o arquivo em seu próprio contêiner sem metadados, e a imagem de capa que ele
-embute, se houver. O servidor lê no máximo o dobro do limite de imagem de `Process` e, de `Remux`, o limite de vídeo para o
+embute, se houver; um vídeo de um codec declarado volta em H.264, dentro do limite de vídeo. O servidor lê no máximo o dobro do limite de imagem de `Process` e, de `Remux`, o limite de vídeo para o
 arquivo e o limite de imagem para a capa.
 
 | `outcome` | Significado | O que o servidor faz |

@@ -437,20 +437,22 @@ Un `outcome` manquant ou inconnu, un appel échoué et une page qui enfreint ces
 d’une telle page n’est affiché. Un appel dure au plus `plugin_search_timeout` (10 secondes par défaut), et 10 secondes quelle que soit la valeur de ce
 paramètre.
 
-<!-- source: converting-media 14a4c14a3699 -->
+<!-- source: converting-media 0b1c828cba98 -->
 ## Convertir des médias
 
 Un plugin média accomplit la partie lourde du traitement des téléversements, afin qu’elle puisse s’exécuter sur une autre machine. Il y a trois types,
 et vous choisissez chacun séparément :
 
 - `media_image` réencode les images en leurs variantes.
-- `media_video` remuxe les vidéos : les fichiers avec une piste vidéo, avec ou sans son.
+- `media_video` remuxe les vidéos : les fichiers avec une piste vidéo, avec ou sans son. Il peut convertir des vidéos HEVC en H.264.
 - `media_audio` remuxe les fichiers uniquement audio.
 
 Le serveur fait toujours lui-même le reste. Il détecte le format de chaque téléversement, distingue les vidéos des fichiers audio, vérifie chaque
 téléversement au regard des limites à son arrivée, et fabrique les aperçus des médias distants. Un type dont le réglage reste `native` est
-traité dans le serveur. Un plugin `media_image` peut aussi prendre des téléversements AVIF, HEIC et APNG, que le serveur ne
-décode jamais : il accepte ceux que son plugin déclare, après avoir lu leurs dimensions et leurs images dans leurs en-têtes.
+traité dans le serveur. Un plugin `media_image` peut aussi prendre des téléversements AVIF, HEIC et APNG, et un plugin `media_video`
+des vidéos HEVC, comme les enregistrements « haute efficacité » des téléphones, que le serveur ne
+décode jamais : il accepte ceux que son plugin déclare, après avoir lu leurs dimensions, leurs images et leur durée dans leurs en-têtes. Sans un tel plugin, une vidéo HEVC
+est refusée comme codec non pris en charge.
 
 ```sh
 # Only videos go to a plugin, on a machine of its own; images and audio stay in the server.
@@ -478,12 +480,12 @@ au plus `plugin_media_<kind>_timeout` (4 minutes par défaut) ; une vidéo len
   action qui a besoin tout de suite de l’image d’un émoji personnalisé, comme copier un émoji distant ou accepter une demande pour en obtenir un, échoue
   tant que le plugin échoue.
 
-<!-- source: the-contract-2 480cea98aa91 -->
+<!-- source: the-contract-2 e5a6c17cd208 -->
 ### Le contrat
 
 Le service est `my.plugin.media.v1.MediaService`, avec les RPC `Process` pour une image et `Remux` pour une vidéo ou un fichier audio,
-et `Describe`, qui déclare les formats au-delà de JPEG, PNG, GIF et WebP que `Process` accepte. Le serveur appelle
-`Describe` au démarrage et toutes les 5 minutes ; un plugin qui n’en a pas ne reçoit que ces quatre formats, et un APNG comme un PNG fixe. Les deux
+et `Describe`, qui déclare les formats au-delà de JPEG, PNG, GIF et WebP que `Process` accepte, et les codecs vidéo
+que `Remux` convertit en H.264. Le serveur appelle `Describe` au démarrage et toutes les 5 minutes ; un plugin qui n’en a pas ne reçoit que ces quatre formats, un APNG comme un PNG fixe, et aucun HEVC. Les deux
 autres diffusent dans les deux sens ; le plugin a donc besoin d’une bibliothèque Connect ou gRPC et de HTTP/2 : `proto` ou `grpc`, sur TLS avec ALPN
 `h2`, ou sur HTTP/2 en clair (h2c) sur une socket Unix ou en TCP simple.
 
@@ -499,7 +501,7 @@ Un appel est en semi-duplex :
 `Process` renvoie les sorties fixes petite, moyenne et grande, et peut renvoyer les trois sorties animées d’une image de plus
 d’une image ; chaque sortie animée doit avoir au moins deux images. Les sorties petite et moyenne sont en WebP ; la grande sortie fixe est un JPEG ou un PNG (toujours un PNG pour un émoji personnalisé),
 et la grande sortie animée un GIF. `Remux` renvoie le fichier dans son propre conteneur sans métadonnées, et l’image de couverture qu’il
-intègre, le cas échéant. Le serveur lit au plus deux fois la limite d’image depuis `Process`, et depuis `Remux` la limite vidéo pour le
+intègre, le cas échéant ; une vidéo d’un codec déclaré revient en H.264, dans la limite vidéo. Le serveur lit au plus deux fois la limite d’image depuis `Process`, et depuis `Remux` la limite vidéo pour le
 fichier et la limite d’image pour sa couverture.
 
 | `outcome` | Signification | Ce que fait le serveur |

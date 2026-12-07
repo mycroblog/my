@@ -117,13 +117,13 @@ promtool test rules alerts.test.yml
 | 費用 | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 1 並持續 6 小時 | ticket | 缺少權限、未設定帳單匯出、達到請求上限、服務商無法使用 |
 | 費用 | 超出預算 | – | – | – | 流量、儲存空間或設定錯誤導致費用超出規劃（[見下文](#cost-and-budget)） |
 
-<!-- source: where-to-look 3211df763cac -->
+<!-- source: where-to-look 4b34f865825e -->
 ## 該去哪裡看
 
 下方的運作手冊條目大多會用到這些工具。
 
 - **任務畫面**（「管理」→「任務」，`/admin/jobs`，需要 `manage_jobs`）：依狀態（等待中、執行中、重試中、失敗）和類型區分的數量，以及等待最久的任務；它的**任務**頁面（`/admin/jobs/list`）會列出某一種狀態的任務，每個任務的頁面都有它最後的錯誤和未成功的嘗試。只有保存在資料庫中的佇列（`queue = db` 和 `cloudtasks`）才會列出待處理的任務；失敗的任務和嘗試則會在所有佇列中列出。
-- **`my job` 指令**，在擁有伺服器設定的主機上執行（`queue = db` 和 `cloudtasks`）：`my job list` 會列出失敗的任務，最新的在前；`my job retry <id>...` 會將它們放回佇列；`my job delete <id>...` 會捨棄它們。任務可以安全地重新執行。
+- **`my job` 指令**，在擁有伺服器設定的主機上執行（`queue = db` 和 `cloudtasks`）：`my job list` 會列出失敗的任務，最新的在前；`my job retry <id>...` 會將它們放回佇列；`my job delete <id>...` 會捨棄它們；`my job cancel <id>...` 會捨棄一個待處理的任務，讓其順序鍵中排在它後面的任務得以執行。任務可以安全地重新執行。
 - **遠端伺服器畫面**（「審核」→「遠端伺服器」，`/moderation/instances`，需要 `manage_domains`）：本站所知的每個伺服器，附有它的軟體與狀態；可以篩選出傳送失敗的伺服器或被暫停的伺服器。「恢復傳送」會把伺服器重新標示為可用。「開啟伺服器」會以網域開啟任何伺服器的頁面，不論它有沒有列在清單中。
 - **日誌**：標準錯誤輸出上的 JSON 行。每個 HTTP 請求結束時有一行 `msg` 為 `http request` 的日誌，每次任務執行則有一行 `msg` 為 `job` 的日誌（成功為 `INFO`，重試為 `WARN`，徹底失敗的任務為 `ERROR`，並附有 `error`、`job_id` 和 `my.job.type`）。請求內的日誌行帶有它的 `request_id`，用戶端會將它看成 `X-Request-Id`。
   - `federation.deliver` 執行的日誌行也會說明傳送去了哪裡以及如何結束：`my.delivery.domain`（遠端伺服器的網域）、`activity.type`（例如 `Create`）、`my.delivery.outcome`（`succeeded`、`retryable_failure`、`permanent_failure` 或 `skipped`），以及 `http.response.status_code`（收件匣的回應；當它沒有回應或什麼都沒送出時不存在）。`my.outcome` 仍是任務執行的結果。該行從不指出寄件者、活動或收件匣 URL。
@@ -154,10 +154,10 @@ promtool test rules alerts.test.yml
 - 執行更多 worker 處理程序（`role = worker`），或給既有的 worker 更多 CPU。
 - 如果某一種任務類型很慢，請在 `job` 日誌行（`duration_seconds`）中找出它，並查看該類型的錯誤。
 
-<!-- source: myqueuestalled c92f00f06f95 -->
+<!-- source: myqueuestalled b0794fc9efea -->
 ### MyQueueStalled
 
-最舊的就緒任務已等待超過 30 分鐘：沒有任何東西在處理，或幾乎沒有。
+最舊的就緒任務已等待超過 30 分鐘：沒有任何東西在處理，或幾乎沒有。等待其順序鍵中較早任務（正在重試的那個）的任務不算就緒；`my_queue_blocked` 統計的就是這些任務。
 
 檢查：
 

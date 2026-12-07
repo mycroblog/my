@@ -141,7 +141,7 @@ Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente.
 | Custo | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 1 por 6 h | ticket | Permissões ausentes, a exportação de cobrança não configurada, o limite de requisições atingido, o provedor indisponível |
 | Custo | Orçamento excedido | – | – | – | Tráfego, armazenamento ou uma configuração errada custando mais que o planejado ([abaixo](#cost-and-budget)) |
 
-<!-- source: where-to-look 3211df763cac -->
+<!-- source: where-to-look 4b34f865825e -->
 ## Onde procurar
 
 Estas ferramentas voltam na maioria das entradas do runbook abaixo.
@@ -150,7 +150,8 @@ Estas ferramentas voltam na maioria das entradas do runbook abaixo.
   o job mais antigo em espera; a página **Jobs** (`/admin/jobs/list`) lista os jobs de um estado, e a página de cada job tem o último erro e as tentativas que não tiveram sucesso. Os jobs pendentes são listados apenas para as filas mantidas no banco de dados
   (`queue = db` e `cloudtasks`); os jobs e as tentativas com falha são listados para todas as filas.
 - **O comando `my job`** em um host que tem a configuração do servidor (`queue = db` e `cloudtasks`):
-  `my job list` lista os jobs com falha, os mais novos primeiro; `my job retry <id>...` os coloca de volta na fila; `my job delete <id>...` os descarta.
+  `my job list` lista os jobs com falha, os mais novos primeiro; `my job retry <id>...` os coloca de volta na fila; `my job delete <id>...` os descarta;
+  `my job cancel <id>...` descarta um job pendente, para que os jobs atrás dele na sua chave de ordenação sejam executados.
   É seguro executar os jobs de novo.
 - **A tela de servidores remotos** (Moderação → Servidores remotos, `/moderation/instances`, exige `manage_domains`): todos os servidores que este servidor conhece, com o software e o estado deles;
   filtre pelos que as entregas não conseguiram alcançar ou pelos pausados. “Retomar as entregas” marca um servidor como disponível de novo. “Abrir um servidor” abre a página de qualquer servidor pelo domínio dele, listado ou não.
@@ -190,10 +191,11 @@ Corrija:
 - Execute mais processos worker (`role = worker`), ou dê mais CPU aos existentes.
 - Se um tipo de job está lento, encontre-o nas linhas de log `job` (`duration_seconds`) e procure erros desse tipo.
 
-<!-- source: myqueuestalled c92f00f06f95 -->
+<!-- source: myqueuestalled b0794fc9efea -->
 ### MyQueueStalled
 
-O job pronto mais antigo espera há mais de 30 minutos: nada está sendo processado, ou quase nada.
+O job pronto mais antigo espera há mais de 30 minutos: nada está sendo processado, ou quase nada. Um job que espera por um job anterior da sua
+chave de ordenação (um que está sendo tentado de novo) não está pronto; `my_queue_blocked` conta esses.
 
 Verifique:
 
