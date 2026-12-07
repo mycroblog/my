@@ -8,9 +8,9 @@
 // A component's story runs under the shortcuts of the app's keymap, its menus shown as the app shows them by the
 // viewport (a sheet on a phone, a popover from `tablet`), in the system's sans; a screen's story
 // (`parameters.screen`) is the whole app, which places its own, and shows its reader's own language where their
-// account chose one. The loader asks @my/platform whether the browser runs
-// view transitions, which a story of the design system cannot ask itself (ADR-0028 §17). The accessibility panel
-// checks a story with the axe rules of the tags of ADR-0110 §9.
+// account chose one. The loader reads the strings of the toolbar's locales before a story renders, and asks
+// @my/platform whether the browser runs view transitions, which a story of the design system cannot ask itself
+// (ADR-0028 §17). The accessibility panel checks a story with the axe rules of the tags of ADR-0110 §9.
 
 import "@my/design-system/styles.css";
 import "@my/design-system/emoji.css";
@@ -18,7 +18,7 @@ import "@my/design-system/noto-sans.css";
 import "@my/design-system/cjk.css";
 import "./preview.css";
 import { keymap } from "@my/app";
-import { readEveryLocale } from "@my/app/strings-every";
+import { loadStrings } from "@my/app/strings";
 import { claimPressableStyle, I18nProvider, MenuSheet, ShortcutProvider, useLocale } from "@my/design-system";
 import { breakpoint, fontFamily } from "@my/design-tokens";
 import { sizes } from "@my/devtools/sizes";
@@ -26,9 +26,11 @@ import { namesCommandKey, supportsViewTransitions } from "@my/platform";
 import type { Decorator, Preview } from "@storybook/react-vite";
 import { useLayoutEffect, useSyncExternalStore, type ReactNode } from "react";
 
-// Every locale's strings, imported with the stories, so that the toolbar switches the locale at once.
-readEveryLocale();
-
+/**
+ * The toolbar's locales, the only ones a story shows its parts in (a part given a locale of its own is given ja). The
+ * loader reads their strings on demand, as the app's entry reads its reader's, so that a page runs the code of these
+ * three catalogs and not that of every locale's, which was a third of what it ran to show a story.
+ */
 const locales = ["en", "ja", "ar-XB"] as const;
 const themes = ["light", "dark"] as const;
 
@@ -114,7 +116,12 @@ const axeTags = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 const preview: Preview = {
   decorators: [page],
-  loaders: [() => ({ viewTransitions: supportsViewTransitions() })],
+  loaders: [
+    async () => {
+      await Promise.all(locales.map(loadStrings));
+      return { viewTransitions: supportsViewTransitions() };
+    },
+  ],
   globalTypes: {
     theme: {
       description: "Color scheme",
