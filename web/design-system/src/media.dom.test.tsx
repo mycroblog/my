@@ -6,7 +6,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { I18nProvider } from "react-aria-components";
 import { Button } from "./button";
-import { AudioRow, FileLink, MediaGrid, SensitiveLine, type MediaItem } from "./media";
+import { AudioRow, FileLink, MediaGrid, SensitiveLine, stillOf, type MediaItem } from "./media";
 
 const picture: MediaItem = {
   id: "p",
@@ -405,5 +405,127 @@ describe("sensitive media", () => {
       </>,
     );
     expect(screen.getByRole("button", { name: "非表示", description: "Sensitive image", expanded: true })).toBe(button);
+  });
+});
+
+describe("a video or a GIF without a poster shows its first frame (#3830)", () => {
+  const unposted: MediaItem = { ...video, id: "u", src: "" };
+  const unstilled: MediaItem = { ...gif, id: "w", src: "", alt: "Gulls" };
+
+  /** Whether `player` is a still: the first frame of `href`, loading only its metadata, never playing, never focused. */
+  const stillOfFile = (player: HTMLVideoElement | undefined, href: string) => ({
+    src: player?.getAttribute("src"),
+    preload: player?.getAttribute("preload"),
+    plays: ["controls", "autoplay", "loop", "tabindex", "poster"].filter((name) => player?.hasAttribute(name)),
+    href,
+  });
+  const aStill = (href: string) => ({ src: `${href}#t=0.001`, preload: "metadata", plays: [], href });
+
+  test("a still with a picture is its image, named by its description", () => {
+    render(
+      stillOf({ src: "https://m.example/v-poster.webp", alt: "Waves at dusk", video: "https://m.example/v.webm" }),
+    );
+
+    expect(screen.getByRole("img", { name: "Waves at dusk" }).getAttribute("src")).toBe(
+      "https://m.example/v-poster.webp",
+    );
+    expect(players("video")).toEqual([]);
+  });
+
+  test("a still without a picture is the first frame of its video, muted, inline, never played nor focused", () => {
+    render(stillOf({ src: "", alt: "Waves at dusk", video: "https://m.example/v.webm" }));
+
+    const [player] = players("video");
+    expect(stillOfFile(player, "https://m.example/v.webm")).toEqual(aStill("https://m.example/v.webm"));
+    expect(["muted", "playsinline", "disablepictureinpicture"].map((name) => player?.hasAttribute(name))).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(player?.getAttribute("aria-label")).toBe("Waves at dusk");
+    expect(player?.hasAttribute("aria-hidden")).toBe(false);
+    expect(screen.queryByRole("img")).toBeNull();
+  });
+
+  test("a still without a description is hidden from a screen reader, and a fragment of its own is kept", () => {
+    render(stillOf({ src: "", alt: "", video: "https://m.example/v.webm#t=3" }));
+
+    const [player] = players("video");
+    expect(player?.getAttribute("src")).toBe("https://m.example/v.webm#t=3");
+    expect(player?.getAttribute("aria-hidden")).toBe("true");
+    expect(player?.hasAttribute("aria-label")).toBe(false);
+  });
+
+  test("in a post, the first frame is drawn under the play button, hidden from a screen reader, with Open video", () => {
+    render(<MediaGrid items={[unposted, { ...unposted, id: "undescribed", alt: "" }]} onOpen={() => undefined} />);
+
+    const stills = players("video");
+    expect(stills.map((player) => stillOfFile(player, "https://m.example/v.webm"))).toEqual([
+      aStill("https://m.example/v.webm"),
+      aStill("https://m.example/v.webm"),
+    ]);
+    expect(stills.map((player) => player.getAttribute("aria-hidden"))).toEqual(["true", "true"]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(screen.getByRole("button", { name: "Play video: Waves at dusk" })).not.toBeNull();
+    expect(screen.getByRole("button", { name: "Play video" })).not.toBeNull();
+    expect(screen.getAllByRole("button", { name: "Open video" })).toHaveLength(2);
+    expect(screen.getAllByText("1:32")).toHaveLength(2);
+  });
+
+  test("a press on Play plays the video from its file, with no empty poster", async () => {
+    const user = userEvent.setup();
+    render(<MediaGrid items={[unposted]} onOpen={() => undefined} />);
+
+    await user.click(screen.getByRole("button", { name: "Play video: Waves at dusk" }));
+
+    const playing = players("video").filter((player) => player.hasAttribute("controls"));
+    expect(playing.map((player) => player.getAttribute("src"))).toEqual(["https://m.example/v.webm"]);
+    expect(playing[0]?.getAttribute("aria-label")).toBe("Waves at dusk");
+    expect(playing[0]?.hasAttribute("poster")).toBe(false);
+  });
+
+  test("a GIF without a still loops from its file with no empty poster", () => {
+    render(<MediaGrid items={[unstilled]} onOpen={() => undefined} />);
+
+    const [player] = players("video");
+    expect(player?.getAttribute("src")).toBe("https://m.example/g.mp4");
+    expect(player?.hasAttribute("poster")).toBe(false);
+    expect(screen.getByRole("button", { name: "Open GIF: Gulls" })).not.toBeNull();
+  });
+
+  test("as a quoted post's previews, a video's and a GIF's first frames are named by their descriptions", () => {
+    render(<MediaGrid items={[unposted, unstilled]} size="preview" />);
+
+    const stills = players("video");
+    expect(stills.map((player) => player.getAttribute("aria-label"))).toEqual(["Waves at dusk", "Gulls"]);
+    expect(stills.map((player) => stillOfFile(player, player.getAttribute("src")?.split("#")[0] ?? ""))).toEqual([
+      aStill("https://m.example/v.webm"),
+      aStill("https://m.example/g.mp4"),
+    ]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+  });
+
+  test("sensitive and covered, only the blurhash is drawn: no video and no file asked for, until it is shown", async () => {
+    const user = userEvent.setup();
+    render(<MediaGrid items={[unposted, unstilled]} sensitive onOpen={() => undefined} />);
+
+    expect(players("video")).toEqual([]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(asked()).toEqual([]);
+
+    await user.click(screen.getByRole("button", { name: "Show", expanded: false }));
+
+    expect(players("video").map((player) => player.getAttribute("src"))).toEqual([
+      "https://m.example/v.webm#t=0.001",
+      "https://m.example/g.mp4",
+    ]);
+  });
+
+  test("sensitive previews are covered too, with no video", () => {
+    render(<MediaGrid items={[unposted, unstilled]} size="preview" sensitive />);
+
+    expect(players("video")).toEqual([]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(asked()).toEqual([]);
   });
 });

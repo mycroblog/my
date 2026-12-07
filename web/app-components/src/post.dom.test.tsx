@@ -1025,3 +1025,102 @@ describe("every kind of media", () => {
     expect(asked("https://m.example/a.webp")).toEqual([]);
   });
 });
+
+describe("a video without a poster shows its first frame (#3830)", () => {
+  const waves = {
+    id: "v",
+    type: "video",
+    url: "https://m.example/v.webm",
+    description: "Waves at dusk",
+    meta: { duration: 92 },
+    blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+  } as const;
+  const gulls = {
+    id: "g",
+    type: "gifv",
+    url: "https://m.example/g.mp4",
+    description: "Gulls",
+    blurhash: "LEHV6nWB2yk8pyo0adR*.7kCMdnj",
+  } as const;
+
+  /** A video has no role to find it by: the videos of `element`, in its order. */
+  const videos = (element: Element) => Array.from(element.getElementsByTagName("video"));
+  /** What a still's video is: the first frame of its file, loading its metadata only, never playing nor focused. */
+  const stillOf = (player: HTMLVideoElement | undefined) => ({
+    src: player?.getAttribute("src"),
+    preload: player?.getAttribute("preload"),
+    plays: ["controls", "autoplay", "loop", "tabindex", "poster"].filter((name) => player?.hasAttribute(name)),
+  });
+  const firstFrame = (url: string) => ({ src: `${url}#t=0.001`, preload: "metadata", plays: [] });
+
+  test("a post's video without a preview draws its first frame, hidden from a screen reader, under Play", () => {
+    const { article, part } = post({ status: status({ media_attachments: [waves] }) });
+
+    const [still] = videos(article);
+    expect(stillOf(still)).toEqual(firstFrame("https://m.example/v.webm"));
+    expect(still?.getAttribute("aria-hidden")).toBe("true");
+    expect(part.queryByRole("img", { name: "Waves at dusk" })).toBeNull();
+    expect(part.getByRole("button", { name: "Play video: Waves at dusk" })).not.toBeNull();
+    expect(part.getByText("1:32")).not.toBeNull();
+  });
+
+  test("a post's video with a preview draws the preview, and no video before it plays", () => {
+    const { article, part } = post({
+      status: status({ media_attachments: [{ ...waves, preview_url: "https://m.example/v.webp" }] }),
+    });
+
+    expect(part.getByRole("img", { name: "Waves at dusk" }).getAttribute("src")).toBe("https://m.example/v.webp");
+    expect(videos(article)).toEqual([]);
+    expect(part.getByRole("button", { name: "Play video: Waves at dusk" })).not.toBeNull();
+  });
+
+  test("a sensitive post's video draws neither a video nor an image until it is shown", async () => {
+    const user = userEvent.setup();
+    const { article, part } = post({ status: status({ sensitive: true, media_attachments: [waves] }) });
+
+    expect(videos(article)).toEqual([]);
+    expect(part.queryAllByRole("img", { name: "Waves at dusk" })).toEqual([]);
+    expect(asked("https://m.example/")).toEqual([]);
+
+    await user.click(part.getByRole("button", { name: "Show", description: "Sensitive video" }));
+
+    expect(stillOf(videos(article)[0])).toEqual(firstFrame("https://m.example/v.webm"));
+  });
+
+  test("a quoted post's video and GIF without previews are first frames named by their descriptions", () => {
+    const quoted = status({ id: "30", account: ken, media_attachments: [waves, gulls] });
+    const { article } = post({ status: status({ quote: { state: "accepted", quoted_status: quoted } }) });
+
+    const stills = videos(article);
+    expect(stills.map(stillOf)).toEqual([
+      firstFrame("https://m.example/v.webm"),
+      firstFrame("https://m.example/g.mp4"),
+    ]);
+    expect(stills.map((still) => still.getAttribute("aria-label"))).toEqual(["Waves at dusk", "Gulls"]);
+  });
+
+  test("a quoted post's video and GIF with previews draw the previews, never their files as images", () => {
+    const quoted = status({
+      id: "30",
+      account: ken,
+      media_attachments: [
+        { ...waves, preview_url: "https://m.example/v.webp" },
+        { ...gulls, preview_url: "https://m.example/g.webp" },
+      ],
+    });
+    const { article, part } = post({ status: status({ quote: { state: "accepted", quoted_status: quoted } }) });
+
+    expect(part.getByRole("img", { name: "Waves at dusk" }).getAttribute("src")).toBe("https://m.example/v.webp");
+    expect(part.getByRole("img", { name: "Gulls" }).getAttribute("src")).toBe("https://m.example/g.webp");
+    expect(videos(article)).toEqual([]);
+  });
+
+  test("a sensitive quoted post's video draws neither a video nor an image", () => {
+    const quoted = status({ id: "30", account: ken, sensitive: true, media_attachments: [waves, gulls] });
+    const { article, part } = post({ status: status({ quote: { state: "accepted", quoted_status: quoted } }) });
+
+    expect(videos(article)).toEqual([]);
+    expect(part.queryAllByRole("img", { name: /Waves at dusk|Gulls/ })).toEqual([]);
+    expect(asked("https://m.example/")).toEqual([]);
+  });
+});
