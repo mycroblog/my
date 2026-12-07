@@ -9,6 +9,10 @@
 // - popup: a bare page outside the frame, as the sign-in's, its server's mark at the top, fit for a small popup.
 // - home: no screen of its own; the composer opens over the home timeline in the frame, and the page's lines stand at
 //   the top of the timeline.
+//
+// The same page answers /intent (#3917): `/intent?reply=` opens it replying to the post, and `/intent?follow=` looks
+// an account up, as the share page looks a post up, and replaces itself with its profile; when no account is found,
+// each arrangement says so in its own frame, with search and home as ways on.
 
 import { AppDataProvider, createAppData, defaultComposeSettings } from "@my/app-data";
 import { ComposeLayer, emptyComposeDraft, type ComposeTarget } from "@my/app-features";
@@ -52,9 +56,10 @@ import { useNarrowViewport } from "./shell/viewport";
 
 /**
  * A state of the page: the post to reply to looked up; the composer open over it; open without the post, which was
- * not found; posted; posted, and the window refused to close; the composer left without posting.
+ * not found; posted; posted, and the window refused to close; the composer left without posting; and, for /intent?follow=, the
+ * account to follow not found.
  */
-type ShareState = "looking-up" | "composing" | "not-found" | "posted" | "close-refused" | "left";
+type ShareState = "looking-up" | "composing" | "not-found" | "posted" | "close-refused" | "left" | "account-not-found";
 
 // Placeholders of the copy role's words.
 const words = {
@@ -70,6 +75,9 @@ const words = {
   close: "Close window",
   home: "Go to home",
   again: "Write it again",
+  accountTitle: "Account not found",
+  accountNotFound: "No account @kai@far.example was found. It may have moved, or its server may not answer.",
+  search: "Search",
 };
 
 /** The body the query builds: the title, the text, and the URL on its own line at the end. */
@@ -140,6 +148,12 @@ function says(state: ShareState): { line?: string; alert?: boolean; actions: { l
       return { line: words.closeRefused, actions: [{ label: words.home, primary: true }] };
     case "left":
       return { line: words.left, actions: [{ label: words.again, primary: true }, { label: words.close }] };
+    case "account-not-found":
+      return {
+        line: words.accountNotFound,
+        alert: true,
+        actions: [{ label: words.search, primary: true }, { label: words.home }],
+      };
   }
 }
 
@@ -187,7 +201,9 @@ function Popup({ state, onAgain }: { state: ShareState; onAgain: () => void }) {
             ? [words.title, words.lookingUp]
             : state === "not-found"
               ? [words.title, words.notFound]
-              : [words.title, undefined];
+              : state === "account-not-found"
+                ? [words.accountTitle, words.accountNotFound]
+                : [words.title, undefined];
   return (
     <FormPage server={{ name: fakeHost }} wordmark={{ light: wordmarkLight, dark: wordmarkDark }}>
       <FormHead title={title}>
@@ -273,6 +289,10 @@ function AtHome({ state, onAgain }: { state: ShareState; onAgain: () => void }) 
       </FeedNotice>
     ) : state === "close-refused" ? (
       <FeedNotice start>{words.closeRefused}</FeedNotice>
+    ) : state === "account-not-found" ? (
+      <FeedNotice start alert action={<TextButton onPress={noop}>{words.search}</TextButton>}>
+        {words.accountNotFound}
+      </FeedNotice>
     ) : state === "left" ? (
       <FeedNotice start action={<TextButton onPress={onAgain}>{words.again}</TextButton>}>
         {words.left}
@@ -366,3 +386,5 @@ export const Posted: Story = { parameters: { share: "posted" } };
 export const CloseRefused: Story = { parameters: { share: "close-refused" } };
 /** The composer left without posting: back to it, or close. */
 export const Left: Story = { parameters: { share: "left" } };
+/** /intent?follow= (#3917): the account to follow was not found; search, or home. */
+export const AccountNotFound: Story = { parameters: { share: "account-not-found" } };
