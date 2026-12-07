@@ -86,13 +86,14 @@ function viewer(media: Parameters<typeof MediaViewer>[0]["items"], at = 0) {
 function shown(dialog: HTMLElement) {
   const stage = dialog.querySelector<HTMLElement>("[data-viewer-stage]");
   if (stage === null) throw new Error("test: the viewer shows no stage");
-  const img = within(stage).getByRole<HTMLImageElement>("presentation");
-  const src = img.getAttribute("src") ?? "";
+  // The picture, or the box the original takes before it comes, which is no image and hidden from assistive technology.
+  const box = stage.querySelector<HTMLElement>("img, canvas");
+  if (box === null) throw new Error("test: the stage shows no picture");
   return {
-    src,
-    size: intrinsic(img),
-    backing: img.style.backgroundImage,
-    fit: img.style.backgroundSize,
+    src: box.getAttribute("src") ?? "",
+    size: intrinsic(box),
+    backing: box.style.backgroundImage,
+    fit: box.style.backgroundSize,
     /** Every address the stage would have the browser fetch. */
     asked: Array.from(stage.querySelectorAll("*")).flatMap((element) =>
       element.getAttributeNames().map((name) => element.getAttribute(name) ?? ""),
@@ -100,20 +101,11 @@ function shown(dialog: HTMLElement) {
   };
 }
 
-/**
- * The size an image has of its own before any file of it has loaded, as `<width>x<height>`: its `width` and `height`,
- * or the size of the SVG it is drawn from.
- */
-function intrinsic(img: HTMLImageElement): string | undefined {
-  const width = img.getAttribute("width");
-  const height = img.getAttribute("height");
-  if (width !== null && height !== null) return `${width}x${height}`;
-  const src = img.getAttribute("src") ?? "";
-  if (!src.startsWith("data:image/svg+xml")) return undefined;
-  const svg = decodeURIComponent(src.slice(src.indexOf(",") + 1));
-  const w = /\swidth=["']?(\d+)/.exec(svg)?.[1];
-  const h = /\sheight=["']?(\d+)/.exec(svg)?.[1];
-  return w === undefined || h === undefined ? undefined : `${w}x${h}`;
+/** The size a box has of its own before any file of it has loaded, as `<width>x<height>`: its `width` and `height`. */
+function intrinsic(box: HTMLElement): string | undefined {
+  const width = box.getAttribute("width");
+  const height = box.getAttribute("height");
+  return width === null || height === null ? undefined : `${width}x${height}`;
 }
 
 /** Lets the viewer take what the decodings it asked for gave. */
@@ -161,7 +153,6 @@ test("an original that fails leaves the preview in its place for good, at the or
   expect(picture().backing).toContain(a.src);
   expect(picture().fit).toBe("contain");
   expect(picture().src).not.toBe(a.href);
-  expect(picture().src).not.toBe("");
 });
 
 test("an original of no known size that fails leaves the preview itself", async () => {
