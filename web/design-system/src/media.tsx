@@ -75,13 +75,14 @@ const grid = tv({
     press: ["cursor-zoom-in rounded-control border-0 bg-transparent p-0 outline-hidden", pictureShade],
     marks: "pointer-events-none",
     mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
-    play: "pointer-events-none size-media-play rounded-full bg-media-badge text-on-media",
+    // A thin light ring keeps the disc's edge on a dark picture, where its backing alone would merge into it.
+    play: "pointer-events-none size-media-play rounded-full bg-media-badge text-on-media ring-1 ring-on-media/50",
     corner: "rounded-control bg-media-badge text-on-media",
   },
 });
 
 // A quoted post's small tile: its picture under the mark of its kind, a video's play disc in its middle and a GIF's
-// mark in its corner, as on a picture at the full width, at the tile's size; a sound's glyph alone.
+// mark in its corner, as on a picture at the full width, at the tile's size; a sound's note on the same disc.
 const tile = tv({
   slots: {
     root: "h-media-preview-height w-media-preview-width rounded-control bg-surface-raised",
@@ -89,7 +90,7 @@ const tile = tv({
     picture: "h-media-preview-height w-media-preview-width object-cover",
     corner: "box-border p-media-badge",
     mark: "rounded-control bg-media-badge px-media-mark text-caption font-label text-on-media",
-    play: "rounded-full bg-media-badge p-media-mark text-caption text-on-media",
+    play: "rounded-full bg-media-badge p-media-mark text-caption text-on-media ring-1 ring-on-media/50",
   },
 });
 
@@ -423,9 +424,15 @@ function PreviewTile({ item, sensitive, t }: { item: MediaItem; sensitive: boole
           full="both"
           align="center"
           justify="center"
-          className="text-muted-text"
+          className={kind === "audio" ? undefined : "text-muted-text"}
         >
-          <Icon name={kind === "audio" ? "audio" : "file"} place="action" />
+          {kind === "audio" ? (
+            <Row as="span" align="center" justify="center" className={s.play()}>
+              <Icon name="audio" place="caption" />
+            </Row>
+          ) : (
+            <Icon name="file" place="action" />
+          )}
         </Row>
       )}
       {kind === "video" && (
