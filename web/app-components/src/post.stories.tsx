@@ -24,6 +24,7 @@ import { breakpoint, rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
 import { MuteDurationItems, useMuteForTitle } from "./mute-duration";
+import { loadStrings } from "./strings";
 import { statusPath } from "./paths";
 import type { PostProps, TranslationFailure } from "./post";
 import { ServerDomain } from "./post-content";
@@ -590,6 +591,7 @@ export const FilteredQuote: Story = { ...fixed, render: () => <Shown post={spoil
 /** For a reader of ja, whatever the toolbar's locale: the line and its button in ja, the filter's name as given. */
 export const FilteredJapanese: Story = {
   ...fixed,
+  loaders: [() => loadStrings("ja")],
   render: () => (
     <I18nProvider locale="ja">
       <Shown post={spoilerJa} />

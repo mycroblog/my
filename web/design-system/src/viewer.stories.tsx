@@ -10,6 +10,7 @@ import { useState } from "react";
 import { Button } from "./button";
 import type { MediaItem } from "./media";
 import { ModalPresence } from "./modal";
+import { loadStrings } from "./strings";
 import { MediaViewer } from "./viewer";
 import { night, tall, wide } from "./viewer.samples";
 
@@ -95,6 +96,7 @@ export const Gif: Story = { render: () => <Open media={[gif]} /> };
 export const Alone: Story = { render: () => <Open media={[items[1] ?? video]} /> };
 /** A description in ja. */
 export const Japanese: Story = {
+  loaders: [() => loadStrings("ja")],
   render: () => (
     <Open
       media={[

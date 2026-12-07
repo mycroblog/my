@@ -8,6 +8,7 @@ import { text } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { Disclosure } from "./disclosure";
 import { Preview, type PreviewState } from "./preview";
+import { loadStrings } from "./strings";
 
 type Lang = "en" | "ja";
 type Args = { summary: string; glyph: boolean; defaultExpanded: boolean; shown: "none" | PreviewState; lang: Lang };
@@ -29,6 +30,8 @@ const sample = {
 const meta = {
   title: "Disclosure",
   tags: ["themes"],
+  // The strings of the button's language, which the catalog loads for its toolbar's alone.
+  loaders: [({ args }) => loadStrings(args.lang)],
   args: { summary: sample.en.warning, glyph: true, defaultExpanded: false, shown: "none", lang: "en" },
   argTypes: {
     summary: { control: "text", description: "The warning, which shows while the content is folded" },

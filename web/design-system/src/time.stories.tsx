@@ -7,6 +7,7 @@
 import { rootPx, text } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { ago, NameLine, visibilityLabel, type Visibility } from "./samples";
+import { loadStrings } from "./strings";
 import { instantAt, wallTime } from "./zone";
 
 const rem = (px: number) => `${px / rootPx}rem`;
@@ -37,6 +38,8 @@ type Args = { name: string; visibility: Visibility; age: Age; locale: "en" | "ja
 const meta = {
   title: "Name line",
   tags: ["themes"],
+  // The strings of the reader's locale, which the catalog loads for its toolbar's alone.
+  loaders: [({ args }) => loadStrings(args.locale)],
   args: { name: "Alice Chen", visibility: "public", age: "3 minutes", locale: "en" },
   argTypes: {
     name: { control: "text" },

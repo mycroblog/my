@@ -24,8 +24,10 @@ export default defineConfig({
   outputDir: "../../../.tmp/catalog/test-results",
   forbidOnly: process.env["CI"] !== undefined,
   retries: 0,
-  // A run that hangs ends here rather than at the job's limit: the tests of a project take a quarter of this. The
-  // check of every story takes minutes, and its task gives its run a limit of its own (`--global-timeout`).
+  // A run that hangs ends here rather than at the job's limit. A page that shows a story costs most of a test's time
+  // (web/storybook's preview): on a CI runner of four cores the layout tests take two thirds of this, so CI runs half
+  // of them on each of two (ci.yml's web-stories-test), a third of this each. The check of every story takes minutes,
+  // and its task gives its run a limit of its own (`--global-timeout`).
   globalTimeout: 60_000,
   // A story is a page of its own with no state behind it, so every test runs beside the others, one per core: what a
   // test waits for is the browser drawing the page.
@@ -36,9 +38,11 @@ export default defineConfig({
     locale: "en",
     // Without motion: a test asserts on a page at rest, never mid-transition (restrict/e2e-flaky).
     reducedMotion: "reduce",
-    // The trace of a failure holds its actions and the screenshots of the page, not a copy of the page's DOM at each
-    // action: the copies took a sixth of a layout test's time, and a layout test reads the boxes it asserts on itself.
-    trace: { mode: "retain-on-failure", snapshots: false },
+    // The trace of a failure holds its actions, and a screenshot of the page as it failed: no copy of the page's DOM at
+    // each action, which took a sixth of a layout test's time (a layout test reads the boxes it asserts on itself), and
+    // no screenshots of every test as it runs, which took a tenth of the run to keep those of the few that fail.
+    trace: { mode: "retain-on-failure", snapshots: false, screenshots: false },
+    screenshot: "only-on-failure",
   },
   projects: [
     { name: "layout", testDir: "specs/layout", use: chrome },
