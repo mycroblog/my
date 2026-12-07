@@ -71,7 +71,7 @@ import { fieldError } from "../field-errors";
 import { stringsIn } from "../locale";
 import { formatParts } from "../slots";
 import { AudienceTool, visibilityIcon, type AudiencePanel } from "./audience";
-import { EditorFailed, editorsHere, PostText, retryEditors, WarningText } from "./editors";
+import { EditorFailed, PostText, retryEditors, WarningText } from "./editors";
 import { ComposerEmoji } from "./emoji";
 import { postHeld, RefusedAppeal } from "./refused";
 import { useSuggestions } from "./suggest";
@@ -356,9 +356,15 @@ export function ComposerView({
   const [deleting, setDeleting] = useState(opened === "delete");
   // The content warning was added by the writer here: it takes the focus as it mounts (one opened with it does not).
   const [cwFocus, setCwFocus] = useState(false);
-  // The text's editor had not come as the composer opened: drawn as it comes, it leaves the focus where the reader has
-  // put it meanwhile (the audience's button, which its menu gave the focus back to).
-  const [textLate] = useState(() => !editorsHere());
+  // The text's editor drawn after the composer, as its chunk comes, leaves the focus where the reader has put it
+  // meanwhile (the audience's button, which its menu gave the focus back to). It asks as it takes the focus, in its
+  // effect: one drawn with the composer, its chunk come while the composer was drawn, runs that effect before this one
+  // and before the dialog's, with the focus still on what opened the composer, and is not late.
+  const drawn = useRef(false);
+  useEffect(() => {
+    drawn.current = true;
+  }, []);
+  const textLate = () => drawn.current;
   // The editors' chunk could not be fetched (or a specimen shows so): said once, in the text's place, Post disabled and
   // the count away until Try again brings them; each try mounts them anew.
   const [editorsFailed, setEditorsFailed] = useState(false);

@@ -251,7 +251,7 @@ test("without autoFocus it leaves the focus where it is", async () => {
 });
 
 test("drawn late with autoFocus, it takes the focus from the page", async () => {
-  render(<Held initial="Quiet morning." autoFocus late />);
+  render(<Held initial="Quiet morning." autoFocus late={() => true} />);
 
   await waitFor(() => {
     if (document.activeElement !== box()) throw new Error("the text box has no focus");
@@ -270,7 +270,7 @@ test("drawn late with autoFocus, it takes the focus from the dialog that holds i
         clearTimeout(timer);
       };
     }, []);
-    return drawn ? <Held initial="Quiet morning." autoFocus late /> : null;
+    return drawn ? <Held initial="Quiet morning." autoFocus late={() => true} /> : null;
   }
   render(
     <ComposerFrame title="New post" closeLabel="Close" onClose={none} onDismiss={none}>
@@ -299,7 +299,7 @@ test("drawn late with autoFocus, it never takes the focus from a control the rea
         >
           Visibility
         </button>
-        {drawn && <Held initial="Quiet morning." autoFocus late />}
+        {drawn && <Held initial="Quiet morning." autoFocus late={() => true} />}
       </>
     );
   }
