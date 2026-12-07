@@ -599,6 +599,14 @@
     "defaultMessage": "書いた内容は、このウィンドウを閉じるまで残っています。",
     "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Not posted yet: the composer was closed without posting, and the page keeps the text until the window closes (it is not saved as a draft)."
   },
+  "app.share_saved": {
+    "defaultMessage": "保存しました",
+    "description": "On the share page (/share, /intent?reply=), a bare page with the server's mark over a heading, one quiet line, and full-width buttons: the heading after the reader left the composer with Save as draft or Schedule, so the post is kept on the server, not posted."
+  },
+  "app.share_saved_where": {
+    "defaultMessage": "下書きと予約投稿から開けます。",
+    "description": "On the share page (/share, /intent?reply=), a bare page with the server's mark over a heading, one quiet line, and full-width buttons: the quiet line under Saved: the post saved as a draft or scheduled opens again from the composer's Drafts and scheduled posts."
+  },
   "app.share_back": {
     "defaultMessage": "投稿に戻る",
     "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The primary button after the composer was closed without posting: opens the composer again with what the reader wrote."
