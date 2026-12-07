@@ -448,7 +448,7 @@ Si vous exécutez une version officielle non modifiée, gardez la valeur par dé
 - Assurez-vous que le filtrage antispam ne supprime pas les demandes.
 - Utilisez une adresse que vous acceptez de rendre publique : n’importe qui peut la voir sur la page d’informations, sur la page d’accueil et dans NodeInfo.
 
-<!-- source: metrics b5d4583b213b -->
+<!-- source: metrics b2af61c5b443 -->
 ## Métriques
 
 Le paramètre `metrics_exporter` (par défaut `none`) exporte les métriques du service. Ses paramètres associés se trouvent dans la [référence de la configuration](../reference/configuration.md).
@@ -503,8 +503,9 @@ Les métriques sont listées ci-dessous. Dans Prometheus, `.` dans un nom devien
 | `my.voice.sfu.client.packet_loss` | Histogramme, pourcentage | Aucune (la perte sur le chemin vers les participants, d’après leurs rapports RTCP) |
 | `my.voice.sfu.offer.wait` | Histogramme, secondes | Aucune (le temps entre l’arrivée d’un participant et la première offre du nœud média) |
 | `my.errors.exported` | Compteur | `my.outcome` (`success` / `dropped` / `failed` : un par signalement d’erreur pour le service de `errors_exporter`. `dropped` signifie que le signalement n’a pas été envoyé parce que 1 000 signalements attendaient déjà ou que le service a demandé au serveur de ralentir, et le serveur attend aussi longtemps que le service le demande avant de renvoyer ; `failed` signifie que le service n’a pas pu être joint ou a refusé le signalement. Un signalement est envoyé une fois et jamais réessayé, et les signalements encore en attente 2 secondes après le début d’un arrêt sont perdus) |
-| `my.queue.ready` | Jauge | `my.job.type` (le nombre de jobs exécutables dans la file de la base de données) |
-| `my.queue.oldest_ready_age` | Jauge, secondes | `my.job.type` (depuis combien de temps attend le plus ancien job exécutable de chaque type dans la file de la base de données ; un type sans job exécutable n’a pas de valeur) |
+| `my.queue.ready` | Jauge | `my.job.type` (le nombre de jobs de la file de la base de données qu’un worker pourrait exécuter maintenant) |
+| `my.queue.blocked` | Jauge | `my.job.type` (le nombre de jobs échus qui attendent un job antérieur de leur clé d’ordre ; aucune alerte ne la lit) |
+| `my.queue.oldest_ready_age` | Jauge, secondes | `my.job.type` (depuis combien de temps attend le plus ancien job de chaque type qu’un worker pourrait exécuter maintenant ; un type sans un tel job n’a pas de valeur) |
 | `my.queue.dead` | Jauge | Aucune |
 | `my.instance.users`, `my.instance.statuses` | Jauge | Aucune (les nombres d’utilisateurs locaux et de publications, comme dans NodeInfo) |
 | `my.media.stored_bytes` | Jauge, octets | `my.media.origin` (`local` / `remote_cache`) |
@@ -636,7 +637,7 @@ La ligne de journal `serve failed` nomme la tâche, et le processus se termine a
 
 Pour un travail sur la base de données, le magasin clé-valeur ou la file, redémarrez en mode maintenance (`MY_MAINTENANCE=true`) plutôt que de l’arrêter. Consultez [Maintenance](maintenance.md).
 
-<!-- source: the-job-queue-and-failed-dead-jobs 1fd5aaccbff5 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
 ## La file de jobs et les jobs en échec (morts)
 
 [Jobs](../reference/jobs.md) liste chaque type de job : ce qu’il fait, ce qui le déclenche, comment il réessaie et ce que fait son ré-exécution.
@@ -663,8 +664,11 @@ Un job dont le gestionnaire a décidé qu’il avait échoué définitivement, e
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
 my job retry <id> [<id>...]  # reset the attempt count and put the job back in the queue to run immediately
 my job delete <id> [<id>...] # remove without running
+my job cancel <id> [<id>...] # remove a queued or retrying job without running it
 my job types                 # print every job type of this release
 ```
+
+`my job cancel` prend l’ID d’un job en attente de la page des jobs ; les jobs derrière lui dans sa clé d’ordre s’exécutent alors. Il refuse un job qu’un worker exécute.
 
 - Si un job avec la même clé d’idempotence est déjà en attente, ce job tient lieu de celui qui est relancé. Les gestionnaires de jobs sont idempotents ; remettre le même job en file un nombre quelconque de fois est donc sans risque.
 - Un ID inconnu est affiché et la commande se termine avec le code 1 ; les autres ID sont quand même traités. Le code de sortie 2 signifie une erreur d’utilisation.
