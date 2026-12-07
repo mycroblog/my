@@ -25,15 +25,11 @@ Lorsque quelqu’un vous suit, vous mentionne ou réagit à vos publications, ce
 
 Choisir une notification ouvre ce dont elle parle.
 
-<!-- source: reading-and-filtering 5cc002476d89 -->
+<!-- source: reading-and-filtering 17f6b577d34b -->
 ## Lire et filtrer
 
-« Toutes » liste tout, des plus récentes aux plus anciennes ; « Mentions » liste les mentions, les citations et les nouvelles publications que vous avez demandées. Une notification
-devient lue lorsque vous cliquez dessus ou agissez sur elle, ou lorsqu’elle sort de la vue par le haut ; « Tout marquer comme lu » les lit toutes.
-Ce que vous avez lu reste lu dans chaque onglet, sur chaque appareil, et après un rechargement, même lorsque des notifications plus anciennes ne sont pas
-encore lues. Les nouvelles notifications s’ajoutent à la liste tant que la page est ouverte.
-« Ignorer la notification » dans le menu d’une notification la supprime. « Mettre le fil en sourdine » dans le menu d’une publication arrête les notifications de
-son fil.
+« Toutes » liste tout, des plus récentes aux plus anciennes ; « Mentions » liste les mentions, les citations et les nouvelles publications que vous avez demandées. Ouvrir un onglet lit ce qu’il liste, et les nouvelles notifications sont lues à leur arrivée tant que la page est visible ; celles qui étaient non lues gardent leur marque jusqu’à ce que vous quittiez la page. Ce qui est lu reste lu sur chaque appareil.
+« Ignorer la notification » dans le menu d’une notification la retire. « Mettre le fil en sourdine » dans le menu d’une publication arrête les notifications de son fil.
 
 <!-- source: choosing-how-they-reach-you f0e57c59bc1a -->
 ## Choisir comment elles vous parviennent
