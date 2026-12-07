@@ -1110,7 +1110,9 @@ describe("a video without a poster shows its first frame (#3830)", () => {
     });
     const { article, part } = post({ status: status({ quote: { state: "accepted", quoted_status: quoted } }) });
 
-    expect(part.getByRole("img", { name: "Video: Waves at dusk" }).getAttribute("src")).toBe("https://m.example/v.webp");
+    expect(part.getByRole("img", { name: "Video: Waves at dusk" }).getAttribute("src")).toBe(
+      "https://m.example/v.webp",
+    );
     expect(part.getByRole("img", { name: "GIF: Gulls" }).getAttribute("src")).toBe("https://m.example/g.webp");
     expect(videos(article)).toEqual([]);
   });
