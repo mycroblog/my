@@ -169,6 +169,7 @@ function Open({
   phase,
   opened,
   unloaded,
+  note,
 }: {
   initial: Draft;
   layer: boolean;
@@ -181,6 +182,7 @@ function Open({
   phase: Phase | undefined;
   opened: ComposerViewProps["opened"];
   unloaded: ComposerViewProps["unloaded"];
+  note: string | undefined;
 }) {
   const c = useComposer(
     initial,
@@ -205,6 +207,7 @@ function Open({
       pickerSheet={pickerSheet}
       opened={opened}
       unloaded={unloaded}
+      note={note}
       onClose={() => {
         onLeave("close", c.draft);
       }}
@@ -287,6 +290,11 @@ export type ComposeLayerProps = {
   specimen?: ComposeSpecimen | undefined;
   /** Opens the reader's draft of an article of `id` in the article editor, which the app places; the layer closes. */
   onOpenArticle?: ((id: string) => void) | undefined;
+  /**
+   * A line its opener hands it, over the text, while it is open: what the opener could not do of what it was asked
+   * (the share page's post to reply to or quote, not found).
+   */
+  note?: string | undefined;
 };
 
 /** A story's specimen of the composer: the phase it opens in, what is open in it, and what could not be loaded. */
@@ -314,6 +322,7 @@ export function ComposeLayer({
   initial,
   specimen = {},
   onOpenArticle,
+  note,
 }: ComposeLayerProps) {
   const { t } = stringsIn(useLocale().locale);
   const settings = useComposeSettings();
@@ -495,6 +504,7 @@ export function ComposeLayer({
             layer={!inline}
             phone={phone}
             pickerSheet={pickerSheet}
+            note={note}
             track={track}
             onLeave={leave}
             onDrafts={(d) => {
