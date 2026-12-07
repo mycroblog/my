@@ -1096,7 +1096,7 @@ describe("a video without a poster shows its first frame (#3830)", () => {
       firstFrame("https://m.example/v.webm"),
       firstFrame("https://m.example/g.mp4"),
     ]);
-    expect(stills.map((still) => still.getAttribute("aria-label"))).toEqual(["Waves at dusk", "Gulls"]);
+    expect(stills.map((still) => still.getAttribute("aria-label"))).toEqual(["Video: Waves at dusk", "GIF: Gulls"]);
   });
 
   test("a quoted post's video and GIF with previews draw the previews, never their files as images", () => {
@@ -1110,8 +1110,8 @@ describe("a video without a poster shows its first frame (#3830)", () => {
     });
     const { article, part } = post({ status: status({ quote: { state: "accepted", quoted_status: quoted } }) });
 
-    expect(part.getByRole("img", { name: "Waves at dusk" }).getAttribute("src")).toBe("https://m.example/v.webp");
-    expect(part.getByRole("img", { name: "Gulls" }).getAttribute("src")).toBe("https://m.example/g.webp");
+    expect(part.getByRole("img", { name: "Video: Waves at dusk" }).getAttribute("src")).toBe("https://m.example/v.webp");
+    expect(part.getByRole("img", { name: "GIF: Gulls" }).getAttribute("src")).toBe("https://m.example/g.webp");
     expect(videos(article)).toEqual([]);
   });
 
