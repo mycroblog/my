@@ -25,15 +25,11 @@ Wenn dir jemand folgt, dich erwähnt oder auf deine Beiträge reagiert, erschein
 
 Eine Benachrichtigung öffnet das, worum es geht.
 
-<!-- source: reading-and-filtering 5cc002476d89 -->
+<!-- source: reading-and-filtering 17f6b577d34b -->
 ## Lesen und filtern
 
-„Alle“ listet alles auf, die neueste zuerst; „Erwähnungen“ listet Erwähnungen, Zitate und neue Beiträge auf, die du angefordert hast. Eine Benachrichtigung
-gilt als gelesen, wenn du sie anklickst oder darauf reagierst oder wenn sie über den sichtbaren Bereich hinausscrollt; „Alle als gelesen markieren“ liest alle.
-Was du gelesen hast, bleibt in jedem Tab, auf jedem Gerät und nach dem Neuladen gelesen, auch wenn ältere Benachrichtigungen noch
-ungelesen sind. Neue Benachrichtigungen kommen zur Liste hinzu, solange die Seite geöffnet ist.
-„Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Unterhaltung stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen
-seines Threads.
+„Alle“ listet alles auf, die neueste zuerst; „Erwähnungen“ listet Erwähnungen, Zitate und neue Beiträge auf, die du angefordert hast. Beim Öffnen eines Tabs wird gelesen, was er auflistet, und neue Benachrichtigungen werden beim Eintreffen gelesen, solange die Seite sichtbar ist; die bisher ungelesenen behalten ihre Markierung, bis du die Seite verlässt. Was du gelesen hast, bleibt auf jedem Gerät gelesen.
+„Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Thread stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen zu seinem Thread.
 
 <!-- source: choosing-how-they-reach-you f0e57c59bc1a -->
 ## Wählen, wie sie dich erreichen
