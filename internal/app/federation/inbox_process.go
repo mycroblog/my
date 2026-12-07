@@ -280,6 +280,8 @@ func (p *InboxProcessor) RegisterJobs(h *queue.JobHandlerRegistry) {
 // HandleJob is the queue.Handler of JobInbox: Done when the activity is processed or has
 // nothing to do, Fail when it can never be processed, and Retry otherwise; a Retry for
 // ErrThirdPartyUnavailable takes the job out of the actor's ordering key (queue.Result.Unordered).
+// A Retry because a remote document could not be fetched is queue.RetryRemote: a remote server
+// caused it, so the job's death is not reported as an error (ADR-0103 §2).
 // The handlers do not rely on the order of an actor's activities (ADR-0006 §9): an Undo or a
 // Delete that runs first leaves the tombstone that drops the activity when it runs again.
 func (p *InboxProcessor) HandleJob(ctx context.Context, j queue.Job) queue.Result {
@@ -294,7 +296,9 @@ func (p *InboxProcessor) HandleJob(ctx context.Context, j queue.Job) queue.Resul
 	case errors.Is(err, ErrUnprocessable):
 		return queue.Fail(err)
 	case errors.Is(err, ErrThirdPartyUnavailable):
-		return queue.Retry(0, err).Unordered()
+		return queue.RetryRemote(0, err).Unordered()
+	case remoteUnavailable(err):
+		return queue.RetryRemote(0, err)
 	}
 	return queue.Retry(0, err)
 }
@@ -326,16 +330,23 @@ func (p *InboxProcessor) ProcessRelayed(ctx context.Context, activityURI federat
 	return outcome, err
 }
 
+// remoteUnavailable reports whether err is a temporary failure to fetch a remote document: the
+// server did not answer usably, or is marked unavailable.
+func remoteUnavailable(err error) bool {
+	var fe *FetchError
+	return err != nil && errors.As(err, &fe) && (errors.Is(fe.Err, ErrFetchFailed) || errors.Is(fe.Err, ErrFetchUnavailable))
+}
+
 // thirdPartyUnavailable reports whether err is a temporary failure to fetch a document of a
 // server other than the one of actor.
 func thirdPartyUnavailable(err error, actor federation.IRI) bool {
-	var fe *FetchError
-	if err == nil || !errors.As(err, &fe) {
+	if !remoteUnavailable(err) {
 		return false
 	}
-	temporary := errors.Is(fe.Err, ErrFetchFailed) || errors.Is(fe.Err, ErrFetchUnavailable)
+	var fe *FetchError
+	errors.As(err, &fe)
 	host := fe.URI.Host()
-	return temporary && host != "" && !strings.EqualFold(host, actor.Host())
+	return host != "" && !strings.EqualFold(host, actor.Host())
 }
 
 // process is ProcessRelayed of the received activity with its document.
