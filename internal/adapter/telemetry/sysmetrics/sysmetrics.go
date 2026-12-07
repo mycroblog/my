@@ -46,7 +46,17 @@ var (
 	AdapterOperationDuration = kernel.Instrument{
 		Name: "my.adapter.operation.duration", Unit: "s",
 		Description: "Duration of the operations of the queue, key-value, stream, and blob adapters.",
-		LabelKeys:   []string{LabelAdapter, LabelOperation, LabelOutcome}, Buckets: kernel.DurationBuckets,
+		LabelKeys:   []string{LabelAdapter, LabelOperation, LabelOutcome}, Buckets: kernel.LongDurationBuckets,
+	}
+	// AdapterOperationSize is the bytes of the blob that a blob put wrote or a blob get
+	// opened, with the labels of AdapterOperationDuration, so that the two give the time per
+	// byte of a blob store. Its bounds run from 1 KiB, by fours, to 256 MiB, above the
+	// default media_max_av_bytes (100 MiB).
+	AdapterOperationSize = kernel.Instrument{
+		Name: "my.adapter.operation.size", Unit: "By",
+		Description: "Bytes that the blob adapters' puts wrote and gets opened.",
+		LabelKeys:   []string{LabelAdapter, LabelOperation, LabelOutcome},
+		Buckets:     []float64{1 << 10, 4 << 10, 16 << 10, 64 << 10, 256 << 10, 1 << 20, 4 << 20, 16 << 20, 64 << 20, 256 << 20},
 	}
 	AdapterConnections = kernel.Instrument{
 		Name: "my.adapter.connections", Unit: "{connection}",

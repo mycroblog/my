@@ -150,6 +150,10 @@ func (i Instrument) Check(l Labels) error {
 // the OpenTelemetry semantic conventions for http.server.request.duration.
 var DurationBuckets = []float64{0.005, 0.01, 0.025, 0.05, 0.075, 0.1, 0.25, 0.5, 0.75, 1, 2.5, 5, 7.5, 10}
 
+// LongDurationBuckets are DurationBuckets followed by bounds up to 5 minutes, the lease of a
+// job, for the work that may run past 10 seconds: a job run and an adapter operation.
+var LongDurationBuckets = append(slices.Clone(DurationBuckets), 15, 30, 60, 120, 180, 240, 300)
+
 // Counter is a monotonic sum. n must not be negative.
 type Counter interface {
 	Add(ctx context.Context, n int64, l Labels)
