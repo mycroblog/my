@@ -47,7 +47,8 @@ type MediaFactory func(t *testing.T, opts uow.Options) MediaHarness
 // and referenced ones, the erasure of a deleted account's uploads with their blobs that keeps
 // the attached and referenced ones, the purge of replaced processing results, processing again with
 // the current settings once for a time, remote media files recorded once per owner and URL, and the media
-// proxy's remote media cache with its cleanup, the probe of remote attachment images without a
+// proxy's remote media cache, written after the response and never for a file over the limit,
+// cut short, or whose write fails or is cut by shutdown, with its cleanup, the probe of remote attachment images without a
 // blurhash and the posters of remote videos, the work list of blob deletions that leaves no
 // blob of a failed or losing write and retries failed deletions, and the bytes that the local
 // uploads keep, and the video job that stores its remuxed file from a temporary file it releases.
@@ -80,6 +81,9 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"CachesRemoteMediaUnderThePolicy", mediaCachesRemoteMedia},
 		{"CachesTheSmallVariantOfRemoteMedia", mediaCachesSmallRemoteVariants},
 		{"CleansUpTheRemoteMediaCache", mediaCleansUpRemoteMediaCache},
+		{"AnswersBeforeWritingRemoteCopies", mediaAnswersBeforeWritingRemoteCopies},
+		{"NeitherServesNorKeepsBrokenRemoteFiles", mediaNeitherServesNorKeepsBrokenRemoteFiles},
+		{"LeavesNoCopyOfFailedRemoteWrites", mediaLeavesNoCopyOfFailedRemoteWrites},
 		{"ProbesRemoteImagesWithoutABlurhash", mediaProbesRemoteImages},
 		{"ProbesRemoteImagesAgainOnEdits", mediaProbesEditedRemoteImages},
 		{"KeepsDeclaredBlurhashesWithoutFetching", mediaKeepsDeclaredBlurhashes},

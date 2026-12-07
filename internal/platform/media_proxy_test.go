@@ -186,6 +186,10 @@ func TestMediaProxyCache(t *testing.T) {
 		t.Fatal(err)
 	}
 	get()
+	// The copy is written after the response.
+	if err := s.app.MediaProxy.Flush(t.Context()); err != nil {
+		t.Fatal(err)
+	}
 	get()
 	if n := hits.Load(); n != 3 {
 		t.Errorf("all: the remote server got %d requests in total, want 3", n)
