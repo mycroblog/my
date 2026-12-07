@@ -12,6 +12,11 @@ distributor:
         grpc:
           endpoint: 127.0.0.1:4417
 
+# The worker long-polls the scheduler for compaction and retention jobs, and logs every poll that ends without a job
+# as an error. A poll longer than the hourly retention cycle ends with a job, not with an error.
+backend_scheduler:
+  job_timeout: 24h
+
 backend_worker:
   compaction:
     block_retention: {{ my_tempo_retention }}
