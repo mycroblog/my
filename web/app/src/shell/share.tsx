@@ -23,7 +23,10 @@ export const sharePath = "/share";
 /** The address of the intents page. */
 export const intentPath = "/intent";
 
-/** The query of an address as its members, each the last of its name, as strings: never parsed as JSON. */
+/**
+ * The query of an address as it was written (the router context's `query`, never the router's parsed search) as its
+ * members, each the last of its name, as strings.
+ */
 export const queryOf = (searchStr: string): Record<string, string> =>
   Object.fromEntries(new URLSearchParams(searchStr));
 

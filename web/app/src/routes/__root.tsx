@@ -119,7 +119,9 @@ function ServerPage({ signedIn, pathname, children }: { signedIn: boolean; pathn
  * one person's, whose operator's profile is its first page while it can be shown (ADR-0152 §7).
  */
 function Screens({ pathname, signedIn, serverName }: { pathname: string; signedIn: boolean; serverName: string }) {
-  const searchStr = useRouterState({ select: (state) => state.location.searchStr });
+  // The query as the address wrote it, read again as it changes.
+  useRouterState({ select: (state) => state.location.searchStr });
+  const { query } = Route.useRouteContext();
   const operator = useInstance()?.single_user_account;
   const narrow = useNarrowViewport();
   const welcome = useShowsWelcome();
@@ -128,7 +130,7 @@ function Screens({ pathname, signedIn, serverName }: { pathname: string; signedI
   if (signedIn && welcome) return <Outlet />;
   // The article editor, and the share and intents pages, are screens of their own, with no navigation around them;
   // their menus and the composer's open as the shell's do, in a sheet on a phone.
-  if (isArticleEditor(pathname) || isSharePage(pathname, searchStr))
+  if (isArticleEditor(pathname) || isSharePage(pathname, query()))
     return (
       <MenuSheet sheet={narrow}>
         <Outlet />

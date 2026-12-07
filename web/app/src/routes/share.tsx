@@ -11,7 +11,7 @@
 
 import { useInstance } from "@my/app-data";
 import { ComposeLayer, parseShare, useSharedOpening, type ComposeHanded, type ComposeLeft } from "@my/app-features";
-import { createFileRoute, redirect, useLocation, useRouter } from "@tanstack/react-router";
+import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
 import { useStrings } from "../locale";
 import { useCompose } from "../shell/compose";
@@ -21,10 +21,10 @@ import { useNarrowViewport } from "../shell/viewport";
 import { signInReturningTo } from "../sign-in";
 
 export const Route = createFileRoute("/share")({
-  beforeLoad: ({ context, location }) => {
+  beforeLoad: ({ context }) => {
     if (context.data !== null) return;
     // eslint-disable-next-line typescript/only-throw-error -- a redirect is thrown, as the router asks
-    throw redirect({ href: signInReturningTo(`${sharePath}${location.searchStr}`), replace: true });
+    throw redirect({ href: signInReturningTo(`${sharePath}${context.query()}`), replace: true });
   },
   component: Share,
   staticData: { scroll: "top" },
@@ -33,11 +33,10 @@ export const Route = createFileRoute("/share")({
 function Share() {
   const t = useStrings();
   const router = useRouter();
-  const { config } = Route.useRouteContext();
+  const { config, query } = Route.useRouteContext();
   const instance = useInstance();
   const narrow = useNarrowViewport();
-  const searchStr = useLocation({ select: (l) => l.searchStr });
-  const [shared] = useState(() => parseShare(queryOf(searchStr)));
+  const [shared] = useState(() => parseShare(queryOf(query())));
   const found = useSharedOpening(shared);
   const { target, open, close } = useCompose();
   // The opening the page made once the post to answer was settled, and how its composer was last left.

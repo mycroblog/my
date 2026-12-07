@@ -19,22 +19,23 @@ import { useDocumentTitle } from "../shell/title";
 import { signInReturningTo } from "../sign-in";
 
 export const Route = createFileRoute("/intent")({
-  beforeLoad: ({ context, location }) => {
-    const intent = parseIntent(queryOf(location.searchStr));
+  beforeLoad: ({ context }) => {
+    const intent = parseIntent(queryOf(context.query()));
     if (intent?.kind === "reply")
       // eslint-disable-next-line typescript/only-throw-error -- a redirect is thrown, as the router asks
       throw redirect({ href: `${sharePath}?replyUri=${encodeURIComponent(intent.uri)}`, replace: true });
     if (intent?.kind === "follow" && context.data === null)
       // eslint-disable-next-line typescript/only-throw-error -- a redirect is thrown, as the router asks
-      throw redirect({ href: signInReturningTo(`${intentPath}${location.searchStr}`), replace: true });
+      throw redirect({ href: signInReturningTo(`${intentPath}${context.query()}`), replace: true });
   },
   component: Intent,
   staticData: { scroll: "top" },
 });
 
 function Intent() {
-  const searchStr = useLocation({ select: (l) => l.searchStr });
-  const intent = parseIntent(queryOf(searchStr));
+  // Read again as the query changes.
+  useLocation({ select: (l) => l.searchStr });
+  const intent = parseIntent(queryOf(Route.useRouteContext().query()));
   if (intent?.kind !== "follow") return <NotFound />;
   return <Follow acct={intent.acct} />;
 }
