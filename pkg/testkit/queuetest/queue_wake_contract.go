@@ -41,8 +41,8 @@ type QueueWakeFactory func(t *testing.T, clock *testkit.Clock, waker queue.Waker
 // and tells a job not due yet, one its ordering key holds back, and one leased or gone apart; the
 // WakeSweeper signals again the due jobs whose signal was lost; and a queue.PushReceiver on the
 // adapter runs a signaled job, records its result as a pull runner does, and signals the job
-// again after a retry, the next job of its ordering key once it settles, and a job delivered
-// before its RunAt.
+// again after a retry, the next job of its ordering key once it settles or leaves the key
+// (queue.Result.Unordered), and a job delivered before its RunAt.
 func QueueWakeContract(t *testing.T, newHarness QueueWakeFactory) {
 	t.Helper()
 	cases := []struct {
@@ -56,6 +56,7 @@ func QueueWakeContract(t *testing.T, newHarness QueueWakeFactory) {
 		{"SweepsLostSignals", wakeSweepsLostSignals},
 		{"ReceivesSignals", wakeReceivesSignals},
 		{"ReceivesSignalsOfAnOrderingKey", wakeReceivesKeyedSignals},
+		{"SignalsTheNextJobOfAKeyThatAJobLeft", wakeSignalsAfterLeavingTheKey},
 		{"ReceivesEarlySignals", wakeReceivesEarlySignals},
 		{"SignalsCarryTheJobType", wakeSignalsCarryType},
 		{"FindsDueJobsByType", wakeFindsDueJobsByType},
@@ -591,4 +592,17 @@ func wakeFindsDueJobsByType(t *testing.T, newHarness QueueWakeFactory) {
 	if none, err := f.h.Finder.DueJobsExceptTypes(t.Context(), nil, now, now, 0); err != nil || len(none) != 0 {
 		t.Errorf("DueJobsExceptTypes with limit 0 = %v, %v", none, err)
 	}
+}
+
+func wakeSignalsAfterLeavingTheKey(t *testing.T, newHarness QueueWakeFactory) {
+	f := newWakeFixture(t, newHarness, queue.Retry(0, errors.New("a third server does not answer")).Unordered())
+	k1, k2 := f.enqueue(keyedProbe("k1", "k")), f.enqueue(keyedProbe("k2", "k"))
+
+	// k1 retries outside its key: it is signaled at its backoff, and k2 at once.
+	f.receive(k1)
+	backoff := contractPolicy.Backoff(1, FixedRandom(0.5))
+	f.wantWakes(queue.Wake{JobID: k1, At: contractStart.Add(backoff)}, queue.Wake{JobID: k2, At: contractStart})
+	f.receive(k2)
+	f.wantRuns(2)
+	f.wantWakes()
 }

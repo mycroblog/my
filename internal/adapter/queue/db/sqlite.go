@@ -147,19 +147,35 @@ func (s sqliteStore) deleteClaimed(ctx context.Context, tx uow.Tx, id, worker st
 	return q.DeleteClaimedJob(ctx, sqlitequeue.DeleteClaimedJobParams{ID: id, LockedBy: nullString(worker), Attempt: int64(attempt)})
 }
 
-func (s sqliteStore) release(ctx context.Context, tx uow.Tx, id, worker string, attempt, newAttempt int, runAt time.Time, lastErr string) (int64, error) {
+func (s sqliteStore) release(ctx context.Context, tx uow.Tx, id, worker string, attempt, newAttempt int, runAt time.Time, lastErr string, unordered bool) (int64, error) {
 	q, err := s.queries(tx)
 	if err != nil {
 		return 0, err
 	}
-	return q.ReleaseJob(ctx, sqlitequeue.ReleaseJobParams{
+	arg := sqlitequeue.ReleaseJobParams{
 		NewAttempt: int64(newAttempt),
 		RunAt:      millis(runAt),
 		LastError:  nullString(lastErr),
 		ID:         id,
 		Worker:     nullString(worker),
 		Attempt:    int64(attempt),
-	})
+	}
+	if unordered {
+		return q.ReleaseJobUnordered(ctx, sqlitequeue.ReleaseJobUnorderedParams(arg))
+	}
+	return q.ReleaseJob(ctx, arg)
+}
+
+func (s sqliteStore) cancel(ctx context.Context, tx uow.Tx, id string, now time.Time) (string, bool, error) {
+	q, err := s.queries(tx)
+	if err != nil {
+		return "", false, err
+	}
+	key, err := q.CancelJob(ctx, sqlitequeue.CancelJobParams{ID: id, Now: millis(now)})
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", false, nil
+	}
+	return key.String, err == nil, err
 }
 
 func (s sqliteStore) insertDeadFromClaim(ctx context.Context, tx uow.Tx, id, worker string, attempt int, lastErr string, failedAt time.Time) (int64, error) {
@@ -260,17 +276,12 @@ func (s sqliteStore) backlog(ctx context.Context, tx uow.Tx, now time.Time) (que
 	if err != nil {
 		return queue.Backlog{}, err
 	}
-	b := queue.Backlog{Ready: make(map[string]int64, len(rows)), OldestReadyByType: make(map[string]time.Time, len(rows))}
+	b := newBacklog(len(rows))
 	for _, r := range rows {
-		b.Ready[r.Type] = r.Ready
-		at := fromMillis(r.OldestRunAt)
-		b.OldestReadyByType[r.Type] = at
-		if b.OldestReadyAt.IsZero() || at.Before(b.OldestReadyAt) {
-			b.OldestReadyAt = at
-		}
+		b.add(r.Type, r.Ready, r.Blocked, fromMillis(r.OldestRunAt))
 	}
 	b.Dead, err = q.CountDeadJobs(ctx)
-	return b, err
+	return b.Backlog, err
 }
 
 func (s sqliteStore) listPending(ctx context.Context, tx uow.Tx, now time.Time, f queue.JobFilter, after queue.JobPosition, limit int) ([]queue.PendingJob, error) {

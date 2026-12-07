@@ -78,3 +78,56 @@ func TestJobCommands(t *testing.T) {
 		t.Errorf("job list with the inline queue = %d %q", code, stderr)
 	}
 }
+
+func TestJobCancel(t *testing.T) {
+	path := newAdminEnv(t)
+	raw, err := sql.Open("sqlite", path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = raw.Close() }()
+	// A retrying inbox job holds back the next activity of its actor; a third job runs until 2100.
+	const (
+		retrying = "01900000-0000-7000-8000-00000000000a"
+		behind   = "01900000-0000-7000-8000-00000000000b"
+		running  = "01900000-0000-7000-8000-00000000000c"
+		unknown  = "01900000-0000-7000-8000-00000000000d"
+	)
+	if _, err := raw.ExecContext(t.Context(), `INSERT INTO jobs
+		(id, type, payload, ordering_key, attempt, run_at, last_error, locked_by, locked_until, created_at) VALUES
+		(?, 'federation.inbox', X'7B7D', 'inbox:https://remote.example/users/a', 7, 4102444800000, 'timeout', NULL, NULL, 1767225600000),
+		(?, 'federation.inbox', X'7B7D', 'inbox:https://remote.example/users/a', 0, 1767225600000, NULL, NULL, NULL, 1767225660000),
+		(?, 'federation.inbox', X'7B7D', NULL, 1, 1767225600000, NULL, 'w1', 4102444800000, 1767225600000)`,
+		retrying, behind, running); err != nil {
+		t.Fatal(err)
+	}
+
+	code, stdout, stderr := runCmd(t, jobCmd, "cancel", retrying, running, unknown)
+	if code != 1 || stdout != "canceled job "+retrying+"\n" ||
+		!strings.Contains(stderr, "job "+running+" is running") || !strings.Contains(stderr, `no pending job has the ID "`+unknown+`"`) {
+		t.Fatalf("job cancel = %d %q %q", code, stdout, stderr)
+	}
+	var ids []string
+	rows, err := raw.QueryContext(t.Context(), `SELECT id FROM jobs ORDER BY id`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = rows.Close() }()
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		ids = append(ids, id)
+	}
+	if strings.Join(ids, " ") != behind+" "+running {
+		t.Fatalf("jobs after the cancel = %v, want the job behind it and the running one", ids)
+	}
+	if code, _, stderr := runCmd(t, jobCmd, "cancel"); code != 2 || !strings.Contains(stderr, "want the IDs of one or more pending jobs") {
+		t.Errorf("job cancel without IDs = %d %q", code, stderr)
+	}
+	t.Setenv(config.EnvPrefix+"QUEUE", "inline")
+	if code, _, stderr := runCmd(t, jobCmd, "cancel", behind); code != 1 || !strings.Contains(stderr, "only queue = db and cloudtasks do") {
+		t.Errorf("job cancel with the inline queue = %d %q", code, stderr)
+	}
+}

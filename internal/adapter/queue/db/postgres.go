@@ -165,19 +165,35 @@ func (s postgresStore) deleteClaimed(ctx context.Context, tx uow.Tx, id, worker 
 	return q.DeleteClaimedJob(ctx, postgresqueue.DeleteClaimedJobParams{ID: id, LockedBy: &worker, Attempt: int32Of(attempt)})
 }
 
-func (s postgresStore) release(ctx context.Context, tx uow.Tx, id, worker string, attempt, newAttempt int, runAt time.Time, lastErr string) (int64, error) {
+func (s postgresStore) release(ctx context.Context, tx uow.Tx, id, worker string, attempt, newAttempt int, runAt time.Time, lastErr string, unordered bool) (int64, error) {
 	q, err := s.queries(tx)
 	if err != nil {
 		return 0, err
 	}
-	return q.ReleaseJob(ctx, postgresqueue.ReleaseJobParams{
+	arg := postgresqueue.ReleaseJobParams{
 		NewAttempt: int32Of(newAttempt),
 		RunAt:      runAt,
 		LastError:  optional(lastErr),
 		ID:         id,
 		Worker:     &worker,
 		Attempt:    int32Of(attempt),
-	})
+	}
+	if unordered {
+		return q.ReleaseJobUnordered(ctx, postgresqueue.ReleaseJobUnorderedParams(arg))
+	}
+	return q.ReleaseJob(ctx, arg)
+}
+
+func (s postgresStore) cancel(ctx context.Context, tx uow.Tx, id string, now time.Time) (string, bool, error) {
+	q, err := s.queries(tx)
+	if err != nil {
+		return "", false, err
+	}
+	key, err := q.CancelJob(ctx, postgresqueue.CancelJobParams{ID: id, Now: now})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", false, nil
+	}
+	return deref(key), err == nil, err
 }
 
 func (s postgresStore) insertDeadFromClaim(ctx context.Context, tx uow.Tx, id, worker string, attempt int, lastErr string, failedAt time.Time) (int64, error) {
@@ -274,17 +290,12 @@ func (s postgresStore) backlog(ctx context.Context, tx uow.Tx, now time.Time) (q
 	if err != nil {
 		return queue.Backlog{}, err
 	}
-	b := queue.Backlog{Ready: make(map[string]int64, len(rows)), OldestReadyByType: make(map[string]time.Time, len(rows))}
+	b := newBacklog(len(rows))
 	for _, r := range rows {
-		b.Ready[r.Type] = r.Ready
-		at := kernel.Normalize(r.OldestRunAt)
-		b.OldestReadyByType[r.Type] = at
-		if b.OldestReadyAt.IsZero() || at.Before(b.OldestReadyAt) {
-			b.OldestReadyAt = at
-		}
+		b.add(r.Type, r.Ready, r.Blocked, kernel.Normalize(r.OldestRunAt))
 	}
 	b.Dead, err = q.CountDeadJobs(ctx)
-	return b, err
+	return b.Backlog, err
 }
 
 func (s postgresStore) listPending(ctx context.Context, tx uow.Tx, now time.Time, f queue.JobFilter, after queue.JobPosition, limit int) ([]queue.PendingJob, error) {

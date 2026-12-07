@@ -12,6 +12,25 @@ import (
 	"database/sql"
 )
 
+const cancelJob = `-- name: CancelJob :one
+DELETE FROM jobs WHERE id = ?1 AND (locked_until IS NULL OR locked_until <= CAST(?2 AS INTEGER))
+RETURNING ordering_key
+`
+
+type CancelJobParams struct {
+	ID  string
+	Now int64
+}
+
+// CancelJob deletes the job @id unless a worker holds its lease at @now, and returns its ordering
+// key.
+func (q *Queries) CancelJob(ctx context.Context, arg CancelJobParams) (sql.NullString, error) {
+	row := q.db.QueryRowContext(ctx, cancelJob, arg.ID, arg.Now)
+	var ordering_key sql.NullString
+	err := row.Scan(&ordering_key)
+	return ordering_key, err
+}
+
 const claimJob = `-- name: ClaimJob :one
 UPDATE jobs
 SET locked_by = ?1, locked_until = ?2, attempt = attempt + 1
@@ -287,22 +306,32 @@ func (q *Queries) CountJobsByState(ctx context.Context, now int64) ([]CountJobsB
 }
 
 const countReadyJobs = `-- name: CountReadyJobs :many
-SELECT type, COUNT(*) AS ready, CAST(MIN(run_at) AS INTEGER) AS oldest_run_at
-FROM jobs
-WHERE run_at <= ?1 AND (locked_until IS NULL OR locked_until <= ?1)
-GROUP BY type
-ORDER BY type
+SELECT d.type, CAST(SUM(1 - d.held) AS INTEGER) AS ready, CAST(SUM(d.held) AS INTEGER) AS blocked,
+  CAST(COALESCE(MIN(CASE WHEN d.held = 0 THEN d.run_at END), 0) AS INTEGER) AS oldest_run_at
+FROM (
+  SELECT j.type, j.run_at, EXISTS (
+      SELECT 1 FROM jobs AS k
+      WHERE k.ordering_key = j.ordering_key AND k.id <> j.id
+        AND (k.locked_until > CAST(?1 AS INTEGER) OR k.created_at < j.created_at OR (k.created_at = j.created_at AND k.id < j.id))
+    ) AS held
+  FROM jobs AS j
+  WHERE j.run_at <= CAST(?1 AS INTEGER) AND (j.locked_until IS NULL OR j.locked_until <= CAST(?1 AS INTEGER))
+) AS d
+GROUP BY d.type
+ORDER BY d.type
 `
 
 type CountReadyJobsRow struct {
 	Type        string
 	Ready       int64
+	Blocked     int64
 	OldestRunAt int64
 }
 
-// CountReadyJobs counts the due, unleased jobs of each type, with the earliest run_at among
-// them, for the queue gauges of the metrics snapshot (ADR-0055 section 4). It counts the jobs
-// that their ordering key holds back too.
+// CountReadyJobs counts, by type, the due, unleased jobs that a claim at @now could take (ready),
+// with the earliest run_at among them (0 when none is ready), and those that their ordering key
+// holds back as ClaimJob does (blocked), for the queue gauges of the metrics snapshot (ADR-0055
+// section 4).
 func (q *Queries) CountReadyJobs(ctx context.Context, now int64) ([]CountReadyJobsRow, error) {
 	rows, err := q.db.QueryContext(ctx, countReadyJobs, now)
 	if err != nil {
@@ -312,7 +341,12 @@ func (q *Queries) CountReadyJobs(ctx context.Context, now int64) ([]CountReadyJo
 	items := []CountReadyJobsRow{}
 	for rows.Next() {
 		var i CountReadyJobsRow
-		if err := rows.Scan(&i.Type, &i.Ready, &i.OldestRunAt); err != nil {
+		if err := rows.Scan(
+			&i.Type,
+			&i.Ready,
+			&i.Blocked,
+			&i.OldestRunAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -978,6 +1012,39 @@ type ReleaseJobParams struct {
 
 func (q *Queries) ReleaseJob(ctx context.Context, arg ReleaseJobParams) (int64, error) {
 	result, err := q.db.ExecContext(ctx, releaseJob,
+		arg.NewAttempt,
+		arg.RunAt,
+		arg.LastError,
+		arg.ID,
+		arg.Worker,
+		arg.Attempt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected()
+}
+
+const releaseJobUnordered = `-- name: ReleaseJobUnordered :execrows
+UPDATE jobs
+SET locked_by = NULL, locked_until = NULL, ordering_key = NULL,
+  attempt = ?1, run_at = ?2, last_error = ?3
+WHERE id = ?4 AND locked_by = ?5 AND attempt = ?6
+`
+
+type ReleaseJobUnorderedParams struct {
+	NewAttempt int64
+	RunAt      int64
+	LastError  sql.NullString
+	ID         string
+	Worker     sql.NullString
+	Attempt    int64
+}
+
+// ReleaseJobUnordered is ReleaseJob that also takes the job out of its ordering key, so that the
+// later jobs of the key no longer wait for it.
+func (q *Queries) ReleaseJobUnordered(ctx context.Context, arg ReleaseJobUnorderedParams) (int64, error) {
+	result, err := q.db.ExecContext(ctx, releaseJobUnordered,
 		arg.NewAttempt,
 		arg.RunAt,
 		arg.LastError,

@@ -96,6 +96,7 @@ func RemoteStatusFlows(t *testing.T, newHarness RemoteStatusFactory) {
 		{"RejectsFetchedPostsOfAnotherOrigin", remoteRejectsForeignAttribution},
 		{"FetchesThreadsWithinBounds", remoteFetchesThreadsWithinBounds},
 		{"RemembersFailedFetches", remoteRemembersFailedFetches},
+		{"FetchesAgainOnTheRetryOfTheJobThatFailed", remoteRetriesItsOwnFailedFetch},
 		{"ResolvesHandlesAndURLsOfAccountsAndPosts", remoteResolves},
 		{"FetchesTheRecentPostsOfOutboxesOfMajorImplementations", remoteFetchesOutboxFixtures},
 		{"FetchesOutboxesWithinBounds", remoteFetchesOutboxesWithinBounds},

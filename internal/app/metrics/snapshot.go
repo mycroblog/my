@@ -86,9 +86,12 @@ type DatabaseSizer interface {
 // QueuePart is the queue part of a snapshot.
 type QueuePart struct {
 	At time.Time `json:"at"`
-	// Ready counts the ready jobs by job type, the types without a handler as
-	// queue.JobTypeOther.
+	// Ready counts the ready jobs by job type (queue.Backlog.Ready), the types without a handler
+	// as queue.JobTypeOther.
 	Ready map[string]int64 `json:"ready"`
+	// Blocked counts the jobs that their ordering key holds back (queue.Backlog.Blocked), named
+	// as in Ready.
+	Blocked map[string]int64 `json:"blocked,omitempty"`
 	// OldestReadyAge is how long the oldest ready job had waited at At, in seconds.
 	OldestReadyAge float64 `json:"oldest_ready_age"`
 	// OldestReadyAges is the same for each type with ready jobs, named as in Ready.
@@ -263,6 +266,12 @@ func (s *Service) queuePart(b queue.Backlog, now time.Time) *QueuePart {
 	}
 	for t, n := range b.Ready {
 		p.Ready[name(t)] += n
+	}
+	if len(b.Blocked) > 0 {
+		p.Blocked = make(map[string]int64, len(b.Blocked))
+		for t, n := range b.Blocked {
+			p.Blocked[name(t)] += n
+		}
 	}
 	for t, at := range b.OldestReadyByType {
 		p.OldestReadyAges[name(t)] = max(p.OldestReadyAges[name(t)], now.Sub(at).Seconds())

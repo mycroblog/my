@@ -144,6 +144,10 @@ func (s *recordingSource) Release(ctx context.Context, w string, j queue.Job, at
 	return s.burstSource.Release(ctx, w, j, attempt, runAt, lastErr)
 }
 
+func (s *recordingSource) ReleaseUnordered(ctx context.Context, w string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	return s.Release(ctx, w, j, attempt, runAt, lastErr)
+}
+
 func (s *recordingSource) Bury(ctx context.Context, w string, j queue.Job, lastErr string, failedAt time.Time) error {
 	s.buried = append(s.buried, lastErr)
 	return s.burstSource.Bury(ctx, w, j, lastErr, failedAt)

@@ -89,7 +89,9 @@ type App struct {
 	// queue (ADR-0004 §5); JobInspector lists the pending jobs.
 	JobAttempts  queue.AttemptLog
 	JobInspector queue.JobInspector
-	Handlers     *queue.JobHandlerRegistry
+	// JobCanceler removes pending jobs (my job cancel).
+	JobCanceler queue.JobCanceler
+	Handlers    *queue.JobHandlerRegistry
 	// Runner runs the jobs of the queue for the worker role.
 	Runner *queue.PullRunner
 	// runJobs runs the jobs of the worker role until stop is closed: Runner.RunUntil, or for

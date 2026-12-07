@@ -57,6 +57,7 @@ var (
 	_ queue.Source       = (*Queue)(nil)
 	_ queue.DeadJobs     = (*Queue)(nil)
 	_ queue.JobInspector = (*Queue)(nil)
+	_ queue.JobCanceler  = (*Queue)(nil)
 )
 
 // New returns an empty queue.
@@ -277,11 +278,23 @@ func (q *Queue) Complete(_ context.Context, worker string, j queue.Job) error {
 
 // Release implements queue.Source.
 func (q *Queue) Release(_ context.Context, worker string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	return q.release(worker, j, attempt, runAt, lastErr, false)
+}
+
+// ReleaseUnordered implements queue.Source: Release, with the job's ordering key cleared.
+func (q *Queue) ReleaseUnordered(_ context.Context, worker string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	return q.release(worker, j, attempt, runAt, lastErr, true)
+}
+
+func (q *Queue) release(worker string, j queue.Job, attempt int, runAt time.Time, lastErr string, unordered bool) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
 	e, err := q.claimed(worker, j)
 	if err != nil {
 		return err
+	}
+	if unordered {
+		e.job.OrderingKey = ""
 	}
 	runAt = kernel.Normalize(runAt)
 	e.job.Attempt = attempt
@@ -485,6 +498,21 @@ func (q *Queue) ListJobs(_ context.Context, now time.Time, f queue.JobFilter, af
 	return out, nil
 }
 
+// CancelJob implements queue.JobCanceler.
+func (q *Queue) CancelJob(_ context.Context, now time.Time, id string) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	e, ok := q.jobs[id]
+	switch {
+	case !ok:
+		return queue.ErrJobNotFound
+	case e.leased(now):
+		return queue.ErrJobRunning
+	}
+	q.remove(e)
+	return nil
+}
+
 // GetJob implements queue.JobInspector.
 func (q *Queue) GetJob(_ context.Context, now time.Time, id string) (queue.PendingJob, error) {
 	q.mu.Lock()
@@ -509,7 +537,7 @@ func (q *Queue) SummarizeJobs(_ context.Context, now time.Time) (queue.JobSummar
 	for _, e := range q.jobs {
 		state := queue.StateAt(now, e.job.Attempt, e.lockedUntil)
 		counts[key{state, e.job.Type}]++
-		if state == queue.JobStateRunning || e.job.RunAt.After(now) {
+		if state == queue.JobStateRunning || e.job.RunAt.After(now) || q.heldBack(e, now) {
 			continue
 		}
 		if s.OldestReadyAt.IsZero() || e.job.RunAt.Before(s.OldestReadyAt) {

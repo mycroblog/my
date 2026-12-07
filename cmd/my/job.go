@@ -17,9 +17,10 @@ import (
 )
 
 // runJob implements `my job <subcommand>` (FR-801): list the dead jobs of the database queue,
-// run them again, or delete them. The admin API and the web client list and retry them too.
+// run them again, or delete them, and cancel a pending job. The admin API and the web client list
+// and retry dead jobs too.
 func runJob(args []string, stdout, stderr io.Writer) int {
-	sub, code := dispatch("job", args, []string{"list", "retry", "delete", "types"}, stderr, jobUsage)
+	sub, code := dispatch("job", args, []string{"list", "retry", "delete", "cancel", "types"}, stderr, jobUsage)
 	if code >= 0 {
 		return code
 	}
@@ -66,6 +67,10 @@ func runJob(args []string, stdout, stderr io.Writer) int {
 	case sub == "list" && limit <= 0:
 		_, _ = fmt.Fprintf(stderr, "%s: -limit must be positive\n", name)
 		return 2
+	case sub == "cancel" && fs.NArg() == 0:
+		_, _ = fmt.Fprintf(stderr, "%s: want the IDs of one or more pending jobs\n\n", name)
+		jobUsage(stderr)
+		return 2
 	case sub != "list" && fs.NArg() == 0:
 		_, _ = fmt.Fprintf(stderr, "%s: want the IDs of one or more dead jobs (see my job list)\n\n", name)
 		jobUsage(stderr)
@@ -77,6 +82,9 @@ func runJob(args []string, stdout, stderr io.Writer) int {
 		return code
 	}
 	defer func() { _ = app.Close() }()
+	if sub == "cancel" {
+		return cancelJobs(ctx, app, name, fs.Args(), stdout, stderr)
+	}
 	if app.Config.Queue == "inline" || app.DeadJobs == nil {
 		// The inline queue keeps its dead jobs in the memory of the serving process.
 		_, _ = fmt.Fprintf(stderr, "%s: queue %q keeps no dead jobs that this command can reach; only queue = db and cloudtasks do\n", name, app.Config.Queue)
@@ -116,6 +124,36 @@ func runJob(args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
+// cancelJobs is `my job cancel`: it removes each named pending job that no worker runs.
+func cancelJobs(ctx context.Context, app *platform.App, name string, ids []string, stdout, stderr io.Writer) int {
+	if app.Config.Queue == "inline" || app.JobCanceler == nil {
+		// The inline queue keeps its jobs in the memory of the serving process.
+		_, _ = fmt.Fprintf(stderr, "%s: queue %q keeps no jobs that this command can reach; only queue = db and cloudtasks do\n", name, app.Config.Queue)
+		return 1
+	}
+	failed := false
+	for _, id := range ids {
+		err := app.JobCanceler.CancelJob(ctx, app.Clock.Now(), id)
+		switch {
+		case errors.Is(err, queue.ErrJobRunning):
+			_, _ = fmt.Fprintf(stderr, "%s: job %s is running; cancel it after its run ends\n", name, id)
+			failed = true
+		case errors.Is(err, queue.ErrJobNotFound):
+			_, _ = fmt.Fprintf(stderr, "%s: no pending job has the ID %q\n", name, id)
+			failed = true
+		case err != nil:
+			_, _ = fmt.Fprintf(stderr, "%s: %s: %v\n", name, id, err)
+			failed = true
+		default:
+			_, _ = fmt.Fprintf(stdout, "canceled job %s\n", id)
+		}
+	}
+	if failed {
+		return 1
+	}
+	return 0
+}
+
 func printDeadJobs(w io.Writer, jobs []queue.DeadJob) {
 	tw := tabwriter.NewWriter(w, 0, 4, 2, ' ', 0)
 	_, _ = fmt.Fprintln(tw, "ID\tTYPE\tATTEMPTS\tFAILED\tERROR")
@@ -130,6 +168,7 @@ func jobUsage(w io.Writer) {
   my job list [-config <file>] [-limit <n>]
   my job retry [-config <file>] <id>...
   my job delete [-config <file>] <id>...
+  my job cancel [-config <file>] <id>...
   my job types
 
 Dead jobs are the jobs of the database queue (queue = db) that failed for good or
@@ -139,7 +178,10 @@ each named dead job again with a fresh attempt count, to run now; when a job
 with the same idempotency key is pending, that job stands in for it. delete
 removes each named dead job without running it. Dead jobs that nobody retries
 are deleted after dead_job_retention. The exit code is 1 when any ID
-names no dead job; the other IDs are still handled. types prints every job type
-of this release, the names that worker_job_types and the queue routes take.
+names no dead job; the other IDs are still handled. cancel removes each named
+pending (queued or retrying) job without running it, so that the jobs behind it
+in its ordering key run; it refuses a job that a worker is running, and exits
+with 1 like delete. types prints every job type of this release, the names that
+worker_job_types and the queue routes take.
 `)
 }

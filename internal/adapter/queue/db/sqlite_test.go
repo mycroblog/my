@@ -53,7 +53,7 @@ func sqliteHarness(t *testing.T, clock *testkit.Clock, path string, apply bool) 
 	d := openSQLite(t, path, apply)
 	opts := queuedb.Options{Clock: clock, IDs: testkit.NewIDGenerator(clock)}
 	q := queuedb.NewSQLite(d, opts)
-	h := queuetest.QueueHarness{Queue: q, Source: q, DeadJobs: q, UnitOfWork: d, Outbox: q, Inspector: q, Attempts: q}
+	h := queuetest.QueueHarness{Queue: q, Source: q, DeadJobs: q, UnitOfWork: d, Outbox: q, Inspector: q, Attempts: q, Canceler: q}
 	h.Restart = func(t *testing.T) queuetest.QueueHarness {
 		_ = d.Close()
 		return sqliteHarness(t, clock, path, false)

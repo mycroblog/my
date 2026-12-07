@@ -57,6 +57,10 @@ func (s *buryingSource) Release(_ context.Context, _ string, j queue.Job, _ int,
 	return nil
 }
 
+func (s *buryingSource) ReleaseUnordered(ctx context.Context, w string, j queue.Job, attempt int, runAt time.Time, lastErr string) error {
+	return s.Release(ctx, w, j, attempt, runAt, lastErr)
+}
+
 func (s *buryingSource) Bury(_ context.Context, _ string, j queue.Job, _ string, _ time.Time) error {
 	s.buried = append(s.buried, j.ID)
 	return nil

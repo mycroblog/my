@@ -19,10 +19,11 @@
 // CreatedAt and ID, so it runs before the later jobs of its key that have not started.
 //
 // So a job waits behind every earlier job of its key, including one delayed by RunAt or one
-// backing off between retries, until that job completes or becomes a dead job: one failing job
-// holds back its key for up to its retry policy's attempts. Choose keys as narrow as the order
-// that matters, for example a delivery's target inbox rather than the whole remote server.
-// Jobs with different keys, or without a key, do not wait for each other.
+// backing off between retries, until that job completes, becomes a dead job, leaves the key (a
+// handler's Result.Unordered), or an operator cancels it (JobCanceler): one failing job holds
+// back its key for up to its retry policy's attempts. Choose keys as narrow as the order that
+// matters, for example a delivery's target inbox rather than the whole remote server. Jobs with
+// different keys, or without a key, do not wait for each other.
 //
 // The mutual exclusion lasts as long as the lease: when a handler is still running after its
 // lease expired, the job may run again (at-least-once) and later jobs of its key may start.
@@ -222,8 +223,11 @@ var (
 	// ErrDeadJobNotFound is returned by DeadJobs.GetDeadJob, DeadJobs.RequeueDeadJob and
 	// DeadJobs.DeleteDeadJob for an unknown ID.
 	ErrDeadJobNotFound = errors.New("queue: dead job not found")
-	// ErrJobNotFound is returned by JobInspector.GetJob when no pending job has the ID.
+	// ErrJobNotFound is returned by JobInspector.GetJob and JobCanceler.CancelJob when no
+	// pending job has the ID.
 	ErrJobNotFound = errors.New("queue: job not found")
+	// ErrJobRunning is returned by JobCanceler.CancelJob for a job whose lease a worker holds.
+	ErrJobRunning = errors.New("queue: job is running")
 	// ErrLeaseLost is returned by Source methods when the worker no longer holds the job:
 	// its lease expired and another worker claimed it. The other worker's result wins.
 	ErrLeaseLost = errors.New("queue: job lease lost")
@@ -235,8 +239,13 @@ var (
 // Backlog is the state of the jobs of a queue at one time, for the queue gauges of the
 // metrics snapshot (ADR-0055 §3, §4).
 type Backlog struct {
-	// Ready counts the due jobs that no worker holds, by job type.
+	// Ready counts the jobs that a worker could claim now, by job type: due, held by no worker,
+	// and not held back by their ordering key. A type without such jobs has no entry.
 	Ready map[string]int64
+	// Blocked counts the due jobs that no worker holds but that their ordering key holds back,
+	// by job type: they wait for an earlier job of their key, not for a worker. A type without
+	// such jobs has no entry.
+	Blocked map[string]int64
 	// OldestReadyAt is the earliest due time among the ready jobs; zero when none is ready.
 	OldestReadyAt time.Time
 	// OldestReadyByType is the earliest due time among the ready jobs of each type with some.

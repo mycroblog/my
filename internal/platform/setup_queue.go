@@ -35,7 +35,7 @@ func (a *App) setUpQueue(cfg *config.Config, inlineMaxDelay time.Duration) error
 		return nil
 	case "inline":
 		q := inline.New(inline.Options{Clock: a.Clock, IDs: a.IDs, Tracer: a.Tracer, MaxDelay: inlineMaxDelay})
-		a.Jobs, a.DeadJobs, a.JobInspector = q, q, q
+		a.Jobs, a.DeadJobs, a.JobInspector, a.JobCanceler = q, q, q, q
 		a.Runner = queue.NewPullRunner(q, a.Handlers, runnerOpts)
 		q.RunSynchronously(a.Runner)
 		a.runJobs = func(ctx context.Context, stop <-chan struct{}) error {
@@ -66,7 +66,7 @@ func (a *App) setUpDeadJobPurger(cfg *config.Config) {
 
 func (a *App) setDBQueue(q *queuedb.Queue) {
 	a.dbQueue = q
-	a.Jobs, a.Outbox, a.DeadJobs, a.JobInspector, a.source, a.wakeFinder = q, q, q, q, q, q
+	a.Jobs, a.Outbox, a.DeadJobs, a.JobInspector, a.JobCanceler, a.source, a.wakeFinder = q, q, q, q, q, q, q
 }
 
 // setUpWorkerJobTypes limits the runner to the job types of worker_job_types or

@@ -20,7 +20,7 @@ import (
 func factory(maxDelay time.Duration) queuetest.QueueFactory {
 	return func(_ *testing.T, clock *testkit.Clock) queuetest.QueueHarness {
 		q := inline.New(inline.Options{Clock: clock, IDs: testkit.NewIDGenerator(clock), MaxDelay: maxDelay})
-		return queuetest.QueueHarness{Queue: q, Source: q, DeadJobs: q, MaxDelay: maxDelay, Inspector: q}
+		return queuetest.QueueHarness{Queue: q, Source: q, DeadJobs: q, MaxDelay: maxDelay, Inspector: q, Canceler: q}
 	}
 }
 

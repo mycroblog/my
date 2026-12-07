@@ -15,8 +15,9 @@ import (
 // Bury, the record of the attempt, and the report of a dead job or a panic).
 //
 // The receiver keeps the jobs moving with signals of its own: a released job is signaled at its
-// new RunAt, a job that settled for good signals the next job of its ordering key, and a job
-// that arrived before its RunAt (the delay limit of the external queue) is signaled again at it.
+// new RunAt, a job that settled for good or left its ordering key signals the next job of the
+// key, and a job that arrived before its RunAt (the delay limit of the external queue) is
+// signaled again at it.
 // Retries are the application's (RunAt), not the external queue's: Receive fails only when it
 // could not reach the database, and only then should the external queue deliver the signal again.
 type PushReceiver struct {
@@ -77,14 +78,15 @@ func (p *PushReceiver) Receive(ctx context.Context, id string) error {
 	}
 	signalCtx, cancel := r.recordContext(ctx)
 	defer cancel()
+	key := j.OrderingKey
 	if s.released {
 		WakeJobs(signalCtx, p.waker, r.opts.Logger, Wake{JobID: j.ID, Type: j.Type, At: s.runAt})
+		key = s.leftKey
+	}
+	if key == "" {
 		return nil
 	}
-	if j.OrderingKey == "" {
-		return nil
-	}
-	next, ok, err := p.finder.NextJob(signalCtx, j.OrderingKey)
+	next, ok, err := p.finder.NextJob(signalCtx, key)
 	if err != nil {
 		// The result is recorded; the sweep signals the next job.
 		r.opts.Logger.WarnContext(ctx, "push receiver: next job of the ordering key not found", slog.String(logJobID, j.ID), slog.Any("error", err))

@@ -43,6 +43,9 @@ type Source interface {
 	// attempt and its LastError to lastErr. An adapter whose delays are limited makes the job
 	// visible at NextVisible(now, runAt, limit) and keeps runAt as the job's RunAt.
 	Release(ctx context.Context, worker string, j Job, attempt int, runAt time.Time, lastErr string) error
+	// ReleaseUnordered is Release that also takes the job out of its ordering key (Result.Unordered),
+	// so that the later jobs of the key no longer wait for it.
+	ReleaseUnordered(ctx context.Context, worker string, j Job, attempt int, runAt time.Time, lastErr string) error
 	// Bury moves the claimed job j to the dead jobs with lastErr, failed at failedAt.
 	Bury(ctx context.Context, worker string, j Job, lastErr string, failedAt time.Time) error
 	// ClaimJob leases the job id to worker until now+lease, like Claim but for one job named
@@ -253,10 +256,12 @@ func (r *PullRunner) runOnce(ctx context.Context, claimed func()) (bool, error) 
 }
 
 // settlement is how runClaimed recorded the result of a claimed job: released to run again at
-// runAt, or settled for good (completed or buried).
+// runAt, or settled for good (completed or buried). leftKey is the ordering key that a released
+// job left (Result.Unordered), whose next job no longer waits for it.
 type settlement struct {
 	released bool
 	runAt    time.Time
+	leftKey  string
 }
 
 // runClaimed runs the job j that this runner claimed at now, with a handler context that ends
@@ -353,6 +358,10 @@ func (r *PullRunner) runClaimed(ctx context.Context, j Job, now, leaseEnd time.T
 		lastErr := errorText(res.Err(), "retried")
 		r.recordAttempt(recordCtx, j, OutcomeRetry, lastErr, now, done)
 		runAt := done.Add(after)
+		if res.IsUnordered() && j.OrderingKey != "" {
+			s := settlement{released: true, runAt: runAt, leftKey: j.OrderingKey}
+			return s, r.src.ReleaseUnordered(recordCtx, r.opts.Worker, j, j.Attempt, runAt, lastErr)
+		}
 		return settlement{released: true, runAt: runAt}, r.src.Release(recordCtx, r.opts.Worker, j, j.Attempt, runAt, lastErr)
 	}
 }
@@ -437,7 +446,7 @@ func (r *PullRunner) recordContext(ctx context.Context) (context.Context, contex
 // call runs h with a context that ends at leaseEnd, the end of the job's lease, turning a panic
 // into a retry after reporting it at the job's type (ADR-0103 §2).
 func (r *PullRunner) call(ctx context.Context, h Handler, j Job, jobType string, leaseEnd time.Time) (res Result) {
-	ctx, cancel := context.WithDeadline(ctx, leaseEnd)
+	ctx, cancel := context.WithDeadline(context.WithValue(ctx, jobIDKey{}, j.ID), leaseEnd)
 	defer cancel()
 	defer func() {
 		if p := recover(); p != nil {

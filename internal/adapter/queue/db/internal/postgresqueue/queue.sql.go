@@ -14,6 +14,25 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const cancelJob = `-- name: CancelJob :one
+DELETE FROM jobs WHERE id = $1 AND (locked_until IS NULL OR locked_until <= $2::timestamptz)
+RETURNING ordering_key
+`
+
+type CancelJobParams struct {
+	ID  string
+	Now time.Time
+}
+
+// CancelJob deletes the job @id unless a worker holds its lease at @now, and returns its ordering
+// key.
+func (q *Queries) CancelJob(ctx context.Context, arg CancelJobParams) (*string, error) {
+	row := q.db.QueryRow(ctx, cancelJob, arg.ID, arg.Now)
+	var ordering_key *string
+	err := row.Scan(&ordering_key)
+	return ordering_key, err
+}
+
 const claimJob = `-- name: ClaimJob :one
 UPDATE jobs AS j
 SET locked_by = $1, locked_until = $2, attempt = j.attempt + 1
@@ -148,22 +167,32 @@ func (q *Queries) CountJobsByState(ctx context.Context, now time.Time) ([]CountJ
 }
 
 const countReadyJobs = `-- name: CountReadyJobs :many
-SELECT type, COUNT(*) AS ready, CAST(MIN(run_at) AS timestamptz) AS oldest_run_at
-FROM jobs
-WHERE run_at <= $1 AND (locked_until IS NULL OR locked_until <= $1)
-GROUP BY type
-ORDER BY type
+SELECT d.type, COUNT(*) FILTER (WHERE NOT d.held) AS ready, COUNT(*) FILTER (WHERE d.held) AS blocked,
+  CAST(COALESCE(MIN(d.run_at) FILTER (WHERE NOT d.held), $1) AS timestamptz) AS oldest_run_at
+FROM (
+  SELECT j.type, j.run_at, EXISTS (
+      SELECT 1 FROM jobs AS k
+      WHERE k.ordering_key = j.ordering_key AND k.id <> j.id
+        AND (k.locked_until > $1 OR k.created_at < j.created_at OR (k.created_at = j.created_at AND k.id < j.id))
+    ) AS held
+  FROM jobs AS j
+  WHERE j.run_at <= $1 AND (j.locked_until IS NULL OR j.locked_until <= $1)
+) AS d
+GROUP BY d.type
+ORDER BY d.type
 `
 
 type CountReadyJobsRow struct {
 	Type        string
 	Ready       int64
+	Blocked     int64
 	OldestRunAt time.Time
 }
 
-// CountReadyJobs counts the due, unleased jobs of each type, with the earliest run_at among
-// them, for the queue gauges of the metrics snapshot (ADR-0055 section 4). It counts the jobs
-// that their ordering key holds back too.
+// CountReadyJobs counts, by type, the due, unleased jobs that a claim at @now could take (ready),
+// with the earliest run_at among them (@now when none is ready), and those that their ordering key
+// holds back as PickJob does (blocked), for the queue gauges of the metrics snapshot (ADR-0055
+// section 4).
 func (q *Queries) CountReadyJobs(ctx context.Context, now time.Time) ([]CountReadyJobsRow, error) {
 	rows, err := q.db.Query(ctx, countReadyJobs, now)
 	if err != nil {
@@ -173,7 +202,12 @@ func (q *Queries) CountReadyJobs(ctx context.Context, now time.Time) ([]CountRea
 	items := []CountReadyJobsRow{}
 	for rows.Next() {
 		var i CountReadyJobsRow
-		if err := rows.Scan(&i.Type, &i.Ready, &i.OldestRunAt); err != nil {
+		if err := rows.Scan(
+			&i.Type,
+			&i.Ready,
+			&i.Blocked,
+			&i.OldestRunAt,
+		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -932,6 +966,39 @@ type ReleaseJobParams struct {
 
 func (q *Queries) ReleaseJob(ctx context.Context, arg ReleaseJobParams) (int64, error) {
 	result, err := q.db.Exec(ctx, releaseJob,
+		arg.NewAttempt,
+		arg.RunAt,
+		arg.LastError,
+		arg.ID,
+		arg.Worker,
+		arg.Attempt,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const releaseJobUnordered = `-- name: ReleaseJobUnordered :execrows
+UPDATE jobs
+SET locked_by = NULL, locked_until = NULL, ordering_key = NULL,
+  attempt = $1, run_at = $2, last_error = $3
+WHERE id = $4 AND locked_by = $5 AND attempt = $6
+`
+
+type ReleaseJobUnorderedParams struct {
+	NewAttempt int32
+	RunAt      time.Time
+	LastError  *string
+	ID         string
+	Worker     *string
+	Attempt    int32
+}
+
+// ReleaseJobUnordered is ReleaseJob that also takes the job out of its ordering key, so that the
+// later jobs of the key no longer wait for it.
+func (q *Queries) ReleaseJobUnordered(ctx context.Context, arg ReleaseJobUnorderedParams) (int64, error) {
+	result, err := q.db.Exec(ctx, releaseJobUnordered,
 		arg.NewAttempt,
 		arg.RunAt,
 		arg.LastError,
