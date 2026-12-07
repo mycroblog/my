@@ -15,13 +15,15 @@ import (
 	"time"
 
 	"github.com/mycroblog/my/internal/app/kernel"
+	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/domain/federation"
 )
 
 // The fetch rules of ADR-0006 §12.
 const (
 	// FetchFailureTTL is how long a failed fetch of a URI is remembered, so that the URI is not
-	// fetched again in the meantime.
+	// fetched again in the meantime, except by the retries of the job that failed to fetch it
+	// (queue.RunningJobID): they fetch it again, and forget the failure when the fetch succeeds.
 	FetchFailureTTL = time.Hour
 	// FetchFailureNamespace is the KeyValueStore namespace of that memory, keyed by the SHA-256
 	// of the URI.
@@ -48,6 +50,18 @@ var (
 	// suspended (federation.md §1).
 	ErrFetchRefused = errors.New("federation: fetching from this server is refused")
 )
+
+// FetchError is the error of a fetch that failed: the URI it fetched, and why. Its message is
+// that of Err.
+type FetchError struct {
+	URI federation.IRI
+	Err error
+}
+
+func (e *FetchError) Error() string { return e.Err.Error() }
+
+// Unwrap returns Err.
+func (e *FetchError) Unwrap() error { return e.Err }
 
 // FetcherDeps are the ports and settings a Fetcher uses.
 type FetcherDeps struct {
@@ -85,7 +99,7 @@ type Fetched struct {
 }
 
 // Fetch fetches the document with the IRI uri (its fragment is ignored) to take it in: a post, a
-// thread, a collection. It fails with an error wrapping ErrFetchGone, ErrFetchNotFound,
+// thread, a collection. It fails with a *FetchError wrapping ErrFetchGone, ErrFetchNotFound,
 // ErrFetchFailed, ErrFetchUnavailable, or ErrFetchRefused; other errors come from the stores. A
 // fetch that the federation mode does not make (ingest, ADR-0006) fails with ErrFetchRefused and
 // ErrFederationRestricted.
@@ -103,8 +117,23 @@ func (f *Fetcher) FetchActor(ctx context.Context, uri string) (*Fetched, error) 
 func (f *Fetcher) fetch(ctx context.Context, uri string, flow federation.Flow) (*Fetched, error) {
 	target, err := fetchTarget(uri)
 	if err != nil {
-		return nil, fmt.Errorf("%w: %w", ErrFetchNotFound, err)
+		return nil, &FetchError{URI: federation.IRI(uri), Err: fmt.Errorf("%w: %w", ErrFetchNotFound, err)}
 	}
+	got, err := f.fetchTarget(ctx, target, flow)
+	if err != nil && fetchKind(err) {
+		return nil, &FetchError{URI: target, Err: err}
+	}
+	return got, err
+}
+
+// fetchKind reports whether err is one of the fetch errors, not an error of the stores.
+func fetchKind(err error) bool {
+	return errors.Is(err, ErrFetchGone) || errors.Is(err, ErrFetchNotFound) || errors.Is(err, ErrFetchFailed) ||
+		errors.Is(err, ErrFetchUnavailable) || errors.Is(err, ErrFetchRefused)
+}
+
+// fetchTarget is fetch of the canonical IRI target.
+func (f *Fetcher) fetchTarget(ctx context.Context, target federation.IRI, flow federation.Flow) (*Fetched, error) {
 	switch ok, err := modeAllows(ctx, f.d.Modes, flow); {
 	case err != nil:
 		return nil, err
@@ -114,9 +143,15 @@ func (f *Fetcher) fetch(ctx context.Context, uri string, flow federation.Flow) (
 	if err := f.check(ctx, target); err != nil {
 		return nil, err
 	}
-	memory := failureKey(target)
+	memory, job := failureKey(target), queue.RunningJobID(ctx)
+	// ownFailure is a failure that this job remembered: its retry fetches again.
+	ownFailure := false
 	if v, err := f.d.KV.Get(ctx, FetchFailureNamespace, memory); err == nil {
-		return nil, fmt.Errorf("%s fetched recently: %w", target, rememberedFailure(string(v)))
+		kind, by := rememberedBy(string(v))
+		if job == "" || by != job {
+			return nil, fmt.Errorf("%s fetched recently: %w", target, rememberedFailure(kind))
+		}
+		ownFailure = true
 	} else if !errors.Is(err, kernel.ErrKeyNotFound) {
 		return nil, fmt.Errorf("read fetch failure memory: %w", err)
 	}
@@ -131,11 +166,17 @@ func (f *Fetcher) fetch(ctx context.Context, uri string, flow federation.Flow) (
 	}
 	if err != nil {
 		if kind := failureKind(err); kind != "" && ctx.Err() == nil {
-			if serr := f.d.KV.Set(ctx, FetchFailureNamespace, memory, []byte(kind), FetchFailureTTL); serr != nil {
+			if serr := f.d.KV.Set(ctx, FetchFailureNamespace, memory, []byte(remembered(kind, job)), FetchFailureTTL); serr != nil {
 				return nil, errors.Join(err, fmt.Errorf("write fetch failure memory: %w", serr))
 			}
 		}
 		return nil, err
+	}
+	if ownFailure {
+		// The other jobs that the failure held back fetch the URI again too.
+		if derr := f.d.KV.Delete(ctx, FetchFailureNamespace, memory); derr != nil && !errors.Is(derr, kernel.ErrKeyNotFound) {
+			return nil, fmt.Errorf("forget fetch failure memory: %w", derr)
+		}
 	}
 	return got, nil
 }
@@ -307,6 +348,20 @@ func failureKind(err error) string {
 		return "failed"
 	}
 	return ""
+}
+
+// remembered is the value of the memory of a failure of kind that job ("" outside a job) had.
+func remembered(kind, job string) string {
+	if job == "" {
+		return kind
+	}
+	return kind + " " + job
+}
+
+// rememberedBy returns the kind and the job of a remembered value.
+func rememberedBy(v string) (kind, job string) {
+	kind, job, _ = strings.Cut(v, " ")
+	return kind, job
 }
 
 func rememberedFailure(kind string) error {

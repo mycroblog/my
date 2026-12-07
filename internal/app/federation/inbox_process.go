@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	"github.com/mycroblog/my/internal/app/kernel"
@@ -29,6 +30,11 @@ var (
 	// ErrUnprocessable reports an activity that can never be processed although it should be,
 	// such as one whose document cannot be normalized. The job fails and stays as a dead job.
 	ErrUnprocessable = errors.New("federation: the activity cannot be processed")
+	// ErrThirdPartyUnavailable reports an activity whose processing waits for a document of a
+	// server other than its actor's that could not be fetched for now (ErrFetchFailed or
+	// ErrFetchUnavailable): its job is retried outside the actor's ordering key, so that the
+	// actor's later activities do not wait for that server.
+	ErrThirdPartyUnavailable = errors.New("federation: a document of another server could not be fetched")
 )
 
 // InboxActivity is a received activity as its InboxHandler gets it: the
@@ -272,7 +278,10 @@ func (p *InboxProcessor) RegisterJobs(h *queue.JobHandlerRegistry) {
 }
 
 // HandleJob is the queue.Handler of JobInbox: Done when the activity is processed or has
-// nothing to do, Fail when it can never be processed, and Retry otherwise.
+// nothing to do, Fail when it can never be processed, and Retry otherwise; a Retry for
+// ErrThirdPartyUnavailable takes the job out of the actor's ordering key (queue.Result.Unordered).
+// The handlers do not rely on the order of an actor's activities (ADR-0006 §9): an Undo or a
+// Delete that runs first leaves the tombstone that drops the activity when it runs again.
 func (p *InboxProcessor) HandleJob(ctx context.Context, j queue.Job) queue.Result {
 	var payload inboxPayload
 	if err := json.Unmarshal(j.Payload, &payload); err != nil || payload.ActivityURI == "" || !payload.Trust.Valid() {
@@ -284,6 +293,8 @@ func (p *InboxProcessor) HandleJob(ctx context.Context, j queue.Job) queue.Resul
 		return queue.Done()
 	case errors.Is(err, ErrUnprocessable):
 		return queue.Fail(err)
+	case errors.Is(err, ErrThirdPartyUnavailable):
+		return queue.Retry(0, err).Unordered()
 	}
 	return queue.Retry(0, err)
 }
@@ -296,7 +307,9 @@ func (p *InboxProcessor) Process(ctx context.Context, activityURI federation.IRI
 }
 
 // ProcessRelayed is Process of an activity that the accepted relay relayID brought in ("" for
-// none): before anything is fetched for it, the relay's gate admits or drops it (ADR-0006).
+// none): before anything is fetched for it, the relay's gate admits or drops it (ADR-0006). An
+// error that waits for a document of another server than the actor's also wraps
+// ErrThirdPartyUnavailable.
 func (p *InboxProcessor) ProcessRelayed(ctx context.Context, activityURI federation.IRI, trust federation.Trust, relayID string) (InboxOutcome, error) {
 	ctx = kernel.WithConcurrentReads(ctx, p.d.Reads)
 	received, document, err := p.d.Repository.FindReceivedWithDocument(ctx, activityURI)
@@ -306,6 +319,28 @@ func (p *InboxProcessor) ProcessRelayed(ctx context.Context, activityURI federat
 		return "", err
 	}
 	received.Trust = trust
+	outcome, err := p.process(ctx, received, document, relayID)
+	if thirdPartyUnavailable(err, received.ActorURI) {
+		err = fmt.Errorf("%w: %w", ErrThirdPartyUnavailable, err)
+	}
+	return outcome, err
+}
+
+// thirdPartyUnavailable reports whether err is a temporary failure to fetch a document of a
+// server other than the one of actor.
+func thirdPartyUnavailable(err error, actor federation.IRI) bool {
+	var fe *FetchError
+	if err == nil || !errors.As(err, &fe) {
+		return false
+	}
+	temporary := errors.Is(fe.Err, ErrFetchFailed) || errors.Is(fe.Err, ErrFetchUnavailable)
+	host := fe.URI.Host()
+	return temporary && host != "" && !strings.EqualFold(host, actor.Host())
+}
+
+// process is ProcessRelayed of the received activity with its document.
+func (p *InboxProcessor) process(ctx context.Context, received federation.ReceivedActivity, document []byte, relayID string) (InboxOutcome, error) {
+	activityURI, trust := received.ActivityURI, received.Trust
 
 	// 1. The document, normalized.
 	doc, err := Normalize(document, p.d.Clock.Now())
