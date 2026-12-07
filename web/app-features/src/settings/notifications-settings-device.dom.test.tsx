@@ -15,7 +15,7 @@ import { rememberPushPromptClosed, usePushPromptClosed } from "@my/app-data";
 import { memberNotificationRows, type FakeOptions } from "@my/e2e/fake";
 import { renderHook, screen, waitFor } from "@testing-library/react";
 import { changeSitePermission, type PushBrowser } from "../test/browser";
-import { fakeData } from "../test/feature";
+import { fakeData, later } from "../test/feature";
 import {
   cell,
   columnsOf,
@@ -32,6 +32,7 @@ import {
   type Device,
   type Drawn,
 } from "../test/notification-settings";
+import { atRest } from "../test/security";
 
 const push = "Push notifications";
 const sound = "Notification sound";
@@ -102,6 +103,36 @@ describe("Web Push on this device", () => {
     // Every kind is on: the first row of each table says so.
     expect(stateOf(cell(people, "All", "Push"))).toBe("on");
     expect(stateOf(cell(server, "All", "Push"))).toBe("on");
+  });
+
+  test("the subscription is read once a session: the entry opened again later reads it no more, and turning Web Push on keeps the server's answer without a read", async () => {
+    const drawn = await withPush(sends);
+    const reads = () => drawn.requests.filter((request) => request === "GET /push/subscription");
+    /** The entry opened again, past the 30 s in which a read stays fresh. */
+    const openedAgain = async () => {
+      later(drawn.data);
+      const user = await drawnOn(drawn);
+      await screen.findAllByRole("table");
+      await atRest(drawn);
+      return user;
+    };
+    expect(reads()).toHaveLength(1);
+
+    const user = await openedAgain();
+    expect(reads()).toHaveLength(1);
+
+    const sent = drawn.fake.script("PUT /push/subscription");
+    await user.click(toggle(push));
+    await sent.served();
+    await waitFor(() => {
+      expect(columnsOf(people)).toContain("Push");
+    });
+    await atRest(drawn);
+    await openedAgain();
+
+    expect(toggle(push).checked).toBe(true);
+    expect(columnsOf(people)).toContain("Push");
+    expect(reads()).toHaveLength(1);
   });
 
   test("where the site's notifications were allowed before, it subscribes without asking again", async () => {
