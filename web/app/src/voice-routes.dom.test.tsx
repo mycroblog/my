@@ -122,6 +122,25 @@ test("Show more asks for the list's next page by its cursor", async () => {
   expect(asked.url.searchParams.get("cursor")).toBe("next-rooms");
 });
 
+test("a room that comes again on the next page, its place moved by who joined, is listed once, where it first came", async () => {
+  const on = fakeApp();
+  const order = await listedBy(on.fake);
+  on.fake.script("GET /voice/rooms", { times: 1, change: (page) => ({ ...page, next_cursor: "next-rooms" }) });
+  const app = await renderApp("/voice", { on });
+  // The next page holds the same rooms in the reverse order, as the participants moved them while the reader read.
+  const next = app.fake.script("GET /voice/rooms", {
+    times: 1,
+    change: (page) => ({ ...page, items: [...page.items].reverse(), next_cursor: "" }),
+  });
+  await app.user.click(main().getByRole("button", { name: "Show more" }));
+  await next.served();
+  await waitFor(() => {
+    if (main().queryAllByRole("button", { name: "Show more" }).length > 0)
+      throw new Error("test: the list still offers Show more");
+  });
+  expect(roomsIn(main().getByRole("list", { name: "Rooms open now" }))).toEqual(order);
+});
+
 test("before joining, the room shows its speakers and listeners, a participant the reader blocks marked, and that joining lists the reader", async () => {
   await atRoom((fake) => fake.voice.roomId(0));
   expect(main().getByRole("heading", { level: 1 }).textContent).toBe("Morning coffee chat");
