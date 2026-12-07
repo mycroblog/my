@@ -82,13 +82,13 @@ func (h requestIDHandler) WithGroup(name string) slog.Handler {
 	return requestIDHandler{h.Handler.WithGroup(name)}
 }
 
-// clientGoneHandler writes the ERROR lines of an HTTP request whose client has left at INFO: the
-// request's context was canceled, so its error is most likely only that, and nothing here needs
-// the operator (see clientGone for the error reports). The other records pass unchanged.
+// clientGoneHandler writes the WARN and ERROR lines of an HTTP request whose client has left at
+// INFO: the request's context was canceled, so its error is most likely only that, and nothing here
+// needs the operator (see clientGone for the error reports). The other records pass unchanged.
 type clientGoneHandler struct{ slog.Handler }
 
 func (h clientGoneHandler) Handle(ctx context.Context, r slog.Record) error {
-	if r.Level == slog.LevelError && clientLeft(ctx) {
+	if r.Level >= slog.LevelWarn && r.Level <= slog.LevelError && clientLeft(ctx) {
 		r.Level = slog.LevelInfo
 		if !h.Enabled(ctx, r.Level) {
 			return nil

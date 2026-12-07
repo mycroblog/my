@@ -90,7 +90,7 @@ The server reports the errors that need the operator's attention as one `error r
 
 4xx responses, job retries, the maintenance mode, failed readiness checks, requests whose client went away, and failures caused by other servers are not reported; the metrics and the other log lines cover them.
 
-When a request's client goes away, the server's other error lines for that request are written at `INFO` instead of `ERROR`, since most of them only say that the request was canceled.
+When a request's client goes away, the server's other error lines for that request are written at `INFO` instead of `WARN` or `ERROR`, since most of them only say that the request was canceled.
 
 The line is in the form Google Cloud Error Reporting reads: on Cloud Run, the reports appear in Error Reporting grouped as errors without any setup. On other platforms it is a plain JSON line:
 

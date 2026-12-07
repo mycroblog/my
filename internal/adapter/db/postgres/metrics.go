@@ -13,11 +13,12 @@ import (
 // PoolName is the db.client.connection.pool.name of the pool of DB.
 const PoolName = "postgres"
 
-// RegisterMetrics reports the connection pool on m from pgxpool's statistics (ADR-0055 §10).
+// RegisterMetrics reports the connection pool on m from pgxpool's statistics (ADR-0055 §10), and its
+// timeouts from the acquisitions that the acquire timeout ended (connections.timeouts).
 func (d *DB) RegisterMetrics(m kernel.Meter) {
 	sysmetrics.RegisterPool(m, PoolName, func() sysmetrics.PoolStats {
 		s := d.pool.Stat()
-		timeouts := s.CanceledAcquireCount()
+		timeouts := d.conns.timeouts.Load()
 		return sysmetrics.PoolStats{
 			Idle: int64(s.IdleConns()), Used: int64(s.AcquiredConns()), Max: int64(s.MaxConns()),
 			Waits: s.EmptyAcquireCount(), WaitTime: s.EmptyAcquireWaitTime(), Timeouts: &timeouts,

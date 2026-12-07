@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/jackc/pgx/v5"
@@ -23,6 +24,9 @@ type connections struct {
 	pool *pgxpool.Pool
 	// wait is the bound, set once before the pool is used; 0 means none.
 	wait time.Duration
+	// timeouts counts the acquisitions that the bound ended: pgx counts those with the ones whose
+	// caller gave up (CanceledAcquireCount), which are not the database's doing.
+	timeouts atomic.Int64
 }
 
 // acquire returns a connection of the pool. It fails with an error wrapping kernel.ErrDatabaseBusy
@@ -39,6 +43,7 @@ func (c *connections) acquire(ctx context.Context) (*pgxpool.Conn, error) {
 	}
 	// The caller's own deadline or cancellation is not a busy database.
 	if ctx.Err() == nil && errors.Is(context.Cause(waiting), kernel.ErrDatabaseBusy) {
+		c.timeouts.Add(1)
 		kernel.NoteDatabaseBusy(ctx)
 		return nil, fmt.Errorf("postgres: waited %s: %w", c.wait, kernel.ErrDatabaseBusy)
 	}

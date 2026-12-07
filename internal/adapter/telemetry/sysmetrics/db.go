@@ -41,7 +41,7 @@ var (
 	}
 	DBConnectionTimeouts = kernel.Instrument{
 		Name: "db.client.connection.timeouts", Unit: "{timeout}",
-		Description: "Acquisitions of a connection of the database pool that ended before getting one, since it opened.",
+		Description: "Acquisitions of a connection of the database pool that its wait bound ended before getting one, since it opened; not those whose caller gave up.",
 		LabelKeys:   []string{LabelPoolName},
 	}
 )
@@ -54,7 +54,8 @@ type PoolStats struct {
 	// Waits and WaitTime are the acquisitions that waited and the time they waited.
 	Waits    int64
 	WaitTime time.Duration
-	// Timeouts are the acquisitions that gave up; nil when the pool does not count them.
+	// Timeouts are the acquisitions that the pool's wait bound ended, not those whose caller gave
+	// up; nil when the pool does not count them.
 	Timeouts *int64
 }
 

@@ -345,7 +345,7 @@ func TestAccessLogMetricLabels(t *testing.T) {
 }
 
 // TestClientThatLeftIsNotAServerError checks that a request whose client has left writes neither
-// an ERROR line nor a 5xx in the access log, and that a panic and a client that stayed still do.
+// a WARN or ERROR line nor a 5xx in the access log, and that a panic and a client that stayed still do.
 func TestClientThatLeftIsNotAServerError(t *testing.T) {
 	t.Parallel()
 	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true), "MY_ROLE": "web"})
@@ -354,6 +354,7 @@ func TestClientThatLeftIsNotAServerError(t *testing.T) {
 	// before the server read its request would leave nothing in the log.
 	started := make(chan struct{}, 1)
 	fail := func(w http.ResponseWriter, r *http.Request) {
+		logger.WarnContext(r.Context(), "handler warned", slog.String("url.path", r.URL.Path))
 		logger.ErrorContext(r.Context(), "handler failed", slog.String("url.path", r.URL.Path))
 		w.WriteHeader(http.StatusInternalServerError)
 	}
@@ -423,7 +424,9 @@ func TestClientThatLeftIsNotAServerError(t *testing.T) {
 	// The server finishes the requests of the clients that left on its own.
 	testkit.Eventually(t, 10*time.Second, func() bool { return accessLines() >= 3 })
 	want := map[line]bool{
+		{msg: "handler warned", path: "/left", severity: "INFO"}:                  false,
 		{msg: "handler failed", path: "/left", severity: "INFO"}:                  false,
+		{msg: "handler warned", path: "/stayed", severity: "WARNING"}:             false,
 		{msg: "http request", path: "/left", severity: "INFO", status: 499}:       false,
 		{msg: "http request", path: "/left-panic", severity: "INFO", status: 500}: false,
 		{msg: "handler failed", path: "/stayed", severity: "ERROR"}:               false,

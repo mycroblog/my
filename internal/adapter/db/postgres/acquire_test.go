@@ -9,8 +9,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mycroblog/my/internal/adapter/telemetry/sysmetrics"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
+	"github.com/mycroblog/my/pkg/testkit"
 	"github.com/mycroblog/my/pkg/testkit/pgtest"
 	"github.com/mycroblog/my/schema"
 )
@@ -112,6 +114,43 @@ func TestAcquireTimeoutTellsTheCallersDeadlineApart(t *testing.T) {
 	}
 	if busy() {
 		t.Error("the context was noted as busy")
+	}
+}
+
+// The pool's timeouts are the waits that the bound ended, not those whose caller gave up first: a
+// client that leaves while its request waits is not a busy database.
+func TestAcquireTimeoutsCountOnlyTheBound(t *testing.T) {
+	db := newBoundedDB(t, 100*time.Millisecond)
+	m := testkit.NewMeter()
+	db.RegisterMetrics(m)
+	timeouts := func() float64 {
+		t.Helper()
+		if err := m.Collect(t.Context()); err != nil {
+			t.Fatal(err)
+		}
+		return m.Sum(sysmetrics.DBConnectionTimeouts.Name, nil)
+	}
+	release := holdConnection(t, db)
+	defer release()
+
+	cancelled, cancel := context.WithCancel(t.Context())
+	time.AfterFunc(20*time.Millisecond, cancel)
+	if _, err := db.Exec(cancelled, "SELECT 1"); !errors.Is(err, context.Canceled) {
+		t.Fatalf("cancelled wait: err = %v, want context.Canceled", err)
+	}
+	deadline, stop := context.WithTimeout(t.Context(), 20*time.Millisecond)
+	defer stop()
+	if _, err := db.Exec(deadline, "SELECT 1"); !errors.Is(err, context.DeadlineExceeded) {
+		t.Fatalf("caller's deadline: err = %v, want context.DeadlineExceeded", err)
+	}
+	if got := timeouts(); got != 0 {
+		t.Errorf("timeouts after the callers gave up = %v, want 0", got)
+	}
+	if _, err := db.Exec(t.Context(), "SELECT 1"); !errors.Is(err, kernel.ErrDatabaseBusy) {
+		t.Fatalf("bounded wait: err = %v, want ErrDatabaseBusy", err)
+	}
+	if got := timeouts(); got != 1 {
+		t.Errorf("timeouts after the bound ended a wait = %v, want 1", got)
 	}
 }
 
