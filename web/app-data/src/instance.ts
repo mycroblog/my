@@ -5,9 +5,9 @@
 // the device from the last answer, since the shell needs it most when the server does not answer (ADR-0088 §20).
 import type { components } from "@mycroblog/mykit";
 import { readDeviceValue, writeDeviceValue } from "@my/platform";
-import { useIsMutating, useQuery } from "@tanstack/react-query";
-import { useEffect, useSyncExternalStore } from "react";
-import type { AppData } from "./app-data";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { writesInFlight, type AppData } from "./app-data";
 import { useAppData } from "./provider";
 import { unwatchedServer, type ServerState } from "./server";
 
@@ -94,7 +94,9 @@ export function useServerActions(): { dismissUpdate: () => void; check: () => Pr
 
 /** Whether a write of the app is on its way to the server (ADR-0028 §13: no reload meanwhile). */
 export function useWritesInFlight(): boolean {
-  return useIsMutating() > 0;
+  const data = useAppData();
+  const writes = useMemo(() => writesInFlight(data), [data]);
+  return useSyncExternalStore(writes.subscribe, writes.any, writes.any);
 }
 
 const noSubscription = () => () => undefined;
