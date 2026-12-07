@@ -111,6 +111,26 @@
     "defaultMessage": "Añadir imágenes",
     "description": "The tool of the composer's row that opens the file picker to attach images (or a video or an audio file)."
   },
+  "compose.drop": {
+    "defaultMessage": "Suelta para adjuntar",
+    "description": "Shown over the composer while files are dragged over it and dropping them attaches them (as compose.attach does); also what a drag state says to assistive technology."
+  },
+  "compose.drop.poll": {
+    "defaultMessage": "Una publicación con encuesta no puede llevar archivos adjuntos. Quita la encuesta para adjuntarlos.",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post has a poll, so a drop attaches nothing. Remove the poll is the tool compose.poll.off."
+  },
+  "compose.drop.full": {
+    "defaultMessage": "{max, plural, one {Una publicación puede adjuntar como máximo # archivo. Quítalo para adjuntar otro.} other {Una publicación puede adjuntar como máximo # archivos. Quita uno para adjuntar otro.}}",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post already has as many files as it can attach, so a drop attaches nothing. max is that number."
+  },
+  "compose.drop.sending": {
+    "defaultMessage": "No se pueden adjuntar archivos mientras se envía la publicación.",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it as the post is being sent (posted, saved or scheduled), so a drop attaches nothing."
+  },
+  "compose.drop.skipped": {
+    "defaultMessage": "{count, plural, one {No se adjuntó # archivo.} other {No se adjuntaron # archivos.}} {max, plural, one {Una publicación solo puede adjuntar imágenes, video y audio, como máximo # archivo.} other {Una publicación solo puede adjuntar imágenes, video y audio, como máximo # archivos.}}",
+    "description": "Said in the composer's form error after files dropped on the composer or pasted in its text left some out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
+  },
   "compose.poll.on": {
     "defaultMessage": "Añadir una encuesta",
     "description": "The tool of the composer's row that adds a poll to the post."
