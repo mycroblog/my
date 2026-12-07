@@ -23,7 +23,8 @@ import (
 // the file's state; the variants of the ready files, also read in the writing transaction; the
 // focus and description; the attachments that keep a file from deletion, the unattached uploads
 // and the uploads of an owner; the results replaced before a time and the uploads to reprocess;
-// remote media inserted once per owner and URL; the remote media cache with its expiry, accesses,
+// remote media inserted once per owner and URL, with their posters and the probe of an image without
+// a blurhash; the remote media cache with its expiry, accesses,
 // size, deletion of the copy that was read, and LockRemoteMediaCache, which lets one of two
 // refreshes of a URL replace a copy (ADR-0153 §5); the blob deletions due; and the bytes that the
 // local uploads keep. The media use cases on top of it are MediaFlows, which
@@ -40,6 +41,7 @@ func MediaRepositoryContract(t *testing.T, newHarness MediaFactory) {
 		{"DeletesOnlyUnattachedMedia", mediaRepoUnattached},
 		{"ListsResultsToPurgeAndUploadsToReprocess", mediaRepoReprocessing},
 		{"InsertsRemoteMediaOnce", mediaRepoRemote},
+		{"SetsTheProbeOfRemoteImagesOnce", mediaRepoRemoteProbe},
 		{"KeepsTheRemoteMediaCache", mediaRepoCache},
 		{"LetsOneRefreshReplaceACopy", mediaRepoCacheLock},
 		{"ListsTheBlobDeletionsDue", mediaRepoBlobDeletions},
