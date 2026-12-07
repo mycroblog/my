@@ -11,7 +11,7 @@
 // the page close (a tab the reader opened) says so in place of the line, and Close window goes.
 
 import type { Instance } from "@my/app-data";
-import { parseIntent } from "@my/app-features";
+import { formatParts, parseIntent } from "@my/app-features";
 import { Button, CaptionLine, FormActions, FormHead, FormPage, FormText, ServerMark, Stack } from "@my/design-system";
 import { useEffect, useState, type ReactNode } from "react";
 import { useStrings } from "../locale";
@@ -67,9 +67,6 @@ type Action = {
 /** The line under the heading: quiet, at the body's size when it is what the reader must do, or busy. */
 type Line = { readonly text: ReactNode; readonly as: "quiet" | "body" | "busy" };
 
-/** The character standing for the account's handle in its sentence, which React draws apart. */
-const slot = "\u{E000}";
-
 /** How an account the reader gave shows: a handle with its `@`, a URL as it is. */
 const shownAccount = (account: string) => (/^https?:/iu.test(account) ? account : `@${account}`);
 
@@ -121,20 +118,16 @@ function says(t: T, state: ShareState, actions: ShareActions): { title: string; 
         line: { text: t("app.intent_follow_looking_up", { account: shownAccount(state.account) }), as: "busy" },
         buttons: [home("quiet")],
       };
-    case "account-not-found": {
-      // The handle apart from the sentence around it, whole and in its own direction.
-      const [before = "", after = ""] = t("app.intent_account_not_found_why", { account: slot }).split(slot);
+    case "account-not-found":
       return {
         title: t("app.intent_account_not_found"),
+        // The handle apart from the sentence around it, whole and in its own direction.
         line: {
-          text: (
-            <>
-              {before}
-              <strong>
-                <bdi>{shownAccount(state.account)}</bdi>
-              </strong>
-              {after}
-            </>
+          text: formatParts(
+            t,
+            "app.intent_account_not_found_why",
+            {},
+            { account: <bdi>{shownAccount(state.account)}</bdi> },
           ),
           as: "quiet",
         },
@@ -145,7 +138,6 @@ function says(t: T, state: ShareState, actions: ShareActions): { title: string; 
           home("secondary"),
         ],
       };
-    }
   }
 }
 
