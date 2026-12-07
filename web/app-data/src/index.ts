@@ -529,6 +529,7 @@ export {
   useComposeSettings,
   useComposeWrites,
   useStatus,
+  useStatusAt,
   type Audience,
   type ComposeSettings,
   type ComposeWrites,

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // What the post composer reads and writes (ADR-0028 §6, §7, ADR-0156): the settings a new post starts from, the post
-// replied to or quoted, the media uploads, the drafts kept on the server (drafts.ts) and their schedules, and the post
-// itself (or a draft published), or the edit of one. A posted status goes
+// replied to or quoted (by its ID, or looked up by its URL), the media uploads, the drafts kept on the server
+// (drafts.ts) and their schedules, and the post itself (or a draft published), or the edit of one. A posted status goes
 // into the cache at once: at the top of the home timeline, and one more reply on the post it replies to, shown in its
 // cached threads. The write is a plain request with the composer's Idempotency-Key (no outbox yet, #2892): a failure
 // rejects with mykit's ProblemError or NetworkError, and the composer keeps what was written to send again with the
@@ -174,6 +174,23 @@ export function useStatus(id: string | undefined): {
     error: query.error,
     refetch: () => void query.refetch(),
   };
+}
+
+/**
+ * The status whose URL or ActivityPub id is `uri`, looked up among those this server knows or fetched from its server
+ * (`GET /statuses/lookup`), as it shows; undefined without a `uri` or while it is looked up. `failed` is true once it
+ * cannot be had: none at that address or one the reader may not see (404), a refusal (403), the limit of fetches
+ * (429), or no answer. It is not asked again by itself.
+ */
+export function useStatusAt(uri: string | undefined): { status: Status | undefined; failed: boolean } {
+  const data = useAppData();
+  const show = useShadow();
+  const query = useQuery({
+    ...data.queries.queryOptions("get", "/statuses/lookup", { params: { query: { uri: uri ?? "" } } }),
+    enabled: uri !== undefined,
+    retry: false,
+  });
+  return { status: query.data && show(query.data), failed: query.isError };
 }
 
 /**

@@ -66,6 +66,7 @@ import {
 import { ConfirmDialog, ModalPresence, UndoNotice, useLocale } from "@my/design-system";
 import { copyText, shareLink } from "@my/platform";
 import { createContext, use, useEffect, useState, type ReactNode } from "react";
+import type { Handed } from "./compose/model";
 import { rememberReaction, usePickerData } from "./emoji/picker";
 import { emojiStrings } from "./emoji/strings";
 import { stringsIn } from "./locale";
@@ -78,9 +79,11 @@ const noticeMs = 6000;
  * What the composer opens for: a reply to the post, a quote of it, an edit of the reader's post, or a new post written
  * again from the reader's post just deleted (a redraft), the last two with what the post held; or a draft of the
  * reader's on the server (a notification of its failed schedule); or a new post on the board of an event, named by its
- * title. A reply to a post of a board, and a redraft of one, name the board's event (`board`): they go to the board.
+ * title; or a post handed from outside (the share page), filled, whose opener hears how the composer was left. A reply
+ * to a post of a board, and a redraft of one, name the board's event (`board`): they go to the board.
  */
 export type ComposeRequest =
+  | Handed
   | { kind: "reply"; id: string; board?: string | undefined }
   | { kind: "quote" | "draft"; id: string }
   | { kind: "edit"; id: string; source: PostSource }

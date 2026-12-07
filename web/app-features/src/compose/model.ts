@@ -40,15 +40,39 @@ export type Target =
   | { kind: "redraft"; id: string; source: PostSource; board?: string | undefined }
   | { kind: "board"; event: string; title: string };
 
-/**
- * What the app opens the composer for: a target, or a draft of the reader's on the server (ADR-0156), continued from
- * any device; `schedule` opens it with its time's form open.
- */
-export type Opening = Target | { kind: "draft"; id: string; schedule?: boolean | undefined };
+/** What a post handed to the composer from outside (the share page) is written with already: its text and audience. */
+export type Fill = { readonly text: string; readonly visibility?: Visibility | undefined };
 
-/** A target as one string, by which a draft left for it is found again. */
-export const targetKey = (target: Opening) =>
-  target.kind === "new" ? "new" : target.kind === "board" ? `board:${target.event}` : `${target.kind}:${target.id}`;
+/** How the composer was left: the post sent, kept on the server (scheduled or saved as a draft), or closed unsent. */
+export type Left = "posted" | "kept" | "closed";
+
+/**
+ * A new post, a reply or a quote the app opens from outside (the share page): written with `fill`, which wins over a
+ * draft kept for the target, and telling `onLeft` how the composer was left. Without `fill` (its Undo) it opens as
+ * its target does.
+ */
+export type Handed = {
+  kind: "handed";
+  target: { kind: "new" } | { kind: "reply"; id: string } | { kind: "quote"; id: string };
+  fill?: Fill | undefined;
+  onLeft?: ((left: Left) => void) | undefined;
+};
+
+/**
+ * What the app opens the composer for: a target, a post handed from outside, or a draft of the reader's on the server
+ * (ADR-0156), continued from any device; `schedule` opens it with its time's form open.
+ */
+export type Opening = Target | Handed | { kind: "draft"; id: string; schedule?: boolean | undefined };
+
+/** A target as one string, by which a draft left for it is found again; a handed post's is its target's. */
+export const targetKey = (target: Opening): string =>
+  target.kind === "handed"
+    ? targetKey(target.target)
+    : target.kind === "new"
+      ? "new"
+      : target.kind === "board"
+        ? `board:${target.event}`
+        : `${target.kind}:${target.id}`;
 
 /**
  * The event whose board the post of `target` goes to: a new post on a board, or a reply to or a redraft of one of its
@@ -110,6 +134,8 @@ export type Draft = {
   readonly language: string;
   readonly attachments: readonly Attachment[];
   readonly poll?: PollDraft | undefined;
+  /** What it was handed with from outside (the share page): a reply's mentions go before that text while it stands. */
+  readonly fill?: Fill | undefined;
   /** The reader took the quoted post out: it is a new post. */
   readonly quoteRemoved?: boolean | undefined;
   /** The draft on the server it was saved as, to save over or delete. */
@@ -202,6 +228,12 @@ export function emptyDraft(target: Target, settings: ComposeSettings, key: strin
   };
 }
 
+/** The draft a handed post opens with: its target's, written with `fill`, its audience the one given if any. */
+export function filledDraft(target: Handed["target"], fill: Fill, settings: ComposeSettings, key: string): Draft {
+  const d = emptyDraft(target, settings, key);
+  return { ...d, text: fill.text, visibility: fill.visibility ?? d.visibility, fill };
+}
+
 /** Who may reply, boost and quote, as the server keeps it (`kept`, its kinds), the reader's defaults for the others. */
 export function keptPolicy(kept: ServerDraft["interaction_policy"], settings: ComposeSettings): Draft["policy"] {
   const rule = (k: Interaction) => {
@@ -272,20 +304,30 @@ export function fromServer(
 /** The handle a status's author is mentioned by: `@user` here, `@user@domain` elsewhere. */
 const mention = (acct: string) => `@${acct}`;
 
+/** The narrower of two audiences. */
+const narrower = (a: Visibility, b: Visibility) => (visibilities.indexOf(a) >= visibilities.indexOf(b) ? a : b);
+
 /**
  * What a draft takes from the post it answers once that is read: a reply mentions its author and the accounts it
- * mentions (but the reader), and keeps a followers-only or direct post's audience; a quote of a remote post leaves
- * an audience that may not quote it for one that may. Nothing changes when the reader has written already.
+ * mentions (but the reader), before the text it was handed with if any, and keeps a followers-only or direct post's
+ * audience (a handed audience only narrows, never widens); a quote of a remote post leaves an audience that may not
+ * quote it for one that may. Nothing changes when the reader has written already.
  */
 export function answering(draft: Draft, status: Status, viewer: ComposeSettings["viewer"]): Draft {
   const shown = status.boost ?? status;
-  if (draft.target.kind === "reply" && draft.text === "" && draft.mentions === undefined) {
+  const handed = draft.fill?.text ?? "";
+  if (draft.target.kind === "reply" && draft.text === handed && draft.mentions === undefined) {
     const accts = [shown.account.acct, ...shown.mentions.map((m) => m.acct)].filter(
       (acct, i, all) => acct !== viewer?.acct && all.indexOf(acct) === i,
     );
+    const closed = shown.visibility === "private" || shown.visibility === "direct";
     const visibility =
-      shown.visibility === "private" || shown.visibility === "direct" ? shown.visibility : draft.visibility;
-    return { ...draft, text: accts.map((a) => `${mention(a)} `).join(""), visibility };
+      closed && draft.fill?.visibility !== undefined
+        ? narrower(shown.visibility, draft.visibility)
+        : closed
+          ? shown.visibility
+          : draft.visibility;
+    return { ...draft, text: accts.map((a) => `${mention(a)} `).join("") + handed, visibility };
   }
   if (draft.target.kind === "quote" && shown.account.acct.includes("@") && !quotesRemote(draft.visibility))
     return { ...draft, visibility: "unlisted" };
