@@ -10,11 +10,21 @@
 
 import { AppDataProvider, createAppData, defaultComposeSettings } from "@my/app-data";
 import { ComposeLayer, emptyComposeDraft, type ComposeTarget } from "@my/app-features";
-import { Button, FormActions, FormHead, FormPage, FormText, MenuSheet, ServerMark, Stack } from "@my/design-system";
+import {
+  Button,
+  CaptionLine,
+  FormActions,
+  FormHead,
+  FormPage,
+  FormText,
+  MenuSheet,
+  ServerMark,
+  Stack,
+} from "@my/design-system";
 import { createFakeApi, fakeHost, fakeOrigin } from "@my/e2e/fake";
 import { createClient } from "@mycroblog/mykit";
 import type { Meta, StoryContext, StoryObj } from "@storybook/react-vite";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import wordmarkDark from "../../brand/Wordmark-DarkBg.svg";
 import wordmarkLight from "../../brand/Wordmark-Primary-Color.svg";
 import { useNarrowViewport } from "./shell/viewport";
@@ -37,7 +47,7 @@ const words = {
   leftTitle: "Not posted",
   leftKept: "What you wrote is kept. You can go back to it.",
   accountTitle: "Account not found",
-  accountNotFound: "No account @kai@far.example was found. It may have moved, or its server may not answer.",
+  accountNotFound: ["No account", "@kai@far.example", "was found. It may have moved, or its server may not answer."],
   close: "Close window",
   home: "Go to home",
   back: "Back to your post",
@@ -51,45 +61,105 @@ const shared = "Walking the old canal path\n\nNotes from a morning on the towpat
 
 const noop = () => undefined;
 
-/** What the page shows in a state: its heading, the quiet lines under it, and its buttons, the first the primary. */
-function says(state: ShareState): { title: string; lines: string[]; actions: string[] } {
+/**
+ * The line under the heading: quiet, as the result's confirmation; at the body's size, when it is what the reader must
+ * do; or quiet with a spinner, while something is under way.
+ */
+type Line = { text: ReactNode; as: "quiet" | "body" | "busy" };
+
+/** What the page shows in a state: its heading, the line under it, and its buttons, at most one of them primary. */
+function says(state: ShareState): {
+  title: string;
+  line?: Line;
+  actions: { label: string; kind: "primary" | "secondary" | "quiet" }[];
+} {
   switch (state) {
     case "looking-up":
-      return { title: words.title, lines: [words.lookingUp], actions: [] };
+      return {
+        title: words.title,
+        line: { text: words.lookingUp, as: "busy" },
+        actions: [{ label: words.home, kind: "quiet" }],
+      };
     case "composing":
     case "not-found":
-      return { title: words.title, lines: [], actions: [] };
+      return { title: words.title, actions: [] };
     case "posted":
-      return { title: words.postedTitle, lines: [words.postedWhere], actions: [words.close, words.home] };
+      return {
+        title: words.postedTitle,
+        line: { text: words.postedWhere, as: "quiet" },
+        actions: [
+          { label: words.close, kind: "primary" },
+          { label: words.home, kind: "secondary" },
+        ],
+      };
     case "close-refused":
-      return { title: words.postedTitle, lines: [words.postedWhere, words.closeYourself], actions: [words.home] };
+      return {
+        title: words.postedTitle,
+        line: { text: words.closeYourself, as: "body" },
+        actions: [{ label: words.home, kind: "primary" }],
+      };
     case "left":
-      return { title: words.leftTitle, lines: [words.leftKept], actions: [words.back, words.home, words.close] };
-    case "account-not-found":
-      return { title: words.accountTitle, lines: [words.accountNotFound], actions: [words.search, words.home] };
+      return {
+        title: words.leftTitle,
+        line: { text: words.leftKept, as: "quiet" },
+        actions: [
+          { label: words.back, kind: "primary" },
+          { label: words.home, kind: "secondary" },
+          { label: words.close, kind: "secondary" },
+        ],
+      };
+    case "account-not-found": {
+      const [before, handle, after] = words.accountNotFound;
+      return {
+        title: words.accountTitle,
+        // The handle apart from the sentence around it, whole and in its own direction.
+        line: {
+          text: (
+            <>
+              {before}{" "}
+              <strong>
+                <bdi>{handle}</bdi>
+              </strong>{" "}
+              {after}
+            </>
+          ),
+          as: "quiet",
+        },
+        actions: [
+          { label: words.search, kind: "primary" },
+          { label: words.home, kind: "secondary" },
+        ],
+      };
+    }
   }
 }
 
 /** The page: one column in the page's middle at every width, the server's mark right over the heading. */
 function SharePage({ state, onBack }: { state: ShareState; onBack: () => void }) {
-  const { title, lines, actions } = says(state);
+  const { title, line, actions } = says(state);
   return (
     <FormPage wordmark={wordmark}>
       <Stack gap="form-page-gap">
         <ServerMark server={{ name: fakeHost }} wordmark={wordmark} size="line" />
         <FormHead title={title}>
-          {lines.map((line) => (
-            <FormText key={line} muted role="status">
-              {line}
-            </FormText>
-          ))}
+          {line?.as === "busy" ? (
+            <CaptionLine icon="search" busy>
+              {line.text}
+            </CaptionLine>
+          ) : (
+            line !== undefined && (
+              <FormText muted={line.as === "quiet"} role="status">
+                {line.text}
+              </FormText>
+            )
+          )}
         </FormHead>
       </Stack>
       {actions.length > 0 && (
         <FormActions>
-          {actions.map((label, i) => (
-            <Button key={label} kind={i === 0 ? "primary" : "secondary"} onPress={label === words.back ? onBack : noop}>
-              {label}
+          {actions.map((a) => (
+            <Button key={a.label} kind={a.kind} onPress={a.label === words.back ? onBack : noop}>
+              {a.label}
             </Button>
           ))}
         </FormActions>
