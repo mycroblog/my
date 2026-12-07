@@ -364,6 +364,23 @@ listen = "127.0.0.1:9000"
 			},
 		},
 		{
+			name: "stream on NATS with the URL from _FILE",
+			env: with(minimal(), "MY_STREAM", "nats", "MY_STREAM_NATS_URL_FILE", "/mnt/nats-url",
+				"MY_STREAM_NATS_TLS_CA_FILE", "/etc/nats/ca.pem", "MY_STREAM_NATS_CREDS_FILE", "/mnt/my.creds", "MY_STREAM_NATS_SUBJECT_PREFIX", "tenant-a.my."),
+			files: map[string]string{"/mnt/nats-url": "tls://user:pass@nats-1:4222,tls://user:pass@nats-2:4222\n"},
+			want: Config{
+				Host: "social.example.org", AccountDomain: "social.example.org", SourceURL: DefaultSourceURL, WebOrigin: "https://social.example.org", Role: RoleAll, Listen: ":8080", TLS: "off", TLSHTTPListen: ":80", TLSACMEDirectory: DefaultTLSACMEDirectory, MaintenanceRetryAfter: 10 * time.Minute,
+				DB: "sqlite", DatabaseURL: "file:my.db", Queue: "db", Blob: "fs", MediaImage: "native", MediaVideo: "native", MediaAudio: "native", KV: "db", ValkeyKeyPrefix: "my:",
+				Stream: "nats", StreamNATSURL: "tls://user:pass@nats-1:4222,tls://user:pass@nats-2:4222", StreamNATSTLSCAFile: "/etc/nats/ca.pem", StreamNATSCredsFile: "/mnt/my.creds", StreamNATSSubjectPrefix: "tenant-a.my.",
+				BlobFSDir: "blobs", MediaMaxImageBytes: 16 << 20, MediaMaxImageSide: 8192, MediaMaxImagePixels: 7680 * 4320, MediaUnattachedTTL: 24 * time.Hour, MediaReplacedRetention: 720 * time.Hour,
+				MediaMaxAVBytes: 100 << 20, MediaUploadBudgetBytes: 256 << 20, MediaMaxVideoDuration: 5 * time.Minute, MediaMaxAudioDuration: 10 * time.Minute, CustomEmojiMaxBytes: 256 << 10, RemoteCustomEmojiMaxBytes: 1 << 20, RelayIngestHourlyLimit: 1000, BillingAWSMaxRequestsPerDay: 4, BillingAWSMaxRequestsPerMonth: 120, BillingAWSMetric: "NetUnblendedCost", BillingAWSFilter: "none", BillingGCPMethod: "bigquery", BillingGCPMaxBytesBilled: 1 << 30, PaymentsProvider: "none", PaymentsReconcileInterval: 6 * time.Hour, PaymentsReconcileMaxRequests: 1000, Search: "none", SearchOpenSearchAWSSigning: "off", Voice: "off", VoiceMaxParticipants: 10, VoiceMaxRoomDuration: 4 * time.Hour, VoiceMaxOpenRooms: 10, VoiceTURN: "none", VoiceTURNCredentialTTL: 6 * time.Hour, VoiceICETransportPolicy: "all", VoiceSFUUDPPort: 7882, VoiceSFUTCPPort: 7881, VoiceSFUNodeCapacity: 500, DeadJobRetention: 30 * 24 * time.Hour, JobAttemptRetention: 30 * 24 * time.Hour, DynamicClientUnredeemedTTL: 24 * time.Hour, DynamicClientIdleTTL: 90 * 24 * time.Hour,
+				KeyManager: "local", KEK: kek, InstanceSettingsCacheTTL: 10 * time.Second, DEKCacheTTL: 10 * time.Minute, DEKCacheEntries: 1024, Mail: "none", SMTPPort: 587, Captcha: "none", Profile: "production", TrustedProxyHeader: "x-forwarded-for",
+				MetricsExporter: "none", MetricsListen: "127.0.0.1:9464", MetricsEMFNamespace: "my",
+				LogsExporter: "stderr", TracesExporter: "none", TracesSampleRatio: 0.01, TracesFlush: "batch",
+				ErrorsExporter: "none", ErrorsEnvironment: "production", OTLPAuth: "none",
+			},
+		},
+		{
 			name: "queue on Cloud Tasks with the defaults",
 			env: with(minimal(), "MY_DATABASE", "postgres", "MY_DATABASE_URL", "postgres://db:5432/my", "MY_QUEUE", "cloudtasks",
 				"MY_QUEUE_CLOUDTASKS_QUEUE", "projects/my-project/locations/asia-northeast1/queues/my-jobs",
@@ -401,6 +418,7 @@ listen = "127.0.0.1:9000"
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			skipExcluded(t, tt.env)
 			got, _, err := Load(source(tt.env, tt.files))
 			if err != nil {
 				t.Fatalf("Load() error = %v", err)
@@ -575,6 +593,41 @@ func TestLoadInvalid(t *testing.T) {
 				"stream_pubsub_topic (MY_STREAM_PUBSUB_TOPIC): not a Pub/Sub topic name",
 				"stream_pubsub_subscription_prefix (MY_STREAM_PUBSUB_SUBSCRIPTION_PREFIX): not the start of a Pub/Sub subscription ID",
 			},
+		},
+		{
+			name: "stream nats without a URL",
+			env:  with(minimal(), "MY_STREAM", "nats"),
+			want: []string{"stream_nats_url (MY_STREAM_NATS_URL): required when stream is nats"},
+		},
+		{
+			name: "stream nats URL of another scheme and a prefix with an empty token",
+			env: with(minimal(), "MY_STREAM", "nats",
+				"MY_STREAM_NATS_URL", "https://user:pass@nats:4222", "MY_STREAM_NATS_SUBJECT_PREFIX", ".my."),
+			want: []string{"stream_nats_url (MY_STREAM_NATS_URL): ", "stream_nats_subject_prefix (MY_STREAM_NATS_SUBJECT_PREFIX): "},
+		},
+		{
+			name: "stream nats URL without a host and a prefix with two dots",
+			env: with(minimal(), "MY_STREAM", "nats",
+				"MY_STREAM_NATS_URL", "nats://", "MY_STREAM_NATS_SUBJECT_PREFIX", "my.."),
+			want: []string{"stream_nats_url (MY_STREAM_NATS_URL): ", "stream_nats_subject_prefix (MY_STREAM_NATS_SUBJECT_PREFIX): "},
+		},
+		{
+			name: "stream nats URL with a path and a prefix with a * token",
+			env: with(minimal(), "MY_STREAM", "nats",
+				"MY_STREAM_NATS_URL", "nats://nats:4222/my", "MY_STREAM_NATS_SUBJECT_PREFIX", "*."),
+			want: []string{"stream_nats_url (MY_STREAM_NATS_URL): ", "stream_nats_subject_prefix (MY_STREAM_NATS_SUBJECT_PREFIX): "},
+		},
+		{
+			name: "stream nats URL with a query and a prefix with a > token",
+			env: with(minimal(), "MY_STREAM", "nats",
+				"MY_STREAM_NATS_URL", "nats://nats:4222?name=my", "MY_STREAM_NATS_SUBJECT_PREFIX", "my.>."),
+			want: []string{"stream_nats_url (MY_STREAM_NATS_URL): ", "stream_nats_subject_prefix (MY_STREAM_NATS_SUBJECT_PREFIX): "},
+		},
+		{
+			name: "stream nats URL list with a bad member and a prefix with white space",
+			env: with(minimal(), "MY_STREAM", "nats",
+				"MY_STREAM_NATS_URL", "nats://nats-1:4222,ws://nats-2:4222", "MY_STREAM_NATS_SUBJECT_PREFIX", "my ."),
+			want: []string{"stream_nats_url (MY_STREAM_NATS_URL): ", "stream_nats_subject_prefix (MY_STREAM_NATS_SUBJECT_PREFIX): "},
 		},
 		{
 			name: "queue cloudtasks without its settings on SQLite and the memory KV",
@@ -1114,6 +1167,32 @@ func TestLoadSettingsRedactSecrets(t *testing.T) {
 		if !slices.Contains(keys, schema[i].key) {
 			t.Errorf("settings miss %s", schema[i].key)
 		}
+	}
+}
+
+// The issue of an invalid stream_nats_url does not quote it: the URL may carry a password.
+func TestLoadStreamNATSURLIssueHidesTheURL(t *testing.T) {
+	const password = "s3cret-pw"
+	for _, url := range []string{
+		"http://user:" + password + "@nats:4222",
+		"nats://user:" + password + "@nats:4222/my",
+		"nats://user:" + password + "@nats:4222?name=my",
+		"nats://user:" + password + "@",
+	} {
+		env := with(minimal(), "MY_STREAM", "nats", "MY_STREAM_NATS_URL", url)
+		t.Run(url, func(t *testing.T) {
+			skipExcluded(t, env)
+			_, _, err := Load(source(env, nil))
+			var ve *ValidationError
+			if !errors.As(err, &ve) {
+				t.Fatalf("Load() error = %v, want *ValidationError", err)
+			}
+			for _, is := range ve.Issues {
+				if strings.Contains(is.String(), password) {
+					t.Errorf("issue %q quotes the URL", is)
+				}
+			}
+		})
 	}
 }
 
