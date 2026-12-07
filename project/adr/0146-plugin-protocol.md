@@ -195,7 +195,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `Mailer.Send` | unary `Send`。`MailMessage` をそのままと `envelope_from`（`mail_from`）→ `outcome`（`SENT`・`INVALID`・`RECIPIENT_REJECTED`・`REJECTED`）・`enhanced_status` |
 | `Processor.Process`・`Remux` | 双方向ストリーム。§13 |
 | `Processor.Inspect`・`InspectAV`・`Preview` | **委譲しない。** §13 |
-| （画像のプラグインが受け付ける入力の形式、動画のプラグインが変換するコーデック） | unary `Describe` → 形式とコーデックの列挙の並び。§13 |
+| （プラグインが申告する入力の形式・コーデック） | unary `Describe` → 列挙の並び。§13 |
 | `KeyManager.CurrentKeyID()` | unary `Describe` を起動時に呼んで保持する。`WrapKey` の応答の `key_id` で更新する |
 | `KeyManager.WrapKey`・`UnwrapKey` | unary。`bytes` の `dek`・`aad` など。§14 |
 
@@ -256,13 +256,9 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 - `my` の判定は AVIF・HEIC（`ftyp` のブランド、寸法は `ispe`）と APNG（フレーム数は `acTL`）も知り、画素を復号せずに同じ `Limits` で確かめる。復号はプラグインだけがするので、復号器の脆弱性は `my` に及ばない
 - 受け付けるのは、`Describe` の申告と `my` が判定できる形式の共通部分で、設定は要らない。`Describe` は起動時と一定の間隔で呼び、申告を得るまでと `unimplemented` のときは組み込みの形式だけにする。アップロードの要求はプラグインを呼ばない
-- 出力の形式は変えないので、連合先とクライアントは新しい形式を見ない。fragmented MP4 などの動画の形式は範囲の外
+- 出力の形式は変えないので、連合先とクライアントは新しい形式を見ない。fragmented MP4 は範囲の外
 
-**変換するコーデック:** `media_video = plugin` のとき、プラグインが `Describe` で申告したコーデック（HEVC）の動画も受け付け、`Remux` でプラグインが H.264 に変換する。
-
-- `my` は MP4・QuickTime の HEVC のトラックの寸法・フレームレート・長さをヘッダから読み、同じ `AVLimits` で確かめる。上限を通ったものだけが申告と照らされ、申告がなければ今までどおり `ErrUnsupportedCodec`（415）になる
-- `Remux` は、申告したコーデックの映像だけを H.264 にし、ほかのストリームは写すだけにする。出力は同じコンテナで `AVLimits.MaxBytes` に収める。`my` は出力を組み込みの `InspectAV` で読み直し、H.264 でなければ `ErrCorrupt` にするので、連合先とクライアントは HEVC を見ない
-- 申告を得る前に変換の要るファイルを処理するときは、先に `Describe` を呼ぶ。それでも申告がなければメディアの失敗にする
+**変換するコーデック:** `media_video = plugin` のとき、`Describe` で申告したコーデック（HEVC）の動画も受け付け、`Remux` が H.264 に変換する。`my` は HEVC の寸法・フレームレート・長さをヘッダから読んで同じ `AVLimits` で確かめ、出力を組み込みの `InspectAV` で読み直して H.264 でなければ `ErrCorrupt` にする。
 
 ### 14. `KeyManager` の委譲とフェイルクローズ
 
@@ -345,7 +341,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - **メディアの本体。** #2220 は blob のキーか署名付き URL で渡す案だった。ポートと経路を読むと §13 の採らなかった理由があり、ストリームにした
 - **メディアの kind の分割。** #2220 は画像・動画・音声を 1 つの kind `media` で委譲した。動画だけを別のマシンへ送れないことから、決定者が 3 つの kind に分けると決めた（#2406）
 - **kind `search`。** #2228 の範囲は全文検索の前に決まり、検索のポートを含まなかった。Elasticsearch・OpenSearch・Meilisearch の adapter（#2252〜#2254）の後、日本語に強いエンジンを adapter なしで使えるように、決定者が `v0.1.0` の前に `search` を足すと決めた（#2430）
-- **組み込みが拒む画像。** 入力の検査が組み込みのままなので、AVIF・HEIC・APNG がプラグインに届かなかった。決定者が、`my` が広く判定し、受け付ける形式はプラグインが `Describe` で申告する形に決めた（#3493）。スマートフォンの既定の HEVC の動画も同じ理由で 415 になり、決定者が同じ申告の形で、動画のプラグインが H.264 に変換すると決めた（#3839）
+- **組み込みが拒む画像。** 入力の検査が組み込みのままなので、AVIF・HEIC・APNG がプラグインに届かなかった。決定者が、`my` が広く判定し、受け付ける形式はプラグインが `Describe` で申告する形に決めた（#3493）。HEVC の動画も同じ形で動画のプラグインが変換する（#3839）
 - **MIT の proto と生成物。** 検査のスクリプトと生成の動作を確かめると、見出しのコピーで検査が落ちることが分かり、§8 の 4 か所になった
 
 確認した一次情報（2026-11-05）: `connectrpc.com/connect/v2` v2.0.2 の `LICENSE`（Apache-2.0）・`go.mod`（ビルドの依存は `google.golang.org/protobuf` だけ、`go-cmp` はテスト用）・ソースに `import "C"` なし、[Connect Protocol Reference](https://connectrpc.com/docs/protocol/)、[Deployment & h2c](https://connectrpc.com/docs/go/deployment/)、[Migrating to v2](https://connectrpc.com/docs/go/migrating-to-v2/)。`CGO_ENABLED=0` でスクラッチのプログラムをビルドして動かし、Connect の分のバイナリの増加は約 0.8 MiB（protobuf と `net/http` を含む比較対象との差。`cmd/my` への追加では未計測）。`Apache-2.0` は `GO_ALLOWED_LICENSES` にある。
