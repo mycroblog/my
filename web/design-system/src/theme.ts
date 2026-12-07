@@ -192,6 +192,8 @@ const theme = {
     "media-card-thumb": ref("--media-card-thumb"),
     "media-card-max": ref("--media-card-max-height"),
     "media-mark": "0.375em",
+    // A mark's padding around an action-sized glyph, so that its disc is as large as one around a caption-sized glyph.
+    "media-mark-glyph": "calc(0.375em - (var(--icon-action) - var(--icon-caption)) / 2)",
     "media-track": "0.1875rem",
     "media-line": "calc((var(--control-timeline-height) - 1lh) / 2)",
     "viewer-bar": ref("--viewer-bar"),

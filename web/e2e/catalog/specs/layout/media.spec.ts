@@ -2,12 +2,22 @@
 
 // The grid of an entry's pictures (media.tsx): one alone, two side by side, three with the first as tall as the two
 // after it, four in two rows, in a box 16:9 of its width; and what covers a sensitive picture, its blurhash, drawn in
-// the picture's place.
+// the picture's place. A quoted post's previews: tiles of one size, each picture filling its tile, a video's, a GIF's
+// and a sound's marked by their kind inside it, an image's not, covered or not.
 
-import { expectNoComputedViolations } from "../axe";
-import { boxesAtRest, expectMirrored, expectNoSidewaysScroll, type Box } from "../boxes";
-import type { Locator } from "@playwright/test";
-import { expect, test } from "../test";
+import { expectNoComputedViolations, setTheme } from "../axe";
+import {
+  atRest,
+  boxesAtRest,
+  expectMirrored,
+  expectNoSidewaysScroll,
+  lengthOf,
+  outside,
+  shownTexts,
+  type Box,
+} from "../boxes";
+import type { Locator, Page } from "@playwright/test";
+import { expect, from, pc, test } from "../test";
 
 const story = "design-system-media--default";
 
@@ -122,4 +132,114 @@ test("a sensitive picture is covered by its blurhash, drawn in the picture's box
   await show.click();
   await expect(picture).toBeVisible();
   await expect.poll(async () => (await boxesAtRest({ picture })).picture.width).toBe(covered?.width);
+});
+
+/** A preview tile as the page draws it: its picture's box, and the boxes of the marks drawn over it. */
+type Tile = { picture: Box; marks: { text: string; box: Box }[] };
+
+/**
+ * The tiles of the previews story, in the order of the page: each picture (an image, a video's first frame, a sound's
+ * named place, or the blurhash covering a sensitive one), with the marks whose middle falls on it. A mark is what is
+ * drawn for the eye alone outside a button: a glyph, or a text, inside an element hidden from screen readers.
+ */
+const tilesOf = (page: Page): Promise<Tile[]> =>
+  page.evaluate(() => {
+    const boxOf = (rect: DOMRect) => {
+      const { left, top, right, bottom, width, height } = rect;
+      return { left, top, right, bottom, width, height };
+    };
+    const root = document.getElementById("storybook-root");
+    if (root === null) return [];
+    const tiles = Array.from(root.querySelectorAll("img, video, canvas, [role='img']"), (picture) => ({
+      picture: boxOf(picture.getBoundingClientRect()),
+      marks: [] as { text: string; box: ReturnType<typeof boxOf> }[],
+    }));
+    const forTheEye = (element: Element) =>
+      element.closest("[aria-hidden='true']") !== null && !element.closest("button");
+    const marks = Array.from(root.querySelectorAll("svg"))
+      .filter(forTheEye)
+      .map((glyph) => ({ text: "", box: boxOf(glyph.getBoundingClientRect()) }));
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+      const text = (node.textContent ?? "").trim();
+      if (text === "" || node.parentElement === null || !forTheEye(node.parentElement)) continue;
+      const range = document.createRange();
+      range.selectNodeContents(node);
+      marks.push({ text, box: boxOf(range.getBoundingClientRect()) });
+    }
+    for (const mark of marks) {
+      const [x, y] = [(mark.box.left + mark.box.right) / 2, (mark.box.top + mark.box.bottom) / 2];
+      const tile = tiles.find(({ picture: p }) => p.left <= x && x <= p.right && p.top <= y && y <= p.bottom);
+      tile?.marks.push(mark);
+    }
+    return tiles;
+  });
+
+/** What is drawn over each tile, in words: none, a glyph in its middle, a text in its bottom-start corner, or else. */
+const markOf = ({ picture, marks }: Tile, rtl: boolean): string => {
+  if (marks.length === 0) return "none";
+  return marks
+    .map(({ text, box }) => {
+      const out = outside(box, picture);
+      if (out.length > 0) return `out of its tile: ${out.join(", ")}`;
+      const [x, y] = [(box.left + box.right) / 2, (box.top + box.bottom) / 2];
+      const middle =
+        Math.abs(x - (picture.left + picture.right) / 2) <= 1 && Math.abs(y - (picture.top + picture.bottom) / 2) <= 1;
+      const start = rtl ? picture.right - box.right : box.left - picture.left;
+      const corner = start < picture.width / 4 && picture.bottom - box.bottom < picture.height / 4;
+      const where = middle
+        ? "middle"
+        : corner
+          ? "bottom-start"
+          : `at ${String(x - picture.left)}, ${String(y - picture.top)}`;
+      return `${text === "" ? "glyph" : "text"} in its ${where}`;
+    })
+    .join(" and ");
+};
+
+// The story's tiles: an image, a video with a poster, a video showing its first frame, a GIF and a sound; then,
+// sensitive and covered, an image, a video and a GIF.
+const marked = [
+  "none",
+  "glyph in its middle",
+  "glyph in its middle",
+  "text in its bottom-start",
+  "glyph in its middle",
+  "none",
+  "glyph in its middle",
+  "text in its bottom-start",
+];
+
+test("a quoted post's tiles are filled by their pictures, and a video's, a GIF's and a sound's carry their kind's mark inside", async ({
+  page,
+  open,
+}) => {
+  await open("design-system-media--previews");
+  const size = {
+    width: await lengthOf(page, "--media-preview-width"),
+    height: await lengthOf(page, "--media-preview-height"),
+  };
+  for (const width of [320, from.tablet, pc])
+    await test.step(`${String(width)} px`, async () => {
+      await page.setViewportSize({ width, height: 640 });
+      const tiles = await atRest(() => tilesOf(page));
+      expect(tiles.map(({ picture }) => [picture.width, picture.height])).toEqual(
+        tiles.map(() => [size.width, size.height]),
+      );
+      expect(tiles.map((tile) => markOf(tile, false))).toEqual(marked);
+      // The GIF's chip is seen on its picture and on its cover alike.
+      const chips = page.getByText("GIF", { exact: true });
+      await expect(chips).toHaveCount(2);
+      for (const chip of await chips.all()) await expect.poll(() => shownTexts(chip)).toEqual(["GIF"]);
+      for (const theme of ["light", "dark"] as const) {
+        await setTheme(page, theme);
+        await expectNoComputedViolations(page);
+      }
+    });
+
+  await test.step("right to left", async () => {
+    await open("design-system-media--previews", { locale: "ar-XB" });
+    const tiles = await atRest(() => tilesOf(page));
+    expect(tiles.map((tile) => markOf(tile, true))).toEqual(marked);
+  });
 });

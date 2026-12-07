@@ -381,6 +381,16 @@ describe("sensitive media", () => {
     expect(asked()).toEqual([]);
   });
 
+  test("as a quoted post's previews, a video, a GIF and a sound are named by their kinds, an image by its description", () => {
+    render(<MediaGrid items={[picture, video, gif, sound]} size="preview" />);
+
+    expect(
+      screen.getAllByRole("img").map((still) => still.getAttribute("aria-label") ?? still.getAttribute("alt")),
+    ).toEqual(["A ridge at dawn", "Video: Waves at dusk", "GIF", "Audio: Rain on a tin roof"]);
+    expect(screen.queryAllByRole("button")).toEqual([]);
+    expect(screen.queryByText("GIF")?.closest("[aria-hidden]")).not.toBeNull();
+  });
+
   test("the line alone says what it covers and whether it is shown, and a press asks to toggle it", async () => {
     const user = userEvent.setup();
     let toggles = 0;
@@ -493,11 +503,11 @@ describe("a video or a GIF without a poster shows its first frame (#3830)", () =
     expect(screen.getByRole("button", { name: "Open GIF: Gulls" })).not.toBeNull();
   });
 
-  test("as a quoted post's previews, a video's and a GIF's first frames are named by their descriptions", () => {
+  test("as a quoted post's previews, a video's and a GIF's first frames are named by their kinds and descriptions", () => {
     render(<MediaGrid items={[unposted, unstilled]} size="preview" />);
 
     const stills = players("video");
-    expect(stills.map((player) => player.getAttribute("aria-label"))).toEqual(["Waves at dusk", "Gulls"]);
+    expect(stills.map((player) => player.getAttribute("aria-label"))).toEqual(["Video: Waves at dusk", "GIF: Gulls"]);
     expect(stills.map((player) => stillOfFile(player, player.getAttribute("src")?.split("#")[0] ?? ""))).toEqual([
       aStill("https://m.example/v.webm"),
       aStill("https://m.example/g.mp4"),
@@ -527,5 +537,115 @@ describe("a video or a GIF without a poster shows its first frame (#3830)", () =
     expect(players("video")).toEqual([]);
     expect(screen.queryAllByRole("img")).toEqual([]);
     expect(asked()).toEqual([]);
+  });
+});
+
+describe("a quoted post's preview tiles are marked by their kind (#3840)", () => {
+  const unposted: MediaItem = { ...video, id: "u", src: "" };
+  const unstilled: MediaItem = { ...gif, id: "w", src: "" };
+
+  /**
+   * The marks of the document, in its order: what is drawn for the eye alone, each the outermost element hidden from
+   * screen readers that holds a glyph (`glyph`) or words (the words). A blurhash's cover holds neither.
+   */
+  const marks = () =>
+    Array.from(document.querySelectorAll("[aria-hidden='true']"))
+      .filter((hidden) => hidden.parentElement?.closest("[aria-hidden='true']") == null)
+      .flatMap((hidden) => {
+        const words = hidden.textContent.trim();
+        if (words !== "") return [words];
+        return hidden.matches("svg") || hidden.querySelector("svg") !== null ? ["glyph"] : [];
+      });
+
+  /** The names of the tiles' pictures, an image's or a sound's by its role, a first frame's by its label. */
+  const names = () => [
+    ...screen.getAllByRole("img").map((still) => still.getAttribute("aria-label") ?? still.getAttribute("alt")),
+    ...players("video").map((player) => player.getAttribute("aria-label")),
+  ];
+
+  test("an image's tile is its picture named by its description, with no mark", () => {
+    render(<MediaGrid items={[picture]} size="preview" />);
+
+    expect(screen.getByRole("img", { name: "A ridge at dawn" }).getAttribute("src")).toBe(picture.src);
+    expect(marks()).toEqual([]);
+  });
+
+  test("each kind's tile carries its own mark: a video's a glyph, a GIF's the word GIF, a sound's and a file's a glyph", () => {
+    const tiles: [MediaItem, string[]][] = [
+      [video, ["glyph"]],
+      [unposted, ["glyph"]],
+      [gif, ["GIF"]],
+      [unstilled, ["GIF"]],
+      [sound, ["glyph"]],
+      // A file's tile is unchanged: its glyph, as before.
+      [file, ["glyph"]],
+    ];
+    const drawn = tiles.map(([item]) => {
+      const { unmount } = render(<MediaGrid items={[item]} size="preview" />);
+      const mark = marks();
+      unmount();
+      return [item.id, mark];
+    });
+
+    expect(drawn).toEqual(tiles.map(([item, mark]) => [item.id, mark]));
+  });
+
+  test("each kind's tile is named by its kind, then its description where it has one", () => {
+    render(
+      <MediaGrid
+        items={[
+          { ...video, alt: "" },
+          { ...gif, alt: "Gulls" },
+          { ...sound, alt: "" },
+          { ...unposted, alt: "" },
+          { ...unstilled, alt: "Gulls" },
+        ]}
+        size="preview"
+      />,
+    );
+
+    expect(names()).toEqual(["Video", "GIF: Gulls", "Audio", "Video", "GIF: Gulls"]);
+  });
+
+  test("sensitive and covered, the tiles carry the same marks, and no picture is read", () => {
+    render(<MediaGrid items={[picture, video, gif]} size="preview" sensitive />);
+
+    expect(marks()).toEqual(["glyph", "GIF"]);
+    expect(screen.queryAllByRole("img")).toEqual([]);
+    expect(asked()).toEqual([]);
+  });
+
+  test("the marks add no button and no tab stop: the keyboard goes past the previews", async () => {
+    const user = userEvent.setup();
+    render(
+      <>
+        <Button>Before</Button>
+        <MediaGrid items={[picture, video, unposted, gif, sound]} size="preview" />
+        <Button>After</Button>
+      </>,
+    );
+
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual(["Before", "After"]);
+    // Nothing else the keyboard reaches: no link, no field, no element put in the tab order.
+    expect(
+      document.querySelectorAll(
+        "[tabindex]:not([tabindex='-1']):not(button), a[href], input, select, textarea, video[controls]",
+      ),
+    ).toHaveLength(0);
+    await user.tab();
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "After" }));
+  });
+
+  test("the names read in the reader's locale", () => {
+    inLocale(
+      "ja",
+      <MediaGrid
+        items={[picture, video, { ...gif, alt: "" }, { ...sound, alt: "" }, { ...unstilled, alt: "Gulls" }]}
+        size="preview"
+      />,
+    );
+
+    expect(names()).toEqual(["A ridge at dawn", "動画: Waves at dusk", "GIF", "音声", "GIF: Gulls"]);
   });
 });
