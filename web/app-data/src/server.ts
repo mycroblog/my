@@ -3,9 +3,10 @@
 // ADR-0028 §11, §12): whether the server is under maintenance, whether a failed request means the reader is offline or
 // the server is down, and whether this build of the app is too old for the server. Every request of the app goes
 // through the watch's `fetch`; the watch asks the server's health (`GET /instance/health`, which needs no token) to
-// tell the reader's own network from an outage, and asks it again until the server answers.
+// tell the reader's own network from an outage, and asks it again until the server answers: at most every 30 s while
+// the page is visible, at once when the reader comes back to it, never while it is hidden.
 import { apiBasePath } from "@mycroblog/mykit";
-import { watchOnline } from "@my/platform";
+import { isPageVisible, watchOnline, watchPageReturn } from "@my/platform";
 
 /**
  * The number of the last change of the client API that this build cannot work with (ADR-0028 §12); raised by hand,
@@ -19,7 +20,10 @@ const epochHeader = "X-Web-Client-Epoch";
 /** The problem type of the maintenance mode's answers (ADR-0088 §10). */
 const maintenanceType = "/api/v1/problems/maintenance";
 
-/** How long the watch waits before it asks the health again while the server does not answer, by default. */
+/**
+ * The longest the watch waits before it asks the health again while the server does not answer or is under
+ * maintenance, by default; a shorter Retry-After of the maintenance comes first.
+ */
 const defaultRecheckMs = 30_000;
 
 /** The server's maintenance, with what its operator set: their notice, when it should end, the status page. */
@@ -60,9 +64,19 @@ export type ServerWatch = {
   readonly offerUpdate: () => void;
   /** Closes the toast of a newer build until the app loads again; a required update stays. */
   readonly dismissUpdate: () => void;
-  /** Stops asking the health and listening to the device's network. */
+  /** Stops asking the health and listening to the device's network and the page. */
   readonly stop: () => void;
 };
+
+/** The page the watch runs in: whether the reader sees it, and when they come back to it. */
+export type WatchedPage = {
+  readonly visible: () => boolean;
+  /** Calls `listener` when the page becomes visible or gets the focus, until the function it returns is called. */
+  readonly watchReturn: (listener: () => void) => () => void;
+};
+
+/** The browser's page. */
+const browserPage: WatchedPage = { visible: isPageVisible, watchReturn: (listener) => watchPageReturn(listener) };
 
 export type ServerWatchOptions = {
   /** The origin of the server's client API. */
@@ -71,10 +85,15 @@ export type ServerWatchOptions = {
   fetch?: (request: Request) => Promise<Response>;
   /** This build's epoch; webClientEpoch by default. */
   epoch?: number;
-  /** How long to wait before asking the health again while the server does not answer, in ms. */
+  /**
+   * The longest to wait before asking the health again while the server does not answer or is under maintenance, in
+   * ms; a shorter Retry-After of the maintenance comes first.
+   */
   recheckMs?: number;
   /** Whether to follow the device's network as the browser tells it; true by default. */
   followDevice?: boolean;
+  /** The page whose visibility pauses the rechecks and whose return asks at once; the browser's by default. */
+  page?: WatchedPage;
 };
 
 const healthy: ServerState = { connection: "online", maintenance: null, update: "none" };
@@ -101,6 +120,7 @@ export function watchServer({
   epoch = webClientEpoch,
   recheckMs = defaultRecheckMs,
   followDevice = true,
+  page = browserPage,
 }: ServerWatchOptions): ServerWatch {
   let state = healthy;
   let dismissed = false;
@@ -120,12 +140,20 @@ export function watchServer({
     for (const listener of listeners) listener();
   };
 
-  /** Asks the health again after `ms`, unless a check comes first. */
+  const unsettled = () => state.connection !== "online" || state.maintenance !== null;
+
+  /**
+   * Asks the health again after `ms`, unless a check comes first; at most after recheckMs. A hidden page does not ask:
+   * it asks when the reader comes back to it.
+   */
   const recheckIn = (ms: number) => {
     clearTimeout(timer);
-    timer = setTimeout(() => {
-      void check();
-    }, ms);
+    timer = setTimeout(
+      () => {
+        if (page.visible()) void check();
+      },
+      Math.min(ms, recheckMs),
+    );
   };
 
   const answered = () => {
@@ -201,6 +229,9 @@ export function watchServer({
         else set({ connection: "offline" });
       })
     : () => undefined;
+  const unwatchPage = page.watchReturn(() => {
+    if (unsettled()) void check();
+  });
 
   return {
     server,
@@ -224,6 +255,7 @@ export function watchServer({
     stop: () => {
       clearTimeout(timer);
       unfollow();
+      unwatchPage();
     },
   };
 }
