@@ -17,10 +17,10 @@ Jede Veranstaltung zeigt ihr Datum in deiner Zeitzone. Liegt die Veranstaltung i
 
 „Zum Kalender hinzufügen (.ics)“ speichert die Veranstaltung als Datei, die du in deine Kalender-App importieren kannst. Sie enthält nur die Orte, die du sehen kannst.
 
-<!-- source: choosing-a-date-together 2712560194b1 -->
+<!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Gemeinsam ein Datum wählen
 
-Eine Veranstaltung, deren Datum noch nicht feststeht, hat eine „Terminumfrage“: eine Tabelle der Terminvorschläge, eine Zeile pro Vorschlag, mit der Zahl der Leute, die mit „Kann kommen“, mit „Vielleicht“ und mit „Kann nicht kommen“ geantwortet haben. Wähle deine Antwort in jeder Zeile unter „Deine Antwort“; sie wird sofort gespeichert, und du kannst sie ändern, bis das Datum festgelegt ist. Dein Name und deine Antworten sind für alle sichtbar, die die Veranstaltung sehen können, und „Wer geantwortet hat“ listet sie für ein Datum auf. Sobald das Datum feststeht, kannst du unter „Deine Antwort“ für die Veranstaltung „Ich komme“ antworten.
+Eine Veranstaltung, deren Datum noch nicht feststeht, hat eine „Terminumfrage“: eine Tabelle der Terminvorschläge, eine Zeile pro Vorschlag, mit der Zahl der Leute, die mit „Kann kommen“, „Vielleicht“ und „Kann nicht kommen“ geantwortet haben. Wähle deine Antwort in jeder Zeile unter „Deine Antwort“; sie wird sofort gespeichert, und du kannst sie ändern, bis das Datum festgelegt ist. Dein Name und deine Antworten sind für alle sichtbar, die die Veranstaltung sehen können, und „Wer geantwortet hat“ listet sie für ein Datum auf. Sobald ein Datum feststeht, wird deine Antwort darauf zu deiner Antwort für die Veranstaltung („Kann kommen“ wird zu „Ich komme“, „Vielleicht“ bleibt „Vielleicht“), die du unter „Deine Antwort“ ändern kannst.
 
 Der Organisator und die Mitveranstalter fügen mit „Terminvorschlag hinzufügen“ ein Datum hinzu, ziehen einen Vorschlag mit „Zurückziehen“ zurück (eine Umfrage behält mindestens einen) und legen mit „Dieses Datum festlegen“ das Datum der Veranstaltung fest. Die Umfrage nimmt dann keine Antworten mehr an, und die Leute, die geantwortet haben, sowie die eingeladenen Leute werden benachrichtigt.
 
@@ -31,14 +31,14 @@ Eine Veranstaltung kann einen Treffpunkt vor Ort, einen Online-Link (einen Strea
 
 Links zu Karten, Online-Meetings und die Links in einer Beschreibung öffnen sich in einem neuen Tab und nennen die Website, zu der sie führen: Sie verlassen diesen Server, der sie nie überprüft.
 
-<!-- source: organizing-an-event d9897f628eb5 -->
+<!-- source: organizing-an-event fd37c0f15077 -->
 ## Eine Veranstaltung organisieren
 
 Wähle in der Liste der Veranstaltungen „Neue Veranstaltung“. Der Editor fragt nach:
 
 - **Titel** und einer optionalen **Beschreibung** (reiner Text; Links darin werden anklickbar).
 - **Zeitzone der Veranstaltung**, **Beginn** und **Ende**. Die Zeiten gelten in der Zeitzone der Veranstaltung, die zunächst deine eigene ist. Eine Veranstaltung dauert höchstens 7 Tage und beginnt innerhalb eines Jahres. Damit die Leute das Datum wählen können, wähle „Terminvorschläge zur Abstimmung stellen“ und gib stattdessen bis zu 20 Vorschläge ein, jeweils mit Beginn und Ende.
-- **Orte**: „Treffen vor Ort“ (ein Name, eine Adresse und ein optionaler Kartenlink) und „Online-Link“ (ein Name und eine URL) sowie **Wer den Ort und den Link sieht**: „Nur die Teilnehmer, die du genehmigst“ oder „Alle, die die Veranstaltung sehen“. Ist der Sprachchat eingeschaltet und du darfst Räume starten, öffnet „Sprachchat-Raum“ zu Beginn der Veranstaltung einen Raum für sie, mit **Wer ohne Nachfrage sprechen darf**.
+- **Orte**: „Treffen vor Ort“ (ein Name, eine Adresse und ein optionaler Kartenlink) und „Online-Link“ (ein Name und eine URL) sowie **Wer den Ort und den Link sieht**: „Nur die Teilnehmer, die du genehmigst“ (wobei „Alle genehmigen, die mit ‚Ich komme‘ oder ‚Vielleicht‘ antworten“ sie genehmigt, sobald sie antworten) oder „Alle, die die Veranstaltung sehen“. Ist der Sprachchat eingeschaltet und du darfst Räume starten, öffnet „Sprachchat-Raum“ zu Beginn der Veranstaltung einen Raum für sie, mit **Wer ohne Nachfrage sprechen darf**.
 - **Wer die Veranstaltung sieht**: alle auf diesem Server, die Follower des Organisators, die Leute, denen der Organisator folgt, gegenseitige Follower des Organisators oder nur eingeladene Leute. Leute, die du einlädst, und Leute, die geantwortet haben, sehen sie immer.
 - **Wer auf die Pinnwand schreiben kann**: nur du, du und die Mitveranstalter (die Voreinstellung) oder alle, die die Pinnwand lesen.
 - **Kapazität**, wie viele Leute „Ich komme“ antworten können; lass das Feld leer für keine Begrenzung.

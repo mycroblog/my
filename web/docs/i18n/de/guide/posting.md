@@ -1,12 +1,12 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Beiträge verfassen und festlegen, wer sie sieht
 
-<!-- source: writing-a-post 69f03efda462 -->
+<!-- source: writing-a-post 4211be0f3dcd -->
 ## Einen Beitrag verfassen
 
 Wähle „Beitrag verfassen“, um das Formular „Neuer Beitrag“ zu öffnen. Schreibe in „Dein Beitrag“ und wähle „Beitrag veröffentlichen“. Das Formular zeigt, wie viele Zeichen noch übrig sind. Neben Text kannst du:
 
-- Mit „Bilder, Video oder Audio hinzufügen“ Bilder, Videos oder Audio anhängen. Beschreibe jeden Anhang für Menschen, die ihn nicht sehen oder hören können; manche Server verlangen für jeden Anhang eine Beschreibung, und „Beschreibungen für Medien verlangen“ in den Einstellungen unter [„Anzeige und Beiträge“](app-and-display.md#choosing-what-a-new-post-starts-with) verlangt sie für deine eigenen Beiträge. Standort und andere Metadaten werden aus den Dateien entfernt.
+- Mit „Bilder, Video oder Audio hinzufügen“ Bilder, Videos oder Audio anhängen. Beschreibe jeden Anhang für Menschen, die ihn nicht sehen oder hören können; manche Server verlangen für jeden Anhang eine Beschreibung, und „Beschreibungen für Medien verlangen“ in den Einstellungen unter [„Anzeige und Beiträge“](app-and-display.md#choosing-what-a-new-post-starts-with) verlangt sie für deine eigenen Beiträge. Standort und andere Metadaten werden aus den Dateien entfernt. Ein Beitrag mit Anhängen braucht keinen Text.
 - Eine „Umfrage hinzufügen“, mit Optionen und einer Dauer, sowie die Auswahlmöglichkeiten „Mehrfachauswahl erlauben“ und „Stimmen bis zum Ende der Umfrage ausblenden“.
 - Eine „Inhaltswarnung hinzufügen“. Lesende sehen zuerst die Warnung und wählen „Inhalt anzeigen“.
 - „Bilder ausblenden, bis Lesende sie anzeigen“ wählen, um die Medien als sensibel zu markieren.

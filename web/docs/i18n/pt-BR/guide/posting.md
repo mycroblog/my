@@ -1,13 +1,13 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Publicar e escolher quem vê uma publicação
 
-<!-- source: writing-a-post 69f03efda462 -->
+<!-- source: writing-a-post 4211be0f3dcd -->
 ## Escrevendo uma publicação
 
 Escolha “Escrever uma publicação” para abrir o formulário “Nova publicação”. Digite em “Sua publicação” e escolha “Publicar”. O formulário mostra quantos
 caracteres restam. Além de texto, você pode:
 
-- Anexar imagens, vídeo ou áudio com “Adicionar imagens, vídeo ou áudio”. Descreva cada anexo para quem não pode vê-lo ou ouvi-lo; alguns servidores exigem uma descrição em todos os anexos, e “Exigir descrição da mídia” nas configurações de [“Exibição e publicação”](app-and-display.md#choosing-what-a-new-post-starts-with) a exige das suas próprias publicações. A localização e outros metadados são removidos dos arquivos.
+- Anexar imagens, vídeo ou áudio com “Adicionar imagens, vídeo ou áudio”. Descreva cada anexo para quem não pode vê-lo ou ouvi-lo; alguns servidores exigem uma descrição em todos os anexos, e “Exigir descrição da mídia” nas configurações de [“Exibição e publicação”](app-and-display.md#choosing-what-a-new-post-starts-with) a exige das suas próprias publicações. A localização e outros metadados são removidos dos arquivos. Uma publicação com anexos não precisa de texto.
 - “Adicionar uma enquete”, com opções e uma duração, e as escolhas “Permitir escolher várias opções” e “Ocultar os votos até a enquete terminar”.
 - “Adicionar um aviso de conteúdo”. Os leitores veem o aviso primeiro e escolhem “Mostrar conteúdo”.
 - Escolher “Ocultar as imagens até os leitores mostrá-las” para marcar a mídia como sensível.

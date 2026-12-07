@@ -1,13 +1,13 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Publicar y elegir quién ve una publicación
 
-<!-- source: writing-a-post 69f03efda462 -->
+<!-- source: writing-a-post 4211be0f3dcd -->
 ## Escribir una publicación
 
 Elige «Escribir una publicación» para abrir el formulario «Nueva publicación». Escribe en «Tu publicación» y elige «Publicar». El formulario muestra cuántos
 caracteres te quedan. Además del texto puedes:
 
-- Adjuntar imágenes, video o audio con «Añadir imágenes, video o audio». Describe cada archivo adjunto para las personas que no pueden verlo u oírlo; algunos servidores exigen una descripción para cada archivo adjunto, y «Exigir descripciones en los archivos multimedia», en los ajustes de [«Visualización y publicación»](app-and-display.md#choosing-what-a-new-post-starts-with), lo exige de tus propias publicaciones. La ubicación y otros metadatos se eliminan de los archivos.
+- Adjuntar imágenes, video o audio con «Añadir imágenes, video o audio». Describe cada archivo adjunto para las personas que no pueden verlo u oírlo; algunos servidores exigen una descripción para cada archivo adjunto, y «Exigir descripciones en los archivos multimedia», en los ajustes de [«Visualización y publicación»](app-and-display.md#choosing-what-a-new-post-starts-with), lo exige de tus propias publicaciones. La ubicación y otros metadatos se eliminan de los archivos. Una publicación con archivos adjuntos no necesita texto.
 - «Añadir una encuesta», con opciones y una duración, y las opciones «Permitir elegir varias opciones» y «Ocultar los votos hasta que termine la encuesta».
 - «Añadir una advertencia de contenido». Los lectores ven primero la advertencia y eligen «Mostrar contenido».
 - Elegir «Ocultar las imágenes hasta que los lectores las muestren» para marcar el contenido multimedia como sensible.

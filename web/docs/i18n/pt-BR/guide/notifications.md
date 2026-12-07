@@ -24,13 +24,12 @@ Quando alguém segue você, menciona você ou reage às suas publicações, isso
 
 Cada notificação leva ao assunto dela, por exemplo “Abrir publicação” ou “Abrir a denúncia”.
 
-<!-- source: reading-and-filtering 5cc002476d89 -->
+<!-- source: reading-and-filtering 17f6b577d34b -->
 ## Ler e filtrar
 
-“Todas” lista tudo, da mais nova para a mais antiga; “Menções” lista menções, citações e novas publicações que você pediu. Uma notificação
-passa a ser lida quando você clica nela ou age sobre ela, ou quando ela sai da tela por cima; “Marcar todas como lidas” lê todas.
-O que você leu continua lido em todas as abas, em todos os dispositivos e depois que você recarrega a página, mesmo quando notificações mais antigas ainda
-não foram lidas. Novas notificações entram na lista enquanto a página estiver aberta.
+“Todas” lista tudo, da mais nova para a mais antiga; “Menções” lista menções, citações e novas publicações que você pediu. Abrir uma aba
+lê o que ela lista, e as novas são lidas quando chegam enquanto a página está à vista; as que estavam não lidas mantêm
+a marca até você sair. O que foi lido continua lido em todos os dispositivos.
 “Dispensar notificação”, no menu de uma notificação, a remove. “Silenciar conversa”, no menu de uma publicação, interrompe as notificações
 da conversa dela.
 

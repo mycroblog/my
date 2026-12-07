@@ -17,10 +17,10 @@ Ouvrez un événement et choisissez « Je participe », « Peut-être »
 
 « Ajouter au calendrier (.ics) » enregistre l’événement sous forme de fichier à importer dans votre application d’agenda. Il ne contient que les lieux que vous pouvez voir.
 
-<!-- source: choosing-a-date-together 2712560194b1 -->
+<!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Choisir une date ensemble
 
-Un événement dont la date n’est pas encore fixée a un « Sondage de date » : un tableau des dates candidates, une par ligne, avec le nombre de personnes « Disponible », ayant répondu « Peut-être » et « Indisponible ». Choisissez votre réponse dans chaque ligne sous « Votre réponse » ; elle est enregistrée immédiatement, et vous pouvez la modifier jusqu’à ce que la date soit fixée. Votre nom et vos réponses sont visibles de toutes les personnes qui peuvent voir l’événement, et « Qui a répondu » les liste pour une date. Vous pouvez répondre « Je participe » sous « Votre réponse » pour l’événement une fois sa date fixée.
+Un événement dont la date n’est pas encore fixée a un « Sondage de date » : un tableau des dates candidates, une par ligne, avec le nombre de personnes « Disponible », ayant répondu « Peut-être » et « Indisponible ». Choisissez votre réponse dans chaque ligne sous « Votre réponse » ; elle est enregistrée immédiatement, et vous pouvez la modifier jusqu’à ce que la date soit fixée. Votre nom et vos réponses sont visibles de toutes les personnes qui peuvent voir l’événement, et « Qui a répondu » les liste pour une date. Lorsqu’une date est fixée, votre réponse à cette date devient votre réponse pour l’événement (« Disponible » devient « Je participe », « Peut-être » reste « Peut-être »), que vous pouvez modifier sous « Votre réponse ».
 
 L’organisateur et les co-organisateurs ajoutent une date avec « Ajouter une date candidate », en « Retirer » une (un sondage en garde au moins une) et choisissent « Fixer cette date » pour fixer la date de l’événement. Le sondage cesse alors d’accepter des réponses, et les personnes qui y ont répondu ainsi que les personnes invitées sont notifiées.
 
@@ -36,14 +36,14 @@ Les liens vers des cartes, des réunions en ligne et les liens d’une descripti
 
 Chaque événement a un tableau pour ce que les gens doivent savoir avant et pendant celui-ci. L’organisateur, les co-organisateurs et les personnes qui ont répondu « Je participe  » ou « Peut-être  » voient la page de l’événement sous forme de deux onglets, « Détails  » et « Tableau  » ; les autres ne voient aucun tableau. Sur le tableau, « Écrire sur le tableau  » ouvre l’éditeur, et la publication va sur le tableau seul : elle n’est jamais affichée dans une chronologie, un profil ou une recherche, jamais envoyée à d’autres serveurs, et ne peut être ni boostée ni citée. Les publications du tableau se modifient, se suppriment, reçoivent des réponses, des favoris et des réactions comme n’importe quelle publication. Qui peut écrire est au choix de l’organisateur ; lorsque vous ne le pouvez pas, le tableau indique qui le peut. Une fois l’événement annulé, ou 7 jours après sa fin, le tableau est en lecture seule. Une nouvelle publication sur le tableau notifie ses lecteurs, et la notification ouvre le tableau.
 
-<!-- source: organizing-an-event d9897f628eb5 -->
+<!-- source: organizing-an-event fd37c0f15077 -->
 ## Organiser un événement
 
 Choisissez « Nouvel événement » dans la liste des événements. L’éditeur demande :
 
 - **Titre**, et une **Description** facultative (texte brut ; ses liens deviennent cliquables).
 - **Fuseau horaire de l’événement**, **Début** et **Fin**. Les heures sont celles du fuseau horaire de l’événement, qui est au départ le vôtre. Un événement dure au plus 7 jours et commence dans l’année. Pour laisser les gens choisir la date, sélectionnez « Demander aux personnes de répondre à des dates candidates » et saisissez à la place jusqu’à 20 candidates, chacune avec son début et sa fin.
-- **Lieux** : « Se retrouver sur place » (un nom, une adresse et un lien de carte facultatif) et « Lien en ligne » (un nom et une URL), ainsi que **Qui voit le lieu et le lien** : « Uniquement les participants que vous approuvez » ou « Toutes les personnes qui voient l’événement ». Lorsque le chat vocal est activé et que vous pouvez créer des salons, « Salon vocal » ouvre un salon pour l’événement à son début, avec **Qui peut parler sans demander**.
+- **Lieux** : « Se retrouver sur place » (un nom, une adresse et un lien de carte facultatif) et « Lien en ligne » (un nom et une URL), ainsi que **Qui voit le lieu et le lien** : « Uniquement les participants que vous approuvez » (où « Approuver toutes les personnes qui répondent “Je participe” ou “Peut-être” » les approuve dès leur réponse) ou « Toutes les personnes qui voient l’événement ». Lorsque le chat vocal est activé et que vous pouvez créer des salons, « Salon vocal » ouvre un salon pour l’événement à son début, avec **Qui peut parler sans demander**.
 - **Qui voit l’événement** : tout le monde sur ce serveur, les abonnés de l’organisateur, les personnes que l’organisateur suit, les abonnés mutuels de l’organisateur, ou uniquement les personnes invitées. Les personnes que vous invitez et celles qui ont répondu le voient toujours.
 - **Qui peut écrire sur le tableau** : vous seul, vous et les co-organisateurs (par défaut), ou toutes les personnes qui lisent le tableau.
 - **Capacité**, le nombre de personnes qui peuvent répondre « Je participe » ; laissez vide pour ne pas fixer de limite.

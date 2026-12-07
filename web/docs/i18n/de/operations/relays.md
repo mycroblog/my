@@ -39,7 +39,7 @@ aber an dieses Relay wird nichts gesendet und von ihm nichts empfangen, und der 
 - Die Dokumente öffentlicher Beiträge tragen eine Linked Data Signature (`RsaSignature2017`), damit Mastodon und Misskey Beiträge akzeptieren können, die ein Relay unverändert weitergibt.
 - Die Zahl der Zustellungen wächst um die Zahl der beigetretenen Relays mal die Zahl der öffentlichen Beiträge (Zustellungen an ein Relay werden zu einer zusammengefasst).
 
-<!-- source: what-the-server-receives fa99c4ec4217 -->
+<!-- source: what-the-server-receives 246bf65fe32b -->
 ## Was der Server empfängt
 
 - Ein öffentlicher Beitrag, den ein beigetretenes Relay weiterreicht, wird von seinem Ursprung erneut abgerufen und geprüft, bevor er aufgenommen wird. Er erscheint dann in der föderierten Timeline und in Hashtag-Timelines sowie in den Home-Timelines der Leute, die einem seiner Hashtags folgen. Er erscheint in keiner anderen Home-Timeline und erzeugt keine Benachrichtigung.
@@ -48,7 +48,7 @@ aber an dieses Relay wird nichts gesendet und von ihm nichts empfangen, und der 
 - Ein Beitrag wird nicht aufgenommen, wenn seine Domain oder sein Konto ein `suspend` (eine Föderationsbeschränkung) oder ein `limit` (eine Beschränkung, die ihn von öffentlichen Orten entfernt) hat.
 - Ein Beitrag, der nur über ein Relay ankam, wird nach der Instanzeinstellung `relay_status_retention_days` (Standard 7) aus der öffentlichen Ansicht entfernt. Ein Beitrag, auf den eine lokale Person geantwortet, den sie geboostet, favorisiert oder mit einem Lesezeichen versehen hat,
   und die Beiträge von Autoren, denen eine lokale Person folgt, erhalten dieselbe Aufbewahrung wie andere entfernte Beiträge (`remote_status_retention_days`).
-- Das Aufnehmen kostet einen Abruf vom Ursprung pro Beitrag (plus einen Abruf des Akteurs bei einem unbekannten Autor). Beim Limit von 1.000 pro Stunde sind das höchstens 24.000 Abrufe am Tag.
+- Das Aufnehmen kostet einen Abruf vom Ursprung pro Beitrag (plus einen Abruf des Akteurs bei einem unbekannten Autor und zehn Minuten später einen weiteren, wenn er keinen Avatar hat). Beim Limit von 1.000 pro Stunde sind das höchstens 24.000 Abrufe am Tag.
 
 Die Einstellungen stehen in der [Konfigurationsreferenz](../reference/configuration.md#relay_max_activities_per_hour). Das Ergebnis des Aufnehmens wird auch als Metrik `my.relay.activities` exportiert (siehe [Den Server betreiben](running.md)).
 

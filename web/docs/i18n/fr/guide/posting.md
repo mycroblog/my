@@ -1,12 +1,12 @@
 <!-- source: posting-and-choosing-who-sees-a-post 5c4adb3025f6 -->
 # Publier et choisir qui voit une publication
 
-<!-- source: writing-a-post 69f03efda462 -->
+<!-- source: writing-a-post 4211be0f3dcd -->
 ## Rédiger une publication
 
 Choisissez « Écrire une publication » pour ouvrir le formulaire « Nouvelle publication ». Saisissez votre texte dans « Votre publication » et choisissez « Publier ». Le formulaire indique combien de caractères il vous reste. Outre le texte, vous pouvez :
 
-- Joindre des images, une vidéo ou un fichier audio avec « Ajouter des images, une vidéo ou un fichier audio ». Décrivez chaque pièce jointe pour les personnes qui ne peuvent pas la voir ou l’entendre ; certains serveurs exigent une description pour chaque pièce jointe, et « Exiger des descriptions de médias » dans les paramètres [« Affichage et publication »](app-and-display.md#choosing-what-a-new-post-starts-with) l’exige de vos propres publications. La localisation et les autres métadonnées sont retirées des fichiers.
+- Joindre des images, une vidéo ou un fichier audio avec « Ajouter des images, une vidéo ou un fichier audio ». Décrivez chaque pièce jointe pour les personnes qui ne peuvent pas la voir ou l’entendre ; certains serveurs exigent une description pour chaque pièce jointe, et « Exiger des descriptions de médias » dans les paramètres [« Affichage et publication »](app-and-display.md#choosing-what-a-new-post-starts-with) l’exige de vos propres publications. La localisation et les autres métadonnées sont retirées des fichiers. Une publication avec des pièces jointes n’a pas besoin de texte.
 - « Ajouter un sondage », avec des options et une durée, ainsi que les choix « Autoriser plusieurs choix » et « Masquer les votes jusqu’à la fin du sondage ».
 - « Ajouter un avertissement de contenu ». Les lecteurs voient d’abord l’avertissement et choisissent « Afficher le contenu ».
 - Choisir « Masquer les images jusqu’à ce que les lecteurs les affichent » pour marquer les médias comme sensibles.

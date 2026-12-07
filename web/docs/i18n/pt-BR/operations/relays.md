@@ -42,15 +42,16 @@ mas nada é enviado a esse relay nem recebido dele, e a área de administração
 - Os documentos das publicações públicas trazem uma Linked Data Signature (`RsaSignature2017`), para que o Mastodon e o Misskey possam aceitar publicações que um relay repassa sem alterações.
 - O número de entregas cresce com o número de relays em que você participa vezes o número de publicações públicas (as entregas a um relay são combinadas em uma).
 
-<!-- source: what-the-server-receives fa99c4ec4217 -->
+<!-- source: what-the-server-receives 246bf65fe32b -->
 ## O que o servidor recebe
 
 - Uma publicação pública trazida por um relay do qual você participa é buscada de novo na origem e verificada antes de ser ingerida. Depois ela aparece na linha do tempo federada e nas linhas do tempo de hashtags, e nas linhas do tempo de início das pessoas que seguem uma de suas hashtags. Ela não aparece em nenhuma outra linha do tempo de início e não cria notificações.
 - No máximo `relay_max_activities_per_hour` publicações por hora (padrão 1.000) são ingeridas por relay. O que passar do limite é descartado sem ser buscado.
   A página do relay na área de administração e `my admin relay list` mostram quantas foram ingeridas nas últimas 24 horas e quantas foram descartadas por passar do limite. Se muitas forem descartadas, aumente o limite ou reconsidere o relay.
 - Uma publicação não é ingerida quando seu domínio ou sua conta tem um `suspend` (uma restrição de federação) ou um `limit` (uma restrição que a retira dos espaços públicos).
-- Uma publicação que chegou somente por um relay sai da visualização pública depois da configuração da instância `relay_status_retention_days` (padrão 7). Uma publicação que uma pessoa local respondeu, impulsionou, favoritou ou salvou, e as publicações de autores que uma pessoa local segue, recebem a mesma retenção das outras publicações remotas (`remote_status_retention_days`).
-- Ingerir custa uma busca na origem por publicação (mais uma busca do ator para um autor desconhecido). No limite de 1.000 por hora, isso dá no máximo 24.000 buscas por dia.
+- Uma publicação que chegou somente por um relay sai da visualização pública depois da configuração da instância `relay_status_retention_days` (padrão 7). Uma publicação que uma pessoa local respondeu, impulsionou, favoritou ou salvou,
+  e as publicações de autores que uma pessoa local segue, recebem a mesma retenção das outras publicações remotas (`remote_status_retention_days`).
+- Ingerir custa uma busca na origem por publicação (mais uma busca do ator para um autor desconhecido, e outra dez minutos depois quando ele não tem avatar). No limite de 1.000 por hora, isso dá no máximo 24.000 buscas por dia.
 
 As configurações estão na [referência de configuração](../reference/configuration.md#relay_max_activities_per_hour). O resultado da ingestão também é exportado como a métrica `my.relay.activities` (veja [Rodando o servidor](running.md)).
 
