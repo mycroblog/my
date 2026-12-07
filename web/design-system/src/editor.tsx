@@ -230,17 +230,18 @@ function ValuePlugin({ value, onChange }: { value: string; onChange: (value: str
  * there, so the caret is set again once the text box has the focus, where it holds something (in an empty one the
  * start is the end). The text box takes the focus at once, in this effect, which runs before those of what holds the
  * editor: a dialog around it (React Aria's) focuses itself as it mounts unless the focus is inside it already, and
- * the focus moves once. Drawn late (`late`), as its chunk comes, it takes the focus only while it is on the page or on
- * what holds the editor (the dialog that took it while the chunk came); a control the reader has gone to meanwhile (a
- * menu's trigger, which its menu gave the focus back to) keeps it.
+ * the focus moves once. Drawn late (`late`, asked here, as it takes the focus), as its chunk comes, it takes the focus
+ * only while it is on the page or on what holds the editor (the dialog that took it while the chunk came); a control
+ * the reader has gone to meanwhile (a menu's trigger, which its menu gave the focus back to) keeps it.
  */
-function FocusPlugin({ late }: { late: boolean }) {
+function FocusPlugin({ late }: { late: () => boolean }) {
   const [editor] = useLexicalComposerContext();
+  const isLate = useEffectEvent(late);
   useEffect(() => {
     const root = editor.getRootElement();
     const active = document.activeElement;
     if (root === null) return;
-    if (late && !(active === null || active === document.body || active.contains(root))) return;
+    if (isLate() && !(active === null || active === document.body || active.contains(root))) return;
     if (!root.contains(document.activeElement)) root.focus({ preventScroll: true });
     editor.focus(
       () => {
@@ -252,7 +253,7 @@ function FocusPlugin({ late }: { late: boolean }) {
       },
       { defaultSelection: "rootEnd" },
     );
-  }, [editor, late]);
+  }, [editor]);
   return null;
 }
 
@@ -745,10 +746,11 @@ export type PlainTextEditorProps = {
   /** It takes the focus once drawn, its caret at the end. */
   autoFocus?: boolean | undefined;
   /**
-   * It is drawn after what holds it (its chunk came later): with `autoFocus`, it takes the focus only from the page or
-   * from what holds it, never from a control the reader has gone to since.
+   * Whether it is drawn after what holds it (its chunk came later), asked as it takes the focus, in its effect: with
+   * `autoFocus`, a late one takes the focus only from the page or from what holds it, never from a control the reader
+   * has gone to since.
    */
-  late?: boolean | undefined;
+  late?: (() => boolean) | undefined;
   /** How many characters at its end are over a limit, marked. */
   over?: number | undefined;
   /** The composer's text, or a line on a band (the content warning). */
@@ -772,6 +774,9 @@ export type PlainTextEditorProps = {
   children?: ReactNode;
 } & FieldCaret;
 
+/** Drawn with what holds it: not late. */
+const drawnWith = () => false;
+
 /** A plain-text editor: a text box whose value is plain text, with the caller's nodes and plugins. */
 export function PlainTextEditor({
   namespace,
@@ -785,7 +790,7 @@ export function PlainTextEditor({
   multiline = true,
   readOnly = false,
   autoFocus = false,
-  late = false,
+  late = drawnWith,
   over = 0,
   look,
   roomy = false,

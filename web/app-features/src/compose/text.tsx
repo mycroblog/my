@@ -295,10 +295,10 @@ export type PostTextProps = {
   roomy: boolean;
   autoFocus: boolean;
   /**
-   * Its chunk had not come when the composer opened: drawn later, it takes the focus only where the reader has not
-   * moved it since.
+   * Whether it is drawn after the composer (its chunk came later), asked as it takes the focus: a late one takes the
+   * focus only where the reader has not moved it since.
    */
-  late?: boolean | undefined;
+  late?: (() => boolean) | undefined;
   /** The emoji button sits at the end of its first line. */
   ended: boolean;
   /** The emoji button and the suggestions write at its selection. */
