@@ -254,6 +254,9 @@ Reach Grafana through an SSH tunnel, `ssh -L 3000:127.0.0.1:3000 social.example`
 `my_caddy` and `my_grafana_path: /grafana`, Caddy serves it at `https://social.example/grafana/` instead, where its
 sign-in is all that protects it.
 
+Alertmanager has no sign-in, so it stays on the loopback and Caddy never serves it. Reach its UI, to silence alerts
+during maintenance, through an SSH tunnel, `ssh -L 9093:127.0.0.1:9093 social.example`, then `http://localhost:9093`.
+
 ## Media in Amazon S3 or Google Cloud Storage
 
 A bucket of a cloud needs no variable of its own: its settings go through `my_config` and `my_secrets`, and what the
