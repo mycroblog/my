@@ -21,7 +21,7 @@ export {
   type MotionChoice,
 } from "./motion";
 export { oneTimeCodeField } from "./one-time-code";
-export { holdUnload, watchPageHide } from "./page";
+export { holdUnload, isPageVisible, watchPageHide, watchPageReturn } from "./page";
 export {
   createPasskey,
   getPasskey,

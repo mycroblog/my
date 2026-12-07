@@ -45,6 +45,7 @@ export function createAppData(api: Api, queryClient: QueryClient = createQueryCl
       return undefined;
     },
   });
+  followWrites(api);
   if (watch !== undefined) {
     let answering = answers(watch);
     watch.subscribe(() => {
@@ -61,6 +62,61 @@ export function createAppData(api: Api, queryClient: QueryClient = createQueryCl
     });
   }
   return { api, queries: createQueryHooks(api), queryClient, ...(watch === undefined ? {} : { watch }) };
+}
+
+/** The writes of an API on their way to the server, and who listens to their count. */
+type Writes = { readonly sent: Set<string>; readonly listeners: Set<() => void> };
+
+const writesOf = new WeakMap<Api, Writes>();
+
+/** The methods that only read. */
+const readMethods = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/**
+ * Counts the writes `api` sends from their request to their answer or failure, once however many data use it. The
+ * client's retries happen inside one request, so a write counts until its last answer.
+ */
+function followWrites(api: Api): void {
+  if (writesOf.has(api)) return;
+  const writes: Writes = { sent: new Set(), listeners: new Set() };
+  writesOf.set(api, writes);
+  const changed = () => {
+    for (const listener of writes.listeners) listener();
+  };
+  const done = ({ id }: { id: string }) => {
+    if (writes.sent.delete(id)) changed();
+    return undefined;
+  };
+  api.use({
+    onRequest: ({ request, id }) => {
+      if (readMethods.has(request.method)) return undefined;
+      writes.sent.add(id);
+      changed();
+      return undefined;
+    },
+    onResponse: done,
+    onError: done,
+  });
+}
+
+/**
+ * Whether a write of the data's API is on its way to the server, and its changes (for useSyncExternalStore); never
+ * one for an API that no data was created on.
+ */
+export function writesInFlight({ api }: AppData): {
+  readonly any: () => boolean;
+  readonly subscribe: (listener: () => void) => () => void;
+} {
+  const writes = writesOf.get(api);
+  return {
+    any: () => (writes?.sent.size ?? 0) > 0,
+    subscribe: (listener) => {
+      writes?.listeners.add(listener);
+      return () => {
+        writes?.listeners.delete(listener);
+      };
+    },
+  };
 }
 
 /** Whether the server of `watch` answers: reached, and not under maintenance. */
