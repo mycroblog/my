@@ -18,7 +18,7 @@
 | Google Cloud（Cloud Run） | `metrics_exporter = none` | 稼働時間チェック、プラットフォームのメトリクス、ログベースの指標に対する Cloud Monitoring のアラートポリシー（[Cloud Run](#google-cloud-cloud-run) を参照） |
 | AWS（ECS） | `metrics_exporter = emf` | CloudWatch Logs が取り出したメトリクスに対する CloudWatch アラーム（[AWS ECS](#aws-ecs) を参照） |
 
-<!-- source: prometheus-and-alertmanager 8e8dcaa334e9 -->
+<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
 ### Prometheus と Alertmanager
 
 ルールは [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) にあります。このファイルを
@@ -45,21 +45,25 @@ scrape_configs:
 - メンテナンスモードの間、サーバーはメトリクスを提供せず `503` を返すため、`MyTargetDown` と HTTP のアラートが発生します。
   始める前に、その時間帯のアラートを Alertmanager でサイレンスしてください（[メンテナンス](maintenance.md#steps)）。
 
-ルールを変えたら、Prometheus に付属する `promtool` でファイルを検査し、その単体テスト（`alerts.test.yml`）を実行してください。
+ホスト、PostgreSQL、Valkey のルールは、すぐ隣の `node-alerts.yml`、`postgres-alerts.yml`、`valkey-alerts.yml` にあります。これらは、ジョブ `node`、`postgres`、`valkey` でスクレイプする
+node エクスポーター、`postgres_exporter`、`redis_exporter` 向けです。Ansible の playbook は、これらのエクスポーターをオプションとしてインストールします（[監視](deploy-ansible.md#monitoring)）。
+
+ルールを変えたら、Prometheus に付属する `promtool` でファイルを検査し、その単体テスト（`*.test.yml`）を実行してください。
 
 ```sh
 cd deploy/monitoring/prometheus
-promtool check rules alerts.yml
-promtool test rules alerts.test.yml
+promtool check rules alerts.yml node-alerts.yml postgres-alerts.yml valkey-alerts.yml
+promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.yml valkey-alerts.test.yml
 ```
 
-<!-- source: grafana-dashboard 42687b654de7 -->
+<!-- source: grafana-dashboard 0f330435806c -->
 ### Grafana ダッシュボード
 
 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) は、同じ Prometheus のメトリクスを表示する Grafana のダッシュボードです。
 リクエスト率、ステータスコード、レイテンシ。ジョブの実行、ジョブの種類ごとのワーカーの時間、キュー。配送、受信箱のアクティビティ、
 リモートのサーバー。各プロセスの CPU とメモリ。Grafana でインポートし（**Dashboards** → **New** → **Import**）、Prometheus のデータソースを選んでください。
-**Job** 変数でスクレイプのジョブを選びます（既定は `my`）。
+**Job** 変数でスクレイプのジョブを選びます（既定は `my`）。すぐ隣の `node.json`、`postgres.json`、`valkey.json` は、
+ホスト、PostgreSQL（`pg_stat_statements` の最も遅い文を含む）、Valkey のエクスポーターを表示します。
 
 <!-- source: google-cloud-cloud-run 0db55ed9d56b -->
 ### Google Cloud（Cloud Run）
@@ -99,7 +103,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) の `monitoring` セクションは、これらを下の表の名前のアラームとして作ります。[その背後にあるモジュールの README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) にも同じ一覧があります。
 
-<!-- source: the-alerts 6c941877891b -->
+<!-- source: the-alerts 06d86e8ce2b7 -->
 ## アラートの一覧
 
 緊急度: **page** = 今すぐ対応する、**ticket** = 業務時間内に対応する。ルールの列の「–」は、それに対するメトリクスがまだないことを示します。説明のとおりに確認してください。
@@ -136,6 +140,19 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 | TLS | [`MyTLSCertificateExpiring`](#mytlscertificateexpiring) | `my_tls_certificate_expiry_seconds` | どれかのプロセスで 7 日未満が 15 分続く | page | 更新が何週間も失敗している、更新された証明書を読み込まないプロセス、何も更新しない証明書ファイル |
 | TLS | [`MyTLSOrdersFailing`](#mytlsordersfailing) | `my_tls_order_consecutive_failures` | 3 以上が 5 分続く | ticket | DNS がもうサーバーを指していない、80 番と 443 番のポートが遮断されている、認証局のレート制限や障害 |
 | 費用 | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 1 が 6 時間続く | ticket | 権限の不足、課金のエクスポートが設定されていない、リクエストの上限に達した、事業者が利用できない |
+| ホスト | [`MyHostExporterDown`](#myhostexporterdown) | `up{job="node"}` | 0 が 5 分続く | ticket | node エクスポーターが停止した。下のホストのアラートは何も見えなくなる |
+| ホスト | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | 10% 未満が 15 分続く | page | データベース、メディア、ログ、アップグレードのバックアップの増加 |
+| ホスト | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | 6 時間にわたる `node_filesystem_avail_bytes` の `predict_linear` | 24 時間以内にいっぱいになり、空きが 40% 未満の状態が 1 時間続く | ticket | 上と同じ。リモートのメディアの急増、あふれるログ |
+| ホスト | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | 10% 未満が 15 分続く | ticket | サービスに対してホストが小さい、リーク、`maxmemory` のない Valkey |
+| ホスト | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 が 15 分続く | ticket | クラッシュして再起動しなくなったサービス、ジョブが失敗するタイマー |
+| PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`、`pg_up` | 0 が 5 分続く | ticket | エクスポーターが停止した、PostgreSQL が停止している、エクスポーターのロールがアクセスを失った |
+| PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | 80% 超が 15 分続く | ticket | 多くのプロセスのプールが `max_connections` を超える、接続が開いたままになっている |
+| PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | 1 時間に 5 件超 | ticket | 同じ行を違う順序で取るトランザクション |
+| PostgreSQL | [`MyPostgresLongTransaction`](#mypostgreslongtransaction) | `pg_stat_activity_max_tx_duration` | 1 時間超が 5 分続く | ticket | トランザクションの中でアイドルのまま残ったセッション、詰まったクエリ、長い手作業 |
+| Valkey | [`MyValkeyExporterDown`](#myvalkeyexporterdown) | `up{job="valkey"}`、`redis_up` | 0 が 5 分続く | ticket | エクスポーターが停止した、Valkey が停止している、エクスポーターがソケットへのアクセスを失った |
+| Valkey | [`MyValkeyMemoryNearMax`](#myvalkeymemorynearmax) | `redis_memory_used_bytes` / `redis_memory_max_bytes` | 90% 超が 15 分続く | ticket | トラフィックのレート制限とキャッシュに対して `maxmemory` が小さい |
+| Valkey | [`MyValkeyEvicting`](#myvalkeyevicting) | `redis_evicted_keys_total` | 15 分間に少しでも増える | ticket | 上と同じ。Valkey が `maxmemory` に収めるためにキーを捨てている |
+| Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | 15 分間に少しでも増える | ticket | 多すぎるプロセスや漏れた接続で `maxclients` に達した |
 | 費用 | 予算の超過 | – | – | – | トラフィック、ストレージ、または設定の誤りで計画より費用がかかっている（[下記](#cost-and-budget)） |
 
 <!-- source: where-to-look 4b34f865825e -->
@@ -608,6 +625,136 @@ Prometheus がない場合（`metrics_exporter = none` の Cloud Run）は、代
 対処:
 
 - 原因を直してから `my tls renew -host <host>` を実行します。待たずにすぐに注文します。
+
+<!-- source: myhostexporterdown 67087535d498 -->
+### MyHostExporterDown
+
+Prometheus が node エクスポーターをスクレイプできないため、下のホストのアラートは発生できません。
+
+**確認**: `systemctl status prometheus-node-exporter` とそのログ（`journalctl -u prometheus-node-exporter`）。
+
+**対処**: もう一度起動する（`sudo systemctl restart prometheus-node-exporter`）か、playbook をもう一度実行します。
+
+<!-- source: myhostdiskalmostfull 249c42228947 -->
+### MyHostDiskAlmostFull
+
+ホストのファイルシステムの空きが 10% 未満です。ディスクがいっぱいになると、PostgreSQL や SQLite が書き込めなくなり、
+サーバーが失敗します。
+
+確認すること:
+
+- `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: 何が容量を使っているか。
+- データベース（`my_db_size_bytes`）、データディレクトリの下のメディア、ログ（`journalctl --disk-usage`）、
+  アップグレードがバックアップのディレクトリに残すアーカイブ（Ansible の playbook では `/var/backups/my`）。
+
+対処:
+
+- 古いアップグレードのアーカイブや不要になったダンプを削除し、ジャーナルを整理します（`sudo journalctl --vacuum-size=500M`）。
+- リモートのメディアの保存期間を短くするか（[MyRemoteMediaCacheOverLimit](#myremotemediacacheoverlimit)）、ディスクを大きくします。
+
+<!-- source: myhostdiskfillingup fe9bd5c6744e -->
+### MyHostDiskFillingUp
+
+直近 6 時間の増え方では、1 日以内にファイルシステムがいっぱいになります。発生する前に [MyHostDiskAlmostFull](#myhostdiskalmostfull) に従ってください。
+
+<!-- source: myhostmemorylow f3e5eec75f45 -->
+### MyHostMemoryLow
+
+ホストのメモリの空きが 10% 未満です。さらに減ると、カーネルがプロセスを強制終了します。多くは最も大きいもので、PostgreSQL、Valkey、サーバーのどれかです。
+
+**確認**: `top` または `ps aux --sort=-rss | head`。どのプロセスがメモリを占めているか、負荷が横ばいなのに増え続けているか。
+
+**対処**: ホストのメモリを増やす、Valkey の `maxmemory` を設定する（[MyValkeyMemoryNearMax](#myvalkeymemorynearmax)）、または PostgreSQL の
+`shared_buffers` と `work_mem` を下げます。増え続けるサーバーのプロセスは報告してください。
+
+<!-- source: myhostsystemdunitfailed 7c4e1bc558ec -->
+### MyHostSystemdUnitFailed
+
+systemd のユニットが failed の状態です。クラッシュして再起動しなくなったか、タイマーのジョブのような oneshot のサービスが失敗しました。
+
+**確認**: `systemctl --failed` と `journalctl -u <unit>`。
+
+**対処**: ログにある原因を直してから `sudo systemctl restart <unit>` を実行します。不要になったユニットなら `sudo systemctl reset-failed <unit>` です。
+
+<!-- source: mypostgresexporterdown 192c5740c3d6 -->
+### MyPostgresExporterDown
+
+Prometheus が PostgreSQL エクスポーターをスクレイプできないか、エクスポーターが PostgreSQL に届きません（`pg_up` が 0）。その間、下の PostgreSQL の
+アラートは発生できません。
+
+確認すること:
+
+- `systemctl status postgresql postgres-exporter` と `journalctl -u postgres-exporter`: PostgreSQL の停止、または接続の拒否。
+- PostgreSQL が停止しているときは、サーバーも ready ではありません（[MyNotReady](#mynotready)）。
+
+対処:
+
+- 止まっているものを起動します。ロール `prometheus` が接続できないとログにあるときは、playbook をもう一度実行してください。playbook がそれを作成します。
+
+<!-- source: mypostgresconnectionshigh 9142411fd2b0 -->
+### MyPostgresConnectionsHigh
+
+PostgreSQL の `max_connections` の 80% を超えて使われています。上限に達すると、新しい接続が失敗し、サーバーのリクエストとジョブも失敗します。
+
+**確認**: `postgres` として `SELECT usename, application_name, state, count(*) FROM pg_stat_activity GROUP BY 1, 2, 3 ORDER BY 4 DESC;` を実行します。
+どのプロセスが接続を持っているか、そのうちいくつがアイドルか。
+
+**対処**: プロセスの合計が上限に収まるよう、`database_url` の `pool_max_conns` を下げる（[MyDBPoolSaturated](#mydbpoolsaturated)）か、
+`max_connections` を上げて PostgreSQL を再起動します。
+
+<!-- source: mypostgresdeadlocks ff778cbfa613 -->
+### MyPostgresDeadlocks
+
+PostgreSQL が 1 時間に 5 件を超えるデッドロックを検出しました。PostgreSQL はそれぞれのデッドロックでトランザクションを 1 つ取り消すので、リクエストはエラーを返し、ジョブはあとで再実行されます。
+
+**確認**: PostgreSQL のログ（Debian と Ubuntu では `/var/log/postgresql/`）。デッドロックごとに、関係した文が一覧されます。
+
+**対処**: サーバーのバージョンとともに、その文を報告してください。負荷時にときどき起きるデッドロックは再試行されるので、対応は要りません。
+
+<!-- source: mypostgreslongtransaction ece7398d6c64 -->
+### MyPostgresLongTransaction
+
+1 時間を超えて開いたままのトランザクションがあります。これは autovacuum を妨げるのでテーブルが肥大化し、ほかが待つロックを保持しているかもしれません。
+
+**確認**: `postgres` として `SELECT pid, usename, application_name, state, now() - xact_start AS age, query FROM pg_stat_activity ORDER BY xact_start LIMIT 5;` を実行します。
+
+**対処**: 不要なセッションは `SELECT pg_terminate_backend(<pid>);` で終了させます。アップグレードのバックアップの長い `pg_dump` は、自然に終わります。
+開いたままのサーバーのクエリは報告してください。
+
+<!-- source: myvalkeyexporterdown 93c3c43f34f4 -->
+### MyValkeyExporterDown
+
+Prometheus が Valkey エクスポーターをスクレイプできないか、エクスポーターが Valkey に届きません（`redis_up` が 0）。その間、下の Valkey のアラートは発生できません。
+
+**確認**: `systemctl status valkey-server prometheus-redis-exporter` と `journalctl -u prometheus-redis-exporter`。Valkey が停止していると、サーバーの
+KV の操作も失敗します（[MyAdapterErrors](#myadaptererrors)）。
+
+**対処**: 止まっているものを起動します。エクスポーターがソケットを拒否されるときは、playbook をもう一度実行してください。ユーザー `prometheus` をグループ `valkey` に加えます。
+
+<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+### MyValkeyMemoryNearMax
+
+Valkey が `maxmemory` の 90% を超えて使っています。上限に達すると、`maxmemory-policy` に従ってキーを追い出すか、書き込みを拒否します。このアラートには
+`maxmemory` が必要ですが、Valkey は既定では設定しません。設定がないときは、ホストのメモリを見てください（[MyHostMemoryLow](#myhostmemorylow)）。
+
+**確認**: **Valkey** のダッシュボード。メモリがトラフィックに連動しているか、増え続けているか、そしてキーの数。
+
+**対処**: ホストのメモリの範囲内で `/etc/valkey/valkey.conf` の `maxmemory` を上げ、Valkey を再起動します。
+
+<!-- source: myvalkeyevicting ca029276acea -->
+### MyValkeyEvicting
+
+Valkey が `maxmemory` に収めるためにキーを削除しています。サーバーはレート制限と失敗した取得の記憶をそこに置いているので、追い出されたキーは、制限や失敗を早く忘れます。
+[MyValkeyMemoryNearMax](#myvalkeymemorynearmax) に従ってください。
+
+<!-- source: myvalkeyrejectingconnections a1a306cf7209 -->
+### MyValkeyRejectingConnections
+
+Valkey が `maxclients` で接続を拒否したため、サーバーの KV とストリームの操作が失敗しました。
+
+**確認**: `sudo valkey-cli -s /run/valkey/valkey-server.sock info clients` と、サーバーのプロセスがいくつ動いているか。
+
+**対処**: `/etc/valkey/valkey.conf` の `maxclients` を上げて Valkey を再起動するか、接続を漏らしているプロセスを探します。
 
 <!-- source: telling-users-about-an-incident e8cb0ca13fe8 -->
 ## 障害を利用者に知らせる

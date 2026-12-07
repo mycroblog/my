@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
 
-<!-- source: variables f4b0ba4c979b -->
+<!-- source: variables 42bd35247f49 -->
 ## 変数
 
 `my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
@@ -48,6 +48,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_config` | `{}` | [設定リファレンス](../reference/configuration.md)にある、シークレット以外の設定をキーで指定します（`tls_acme_agree_terms: true` など）。playbook 自身の設定より優先されます |
 | `my_secrets` | `{}` | シークレットの設定をキーで指定します（`mail_smtp_password` や `vapid_private_key` など）。それぞれ、サービスのユーザーだけが読めるファイルに書き込まれ、`MY_<KEY>_FILE` で指定されます。Ansible Vault に入れてください |
 | `my_caddy` | `false` | `true` でサーバーの前に Caddy を置きます（[Caddy](#caddy)） |
+| `my_caddy_media` | `true` | `my_caddy` のとき: `media_origin` のホストが `my_host` でなければ、そのホストでも `/media/` を提供します（[Caddy](#caddy)）。`false` にすると、そのホストはほかのものに任せます |
 | `my_garage` | `false` | `true` でメディアをホスト上の Garage のバケットに置きます（[Garage](#garage)） |
 | `my_garage_rpc_secret`, `my_garage_secret_key` | なし | `my_garage` のとき: それぞれ 16 進数 64 桁（`openssl rand -hex 32`）。Ansible Vault に入れてください |
 | `my_garage_admin_token` | なし | `my_garage` のとき: Garage の管理 API のトークン（`openssl rand -base64 32`）。Ansible Vault に入れてください |
@@ -64,6 +65,8 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_sfu` | `false` | `true` でサーバー自身のメディアノードを使って音声チャットを動かします（[音声チャット](#voice-chat)）。`my_postgres` と `my_caddy` が必要です |
 | `my_sfu_public_ip` | デフォルトルートのアドレス | ホストの公開アドレス。メディアノードがブラウザーに伝えます |
 | `my_prometheus` | `false` | `true` で Prometheus をアラートのルールとともにインストールします（[監視](#monitoring)） |
+| `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` でホスト、PostgreSQL、Valkey のエクスポーターを、そのアラートのルールとダッシュボードとともにインストールします。いずれも `my_prometheus` が必要で、あとの 2 つは `my_postgres` または `my_valkey` も必要です（[監視](#monitoring)） |
+| `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` とそのチェックサム | PostgreSQL エクスポーターのリリースと、`amd64` と `arm64` のアーカイブの SHA-256 |
 | `my_otlp` | `false` | `true` で OpenTelemetry Collector をインストールし、トレースをそこに送ります（[監視](#monitoring)） |
 | `my_otlp_endpoint`, `my_otlp_headers` | なし | Collector が OTLP/HTTP でトレースを転送する先と、そのリクエストのヘッダー。ヘッダーは Ansible Vault に入れてください |
 | `my_grafana` | `false` | `true` で Grafana をダッシュボードとともに、`my_otlp` もあれば Tempo もインストールします。`my_prometheus` が必要です（[監視](#monitoring)） |
@@ -97,10 +100,12 @@ my_config:
   tls_acme_directory: https://acme-staging-v02.api.letsencrypt.org/directory
 ```
 
-<!-- source: caddy 36ca1422729a -->
+<!-- source: caddy faa0ba8bad82 -->
 ## Caddy
 
 `my_caddy: true` にすると、実行は [Caddy の apt リポジトリ](https://caddyserver.com/docs/install#debian-ubuntu-raspbian)から Caddy をインストールします。Caddy は自分で取得・更新する証明書でポート 80 と 443 の `host` を提供し、`compose.caddy.yaml` と同じように、すべてのリクエストをサーバーに渡します。このときサーバーは `tls = off` で `127.0.0.1:8080` で待ち受け、転送されたクライアントのアドレスはループバックからのものだけを信頼します（`trusted_proxies`）。サーバー自身の HTTPS ではできないことのために Caddy を選んでください（[Caddy との比較](running.md#checks-and-running-it)）。アップグレード中も、Caddy はポート 443 でサーバーのメンテナンスページを返し続けます。
+
+`my_config` の `media_origin` が、[メディアの前に置く CDN](cdn.md) 用の `https://media.example.org` のように別のホストを指しているときは、Caddy はそのホストも提供します。`/media/` はサーバーに渡し、それ以外のパスにはすべて `404` を返します。こうすると CDN は、Enterprise プランより下の Cloudflare がするように、その `Host` でリクエストを送れます。Caddy はそのホストの証明書も `host` と同じように取得するので、CDN はポート 80 の平文の HTTP をサーバーに渡す必要があります（Cloudflare では「Always Use HTTPS」をオフにしてください）。メディアのホストをこの Caddy 以外のものが提供するときは、`my_caddy_media: false` にしてください。
 
 <!-- source: garage 21d56344d8d9 -->
 ## Garage
@@ -152,24 +157,16 @@ my_config:
 
 80 と 443 のほかに、UDP 7882 と TCP 7881 をインターネットに開いてください（`voice_sfu_udp_port` と `voice_sfu_tcp_port`）。実行は最後にこれらのポートを表示します。ホストが NAT の内側にあるときや、デフォルトルートが公開アドレスでないときは、`my_sfu_public_ip` を設定してください。アップグレードは 3 つのサービスすべてをメンテナンスモードにし、それぞれに停止までの 35 秒を与えます。これでメディアノードがルームを退避させる時間がまかなえます（[デプロイのためにノードを退避させる](voice.md#drain-a-node-for-a-deploy)）。`my_sfu` を再び off にすると、`my-worker` と `my-sfu` を止めて取り除きます。
 
-<!-- source: monitoring 0cd3e38c91dd -->
+<!-- source: monitoring 049a7eb46c7c -->
 ## 監視
 
 それぞれが独立したオプションで、どれもループバックだけで待ち受けます。
 
 - **`my_prometheus: true`** は、Prometheus をディストリビューションから `127.0.0.1:9090` にインストールし、`metrics_exporter = prometheus` を設定して、`my` の各サービスをジョブ `my` としてスクレイプします。アラートのルールは、リリースのタグの [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) です（[アラート](alerts.md)）。発火しているアラートは Prometheus と Grafana に表示されます。アラートを人に届けるには、自分で Alertmanager を動かし、`- targets: ["127.0.0.1:9093"]` のように `/etc/prometheus/alertmanagers.d/*.yml` のファイルに書いてください。Prometheus は再起動しなくても、このファイルを自分で読み直します。
-  Prometheus は、自分で用意したスクレイプ設定を `/etc/prometheus/scrape.d/*.yml` から、ルールファイルを `/etc/prometheus/rules.d/*.yml` から読み込みます。ロールはこれらに手を触れません。Prometheus が受け付けないファイルがあると、実行は失敗します。Prometheus がこれらを読むのは再起動したとき（`sudo systemctl restart prometheus`）です。自分でインストールした node exporter なら次のようにします。
-
-  ```yaml
-  # /etc/prometheus/scrape.d/node.yml
-  scrape_configs:
-    - job_name: node
-      static_configs:
-        - targets: ["127.0.0.1:9100"]
-  ```
-
+  Prometheus は、自分で用意したスクレイプ設定を `/etc/prometheus/scrape.d/*.yml` から、ルールファイルを `/etc/prometheus/rules.d/*.yml` から読み込みます。ロールはこれらに手を触れません。Prometheus が受け付けないファイルがあると、実行は失敗します。Prometheus がこれらを読むのは再起動したとき（`sudo systemctl restart prometheus`）です。
+- **`my_node_exporter`、`my_postgres_exporter`、`my_valkey_exporter: true`** は、ホストのエクスポーターを `127.0.0.1:9100` に、`my_postgres` の PostgreSQL のエクスポーターを `127.0.0.1:9187` に、`my_valkey` の Valkey のエクスポーターを `127.0.0.1:9121` にインストールします。Prometheus はそれぞれを、`node`、`postgres`、`valkey` という自分のジョブとしてスクレイプし、そのアラートのルールを使います（[アラート](alerts.md#the-alerts)）。`scrape.d` にある自分のスクレイプ設定が同じジョブ名を使うと、実行は失敗します。node エクスポーターと Redis エクスポーターはディストリビューションから、PostgreSQL エクスポーターはリリースのバイナリから入れます。PostgreSQL エクスポーターは `pg_monitor` のメンバーであるロール `prometheus` で接続し、`pg_stat_statements` を読みます。これは、実行が `shared_preload_libraries` に読み込ませ（そのとき PostgreSQL を 1 回再起動します）、データベースに作成します。
 - **`my_otlp: true`** は、OpenTelemetry Collector を `127.0.0.1:4318` にインストールし、`traces_exporter = otlp` を設定します（[トレース](running.md#traces)）。`my_otlp_endpoint` があると、Collector はトレースをその OTLP/HTTP のエンドポイント（トレースのサービスなど）に `my_otlp_headers` 付きで転送します。より多くを残すには、`my_config` の `traces_sample_ratio` を上げてください。
-- **`my_grafana: true`** は、[Grafana の apt リポジトリ](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)から Grafana を `127.0.0.1:3000` にインストールし、Prometheus をデータソースに、[`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) をダッシュボードにします。`my_otlp` もあれば、トレースを `my_tempo_retention` のあいだ保持する Tempo も、Grafana のトレースのデータソースとしてインストールします。サインアップと匿名のアクセスは無効です。`my_grafana_admin_password` は Grafana の最初の起動時に `admin` のパスワードになり、あとから変えるには `sudo grafana cli admin reset-admin-password` が必要です。
+- **`my_grafana: true`** は、[Grafana の apt リポジトリ](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)から Grafana を `127.0.0.1:3000` にインストールし、Prometheus をデータソースに、[`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) と各エクスポーターのものをダッシュボードにします。`my_otlp` もあれば、トレースを `my_tempo_retention` のあいだ保持する Tempo も、Grafana のトレースのデータソースとしてインストールします。サインアップと匿名のアクセスは無効です。`my_grafana_admin_password` は Grafana の最初の起動時に `admin` のパスワードになり、あとから変えるには `sudo grafana cli admin reset-admin-password` が必要です。
 
 Grafana には SSH トンネル `ssh -L 3000:127.0.0.1:3000 social.example` を通じて、`http://localhost:3000` で接続してください。`my_caddy` と `my_grafana_path: /grafana` があると、代わりに Caddy が `https://social.example/grafana/` で提供します。このとき Grafana を守るのはそのサインインだけです。
 
