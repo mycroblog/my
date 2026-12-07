@@ -80,15 +80,24 @@ const frame = tv({
   },
 });
 
-// The mark of files dragged over the frame: a dashed line inside its edge around its middle line, over what it holds
-// dimmed by the page's surface; muted where a drop takes nothing. Nothing is drawn while no files are over it, and it
+// The mark of files dragged over the frame: over what it holds, washed back by the page's surface, a line inside its
+// edge, dashed where a drop attaches them (a place to drop on), solid and muted where it takes nothing; and in its
+// middle, on the page's own surface so that nothing under it shows through, a glyph (the paperclip, or the sign of
+// what is not allowed) over its sentence, whose lines are balanced. Nothing is drawn while no files are over it, and it
 // never takes the pointer, which reaches what is under it.
 const dropMark = tv({
-  base: "pointer-events-none rounded-[inherit] text-center",
-  variants: {
-    over: { true: "border-2 border-dashed border-text bg-surface/90" },
-    refused: { true: "border-muted-text" },
+  slots: {
+    root: "pointer-events-none rounded-[inherit] text-center",
+    say: "text-balance",
   },
+  variants: {
+    over: { true: { root: "border-2 border-text bg-surface/90" } },
+    refused: { true: {} },
+  },
+  compoundVariants: [
+    { over: true, refused: false, class: { root: "border-dashed" } },
+    { over: true, refused: true, class: { root: "border-muted-text bg-surface/95" } },
+  ],
 });
 
 /**
@@ -96,24 +105,36 @@ const dropMark = tv({
  * is a polite live region there from the start, empty while no files are over it.
  */
 function DropMark({ over, drop }: { over: boolean; drop: ComposerDrop }) {
+  const s = dropMark({ over, refused: !drop.takes });
   return (
     <Column
       as={<Pin cover layer={10} />}
       align="center"
       justify="center"
-      gap="entry-caption"
       pad="embed"
-      text="body"
-      weight="label"
-      breaks="phrase"
       role="status"
-      className={dropMark({ over, refused: over && !drop.takes })}
+      className={s.root()}
     >
       {over && (
-        <>
-          {drop.takes && <Icon name="attach" place="action" />}
-          <span>{drop.label}</span>
-        </>
+        <Column
+          align="center"
+          gap="entry-caption"
+          surface="page"
+          radius="control"
+          pad="embed"
+          text="body"
+          weight="label"
+          breaks="phrase"
+        >
+          {drop.takes ? (
+            <Icon name="attach" place="action" />
+          ) : (
+            <Box as="span" tone="muted">
+              <Icon name="block" place="action" />
+            </Box>
+          )}
+          <span className={s.say()}>{drop.label}</span>
+        </Column>
       )}
     </Column>
   );
