@@ -1,2 +1,3 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 docs: ["project/adr/0028-html-shell-link-previews-and-pwa.md", "project/adr/0110-web-experience-principles.md"]
+userdocs: ["docs/guide/share-links.md"]

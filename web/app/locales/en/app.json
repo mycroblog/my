@@ -579,6 +579,14 @@
     "defaultMessage": "Your post is in your home timeline.",
     "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Posted, over the buttons Close window and Go to Home."
   },
+  "app.share_saved": {
+    "defaultMessage": "Saved",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The heading once the reader saved the post from the composer as a draft or scheduled it, in place of Posted."
+  },
+  "app.share_saved_where": {
+    "defaultMessage": "You'll find it in your drafts and scheduled posts.",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Saved, over the buttons Close window and Go to Home: the post saved as a draft or scheduled is in the composer's list of drafts and scheduled posts."
+  },
   "app.share_close_refused": {
     "defaultMessage": "The browser did not close this tab. Close it yourself.",
     "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. In place of the line under Posted after the reader pressed Close window and the browser refused it (a browser closes only a window a page opened, so this is a tab the reader opened). Go to Home stays under it."

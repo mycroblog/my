@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The composer over the screen, and how it is left (#3046's decisions, ADR-0156): the app opens it for a target (a new
-// post, a reply, a quote, an edit of the reader's post, a redraft), for a post handed from outside, or for a draft of the reader's on the server, and
-// closes it when asked; this decides what leaving does.
+// post, a reply, a quote, an edit of the reader's post, a redraft), for a post handed from outside, or for a draft of
+// the reader's on the server, and closes it when asked; this decides what leaving does.
 //
 // - Post: the post goes into the home timeline at once (app-data), and the composer closes.
 // - Save (an edit): every copy of the post shows the edit (app-data), the composer closes, and a notice says so. An
@@ -18,7 +18,8 @@
 //   target (New post, or Reply or Quote on the same post) brings it back. A post on an event's board is kept here
 //   alone: a draft of the server's would leave the board.
 // - A post handed from outside (the share page) opens with what it was handed, over a draft kept for its target, and
-//   its opener hears how it was left: posted, kept on the server, or closed unsent (its Undo opens it again as handed).
+//   its opener hears how it was left: posted, kept on the server, or closed unsent. Closed, or left by accident, it is
+//   kept on this page alone, without a word, and opening its target again without what it was handed brings it back.
 // - While a post or a save is in flight, none of these leaves it, nor do the drafts open; a composer the app closed
 //   then hears nothing of its answer.
 //
@@ -327,8 +328,7 @@ export function ComposeLayer({
   const { t } = stringsIn(useLocale().locale);
   const settings = useComposeSettings();
   const writes = useComposeWrites();
-  // A post discarded, and what its Undo opens.
-  const [discarded, setDiscarded] = useState<{ draft: Draft; reopen: Opening | undefined } | undefined>(undefined);
+  const [discarded, setDiscarded] = useState<Draft | undefined>(undefined);
   const [saved, setSaved] = useState(false);
   // A draft whose delete failed: it stays on the server, and the notice offers to delete it again.
   const [undeleted, setUndeleted] = useState<Draft | undefined>(undefined);
@@ -437,6 +437,10 @@ export function ComposeLayer({
       // post as it was.
       if (how === "dismiss") kept.set(targetKey(d.target), d);
       else kept.delete(targetKey(d.target));
+    } else if (handed !== undefined && d.stored !== true) {
+      // A handed post closed or left by accident is kept on this page alone, without a word, for its opener to open
+      // again (its target without a fill): never a server draft, nor a discard with Undo.
+      kept.set(targetKey(d.target), d);
     } else if (how === "dismiss") {
       if (written(d)) kept.keep(d, writes, settings);
     } else if (d.stored === true) {
@@ -444,12 +448,7 @@ export function ComposeLayer({
       kept.delete(targetKey(d.target));
     } else {
       kept.forget(d, writes);
-      // Undo opens a handed post again as handed, from the draft kept, so that its opener still hears how it is left.
-      if (written(d))
-        setDiscarded({
-          draft: { ...d, saved: undefined },
-          reopen: handed && { kind: "handed", target: handed.target, onLeft: handed.onLeft },
-        });
+      if (written(d)) setDiscarded({ ...d, saved: undefined });
     }
     close();
     handed?.onLeft?.(leftBy[how]);
@@ -547,9 +546,9 @@ export function ComposeLayer({
           action={t("compose.undo")}
           inline={inline}
           onAction={() => {
-            kept.set(targetKey(discarded.draft.target), discarded.draft);
+            kept.set(targetKey(discarded.target), discarded);
             setDiscarded(undefined);
-            onOpen(discarded.reopen ?? discarded.draft.target);
+            onOpen(discarded.target);
           }}
         >
           {t("compose.discarded")}
