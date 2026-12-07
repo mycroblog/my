@@ -5,6 +5,8 @@ package clientapi_test
 import (
 	"context"
 	"net/http"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
@@ -51,6 +53,7 @@ func (f *fakeVoiceRooms) Blocked(context.Context, string, string) (bool, error) 
 
 func (f *fakeVoiceRooms) Signal(_ context.Context, _, _ string, in appvoice.SignalInput) error {
 	f.ops = append(f.ops, "signal:"+string(in.Kind)+":"+in.To)
+	f.signals = append(f.signals, in)
 	return f.err
 }
 
@@ -142,6 +145,56 @@ func TestVoiceConnectionsOff(t *testing.T) {
 			if res := e.send(t, req.method, req.path, token, req.body); res.StatusCode != http.StatusNotFound {
 				t.Errorf("%s %s with the voice chat off and token %q = %d, want 404", req.method, req.path, token, res.StatusCode)
 			}
+		}
+	}
+}
+
+func TestVoiceSignalCandidates(t *testing.T) {
+	f := &fakeVoiceRooms{}
+	e := newVoiceEnv(t, f)
+	signals := "/voice/rooms/" + voiceRoomID + "/signals"
+	c1 := `{"candidate":"candidate:1 1 udp 2122260223 192.0.2.1 54321 typ host","sdpMid":"0","sdpMLineIndex":0}`
+	c2 := `{"candidate":"candidate:2 1 udp 2122260223 192.0.2.2 54321 typ host","sdpMid":"0","sdpMLineIndex":0}`
+
+	// A batched candidate signal reaches the service with its candidates in order; a single
+	// candidate stays a single one.
+	body := `{"session":"s1","to":"s2","kind":"candidate","candidates":[` + strconv.Quote(c2) + `,` + strconv.Quote(c1) + `]}`
+	if res := e.sendJSON(t, http.MethodPost, signals, "voice", body); res.StatusCode != http.StatusNoContent {
+		t.Fatalf("a batched candidate signal = %d, want 204", res.StatusCode)
+	}
+	body = `{"session":"s1","to":"s2","kind":"candidate","candidate":` + strconv.Quote(c1) + `}`
+	if res := e.sendJSON(t, http.MethodPost, signals, "voice", body); res.StatusCode != http.StatusNoContent {
+		t.Fatalf("a single candidate signal = %d, want 204", res.StatusCode)
+	}
+	if len(f.signals) != 2 {
+		t.Fatalf("signals = %+v, want 2", f.signals)
+	}
+	if in := f.signals[0]; in.Kind != appvoice.SignalCandidate || in.Candidate != "" || !slices.Equal(in.Candidates, []string{c2, c1}) {
+		t.Errorf("the batched signal = %+v, want the candidates in order", in)
+	}
+	if in := f.signals[1]; in.Candidate != c1 || len(in.Candidates) != 0 {
+		t.Errorf("the single signal = %+v, want candidate only", in)
+	}
+
+	// A signal error of the candidates is a 422 that names the field.
+	f.err = &appvoice.SignalError{Field: "candidates"}
+	res := e.sendJSON(t, http.MethodPost, signals, "voice", `{"session":"s1","to":"s2","kind":"candidate","candidates":[`+strconv.Quote(c1)+`]}`)
+	if p := decodeProblem(t, res); res.StatusCode != http.StatusUnprocessableEntity || p.Field == nil || *p.Field != "candidates" {
+		t.Errorf("a signal error of candidates = %d %+v, want 422 of candidates", res.StatusCode, p)
+	}
+
+	// Past the limit, a 429 tells in Retry-After the whole seconds to wait.
+	for _, tc := range []struct {
+		after time.Duration
+		want  string
+	}{
+		{time.Second, "1"},
+		{1500 * time.Millisecond, "2"},
+	} {
+		f.err = &kernel.RateLimitedError{RetryAfter: tc.after}
+		res := e.sendJSON(t, http.MethodPost, signals, "voice", `{"session":"s1","to":"s2","kind":"restart"}`)
+		if res.StatusCode != http.StatusTooManyRequests || res.Header.Get("Retry-After") != tc.want {
+			t.Errorf("a signal limited for %v = %d with Retry-After %q, want 429 with %s", tc.after, res.StatusCode, res.Header.Get("Retry-After"), tc.want)
 		}
 	}
 }
