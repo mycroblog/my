@@ -80,7 +80,8 @@ func TestMediaTraces(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// The proxy: the first request fetches the file and keeps it, the second reads the copy.
+	// The proxy: the first request fetches the file and keeps it after its answer (#3880), the
+	// second reads the copy.
 	full := recordRemote(t, s.app, remote.URL+"/a.png")
 	id := strings.TrimPrefix(strings.Split(full, "/full?")[0], content.ProxyPathPrefix)
 	u, err := url.Parse(s.app.MediaProxy.URL(id, content.ProxySmall))
@@ -90,6 +91,9 @@ func TestMediaTraces(t *testing.T) {
 	for range 2 {
 		if resp, _ := s.do(t, http.MethodGet, u.RequestURI(), nil); resp.StatusCode != http.StatusOK {
 			t.Fatalf("GET %s = %d", u.RequestURI(), resp.StatusCode)
+		}
+		if err := s.app.MediaProxy.Flush(t.Context()); err != nil {
+			t.Fatal(err)
 		}
 	}
 
