@@ -359,6 +359,14 @@
     "defaultMessage": "Remove",
     "description": "The button at the end of an image's row that takes it out of the post."
   },
+  "compose.sensitive": {
+    "defaultMessage": "Mark media as sensitive",
+    "description": "The checkbox under the attached images and videos in the post composer that hides them behind a warning until the reader opens them. Placeholder wording."
+  },
+  "compose.sensitive.warned": {
+    "defaultMessage": "The content warning hides the media too.",
+    "description": "The line under the sensitive checkbox while the post has a content warning, which marks its media sensitive too, so the checkbox is checked and cannot be unchecked. Placeholder wording."
+  },
   "compose.wait_uploads": {
     "defaultMessage": "Wait until every image has uploaded, or remove the ones that failed.",
     "description": "The error before Post when it is pressed while an image uploads or failed to."
