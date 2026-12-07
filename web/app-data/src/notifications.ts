@@ -17,6 +17,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { AppData } from "./app-data";
 import { receiveInteractionRequests } from "./approvals";
 import { receiveFollowRequests } from "./follow-requests";
+import { readRelationships } from "./follows";
 import { pagedQuery, useFirstPageAgain, usePagedList, type PagedList, type Pages } from "./paged";
 import { useAppData } from "./provider";
 import { useShadow } from "./shadow";
@@ -60,18 +61,33 @@ export function notificationRequestSummaryQuery({ queries }: AppData) {
   return queries.queryOptions("get", "/notifications/requests/summary");
 }
 
-/** The notifications of a filter, newest first. */
-export function notificationsQuery({ api, queries }: AppData, filter: NotificationFilter) {
+/** The accounts whose rows show their follow (`follow`, and the target of `account_moved`), each once. */
+function followedAccounts(notifications: readonly NotificationItem[]): string[] {
+  const ids = new Set<string>();
+  for (const n of notifications) {
+    const account = n.type === "follow" ? n.account : n.type === "account_moved" ? n.account_move?.target : undefined;
+    if (account) ids.add(account.id);
+  }
+  return [...ids];
+}
+
+/**
+ * The notifications of a filter, newest first. Each page brings the reader's relationships with the accounts whose
+ * rows show their follow in one request, so that none reads its own.
+ */
+export function notificationsQuery(data: AppData, filter: NotificationFilter) {
+  const { api, queries } = data;
   const types = filters[filter];
   const query = types === undefined ? {} : { types: [...types] };
   return pagedQuery<NotificationItem>(
     queries.queryOptions("get", "/notifications", { params: { query } }).queryKey,
     async (cursor, signal) => {
-      const { data } = await api.GET("/notifications", {
+      const { data: page } = await api.GET("/notifications", {
         params: { query: cursor === undefined ? query : { ...query, cursor } },
         signal,
       });
-      return data;
+      if (page !== undefined) await readRelationships(data, followedAccounts(page.items), signal);
+      return page;
     },
   );
 }

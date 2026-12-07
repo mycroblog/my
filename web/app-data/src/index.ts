@@ -369,6 +369,7 @@ export {
   useAccountStatuses,
   useChangeRelationship,
   useFeaturedHashtags,
+  useListedRelationship,
   useRelationship,
   useViewer,
   useWriteAccountNote,

@@ -76,3 +76,14 @@ export async function pasteInto(user: UserEvent, box: HTMLElement, text: string)
     if (box.innerHTML === before) throw new Error("test: the editor did not write what was pasted yet");
   });
 }
+
+/**
+ * Makes the cache as it stands a while after its reads, past the 30 s in which a read stays fresh (ADR-0028 §7):
+ * every query that holds data holds it as read at the epoch, and a screen opened then reads again what goes stale by
+ * time.
+ */
+export function later(data: AppData): void {
+  for (const query of data.queryClient.getQueryCache().getAll())
+    if (query.state.data !== undefined)
+      data.queryClient.setQueryData(query.queryKey, query.state.data, { updatedAt: 1 });
+}

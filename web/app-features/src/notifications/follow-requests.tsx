@@ -14,7 +14,7 @@ import {
   useFollowRequestCount,
   useFollowRequests,
   useStillAsking,
-  useRelationship,
+  useListedRelationship,
   type Account,
   type AppData,
 } from "@my/app-data";
@@ -64,7 +64,7 @@ export function FollowRequestsRow({ t }: { t: T }) {
  * does nothing.
  */
 function Answers({ account, t }: { account: Account; t: T }) {
-  const relationship = useRelationship(account.id);
+  const relationship = useListedRelationship(account.id);
   const answer = useAnswerFollowRequest();
   const sending = useRef(false);
   const pressed = useRef(false);

@@ -26,6 +26,7 @@ import {
 } from "./drafts";
 import { postOnEventBoard, type EventBoardPost } from "./event-board";
 import { editStatus, type EditStatus } from "./own-posts";
+import { instanceQuery } from "./instance";
 import { usePreferences } from "./preferences";
 import { useAppData } from "./provider";
 import { cachedStatus, shadowStatus, useShadow } from "./shadow";
@@ -118,9 +119,10 @@ export const defaultComposeSettings: ComposeSettings = {
  * limits, the defaults until read.
  */
 export function useComposeSettings(): ComposeSettings {
-  const { queries } = useAppData();
+  const data = useAppData();
+  const { queries } = data;
   const preferences = usePreferences();
-  const instance = useQuery(queries.queryOptions("get", "/instance")).data;
+  const instance = useQuery(instanceQuery(data)).data;
   const viewer = useQuery(queries.queryOptions("get", "/accounts/verify_credentials")).data;
   const policy = preferences?.default_interaction_policy;
   const descriptionsRequiredBy =

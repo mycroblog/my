@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { afterEach, expect, test } from "bun:test";
-import { createFakeApi, fakeOrigin, fakeStatusPage, type FakeApi } from "@my/e2e/fake";
+import { afterEach, expect, onTestFinished, test } from "bun:test";
+import { createFakeApi, fakeOrigin, fakeStatusPage, type FakeApi, type FakeOptions } from "@my/e2e/fake";
 import { createClient } from "@mycroblog/mykit";
+import { QueryObserver } from "@tanstack/react-query";
+import { useAdminSettingsWrites } from "./admin-settings";
 import { createAppData, type AppData } from "./app-data";
 import { instanceQuery, useStatusPageUrl } from "./instance";
 import { watchServer } from "./server";
 import { probe } from "./test/probe";
+import { settled } from "./test/settings";
 
 const fromInstance = "https://status.example.com";
 /** The status page the fake's maintenance names. */
@@ -34,10 +37,10 @@ afterEach(() => {
 
 /**
  * A server whose instance names `statusPage` in place of the fake's own, up at first, then as the test sets it: under
- * maintenance (whose problem names the fake's status page) or not answering.
+ * maintenance (whose problem names the fake's status page) or not answering; up, it is read as `options` say.
  */
-function fakeServer(statusPage: string | undefined) {
-  const up = createFakeApi();
+function fakeServer(statusPage: string | undefined, options: FakeOptions = {}) {
+  const up = createFakeApi(options);
   up.script("GET /instance", {
     change: (instance) => {
       const named = { ...instance };
@@ -96,4 +99,66 @@ test("an instance without a status page has none, and a device that kept another
   expect(statusPage(await loaded(fetch))).toBeUndefined();
   Reflect.deleteProperty(globalThis, "localStorage");
   expect(statusPage(await loaded(fetch))).toBeUndefined();
+});
+
+/** The reads of the instance among the requests `fetch` was given. */
+function counted(fetch: (request: Request) => Promise<Response>) {
+  const reads: string[] = [];
+  return {
+    reads,
+    fetch: (request: Request) => {
+      if (new URL(request.url).pathname === "/api/v1/instance") reads.push(request.method);
+      return fetch(request);
+    },
+  };
+}
+
+/** Stands for a screen that shows the instance from now to the test's end. */
+const shownUntilTheEnd = (data: AppData) => {
+  onTestFinished(new QueryObserver(data.queryClient, instanceQuery(data)).subscribe(() => undefined));
+};
+
+test("the instance is read again after an admin's write of the server's texts", async () => {
+  // hana, the scenario's administrator, writes the server's description.
+  const { reads, fetch } = counted(fakeServer(fromInstance, { viewer: "hana" }).fetch);
+  const data = await loaded(fetch);
+  shownUntilTheEnd(data);
+  await settled(data);
+  expect(reads).toHaveLength(1);
+
+  await probe(data, useAdminSettingsWrites).setText("description", "We bake bread.");
+  await settled(data);
+
+  expect(reads).toHaveLength(2);
+});
+
+test("the instance is read again when the server comes back from a maintenance, and from an outage", async () => {
+  const outage = createFakeApi({ down: "outage" });
+  const { s, maintenance, fetch: served } = fakeServer(fromInstance);
+  const up = s.now;
+  const { reads, fetch } = counted(served);
+  const watch = watchServer({ server: fakeOrigin, fetch, followDevice: false, recheckMs: 60_000 });
+  onTestFinished(watch.stop);
+  const data = createAppData(
+    createClient({ server: fakeOrigin, fetch: watch.fetch, retry: { disabled: true } }),
+    undefined,
+    watch,
+  );
+  await data.queryClient.query(instanceQuery(data));
+  shownUntilTheEnd(data);
+  await settled(data);
+  expect(reads).toHaveLength(1);
+
+  for (const [down, n] of [
+    [maintenance, 2],
+    [outage, 3],
+  ] as const) {
+    s.now = down;
+    await data.api.GET("/timelines/home").catch(() => undefined);
+    await settled(data);
+    s.now = up;
+    await watch.check();
+    await settled(data);
+    expect(reads).toHaveLength(n);
+  }
 });

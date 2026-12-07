@@ -29,10 +29,14 @@ import { useAppData } from "./provider";
 /** The Web Push subscription of the grant. */
 export type PushSubscription = components["schemas"]["PushSubscription"];
 
-/** The grant's subscription; null when it has none (404). */
+/**
+ * The grant's subscription; null when it has none (404). It is read once a session: only this client's writes change
+ * it, and each puts the server's answer into the cache.
+ */
 export function pushSubscriptionQuery({ api }: AppData) {
   return {
     queryKey: ["get", "/push/subscription"] as const,
+    staleTime: Infinity,
     queryFn: async ({ signal }: { signal: AbortSignal }): Promise<PushSubscription | null> => {
       try {
         const { data } = await api.GET("/push/subscription", { signal });

@@ -358,3 +358,46 @@ for (const [how, press] of presses) {
     expect(within(feed()).queryByRole("article", { name: "Hana 花 boosted your post" })).toBeNull();
   });
 }
+
+// The relationships the rows show (ADR-0028 §7): the page brings them, so that no row asks for its own.
+
+/** The reads of the reader's relationships among `requests`. */
+const relationshipReads = (requests: readonly string[]) =>
+  requests.filter((request) => request.startsWith("GET /accounts/relationships"));
+
+test("a page of several follows reads their relationships in one request, and none of its rows reads its own", async () => {
+  const made = fakeData({
+    viewer: "sam",
+    seed: {
+      people: scenario.people,
+      follows: ["marco", "layla", "hana"].map((follower) => ({ follower, followee: "sam" })),
+    },
+  });
+  await shown(made);
+  await waitFor(() => {
+    expect(within(feed()).getAllByRole("article", { name: /followed you$/ })).toHaveLength(3);
+    expect(within(feed()).getAllByRole("button", { name: /^Follow( back)?$|^Following$/ })).toHaveLength(3);
+  });
+  await waitFor(() => {
+    if (made.data.queryClient.isFetching() > 0) throw new Error("test: the screen is still reading");
+  });
+
+  const [read, ...more] = relationshipReads(made.requests);
+  expect(more).toEqual([]);
+  const ids = new URLSearchParams(read?.split("?")[1]).getAll("id");
+  expect(ids.toSorted()).toEqual(["marco", "layla", "hana"].map((name) => made.fake.accountId(name)).toSorted());
+});
+
+test("a page with no follow reads no relationship", async () => {
+  const made = fakeData({
+    viewer: "ren",
+    seed: { people: scenario.people, follows: [], posts: [mention()] },
+  });
+  await shown(made);
+  await within(feed()).findByText(/mentioned you$/);
+  await waitFor(() => {
+    if (made.data.queryClient.isFetching() > 0) throw new Error("test: the screen is still reading");
+  });
+
+  expect(relationshipReads(made.requests)).toEqual([]);
+});

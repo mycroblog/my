@@ -20,9 +20,12 @@ export type Closure = components["schemas"]["InstanceClosure"];
 /** The funding meter of this month (ADR-0067 §22). */
 export type FundingMeter = components["schemas"]["FundingMeter"];
 
-/** The instance's public information. */
+/**
+ * The instance's public information, read once a session (ADR-0028 §7): it does not go stale by time, and only the
+ * writes of the admin's screens and the server's coming back from a maintenance or an outage (app-data.ts) mark it.
+ */
 export function instanceQuery({ queries }: AppData) {
-  return queries.queryOptions("get", "/instance");
+  return { ...queries.queryOptions("get", "/instance"), staleTime: Infinity };
 }
 
 /** The counts of the instance (`GET /instance/overview`): its members and their public posts of the last 7 days. */

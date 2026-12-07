@@ -183,6 +183,16 @@ export function useRelationship(id: string | undefined): Relationship | undefine
   return useQuery({ ...relationshipQuery(data, id ?? ""), enabled: id !== undefined }).data?.items[0];
 }
 
+/**
+ * The viewer's relationship with the account of `id` in a row of a list whose pages read the relationships of their
+ * accounts in one request (`readRelationships`): the list reads it again with its page, so the row reads it on its own
+ * only when the cache has none, never because it is stale. Undefined until the server answered.
+ */
+export function useListedRelationship(id: string): Relationship | undefined {
+  const data = useAppData();
+  return useQuery({ ...relationshipQuery(data, id), refetchOnMount: false }).data?.items[0];
+}
+
 /** The hashtags the account of `id` features; empty until the server answered. */
 export function useFeaturedHashtags(id: string): readonly FeaturedHashtag[] {
   return useQuery(featuredHashtagsQuery(useAppData(), id)).data?.items ?? [];
