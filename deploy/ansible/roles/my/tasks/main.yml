@@ -49,6 +49,23 @@
     quiet: true
   when: my_valkey_exporter
 
+- name: Check the options that Alertmanager needs
+  ansible.builtin.assert:
+    that:
+      - my_prometheus
+      - my_alertmanager_config | length > 0 or my_alertmanager_receivers | length > 0
+      - my_alertmanager_receivers | rejectattr('type', 'eq', 'email') | map(attribute='url', default='') | reject | list | length == 0
+      - my_alertmanager_receivers | selectattr('type', 'eq', 'email') | map(attribute='to', default=[]) | reject | list | length == 0
+      - >-
+        my_alertmanager_receivers | selectattr('type', 'eq', 'email') | list | length == 0
+        or (my_alertmanager_smtp_smarthost | length > 0 and my_alertmanager_smtp_from | length > 0)
+    fail_msg: >-
+      my_alertmanager needs my_prometheus, whose alerts it sends, and my_alertmanager_receivers or
+      my_alertmanager_config; an email receiver needs to, my_alertmanager_smtp_smarthost and my_alertmanager_smtp_from,
+      and every other receiver a url.
+    quiet: true
+  when: my_alertmanager
+
 - name: Check the options that voice chat needs
   ansible.builtin.assert:
     that: [my_postgres, my_caddy, my_sfu_public_ip | length > 0]
@@ -271,6 +288,10 @@
 - name: Install Prometheus
   ansible.builtin.include_tasks: prometheus.yml
   when: my_prometheus
+
+- name: Install Alertmanager
+  ansible.builtin.include_tasks: alertmanager.yml
+  when: my_alertmanager
 
 - name: Install the OpenTelemetry Collector
   ansible.builtin.include_tasks: otlp.yml

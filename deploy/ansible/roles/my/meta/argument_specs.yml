@@ -101,6 +101,61 @@ argument_specs:
       my_valkey_exporter:
         type: bool
         description: Install the Prometheus Redis exporter of the distribution for the Valkey of my_valkey, scraped under the job valkey with its alert rules and, with my_grafana, its dashboard. Needs my_prometheus and my_valkey.
+      my_alertmanager:
+        type: bool
+        description: >-
+          Install Alertmanager of the distribution on the host, which sends the alerts of my_prometheus to
+          my_alertmanager_receivers by their severity, or follows my_alertmanager_config. Needs my_prometheus.
+      my_alertmanager_receivers:
+        type: list
+        elements: dict
+        no_log: true
+        description: >-
+          Where Alertmanager sends the alerts. Each takes the alerts of severities, page and ticket by default. Keep the
+          URLs in Ansible Vault.
+        options:
+          type:
+            type: str
+            required: true
+            choices: [email, webhook, slack, discord]
+            description: >-
+              email to the addresses of to, or a POST to url: in the JSON of Alertmanager (webhook), or to an incoming
+              webhook of Slack or of a Slack-compatible service such as Mattermost (slack), or of Discord (discord).
+          to:
+            type: list
+            elements: str
+            description: With email, the addresses.
+          url:
+            type: str
+            no_log: true
+            description: With webhook, slack or discord, the URL.
+          severities:
+            type: list
+            elements: str
+            choices: [page, ticket]
+            description: The severities of the alerts that the receiver takes.
+      my_alertmanager_smtp_smarthost:
+        type: str
+        description: With an email receiver, the SMTP server, host:port.
+      my_alertmanager_smtp_from:
+        type: str
+        description: With an email receiver, the sender's address.
+      my_alertmanager_smtp_username:
+        type: str
+        description: The user name of the SMTP server, if it asks for one.
+      my_alertmanager_smtp_password:
+        type: str
+        no_log: true
+        description: The password of the SMTP server. Keep it in Ansible Vault.
+      my_alertmanager_smtp_require_tls:
+        type: bool
+        description: Use STARTTLS with the SMTP server, and fail when it offers none.
+      my_alertmanager_config:
+        type: str
+        no_log: true
+        description: >-
+          The operator's own configuration of Alertmanager, as YAML, written in the place of the role's; the
+          receivers and the SMTP variables are then unused. Keep its secrets in Ansible Vault.
       my_otlp:
         type: bool
         description: Install the OpenTelemetry Collector on the host and send it the server's traces (traces_exporter = otlp).

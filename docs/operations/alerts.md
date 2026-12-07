@@ -38,7 +38,8 @@ scrape_configs:
 - Scrape every process (each `role = web` and `role = worker` process has its own listener). The queue, media, database size,
   remote server, billing import, and snapshot gauges carry the same instance-wide value in every process, so the rules take their maximum.
 - Every rule has a `severity` label: **`page`** needs someone now (users are affected or soon will be), **`ticket`** can wait for working hours.
-  Route them to different receivers in Alertmanager. Each rule's `runbook_url` points to its section below.
+  Route them to different receivers in Alertmanager; the Ansible playbook's `my_alertmanager` does so
+  ([Monitoring](deploy-ansible.md#monitoring)). Each rule's `runbook_url` points to its section below.
 - The thresholds are starting points for a small server. Watch the values for a week and tune the thresholds and the `for` durations to your traffic.
   `MyRemoteMediaCacheOverLimit`, `MyMediaStorageLarge`, and `MyDatabaseStorageLarge` carry sizes you must set to your own limits.
 - During the maintenance mode the server serves no metrics and answers `503`, so `MyTargetDown` and the HTTP alerts fire.

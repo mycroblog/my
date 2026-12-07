@@ -74,6 +74,10 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_prometheus` | `false` | `true` installs Prometheus with the alert rules ([Monitoring](#monitoring)) |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` installs the exporter of the host, of PostgreSQL, or of Valkey, with its alert rules and dashboard. Each needs `my_prometheus`, and the last two `my_postgres` or `my_valkey` ([Monitoring](#monitoring)) |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` and its checksums | The release of the PostgreSQL exporter, and the SHA-256 of its archive for `amd64` and `arm64` |
+| `my_alertmanager` | `false` | `true` installs Alertmanager, which sends the alerts by severity. Needs `my_prometheus` ([Monitoring](#monitoring)) |
+| `my_alertmanager_receivers` | `[]` | Each `{type: email, to: [...]}` or `{type: slack, discord or webhook, url: ...}`, with `severities`, `[page, ticket]` by default. Keep the URLs in Ansible Vault |
+| `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | none, and `true` | With an `email` receiver: the SMTP server (`host:port`), the sender, the credentials if it asks for them, and whether STARTTLS is required. Keep the password in Ansible Vault |
+| `my_alertmanager_config` | none | The YAML of your own Alertmanager configuration, written in the place of the role's |
 | `my_otlp` | `false` | `true` installs the OpenTelemetry Collector and sends it the traces ([Monitoring](#monitoring)) |
 | `my_otlp_endpoint`, `my_otlp_headers` | none | Where the Collector forwards the traces over OTLP/HTTP, and the headers of those requests. Keep the headers in Ansible Vault |
 | `my_grafana` | `false` | `true` installs Grafana with the dashboard, and Tempo with `my_otlp`. Needs `my_prometheus` ([Monitoring](#monitoring)) |
@@ -214,9 +218,9 @@ Each part is an option of its own, and every one listens on the loopback only.
 - **`my_prometheus: true`** installs Prometheus from the distribution on `127.0.0.1:9090`, sets
   `metrics_exporter = prometheus`, and scrapes each service of `my` under the job `my`, with the alert rules of
   [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) at the release's tag
-  ([alerts](alerts.md)). Prometheus and Grafana show the firing ones. To route them to people, run an Alertmanager of
-  your own and list it in a file of `/etc/prometheus/alertmanagers.d/*.yml`, such as `- targets: ["127.0.0.1:9093"]`,
-  which Prometheus reads again by itself, without a restart.
+  ([alerts](alerts.md)). Prometheus and Grafana show the firing ones; `my_alertmanager` sends them to people. To use an
+  Alertmanager of your own instead, list it in a file of `/etc/prometheus/alertmanagers.d/*.yml`, such as
+  `- targets: ["alertmanager.internal:9093"]`, which Prometheus reads again by itself, without a restart.
   Prometheus also reads your own scrape configs from `/etc/prometheus/scrape.d/*.yml` and rule files from
   `/etc/prometheus/rules.d/*.yml`, which the role leaves alone; a run fails when Prometheus would refuse one. Prometheus
   reads them when it restarts (`sudo systemctl restart prometheus`).
@@ -227,6 +231,15 @@ Each part is an option of its own, and every one listens on the loopback only.
   node and Redis exporters come from the distribution, the PostgreSQL exporter from its release binary. It connects as
   the role `prometheus`, a member of `pg_monitor`, and reads `pg_stat_statements`, which the run loads in
   `shared_preload_libraries`, restarting PostgreSQL once, and creates in the database.
+- **`my_alertmanager: true`** installs Alertmanager from the distribution on `127.0.0.1:9093`, without its cluster port,
+  and lists it in `/etc/prometheus/alertmanagers.d/my.yml`. It sends each alert to the receivers of
+  `my_alertmanager_receivers` that take its severity: a `page` at once and again every hour, a `ticket` grouped and
+  again every day ([severities](alerts.md#prometheus-and-alertmanager)). A receiver is an `email` to the addresses of
+  `to`, through `my_alertmanager_smtp_*`, or a POST to `url`: an incoming webhook of Slack or Mattermost (`slack`), of
+  Discord (`discord`), or the JSON of Alertmanager (`webhook`). Keep the URLs and the password in Ansible Vault. For
+  other receivers and routes, put a configuration of your own in `my_alertmanager_config`, which the run checks with
+  `amtool check-config` and writes in the place of the role's, such as
+  `my_alertmanager_config: "{{ lookup('file', 'alertmanager.yml') }}"`.
 - **`my_otlp: true`** installs the OpenTelemetry Collector on `127.0.0.1:4318` and sets `traces_exporter = otlp`
   ([Traces](running.md#traces)). With `my_otlp_endpoint`, the Collector forwards the traces to that OTLP/HTTP endpoint,
   such as a tracing service, with `my_otlp_headers`. Raise `traces_sample_ratio` in `my_config` to keep more of them.

@@ -1,0 +1,57 @@
+# {{ ansible_managed }}
+{% if my_alertmanager_config %}
+{{ my_alertmanager_config }}
+{% else %}
+{#
+  One receiver per severity of the alert rules (docs/operations/alerts.md): page, which needs someone now, and ticket,
+  which can wait for working hours. Each holds the receivers of my_alertmanager_receivers that take that severity.
+  An alert with another severity, or none, goes to ticket.
+#}
+{% macro receiver(severity) %}
+  - name: {{ severity }}
+{% for type in ['email', 'webhook', 'slack', 'discord'] %}
+{% for r in my_alertmanager_receivers if r.type == type and severity in r.severities | default(['page', 'ticket']) %}
+{% if loop.first %}
+    {{ type }}_configs:
+{% endif %}
+{% if type == 'email' %}
+      - to: {{ [r.to] | flatten | map('string') | join(', ') | to_json }}
+{% elif type == 'webhook' %}
+      - url: {{ r.url | string | to_json }}
+{% elif type == 'slack' %}
+      - api_url: {{ r.url | string | to_json }}
+{% else %}
+      - webhook_url: {{ r.url | string | to_json }}
+{% endif %}
+        send_resolved: true
+{% endfor %}
+{% endfor %}
+{% endmacro %}
+{% if my_alertmanager_smtp_smarthost %}
+global:
+  smtp_smarthost: {{ my_alertmanager_smtp_smarthost | string | to_json }}
+  smtp_from: {{ my_alertmanager_smtp_from | string | to_json }}
+{% if my_alertmanager_smtp_username %}
+  smtp_auth_username: {{ my_alertmanager_smtp_username | string | to_json }}
+  smtp_auth_password: {{ my_alertmanager_smtp_password | string | to_json }}
+{% endif %}
+  smtp_require_tls: {{ my_alertmanager_smtp_require_tls | bool | to_json }}
+
+{% endif %}
+route:
+  receiver: ticket
+  group_by: [alertname]
+  group_wait: 1m
+  group_interval: 10m
+  repeat_interval: 24h
+  routes:
+    - receiver: page
+      matchers: ['severity="page"']
+      group_wait: 10s
+      group_interval: 5m
+      repeat_interval: 1h
+
+receivers:
+{{ receiver('page') }}
+{{- receiver('ticket') }}
+{% endif %}
