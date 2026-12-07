@@ -80,23 +80,23 @@ const frame = tv({
   },
 });
 
-// The mark of files dragged over the frame: over what it holds, washed back by the page's surface, a line inside its
-// edge, dashed where a drop attaches them (a place to drop on), solid and muted where it takes nothing; and in its
-// middle, on the page's own surface so that nothing under it shows through, a glyph (the paperclip, or the sign of
-// what is not allowed) over its sentence, whose lines are balanced. Nothing is drawn while no files are over it, and it
-// never takes the pointer, which reaches what is under it.
+// The mark of files dragged over the frame, over all it holds. Where a drop attaches them: what it holds washed back by
+// the page's surface, a dashed line inside its edge (a place to drop on), and in its middle, on the page's own surface,
+// the paperclip over its sentence. Where a drop takes nothing, quieter: no line, the page's surface over all it holds,
+// and the sign of what is not allowed, muted, over its sentence. The sentence's lines are balanced. Nothing is drawn
+// while no files are over it, and it never takes the pointer, which reaches what is under it.
 const dropMark = tv({
   slots: {
     root: "pointer-events-none rounded-[inherit] text-center",
     say: "text-balance",
   },
   variants: {
-    over: { true: { root: "border-2 border-text bg-surface/90" } },
+    over: { true: {} },
     refused: { true: {} },
   },
   compoundVariants: [
-    { over: true, refused: false, class: { root: "border-dashed" } },
-    { over: true, refused: true, class: { root: "border-muted-text bg-surface/95" } },
+    { over: true, refused: false, class: { root: "border-2 border-dashed border-text bg-surface/90" } },
+    { over: true, refused: true, class: { root: "bg-surface" } },
   ],
 });
 
@@ -108,7 +108,7 @@ function DropMark({ over, drop }: { over: boolean; drop: ComposerDrop }) {
   const s = dropMark({ over, refused: !drop.takes });
   return (
     <Column
-      as={<Pin cover layer={10} />}
+      as={<Pin cover layer={60} />}
       align="center"
       justify="center"
       pad="embed"
@@ -119,8 +119,8 @@ function DropMark({ over, drop }: { over: boolean; drop: ComposerDrop }) {
         <Column
           align="center"
           gap="entry-caption"
-          surface="page"
-          radius="control"
+          surface={drop.takes ? "page" : undefined}
+          radius={drop.takes ? "control" : undefined}
           pad="embed"
           text="body"
           weight="label"
