@@ -359,6 +359,14 @@
     "defaultMessage": "Remover",
     "description": "The button at the end of an image's row that takes it out of the post."
   },
+  "compose.sensitive": {
+    "defaultMessage": "Marcar mídias como sensíveis",
+    "description": "The checkbox under the attached images, video or audio in the post composer, shown only while the post has them; checked, readers see them hidden until they open them. The words of the article editor's control (compose.article.sensitive.on) and of the moderation action (staff_domains.form.submit force_sensitive)."
+  },
+  "compose.sensitive.warned": {
+    "defaultMessage": "Um aviso de conteúdo também marca as mídias como sensíveis.",
+    "description": "The hint under the sensitive checkbox (compose.sensitive) while the post has a content warning, which marks its media sensitive too, so the checkbox is checked and cannot be unchecked. Remove the content warning is the tool compose.cw.off."
+  },
   "compose.wait_uploads": {
     "defaultMessage": "Aguarde até que todas as imagens sejam enviadas ou remova as que falharam.",
     "description": "The error before Post when it is pressed while an image uploads or failed to."
