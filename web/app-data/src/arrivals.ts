@@ -13,7 +13,7 @@ import { useEffect, useEffectEvent, useSyncExternalStore } from "react";
 import type { AppData } from "./app-data";
 import { readFirstPageAgain } from "./paged";
 import { useAppData } from "./provider";
-import { receiveGone, shadowed } from "./shadow";
+import { receiveGone, receiveStatus, shadowed } from "./shadow";
 import { retryStream } from "./stream-retry";
 import type { Status } from "./statuses";
 import {
@@ -238,6 +238,23 @@ export function receiveDeletion(data: AppData, id: string): void {
   for (const store of storesOf(data).values()) {
     const statuses = store.held.statuses.filter((s) => shadowed(data, s) !== undefined);
     if (statuses.length !== store.held.statuses.length) hold(store, { ...store.held, statuses });
+  }
+}
+
+/**
+ * Shows `status` as the server shows it now (the stream's `status_update`) in place of every copy of it, in the lists
+ * and views through the shadow and among the statuses every streamed timeline holds, alone or inside a boost.
+ */
+export function receiveStatusUpdate(data: AppData, status: Status): void {
+  receiveStatus(data, status);
+  for (const store of storesOf(data).values()) {
+    const { statuses } = store.held;
+    if (!statuses.some((s) => s.id === status.id || s.boost?.id === status.id)) continue;
+    const replaced = statuses.map((s) => {
+      if (s.id === status.id) return status;
+      return s.boost?.id === status.id ? { ...s, boost: status } : s;
+    });
+    hold(store, { ...store.held, statuses: replaced });
   }
 }
 

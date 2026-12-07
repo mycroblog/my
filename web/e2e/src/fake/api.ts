@@ -762,7 +762,8 @@ const hashtagsIn = (text: string) => [...text.matchAll(/#([\p{L}\p{M}\p{N}_]+)/g
 function wire(event: FakeStreamEvent): [string, unknown] {
   switch (event.type) {
     case "update":
-      return ["update", event.status];
+    case "status_update":
+      return [event.type, event.status];
     case "list_update":
       return ["list_update", { list_id: event.listId, status: event.status }];
     case "notification":

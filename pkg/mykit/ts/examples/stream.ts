@@ -17,6 +17,9 @@ export async function watch(signal: AbortSignal): Promise<void> {
         case "update":
           console.log("new post", event.status.id);
           break;
+        case "status_update":
+          console.log("edited post", event.status.id);
+          break;
         case "list_update":
           console.log("new post in list", event.listId, event.status.id);
           break;

@@ -229,6 +229,11 @@ function lay(queryClient: QueryClient, id: string, change: StatusChange | "gone"
 function gone(queryClient: QueryClient, shadow: Shadow, id: string): void {
   shadow.gone.add(id);
   shadow.layers.delete(id);
+  readAloneAgain(queryClient, id);
+}
+
+/** Reads the status of `id` alone (GET /statuses/{id}) again, where it is cached. */
+function readAloneAgain(queryClient: QueryClient, id: string): void {
   for (const query of queryClient.getQueryCache().getAll()) {
     const [method, path] = query.queryKey;
     if (method === "get" && path === "/statuses/{id}" && (query.state.data as Status | undefined)?.id === id)
@@ -295,6 +300,28 @@ export async function removeStatus<T>(data: AppData, id: string, send: () => Pro
 /** The status of `id` is gone, as the server said (the stream): every copy leaves at once. */
 export function receiveGone(data: AppData, id: string): void {
   shadowGone(data, id).confirm();
+}
+
+/**
+ * The status as the server shows it to the reader now (the stream's `status_update`: an edit, its marks or counts, its
+ * link card): every copy of it, alone, inside a boost or quoted, shows it at once, as do those of the fetches begun
+ * before; it shows over the writes the server took before, and those still in flight show over it. The stream carries
+ * no article's body (ADR-0160 §8): a copy keeps the body it shows, and the article read alone is read again for the
+ * body as it is now.
+ */
+export function receiveStatus(data: AppData, status: Status): void {
+  const shadow = shadowOf(data.queryClient);
+  if (shadow.gone.has(status.id)) return;
+  shadow.step += 1;
+  const change: StatusChange = status.article === undefined ? () => status : (s) => ({ ...status, content: s.content });
+  const layer: Layer = { key: undefined, change, settled: shadow.step, stale: new WeakSet() };
+  for (const copy of cachedCopies(data.queryClient)) if (copy.id === status.id) layer.stale.add(copy);
+  const layers = shadow.layers.get(status.id) ?? [];
+  const settled = layers.filter((l) => l.settled !== undefined);
+  const inFlight = layers.filter((l) => l.settled === undefined);
+  shadow.layers.set(status.id, [...settled, layer, ...inFlight]);
+  changed(shadow);
+  if (status.article !== undefined) readAloneAgain(data.queryClient, status.id);
 }
 
 // ---- Reading -------------------------------------------------------------------------------------------------------

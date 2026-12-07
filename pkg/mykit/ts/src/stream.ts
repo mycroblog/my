@@ -26,6 +26,7 @@ export type StreamTimeline = "local" | "federated";
  */
 export type StreamEvent =
   | { type: "update"; status: Status }
+  | { type: "status_update"; status: Status }
   | { type: "list_update"; listId: string; status: Status }
   | { type: "notification"; notification: Notification }
   | { type: "conversation"; conversation: Conversation }
@@ -45,8 +46,8 @@ export type StreamOptions = Omit<ClientOptions, "retry"> & {
   signal: AbortSignal;
   /**
    * Reads the stream of the local or the federated timeline (GET /streaming/timelines/{timeline}) instead of the
-   * user's (GET /streaming). It sends `update` and `delete` events only, needs the scope read:statuses and a signed-in user, and is a
-   * 404 while the instance turns the timeline off, which ends runStream.
+   * user's (GET /streaming). It sends `update`, `status_update` and `delete` events only, needs the scope
+   * read:statuses and a signed-in user, and is a 404 while the instance turns the timeline off, which ends runStream.
    */
   timeline?: StreamTimeline;
   /**
@@ -292,6 +293,7 @@ function dispatch(events: ServerSentEvent[], options: StreamOptions): void {
  */
 const knownEvents: ReadonlySet<string> = new Set([
   "update",
+  "status_update",
   "list_update",
   "notification",
   "conversation",
@@ -304,13 +306,15 @@ const knownEvents: ReadonlySet<string> = new Set([
 
 /**
  * Types an event by its name: the data of `update`, `notification`, `conversation`, and `announcement` is the
- * server's Status, Notification, Conversation, and Announcement, that of `list_update` a list's ID and a Status (once for each of the user's lists
- * whose timeline shows the post of an `update`), that of `announcement_removed` the announcement's ID, that of `delete`
- * the ID of a deleted status that the user may have seen (remove it and its boosts wherever they show), and that of
- * `notification_requests` the counts of the notification requests, and that of `notifications_read` the read marker
- * and the unread count after the user read notifications on a device. An unknown name is an `unknown` event. It throws
- * for a known event whose data is no JSON object with an `id` (for `list_update`, with a `list_id` and a `status` that
- * has an `id`; for `notification_requests`, with the two counts; for `notifications_read`, with its `unread_count`).
+ * server's Status, Notification, Conversation, and Announcement, that of `status_update` the Status of a post that
+ * changed, as the user sees it now (replace it, and the status inside its boosts, wherever they show), that of
+ * `list_update` a list's ID and a Status (once for each of the user's lists whose timeline shows the post of an
+ * `update`), that of `announcement_removed` the announcement's ID, that of `delete` the ID of a deleted status that
+ * the user may have seen (remove it and its boosts wherever they show), and that of `notification_requests` the counts
+ * of the notification requests, and that of `notifications_read` the read marker and the unread count after the user
+ * read notifications on a device. An unknown name is an `unknown` event. It throws for a known event whose data is no
+ * JSON object with an `id` (for `list_update`, with a `list_id` and a `status` that has an `id`; for
+ * `notification_requests`, with the two counts; for `notifications_read`, with its `unread_count`).
  */
 export function parseStreamEvent({ event, data }: ServerSentEvent): StreamEvent {
   if (!knownEvents.has(event)) return { type: "unknown", event, data };
@@ -352,6 +356,8 @@ export function parseStreamEvent({ event, data }: ServerSentEvent): StreamEvent 
   switch (event) {
     case "update":
       return { type: "update", status: value as Status };
+    case "status_update":
+      return { type: "status_update", status: value as Status };
     case "notification":
       return { type: "notification", notification: value as Notification };
     case "conversation":
