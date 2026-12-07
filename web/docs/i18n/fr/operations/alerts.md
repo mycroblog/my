@@ -20,7 +20,7 @@ ceux que Prometheus voit : les points deviennent des tirets bas, et les suffix
 | Google Cloud (Cloud Run) | `metrics_exporter = none` | Politiques d’alerte Cloud Monitoring sur un contrôle de disponibilité, les métriques de la plateforme et des métriques basées sur les journaux (voir [Cloud Run](#google-cloud-cloud-run)) |
 | AWS (ECS) | `metrics_exporter = emf` | Alarmes CloudWatch sur les métriques que CloudWatch Logs extrait (voir [AWS ECS](#aws-ecs)) |
 
-<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
+<!-- source: prometheus-and-alertmanager 3f4a8e325bc3 -->
 ### Prometheus et Alertmanager
 
 Les règles se trouvent dans [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml). Copiez le fichier à côté de votre
@@ -41,7 +41,8 @@ scrape_configs:
 - Collectez chaque processus (chaque processus `role = web` et `role = worker` a son propre écouteur). Les jauges de la file, des médias, de la taille de la base de données,
   des serveurs distants, de l’import de facturation et de l’instantané portent la même valeur pour toute l’instance dans chaque processus : les règles en prennent donc le maximum.
 - Chaque règle a une étiquette `severity` : **`page`** exige quelqu’un immédiatement (des utilisateurs sont affectés ou le seront bientôt), **`ticket`** peut attendre les heures ouvrées.
-  Acheminez-les vers des destinataires différents dans Alertmanager. Le `runbook_url` de chaque règle renvoie à sa section ci-dessous.
+  Acheminez-les vers des destinataires différents dans Alertmanager ; le `my_alertmanager` du playbook Ansible le fait
+  ([Surveillance](deploy-ansible.md#monitoring)). Le `runbook_url` de chaque règle renvoie à sa section ci-dessous.
 - Les seuils sont des points de départ pour un petit serveur. Observez les valeurs pendant une semaine et ajustez les seuils et les durées `for` à votre trafic.
   `MyRemoteMediaCacheOverLimit`, `MyMediaStorageLarge` et `MyDatabaseStorageLarge` portent des tailles que vous devez régler selon vos propres limites.
 - Pendant le mode maintenance, le serveur ne sert aucune métrique et répond `503` : `MyTargetDown` et les alertes HTTP se déclenchent donc.
