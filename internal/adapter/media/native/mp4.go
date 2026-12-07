@@ -125,7 +125,8 @@ var mp4Codecs = map[string]string{
 	"mp4a": "aac", "Opus": "opus", ".mp3": "mp3",
 }
 
-// mp4HEVC are the sample entries of HEVC, which is not accepted (ADR-0005 §9).
+// mp4HEVC are the sample entries of HEVC, which only a plugin converts (ADR-0005 §9, ADR-0146 §13): the track is read
+// as any other, and the file fails with a *media.CodecError once it passed the limits.
 var mp4HEVC = map[string]bool{"hvc1": true, "hev1": true, "dvh1": true, "dvhe": true}
 
 type mp4File struct {
@@ -248,7 +249,13 @@ func (f *mp4File) read(limits media.AVLimits) error {
 	}
 	p.Duration = time.Duration(seconds * float64(time.Second))
 	f.probe = p
-	return checkAV(p, limits)
+	if err := checkAV(p, limits); err != nil {
+		return err
+	}
+	if p.VideoCodec == media.CodecHEVC {
+		return &media.CodecError{Probe: p}
+	}
+	return nil
 }
 
 // checkAV checks the dimensions and duration of p against limits.
@@ -295,7 +302,8 @@ func mp4Header(p []byte) (timescale uint32, duration uint64, err error) {
 
 // readTrack filters a trak and reads it: nil for a track that is not video or sound, and a
 // track without a codec for a sound track whose codec is not accepted (it is dropped). A video
-// track whose codec is not accepted fails with media.ErrUnsupportedCodec.
+// track whose codec is not accepted fails with media.ErrUnsupportedCodec, but for HEVC, which
+// read refuses after the limits.
 func (f *mp4File) readTrack(trak *mp4Box) (*mp4Track, error) {
 	mdia := trak.child("mdia")
 	if mdia == nil {
@@ -333,8 +341,8 @@ func (f *mp4File) readTrack(trak *mp4Box) (*mp4Track, error) {
 		return nil, err
 	}
 	switch codec := mp4Codecs[entry]; {
-	case mp4HEVC[entry]:
-		return nil, fmt.Errorf("%w: hevc", media.ErrUnsupportedCodec)
+	case mp4HEVC[entry] && t.kind == media.AVVideo:
+		t.codec = media.CodecHEVC
 	case codec == "" && t.kind == media.AVVideo:
 		return nil, fmt.Errorf("%w: mp4 video %q", media.ErrUnsupportedCodec, entry)
 	case codec == "":

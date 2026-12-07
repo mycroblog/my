@@ -3,9 +3,11 @@
 package fakeplugin
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"io"
+	"slices"
 	"time"
 
 	"connectrpc.com/connect/v2"
@@ -120,6 +122,7 @@ func (s *mediaServer) Process(ctx context.Context, stream mediav1connect.MediaSe
 }
 
 // Remux implements mediav1connect.MediaServiceHandler with the processor of Options.Media, whose output goes out as it is.
+// A video of a codec of Options.MediaVideoCodecs is converted first, or sent back as it came with MediaKeepCodec.
 func (s *mediaServer) Remux(ctx context.Context, stream mediav1connect.MediaServiceRemuxServerStream) error {
 	if s.o.Media == nil {
 		return connect.NewError(connect.CodeUnimplemented, "this fake has no media processor")
@@ -155,10 +158,24 @@ func (s *mediaServer) Remux(ctx context.Context, stream mediav1connect.MediaServ
 		MaxAudioDuration: time.Duration(l.GetMaxAudioDurationMs()) * time.Millisecond, MaxPixels: l.GetMaxPixels(), MaxFrameRate: l.GetMaxFrameRate(),
 	}
 	// The head says whether the file is a video or audio only, as the processor reads it.
-	if probe, err := s.o.Media.InspectAV(ctx, data, limits); err == nil && head.GetKind() != avKinds[probe.Kind] {
+	probe, err := s.o.Media.InspectAV(ctx, data, limits)
+	ce, converts := errors.AsType[*media.CodecError](err)
+	converts = converts && slices.Contains(s.o.MediaVideoCodecs, ce.Probe.VideoCodec)
+	if converts {
+		probe, err = ce.Probe, nil
+	}
+	if err == nil && head.GetKind() != avKinds[probe.Kind] {
 		return connect.NewError(connect.CodeInvalidArgument, "the kind of the head is "+head.GetKind().String()+", and the file is "+string(probe.Kind))
 	}
-	out, err := s.o.Media.Remux(ctx, data, limits)
+	var out media.AVOutput
+	switch {
+	case converts && s.o.MediaKeepCodec:
+		out = media.AVOutput{AVProbe: probe, Data: data}
+	case converts:
+		out, err = s.o.Media.Remux(ctx, convertToH264(data), limits)
+	default:
+		out, err = s.o.Media.Remux(ctx, data, limits)
+	}
 	if err != nil {
 		return stream.Send(&mediav1.RemuxResponse{Message: &mediav1.RemuxResponse_Head{Head: &mediav1.RemuxResult{Outcome: mediaOutcome(err)}}})
 	}
@@ -182,10 +199,10 @@ func (s *mediaServer) Remux(ctx context.Context, stream mediav1connect.MediaServ
 	return sendOutput(cover, out.Cover, sendPart, sendChunk)
 }
 
-// Describe implements mediav1connect.MediaServiceHandler with Options.MediaInputFormats, in their order. A format without
-// a value of the protocol goes as FORMAT_UNSPECIFIED, which the server ignores.
+// Describe implements mediav1connect.MediaServiceHandler with Options.MediaInputFormats and MediaVideoCodecs, in their
+// order. A format or codec without a value of the protocol goes as the unspecified value, which the server ignores.
 func (s *mediaServer) Describe(ctx context.Context, _ *mediav1.DescribeRequest) (*mediav1.DescribeResponse, error) {
-	if s.o.MediaInputFormats == nil {
+	if s.o.MediaInputFormats == nil && s.o.MediaVideoCodecs == nil {
 		return nil, connect.NewError(connect.CodeUnimplemented, "this fake declares no input formats")
 	}
 	if done, err := s.misbehave(ctx, func() error { return nil }); done {
@@ -198,7 +215,30 @@ func (s *mediaServer) Describe(ctx context.Context, _ *mediav1.DescribeRequest) 
 	for _, f := range s.o.MediaInputFormats {
 		res.InputFormats = append(res.InputFormats, mediaFormats[f])
 	}
+	for _, c := range s.o.MediaVideoCodecs {
+		res.InputVideoCodecs = append(res.InputVideoCodecs, mediaVideoCodecs[c])
+	}
 	return res, nil
+}
+
+// mediaVideoCodecs are the values of the protocol of the codecs a fake may declare.
+var mediaVideoCodecs = map[string]mediav1.VideoCodec{
+	media.CodecHEVC: mediav1.VideoCodec_VIDEO_CODEC_HEVC,
+}
+
+// hevcEntries are the sample entries of HEVC.
+var hevcEntries = [][]byte{[]byte("hvc1"), []byte("hev1"), []byte("dvh1"), []byte("dvhe")}
+
+// convertToH264 is the fake's conversion: it renames the first HEVC sample entry of data to avc1, in a copy.
+func convertToH264(data []byte) []byte {
+	out := bytes.Clone(data)
+	for _, e := range hevcEntries {
+		if i := bytes.Index(out, e); i >= 0 {
+			copy(out[i:], "avc1")
+			return out
+		}
+	}
+	return out
 }
 
 // misbehave holds or breaks a call as Options say, and reports whether it did.
