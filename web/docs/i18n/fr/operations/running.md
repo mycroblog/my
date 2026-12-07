@@ -79,7 +79,7 @@ Lorsque la requête ou le job a exécuté des opérations de file, de clé-valeu
 lorsqu’il en a un. Lorsqu’elles ne sont pas nulles, `my.db.client.connection.waits`, `db.client.connection.wait_time` (secondes) et `db.client.connection.timeouts` : l’augmentation
 depuis la ligne précédente du processus ; leur somme sur les lignes est donc le total du processus.
 
-<!-- source: error-reports b70c69ddef24 -->
+<!-- source: error-reports 0228af7c33dd -->
 ### Rapports d’erreurs
 
 Le guide [Rapports d’erreurs](error-reporting.md) explique où lire ces lignes sur chaque plateforme, l’écran Erreurs, les notifications, et l’envoi de rapports à un outil de suivi d’erreurs.
@@ -93,7 +93,7 @@ Le serveur signale les erreurs qui demandent l’attention de l’exploitant sou
 
 Les réponses 4xx, les nouvelles tentatives de tâches, le mode de maintenance, les vérifications de disponibilité échouées, les requêtes dont le client est parti et les échecs causés par d’autres serveurs ne sont pas signalés ; les métriques et les autres lignes de journal les couvrent.
 
-Lorsque le client d’une requête s’en va, les autres lignes d’erreur du serveur pour cette requête sont écrites à `INFO` au lieu de `ERROR`, puisque la plupart d’entre elles disent seulement que la requête a été annulée.
+Lorsque le client d’une requête s’en va, les autres lignes d’erreur du serveur pour cette requête sont écrites à `INFO` au lieu de `WARN` ou `ERROR`, puisque la plupart d’entre elles disent seulement que la requête a été annulée.
 
 La ligne est sous la forme que lit Google Cloud Error Reporting : sur Cloud Run, les rapports apparaissent dans Error Reporting regroupés comme des erreurs sans aucune configuration. Sur les autres plateformes, c’est une simple ligne JSON :
 
@@ -522,7 +522,7 @@ Les métriques sont listées ci-dessous. Dans Prometheus, `.` dans un nom devien
 Les vérifications de santé (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) ne sont pas mesurées. Aucune étiquette ne contient de domaine distant, de compte, d’URL ni d’IP de client.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` et `my.billing.import.failing` sont des valeurs pour toute l’instance : chaque processus signale la même valeur à partir d’un instantané conservé dans le magasin clé-valeur.
 
-<!-- source: system-metrics 973069859f11 -->
+<!-- source: system-metrics a978cfca0721 -->
 ### Métriques système
 
 Les métriques sur le processus, le runtime Go et les connexions aux ressources sont exportées par le même `metrics_exporter`.
@@ -543,7 +543,8 @@ Ne les utilisez pas pour déclencher la mise à l’échelle ; utilisez-les po
 | `db.client.connection.count` | Jauge | `db.client.connection.pool.name` (`postgres` / `sqlite`), `db.client.connection.state` (`idle` / `used`) |
 | `db.client.connection.max` | Jauge | `db.client.connection.pool.name` |
 | `db.client.connection.wait_time`, `my.db.client.connection.waits`, `db.client.connection.timeouts` | Compteur observable (total depuis le démarrage ; secondes ou nombre) | `db.client.connection.pool.name`. `timeouts` n’existe que pour PostgreSQL |
-| `my.adapter.operation.duration` | Histogramme, secondes | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs`), `my.operation`, `my.outcome` (`success` / `error`) |
+| `my.adapter.operation.duration` | Histogramme, secondes | `my.adapter` (`queue.db` / `kv.db` / `kv.memory` / `kv.valkey` / `stream.<stream>` / `blob.fs` / `blob.s3` / `blob.gcs`), `my.operation`, `my.outcome` (`success` / `error`). Les bornes vont jusqu’à 5 minutes |
+| `my.adapter.operation.size` | Histogramme, octets | Comme `my.adapter.operation.duration`, pour le `put` de blob qui a réussi et le `get` qui a trouvé le blob : la taille du blob. Divisez le taux de `my_adapter_operation_duration_seconds_sum` par celui de `my_adapter_operation_size_bytes_sum`, tous deux avec `my_operation="put",my_outcome="success"`, pour lire les secondes par octet du stockage de blobs ; un `get` ne mesure que le temps jusqu’à ce que le blob puisse être lu |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (connexions `valkey`, et abonnés `stream.<stream>`) |
 | `my.adapter.reconnects` | Compteur | `my.adapter` |
 | `http.client.request.duration` | Histogramme, secondes | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` et ainsi de suite), `error.type` (`forbidden_destination` est un refus par la protection SSRF) |
@@ -567,7 +568,7 @@ Sans elle, Go s’exécute avec sa valeur par défaut (aucune limite), et le tas
 Avec une limite de mémoire de conteneur, définissez-la à environ 90 % de cette limite (par exemple `GOMEMLIMIT=460MiB` pour un conteneur de 512 Mio). Les modules OpenTofu la définissent ainsi pour chaque service, d’après sa taille.
 Ne définissez pas `GOMAXPROCS` : la valeur par défaut de Go suit la limite de processeur du conteneur.
 
-<!-- source: traces 9c11f8b1c990 -->
+<!-- source: traces b94f1e05fbe7 -->
 ## Traces
 
 Le réglage `traces_exporter` (`none` par défaut) exporte des traces distribuées. Ses réglages associés se trouvent dans la [référence de configuration](../reference/configuration.md).
@@ -580,9 +581,12 @@ Le réglage `traces_exporter` (`none` par défaut) exporte des traces distribué
 | Requête (client) | Le nom de la requête sqlc (comme `InsertJobs` ; sinon le premier mot du SQL, comme `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Envoi (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
 | HTTP sortant (client) | `<method>` | `http.request.method`, `server.address` (uniquement le nom d’hôte de la destination), `http.response.status_code`. Un 4xx ou un 5xx est un échec |
+| Opération de file, de clé-valeur, de flux et de blob (client) | `<my.adapter> <my.operation>` (comme `blob.s3 put`) | `my.adapter`, `my.operation` |
+| Appel de plugin (client) | La procédure (comme `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Un échec a son code Connect comme `error.type` |
+| Travail d’arrière-plan | `my.queue.poll` (`my.job.type` de la tâche qu’il a prise), `my.queue.schedule`, `my.metrics.collect`, `my.stream.heartbeat`, `my.diagnostics.flush`, `my.readiness`, `my.instance.verify_domains`, `my.startup` (la préparation une fois les domaines vérifiés) | La racine des requêtes d’un travail qu’aucune requête ni tâche n’exécute |
 
 Un span en échec a `error.type` (un nom fini tel que `timeout`, ou un code de statut). Les attributs ne contiennent jamais d’ID de compte, de publication ou de tâche, d’URL, de chemins ou de requêtes, d’IP clientes, de valeurs de User-Agent, de texte SQL ni de chaînes d’erreur.
-`server.address` laisse les noms d’hôte des serveurs distants au récepteur ; c’est donc vous qui décidez combien de temps le récepteur les conserve et qui peut les consulter. Les vérifications d’état et les requêtes refusées par `origin_secret` ne créent aucun span.
+`server.address` laisse les noms d’hôte des serveurs distants au récepteur ; c’est donc vous qui décidez combien de temps le récepteur les conserve et qui peut les consulter. Les vérifications d’état (sauf leur vérification de disponibilité, `my.readiness`) et les requêtes refusées par `origin_secret` ne créent aucun span.
 
 - Une exécution de tâche n’est pas l’enfant du span qui l’a mise en file (généralement une requête HTTP). C’est la **racine d’une nouvelle trace** avec un lien vers le span qui l’a mise en file. Dans un visualiseur, suivez le lien depuis la trace de la requête.
 - Un `traceparent` entrant ne devient le parent que lorsque le pair connecté figure dans `trusted_proxies` et, avec [`origin_secret`](cdn.md#refuse-requests-that-did-not-come-through-the-cdn), que la requête porte le secret. Sinon, il est écarté et une nouvelle trace commence. `tracestate` est toujours écarté. Le HTTP sortant (fédération, WebFinger, médias, Web Push, etc.) ne porte aucun `traceparent`.
@@ -848,7 +852,7 @@ Une file qui ne suit pas reçoit donc jusqu’à 500 signaux en double par minut
 3. Pour supprimer une file, retirez-la d’abord des routes partout, et attendez qu’elle soit vide avant de la supprimer. Un signal dans une file supprimée est perdu, pas sa tâche : le balayage signale de nouveau la tâche une fois qu’elle est due depuis 2 minutes.
    Une tâche Cloud Tasks peut porter le signal d’une tâche jusqu’à 30 jours à l’avance ; une tâche due plus tard que l’attente est donc simplement signalée par le balayage lorsque son heure arrive.
 
-<!-- source: health-checks e268d13fe7f2 -->
+<!-- source: health-checks 570a77196796 -->
 ## Vérifications d’état
 
 | Chemin | Type | Quand il renvoie 200 |
@@ -863,7 +867,7 @@ Une file qui ne suit pas reçoit donc jusqu’à 500 signaux en double par minut
 - `/api/v1/instance/health` renvoie 200 et `{"status":"ok","checked_at":"<RFC 3339>"}` lorsque tout va bien, et 503 et `{"status":"unavailable","checked_at":...}` en cas d’échec (`Cache-Control: no-store`).
   Chaque processus ne touche la base de données qu’une fois par minute au plus, quelle que soit la fréquence à laquelle il est surveillé ou sollicité, et il ne regarde ni le jeton d’accès ni la limite de débit. Faites pointer les moniteurs de disponibilité vers ce point de terminaison, pas vers la sonde (`/readyz` ou `/health/ready`).
   Pour la configuration par service, l’intervalle de surveillance et son coût, et le traitement de la maintenance, voir le [guide de surveillance de la disponibilité](monitoring.md).
-- Les trois écrivent au niveau Debug dans le journal d’accès et ne créent aucun span de trace.
+- Les trois écrivent au niveau Debug dans le journal d’accès et ne créent aucun span de requête ; une vérification de disponibilité est un span `my.readiness`.
 - Lorsque la disponibilité n’est pas assurée, la réponse est un 503 avec un corps RFC 9457 `application/problem+json`.
   Son `title` est traduit selon `Accept-Language` et ne contient aucun détail interne. La cause (une erreur de connexion, ou les noms des tables manquantes) va dans le journal.
 - Une vérification de disponibilité est interrompue au bout de 3 secondes.
