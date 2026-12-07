@@ -26,7 +26,7 @@ type KeyValueStoreFactory func(t *testing.T, clock *testkit.Clock) kernel.KeyVal
 // CompareAndSwap writes and deletes only an entry that holds the value it expects (absent when
 // it expects nil), and exactly one of concurrent swaps from one value wins, DeleteExpired removes
 // only expired entries and at most its limit per call, and a kernel.RateLimiter on the store
-// enforces a limit.
+// enforces a limit and allows the Take that waited the RetryAfter of a refusal, not one earlier.
 func KeyValueStoreContract(t *testing.T, newStore KeyValueStoreFactory) {
 	t.Helper()
 	cases := []struct {
@@ -45,6 +45,7 @@ func KeyValueStoreContract(t *testing.T, newStore KeyValueStoreFactory) {
 		{"SwapsOnceConcurrently", kvSwapsOnceConcurrently},
 		{"DeletesExpired", kvDeletesExpired},
 		{"BacksARateLimiter", kvBacksARateLimiter},
+		{"AllowsATakeAfterRetryAfter", kvAllowsATakeAfterRetryAfter},
 		{"GetsMany", kvGetsMany},
 	}
 	for _, tc := range cases {
@@ -362,6 +363,44 @@ func kvBacksARateLimiter(t *testing.T, s kernel.KeyValueStore, clock *testkit.Cl
 	clock.Advance(2 * time.Minute)
 	if d, err := l.Check(t.Context(), lim, "client"); err != nil || !d.Allowed {
 		t.Fatalf("Check after two windows = %+v, %v; want allowed", d, err)
+	}
+}
+
+// kvAllowsATakeAfterRetryAfter takes a limit of several a second faster than it allows, at
+// times that fall between milliseconds, through several windows: after each refusal, a Check one
+// millisecond before its RetryAfter is refused and a Take after exactly its RetryAfter is allowed.
+func kvAllowsATakeAfterRetryAfter(t *testing.T, s kernel.KeyValueStore, clock *testkit.Clock) {
+	l := kernel.NewRateLimiter(s, clock)
+	lim := kernel.Limit{Name: "contract", Max: 40, Window: time.Second}
+	clock.Advance(337*time.Millisecond + 400*time.Microsecond)
+	refusals := 0
+	for i := range 400 {
+		d, err := l.Take(t.Context(), lim, "client")
+		if err != nil {
+			t.Fatalf("Take #%d: %v", i+1, err)
+		}
+		if !d.Allowed {
+			refusals++
+			if d.RetryAfter <= 0 {
+				t.Fatalf("Take #%d = %+v; want a positive RetryAfter", i+1, d)
+			}
+			if d.RetryAfter > time.Millisecond {
+				clock.Advance(d.RetryAfter - time.Millisecond)
+				if early, err := l.Check(t.Context(), lim, "client"); err != nil || early.Allowed {
+					t.Fatalf("Check 1ms before the RetryAfter %s of Take #%d = %+v, %v; want refused", d.RetryAfter, i+1, early, err)
+				}
+				clock.Advance(time.Millisecond)
+			} else {
+				clock.Advance(d.RetryAfter)
+			}
+			if next, err := l.Take(t.Context(), lim, "client"); err != nil || !next.Allowed {
+				t.Fatalf("Take after the RetryAfter %s of Take #%d = %+v, %v; want allowed", d.RetryAfter, i+1, next, err)
+			}
+		}
+		clock.Advance(7*time.Millisecond + 300*time.Microsecond)
+	}
+	if refusals == 0 {
+		t.Fatal("no Take was refused; want the limit reached")
 	}
 }
 
