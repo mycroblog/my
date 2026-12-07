@@ -347,6 +347,26 @@ const states = {
   "refused-restricted": { name: "Posting restricted", target: nw, draft: typed, restricted: true },
   // Being sent: Close, Post and the tools wait for the answer.
   posting: { name: "Posting", target: nw, draft: typed, specimen: { phase: { kind: "posting" } } },
+  // Files dragged over it from outside the page: a drop attaches them, or it says why it cannot (a poll, the limit
+  // reached, being sent).
+  drop: { name: "Files dragged over it", target: nw, draft: typed, specimen: { opened: "drop" } },
+  "drop-poll": { name: "Files dragged over a poll", target: nw, draft: poll(false), specimen: { opened: "drop" } },
+  "drop-full": {
+    name: "Files dragged over it at the limit",
+    target: nw,
+    draft: (d, w) => ({
+      ...d,
+      text: w.images,
+      attachments: [image(0, "ready", w.alt), image(1, "ready", w.alt), image(2, "ready"), image(3, "ready")],
+    }),
+    specimen: { opened: "drop" },
+  },
+  "drop-sending": {
+    name: "Files dragged over it while it is sent",
+    target: nw,
+    draft: typed,
+    specimen: { phase: { kind: "posting" }, opened: "drop" },
+  },
   // The chunk of the composer's view, or of its editor, could not be fetched (the network).
   "unloaded-composer": {
     name: "Post form not loaded",
@@ -520,6 +540,14 @@ export const NewerDraft: Story = shows("conflict");
 export const DraftGone: Story = shows("gone");
 /** Being sent: Post shows it is sending, and Close stays in its place, disabled. */
 export const Posting: Story = shows("posting");
+/** Files dragged over it from outside the page: a dashed mark over it says a drop attaches them. */
+export const FilesDragged: Story = shows("drop");
+/** Files dragged over a post with a poll: the mark says a drop attaches nothing, and how to make room. */
+export const FilesDraggedPoll: Story = shows("drop-poll");
+/** Files dragged over a post that attaches as many as it can: the mark says the limit. */
+export const FilesDraggedFull: Story = shows("drop-full");
+/** Files dragged over a post being sent: the mark says a drop attaches nothing until it is sent. */
+export const FilesDraggedSending: Story = shows("drop-sending");
 export const WarningRefused: Story = shows("refused-cw");
 export const PollOptionRefused: Story = shows("refused-option");
 export const DescriptionRefused: Story = shows("refused-description");

@@ -13,7 +13,9 @@
 // says so in a line over the row. Editing the reader's post, it is titled Edit
 // post and saves with Save; what an edit cannot change leaves the row (the poll, the audience), and one muted line over
 // the text names the audience and that it stays (a post with a poll is never edited: the server refuses it). A
-// redraft is a new post, written from the deleted one. A new post may go out later (ADR-0156): a tool of the row, on
+// redraft is a new post, written from the deleted one. Files dropped on it attach as pasted ones do; while they are
+// dragged over it, it says that a drop attaches them or why it cannot, and a drop or a paste that left some out says
+// so in the form's error. A new post may go out later (ADR-0156): a tool of the row, on
 // while a time is set, opens the form of its time within the server's limits, in the reader's zone; while it has one,
 // a line over the row says when, and Schedule takes Post's place, which stays alone at the row's end. A menu in the
 // head, before close, keeps it as a draft or opens the drafts (drafts.tsx). A draft whose scheduled post failed says
@@ -243,8 +245,11 @@ const orphanOf = (c: Composer) =>
   c.draft.scheduledAt === undefined &&
   (c.phase.kind === "editing" || c.phase.kind === "posting");
 
-/** The form's error before Post: the first thing that keeps the post from being sent. */
-function alertOf(c: Composer, t: T, reader: Reader): string | undefined {
+/**
+ * The form's error before Post: the first thing that keeps the post from being sent, else how many files the last drop
+ * or paste left out (`skipped`).
+ */
+function alertOf(c: Composer, t: T, reader: Reader, skipped: number): string | undefined {
   if (c.phase.kind === "conflict") return t("compose.conflict");
   if (c.phase.kind === "gone") return t("compose.gone");
   if (c.phase.kind === "failed")
@@ -254,6 +259,7 @@ function alertOf(c: Composer, t: T, reader: Reader): string | undefined {
     return t("compose.orphan", { failure: failureOf(c.draft.failure, reader, t) });
   if (c.draft.failure !== undefined && c.draft.scheduledAt === undefined)
     return t("compose.schedule.failed.next", { failure: failureOf(c.draft.failure, reader, t) });
+  if (skipped > 0) return t("compose.drop.skipped", { count: skipped, max: maxAttachments });
   if (!c.checked) return undefined;
   if (c.problems.waiting) return t("compose.wait_uploads");
   if (c.problems.pollInvalid)
@@ -311,9 +317,9 @@ export type ComposerViewProps = {
   onDelete?: (() => void) | undefined;
   /**
    * A specimen opens with this open: the schedule's form, the drafts' menu in the head, the audience menu on one of its
-   * panels, or the question before a reply whose post is gone is deleted.
+   * panels, the question before a reply whose post is gone is deleted, or files dragged over it (`drop`).
    */
-  opened?: "schedule" | "drafts" | "delete" | AudiencePanel | undefined;
+  opened?: "schedule" | "drafts" | "delete" | "drop" | AudiencePanel | undefined;
   /** A specimen shows this as if its chunk could not be fetched: the whole view (the layer's), or its editors. */
   unloaded?: "composer" | "editor" | undefined;
 };
@@ -340,7 +346,7 @@ export function ComposerView({
   const cwErrorId = useId();
   const { t, lang } = stringsIn(locale);
   const [open, setOpen] = useState<AudiencePanel | "language" | "schedule" | undefined>(
-    opened === "drafts" || opened === "delete" ? undefined : opened,
+    opened === "drafts" || opened === "delete" || opened === "drop" ? undefined : opened,
   );
   const audienceOpen = open === "language" || open === "schedule" ? undefined : open;
   const [draftsOpen, setDraftsOpen] = useState(opened === "drafts");
@@ -375,7 +381,10 @@ export function ComposerView({
   const title = t(
     `compose.title.${kind === "redraft" || kind === "board" || (kind === "quote" && draft.quoteRemoved) ? "new" : kind}`,
   );
-  const alert = alertOf(c, t, { locale, timeZone });
+  // How many files the last drop or paste left out (not images, video or audio, or past the limit): said in the form's
+  // error until the next files, an attachment removed, or Post.
+  const [skipped, setSkipped] = useState(0);
+  const alert = alertOf(c, t, { locale, timeZone }, skipped);
   const handle = answered ? sentenceHandleOf((answered.boost ?? answered).account) : "";
   // A reply to a post whose author approves the reader's replies says so over the row, before it is sent.
   const waits = kind === "reply" && (answered?.boost ?? answered)?.permissions?.reply === "pending";
@@ -400,9 +409,14 @@ export function ComposerView({
   });
   const cwSuggest = useSuggestions({ field: cwRef, text: draft.cw ?? "", triggers: [":"], locale });
   const scheduled = draft.scheduledAt;
+  // Post: what the last files left out is no longer said.
+  const submit = () => {
+    setSkipped(0);
+    c.submit();
+  };
   // Ctrl+Enter or ⌘+Enter in the text or the content warning does what Post does, while Post can be pressed.
   const send = () => {
-    if (!busy && !editorsDown && !orphan && !postHeld(appeal)) c.submit();
+    if (!busy && !editorsDown && !orphan && !postHeld(appeal)) submit();
   };
   // Made a new post: what is written stays, with its content warning, audience and images; the reason goes with the
   // alert, and the text takes the focus, which was on the alert's action.
@@ -410,11 +424,26 @@ export function ComposerView({
     c.change({ target: { kind: "new" }, failure: undefined });
     textRef.current?.focus();
   };
-  // Files pasted in the text attach as the attach button's do, while it takes them.
+  // Why it takes no files now, if it does not: while it is sent, with a poll, or at the limit.
+  const refusal = busy
+    ? t("compose.drop.sending")
+    : draft.poll !== undefined
+      ? t("compose.drop.poll")
+      : draft.attachments.length >= maxAttachments
+        ? t("compose.drop.full", { max: maxAttachments })
+        : undefined;
+  // Files pasted in the text or dropped on the composer attach as the attach button's do, while it takes them; the
+  // ones left out (not media, or past the limit) are counted, and said.
   const attach = (files: File[]) => {
+    if (refusal !== undefined) return;
     const media = pastedMedia(files);
-    if (!busy && media.length > 0 && draft.poll === undefined && draft.attachments.length < maxAttachments)
-      c.addFiles(media);
+    const added = Math.min(media.length, maxAttachments - draft.attachments.length);
+    setSkipped(files.length - added);
+    if (added > 0) c.addFiles(media);
+  };
+  const addFiles = (files: File[]) => {
+    setSkipped(0);
+    c.addFiles(files);
   };
   const setSchedule = (o: boolean) => {
     setOpen(o ? "schedule" : undefined);
@@ -444,6 +473,12 @@ export function ComposerView({
         layer={layer}
         phone={phone}
         headEnd={draftsMenu || undefined}
+        drop={{
+          label: refusal ?? t("compose.drop"),
+          takes: refusal === undefined,
+          onFiles: attach,
+          over: opened === "drop",
+        }}
         note={
           waits || scheduled !== undefined ? (
             <>
@@ -530,7 +565,7 @@ export function ComposerView({
                 label={t("compose.attach")}
                 accept="image/*,video/*,audio/*"
                 isDisabled={draft.poll !== undefined || draft.attachments.length >= maxAttachments}
-                onFiles={c.addFiles}
+                onFiles={addFiles}
               />
               {!editing && (
                 <IconButton
@@ -607,7 +642,7 @@ export function ComposerView({
             size="timeline"
             busy={busy}
             isDisabled={editorsDown || orphan || postHeld(appeal)}
-            onPress={c.submit}
+            onPress={submit}
           >
             {t(
               editing
@@ -750,6 +785,7 @@ export function ComposerView({
                 error={fieldError(refused, `media:${a.key}`)}
                 removeLabel={t("compose.remove")}
                 onRemove={() => {
+                  setSkipped(0);
                   c.remove(a.key);
                 }}
               />

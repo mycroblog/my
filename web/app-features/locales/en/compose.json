@@ -111,6 +111,26 @@
     "defaultMessage": "Add images",
     "description": "The tool of the composer's row that opens the file picker to attach images (or a video or an audio file)."
   },
+  "compose.drop": {
+    "defaultMessage": "Drop to attach",
+    "description": "Shown over the composer while files are dragged over it and dropping them attaches them (as compose.attach does); also what a drag state says to assistive technology."
+  },
+  "compose.drop.poll": {
+    "defaultMessage": "A post with a poll cannot attach files. Remove the poll to attach them.",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post has a poll, so a drop attaches nothing. Remove the poll is the tool compose.poll.off."
+  },
+  "compose.drop.full": {
+    "defaultMessage": "{max, plural, one {A post can attach at most # file. Remove it to attach another.} other {A post can attach at most # files. Remove one to attach another.}}",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it and the post already has as many files as it can attach, so a drop attaches nothing. max is that number."
+  },
+  "compose.drop.sending": {
+    "defaultMessage": "Files cannot be attached while the post is being sent.",
+    "description": "Shown over the composer in place of compose.drop while files are dragged over it as the post is being sent (posted, saved or scheduled), so a drop attaches nothing."
+  },
+  "compose.drop.skipped": {
+    "defaultMessage": "{count, plural, one {# file was not attached.} other {# files were not attached.}} {max, plural, one {A post can attach only images, video and audio, at most # file.} other {A post can attach only images, video and audio, at most # files.}}",
+    "description": "Said in the composer's form error after files dropped on the composer or pasted in its text left some out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
+  },
   "compose.poll.on": {
     "defaultMessage": "Add a poll",
     "description": "The tool of the composer's row that adds a poll to the post."

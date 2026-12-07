@@ -38,6 +38,7 @@ export {
   WarningField,
   type AttachmentRowProps,
   type Choice,
+  type ComposerDrop,
   type ComposerFrameProps,
 } from "./composer";
 export { SuggestionList, type Suggestion, type SuggestionListProps } from "./suggestions";
