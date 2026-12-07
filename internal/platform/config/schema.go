@@ -642,6 +642,7 @@ var schema = []field{
 			{value: "valkey", doc: "Valkey Pub/Sub on `valkey_url`, with the channel `{valkey_key_prefix}stream`."},
 			{value: "sns", doc: "An Amazon SNS standard topic (`stream_sns_topic_arn`) that fans out to one SQS queue per listening process (`stream_sns_queue_prefix`); credentials and settings from the AWS SDK's default chain."},
 			{value: "pubsub", doc: "A Google Cloud Pub/Sub topic (`stream_pubsub_topic`) with one subscription per listening process (`stream_pubsub_subscription_prefix`); Application Default Credentials, or the emulator at `PUBSUB_EMULATOR_HOST`."},
+			{value: "nats", doc: "Core NATS on `stream_nats_url`, with the subject `{stream_nats_subject_prefix}stream`; no JetStream. A NATS cluster spreads the fan-out over its nodes, which one Valkey channel does not."},
 		},
 		set: func(c *Config, v string) { c.Stream = v },
 	},
@@ -679,6 +680,33 @@ var schema = []field{
 		requiredWhen: "when `stream = pubsub`",
 		check:        checkPubSubSubscriptionPrefix,
 		set:          func(c *Config, v string) { c.StreamPubSubSubscriptionPrefix = v },
+	},
+	{
+		key:          "stream_nats_url",
+		doc:          "NATS server of `stream = nats`: `nats://host[:port]`, or `tls://host[:port]` for TLS, or several separated by commas for a cluster. A user and password (`nats://user:password@host`) or a token (`nats://token@host`) go in the URL.",
+		secret:       true,
+		requiredWhen: "when `stream = nats`",
+		check:        checkNATSURL,
+		set:          func(c *Config, v string) { c.StreamNATSURL = v },
+	},
+	{
+		key:   "stream_nats_tls_ca_file",
+		doc:   "PEM file of the certificate authorities that the TLS certificate of `stream_nats_url` chains to, for a private CA. Setting it requires TLS whatever the scheme; empty uses the system roots.",
+		check: checkNotBlank,
+		set:   func(c *Config, v string) { c.StreamNATSTLSCAFile = v },
+	},
+	{
+		key:   "stream_nats_creds_file",
+		doc:   "NATS credentials file (`.creds`, a user JWT and its NKey seed) of `stream = nats`, for a server with decentralized authentication. The file holds the secret; it is read again at each connection.",
+		check: checkNotBlank,
+		set:   func(c *Config, v string) { c.StreamNATSCredsFile = v },
+	},
+	{
+		key:   "stream_nats_subject_prefix",
+		doc:   "Start of the subject `{prefix}stream` of `stream = nats`, so that several instances can share a NATS server: tokens separated by dots, with no empty token, no wildcard (`*`, `>`), and no white space.",
+		def:   "my.",
+		check: checkNATSSubjectPrefix,
+		set:   func(c *Config, v string) { c.StreamNATSSubjectPrefix = v },
 	},
 	{
 		key: "key_manager",
@@ -1690,6 +1718,9 @@ func crossChecks(vals map[string]string, present map[string]bool) []Issue {
 				issues = append(issues, Issue{Key: k, Missing: true, Message: "required when stream is pubsub"})
 			}
 		}
+	}
+	if vals["stream"] == "nats" && !present["stream_nats_url"] {
+		issues = append(issues, Issue{Key: "stream_nats_url", Missing: true, Message: "required when stream is nats"})
 	}
 	if vals["valkey_tls_ca_file"] != "" && vals["valkey_url"] != "" && !strings.HasPrefix(vals["valkey_url"], "valkeys://") && !strings.HasPrefix(vals["valkey_url"], "rediss://") {
 		issues = append(issues, Issue{Key: "valkey_tls_ca_file", Message: "needs a valkeys:// or rediss:// valkey_url"})

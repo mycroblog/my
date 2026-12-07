@@ -147,6 +147,7 @@
     "listen": "the container port is fixed",
     "mail_ses_region": "the identity is in the region of the deployment, which AWS_REGION of the tasks names",
     "queue_cloudtasks_*": "Cloud Tasks, on Google Cloud",
+    "stream_nats_*": "the module runs no NATS server, and stream.kind offers no nats",
     "stream_pubsub_*": "Pub/Sub, on Google Cloud",
     "translator_fake": "only test builds have it, and the images are not test builds",
     "translator_google_*": "Google Cloud Translation needs Google credentials, which the tasks do not have"
