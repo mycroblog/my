@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/metrics"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/platform"
@@ -445,5 +446,14 @@ func TestClientThatLeftIsNotAServerError(t *testing.T) {
 	reports := errorReportLines(t, s.logs.String())
 	if len(reports) != 1 || reports[0]["my.error.kind"] != "panic" || reports[0]["severity"] != "ERROR" {
 		t.Errorf("reports = %v, want the panic at ERROR", reports)
+	}
+}
+
+// TestHTTPServerDurationBuckets checks that http.server.request.duration keeps the bounds of the
+// semantic conventions.
+func TestHTTPServerDurationBuckets(t *testing.T) {
+	t.Parallel()
+	if !slices.Equal(platform.HTTPRequestDuration.Buckets, kernel.DurationBuckets) {
+		t.Errorf("HTTPRequestDuration.Buckets = %v, want %v", platform.HTTPRequestDuration.Buckets, kernel.DurationBuckets)
 	}
 }
