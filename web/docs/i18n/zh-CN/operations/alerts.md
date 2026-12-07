@@ -15,7 +15,7 @@
 | Google Cloud（Cloud Run） | `metrics_exporter = none` | 基于可用性检查、平台指标和基于日志的指标的 Cloud Monitoring 告警策略（参见 [Cloud Run](#google-cloud-cloud-run)） |
 | AWS（ECS） | `metrics_exporter = emf` | 基于 CloudWatch Logs 提取的指标的 CloudWatch 告警（参见 [AWS ECS](#aws-ecs)） |
 
-<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
+<!-- source: prometheus-and-alertmanager 3f4a8e325bc3 -->
 ### Prometheus 和 Alertmanager
 
 规则位于 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)。把该文件复制到你的 `prometheus.yml` 旁边并加载它：
@@ -32,7 +32,7 @@ scrape_configs:
 
 - `metrics_listen` 默认为 `127.0.0.1:9464`，只有同一主机上的 Prometheus 能访问。在 Docker Compose 或 Kubernetes 中，请设置 `MY_METRICS_LISTEN=0.0.0.0:9464`，并把该端口限制在私有网络中：这个监听器没有身份验证。
 - 抓取每个进程（每个 `role = web` 和 `role = worker` 的进程都有自己的监听器）。队列、媒体、数据库大小、远程服务器、账单导入和快照这些仪表在每个进程中都携带相同的实例级数值，因此规则取它们的最大值。
-- 每条规则都有一个 `severity` 标签：**`page`** 需要立即有人处理（用户已经或即将受到影响），**`ticket`** 可以等到工作时间处理。请在 Alertmanager 中把它们路由到不同的接收方。每条规则的 `runbook_url` 指向下面对应的小节。
+- 每条规则都有一个 `severity` 标签：**`page`** 需要立即有人处理（用户已经或即将受到影响），**`ticket`** 可以等到工作时间处理。请在 Alertmanager 中把它们路由到不同的接收方；Ansible playbook 的 `my_alertmanager` 就是这样做的（[监控](deploy-ansible.md#monitoring)）。每条规则的 `runbook_url` 指向下面对应的小节。
 - 这些阈值是针对小型服务器的起点。观察一周的数值，再根据你的流量调整阈值和 `for` 持续时间。`MyRemoteMediaCacheOverLimit`、`MyMediaStorageLarge` 和 `MyDatabaseStorageLarge` 中的大小必须按你自己的限制设置。
 - 维护模式期间，服务器不提供指标并返回 `503`，因此 `MyTargetDown` 和 HTTP 告警会触发。请在开始之前，在 Alertmanager 中为这段时间静默告警（[维护](maintenance.md#steps)）。
 

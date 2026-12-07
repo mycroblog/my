@@ -1,0 +1,45 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+# Alertmanager of the distribution, on the loopback and without its cluster port, run as the user prometheus. It sends
+# the alerts by their severity to the receivers of my_alertmanager_receivers, or follows my_alertmanager_config, the
+# operator's own configuration, in their place. Prometheus finds it through /etc/prometheus/alertmanagers.d/my.yml
+# (prometheus.yml). Its /etc/default file comes before the package, which keeps it, so that it never listens on every
+# interface.
+
+- name: Listen on the loopback
+  ansible.builtin.copy:
+    dest: /etc/default/prometheus-alertmanager
+    content: |
+      # Managed by Ansible
+      ARGS="--web.listen-address={{ my_alertmanager_listen }} --cluster.listen-address="
+    mode: "0644"
+  register: my_alertmanager_args
+
+- name: Install Alertmanager
+  ansible.builtin.apt:
+    name: prometheus-alertmanager
+    install_recommends: false
+
+# Not logged: the configuration holds the SMTP password and the webhook URLs, whose paths are tokens.
+- name: Write the configuration of Alertmanager
+  ansible.builtin.template:
+    src: alertmanager.yml.j2
+    dest: /etc/prometheus/alertmanager.yml
+    group: prometheus
+    mode: "0640"
+    validate: amtool check-config %s
+  register: my_alertmanager_config_file
+  no_log: true
+
+- name: Start Alertmanager
+  ansible.builtin.systemd_service:
+    name: prometheus-alertmanager
+    enabled: true
+    state: "{{ 'restarted' if my_alertmanager_args.changed or my_alertmanager_config_file.changed else 'started' }}"
+
+- name: Wait for Alertmanager
+  ansible.builtin.uri:
+    url: "http://{{ my_alertmanager_listen }}/-/ready"
+  register: my_alertmanager_ready
+  until: my_alertmanager_ready.status == 200
+  retries: 30
+  delay: 2

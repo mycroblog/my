@@ -20,7 +20,7 @@ os que o Prometheus enxerga: os pontos viram sublinhados, e os sufixos de unidad
 | Google Cloud (Cloud Run) | `metrics_exporter = none` | Políticas de alerta do Cloud Monitoring sobre uma verificação de disponibilidade, as métricas da plataforma e métricas baseadas em logs (veja [Cloud Run](#google-cloud-cloud-run)) |
 | AWS (ECS) | `metrics_exporter = emf` | Alarmes do CloudWatch sobre as métricas que o CloudWatch Logs extrai (veja [AWS ECS](#aws-ecs)) |
 
-<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
+<!-- source: prometheus-and-alertmanager 3f4a8e325bc3 -->
 ### Prometheus e Alertmanager
 
 As regras estão em [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml). Copie o arquivo para junto do seu
@@ -41,7 +41,8 @@ scrape_configs:
 - Faça o scrape de todos os processos (cada processo `role = web` e `role = worker` tem o seu próprio listener). Os gauges da fila, da mídia, do tamanho do banco de dados,
   dos servidores remotos, da importação de cobrança e do snapshot carregam o mesmo valor para toda a instância em cada processo, então as regras tomam o máximo deles.
 - Toda regra tem um rótulo `severity`: **`page`** precisa de alguém agora (usuários estão afetados ou logo estarão), **`ticket`** pode esperar o horário comercial.
-  Encaminhe-as para receptores diferentes no Alertmanager. O `runbook_url` de cada regra aponta para a sua seção abaixo.
+  Encaminhe-as para receptores diferentes no Alertmanager; o `my_alertmanager` do playbook do Ansible faz isso
+  ([Monitoramento](deploy-ansible.md#monitoring)). O `runbook_url` de cada regra aponta para a sua seção abaixo.
 - Os limites são pontos de partida para um servidor pequeno. Observe os valores por uma semana e ajuste os limites e as durações `for` ao seu tráfego.
   `MyRemoteMediaCacheOverLimit`, `MyMediaStorageLarge` e `MyDatabaseStorageLarge` trazem tamanhos que você deve ajustar aos seus próprios limites.
 - Durante o modo de manutenção o servidor não serve métricas e responde `503`, então `MyTargetDown` e os alertas de HTTP disparam.

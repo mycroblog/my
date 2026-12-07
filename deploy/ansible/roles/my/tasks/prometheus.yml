@@ -41,6 +41,22 @@
     mode: "0755"
   loop: [scrape.d, rules.d, alertmanagers.d]
 
+# Among the operator's files, which the role leaves alone; Prometheus reads it again by itself.
+- name: List the Alertmanager of my_alertmanager
+  ansible.builtin.copy:
+    dest: /etc/prometheus/alertmanagers.d/my.yml
+    content: |
+      # Managed by Ansible
+      - targets: ["{{ my_alertmanager_listen }}"]
+    mode: "0644"
+  when: my_alertmanager
+
+- name: Unlist the Alertmanager of my_alertmanager
+  ansible.builtin.file:
+    path: /etc/prometheus/alertmanagers.d/my.yml
+    state: absent
+  when: not my_alertmanager
+
 - name: Write the configuration of Prometheus
   ansible.builtin.template:
     src: prometheus.yml.j2

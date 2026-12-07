@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables 42bd35247f49 -->
+<!-- source: variables 37acb2fa2f22 -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -67,6 +67,10 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_prometheus` | `false` | `true` 会安装带告警规则的 Prometheus（[监控](#monitoring)） |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` 会安装主机、PostgreSQL 或 Valkey 的 exporter，并带上它的告警规则和仪表板。每一个都需要 `my_prometheus`，后两个还分别需要 `my_postgres` 或 `my_valkey`（[监控](#monitoring)） |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` 及其校验和 | PostgreSQL exporter 的版本，以及它的归档文件在 `amd64` 和 `arm64` 上的 SHA-256 |
+| `my_alertmanager` | `false` | `true` 会安装 Alertmanager，它按严重程度发送告警。需要 `my_prometheus`（[监控](#monitoring)） |
+| `my_alertmanager_receivers` | `[]` | 每项为 `{type: email, to: [...]}` 或 `{type: slack, discord or webhook, url: ...}`，并带有 `severities`，默认为 `[page, ticket]`。请把 URL 保存在 Ansible Vault 中 |
+| `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | 无，以及 `true` | 配合 `email` 接收方：SMTP 服务器（`host:port`）、发件人、服务器要求时的凭据，以及是否要求 STARTTLS。请把密码保存在 Ansible Vault 中 |
+| `my_alertmanager_config` | 无 | 你自己的 Alertmanager 配置的 YAML，会取代角色自带的配置写入 |
 | `my_otlp` | `false` | `true` 会安装 OpenTelemetry Collector，并把追踪数据发送给它（[监控](#monitoring)） |
 | `my_otlp_endpoint`, `my_otlp_headers` | 无 | Collector 通过 OTLP/HTTP 转发追踪数据的目标，以及这些请求的请求头。请把请求头保存在 Ansible Vault 中 |
 | `my_grafana` | `false` | `true` 会安装带仪表板的 Grafana，配合 `my_otlp` 时还会安装 Tempo。需要 `my_prometheus`（[监控](#monitoring)） |
@@ -157,18 +161,21 @@ my_config:
 
 除了 80 和 443，还要向互联网开放 UDP 7882 和 TCP 7881（`voice_sfu_udp_port` 和 `voice_sfu_tcp_port`）；运行结束时会打印这些端口。当主机在 NAT 之后，或者它的默认路由不是它的公网地址时，请设置 `my_sfu_public_ip`。升级会让三个服务都进入维护模式，每个服务有 35 秒的时间停止，足以让媒体节点把它的房间排空（[为部署排空一个节点](voice.md#drain-a-node-for-a-deploy)）。再次关闭 `my_sfu` 会停止并移除 `my-worker` 和 `my-sfu`。
 
-<!-- source: monitoring 049a7eb46c7c -->
+<!-- source: monitoring 3ea8f30b2f48 -->
 ## 监控
 
 每个部分都是各自独立的选项，并且都只监听回环地址。
 
-- **`my_prometheus: true`** 会从发行版安装 Prometheus，监听 `127.0.0.1:9090`，设置 `metrics_exporter = prometheus`，并以任务名 `my` 抓取 `my` 的每个服务，告警规则取自该版本标签下的 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)（[告警](alerts.md)）。Prometheus 和 Grafana 会显示正在触发的告警。要把告警送达相关的人，请自己运行 Alertmanager，并把它写进 `/etc/prometheus/alertmanagers.d/*.yml` 中的文件，例如 `- targets: ["127.0.0.1:9093"]`；Prometheus 会自行重新读取，无需重启。
+- **`my_prometheus: true`** 会从发行版安装 Prometheus，监听 `127.0.0.1:9090`，设置 `metrics_exporter = prometheus`，并以任务名 `my` 抓取 `my` 的每个服务，告警规则取自该版本标签下的 [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml)（[告警](alerts.md)）。Prometheus 和 Grafana 会显示正在触发的告警。`my_alertmanager` 会把告警送达相关的人。如果想改用你自己的 Alertmanager，请把它写进 `/etc/prometheus/alertmanagers.d/*.yml` 中的文件，例如 `- targets: ["alertmanager.internal:9093"]`；Prometheus 会自行重新读取，无需重启。
   Prometheus 还会从 `/etc/prometheus/scrape.d/*.yml` 读取你自己的抓取配置，从 `/etc/prometheus/rules.d/*.yml` 读取规则文件，角色不会改动它们；如果 Prometheus 会拒绝其中某个文件，运行就会失败。Prometheus 在重启时（`sudo systemctl restart prometheus`）读取它们。
 - **`my_node_exporter`、`my_postgres_exporter`、`my_valkey_exporter: true`** 会分别安装主机的 exporter（监听 `127.0.0.1:9100`）、`my_postgres` 的 PostgreSQL 的 exporter（监听 `127.0.0.1:9187`）和 `my_valkey` 的 Valkey 的 exporter（监听 `127.0.0.1:9121`）。Prometheus 以各自的任务名 `node`、`postgres` 或 `valkey` 抓取它们，并带上它们的告警规则（[告警](alerts.md#the-alerts)）；如果你在 `scrape.d` 中自己的抓取配置使用了相同的任务名，运行就会失败。node 和 Redis 的 exporter 来自发行版，PostgreSQL 的 exporter 来自它的发布版二进制文件。它以角色 `prometheus` 连接，该角色是 `pg_monitor` 的成员，并读取 `pg_stat_statements`；运行会把它加载到 `shared_preload_libraries` 中（因此会重启一次 PostgreSQL），并在数据库中创建它。
+- **`my_alertmanager: true`** 会从发行版安装 Alertmanager，监听 `127.0.0.1:9093`，不开放其集群端口，并把它写进 `/etc/prometheus/alertmanagers.d/my.yml`。它把每条告警发送给 `my_alertmanager_receivers` 中接受该严重程度的接收方：`page` 立即发送，之后每小时重复一次；`ticket` 合并发送，之后每天重复一次（[严重程度](alerts.md#prometheus-and-alertmanager)）。接收方可以是发往 `to` 中各地址的 `email`（通过 `my_alertmanager_smtp_*`），也可以是向 `url` 发送的 POST：Slack 或 Mattermost 的传入 webhook（`slack`）、Discord 的（`discord`），或 Alertmanager 的 JSON（`webhook`）。请把 URL 和密码保存在 Ansible Vault 中。如需其他接收方和路由，请把你自己的配置放进 `my_alertmanager_config`，运行时会用 `amtool check-config` 检查它，并取代角色自带的配置写入，例如 `my_alertmanager_config: "{{ lookup('file', 'alertmanager.yml') }}"`。
 - **`my_otlp: true`** 会安装监听 `127.0.0.1:4318` 的 OpenTelemetry Collector，并设置 `traces_exporter = otlp`（[追踪](running.md#traces)）。设置了 `my_otlp_endpoint` 时，Collector 会带着 `my_otlp_headers` 把追踪数据转发到该 OTLP/HTTP 端点，例如某个追踪服务。如果想保留更多追踪数据，请在 `my_config` 中调高 `traces_sample_ratio`。
 - **`my_grafana: true`** 会从[它的 apt 仓库](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)安装 Grafana，监听 `127.0.0.1:3000`，以 Prometheus 为数据源，并带有 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) 的仪表板，以及每个 exporter 的仪表板。同时设置了 `my_otlp` 时，还会安装 Tempo，它按 `my_tempo_retention` 保留追踪数据，作为 Grafana 的追踪数据源。注册和匿名访问都是关闭的；`my_grafana_admin_password` 会在 Grafana 首次启动时成为 `admin` 的密码，之后要更改需要 `sudo grafana cli admin reset-admin-password`。
 
 请通过 SSH 隧道访问 Grafana：`ssh -L 3000:127.0.0.1:3000 social.example`，然后打开 `http://localhost:3000`。设置了 `my_caddy` 和 `my_grafana_path: /grafana` 时，Caddy 会改为在 `https://social.example/grafana/` 提供它，此时保护它的只有它自己的登录。
+
+Alertmanager 没有登录，因此它只在回环地址上监听，Caddy 也绝不会提供它。要打开它的界面，以便在维护期间静默告警，请通过 SSH 隧道访问：`ssh -L 9093:127.0.0.1:9093 social.example`，然后打开 `http://localhost:9093`。
 
 <!-- source: media-in-amazon-s3-or-google-cloud-storage 9dd7d9b69c1b -->
 ## Amazon S3 或 Google Cloud Storage 中的媒体

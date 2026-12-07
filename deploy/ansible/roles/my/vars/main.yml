@@ -58,6 +58,7 @@ my_secrets_all: >-
      | combine(my_secrets) }}
 my_garage_admin: http://127.0.0.1:3903
 my_prometheus_listen: 127.0.0.1:9090
+my_alertmanager_listen: 127.0.0.1:9093
 
 # The alert rules and the dashboards, at the release's tag.
 my_monitoring_url: "https://raw.githubusercontent.com/mycroblog/my/{{ my_tag }}/deploy/monitoring"

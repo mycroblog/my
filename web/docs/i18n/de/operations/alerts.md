@@ -19,7 +19,7 @@ die, die Prometheus sieht: Punkte werden zu Unterstrichen, und die Suffixe für 
 | Google Cloud (Cloud Run) | `metrics_exporter = none` | Alerting-Richtlinien von Cloud Monitoring auf einer Uptime-Prüfung, den Plattformmetriken und logbasierten Metriken (siehe [Cloud Run](#google-cloud-cloud-run)) |
 | AWS (ECS) | `metrics_exporter = emf` | CloudWatch-Alarme auf den Metriken, die CloudWatch Logs extrahiert (siehe [AWS ECS](#aws-ecs)) |
 
-<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
+<!-- source: prometheus-and-alertmanager 3f4a8e325bc3 -->
 ### Prometheus und Alertmanager
 
 Die Regeln stehen in [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml). Kopiere die Datei neben deine
@@ -40,7 +40,8 @@ scrape_configs:
 - Rufe jeden Prozess ab (jeder Prozess mit `role = web` und `role = worker` hat seinen eigenen Listener). Die Gauges für Queue, Medien, Datenbankgröße,
   entfernte Server, Billing-Import und Snapshot tragen in jedem Prozess denselben instanzweiten Wert, daher nehmen die Regeln das Maximum.
 - Jede Regel hat ein Label `severity`: **`page`** braucht sofort jemanden (Nutzer sind betroffen oder bald betroffen), **`ticket`** kann bis zu den Arbeitszeiten warten.
-  Leite beide in Alertmanager an unterschiedliche Empfänger weiter. Die `runbook_url` jeder Regel verweist auf ihren Abschnitt weiter unten.
+  Leite beide in Alertmanager an unterschiedliche Empfänger weiter; das `my_alertmanager` des Ansible-Playbooks tut das
+  ([Monitoring](deploy-ansible.md#monitoring)). Die `runbook_url` jeder Regel verweist auf ihren Abschnitt weiter unten.
 - Die Schwellenwerte sind Ausgangspunkte für einen kleinen Server. Beobachte die Werte eine Woche lang und passe Schwellenwerte und `for`-Dauern an deinen Traffic an.
   `MyRemoteMediaCacheOverLimit`, `MyMediaStorageLarge` und `MyDatabaseStorageLarge` enthalten Größen, die du auf deine eigenen Limits setzen musst.
 - Im Wartungsmodus liefert der Server keine Metriken und antwortet mit `503`, daher lösen `MyTargetDown` und die HTTP-Alarme aus.
