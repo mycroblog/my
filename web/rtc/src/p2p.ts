@@ -5,7 +5,8 @@
 // ID polite (MDN, "Establishing a connection: The WebRTC perfect negotiation pattern"). Signals go out through the
 // signaling port, one at a time and in order for each pair, and come in through `receiveSignal`. The candidates a pair
 // gathers within `candidateWait` go out together in one signal (at most `maxSignalCandidates` and `maxSignalBytes`
-// each), sent before any other signal to the pair so that a description never overtakes them. A signal the server
+// each), sent before any other signal to the pair so that a description never overtakes them; those of a description's
+// own ICE generation go after it, as the other side needs the description first. A signal the server
 // refuses for too many (SignalThrottled) is sent again after the wait it asks for, ahead of the signals after it. Only
 // the browser's WebRTC is used.
 //
@@ -85,6 +86,12 @@ function batches(candidates: readonly string[]): string[][] {
   }
   if (batch.length > 0) out.push(batch);
   return out;
+}
+
+/** The ICE username fragment of a candidate's JSON, or "" when it names none. */
+function fragmentOf(json: string): string {
+  const fragment = (JSON.parse(json) as RTCIceCandidateInit).usernameFragment;
+  return typeof fragment === "string" ? fragment : "";
 }
 
 /** The JSON of a candidate, with only the members the server relays. */
@@ -331,10 +338,21 @@ class Peer {
     }
   }
 
-  /** Sends a signal other than a candidate, after the candidates gathered before it. */
+  /**
+   * Sends a signal other than a candidate, after the candidates gathered before it. The candidates of a description's
+   * own ICE generation wait for it, since the other side drops a candidate of a generation it has no description of.
+   */
   #send(signal: Signal): void {
+    const own = usernameFragments(signal.sdp);
+    const after = this.#gathered.filter((json) => own.has(fragmentOf(json)));
+    this.#gathered = this.#gathered.filter((json) => !own.has(fragmentOf(json)));
     this.#sendGathered();
     this.#enqueue(signal);
+    if (after.length === 0) return;
+    this.#gathered = after;
+    this.#gatherTimer = setTimeout(() => {
+      this.#sendGathered();
+    }, candidateWait);
   }
 
   /** Sends the candidates gathered so far, in as few signals as their limits allow. */

@@ -205,6 +205,27 @@ describe("the candidates gathered together go in one signal", () => {
     expect(lines(after).slice(0, 3)).toEqual([100, 101, 102].map((n) => candidate(n).candidate));
   });
 
+  test("a candidate of an offer's own ICE generation goes after that offer, which the other side needs first", async () => {
+    const p = await negotiated();
+    const before = p.sent.length;
+    p.gather(candidate(100));
+    // ICE fails: the restart's offer has new credentials, and the browser gathers a candidate of them at once.
+    p.pc().setIce("failed");
+    await settle();
+    await advance(candidateWait);
+
+    const after = p.sent.slice(before);
+    const offer = after.find((s) => s.kind === "offer");
+    const fragment = /^a=ice-ufrag:(\S+)/mu.exec(offer?.sdp ?? "")?.[1];
+    expect(after.map((s) => s.kind)).toEqual(["candidate", "offer", "candidate"]);
+    expect(lines(after.slice(0, 1))).toEqual([candidate(100).candidate]);
+    const own = (after[2]?.candidates ?? []).map(
+      (entry) => (JSON.parse(entry) as RTCIceCandidateInit).usernameFragment,
+    );
+    expect(own.length).toBeGreaterThan(0);
+    expect(own.every((f) => f === fragment)).toBe(true);
+  });
+
   test("goes at once when the gathering ends, and nothing more after the wait", async () => {
     const p = await offered();
     const before = p.sent.length;
@@ -283,7 +304,7 @@ describe("a signal refused for too many is sent again after its wait", () => {
     await advance(1_000 - candidateWait);
     const kinds = p.sent.map((s) => s.kind);
     expect(kinds.indexOf("offer")).toBeLessThan(kinds.lastIndexOf("candidate"));
-    expect(lines(p.sent.slice(kinds.indexOf("offer")))).toEqual([candidate(100).candidate]);
+    expect(lines(p.sent.slice(kinds.indexOf("offer"))).at(-1)).toBe(candidate(100).candidate);
     expect(p.sent.find((s) => s.kind === "offer")?.sdp).toBe(p.attempts.find((s) => s.kind === "offer")?.sdp);
   });
 
