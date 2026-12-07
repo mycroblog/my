@@ -209,7 +209,30 @@ const MAX = {
   "media-card": "max-h-media-card-max",
 } as const;
 
-const CLIP = { both: "overflow-hidden", x: "overflow-x-hidden", y: "overflow-y-hidden" } as const;
+// What a text someone wrote paints is cut half a line of its own text past its box (`marks`), on every side: with the
+// line's own half-leading, room for every mark a script stacks by right (Vietnamese's two tiers over a capital, Thai's
+// tone over its vowel, the harakat under a letter, Tibetan's stacks under its letters), for a link's focus ring and an
+// italic's overhang, and far short of the space between two entries, so that marks stacked by the dozen on a letter
+// paint over no other post. The box keeps its layout: a clip makes no scroll container. Chromium takes the margin only
+// where both axes clip. A browser that does not know the margin (Safari 26) cuts at the edge of a padding of half a
+// line that an equal negative margin takes back (`MARKS_PADDED`), so that its box, the edge it lines up by and the
+// room it takes stay where they were; a margin that collapses with a positive one adds to it as it would apart. That
+// padding would widen a ring or a surface the box paints around itself, so a box that draws its own focus ring
+// (`marks-ringed`) cuts nothing there, and one that truncates (`lines`) keeps its cut at its box, which holds such
+// marks already.
+const MARKS =
+  "supports-[overflow-clip-margin:0px]:overflow-clip supports-[overflow-clip-margin:0px]:[overflow-clip-margin:0.5lh]";
+const MARKS_PADDED = [
+  "not-supports-[overflow-clip-margin:0px]:overflow-clip not-supports-[overflow-clip-margin:0px]:p-[0.5lh]",
+  "not-supports-[overflow-clip-margin:0px]:-m-[0.5lh]",
+].join(" ");
+const CLIP = {
+  both: "overflow-hidden",
+  x: "overflow-x-hidden",
+  y: "overflow-y-hidden",
+  marks: MARKS,
+  "marks-ringed": MARKS,
+} as const;
 const SCROLL = { both: "overflow-auto", x: "overflow-x-auto", y: "overflow-y-auto" } as const;
 const LINES = { 1: "truncate", 2: "line-clamp-2", 3: "line-clamp-3" } as const;
 const LAYER = { 1: "z-1", 2: "z-2", 3: "z-3", 10: "z-10", 20: "z-20", 50: "z-50", 60: "z-60" } as const;
@@ -318,8 +341,12 @@ type Placement = {
   baseline?: keyof typeof BASELINE | undefined;
   /** Its layer over what it overlaps, where the order of the document does not say. */
   layer?: keyof typeof LAYER | undefined;
-  /** What does not fit is cut off. */
-  clip?: boolean | "x" | "y" | undefined;
+  /**
+   * What does not fit is cut off. `marks`: what its glyphs paint is cut half a line past its box, for a text someone
+   * wrote, whose marks stacked by the dozen on a letter would paint over what is around it; `marks-ringed`, the same
+   * for a box that draws its own focus ring, which no padding may widen, where a browser cannot cut past its box.
+   */
+  clip?: boolean | "x" | "y" | "marks" | "marks-ringed" | undefined;
   /** What does not fit scrolls inside it. */
   scroll?: "x" | "y" | "both" | undefined;
   /** Its text keeps to so many lines, ending in an ellipsis. */
@@ -549,6 +576,7 @@ function part(layoutClassName: string, props: PartProps, style?: Record<string, 
   if (props.baseline) c += ` ${BASELINE[props.baseline]}`;
   if (props.layer) c += ` ${LAYER[props.layer]}`;
   if (props.clip) c += ` ${CLIP[props.clip === true ? "both" : props.clip]}`;
+  if (props.clip === "marks" && !props.lines) c += ` ${MARKS_PADDED}`;
   if (props.scroll) c += ` ${SCROLL[props.scroll]}`;
   if (props.lines) c += ` ${LINES[props.lines]}`;
   if (props.line) c += " h-[1lh]";

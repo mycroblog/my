@@ -31,7 +31,7 @@ export function EventDescription({ parts }: { parts: readonly DescriptionPart[] 
   const { lang } = useReader(undefined);
   const { t } = stringsIn(lang);
   return (
-    <Box as="p" className={s.root()} dir="auto">
+    <Box as="p" clip="marks" className={s.root()} dir="auto">
       {parts.map((part, i) =>
         "text" in part ? (
           part.text

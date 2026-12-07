@@ -87,7 +87,9 @@ export function ProfileHead({
           text={summary ? "body" : "title"}
           weight={summary ? "strong" : undefined}
         >
-          <bdi id={nameId}>{name}</bdi>
+          <Box as="bdi" id={nameId} clip="marks">
+            {name}
+          </Box>
           {marks}
         </Row>
         <Row as="p" wrap align="center" gap="screen-name-gap" text="caption" tone="muted">
@@ -106,7 +108,7 @@ export function FieldList({ items }: { items: readonly { name: ReactNode; value:
     <Stack as="dl" gap="screen-field-gap">
       {items.map((item, i) => (
         <Stack key={i} as="div">
-          <Box as="dt" text="caption" tone="muted">
+          <Box as="dt" clip="marks" text="caption" tone="muted">
             {item.name}
           </Box>
           <dd>{item.value}</dd>

@@ -16,7 +16,8 @@ import { useImagesMove } from "./reduced-motion";
 // a class, so that its rules for the elements inside it (the gap of a nested quote, the indent of a list) are its own.
 // A quote is marked by a bar at its start and muted text, never by a surface, which means code or a quoted post; its
 // blocks sit a paragraph's gap apart, a nested quote as close as the lines around it. Code sits on the raised surface,
-// inline as a chip; a code block wraps and never scrolls, a wrapped line's continuation indented.
+// inline as a chip; a code block wraps and never scrolls, a wrapped line's continuation indented. What its glyphs paint
+// stays near its box (`clip="marks"`), so that marks stacked by the dozen on a letter paint over no other post.
 const body = tv({
   base: [
     "grid grid-cols-[minmax(0,1fr)] gap-content-paragraph text-body text-text wrap-anywhere",
@@ -49,9 +50,9 @@ export type ContentBodyProps = {
 /** The body of a text people wrote: its blocks one under another, a paragraph's gap apart. */
 export function ContentBody({ children, lang, reached = false }: ContentBodyProps) {
   return (
-    <div className={body({ reached })} lang={lang}>
+    <Box clip="marks" className={body({ reached })} lang={lang}>
       {children}
-    </div>
+    </Box>
   );
 }
 

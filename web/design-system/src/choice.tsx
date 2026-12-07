@@ -186,7 +186,7 @@ export function ChoiceList({
               <MarkPlace>
                 <ChoiceMark multiple={multiple} on={on} />
               </MarkPlace>
-              <Box as="span" grow className={s.label()} dir="auto">
+              <Box as="span" grow clip="marks" className={s.label()} dir="auto">
                 {item.label}
               </Box>
             </Row>

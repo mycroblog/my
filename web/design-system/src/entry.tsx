@@ -157,7 +157,7 @@ export function LivePart({ children }: { children: ReactNode }) {
  */
 export function CaptionName({ children }: { children: ReactNode }) {
   return (
-    <Box as="bdi" shrink lines={1}>
+    <Box as="bdi" shrink lines={1} clip="marks">
       {children}
     </Box>
   );
@@ -314,7 +314,7 @@ export function Byline({
   const s = byline();
   const own = useId();
   const bdi = (
-    <Box as="bdi" id={nameId ?? own} lines={1} className={s.name()}>
+    <Box as="bdi" id={nameId ?? own} lines={1} clip="marks" className={s.name()}>
       {name}
     </Box>
   );
@@ -322,7 +322,7 @@ export function Byline({
     href === undefined ? (
       bdi
     ) : (
-      <Box as={<Link href={href} />} lines={1} className={s.link()}>
+      <Box as={<Link href={href} />} lines={1} clip="marks" className={s.link()}>
         {bdi}
       </Box>
     );
