@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # Grafana of its apt repository, on the loopback, with Prometheus (and Tempo with my_otlp) as data sources and the
-# dashboard of deploy/monitoring at the release's tag. With my_grafana_path, Caddy serves it under that path of host.
+# dashboards of deploy/monitoring at the release's tag, of my and of each exporter that the options turn on. With
+# my_grafana_path, Caddy serves it under that path of host.
 
 - name: Install what deb822_repository needs
   ansible.builtin.apt:
@@ -27,15 +28,16 @@
     group: grafana
     mode: "0755"
 
-- name: Download the dashboard of the release
+- name: Download the dashboards of the release
   ansible.builtin.get_url:
-    url: "https://raw.githubusercontent.com/mycroblog/my/{{ my_tag }}/deploy/monitoring/grafana/my.json"
-    dest: /var/lib/grafana/dashboards/my.json
+    url: "{{ my_monitoring_url }}/grafana/{{ item }}.json"
+    dest: "/var/lib/grafana/dashboards/{{ item }}.json"
     owner: grafana
     group: grafana
     mode: "0644"
+  loop: "{{ ['my'] + my_exporters | map(attribute='name') | list }}"
 
-- name: Provision the data sources and the dashboard
+- name: Provision the data sources and the dashboards
   ansible.builtin.template:
     src: "{{ item.src }}"
     dest: "/etc/grafana/provisioning/{{ item.dest }}"

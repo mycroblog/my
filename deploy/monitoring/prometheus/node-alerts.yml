@@ -1,0 +1,61 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Prometheus alerting rules for the host, from the node exporter scraped under the job name "node" (the Ansible role's
+# my_node_exporter, or your own with --collector.systemd). docs/operations/alerts.md explains each alert and what to do
+# when it fires. node-alerts.test.yml holds the promtool unit tests (`scripts/task.sh docker:alert-rules`).
+
+groups:
+  - name: my-host
+    rules:
+      - alert: MyHostExporterDown
+        expr: up{job="node"} == 0
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: Prometheus cannot scrape the node exporter on {{ $labels.instance }}
+          description: The node exporter of {{ $labels.instance }} has not answered for 5 minutes, so the host's alerts see nothing.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostexporterdown
+      - alert: MyHostDiskAlmostFull
+        expr: >-
+          node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|squashfs"}
+            / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|squashfs"} < 0.1
+          and node_filesystem_readonly{job="node"} == 0
+        for: 15m
+        labels:
+          severity: page
+        annotations:
+          summary: '{{ $labels.mountpoint }} has less than 10% of its space free'
+          description: '{{ $labels.mountpoint }} on {{ $labels.instance }} has {{ $value | humanizePercentage }} of its space free.'
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostdiskalmostfull
+      - alert: MyHostDiskFillingUp
+        expr: >-
+          predict_linear(node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|squashfs"}[6h], 24 * 3600) < 0
+          and node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|ramfs|squashfs"}
+            / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|ramfs|squashfs"} < 0.4
+          and node_filesystem_readonly{job="node"} == 0
+        for: 1h
+        labels:
+          severity: ticket
+        annotations:
+          summary: '{{ $labels.mountpoint }} fills up within a day'
+          description: At the rate of the last 6 hours, {{ $labels.mountpoint }} on {{ $labels.instance }} is full within 24 hours.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostdiskfillingup
+      - alert: MyHostMemoryLow
+        expr: node_memory_MemAvailable_bytes{job="node"} / node_memory_MemTotal_bytes{job="node"} < 0.1
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: '{{ $labels.instance }} has less than 10% of its memory available'
+          description: '{{ $labels.instance }} has {{ $value | humanizePercentage }} of its memory available.'
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostmemorylow
+      - alert: MyHostSystemdUnitFailed
+        expr: node_systemd_unit_state{job="node", state="failed"} == 1
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The unit {{ $labels.name }} failed
+          description: The systemd unit {{ $labels.name }} on {{ $labels.instance }} has been in the failed state for 15 minutes.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostsystemdunitfailed

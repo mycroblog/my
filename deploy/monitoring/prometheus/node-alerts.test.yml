@@ -1,0 +1,154 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# promtool unit tests of node-alerts.yml: `promtool test rules node-alerts.test.yml` (scripts/task.sh docker:alert-rules).
+
+rule_files:
+  - node-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: node exporter down
+    interval: 1m
+    input_series:
+      - series: up{job="node", instance="127.0.0.1:9100"}
+        values: 1x5 0x10
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: MyHostExporterDown
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: MyHostExporterDown
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: node
+              instance: 127.0.0.1:9100
+            exp_annotations:
+              summary: Prometheus cannot scrape the node exporter on 127.0.0.1:9100
+              description: The node exporter of 127.0.0.1:9100 has not answered for 5 minutes, so the host's alerts see nothing.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostexporterdown
+
+  - name: disk almost full
+    interval: 1m
+    input_series:
+      # / has 5% free; /run, a tmpfs, and /snap/core, read-only, have none, which the alert leaves out.
+      - series: node_filesystem_avail_bytes{job="node", instance="a", mountpoint="/", fstype="ext4"}
+        values: 5x30
+      - series: node_filesystem_size_bytes{job="node", instance="a", mountpoint="/", fstype="ext4"}
+        values: 100x30
+      - series: node_filesystem_readonly{job="node", instance="a", mountpoint="/", fstype="ext4"}
+        values: 0x30
+      - series: node_filesystem_avail_bytes{job="node", instance="a", mountpoint="/run", fstype="tmpfs"}
+        values: 0x30
+      - series: node_filesystem_size_bytes{job="node", instance="a", mountpoint="/run", fstype="tmpfs"}
+        values: 100x30
+      - series: node_filesystem_readonly{job="node", instance="a", mountpoint="/run", fstype="tmpfs"}
+        values: 0x30
+      - series: node_filesystem_avail_bytes{job="node", instance="a", mountpoint="/snap/core", fstype="ext4"}
+        values: 0x30
+      - series: node_filesystem_size_bytes{job="node", instance="a", mountpoint="/snap/core", fstype="ext4"}
+        values: 100x30
+      - series: node_filesystem_readonly{job="node", instance="a", mountpoint="/snap/core", fstype="ext4"}
+        values: 1x30
+    alert_rule_test:
+      - eval_time: 10m
+        alertname: MyHostDiskAlmostFull
+        exp_alerts: []
+      - eval_time: 20m
+        alertname: MyHostDiskAlmostFull
+        exp_alerts:
+          - exp_labels:
+              severity: page
+              job: node
+              instance: a
+              mountpoint: /
+              fstype: ext4
+            exp_annotations:
+              summary: / has less than 10% of its space free
+              description: / on a has 5% of its space free.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostdiskalmostfull
+
+  - name: disk filling up
+    interval: 1m
+    input_series:
+      # /var loses 1% every 10 minutes from 60% free: full in 10 hours, and under 40% free from the 4th.
+      - series: node_filesystem_avail_bytes{job="node", instance="a", mountpoint="/var", fstype="ext4"}
+        values: 60-0.1x400
+      - series: node_filesystem_size_bytes{job="node", instance="a", mountpoint="/var", fstype="ext4"}
+        values: 100x400
+      - series: node_filesystem_readonly{job="node", instance="a", mountpoint="/var", fstype="ext4"}
+        values: 0x400
+      # /srv stays at 30% free.
+      - series: node_filesystem_avail_bytes{job="node", instance="a", mountpoint="/srv", fstype="ext4"}
+        values: 30x400
+      - series: node_filesystem_size_bytes{job="node", instance="a", mountpoint="/srv", fstype="ext4"}
+        values: 100x400
+      - series: node_filesystem_readonly{job="node", instance="a", mountpoint="/srv", fstype="ext4"}
+        values: 0x400
+    alert_rule_test:
+      # Still above 40% free.
+      - eval_time: 3h
+        alertname: MyHostDiskFillingUp
+        exp_alerts: []
+      - eval_time: 6h
+        alertname: MyHostDiskFillingUp
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: node
+              instance: a
+              mountpoint: /var
+              fstype: ext4
+            exp_annotations:
+              summary: /var fills up within a day
+              description: At the rate of the last 6 hours, /var on a is full within 24 hours.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostdiskfillingup
+
+  - name: memory low
+    interval: 1m
+    input_series:
+      - series: node_memory_MemAvailable_bytes{job="node", instance="a"}
+        values: 50x5 8x30
+      - series: node_memory_MemTotal_bytes{job="node", instance="a"}
+        values: 100x35
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MyHostMemoryLow
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: MyHostMemoryLow
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: node
+              instance: a
+            exp_annotations:
+              summary: a has less than 10% of its memory available
+              description: a has 8% of its memory available.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostmemorylow
+
+  - name: systemd unit failed
+    interval: 1m
+    input_series:
+      - series: node_systemd_unit_state{job="node", instance="a", name="my.service", state="failed"}
+        values: 0x5 1x30
+      - series: node_systemd_unit_state{job="node", instance="a", name="my.service", state="active"}
+        values: 1x5 0x30
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MyHostSystemdUnitFailed
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: MyHostSystemdUnitFailed
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: node
+              instance: a
+              name: my.service
+              state: failed
+            exp_annotations:
+              summary: The unit my.service failed
+              description: The systemd unit my.service on a has been in the failed state for 15 minutes.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostsystemdunitfailed

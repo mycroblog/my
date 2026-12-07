@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: AGPL-3.0-only
-# Prometheus of the distribution, on the loopback, scraping every service of my under the job my with the alert rules
-# of deploy/monitoring at the release's tag. scrape.d and rules.d hold the operator's own scrape configs and rule files,
-# and alertmanagers.d the targets of their Alertmanagers.
+# Prometheus of the distribution, on the loopback, scraping every service of my under the job my, and each exporter that
+# the options turn on under its own job, with the alert rules of deploy/monitoring at the release's tag. scrape.d and
+# rules.d hold the operator's own scrape configs and rule files, and alertmanagers.d the targets of their Alertmanagers.
 
 - name: Install Prometheus
   ansible.builtin.apt:
@@ -17,15 +17,21 @@
     mode: "0644"
   register: my_prometheus_args
 
+- name: Install the exporters
+  ansible.builtin.include_tasks: exporters.yml
+  when: my_exporters | length > 0
+
 - name: Download the alert rules of the release
   ansible.builtin.get_url:
-    url: "https://raw.githubusercontent.com/mycroblog/my/{{ my_tag }}/deploy/monitoring/prometheus/alerts.yml"
-    dest: /etc/prometheus/my-alerts.yml
+    url: "{{ my_monitoring_url }}/prometheus/{{ item }}.yml"
+    dest: "/etc/prometheus/my-{{ item }}.yml"
     mode: "0644"
+  loop: "{{ my_alert_rules }}"
   register: my_prometheus_rules
 
 - name: Check the alert rules
-  ansible.builtin.command: promtool check rules /etc/prometheus/my-alerts.yml
+  ansible.builtin.command:
+    argv: "{{ ['promtool', 'check', 'rules'] + my_alert_rules | map('regex_replace', '^', '/etc/prometheus/my-') | map('regex_replace', '$', '.yml') | list }}"
   changed_when: false
 
 - name: Create the directories of the operator's scrape configs, rule files, and Alertmanagers

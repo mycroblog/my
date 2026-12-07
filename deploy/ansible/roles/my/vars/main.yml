@@ -5,6 +5,7 @@ my_tag: "v{{ my_version | regex_replace('^v', '') }}"
 my_arch: "{{ {'x86_64': 'amd64', 'aarch64': 'arm64'}[ansible_facts.architecture] }}"
 my_archive: "my_{{ my_tag }}_linux_{{ my_arch }}.tar.gz"
 my_release_dir: "{{ my_install_dir }}/releases/{{ my_tag }}"
+my_postgres_exporter_name: "postgres_exporter-{{ my_postgres_exporter_version }}.linux-{{ my_arch }}"
 
 # The maintenance mode serves plain HTTP on listen, or :8080 when it is unset (docs/operations/maintenance.md).
 my_maintenance_port: "{{ (my_config_all.listen | default(':8080')).split(':') | last }}"
@@ -53,6 +54,21 @@ my_secrets_all: >-
      | combine(my_secrets) }}
 my_garage_admin: http://127.0.0.1:3903
 my_prometheus_listen: 127.0.0.1:9090
+
+# The alert rules and the dashboards, at the release's tag.
+my_monitoring_url: "https://raw.githubusercontent.com/mycroblog/my/{{ my_tag }}/deploy/monitoring"
+# The exporters that the options turn on, each scraped under the job name, with the alert rules of
+# deploy/monitoring/prometheus/<name>-alerts.yml and the dashboard of deploy/monitoring/grafana/<name>.json. Those with
+# args are packages of the distribution, whose unit reads them from /etc/default.
+my_exporters: >-
+  {{ ([{'name': 'node', 'unit': 'prometheus-node-exporter', 'listen': '127.0.0.1:9100',
+        'args': '--collector.systemd --collector.systemd.unit-include=.+[.]service'}] if my_node_exporter else [])
+     + ([{'name': 'postgres', 'unit': 'postgres-exporter', 'listen': '127.0.0.1:9187'}] if my_postgres_exporter else [])
+     + ([{'name': 'valkey', 'unit': 'prometheus-redis-exporter', 'listen': '127.0.0.1:9121',
+          'args': '--redis.addr=unix://' ~ my_valkey_socket}] if my_valkey_exporter else []) }}
+# The alert rules of deploy/monitoring/prometheus that Prometheus loads, each as /etc/prometheus/my-<name>.yml.
+my_alert_rules: "{{ ['alerts'] + my_exporters | map(attribute='name') | map('regex_replace', '$', '-alerts') | list }}"
+
 my_valkey_socket: /run/valkey/valkey-server.sock
 my_meilisearch_url: http://127.0.0.1:7700
 my_meilisearch_key_uid: "{{ 'my' | to_uuid }}"

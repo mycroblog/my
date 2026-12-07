@@ -4,7 +4,9 @@ global:
   evaluation_interval: 30s
 
 rule_files:
-  - /etc/prometheus/my-alerts.yml
+{% for rules in my_alert_rules %}
+  - /etc/prometheus/my-{{ rules }}.yml
+{% endfor %}
   - /etc/prometheus/rules.d/*.yml
 
 # The operator's own, which the role leaves alone.
@@ -22,4 +24,9 @@ scrape_configs:
       - targets:
 {% for unit in my_units %}
           - "{{ unit.metrics_listen | default(my_config_all.metrics_listen | default('127.0.0.1:9464')) }}"
+{% endfor %}
+{% for exporter in my_exporters %}
+  - job_name: {{ exporter.name }}
+    static_configs:
+      - targets: ["{{ exporter.listen }}"]
 {% endfor %}

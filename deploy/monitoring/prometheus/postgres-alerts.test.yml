@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# promtool unit tests of postgres-alerts.yml: `promtool test rules postgres-alerts.test.yml`
+# (scripts/task.sh docker:alert-rules).
+
+rule_files:
+  - postgres-alerts.yml
+
+evaluation_interval: 1m
+
+tests:
+  - name: exporter down or PostgreSQL out of reach
+    interval: 1m
+    input_series:
+      - series: up{job="postgres", instance="127.0.0.1:9187"}
+        values: 1x30
+      - series: pg_up{job="postgres", instance="127.0.0.1:9187"}
+        values: 1x5 0x25
+    alert_rule_test:
+      - eval_time: 9m
+        alertname: MyPostgresExporterDown
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: MyPostgresExporterDown
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: postgres
+              instance: 127.0.0.1:9187
+            exp_annotations:
+              summary: The PostgreSQL exporter on 127.0.0.1:9187 sees no PostgreSQL
+              description: >-
+                For 5 minutes, Prometheus has not reached the PostgreSQL exporter of 127.0.0.1:9187, or the exporter
+                has not reached PostgreSQL.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#mypostgresexporterdown
+
+  - name: connections near max_connections
+    interval: 1m
+    input_series:
+      # 60 then 85 connections in my, and 2 in postgres, of 100.
+      - series: pg_stat_database_numbackends{job="postgres", instance="a", datname="my"}
+        values: 60x5 85x30
+      - series: pg_stat_database_numbackends{job="postgres", instance="a", datname="postgres"}
+        values: 2x35
+      - series: pg_settings_max_connections{job="postgres", instance="a"}
+        values: 100x35
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MyPostgresConnectionsHigh
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: MyPostgresConnectionsHigh
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              instance: a
+            exp_annotations:
+              summary: PostgreSQL uses more than 80% of max_connections
+              description: The connections of PostgreSQL on a are 87% of max_connections.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#mypostgresconnectionshigh
+
+  - name: deadlocks
+    interval: 1m
+    input_series:
+      # One deadlock every 6 minutes: 10 an hour.
+      - series: pg_stat_database_deadlocks{job="postgres", instance="a", datname="my"}
+        values: 0+0.1666666667x120
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: MyPostgresDeadlocks
+        exp_alerts: []
+      - eval_time: 90m
+        alertname: MyPostgresDeadlocks
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              instance: a
+              datname: my
+            exp_annotations:
+              summary: More than 5 deadlocks in an hour in my
+              description: PostgreSQL found 10 deadlocks in my in the last hour.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#mypostgresdeadlocks
+
+  - name: long transaction
+    interval: 1m
+    input_series:
+      # A transaction left idle in transaction ages a minute every minute; another state has none.
+      - series: pg_stat_activity_max_tx_duration{job="postgres", instance="a", datname="my", state="idle in transaction"}
+        values: 0+60x70
+      - series: pg_stat_activity_max_tx_duration{job="postgres", instance="a", datname="my", state="active"}
+        values: 0x70
+    alert_rule_test:
+      - eval_time: 62m
+        alertname: MyPostgresLongTransaction
+        exp_alerts: []
+      - eval_time: 70m
+        alertname: MyPostgresLongTransaction
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              instance: a
+              datname: my
+            exp_annotations:
+              summary: A transaction in my has been open for more than an hour
+              description: The oldest transaction in my has been open for 1h 10m 0s.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#mypostgreslongtransaction

@@ -42,3 +42,40 @@
     argv: [runuser, -u, postgres, --, createdb, --owner, "{{ my_user }}", "{{ my_postgres_database }}"]
   when: my_postgres_found.stdout[1] == '0'
   changed_when: true
+
+# For my_postgres_exporter, which runs as the user prometheus and so connects as the role prometheus (peer
+# authentication), a member of pg_monitor. pg_stat_statements needs a restart of PostgreSQL to load.
+- name: Load pg_stat_statements
+  ansible.builtin.copy:
+    dest: "/etc/postgresql/{{ my_postgres_version }}/main/conf.d/my-pg-stat-statements.conf"
+    content: |
+      # Managed by Ansible
+      shared_preload_libraries = 'pg_stat_statements'
+    mode: "0644"
+  register: my_postgres_preload
+  when: my_postgres_exporter
+
+- name: Restart PostgreSQL to load pg_stat_statements
+  ansible.builtin.systemd_service:
+    name: postgresql
+    state: restarted
+  when: my_postgres_exporter and my_postgres_preload is changed
+
+- name: Find pg_stat_statements and the role of the exporter
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -d, "{{ my_postgres_database }}", -tAc, "SELECT (SELECT count(*) FROM pg_extension WHERE extname = 'pg_stat_statements')::text || (SELECT count(*) FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.member JOIN pg_roles g ON g.oid = m.roleid WHERE r.rolname = 'prometheus' AND g.rolname = 'pg_monitor')::text"]
+  register: my_postgres_monitoring
+  changed_when: false
+  when: my_postgres_exporter
+
+- name: Create pg_stat_statements
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -d, "{{ my_postgres_database }}", -c, CREATE EXTENSION IF NOT EXISTS pg_stat_statements]
+  when: my_postgres_exporter and my_postgres_monitoring.stdout[0] == '0'
+  changed_when: true
+
+- name: Create the role of the exporter
+  ansible.builtin.command:
+    argv: [runuser, -u, postgres, --, psql, -v, ON_ERROR_STOP=1, -c, "DO $$BEGIN IF NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'prometheus') THEN CREATE ROLE prometheus LOGIN; END IF; END$$", -c, GRANT pg_monitor TO prometheus]
+  when: my_postgres_exporter and my_postgres_monitoring.stdout[1] == '0'
+  changed_when: true

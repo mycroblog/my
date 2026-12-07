@@ -83,6 +83,21 @@ argument_specs:
       my_prometheus:
         type: bool
         description: Install Prometheus on the host, scraping the server's metrics (metrics_exporter = prometheus) with the alert rules of deploy/monitoring.
+      my_node_exporter:
+        type: bool
+        description: Install the Prometheus node exporter of the distribution on the host, scraped under the job node with its alert rules and, with my_grafana, its dashboard. Needs my_prometheus.
+      my_postgres_exporter:
+        type: bool
+        description: Install the Prometheus PostgreSQL exporter from its release binary, which reads the database of my_postgres and pg_stat_statements, scraped under the job postgres with its alert rules and, with my_grafana, its dashboard. Needs my_prometheus and my_postgres.
+      my_postgres_exporter_version:
+        type: str
+        description: The release of the PostgreSQL exporter (postgres_exporter) to install.
+      my_postgres_exporter_sha256:
+        type: dict
+        description: The SHA-256 of the PostgreSQL exporter's archive of my_postgres_exporter_version, by architecture (amd64, arm64).
+      my_valkey_exporter:
+        type: bool
+        description: Install the Prometheus Redis exporter of the distribution for the Valkey of my_valkey, scraped under the job valkey with its alert rules and, with my_grafana, its dashboard. Needs my_prometheus and my_valkey.
       my_otlp:
         type: bool
         description: Install the OpenTelemetry Collector on the host and send it the server's traces (traces_exporter = otlp).
