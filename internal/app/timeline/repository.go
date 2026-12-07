@@ -4,16 +4,16 @@ package timeline
 
 import (
 	"context"
-	"errors"
 	"time"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/timeline"
 )
 
 // ErrNotFound reports that no row matches a lookup.
-var ErrNotFound = errors.New("timeline: not found")
+var ErrNotFound = kernel.NotFound("timeline: not found")
 
 // Entry is one row of a timeline (feed_entries): a status as posted (KindPost, ID = status ID)
 // or a live boost of one (KindBoost, ID = boost ID).

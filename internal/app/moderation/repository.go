@@ -7,13 +7,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/moderation"
 )
 
 var (
 	// ErrNotFound reports that no row matches a lookup.
-	ErrNotFound = errors.New("moderation: not found")
+	ErrNotFound = kernel.NotFound("moderation: not found")
 	// ErrAlreadyRecorded reports a second lift of one action.
 	ErrAlreadyRecorded = errors.New("moderation: the action is already lifted")
 )

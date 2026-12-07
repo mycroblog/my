@@ -4,14 +4,14 @@ package supporters
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 )
 
 // ErrNotFound reports a record that does not exist.
-var ErrNotFound = errors.New("supporters: not found")
+var ErrNotFound = kernel.NotFound("supporters: not found")
 
 // WebhookReceipt is the record of a provider's webhook delivery (payment_webhook_receipts,
 // ADR-0074 §4): the IDs and the type only, never the body (§5).

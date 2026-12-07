@@ -23,13 +23,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/webhook"
 )
 
 var (
 	// ErrNotFound reports an unknown or deleted endpoint, or an unknown delivery.
-	ErrNotFound = errors.New("webhook: not found")
+	ErrNotFound = kernel.NotFound("webhook: not found")
 	// ErrDeleted reports a change to a deleted endpoint.
 	ErrDeleted = errors.New("webhook: the endpoint is deleted")
 )

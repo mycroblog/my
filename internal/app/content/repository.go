@@ -7,13 +7,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/content"
 )
 
 var (
 	// ErrNotFound reports that no row matches a lookup.
-	ErrNotFound = errors.New("content: not found")
+	ErrNotFound = kernel.NotFound("content: not found")
 	// ErrStatusExists reports a status whose URI another status already has.
 	ErrStatusExists = errors.New("content: a status with this URI exists")
 	// ErrIdempotencyKeyUsed reports a local status whose author already posted with the same

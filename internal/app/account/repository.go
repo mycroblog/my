@@ -7,13 +7,14 @@ import (
 	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/account"
 )
 
 var (
 	// ErrNotFound reports that no row matches a lookup.
-	ErrNotFound = errors.New("account: not found")
+	ErrNotFound = kernel.NotFound("account: not found")
 	// ErrUsernameTaken reports a local username that another local account already has,
 	// compared case-insensitively.
 	ErrUsernameTaken = errors.New("account: username is taken")

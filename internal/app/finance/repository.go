@@ -15,16 +15,16 @@ package finance
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/finance"
 )
 
 // ErrNotFound reports an unknown or canceled cost item, or an income movement that is not
 // recorded.
-var ErrNotFound = errors.New("finance: not found")
+var ErrNotFound = kernel.NotFound("finance: not found")
 
 // LabelRevision is one revision of a cost item's label (cost_item_label_revisions).
 type LabelRevision struct {

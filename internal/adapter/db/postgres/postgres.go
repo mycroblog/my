@@ -68,7 +68,7 @@ func Open(ctx context.Context, url string, opts uow.Options) (*DB, error) {
 		pool.Close()
 		return nil, fmt.Errorf("postgres: open: %w", err)
 	}
-	return &DB{pool: pool, conns: &connections{pool: pool}, opts: opts, tracer: ref}, nil
+	return &DB{pool: pool, conns: &connections{pool: pool, tracer: ref}, opts: opts, tracer: ref}, nil
 }
 
 // SetAcquireTimeout bounds how long a statement or a transaction waits for a connection of the

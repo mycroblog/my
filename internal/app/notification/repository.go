@@ -4,16 +4,16 @@ package notification
 
 import (
 	"context"
-	"errors"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/notification"
 )
 
 // ErrNotFound reports that no row matches a lookup, or a notification that does not belong to
 // the account acting on it.
-var ErrNotFound = errors.New("notification: not found")
+var ErrNotFound = kernel.NotFound("notification: not found")
 
 // Repository is the persistence port of the notification module: notifications, their
 // dismissals, read markers, the exclusions projected from the graph module's blocks, mutes, and
