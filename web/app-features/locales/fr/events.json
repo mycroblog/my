@@ -487,6 +487,14 @@
     "defaultMessage": "{disclosure, select, approved {Uniquement les participants que vous approuvez} other {Toutes les personnes qui voient l’événement}}",
     "description": "An option of who sees an event's places in person and online: disclosure is approved (the attendees the organizers approve) or other (viewers: everyone who sees the event). The voice chat room is shown to everyone who sees the event either way."
   },
+  "events.form.auto_approval": {
+    "defaultMessage": "Approuver toutes les personnes qui répondent « Je participe » ou « Peut-être »",
+    "description": "The checkbox of an event's attendee_approval (on is automatic, off is manual, the default), in its form, under the choice of who sees the places (events.form.disclosure), shown when the places are shown only to the attendees the organizers approve. On, an answer of going or maybe is approved at once, so the places show to that person."
+  },
+  "events.form.auto_approval_hint": {
+    "defaultMessage": "Les personnes qui ont déjà répondu sont aussi approuvées. Une personne dont vous avez retiré l’approbation reste non approuvée jusqu’à ce que vous l’approuviez de nouveau. Si vous désactivez cette option, les approbations sont conservées.",
+    "description": "Under the checkbox events.form.auto_approval in an event's form: turning it on also approves the attendees going or maybe now, except those whose approval an organizer removed (events.approval.op), who stay unapproved until approved by hand; turning it off keeps every approval made."
+  },
   "events.form.visibility": {
     "defaultMessage": "Qui peut voir l’événement",
     "description": "The heading of the choice of who sees an event, in its form; also the choice's name."
