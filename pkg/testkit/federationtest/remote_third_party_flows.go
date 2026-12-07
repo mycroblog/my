@@ -3,13 +3,17 @@
 package federationtest
 
 import (
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
+	"sync"
 	"testing"
 	"time"
 
 	appfederation "github.com/mycroblog/my/internal/app/federation"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/domain/federation"
 	"github.com/mycroblog/my/pkg/testkit"
@@ -31,6 +35,32 @@ type inboxQueueEnv struct {
 	*remoteInteractionEnv
 	q      InboxQueue
 	runner *queue.PullRunner
+	// reports are the errors the runner reports to the operator (ADR-0103 §2).
+	reports *inboxReports
+}
+
+// inboxReports keeps the error events a runner reports.
+type inboxReports struct {
+	mu     sync.Mutex
+	events []kernel.ErrorEvent
+}
+
+func (r *inboxReports) Report(_ context.Context, ev kernel.ErrorEvent) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.events = append(r.events, ev)
+}
+
+func (r *inboxReports) Recover(ctx context.Context, where string) {
+	kernel.RecoverPanic(ctx, r, recover(), where)
+}
+
+func (r *inboxReports) taken() []kernel.ErrorEvent {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	evs := r.events
+	r.events = nil
+	return evs
 }
 
 func newInboxQueueEnv(t *testing.T, e *remoteInteractionEnv) *inboxQueueEnv {
@@ -41,8 +71,9 @@ func newInboxQueueEnv(t *testing.T, e *remoteInteractionEnv) *inboxQueueEnv {
 	q := e.ih.NewQueue(e.Clock, e.IDs)
 	reg := &queue.JobHandlerRegistry{}
 	e.processor.RegisterJobs(reg)
-	return &inboxQueueEnv{remoteInteractionEnv: e, q: q, runner: queue.NewPullRunner(q, reg, queue.RunnerOptions{
-		Clock: e.Clock, Retry: thirdPartyPolicy, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)),
+	reports := &inboxReports{}
+	return &inboxQueueEnv{remoteInteractionEnv: e, q: q, reports: reports, runner: queue.NewPullRunner(q, reg, queue.RunnerOptions{
+		Clock: e.Clock, Retry: thirdPartyPolicy, Logger: slog.New(slog.NewTextHandler(io.Discard, nil)), Errors: reports,
 	})}
 }
 
@@ -151,24 +182,110 @@ func remoteRetriesThirdServersApart(t *testing.T, e *remoteInteractionEnv) {
 
 // remoteKeepsTheKeyForTheActorsServer checks that a failure of the actor's own server keeps the
 // job in the actor's ordering key: its later activities wait, as they would fail the same way.
+// Both failures are remote (queue.RetryRemote), a failure of anything else is not.
 func remoteKeepsTheKeyForTheActorsServer(t *testing.T, e *remoteInteractionEnv) {
 	const alice = "https://remote.example/users/alice"
 	reader := e.user(t, "reader")
 	e.follow(t, reader, e.actor(t, alice))
-	own, third := alice+"/notes/slow", "https://third.example/notes/slow"
-	e.fetcher.errs[own], e.fetcher.errs[third] = timedOut(own), timedOut(third)
 	for _, tc := range []struct {
-		object    string
-		unordered bool
-	}{{own, false}, {third, true}} {
-		uri := e.record(t, remoteAnnounce(t, alice+"/announces/"+testkit.NamedID(tc.object), alice, tc.object))
-		j, err := appfederation.InboxJob(federation.ReceivedActivity{ActivityURI: uri, ActorURI: alice, Trust: federation.TrustSigned})
+		name, object      string
+		err               error
+		unordered, remote bool
+	}{
+		{"own server timed out", alice + "/notes/slow", nil, false, true},
+		{"own server unavailable", alice + "/notes/down", unavailable(alice + "/notes/down"), false, true},
+		{"third server timed out", "https://third.example/notes/slow", nil, true, true},
+		{"third server answered 503", "https://third.example/notes/busy", answered503("https://third.example/notes/busy"), true, true},
+		{"third server unavailable", "https://third.example/notes/down", unavailable("https://third.example/notes/down"), true, true},
+		{"not a fetch failure", "https://third.example/notes/broken", errors.New("broken"), false, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			err := tc.err
+			if err == nil {
+				err = timedOut(tc.object)
+			}
+			e.fetcher.errs[tc.object] = err
+			uri := e.record(t, remoteAnnounce(t, alice+"/announces/"+testkit.NamedID(tc.object), alice, tc.object))
+			j, err := appfederation.InboxJob(federation.ReceivedActivity{ActivityURI: uri, ActorURI: alice, Trust: federation.TrustSigned})
+			if err != nil {
+				t.Fatal(err)
+			}
+			res := e.processor.HandleJob(t.Context(), queue.Job{ID: testkit.NamedID(tc.object), Type: j.Type, Payload: j.Payload, OrderingKey: j.OrderingKey})
+			if !res.IsRetry() || res.IsUnordered() != tc.unordered || res.IsRemote() != tc.remote {
+				t.Errorf("Announce of %s = retry %t, unordered %t, remote %t (%v); want a retry, unordered %t, remote %t",
+					tc.object, res.IsRetry(), res.IsUnordered(), res.IsRemote(), res.Err(), tc.unordered, tc.remote)
+			}
+		})
+	}
+}
+
+// remoteBuriesRemoteFailuresUnreported runs inbox jobs that fail until their attempts run out:
+// each one is buried, but only a failure that no remote server caused is reported to the
+// operator (ADR-0103 §2).
+func remoteBuriesRemoteFailuresUnreported(t *testing.T, e *remoteInteractionEnv) {
+	qe := newInboxQueueEnv(t, e)
+	dead, ok := qe.q.(queue.DeadJobs)
+	if !ok {
+		t.Skip("the harness's queue keeps no dead jobs")
+	}
+	const alice = "https://remote.example/users/alice"
+	reader := e.user(t, "reader")
+	e.follow(t, reader, e.actor(t, alice))
+	buried := func(t *testing.T) int {
+		t.Helper()
+		jobs, err := dead.ListDeadJobs(t.Context(), appfederation.JobInbox, queue.DeadJobPosition{}, 100)
 		if err != nil {
-			t.Fatal(err)
+			t.Fatalf("ListDeadJobs: %v", err)
 		}
-		res := e.processor.HandleJob(t.Context(), queue.Job{ID: testkit.NamedID(tc.object), Type: j.Type, Payload: j.Payload, OrderingKey: j.OrderingKey})
-		if !res.IsRetry() || res.IsUnordered() != tc.unordered {
-			t.Errorf("Announce of %s = retry %t, unordered %t; want a retry, unordered %t", tc.object, res.IsRetry(), res.IsUnordered(), tc.unordered)
-		}
+		return len(jobs)
+	}
+	for _, tc := range []struct {
+		name, object string
+		err          error
+		reported     bool
+	}{
+		{"third server answered 503", "https://third.example/notes/busy", answered503("https://third.example/notes/busy"), false},
+		{"third server unavailable", "https://third.example/notes/down", unavailable("https://third.example/notes/down"), false},
+		{"own server timed out", alice + "/notes/slow", timedOut(alice + "/notes/slow"), false},
+		{"own server unavailable", alice + "/notes/down", unavailable(alice + "/notes/down"), false},
+		{"not a fetch failure", "https://third.example/notes/broken", errors.New("broken"), true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			before := buried(t)
+			qe.reports.taken()
+			e.fetcher.errs[tc.object] = tc.err
+			qe.receive(t, remoteAnnounce(t, alice+"/announces/"+testkit.NamedID(tc.object), alice, tc.object))
+			for range thirdPartyPolicy.MaxAttempts {
+				qe.drain(t)
+				e.Clock.Advance(thirdPartyPolicy.MaxDelay)
+			}
+			if got := buried(t); got != before+1 {
+				t.Errorf("dead inbox jobs = %d, want %d: the job is not buried", got, before+1)
+			}
+			evs := qe.reports.taken()
+			if !tc.reported {
+				if len(evs) != 0 {
+					t.Errorf("reports = %+v, want none for a failure of a remote server", evs)
+				}
+				return
+			}
+			if len(evs) != 1 || evs[0].Where != appfederation.JobInbox {
+				t.Errorf("reports = %+v, want one at %s", evs, appfederation.JobInbox)
+			}
+		})
+	}
+}
+
+// answered503 is the error of a fetch of uri whose server answered 503.
+func answered503(uri string) error {
+	return &appfederation.FetchError{
+		URI: federation.IRI(uri), Err: fmt.Errorf("%w: %s answered 503", appfederation.ErrFetchFailed, uri),
+	}
+}
+
+// unavailable is the error of a fetch of uri from a server marked unavailable.
+func unavailable(uri string) error {
+	return &appfederation.FetchError{
+		URI: federation.IRI(uri), Err: fmt.Errorf("%w: %s", appfederation.ErrFetchUnavailable, federation.IRI(uri).Host()),
 	}
 }
