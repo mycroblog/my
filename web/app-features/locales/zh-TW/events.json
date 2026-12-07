@@ -487,6 +487,14 @@
     "defaultMessage": "{disclosure, select, approved {只有你核准的參加者} other {所有能看到活動的人}}",
     "description": "An option of who sees an event's places in person and online: disclosure is approved (the attendees the organizers approve) or other (viewers: everyone who sees the event). The voice chat room is shown to everyone who sees the event either way."
   },
+  "events.form.auto_approval": {
+    "defaultMessage": "核准所有回覆「參加」或「可能參加」的人",
+    "description": "The checkbox of an event's attendee_approval (on is automatic, off is manual, the default), in its form, under the choice of who sees the places (events.form.disclosure), shown when the places are shown only to the attendees the organizers approve. On, an answer of going or maybe is approved at once, so the places show to that person."
+  },
+  "events.form.auto_approval_hint": {
+    "defaultMessage": "已經回覆的人也會獲得核准。你取消過核准的人會維持未核准，直到你再次核准。關閉後，已有的核准會保留。",
+    "description": "Under the checkbox events.form.auto_approval in an event's form: turning it on also approves the attendees going or maybe now, except those whose approval an organizer removed (events.approval.op), who stay unapproved until approved by hand; turning it off keeps every approval made."
+  },
   "events.form.visibility": {
     "defaultMessage": "誰可以看到活動",
     "description": "The heading of the choice of who sees an event, in its form; also the choice's name."
