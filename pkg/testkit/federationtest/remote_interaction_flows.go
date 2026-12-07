@@ -72,7 +72,8 @@ type RemoteInteractionFactory func(t *testing.T, opts uow.Options) RemoteInterac
 // its author alone until the verified Accept releases it with its authorization; and an activity
 // that waits for a third server that does not answer is retried outside its actor's ordering key,
 // through a real queue where the harness has one, without holding back the actor's later
-// activities, while a failure of the actor's own server keeps the key. The actors and the
+// activities, while a failure of the actor's own server keeps the key; either, once its attempts
+// run out, is buried without an error report (ADR-0103 §2), which another failure gets. The actors and the
 // fetches are in-memory stand-ins.
 func RemoteInteractionFlows(t *testing.T, newHarness RemoteInteractionFactory) {
 	t.Helper()
@@ -104,6 +105,7 @@ func RemoteInteractionFlows(t *testing.T, newHarness RemoteInteractionFactory) {
 		{"WithdrawsRequests", remoteWithdrawsRequests},
 		{"RetriesActivitiesThatWaitForAThirdServerApart", remoteRetriesThirdServersApart},
 		{"KeepsTheOrderingKeyWhenTheActorsServerFails", remoteKeepsTheKeyForTheActorsServer},
+		{"BuriesRemoteFailuresUnreported", remoteBuriesRemoteFailuresUnreported},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { tc.run(t, newRemoteInteractionEnv(t, newHarness)) })
