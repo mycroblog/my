@@ -268,9 +268,22 @@ async function toPlace(app: TestApp, name: string, path: string) {
   await app.arrived(path);
 }
 
+/**
+ * A server where every timeline holds one post of sam, whom the reader follows. How a navigation moves reads its paths
+ * alone; the scenario's timelines, drawn whole on each of its six screens, took two seconds of a core, which a loaded
+ * machine stretched past the test's limit.
+ */
+const onePost: FakeOptions = {
+  seed: {
+    people: scenario.people,
+    follows: [{ follower: "yuki", followee: "sam" }],
+    posts: [{ key: "rye", author: "sam", text: rye, visibility: "public", language: "en" }],
+  },
+};
+
 test("between the places of the navigation no View Transition runs; a push and a pop still run one", async () => {
   const transitions = viewTransitions();
-  const app = await renderApp("/");
+  const app = await renderApp("/", onePost);
   await feedOf("Home timeline");
   const before = app.moves().length;
 
