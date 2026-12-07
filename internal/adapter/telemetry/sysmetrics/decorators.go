@@ -102,25 +102,43 @@ func (s *kv) DeleteExpired(ctx context.Context, limit int) (int64, error) {
 
 // Blobs measures the operations of the blob store s, whose adapter is named adapter (such as
 // blob.fs). A Get or Head of a missing blob is a success; a Get measures the time until the
-// blob can be read, not the read.
+// blob can be read, not the read. A Put that succeeds and a Get that finds the blob also
+// record its size in AdapterOperationSize; a UnitLineMeter does not.
 func Blobs(s blob.Store, m kernel.Meter, adapter string) blob.Store {
 	if !measures(m) {
 		return s
 	}
-	return &blobs{next: s, ops: newOperations(m, adapter)}
+	b := &blobs{next: s, ops: newOperations(m, adapter)}
+	if !b.ops.perUnit {
+		b.size = m.Histogram(AdapterOperationSize)
+	}
+	return b
 }
 
 type blobs struct {
 	next blob.Store
 	ops  operations
+	size kernel.Histogram // nil on a UnitLineMeter
 }
 
 func blobNotFound(err error) bool { return errors.Is(err, blob.ErrNotFound) }
+
+// sized records the size of the blob that the operation op wrote or opened.
+func (s *blobs) sized(ctx context.Context, op string, info blob.Info) {
+	if s.size == nil {
+		return
+	}
+	s.size.Record(context.WithoutCancel(ctx), float64(info.Size),
+		kernel.NewLabels(LabelAdapter, s.ops.adapter, LabelOperation, op, LabelOutcome, OutcomeSuccess))
+}
 
 func (s *blobs) Put(ctx context.Context, key string, r io.Reader, opts blob.PutOptions) (blob.Info, error) {
 	start := time.Now()
 	info, err := s.next.Put(ctx, key, r, opts)
 	s.ops.done(ctx, "put", start, err, nil)
+	if err == nil {
+		s.sized(ctx, "put", info)
+	}
 	return info, err
 }
 
@@ -128,6 +146,9 @@ func (s *blobs) Get(ctx context.Context, key string) (io.ReadCloser, blob.Info, 
 	start := time.Now()
 	rc, info, err := s.next.Get(ctx, key)
 	s.ops.done(ctx, "get", start, err, blobNotFound)
+	if err == nil {
+		s.sized(ctx, "get", info)
+	}
 	return rc, info, err
 }
 

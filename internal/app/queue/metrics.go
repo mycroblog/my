@@ -41,7 +41,7 @@ const JobTypeOther = "other"
 var (
 	JobDuration = kernel.Instrument{
 		Name: "my.job.duration", Unit: "s", Description: "Duration of the job runs, by the outcome of the run.",
-		LabelKeys: []string{LabelJobType, LabelOutcome}, Buckets: kernel.DurationBuckets,
+		LabelKeys: []string{LabelJobType, LabelOutcome}, Buckets: kernel.LongDurationBuckets,
 	}
 	JobWait = kernel.Instrument{
 		Name: "my.job.wait", Unit: "s", Description: "Time from when a job became due to when a worker started it.",
