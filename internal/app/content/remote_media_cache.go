@@ -12,9 +12,13 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/blob"
+	"github.com/mycroblog/my/internal/app/kernel"
+	"github.com/mycroblog/my/internal/app/media"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/content"
@@ -101,9 +105,11 @@ func remoteMediaKey(remoteURL string) string {
 	return remoteMediaPrefix + hex.EncodeToString(sum[:]) + "-" + strings.ToLower(rand.Text())
 }
 
-// openCached serves the copy of m while it has not expired, and otherwise fetches the file,
-// keeps a copy for ttl, and serves the copy. The copy is written whole before anything is
-// served, so that a file over the size limit or cut short is neither kept nor sent.
+// openCached serves the copy of m while it has not expired, and otherwise fetches the file and
+// serves it while a copy is kept for ttl. The file is read whole into a spool (media.Spool, a
+// temporary file) before anything is served, so that a file over the size limit or cut short is
+// neither sent nor kept; the response is served from the spool, and the copy is written from it
+// after the response (keepAfter), so that the response waits for no write to the blob store.
 func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl time.Duration) (*ProxiedMedia, error) {
 	if pm, err := p.openCopy(ctx, m.RemoteURL, ttl); pm != nil || err != nil {
 		if err == nil {
@@ -119,19 +125,160 @@ func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl 
 		return nil, err
 	}
 	defer func() { _ = f.body.Close() }()
-	body := &errReader{r: f.body}
-	e, err := p.keepCopy(ctx, m.RemoteURL, body, f.contentType, ttl)
-	if body.err != nil {
-		return nil, readError(m, body.err)
+	sp, err := media.WriteSpool(func(w io.Writer) error {
+		_, err := io.Copy(w, f.body)
+		return err
+	})
+	switch {
+	case errors.Is(err, media.ErrSpool):
+		return nil, fmt.Errorf("proxy media %s: %w", m.MediaID, err)
+	case err != nil:
+		return nil, readError(m, err)
 	}
+	s := &sharedSpool{sp: sp}
+	s.refs.Store(2)
+	p.keepAfter(ctx, m.MediaID, m.RemoteURL, io.NewSectionReader(sp, 0, int64(sp.Len())), f.contentType, ttl, s.release)
+	return &ProxiedMedia{ContentType: f.contentType, Length: int64(sp.Len()), MaxAge: ttl, Body: &spoolBody{SectionReader: io.NewSectionReader(sp, 0, int64(sp.Len())), s: s}}, nil
+}
+
+// sharedSpool is a spool that a response and the write of a copy read at once; the last of
+// them to release it closes it.
+type sharedSpool struct {
+	sp   *media.Spool
+	refs atomic.Int32
+}
+
+func (s *sharedSpool) release() {
+	if s.refs.Add(-1) == 0 {
+		_ = s.sp.Close()
+	}
+}
+
+// spoolBody is the body of a response served from a sharedSpool. Bytes returns its content
+// without a copy, valid until Close.
+type spoolBody struct {
+	*io.SectionReader
+	s    *sharedSpool
+	once sync.Once
+}
+
+func (b *spoolBody) Bytes() []byte { return b.s.sp.Bytes() }
+
+func (b *spoolBody) Close() error {
+	b.once.Do(b.s.release)
+	return nil
+}
+
+// copyWriteTimeout bounds the write of a copy after its response: far longer than a write of the
+// largest file takes, so that only a blob store that does not answer reaches it.
+const copyWriteTimeout = 10 * time.Minute
+
+// keepAfter keeps the content of r as the cache entry of url (keepCopy) in a goroutine of its own,
+// so that the response does not wait for it, and calls done when it is over. The write is
+// tracked (copyWrites): Close waits for it and cancels it at the shutdown, and after Close it
+// is not started. A failure is logged and leaves no entry, so that the next request fetches the
+// file again; keepCopy deletes the blob of a write that is not recorded, and the cleanup deletes
+// that of a write the process did not finish (blobJournal).
+func (p *MediaProxy) keepAfter(ctx context.Context, mediaID, url string, r io.Reader, contentType string, ttl time.Duration, done func()) {
+	wctx, end, ok := p.writes.start(ctx)
+	if !ok {
+		done()
+		return
+	}
+	kernel.Go(wctx, "content.remote_media.keep_copy", p.d.Reporter, func(ctx context.Context) {
+		defer end()
+		defer done()
+		ctx, cancel := context.WithTimeout(ctx, copyWriteTimeout)
+		defer cancel()
+		if _, err := p.keepCopy(ctx, url, r, contentType, ttl); err != nil {
+			p.d.Logger.WarnContext(ctx, "remote media not cached", slog.String("media_id", mediaID), slog.String("url", url), slog.Any("error", err))
+		}
+	})
+}
+
+// copyWrites tracks the copies being written after their responses (keepAfter).
+type copyWrites struct {
+	mu     sync.Mutex
+	n      int
+	idle   chan struct{} // closed while n is 0
+	closed bool
+	// stop is done once Close gives up waiting, which cancels the writes.
+	stop   context.Context
+	cancel context.CancelFunc
+}
+
+func newCopyWrites() *copyWrites {
+	idle := make(chan struct{})
+	close(idle)
+	stop, cancel := context.WithCancel(context.Background())
+	return &copyWrites{idle: idle, stop: stop, cancel: cancel}
+}
+
+// start counts a write and returns its context, with ctx's values but not its cancellation (the
+// response is over before the write) and canceled by Close, and the function that ends the
+// write. It reports false after Close.
+func (w *copyWrites) start(ctx context.Context) (context.Context, func(), bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if w.closed {
+		return nil, nil, false
+	}
+	if w.n == 0 {
+		w.idle = make(chan struct{})
+	}
+	w.n++
+	wctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	unlink := context.AfterFunc(w.stop, cancel)
+	return wctx, func() {
+		unlink()
+		cancel()
+		w.mu.Lock()
+		defer w.mu.Unlock()
+		w.n--
+		if w.n == 0 {
+			close(w.idle)
+		}
+	}, true
+}
+
+// wait waits until no write is in flight, or until ctx is done.
+func (w *copyWrites) wait(ctx context.Context) error {
+	w.mu.Lock()
+	idle := w.idle
+	w.mu.Unlock()
+	select {
+	case <-idle:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
+}
+
+// copyStopTimeout bounds the wait of Close for the writes it canceled, which delete what they
+// wrote (blobJournal.discard) before they return.
+const copyStopTimeout = 5 * time.Second
+
+// Flush waits until the copies of the remote media cache that responses left to write are
+// written or given up, or until ctx is done. A request served while it waits may start another.
+func (p *MediaProxy) Flush(ctx context.Context) error { return p.writes.wait(ctx) }
+
+// Close stops the writes of copies after their responses: it lets no new one start, waits for
+// those in flight until ctx is done, then cancels them and waits for them to stop, at most
+// copyStopTimeout. A canceled write records no cache entry and deletes its blob; a blob it
+// cannot delete is deleted by the cleanup (blobJournal). It returns ctx's error when it canceled
+// writes.
+func (p *MediaProxy) Close(ctx context.Context) error {
+	p.writes.mu.Lock()
+	p.writes.closed = true
+	p.writes.mu.Unlock()
+	err := p.writes.wait(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("proxy media %s: keep a copy: %w", m.MediaID, err)
+		p.writes.cancel()
+		stopCtx, cancel := context.WithTimeout(context.Background(), copyStopTimeout)
+		defer cancel()
+		_ = p.writes.wait(stopCtx)
 	}
-	rc, info, err := p.d.Blobs.Get(ctx, e.BlobKey)
-	if err != nil {
-		return nil, fmt.Errorf("proxy media %s: read the copy: %w", m.MediaID, err)
-	}
-	return &ProxiedMedia{ContentType: e.ContentType, Length: info.Size, MaxAge: ttl, Body: rc}, nil
+	return err
 }
 
 // keepCopy writes the content of r under a new key and records it as the cache entry of url for
@@ -227,21 +374,6 @@ func (p *MediaProxy) openCopy(ctx context.Context, remoteURL string, ttl time.Du
 		}
 	}
 	return &ProxiedMedia{ContentType: e.ContentType, Length: info.Size, MaxAge: ttl, Body: rc}, nil
-}
-
-// errReader keeps the first error of r other than io.EOF, so that a failed blob write can be
-// told apart from a failed read of the remote file whatever error the BlobStore returns.
-type errReader struct {
-	r   io.Reader
-	err error
-}
-
-func (e *errReader) Read(p []byte) (int, error) {
-	n, err := e.r.Read(p)
-	if err != nil && !errors.Is(err, io.EOF) && e.err == nil {
-		e.err = err
-	}
-	return n, err
 }
 
 // CleanupCache deletes the copies of the remote media cache that have expired, then the least

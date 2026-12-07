@@ -194,6 +194,9 @@ type ProxyDeps struct {
 	Federation MediaFederation
 	// Logger logs unexpected errors; nil means slog.Default().
 	Logger *slog.Logger
+	// Reporter reports a panic of the goroutine that writes a copy after its response; nil
+	// panics again.
+	Reporter kernel.ErrorReporter
 }
 
 // MediaFederation is the port through which the media proxy asks the federation mode
@@ -226,16 +229,19 @@ type LinkCardMediaReader interface {
 // and audio (ADR-0019 §1). The image of a custom emoji is further bounded by
 // remote_custom_emoji_max_bytes and limited to PNG, GIF, and WebP (ADR-0051 §2). A CDN in front of the instance caches the responses for
 // remote_media_cache_ttl_seconds. Under the remote_media_policy none the instance keeps no copy; under
-// avatars and all it also keeps one in blob storage for remote_media_cache_ttl_seconds
-// (remote_media_cache.go).
+// avatars and all it also keeps one in blob storage for remote_media_cache_ttl_seconds,
+// written after the response that fetched it (remote_media_cache.go).
 type MediaProxy struct {
 	d ProxyDeps
 
 	keyMu sync.Mutex               // serializes the loads from KeySource
 	keys  atomic.Pointer[[][]byte] // nil until loaded
+
+	writes *copyWrites // the copies being written after their responses
 }
 
-// NewMediaProxy returns a MediaProxy on d. It needs at least one key or a KeySource.
+// NewMediaProxy returns a MediaProxy on d. It needs at least one key or a KeySource. Close it
+// at the shutdown, before the blob store and the database.
 func NewMediaProxy(d ProxyDeps) (*MediaProxy, error) {
 	if len(d.Keys) == 0 && d.KeySource == nil {
 		return nil, errors.New("content: the media proxy needs a signing key")
@@ -251,7 +257,7 @@ func NewMediaProxy(d ProxyDeps) (*MediaProxy, error) {
 	}
 	d.BaseURL = strings.TrimSuffix(d.BaseURL, "/")
 	d.Sizes = d.Sizes.WithDefaults()
-	p := &MediaProxy{d: d}
+	p := &MediaProxy{d: d, writes: newCopyWrites()}
 	if len(d.Keys) > 0 {
 		p.keys.Store(&d.Keys)
 	}
@@ -485,7 +491,8 @@ func smallCacheURL(m content.RemoteMedia, sizes media.Sizes) string {
 
 // openSmall serves the small still variant of a remote image (ADR-0005 §10). It makes it from the
 // file, which it fetches or reads from its cached copy as the full variant would, on every
-// request; under a policy that caches m, it keeps the variant in the cache too.
+// request; under a policy that caches m, it keeps the variant in the cache too, after the
+// response as the file (keepAfter).
 func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", m.MediaID, ProxySmall, why, ErrNotFound)
@@ -516,8 +523,11 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 	if !strings.HasPrefix(src.ContentType, "image/") {
 		return nil, notFound("not an image")
 	}
-	data, err := io.ReadAll(src.Body)
-	if err != nil {
+	var data []byte
+	if b, ok := src.Body.(interface{ Bytes() []byte }); ok {
+		// A file just fetched is read from its spool without a copy (spoolBody).
+		data = b.Bytes()
+	} else if data, err = io.ReadAll(src.Body); err != nil {
 		return nil, readError(m, err)
 	}
 	req := media.Request{Purpose: media.Purpose(m.Purpose)}
@@ -532,17 +542,9 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 		return nil, fmt.Errorf("proxy media %s/%s: %w", m.MediaID, ProxySmall, err)
 	}
 	if cache {
-		p.keepSmall(ctx, m, key, v, ttl)
+		p.keepAfter(ctx, m.MediaID, key, bytes.NewReader(v.Data), v.ContentType, ttl, func() {})
 	}
 	return &ProxiedMedia{ContentType: v.ContentType, Length: int64(len(v.Data)), MaxAge: ttl, Body: io.NopCloser(bytes.NewReader(v.Data))}, nil
-}
-
-// keepSmall keeps the small variant v of m in the remote media cache under key. A failure is
-// logged: the variant is served anyway and made again next time.
-func (p *MediaProxy) keepSmall(ctx context.Context, m content.RemoteMedia, key string, v media.Variant, ttl time.Duration) {
-	if _, err := p.keepCopy(ctx, key, bytes.NewReader(v.Data), v.ContentType, ttl); err != nil {
-		p.d.Logger.WarnContext(ctx, "small variant of remote media not cached", slog.String("media_id", m.MediaID), slog.Any("error", err))
-	}
 }
 
 // rejects returns the first of domains whose media are rejected (MediaFetchPolicy), or "" when
