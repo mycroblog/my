@@ -177,10 +177,12 @@ describe("runStream", () => {
       );
       expect(r.opens).toEqual([false, true]);
       expect(f.requests.map(({ request }) => new URL(request.url).pathname)).toEqual(
-        Array(2).fill(timeline === undefined ? "/api/v1/streaming" : `/api/v1/streaming/timelines/${timeline}`),
+        Array.from({ length: 2 }, () =>
+          timeline === undefined ? "/api/v1/streaming" : `/api/v1/streaming/timelines/${timeline}`,
+        ),
       );
-      expect(r.events).toEqual([
-        { type: "status_update", status: expect.objectContaining({ id: "s1", content: "<p>edited</p>" }) },
+      expect(r.events).toMatchObject([
+        { type: "status_update", status: { id: "s1", content: "<p>edited</p>" } },
         { type: "delete", id: "s0" },
       ]);
       // The two edits it cannot read are skipped and reported, and the stream goes on.
@@ -303,9 +305,9 @@ describe("parseStreamEvent", () => {
   });
 
   test("reads an edited status as status_update, and throws for one without a string id", () => {
-    expect(parseStreamEvent({ event: "status_update", data: '{"id":"s1","content":"<p>edited</p>"}' })).toEqual({
+    expect(parseStreamEvent({ event: "status_update", data: '{"id":"s1","content":"<p>edited</p>"}' })).toMatchObject({
       type: "status_update",
-      status: expect.objectContaining({ id: "s1", content: "<p>edited</p>" }),
+      status: { id: "s1", content: "<p>edited</p>" },
     });
     expect(() => parseStreamEvent({ event: "status_update", data: "{}" })).toThrow();
     expect(() => parseStreamEvent({ event: "status_update", data: '{"id":1}' })).toThrow();
