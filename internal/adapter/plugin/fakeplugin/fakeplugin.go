@@ -58,6 +58,12 @@ type Options struct {
 	// MediaInputFormats are what Describe of the media kind declares, as they are; nil answers unimplemented, as a plugin
 	// without Describe does.
 	MediaInputFormats []media.Format
+	// MediaVideoCodecs are the video codecs that Describe of the media kind declares and Remux converts ("hevc"); with
+	// MediaInputFormats nil too, Describe answers unimplemented. The fake converts a video by renaming its sample entry to
+	// avc1, which the server's checks of the output cannot tell from a conversion.
+	MediaVideoCodecs []string
+	// MediaKeepCodec makes Remux send a video of a declared codec back as it came, as a plugin that forgot to convert it.
+	MediaKeepCodec bool
 	// KeyManager is the key store behind the fake's key manager kind, whose answers it hands on as they are, so that a test
 	// can make the fake break the contract. Its key IDs are the plugin's own, without the server's prefix, and an error that
 	// is no result of the port fails the call. Without it the fake does not serve the kind.

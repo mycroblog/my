@@ -11,6 +11,10 @@
 // declaration names it and media.InspectExtended passes it, and never calls the plugin. Without a declaration, after
 // unimplemented, or after a failed call, Inspect accepts the built-in formats only, and reads an APNG as a still PNG.
 //
+// The plugin of videos may convert HEVC to H.264 the same way: it declares the codec through Describe, InspectAV accepts an
+// HEVC video that the built-in processor read within the limits (a *media.CodecError) when the last declaration names the
+// codec, and Remux sends it to that plugin and requires H.264 back. Without that declaration HEVC stays refused.
+//
 // The bodies travel in a stream of chunks both ways, half-duplex: the server sends the head and the file, closes its side,
 // and reads the plugin's head and its outputs. The output is untrusted (ADR-0019 §8): the server detects the format of
 // each output from its content, checks it with the built-in processor under the same limits, and checks that it fits its
@@ -43,7 +47,7 @@ import (
 // ChunkSize is the most bytes of a body in one message (ADR-0146 §13).
 const ChunkSize = 1 << 20
 
-// DescribeInterval is how often Run asks the plugin of images again which formats it accepts.
+// DescribeInterval is how often Run asks the plugins of images and videos again which formats and codecs they accept.
 const DescribeInterval = 5 * time.Minute
 
 // Options configure a Processor.
@@ -70,6 +74,8 @@ type Processor struct {
 	interval            time.Duration
 	// declared is the last declaration of the plugin of images, nil before the first one and after a failed call.
 	declared atomic.Pointer[[]media.Format]
+	// codecs is the last declaration of the plugin of videos, likewise.
+	codecs atomic.Pointer[[]string]
 }
 
 var _ media.Processor = (*Processor)(nil)
@@ -94,10 +100,10 @@ func New(o Options) (*Processor, error) {
 	}, nil
 }
 
-// Run calls Describe at once and then every Options.DescribeInterval until ctx ends. Without a plugin of images it returns
-// at once. The server runs it in the background while it serves.
+// Run calls Describe at once and then every Options.DescribeInterval until ctx ends. Without a plugin of images or of
+// videos it returns at once. The server runs it in the background while it serves.
 func (p *Processor) Run(ctx context.Context) {
-	if p.image == nil {
+	if p.image == nil && p.video == nil {
 		return
 	}
 	t := time.NewTicker(p.interval)
@@ -113,10 +119,16 @@ func (p *Processor) Run(ctx context.Context) {
 }
 
 // Describe asks the plugin of images which formats it accepts beyond the built-in ones and keeps the answer for Inspect:
-// the AVIF, HEIC, and APNG that it names. An answer of unimplemented declares none. A failed call forgets the last
-// declaration, so that the built-in formats alone are accepted until a call succeeds, and returns the failure, which a
-// retry may overcome. Without a plugin of images it does nothing.
+// the AVIF, HEIC, and APNG that it names. It asks the plugin of videos which codecs it converts, and keeps the HEVC that
+// it names for InspectAV. An answer of unimplemented declares none. A failed call forgets the last declaration of that
+// plugin, so that the built-in formats and codecs alone are accepted until a call succeeds, and returns the failure, which
+// a retry may overcome. A kind without a plugin is not asked.
 func (p *Processor) Describe(ctx context.Context) error {
+	return errors.Join(p.describeImages(ctx), p.describeVideos(ctx))
+}
+
+// describeImages is Describe of the plugin of images.
+func (p *Processor) describeImages(ctx context.Context) error {
 	if p.image == nil {
 		return nil
 	}
@@ -137,6 +149,41 @@ func (p *Processor) Describe(ctx context.Context) error {
 	}
 	p.declared.Store(&accepted)
 	return nil
+}
+
+// describeVideos is Describe of the plugin of videos.
+func (p *Processor) describeVideos(ctx context.Context) error {
+	if p.video == nil {
+		return nil
+	}
+	res, err := p.video.Describe(ctx, &mediav1.DescribeRequest{})
+	if connect.CodeOf(err) == connect.CodeUnimplemented {
+		p.codecs.Store(&[]string{})
+		return nil
+	}
+	if err != nil {
+		p.codecs.Store(nil)
+		return failed(err)
+	}
+	converted := []string{}
+	for _, c := range res.GetInputVideoCodecs() {
+		if name := videoCodecs[c]; name != "" && !slices.Contains(converted, name) {
+			converted = append(converted, name)
+		}
+	}
+	p.codecs.Store(&converted)
+	return nil
+}
+
+// videoCodecs are the codecs a plugin of videos may declare, by the names of media.AVProbe.VideoCodec.
+var videoCodecs = map[mediav1.VideoCodec]string{
+	mediav1.VideoCodec_VIDEO_CODEC_HEVC: media.CodecHEVC,
+}
+
+// converts reports whether the last declaration of the plugin of videos names codec.
+func (p *Processor) converts(codec string) bool {
+	d := p.codecs.Load()
+	return p.video != nil && d != nil && slices.Contains(*d, codec)
 }
 
 // accepts reports whether the last declaration of the plugin of images names f.
@@ -166,9 +213,34 @@ func (p *Processor) Inspect(ctx context.Context, data []byte, limits media.Limit
 	return p.builtin.Inspect(ctx, data, limits)
 }
 
-// InspectAV implements media.AVProcessor with the built-in processor.
+// InspectAV implements media.AVProcessor with the built-in processor, which also reads an HEVC video within the limits:
+// such a file is accepted when the last declaration of the plugin of videos names its codec. It never calls the plugin.
 func (p *Processor) InspectAV(ctx context.Context, data []byte, limits media.AVLimits) (media.AVProbe, error) {
-	return p.builtin.InspectAV(ctx, data, limits)
+	probe, err := p.builtin.InspectAV(ctx, data, limits)
+	if ce, ok := errors.AsType[*media.CodecError](err); ok && p.converts(ce.Probe.VideoCodec) {
+		return ce.Probe, nil
+	}
+	return probe, err
+}
+
+// inspectRemux inspects data before Remux as InspectAV does, and reports whether the plugin of videos must convert its
+// codec. A video in a codec that only that plugin converts, met before any declaration, first waits for Describe, since a
+// job may wait for the plugin; with no declaration of the codec then, it stays refused.
+func (p *Processor) inspectRemux(ctx context.Context, data []byte, limits media.AVLimits) (media.AVProbe, bool, error) {
+	probe, err := p.builtin.InspectAV(ctx, data, limits)
+	ce, ok := errors.AsType[*media.CodecError](err)
+	if !ok || p.video == nil {
+		return probe, false, err
+	}
+	if p.codecs.Load() == nil {
+		if derr := p.describeVideos(ctx); derr != nil {
+			return media.AVProbe{}, false, derr
+		}
+	}
+	if !p.converts(ce.Probe.VideoCodec) {
+		return media.AVProbe{}, false, err
+	}
+	return ce.Probe, true, nil
 }
 
 // Preview implements media.Processor with the built-in processor.
@@ -354,7 +426,7 @@ func (p *Processor) variant(ctx context.Context, parts map[mediav1.Output]receiv
 // when no plugin of its kind remuxes it; a plugin's output, which arrives whole, is written after
 // it is checked.
 func (p *Processor) RemuxTo(ctx context.Context, data []byte, limits media.AVLimits, w io.Writer) (media.AVOutput, error) {
-	in, err := p.builtin.InspectAV(ctx, data, limits.WithDefaults())
+	in, _, err := p.inspectRemux(ctx, data, limits.WithDefaults())
 	if err != nil {
 		return media.AVOutput{}, err
 	}
@@ -378,10 +450,11 @@ func (p *Processor) RemuxTo(ctx context.Context, data []byte, limits media.AVLim
 
 // Remux implements media.AVProcessor: the built-in processor inspects data, the plugin of its kind (video or audio)
 // remuxes it, and the built-in processor reads the output again, which gives the probe of the result. Without a plugin of
-// its kind, the built-in processor does all of it.
+// its kind, the built-in processor does all of it. A video whose codec the plugin of videos declared comes back from it in
+// H.264, or the output is media.ErrCorrupt.
 func (p *Processor) Remux(ctx context.Context, data []byte, limits media.AVLimits) (media.AVOutput, error) {
 	limits = limits.WithDefaults()
-	in, err := p.builtin.InspectAV(ctx, data, limits)
+	in, convert, err := p.inspectRemux(ctx, data, limits)
 	if err != nil {
 		return media.AVOutput{}, err
 	}
@@ -462,6 +535,9 @@ func (p *Processor) Remux(ctx context.Context, data []byte, limits media.AVLimit
 	}
 	if probe.Kind != in.Kind {
 		return media.AVOutput{}, fmt.Errorf("media plugin: %w: the remuxed file is %s, from %s", media.ErrCorrupt, probe.Kind, in.Kind)
+	}
+	if convert && probe.VideoCodec != "h264" {
+		return media.AVOutput{}, fmt.Errorf("media plugin: %w: the converted video is %s, not h264", media.ErrCorrupt, probe.VideoCodec)
 	}
 	out := media.AVOutput{AVProbe: probe, Data: body.data}
 	if cover, ok := parts[mediav1.Output_OUTPUT_AV_COVER]; ok {

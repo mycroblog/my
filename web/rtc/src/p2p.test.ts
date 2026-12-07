@@ -85,6 +85,7 @@ function room() {
               kind: signal.kind,
               sdp: signal.sdp,
               candidate: signal.candidate,
+              candidates: signal.candidates,
             };
             sessions.get(signal.to)?.receiveSignal(incoming);
           };

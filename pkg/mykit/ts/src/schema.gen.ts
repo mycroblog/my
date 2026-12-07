@@ -5242,10 +5242,11 @@ export interface paths {
          *     sends the first offer. The server relays only audio: the `sdp` of an offer or an answer
          *     has `m=audio` sections only, and a participant who may not speak only receives
          *     (`recvonly` or `inactive`). A signal it does not relay is a 422 with the field that is
-         *     wrong (`kind`, `to`, `sdp`, or `candidate`): a `to` that is not a live session of the room
-         *     that the user's session connects to, or an `sdp` and a `candidate` of more than 16 KiB.
-         *     A session sends at most 20 signals each second; past it the answer is 429 with
-         *     `Retry-After`. A signal that its receiver's stream does not take within 30 seconds is
+         *     wrong (`kind`, `to`, `sdp`, `candidate`, or `candidates`): a `to` that is not a live session
+         *     of the room that the user's session connects to, or an `sdp` and candidates of more than
+         *     16 KiB. The receiver gets the candidates in the form they were sent. A session sends at
+         *     most 40 signals each second; past it the answer is 429 with `Retry-After`, after which the
+         *     client sends the signal again. A signal that its receiver's stream does not take within 30 seconds is
          *     lost; restart ICE. A session that is not the user's current session in the room is a 404.
          */
         post: operations["sendVoiceSignal"];
@@ -20228,8 +20229,9 @@ export interface components {
         };
         /**
          * @description A WebRTC signal from a session of the user to another session of a voice chat room. An
-         *     `offer` and an `answer` carry `sdp` and no `candidate`, a `candidate` carries `candidate` and
-         *     no `sdp`, and a `restart`, which asks the other session to restart ICE, carries neither.
+         *     `offer` and an `answer` carry `sdp` and no candidate, a `candidate` carries exactly one of
+         *     `candidate` and `candidates` and no `sdp`, and a `restart`, which asks the other session to
+         *     restart ICE, carries neither.
          */
         VoiceSignal: {
             /** @description The `session` of the user's join. */
@@ -20245,6 +20247,11 @@ export interface components {
              *     `candidate:` attribute on one line.
              */
             candidate?: string;
+            /**
+             * @description Up to 32 ICE candidates gathered together, in order, each as `candidate` is; they and
+             *     `sdp` take at most 16 KiB together.
+             */
+            candidates?: string[];
         };
         /**
          * @description The kind of a WebRTC signal.
@@ -20302,8 +20309,10 @@ export interface components {
             kind: components["schemas"]["VoiceSignalKind"];
             /** @description The session description of an offer or an answer. */
             sdp?: string;
-            /** @description The ICE candidate of a `candidate`. */
+            /** @description The ICE candidate of a `candidate` that was sent with `candidate`. */
             candidate?: string;
+            /** @description The ICE candidates, in order, of a `candidate` that was sent with `candidates`. */
+            candidates?: string[];
         };
         /** @description A vote in the poll of a status. */
         VoteInPollRequest: {

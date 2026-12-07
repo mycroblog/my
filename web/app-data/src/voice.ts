@@ -425,6 +425,16 @@ export async function sendVoiceSignal(
   await api.POST("/voice/rooms/{id}/signals", { params: { path: { id } }, body: { session, ...signal } });
 }
 
+/**
+ * How long to wait before sending again a signal the server refused because the session sent too many (its 429), in
+ * ms: what Retry-After asks for in seconds, or a second without it; null for any other error.
+ */
+export function voiceSignalRetryAfterMs(error: unknown): number | null {
+  if (!(error instanceof ProblemError) || error.status !== 429) return null;
+  const value = error.headers.get("Retry-After")?.trim() ?? "";
+  return /^\d+$/.test(value) ? Number(value) * 1000 : 1000;
+}
+
 /** Tells the participants that the microphone of `session` is on or off (a 403 for a session that may not speak). */
 export async function setVoiceMic({ api }: AppData, id: string, session: string, on: boolean): Promise<void> {
   await api.POST("/voice/rooms/{id}/mic", { params: { path: { id } }, body: { session, on } });

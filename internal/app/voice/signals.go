@@ -18,8 +18,11 @@ import (
 
 // The P2P signaling relay (ADR-0101 §4).
 const (
-	// MaxSignalSize bounds the session description and the candidate of a signal, in bytes.
+	// MaxSignalSize bounds the session description and the candidates of a signal together, in
+	// bytes.
 	MaxSignalSize = 16 << 10
+	// MaxSignalCandidates bounds the candidates of one signal.
+	MaxSignalCandidates = 32
 	// MessageTTL is how long a message for a session waits in the KeyValueStore for the
 	// stream of its session: a message that no stream read in time is lost, and the clients
 	// restart ICE.
@@ -29,7 +32,7 @@ const (
 )
 
 // SignalLimit bounds the signals of each session (ADR-0101 §4).
-var SignalLimit = kernel.Limit{Name: "voice.signals", Max: 20, Window: time.Second}
+var SignalLimit = kernel.Limit{Name: "voice.signals", Max: 40, Window: time.Second}
 
 // SignalKind is the kind of a signal (ADR-0101 §4).
 type SignalKind string
@@ -55,7 +58,7 @@ func (k SignalKind) Valid() bool {
 var ErrInvalidSignal = errors.New("voice: the signal is not relayed")
 
 // SignalError reports a signal that the relay does not pass on (ADR-0101 §4), by the field of
-// the request that is wrong: "kind", "to", "sdp", or "candidate".
+// the request that is wrong: "kind", "to", "sdp", "candidate", or "candidates".
 type SignalError struct {
 	Field string
 	Err   error
@@ -73,13 +76,15 @@ func (e *SignalError) Is(target error) bool { return target == ErrInvalidSignal 
 
 func (e *SignalError) Unwrap() error { return e.Err }
 
-// SignalInput is a signal from the session Session to the session To.
+// SignalInput is a signal from the session Session to the session To. A candidate carries
+// exactly one of Candidate and Candidates (several gathered together, in order).
 type SignalInput struct {
-	Session   string
-	To        string
-	Kind      SignalKind
-	SDP       string
-	Candidate string
+	Session    string
+	To         string
+	Kind       SignalKind
+	SDP        string
+	Candidate  string
+	Candidates []string
 }
 
 // Signal is a signal as its receiver sees it: the session that sent it, and its content.
@@ -88,6 +93,8 @@ type Signal struct {
 	Kind      SignalKind `json:"kind"`
 	SDP       string     `json:"sdp,omitempty"`
 	Candidate string     `json:"candidate,omitempty"`
+	// Candidates holds the candidates of a signal that was sent with several, in order.
+	Candidates []string `json:"candidates,omitempty"`
 }
 
 // Message is a message for one session of a room, which waits in the KeyValueStore for the
@@ -151,20 +158,27 @@ func (s *Service) Signal(ctx context.Context, accountID, roomID string, in Signa
 			return &SignalError{Field: "sdp", Err: err}
 		}
 	}
-	sig := Signal{From: in.Session, Kind: in.Kind, SDP: in.SDP, Candidate: in.Candidate}
+	sig := Signal{From: in.Session, Kind: in.Kind, SDP: in.SDP, Candidate: in.Candidate, Candidates: in.Candidates}
 	return s.send(ctx, Message{Room: roomID, To: in.To, Signal: &sig})
 }
 
 // checkSignal checks what a signal holds by itself.
 func checkSignal(in SignalInput) error {
+	size := len(in.SDP) + len(in.Candidate)
+	for _, c := range in.Candidates {
+		size += len(c)
+	}
 	switch {
 	case !in.Kind.Valid():
 		return &SignalError{Field: "kind"}
 	case in.To == "":
 		return &SignalError{Field: "to"}
-	case len(in.SDP)+len(in.Candidate) > MaxSignalSize:
-		if in.SDP != "" {
+	case size > MaxSignalSize:
+		switch {
+		case in.SDP != "":
 			return &SignalError{Field: "sdp"}
+		case in.Candidates != nil:
+			return &SignalError{Field: "candidates"}
 		}
 		return &SignalError{Field: "candidate"}
 	}
@@ -173,12 +187,21 @@ func checkSignal(in SignalInput) error {
 	case describes != (in.SDP != ""):
 		// An offer and an answer carry a session description, and nothing else does.
 		return &SignalError{Field: "sdp"}
-	case (in.Kind == SignalCandidate) != (in.Candidate != ""):
+	case in.Candidate != "" && in.Candidates != nil:
+		return &SignalError{Field: "candidates"}
+	case in.Candidates != nil && (in.Kind != SignalCandidate || len(in.Candidates) == 0 || len(in.Candidates) > MaxSignalCandidates):
+		return &SignalError{Field: "candidates"}
+	case (in.Kind == SignalCandidate) != (in.Candidate != "" || in.Candidates != nil):
 		return &SignalError{Field: "candidate"}
 	}
 	if in.Candidate != "" {
 		if err := voice.CheckCandidate(in.Candidate); err != nil {
 			return &SignalError{Field: "candidate", Err: err}
+		}
+	}
+	for _, c := range in.Candidates {
+		if err := voice.CheckCandidate(c); err != nil {
+			return &SignalError{Field: "candidates", Err: err}
 		}
 	}
 	return nil

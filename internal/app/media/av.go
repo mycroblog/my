@@ -13,11 +13,12 @@ import (
 	"time"
 )
 
-// Video and audio files are never transcoded (ADR-0005 §9): a processor parses their
+// The built-in processor never transcodes video and audio files (ADR-0005 §9): it parses their
 // container, checks the codecs and limits, and writes the same streams again without metadata
 // (a remux). The accepted containers are MP4 (ISO BMFF, QuickTime included), WebM, MP3, and
 // Ogg; the accepted codecs are H.264, VP8, VP9, and AV1 for video and AAC, Opus, Vorbis, and
-// MP3 for audio. HEVC is not accepted.
+// MP3 for audio. HEVC is accepted only by a processor whose plugin of videos converts it to
+// H.264 (ADR-0146 §13), which a CodecError lets it do.
 
 var (
 	// ErrUnsupportedCodec reports a video or audio file whose container is accepted but whose
@@ -26,6 +27,24 @@ var (
 	// ErrTooLong reports a video or audio file longer than its AVLimits duration.
 	ErrTooLong = errors.New("media: too long")
 )
+
+// CodecHEVC is the VideoCodec of an HEVC (H.265) video, Dolby Vision included.
+const CodecHEVC = "hevc"
+
+// CodecError is the ErrUnsupportedCodec of a video that passed every other check of InspectAV:
+// its container parsed, and its dimensions, frame rate, and duration are within the limits. Probe
+// is what InspectAV would have returned, its VideoCodec naming the refused codec, so that a
+// processor that converts that codec accepts the file without parsing it again.
+type CodecError struct {
+	Probe AVProbe
+}
+
+func (e *CodecError) Error() string {
+	return fmt.Sprintf("%v: %s", ErrUnsupportedCodec, e.Probe.VideoCodec)
+}
+
+// Unwrap makes a CodecError an ErrUnsupportedCodec.
+func (e *CodecError) Unwrap() error { return ErrUnsupportedCodec }
 
 // Formats of video and audio containers.
 const (
@@ -171,7 +190,8 @@ type AVOutput struct {
 type AVProcessor interface {
 	// InspectAV parses the container of data and checks its codecs and limits without writing
 	// it. It fails with an error wrapping ErrUnsupportedFormat (ErrUnsupportedCodec for a
-	// codec that is not accepted), ErrTooLarge, ErrDimensions, ErrTooLong, or ErrCorrupt.
+	// codec that is not accepted, a *CodecError for an HEVC video within the limits),
+	// ErrTooLarge, ErrDimensions, ErrTooLong, or ErrCorrupt.
 	InspectAV(ctx context.Context, data []byte, limits AVLimits) (AVProbe, error)
 	// Remux inspects data as InspectAV does and writes its streams again without metadata:
 	// tags, titles, dates, locations, embedded pictures, and tracks other than the video and

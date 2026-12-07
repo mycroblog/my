@@ -47,11 +47,15 @@ export type RoomRoster = { readonly speaker: boolean; readonly members: readonly
 /** A signal of P2P (ADR-0101 §4). */
 export type SignalKind = "offer" | "answer" | "candidate" | "restart";
 
-/** `sdp` of an offer or an answer, `candidate` (the JSON of an RTCIceCandidateInit) of a candidate. */
+/**
+ * `sdp` of an offer or an answer; of a candidate, either `candidate` (the JSON of an RTCIceCandidateInit) or
+ * `candidates` (up to 32 of them gathered together, in order). A session sends `candidates`, and takes both.
+ */
 export type Signal = {
   readonly kind: SignalKind;
   readonly sdp?: string | undefined;
   readonly candidate?: string | undefined;
+  readonly candidates?: readonly string[] | undefined;
 };
 
 /** A signal this session sends to another. */
@@ -62,9 +66,21 @@ export type IncomingSignal = Signal & { readonly from: string };
 
 /**
  * How P2P reaches the other sessions: `send` carries a signal out (the caller posts it to the server), and the caller
- * feeds each signal that comes in to `RoomSession.receiveSignal`. A failed send is retried by the session.
+ * feeds each signal that comes in to `RoomSession.receiveSignal`. A send that rejects with SignalThrottled is sent
+ * again after its wait, before the signals after it; a description that fails otherwise is negotiated again.
  */
 export type SignalingPort = { readonly send: (signal: OutgoingSignal) => Promise<void> };
+
+/** The refusal of a signal because the session sent too many (the server's 429): send it again after `waitMs`. */
+export class SignalThrottled extends Error {
+  override name = "SignalThrottled";
+  readonly waitMs: number;
+
+  constructor(waitMs: number, cause?: unknown) {
+    super(`rtc: too many signals, wait ${waitMs} ms`, cause === undefined ? undefined : { cause });
+    this.waitMs = waitMs;
+  }
+}
 
 /**
  * How the media path stands: `connecting` until it is up, `connected`, `reconnecting` while it recovers by itself (an

@@ -48,8 +48,11 @@ rpc Remux(stream RemuxRequest) returns (stream RemuxResponse);
 Request: [`RemuxRequest`](#remuxrequest). Response: [`RemuxResponse`](#remuxresponse).
 
 Remux writes the streams of a video or audio file again, in the same container, without metadata: tags, titles,
-dates, locations, embedded pictures, and tracks other than the video and audio. It never transcodes. The same input
-gives the same output. It lasts plugin_media_video_timeout or plugin_media_audio_timeout at most, as head.kind says.
+dates, locations, embedded pictures, and tracks other than the video and audio. It transcodes only a video whose
+codec the plugin declared in DescribeResponse.input_video_codecs: that video track becomes H.264, and the output
+still fits limits.max_bytes, a bitrate the plugin chooses for it. Every other stream is copied as it is. The same
+input gives the same output. It lasts plugin_media_video_timeout or plugin_media_audio_timeout at most, as head.kind
+says.
 
 The server sends RemuxRequest.head first, then the file in chunks, then closes its side. The plugin answers
 RemuxResponse.head; with OUTCOME_OK, it then sends the part OUTPUT_AV_BODY and its chunks, and the part
@@ -64,13 +67,16 @@ rpc Describe(DescribeRequest) returns (DescribeResponse);
 
 Request: [`DescribeRequest`](#describerequest). Response: [`DescribeResponse`](#describeresponse).
 
-Describe says which formats of images Process accepts beyond JPEG, PNG, GIF, and WebP, which it always accepts. The
-server reads FORMAT_AVIF, FORMAT_HEIC, and FORMAT_APNG and ignores the other values. It calls Describe at start, every
-5 minutes, and before it processes such a file without a declaration, never in the request of an upload. It accepts
-an upload in a declared format once it has read the file's dimensions and frames from its headers and checked them
-against the limits; it never decodes such a file itself. Until a declaration arrives, while the plugin does not
+Describe says which formats of images Process accepts beyond JPEG, PNG, GIF, and WebP, which it always accepts, and
+which video codecs Remux converts to H.264. The server asks the plugin of images for input_formats and the plugin of
+videos for input_video_codecs, and ignores the other field of each answer. It reads FORMAT_AVIF, FORMAT_HEIC, and
+FORMAT_APNG, and VIDEO_CODEC_HEVC, and ignores the other values. It calls Describe at start, every 5 minutes, and
+before it processes such a file without a declaration, never in the request of an upload. It accepts an upload in a
+declared format or codec once it has read the file's dimensions, frames, and duration from its headers and checked
+them against the limits; it never decodes such a file itself. Until a declaration arrives, while the plugin does not
 answer, and when it answers unimplemented, as a plugin that implements only Process or Remux does, the server accepts
-JPEG, PNG, GIF, and WebP only, and reads an APNG as a still PNG. It lasts plugin_media_image_timeout at most.
+JPEG, PNG, GIF, and WebP only, reads an APNG as a still PNG, and refuses HEVC. It lasts plugin_media_image_timeout
+or plugin_media_video_timeout at most, as the plugin asked is.
 
 ## Messages
 
@@ -83,6 +89,8 @@ No fields.
 - `input_formats` (repeated [`Format`](#format), field 1): The formats of images that Process decodes, beyond those it always accepts. An APNG is a PNG whose animation control
   chunk (acTL) comes before its image data; declaring FORMAT_APNG asks for its frames, which Process may then turn into
   the animated outputs.
+- `input_video_codecs` (repeated [`VideoCodec`](#videocodec), field 2): The video codecs that Remux converts to H.264, beyond H.264, VP8, VP9, and AV1, which it copies. A file of such a
+  codec reaches Remux only from the plugin of videos that declared it, in an MP4 or a QuickTime movie.
 
 ### `ProcessRequest`
 
@@ -181,6 +189,13 @@ What one output is, before its chunks.
 
 ## Enums
 
+### `VideoCodec`
+
+Video codecs that only a plugin converts.
+
+- `VIDEO_CODEC_UNSPECIFIED` = 0
+- `VIDEO_CODEC_HEVC` = 1: HEVC (H.265), in an hvc1, hev1, dvh1, or dvhe sample entry. Dolby Vision is HEVC with more layers.
+
 ### `Purpose`
 
 What an image is for. The boxes of the head already follow from it.
@@ -240,8 +255,8 @@ one, and does not retry.
 - `OUTCOME_OK` = 1: The outputs follow.
 - `OUTCOME_TEMPORARY` = 2: The plugin failed. Asking again may work.
 - `OUTCOME_UNSUPPORTED_FORMAT` = 3: The file is in none of the accepted formats.
-- `OUTCOME_UNSUPPORTED_CODEC` = 4: The container of a video or audio file is accepted, but a codec is not: H.264, VP8, VP9, and AV1 for video, and AAC,
-  Opus, Vorbis, and MP3 for audio are.
+- `OUTCOME_UNSUPPORTED_CODEC` = 4: The container of a video or audio file is accepted, but a codec is not: H.264, VP8, VP9, and AV1 for video, the
+  declared input_video_codecs, and AAC, Opus, Vorbis, and MP3 for audio are.
 - `OUTCOME_TOO_LARGE` = 5: The file is longer than limits.max_bytes.
 - `OUTCOME_DIMENSIONS` = 6: The dimensions, pixels, frames, or frame rate exceed the limits.
 - `OUTCOME_CORRUPT` = 7: The file does not decode.

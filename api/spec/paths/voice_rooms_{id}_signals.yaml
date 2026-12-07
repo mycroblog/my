@@ -11,10 +11,11 @@ post:
     sends the first offer. The server relays only audio: the `sdp` of an offer or an answer
     has `m=audio` sections only, and a participant who may not speak only receives
     (`recvonly` or `inactive`). A signal it does not relay is a 422 with the field that is
-    wrong (`kind`, `to`, `sdp`, or `candidate`): a `to` that is not a live session of the room
-    that the user's session connects to, or an `sdp` and a `candidate` of more than 16 KiB.
-    A session sends at most 20 signals each second; past it the answer is 429 with
-    `Retry-After`. A signal that its receiver's stream does not take within 30 seconds is
+    wrong (`kind`, `to`, `sdp`, `candidate`, or `candidates`): a `to` that is not a live session
+    of the room that the user's session connects to, or an `sdp` and candidates of more than
+    16 KiB. The receiver gets the candidates in the form they were sent. A session sends at
+    most 40 signals each second; past it the answer is 429 with `Retry-After`, after which the
+    client sends the signal again. A signal that its receiver's stream does not take within 30 seconds is
     lost; restart ICE. A session that is not the user's current session in the room is a 404.
   tags: [voice]
   security:

@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-16
 - Deciders: @rosylilly
-- Issue: #7, #644
+- Issue: #7, #644, #3839
 
 ## Decision（決定）
 
@@ -85,7 +85,7 @@
 ### 9. 動画・音声
 
 - **受け付ける形式**（中身で判定、ADR-0019 §8）:
-  - 動画: MP4（ISO BMFF。QuickTime の `.mov` を含む）と WebM。映像の codec は H.264 / VP8 / VP9 / AV1、音声は AAC / Opus / Vorbis / MP3。HEVC は受け付けない（Firefox などが再生できない。要検証）。
+  - 動画: MP4（ISO BMFF。QuickTime の `.mov` を含む）と WebM。映像の codec は H.264 / VP8 / VP9 / AV1、音声は AAC / Opus / Vorbis / MP3。HEVC は `media/native` では受け付けない（Firefox などが再生できない。要検証）。動画のプラグインが申告すれば受け付け、プラグインが H.264 に変換する（ADR-0146 §13）。
   - 音声: MP3、Ogg（Vorbis / Opus）、M4A（AAC）、WebM（Opus）。
   - codec は container のヘッダ（`stsd` のサンプル記述、WebM の `CodecID`）から読み、許可リストにないものは拒否する。
 - **上限**（インスタンス設定、既定値）: 100 MiB（ADR-0019 §8）、動画の長さ 5 分・音声 10 分、映像の面積 3840×2160・120 fps まで（Mastodon の `MAX_VIDEO_MATRIX_LIMIT` / `MAX_VIDEO_FRAME_RATE` と同じ）。
@@ -98,7 +98,7 @@
 - 波形は作らない（AAC / Opus を純 Go で復号できないため）。
 - Safari での再生は配信の挙動に任せる。`Range` のない配信（メディアプロキシ）や Safari が扱わない WebM の codec で再生できない場合も、対応を足さず、そのままにする。
 
-外部の `ffmpeg` や WASM 版は入れない。動画対応の拡張（トランスコードのアダプタ）は今後の予定とし、入れるときに別の ADR で、HEVC の受け付けと Safari での再生の範囲もあわせて決め直す。
+外部の `ffmpeg` や WASM 版は本体に入れない。トランスコードは動画のプラグインに任せる（ADR-0146 §13）。
 
 ### 10. リモートのメディアの派生
 
@@ -141,16 +141,14 @@ S / M の WebP は条件付きで決め、#654 の spike が通ったので確�
 - `prefers-reduced-motion` と「自動再生しない」設定を、ローカル・リモートのどちらのアニメーションにも当てられる。
 - 動画・音声を cgo も外部コマンドもなしで受け付けられ、位置情報を落とせる。
 - 保存量は静止画で L の約 1.3 倍、アニメーションでは 6 つ分に増える。
-- トランスコードしないので、HEVC の動画（iPhone の既定の「高効率」）は受け付けない。iOS の Safari が upload のときに H.264 に変換しなければ、利用者に設定の変更を案内する必要がある。
+- 本体はトランスコードしないので、動画のプラグインのない構成では、HEVC の動画（iPhone・Galaxy の「高効率」）を受け付けない。利用者に設定の変更を案内する必要がある。
 - Safari で再生できない動画（`Range` のないプロキシ経由、WebM の一部の codec）が残る。
 - 純 Go の WebP エンコーダは利用者が少なく、保守が止まる危険がある。出力だけに使い、外れても JPEG / PNG に戻せるようにする。
 - container の remux を自前で持つので、MP4 / WebM のテストとファズが必要。
 - プロキシの `small` はリクエストのたびに画像を復号するので、CDN のキャッシュに当たらないと CPU を使う。
-- 後続（Issue 化する）: 動画対応の拡張の計画（予定だけを Issue にし、着手は別の ADR で決める）。
 
 ## Open Questions / 要検証
 
 - GCS の S3 互換 API での署名付き URL 互換性（2026-10-16 確認: GCS は XML API で HMAC キーによる `AWS4-HMAC-SHA256` 署名をサポートし、署名付き URL は最大 7 日。aws-sdk-go-v2 の presigner・マルチパート・チェックサムヘッダとの実機互換は未確認）
 - R2 の署名付き URL は S3 API ドメインでのみ有効で、カスタムドメイン（公開バケット）では使えない（2026-10-16 確認）。`publicUrl` と `signedUrl` で異なるホストを返す設計で問題ないか確認する（出典は [deployment-targets.md](../architecture/deployment-targets.md)）
 - Mastodon・Misskey・GoToSocial・Akkoma が、`Document` の `icon`（ポスター）と `duration` を読むか、こちらが送る WebM・MOV 由来の MP4 を再生できるか（federation-live で確かめる）。
-- iOS の Safari が upload のときに HEVC の動画を H.264 に変換するか。動画対応の拡張の ADR で使う。
