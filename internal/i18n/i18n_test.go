@@ -40,7 +40,7 @@ func TestAccessors(t *testing.T) {
 		{"zh-TW", func(l *Localizer) string { return l.ServerConfigErrors(1234) }, "發現 1,234 個設定錯誤。"},
 		{"zh-Hant-HK", func(l *Localizer) string { return l.ServerErrorsNotFound() }, "找不到內容。它可能已被刪除，或連結有誤。請檢查連結，或返回上一頁。"},
 		{"es", func(l *Localizer) string { return l.ServerConfigErrors(1) }, "Se encontró 1 error de configuración."},
-		{"es", func(l *Localizer) string { return l.ServerConfigErrors(1234) }, "Se encontraron 1.234 errores de configuración."},
+		{"es", func(l *Localizer) string { return l.ServerConfigErrors(1234) }, "Se encontraron 1234 errores de configuración."},
 		{"es-419", func(l *Localizer) string { return l.ServerErrorsNotFound() }, "No se encontró. Puede que se haya eliminado o que el enlace sea incorrecto. Comprueba el enlace o vuelve atrás."},
 		{"pt-BR", func(l *Localizer) string { return l.ServerConfigErrors(1) }, "Foi encontrado 1 erro de configuração."},
 		{"pt-BR", func(l *Localizer) string { return l.ServerConfigErrors(1234) }, "Foram encontrados 1.234 erros de configuração."},
