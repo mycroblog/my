@@ -1,0 +1,48 @@
+# SPDX-License-Identifier: AGPL-3.0-only
+#
+# Prometheus alerting rules for Valkey, from the Redis exporter (redis_exporter) scraped under the job name "valkey"
+# (the Ansible role's my_valkey_exporter, or your own). docs/operations/alerts.md explains each alert and what to do when
+# it fires. valkey-alerts.test.yml holds the promtool unit tests (`scripts/task.sh docker:alert-rules`).
+
+groups:
+  - name: my-valkey
+    rules:
+      - alert: MyValkeyExporterDown
+        expr: up{job="valkey"} == 0 or redis_up{job="valkey"} == 0
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The Valkey exporter on {{ $labels.instance }} sees no Valkey
+          description: >-
+            For 5 minutes, Prometheus has not reached the Valkey exporter of {{ $labels.instance }}, or the exporter has
+            not reached Valkey.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myvalkeyexporterdown
+      - alert: MyValkeyMemoryNearMax
+        expr: >-
+          redis_memory_used_bytes{job="valkey"} / redis_memory_max_bytes{job="valkey"} > 0.9
+          and redis_memory_max_bytes{job="valkey"} > 0
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: Valkey uses more than 90% of maxmemory
+          description: Valkey on {{ $labels.instance }} uses {{ $value | humanizePercentage }} of maxmemory.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myvalkeymemorynearmax
+      - alert: MyValkeyEvicting
+        expr: increase(redis_evicted_keys_total{job="valkey"}[15m]) > 0
+        for: 15m
+        labels:
+          severity: ticket
+        annotations:
+          summary: Valkey evicts keys
+          description: Valkey on {{ $labels.instance }} evicted {{ $value | humanize }} keys in the last 15 minutes to stay under maxmemory.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myvalkeyevicting
+      - alert: MyValkeyRejectingConnections
+        expr: increase(redis_rejected_connections_total{job="valkey"}[15m]) > 0
+        labels:
+          severity: ticket
+        annotations:
+          summary: Valkey refuses connections
+          description: Valkey on {{ $labels.instance }} refused {{ $value | humanize }} connections in the last 15 minutes at maxclients.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myvalkeyrejectingconnections

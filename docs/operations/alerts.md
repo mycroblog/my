@@ -44,12 +44,16 @@ scrape_configs:
 - During the maintenance mode the server serves no metrics and answers `503`, so `MyTargetDown` and the HTTP alerts fire.
   Silence the alerts in Alertmanager for the window before you start ([Maintenance](maintenance.md#steps)).
 
-After you change the rules, check the file and run its unit tests (`alerts.test.yml`) with `promtool`, which comes with Prometheus:
+The rules of the host, PostgreSQL, and Valkey are in `node-alerts.yml`, `postgres-alerts.yml`, and `valkey-alerts.yml` next to it,
+for the node exporter, `postgres_exporter`, and `redis_exporter` scraped under the jobs `node`, `postgres`, and `valkey`. The Ansible
+playbook installs these exporters as options ([Monitoring](deploy-ansible.md#monitoring)).
+
+After you change the rules, check the files and run their unit tests (`*.test.yml`) with `promtool`, which comes with Prometheus:
 
 ```sh
 cd deploy/monitoring/prometheus
-promtool check rules alerts.yml
-promtool test rules alerts.test.yml
+promtool check rules alerts.yml node-alerts.yml postgres-alerts.yml valkey-alerts.yml
+promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.yml valkey-alerts.test.yml
 ```
 
 ### Grafana dashboard
@@ -57,7 +61,8 @@ promtool test rules alerts.test.yml
 [`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) is a Grafana dashboard of the same Prometheus metrics:
 the request rate, status codes, and latency; the job runs, the worker time of each job type, and the queue; deliveries, inbox activities,
 and remote servers; and the CPU and memory of each process. Import it in Grafana (**Dashboards** → **New** → **Import**) and pick your
-Prometheus data source; its **Job** variable selects the scrape job (`my` by default).
+Prometheus data source; its **Job** variable selects the scrape job (`my` by default). `node.json`, `postgres.json`, and `valkey.json`
+next to it show the exporters of the host, PostgreSQL (with the slowest statements of `pg_stat_statements`), and Valkey.
 
 ### Google Cloud (Cloud Run)
 
@@ -132,6 +137,19 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | TLS | [`MyTLSCertificateExpiring`](#mytlscertificateexpiring) | `my_tls_certificate_expiry_seconds` | under 7 days in any process for 15 min | page | Renewals failing for weeks, a process that does not load the renewed certificate, certificate files that nothing renews |
 | TLS | [`MyTLSOrdersFailing`](#mytlsordersfailing) | `my_tls_order_consecutive_failures` | 3 or more for 5 min | ticket | DNS no longer points at the server, ports 80 and 443 blocked, the certificate authority's rate limits or an outage |
 | Cost | [`MyBillingImportFailing`](#mybillingimportfailing) | `my_billing_import_failing` | 1 for 6 h | ticket | Missing permissions, the billing export not set up, the request cap reached, the provider unavailable |
+| Host | [`MyHostExporterDown`](#myhostexporterdown) | `up{job="node"}` | 0 for 5 min | ticket | The node exporter stopped; the host alerts below see nothing |
+| Host | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | under 10% for 15 min | page | Growth of the database, the media, the logs, or the backups of upgrades |
+| Host | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | `predict_linear` of `node_filesystem_avail_bytes` over 6 h | full within 24 h, under 40% free, for 1 h | ticket | Same; a burst of remote media, a log that floods |
+| Host | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | under 10% for 15 min | ticket | A host too small for its services, a leak, Valkey without `maxmemory` |
+| Host | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 for 15 min | ticket | A service that crashed and stopped restarting, a timer whose job fails |
+| PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`, `pg_up` | 0 for 5 min | ticket | The exporter stopped, PostgreSQL is down, the exporter's role lost its access |
+| PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | over 80% for 15 min | ticket | Pools of many processes over `max_connections`, connections left open |
+| PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | over 5 in an hour | ticket | Transactions that take the same rows in different orders |
+| PostgreSQL | [`MyPostgresLongTransaction`](#mypostgreslongtransaction) | `pg_stat_activity_max_tx_duration` | over 1 h for 5 min | ticket | A session left idle in a transaction, a stuck query, a long manual operation |
+| Valkey | [`MyValkeyExporterDown`](#myvalkeyexporterdown) | `up{job="valkey"}`, `redis_up` | 0 for 5 min | ticket | The exporter stopped, Valkey is down, the exporter lost access to the socket |
+| Valkey | [`MyValkeyMemoryNearMax`](#myvalkeymemorynearmax) | `redis_memory_used_bytes` / `redis_memory_max_bytes` | over 90% for 15 min | ticket | `maxmemory` too small for the rate limits and caches of the traffic |
+| Valkey | [`MyValkeyEvicting`](#myvalkeyevicting) | `redis_evicted_keys_total` | any increase for 15 min | ticket | Same; Valkey drops keys to stay under `maxmemory` |
+| Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | any increase in 15 min | ticket | `maxclients` reached by too many processes or leaked connections |
 | Cost | Budget exceeded | – | – | – | Traffic, storage, or a misconfiguration costing more than planned ([below](#cost-and-budget)) |
 
 ## Where to look
@@ -574,6 +592,123 @@ Check:
 Fix:
 
 - Fix the cause, then run `my tls renew -host <host>`: it orders at once without waiting.
+
+### MyHostExporterDown
+
+Prometheus cannot scrape the node exporter, so the host alerts below cannot fire.
+
+**Check** `systemctl status prometheus-node-exporter` and its log (`journalctl -u prometheus-node-exporter`).
+
+**Fix** start it again (`sudo systemctl restart prometheus-node-exporter`), or run the playbook again.
+
+### MyHostDiskAlmostFull
+
+A filesystem of the host has less than 10% of its space free. When the disk is full, PostgreSQL or SQLite stops writing and
+the server fails.
+
+Check:
+
+- `sudo du -xh --max-depth=2 <mountpoint> | sort -h | tail`: what takes the space.
+- The database (`my_db_size_bytes`), the media under the data directory, the logs (`journalctl --disk-usage`), and the
+  archives that upgrades leave in the backup directory (`/var/backups/my` with the Ansible playbook).
+
+Fix:
+
+- Delete the old upgrade archives and dumps you no longer need, and vacuum the journal (`sudo journalctl --vacuum-size=500M`).
+- Shorten the retention of remote media ([MyRemoteMediaCacheOverLimit](#myremotemediacacheoverlimit)), or grow the disk.
+
+### MyHostDiskFillingUp
+
+At the rate of the last 6 hours, a filesystem is full within a day. Follow [MyHostDiskAlmostFull](#myhostdiskalmostfull) before it fires.
+
+### MyHostMemoryLow
+
+Less than 10% of the host's memory is available. Further down, the kernel kills a process, often the largest: PostgreSQL, Valkey, or the server.
+
+**Check** `top` or `ps aux --sort=-rss | head`: which process holds the memory, and whether it keeps growing while the load is flat.
+
+**Fix** give the host more memory, set Valkey's `maxmemory` ([MyValkeyMemoryNearMax](#myvalkeymemorynearmax)), or lower PostgreSQL's
+`shared_buffers` and `work_mem`. Report a server process that keeps growing.
+
+### MyHostSystemdUnitFailed
+
+A systemd unit is in the failed state: it crashed and stopped restarting, or a oneshot service, such as the job of a timer, failed.
+
+**Check** `systemctl --failed` and `journalctl -u <unit>`.
+
+**Fix** the cause in the log, then `sudo systemctl restart <unit>`, or `sudo systemctl reset-failed <unit>` for a unit you no longer need.
+
+### MyPostgresExporterDown
+
+Prometheus cannot scrape the PostgreSQL exporter, or the exporter cannot reach PostgreSQL (`pg_up` is 0). The PostgreSQL alerts below cannot
+fire meanwhile.
+
+Check:
+
+- `systemctl status postgresql postgres-exporter` and `journalctl -u postgres-exporter`: PostgreSQL down, or a connection refused.
+- When PostgreSQL is down, the server is not ready either ([MyNotReady](#mynotready)).
+
+Fix:
+
+- Start what stopped. If the log says the role `prometheus` cannot connect, run the playbook again, which creates it.
+
+### MyPostgresConnectionsHigh
+
+More than 80% of PostgreSQL's `max_connections` are in use. At the limit, new connections fail and the server's requests and jobs with them.
+
+**Check** `SELECT usename, application_name, state, count(*) FROM pg_stat_activity GROUP BY 1, 2, 3 ORDER BY 4 DESC;` as `postgres`:
+which processes hold the connections, and how many are idle.
+
+**Fix** lower `pool_max_conns` in `database_url` so that the processes together stay under the limit
+([MyDBPoolSaturated](#mydbpoolsaturated)), or raise `max_connections` and restart PostgreSQL.
+
+### MyPostgresDeadlocks
+
+PostgreSQL found more than 5 deadlocks in an hour. It cancels one transaction of each, so a request answers an error or a job runs again later.
+
+**Check** PostgreSQL's log (`/var/log/postgresql/` on Debian and Ubuntu): each deadlock lists the statements involved.
+
+**Fix** report the statements with the version of the server. Occasional deadlocks under load are retried and need no action.
+
+### MyPostgresLongTransaction
+
+A transaction has been open for more than an hour. It holds back autovacuum, so the tables bloat, and it may hold locks that others wait for.
+
+**Check** `SELECT pid, usename, application_name, state, now() - xact_start AS age, query FROM pg_stat_activity ORDER BY xact_start LIMIT 5;` as `postgres`.
+
+**Fix** end a session you do not need with `SELECT pg_terminate_backend(<pid>);`. A long `pg_dump` of an upgrade's backup ends by itself.
+Report a server query that stays open.
+
+### MyValkeyExporterDown
+
+Prometheus cannot scrape the Valkey exporter, or the exporter cannot reach Valkey (`redis_up` is 0). The Valkey alerts below cannot fire meanwhile.
+
+**Check** `systemctl status valkey-server prometheus-redis-exporter` and `journalctl -u prometheus-redis-exporter`. When Valkey is down, the server's
+KV operations fail too ([MyAdapterErrors](#myadaptererrors)).
+
+**Fix** start what stopped. If the exporter is refused the socket, run the playbook again, which adds the user `prometheus` to the group `valkey`.
+
+### MyValkeyMemoryNearMax
+
+Valkey uses more than 90% of its `maxmemory`. At the limit, it evicts keys or refuses writes, by its `maxmemory-policy`. This alert
+needs `maxmemory`, which Valkey leaves unset by default; without it, watch the host's memory ([MyHostMemoryLow](#myhostmemorylow)).
+
+**Check** the **Valkey** dashboard: whether the memory follows the traffic or keeps growing, and the number of keys.
+
+**Fix** raise `maxmemory` in `/etc/valkey/valkey.conf` within the host's memory, and restart Valkey.
+
+### MyValkeyEvicting
+
+Valkey removes keys to stay under `maxmemory`. The server keeps its rate limits and the memory of failed fetches there, so an evicted
+key forgets a limit or a failure early. Follow [MyValkeyMemoryNearMax](#myvalkeymemorynearmax).
+
+### MyValkeyRejectingConnections
+
+Valkey refused connections at `maxclients`, so the server's KV and stream operations failed.
+
+**Check** `sudo valkey-cli -s /run/valkey/valkey-server.sock info clients`, and how many processes of the server run.
+
+**Fix** raise `maxclients` in `/etc/valkey/valkey.conf` and restart Valkey, or find the process that leaks connections.
 
 ## Telling users about an incident
 

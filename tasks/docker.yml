@@ -34,10 +34,10 @@ tasks:
     cmds:
       - >-
         docker run --rm -v "$PWD/deploy/monitoring/prometheus:/rules:ro" -w /rules --entrypoint promtool {{.PROMETHEUS_IMAGE}}
-        check rules alerts.yml
+        check rules alerts.yml node-alerts.yml postgres-alerts.yml valkey-alerts.yml
       - >-
         docker run --rm -v "$PWD/deploy/monitoring/prometheus:/rules:ro" -w /rules --entrypoint promtool {{.PROMETHEUS_IMAGE}}
-        test rules alerts.test.yml
+        test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.yml valkey-alerts.test.yml
 
   build:
     desc: Build the server image my:VERSION for the local platform (GO_TAGS as in go:bin)
