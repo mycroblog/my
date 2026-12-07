@@ -161,6 +161,7 @@ type Listener interface {
 | --- | --- | --- |
 | `postgres` | pgmem（ADR-0015） | `scripts/task.sh go:test-postgres` の `postgres:18-alpine` |
 | `valkey` | miniredis（MIT、pure Go、`PUBLISH` / `SUBSCRIBE` と RESP3）。版は `go.mod` が固定する | testcontainers-go の `modules/valkey`（MIT）と `valkey/valkey:9.1.2-alpine` |
+| `nats` | nats-server（Apache-2.0、pure Go）をテストのプロセスの中で動かす。本物のサーバーなので遅い検査は置かない | なし |
 | `pubsub` | `cloud.google.com/go/pubsub/v2/pstest`（Go のプロセス内の偽サーバー、Apache-2.0） | Pub/Sub エミュレータ（`google-cloud-cli:<版>-emulators` を testcontainers-go の `modules/gcloud/pubsub` で起動。アカウント不要。エミュレータは期限切れと保持期間に対応しない） |
 | `sns` | アダプタが使う SNS / SQS の操作を狭いインターフェイスにし、testkit のメモリの偽物で確かめる | Floci 2.1.0（MIT、`floci/floci:2.1.0`。キューの `Policy`、`CreatedTimestamp`、SNS → SQS と `RawMessageDelivery`、削除済みキューの `QueueDoesNotExist` に対応）のコンテナ |
 
