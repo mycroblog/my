@@ -20,6 +20,13 @@ const also: Record<string, (page: Page) => Promise<void>> = {
     await expect.poll(async () => (await textLines(label)).join(" ")).toBe("A value");
     await expect.poll(() => linesOf(page.getByText(long))).toBeGreaterThan(1);
   },
+  "row-one-line": async (page) => {
+    // The text cut to one line gives way to the row's width, its clip making no scroll container to give way by: it
+    // stays on one line, narrower than its words, and the box beside it inside the row.
+    const text = page.getByText(long);
+    await expect.poll(() => linesOf(text)).toBe(1);
+    await expect.poll(() => text.evaluate((element) => element.scrollWidth > element.clientWidth)).toBe(true);
+  },
   "row-many-children": async (page) => {
     // The fifty wrap: the last stands on a line under the first.
     const at = await boxesAtRest({
@@ -43,7 +50,7 @@ const also: Record<string, (page: Page) => Promise<void>> = {
 // The stories, in groups that one page walks, a step per story and direction: a page of its own per story costs a
 // context and a cold load each.
 const groups = [
-  ["row-long-word", "row-bare-long-word", "row-large-text", "row-inline-long-word"],
+  ["row-long-word", "row-bare-long-word", "row-large-text", "row-inline-long-word", "row-one-line"],
   ["row-words", "row-many-children", "row-many-children-scrolling"],
   ["column-long-word", "stack-of-blocks", "stack-many-children", "stack-large-text"],
   ["grid-long-word", "grid-many-children", "layers-long-word", "pin-long-word"],

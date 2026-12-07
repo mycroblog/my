@@ -578,7 +578,9 @@ function part(layoutClassName: string, props: PartProps, style?: Record<string, 
   if (props.clip) c += ` ${CLIP[props.clip === true ? "both" : props.clip]}`;
   if (props.clip === "marks" && !props.lines) c += ` ${MARKS_PADDED}`;
   if (props.scroll) c += ` ${SCROLL[props.scroll]}`;
-  if (props.lines) c += ` ${LINES[props.lines]}`;
+  // A text that ends in an ellipsis may be narrower than its words, the clip that cuts its marks included: that clip
+  // makes no scroll container, so a child of a row would otherwise keep the width of its whole line.
+  if (props.lines) c += ` ${LINES[props.lines]} min-w-0`;
   if (props.line) c += " h-[1lh]";
   if (props.bleedStart) c += ` ${BLEED_START[props.bleedStart]}`;
   if (props.bleedEnd) c += ` ${BLEED_END[props.bleedEnd]}`;
