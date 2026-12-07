@@ -25,13 +25,14 @@ lee todo el que puede ver el evento. Cuando el evento tiene un aforo y está com
 «Añadir al calendario (.ics)» guarda el evento como un archivo para importarlo en tu aplicación de calendario. Solo incluye los lugares que puedes
 ver.
 
-<!-- source: choosing-a-date-together 2712560194b1 -->
+<!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Elegir una fecha entre todos
 
 Un evento cuya fecha aún no está fijada tiene una «Encuesta de fecha»: una tabla con las fechas candidatas, una por fila, con el número de
 personas que «Pueden ir», que han respondido «Quizá» y que «No pueden ir». Elige tu respuesta en cada fila en «Tu respuesta»; se guarda al
 instante y puedes cambiarla hasta que se fije la fecha. Tu nombre y tus respuestas se muestran a todos los que pueden ver el evento, y
-«Quién respondió» las enumera para cada fecha. Puedes responder «Asistiré» en «Tu respuesta» para el evento una vez fijada su fecha.
+«Quién respondió» las enumera para cada fecha. Cuando se fija una fecha, tu respuesta a ella pasa a ser tu respuesta para el evento («Pueden
+ir» se convierte en «Asistiré», «Quizá» sigue siendo «Quizá»), que puedes cambiar en «Tu respuesta».
 
 El organizador y los coorganizadores añaden una fecha en «Añadir una fecha candidata», «Retirar» una (una encuesta conserva al menos
 una) y eligen «Fijar esta fecha» para fijar la fecha del evento. Entonces la encuesta deja de aceptar respuestas, y se notifica a las personas que
@@ -50,7 +51,7 @@ no pudo abrirse, la página explica el motivo.
 Los enlaces a mapas, a reuniones en línea y los enlaces de una descripción se abren en una pestaña nueva e indican el sitio al que llevan: salen
 de este servidor, que nunca los comprueba.
 
-<!-- source: organizing-an-event d9897f628eb5 -->
+<!-- source: organizing-an-event fd37c0f15077 -->
 ## Organizar un evento
 
 Elige «Nuevo evento» en la lista de eventos. El editor pide:
@@ -60,7 +61,8 @@ Elige «Nuevo evento» en la lista de eventos. El editor pide:
   la tuya. Un evento dura como máximo 7 días y empieza dentro de un año. Para que las personas elijan la fecha, elige «Pedir a las personas que
   respondan a fechas candidatas» e introduce hasta 20 candidatas, cada una con su inicio y su fin.
 - **Lugares**: «Encuentro presencial» (un nombre, una dirección y un enlace de mapa opcional) y «Enlace en línea» (un nombre y una URL),
-  y **Quién ve el lugar y el enlace**: «Solo los asistentes que apruebes» o «Todos los que ven el evento». Cuando
+  y **Quién ve el lugar y el enlace**: «Solo los asistentes que apruebes» (donde «Aprobar a todos los que respondan que asistirán o quizá» los aprueba a medida que
+  responden) o «Todos los que ven el evento». Cuando
   el chat de voz está activado y puedes iniciar salas, «Sala de chat de voz» abre una sala para el evento al comenzar este, con **Quién puede
   hablar sin pedirlo**.
 - **Quién ve el evento**: todos en este servidor, los seguidores del organizador, las personas a las que sigue el organizador, los seguimientos
@@ -74,7 +76,7 @@ ve el evento y quién puede escribir en el tablón, nombra hasta tres «Coorgani
 que el evento muestra a continuación. Un evento cancelado sigue siendo legible, pero ya no acepta respuestas.
 
 Los moderadores del servidor también pueden cancelar un evento; su página lo indica entonces, con el motivo. Algunos servidores permiten que solo algunas
-personas creen eventos: cuando no puedes, al intentar crear uno aparece «No puedes crear eventos en este servidor.».
+personas creen eventos: cuando no puedes, al intentar crear uno aparece «No puedes crear eventos en este servidor».
 
 Si respondiste «Asistiré» o «Quizá», recibes recordatorios un día y una hora antes de que empiece el evento. «Recordatorios de eventos» en
 la configuración los cambia: hasta tres, cada uno de 5 minutos a 7 días antes del comienzo, o «Ninguno»; «Restablecer los valores

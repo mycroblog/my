@@ -25,13 +25,12 @@ Cuando alguien te sigue, te menciona o reacciona a tus publicaciones, aparece aq
 
 Elegir una notificación abre aquello de lo que trata.
 
-<!-- source: reading-and-filtering 5cc002476d89 -->
+<!-- source: reading-and-filtering 17f6b577d34b -->
 ## Leer y filtrar
 
-«Todas» enumera todo, lo más reciente primero; «Menciones» enumera menciones, citas y las publicaciones nuevas que pediste. Una notificación
-pasa a leída cuando la pulsas o actúas sobre ella, o cuando sale de la vista por arriba; «Marcar todas como leídas» las lee todas.
-Lo que lees sigue leído en todas las pestañas, en todos los dispositivos y después de recargar, aunque queden notificaciones más antiguas
-sin leer. Las notificaciones nuevas se unen a la lista mientras la página está abierta.
+«Todas» enumera todo, lo más reciente primero; «Menciones» enumera menciones, citas y las publicaciones nuevas que pediste. Al abrir una pestaña
+se lee lo que enumera, y las notificaciones nuevas se leen al llegar mientras la página está a la vista; las que estaban sin leer conservan
+su marca hasta que te vas. Lo que lees sigue leído en todos los dispositivos.
 «Descartar notificación», en el menú de una notificación, la elimina. «Silenciar hilo», en el menú de una publicación, detiene las notificaciones de
 su hilo.
 
