@@ -112,6 +112,60 @@ func (fe *remoteFetchEnv) run(t *testing.T) int {
 	}
 }
 
+// remoteRetriesItsOwnFailedFetch checks that the memory of a failed fetch does not apply to the
+// retries of the job that failed: they fetch again, and a success forgets the failure, while a
+// fetch outside that job is spared in the meantime.
+func remoteRetriesItsOwnFailedFetch(t *testing.T, e *remoteStatusEnv) {
+	fe := newRemoteFetchEnv(t, e)
+	const bob = "https://third.example/users/bob"
+	flaky := bob + "/notes/flaky"
+	fe.net.set(flaky, remoteResponse{status: http.StatusServiceUnavailable})
+	fetch := func(ctx context.Context) error {
+		_, err := fe.remoteActors.Fetch(ctx, flaky)
+		return err
+	}
+	reg := &queue.JobHandlerRegistry{}
+	reg.Register("testkit.fetch", func(ctx context.Context, _ queue.Job) queue.Result {
+		if err := fetch(ctx); err != nil {
+			return queue.Retry(time.Minute, err)
+		}
+		return queue.Done()
+	})
+	src := &oneJobSource{job: queue.Job{ID: testkit.NamedID("fetch job"), Type: "testkit.fetch", RunAt: e.Clock.Now()}}
+	runner := queue.NewPullRunner(src, reg, queue.RunnerOptions{Clock: e.Clock})
+	run := func() {
+		t.Helper()
+		if ran, err := runner.RunOnce(t.Context()); err != nil || !ran {
+			t.Fatalf("RunOnce = %v, %v", ran, err)
+		}
+	}
+
+	run()
+	if fe.requests(flaky) != 1 || src.completed {
+		t.Fatalf("first run: requests = %d, completed = %t; want one failed request", fe.requests(flaky), src.completed)
+	}
+	// Outside the job, the failure is remembered: nothing is sent.
+	if err := fetch(t.Context()); !errors.Is(err, appfederation.ErrFetchFailed) || fe.requests(flaky) != 1 {
+		t.Fatalf("fetch outside the job = %v, requests = %d; want the remembered failure", err, fe.requests(flaky))
+	}
+	// The retry of the job fetches again, within FetchFailureTTL.
+	e.Clock.Advance(time.Minute)
+	run()
+	if fe.requests(flaky) != 2 || src.completed {
+		t.Fatalf("retry: requests = %d, completed = %t; want a second failed request", fe.requests(flaky), src.completed)
+	}
+	fe.serve(t, flaky, remoteNote(flaky, bob, remoteNow.Add(-time.Hour), nil))
+	e.Clock.Advance(time.Minute)
+	run()
+	if fe.requests(flaky) != 3 || !src.completed {
+		t.Fatalf("retry after the server answers: requests = %d, completed = %t; want the job done", fe.requests(flaky), src.completed)
+	}
+	// Its success forgot the failure: a fetch outside the job is sent.
+	if err := fetch(t.Context()); err != nil || fe.requests(flaky) != 4 {
+		t.Fatalf("fetch after the job succeeded = %v, requests = %d; want a new request", err, fe.requests(flaky))
+	}
+}
+
 // serve answers GET uri with doc as ActivityStreams.
 func (fe *remoteFetchEnv) serve(t *testing.T, uri string, doc map[string]any) {
 	t.Helper()

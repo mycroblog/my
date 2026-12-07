@@ -41,6 +41,9 @@ type QueueHarness struct {
 	// Attempts, when set, is an AttemptLog that the contract's runners record into, and the
 	// contract checks the records (ADR-0004 §5).
 	Attempts queue.AttemptLog
+	// Canceler, when set, is the adapter's JobCanceler, and the contract checks the cancel of
+	// pending jobs. It needs Inspector.
+	Canceler queue.JobCanceler
 }
 
 // QueueFactory returns a harness on new, empty storage whose adapter reads time from clock.
@@ -67,10 +70,12 @@ func FixedRandom(v float64) func() float64 { return func() float64 { return v } 
 // deleted, the oldest first in bounded batches, once they failed before a given time; a job whose worker stopped
 // is claimed again once its lease expires (at-least-once), and the stale worker's result is
 // dropped; concurrent workers run each job once; jobs of one ordering key run one at a time,
-// in enqueue order, even across retries, delays, and concurrent workers; a job keeps its TraceParent
+// in enqueue order, even across retries, delays, and concurrent workers, until a retry leaves its
+// key (queue.Result.Unordered) and runs on without it; a job keeps its TraceParent
 // (ADR-0055 §14) through runs, retries, the dead jobs, and a requeue; and, where the harness enables them,
 // transactional enqueue, survival of a restart, and the re-enqueue chain beyond a delay limit, and
-// the listing of the jobs and the records of the attempts for the queue dashboard.
+// the listing of the jobs, whose oldest ready job leaves out those their key holds back, the
+// records of the attempts for the queue dashboard, and the cancel of pending jobs.
 func QueueContract(t *testing.T, newHarness QueueFactory) {
 	t.Helper()
 	cases := []struct {
@@ -96,6 +101,9 @@ func QueueContract(t *testing.T, newHarness QueueFactory) {
 		{"LeasesOneJobPerOrderingKeyAtATime", queueLeasesOnePerOrderingKey},
 		{"KeepsEnqueueOrderWithinAnOrderingKey", queueKeepsOrderWithinKey},
 		{"SerializesOrderingKeysUnderConcurrentWorkers", queueSerializesKeysUnderConcurrency},
+		{"LeavesTheOrderingKeyOnAnUnorderedRetry", queueLeavesTheKeyOnAnUnorderedRetry},
+		{"CancelsPendingJobs", queueCancelsPendingJobs},
+		{"SummarizesOnlyTheJobsReadyToRun", queueSummarizesOnlyReadyJobs},
 		{"EnqueuesAtomicallyWithTheTransaction", queueTransactionalEnqueue},
 		{"KeepsTheTraceParent", queueKeepsTraceParent},
 		{"KeepsJobsAcrossARestart", queueSurvivesRestart},

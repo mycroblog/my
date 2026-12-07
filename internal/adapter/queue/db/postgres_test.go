@@ -38,7 +38,7 @@ func postgresHarness(t *testing.T, clock *testkit.Clock, dsn string) queuetest.Q
 	t.Cleanup(d.Close)
 	opts := queuedb.Options{Clock: clock, IDs: testkit.NewIDGenerator(clock)}
 	q := queuedb.NewPostgres(d, opts)
-	h := queuetest.QueueHarness{Queue: q, Source: q, DeadJobs: q, UnitOfWork: d, Outbox: q, Inspector: q, Attempts: q}
+	h := queuetest.QueueHarness{Queue: q, Source: q, DeadJobs: q, UnitOfWork: d, Outbox: q, Inspector: q, Attempts: q, Canceler: q}
 	h.Restart = func(t *testing.T) queuetest.QueueHarness {
 		d.Close()
 		return postgresHarness(t, clock, dsn)

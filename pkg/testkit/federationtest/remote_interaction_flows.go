@@ -15,6 +15,7 @@ import (
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
 	appfederation "github.com/mycroblog/my/internal/app/federation"
+	"github.com/mycroblog/my/internal/app/kernel"
 	appnotification "github.com/mycroblog/my/internal/app/notification"
 	"github.com/mycroblog/my/internal/app/queue"
 	apptimeline "github.com/mycroblog/my/internal/app/timeline"
@@ -32,6 +33,9 @@ type RemoteInteractionHarness struct {
 	RemoteStatusHarness
 	Interactions appcontent.InteractionRepository
 	Federation   appfederation.Repository
+	// NewQueue, when set, returns a job queue on the same database that reads time from clock and
+	// makes IDs with ids; the cases that run the inbox's jobs through a queue skip without it.
+	NewQueue func(clock kernel.Clock, ids kernel.IDGenerator) InboxQueue
 }
 
 // RemoteInteractionFactory returns a harness on a new, empty database whose UnitOfWork uses opts.
@@ -65,8 +69,11 @@ type RemoteInteractionFactory func(t *testing.T, opts uow.Options) RemoteInterac
 // ReplyRequests and AnnounceRequests of local posts are answered at once or by their author, a
 // reply without a request waits for the author's answer, which releases it into the thread, and
 // a local reply or boost of a remote post that needs an approval goes out as a request, held for
-// its author alone until the verified Accept releases it with its authorization. The actors and
-// the fetches are in-memory stand-ins.
+// its author alone until the verified Accept releases it with its authorization; and an activity
+// that waits for a third server that does not answer is retried outside its actor's ordering key,
+// through a real queue where the harness has one, without holding back the actor's later
+// activities, while a failure of the actor's own server keeps the key. The actors and the
+// fetches are in-memory stand-ins.
 func RemoteInteractionFlows(t *testing.T, newHarness RemoteInteractionFactory) {
 	t.Helper()
 	cases := []struct {
@@ -95,6 +102,8 @@ func RemoteInteractionFlows(t *testing.T, newHarness RemoteInteractionFactory) {
 		{"TakesTheRejectionsOfLocalRequests", remoteTakesRejectionsOfLocalRequests},
 		{"VerifiesTheApprovalsOfThirdParties", remoteVerifiesThirdPartyApprovals},
 		{"WithdrawsRequests", remoteWithdrawsRequests},
+		{"RetriesActivitiesThatWaitForAThirdServerApart", remoteRetriesThirdServersApart},
+		{"KeepsTheOrderingKeyWhenTheActorsServerFails", remoteKeepsTheKeyForTheActorsServer},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { tc.run(t, newRemoteInteractionEnv(t, newHarness)) })

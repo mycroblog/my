@@ -12,6 +12,8 @@ import (
 	sqliteidentity "github.com/mycroblog/my/internal/adapter/db/sqlite/identity"
 	sqlitenotification "github.com/mycroblog/my/internal/adapter/db/sqlite/notification"
 	sqlitetimeline "github.com/mycroblog/my/internal/adapter/db/sqlite/timeline"
+	queuedb "github.com/mycroblog/my/internal/adapter/queue/db"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/flowtest"
 	"github.com/mycroblog/my/pkg/testkit/federationtest"
@@ -36,6 +38,9 @@ func TestRemoteInteractionFlows(t *testing.T) {
 			},
 			Interactions: sqlitecontent.NewInteractionRepository(db),
 			Federation:   feds,
+			NewQueue: func(clock kernel.Clock, ids kernel.IDGenerator) federationtest.InboxQueue {
+				return queuedb.NewSQLite(db, queuedb.Options{Clock: clock, IDs: ids})
+			},
 		}
 	})
 }

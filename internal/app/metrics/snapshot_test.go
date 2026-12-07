@@ -148,6 +148,7 @@ func (d *database) Backlog(_ context.Context, now time.Time) (queue.Backlog, err
 	d.backlogs.Add(1)
 	return queue.Backlog{
 		Ready:         map[string]int64{"federation.deliver": 4, "media.process": 1, "retired.type": 2},
+		Blocked:       map[string]int64{"federation.inbox": 22, "retired.type": 1},
 		OldestReadyAt: now.Add(-90 * time.Second),
 		OldestReadyByType: map[string]time.Time{
 			"federation.deliver": now.Add(-90 * time.Second),
@@ -261,6 +262,8 @@ var want = map[string]float64{
 	"my.queue.ready{my.job.type=federation.deliver}":            4,
 	"my.queue.ready{my.job.type=media.process}":                 1,
 	"my.queue.ready{my.job.type=other}":                         2,
+	"my.queue.blocked{my.job.type=federation.inbox}":            22,
+	"my.queue.blocked{my.job.type=other}":                       1,
 	"my.queue.oldest_ready_age{my.job.type=federation.deliver}": 90,
 	"my.queue.oldest_ready_age{my.job.type=media.process}":      10,
 	"my.queue.oldest_ready_age{my.job.type=other}":              20,
@@ -425,10 +428,12 @@ func TestTheJobLogsTheSnapshot(t *testing.T) {
 		t.Fatalf("log %q: %v", logs.String(), err)
 	}
 	ready, _ := line["my.queue.ready"].(map[string]any)
+	blocked, _ := line["my.queue.blocked"].(map[string]any)
 	stored, _ := line["my.media.stored_bytes"].(map[string]any)
 	instances, _ := line["my.federation.instances"].(map[string]any)
 	failing, _ := line["my.billing.import.failing"].(map[string]any)
 	if line["msg"] != "metrics snapshot" || ready["federation.deliver"] != 4.0 || ready["other"] != 2.0 ||
+		blocked["federation.inbox"] != 22.0 || blocked["other"] != 1.0 ||
 		line["my.queue.dead"] != 3.0 || line["my.instance.users"] != 10.0 || stored["remote_cache"] != 400.0 ||
 		line["my.db.size"] != 50000.0 || instances["unavailable"] != 2.0 || failing["aws"] != true {
 		t.Errorf("log line = %v", line)
