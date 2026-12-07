@@ -88,13 +88,29 @@ const unclipInside = (article: Locator, unclip: boolean): Promise<void> =>
     }
   }, unclip);
 
-/** Whether the page paints the same with every clip inside `article` taken away. */
+/**
+ * Hides the boxes inside `article` that clip with `overflow: hidden` (its avatar, its icons, its handle), or shows
+ * them again. The test never unclips them, and Chromium paints the avatar's rounded edge again, a few pixels off by a
+ * shade, once an unclipped name's paint reaches over it under load: they are left out of both screenshots.
+ */
+const hideHidden = (article: Locator, hide: boolean): Promise<void> =>
+  article.evaluate((element, hidden) => {
+    for (const el of [element, ...element.querySelectorAll("*")]) {
+      if (!(el instanceof HTMLElement || el instanceof SVGElement)) continue;
+      const style = getComputedStyle(el);
+      if (style.overflowX === "hidden" || style.overflowY === "hidden") el.style.visibility = hidden ? "hidden" : "";
+    }
+  }, hide);
+
+/** Whether the page paints the same with every clip inside `article` taken away, but for what clips by hiding. */
 async function paintsTheSameUnclipped(page: Page, article: Locator, viewport: Size): Promise<boolean> {
   const whole = { x: 0, y: 0, ...viewport };
+  await hideHidden(article, true);
   const clipped = await shoot(page, whole);
   await unclipInside(article, true);
   const unclipped = await shoot(page, whole);
   await unclipInside(article, false);
+  await hideHidden(article, false);
   return clipped.equals(unclipped);
 }
 
