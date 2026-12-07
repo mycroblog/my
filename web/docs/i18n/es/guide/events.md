@@ -61,7 +61,7 @@ Elige «Nuevo evento» en la lista de eventos. El editor pide:
   la tuya. Un evento dura como máximo 7 días y empieza dentro de un año. Para que las personas elijan la fecha, elige «Pedir a las personas que
   respondan a fechas candidatas» e introduce hasta 20 candidatas, cada una con su inicio y su fin.
 - **Lugares**: «Encuentro presencial» (un nombre, una dirección y un enlace de mapa opcional) y «Enlace en línea» (un nombre y una URL),
-  y **Quién ve el lugar y el enlace**: «Solo los asistentes que apruebes» (donde «Aprobar a todos los que respondan que asistirán o quizá» los aprueba a medida que
+  y **Quién ve el lugar y el enlace**: «Solo los asistentes que apruebes» (donde «Aprobar a todas las personas que respondan “Asistiré” o “Quizá”» los aprueba a medida que
   responden) o «Todos los que ven el evento». Cuando
   el chat de voz está activado y puedes iniciar salas, «Sala de chat de voz» abre una sala para el evento al comenzar este, con **Quién puede
   hablar sin pedirlo**.
