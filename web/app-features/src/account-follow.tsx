@@ -6,7 +6,7 @@
 // the page as a post's actions tell theirs (usePostNotice).
 
 import { AccountFollow } from "@my/app-components";
-import { useChangeRelationship, useRelationship, type Account } from "@my/app-data";
+import { useChangeRelationship, useListedRelationship, type Account } from "@my/app-data";
 import { useLocale } from "@my/design-system";
 import { stringsIn } from "./locale";
 import { usePostNotice } from "./post-actions";
@@ -14,7 +14,7 @@ import { usePostNotice } from "./post-actions";
 /** The follow of the row of `account`. */
 export function FollowOf({ account }: { account: Account }) {
   const { t } = stringsIn(useLocale().locale);
-  const relationship = useRelationship(account.id);
+  const relationship = useListedRelationship(account.id);
   const change = useChangeRelationship();
   const failed = usePostNotice();
   const follow = (): Promise<void> =>

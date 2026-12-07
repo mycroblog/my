@@ -35,7 +35,7 @@ export type AppData = {
 /**
  * Connects the mykit client of one server to a cache. The cache is new unless one is given; a change of the viewer
  * starts a new one (ADR-0028 §7). With the `watch` that the client's requests go through, what failed while the server
- * did not answer is read again once it does.
+ * did not answer, and the instance, are read again once it does.
  */
 export function createAppData(api: Api, queryClient: QueryClient = createQueryClient(), watch?: ServerWatch): AppData {
   // Data whose session ended asks nothing more of the server (`closeData`): a request refused here is never sent.
@@ -49,7 +49,14 @@ export function createAppData(api: Api, queryClient: QueryClient = createQueryCl
     let answering = answers(watch);
     watch.subscribe(() => {
       const now = answers(watch);
-      if (now && !answering) void queryClient.refetchQueries({ predicate: (query) => query.state.status === "error" });
+      if (now && !answering) {
+        void queryClient.refetchQueries({ predicate: (query) => query.state.status === "error" });
+        // A server back from a maintenance or an outage may run another version or settings: the instance, which no
+        // time makes stale (ADR-0028 §7), is read again.
+        void queryClient.invalidateQueries({
+          predicate: ({ queryKey }) => queryKey[0] === "get" && queryKey[1] === "/instance",
+        });
+      }
       answering = now;
     });
   }

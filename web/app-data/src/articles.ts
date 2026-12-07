@@ -8,6 +8,7 @@ import type { components } from "@mycroblog/mykit";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
 import { cachePostedStatus } from "./compose";
+import { instanceQuery } from "./instance";
 import { useAppData } from "./provider";
 import { changeStatus } from "./shadow";
 import type { Status } from "./statuses";
@@ -39,9 +40,9 @@ export const articleFieldLimits = { title: 200, summary: 500, tags: 10 } as cons
  * session (`enabled` false).
  */
 export function useArticleAuthoring(enabled = true): boolean | undefined {
-  const { queries } = useAppData();
-  const instance = useQuery({ ...queries.queryOptions("get", "/instance"), enabled }).data;
-  const viewer = useQuery({ ...queries.queryOptions("get", "/accounts/verify_credentials"), enabled }).data;
+  const data = useAppData();
+  const instance = useQuery({ ...instanceQuery(data), enabled }).data;
+  const viewer = useQuery({ ...data.queries.queryOptions("get", "/accounts/verify_credentials"), enabled }).data;
   if (!enabled || instance === undefined) return undefined;
   if (instance.article_authoring !== "permission") return true;
   return viewer === undefined ? undefined : viewer.permissions.includes("create_articles");
@@ -49,8 +50,7 @@ export function useArticleAuthoring(enabled = true): boolean | undefined {
 
 /** The limits of an article's body on this server, its defaults until read. */
 export function useArticleLimits(): ArticleLimits {
-  const { queries } = useAppData();
-  return useQuery(queries.queryOptions("get", "/instance")).data?.limits.articles ?? defaultArticleLimits;
+  return useQuery(instanceQuery(useAppData())).data?.limits.articles ?? defaultArticleLimits;
 }
 
 /** Renders a body (and its summary) as publishing it would, storing nothing. */
