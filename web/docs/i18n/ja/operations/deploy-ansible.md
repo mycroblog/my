@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
 
-<!-- source: variables 42bd35247f49 -->
+<!-- source: variables 37acb2fa2f22 -->
 ## 変数
 
 `my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
@@ -67,6 +67,10 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_prometheus` | `false` | `true` で Prometheus をアラートのルールとともにインストールします（[監視](#monitoring)） |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` でホスト、PostgreSQL、Valkey のエクスポーターを、そのアラートのルールとダッシュボードとともにインストールします。いずれも `my_prometheus` が必要で、あとの 2 つは `my_postgres` または `my_valkey` も必要です（[監視](#monitoring)） |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` とそのチェックサム | PostgreSQL エクスポーターのリリースと、`amd64` と `arm64` のアーカイブの SHA-256 |
+| `my_alertmanager` | `false` | `true` で Alertmanager をインストールし、重大度ごとにアラートを送ります。`my_prometheus` が必要です（[監視](#monitoring)） |
+| `my_alertmanager_receivers` | `[]` | 受信先ごとに `{type: email, to: [...]}` または `{type: slack, discord or webhook, url: ...}`。`severities` を添えられ、既定は `[page, ticket]` です。URL は Ansible Vault に入れてください |
+| `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | なし、`true` | `email` の受信先のとき: SMTP サーバー（`host:port`）、送信者、サーバーが求める場合の認証情報、STARTTLS を必須にするか。パスワードは Ansible Vault に入れてください |
+| `my_alertmanager_config` | なし | 自分で書いた Alertmanager の設定の YAML。ロールのものの代わりに書き込まれます |
 | `my_otlp` | `false` | `true` で OpenTelemetry Collector をインストールし、トレースをそこに送ります（[監視](#monitoring)） |
 | `my_otlp_endpoint`, `my_otlp_headers` | なし | Collector が OTLP/HTTP でトレースを転送する先と、そのリクエストのヘッダー。ヘッダーは Ansible Vault に入れてください |
 | `my_grafana` | `false` | `true` で Grafana をダッシュボードとともに、`my_otlp` もあれば Tempo もインストールします。`my_prometheus` が必要です（[監視](#monitoring)） |
@@ -157,18 +161,21 @@ my_config:
 
 80 と 443 のほかに、UDP 7882 と TCP 7881 をインターネットに開いてください（`voice_sfu_udp_port` と `voice_sfu_tcp_port`）。実行は最後にこれらのポートを表示します。ホストが NAT の内側にあるときや、デフォルトルートが公開アドレスでないときは、`my_sfu_public_ip` を設定してください。アップグレードは 3 つのサービスすべてをメンテナンスモードにし、それぞれに停止までの 35 秒を与えます。これでメディアノードがルームを退避させる時間がまかなえます（[デプロイのためにノードを退避させる](voice.md#drain-a-node-for-a-deploy)）。`my_sfu` を再び off にすると、`my-worker` と `my-sfu` を止めて取り除きます。
 
-<!-- source: monitoring 049a7eb46c7c -->
+<!-- source: monitoring 3ea8f30b2f48 -->
 ## 監視
 
 それぞれが独立したオプションで、どれもループバックだけで待ち受けます。
 
-- **`my_prometheus: true`** は、Prometheus をディストリビューションから `127.0.0.1:9090` にインストールし、`metrics_exporter = prometheus` を設定して、`my` の各サービスをジョブ `my` としてスクレイプします。アラートのルールは、リリースのタグの [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) です（[アラート](alerts.md)）。発火しているアラートは Prometheus と Grafana に表示されます。アラートを人に届けるには、自分で Alertmanager を動かし、`- targets: ["127.0.0.1:9093"]` のように `/etc/prometheus/alertmanagers.d/*.yml` のファイルに書いてください。Prometheus は再起動しなくても、このファイルを自分で読み直します。
+- **`my_prometheus: true`** は、Prometheus をディストリビューションから `127.0.0.1:9090` にインストールし、`metrics_exporter = prometheus` を設定して、`my` の各サービスをジョブ `my` としてスクレイプします。アラートのルールは、リリースのタグの [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) です（[アラート](alerts.md)）。発火しているアラートは Prometheus と Grafana に表示されます。`my_alertmanager` は、アラートを人に届けます。代わりに自分の Alertmanager を使うには、`- targets: ["alertmanager.internal:9093"]` のように `/etc/prometheus/alertmanagers.d/*.yml` のファイルに書いてください。Prometheus は再起動しなくても、このファイルを自分で読み直します。
   Prometheus は、自分で用意したスクレイプ設定を `/etc/prometheus/scrape.d/*.yml` から、ルールファイルを `/etc/prometheus/rules.d/*.yml` から読み込みます。ロールはこれらに手を触れません。Prometheus が受け付けないファイルがあると、実行は失敗します。Prometheus がこれらを読むのは再起動したとき（`sudo systemctl restart prometheus`）です。
 - **`my_node_exporter`、`my_postgres_exporter`、`my_valkey_exporter: true`** は、ホストのエクスポーターを `127.0.0.1:9100` に、`my_postgres` の PostgreSQL のエクスポーターを `127.0.0.1:9187` に、`my_valkey` の Valkey のエクスポーターを `127.0.0.1:9121` にインストールします。Prometheus はそれぞれを、`node`、`postgres`、`valkey` という自分のジョブとしてスクレイプし、そのアラートのルールを使います（[アラート](alerts.md#the-alerts)）。`scrape.d` にある自分のスクレイプ設定が同じジョブ名を使うと、実行は失敗します。node エクスポーターと Redis エクスポーターはディストリビューションから、PostgreSQL エクスポーターはリリースのバイナリから入れます。PostgreSQL エクスポーターは `pg_monitor` のメンバーであるロール `prometheus` で接続し、`pg_stat_statements` を読みます。これは、実行が `shared_preload_libraries` に読み込ませ（そのとき PostgreSQL を 1 回再起動します）、データベースに作成します。
+- **`my_alertmanager: true`** は、Alertmanager をディストリビューションから `127.0.0.1:9093` に、クラスターのポートなしでインストールし、`/etc/prometheus/alertmanagers.d/my.yml` に書きます。各アラートは、その重大度を受け付ける `my_alertmanager_receivers` の受信先に送られます。`page` はすぐに、その後 1 時間ごとに、`ticket` はまとめて、その後 1 日ごとに送ります（[重大度](alerts.md#prometheus-and-alertmanager)）。受信先は、`to` のアドレスへの `email`（`my_alertmanager_smtp_*` 経由）か、`url` への POST です。Slack または Mattermost の Incoming Webhook（`slack`）、Discord のもの（`discord`）、Alertmanager の JSON（`webhook`）が使えます。URL とパスワードは Ansible Vault に入れてください。ほかの受信先やルートが必要なら、自分の設定を `my_alertmanager_config` に入れてください。実行は `amtool check-config` でこれを検査し、ロールのものの代わりに書き込みます（`my_alertmanager_config: "{{ lookup('file', 'alertmanager.yml') }}"` など）。
 - **`my_otlp: true`** は、OpenTelemetry Collector を `127.0.0.1:4318` にインストールし、`traces_exporter = otlp` を設定します（[トレース](running.md#traces)）。`my_otlp_endpoint` があると、Collector はトレースをその OTLP/HTTP のエンドポイント（トレースのサービスなど）に `my_otlp_headers` 付きで転送します。より多くを残すには、`my_config` の `traces_sample_ratio` を上げてください。
 - **`my_grafana: true`** は、[Grafana の apt リポジトリ](https://grafana.com/docs/grafana/latest/setup-grafana/installation/debian/)から Grafana を `127.0.0.1:3000` にインストールし、Prometheus をデータソースに、[`deploy/monitoring/grafana/my.json`](../../deploy/monitoring/grafana/my.json) と各エクスポーターのものをダッシュボードにします。`my_otlp` もあれば、トレースを `my_tempo_retention` のあいだ保持する Tempo も、Grafana のトレースのデータソースとしてインストールします。サインアップと匿名のアクセスは無効です。`my_grafana_admin_password` は Grafana の最初の起動時に `admin` のパスワードになり、あとから変えるには `sudo grafana cli admin reset-admin-password` が必要です。
 
 Grafana には SSH トンネル `ssh -L 3000:127.0.0.1:3000 social.example` を通じて、`http://localhost:3000` で接続してください。`my_caddy` と `my_grafana_path: /grafana` があると、代わりに Caddy が `https://social.example/grafana/` で提供します。このとき Grafana を守るのはそのサインインだけです。
+
+Alertmanager にはサインインがないため、ループバックにとどまり、Caddy は決してこれを提供しません。メンテナンス中にアラートをサイレンスするための UI には、SSH トンネル `ssh -L 9093:127.0.0.1:9093 social.example` を通じて、`http://localhost:9093` で接続してください。
 
 <!-- source: media-in-amazon-s3-or-google-cloud-storage 9dd7d9b69c1b -->
 ## Amazon S3 や Google Cloud Storage のメディア

@@ -18,7 +18,7 @@
 | Google Cloud（Cloud Run） | `metrics_exporter = none` | 稼働時間チェック、プラットフォームのメトリクス、ログベースの指標に対する Cloud Monitoring のアラートポリシー（[Cloud Run](#google-cloud-cloud-run) を参照） |
 | AWS（ECS） | `metrics_exporter = emf` | CloudWatch Logs が取り出したメトリクスに対する CloudWatch アラーム（[AWS ECS](#aws-ecs) を参照） |
 
-<!-- source: prometheus-and-alertmanager f28d8dc33fdc -->
+<!-- source: prometheus-and-alertmanager 3f4a8e325bc3 -->
 ### Prometheus と Alertmanager
 
 ルールは [`deploy/monitoring/prometheus/alerts.yml`](../../deploy/monitoring/prometheus/alerts.yml) にあります。このファイルを
@@ -39,7 +39,8 @@ scrape_configs:
 - すべてのプロセスをスクレイプしてください（`role = web` と `role = worker` のプロセスはそれぞれ自分のリスナーを持ちます）。キュー、メディア、データベースのサイズ、
   リモートのサーバー、利用料金の取り込み、スナップショットのゲージは、どのプロセスでもインスタンス全体の同じ値を持つため、ルールはその最大値を使います。
 - どのルールにも `severity` ラベルがあります。**`page`** は今すぐ人が必要なもの（利用者に影響が出ている、またはまもなく出る）、**`ticket`** は業務時間まで待てるものです。
-  Alertmanager でそれぞれを別の受信先に振り分けてください。各ルールの `runbook_url` は、下の対応するセクションを指しています。
+  Alertmanager でそれぞれを別の受信先に振り分けてください。Ansible の playbook の `my_alertmanager` がそうします
+  （[監視](deploy-ansible.md#monitoring)）。各ルールの `runbook_url` は、下の対応するセクションを指しています。
 - しきい値は小さなサーバー向けの出発点です。1 週間ほど値を観察し、しきい値と `for` の期間をあなたのトラフィックに合わせて調整してください。
   `MyRemoteMediaCacheOverLimit`、`MyMediaStorageLarge`、`MyDatabaseStorageLarge` には、あなた自身の上限に合わせて設定すべきサイズが入っています。
 - メンテナンスモードの間、サーバーはメトリクスを提供せず `503` を返すため、`MyTargetDown` と HTTP のアラートが発生します。
