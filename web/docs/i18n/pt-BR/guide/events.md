@@ -17,10 +17,10 @@ Abra um evento e escolha “Vou”, “Talvez” ou “Não vou” em “Sua res
 
 “Adicionar ao calendário (.ics)” salva o evento como um arquivo para importar no seu aplicativo de calendário. Ele inclui apenas os lugares que você pode ver.
 
-<!-- source: choosing-a-date-together 2712560194b1 -->
+<!-- source: choosing-a-date-together 9702b035d4d0 -->
 ## Escolher a data em conjunto
 
-Um evento cuja data ainda não foi definida tem uma “Enquete de data”: uma tabela com as datas candidatas, uma por linha, com quantas pessoas “Podem ir”, responderam “Talvez” e “Não podem ir”. Escolha sua resposta em cada linha em “Sua resposta”; ela é salva na hora, e você pode mudá-la até a data ser definida. Seu nome e suas respostas aparecem para todos que podem ver o evento, e “Quem respondeu” lista essas pessoas para cada data. Você pode responder “Vou” em “Sua resposta” para o evento depois que a data for definida.
+Um evento cuja data ainda não foi definida tem uma “Enquete de data”: uma tabela com as datas candidatas, uma por linha, com quantas pessoas “Podem ir”, responderam “Talvez” e “Não podem ir”. Escolha sua resposta em cada linha em “Sua resposta”; ela é salva na hora, e você pode mudá-la até a data ser definida. Seu nome e suas respostas aparecem para todos que podem ver o evento, e “Quem respondeu” lista essas pessoas para cada data. Quando uma data é definida, sua resposta a ela passa a ser sua resposta para o evento (“Podem ir” vira “Vou”, “Talvez” continua “Talvez”), que você pode mudar em “Sua resposta”.
 
 O organizador e os coorganizadores adicionam uma data em “Adicionar uma data candidata”, “Retirar” uma data (uma enquete mantém pelo menos uma) e escolhem “Definir esta data” para fixar a data do evento. A enquete então deixa de receber respostas, e as pessoas que responderam a ela e as pessoas convidadas são notificadas.
 
@@ -36,20 +36,20 @@ Os links para mapas, reuniões online e os links de uma descrição abrem em uma
 
 Cada evento tem um mural para o que as pessoas precisam saber antes e durante ele. O organizador, os coorganizadores e as pessoas que responderam “Vou” ou “Talvez” veem a página do evento como duas abas, “Detalhes” e “Mural”; quem não é uma delas não vê mural nenhum. No mural, “Escrever no mural” abre o editor, e a publicação vai somente para o mural: ela nunca aparece em uma linha do tempo, em um perfil nem na busca, nunca é enviada a outros servidores e não pode ser impulsionada nem citada. As publicações do mural são editadas, excluídas, respondidas, favoritadas e reagidas como qualquer publicação. Quem pode escrever é uma escolha do organizador; quando você não pode, o mural diz quem pode. Depois que o evento é cancelado, ou 7 dias depois de ele terminar, o mural passa a ser somente leitura. Uma nova publicação no mural notifica quem o lê, e a notificação abre o mural.
 
-<!-- source: organizing-an-event d9897f628eb5 -->
+<!-- source: organizing-an-event fd37c0f15077 -->
 ## Organizar um evento
 
 Escolha “Novo evento” na lista de eventos. O editor pede:
 
 - **Título** e, opcionalmente, uma **Descrição** (texto simples; os links dela se tornam clicáveis).
 - **Fuso horário do evento**, **Início** e **Fim**. Os horários são os do fuso horário do evento, que começa igual ao seu. Um evento dura no máximo 7 dias e começa dentro de um ano. Para deixar que as pessoas escolham a data, selecione “Pedir que as pessoas respondam a datas candidatas” e informe até 20 candidatas, cada uma com início e fim.
-- **Lugares**: “Encontro presencial” (um nome, um endereço e um link de mapa opcional) e “Link online” (um nome e uma URL), e **Quem vê o lugar e o link**: “Somente os participantes que você aprovar” ou “Todos que veem o evento”. Quando o chat de voz está ativado e você pode iniciar salas, “Sala de chat de voz” abre uma sala para o evento no horário de início, com **Quem pode falar sem pedir**.
+- **Lugares**: “Encontro presencial” (um nome, um endereço e um link de mapa opcional) e “Link online” (um nome e uma URL), e **Quem vê o lugar e o link**: “Somente os participantes que você aprovar” (onde “Aprovar todos que responderem que vão ou talvez” os aprova à medida que respondem) ou “Todos que veem o evento”. Quando o chat de voz está ativado e você pode iniciar salas, “Sala de chat de voz” abre uma sala para o evento no horário de início, com **Quem pode falar sem pedir**.
 - **Quem vê o evento**: todos neste servidor, os seguidores do organizador, as pessoas que o organizador segue, os seguimentos mútuos do organizador, ou apenas as pessoas convidadas. As pessoas que você convida e as que responderam sempre o veem.
 - **Quem pode escrever no mural**: somente você, você e os coorganizadores (o padrão) ou todos que leem o mural.
 - **Capacidade**, quantas pessoas podem responder “Vou”; deixe vazio para não ter limite.
 
 Na página do evento, o organizador e os coorganizadores aprovam participantes (“Aprovar” e “Revogar aprovação”), convidam pessoas deste servidor em “Convites” e alteram o evento com “Editar evento”. Somente o organizador muda quem vê o evento e quem pode escrever no mural, indica até três “Coorganizadores” e cancela o evento com “Cancelar evento”, opcionalmente com um motivo que o evento então mostra. Um evento cancelado continua legível, mas não recebe mais respostas.
 
-Os moderadores do servidor também podem cancelar um evento; a página dele então informa isso, com o motivo deles. Alguns servidores permitem que apenas algumas pessoas criem eventos: quando você não pode, ao tentar criar um aparece “Você não pode criar eventos neste servidor.”
+Os moderadores do servidor também podem cancelar um evento; a página dele então informa isso, com o motivo deles. Alguns servidores permitem que apenas algumas pessoas criem eventos: quando você não pode, ao tentar criar um aparece “Você não pode criar eventos neste servidor”.
 
 Se você respondeu “Vou” ou “Talvez”, os lembretes chegam um dia e uma hora antes de o evento começar. “Lembretes de eventos” nas configurações os altera: até três, cada um de 5 minutos a 7 dias antes do início, ou “Nenhum”; “Restaurar os padrões” traz de volta os dois. Para todas as notificações de eventos (convites, alterações, cancelamentos, lembretes e novas publicações no mural), consulte [Notificações](notifications.md).
