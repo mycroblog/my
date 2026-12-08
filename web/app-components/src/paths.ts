@@ -54,6 +54,9 @@ export const heldPath = "/notifications/requests";
 /** The address of the notification settings, where the reader chooses what notifies them and how. */
 export const notificationSettingsPath = "/settings/notifications";
 
+/** The address of Display and posting, the settings' entry where the reader sets what new posts start from. */
+export const displaySettingsPath = "/settings/display";
+
 /** The address of the settings' screen that exports the reader's data: the archive, and the CSV files. */
 export const dataExportPath = "/settings/account/export";
 

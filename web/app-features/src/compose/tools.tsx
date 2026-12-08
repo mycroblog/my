@@ -125,7 +125,8 @@ function ownName(tag: string): string {
 
 /**
  * The language tool, by the language's name, and its menu: the language chosen (`current`, empty for none), the
- * reader's default (`preferred`) and the app's (`lang`), then the app's languages.
+ * reader's default (`preferred`, or the app's, `lang`, while it is none), marked so, then the app's languages; with
+ * `settings`, a link at its foot to the setting of the default, which `onFollow` hears as it is followed.
  */
 export function Language({
   current,
@@ -135,6 +136,7 @@ export function Language({
   t,
   open,
   setOpen,
+  settings,
 }: {
   current: string;
   preferred: string;
@@ -143,11 +145,13 @@ export function Language({
   t: T;
   open: boolean;
   setOpen: (o: boolean) => void;
+  settings?: { href: string; onFollow: () => void } | undefined;
 }) {
   const tags = [current, preferred, lang, ...appLanguages].filter(
     (tag, i, all) => tag !== "" && tag !== "und" && all.indexOf(tag) === i,
   );
   const shown = current === "" ? lang : current;
+  const preset = preferred === "" || preferred === "und" ? lang : preferred;
   return (
     <MenuSurface
       open={open}
@@ -164,28 +168,51 @@ export function Language({
         </ToolText>
       }
     >
-      <LanguageItems tags={tags} shown={shown} onChoose={onChoose} />
+      <LanguageItems tags={tags} shown={shown} preset={preset} onChoose={onChoose} t={t} settings={settings} />
     </MenuSurface>
   );
 }
 
-/** The language menu's items, each by its own name: drawn, and named, only while the menu is. */
+/**
+ * The language menu's items, each by its own name, the default (`preset`) marked so, and the link to its setting:
+ * drawn, and named, only while the menu is.
+ */
 function LanguageItems({
   tags,
   shown,
+  preset,
   onChoose,
+  t,
+  settings,
 }: {
   tags: readonly string[];
   shown: string;
+  preset: string;
   onChoose: (language: string) => void;
+  t: T;
+  settings: { href: string; onFollow: () => void } | undefined;
 }) {
   return (
-    <MenuGroup chosen={shown} onChoose={onChoose}>
-      {tags.map((tag) => (
-        <MenuItem key={tag} id={tag} icon="translate">
-          {ownName(tag)}
-        </MenuItem>
-      ))}
-    </MenuGroup>
+    <>
+      <MenuGroup chosen={shown} onChoose={onChoose}>
+        {tags.map((tag) => (
+          <MenuItem
+            key={tag}
+            id={tag}
+            icon="translate"
+            about={tag === preset ? t("compose.language.default") : undefined}
+          >
+            {ownName(tag)}
+          </MenuItem>
+        ))}
+      </MenuGroup>
+      {settings && (
+        <MenuGroup>
+          <MenuItem id="settings" icon="settings" href={settings.href} onAction={settings.onFollow}>
+            {t("compose.language.settings")}
+          </MenuItem>
+        </MenuGroup>
+      )}
+    </>
   );
 }

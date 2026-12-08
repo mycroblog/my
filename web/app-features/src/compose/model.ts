@@ -201,12 +201,15 @@ const nearestDuration = (seconds: number | undefined) =>
     ? newPoll.duration
     : pollDurations.reduce((best, d) => (Math.abs(d - seconds) < Math.abs(best - seconds) ? d : best));
 
+/** The language a post starts from: the reader's post language, empty for none (the app's own, as it is shown). */
+const defaultLanguage = (settings: ComposeSettings) => (settings.language === "und" ? "" : settings.language);
+
 /**
  * The draft `target` opens with, from the reader's settings: empty, or for an edit or a redraft what the post held
  * (its poll only for a redraft, a new post; an edit never has one).
  */
 export function emptyDraft(target: Target, settings: ComposeSettings, key: string): Draft {
-  const language = settings.language === "und" ? "" : settings.language;
+  const language = defaultLanguage(settings);
   const base = { target, visibility: settings.visibility, policy: settings.policy, language, key };
   if (target.kind !== "edit" && target.kind !== "redraft") return { ...base, text: "", attachments: [] };
   const { source } = target;
@@ -265,7 +268,7 @@ export function keptPolicy(kept: ServerDraft["interaction_policy"], settings: Co
 /**
  * The draft of a draft the server keeps, to go on writing it (ADR-0156): a reply or a quote of the post it answers, else
  * a new post; its images as the server holds them now (`media`, in the draft's order; undefined for one gone), its
- * schedule, and why its last schedule failed, while it has none.
+ * language, or the reader's when it has none, its schedule, and why its last schedule failed, while it has none.
  */
 export function fromServer(
   server: ServerDraft,
@@ -288,7 +291,8 @@ export function fromServer(
     sensitive: server.sensitive,
     visibility: server.visibility,
     policy: keptPolicy(server.interaction_policy, settings),
-    language: server.language === undefined || server.language === "und" ? "" : server.language,
+    // A draft without a language of its own starts from the reader's, as a new post does.
+    language: server.language === undefined || server.language === "und" ? defaultLanguage(settings) : server.language,
     attachments: server.media.map((item, i) => {
       const file = media[i];
       return {
