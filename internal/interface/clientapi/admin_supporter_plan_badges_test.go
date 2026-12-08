@@ -183,7 +183,7 @@ func TestSupporterPlanFormSetsTheRoleBadge(t *testing.T) {
 
 	got := planOf(t, e.send(t, http.MethodPost, "/admin/supporter_plans", "admin", newPlanBody+`,"role_badge":{"label":" Helper ","color":"teal"}}`), http.StatusCreated)
 	wantPlanBadge(t, "create with a badge", got.Role.Badge, &clientapi.RoleBadge{Label: "Helper", Color: clientapi.BadgeColorTeal})
-	id := string(got.Id)
+	id := got.Id
 
 	got = planOf(t, e.send(t, http.MethodPatch, "/admin/supporter_plans/"+id, "admin", `{"role_badge":{"label":"Helper+","color":"purple"}}`), http.StatusOK)
 	wantPlanBadge(t, "change", got.Role.Badge, &clientapi.RoleBadge{Label: "Helper+", Color: clientapi.BadgeColorPurple})
