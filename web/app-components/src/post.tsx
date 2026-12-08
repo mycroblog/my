@@ -11,7 +11,8 @@
 // end, whose menu holds edit, delete and redraft on one's own post), whose keys
 // (post.reply, post.boost, post.favourite, post.more) act while focus is inside it. A screen may add a line of its own
 // over it (`context`: pinned, or the heading of a thread's replies), lines under the reactions (`details`: a focused
-// post's date and counts), and a line after the actions (`after`: a thread's fold), inside its surface. Its author's name leads to their profile and its time to the post's own page (paths.ts). It shows its
+// post's date and counts), and a line after the actions (`after`: a thread's fold), inside its surface. Its author's name leads to their profile and its time to the post's own page (paths.ts), as a click or a tap on its text does
+// outside the text's links, wherever the time is its link (not on that page, where `details` says it). It shows its
 // extent by a surface only while hovered or focused (Entry), and while a pointer is over it or a touch holds it its
 // animated avatar, emoji and GIFs move even when the app moves less. A post that the reader's keyword filters matched
 // (`filtered`, ADR-0157 §10) is folded whole under the line that names the filters, which the reader shows; a quoted
@@ -131,7 +132,10 @@ export type PostProps = {
   context?: ReactNode;
   /** The screen's own lines under the body, before the actions (a focused post's date and counts). */
   details?: ReactNode;
-  /** The visibility and the time at the end of the author's line; false where `details` says them in full. */
+  /**
+   * The visibility and the time at the end of the author's line, the time a link to the post's own page, as its text
+   * is; false where `details` says them in full (on that page), and there neither leads to it.
+   */
   stamp?: boolean | undefined;
   /** The screen's own line after the actions, inside it (a fold of the posts that follow it in a thread). */
   after?: ReactNode;
@@ -1076,6 +1080,8 @@ export function Post({
   const cardLink = card !== undefined && card.url !== failedCard ? card.link_url : undefined;
   // A room's card stands for the link to the room that ends the text, which the server gives no `link_url` for.
   const room = drawnRoom(shown);
+  // Where its time leads, its text leads too; a moderator's review of it leads nowhere.
+  const page = stamp && !review ? statusPath(shown) : undefined;
   const content = (
     <>
       <Stack gap="entry-line">
@@ -1086,6 +1092,7 @@ export function Post({
           lang={textLang}
           cardLink={cardLink}
           cardRoom={room?.id}
+          opens={page}
         />
         {!cw && translateLine}
       </Stack>

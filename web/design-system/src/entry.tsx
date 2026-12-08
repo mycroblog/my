@@ -4,12 +4,13 @@
 // without a class of its own. The entry is one column at the full width, its parts a gap apart, with no structural
 // empty column such as an avatar gutter. At rest it has no edge and marks nothing but its space; hovered, or focused
 // from the keyboard, it shows its extent with a surface that reaches past its content (so the content never moves),
-// and keyboard focus adds the ring. The byline is the avatar, then the name with what ends its line (the visibility
+// and keyboard focus adds the ring; while a part that opens its page is pressed (its text, ContentBody's `opens`), the
+// surface is the pressed one, at once and without a shift. The byline is the avatar, then the name with what ends its line (the visibility
 // and the time) over the handle; a name and a handle are isolated with <bdi>, and the handle reads left-to-right and
 // truncates at its end in either direction. Every part lays out in the reader's direction (locale.ts).
 
 import { motion } from "@my/design-tokens";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { createContext, useId, useRef, useState, type ReactNode } from "react";
 import { useLink } from "react-aria";
 import { Button as AriaButton, Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
@@ -28,9 +29,16 @@ const entry = tv({
   base: [
     "box-border rounded-entry text-body text-text outline-hidden",
     "p-entry-reach scroll-mt-feed-scroll scroll-mb-entry-scroll",
-    "data-surface-marked:bg-surface-hover data-focus-visible:shadow-focus",
+    "data-surface-marked:bg-surface-hover data-surface-marked:data-pressed:bg-surface-pressed",
+    "data-focus-visible:shadow-focus",
   ],
 });
+
+/**
+ * What a part of an entry that opens the entry's page (its text, ContentBody's `opens`) tells the entry while it is
+ * pressed, from its pointerdown to its pointerup or pointercancel: the entry shows the pressed surface.
+ */
+export const EntryPress = createContext<((pressed: boolean) => void) | undefined>(undefined);
 
 export type EntryProps = {
   /** The language of what the entry holds (a post's), when it is known. */
@@ -52,7 +60,7 @@ export type EntryProps = {
  * the item's key as `data-scroll-key`, by which a screen restores its position. It is the `ActionScope` of the focus
  * actions its parts declare (a post's reply), which act while focus is inside it. A story's preview of hover or
  * focus applies to the entry alone, not to the buttons inside it; a preview of hover or press moves its images as a
- * pointer or a touch does (`movesWhileHovered`).
+ * pointer or a touch does (`movesWhileHovered`), and one of press shows the pressed surface of its text's press.
  */
 export function Entry({ lang, labelledBy, movesWhileHovered = false, children }: EntryProps) {
   const position = useFeedPosition();
@@ -62,9 +70,12 @@ export function Entry({ lang, labelledBy, movesWhileHovered = false, children }:
   // pointercancel.
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
+  // A part that opens the entry's page is pressed (EntryPress).
+  const [pressed, setPressed] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const focus = focused || preview === "focus-visible";
-  const marked = hovered || focus || preview === "hover";
+  const press = pressed || preview === "pressed";
+  const marked = hovered || focus || press || preview === "hover";
   return (
     <Stack
       as={
@@ -79,6 +90,7 @@ export function Entry({ lang, labelledBy, movesWhileHovered = false, children }:
           data-entry=""
           data-scroll-key={position?.key}
           data-focus-visible={focus || undefined}
+          data-pressed={press || undefined}
           {...markedSurface(marked)}
           onPointerEnter={() => {
             setHovered(true);
@@ -110,7 +122,9 @@ export function Entry({ lang, labelledBy, movesWhileHovered = false, children }:
     >
       <ActionScope target={ref}>
         <ImagesMove when={movesWhileHovered && (hovered || preview === "hover" || preview === "pressed")}>
-          <Preview state={undefined}>{children}</Preview>
+          <EntryPress value={setPressed}>
+            <Preview state={undefined}>{children}</Preview>
+          </EntryPress>
         </ImagesMove>
       </ActionScope>
     </Stack>

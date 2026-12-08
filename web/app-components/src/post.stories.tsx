@@ -6,7 +6,7 @@
 // own, translated (and the notes when the source language, the provider or both are unknown), reviewed by a moderator
 // (no reactions and no actions), offered for
 // translation, its translation on its way (and the browser's model downloading), refused for each reason, translated
-// behind a content warning with a poll and an image, hovered and focused
+// behind a content warning with a poll and an image, hovered, its text pressed (which opens its page) and focused
 // from the keyboard (shown at rest), an animated avatar and emoji, which move, and with a GIF when the app moves less,
 // at rest, hovered and held by a touch, long names and handles in en and ja, for a reader without an account, whose
 // actions lead to the sign-in, with a poll: open, its vote in flight, its results, and ended, the more menu open on
@@ -669,6 +669,11 @@ export const TranslatedWarning: Story = { ...fixed, render: () => <TranslatedWho
  */
 export const Visitor: Story = { ...fixed, render: () => <VisitorPost /> };
 export const Hovered: Story = { ...fixed, render: () => <Shown post={byId("alice-reply")} state="hover" /> };
+/**
+ * Its text pressed, from the pointerdown to the pointerup: the pressed surface at once, before its own page opens, as
+ * its time's link opens it. A pointer over the text says it may be pressed.
+ */
+export const TextPressed: Story = { ...fixed, render: () => <Shown post={byId("alice-reply")} state="pressed" /> };
 /** An animated avatar of its author and an animated emoji in its text and its reactions, which move. */
 export const Animated: Story = { ...fixed, render: () => <Shown post={turning} /> };
 /**
