@@ -231,11 +231,11 @@ Cloud Run 只接受 HTTP 請求，因此 `role = sfu` 無法在那裡執行。�
 | `my.voice.sfu.migrations`、`my.voice.sfu.ice_restarts`、`my.voice.sfu.renegotiations` | 因排空而移動的聊天室、更換了網路的用戶端，以及發言者的變動。 |
 | 依 `my.voice.sfu.reason` 區分的 `my.voice.sfu.ticket_refusals` | `other_node` 持續上升，表示用戶端連到的節點不是其授權中的那個：請檢查每個節點的 `voice_sfu_public_url` 是否指向該節點。 |
 
-<!-- source: deployment-notes 63042f72a7c5 -->
+<!-- source: deployment-notes 8984a6eea316 -->
 ## 部署注意事項
 
 - **每位使用者兩條串流**：通話期間，參與者除了應用程式一直開啟的串流之外，還會持有聊天室本身的事件串流（Server-Sent Events）。請以通話中的每位使用者兩個長時間連線的請求來設定連線數上限。
-- **多個程序**：和應用程式的其他部分一樣，請使用共用的串流轉接器（`stream` 設為 `postgres`、`valkey`、`sns` 或 `pubsub`）。使用 `stream = hub` 且 `role` 不是 `all` 時，伺服器會在啟動時警告語音聊天無法跨程序運作。
+- **多個程序**：和應用程式的其他部分一樣，請使用共用的串流轉接器（`stream` 設為 `postgres`、`valkey`、`nats`、`sns` 或 `pubsub`）。使用 `stream = hub` 且 `role` 不是 `all` 時，伺服器會在啟動時警告語音聊天無法跨程序運作。
 - **Cloud Run**：串流是一個請求，在它開啟期間會分配 CPU。當請求逾時切斷它時，用戶端會重新連線。請把逾時設定得盡可能長：請參閱[在 Google Cloud 上部署](deploy-google-cloud.md#limits)中的 `service.request_timeout_seconds`。
 - **媒體節點需要 VM**：`sfu` 的媒體節點在長時間執行的程序中透過 UDP 接收音訊，Cloud Run 無法代管它（[Cloud Run](#cloud-run)）。
 

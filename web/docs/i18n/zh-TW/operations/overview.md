@@ -18,7 +18,7 @@
 - **你選擇的部分。** 圖中間的每個部分都有一個設定來選擇它的轉接器，列在[下一節](#parts-you-choose-by-configuration)。
 - **伺服器外部的服務。** CAPTCHA、語音聊天、付款、外掛程式和雲端成本的匯入，在你設定之前都保持關閉，設定之後伺服器才會呼叫你指定的服務。
 
-<!-- source: parts-you-choose-by-configuration 4d878bcd8b84 -->
+<!-- source: parts-you-choose-by-configuration 0ef5e974c824 -->
 ## 你透過設定選擇的部分
 
 每個部分都是[設定參考](../reference/configuration.md)中的一項設定，可以在 TOML 檔案中設定，也可以用環境變數設定（`MY_` 加上大寫的鍵，例如 `MY_DATABASE`）。每個清單的第一個選項是預設值。
@@ -31,7 +31,7 @@
 | 鍵值儲存，用於快取、速率限制，以及對重新送出的寫入保留一天的回應 | [`kv`](../reference/configuration.md#kv) | `db`（資料庫中的一張資料表）、`memory`（各程序各用各的）、`valkey`（Valkey 或其他 Redis 協定的伺服器，由所有程序共用） | [`kv`](../reference/configuration.md#kv) |
 | 媒體儲存 | [`blob`](../reference/configuration.md#blob) | `fs`（一個目錄）、`s3`（Amazon S3、Cloudflare R2、MinIO、Garage 與其他 S3 相容的儲存）、`gcs`（Google Cloud Storage） | [Docker Compose 檔案](running.md#docker-compose-files)、[備份媒體](backup.md#media-in-a-bucket) |
 | 媒體處理 | [`media_image`](../reference/configuration.md#media_image)、[`media_video`](../reference/configuration.md#media_video)、[`media_audio`](../reference/configuration.md#media_audio)，每種檔案各一項 | `native`（在伺服器內）、`plugin`（由你的外掛程式轉換該種檔案） | [轉換媒體](plugins.md#converting-media) |
-| 程序之間的即時串流 | [`stream`](../reference/configuration.md#stream) | `hub`（在單一程序內）、`postgres`（`LISTEN` / `NOTIFY`）、`valkey`、`sns`（Amazon SNS 與 SQS）、`pubsub`（Google Cloud Pub/Sub） | [`stream`](../reference/configuration.md#stream) |
+| 程序之間的即時串流 | [`stream`](../reference/configuration.md#stream) | `hub`（在單一程序內）、`postgres`（`LISTEN` / `NOTIFY`）、`valkey`、`nats`（核心 NATS）、`sns`（Amazon SNS 與 SQS）、`pubsub`（Google Cloud Pub/Sub） | [`stream`](../reference/configuration.md#stream) |
 | 金鑰管理員，用來加密帳號的私密金鑰 | [`key_manager`](../reference/configuration.md#key_manager) | `local`（由你保管的金鑰加密金鑰）、`gcpkms`（Google Cloud KMS）、`awskms`（AWS KMS）、`plugin` | [管理金鑰](key-management.md) |
 | 電子郵件 | [`mail`](../reference/configuration.md#mail) | `none`、`smtp`、`ses`（Amazon SES）、`plugin` | [寄送電子郵件](email.md) |
 | CAPTCHA | [`captcha`](../reference/configuration.md#captcha) | `none`、`turnstile`（Cloudflare Turnstile）、`hcaptcha`、`recaptcha`（Google reCAPTCHA v2） | [CAPTCHA](captcha.md) |
@@ -51,7 +51,7 @@
 
 `my config check` 會在你啟動伺服器之前，一次回報設定中的所有問題（[正式環境檢查清單](production-checklist.md)）。
 
-<!-- source: from-a-small-server-to-a-large-one ed28f8cf5385 -->
+<!-- source: from-a-small-server-to-a-large-one 35ab62eb814c -->
 ## 從小型伺服器到大型伺服器
 
 ![從小型伺服器到大型伺服器的三個步驟：先是一個使用 SQLite 與檔案系統的程序，接著是 PostgreSQL 與位於 CDN 後方的物件儲存，再來是分開的 web 與 worker 程序加上串流代理。下面的清單說明每個步驟。](images/growth.svg)
@@ -60,7 +60,7 @@
    它適合個人或小型伺服器。`stream = hub` 只能到達它所在的那個程序，所以這個配置只能維持單一程序。
 2. **把資料搬出去。** 資料庫用 PostgreSQL，媒體用 S3 相容的儲存貯體或 Google Cloud Storage，並在媒體前面放一個 CDN。伺服器仍是一個程序，但不再依賴單一磁碟，下一步的各個程序也就能共用資料。如果可以，請在第一次啟動前決定這件事：之後要把資料從 SQLite 和檔案系統搬出來是另一項工作（[該備份什麼](backup.md#what-to-back-up)列出了必須搬移的內容）。
 3. **向外擴充。** 為處理請求執行 `role = web` 的程序，為處理工作執行 `role = worker` 的程序，各需要多少就執行多少，並依工作類型拆分 worker（[依工作類型拆分 worker](running.md#splitting-workers-by-job-type)）。
-   有多個程序時，即時串流需要一個能到達每個程序的代理（`postgres`、`valkey`、`sns` 或 `pubsub`），鍵值儲存也應該共用（`db` 或 `valkey`），因為 `memory` 會讓各程序的速率限制和對重新送出的寫入的回應各自獨立。工作佇列仍留在 PostgreSQL，或改用 Google Cloud Tasks（[Cloud Tasks](running.md#cloud-tasks)）。
+   有多個程序時，即時串流需要一個能到達每個程序的代理（`postgres`、`valkey`、`nats`、`sns` 或 `pubsub`），鍵值儲存也應該共用（`db` 或 `valkey`），因為 `memory` 會讓各程序的速率限制和對重新送出的寫入的回應各自獨立。`postgres` 不需要其他東西，但會在提交時將每個 `NOTIFY` 序列化；`valkey` 會把每個訊號都經由同一個頻道傳送，Valkey 叢集不會分散這個頻道；`nats` 適合許多程序，因為 NATS 叢集會把扇出分散到它的各個節點。工作佇列仍留在 PostgreSQL，或改用 Google Cloud Tasks（[Cloud Tasks](running.md#cloud-tasks)）。
 
 <!-- source: ways-to-deploy 29f149be6aef -->
 ## 部署方式

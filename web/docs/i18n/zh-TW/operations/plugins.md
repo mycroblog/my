@@ -313,12 +313,12 @@ Content-Type: application/json
 
 不存在或未知的 `outcome`、失敗的呼叫，以及違反這些規則的頁面，都視為 `OUTCOME_FAILED`，這種頁面的內容不會顯示。一個呼叫最多持續 `plugin_search_timeout`（預設 10 秒），而且不論該設定為何，最多 10 秒。
 
-<!-- source: converting-media 0b1c828cba98 -->
+<!-- source: converting-media b67b221346e9 -->
 ## 轉換媒體
 
 媒體外掛負責上傳處理中繁重的部分，讓它可以在另一台機器上執行。共有三個種類，每個種類可以分別選擇：
 
-- `media_image` 將圖片重新編碼為各種變體。
+- `media_image` 將圖片重新編碼為各種變體，並為沒有 blurhash 的遠端圖片讀取其 blurhash。
 - `media_video` 重新封裝（remux）影片：帶有影像軌的檔案，不論有沒有聲音。它可以將 HEVC 影片轉換為 H.264。
 - `media_audio` 重新封裝只有音訊的檔案。
 
@@ -337,10 +337,10 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 - **伺服器不信任輸出**。它會從內容偵測每個輸出的格式，絕不依據外掛的宣告，並以該格式的內容類型和副檔名提供。它會在與上傳相同的上限下解碼每個輸出，並檢查其大小是否相符。如果輸出比宣告的大或超過這些上限、格式不是外掛宣告的格式，或是該變體不接受的格式，上傳就會以伺服器無法處理的檔案失敗。
 - **失敗只會造成延遲**。外掛停止運作或失敗時，任務會在稍後重試，與內建處理器相同。需要立即取得自訂表情符號圖片的操作（例如複製遠端表情符號，或接受表情符號申請），在外掛失敗期間會失敗。
 
-<!-- source: the-contract-2 e5a6c17cd208 -->
+<!-- source: the-contract-2 43c2084cc7e1 -->
 ### 契約
 
-服務是 `my.plugin.media.v1.MediaService`，RPC 為處理圖片的 `Process`、處理影片或音訊檔案的 `Remux`，以及 `Describe`，它會宣告 `Process` 除了 JPEG、PNG、GIF 和 WebP 之外還接收哪些格式，以及 `Remux` 轉換為 H.264 的影片編解碼器。伺服器在啟動時以及之後每 5 分鐘呼叫一次 `Describe`；沒有它的外掛只會得到那四種格式，APNG 會被當作靜態 PNG，也不接收 HEVC。另外兩個是雙向串流，因此外掛需要 Connect 或 gRPC 函式庫和 HTTP/2：使用 `proto` 或 `grpc`，透過 ALPN 為 `h2` 的 TLS，或在 Unix socket 或純 TCP 上透過明文 HTTP/2（h2c）。
+服務是 `my.plugin.media.v1.MediaService`，RPC 為處理圖片的 `Process`、處理影片或音訊檔案的 `Remux`、選用的 `Placeholder`，以及 `Describe`，它會宣告 `Process` 除了 JPEG、PNG、GIF 和 WebP 之外還接收哪些格式，以及 `Remux` 轉換為 H.264 的影片編解碼器。伺服器在啟動時以及之後每 5 分鐘呼叫一次 `Describe`；沒有它的外掛只會得到那四種格式，APNG 會被當作靜態 PNG，也不接收 HEVC。`Process` 和 `Remux` 是雙向串流，`Placeholder` 則是串流其請求，因此外掛需要 Connect 或 gRPC 函式庫和 HTTP/2：使用 `proto` 或 `grpc`，透過 ALPN 為 `h2` 的 TLS，或在 Unix socket 或純 TCP 上透過明文 HTTP/2（h2c）。
 
 呼叫是半雙工的：
 
@@ -357,6 +357,8 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 | `OUTCOME_UNSUPPORTED_FORMAT`、`OUTCOME_UNSUPPORTED_CODEC`、`OUTCOME_TOO_LARGE`、`OUTCOME_DIMENSIONS`、`OUTCOME_CORRUPT`、`OUTCOME_TOO_LONG` | 檔案無法接受 | 將上傳標記為失敗 |
 
 不存在或未知的 `outcome` 以及失敗的呼叫，都視為 `OUTCOME_TEMPORARY`。
+
+`Placeholder` 接收與 `Process` 相同的 `head` 和 chunk，並只回應一次，內容為 `outcome`、套用 EXIF 方向後的尺寸，以及小型靜態輸出的 blurhash，不產生任何輸出。伺服器會在一個任務中為沒有宣告 blurhash 的遠端圖片呼叫它，並以檢查 `Process` 的 head 的方式檢查其回應。外掛可以不實作它：伺服器接著會自己製作 blurhash，直到下一次 `Describe`。
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## 不使用函式庫的外掛
