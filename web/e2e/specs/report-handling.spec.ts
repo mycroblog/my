@@ -51,7 +51,7 @@ test("a person reports an account, a moderator takes the report, writes a note a
     const staff = await theirs.newPage();
     await signInOn(staff, moderator);
     const moderation = new Moderation(staff);
-    await moderation.place.click();
+    await moderation.openPlace();
     await moderation.reportsLink.click();
     await expect(moderation.row(handle)).toBeVisible();
     await moderation.open(handle);

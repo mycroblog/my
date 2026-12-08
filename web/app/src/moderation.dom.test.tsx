@@ -9,8 +9,9 @@
 import { expect, onTestFinished, test } from "bun:test";
 import type { FakeOptions } from "@my/e2e/fake";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
-import { main, renderApp, words } from "./test/app";
+import { main, renderApp, words, type TestApp } from "./test/app";
 import { fakeApp } from "./test/server";
+import { rail } from "./test/viewport";
 
 /** The app at the report of the fake's `key`, as marco, the scenario's moderator, reads it on a server of `options`. */
 async function atReport(key: string, options: FakeOptions = {}) {
@@ -59,8 +60,15 @@ const listed = () => {
   );
 };
 
-/** Moderation in the main navigation, with the words of what waits there; none for a reader who may not moderate. */
-const moderationPlaces = () => screen.queryAllByRole("link", { name: /^Moderation(?:\s+\d+ waiting)?$/ });
+/** Opens the Menu of the rail, which holds Moderation at its end, and returns it once it is open. */
+async function railMenu(app: TestApp): Promise<HTMLElement> {
+  await app.user.click(within(rail()).getByRole("button", { name: /^Menu\b/ }));
+  return screen.findByRole("menu", { name: "Menu" });
+}
+
+/** Moderation in the rail's Menu, with the words of what waits there; none for a reader who may not moderate. */
+const moderationPlaces = async (app: TestApp) =>
+  within(await railMenu(app)).queryAllByRole("menuitem", { name: /^Moderation(?:\s+\d+ waiting)?$/ });
 
 // The roots, and who sees Reports in them.
 
@@ -103,7 +111,8 @@ test("a reader without any moderation permission is told why Moderation opens no
     await main().findByText("Your account has no moderation permissions, so no moderation screen is open to you."),
   ).toBeDefined();
   expect(listed()).toEqual([]);
-  expect(moderationPlaces()).toHaveLength(0);
+  expect(await moderationPlaces(app)).toHaveLength(0);
+  await app.user.keyboard("{Escape}");
 
   await app.navigate("/admin");
   expect(
@@ -130,27 +139,30 @@ test("the counts of what waits for moderators are asked for only by a holder of 
   ] as const) {
     const on = fakeApp({ viewer });
     const counts = on.fake.script("GET /admin/counts");
-    await renderApp("/lists", { on });
+    const app = await renderApp("/lists", { on });
     await main().findByRole("heading", { level: 1, name: "Lists" });
     await waitFor(() => {
       if (on.data.queryClient.isFetching() > 0) throw new Error("test: the app's reads are on their way");
     });
     expect([viewer, counts.seen.length > 0]).toEqual([viewer, asks]);
-    expect([viewer, moderationPlaces().length > 0]).toEqual([viewer, asks]);
+    expect([viewer, (await moderationPlaces(app)).length > 0]).toEqual([viewer, asks]);
     cleanup();
   }
 });
 
 // The count of the navigation.
 
-test("Moderation in the navigation counts what waits (the open reports, the registrations and the appeals) and leads, through the root, to the queue of the open reports", async () => {
+test("Moderation in the navigation's Menu counts what waits (the open reports, the registrations and the appeals) and leads, through the root, to the queue of the open reports", async () => {
   const on = fakeApp({ viewer: "marco" });
   const open = on.fake.reports.openCount();
   const waiting = open + on.fake.moderation.pendingRegistrations() + on.fake.moderation.pendingAppeals();
   const app = await renderApp("/lists", { on });
 
+  // Menu is marked with what waits inside it, at every width.
+  await waitFor(() => within(rail()).getByRole("button", { name: `Menu ${String(waiting)} waiting in moderation` }));
+  const menu = within(await railMenu(app));
   const [place] = await waitFor(() => {
-    const found = screen.queryAllByRole("link", { name: new RegExp(`^Moderation\\s+${String(waiting)} waiting$`) });
+    const found = menu.queryAllByRole("menuitem", { name: new RegExp(`^Moderation\\s+${String(waiting)} waiting$`) });
     if (found.length === 0) throw new Error("test: the navigation counts nothing in Moderation yet");
     return found;
   });

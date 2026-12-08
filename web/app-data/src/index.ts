@@ -336,6 +336,24 @@ export {
   type InstanceCounts,
 } from "./instance";
 export {
+  builtInNavigationOrder,
+  firstNavigationPlace,
+  keepNavigationOrder,
+  keptNavigationOrder,
+  loadNavigationOrder,
+  navigationDivider,
+  navigationPlaces,
+  offersNavigationPlace,
+  parseNavigationOrder,
+  serializeNavigationOrder,
+  shownNavigationOrder,
+  supportersPageShows,
+  useNavigationOrder,
+  type NavigationOrder,
+  type NavigationOrderState,
+  type NavigationPlace,
+} from "./navigation-order";
+export {
   moderationCountsQuery,
   rightsOf,
   useAdminCounts,

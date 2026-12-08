@@ -1,11 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The administrators' announcements: Admin in the main navigation, its root's link to Announcements, the list at
+// The administrators' announcements: Admin in the main navigation's Menu, its root's link to Announcements, the list at
 // /admin/announcements and its Write an announcement, the form of one (its title, its text in the app's editor, when
 // it shows), Publish and its question, and Withdraw and its question on an announcement's page; and the readers' list
 // of announcements at /announcements, where a published one shows. Each write returns once the server answered it.
 
 import type { Locator, Page } from "@playwright/test";
+import { Frame } from "./frame";
 import { answered } from "./write";
 
 export class AnnouncementsAdmin {
@@ -19,11 +20,9 @@ export class AnnouncementsAdmin {
     return this.page.getByRole("main");
   }
 
-  /** Admin in the main navigation. */
-  get place(): Locator {
-    return this.page
-      .getByRole("navigation", { name: "Main", exact: true })
-      .getByRole("link", { name: /^Admin(?: .+)?$/ });
+  /** Opens Admin from the main navigation's Menu, which holds it at its end. */
+  async openPlace(): Promise<void> {
+    await new Frame(this.page).goToStaff("Admin");
   }
 
   /** The root's link to the announcements. */

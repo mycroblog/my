@@ -11,6 +11,7 @@ import { useInstance } from "@my/app-data";
 import { useWelcomeTitle } from "@my/app-features";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ScreenHeading } from "../shell/heading";
+import { homePath } from "../shell/places";
 import { SignedOut } from "../shell/signed-out";
 import { WelcomePage, welcomePath } from "../shell/welcome";
 
@@ -39,7 +40,7 @@ function WelcomeScreen() {
     <WelcomePage
       serverName={config.instanceName}
       onHome={() => {
-        void router.navigate({ to: "/", replace: true });
+        void router.navigate({ href: homePath, replace: true });
       }}
     />
   );

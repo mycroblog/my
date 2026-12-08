@@ -285,11 +285,11 @@
   },
   "app.menu_marked": {
     "defaultMessage": "{count, plural, one {# en espera en moderación} other {# en espera en moderación}}",
-    "description": "Said after Menu in the tab bar, for assistive technology, while a place inside the menu (Moderation) has things waiting: how many reports, registrations and appeals wait for a moderator."
+    "description": "Said after Menu in the navigation, for assistive technology, while a place inside the menu (Moderation) has things waiting: how many reports, registrations and appeals wait for a moderator."
   },
   "app.menu_direct": {
     "defaultMessage": "{count, plural, one {# sin leer en mensajes directos} other {# sin leer en mensajes directos}}",
-    "description": "Said after Menu in the tab bar, for assistive technology, while Direct messages, a place inside the menu, has unread conversations: how many. The number shows on Menu too."
+    "description": "Said after Menu in the navigation, for assistive technology, while Direct messages, a place inside the menu, has unread conversations: how many. The number shows on Menu too."
   },
   "app.timeline_off": {
     "defaultMessage": "Este servidor no muestra esta cronología.",

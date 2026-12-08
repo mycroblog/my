@@ -13,7 +13,8 @@ The app installs from the browser, from the server's address; it has no store of
 - **On a computer**: in a browser that installs web apps, such as Chrome or Edge, choose the install button in the
   address bar or Install in the menu.
 
-The app takes the server's name and icon, and opens on your home timeline.
+The app takes the server's name and icon, and opens on the first place of your navigation (your home timeline unless
+the server orders it otherwise).
 
 ## What changes once it is installed
 

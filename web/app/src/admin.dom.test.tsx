@@ -323,7 +323,7 @@ for (const [at, change, options] of forms)
     const asking = within(await screen.findByRole("alertdialog", { name: "Leave without saving?" }));
     expect(app.path()).toBe(at);
     await app.user.click(asking.getByRole("button", { name: "Leave" }));
-    await app.arrived("/");
+    await app.arrived("/home");
   });
 
 test("Keep editing stays on the form with its changes, and a form left unchanged is left without a question", async () => {
@@ -346,7 +346,7 @@ test("Keep editing stays on the form with its changes, and a form left unchanged
   cleanup();
   const unchanged = await atForm("/admin/settings/records");
   await unchanged.app.user.click(home());
-  await unchanged.app.arrived("/");
+  await unchanged.app.arrived("/home");
   expect(screen.queryAllByRole("alertdialog")).toHaveLength(0);
 });
 

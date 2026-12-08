@@ -47,7 +47,7 @@ test("a moderator keeps a person from posting from the person's account screen; 
   await signIn(moderator);
   const moderation = new Moderation(page);
   const staff = new StaffAccounts(page);
-  await moderation.place.click();
+  await moderation.openPlace();
   await staff.entry("Accounts").click();
   await staff.search(person.username);
   await staff.openAccount(handle);
@@ -128,7 +128,7 @@ test("a person whose registration waits for a moderator is let in once a moderat
   const theirs = await browserOf(browser, baseURL, moderator, "198.19.252.2");
   try {
     const staff = new StaffAccounts(theirs.page);
-    await new Moderation(theirs.page).place.click();
+    await new Moderation(theirs.page).openPlace();
     await staff.entry("Registrations").click();
     const handle = `@${who.username}`;
     await expect(staff.registration(handle)).not.toContainText(who.email);

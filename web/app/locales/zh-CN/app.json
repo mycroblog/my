@@ -285,11 +285,11 @@
   },
   "app.menu_marked": {
     "defaultMessage": "{count, plural, other {审核中有 # 项待处理}}",
-    "description": "Said after Menu in the tab bar, for assistive technology, while a place inside the menu (Moderation) has things waiting: how many reports, registrations and appeals wait for a moderator."
+    "description": "Said after Menu in the navigation, for assistive technology, while a place inside the menu (Moderation) has things waiting: how many reports, registrations and appeals wait for a moderator."
   },
   "app.menu_direct": {
     "defaultMessage": "{count, plural, other {私信中有 # 条未读}}",
-    "description": "Said after Menu in the tab bar, for assistive technology, while Direct messages, a place inside the menu, has unread conversations: how many. The number shows on Menu too."
+    "description": "Said after Menu in the navigation, for assistive technology, while Direct messages, a place inside the menu, has unread conversations: how many. The number shows on Menu too."
   },
   "app.timeline_off": {
     "defaultMessage": "此服务器不显示这个时间线。",

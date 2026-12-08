@@ -7,6 +7,7 @@
 // What each screen shows in every state is the stories' on the fake (web/app, finance-admin.stories.tsx).
 
 import { randomUUID } from "node:crypto";
+import { Frame } from "./screens/frame";
 import { expect, test } from "./test";
 
 test("an administrator records a monthly cost, revises its price from a date, and deletes it", async ({
@@ -18,11 +19,8 @@ test("an administrator records a monthly cost, revises its price from a date, an
   const name = `Object storage ${randomUUID().slice(0, 8)}`;
   await signIn(admin);
 
-  // Admin in the navigation, then Costs and income among the screens, then its costs.
-  await page
-    .getByRole("navigation", { name: "Main", exact: true })
-    .getByRole("link", { name: "Admin", exact: true })
-    .click();
+  // Admin in the navigation's Menu, then Costs and income among the screens, then its costs.
+  await new Frame(page).goToStaff("Admin");
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Costs and income", exact: true }).click();
   await main.getByRole("link", { name: "Costs", exact: true }).click();

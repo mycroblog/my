@@ -7,6 +7,7 @@
 // supporters-admin.stories.tsx).
 
 import { randomUUID } from "node:crypto";
+import { Frame } from "./screens/frame";
 import { expect, test } from "./test";
 
 test("an administrator creates a supporter plan on a role of its own, then retires it", async ({
@@ -19,11 +20,8 @@ test("an administrator creates a supporter plan on a role of its own, then retir
   const name = `Plan ${randomUUID().slice(0, 8)}`;
   await signIn(admin);
 
-  // Admin in the navigation, then Supporters among the screens, then its plans.
-  await page
-    .getByRole("navigation", { name: "Main", exact: true })
-    .getByRole("link", { name: "Admin", exact: true })
-    .click();
+  // Admin in the navigation's Menu, then Supporters among the screens, then its plans.
+  await new Frame(page).goToStaff("Admin");
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Supporters", exact: true }).click();
   await main.getByRole("link", { name: "Plans", exact: true }).click();

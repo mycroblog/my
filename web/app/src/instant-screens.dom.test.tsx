@@ -145,7 +145,7 @@ test("a favourite made on another screen: the favourites show what they held at 
   const app = await renderApp("/favourites", favourited);
   await lists([crumb, starter]);
 
-  await app.navigate("/");
+  await app.navigate("/home");
   const write = app.fake.script("POST /statuses/{id}/favourite");
   await app.user.click(
     within(postOf(await feedOf("Home timeline"), sam, rye)).getByRole("button", { name: /^Favourite/, pressed: false }),
@@ -289,7 +289,7 @@ test("between the places of the navigation no View Transition runs; a push and a
 
   await toPlace(app, "Local", "/local");
   await toPlace(app, "Federated", "/public");
-  await toPlace(app, "Home", "/");
+  await toPlace(app, "Home", "/home");
 
   expect(app.moves().slice(before)).toEqual(["none", "none", "none"]);
   expect(transitions.count()).toBe(0);
@@ -299,7 +299,7 @@ test("between the places of the navigation no View Transition runs; a push and a
   expect(transitions.count()).toBe(1);
 
   await app.back();
-  expect(app.path()).toBe("/");
+  expect(app.path()).toBe("/home");
   expect(app.moves().at(-1)).toBe("pop");
   expect(transitions.count()).toBe(2);
 });
