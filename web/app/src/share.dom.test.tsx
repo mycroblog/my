@@ -210,7 +210,7 @@ test("Close window asks the browser to close it; refused, the page says so and G
   await app.user.click(await screen.findByRole("button", { name: "Close window" }));
   expect(closing.asked()).toBe(1);
   expect(
-    await screen.findByText("Close this tab yourself. The browser did not let this page close it.", undefined, {
+    await screen.findByText("The browser kept this window open: close it yourself.", undefined, {
       timeout: 2000,
     }),
   ).toBeDefined();
@@ -229,7 +229,7 @@ test("Close window refused on Not posted yet: the page says so, and Close window
   await app.user.click(await screen.findByRole("button", { name: "Close window" }));
   expect(closing.asked()).toBe(1);
   expect(
-    await screen.findByText("Close this tab yourself. The browser did not let this page close it.", undefined, {
+    await screen.findByText("The browser kept this window open: close it yourself.", undefined, {
       timeout: 2000,
     }),
   ).toBeDefined();
