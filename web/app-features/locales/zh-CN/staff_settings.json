@@ -191,6 +191,26 @@
     "defaultMessage": "图片",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
   },
+  "staff_settings.section.navigation": {
+    "defaultMessage": "导航",
+    "description": "The heading of a section of the General page of Server settings: the server's default order of the navigation's places. Read by administrators."
+  },
+  "staff_settings.section.navigation.about": {
+    "defaultMessage": "在每个人于自己的设备上通过“显示和发帖”设定顺序之前，所有人看到的顺序。更改它不会影响用户已设定的顺序。",
+    "description": "The line under the heading Navigation on the General page of Server settings: this default applies to visitors and to every account that has not ordered the navigation on its device (settings.navigation.title, under Display and posting, settings.entry.display); an order a reader set is never replaced. Read by administrators."
+  },
+  "staff_settings.navigation.label": {
+    "defaultMessage": "导航的默认顺序",
+    "description": "The name of the list on the General page of Server settings that orders the navigation's places for everyone by default (read by assistive technology). Read by administrators."
+  },
+  "staff_settings.navigation.about": {
+    "defaultMessage": "拖动手柄来移动页面，或用箭头按钮移动。此服务器未提供的页面（例如已关闭的时间线）也在列表中，但不会向任何人显示。",
+    "description": "The line over the list that orders the navigation's places by default, on the General page of Server settings: each place moves by dragging its handle or by its Move up and Move down buttons; the list holds every place, but one the server turns off (a timeline, voice rooms, the funding page without a meter) is left out of everyone's navigation. Saved with the page's Save. Read by administrators."
+  },
+  "staff_settings.navigation.reset": {
+    "defaultMessage": "恢复为内置顺序",
+    "description": "A button under the list that orders the navigation's places by default, on the General page of Server settings: puts back the order the server comes with; the page's Save saves it. Read by administrators."
+  },
   "staff_settings.section.mode": {
     "defaultMessage": "谁可以注册",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
