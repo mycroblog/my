@@ -235,6 +235,29 @@ test("Mute thread reaches the server, and the menu then offers Unmute thread, wh
   expect(itemsOf()).not.toContain("Unmute thread");
 });
 
+test("Show thread stays directly above the thread's mute once the thread is muted, as Unmute thread", async () => {
+  const { fake, user, post } = await timeline();
+  const muted = fake.script("POST /statuses/{id}/mute");
+  await user.click(post("The first loaf.").getByRole("button", { name: "More" }));
+  await user.click(
+    within(await screen.findByRole("menu", { name: "More" })).getByRole("menuitem", { name: "Mute thread" }),
+  );
+  await muted.arrived();
+  await waitFor(() => {
+    if (screen.queryAllByRole("menu").length > 0) throw new Error("the menu is still open");
+  });
+
+  await user.click(post("The first loaf.").getByRole("button", { name: "More" }));
+  const items = await waitFor(() => {
+    const now = itemsOf();
+    if (!now.includes("Unmute thread")) throw new Error("the menu offers no Unmute thread yet");
+    return now;
+  });
+
+  expect(items).not.toContain("Mute thread");
+  expect(items[items.indexOf("Unmute thread") - 1]).toBe("Show thread");
+});
+
 // A mute for a time (#3657): Mute, on another's post, asks for how long in the More menu's place, under a head that
 // goes back to the menu's items.
 
