@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 	"strings"
 
@@ -50,8 +49,9 @@ func (s *MediaService) handleProbeRemoteImage(ctx context.Context, j queue.Job) 
 
 // ProbeRemoteImage reads a remote attachment image that declares no blurhash through the media
 // proxy, under its rules (the domain restrictions, the federation mode, the format and size
-// limits, and the cache of remote_media_policy), processes it as the images of link cards are,
-// and stores its blurhash, and its width and height when undeclared, on the remote media file.
+// limits, and the cache of remote_media_policy), makes only its placeholder (the blurhash of its
+// small variant, from its first frame), and stores its blurhash, and its width and height when
+// undeclared, on the remote media file.
 // A file that is gone, has a blurhash, is not an image, or that the proxy refuses or the
 // processor rejects is left as it is, with a nil error; so is every file without a proxy that
 // can process images. It fails with an error wrapping ErrProxyUpstream when the remote server
@@ -85,14 +85,14 @@ func (s *MediaService) ProbeRemoteImage(ctx context.Context, mediaID string) err
 	if !strings.HasPrefix(pm.ContentType, "image/") {
 		return skip("not an image", nil)
 	}
-	data, err := io.ReadAll(pm.Body)
+	data, err := readProxied(pm)
 	if err != nil {
 		if err := readError(m, err); !errors.Is(err, ErrNotFound) {
 			return err
 		}
 		return skip("too large", err)
 	}
-	out, err := p.d.Processor.Process(ctx, data, media.Limits{}, p.d.Sizes, media.Request{Purpose: media.PurposeAttachment})
+	out, err := p.d.Processor.Placeholder(ctx, data, media.Limits{}, p.d.Sizes, media.Request{Purpose: media.PurposeAttachment})
 	switch {
 	case media.Rejected(err):
 		return skip("rejected", err)

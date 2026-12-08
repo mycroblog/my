@@ -51,6 +51,12 @@ func (p FakeMediaProcessor) Preview(ctx context.Context, data []byte, limits med
 	return out.Still.Small, err
 }
 
+// Placeholder implements media.Processor: the dimensions and blurhash of Process.
+func (p FakeMediaProcessor) Placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	out, err := p.Process(ctx, data, limits, sizes, req)
+	return media.Placeholder{Width: out.Width, Height: out.Height, Blurhash: out.Blurhash}, err
+}
+
 // Process implements media.Processor. A GIF also gets moving variants, as an animation would.
 func (p FakeMediaProcessor) Process(ctx context.Context, data []byte, limits media.Limits, _ media.Sizes, req media.Request) (media.Output, error) {
 	probe, err := p.Inspect(ctx, data, limits)

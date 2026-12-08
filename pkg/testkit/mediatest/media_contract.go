@@ -27,7 +27,8 @@ import (
 // and decompression-bomb files, removal of metadata (EXIF and GPS, PNG text, GIF comments,
 // WebP EXIF), the EXIF orientation, the small, medium, and large variants within the boxes of
 // each purpose (the avatars cropped to squares around the focal point), the still and moving
-// variants of animations, the output formats, a valid blurhash, repeatable output, and
+// variants of animations, the output formats, a valid blurhash, a placeholder of the dimensions
+// and the blurhash of Process, repeatable output, and
 // cancellation; and for video and audio files (ADR-0005 §9), the remux of MP4, QuickTime, WebM,
 // MP3, and Ogg without metadata with their positions rewritten, the codec allowlist (no HEVC),
 // and the size, duration, dimension, and frame rate limits.
@@ -50,6 +51,7 @@ func MediaProcessorContract(t *testing.T, p media.Processor) {
 		{"MakesStillAndMovingVariantsOfAnimations", mediaAnimates},
 		{"PreviewsTheSmallStillVariant", mediaPreviews},
 		{"ComputesABlurhash", mediaComputesBlurhash},
+		{"MakesThePlaceholderOfProcess", mediaPlaceholders},
 		{"GivesTheSameOutputForTheSameInput", mediaIsDeterministic},
 		{"StopsOnCanceledContext", mediaStopsOnCancel},
 	}
@@ -552,20 +554,62 @@ func mediaPreviews(t *testing.T, p media.Processor) {
 }
 
 func mediaComputesBlurhash(t *testing.T, p media.Processor) {
+	checkBlurhash(t, "Blurhash", mediaProcess(t, p, testkit.FixtureJPEG(64, 48, 1)).Blurhash)
+}
+
+// checkBlurhash checks that h is a blurhash: base 83, with the length its components give.
+func checkBlurhash(t *testing.T, name, h string) {
+	t.Helper()
 	const chars = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz#$%*+,-.:;=?@[]^_{|}~"
-	h := mediaProcess(t, p, testkit.FixtureJPEG(64, 48, 1)).Blurhash
 	if len(h) < 6 {
-		t.Fatalf("Blurhash = %q", h)
+		t.Errorf("%s = %q", name, h)
+		return
 	}
 	size := strings.IndexByte(chars, h[0])
 	nx, ny := size%9+1, size/9+1
 	if want := 4 + 2*nx*ny; len(h) != want {
-		t.Errorf("Blurhash %q has %d characters, want %d for %d×%d components", h, len(h), want, nx, ny)
+		t.Errorf("%s %q has %d characters, want %d for %d×%d components", name, h, len(h), want, nx, ny)
 	}
 	for _, c := range h {
 		if !strings.ContainsRune(chars, c) {
-			t.Errorf("Blurhash %q contains %q", h, c)
+			t.Errorf("%s %q contains %q", name, h, c)
 		}
+	}
+}
+
+// mediaPlaceholders checks that Placeholder gives the dimensions of Process, after the EXIF
+// orientation and of an animation's screen, and a blurhash of as many components, and that it
+// rejects what Process rejects.
+func mediaPlaceholders(t *testing.T, p media.Processor) {
+	for name, data := range map[string][]byte{
+		"jpeg rotated": testkit.FixtureJPEG(400, 200, 6), "png with alpha": testkit.FixturePNG(400, 200, true), "gif": testkit.FixtureGIF(200, 100, 3),
+		"webp animation": testkit.FixtureWebPAnimation(200, 100, 3), "webp lossy": testkit.FixtureWebPLossy,
+	} {
+		for _, req := range []media.Request{{}, {Purpose: media.PurposeAvatar, FocusX: -1}} {
+			got, err := p.Placeholder(t.Context(), data, media.Limits{}, media.Sizes{}, req)
+			if err != nil {
+				t.Errorf("%s %s: Placeholder: %v", name, req.Purpose, err)
+				continue
+			}
+			out := mediaProcessFor(t, p, data, media.Sizes{}, req)
+			if got.Width != out.Width || got.Height != out.Height {
+				t.Errorf("%s %s: Placeholder is %d×%d, want the %d×%d of Process", name, req.Purpose, got.Width, got.Height, out.Width, out.Height)
+			}
+			checkBlurhash(t, name+" Placeholder blurhash", got.Blurhash)
+			if got.Blurhash != "" && out.Blurhash != "" && got.Blurhash[0] != out.Blurhash[0] {
+				t.Errorf("%s %s: Placeholder blurhash %q has other components than %q of Process", name, req.Purpose, got.Blurhash, out.Blurhash)
+			}
+		}
+	}
+	for name, data := range map[string][]byte{"svg": []byte("<svg/>"), "bomb": testkit.FixturePNGHeader(65535, 65535), "truncated": testkit.FixtureJPEG(40, 20, 1)[:200]} {
+		if _, err := p.Placeholder(t.Context(), data, media.Limits{}, media.Sizes{}, media.Request{}); !media.Rejected(err) {
+			t.Errorf("%s: Placeholder = %v, want a rejection", name, err)
+		}
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if _, err := p.Placeholder(ctx, testkit.FixtureJPEG(40, 20, 1), media.Limits{}, media.Sizes{}, media.Request{}); err == nil || media.Rejected(err) {
+		t.Errorf("Placeholder with a canceled context = %v, want the context's error", err)
 	}
 }
 

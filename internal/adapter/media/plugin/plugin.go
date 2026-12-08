@@ -4,7 +4,8 @@
 // conversion runs on another machine (ADR-0146 §11, §13). Each kind of file has its own plugin: Process of an image goes to
 // the media_image plugin, and Remux to the media_video or the media_audio plugin as the built-in processor reads the file.
 // A kind without a plugin stays on the built-in processor. Inspect, InspectAV, and Preview never call a plugin: they run in
-// the request of an upload and on the read path of the media proxy, which take no plugin's delay.
+// the request of an upload and on the read path of the media proxy, which take no plugin's delay. Placeholder calls it only
+// for a format that the built-in processor does not decode.
 //
 // The plugin of images may accept AVIF, HEIC, and APNG, which the server never decodes. It declares them through Describe,
 // which Run calls at start and every DescribeInterval; Inspect accepts a file in one of those formats when the last
@@ -246,6 +247,16 @@ func (p *Processor) inspectRemux(ctx context.Context, data []byte, limits media.
 // Preview implements media.Processor with the built-in processor.
 func (p *Processor) Preview(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Variant, error) {
 	return p.builtin.Preview(ctx, data, limits, sizes, req)
+}
+
+// Placeholder implements media.Processor with the built-in processor. An AVIF or HEIC image, which only the plugin of
+// images decodes, goes through Process.
+func (p *Processor) Placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	if f := media.Sniff(data); p.image != nil && (f == media.FormatAVIF || f == media.FormatHEIC) {
+		out, err := p.Process(ctx, data, limits, sizes, req)
+		return media.Placeholder{Width: out.Width, Height: out.Height, Blurhash: out.Blurhash}, err
+	}
+	return p.builtin.Placeholder(ctx, data, limits, sizes, req)
 }
 
 var purposes = map[media.Purpose]mediav1.Purpose{
