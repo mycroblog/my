@@ -59,18 +59,6 @@
     "defaultMessage": "已被服务器关闭",
     "description": "The state of a webhook in the list of webhooks that the server turned off, after its deliveries kept failing or its address answered that it is gone. Read by administrators."
   },
-  "staff_webhooks.standing.failing": {
-    "defaultMessage": "自 {since} 起，{count, plural, other {已连续 # 次投递失败}}",
-    "description": "Where a webhook that is on stands, in its row: how many attempts failed in a row and since when (a date and time). Read by administrators."
-  },
-  "staff_webhooks.standing.failing_off": {
-    "defaultMessage": "已被服务器关闭：投递持续失败",
-    "description": "Where a webhook stands, in its row, after the server turned it off for deliveries that failed for 72 hours and 20 attempts. Read by administrators."
-  },
-  "staff_webhooks.standing.gone": {
-    "defaultMessage": "已被服务器关闭：其地址返回资源已不存在",
-    "description": "Where a webhook stands, in its row, after the server turned it off because its address answered 410 Gone. Read by administrators."
-  },
   "staff_webhooks.new": {
     "defaultMessage": "新 Webhook",
     "description": "The title of the form of a new webhook, at /admin/webhooks/new. Read by administrators."

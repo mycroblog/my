@@ -59,18 +59,6 @@
     "defaultMessage": "Desactivado por el servidor",
     "description": "The state of a webhook in the list of webhooks that the server turned off, after its deliveries kept failing or its address answered that it is gone. Read by administrators."
   },
-  "staff_webhooks.standing.failing": {
-    "defaultMessage": "{count, plural, one {# envío falló} other {# envíos fallaron seguidos}} desde {since}",
-    "description": "Where a webhook that is on stands, in its row: how many attempts failed in a row and since when (a date and time). Read by administrators."
-  },
-  "staff_webhooks.standing.failing_off": {
-    "defaultMessage": "Desactivado por el servidor: sus envíos seguían fallando",
-    "description": "Where a webhook stands, in its row, after the server turned it off for deliveries that failed for 72 hours and 20 attempts. Read by administrators."
-  },
-  "staff_webhooks.standing.gone": {
-    "defaultMessage": "Desactivado por el servidor: su dirección respondió que ya no existe",
-    "description": "Where a webhook stands, in its row, after the server turned it off because its address answered 410 Gone. Read by administrators."
-  },
   "staff_webhooks.new": {
     "defaultMessage": "Webhook nuevo",
     "description": "The title of the form of a new webhook, at /admin/webhooks/new. Read by administrators."

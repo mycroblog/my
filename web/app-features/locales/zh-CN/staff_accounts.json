@@ -507,10 +507,6 @@
     "defaultMessage": "服务器命令行",
     "description": "Who took an action or decided an appeal when it was done on the command line. Read by moderators."
   },
-  "staff_accounts.action.issuer.someone": {
-    "defaultMessage": "审核员",
-    "description": "Who took an action or decided an appeal while their account is not read, or gone. Read by moderators."
-  },
   "staff_accounts.action.notified.yes": {
     "defaultMessage": "已通知",
     "description": "The value of Account told in an action's facts. Read by moderators."

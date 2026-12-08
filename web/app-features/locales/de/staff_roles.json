@@ -123,10 +123,6 @@
     "defaultMessage": "Deine Rollen vergeben {names} nicht mehr, daher kannst du sie weder vergeben noch entziehen. Mache deine Änderung daran rückgängig und speichere erneut.",
     "description": "Under the first permission of a role's form when the server refused a change of permissions the reader no longer holds (a list). Read by administrators."
   },
-  "staff_roles.facts.permissions": {
-    "defaultMessage": "Vergibt {names}.",
-    "description": "On the page of a role the reader cannot change: the permissions it grants, as a list. Read by administrators."
-  },
   "staff_roles.facts.no_permissions": {
     "defaultMessage": "Vergibt keine Berechtigung.",
     "description": "On the page of a role the reader cannot change, for one with no permission. Read by administrators."

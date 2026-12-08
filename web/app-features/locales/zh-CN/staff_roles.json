@@ -123,10 +123,6 @@
     "defaultMessage": "你的角色已不再授予 {names}，因此你无法授予或收回它们。请撤销你对它们的修改后重新保存。",
     "description": "Under the first permission of a role's form when the server refused a change of permissions the reader no longer holds (a list). Read by administrators."
   },
-  "staff_roles.facts.permissions": {
-    "defaultMessage": "授予 {names}。",
-    "description": "On the page of a role the reader cannot change: the permissions it grants, as a list. Read by administrators."
-  },
   "staff_roles.facts.no_permissions": {
     "defaultMessage": "不授予任何权限。",
     "description": "On the page of a role the reader cannot change, for one with no permission. Read by administrators."

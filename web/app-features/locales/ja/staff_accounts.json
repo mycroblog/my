@@ -507,10 +507,6 @@
     "defaultMessage": "サーバーのコマンドライン",
     "description": "Who took an action or decided an appeal when it was done on the command line. Read by moderators."
   },
-  "staff_accounts.action.issuer.someone": {
-    "defaultMessage": "モデレーター",
-    "description": "Who took an action or decided an appeal while their account is not read, or gone. Read by moderators."
-  },
   "staff_accounts.action.notified.yes": {
     "defaultMessage": "通知した",
     "description": "The value of Account told in an action's facts. Read by moderators."
