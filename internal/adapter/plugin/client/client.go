@@ -254,7 +254,7 @@ func (c *calls) intercept(next connect.ClientFunc) connect.ClientFunc {
 			span.End(codeOf(err).String())
 			return nil, c.fail(ctx, err)
 		}
-		s := &stream{calls: c, ctx: ctx}
+		s := &stream{calls: c, ctx: ctx, single: spec.StreamType == connect.StreamTypeClient}
 		s.done = func() {
 			cancel()
 			<-c.slots
@@ -303,7 +303,8 @@ func codeOf(err error) connect.Code {
 }
 
 // stream ends a call once: when the response is read to its end, on a failure of the read, or at Close, whichever comes
-// first, and so gives back the call's turn and its context.
+// first, and so gives back the call's turn and its context. The one response of a client-streaming call is its end, since
+// its CloseAndReceive reads no further.
 type stream struct {
 	connect.ClientStream
 	calls   *calls
@@ -313,6 +314,8 @@ type stream struct {
 	counted atomic.Bool
 	// failed is the code of the call's first failure, which ends its span.
 	failed atomic.Pointer[connect.Code]
+	// single is set for a client-streaming call, whose one response ends it.
+	single bool
 }
 
 func (s *stream) finish() { s.once.Do(s.done) }
@@ -341,7 +344,7 @@ func (s *stream) CloseSend() error { return s.failure(s.ClientStream.CloseSend()
 // Receive implements connect.ClientStream.
 func (s *stream) Receive(msg any) error {
 	err := s.failure(s.ClientStream.Receive(msg))
-	if err != nil {
+	if err != nil || s.single {
 		s.finish()
 	}
 	return err

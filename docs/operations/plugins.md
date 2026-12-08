@@ -429,12 +429,12 @@ setting says.
 A media plugin does the heavy part of processing uploads, so that it can run on another machine. There are three kinds,
 and you choose each one on its own:
 
-- `media_image` re-encodes images into their variants.
+- `media_image` re-encodes images into their variants, and reads the blurhash of remote images that come without one.
 - `media_video` remuxes videos: files with a video track, with or without sound. It may convert HEVC videos to H.264.
 - `media_audio` remuxes audio-only files.
 
 The server still does the rest itself. It detects the format of each upload, tells videos from audio files, checks each
-upload against the limits when it arrives, and makes the previews of remote media and the blurhash of remote images. A kind whose setting stays `native` is
+upload against the limits when it arrives, and makes the previews of remote media. A kind whose setting stays `native` is
 processed in the server. A `media_image` plugin may also take AVIF, HEIC, and APNG uploads, and a `media_video` plugin
 HEVC videos, such as the "high efficiency" recordings of phones, which the server never decodes: it accepts those its
 plugin declares, after it reads their dimensions, frames, and duration from their headers. Without such a plugin, an HEVC
@@ -469,10 +469,10 @@ take more than one kind: give it the same address for each. Each kind runs two c
 ### The contract
 
 The service is `my.plugin.media.v1.MediaService`, with the RPCs `Process` for an image and `Remux` for a video or audio file,
-and `Describe`, which declares the formats beyond JPEG, PNG, GIF, and WebP that `Process` takes, and the video codecs
+the optional `Placeholder`, and `Describe`, which declares the formats beyond JPEG, PNG, GIF, and WebP that `Process` takes, and the video codecs
 that `Remux` converts to H.264. The server calls `Describe` at start and every 5 minutes; a plugin without it gets those
-four only, an APNG as a still PNG, and no HEVC. The two
-others stream both ways, so the plugin needs a Connect or gRPC library and HTTP/2: `proto` or `grpc`, over TLS with ALPN
+four only, an APNG as a still PNG, and no HEVC. `Process`
+and `Remux` stream both ways, and `Placeholder` streams its request, so the plugin needs a Connect or gRPC library and HTTP/2: `proto` or `grpc`, over TLS with ALPN
 `h2`, or over cleartext HTTP/2 (h2c) on a Unix socket or plain TCP.
 
 A call is half-duplex:
@@ -497,6 +497,11 @@ file and the image limit for its cover.
 | `OUTCOME_UNSUPPORTED_FORMAT`, `OUTCOME_UNSUPPORTED_CODEC`, `OUTCOME_TOO_LARGE`, `OUTCOME_DIMENSIONS`, `OUTCOME_CORRUPT`, `OUTCOME_TOO_LONG` | The file is not acceptable | Marks the upload as failed |
 
 A missing or unknown `outcome` and a failed call count as `OUTCOME_TEMPORARY`.
+
+`Placeholder` takes the same `head` and chunks as `Process` and answers once, with the `outcome`, the dimensions after the
+EXIF orientation, and the blurhash of the small still output, without making any output. The server calls it from a job for
+a remote image that declares no blurhash, and checks the answer as it checks the head of `Process`. A plugin may leave it
+unimplemented: the server then makes the blurhash itself until the next `Describe`.
 
 ## A plugin with no library
 

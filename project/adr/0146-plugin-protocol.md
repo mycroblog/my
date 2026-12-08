@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-05
 - Deciders: @rosylilly
-- Issue: #2214（エピック #2228）、#2406、#3493、#3839
+- Issue: #2214（エピック #2228）、#2406、#3493、#3839、#3925
 
 ## Decision（決定）
 
@@ -194,6 +194,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `CostLine` | `amount` は 10 進の文字列のまま、`covered` は `YYYY-MM-DD` の 2 つ、`charge_type`・`category` は列挙、`final`・`provider` |
 | `Mailer.Send` | unary `Send`。`MailMessage` をそのままと `envelope_from`（`mail_from`）→ `outcome`（`SENT`・`INVALID`・`RECIPIENT_REJECTED`・`REJECTED`）・`enhanced_status` |
 | `Processor.Process`・`Remux` | 双方向ストリーム。§13 |
+| `Processor.Placeholder` | クライアントストリーム。任意の RPC。§13 |
 | `Processor.Inspect`・`InspectAV`・`Preview` | **委譲しない。** §13 |
 | （プラグインが申告する入力の形式・コーデック） | unary `Describe` → 列挙の並び。§13 |
 | `KeyManager.CurrentKeyID()` | unary `Describe` を起動時に呼んで保持する。`WrapKey` の応答の `key_id` で更新する |
@@ -237,10 +238,17 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 検証（2026-11-05）: Unix ソケットの h2c で 100 MiB を 1 MiB のチャンクで往復し、mTLS の h2 で bearer 付きの 32 MiB を往復した。`context` の期限で `deadline_exceeded` になる。grpc-go へも双方向で届く。
 
-**委譲するのは `Process` と `Remux` だけ** とし、`Inspect`・`InspectAV`・`Preview` は組み込みの `media/native` のままにする。組み込みが拒む画像を受け付ける範囲は、下の入力の形式で決める。
+**委譲するのは `Process`・`Remux` と、画像の `Placeholder` だけ** とし、`Inspect`・`InspectAV`・`Preview` は組み込みの `media/native` のままにする。組み込みが拒む画像を受け付ける範囲は、下の入力の形式で決める。
 
-- `Inspect`・`InspectAV` はアップロードの要求の中で動き（`content/media.go`）、`Preview` はメディアプロキシの読み取りの経路で動く（`remote_media.go`）。どれも遅延を許す経路ではない
+- `Inspect`・`InspectAV` はアップロードの要求の中で動き、`Preview` はメディアプロキシの読み取りの経路で動く。どれも遅延を許す経路ではない
 - 重い変換という #2220 の目的は `Process` と `Remux` で足りる。`Preview` はプラグインとの出力の違いが問題にならない小さな変種である
+- `Placeholder` は、blurhash を申告しないリモートの画像の寸法と blurhash を読むジョブだけが呼ぶ。遅延を許す経路で、元の画像を丸ごと復号する費用はサーバーのヒープより、縮小しながら復号できるプラグインに置くほうが小さい
+
+**`Placeholder` は任意の RPC にする。** 画像のプラグインに、`Process` と同じ `head` とチャンクを送り、出力を作らずに `outcome`・向きを直した寸法・小さい静止版の blurhash だけを受ける。
+
+- 応答は 1 つなので、クライアントストリームにする。上限・期限・セマフォは `media_image` の `Process` と同じものを使う
+- `my` は応答を `Process` の `head` と同じく検査する。寸法が `Inspect` の寸法とどちらかの向きで合い、blurhash が正しい形でなければ `ErrCorrupt` にする。blurhash は組み込みのものと末尾が違ってよい
+- `unimplemented` の答えを、次の `Describe` まで覚え、そのあいだは組み込みの `media/native` で作る。組み込みが復号しない形式（AVIF・HEIC）は `Process` で作る。`Placeholder` を実装しないプラグインはそのまま動く
 - adapter は `Options` で組み込みの `media.Processor` を受け、`internal/platform` が組み立てる。adapter 同士の import は要らない
 
 **kind はファイルの種類ごとに 3 つに分ける。** 画像は `media_image`、映像のトラックを持つファイルは `media_video`、音声だけのファイルは `media_audio` で、それぞれに設定（`media_image` など。値は `native` か `plugin`）と宛先（`plugin_media_<kind>_*`）、期限、同時の呼び出しのセマフォを持つ。
@@ -342,6 +350,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - **メディアの kind の分割。** #2220 は画像・動画・音声を 1 つの kind `media` で委譲した。動画だけを別のマシンへ送れないことから、決定者が 3 つの kind に分けると決めた（#2406）
 - **kind `search`。** #2228 の範囲は全文検索の前に決まり、検索のポートを含まなかった。Elasticsearch・OpenSearch・Meilisearch の adapter（#2252〜#2254）の後、日本語に強いエンジンを adapter なしで使えるように、決定者が `v0.1.0` の前に `search` を足すと決めた（#2430）
 - **組み込みが拒む画像。** 入力の検査が組み込みのままなので、AVIF・HEIC・APNG がプラグインに届かなかった。決定者が、`my` が広く判定し、受け付ける形式はプラグインが `Describe` で申告する形に決めた（#3493）。HEVC の動画も同じ形で動画のプラグインが変換する（#3839）
+- **リモートの画像の blurhash。** blurhash を申告しないリモートの画像を読むジョブが `Process` ですべての変種を作り、同時に走るジョブの数だけ元の画像と変種をヒープに持った（#3923）。最初のフレームと小さい変種だけを作るように直しても、組み込みは元の画像を丸ごと復号する。決定者が、縮小しながら復号できるプラグインに寸法と blurhash だけを作らせる任意の RPC を足すと決めた（#3925）
 - **MIT の proto と生成物。** 検査のスクリプトと生成の動作を確かめると、見出しのコピーで検査が落ちることが分かり、§8 の 4 か所になった
 
 確認した一次情報（2026-11-05）: `connectrpc.com/connect/v2` v2.0.2 の `LICENSE`（Apache-2.0）・`go.mod`（ビルドの依存は `google.golang.org/protobuf` だけ、`go-cmp` はテスト用）・ソースに `import "C"` なし、[Connect Protocol Reference](https://connectrpc.com/docs/protocol/)、[Deployment & h2c](https://connectrpc.com/docs/go/deployment/)、[Migrating to v2](https://connectrpc.com/docs/go/migrating-to-v2/)。`CGO_ENABLED=0` でスクラッチのプログラムをビルドして動かし、Connect の分のバイナリの増加は約 0.8 MiB（protobuf と `net/http` を含む比較対象との差。`cmd/my` への追加では未計測）。`Apache-2.0` は `GO_ALLOWED_LICENSES` にある。
@@ -363,6 +372,8 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
   - 利用者の未処理のアップロードの URL が外に出て、バケットへの到達性がプラグインの配置を縛る
 - **メディアの kind を 2 つの RPC に分けて HTTP/1.1 に乗せる（クライアントストリームで送り、ジョブ ID でサーバーストリームを受ける）:** HTTP/1.1 で動くが、プラグインに状態が生まれ、ロードバランサーの後ろで同じインスタンスに届く保証が要る
 - **メディアを 1 つの kind（`media`）で委譲する:** 設定と宛先が 1 組で済むが、画像・動画・音声が同じ宛先・期限・セマフォを分け合う。動画だけを別のマシンへ送れず、遅い動画が画像を待たせる。サーバーは `InspectAV` で種類を先に知っているので、分けても振り分けの費用は小さい
+- **リモートの画像の blurhash を組み込みだけで作る:** プロトコルが変わらず、プラグインの更新が要らないが、元の画像を丸ごと復号する費用がサーバーのヒープに残り、AVIF・HEIC はすべての出力を作る `Process` を通る
+- **組み込みに縮小しながら復号する JPEG の復号器を足す:** プロトコルを変えずにヒープを減らせるが、復号器をサーバーの中に自前で持つことになり、復号器の脆弱性をプラグインに置く §13 の方針に反する
 - **`Inspect`・`Preview` も委譲:** ポートをまるごと委譲できて単純だが、アップロードの要求と読み取りの経路にプラグインの遅延と障害が入る
 - **すべての kind で平文の TCP を拒む:** 規則は 1 つで済むが、本文も個人のデータも運ばない `billing` などの閉じたネットワークの設定まで重くなる
 - **拒む kind でもループバックの平文の TCP を許す:** サイドカーの設定が簡単で、Unix ソケットの共有ボリュームが要らないが、§6 の理由で判定が曖昧になる

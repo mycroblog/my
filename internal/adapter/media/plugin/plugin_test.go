@@ -47,7 +47,12 @@ func newConn(t *testing.T, name string, d kind.Destination) *client.Conn {
 type counting struct {
 	*native.Processor
 
-	inspects, previews atomic.Int64
+	inspects, previews, placeholders atomic.Int64
+}
+
+func (c *counting) Placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	c.placeholders.Add(1)
+	return c.Processor.Placeholder(ctx, data, limits, sizes, req)
 }
 
 func (c *counting) Inspect(ctx context.Context, data []byte, limits media.Limits) (media.Probe, error) {
@@ -550,5 +555,115 @@ func TestEachKindGoesToItsPlugin(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// placing is a plugin's processor whose Placeholder returns what place says instead of the built-in's.
+type placing struct {
+	*native.Processor
+
+	place func(out *media.Placeholder)
+}
+
+func (p placing) Placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	out, err := p.Processor.Placeholder(ctx, data, limits, sizes, req)
+	if err == nil && p.place != nil {
+		p.place(&out)
+	}
+	return out, err
+}
+
+// The plugin of images makes the placeholder, which the server checks as the head of Process: its dimensions are the
+// image's either way, and its blurhash is one.
+func TestThePluginMakesThePlaceholder(t *testing.T) {
+	t.Parallel()
+	const hash = "LEHV6nWB2yk8pyo0adR*.7kCMdnj"
+	jpeg := testkit.FixtureJPEG(64, 48, 1)
+	for _, tc := range []struct {
+		name  string
+		place func(out *media.Placeholder)
+		want  media.Placeholder
+		err   error
+	}{
+		{"as it is", func(out *media.Placeholder) { out.Blurhash = hash }, media.Placeholder{Width: 64, Height: 48, Blurhash: hash}, nil},
+		{"turned", func(out *media.Placeholder) { out.Width, out.Height, out.Blurhash = 48, 64, hash }, media.Placeholder{Width: 48, Height: 64, Blurhash: hash}, nil},
+		{"other dimensions", func(out *media.Placeholder) { out.Width = 10 }, media.Placeholder{}, media.ErrCorrupt},
+		{"no blurhash", func(out *media.Placeholder) { out.Blurhash = "not one" }, media.Placeholder{}, media.ErrCorrupt},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			builtin := &counting{Processor: native.New(native.Options{})}
+			h, rec := fakeplugin.Connect(fakeplugin.Options{Media: placing{Processor: native.New(native.Options{}), place: tc.place}})
+			p := newProcessor(t, kind.Destination{Address: fakeplugin.ServeUnix(t, h)}, builtin)
+			got, err := p.Placeholder(t.Context(), jpeg, media.Limits{}, media.Sizes{}, media.Request{})
+			if !errors.Is(err, tc.err) || err == nil && got != tc.want {
+				t.Errorf("Placeholder = %+v, %v, want %+v, %v", got, err, tc.want, tc.err)
+			}
+			if rec.Calls() != 1 || builtin.placeholders.Load() != 0 {
+				t.Errorf("%d calls of the plugin and %d of the built-in Placeholder, want 1 and 0", rec.Calls(), builtin.placeholders.Load())
+			}
+		})
+	}
+	t.Run("broken", func(t *testing.T) {
+		t.Parallel()
+		p, _ := serving(t, native.New(native.Options{}), fakeplugin.Options{Broken: true})
+		if _, err := p.Placeholder(t.Context(), jpeg, media.Limits{}, media.Sizes{}, media.Request{}); err == nil || media.Rejected(err) {
+			t.Errorf("Placeholder of a plugin that forgot its outcome = %v, want a temporary failure", err)
+		}
+	})
+	t.Run("refused before the call", func(t *testing.T) {
+		t.Parallel()
+		p, rec := serving(t, native.New(native.Options{}), fakeplugin.Options{})
+		if _, err := p.Placeholder(t.Context(), []byte("<svg/>"), media.Limits{}, media.Sizes{}, media.Request{}); !errors.Is(err, media.ErrUnsupportedFormat) {
+			t.Errorf("Placeholder(svg) = %v", err)
+		}
+		if n := rec.Calls(); n != 0 {
+			t.Errorf("%d calls reached the plugin", n)
+		}
+	})
+}
+
+// A plugin that answers Placeholder with unimplemented is not asked again until the next Describe: the built-in processor
+// makes the placeholder meanwhile.
+func TestAPluginWithoutPlaceholderLeavesItToTheBuiltIn(t *testing.T) {
+	t.Parallel()
+	builtin := &counting{Processor: native.New(native.Options{})}
+	h, rec := fakeplugin.Connect(fakeplugin.Options{Media: native.New(native.Options{}), MediaNoPlaceholder: true})
+	p := newProcessor(t, kind.Destination{Address: fakeplugin.ServeUnix(t, h)}, builtin)
+	jpeg := testkit.FixtureJPEG(64, 48, 1)
+	for range 2 {
+		got, err := p.Placeholder(t.Context(), jpeg, media.Limits{}, media.Sizes{}, media.Request{})
+		if err != nil || got.Width != 64 || got.Height != 48 || got.Blurhash == "" {
+			t.Fatalf("Placeholder = %+v, %v, want the built-in's of 64×48", got, err)
+		}
+	}
+	if rec.Calls() != 1 || builtin.placeholders.Load() != 2 {
+		t.Errorf("%d calls of the plugin and %d of the built-in Placeholder, want 1 and 2", rec.Calls(), builtin.placeholders.Load())
+	}
+	if err := p.Describe(t.Context()); err != nil {
+		t.Fatal(err)
+	}
+	before := rec.Calls()
+	if _, err := p.Placeholder(t.Context(), jpeg, media.Limits{}, media.Sizes{}, media.Request{}); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Calls() != before+1 || builtin.placeholders.Load() != 3 {
+		t.Errorf("after Describe, %d calls of the plugin and %d of the built-in Placeholder, want %d and 3", rec.Calls(), builtin.placeholders.Load(), before+1)
+	}
+}
+
+// A call of Placeholder gives back its turn once it has its answer: more calls than the kind runs at once all end.
+func TestPlaceholderCallsGiveBackTheirTurn(t *testing.T) {
+	t.Parallel()
+	p, rec := serving(t, native.New(native.Options{}), fakeplugin.Options{})
+	ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+	defer cancel()
+	for i := range 5 {
+		if _, err := p.Placeholder(ctx, testkit.FixtureJPEG(64, 48, 1), media.Limits{}, media.Sizes{}, media.Request{}); err != nil {
+			t.Fatalf("call %d: %v", i+1, err)
+		}
+	}
+	if n := rec.Calls(); n != 5 {
+		t.Errorf("%d calls reached the plugin, want 5", n)
 	}
 }

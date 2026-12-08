@@ -60,22 +60,8 @@ func (s *mediaServer) Process(ctx context.Context, stream mediav1connect.MediaSe
 	if done, err := s.misbehave(ctx, func() error { return stream.Send(&mediav1.ProcessResponse{}) }); done {
 		return err
 	}
-	l, purpose := head.GetLimits(), mediaPurposes[head.GetPurpose()]
-	boxes := media.Boxes{Small: mediaBox(head.GetSmall()), Medium: mediaBox(head.GetMedium()), Large: mediaBox(head.GetLarge())}
-	var sizes media.Sizes
-	switch purpose {
-	case media.PurposeAvatar:
-		sizes.Avatar = boxes
-	case media.PurposeHeader:
-		sizes.Header = boxes
-	case media.PurposeEmoji:
-		sizes.Emoji = boxes
-	default:
-		sizes.Attachment = boxes
-	}
-	out, err := s.o.Media.Process(ctx, data,
-		media.Limits{MaxBytes: l.GetMaxBytes(), MaxSide: int(l.GetMaxSide()), MaxPixels: l.GetMaxPixels(), MaxFrames: int(l.GetMaxFrames())},
-		sizes, media.Request{Purpose: purpose, FocusX: head.GetFocusX(), FocusY: head.GetFocusY()})
+	limits, sizes, req := processArgs(head)
+	out, err := s.o.Media.Process(ctx, data, limits, sizes, req)
 	if err != nil {
 		return stream.Send(&mediav1.ProcessResponse{Message: &mediav1.ProcessResponse_Head{Head: &mediav1.ProcessResult{Outcome: mediaOutcome(err)}}})
 	}
@@ -239,6 +225,66 @@ func convertToH264(data []byte) []byte {
 		}
 	}
 	return out
+}
+
+// Placeholder implements mediav1connect.MediaServiceHandler with the processor of Options.Media, whose answer goes out as
+// it is. With Options.MediaNoPlaceholder it answers unimplemented, as a plugin that implements only Process does.
+func (s *mediaServer) Placeholder(ctx context.Context, stream mediav1connect.MediaServicePlaceholderServerStream) (*mediav1.PlaceholderResponse, error) {
+	if s.o.Media == nil || s.o.MediaNoPlaceholder {
+		return nil, connect.NewError(connect.CodeUnimplemented, "this fake makes no placeholder")
+	}
+	first, err := stream.Receive()
+	if err != nil {
+		return nil, err
+	}
+	head := first.GetHead()
+	if head == nil {
+		return nil, connect.NewError(connect.CodeInvalidArgument, "the first message is not the head")
+	}
+	data, err := readBody(head.GetSize(), func() ([]byte, error) {
+		req, err := stream.Receive()
+		if err != nil {
+			return nil, err
+		}
+		chunk, ok := req.GetMessage().(*mediav1.PlaceholderRequest_Chunk)
+		if !ok {
+			return nil, connect.NewError(connect.CodeInvalidArgument, "a second head")
+		}
+		return chunk.Chunk, nil
+	})
+	if err != nil {
+		return nil, err
+	}
+	if done, err := s.misbehave(ctx, func() error { return nil }); done {
+		return &mediav1.PlaceholderResponse{}, err
+	}
+	limits, sizes, req := processArgs(head)
+	out, err := s.o.Media.Placeholder(ctx, data, limits, sizes, req)
+	if err != nil {
+		return &mediav1.PlaceholderResponse{Outcome: mediaOutcome(err)}, nil
+	}
+	return &mediav1.PlaceholderResponse{
+		Outcome: mediav1.Outcome_OUTCOME_OK, Width: int32(out.Width), Height: int32(out.Height), Blurhash: out.Blurhash, //nolint:gosec // test sizes
+	}, nil
+}
+
+// processArgs returns the arguments of the port that head of Process or Placeholder carries.
+func processArgs(head *mediav1.ProcessHead) (media.Limits, media.Sizes, media.Request) {
+	l, purpose := head.GetLimits(), mediaPurposes[head.GetPurpose()]
+	boxes := media.Boxes{Small: mediaBox(head.GetSmall()), Medium: mediaBox(head.GetMedium()), Large: mediaBox(head.GetLarge())}
+	var sizes media.Sizes
+	switch purpose {
+	case media.PurposeAvatar:
+		sizes.Avatar = boxes
+	case media.PurposeHeader:
+		sizes.Header = boxes
+	case media.PurposeEmoji:
+		sizes.Emoji = boxes
+	default:
+		sizes.Attachment = boxes
+	}
+	return media.Limits{MaxBytes: l.GetMaxBytes(), MaxSide: int(l.GetMaxSide()), MaxPixels: l.GetMaxPixels(), MaxFrames: int(l.GetMaxFrames())},
+		sizes, media.Request{Purpose: purpose, FocusX: head.GetFocusX(), FocusY: head.GetFocusY()}
 }
 
 // misbehave holds or breaks a call as Options say, and reports whether it did.
