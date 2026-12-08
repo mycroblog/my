@@ -357,6 +357,15 @@ export function answering(draft: Draft, status: Status, viewer: ComposeSettings[
   return draft;
 }
 
+/**
+ * Whether `d` would be saved otherwise than `from`, the draft it was opened as: what a server draft holds of it, its
+ * images still uploading or failed left out, as a save leaves them.
+ */
+export function changed(d: Draft, from: Draft, settings: ComposeSettings): boolean {
+  const body = (x: Draft) => JSON.stringify(toDraft({ ...x, attachments: x.attachments.filter(onServer) }, settings));
+  return body(d) !== body(from);
+}
+
 /** Whether a draft holds anything worth keeping. */
 export const written = (d: Draft) =>
   d.text.trim() !== "" || d.attachments.length > 0 || d.poll !== undefined || (d.cw ?? "").trim() !== "";

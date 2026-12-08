@@ -66,6 +66,7 @@ import {
   useLocale,
 } from "@my/design-system";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { excerptOf } from "../excerpt";
 import { stringsIn } from "../locale";
 import { LimitCount } from "../profile-identity";
 import { formatParts } from "../slots";
@@ -103,17 +104,6 @@ export type ModerationActionProps = {
   leaving?: { onStay: () => void; onLeave: () => void } | undefined;
 };
 
-/** How much of a post's text names it in the list of an action's posts. */
-const excerptLength = 100;
-
-/** The start of the text of a post, as plain text on one line; undefined for a post without text. */
-function excerptOf(content: string): string | undefined {
-  const text = plainText(content).replace(/\s+/g, " ");
-  if (text === "") return undefined;
-  const letters = Array.from(text);
-  return letters.length > excerptLength ? `${letters.slice(0, excerptLength).join("")}…` : text;
-}
-
 /**
  * The posts an action is about: each one the server still shows a link to its page, how many it no longer does, and
  * how many could not be read, which are not said to be gone.
@@ -134,7 +124,7 @@ function Posts({ ids, t }: { ids: readonly string[]; t: T }) {
               <SettingsListRow
                 key={status.id}
                 title={t("settings.account.action.post", { date: date(status.created_at) })}
-                caption={excerptOf(status.content)}
+                caption={excerptOf(plainText(status.content))}
                 href={statusPath(status)}
               />
             ))}

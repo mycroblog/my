@@ -9,8 +9,12 @@
 //   edit closed goes without a word; left by accident it is kept on this page alone, never as a server draft.
 // - Schedule, or Save as draft: the post is kept on the server, scheduled if it has a time, and the composer closes.
 // - Close or Escape with a written post: the post is discarded, and a notice offers Undo for a moment, which opens the
-//   composer again with the post. Nothing is asked: Escape is often pressed by mistake around an input method. A draft
-//   opened from the server closes without a word, and the server keeps it as it was last saved.
+//   composer again with the post. Nothing is asked: Escape is often pressed by mistake around an input method.
+// - Close or Escape on a draft opened from the server: changed, it closes at once and its changes are saved to that
+//   draft, and a notice says so for the same moment, with Open the draft, which opens it again; a save that got no
+//   answer says so, with Try again, the changes kept on this page meanwhile; a save refused for a newer draft saved
+//   elsewhere says so, with Open the newer one, as the composer does (§9); one gone since is saved as a new draft.
+//   Nothing is asked here either. Unchanged, it closes without a word, the draft as it was.
 // - Delete… (a reply whose post is gone), once confirmed: its draft is deleted on the server, and the composer closes;
 //   a delete that fails says so in a notice, with Try again.
 // - Leaving by accident (the backdrop, or the app closing it without a word): the
@@ -24,7 +28,9 @@
 //   then hears nothing of its answer.
 //
 // The composer's head opens the reader's drafts and scheduled posts in its place (drafts.tsx), which goes back to the
-// post being written (a delete or a taking back that fails says so there, with Try again), or opens one of them in the composer, read again from the server with its images, so that it
+// post being written, as it was, by Back or by its close, which gives the focus back to the head's menu that opened it
+// (with no post to go back to, its close closes the layer); a delete or a taking back that fails says so there, with
+// Try again. Or it opens one of them in the composer, read again from the server with its images, so that it
 // goes on from any device; the post being written is then left as by accident. A save refused for a newer draft saved
 // elsewhere opens the newer one in place of what was written (§9). A draft of an article opens in the article editor,
 // which the app places, and the layer closes.
@@ -52,10 +58,20 @@ import { ChunkBoundary, retryingLazy } from "./chunk";
 import type { ComposerViewProps } from "./composer";
 import { DraftsView, useDraftWrites } from "./drafts";
 import { KeptDrafts } from "./kept";
-import { emptyDraft, filledDraft, fromServer, targetKey, written, type Draft, type Left, type Opening } from "./model";
+import {
+  changed,
+  emptyDraft,
+  filledDraft,
+  fromServer,
+  targetKey,
+  written,
+  type Draft,
+  type Left,
+  type Opening,
+} from "./model";
 import { useComposer, type Phase } from "./use-composer";
 
-/** How long the notice of a discarded post offers Undo. */
+/** How long the notice of a discarded post offers Undo, and that of a closed draft's save says how it went. */
 const undoMs = 6000;
 
 /**
@@ -135,6 +151,9 @@ function ComposerView(props: ComposerViewProps) {
 /** The drafts left by accident, by their target's key, with their writes on the server in order. */
 const kept = new KeptDrafts();
 
+/** The drafts read from the server, as they were read or last saved, by their key: what a closed one changed of them. */
+const opened = new Map<string, Draft>();
+
 /**
  * Reads the reader's draft of `id` from the server, with its images, as the composer's draft; the draft of an article,
  * which the article editor writes, is `"article"`.
@@ -143,7 +162,9 @@ async function load(id: string, writes: ComposeWrites, settings: ComposeSettings
   const { draft, saved } = await writes.readDraft(id);
   if (draft.article !== undefined) return "article";
   const media = await Promise.all(draft.media.map((m) => writes.media(m.id).catch(() => undefined)));
-  return fromServer(draft, saved, media, settings, crypto.randomUUID());
+  const d = fromServer(draft, saved, media, settings, crypto.randomUUID());
+  opened.set(d.key, d);
+  return d;
 }
 
 /** How the composer was left. */
@@ -171,6 +192,7 @@ function Open({
   opened,
   unloaded,
   note,
+  fromDrafts,
 }: {
   initial: Draft;
   layer: boolean;
@@ -184,6 +206,7 @@ function Open({
   opened: ComposerViewProps["opened"];
   unloaded: ComposerViewProps["unloaded"];
   note: string | undefined;
+  fromDrafts: boolean;
 }) {
   const c = useComposer(
     initial,
@@ -209,6 +232,7 @@ function Open({
       opened={opened}
       unloaded={unloaded}
       note={note}
+      fromDrafts={fromDrafts}
       onClose={() => {
         onLeave("close", c.draft);
       }}
@@ -307,10 +331,18 @@ export type ComposeSpecimen = {
 
 /**
  * What the layer shows in place of the target's composer: a draft in the composer (`id` tells one opening from the
- * next), or the drafts, with the post that was being written to go back to.
+ * next; `fromDrafts`, back from the drafts by their close), or the drafts, with the post that was being written to go
+ * back to.
  */
 type Screen =
-  { kind: "compose"; draft: Draft; id: string; schedule: boolean } | { kind: "drafts"; back: Draft | undefined };
+  | { kind: "compose"; draft: Draft; id: string; schedule: boolean; fromDrafts?: boolean | undefined }
+  | { kind: "drafts"; back: Draft | undefined };
+
+/**
+ * The notice of a draft opened from the server and closed with changes: saved to it (`id`), not saved for want of an
+ * answer (`draft`, to save again), or refused for a newer one saved elsewhere (`id`, the newer one's).
+ */
+type DraftNotice = { kind: "saved"; id: string } | { kind: "unsaved"; draft: Draft } | { kind: "conflict"; id: string };
 
 /** The composer for `target`, over the screen, and the notice of a post discarded from it. */
 export function ComposeLayer({
@@ -332,6 +364,8 @@ export function ComposeLayer({
   const [saved, setSaved] = useState(false);
   // A draft whose delete failed: it stays on the server, and the notice offers to delete it again.
   const [undeleted, setUndeleted] = useState<Draft | undefined>(undefined);
+  // How the save of a draft closed with changes went.
+  const [draftNotice, setDraftNotice] = useState<DraftNotice | undefined>(undefined);
   // What shows in place of the target's composer, for the target it was opened over.
   const [screens, setScreens] = useState<{ key: string; screen: Screen } | undefined>(undefined);
   // The draft of the composer shown, as it was last drawn, by its target's key.
@@ -358,7 +392,7 @@ export function ComposeLayer({
     if (shown.current === key) return;
     const before = latest.current;
     if (!left.current && before && before.key === shown.current && written(before.draft))
-      kept.keep(before.draft, writes, settings);
+      void kept.keep(before.draft, writes, settings);
     shown.current = key;
     left.current = false;
   });
@@ -396,16 +430,18 @@ export function ComposeLayer({
   }, [draftId, key, draftSchedule]);
 
   useEffect(() => {
-    if ((discarded === undefined && !saved && undeleted === undefined) || inline) return undefined;
+    if ((discarded === undefined && !saved && undeleted === undefined && draftNotice === undefined) || inline)
+      return undefined;
     const timer = setTimeout(() => {
       setDiscarded(undefined);
       setSaved(false);
       setUndeleted(undefined);
+      setDraftNotice(undefined);
     }, undoMs);
     return () => {
       clearTimeout(timer);
     };
-  }, [discarded, saved, undeleted, inline]);
+  }, [discarded, saved, undeleted, draftNotice, inline]);
 
   /** Deletes the reader's draft `d`, here and on the server; a failure says so, with Try again. */
   const deleteDraft = (d: Draft) => {
@@ -414,8 +450,32 @@ export function ComposeLayer({
       if (!deleted) {
         setDiscarded(undefined);
         setSaved(false);
+        setDraftNotice(undefined);
         setUndeleted(d);
       }
+    });
+  };
+
+  /**
+   * Saves the changes of `d`, a draft opened from the server and closed, to that draft once the composer closed; a
+   * notice says how it went. Saved, the page lets it go; not saved, the page keeps it.
+   */
+  const saveClosed = (d: Draft) => {
+    setDraftNotice(undefined);
+    void kept.keep(d, writes, settings, { onConflict: "refuse" }).then((result) => {
+      let notice: DraftNotice | undefined;
+      if (result.kind === "saved") {
+        opened.set(d.key, d);
+        const key = targetKey(d.target);
+        if (kept.get(key)?.key === d.key) kept.delete(key);
+        notice = { kind: "saved", id: result.saved.id };
+      } else if (result.kind === "failed") notice = { kind: "unsaved", draft: d };
+      else if (result.kind === "conflict" && d.saved !== undefined) notice = { kind: "conflict", id: d.saved.id };
+      if (notice === undefined) return;
+      setDiscarded(undefined);
+      setSaved(false);
+      setUndeleted(undefined);
+      setDraftNotice(notice);
     });
   };
 
@@ -442,10 +502,13 @@ export function ComposeLayer({
       // again (its target without a fill): never a server draft, nor a discard with Undo.
       kept.set(targetKey(d.target), d);
     } else if (how === "dismiss") {
-      if (written(d)) kept.keep(d, writes, settings);
+      if (written(d)) void kept.keep(d, writes, settings);
     } else if (d.stored === true) {
-      // A draft opened from the server stays there as it was last saved.
-      kept.delete(targetKey(d.target));
+      // A draft opened from the server, closed: its changes are saved to it once the composer closed; unchanged, it
+      // stays as it was. One brought back from this page (left by accident before) is saved again.
+      const from = opened.get(d.key);
+      if (from !== undefined && !changed(d, from, settings)) kept.delete(targetKey(d.target));
+      else saveClosed(d);
     } else {
       kept.forget(d, writes);
       if (written(d)) setDiscarded({ ...d, saved: undefined });
@@ -458,7 +521,7 @@ export function ComposeLayer({
   const openDraft = (id: string, schedule: boolean, back: Draft | undefined) => {
     load(id, writes, settings).then(
       (draft) => {
-        if (back !== undefined && back.saved?.id !== id && written(back)) kept.keep(back, writes, settings);
+        if (back !== undefined && back.saved?.id !== id && written(back)) void kept.keep(back, writes, settings);
         // The draft of an article opens in the article editor, in the layer's place.
         if (draft === "article") {
           if (back !== undefined) left.current = true;
@@ -515,6 +578,7 @@ export function ComposeLayer({
             phase={screen === undefined ? specimen.phase : undefined}
             opened={composing.schedule ? "schedule" : screen === undefined ? specimen.opened : undefined}
             unloaded={screen === undefined ? specimen.unloaded : undefined}
+            fromDrafts={composing.fromDrafts === true}
           />
         )}
         {target && screen?.kind === "drafts" && (
@@ -528,8 +592,10 @@ export function ComposeLayer({
               else show({ kind: "compose", draft: back, id: crypto.randomUUID(), schedule: false });
             }}
             onClose={() => {
-              if (screen.back === undefined) close();
-              else leave("close", screen.back);
+              // Back to the post as it was, as Back goes, the focus on the head's menu that opened the drafts.
+              const back = screen.back;
+              if (back === undefined) close();
+              else show({ kind: "compose", draft: back, id: crypto.randomUUID(), schedule: false, fromDrafts: true });
             }}
             onDismiss={() => {
               if (screen.back === undefined) close();
@@ -555,6 +621,31 @@ export function ComposeLayer({
         </UndoNotice>
       )}
       {saved && <UndoNotice inline={inline}>{t("compose.saved")}</UndoNotice>}
+      {draftNotice && (
+        <UndoNotice
+          action={t(
+            draftNotice.kind === "saved"
+              ? "compose.draft_saved.open"
+              : draftNotice.kind === "unsaved"
+                ? "compose.retry"
+                : "compose.conflict.open",
+          )}
+          inline={inline}
+          onAction={() => {
+            setDraftNotice(undefined);
+            if (draftNotice.kind === "unsaved") saveClosed(draftNotice.draft);
+            else onOpen({ kind: "draft", id: draftNotice.id });
+          }}
+        >
+          {t(
+            draftNotice.kind === "saved"
+              ? "compose.draft_saved"
+              : draftNotice.kind === "unsaved"
+                ? "compose.draft_unsaved"
+                : "compose.conflict",
+          )}
+        </UndoNotice>
+      )}
       {undeleted && (
         <UndoNotice
           action={t("compose.retry")}

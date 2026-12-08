@@ -74,6 +74,7 @@ import {
   useLocale,
 } from "@my/design-system";
 import { useEffect, useId, useRef, useState } from "react";
+import { excerptOf } from "../excerpt";
 import { stringsIn } from "../locale";
 import { tied, useActionDate } from "./account";
 import { ReadingNotice } from "./parts";
@@ -217,17 +218,6 @@ type Sent =
       readonly field?: { readonly input: Input; readonly text: string } | undefined;
       readonly reason?: string | undefined;
     };
-
-/** How much of a post's text names it among the oldest posts a policy would delete. */
-const excerptLength = 100;
-
-/** The start of the text of a post, as plain text on one line; undefined for a post without text. */
-function excerptOf(content: string): string | undefined {
-  const text = plainText(content).replace(/\s+/g, " ");
-  if (text === "") return undefined;
-  const letters = Array.from(text);
-  return letters.length > excerptLength ? `${letters.slice(0, excerptLength).join("")}…` : text;
-}
 
 /** Where the server's maximum stands for a reader it binds: it will apply at a day, applies now, or will apply. */
 function boundStateOf(limit: AutoDeleteServerLimit): "from" | "now" | "soon" {
@@ -607,7 +597,7 @@ function PolicyForm({
                   <SettingsListRow
                     key={status.id}
                     title={t("settings.account.auto_delete.count.post", { date: date(status.created_at) })}
-                    caption={excerptOf(status.content)}
+                    caption={excerptOf(plainText(status.content))}
                     href={statusPath(status)}
                   />
                 ))}

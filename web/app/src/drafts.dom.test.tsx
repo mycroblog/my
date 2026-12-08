@@ -48,7 +48,7 @@ const opener = (row: HTMLElement, text: string) =>
     .getAllByRole("button")
     .filter((button) => button.textContent.includes(text));
 
-test("the list goes back to the post being written, and once closed, New post opens the composer", async () => {
+test("the list goes back to the post being written, by Back or by its close, and once closed, New post opens the composer", async () => {
   const text = "Back check: a post still being written.";
   const app = await renderApp("/bookmarks");
   const composer = await newPost(app);
@@ -60,7 +60,9 @@ test("the list goes back to the post being written, and once closed, New post op
 
   await replace(app, back.text, "");
   const again = await openDrafts(app, back.dialog);
-  await app.user.click(within(again).getByRole("button", { name: "Close" }));
+  await app.user.click(within(again).getByRole("button", { name: "Close drafts and scheduled posts" }));
+  const closed = await holding("");
+  await app.user.click(within(closed.dialog).getByRole("button", { name: "Close" }));
   await waitFor(() => {
     expect(screen.queryByRole("dialog")).toBeNull();
   });

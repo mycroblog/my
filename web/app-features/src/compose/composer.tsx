@@ -327,6 +327,8 @@ export type ComposerViewProps = {
   unloaded?: "composer" | "editor" | undefined;
   /** A line its opener hands it, first over the text (ComposeLayer's `note`). */
   note?: string | undefined;
+  /** It comes back from the drafts by their close: the drafts' menu in its head, which opened them, takes the focus. */
+  fromDrafts?: boolean | undefined;
 };
 
 export function ComposerView({
@@ -343,6 +345,7 @@ export function ComposerView({
   opened,
   unloaded,
   note,
+  fromDrafts = false,
 }: ComposerViewProps) {
   const { locale } = useLocale();
   const timeZone = useTimeZone();
@@ -476,7 +479,14 @@ export function ComposerView({
   // The drafts, a place apart from sending this post, in the head: keep this one as a draft, or open the list. An edit
   // is no draft: it is saved at once, and never scheduled; nor is a post on a board.
   const draftsMenu = !editing && !onBoard && (
-    <MenuButton icon="drafts" label={t("compose.later")} align="end" open={draftsOpen} onOpenChange={setDraftsOpen}>
+    <MenuButton
+      icon="drafts"
+      label={t("compose.later")}
+      align="end"
+      open={draftsOpen}
+      onOpenChange={setDraftsOpen}
+      autoFocus={layer && fromDrafts}
+    >
       <MenuGroup>
         <MenuItem id="save" icon="saveDraft" onAction={onSaveDraft}>
           {t("compose.drafts.save")}
@@ -761,7 +771,7 @@ export function ComposerView({
               invalid={textError !== undefined}
               readOnly={busy}
               roomy={roomy}
-              autoFocus={layer}
+              autoFocus={layer && !fromDrafts}
               late={textLate}
               ended
               handle={textRef}
