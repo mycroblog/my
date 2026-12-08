@@ -28,7 +28,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 <!-- source: keys ae25d36239c2 -->
 ## Chaves
 
-<!-- source: settings-one-key-one-value 50097b9aa7e6 -->
+<!-- source: settings-one-key-one-value b0b59e499633 -->
 ### Configurações (uma chave, um valor)
 
 | Chave | Tipo | Padrão | Descrição |
@@ -106,6 +106,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 | `landing_fediverse_explanation` | `true` / `false` | `true` | Se a página inicial (`/`, sem login) explica como o fediverso funciona: que uma conta aqui segue e é seguida por pessoas de outros servidores |
 | `landing_features` | `true` / `false` | `true` | Se a página inicial mostra o que o software faz neste servidor, com uma amostra de cada recurso que está ativado (salas de voz, eventos, artigos, busca, tradução, apoiadores) |
 | `featured_accounts` | nomes de usuário de até 20 contas locais, separados por espaços ou vírgulas (vazio = nenhuma) | vazio | As contas que as sugestões de pessoas para seguir mostram primeiro, nesta ordem, antes das pessoas deste servidor que publicaram recentemente. Uma conta cujo dono desativou “Sugerir minha conta e permitir encontrá-la por parte do nome” não é sugerida. Veja [sugestões](#suggestions-of-accounts) |
+| `navigation_order` | lugares separados por vírgulas, cada um no máximo uma vez, com `menu` uma vez | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | A ordem da navegação para leitores cujo dispositivo não guarda uma própria e para visitantes; os lugares depois de `menu` vão para o menu. Os lugares são `home`, `local`, `federated`, `notifications`, `direct_messages`, `search`, `profile`, `bookmarks`, `favourites`, `settings`, `lists`, `announcements`, `voice_rooms`, `events`, `supporters`, `funding`; um lugar omitido entra no fim do menu, e um que o servidor não oferece não é exibido. Uma mudança nunca substitui uma ordem que um dispositivo guarda |
 | `login_providers_only` | `true` / `false` | `false` | Se o cadastro e a entrada ficam limitados aos provedores de login enquanto pelo menos um estiver habilitado: senhas e passkeys deixam de dar acesso, e usuários sem um provedor vinculado não conseguem entrar de novo depois que suas sessões terminarem. Sem nenhum provedor habilitado, não se aplica. `my instance set` mostra quantos usuários ativos não têm vínculo com um provedor habilitado. Veja [limitar a entrada aos provedores de login](login-providers.md#limit-sign-in-to-login-providers). |
 | `invite_creators` | `everyone` / `permitted` | `permitted` | Quem pode criar convites próprios além da equipe com `manage_invites` ([convites de membros](registration.md#member-invites)). `everyone`: todo usuário local que entrou e não está suspenso nem limitado. `permitted`: apenas quem tem a permissão `create_invites`, que por padrão só a função integrada `admin` tem e que uma função de um plano de apoiador pode ter. No modo `approval`, um convite utilizável aprova o novo usuário na hora, então `everyone` permite que todo usuário pule a análise |
 | `member_invite_max_active` | inteiro 0-100 | `5` | Quantos convites utilizáveis (não revogados, expirados nem esgotados) um membro pode manter ao mesmo tempo; `0` não permite que os membros criem nenhum. Os convites da equipe não contam |
@@ -425,7 +426,7 @@ my admin federation sever -direction both
   não envia (como `off`), o seguimento termina apenas no lado local e o lado remoto não é avisado.
 - É seguro executá-lo repetidamente. Ele imprime na saída padrão o número de seguimentos que encerrou.
 
-<!-- source: admin-screens-and-the-client-api d5fece23283e -->
+<!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## Telas de administração e a API de cliente
 
 Toda configuração que a CLI pode alterar também pode ser alterada nas telas de administração do cliente web e com a API de cliente. Ambos exigem
@@ -440,7 +441,7 @@ registro de auditoria na tela de moderação (“Registro de auditoria”, `/mod
 
   | Página | Seções e configurações |
   | --- | --- |
-  | Geral (`/admin/settings/general`) | Nome e descrições (`name`, `short_description`, `description`); Idioma (`default_locale`, escolhido entre os idiomas que o app tem); Contato (`contact_account`, `contact_email`); Imagens (`thumbnail` e o texto `thumbnail_alt`, `preview_image` e o texto `preview_image_alt`) |
+  | Geral (`/admin/settings/general`) | Nome e descrições (`name`, `short_description`, `description`); Idioma (`default_locale`, escolhido entre os idiomas que o app tem); Contato (`contact_account`, `contact_email`); Imagens (`thumbnail` e o texto `thumbnail_alt`, `preview_image` e o texto `preview_image_alt`); Navigation (`navigation_order`: todos os lugares em uma lista com a linha “From here, in the menu”, movidos arrastando ou com “Move up” e “Move down”; “Reset to the built-in order” restaura a ordem com que o servidor vem) |
   | Ícone e logo (`/admin/settings/branding`) | O ícone, o logotipo e o logotipo para fundos escuros ([Logotipo e ícone](#logo-and-icon)) |
   | Cadastro (`/admin/settings/registration`) | Quem pode se cadastrar (`registration_mode`, cada modo com o que ele faz); Servidor de uma pessoa (`single_user`); Convites de membros (`invite_creators`, `member_invite_max_active`, `member_invite_max_uses`, `member_invite_max_lifetime_seconds` em horas); Somente provedores de login (`login_providers_only`, que pergunta antes, com quantos usuários ativos não poderiam mais entrar e se você é um deles); Apps (`user_app_registration`, `dynamic_client_registration`, `oauth_metadata_document_clients`, `oauth_client_rate_limits`). Em um servidor de uma pessoa, as seções de cadastro e de convites de membros dizem que ninguém mais se cadastra |
   | Publicações e recursos (`/admin/settings/content`) | Publicações (`max_status_length`, `require_media_description`); Timelines (`local_timeline_visibility`, `federated_timeline_visibility`); Cartões de link (`link_cards`, `link_cards_ignore_robots_txt`); Rascunhos e publicações agendadas (`max_drafts`, `max_scheduled_posts`, `max_scheduled_posts_per_day`, `scheduled_post_min_lead_minutes`, `scheduled_post_max_lead_days`); Artigos (`article_authoring`, `max_article_bytes`, `max_article_images`); Eventos (`event_creators`, `event_records_retention_days`); Página inicial e sugestões (`public_counts`, `landing_fediverse_explanation`, `landing_features`, `featured_accounts`) |

@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 鍵
 
-<!-- source: settings-one-key-one-value 50097b9aa7e6 -->
+<!-- source: settings-one-key-one-value b0b59e499633 -->
 ### 設定（一個鍵，一個值）
 
 | 鍵 | 型別 | 預設值 | 說明 |
@@ -103,6 +103,7 @@
 | `landing_fediverse_explanation` | `true` / `false` | `true` | 首頁（`/`，未登入時）是否說明聯邦宇宙的運作方式：這裡的帳號可以追蹤其他伺服器上的人，也可以被他們追蹤 |
 | `landing_features` | `true` / `false` | `true` | 首頁是否顯示軟體在這台伺服器上能做什麼，並為每個已開啟的功能（語音聊天室、活動、文章、搜尋、翻譯、支持者）附上範例 |
 | `featured_accounts` | 最多 20 個本站帳號的使用者名稱，以空白或逗號分隔（空白 = 無） | 空白 | 追蹤對象推薦中優先顯示的帳號，依此順序排在這台伺服器最近發文的人之前。擁有者關閉了「推薦我的帳號，並允許用部分名稱找到它」的帳號不會被推薦。請參閱[推薦](#suggestions-of-accounts) |
+| `navigation_order` | 以逗號分隔的位置，每個最多出現一次，`menu` 出現一次 | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | 導覽的順序，用於裝置上沒有自己順序的讀者和訪客；`menu` 之後的位置放進選單。位置有 `home`、`local`、`federated`、`notifications`、`direct_messages`、`search`、`profile`、`bookmarks`、`favourites`、`settings`、`lists`、`announcements`、`voice_rooms`、`events`、`supporters`、`funding`；遺漏的位置會加到選單末尾，伺服器未提供的位置不會顯示。變更絕不會取代裝置上已有的順序 |
 | `login_providers_only` | `true` / `false` | `false` | 在至少啟用一個登入提供者時，註冊和登入是否限定使用登入提供者：密碼和通行金鑰不再能登入，沒有連結提供者的使用者在其工作階段結束後就無法再登入。沒有啟用任何提供者時不適用。`my instance set` 會印出有多少活躍使用者沒有連結到已啟用的提供者。請參閱[登入限定使用登入提供者](login-providers.md#limit-sign-in-to-login-providers)。 |
 | `invite_creators` | `everyone` / `permitted` | `permitted` | 除了擁有 `manage_invites` 的工作人員之外，誰能建立自己的邀請（[成員邀請](registration.md#member-invites)）。`everyone`：所有已登入、未被停權或限制的本站使用者。`permitted`：只有 `create_invites` 權限的持有者；預設只有內建的 `admin` 角色擁有此權限，支持者方案的角色也可以擁有。在 `approval` 模式下，可用的邀請會立即核准新使用者，所以 `everyone` 會讓每位使用者都能略過審查 |
 | `member_invite_max_active` | 整數 0-100 | `5` | 一位成員同時可以持有多少個可用的邀請（未撤銷、未過期、未用完）；`0` 表示成員無法建立任何邀請。工作人員的邀請不計入 |
@@ -329,7 +330,7 @@ my admin federation sever -direction both
 - 只有在目前的模式會送出該方向時，才會將 `Reject`（`in`）或 `Undo`（`out`）送到遠端那一側。在不送出的模式（例如 `off`）下，追蹤只會在本站這一側結束，遠端那一側不會被告知。
 - 重複執行是安全的。它會將結束的追蹤數印到標準輸出。
 
-<!-- source: admin-screens-and-the-client-api d5fece23283e -->
+<!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## 管理畫面與用戶端 API
 
 CLI 能變更的每項設定，也都能在網頁用戶端的管理畫面和透過用戶端 API 變更。兩者都需要角色權限 `manage_settings`（只有內建的 `admin` 角色擁有）。和 CLI 一樣，變更會保留為修訂版本，並按鍵記錄在稽核記錄中（`setting_changed`，目標為該設定，執行者為該使用者）。請在審核畫面（「稽核日誌」，`/moderation/audit-log`）查看稽核記錄。
@@ -338,7 +339,7 @@ CLI 能變更的每項設定，也都能在網頁用戶端的管理畫面和透�
 
   | 頁面 | 區塊與設定 |
   | --- | --- |
-  | 一般（`/admin/settings/general`） | 名稱與說明（`name`、`short_description`、`description`）；語言（`default_locale`，從應用程式支援的語言中選擇）；聯絡方式（`contact_account`、`contact_email`）；圖片（`thumbnail` 和文字 `thumbnail_alt`、`preview_image` 和文字 `preview_image_alt`） |
+  | 一般（`/admin/settings/general`） | 名稱與說明（`name`、`short_description`、`description`）；語言（`default_locale`，從應用程式支援的語言中選擇）；聯絡方式（`contact_account`、`contact_email`）；圖片（`thumbnail` 和文字 `thumbnail_alt`、`preview_image` 和文字 `preview_image_alt`）；Navigation（`navigation_order`：所有位置放在一個清單中，帶有「From here, in the menu」這一行，可拖曳或使用「Move up」和「Move down」來移動；「Reset to the built-in order」會恢復伺服器內建的順序） |
   | 圖示與標誌（`/admin/settings/branding`） | 圖示、標誌和深色背景用的標誌（[標誌與圖示](#logo-and-icon)） |
   | 註冊（`/admin/settings/registration`） | 誰能註冊（`registration_mode`，每種模式都附上它的作用）；單人伺服器（`single_user`）；成員邀請（`invite_creators`、`member_invite_max_active`、`member_invite_max_uses`、以小時計的 `member_invite_max_lifetime_seconds`）；僅限登入提供者（`login_providers_only`，儲存前會先詢問，並附上有多少活躍使用者將無法再登入，以及你是否為其中之一）；應用程式（`user_app_registration`、`dynamic_client_registration`、`oauth_metadata_document_clients`、`oauth_client_rate_limits`）。在單人伺服器上，註冊和成員邀請的區塊會說明沒有其他人會註冊 |
   | 貼文與功能（`/admin/settings/content`） | 貼文（`max_status_length`、`require_media_description`）；時間軸（`local_timeline_visibility`、`federated_timeline_visibility`）；連結卡片（`link_cards`、`link_cards_ignore_robots_txt`）；草稿與排程貼文（`max_drafts`、`max_scheduled_posts`、`max_scheduled_posts_per_day`、`scheduled_post_min_lead_minutes`、`scheduled_post_max_lead_days`）；文章（`article_authoring`、`max_article_bytes`、`max_article_images`）；活動（`event_creators`、`event_records_retention_days`）；首頁與推薦（`public_counts`、`landing_fediverse_explanation`、`landing_features`、`featured_accounts`） |

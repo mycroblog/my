@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 键
 
-<!-- source: settings-one-key-one-value 50097b9aa7e6 -->
+<!-- source: settings-one-key-one-value b0b59e499633 -->
 ### 设置（一个键对应一个值）
 
 | 键 | 类型 | 默认值 | 说明 |
@@ -103,6 +103,7 @@
 | `landing_fediverse_explanation` | `true` / `false` | `true` | 首页（`/`，未登录时）是否说明联邦宇宙如何运作：这里的账号可以关注其他服务器上的人，也可以被他们关注 |
 | `landing_features` | `true` / `false` | `true` | 首页是否展示本服务器上软件的功能，并为每个已开启的功能（语音房间、活动、文章、搜索、翻译、支持者）附上示例 |
 | `featured_accounts` | 最多 20 个本站账号的用户名，以空格或逗号分隔（留空 = 无） | 空 | 关注推荐中最先显示的账号，按此顺序排列，排在本服务器最近发帖的人之前。如果账号的所有者关闭了“推荐我的账号，并允许通过部分名称找到它”，该账号不会被推荐。参见[账号推荐](#suggestions-of-accounts) |
+| `navigation_order` | 以逗号分隔的位置，每个最多出现一次，`menu` 出现一次 | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | 导航的顺序，用于设备上没有自己顺序的读者和访客；`menu` 之后的位置放进菜单。位置有 `home`、`local`、`federated`、`notifications`、`direct_messages`、`search`、`profile`、`bookmarks`、`favourites`、`settings`、`lists`、`announcements`、`voice_rooms`、`events`、`supporters`、`funding`；漏掉的位置会加到菜单末尾，服务器不提供的位置不会显示。更改绝不会替换设备上已有的顺序 |
 | `login_providers_only` | `true` / `false` | `false` | 在至少启用了一个登录服务时，是否将注册和登录限制为只能通过登录服务：密码和通行密钥不再能登录，没有关联服务商的用户在会话结束后无法再次登录。没有启用任何服务商时它不生效。`my instance set` 会输出有多少活跃用户没有关联到已启用的服务商。参见[将登录限制为登录服务](login-providers.md#limit-sign-in-to-login-providers)。 |
 | `invite_creators` | `everyone` / `permitted` | `permitted` | 除了拥有 `manage_invites` 的工作人员之外，谁能创建自己的邀请（[成员邀请](registration.md#member-invites)）。`everyone`：每个未被封禁或限制的已登录本站用户。`permitted`：只有拥有权限 `create_invites` 的人；默认只有内置的 `admin` 角色拥有该权限，支持者方案的角色也可以拥有。在 `approval` 模式下，可用的邀请会立即批准新用户，因此 `everyone` 会让每个用户都能跳过审核 |
 | `member_invite_max_active` | 整数 0-100 | `5` | 一个成员同时最多可以持有多少个可用的邀请（未撤销、未过期、未用完）；`0` 表示成员不能创建邀请。工作人员的邀请不计入 |
@@ -329,7 +330,7 @@ my admin federation sever -direction both
 - 只有当前模式发送该方向时，才会向远程一方发送 `Reject`（`in`）或 `Undo`（`out`）。在不发送该方向的模式下（例如 `off`），关注只在本站一侧结束，不会通知远程一方。
 - 可以安全地重复运行。它会在标准输出中打印所结束的关注数。
 
-<!-- source: admin-screens-and-the-client-api d5fece23283e -->
+<!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## 管理界面与客户端 API
 
 CLI 能更改的每项设置，也都可以在 Web 客户端的管理界面上或通过客户端 API 更改。两者都需要角色权限 `manage_settings`（只有内置的 `admin` 角色拥有）。与 CLI 一样，更改会保存为修订版本，并按键记录在审计日志中（`setting_changed`，对象是该设置，操作者是该用户）。可以在审核界面（“审计日志”，`/moderation/audit-log`）查看审计日志。
@@ -338,7 +339,7 @@ CLI 能更改的每项设置，也都可以在 Web 客户端的管理界面上�
 
   | 页面 | 分区与设置 |
   | --- | --- |
-  | 常规（`/admin/settings/general`） | 名称与介绍（`name`、`short_description`、`description`）；语言（`default_locale`，从应用支持的语言中选择）；联系方式（`contact_account`、`contact_email`）；图片（`thumbnail` 以及文本 `thumbnail_alt`，`preview_image` 以及文本 `preview_image_alt`） |
+  | 常规（`/admin/settings/general`） | 名称与介绍（`name`、`short_description`、`description`）；语言（`default_locale`，从应用支持的语言中选择）；联系方式（`contact_account`、`contact_email`）；图片（`thumbnail` 以及文本 `thumbnail_alt`，`preview_image` 以及文本 `preview_image_alt`）；Navigation（`navigation_order`：所有位置放在一个列表中，带有“From here, in the menu”这一行，可拖动或使用“Move up”和“Move down”来移动；“Reset to the built-in order”会恢复服务器自带的顺序） |
   | 图标与徽标（`/admin/settings/branding`） | 图标、徽标以及用于深色背景的徽标（[徽标与图标](#logo-and-icon)） |
   | 注册（`/admin/settings/registration`） | 谁可以注册（`registration_mode`，每种方式都附有说明）；个人服务器（`single_user`）；成员邀请（`invite_creators`、`member_invite_max_active`、`member_invite_max_uses`、以小时为单位的 `member_invite_max_lifetime_seconds`）；仅限登录服务（`login_providers_only`，保存前会先确认，并说明有多少活跃用户将无法再登录，以及你自己是否在其中）；应用（`user_app_registration`、`dynamic_client_registration`、`oauth_metadata_document_clients`、`oauth_client_rate_limits`）。在个人服务器上，注册和成员邀请这两个分区会说明不会有其他人注册 |
   | 帖子与功能（`/admin/settings/content`） | 帖子（`max_status_length`、`require_media_description`）；时间线（`local_timeline_visibility`、`federated_timeline_visibility`）；链接卡片（`link_cards`、`link_cards_ignore_robots_txt`）；草稿和定时帖子（`max_drafts`、`max_scheduled_posts`、`max_scheduled_posts_per_day`、`scheduled_post_min_lead_minutes`、`scheduled_post_max_lead_days`）；文章（`article_authoring`、`max_article_bytes`、`max_article_images`）；活动（`event_creators`、`event_records_retention_days`）；首页与推荐（`public_counts`、`landing_fediverse_explanation`、`landing_features`、`featured_accounts`） |

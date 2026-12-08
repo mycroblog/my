@@ -28,7 +28,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 <!-- source: keys ae25d36239c2 -->
 ## Schlüssel
 
-<!-- source: settings-one-key-one-value 50097b9aa7e6 -->
+<!-- source: settings-one-key-one-value b0b59e499633 -->
 ### Einstellungen (ein Schlüssel, ein Wert)
 
 | Schlüssel | Typ | Standard | Beschreibung |
@@ -106,6 +106,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 | `landing_fediverse_explanation` | `true` / `false` | `true` | Ob die Startseite (`/`, abgemeldet) erklärt, wie das Fediverse funktioniert: dass ein Konto hier Leuten auf anderen Servern folgt und von ihnen gefolgt wird |
 | `landing_features` | `true` / `false` | `true` | Ob die Startseite zeigt, was die Software auf diesem Server kann, mit einer Vorschau auf jede Funktion, die eingeschaltet ist (Sprachchat-Räume, Veranstaltungen, Artikel, Suche, Übersetzung, Unterstützer) |
 | `featured_accounts` | Benutzernamen von bis zu 20 lokalen Konten, durch Leerzeichen oder Kommas getrennt (leer = keine) | leer | Die Konten, die die Vorschläge von Leuten zum Folgen zuerst zeigen, in dieser Reihenfolge, vor den Leuten dieses Servers, die kürzlich gepostet haben. Ein Konto, dessen Inhaber „Mein Konto vorschlagen und über einen Teil des Namens auffindbar machen“ ausgeschaltet hat, wird nicht vorgeschlagen. Siehe [Vorschläge](#suggestions-of-accounts) |
+| `navigation_order` | kommagetrennte Orte, jeder höchstens einmal, mit `menu` einmal | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | Die Reihenfolge der Navigation für Leserinnen und Leser, deren Gerät keine eigene hält, und für Besucherinnen und Besucher; die Orte nach `menu` kommen ins Menü. Die Orte sind `home`, `local`, `federated`, `notifications`, `direct_messages`, `search`, `profile`, `bookmarks`, `favourites`, `settings`, `lists`, `announcements`, `voice_rooms`, `events`, `supporters`, `funding`; ein ausgelassener Ort kommt ans Ende des Menüs, und einer, den der Server nicht anbietet, wird nicht gezeigt. Eine Änderung ersetzt nie eine Reihenfolge, die ein Gerät hält |
 | `login_providers_only` | `true` / `false` | `false` | Ob Registrierung und Anmeldung auf die Login-Anbieter beschränkt sind, solange mindestens einer aktiviert ist: Passwörter und Passkeys melden dann nicht mehr an, und Benutzer ohne verknüpften Anbieter können sich nicht erneut anmelden, sobald ihre Sitzungen enden. Ohne aktivierten Anbieter gilt es nicht. `my instance set` gibt aus, wie viele aktive Benutzer keine Verknüpfung zu einem aktivierten Anbieter haben. Siehe [Anmeldung auf Login-Anbieter beschränken](login-providers.md#limit-sign-in-to-login-providers). |
 | `invite_creators` | `everyone` / `permitted` | `permitted` | Wer neben dem Personal mit `manage_invites` eigene Einladungen erstellen kann ([Einladungen von Mitgliedern](registration.md#member-invites)). `everyone`: jeder angemeldete lokale Benutzer, der nicht gesperrt oder eingeschränkt ist. `permitted`: nur die Inhaber der Berechtigung `create_invites`, die standardmäßig nur die eingebaute Rolle `admin` hat und die eine Rolle eines Unterstützungsplans haben kann. Im Modus `approval` genehmigt eine nutzbare Einladung den neuen Benutzer sofort, sodass `everyone` jeden Benutzer die Prüfung überspringen lässt |
 | `member_invite_max_active` | Ganzzahl 0-100 | `5` | Wie viele nutzbare Einladungen (nicht widerrufen, nicht abgelaufen, nicht aufgebraucht) ein Mitglied gleichzeitig halten darf; `0` lässt Mitglieder keine erstellen. Einladungen des Personals zählen nicht |
@@ -473,7 +474,7 @@ my admin federation sever -direction both
   das nicht tut (etwa `off`), endet der Follow nur auf der lokalen Seite, und die entfernte Seite wird nicht informiert.
 - Es ist gefahrlos wiederholbar. Es gibt die Zahl der beendeten Follows auf der Standardausgabe aus.
 
-<!-- source: admin-screens-and-the-client-api d5fece23283e -->
+<!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## Admin-Bildschirme und die Client-API
 
 Jede Einstellung, die die CLI ändern kann, lässt sich auch auf den Admin-Bildschirmen des Webclients und mit der Client-API ändern. Beide brauchen
@@ -488,7 +489,7 @@ Audit-Log auf dem Moderationsbildschirm an („Audit-Log“, `/moderation/audit-
 
   | Seite | Abschnitte und Einstellungen |
   | --- | --- |
-  | Allgemein (`/admin/settings/general`) | Name und Beschreibungen (`name`, `short_description`, `description`); Sprache (`default_locale`, aus den Sprachen gewählt, die die App hat); Kontakt (`contact_account`, `contact_email`); Bilder (`thumbnail` und der Text `thumbnail_alt`, `preview_image` und der Text `preview_image_alt`) |
+  | Allgemein (`/admin/settings/general`) | Name und Beschreibungen (`name`, `short_description`, `description`); Sprache (`default_locale`, aus den Sprachen gewählt, die die App hat); Kontakt (`contact_account`, `contact_email`); Bilder (`thumbnail` und der Text `thumbnail_alt`, `preview_image` und der Text `preview_image_alt`); Navigation (`navigation_order`: alle Orte in einer Liste mit der Zeile „From here, in the menu“, verschoben durch Ziehen oder mit „Move up“ und „Move down“; „Reset to the built-in order“ stellt die Reihenfolge wieder her, mit der der Server kommt) |
   | Symbol und Logo (`/admin/settings/branding`) | Das Symbol, das Logo und das Logo für dunkle Hintergründe ([Logo und Symbol](#logo-and-icon)) |
   | Registrierung (`/admin/settings/registration`) | Wer sich registrieren kann (`registration_mode`, jeder Modus mit dem, was er bewirkt); Ein-Personen-Server (`single_user`); Einladungen von Mitgliedern (`invite_creators`, `member_invite_max_active`, `member_invite_max_uses`, `member_invite_max_lifetime_seconds` in Stunden); Nur Login-Anbieter (`login_providers_only`, das zuerst nachfragt, mit der Zahl der aktiven Benutzer, die sich dann nicht mehr anmelden könnten, und ob du einer davon bist); Apps (`user_app_registration`, `dynamic_client_registration`, `oauth_metadata_document_clients`, `oauth_client_rate_limits`). Auf einem Ein-Personen-Server sagen die Abschnitte zur Registrierung und zu Einladungen von Mitgliedern, dass sich niemand sonst registriert |
   | Beiträge und Funktionen (`/admin/settings/content`) | Beiträge (`max_status_length`, `require_media_description`); Timelines (`local_timeline_visibility`, `federated_timeline_visibility`); Link-Karten (`link_cards`, `link_cards_ignore_robots_txt`); Entwürfe und geplante Beiträge (`max_drafts`, `max_scheduled_posts`, `max_scheduled_posts_per_day`, `scheduled_post_min_lead_minutes`, `scheduled_post_max_lead_days`); Artikel (`article_authoring`, `max_article_bytes`, `max_article_images`); Veranstaltungen (`event_creators`, `event_records_retention_days`); Startseite und Vorschläge (`public_counts`, `landing_fediverse_explanation`, `landing_features`, `featured_accounts`) |

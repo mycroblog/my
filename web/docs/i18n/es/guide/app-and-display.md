@@ -1,9 +1,9 @@
-<!-- source: the-app-and-how-it-looks 0af05b18114b -->
+<!-- source: the-app-and-how-it-looks abee221643e3 -->
 # La aplicación y su aspecto
 
-El cliente web de un servidor mycroblog funciona en cualquier navegador reciente, en un teléfono o en un ordenador, y se puede instalar como una aplicación. «Visualización y publicación», en la configuración, elige su idioma, su zona horaria, su aspecto y con qué empieza una publicación nueva.
+El cliente web de un servidor mycroblog funciona en cualquier navegador reciente, en un teléfono o en un ordenador, y se puede instalar como una aplicación. «Visualización y publicación», en la configuración, elige su idioma, su zona horaria, su aspecto, el orden de su navegación y con qué empieza una publicación nueva.
 
-<!-- source: installing-the-app 8ce1da7b575b -->
+<!-- source: installing-the-app f99d92543dbf -->
 ## Instalar la aplicación
 
 La aplicación se instala desde el navegador, desde la dirección del servidor; no tiene tienda propia.
@@ -12,7 +12,7 @@ La aplicación se instala desde el navegador, desde la dirección del servidor; 
 - **En un teléfono Android**: abre el servidor en Chrome y elige Añadir a la pantalla de inicio, o Instalar aplicación, en su menú.
 - **En un ordenador**: en un navegador que instale aplicaciones web, como Chrome o Edge, elige el botón de instalar de la barra de direcciones o Instalar en el menú.
 
-La aplicación toma el nombre y el icono del servidor, y se abre en tu cronología de inicio.
+La aplicación toma el nombre y el icono del servidor, y se abre en el primer lugar de tu navegación (tu cronología de inicio, salvo que el servidor la ordene de otro modo).
 
 <!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
 ## Qué cambia una vez instalada
@@ -42,6 +42,13 @@ En «Visualización»:
 - **«Claro u oscuro»**: «Igual que el dispositivo», «Claro» u «Oscuro». Se guarda solo en este dispositivo, no en tu cuenta, así que cada dispositivo puede tener el suyo.
 - **«Reducir el movimiento»**: «Igual que el dispositivo», «Reducir» o «No reducir». Al reducirlo, las pantallas cambian sin moverse, y los GIF y los emojis personalizados animados se quedan quietos, salvo mientras el puntero está sobre su publicación; el avatar, la imagen de cabecera y los emojis de un perfil siguen moviéndose. Como «Claro u oscuro», se guarda solo en este dispositivo.
 - **«Vistas previas de enlaces en las publicaciones»**: «Grandes» o «Pequeñas», el tamaño de la tarjeta que muestra un enlace en una publicación.
+
+<!-- source: ordering-the-navigation 1fc5d0b56799 -->
+## Ordenar la navegación
+
+Bajo «Navigation», «Order of the navigation» lista los lugares de la navegación y la línea «From here, in the menu». Mueve un lugar arrastrando su asa o con «Move up» y «Move down». Los lugares sobre la línea están siempre a la vista, en la barra lateral o como pestañas de un teléfono (un teléfono tiene cinco; «In the menu on a phone» marca el resto); los lugares bajo ella están en el menú. La navegación cambia al instante.
+
+El orden se guarda en este dispositivo para tu cuenta. Mientras no lo cambies, y en otros dispositivos, la navegación sigue el orden predeterminado del servidor. «Reset to the server's default» vuelve a él.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Elegir con qué empieza una publicación nueva

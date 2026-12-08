@@ -1,9 +1,9 @@
-<!-- source: the-app-and-how-it-looks 0af05b18114b -->
+<!-- source: the-app-and-how-it-looks abee221643e3 -->
 # L’application et son apparence
 
-Le client web d’un serveur mycroblog fonctionne dans tout navigateur récent, sur un téléphone ou un ordinateur, et peut être installé comme une application. « Affichage et publication », dans les paramètres, choisit sa langue, son fuseau horaire, son apparence, et ce par quoi commence une nouvelle publication.
+Le client web d’un serveur mycroblog fonctionne dans tout navigateur récent, sur un téléphone ou un ordinateur, et peut être installé comme une application. « Affichage et publication », dans les paramètres, choisit sa langue, son fuseau horaire, son apparence, l’ordre de sa navigation, et ce par quoi commence une nouvelle publication.
 
-<!-- source: installing-the-app 8ce1da7b575b -->
+<!-- source: installing-the-app f99d92543dbf -->
 ## Installer l’application
 
 L’application s’installe depuis le navigateur, à partir de l’adresse du serveur ; elle n’a pas de boutique à elle.
@@ -12,7 +12,7 @@ L’application s’installe depuis le navigateur, à partir de l’adresse du s
 - **Sur un téléphone Android** : ouvrez le serveur dans Chrome et choisissez Ajouter à l’écran d’accueil, ou Installer l’application, dans son menu.
 - **Sur un ordinateur** : dans un navigateur qui installe des applications web, comme Chrome ou Edge, choisissez le bouton d’installation dans la barre d’adresse ou Installer dans le menu.
 
-L’application prend le nom et l’icône du serveur, et s’ouvre sur votre chronologie d’accueil.
+L’application prend le nom et l’icône du serveur, et s’ouvre sur le premier lieu de votre navigation (votre chronologie d’accueil, sauf si le serveur l’ordonne autrement).
 
 <!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
 ## Ce qui change une fois l’application installée
@@ -42,6 +42,13 @@ Sous « Affichage » :
 - **« Clair ou sombre »** : « Identique à l’appareil », « Clair » ou « Sombre ». Il n’est conservé que sur cet appareil, pas avec votre compte, de sorte que chaque appareil peut avoir le sien.
 - **« Réduire les animations »** : « Identique à l’appareil », « Réduire » ou « Ne pas réduire ». Réduites, les écrans changent sans mouvement, et les GIF et les émojis personnalisés animés restent immobiles, sauf lorsque le pointeur survole leur publication ; l’avatar, l’image d’en-tête et les émojis d’un profil bougent toujours. Comme « Clair ou sombre », il n’est conservé que sur cet appareil.
 - **« Aperçus de liens dans les publications »** : « Grand » ou « Petit », la taille de la carte qui affiche un lien dans une publication.
+
+<!-- source: ordering-the-navigation 1fc5d0b56799 -->
+## Ordonner la navigation
+
+Sous « Navigation », « Order of the navigation » liste les lieux de la navigation et la ligne « From here, in the menu ». Déplacez un lieu en faisant glisser sa poignée ou avec « Move up » et « Move down ». Les lieux au-dessus de la ligne sont toujours visibles, dans la barre latérale ou sous forme d’onglets sur un téléphone (un téléphone en a cinq ; « In the menu on a phone » marque les autres) ; les lieux en dessous sont dans le menu. La navigation suit aussitôt.
+
+L’ordre est conservé sur cet appareil pour votre compte. Tant que vous ne le changez pas, et sur les autres appareils, la navigation suit l’ordre par défaut du serveur. « Reset to the server's default » y revient.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Choisir ce par quoi commence une nouvelle publication
