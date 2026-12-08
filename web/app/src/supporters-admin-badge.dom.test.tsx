@@ -9,7 +9,7 @@
 
 import { expect, test } from "bun:test";
 import type { components } from "@mycroblog/mykit";
-import { fireEvent, screen, waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp, words, type TestApp } from "./test/app";
 import { fakeApp } from "./test/server";
 
@@ -37,10 +37,10 @@ async function plan(key: string) {
   return Object.assign(app, { on });
 }
 
-// The badge's fields stand under its own label, Badge, as the role's permissions stand under theirs: neither is a
-// group of its own, so its fields are found by their names, the only Label and Color of the form.
-const label = () => main().getByRole<HTMLInputElement>("textbox", { name: "Label" });
-const color = () => main().queryByRole<HTMLSelectElement>("combobox", { name: "Color" });
+// The badge's fields stand in a group named Badge, as the role's permissions stand in one named Permissions.
+const group = (name: string) => within(main().getByRole("group", { name }));
+const label = () => group("Badge").getByRole<HTMLInputElement>("textbox", { name: "Label" });
+const color = () => group("Badge").queryByRole<HTMLSelectElement>("combobox", { name: "Color" });
 const button = (name: string) => main().getByRole("button", { name });
 
 /** The words of what describes `field` (`aria-describedby`): its hint, and what is refused of it. */
@@ -262,6 +262,13 @@ test("the server's refusal of the color stands under the color, which takes the 
   expect(description(refused)).toContain(colorRefused);
 });
 
+test("a plan's form holds its role's permissions and its badge each as a group named by its label", async () => {
+  await plan("supporter");
+
+  expect(group("Permissions").getAllByRole("checkbox").length).toBeGreaterThan(0);
+  expect(group("Badge").getByRole("textbox", { name: "Label" })).toBeDefined();
+});
+
 // A new plan.
 
 /** The new plan's form with its terms written, its role not chosen yet. */
@@ -273,6 +280,12 @@ async function newPlan() {
   await typeIn(app, main().getByRole("textbox", { name: "Order" }), "7");
   return Object.assign(app, { on });
 }
+
+test("a new plan's form holds its badge as a group named by its label", async () => {
+  await newPlan();
+
+  expect(group("Badge").getByRole("textbox", { name: "Label" })).toBeDefined();
+});
 
 test("a new plan on a role with a badge takes the role's badge into the form, and creates the plan with it", async () => {
   const app = await newPlan();

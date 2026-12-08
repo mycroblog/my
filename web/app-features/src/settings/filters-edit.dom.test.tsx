@@ -312,15 +312,28 @@ describe("the room left for words", () => {
   const allFull =
     "Your filters have 1,000 words in all, the most they can have. Remove some here or from another filter to add more.";
 
-  test("is not said while more than ten can be added, then counted down to one", async () => {
+  test("is not said while more than ten can be added to the filter, and is said at ten", async () => {
     const form = await filterForm({ settings: { filters: [filterOf("Some", 89)] } }, { filter: 0 });
     expect(room()).toEqual([]);
 
     await form.user.click(addWord());
+    expect(words()).toHaveLength(90);
     expect(room()).toEqual(["You can add 10 more words."]);
+  });
 
-    for (let n = 91; n <= 99; n += 1) await form.user.click(addWord());
-    expect(words()).toHaveLength(99);
+  test("is counted down to one as words are added", async () => {
+    // 988 words in the other filters and one here leave room for eleven more, with few rows to draw on each add.
+    const others = [
+      ...Array.from({ length: 9 }, (_, i) => filterOf(`Topic ${String(i + 1)}`, 100)),
+      filterOf("Last", 88),
+    ];
+    const form = await filterForm({ settings: { filters: [...others, filterOf("Some", 1)] } }, { filter: 10 });
+    expect(room()).toEqual([]);
+
+    await form.user.click(addWord());
+    expect(room()).toEqual(["You can add 10 more words."]);
+    for (let n = 3; n <= 11; n += 1) await form.user.click(addWord());
+    expect(words()).toHaveLength(11);
     expect(room()).toEqual(["You can add one more word."]);
     expect(addWord().disabled).toBe(false);
   });
