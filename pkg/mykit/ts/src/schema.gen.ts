@@ -19424,6 +19424,11 @@ export interface components {
              *     to a plan of a higher rank applies at once, to a lower one at the end of the period.
              */
             plan_rank: number;
+            /**
+             * @description The role the plan grants, the `role_id` of its badge in `GET /preferences/badges` while
+             *     the subscription holds the role and the role has a badge.
+             */
+            role_id: components["schemas"]["Id"];
             interval: components["schemas"]["SupporterInterval"];
             price: components["schemas"]["Money"];
             /**

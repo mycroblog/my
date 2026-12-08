@@ -17675,6 +17675,13 @@ type SupporterSubscription struct {
 	// its currency (`12.34` USD, `1650` JPY), never a JSON number, and its ISO 4217 code.
 	Price Money `json:"price"`
 
+	// RoleId The role the plan grants, the `role_id` of its badge in `GET /preferences/badges` while
+	// the subscription holds the role and the role has a badge.
+	//
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	RoleId Id `json:"role_id"`
+
 	// ScheduledChange A change to a lower plan or to the monthly price that waits for the end of the period.
 	ScheduledChange *SupporterScheduledChange `json:"scheduled_change,omitempty"`
 	StartedAt       time.Time                 `json:"started_at"`
