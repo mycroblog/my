@@ -139,7 +139,7 @@ test("Display and posting's Navigation leads to the order of the navigation, who
   expect(main().getByRole("heading", { level: 1, name: title })).toBeDefined();
   expect(main().getByRole("heading", { name: "Places" })).toBeDefined();
   expect(words(main().getByRole("region", { name: "Places" }))).toContain(
-    "Drag a place by its handle, or move it with its arrows. The navigation follows at once.",
+    "Drag a place by its handle, or move it with its arrow buttons. The navigation follows at once.",
   );
 
   await app.user.click(main().getByRole("button", { name: "Display and posting" }));
