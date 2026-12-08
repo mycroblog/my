@@ -193,14 +193,13 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `BillingSource.Fetch` | unary `Fetch`。`months`（`YYYY-MM`）・`max_requests` → `outcome`（`ImportErrorKind` と同じ値に `OK`）・`lines`・`requests`・`bytes_billed` |
 | `CostLine` | `amount` は 10 進の文字列のまま、`covered` は `YYYY-MM-DD` の 2 つ、`charge_type`・`category` は列挙、`final`・`provider` |
 | `Mailer.Send` | unary `Send`。`MailMessage` をそのままと `envelope_from`（`mail_from`）→ `outcome`（`SENT`・`INVALID`・`RECIPIENT_REJECTED`・`REJECTED`）・`enhanced_status` |
-| `Processor.Process`・`Remux` | 双方向ストリーム。§13 |
-| `Processor.Placeholder` | クライアントストリーム。任意の RPC。§13 |
+| `Processor.Process`・`Remux`・`Placeholder` | 双方向ストリーム（`Placeholder` は片方向）。§13 |
 | `Processor.Inspect`・`InspectAV`・`Preview` | **委譲しない。** §13 |
 | （プラグインが申告する入力の形式・コーデック） | unary `Describe` → 列挙の並び。§13 |
 | `KeyManager.CurrentKeyID()` | unary `Describe` を起動時に呼んで保持する。`WrapKey` の応答の `key_id` で更新する |
 | `KeyManager.WrapKey`・`UnwrapKey` | unary。`bytes` の `dek`・`aad` など。§14 |
 
-- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`（`12-finance.sql` の 4 つの表）と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。費用のキーは `provider` を含む。設定 `plugin_billing_provider` は source の名前で、`provider` が空の明細の名前でもある
+- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。費用のキーは `provider` を含む。設定 `plugin_billing_provider` は source の名前で、`provider` が空の明細の名前でもある
 - **`Mailer`:** `Send` はジョブからだけ呼ばれるので、遅延は要求に届かない。adapter は呼ぶ前に `ValidateMail` を通す。`Message-ID`・`Date`・`Auto-Submitted` はプラグインが付ける（契約に書き、§16 で確かめる）
 - **メディアの kind:** `Limits`・`AVLimits` は `int64` と `double`、時間はミリ秒、`Format`・`AVKind` は列挙。拒否の `outcome` は `UNSUPPORTED_FORMAT`・`UNSUPPORTED_CODEC`・`TOO_LARGE`・`DIMENSIONS`・`CORRUPT`・`TOO_LONG` で、`media.Rejected` がそのまま効く
 - **`translator`:** 断片・原語（`und` を含む）・訳語 → 訳文・検出した言語・`outcome`。形は ADR-0148 の翻訳のポートの決定に従う
@@ -208,7 +207,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 ### 12. 期限と上限
 
-既定は次のとおりで、期限は `plugin_<kind>_timeout` で変えられる。`connect/v2` の既定のメッセージの上限は読み書きとも 4 MiB（`connecthttp/option.go`。2026-11-05 に動作でも確認。同じサイトの Deployment の文書は既定で無制限と書いていて、v2.0.2 の実装と合わない）なので、既定に頼らず kind ごとに必ず指定する。grpc-go のサーバーも既定の受信の上限が 4 MiB なので、`my` が送るメッセージは 4 MiB を超えない。
+既定は次のとおりで、期限は `plugin_<kind>_timeout` で変えられる。`connect/v2` の既定のメッセージの上限は読み書きとも 4 MiB（2026-11-05 に動作で確認。Deployment の文書の「無制限」は v2.0.2 と合わない）なので、既定に頼らず kind ごとに必ず指定する。grpc-go のサーバーも既定の受信の上限が 4 MiB なので、`my` が送るメッセージは 4 MiB を超えない。
 
 | kind | 1 回の期限 | 送るメッセージ | 受けるメッセージ | 主な呼び出し元 |
 | --- | --- | --- | --- | --- |
@@ -221,7 +220,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | フック | ADR-0147 | 1 MiB | 64 KiB | ジョブ |
 
 - `key_manager` の 128 KiB は、包んだ鍵の上限 65,535 バイト（`kernel.Sealer` の見出しの 2 バイト）の base64 が JSON に収まる大きさ
-- ジョブの `context` の期限はリースの終わりで、リースは 5 分（`queue.DefaultLease`、`runner.go`）。**ジョブから呼ぶ kind の期限はこれより短くなければならず**、設定の検査で 5 分以上を拒む
+- ジョブの `context` の期限はリースの終わりで、リースは 5 分。**ジョブから呼ぶ kind の期限はこれより短くなければならず**、設定の検査で 5 分以上を拒む
 - 期限は `Connect-Timeout-Ms` でプラグインに届く（2026-11-05 に確認。gRPC は仕様の `grpc-timeout`）。手書きのプラグインは無視してもよく、`my` は期限で切る
 - 受信の上限は展開の後の大きさにかかる（圧縮の爆弾に効く）。`my` は送信を圧縮しない
 - 超過は `resource_exhausted` になる（2026-11-05 に確認）。§10 のとおり一時的な失敗として数え、繰り返せばジョブの再試行の上限で止まる
@@ -242,13 +241,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 - `Inspect`・`InspectAV` はアップロードの要求の中で動き、`Preview` はメディアプロキシの読み取りの経路で動く。どれも遅延を許す経路ではない
 - 重い変換という #2220 の目的は `Process` と `Remux` で足りる。`Preview` はプラグインとの出力の違いが問題にならない小さな変種である
-- `Placeholder` は、blurhash を申告しないリモートの画像の寸法と blurhash を読むジョブだけが呼ぶ。遅延を許す経路で、元の画像を丸ごと復号する費用はサーバーのヒープより、縮小しながら復号できるプラグインに置くほうが小さい
-
-**`Placeholder` は任意の RPC にする。** 画像のプラグインに、`Process` と同じ `head` とチャンクを送り、出力を作らずに `outcome`・向きを直した寸法・小さい静止版の blurhash だけを受ける。
-
-- 応答は 1 つなので、クライアントストリームにする。上限・期限・セマフォは `media_image` の `Process` と同じものを使う
-- `my` は応答を `Process` の `head` と同じく検査する。寸法が `Inspect` の寸法とどちらかの向きで合い、blurhash が正しい形でなければ `ErrCorrupt` にする。blurhash は組み込みのものと末尾が違ってよい
-- `unimplemented` の答えを、次の `Describe` まで覚え、そのあいだは組み込みの `media/native` で作る。組み込みが復号しない形式（AVIF・HEIC）は `Process` で作る。`Placeholder` を実装しないプラグインはそのまま動く
+- 任意の `Placeholder` はリモートの画像の blurhash を読むジョブだけが呼ぶ。遅延を許し、縮小しながら復号できるプラグインのほうが安い。`unimplemented` なら次の `Describe` まで組み込みで作る
 - adapter は `Options` で組み込みの `media.Processor` を受け、`internal/platform` が組み立てる。adapter 同士の import は要らない
 
 **kind はファイルの種類ごとに 3 つに分ける。** 画像は `media_image`、映像のトラックを持つファイルは `media_video`、音声だけのファイルは `media_audio` で、それぞれに設定（`media_image` など。値は `native` か `plugin`）と宛先（`plugin_media_<kind>_*`）、期限、同時の呼び出しのセマフォを持つ。
@@ -299,7 +292,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `translator` | 翻訳が失敗として返る。投稿の表示は変わらない |
 | `billing` | 組み込みの source の失敗と同じ。過去の取り込みは変わらず、`unavailable` はジョブが再試行する |
 | `mailer` | 一時的な失敗として再試行する。メールが遅れる |
-| `media_image`・`media_video`・`media_audio` | 組み込みの一時的な失敗と同じで、処理が遅れる。カスタム絵文字の登録のように `Process` を同期で呼ぶ経路（`custom_emoji_admin.go`）は、その要求がエラーになる |
+| `media_image`・`media_video`・`media_audio` | 組み込みの一時的な失敗と同じで、処理が遅れる。カスタム絵文字の登録のように `Process` を同期で呼ぶ経路は、その要求がエラーになる |
 | `key_manager` | §14 |
 | フック | ADR-0147 |
 
@@ -350,7 +343,6 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - **メディアの kind の分割。** #2220 は画像・動画・音声を 1 つの kind `media` で委譲した。動画だけを別のマシンへ送れないことから、決定者が 3 つの kind に分けると決めた（#2406）
 - **kind `search`。** #2228 の範囲は全文検索の前に決まり、検索のポートを含まなかった。Elasticsearch・OpenSearch・Meilisearch の adapter（#2252〜#2254）の後、日本語に強いエンジンを adapter なしで使えるように、決定者が `v0.1.0` の前に `search` を足すと決めた（#2430）
 - **組み込みが拒む画像。** 入力の検査が組み込みのままなので、AVIF・HEIC・APNG がプラグインに届かなかった。決定者が、`my` が広く判定し、受け付ける形式はプラグインが `Describe` で申告する形に決めた（#3493）。HEVC の動画も同じ形で動画のプラグインが変換する（#3839）
-- **リモートの画像の blurhash。** blurhash を申告しないリモートの画像を読むジョブが `Process` ですべての変種を作り、同時に走るジョブの数だけ元の画像と変種をヒープに持った（#3923）。最初のフレームと小さい変種だけを作るように直しても、組み込みは元の画像を丸ごと復号する。決定者が、縮小しながら復号できるプラグインに寸法と blurhash だけを作らせる任意の RPC を足すと決めた（#3925）
 - **MIT の proto と生成物。** 検査のスクリプトと生成の動作を確かめると、見出しのコピーで検査が落ちることが分かり、§8 の 4 か所になった
 
 確認した一次情報（2026-11-05）: `connectrpc.com/connect/v2` v2.0.2 の `LICENSE`（Apache-2.0）・`go.mod`（ビルドの依存は `google.golang.org/protobuf` だけ、`go-cmp` はテスト用）・ソースに `import "C"` なし、[Connect Protocol Reference](https://connectrpc.com/docs/protocol/)、[Deployment & h2c](https://connectrpc.com/docs/go/deployment/)、[Migrating to v2](https://connectrpc.com/docs/go/migrating-to-v2/)。`CGO_ENABLED=0` でスクラッチのプログラムをビルドして動かし、Connect の分のバイナリの増加は約 0.8 MiB（protobuf と `net/http` を含む比較対象との差。`cmd/my` への追加では未計測）。`Apache-2.0` は `GO_ALLOWED_LICENSES` にある。
@@ -368,12 +360,11 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - **メディアの本体を blob のキーや署名付き URL で渡す（#2220 の案）:** メッセージが小さく、プラグインが HTTP だけで動く。ただし次の理由で足りない
   - `blob.Signer` は読むだけの URL で書く URL がなく、出力の戻り道に新しいポートのメソッドが要る
   - `Signer` は `blob.Store` と別の任意のインターフェイスで、`s3` と `gcs` だけが実装し、`fs` にはない（2026-11-05 に確認）
-  - `Remux` の入力は blob にあるが、リンクカードの画像（`link_card.go`）と埋め込みのカバー（`AVOutput.Cover`）の `Process` の入力は blob にないので、一時的な blob と掃除が要る
+  - `Remux` の入力は blob にあるが、リンクカードの画像と埋め込みのカバー（`AVOutput.Cover`）の `Process` の入力は blob にないので、一時的な blob と掃除が要る
   - 利用者の未処理のアップロードの URL が外に出て、バケットへの到達性がプラグインの配置を縛る
 - **メディアの kind を 2 つの RPC に分けて HTTP/1.1 に乗せる（クライアントストリームで送り、ジョブ ID でサーバーストリームを受ける）:** HTTP/1.1 で動くが、プラグインに状態が生まれ、ロードバランサーの後ろで同じインスタンスに届く保証が要る
 - **メディアを 1 つの kind（`media`）で委譲する:** 設定と宛先が 1 組で済むが、画像・動画・音声が同じ宛先・期限・セマフォを分け合う。動画だけを別のマシンへ送れず、遅い動画が画像を待たせる。サーバーは `InspectAV` で種類を先に知っているので、分けても振り分けの費用は小さい
-- **リモートの画像の blurhash を組み込みだけで作る:** プロトコルが変わらず、プラグインの更新が要らないが、元の画像を丸ごと復号する費用がサーバーのヒープに残り、AVIF・HEIC はすべての出力を作る `Process` を通る
-- **組み込みに縮小しながら復号する JPEG の復号器を足す:** プロトコルを変えずにヒープを減らせるが、復号器をサーバーの中に自前で持つことになり、復号器の脆弱性をプラグインに置く §13 の方針に反する
+- **blurhash を組み込みだけで作る:** プロトコルが変わらないが、復号の費用がサーバーのヒープに残る
 - **`Inspect`・`Preview` も委譲:** ポートをまるごと委譲できて単純だが、アップロードの要求と読み取りの経路にプラグインの遅延と障害が入る
 - **すべての kind で平文の TCP を拒む:** 規則は 1 つで済むが、本文も個人のデータも運ばない `billing` などの閉じたネットワークの設定まで重くなる
 - **拒む kind でもループバックの平文の TCP を許す:** サイドカーの設定が簡単で、Unix ソケットの共有ボリュームが要らないが、§6 の理由で判定が曖昧になる
