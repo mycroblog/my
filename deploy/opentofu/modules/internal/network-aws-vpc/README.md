@@ -12,7 +12,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "network" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/network-aws-vpc?ref=v0.1.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/network-aws-vpc?ref=v0.2.0&depth=1"
 
   availability_zones = ["ap-northeast-1a", "ap-northeast-1c"]
 }

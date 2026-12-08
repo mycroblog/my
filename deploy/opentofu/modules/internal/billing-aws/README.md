@@ -17,7 +17,7 @@ Pin it to the release you deploy, like every module of the deployment. The block
 
 ```hcl
 module "billing_aws" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/billing-aws?ref=v0.1.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/billing-aws?ref=v0.2.0&depth=1"
 }
 
 # In backends of the app:
@@ -38,7 +38,7 @@ provider "aws" {
 }
 
 module "billing_aws" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/billing-aws?ref=v0.1.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/billing-aws?ref=v0.2.0&depth=1"
 
   web_identity                     = true
   google_service_account_unique_id = module.app.service_account_unique_id
