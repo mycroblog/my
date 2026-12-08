@@ -42,6 +42,8 @@ One path takes a change from an issue to `main`; each step is a command that ref
 - **Every file describes the present.** Why something changed goes in the commit message and the pull request.
 - **Boy scout rule**: never leave something broken because it is outside your issue. Fix it in a commit of its own,
   or file an issue.
+- A subagent can run git only in the worktree it starts in, which is removed when it ends with no change: have it
+  commit there, never in a worktree you made for it.
 - **A failure that repeats without new evidence means the approach is wrong.** Change the approach instead of
   retrying. A flaky test has a cause: find it by reading the code, not by rerunning the test under load.
 - No Mastodon *client* API compatibility; federation with Mastodon servers is required.
