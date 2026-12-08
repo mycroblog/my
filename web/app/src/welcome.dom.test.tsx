@@ -49,7 +49,7 @@ async function step(options: Parameters<typeof fakeApp>[0] = newAccount) {
 /** Waits until the app is at the home timeline, with its heading drawn. */
 async function home(app: TestApp) {
   await waitFor(() => {
-    if (app.path() !== "/") throw new Error(`test: the app is at ${app.path()}`);
+    if (app.path() !== "/home") throw new Error(`test: the app is at ${app.path()}`);
   });
   return main().findByRole("heading", { level: 1, name: "Home" });
 }

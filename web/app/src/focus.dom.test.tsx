@@ -29,7 +29,7 @@ test("the main navigation moves the focus to the heading of the screen it opens"
 
   await goTo(app, "Home");
   expect(app.focused()).toBe(await heading("Home"));
-  expect(app.path()).toBe("/");
+  expect(app.path()).toBe("/home");
 });
 
 test("opening a post and going back move the focus to each screen's heading", async () => {
@@ -44,5 +44,5 @@ test("opening a post and going back move the focus to each screen's heading", as
 
   await app.user.click(within(screen.getByRole("main")).getByRole("button", { name: "Back" }));
   expect(app.focused()).toBe(await heading("Home"));
-  expect(app.path()).toBe("/");
+  expect(app.path()).toBe("/home");
 });

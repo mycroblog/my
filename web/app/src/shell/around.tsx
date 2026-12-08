@@ -128,7 +128,7 @@ function RoomLine({ room }: { room: VoiceRoom }) {
 function Funding({ meter }: { meter: FundingMeter }) {
   const t = useStrings();
   return (
-    <FrameSection id="around-funding" icon="funding" href={costsPagePath} heading={t("app.funding")}>
+    <FrameSection id="around-funding" icon="costs" href={costsPagePath} heading={t("app.funding")}>
       <FundingMeterView meter={meter} />
     </FrameSection>
   );

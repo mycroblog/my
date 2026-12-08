@@ -52,6 +52,8 @@ import {
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { useStaffStrings, type T } from "../parts";
 import { Irreversible, LeaveDialog, OnOffRow, type AdminSubProps } from "./parts";
+import type { NavigationPlaces } from "../../nav-order";
+import { NavigationField } from "./navigation";
 import { ProvidersField, type ProvidersValue } from "./providers";
 import { factorOf, keysOf, textsOf, type SettingField, type SettingTopic } from "./topics";
 import {
@@ -155,6 +157,8 @@ export type TopicFormProps = Partial<AdminSubProps> & {
   readonly texts: Readonly<Partial<Record<InstanceTextKey, string>>>;
   /** Sections that only state something, over the form's own (how translation is used this month). */
   readonly before?: ReactNode;
+  /** Every place of the navigation, as the navigation names it, for the field of its default order. */
+  readonly places?: NavigationPlaces | undefined;
 };
 
 /** A topic's settings as a form saved as a whole. */
@@ -165,6 +169,7 @@ export function TopicForm({
   settings,
   texts,
   before,
+  places,
   go,
   onUnsaved,
   leaving,
@@ -439,6 +444,19 @@ export function TopicForm({
                 translation_provider_visibilities: next.visibilities,
               },
             });
+          }}
+        />
+      );
+    if (f.kind === "navigation")
+      return places === undefined || settings.get("navigation_order") === undefined ? null : (
+        <NavigationField
+          key="navigation"
+          id={controlOf("navigation_order")}
+          places={places}
+          value={form.values["navigation_order"] ?? ""}
+          error={faults["navigation_order"]}
+          onChange={(value) => {
+            setValue("navigation_order", value);
           }}
         />
       );
@@ -743,5 +761,7 @@ function fieldNames(f: SettingField): readonly string[] {
       return f.keys;
     case "providers":
       return ["translation_providers", "translation_provider_visibilities"];
+    case "navigation":
+      return ["navigation_order"];
   }
 }

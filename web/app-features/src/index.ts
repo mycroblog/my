@@ -186,6 +186,13 @@ export {
 export { AccountAliasesScreen, loadAccountAliases, useAccountAliasesTitle } from "./settings/account-aliases";
 export { AccountMoveScreen, loadAccountMoveSettings, useAccountMoveTitle } from "./settings/account-move";
 export {
+  loadNavigationOrderScreen,
+  NavigationOrderScreen,
+  useNavigationOrderTitle,
+  type NavigationOrderScreenProps,
+} from "./settings/navigation";
+export type { NavigationPlaces } from "./nav-order";
+export {
   AccountDeactivateScreen,
   AccountDeleteScreen,
   loadAccountDeactivateSettings,

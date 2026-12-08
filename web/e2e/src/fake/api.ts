@@ -320,6 +320,8 @@ export type FakeOptions = {
   around?: "all" | "none";
   /** The voice chat rooms are off: the instance says so and `/voice/...` answers 404. */
   voiceOff?: boolean;
+  /** The server's default order of the navigation (the instance setting `navigation_order`); the built-in one unless given. */
+  navigation?: Schema<"InstanceNavigation">;
   /**
    * The server shows the summaries of its rooms to visitors (the instance setting `voice_public_summary`): a room's
    * page then names it, and while it is open its description and host.
@@ -2375,8 +2377,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       ...(o.push === true ? ["web_push"] : []),
       ...(o.translation?.provider !== undefined ? ["translation"] : []),
     ],
-    // The server's default order of the navigation while navigation_order is unset (ADR-0110 §11).
-    navigation: {
+    // The server's default order of the navigation: the options', else the built-in one (ADR-0110 §11).
+    navigation: o.navigation ?? {
       bar: [
         "home",
         "local",

@@ -23,7 +23,7 @@ test("a moderator suspends a domain after reading what it ends, and reads it in 
 
   const moderation = new Moderation(page);
   const domains = new StaffDomains(page);
-  await moderation.place.click();
+  await moderation.openPlace();
   await domains.domainActionsLink.click();
   await expect(new Frame(page).heading("Domain actions")).toBeVisible();
 

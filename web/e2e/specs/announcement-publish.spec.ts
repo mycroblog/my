@@ -42,7 +42,7 @@ test("an administrator publishes an announcement, and a person reads it among th
   const screen = new AnnouncementsAdmin(staff);
   try {
     await signInOn(staff, admin);
-    await screen.place.click();
+    await screen.openPlace();
     await screen.entry.click();
     await screen.write();
     await screen.fill({ title, text });

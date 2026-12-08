@@ -16,6 +16,7 @@ import {
   SettingsScreen,
 } from "@my/design-system";
 import type { ReactNode } from "react";
+import type { NavigationPlaces } from "../../nav-order";
 import { useStaffStrings } from "../parts";
 import { BrandingForm, type BuiltInBrands } from "./branding";
 import type { MessageId } from "../../messages.gen";
@@ -100,8 +101,14 @@ export function useAdminSettingsTopicTitle(topic: string): string | undefined {
 export function AdminSettingsTopicScreen({
   topic,
   builtIn,
+  places,
   ...sub
-}: AdminSubProps & { topic: string; builtIn: BuiltInBrands }): ReactNode {
+}: AdminSubProps & {
+  topic: string;
+  builtIn: BuiltInBrands;
+  /** Every place of the navigation, as the navigation names it, for the field of its default order. */
+  places: NavigationPlaces;
+}): ReactNode {
   const { t } = useStaffStrings();
   const found = topicAt(topic);
   const read = useAdminSettings();
@@ -159,6 +166,7 @@ export function AdminSettingsTopicScreen({
       back={back}
       settings={read.settings}
       texts={read.texts}
+      places={places}
       {...sub}
     />
   );

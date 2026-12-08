@@ -168,7 +168,7 @@ test("posted: Posted, with Close window first and Go to Home; Go to Home goes ho
   const [, home] = await inOrder("Close window", "Go to Home");
   await app.user.click(home as HTMLElement);
   await waitFor(() => {
-    expect(app.path()).toBe("/");
+    expect(app.path()).toBe("/home");
   });
 });
 
@@ -297,7 +297,7 @@ test("follow not found: Go to Home goes home", async () => {
   await screen.findByRole("heading", { name: "Account not found" });
   await app.user.click(screen.getByRole("button", { name: "Go to Home" }));
   await waitFor(() => {
-    expect(app.path()).toBe("/");
+    expect(app.path()).toBe("/home");
   });
 });
 

@@ -191,6 +191,26 @@
     "defaultMessage": "Images",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
   },
+  "staff_settings.section.navigation": {
+    "defaultMessage": "Navigation",
+    "description": "The heading of a section of the General page of Server settings: the server's default order of the navigation's places. Read by administrators."
+  },
+  "staff_settings.section.navigation.about": {
+    "defaultMessage": "The order everyone sees until they set their own on a device, in Display and posting. Changing it leaves the orders people set as they are.",
+    "description": "The line under the heading Navigation on the General page of Server settings: this default applies to visitors and to every account that has not ordered the navigation on its device (settings.navigation.title, under Display and posting, settings.entry.display); an order a reader set is never replaced. Read by administrators."
+  },
+  "staff_settings.navigation.label": {
+    "defaultMessage": "Default order of the navigation",
+    "description": "The name of the list on the General page of Server settings that orders the navigation's places for everyone by default (read by assistive technology). Read by administrators."
+  },
+  "staff_settings.navigation.about": {
+    "defaultMessage": "Drag a place by its handle, or move it with its arrow buttons. Places this server does not offer, such as a timeline turned off, are in the list but shown to no one.",
+    "description": "The line over the list that orders the navigation's places by default, on the General page of Server settings: each place moves by dragging its handle or by its Move up and Move down buttons; the list holds every place, but one the server turns off (a timeline, voice rooms, the funding page without a meter) is left out of everyone's navigation. Saved with the page's Save. Read by administrators."
+  },
+  "staff_settings.navigation.reset": {
+    "defaultMessage": "Reset to the built-in order",
+    "description": "A button under the list that orders the navigation's places by default, on the General page of Server settings: puts back the order the server comes with; the page's Save saves it. Read by administrators."
+  },
   "staff_settings.section.mode": {
     "defaultMessage": "Who can sign up",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."

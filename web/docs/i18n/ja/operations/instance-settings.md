@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## キー
 
-<!-- source: settings-one-key-one-value 50097b9aa7e6 -->
+<!-- source: settings-one-key-one-value b0b59e499633 -->
 ### 設定（1 つのキーに 1 つの値）
 
 | キー | 型 | 既定値 | 説明 |
@@ -103,6 +103,7 @@
 | `landing_fediverse_explanation` | `true` / `false` | `true` | ランディングページ（`/`、ログアウト時）で、フェディバースの仕組み、つまりここのアカウントが他のサーバーの人をフォローしたり、フォローされたりすることを説明するかどうか |
 | `landing_features` | `true` / `false` | `true` | ランディングページに、このサーバーでソフトウェアにできること（通話のルーム、イベント、記事、検索、翻訳、サポーターのうち、オンになっている機能ごとの見本）を表示するかどうか |
 | `featured_accounts` | スペースかカンマで区切った、最大 20 個のローカルアカウントのユーザー名（空 = なし） | 空 | フォローする人のおすすめで、最近投稿したこのサーバーの人より先に、この順で表示するアカウント。持ち主が「おすすめに出し、名前の一部で見つかるようにする」をオフにしたアカウントはおすすめされません。[おすすめ](#suggestions-of-accounts)を参照してください |
+| `navigation_order` | カンマ区切りの場所（それぞれ最大 1 回）。`menu` は 1 回 | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | 端末に自分の順番がない利用者と訪問者に対するナビゲーションの順番。`menu` より後の場所はメニューに入ります。場所は `home`、`local`、`federated`、`notifications`、`direct_messages`、`search`、`profile`、`bookmarks`、`favourites`、`settings`、`lists`、`announcements`、`voice_rooms`、`events`、`supporters`、`funding` です。書かれていない場所はメニューの末尾に加わり、サーバーが提供しない場所は表示されません。変更しても、端末が持っている順番は置き換わりません |
 | `login_providers_only` | `true` / `false` | `false` | 有効なログインのプロバイダーが 1 つ以上ある間、登録とログインをログインのプロバイダーに限るかどうか。パスワードとパスキーではログインできなくなり、プロバイダーを連携していない利用者は、セッションが切れると再びログインできなくなります。有効なプロバイダーがなければ適用されません。`my instance set` は、有効なプロバイダーと連携していない有効な利用者の数を表示します。[ログインをログインのプロバイダーに限る](login-providers.md#limit-sign-in-to-login-providers)を参照してください。 |
 | `invite_creators` | `everyone` / `permitted` | `permitted` | `manage_invites` を持つスタッフのほかに、自分の招待を作れる人（[メンバーの招待](registration.md#member-invites)）。`everyone`: 凍結も制限もされていない、ログインしているローカルの利用者全員。`permitted`: 権限 `create_invites` を持つ人だけ。この権限は既定では組み込みの `admin` ロールだけが持ち、サポーターのプランのロールに持たせることもできます。`approval` の方式では、使える招待があると新しい利用者がすぐに承認されるので、`everyone` にすると全員が審査を飛ばせるようになります |
 | `member_invite_max_active` | 整数 0-100 | `5` | 1 人のメンバーが同時に持てる、使える招待（取り消されておらず、期限切れでも使い切ってもいないもの）の数。`0` ではメンバーは招待を作れません。スタッフの招待は数えません |
@@ -338,7 +339,7 @@ my admin federation sever -direction both
 - リモート側に `Reject`（`in`）や `Undo`（`out`）が送られるのは、現在のモードがその方向に送るときだけです。送らないモード（`off` など）では、フォローはローカル側でだけ終わり、リモート側には知らされません。
 - 繰り返し実行しても安全です。終わらせたフォローの数を標準出力に表示します。
 
-<!-- source: admin-screens-and-the-client-api d5fece23283e -->
+<!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## 管理画面とクライアント API
 
 CLI で変えられる設定は、すべて Web クライアントの管理画面とクライアント API でも変えられます。どちらにもロールの権限 `manage_settings` が必要です（組み込みの `admin` ロールだけが持っています）。CLI と同じく、変更はリビジョンとして残り、キーごとに監査ログに記録されます（`setting_changed`。対象はその設定で、操作者はその利用者です）。監査ログは、モデレーションの画面（「監査ログ」、`/moderation/audit-log`）で確認してください。
@@ -347,7 +348,7 @@ CLI で変えられる設定は、すべて Web クライアントの管理画�
 
   | ページ | セクションと設定 |
   | --- | --- |
-  | 全般（`/admin/settings/general`） | 名前と説明（`name`、`short_description`、`description`）、言語（`default_locale`。アプリにある言語から選びます）、連絡先（`contact_account`、`contact_email`）、画像（`thumbnail` とテキストの `thumbnail_alt`、`preview_image` とテキストの `preview_image_alt`） |
+  | 全般（`/admin/settings/general`） | 名前と説明（`name`、`short_description`、`description`）、言語（`default_locale`。アプリにある言語から選びます）、連絡先（`contact_account`、`contact_email`）、画像（`thumbnail` とテキストの `thumbnail_alt`、`preview_image` とテキストの `preview_image_alt`）、ナビゲーション（`navigation_order`。すべての場所を、「ここから先はメニュー」の線とともに 1 つの一覧に並べ、ドラッグするか「上へ移動」と「下へ移動」で動かします。「標準の順番に戻す」でサーバーに付属の順番に戻します） |
   | アイコンとロゴ（`/admin/settings/branding`） | アイコン、ロゴ、暗い背景のロゴ（[ロゴとアイコン](#logo-and-icon)） |
   | 登録（`/admin/settings/registration`） | 登録できる人（`registration_mode`。方式ごとに何をするかを示します）、一人のサーバー（`single_user`）、メンバーの招待（`invite_creators`、`member_invite_max_active`、`member_invite_max_uses`、`member_invite_max_lifetime_seconds`（時間単位））、ログインのプロバイダーだけ（`login_providers_only`。保存の前に確認を求め、ログインできなくなる有効な利用者の数と、自分もその一人かどうかを示します）、アプリ（`user_app_registration`、`dynamic_client_registration`、`oauth_metadata_document_clients`、`oauth_client_rate_limits`）。一人のサーバーでは、登録とメンバーの招待のセクションに、ほかの人は登録しないことが表示されます |
   | 投稿と機能（`/admin/settings/content`） | 投稿（`max_status_length`、`require_media_description`）、タイムライン（`local_timeline_visibility`、`federated_timeline_visibility`）、リンクのカード（`link_cards`、`link_cards_ignore_robots_txt`）、下書きと予約投稿（`max_drafts`、`max_scheduled_posts`、`max_scheduled_posts_per_day`、`scheduled_post_min_lead_minutes`、`scheduled_post_max_lead_days`）、記事（`article_authoring`、`max_article_bytes`、`max_article_images`）、イベント（`event_creators`、`event_records_retention_days`）、トップページとおすすめ（`public_counts`、`landing_fediverse_explanation`、`landing_features`、`featured_accounts`） |

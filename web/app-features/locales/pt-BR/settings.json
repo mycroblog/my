@@ -143,6 +143,34 @@
     "defaultMessage": "Exibição",
     "description": "The heading of the section of the Display and posting page of the settings about how the app shows things (the size of link previews)."
   },
+  "settings.display.section.navigation": {
+    "defaultMessage": "Navegação",
+    "description": "The heading of the section of the Display and posting page of the settings that leads to the order of the navigation (settings.navigation.title): the sidebar, the rail, a phone's tabs and the Menu."
+  },
+  "settings.navigation.title": {
+    "defaultMessage": "Ordem da navegação",
+    "description": "A row of the Display and posting page of the settings that leads to a screen of its own, the title of that screen, and the name of its list: the order of the navigation's places (Home, Notifications, Search…) and which of them are in the Menu. Kept on this device."
+  },
+  "settings.navigation.door": {
+    "defaultMessage": "Quais lugares ficam sempre visíveis e quais ficam no menu",
+    "description": "The line under the row Order of the navigation (settings.navigation.title) on the Display and posting page of the settings, which leads to its screen."
+  },
+  "settings.navigation.section": {
+    "defaultMessage": "Lugares",
+    "description": "The heading of the one section of the screen Order of the navigation (settings.navigation.title), over the list of the navigation's places (Home, Notifications, Search…) and the divider after which they are in the Menu."
+  },
+  "settings.navigation.section.about": {
+    "defaultMessage": "Fica salvo neste dispositivo para esta conta. Os outros dispositivos mostram a ordem padrão do servidor.",
+    "description": "The line under the heading Places (settings.navigation.section) of the screen Order of the navigation: the order is kept in this browser or app, for the account signed in, not on the server; another device shows the server's default order."
+  },
+  "settings.navigation.about": {
+    "defaultMessage": "Arraste um lugar pela alça ou mova-o com os botões de seta. A navegação muda na hora.",
+    "description": "The line over the list that orders the navigation's places (screen Order of the navigation), in whose place a change's save state stands for a moment: each place moves by dragging its handle or by its Move up and Move down buttons, and the navigation changes as the reader moves it."
+  },
+  "settings.navigation.reset": {
+    "defaultMessage": "Voltar ao padrão do servidor",
+    "description": "A button under the list of the screen Order of the navigation, shown while this device keeps an order of the reader's own: forgets it, and the navigation takes the order the server's administrators set for everyone."
+  },
   "settings.display.section.posts": {
     "defaultMessage": "Novas publicações",
     "description": "The heading of the section of the Display and posting page of the settings about what the composer starts a new post with."

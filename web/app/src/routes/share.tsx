@@ -21,6 +21,7 @@ import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useStrings } from "../locale";
 import { useCompose } from "../shell/compose";
+import { homePath } from "../shell/places";
 import { queryOf, SharePage, sharePath, shareTitle, useCloseWindow, type ShareState } from "../shell/share";
 import { useDocumentTitle } from "../shell/title";
 import { useNarrowViewport } from "../shell/viewport";
@@ -104,7 +105,7 @@ function Share() {
         instance={instance}
         serverName={config.instanceName}
         onHome={() => {
-          void router.navigate({ href: "/" });
+          void router.navigate({ href: homePath });
         }}
         onClose={window_.close}
         onBack={

@@ -14,7 +14,7 @@
 // instead (ADR-0152 §7), in the app's frame.
 
 import { aboutPagePath, privacyPagePath, termsPagePath } from "@my/app-components";
-import { rightsOf, useInstance, useInstanceCounts, useStatusPageUrl, type Instance } from "@my/app-data";
+import { shownNavigationOrder, useInstance, useInstanceCounts, useStatusPageUrl, type Instance } from "@my/app-data";
 import {
   FediverseFigure,
   FigureTiles,
@@ -40,7 +40,7 @@ import type { MessageId } from "../messages.gen";
 import { signInPath, signUpPath } from "../sign-in";
 import { useLandingSamples } from "./landing-samples";
 import { pageServer, wordmark } from "./pages";
-import { placesFor, type Place } from "./places";
+import { placeOf, type Place } from "./places";
 
 /** What the account part of the landing page offers in a registration mode. */
 export type AccountOffer = {
@@ -114,7 +114,8 @@ const placeLabels: Readonly<Record<string, MessageId>> = {
 
 /** The places a visitor may go to from the landing page: the navigation's own, in its order. */
 export function visitorPlaces(instance: Instance): readonly Place[] {
-  return placesFor(false, instance, rightsOf([])).tabs;
+  const { bar, menu } = shownNavigationOrder(undefined, instance, false);
+  return [...bar, ...menu].map(placeOf);
 }
 
 /** The footer: the server's documents, its source code, and its status page, each when it has one. */

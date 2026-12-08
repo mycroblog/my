@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The settings (ADR-0110 §5), which the navigation's Settings leads to: the menu at /settings, the screen of its entry
-// Display and posting, with the menu beside it from the frame's `wide` and its head with the way back under it, the
-// confirmation of signing out, and an address that names no entry. What a control of Display and posting says of a
+// Display and posting and the order of the navigation under it, with the menu beside it from the frame's `wide` and
+// its head with the way back under it, the confirmation of signing out, and an address that names no entry. What a control of Display and posting says of a
 // change (saving, saved, not saved) is the design system's own story (Settings parts, the save states of a control);
 // here the account's choices show as the server holds them.
 
@@ -64,6 +64,11 @@ export const DisplayServerRequires: Story = {
 export const DisplaySaveFails: Story = { parameters: screen({ at: display, server: { preferencesFail: "save" } }) };
 /** Display and posting when the reader's preferences could not be read: it says so, with the way to try again. */
 export const DisplayFailed: Story = { parameters: screen({ at: display, server: { preferencesFail: "read" } }) };
+/**
+ * The order of the navigation, under Display and posting, as a new account has it: the server's default, the places
+ * it offers alone, and no Reset while this device keeps no order of the reader's.
+ */
+export const NavigationOrder: Story = { parameters: screen({ at: `${display}/navigation` }) };
 /** The confirmation of signing out, over the menu. */
 export const SigningOut: Story = { parameters: screen({ at: `${menu}?sign_out=true` }) };
 /** An address under /settings that names no entry. */

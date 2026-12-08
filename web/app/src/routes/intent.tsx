@@ -14,6 +14,7 @@ import { createFileRoute, redirect, useLocation, useRouter } from "@tanstack/rea
 import { useEffect } from "react";
 import { useStrings } from "../locale";
 import { NotFound } from "../shell/not-found";
+import { homePath } from "../shell/places";
 import { accountQuery, intentPath, queryOf, SharePage, sharePath, shareTitle, type ShareState } from "../shell/share";
 import { useDocumentTitle } from "../shell/title";
 import { signInReturningTo } from "../sign-in";
@@ -58,7 +59,7 @@ function Follow({ acct }: { acct: string }) {
       instance={instance}
       serverName={config.instanceName}
       onHome={() => {
-        void router.navigate({ href: "/" });
+        void router.navigate({ href: homePath });
       }}
       onSearch={() => {
         void router.navigate({ to: "/search", search: { q: accountQuery(acct) } });

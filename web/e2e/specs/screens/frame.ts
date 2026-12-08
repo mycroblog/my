@@ -34,7 +34,18 @@ export class Menu {
   async goTo(place: MenuPlace): Promise<void> {
     await this.link(place).click();
   }
+
+  /**
+   * The menu's item that leads to the place of the reader's rights `place`, at the end of the menu at every width,
+   * whose name the words of what waits there follow ("Moderation 3 waiting").
+   */
+  staff(place: StaffPlace): Locator {
+    return this.dialog.getByRole("menuitem", { name: new RegExp(`^${place}(?: \\d+ waiting)?$`) });
+  }
 }
+
+/** A place of the reader's rights, which the menu holds at its end. */
+export type StaffPlace = "Moderation" | "Admin" | "Finance";
 
 export class Frame {
   readonly page: Page;
@@ -62,17 +73,22 @@ export class Frame {
   }
 
   /**
-   * The main navigation's button that opens the menu (a reader without staff rights: nothing in it is marked), whose
-   * name says the unread direct messages it holds while there are any ("Menu 2 unread in direct messages").
+   * The main navigation's button that opens the menu, whose name says the unread direct messages it holds while there
+   * are any ("Menu 2 unread in direct messages") and what waits for a moderator inside it.
    */
   get menuButton(): Locator {
-    return this.navigation.getByRole("button", { name: /^Menu(?: \d+ unread in direct messages)?$/ });
+    return this.navigation.getByRole("button", { name: /^Menu(?: .+)?$/ });
   }
 
   /** Opens the menu. */
   async openMenu(): Promise<Menu> {
     await this.menuButton.click();
     return new Menu(this.page);
+  }
+
+  /** Follows the menu's item to the place of the reader's rights `place`. */
+  async goToStaff(place: StaffPlace): Promise<void> {
+    await (await this.openMenu()).staff(place).click();
   }
 
   /** The heading of the screen, which names it. */

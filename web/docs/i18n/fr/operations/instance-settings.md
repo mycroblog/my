@@ -28,7 +28,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 <!-- source: keys ae25d36239c2 -->
 ## Clés
 
-<!-- source: settings-one-key-one-value 50097b9aa7e6 -->
+<!-- source: settings-one-key-one-value b0b59e499633 -->
 ### Paramètres (une clé, une valeur)
 
 | Clé | Type | Par défaut | Description |
@@ -106,6 +106,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 | `landing_fediverse_explanation` | `true` / `false` | `true` | Si la page d’accueil (`/`, hors connexion) explique comment fonctionne le fédivers : qu’un compte ici suit et est suivi par des personnes d’autres serveurs |
 | `landing_features` | `true` / `false` | `true` | Si la page d’accueil montre ce que fait le logiciel sur ce serveur, avec un exemple de chaque fonctionnalité activée (salons vocaux, événements, articles, recherche, traduction, soutiens) |
 | `featured_accounts` | noms d’utilisateur de 20 comptes locaux au plus, séparés par des espaces ou des virgules (vide = aucun) | vide | Les comptes que les suggestions de personnes à suivre affichent en premier, dans cet ordre, avant les personnes de ce serveur qui ont publié récemment. Un compte dont le titulaire a désactivé « Suggérer mon compte et le trouver par une partie de son nom » n’est pas suggéré. Voir [suggestions](#suggestions-of-accounts) |
+| `navigation_order` | lieux séparés par des virgules, chacun au plus une fois, avec `menu` une fois | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | L’ordre de la navigation pour les lecteurs dont l’appareil n’en garde pas de propre et pour les visiteurs ; les lieux après `menu` vont dans le menu. Les lieux sont `home`, `local`, `federated`, `notifications`, `direct_messages`, `search`, `profile`, `bookmarks`, `favourites`, `settings`, `lists`, `announcements`, `voice_rooms`, `events`, `supporters`, `funding` ; un lieu omis rejoint la fin du menu, et un lieu que le serveur ne propose pas n’est pas affiché. Un changement ne remplace jamais un ordre qu’un appareil garde |
 | `login_providers_only` | `true` / `false` | `false` | Si l’inscription et la connexion sont limitées aux fournisseurs de connexion tant qu’au moins un est activé : les mots de passe et les clés d’accès ne permettent plus de se connecter, et les utilisateurs sans fournisseur lié ne peuvent plus se connecter une fois leurs sessions terminées. Sans fournisseur activé, il ne s’applique pas. `my instance set` affiche combien d’utilisateurs actifs n’ont aucun lien avec un fournisseur activé. Voir [limiter la connexion aux fournisseurs de connexion](login-providers.md#limit-sign-in-to-login-providers). |
 | `invite_creators` | `everyone` / `permitted` | `permitted` | Qui peut créer ses propres invitations en plus du personnel avec `manage_invites` ([invitations des membres](registration.md#member-invites)). `everyone` : tout utilisateur local connecté qui n’est ni suspendu ni limité. `permitted` : uniquement les titulaires de la permission `create_invites`, que seul le rôle intégré `admin` a par défaut et que le rôle d’une formule de soutien peut avoir. En mode `approval`, une invitation utilisable approuve aussitôt le nouvel utilisateur ; `everyone` permet donc à chaque utilisateur de contourner l’examen |
 | `member_invite_max_active` | entier 0-100 | `5` | Combien d’invitations utilisables (ni révoquées, ni expirées, ni épuisées) un membre peut détenir à la fois ; `0` n’en laisse créer aucune aux membres. Les invitations du personnel ne comptent pas |
@@ -418,7 +419,7 @@ my admin federation sever -direction both
   ne le fait pas (comme `off`), l’abonnement se termine du côté local uniquement et le côté distant n’en est pas informé.
 - On peut l’exécuter à répétition sans risque. Elle affiche sur la sortie standard le nombre d’abonnements auxquels elle a mis fin.
 
-<!-- source: admin-screens-and-the-client-api d5fece23283e -->
+<!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## Écrans d’administration et API cliente
 
 Chaque paramètre que la CLI peut changer peut aussi l’être sur les écrans d’administration du client web et avec l’API cliente. Les deux exigent
@@ -433,7 +434,7 @@ journal d’audit sur l’écran de modération (« Journal d’audit », `/
 
   | Page | Sections et paramètres |
   | --- | --- |
-  | Général (`/admin/settings/general`) | Nom et descriptions (`name`, `short_description`, `description`) ; Langue (`default_locale`, choisie parmi les langues de l’application) ; Contact (`contact_account`, `contact_email`) ; Images (`thumbnail` et le texte `thumbnail_alt`, `preview_image` et le texte `preview_image_alt`) |
+  | Général (`/admin/settings/general`) | Nom et descriptions (`name`, `short_description`, `description`) ; Langue (`default_locale`, choisie parmi les langues de l’application) ; Contact (`contact_account`, `contact_email`) ; Images (`thumbnail` et le texte `thumbnail_alt`, `preview_image` et le texte `preview_image_alt`) ; Navigation (`navigation_order` : toutes les pages dans une seule liste avec la ligne « À partir d’ici, dans le menu », déplacés par glisser-déposer ou avec « Monter » et « Descendre » ; « Rétablir l’ordre intégré » rétablit l’ordre fourni avec le serveur) |
   | Icône et logo (`/admin/settings/branding`) | L’icône, le logo et le logo pour les fonds sombres ([Logo et icône](#logo-and-icon)) |
   | Inscription (`/admin/settings/registration`) | Qui peut s’inscrire (`registration_mode`, chaque mode avec ce qu’il fait) ; Serveur d’une seule personne (`single_user`) ; Invitations des membres (`invite_creators`, `member_invite_max_active`, `member_invite_max_uses`, `member_invite_max_lifetime_seconds` en heures) ; Fournisseurs de connexion uniquement (`login_providers_only`, qui demande d’abord confirmation, avec combien d’utilisateurs actifs ne pourraient plus se connecter et si vous en faites partie) ; Applications (`user_app_registration`, `dynamic_client_registration`, `oauth_metadata_document_clients`, `oauth_client_rate_limits`). Sur un serveur d’une seule personne, les sections de l’inscription et des invitations des membres indiquent que personne d’autre ne s’inscrit |
   | Publications et fonctionnalités (`/admin/settings/content`) | Publications (`max_status_length`, `require_media_description`) ; Fils (`local_timeline_visibility`, `federated_timeline_visibility`) ; Cartes de lien (`link_cards`, `link_cards_ignore_robots_txt`) ; Brouillons et publications programmées (`max_drafts`, `max_scheduled_posts`, `max_scheduled_posts_per_day`, `scheduled_post_min_lead_minutes`, `scheduled_post_max_lead_days`) ; Articles (`article_authoring`, `max_article_bytes`, `max_article_images`) ; Événements (`event_creators`, `event_records_retention_days`) ; Page d’accueil et suggestions (`public_counts`, `landing_fediverse_explanation`, `landing_features`, `featured_accounts`) |

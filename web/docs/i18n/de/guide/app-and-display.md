@@ -1,9 +1,9 @@
-<!-- source: the-app-and-how-it-looks 0af05b18114b -->
+<!-- source: the-app-and-how-it-looks abee221643e3 -->
 # Die App und ihr Aussehen
 
-Der Webclient eines mycroblog-Servers funktioniert in jedem aktuellen Browser, auf einem Smartphone oder einem Computer, und lässt sich als App installieren. „Anzeige und Beiträge“ in den Einstellungen legt seine Sprache, seine Zeitzone, sein Aussehen und das fest, womit ein neuer Beitrag beginnt.
+Der Webclient eines mycroblog-Servers funktioniert in jedem aktuellen Browser, auf einem Smartphone oder einem Computer, und lässt sich als App installieren. „Anzeige und Beiträge“ in den Einstellungen legt seine Sprache, seine Zeitzone, sein Aussehen, die Reihenfolge seiner Navigation und das fest, womit ein neuer Beitrag beginnt.
 
-<!-- source: installing-the-app 8ce1da7b575b -->
+<!-- source: installing-the-app f99d92543dbf -->
 ## Die App installieren
 
 Die App wird aus dem Browser installiert, von der Adresse des Servers; sie hat keinen eigenen Store.
@@ -12,7 +12,7 @@ Die App wird aus dem Browser installiert, von der Adresse des Servers; sie hat k
 - **Auf einem Android-Smartphone**: Öffne den Server in Chrome und wähle in seinem Menü „Zum Startbildschirm hinzufügen“ oder „App installieren“.
 - **Auf einem Computer**: Wähle in einem Browser, der Web-Apps installiert, etwa Chrome oder Edge, die Installieren-Schaltfläche in der Adressleiste oder „Installieren“ im Menü.
 
-Die App übernimmt den Namen und das Symbol des Servers und öffnet sich auf deiner Startseite.
+Die App übernimmt den Namen und das Symbol des Servers und öffnet sich auf dem ersten Ort deiner Navigation (deine Startseite, wenn der Server sie nicht anders ordnet).
 
 <!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
 ## Was sich ändert, sobald sie installiert ist
@@ -42,6 +42,13 @@ Unter „Anzeige“:
 - **„Hell oder dunkel“**: „Wie das Gerät“, „Hell“ oder „Dunkel“. Es wird nur auf diesem Gerät gespeichert, nicht bei deinem Konto, sodass jedes Gerät sein eigenes haben kann.
 - **„Bewegung reduzieren“**: „Wie das Gerät“, „Reduzieren“ oder „Nicht reduzieren“. Reduziert wechseln Bildschirme ohne Bewegung, und GIFs und animierte eigene Emojis bleiben stehen, außer solange der Zeiger über ihrem Beitrag liegt; Avatar, Titelbild und Emojis eines Profils bewegen sich weiter. Wie „Hell oder dunkel“ wird es nur auf diesem Gerät gespeichert.
 - **„Link-Vorschauen in Beiträgen“**: „Groß“ oder „Klein“, die Größe der Karte, die einen Link in einem Beitrag zeigt.
+
+<!-- source: ordering-the-navigation 1fc5d0b56799 -->
+## Die Navigation ordnen
+
+Unter „Navigation“ listet „Reihenfolge der Navigation“ die Bereiche der Navigation und die Zeile „Ab hier im Menü“ auf. Verschiebe einen Bereich, indem du ihn am Griff ziehst oder mit „Nach oben“ und „Nach unten“. Die Bereiche über der Zeile sind immer sichtbar, in der Seitenleiste oder als Tabs eines Smartphones (ein Smartphone hat fünf; „Im Menü auf dem Smartphone“ markiert die übrigen); die Bereiche darunter stehen im Menü. Die Navigation folgt sofort.
+
+Die Reihenfolge wird für dein Konto auf diesem Gerät gespeichert. Solange du sie nicht änderst, und auf anderen Geräten, folgt die Navigation dem Standard des Servers. „Auf Serverstandard zurücksetzen“ kehrt dazu zurück.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Festlegen, womit ein neuer Beitrag beginnt

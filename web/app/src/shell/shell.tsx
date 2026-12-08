@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The app's shell (ADR-0025 §3, §4, ADR-0110 §11): what goes in each region of the design system's frame. The places
-// are one list in one order (places.ts), by the timelines the instance offers and the reader's rights, with the unread
-// notifications, the unread direct messages and what awaits the moderators on their places. The rail and the sidebar
-// hold the mark (the instance's logo when it has one), the primary action under it (a new post, or signing in without
-// a session; New article under it for a reader who may write articles, who on a phone finds it first in the menu's
-// sheet and in the floating new post's menu, by a long press or a right click), the whole list, Menu with what is
-// around the reader (announcements, voice rooms, events, funding) and the server's pages, and the bar of the call the
-// reader is in at their end; the tab bar on a phone holds its first part and Menu, which holds the rest too, counting
-// the unread direct messages and marked while something waits inside, with the call's bar above it. On a phone a new post
+// follow the reader's order (places.ts, app-data's navigation-order.ts), the places the server offers alone, then the
+// places of the reader's rights, with the unread notifications, the unread direct messages and what awaits the
+// moderators on their places. The rail and the sidebar hold the mark (the instance's logo when it has one), the primary
+// action under it (a new post, or signing in without a session; New article under it for a reader who may write
+// articles, who on a phone finds it first in the menu's sheet and in the floating new post's menu, by a long press or
+// a right click), the places before the order's divider, Menu with the places after it, those of the rights and the
+// server's pages, and the bar of the call the reader is in at their end; the tab bar on a phone holds the first five
+// places before the divider and Menu, which holds the rest. Menu counts the unread direct messages while their place
+// is inside it and is marked while something waits inside, at every width; the call's bar stands above the tab bar. On a phone a new post
 // floats over the tab bar on the timelines and the profiles alone, and signing in, with its label, on every screen. The
 // server's notices stand at the top of the main column, the update's toast and that of a setting that was not saved in
 // the dock; the column beside the main one
@@ -22,6 +23,7 @@ import wordmarkLight from "../../../brand/Wordmark-Primary-Color.svg";
 import {
   useArticleAuthoring,
   useInstance,
+  useNavigationOrder,
   useNotificationSounds,
   useRights,
   useUnreadConversations,
@@ -75,7 +77,7 @@ import { editArticlePath, newArticlePath } from "./article";
 import { Around, ServerFooter } from "./around";
 import { useCompose } from "./compose";
 import { ServerBanners, UpdateToast } from "./notices";
-import { aroundPlacesFor, composesAt, isPlaceAt, listsPlace, placesFor, type Place } from "./places";
+import { composesAt, isPlaceAt, navigationFor, phoneTabs, signInPlace, type Place } from "./places";
 import { SettingsAside, settingsEntryAt } from "./settings";
 import { ReportAside, reportAt } from "./staff";
 import { useNarrowViewport } from "./viewport";
@@ -145,10 +147,6 @@ function DirectPlace({ place, current }: { place: Place; current: boolean }) {
   );
 }
 
-/**
- * Menu of the tab bar, which counts the reader's unread conversations of direct messages, a place inside it, and is
- * marked while something waits for them as a moderator; what it counts and what waits are said after its name.
- */
 /** What the stream's mark says of its state: its name for a screen reader and its tooltip. */
 function streamLabel(t: ReturnType<typeof useStrings>, state: StreamState): string {
   switch (state) {
@@ -163,11 +161,29 @@ function streamLabel(t: ReturnType<typeof useStrings>, state: StreamState): stri
   }
 }
 
-function TabMenu({ signedIn, footer, children }: { signedIn: boolean; footer: ReactNode; children: ReactNode }) {
+/**
+ * Menu, at every width: it counts the reader's unread conversations of direct messages while their place is inside it
+ * (`direct`), and is marked while something waits for them as a moderator, whose place is inside it; what it counts
+ * and what waits are said after its name.
+ */
+function PlacesMenu({
+  signedIn,
+  direct,
+  footer,
+  children,
+}: {
+  signedIn: boolean;
+  direct: boolean;
+  footer: ReactNode;
+  children: ReactNode;
+}) {
   const t = useStrings();
   const { locale } = useLocale();
   const waiting = useStaffWaiting("moderation", signedIn) ?? 0;
-  const unread = useUnreadConversations(signedIn) ?? 0;
+  // The count is read whatever `direct` says (another navigation may show it from the same cache), and shown only while
+  // the place is inside this menu.
+  const count = useUnreadConversations(signedIn) ?? 0;
+  const unread = direct ? count : 0;
   const said = [
     ...(unread > 0 ? [t("app.menu_direct", { count: unread })] : []),
     ...(waiting > 0 ? [t("app.menu_marked", { count: waiting })] : []),
@@ -383,8 +399,11 @@ export function Shell({
   ) : (
     newPost(undefined)
   );
-  const { tabs, side, own, rights: staff } = placesFor(signedIn, instance, rights);
-  const around = aroundPlacesFor(signedIn, instance, signInPath);
+  const { bar, menu, rights: staff } = navigationFor(useNavigationOrder(signedIn).order, rights);
+  const tabs = bar.slice(0, phoneTabs);
+  // A visitor's menu leads to the sign-in.
+  const signInPlaces = signedIn ? [] : [signInPlace(signInPath)];
+  const holdsDirect = (places: readonly Place[]) => places.some((place) => place.count === "direct");
   // The room's own page holds its controls: the bar would only repeat them, with a second Leave.
   const callBar =
     call === null || pathname === voiceRoomPath(call.roomId) ? undefined : <CallSlot call={call} onOpen={go} />;
@@ -398,14 +417,14 @@ export function Shell({
           <FrameSide label={t("app.navigation")}>
             <Mark instance={instance} serverName={serverName} />
             {primary}
-            <PlaceList items={side} pathname={pathname} />
-            <PlaceList items={staff} pathname={pathname} />
-            {/* The rail and the sidebar hold the reader's and the staff's places themselves; their menu holds the rest. */}
+            <PlaceList items={bar} pathname={pathname} />
+            {/* The rail and the sidebar hold the places before the divider; their menu the rest, then the rights'. */}
             <NavList>
-              <NavMenu label={t("app.menu")} footer={footer}>
-                <PlaceList items={signedIn ? [listsPlace] : []} pathname={pathname} />
-                <PlaceList items={around} pathname={pathname} />
-              </NavMenu>
+              <PlacesMenu signedIn={signedIn} direct={holdsDirect(menu)} footer={footer}>
+                <PlaceList items={menu} pathname={pathname} />
+                <PlaceList items={staff} pathname={pathname} />
+                <PlaceList items={signInPlaces} pathname={pathname} />
+              </PlacesMenu>
             </NavList>
             {callBar}
           </FrameSide>
@@ -435,12 +454,13 @@ export function Shell({
             tabs={
               <NavList>
                 <Places items={tabs} pathname={pathname} />
-                <TabMenu signedIn={signedIn} footer={footer}>
+                <PlacesMenu signedIn={signedIn} direct={!holdsDirect(tabs)} footer={footer}>
                   <PlaceList items={writesArticles ? [articlePlace] : []} pathname={pathname} />
-                  <PlaceList items={signedIn ? [...own, listsPlace] : own} pathname={pathname} />
+                  <PlaceList items={bar.slice(phoneTabs)} pathname={pathname} />
+                  <PlaceList items={menu} pathname={pathname} />
                   <PlaceList items={staff} pathname={pathname} />
-                  <PlaceList items={around} pathname={pathname} />
-                </TabMenu>
+                  <PlaceList items={signInPlaces} pathname={pathname} />
+                </PlacesMenu>
               </NavList>
             }
             call={callBar}

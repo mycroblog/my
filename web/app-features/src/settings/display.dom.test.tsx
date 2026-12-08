@@ -334,6 +334,7 @@ describe("who can reply to, boost and quote a new post", () => {
     expect(screen.getAllByRole("region").map((part) => within(part).getAllByRole("heading")[0]?.textContent)).toEqual([
       "Language and region",
       "Display",
+      "Navigation",
       "New posts",
       "Who can reply, boost and quote",
       "Timelines",

@@ -28,7 +28,7 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
 <!-- source: keys ae25d36239c2 -->
 ## Claves
 
-<!-- source: settings-one-key-one-value 50097b9aa7e6 -->
+<!-- source: settings-one-key-one-value b0b59e499633 -->
 ### Ajustes (una clave, un valor)
 
 | Clave | Tipo | Valor predeterminado | Descripción |
@@ -106,6 +106,7 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
 | `landing_fediverse_explanation` | `true` / `false` | `true` | Si la página de inicio (`/`, sin sesión) explica cómo funciona el fediverso: que una cuenta de aquí sigue y es seguida por personas de otros servidores |
 | `landing_features` | `true` / `false` | `true` | Si la página de inicio muestra lo que hace el software en este servidor, con una muestra de cada función activada (salas de voz, eventos, artículos, búsqueda, traducción, colaboradores) |
 | `featured_accounts` | nombres de usuario de hasta 20 cuentas locales, separados por espacios o comas (vacío = ninguna) | vacío | Las cuentas que las sugerencias de personas a las que seguir muestran primero, en este orden, antes de las personas de este servidor que publicaron recientemente. No se sugiere una cuenta cuyo titular desactivó «Sugerir mi cuenta y encontrarla por parte de su nombre». Consulta [sugerencias](#suggestions-of-accounts) |
+| `navigation_order` | lugares separados por comas, cada uno como máximo una vez, con `menu` una vez | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | El orden de la navegación para los lectores cuyo dispositivo no guarda uno propio y para los visitantes; los lugares después de `menu` van al menú. Los lugares son `home`, `local`, `federated`, `notifications`, `direct_messages`, `search`, `profile`, `bookmarks`, `favourites`, `settings`, `lists`, `announcements`, `voice_rooms`, `events`, `supporters`, `funding`; un lugar omitido se une al final del menú, y uno que el servidor no ofrece no se muestra. Un cambio nunca reemplaza un orden que guarda un dispositivo |
 | `login_providers_only` | `true` / `false` | `false` | Si el registro y el inicio de sesión se limitan a los proveedores de inicio de sesión mientras haya al menos uno activado: las contraseñas y las passkeys dejan de iniciar sesión, y los usuarios sin un proveedor vinculado no pueden volver a iniciar sesión cuando terminen sus sesiones. Sin proveedores activados no se aplica. `my instance set` imprime cuántos usuarios activos no tienen vínculo con un proveedor activado. Consulta [limitar el inicio de sesión a los proveedores de inicio de sesión](login-providers.md#limit-sign-in-to-login-providers). |
 | `invite_creators` | `everyone` / `permitted` | `permitted` | Quién puede crear invitaciones propias además del personal con `manage_invites` ([invitaciones de miembros](registration.md#member-invites)). `everyone`: todos los usuarios locales con sesión iniciada que no están suspendidos ni limitados. `permitted`: solo los titulares del permiso `create_invites`, que por defecto solo tiene el rol integrado `admin` y que puede tener un rol de un plan de colaborador. En el modo `approval`, una invitación utilizable aprueba al usuario nuevo de inmediato, así que `everyone` permite que todos los usuarios se salten la revisión |
 | `member_invite_max_active` | entero 0-100 | `5` | Cuántas invitaciones utilizables (no revocadas, caducadas ni agotadas) puede tener un miembro a la vez; `0` impide que los miembros creen ninguna. Las invitaciones del personal no cuentan |
@@ -470,7 +471,7 @@ my admin federation sever -direction both
   no lo hace (como `off`), el seguimiento termina solo en el lado local y no se avisa al lado remoto.
 - Es seguro ejecutarlo repetidamente. Imprime en la salida estándar el número de seguimientos que terminó.
 
-<!-- source: admin-screens-and-the-client-api d5fece23283e -->
+<!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## Pantallas de administración y la API de cliente
 
 Todo ajuste que puede cambiar la CLI también puede cambiarse en las pantallas de administración del cliente web y con la API de cliente. Ambos necesitan
@@ -485,7 +486,7 @@ registro de auditoría en la pantalla de moderación («Registro de auditoría»
 
   | Página | Secciones y ajustes |
   | --- | --- |
-  | General (`/admin/settings/general`) | Nombre y descripciones (`name`, `short_description`, `description`); Idioma (`default_locale`, elegido entre los idiomas que tiene la aplicación); Contacto (`contact_account`, `contact_email`); Imágenes (`thumbnail` y el texto `thumbnail_alt`, `preview_image` y el texto `preview_image_alt`) |
+  | General (`/admin/settings/general`) | Nombre y descripciones (`name`, `short_description`, `description`); Idioma (`default_locale`, elegido entre los idiomas que tiene la aplicación); Contacto (`contact_account`, `contact_email`); Imágenes (`thumbnail` y el texto `thumbnail_alt`, `preview_image` y el texto `preview_image_alt`); Navegación (`navigation_order`: todos los sitios en una lista con la línea «Desde aquí, en el menú», que se mueven arrastrando o con «Subir» y «Bajar»; «Restablecer al orden integrado» restablece el orden con el que viene el servidor) |
   | Icono y logotipo (`/admin/settings/branding`) | El icono, el logotipo y el logotipo para fondos oscuros ([Logotipo e icono](#logo-and-icon)) |
   | Registro (`/admin/settings/registration`) | Quién puede registrarse (`registration_mode`, cada modo con lo que hace); Servidor de una sola persona (`single_user`); Invitaciones de miembros (`invite_creators`, `member_invite_max_active`, `member_invite_max_uses`, `member_invite_max_lifetime_seconds` en horas); Solo proveedores de inicio de sesión (`login_providers_only`, que pregunta antes, con cuántos usuarios activos ya no podrían iniciar sesión y si eres uno de ellos); Aplicaciones (`user_app_registration`, `dynamic_client_registration`, `oauth_metadata_document_clients`, `oauth_client_rate_limits`). En un servidor de una sola persona, las secciones de registro y de invitaciones de miembros dicen que nadie más se registra |
   | Publicaciones y funciones (`/admin/settings/content`) | Publicaciones (`max_status_length`, `require_media_description`); Cronologías (`local_timeline_visibility`, `federated_timeline_visibility`); Tarjetas de enlace (`link_cards`, `link_cards_ignore_robots_txt`); Borradores y publicaciones programadas (`max_drafts`, `max_scheduled_posts`, `max_scheduled_posts_per_day`, `scheduled_post_min_lead_minutes`, `scheduled_post_max_lead_days`); Artículos (`article_authoring`, `max_article_bytes`, `max_article_images`); Eventos (`event_creators`, `event_records_retention_days`); Portada y sugerencias (`public_counts`, `landing_fediverse_explanation`, `landing_features`, `featured_accounts`) |

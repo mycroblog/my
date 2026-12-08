@@ -1,11 +1,11 @@
-<!-- source: the-app-and-how-it-looks 0af05b18114b -->
+<!-- source: the-app-and-how-it-looks abee221643e3 -->
 # O app e sua aparência
 
 O cliente web de um servidor mycroblog funciona em qualquer navegador recente, em um celular ou em um computador, e pode ser instalado como
-app. “Exibição e publicação”, nas configurações, escolhe o idioma, o fuso horário, a aparência e com o que uma nova publicação
+app. “Exibição e publicação”, nas configurações, escolhe o idioma, o fuso horário, a aparência, a ordem da navegação e com o que uma nova publicação
 começa.
 
-<!-- source: installing-the-app 8ce1da7b575b -->
+<!-- source: installing-the-app f99d92543dbf -->
 ## Instalando o app
 
 O app é instalado pelo navegador, a partir do endereço do servidor; ele não tem loja própria.
@@ -15,7 +15,7 @@ O app é instalado pelo navegador, a partir do endereço do servidor; ele não t
 - **Em um computador**: em um navegador que instala apps web, como o Chrome ou o Edge, escolha o botão de instalar na
   barra de endereço ou Instalar no menu.
 
-O app assume o nome e o ícone do servidor e abre na sua linha do tempo inicial.
+O app assume o nome e o ícone do servidor e abre no primeiro lugar da sua navegação (sua linha do tempo inicial, a menos que o servidor a ordene de outra forma).
 
 <!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
 ## O que muda depois de instalado
@@ -55,6 +55,13 @@ Em “Exibição”:
   então cada dispositivo pode ter o seu.
 - **“Reduzir movimento”**: “Igual ao dispositivo”, “Reduzir” ou “Não reduzir”. Reduzido, as telas mudam sem se mover, e GIFs e emojis personalizados animados ficam parados, exceto enquanto o ponteiro está sobre a publicação; o avatar, a imagem de cabeçalho e os emojis de um perfil continuam se movendo. Como “Claro ou escuro”, fica guardado só neste dispositivo.
 - **“Prévias de links nas publicações”**: “Grande” ou “Pequena”, o tamanho do cartão que mostra um link em uma publicação.
+
+<!-- source: ordering-the-navigation 1fc5d0b56799 -->
+## Ordenar a navegação
+
+Em “Navegação”, “Ordem da navegação” lista os lugares da navegação e a linha “A partir daqui, no menu”. Mova um lugar arrastando a alça dele ou com “Mover para cima” e “Mover para baixo”. Os lugares acima da linha ficam sempre à vista, na barra lateral ou como abas de um celular (um celular tem cinco; “No menu no celular” marca o restante); os lugares abaixo dela ficam no menu. A navegação acompanha na hora.
+
+A ordem fica guardada neste dispositivo, para a sua conta. Enquanto você não a mudar, e em outros dispositivos, a navegação segue o padrão do servidor. “Voltar ao padrão do servidor” volta a ele.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Escolhendo com o que uma nova publicação começa

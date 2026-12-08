@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The moderators' screens: Moderation in the main navigation, its root's list of the screens the reader's permissions
+// The moderators' screens: Moderation in the main navigation's Menu, its root's list of the screens the reader's permissions
 // open, the queue of reports at /moderation/reports, and a report's screen, where a moderator takes it, writes a
 // note, resolves it and reopens it. Each write returns once the server has answered it.
 
 import { expect, type Locator, type Page } from "@playwright/test";
+import { Frame } from "./frame";
 import { answered } from "./write";
 
 const escape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -20,11 +21,9 @@ export class Moderation {
     this.page = page;
   }
 
-  /** Moderation in the main navigation, whose name the words of what waits there follow ("Moderation 3 waiting"). */
-  get place(): Locator {
-    return this.page
-      .getByRole("navigation", { name: "Main", exact: true })
-      .getByRole("link", { name: /^Moderation(?: \d+ waiting)?$/ });
+  /** Opens Moderation from the main navigation's Menu, which holds it at its end. */
+  async openPlace(): Promise<void> {
+    await new Frame(this.page).goToStaff("Moderation");
   }
 
   /** The list of the moderation screens the reader's permissions open, at /moderation. */

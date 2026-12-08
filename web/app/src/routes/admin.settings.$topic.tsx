@@ -1,14 +1,17 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A page of Server settings, at /admin/settings/{topic} (ADR-0058 §1): a form saved as a whole, under the entry
-// Server settings; back goes to the entry. Leaving it with changes that are not saved is held back until the reader
-// says whether to (unsaved-guard.ts). Without a session it asks the reader to sign in.
+// Server settings; back goes to the entry. The places of the navigation, whose default order the general page holds,
+// are named as the navigation names them (shell/places.ts). Leaving it with changes that are not saved is held back
+// until the reader says whether to (unsaved-guard.ts). Without a session it asks the reader to sign in.
 
 import { AdminSettingsTopicScreen, loadAdminSettingsTopic, useAdminSettingsTopicTitle } from "@my/app-features";
 import { createFileRoute } from "@tanstack/react-router";
 import icon from "../../../brand/icon.svg";
 import logoDark from "../../../brand/Wordmark-DarkBg.svg";
 import logo from "../../../brand/Wordmark-Primary-Color.svg";
+import { useStrings } from "../locale";
+import { navOrderPlaces } from "../shell/places";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/settings/$topic")({
@@ -26,6 +29,7 @@ const builtIn = { icon, logo, logo_dark: logoDark };
 function AdminSettingsTopicPage() {
   const { data } = Route.useRouteContext();
   const { topic } = Route.useParams();
+  const t = useStrings();
   return (
     <AdminSubPage
       key={topic}
@@ -34,7 +38,7 @@ function AdminSettingsTopicPage() {
       returnTo={`/admin/settings/${topic}`}
       heading={<Heading />}
     >
-      {(sub) => <AdminSettingsTopicScreen topic={topic} builtIn={builtIn} {...sub} />}
+      {(sub) => <AdminSettingsTopicScreen topic={topic} builtIn={builtIn} places={navOrderPlaces(t)} {...sub} />}
     </AdminSubPage>
   );
 }

@@ -37,7 +37,7 @@ const entries = async () => within(await feedOf("Home timeline")).getAllByRole("
 /** Opens the home timeline from /lists as a place of the navigation, its posts in the cache. */
 async function homeAgain(app: TestApp) {
   await app.navigate("/lists");
-  await app.navigate("/");
+  await app.navigate("/home");
 }
 
 test("a timeline opened again from another place draws its first screen first, then the rest", async () => {
@@ -68,7 +68,7 @@ test("going back to a timeline scrolled down brings back its position, its colum
 
     await app.back();
 
-    expect(app.path()).toBe("/");
+    expect(app.path()).toBe("/home");
     expect(marks.count()).toBe(0);
     const after = await entries();
     expect(after).toHaveLength(before.length);

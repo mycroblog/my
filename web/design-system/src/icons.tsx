@@ -73,6 +73,7 @@ import {
   IconFile,
   IconFilePencil,
   IconFilter,
+  IconGripVertical,
   IconFlag,
   IconGauge,
   IconGavel,
@@ -130,6 +131,7 @@ import {
   IconProgress,
   IconQuestionMark,
   IconQuote,
+  IconReceipt,
   IconRefresh,
   IconRepeat,
   IconRotateClockwise,
@@ -231,6 +233,8 @@ export const icons = {
   menu: { off: IconMenu2 },
   // The readers' support of the server (its funding meter), apart from the staff's finance.
   funding: { off: IconHeartHandshake },
+  // What running the server costs, the page the funding meter says how much of is covered: apart from the supporters.
+  costs: { off: IconReceipt },
   // A figure from an estimate, not final yet (a cost imported while its month is open).
   estimate: { off: IconProgress },
   // What is coming on the server: its events.
@@ -420,6 +424,11 @@ export const icons = {
   sortedUp: { off: IconArrowUp },
   sortedDown: { off: IconArrowDown },
   sortable: { off: IconArrowsSort },
+  // Ordering a list by hand (the navigation's places): the handle a row is dragged by, a grip of dots, and moving it
+  // one place up or down, arrows along the list, which point the same way in either direction of text.
+  drag: { off: IconGripVertical },
+  moveUp: { off: IconArrowUp },
+  moveDown: { off: IconArrowDown },
 } as const satisfies Record<string, Entry>;
 
 export type IconName = keyof typeof icons;

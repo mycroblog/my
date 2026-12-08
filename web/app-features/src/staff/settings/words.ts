@@ -192,6 +192,7 @@ export const sectionHeadings = {
   language: "staff_settings.section.language",
   link_cards: "staff_settings.section.link_cards",
   mode: "staff_settings.section.mode",
+  navigation: "staff_settings.section.navigation",
   posts: "staff_settings.section.posts",
   providers_only: "staff_settings.section.providers_only",
   remote_media: "staff_settings.section.remote_media",
@@ -214,6 +215,7 @@ export const sectionHeadings = {
 export const sectionAbouts = {
   auto_delete_default: "staff_settings.section.auto_delete_default.about",
   auto_delete_max: "staff_settings.section.auto_delete_max.about",
+  navigation: "staff_settings.section.navigation.about",
   retention: "staff_settings.section.retention.about",
   translation_providers: "staff_settings.section.translation_providers.about",
 } as const satisfies Readonly<Record<string, MessageId>>;
