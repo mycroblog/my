@@ -22,7 +22,7 @@ Choisissez la période, puis « Choisir » sur une formule. La question qui 
 
 La page de paiement vous ramène à « Formules de soutien et pourboires » dans les paramètres, qui indique ce qu’il en est advenu : « Merci. Vous soutenez ce serveur avec … », « Vous avez quitté la page de paiement. Rien n’a été débité. », ou « Votre paiement est en cours de confirmation. » jusqu’à ce qu’il aboutisse. Un abonnement qui attend son premier paiement ne donne aucun avantage.
 
-<!-- source: what-a-plan-gives 3bf118af3c23 -->
+<!-- source: what-a-plan-gives e136162ff319 -->
 ## Ce qu’apporte une formule
 
 Une formule vous donne un rôle du serveur, et le rôle vous donne ses permissions tant que vous payez. Les permissions qu’une formule peut donner sont :
@@ -32,7 +32,7 @@ Une formule vous donne un rôle du serveur, et le rôle vous donne ses permissio
 - Conserver vos publications au-delà du maximum de conservation des publications du serveur, et désactiver la suppression automatique (voir [Supprimer automatiquement les anciennes publications](posting.md#deleting-old-posts-automatically)).
 - Ouvrir des salons de discussion vocale, inviter des personnes, écrire des articles et créer des événements, sur les serveurs qui ne le permettent qu’à certaines personnes.
 
-Le rôle de la formule peut aussi porter un badge. Les badges sont masqués tant que vous ne les affichez pas : activez le badge de la formule sous « Badges » dans les paramètres « Profil et confidentialité » pour l’afficher à côté de votre identifiant sur votre profil.
+Le rôle de la formule peut aussi porter un badge. Les badges sont masqués tant que vous ne les affichez pas : activez le badge de la formule sous « Badge » dans « Formules de soutien et pourboires », ou sous « Badges » dans les paramètres « Profil et confidentialité », pour l’afficher à côté de votre identifiant sur votre profil. Les deux interrupteurs sont le même choix.
 
 <!-- source: being-listed-among-the-supporters e1aab842a390 -->
 ## Être listé parmi les soutiens

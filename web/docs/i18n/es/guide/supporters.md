@@ -22,7 +22,7 @@ Elige el periodo y luego «Elegir» en un plan. La pregunta que se abre indica l
 
 La página de pago te devuelve a «Planes de apoyo y propinas» en la configuración, que dice qué resultó: «Gracias. Apoyas este servidor con …», «Saliste de la página de pago. No se cobró nada.» o «Se está confirmando tu pago.» hasta que se completa. Una suscripción que espera su primer pago no tiene ventajas.
 
-<!-- source: what-a-plan-gives 3bf118af3c23 -->
+<!-- source: what-a-plan-gives e136162ff319 -->
 ## Qué da un plan
 
 Un plan te da un rol del servidor, y el rol da sus permisos mientras pagues. Los permisos que puede dar un plan son:
@@ -32,7 +32,7 @@ Un plan te da un rol del servidor, y el rol da sus permisos mientras pagues. Los
 - Conservar tus publicaciones más allá del máximo del servidor para conservar publicaciones, y desactivar la eliminación automática (consulta [Eliminar publicaciones antiguas automáticamente](posting.md#deleting-old-posts-automatically)).
 - Abrir salas de chat de voz, invitar a personas, escribir artículos y crear eventos, en servidores que solo permiten hacerlo a algunas personas.
 
-El rol del plan también puede llevar una insignia. Las insignias están ocultas hasta que las muestras: activa la insignia del plan en «Insignias» de la configuración de «Perfil y privacidad» para mostrarla junto a tu identificador en tu perfil.
+El rol del plan también puede llevar una insignia. Las insignias están ocultas hasta que las muestras: activa la insignia del plan en «Insignia» de «Planes de apoyo y propinas», o en «Insignias» de la configuración de «Perfil y privacidad», para mostrarla junto a tu identificador en tu perfil. Los dos interruptores son la misma elección.
 
 <!-- source: being-listed-among-the-supporters e1aab842a390 -->
 ## Aparecer entre los mecenas
