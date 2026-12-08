@@ -3635,6 +3635,18 @@
     "defaultMessage": "{audience, select, everyone {Qualquer pessoa pode ver a lista, com você no seu plano.} other {Quem entrou neste servidor pode ver a lista, com você no seu plano.}}",
     "description": "Under the switch of the reader's choice to be on the supporters list ({audience}: who may read the list)."
   },
+  "settings.supporter.badge": {
+    "defaultMessage": "Selo",
+    "description": "The heading of the Supporter screen's section of the badge the reader's plan comes with; the badge itself shows in it."
+  },
+  "settings.supporter.badge.label": {
+    "defaultMessage": "Mostrar “{label}” no meu perfil",
+    "description": "The switch that shows the badge of the reader's plan on their profile, or hides it; the same choice as the switch of the badge in Profile. label is the name on the badge, written by the server's administrators (Gold supporter)."
+  },
+  "settings.supporter.badge.about": {
+    "defaultMessage": "Seu plano vem com este selo. Enquanto estiver ativado, ele aparece ao lado do seu identificador no perfil.",
+    "description": "Under the switch of the badge of the reader's plan: where the badge shows."
+  },
   "settings.supporter.detail.price": {
     "defaultMessage": "{plan}, {interval, select, month {mensal} other {anual}} · {price} {interval, select, month {por mês} other {por ano}}",
     "description": "Under the state of a subscription that renews: its plan, period and price ({price}: what it renews at)."

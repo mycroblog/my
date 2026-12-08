@@ -11,12 +11,14 @@
 // subscribe and who may tip.
 import { ProblemError, type components } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
+import { useEffect, useRef } from "react";
 import type { AppData } from "./app-data";
 import { inOrder } from "./in-order";
 import { instanceQuery } from "./instance";
 import type { Money } from "./money";
 import { moneyLess, moneyPercent, moneySign, moneyTimes } from "./money";
 import { pagedQuery, usePagedListOf, type PagedListOf } from "./paged";
+import { badgeChoicesQuery, type BadgeChoice } from "./profile";
 import { useAppData } from "./provider";
 import { answered, shownWrite } from "./shown-write";
 
@@ -423,6 +425,33 @@ export function useSupporterListing(enabled = true): SupporterListingRead {
   const query = useQuery({ ...supporterListingQuery(useAppData()), enabled });
   const notMember = enabled && query.error instanceof ProblemError && query.error.status === 404;
   return readOfQuery(query, enabled, (data) => ({ listed: notMember ? undefined : data?.listed, notMember }));
+}
+
+/**
+ * The reader's choice to show the badge of the role of their subscription's plan (`role_id`), from the same read as
+ * the badges of the profile's settings (`useBadgeChoices`); undefined without a subscription, while it is read, and
+ * where the server lists no such choice: the reader does not hold the role (a payment not made yet, or failed past its
+ * grace), or the role has no badge. The choices are read again as the subscription's state or plan changes, which
+ * gives or takes the role.
+ */
+export function usePlanBadge(subscription: SupporterSubscription | undefined): BadgeChoice | undefined {
+  const data = useAppData();
+  const query = useQuery({ ...badgeChoicesQuery(data), enabled: subscription !== undefined });
+  const holding = subscription === undefined ? undefined : `${subscription.role_id}:${subscription.state}`;
+  const before = useRef(holding);
+  useEffect(() => {
+    if (before.current === holding) return;
+    before.current = holding;
+    if (holding !== undefined) void data.queryClient.invalidateQueries({ queryKey: badgeChoicesQuery(data).queryKey });
+  }, [data, holding]);
+  return subscription === undefined ? undefined : query.data?.items.find((c) => c.role_id === subscription.role_id);
+}
+
+/** Reads the reader's badge choices where they have a subscription, for the loader of the screen that shows its badge. */
+export async function loadPlanBadge(data: AppData): Promise<void> {
+  const own = data.queryClient.getQueryData<OwnSubscription>(ownSubscriptionQuery(data).queryKey);
+  if (own?.subscription === undefined) return;
+  await data.queryClient.query(badgeChoicesQuery(data)).catch(() => undefined);
 }
 
 /** The supporters list, with the plans for its headings (`plans`, the lowest first, from its first page). */

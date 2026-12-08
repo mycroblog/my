@@ -154,7 +154,7 @@ func (s *Service) CreateRole(ctx context.Context, in CreateRoleInput) (RoleWithP
 // ErrRoleOutranksActor when the role or its new position is above every role of in.ByUserID,
 // with a *MissingPermissionsError when in.ByUserID lacks a permission that the change adds or
 // removes, with ErrRoleManagedByPlan for a new position or permissions of the role of a
-// supporter plan (its plan's form changes them; its badge changes here), and with
+// supporter plan (its plan's form changes them; its badge changes here and there), and with
 // ErrBreaksManagedRoles for a change that puts a staff role at or below one (ADR-0072 §5).
 func (s *Service) UpdateRole(ctx context.Context, in UpdateRoleInput) (RoleWithPermissions, error) {
 	if in.Key == identity.RoleAdmin && (in.Position != nil || in.SetPermissions || !in.SetBadge) {

@@ -4,11 +4,12 @@
 // retired ones too, by rank, at /admin/supporters/plans, each its monthly price, its members and where it stands, and
 // the way to create one; a new plan at /admin/supporters/plans/new, on a role of its own; and one plan at
 // /admin/supporters/plans/{id}: its facts, the change of its terms and of its role's permissions (the member ones
-// alone) and position, and retiring it, for good, after the reader typed its name. A refusal of the server stands
-// under the field it is about; what names none, beside the button.
+// alone), position and badge (ADR-0070 §10), and retiring it, for good, after the reader typed its name. A refusal of
+// the server stands under the field it is about; what names none, beside the button.
 
 import {
   amountFits,
+  badgeColors,
   loadAdminPlans,
   loadAdminRoles,
   viewerQuery,
@@ -21,14 +22,18 @@ import {
   usePermissions,
   usePlanActions,
   refusal,
+  roleLimits,
   type AdminRole,
   type AdminSupporterPlan,
   type AppData,
+  type BadgeColor,
+  type RoleBadge,
   type SupporterPlanChange,
   type SupporterPlanDraft,
   type SupporterPlanProblemReason,
 } from "@my/app-data";
 import {
+  Badge,
   BackButton,
   Button,
   CheckField,
@@ -38,6 +43,7 @@ import {
   FormAlert,
   LinkButton,
   ModalPresence,
+  NestedFields,
   NumberField,
   RecordTable,
   Row,
@@ -170,7 +176,18 @@ export async function loadPlanCreate(data: AppData): Promise<void> {
 
 /** The inputs of a plan's form, each a member of the request or a group of them. */
 type Input =
-  "role" | "name" | "description" | "price" | "discount" | "emoji" | "rank" | "visibility" | "position" | "permissions";
+  | "role"
+  | "name"
+  | "description"
+  | "price"
+  | "discount"
+  | "emoji"
+  | "rank"
+  | "visibility"
+  | "position"
+  | "permissions"
+  | "label"
+  | "color";
 
 /**
  * The input a refusal's reason is about, on a new plan's form (`editing` false) or a plan's; undefined for one that
@@ -208,6 +225,10 @@ export function inputOfReason(
     case "role_permissions":
     case "order_permissions":
       return editing ? "permissions" : "role";
+    case "badge_label":
+      return "label";
+    case "badge_color":
+      return "color";
     default:
       return undefined;
   }
@@ -226,7 +247,31 @@ type Draft = {
   visibility: "public" | "hidden";
   position: number | null;
   permissions: readonly PlanPermission[];
+  /** The badge of the plan's role: its label, empty for none, and its color. */
+  label: string;
+  color: BadgeColor;
 };
+
+/** Whether a badge's label breaks its rule (ADR-0070 §10): more characters than a badge holds, or a line break. */
+const labelFaulty = (label: string) => Array.from(label.trim()).length > roleLimits.badgeLabel || label.includes("\n");
+
+/**
+ * What a plan's form sends of its role's badge, from the badge the role has (`base`; undefined for none) and the form's
+ * label and color. A new plan (`creating`) sends the badge where its label is not empty, and nothing else: omitted,
+ * the role keeps the badge it has. A change sends the badge where it changed, its removal where the label was emptied,
+ * and nothing where it is as it was.
+ */
+export function planBadgeRequest(
+  base: RoleBadge | undefined,
+  form: { readonly label: string; readonly color: BadgeColor },
+  creating: boolean,
+): { role_badge?: RoleBadge; remove_role_badge?: true } {
+  const label = form.label.trim();
+  if (creating) return label === "" ? {} : { role_badge: { label, color: form.color } };
+  const changed = label !== (base?.label ?? "") || (label !== "" && form.color !== base?.color);
+  if (!changed) return {};
+  return label === "" ? { remove_role_badge: true } : { role_badge: { label, color: form.color } };
+}
 
 /** Whether a role grants only what a plan may give (FR-912): member permissions alone. */
 const memberOnly = (r: AdminRole) => r.permissions.every((p) => (planPermissions as readonly string[]).includes(p));
@@ -270,7 +315,10 @@ function PlanForm({
     visibility: useId(),
     position: useId(),
     permissions: useId(),
+    label: useId(),
+    color: useId(),
   } satisfies Record<Input | "currency", string>;
+  const badgeId = useId();
   const [draft, setDraft] = useState<Draft>(() => ({
     role: "",
     name: plan?.name ?? "",
@@ -283,7 +331,11 @@ function PlanForm({
     visibility: plan?.visibility ?? "public",
     position: plan?.role.position ?? null,
     permissions: planPermissions.filter((p) => plan?.role.permissions.includes(p) === true),
+    label: plan?.role.badge?.label ?? "",
+    color: plan?.role.badge?.color ?? "neutral",
   }));
+  // The label's field holds what the reader types; it starts again, from the role's badge, when a role is chosen.
+  const [labelRound, setLabelRound] = useState(0);
   const [errors, setErrors] = useState<Partial<Record<Input, string>>>({});
   const [failed, setFailed] = useState<string | undefined>(undefined);
   const [busy, setBusy] = useState(false);
@@ -294,6 +346,23 @@ function PlanForm({
   const plans = useAdminPlans().value;
   const offered =
     roles.value === undefined ? undefined : planRoles(roles.value, new Set((plans ?? []).map((p) => p.role.key)));
+  /**
+   * Chooses the role of a new plan: its badge's fields follow the badge of the role, where the reader has not written
+   * a badge of their own (they hold the badge of the role chosen before, or none).
+   */
+  const chooseRole = (key: string) => {
+    const before = offered?.find((r) => r.key === draft.role)?.badge;
+    const own =
+      draft.label.trim() !== (before?.label ?? "") || (draft.label.trim() !== "" && draft.color !== before?.color);
+    const badge = offered?.find((r) => r.key === key)?.badge;
+    if (own) {
+      change({ role: key }, "role");
+      return;
+    }
+    change({ role: key, label: badge?.label ?? "", color: badge?.color ?? "neutral" }, "role");
+    setErrors(({ label: _label, color: _color, ...rest }) => rest);
+    setLabelRound((n) => n + 1);
+  };
   /** The faults the form finds before sending, each under its input. */
   const faults = (): Partial<Record<Input, string>> => ({
     ...(plan === undefined && draft.role.trim() === "" ? { role: t("staff_supporters.plan.role.blank") } : {}),
@@ -305,6 +374,9 @@ function PlanForm({
     ...(draft.emoji === null ? { emoji: t("staff_supporters.plan.number.blank") } : {}),
     ...(draft.rank === null ? { rank: t("staff_supporters.plan.number.blank") } : {}),
     ...(plan !== undefined && draft.position === null ? { position: t("staff_supporters.plan.number.blank") } : {}),
+    ...(labelFaulty(draft.label)
+      ? { label: t("staff_supporters.plan.badge.label.rule", { max: roleLimits.badgeLabel }) }
+      : {}),
   });
   const send = () => {
     if (busy) return;
@@ -326,14 +398,16 @@ function PlanForm({
       rank: draft.rank ?? 0,
       visibility: draft.visibility,
     };
+    const badge = planBadgeRequest(plan?.role.badge, draft, plan === undefined);
     setBusy(true);
     const write =
       plan === undefined
-        ? actions.create({ role: draft.role.trim(), ...terms } satisfies SupporterPlanDraft)
+        ? actions.create({ role: draft.role.trim(), ...terms, ...badge } satisfies SupporterPlanDraft)
         : actions.change(plan.id, {
             ...terms,
             role_position: draft.position ?? plan.role.position,
             role_permissions: [...draft.permissions],
+            ...badge,
           } satisfies SupporterPlanChange);
     write.then(
       (saved) => {
@@ -344,7 +418,12 @@ function PlanForm({
         setBusy(false);
         const reason = planRefusal(e);
         const input = inputOfReason(reason, plan !== undefined);
-        const words = refusal(e) ?? t("staff_supporters.write_failed");
+        const words =
+          input === "label"
+            ? t("staff_supporters.plan.badge.label.rule", { max: roleLimits.badgeLabel })
+            : input === "color"
+              ? t("staff_supporters.plan.badge.color.refused")
+              : (refusal(e) ?? t("staff_supporters.write_failed"));
         if (input === undefined) {
           setFailed(reason === "retired" ? t("staff_supporters.plan.refused.retired") : words);
           return;
@@ -412,9 +491,7 @@ function PlanForm({
                 ...offered.map((r) => ({ value: r.key, label: r.key })),
               ]}
               value={draft.role}
-              onChange={(v) => {
-                change({ role: v }, "role");
-              }}
+              onChange={chooseRole}
             />
           </Field>
         ))}
@@ -512,6 +589,51 @@ function PlanForm({
           </Field>
         </>
       )}
+      {/* The badge's label and color under one name, set in under it. */}
+      <Field id={badgeId} label={t("staff_supporters.plan.badge")}>
+        <Stack id={badgeId}>
+          <NestedFields>
+            <TextField
+              key={labelRound}
+              id={ids.label}
+              name="badge_label"
+              label={t("staff_supporters.plan.badge.label")}
+              hint={
+                errors.label === undefined
+                  ? t("staff_supporters.plan.badge.about", { max: roleLimits.badgeLabel })
+                  : undefined
+              }
+              defaultValue={draft.label}
+              maxLength={roleLimits.badgeLabel}
+              error={errors.label}
+              onChange={(v) => {
+                change({ label: v }, "label");
+              }}
+            />
+            {draft.label.trim() !== "" && (
+              <Field id={ids.color} label={t("staff_supporters.plan.badge.color")} error={errors.color}>
+                {/* The badge as a member shows it, with the choice of its color. */}
+                <Row wrap align="center" gap="screen-tab-gap">
+                  <Select
+                    id={ids.color}
+                    describedBy={errorOf(ids.color, errors.color)}
+                    options={badgeColors.map((color) => ({
+                      value: color,
+                      label: t("staff_supporters.plan.badge.color.name", { color }),
+                    }))}
+                    value={draft.color}
+                    onChange={(v) => {
+                      const color = badgeColors.find((c) => c === v);
+                      if (color !== undefined) change({ color }, "color");
+                    }}
+                  />
+                  <Badge hue={draft.color}>{draft.label.trim()}</Badge>
+                </Row>
+              </Field>
+            )}
+          </NestedFields>
+        </Stack>
+      </Field>
       {failed !== undefined && <FormAlert regular>{failed}</FormAlert>}
       <Row>
         {/* A new plan's form is the screen's one action; a plan's change is one section of several, as Save is elsewhere. */}
@@ -557,6 +679,15 @@ function planFacts(t: T, locale: string, moment: (iso: string) => string, plan: 
       value: t("staff_supporters.plans.members", { count: plan.members }),
     },
     { term: t("staff_supporters.plan.role"), value: plan.role.key },
+    {
+      term: t("staff_supporters.plan.badge"),
+      value:
+        plan.role.badge === undefined ? (
+          t("staff_supporters.plan.badge.none")
+        ) : (
+          <Badge hue={plan.role.badge.color}>{plan.role.badge.label}</Badge>
+        ),
+    },
     // What the form below changes is its field alone, while the plan can be changed.
     ...(plan.retired ? retiredFacts(t, locale, plan) : []),
     ...(plan.retired_at === undefined

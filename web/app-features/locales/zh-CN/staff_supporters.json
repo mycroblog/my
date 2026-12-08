@@ -607,6 +607,38 @@
     "defaultMessage": "角色位次",
     "description": "Label of the position of a plan's role, below the moderators. Read by administrators."
   },
+  "staff_supporters.plan.badge": {
+    "defaultMessage": "徽章",
+    "description": "The heading of the section of the badge of a plan's role in the plan's form, and the term of the fact of that badge on the plan's screen. Read by administrators."
+  },
+  "staff_supporters.plan.badge.about": {
+    "defaultMessage": "单行最多 {max} 个字符；留空则不显示。加入者开启后，会显示在其个人资料上。",
+    "description": "Under the heading of the badge in a plan's form: the rule of its label ({max}: the most characters), and who shows it. Read by administrators."
+  },
+  "staff_supporters.plan.badge.label": {
+    "defaultMessage": "文字",
+    "description": "The field of the label of the badge of a plan's role, in the plan's form. Read by administrators."
+  },
+  "staff_supporters.plan.badge.label.rule": {
+    "defaultMessage": "请写在一行内，最多 {max} 个字符。",
+    "description": "Under the label of a plan's badge when it is too long or has a line break, or the server refused it ({max}: the most characters). Read by administrators."
+  },
+  "staff_supporters.plan.badge.color": {
+    "defaultMessage": "颜色",
+    "description": "The choice of the color of a plan's badge in the plan's form, with the badge as it shows (the sample) beside it. Read by administrators."
+  },
+  "staff_supporters.plan.badge.color.name": {
+    "defaultMessage": "{color, select, neutral {灰色} red {红色} orange {橙色} yellow {黄色} green {绿色} teal {青色} blue {蓝色} purple {紫色} pink {粉色} other {{color}}}",
+    "description": "A color a plan's badge may take, an option of the choice of its color. Read by administrators."
+  },
+  "staff_supporters.plan.badge.color.refused": {
+    "defaultMessage": "请从列表中选择徽章的颜色。",
+    "description": "Under the color of a plan's badge when the server refused it (a color it does not offer). Read by administrators."
+  },
+  "staff_supporters.plan.badge.none": {
+    "defaultMessage": "无",
+    "description": "The value of the fact Badge on a plan's screen when the plan's role has no badge. Read by administrators."
+  },
   "staff_supporters.state": {
     "defaultMessage": "{state, select, active {生效中} canceling {周期结束时终止} past_due {付款失败} pending {尚未付款} lapsed {已失效} expired {已结束} revoked {已退款} other {因未付款而关闭}}",
     "description": "The state of a subscription to a supporter plan."

@@ -147,8 +147,8 @@ func (s *Server) UpdateRole(ctx context.Context, req UpdateRoleRequestObject) (U
 	if req.Body.Permissions != nil {
 		in.Permissions, in.SetPermissions = permissionsFrom(*req.Body.Permissions), true
 	}
-	if b := req.Body.Badge; b != nil {
-		in.Badge, in.SetBadge = &appidentity.BadgeInput{Label: b.Label, Color: identity.BadgeColor(b.Color)}, true
+	if req.Body.Badge != nil {
+		in.Badge, in.SetBadge = badgeInput(req.Body.Badge), true
 	}
 	r, err := s.o.Roles.UpdateRole(ctx, in)
 	if rp, p, ok := s.roleDefinitionProblem(ctx, err); ok {

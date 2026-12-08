@@ -607,6 +607,38 @@
     "defaultMessage": "Posición del rol",
     "description": "Label of the position of a plan's role, below the moderators. Read by administrators."
   },
+  "staff_supporters.plan.badge": {
+    "defaultMessage": "Insignia",
+    "description": "The heading of the section of the badge of a plan's role in the plan's form, and the term of the fact of that badge on the plan's screen. Read by administrators."
+  },
+  "staff_supporters.plan.badge.about": {
+    "defaultMessage": "Hasta {max} caracteres en una sola línea; vacío para ninguna. Un miembro la muestra en su perfil cuando la activa.",
+    "description": "Under the heading of the badge in a plan's form: the rule of its label ({max}: the most characters), and who shows it. Read by administrators."
+  },
+  "staff_supporters.plan.badge.label": {
+    "defaultMessage": "Etiqueta",
+    "description": "The field of the label of the badge of a plan's role, in the plan's form. Read by administrators."
+  },
+  "staff_supporters.plan.badge.label.rule": {
+    "defaultMessage": "Escribe la etiqueta de la insignia en una sola línea, con {max} caracteres como máximo.",
+    "description": "Under the label of a plan's badge when it is too long or has a line break, or the server refused it ({max}: the most characters). Read by administrators."
+  },
+  "staff_supporters.plan.badge.color": {
+    "defaultMessage": "Color",
+    "description": "The choice of the color of a plan's badge in the plan's form, with the badge as it shows (the sample) beside it. Read by administrators."
+  },
+  "staff_supporters.plan.badge.color.name": {
+    "defaultMessage": "{color, select, neutral {Gris} red {Rojo} orange {Naranja} yellow {Amarillo} green {Verde} teal {Verde azulado} blue {Azul} purple {Morado} pink {Rosa} other {{color}}}",
+    "description": "A color a plan's badge may take, an option of the choice of its color. Read by administrators."
+  },
+  "staff_supporters.plan.badge.color.refused": {
+    "defaultMessage": "Elige el color de la insignia de la lista.",
+    "description": "Under the color of a plan's badge when the server refused it (a color it does not offer). Read by administrators."
+  },
+  "staff_supporters.plan.badge.none": {
+    "defaultMessage": "Ninguna",
+    "description": "The value of the fact Badge on a plan's screen when the plan's role has no badge. Read by administrators."
+  },
   "staff_supporters.state": {
     "defaultMessage": "{state, select, active {Activa} canceling {Termina al final del periodo} past_due {Pago fallido} pending {Aún sin pagar} lapsed {Caducada} expired {Terminada} revoked {Reembolsada} other {Cerrada sin pago}}",
     "description": "The state of a subscription to a supporter plan."

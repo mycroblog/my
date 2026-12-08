@@ -48,8 +48,9 @@ can give are:
 - Opening voice chat rooms, inviting people, writing articles, and creating events, on servers that let only some people
   do so.
 
-The plan's role may also carry a badge. Badges are hidden until you show them: turn the plan's badge on under "Badges"
-in the "Profile and privacy" settings to show it beside your handle on your profile.
+The plan's role may also carry a badge. Badges are hidden until you show them: turn the plan's badge on under "Badge"
+in "Supporter plans and tips", or under "Badges" in the "Profile and privacy" settings, to show it beside your handle on
+your profile. The two switches are the same choice.
 
 ## Being listed among the supporters
 

@@ -29,7 +29,7 @@
 - `canceling`：已設定在週期結束時取消。在那之前保留角色，之後變成 `expired`。
 - `expired`、`revoked`（全額退款或退單）和 `abandoned` 是最終狀態，不持有角色。
 
-<!-- source: enabling-the-program b07e6c07d73b -->
+<!-- source: enabling-the-program c1665aebf00b -->
 ## 啟用計畫
 
 1. 把部署設定鍵 `payments` 設為你的付款服務提供者，並傳入服務提供者的金鑰和 Webhook 密鑰。各服務提供者的步驟請參閱 [payments-stripe.md](payments-stripe.md) 和 [payments-payjp.md](payments-payjp.md)。設定鍵為 `none` 時，無法啟用計畫。
@@ -39,11 +39,11 @@
 4. 在管理介面的「角色」中建立要與方案綁定的角色。它必須沒有任何持有者，只有成員權限（群組 `member`），而且 `position` 低於所有工作人員角色（包括 `moderator`）。
    成員權限就是方案可以提供的福利：`create_custom_emojis`（申請自訂表情符號）、`view_finance`（查看伺服器的財務）、`start_voice_rooms`（在只有獲准的使用者才能開設語音聊天室時開設聊天室）、`create_invites`（在只有獲准的使用者才能邀請人時，在[成員邀請](registration.md#member-invites)的限制內邀請人）、`keep_posts_longer`（讓貼文保留超過[自動刪除的上限](instance-settings.md#automatic-deletion-of-old-posts)，以及在上限開啟時關閉自動刪除）、`create_articles`（在只有獲准的使用者才能撰寫文章時撰寫文章；請參閱[文章](instance-settings.md#articles)），以及 `create_events`（在只有獲准的使用者才能建立[活動](instance-settings.md#events)時建立活動）。
    訂閱結束時，角色就會消失，福利也隨之消失：支持者建立的邀請在他們再次訂閱之前會失效，而自動刪除的上限在寬限期過後，會再次套用到他們的貼文。
-5. 在管理介面的「支持者」（權限 `manage_supporters`）中，開啟「方案」頁面（`/admin/supporters/plans`），然後選擇「建立方案」。設定名稱、說明、月費、年繳折扣、每月建立自訂表情符號的上限（每個月第一天 UTC 重設；請參閱[自訂表情符號](instance-settings.md#custom-emoji)）、排序和可見範圍，並選擇角色：表單會列出可以綁定方案的角色，沒有 `manage_roles` 權限時，則會要求輸入角色的鍵。
+5. 在管理介面的「支持者」（權限 `manage_supporters`）中，開啟「方案」頁面（`/admin/supporters/plans`），然後選擇「建立方案」。設定名稱、說明、月費、年繳折扣、每月建立自訂表情符號的上限（每個月第一天 UTC 重設；請參閱[自訂表情符號](instance-settings.md#custom-emoji)）、排序、可見範圍和徽章（最多 32 個字元的標籤和一種顏色；標籤留空表示沒有徽章），並選擇角色：表單會列出可以綁定方案的角色，沒有 `manage_roles` 權限時，則會要求輸入角色的鍵。
    伺服器會在服務提供者處建立月費和年費的價格（請不要在服務提供者的後台建立價格）。在價格建立之前，方案處於「準備中」，不接受訂閱。
 6. 在「支持者」的第一頁（`/admin/supporters`）上，選擇「啟用計畫」。計畫尚無法啟用時，頁面會說明還缺少什麼，並顯示設定中的付款服務提供者，它只能由設定來變更。
 
-方案建立後，其角色就無法再手動授予或撤銷，角色的權限和位置要在方案的頁面上變更（在「方案」頁面上選擇該方案）。較高的方案（排序較大）位於較低方案的角色之上，擁有較低方案的所有權限，而且自訂表情符號的上限至少和較低方案一樣高。
+方案建立後，其角色就無法再手動授予或撤銷，角色的權限、位置和徽章要在方案的頁面上變更（在「方案」頁面上選擇該方案）。較高的方案（排序較大）位於較低方案的角色之上，擁有較低方案的所有權限，而且自訂表情符號的上限至少和較低方案一樣高。
 
 <!-- source: setup-at-the-provider 5821be7cae27 -->
 ## 服務提供者端的設定

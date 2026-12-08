@@ -29,7 +29,7 @@
 - `canceling`：已设为在周期结束时取消。在此之前保留角色，之后变为 `expired`。
 - `expired`、`revoked`（全额退款或拒付）和 `abandoned` 是最终状态，不拥有角色。
 
-<!-- source: enabling-the-program b07e6c07d73b -->
+<!-- source: enabling-the-program c1665aebf00b -->
 ## 启用该计划
 
 1. 把部署键 `payments` 设为你的支付服务商，并传入服务商的密钥和 webhook 机密。各服务商的具体步骤见 [payments-stripe.md](payments-stripe.md) 和 [payments-payjp.md](payments-payjp.md)。当该键为 `none` 时，无法启用该计划。
@@ -39,11 +39,11 @@
 4. 在管理界面的“角色”中，创建要与方案绑定的角色。它必须没有持有者，只能有成员权限（分组 `member`），并且 `position` 低于每个工作人员角色（包括 `moderator`）。
    成员权限就是方案可以提供的福利：`create_custom_emojis`（申请自定义表情）、`view_finance`（查看服务器的财务）、`start_voice_rooms`（在只允许获得许可的用户开启语音聊天房间时开启房间）、`create_invites`（在只允许获得许可的用户邀请他人时，在[成员邀请](registration.md#member-invites)的限制内邀请他人）、`keep_posts_longer`（让帖子保留超过[自动删除的上限](instance-settings.md#automatic-deletion-of-old-posts)，并在上限开启时关闭自动删除）、`create_articles`（在只允许获得许可的用户撰写文章时撰写文章；请参阅[文章](instance-settings.md#articles)），以及 `create_events`（在只允许获得许可的用户创建[活动](instance-settings.md#events)时创建活动）。
    订阅结束时，角色会被移除，福利也随之消失：支持者创建的邀请会失效，直到他们再次订阅；自动删除的上限在其宽限期之后会再次适用于他们的帖子。
-5. 在管理界面的“支持者”中（权限 `manage_supporters`），打开“方案”页面（`/admin/supporters/plans`），选择“创建方案”。设置名称、描述、月价、年付折扣、每月自定义表情创建数量的上限（每月 1 日 UTC 重置；请参阅[自定义表情](instance-settings.md#custom-emoji)）、顺序和可见性，并选择角色：表单会列出可以绑定方案的角色；没有权限 `manage_roles` 时，则要求填写角色的键。
+5. 在管理界面的“支持者”中（权限 `manage_supporters`），打开“方案”页面（`/admin/supporters/plans`），选择“创建方案”。设置名称、描述、月价、年付折扣、每月自定义表情创建数量的上限（每月 1 日 UTC 重置；请参阅[自定义表情](instance-settings.md#custom-emoji)）、顺序、可见性和徽章（最多 32 个字符的文字和一种颜色；文字留空则没有徽章），并选择角色：表单会列出可以绑定方案的角色；没有权限 `manage_roles` 时，则要求填写角色的键。
    服务器会在服务商处创建月价和年价（不要在服务商的控制台中创建价格）。在价格创建之前，该方案处于“准备中”状态，不接受订阅。
 6. 在“支持者”的第一页（`/admin/supporters`）上，选择“开启计划”。当计划还无法开启时，该页面会说明缺少什么，并显示配置中的支付服务商，它只能通过修改配置来更改。
 
-方案一旦存在，它的角色就不能再被手动授予或撤销，你要在该方案的页面上更改它的权限和 position（在“方案”页面上选择该方案）。更高的方案（顺序更大）位于较低方案的角色之上，拥有它们的所有权限，并且表情上限不低于它们。
+方案一旦存在，它的角色就不能再被手动授予或撤销，你要在该方案的页面上更改它的权限、position 和徽章（在“方案”页面上选择该方案）。更高的方案（顺序更大）位于较低方案的角色之上，拥有它们的所有权限，并且表情上限不低于它们。
 
 <!-- source: setup-at-the-provider 5821be7cae27 -->
 ## 在服务商处的设置

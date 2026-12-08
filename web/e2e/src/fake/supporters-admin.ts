@@ -3,7 +3,7 @@
 // The fake's supporter program as a holder of `manage_supporters` keeps it (ADR-0072, ADR-0162): the program on the
 // payment provider of the configuration (Stripe in test mode) with what it needs and what to look at; the tips and
 // their amounts; the plans of supporters.ts (Supporter, Patron), the hidden Founder and a retired Early bird, each on
-// a role of its own, with the roles the server has; the subscriptions of the seed's people (hana, sam, mio, marco,
+// a role of its own (Supporter's with a badge), with the roles the server has (listeners with a badge, on no plan); the subscriptions of the seed's people (hana, sam, mio, marco,
 // kai and an erased account), a page at a time by plan and state; ending one at once; and the payment provider's
 // state with a reconciliation now. Each refusal is the server's problem type and reason.
 
@@ -13,6 +13,7 @@ import type { Answer, Handlers, Refusal, Schema } from "./spec";
 type Plan = Schema<"AdminSupporterPlan">;
 type Subscription = Schema<"AdminSupporterSubscription">;
 type Role = Schema<"AdminRole">;
+type RoleBadge = Schema<"RoleBadge">;
 type Money = Schema<"Money">;
 type State = Schema<"SupporterSubscriptionState">;
 
@@ -77,6 +78,9 @@ const memberPermissions = new Set<string>([
   "create_events",
 ]);
 
+/** The colors a badge may take. */
+const badgeColors = new Set<string>(["neutral", "red", "orange", "yellow", "green", "teal", "blue", "purple", "pink"]);
+
 /** Whether a subscription goes on, which keeps the program on. */
 const goesOn = (s: State) =>
   s === "pending" || s === "active" || s === "canceling" || s === "past_due" || s === "lapsed";
@@ -118,7 +122,13 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
       position: 100,
       permissions: ["manage_reports", "manage_accounts", "view_audit"],
     },
-    { id: idAt(created, 72_103), key: "supporter", position: 10, permissions: ["view_finance"] },
+    {
+      id: idAt(created, 72_103),
+      key: "supporter",
+      position: 10,
+      permissions: ["view_finance"],
+      badge: { label: "Supporter", color: "yellow" },
+    },
     { id: idAt(created, 72_104), key: "patron", position: 20, permissions: ["view_finance", "create_custom_emojis"] },
     {
       id: idAt(created, 72_105),
@@ -127,9 +137,33 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
       permissions: ["view_finance", "create_custom_emojis", "create_articles"],
     },
     { id: idAt(created, 72_106), key: "early_bird", position: 5, permissions: ["view_finance"] },
-    { id: idAt(created, 72_107), key: "listeners", position: 8, permissions: ["start_voice_rooms"] },
+    {
+      id: idAt(created, 72_107),
+      key: "listeners",
+      position: 8,
+      permissions: ["start_voice_rooms"],
+      badge: { label: "Listener", color: "teal" },
+    },
   ];
   const roleOf = (key: string) => roles.find((r) => r.key === key);
+  /** The role of a plan as a plan carries it, from the role of the roles. */
+  const planRoleOf = (role: Role): Plan["role"] => ({
+    id: role.id,
+    key: role.key,
+    position: role.position,
+    permissions: [...role.permissions],
+    ...(role.badge === undefined ? {} : { badge: { ...role.badge } }),
+  });
+  /** Sets the badge of `role`, of the roles and of its plan, or removes it (undefined). */
+  const badgeRole = (role: Plan["role"], badge: RoleBadge | undefined): Plan["role"] => {
+    const kept = roles.find((r) => r.id === role.id);
+    if (kept !== undefined) {
+      if (badge === undefined) delete kept.badge;
+      else kept.badge = badge;
+    }
+    const { badge: _was, ...rest } = role;
+    return badge === undefined ? rest : { ...rest, badge };
+  };
 
   const planOf = (
     n: number,
@@ -152,7 +186,7 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
       yearly_price: yearly(yen(monthly), 17),
       annual_discount_percent: 17,
       emoji_limit: rank <= 1 ? 0 : 5 * rank,
-      role: { id: role.id, key: role.key, position: role.position, permissions: [...role.permissions] },
+      role: planRoleOf(role),
       prices_ready: true,
       retired: false,
       members: 0,
@@ -346,6 +380,15 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
     }
     return undefined;
   };
+  /** What breaks a rule of a badge (ADR-0070 §10), with its label trimmed; or the badge. */
+  const badgeFault = (badge: RoleBadge): Refusal | RoleBadge => {
+    const label = badge.label.trim();
+    if (label === "" || Array.from(label).length > 32 || label.includes("\n"))
+      return planProblem("badge_label", "Write the badge's label in 1 to 32 characters on one line.");
+    if (!badgeColors.has(badge.color)) return planProblem("badge_color", "Choose one of the badge colors.");
+    return { label, color: badge.color };
+  };
+  const isRefusal = (x: Refusal | RoleBadge): x is Refusal => "problem" in x;
 
   const handlers: Handlers = {
     "GET /admin/supporter_program": (): Answer<"GET /admin/supporter_program"> => ({ status: 200, body: program() }),
@@ -409,6 +452,8 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
         return planProblem("role_permissions", "The role may hold member permissions alone.");
       const fault = termsFault(body, undefined);
       if (fault !== undefined) return fault;
+      const badge = body.role_badge === undefined ? undefined : badgeFault(body.role_badge);
+      if (badge !== undefined && isRefusal(badge)) return badge;
       const now = iso(Date.now());
       const plan: Plan = {
         id: newId(),
@@ -420,7 +465,7 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
         yearly_price: yearly(body.monthly_price, body.annual_discount_percent),
         annual_discount_percent: body.annual_discount_percent,
         emoji_limit: body.emoji_limit,
-        role: { id: role.id, key: role.key, position: role.position, permissions: [...role.permissions] },
+        role: badge === undefined ? planRoleOf(role) : badgeRole(planRoleOf(role), badge),
         prices_ready: true,
         retired: false,
         members: 0,
@@ -440,6 +485,16 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
         return planProblem("role_position", "The role must stand below the moderators.");
       if (body.role_permissions?.some((p) => !memberPermissions.has(p)) === true)
         return planProblem("role_permissions", "The role may hold member permissions alone.");
+      if (body.role_badge !== undefined && body.remove_role_badge === true)
+        return planProblem("badge_label", "Send a badge or its removal, not both.");
+      const badge = body.role_badge === undefined ? undefined : badgeFault(body.role_badge);
+      if (badge !== undefined && isRefusal(badge)) return badge;
+      const role =
+        badge !== undefined
+          ? badgeRole(plan.role, badge)
+          : body.remove_role_badge === true
+            ? badgeRole(plan.role, undefined)
+            : plan.role;
       const discount = body.annual_discount_percent ?? plan.annual_discount_percent;
       const monthly = body.monthly_price ?? plan.monthly_price;
       Object.assign(plan, {
@@ -452,7 +507,7 @@ export function supportersAdminHandlers(c: SupportersAdminContext): {
         annual_discount_percent: discount,
         yearly_price: yearly(monthly, discount),
         role: {
-          ...plan.role,
+          ...role,
           ...(body.role_position === undefined ? {} : { position: body.role_position }),
           ...(body.role_permissions === undefined ? {} : { permissions: [...body.role_permissions] }),
         },

@@ -20913,6 +20913,10 @@ components:
           type: integer
         visibility:
           $ref: '#/components/schemas/SupporterPlanVisibility'
+        role_badge:
+          description: |
+            The badge of the role, which replaces the one it has. Omitted, the role keeps its badge.
+          $ref: '#/components/schemas/RoleBadge'
     AdminSupporterPlanList:
       description: Every supporter plan, retired ones too, by rank.
       type: object
@@ -20942,13 +20946,17 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Permission'
+        badge:
+          description: The role's badge, absent when it has none.
+          $ref: '#/components/schemas/RoleBadge'
     AdminSupporterPlanUpdateRequest:
       description: |
         A change of a supporter plan; an omitted property keeps its value. A new monthly price,
         in the plan's currency, or discount makes new prices for the new subscriptions and the
         changes of plan; the subscriptions on the old ones keep them. `role_position` and
         `role_permissions` change the plan's role, kept to member permissions below every staff
-        role.
+        role. `role_badge` and `remove_role_badge` change the role's badge as `badge` and
+        `remove_badge` of a role's change do.
       type: object
       properties:
         name:
@@ -20971,6 +20979,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Permission'
+        role_badge:
+          description: The new badge of the role. Its holders keep their choice to show it.
+          $ref: '#/components/schemas/RoleBadge'
+        remove_role_badge:
+          description: |
+            `true` removes the badge of the role, and every holder's choice to show it. Sending it
+            with `role_badge` is a 422 whose reason is `badge_label`.
+          type: boolean
     AdminSupporterProgram:
       description: |
         The supporter program. It is disabled by default; enabling it needs a
@@ -30682,7 +30698,9 @@ components:
         `role_position`: the role is not below every staff role, or its position is outside 0 to
         999. `order_rank`: another plan has the rank. `order_position`, `order_permissions`,
         `order_emoji_limit`: a higher plan's role must be above the lower plan's, have all its
-        permissions, and let its members create at least as many custom emoji.
+        permissions, and let its members create at least as many custom emoji. `badge_label`: the
+        badge's label is not 1 to 32 characters on one line. `badge_color`: the badge's color is
+        not one of the badge colors.
       type: string
       enum:
         - name
@@ -30702,6 +30720,8 @@ components:
         - order_position
         - order_permissions
         - order_emoji_limit
+        - badge_label
+        - badge_color
     SupporterPlanVisibility:
       description: |
         Whether a supporter plan takes new subscriptions. `public`: offered. `hidden`: not offered;
@@ -30855,6 +30875,7 @@ components:
         - plan_id
         - plan_name
         - plan_rank
+        - role_id
         - interval
         - price
         - started_at
@@ -30872,6 +30893,11 @@ components:
             The plan's `rank`, given also for a hidden plan, which the plan list leaves out: a change
             to a plan of a higher rank applies at once, to a lower one at the end of the period.
           type: integer
+        role_id:
+          description: |
+            The role the plan grants, the `role_id` of its badge in `GET /preferences/badges` while
+            the subscription holds the role and the role has a badge.
+          $ref: '#/components/schemas/Id'
         interval:
           $ref: '#/components/schemas/SupporterInterval'
         price:

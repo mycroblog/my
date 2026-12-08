@@ -307,9 +307,11 @@ async function rolesChanged(data: AppData): Promise<void> {
   await data.queryClient.invalidateQueries({ queryKey: adminRolesQuery(data).queryKey });
 }
 
-/** Whether a read of `path` shows role badges: an account's own (its profile), and the reader's choice of badges. */
-const badgesShownBy = (path: unknown): boolean =>
-  path === "/accounts/{id}" || path === "/accounts/lookup" || path === "/preferences/badges";
+/** The reads that show role badges: an account's own (its profile), and the reader's choice of badges. */
+export const badgeReads = ["/accounts/{id}", "/accounts/lookup", "/preferences/badges"] as const;
+
+/** Whether a read of `path` shows role badges (`badgeReads`). */
+const badgesShownBy = (path: unknown): boolean => (badgeReads as readonly unknown[]).includes(path);
 
 /** What an account's roles became, put into the cache, and the reader's own account read again if it is theirs. */
 async function heldChanged(

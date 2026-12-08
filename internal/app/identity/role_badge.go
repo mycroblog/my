@@ -14,7 +14,8 @@ import (
 )
 
 // Role badges and their display on profiles (ADR-0070, FR-913). The badge of a role is a current
-// value (role_badges) that UpdateRole sets and removes; the choice of a user to show it on their
+// value (role_badges) that UpdateRole sets and removes, and UpdateManagedRole for the role of a
+// supporter plan (ADR-0070 §10); the choice of a user to show it on their
 // profile is another (user_role_badge_displays), off by default. Revoking a role, granting it
 // anew, and removing its badge clear the choice in the same transaction, so that a user who
 // gets the role back starts from the hidden badge again. ReplaceRole, for a change of plan,
@@ -108,7 +109,7 @@ func (s *Service) SetBadgeDisplayed(ctx context.Context, userID, roleID string, 
 	return out, nil
 }
 
-// setRoleBadge applies the badge change of UpdateRole inside its transaction: it sets badge, or
+// setRoleBadge applies the badge change of UpdateRole or UpdateManagedRole inside tx: it sets badge, or
 // removes the badge (and every user's choice to show it) for nil, unless badge is current.
 func (s *Service) setRoleBadge(ctx context.Context, tx uow.Tx, roleID string, current, badge *identity.RoleBadge) error {
 	switch {

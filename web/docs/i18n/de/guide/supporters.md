@@ -22,7 +22,7 @@ Wähle den Zeitraum, dann „Wählen“ bei einem Plan. Die Frage, die sich öff
 
 Die Zahlungsseite bringt dich zu „Unterstützungspläne und Trinkgelder“ in den Einstellungen zurück, was sagt, was daraus wurde: „Danke. Du unterstützt diesen Server mit …“, „Du hast die Zahlungsseite verlassen. Es wurde nichts abgebucht.“ oder „Deine Zahlung wird bestätigt.“, bis sie durchgeht. Ein Abonnement, das auf seine erste Zahlung wartet, bietet keine Vorteile.
 
-<!-- source: what-a-plan-gives 3bf118af3c23 -->
+<!-- source: what-a-plan-gives e136162ff319 -->
 ## Was ein Plan bietet
 
 Ein Plan gibt dir eine Rolle des Servers, und die Rolle gibt ihre Berechtigungen, solange du zahlst. Die Berechtigungen, die ein Plan geben kann, sind:
@@ -32,7 +32,7 @@ Ein Plan gibt dir eine Rolle des Servers, und die Rolle gibt ihre Berechtigungen
 - Deine Beiträge über das Maximum des Servers für das Aufbewahren von Beiträgen hinaus behalten und die automatische Löschung ausschalten (siehe [Alte Beiträge automatisch löschen](posting.md#deleting-old-posts-automatically)).
 - Sprachchat-Räume öffnen, Leute einladen, Artikel schreiben und Veranstaltungen erstellen, auf Servern, die das nur manchen Leuten erlauben.
 
-Die Rolle des Plans kann auch ein Abzeichen tragen. Abzeichen sind verborgen, bis du sie zeigst: Schalte das Abzeichen des Plans unter „Abzeichen“ in den Einstellungen unter „Profil und Privatsphäre“ ein, um es neben deinem Handle in deinem Profil anzuzeigen.
+Die Rolle des Plans kann auch ein Abzeichen tragen. Abzeichen sind verborgen, bis du sie zeigst: Schalte das Abzeichen des Plans unter „Abzeichen“ in „Unterstützungspläne und Trinkgelder“ oder unter „Abzeichen“ in den Einstellungen unter „Profil und Privatsphäre“ ein, um es neben deinem Handle in deinem Profil anzuzeigen. Die beiden Schalter sind dieselbe Auswahl.
 
 <!-- source: being-listed-among-the-supporters e1aab842a390 -->
 ## In der Liste der Unterstützer aufgeführt werden

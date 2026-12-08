@@ -200,6 +200,8 @@ export {
   useOwnSubscription,
   useSupporterAccess,
   useSupporterListing,
+  usePlanBadge,
+  loadPlanBadge,
   useSupporterPlans,
   useSupporters,
   useSupporterTip,

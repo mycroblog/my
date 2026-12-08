@@ -6,8 +6,8 @@
 // subscriptions of the seed's people. The first page: as it is; the program off and ready; no payment provider in the
 // configuration, which it cannot be turned on without; an empty commerce disclosure; the tips off, and a provider that
 // takes no one-time payment; webhooks that never arrived and a reconciliation that failed; loading and failing; and
-// for a reader without the permission. The plans: the list, none, one preparing its prices; a new plan; a plan; a
-// retired one; an address that names none. The subscriptions: the list, filtered, past one page, none; one active, one
+// for a reader without the permission. The plans: the list, none, one preparing its prices; a new plan; a plan, with
+// no badge and with one; a retired one; an address that names none. The subscriptions: the list, filtered, past one page, none; one active, one
 // whose payment failed, one of an erased account. What follows a press (saving, a refusal, a confirmation) is the
 // route tests'.
 
@@ -66,6 +66,8 @@ export const PlansError: Story = { parameters: at("/admin/supporters/plans", {},
 export const NewPlan: Story = { parameters: at("/admin/supporters/plans/new") };
 /** Patron: its facts, its change and Retire the plan…. */
 export const Plan: Story = { parameters: at("/admin/supporters/plans/{plan:patron}") };
+/** Supporter, whose role has a badge: the badge among its facts, and its label, its color and the sample in the form. */
+export const PlanBadge: Story = { parameters: at("/admin/supporters/plans/{plan:supporter}") };
 /** A plan preparing its prices. */
 export const PlanPreparing: Story = { parameters: at("/admin/supporters/plans/{plan:patron}", { plans: "preparing" }) };
 /** A retired plan: its facts alone. */

@@ -65,6 +65,8 @@ func SupporterFlows(t *testing.T, newHarness SupporterFactory) {
 		{"ShowsNothingWhileDisabled", supporterDisabled},
 		{"TakesOnlyFitRolesAndGuardsThem", supporterSafetyRail},
 		{"KeepsTheOrderOfThePlans", supporterTiers},
+		{"SetsTheRoleBadgeOfANewPlan", supporterPlanBadgeOnCreate},
+		{"SetsChangesAndRemovesThePlanRoleBadge", supporterPlanBadgeOnRevise},
 		{"GrantsTheRoleToThePeriodEnd", supporterCancel},
 		{"KeepsTheRoleThroughTheGrace", supporterGrace},
 		{"RevokesOnFullRefundsAndChargebacks", supporterReversals},

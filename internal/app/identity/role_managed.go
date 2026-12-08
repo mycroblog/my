@@ -186,8 +186,8 @@ func (s *Service) UnmanageRole(ctx context.Context, tx uow.Tx, roleID string) (b
 	return true, s.d.Repository.DeleteManagedRole(ctx, tx, roleID)
 }
 
-// ManagedRoleUpdate changes the position, the permissions, or both of a managed role from the
-// plan form.
+// ManagedRoleUpdate changes the position, the permissions, the badge, or several of them of a
+// managed role from the plan form (ADR-0070 §10).
 type ManagedRoleUpdate struct {
 	RoleID string
 	// Position is the new position, or nil to keep it.
@@ -195,18 +195,30 @@ type ManagedRoleUpdate struct {
 	// Permissions are the new permissions when SetPermissions is true.
 	Permissions    []identity.Permission
 	SetPermissions bool
+	// Badge is the new badge when SetBadge is true; nil with SetBadge removes the badge and
+	// every holder's choice to show it (ADR-0070 §11).
+	Badge    *BadgeInput
+	SetBadge bool
 	// ByUserID is the user who used the plan form, or "" for the CLI.
 	ByUserID string
 	At       time.Time
 }
 
 // UpdateManagedRole changes a managed role inside tx and returns it with whether it changed
-// anything; it records role_updated as ByUserID. It fails with ErrNotFound for an unknown role,
-// with ErrRoleNotManageable when the role is not managed, with ErrInvalidRolePosition or
-// ErrInvalidRolePermissions for a change that breaks a rule of roles, and with an
-// *UnmanageableRoleError for a permission that is not a member permission or a position at or
-// above the lowest staff role.
+// anything; it records one role_updated as ByUserID. It fails with ErrNotFound for an unknown
+// role, with ErrRoleNotManageable when the role is not managed, with ErrInvalidRolePosition,
+// ErrInvalidRolePermissions, ErrInvalidBadgeLabel, or ErrInvalidBadgeColor for a change that
+// breaks a rule of roles, and with an *UnmanageableRoleError for a permission that is not a
+// member permission or a position at or above the lowest staff role.
 func (s *Service) UpdateManagedRole(ctx context.Context, tx uow.Tx, in ManagedRoleUpdate) (RoleWithPermissions, bool, error) {
+	var badge *identity.RoleBadge
+	if in.SetBadge && in.Badge != nil {
+		label, err := identity.NormalizeRoleBadge(in.Badge.Label, in.Badge.Color)
+		if err != nil {
+			return RoleWithPermissions{}, false, err
+		}
+		badge = &identity.RoleBadge{Label: label, Color: in.Badge.Color, UpdatedAt: in.At}
+	}
 	role, err := s.d.Repository.LockRoleByID(ctx, tx, in.RoleID)
 	if err != nil {
 		return RoleWithPermissions{}, false, err
@@ -237,12 +249,18 @@ func (s *Service) UpdateManagedRole(ctx context.Context, tx uow.Tx, in ManagedRo
 		}
 		next.Permissions = perms
 	}
+	if in.SetBadge && !identity.SameBadge(cur.Badge, badge) {
+		next.Badge = badge
+	}
 	changed := identity.ChangedPermissions(cur.Permissions, next.Permissions)
-	if next.Position == cur.Position && len(changed) == 0 {
+	reshaped := next.Position != cur.Position || len(changed) > 0
+	if !reshaped && identity.SameBadge(cur.Badge, next.Badge) {
 		return cur.RoleWithPermissions, false, nil
 	}
-	if err := identity.CheckManagedShape(role.ID, next.Position, next.Permissions, roleFacts(roles)); err != nil {
-		return RoleWithPermissions{}, false, err
+	if reshaped {
+		if err := identity.CheckManagedShape(role.ID, next.Position, next.Permissions, roleFacts(roles)); err != nil {
+			return RoleWithPermissions{}, false, err
+		}
 	}
 	if next.Position != cur.Position {
 		if err := s.d.Repository.UpdateRolePosition(ctx, tx, role.ID, next.Position); err != nil {
@@ -253,6 +271,9 @@ func (s *Service) UpdateManagedRole(ctx context.Context, tx uow.Tx, in ManagedRo
 		if err := s.d.Repository.SetRolePermissions(ctx, tx, role.ID, next.Permissions); err != nil {
 			return RoleWithPermissions{}, false, err
 		}
+	}
+	if err := s.setRoleBadge(ctx, tx, role.ID, cur.Badge, next.Badge); err != nil {
+		return RoleWithPermissions{}, false, err
 	}
 	if err := tx.Emit(ctx, roleAudit(s.d.IDs.NewID(), appmoderation.AuditRoleUpdated, role, in.ByUserID, in.At)); err != nil {
 		return RoleWithPermissions{}, false, err

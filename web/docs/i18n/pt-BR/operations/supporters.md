@@ -30,7 +30,7 @@ Os estados de uma assinatura, como a administração e `my admin supporters subs
 - `canceling`: cancelada ao final do período. Mantém a função até lá, e então vira `expired`.
 - `expired`, `revoked` (um reembolso total ou um chargeback) e `abandoned` são finais e não têm função.
 
-<!-- source: enabling-the-program b07e6c07d73b -->
+<!-- source: enabling-the-program c1665aebf00b -->
 ## Ativando o programa
 
 1. Defina a chave de implantação `payments` com o seu provedor de pagamentos e passe as chaves do provedor e o segredo do webhook. As etapas específicas de cada provedor estão em [payments-stripe.md](payments-stripe.md) e [payments-payjp.md](payments-payjp.md). O programa não pode ser ativado enquanto a chave é `none`.
@@ -40,11 +40,11 @@ Os estados de uma assinatura, como a administração e `my admin supporters subs
 4. Em “Papéis” na administração, crie o papel a vincular ao plano. Ele não pode ter titulares, apenas permissões de membros (grupo `member`), e uma `position` menor que a de todo papel da equipe, `moderator` inclusive.
    As permissões de membros são os benefícios que um plano pode dar: `create_custom_emojis` (solicitar emojis personalizados), `view_finance` (ler as finanças do servidor), `start_voice_rooms` (abrir salas de chat de voz enquanto só usuários autorizados podem), `create_invites` (convidar pessoas enquanto só usuários autorizados podem, dentro dos limites dos [convites de membros](registration.md#member-invites)), `keep_posts_longer` (manter publicações além do [máximo da exclusão automática](instance-settings.md#automatic-deletion-of-old-posts) e desativar a exclusão automática enquanto o máximo está ativo), `create_articles` (escrever artigos enquanto só usuários autorizados podem; veja [artigos](instance-settings.md#articles)) e `create_events` (criar [eventos](instance-settings.md#events) enquanto só usuários autorizados podem).
    Quando a assinatura termina, o papel sai, e os benefícios também: os convites que o apoiador fez deixam de funcionar até ele assinar de novo, e o máximo da exclusão automática volta a se aplicar às publicações dele depois do período de carência.
-5. Em “Apoiadores” na administração (permissão `manage_supporters`), abra a página “Planos” (`/admin/supporters/plans`) e escolha “Criar um plano”. Defina o nome, a descrição, o preço mensal, o desconto para pagamento anual, o limite mensal de criação de emojis personalizados (ele é redefinido no primeiro dia de cada mês, UTC; veja [emojis personalizados](instance-settings.md#custom-emoji)), a ordem e a visibilidade, e escolha o papel: o formulário lista os papéis que podem receber um plano ou, sem a permissão `manage_roles`, pede a chave do papel.
+5. Em “Apoiadores” na administração (permissão `manage_supporters`), abra a página “Planos” (`/admin/supporters/plans`) e escolha “Criar um plano”. Defina o nome, a descrição, o preço mensal, o desconto para pagamento anual, o limite mensal de criação de emojis personalizados (ele é redefinido no primeiro dia de cada mês, UTC; veja [emojis personalizados](instance-settings.md#custom-emoji)), a ordem, a visibilidade e o selo (um rótulo de até 32 caracteres e uma cor; deixe o rótulo vazio para nenhum), e escolha o papel: o formulário lista os papéis que podem receber um plano ou, sem a permissão `manage_roles`, pede a chave do papel.
    O servidor cria os preços mensal e anual no provedor (não crie preços no painel do provedor). Até os preços existirem, o plano fica “em preparação” e não aceita assinaturas.
 6. Na primeira página de “Apoiadores” (`/admin/supporters`), escolha “Ativar o programa”. A página diz o que falta enquanto o programa não pode ser ativado e mostra o provedor de pagamentos da configuração, que só a configuração altera.
 
-Depois que um plano existe, o papel dele não pode mais ser concedido nem revogado manualmente, e você altera as permissões e a posição dele na página do plano (escolha o plano na página “Planos”). Um plano mais alto (uma ordem maior) fica acima dos papéis dos planos mais baixos, tem todas as permissões deles e tem um limite de emojis pelo menos igual ao deles.
+Depois que um plano existe, o papel dele não pode mais ser concedido nem revogado manualmente, e você altera as permissões, a posição e o selo dele na página do plano (escolha o plano na página “Planos”). Um plano mais alto (uma ordem maior) fica acima dos papéis dos planos mais baixos, tem todas as permissões deles e tem um limite de emojis pelo menos igual ao deles.
 
 <!-- source: setup-at-the-provider 5821be7cae27 -->
 ## Configuração no provedor

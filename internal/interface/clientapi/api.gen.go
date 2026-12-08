@@ -5176,6 +5176,8 @@ func (e SupporterInterval) Valid() bool {
 // Defines values for SupporterPlanProblemReason.
 const (
 	SupporterPlanProblemReasonAnnualDiscountPercent SupporterPlanProblemReason = "annual_discount_percent"
+	SupporterPlanProblemReasonBadgeColor            SupporterPlanProblemReason = "badge_color"
+	SupporterPlanProblemReasonBadgeLabel            SupporterPlanProblemReason = "badge_label"
 	SupporterPlanProblemReasonCurrency              SupporterPlanProblemReason = "currency"
 	SupporterPlanProblemReasonDescription           SupporterPlanProblemReason = "description"
 	SupporterPlanProblemReasonEmojiLimit            SupporterPlanProblemReason = "emoji_limit"
@@ -5198,6 +5200,10 @@ const (
 func (e SupporterPlanProblemReason) Valid() bool {
 	switch e {
 	case SupporterPlanProblemReasonAnnualDiscountPercent:
+		return true
+	case SupporterPlanProblemReasonBadgeColor:
+		return true
+	case SupporterPlanProblemReasonBadgeLabel:
 		return true
 	case SupporterPlanProblemReasonCurrency:
 		return true
@@ -8927,6 +8933,9 @@ type AdminSupporterPlanCreateRequest struct {
 	// Role The key of the role.
 	Role string `json:"role"`
 
+	// RoleBadge The badge of the role, which replaces the one it has. Omitted, the role keeps its badge.
+	RoleBadge *RoleBadge `json:"role_badge,omitempty"`
+
 	// Visibility Whether a supporter plan takes new subscriptions. `public`: offered. `hidden`: not offered;
 	// its subscriptions go on.
 	Visibility SupporterPlanVisibility `json:"visibility"`
@@ -8939,6 +8948,9 @@ type AdminSupporterPlanList struct {
 
 // AdminSupporterPlanRole The role of a supporter plan, which only its subscriptions grant.
 type AdminSupporterPlanRole struct {
+	// Badge The role's badge, absent when it has none.
+	Badge *RoleBadge `json:"badge,omitempty"`
+
 	// Id The ID of a resource, a UUIDv7 in its canonical string form.
 	//
 	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
@@ -8952,7 +8964,8 @@ type AdminSupporterPlanRole struct {
 // in the plan's currency, or discount makes new prices for the new subscriptions and the
 // changes of plan; the subscriptions on the old ones keep them. `role_position` and
 // `role_permissions` change the plan's role, kept to member permissions below every staff
-// role.
+// role. `role_badge` and `remove_role_badge` change the role's badge as `badge` and
+// `remove_badge` of a role's change do.
 type AdminSupporterPlanUpdateRequest struct {
 	AnnualDiscountPercent *int    `json:"annual_discount_percent,omitempty"`
 	Description           *string `json:"description,omitempty"`
@@ -8960,9 +8973,16 @@ type AdminSupporterPlanUpdateRequest struct {
 
 	// MonthlyPrice An amount of money: a decimal string in the major unit with the digits of
 	// its currency (`12.34` USD, `1650` JPY), never a JSON number, and its ISO 4217 code.
-	MonthlyPrice    *Money        `json:"monthly_price,omitempty"`
-	Name            *string       `json:"name,omitempty"`
-	Rank            *int          `json:"rank,omitempty"`
+	MonthlyPrice *Money  `json:"monthly_price,omitempty"`
+	Name         *string `json:"name,omitempty"`
+	Rank         *int    `json:"rank,omitempty"`
+
+	// RemoveRoleBadge `true` removes the badge of the role, and every holder's choice to show it. Sending it
+	// with `role_badge` is a 422 whose reason is `badge_label`.
+	RemoveRoleBadge *bool `json:"remove_role_badge,omitempty"`
+
+	// RoleBadge The new badge of the role. Its holders keep their choice to show it.
+	RoleBadge       *RoleBadge    `json:"role_badge,omitempty"`
 	RolePermissions *[]Permission `json:"role_permissions,omitempty"`
 	RolePosition    *int          `json:"role_position,omitempty"`
 
@@ -17544,7 +17564,9 @@ type SupporterPlanProblem struct {
 	// `role_position`: the role is not below every staff role, or its position is outside 0 to
 	// 999. `order_rank`: another plan has the rank. `order_position`, `order_permissions`,
 	// `order_emoji_limit`: a higher plan's role must be above the lower plan's, have all its
-	// permissions, and let its members create at least as many custom emoji.
+	// permissions, and let its members create at least as many custom emoji. `badge_label`: the
+	// badge's label is not 1 to 32 characters on one line. `badge_color`: the badge's color is
+	// not one of the badge colors.
 	Reason *SupporterPlanProblemReason `json:"reason,omitempty"`
 
 	// RequestId The request ID (the `X-Request-Id` response header), for reporting the problem.
@@ -17570,7 +17592,9 @@ type SupporterPlanProblem struct {
 // `role_position`: the role is not below every staff role, or its position is outside 0 to
 // 999. `order_rank`: another plan has the rank. `order_position`, `order_permissions`,
 // `order_emoji_limit`: a higher plan's role must be above the lower plan's, have all its
-// permissions, and let its members create at least as many custom emoji.
+// permissions, and let its members create at least as many custom emoji. `badge_label`: the
+// badge's label is not 1 to 32 characters on one line. `badge_color`: the badge's color is
+// not one of the badge colors.
 type SupporterPlanProblemReason string
 
 // SupporterPlanVisibility Whether a supporter plan takes new subscriptions. `public`: offered. `hidden`: not offered;
@@ -17650,6 +17674,13 @@ type SupporterSubscription struct {
 	// Price An amount of money: a decimal string in the major unit with the digits of
 	// its currency (`12.34` USD, `1650` JPY), never a JSON number, and its ISO 4217 code.
 	Price Money `json:"price"`
+
+	// RoleId The role the plan grants, the `role_id` of its badge in `GET /preferences/badges` while
+	// the subscription holds the role and the role has a badge.
+	//
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	RoleId Id `json:"role_id"`
 
 	// ScheduledChange A change to a lower plan or to the monthly price that waits for the end of the period.
 	ScheduledChange *SupporterScheduledChange `json:"scheduled_change,omitempty"`

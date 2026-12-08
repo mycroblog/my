@@ -5,7 +5,8 @@
 // visitor, for a reader who may not subscribe nor tip (each reason the server says, with the program and on a server
 // of tips alone), on a server of tips alone, on a server that takes no support, and loading, failing, with an empty list and long names; the settings'
 // Supporter in every state of a subscription (none, its first payment not made, renewing, yearly, ending after a
-// cancel, a change scheduled, a failed payment in its grace and past it), with the listing, for a reader who may not
+// cancel, a change scheduled, a failed payment in its grace and past it), with the listing and the plan's badge (off,
+// and shown; absent where the subscription does not hold the plan's role), for a reader who may not
 // subscribe, back from the provider's checkout (paid, not settled yet, left unpaid), loading and failing; and the tip,
 // its amounts, back from its checkout (paid, not settled yet, left unpaid), for a reader who may not tip, on a server
 // that takes none, loading and failing. What follows a press (a question, a refusal, the rate limit) is the route
@@ -88,6 +89,16 @@ export const Settings: Story = { parameters: at(settings, all) };
 export const SettingsPending: Story = { parameters: at(settings, { ...all, subscription: "pending" }) };
 /** Renewing, monthly: its date, plan and price; the portal and Cancel; the listing. */
 export const SettingsActive: Story = { parameters: at(settings, { ...all, subscription: "active", listed: true }) };
+/** Renewing, the badge of the plan shown on the reader's profile: the badge and its switch on. */
+export const SettingsBadge: Story = {
+  parameters: screen({
+    at: settings,
+    server: {
+      supporters: { ...all, subscription: "active" },
+      settings: { badges: [{ label: "Supporter", color: "neutral", displayed: true }] },
+    },
+  }),
+};
 /** Renewing at an earlier price the plan kept for the reader. */
 export const SettingsKeptPrice: Story = { parameters: at(settings, { ...all, subscription: "kept" }) };
 /** Renewing, yearly, the list shown to signed-in readers. */
