@@ -129,7 +129,7 @@
   },
   "compose.drop.skipped": {
     "defaultMessage": "{count, plural, one {# Datei wurde nicht angehängt.} other {# Dateien wurden nicht angehängt.}} {max, plural, one {An einen Beitrag lassen sich nur Bilder, Videos und Audiodateien anhängen, höchstens # Datei.} other {An einen Beitrag lassen sich nur Bilder, Videos und Audiodateien anhängen, höchstens # Dateien.}}",
-    "description": "Said in the composer's form error after files dropped on the composer or pasted in its text left some out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
+    "description": "Said in the composer's form error after files dropped on the composer, pasted in its text, or shared to the app from another app left some out: files that are not images, video or audio, or past what the post can attach. count is how many were left out; max is how many files a post can attach."
   },
   "compose.poll.on": {
     "defaultMessage": "Umfrage hinzufügen",

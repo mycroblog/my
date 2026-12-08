@@ -269,6 +269,7 @@ type webManifest struct {
 	ThemeColor      string         `json:"theme_color"`
 	BackgroundColor string         `json:"background_color"`
 	Icons           []manifestIcon `json:"icons"`
+	ShareTarget     shareTarget    `json:"share_target"`
 }
 
 type manifestIcon struct {
@@ -284,7 +285,7 @@ func renderWebManifest(locale, name string, theme themeState, icons []manifestIc
 	m := webManifest{
 		ID: "/", Name: name, ShortName: name, StartURL: "/", Scope: "/", Display: "standalone",
 		Lang: locale, Dir: i18n.Direction(locale), ThemeColor: theme.Light, BackgroundColor: theme.Light,
-		Icons: icons,
+		Icons: icons, ShareTarget: manifestShareTarget,
 	}
 	body, err := json.Marshal(m)
 	if err != nil {
