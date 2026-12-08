@@ -5,7 +5,7 @@ Qué comunica el servidor a los motores de búsqueda y a los rastreadores de IA,
 
 robots.txt y las metaetiquetas son declaraciones que los rastreadores pueden respetar o no; no son un bloqueo técnico. Si necesitas bloquear, usa un WAF o limitación de frecuencia.
 
-<!-- source: settings 470e02c5f395 -->
+<!-- source: settings c96ac8b51a90 -->
 ## Ajustes
 
 | Ámbito | Ajuste | Dónde cambiarlo | Si no está definido |
@@ -14,7 +14,7 @@ robots.txt y las metaetiquetas son declaraciones que los rastreadores pueden res
 | Servidor | `ai_usage` (`allow` / `deny_training` / `deny`) | Igual | `deny` |
 | Servidor | `indexable_default` (el `indexable` de las cuentas nuevas) | Igual | `false` |
 | Servidor | `security_contact` (dónde informar de vulnerabilidades) | Igual | Vacío (no se sirve `security.txt`) |
-| Persona | `indexable` (aparecer en la búsqueda) | «Motores de búsqueda e IA» en los ajustes del perfil, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` en el registro |
+| Persona | `indexable` (aparecer en la búsqueda) | «Cómo se encuentra tu cuenta» en la página «Perfil y privacidad» de la configuración, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` en el registro |
 | Persona | `ai_opt_out` (rechazar el entrenamiento y el uso por IA) | Igual | `false` |
 
 - La declaración de una página es la más estricta entre el ajuste del servidor y el ajuste del titular de la página. Una persona no puede permitir más de lo que permite el servidor.

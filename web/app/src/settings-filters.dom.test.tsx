@@ -43,7 +43,7 @@ const beside = () =>
 
 /** The rows of the menu beside a screen of Keyword filters at `at`: Keyword filters is the entry the reader is at. */
 const besideFilters = (at: string) => [
-  ["Profile", "/settings/profile", null],
+  ["Profile and privacy", "/settings/profile", null],
   ["Display and posting", "/settings/display", null],
   ["Notifications", "/settings/notifications", null],
   ["Voice chats you hosted", "/settings/voice", null],

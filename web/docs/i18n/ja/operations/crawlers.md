@@ -14,7 +14,7 @@ robots.txt とメタタグは、クローラーが従うことも従わないこ
 | サーバー | `ai_usage`（`allow` / `deny_training` / `deny`） | 同上 | `deny` |
 | サーバー | `indexable_default`（新しいアカウントの `indexable`） | 同上 | `false` |
 | サーバー | `security_contact`（脆弱性の報告先） | 同上 | 空（`security.txt` は返しません） |
-| 個人 | `indexable`（検索に表示する） | プロフィール設定の「検索エンジンと AI」、`PATCH /api/v1/accounts/update_credentials` | 登録時の `indexable_default` |
+| 個人 | `indexable`（検索に表示する） | 設定の「プロフィールとプライバシー」ページにある「アカウントの見つかり方」、`PATCH /api/v1/accounts/update_credentials` | 登録時の `indexable_default` |
 | 個人 | `ai_opt_out`（AI による学習と利用を拒否する） | 同上 | `false` |
 
 - ページの意思表示は、サーバーの設定とページの持ち主の設定のうち、厳しいほうになります。個人がサーバーより多くを許可することはできません。

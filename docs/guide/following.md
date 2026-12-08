@@ -38,7 +38,7 @@ When you approve your followers, people who want to follow you send a request. T
 notifications opens them, and you "Approve" or "Decline" each one. Your followers and the accounts you follow are on the
 profile page, which shows how many there are.
 
-"Who can see your following and followers lists" under "Profile" in the settings decides who can open those two
+"Who can see your following and followers lists" under "Profile and privacy" in the settings decides who can open those two
 lists: "Anyone" (the default), "Followers" (people on this server whose follow you accepted), or "Only you". You
 always see both lists, and everyone still sees how many there are. Other servers get only the numbers unless you
 choose "Anyone". A list you cannot open says so in place of the accounts.
@@ -77,7 +77,7 @@ the latest first, and lets you "Unfollow" them.
 ## Featured hashtags
 
 A profile can feature up to ten hashtags, in the order its owner chose, each with how many of the owner's "Public" and
-"Quiet public" posts carry it and when the last one did. Choose yours in "Featured hashtags" under "Profile" in the
+"Quiet public" posts carry it and when the last one did. Choose yours in "Featured hashtags" under "Profile and privacy" in the
 settings: type a hashtag and press Enter to add it after the others, and press the × on one to remove it; each change is
 saved at once. A hashtag you have not used yet can be featured too. Other servers that show your profile get the same list.
 On a profile of another server, the counts are of the posts this server has received, so they may be lower than on
@@ -104,7 +104,7 @@ tag. A post with a content warning shows only the warning, and its text and medi
 shows its title and summary, with a link to the article. To follow only the articles of a profile, add `/articles.atom`
 to the profile's address instead (`https://example.com/@alice/articles.atom`); it follows the same rules.
 
-Whether your own posts are in feeds is "Offer an Atom feed of your public posts" under "Profile" in the settings. Until
+Whether your own posts are in feeds is "Offer an Atom feed of your public posts" under "Profile and privacy" in the settings. Until
 you change it, it follows "Include your profile and public posts in search": your posts are in feeds while that is
 on. Once you change it, changing the search setting leaves it as it is. When it is off, your profile has no feed
 and your posts are in no hashtag's feed. A feed reader may take a minute or two to see a change. Accounts that a

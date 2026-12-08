@@ -10,7 +10,7 @@ Der Server schlägt dir auch Personen dieses Servers zum Folgen vor, unter „F�
 
 Auf dem Profil eines Kontos auf einem anderen Server zeigt die Seite nur die Beiträge, die dieser Server erhalten hat, und verlinkt auf das Originalprofil („Auf … ansehen“).
 
-<!-- source: following 4910790105e4 -->
+<!-- source: following c70ce7615f5d -->
 ## Folgen
 
 Ein Profil hat die Schaltfläche „Folgen“. Je nach Konto steht dort etwas anderes:
@@ -30,7 +30,7 @@ Nachdem du einem Konto folgst, benachrichtigt dich die Glocke „Bei neuen Beitr
 
 Wenn du deine Follower genehmigst, senden Personen, die dir folgen möchten, eine Anfrage. Die Zeile „N Folgeanfragen“ über deinen Benachrichtigungen öffnet sie, und du „Genehmigen“ oder „Ablehnen“ jede einzelne. Deine Follower und die Konten, denen du folgst, stehen auf der Profilseite, die zeigt, wie viele es sind.
 
-„Wer deine Listen „Folge ich“ und „Follower“ sehen kann“ unter „Profil“ in den Einstellungen legt fest, wer diese beiden Listen öffnen kann: „Alle“ (der Standard), „Follower“ (Personen auf diesem Server, deren Folgen du angenommen hast) oder „Nur du“. Du siehst immer beide Listen, und alle sehen weiterhin, wie viele es sind. Andere Server erhalten nur die Zahlen, es sei denn, du wählst „Alle“. Eine Liste, die du nicht öffnen kannst, sagt das anstelle der Konten.
+„Wer deine Listen „Folge ich“ und „Follower“ sehen kann“ unter „Profil und Privatsphäre“ in den Einstellungen legt fest, wer diese beiden Listen öffnen kann: „Alle“ (der Standard), „Follower“ (Personen auf diesem Server, deren Folgen du angenommen hast) oder „Nur du“. Du siehst immer beide Listen, und alle sehen weiterhin, wie viele es sind. Andere Server erhalten nur die Zahlen, es sei denn, du wählst „Alle“. Eine Liste, die du nicht öffnen kannst, sagt das anstelle der Konten.
 
 <!-- source: timelines ecf964fa1eb9 -->
 ## Timelines
@@ -57,10 +57,10 @@ Antworten kommen auch; Boosts nicht, ebenso wenig Beiträge von Personen, die du
 
 Du kannst bis zu 100 Hashtags folgen. „Gefolgte Hashtags“ unter „Blockierungen, Stummschaltungen und Hashtags“ in den Einstellungen listet sie auf, die neuesten zuerst, und lässt dich ihnen mit „Entfolgen“ nicht mehr folgen.
 
-<!-- source: featured-hashtags c6448d8e219e -->
+<!-- source: featured-hashtags 58367989375c -->
 ## Vorgestellte Hashtags
 
-Ein Profil kann bis zu zehn Hashtags vorstellen, in der Reihenfolge, die ihr Inhaber gewählt hat, jeweils mit der Zahl der „Öffentlich“- und „Still öffentlich“-Beiträge des Inhabers, die ihn tragen, und mit dem Zeitpunkt des letzten. Deine wählst du unter „Vorgestellte Hashtags“ unter „Profil“ in den Einstellungen: Tippe einen Hashtag und drücke die Eingabetaste, um ihn nach den anderen hinzuzufügen, und drücke bei einem das ×, um ihn zu entfernen; jede Änderung wird sofort gespeichert. Auch ein Hashtag, den du noch nicht benutzt hast, kann vorgestellt werden. Andere Server, die dein Profil anzeigen, erhalten dieselbe Liste.
+Ein Profil kann bis zu zehn Hashtags vorstellen, in der Reihenfolge, die ihr Inhaber gewählt hat, jeweils mit der Zahl der „Öffentlich“- und „Still öffentlich“-Beiträge des Inhabers, die ihn tragen, und mit dem Zeitpunkt des letzten. Deine wählst du unter „Vorgestellte Hashtags“ unter „Profil und Privatsphäre“ in den Einstellungen: Tippe einen Hashtag und drücke die Eingabetaste, um ihn nach den anderen hinzuzufügen, und drücke bei einem das ×, um ihn zu entfernen; jede Änderung wird sofort gespeichert. Auch ein Hashtag, den du noch nicht benutzt hast, kann vorgestellt werden. Andere Server, die dein Profil anzeigen, erhalten dieselbe Liste.
 Auf dem Profil eines anderen Servers beziehen sich die Zahlen auf die Beiträge, die dieser Server erhalten hat; sie können also niedriger sein als auf jenem Server.
 
 Ein vorgestellter Hashtag öffnet die Beiträge dieser Person mit dem Hashtag, die neuesten zuerst, die du auf ihrem Profil sehen darfst („Beiträge von Alice mit #cats“); Boosts werden nicht aufgelistet. „Alle Beiträge mit #cats“ öffnet die Seite des Hashtags mit den Beiträgen aller.
@@ -70,12 +70,12 @@ Ein vorgestellter Hashtag öffnet die Beiträge dieser Person mit dem Hashtag, d
 
 Auf dem Profil einer anderen Person hält „Notiz hinzufügen, die nur du sehen kannst“ eine Notiz zu diesem Konto fest, bis zu 2.000 Zeichen: wie ihr euch kennengelernt habt, was die Person mag. Das Konto erfährt nichts davon, und die Notiz verlässt diesen Server nicht. Drücke auf die Notiz, um sie zu bearbeiten; leer gespeichert, wird sie entfernt. Das Archiv von „Exportieren“ unter „Konto und Daten“ in den Einstellungen enthält deine Notizen, und eine Notiz verschwindet, wenn du oder das andere Konto gelöscht wird.
 
-<!-- source: following-in-a-feed-reader 50caaa7dbc56 -->
+<!-- source: following-in-a-feed-reader f92cf9f5917c -->
 ## Im Feed-Reader folgen
 
 Menschen ohne Konto im Fediverse können einem Profil oder einem Hashtag in einem Feed-Reader folgen: Füge die Adresse des Profils gefolgt von `.atom` hinzu (zum Beispiel `https://example.com/@alice.atom`) oder die der Hashtag-Seite (`https://example.com/tags/cats.atom`). Die meisten Feed-Reader finden den Feed auch anhand der eigenen Adresse der Seite. Ein Feed enthält die 20 neuesten öffentlichen Beiträge der Konten dieses Servers, ohne Antworten oder Boosts; der Feed eines Hashtags enthält die mit diesem Hashtag. Ein Beitrag mit Inhaltswarnung zeigt nur die Warnung, und sein Text und seine Medien bleiben auf der Seite des Beitrags. Ein Artikel zeigt seinen Titel und seine Zusammenfassung mit einem Link zum Artikel. Um nur den Artikeln eines Profils zu folgen, füge stattdessen `/articles.atom` an die Adresse des Profils an (`https://example.com/@alice/articles.atom`); es gelten dieselben Regeln.
 
-Ob deine eigenen Beiträge in Feeds stehen, bestimmt „Einen Atom-Feed deiner öffentlichen Beiträge anbieten“ unter „Profil“ in den Einstellungen. Solange du es nicht änderst, folgt es „Dein Profil und deine öffentlichen Beiträge in die Suche aufnehmen“: Deine Beiträge stehen in Feeds, solange das eingeschaltet ist. Hast du es einmal geändert, lässt eine Änderung der Sucheinstellung es unverändert. Ist es ausgeschaltet, hat dein Profil keinen Feed, und deine Beiträge stehen in keinem Hashtag-Feed. Ein Feed-Reader braucht ein bis zwei Minuten, um eine Änderung zu bemerken. Konten, die ein Moderator eingeschränkt oder gesperrt hat, und Konten, die umgezogen sind, haben keinen Feed.
+Ob deine eigenen Beiträge in Feeds stehen, bestimmt „Einen Atom-Feed deiner öffentlichen Beiträge anbieten“ unter „Profil und Privatsphäre“ in den Einstellungen. Solange du es nicht änderst, folgt es „Dein Profil und deine öffentlichen Beiträge in die Suche aufnehmen“: Deine Beiträge stehen in Feeds, solange das eingeschaltet ist. Hast du es einmal geändert, lässt eine Änderung der Sucheinstellung es unverändert. Ist es ausgeschaltet, hat dein Profil keinen Feed, und deine Beiträge stehen in keinem Hashtag-Feed. Ein Feed-Reader braucht ein bis zwei Minuten, um eine Änderung zu bemerken. Konten, die ein Moderator eingeschränkt oder gesperrt hat, und Konten, die umgezogen sind, haben keinen Feed.
 
 <!-- source: lists 13e17a3ab8e9 -->
 ## Listen

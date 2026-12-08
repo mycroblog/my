@@ -1,12 +1,12 @@
-<!-- source: your-profile f7801f2fa92a -->
+<!-- source: your-profile 3fda282279c9 -->
 # Tu perfil
 
-Tu perfil es la página de tu cuenta que ve todo el mundo, también las personas que no han iniciado sesión. «Perfil» en la configuración lo muestra en pequeño, con lo que eliges sobre él: su aspecto, quién puede seguirte y cómo se encuentra tu cuenta.
+Tu perfil es la página de tu cuenta que ve todo el mundo, también las personas que no han iniciado sesión. «Perfil y privacidad» en la configuración lo muestra en pequeño, con lo que eliges sobre él: su aspecto, quién puede seguirte y cómo se encuentra tu cuenta.
 
-<!-- source: editing-your-profile 5e8bed3224df -->
+<!-- source: editing-your-profile 22fcbeb5ddef -->
 ## Editar tu perfil
 
-«Editar perfil», en tu propio perfil o en «Perfil» de la configuración, abre el formulario. «Guardar» guarda todo a la vez, y los otros servidores que conocen tu cuenta reciben el cambio. Si sales con cambios sin guardar, el formulario pregunta «¿Salir sin guardar?».
+«Editar perfil», en tu propio perfil o en «Perfil y privacidad» de la configuración, abre el formulario. «Guardar» guarda todo a la vez, y los otros servidores que conocen tu cuenta reciben el cambio. Si sales con cambios sin guardar, el formulario pregunta «¿Salir sin guardar?».
 
 - **«Imágenes»**: la «Imagen de cabecera», una franja ancha tres veces más ancha que alta, y el «Avatar», que se muestra en un círculo. «Elegir una imagen» elige una de tu dispositivo, que se muestra al instante tal como se verá; «Reemplazar» y «Quitar» la cambian. La imagen se sube cuando guardas. El avatar se recorta a un cuadrado.
 - **«Nombre y biografía»**: el «Nombre visible», hasta 30 caracteres en una sola línea, y la «Biografía», hasta 500 caracteres. Los enlaces, las menciones y las etiquetas de la biografía se convierten en enlaces, como en una publicación.
@@ -26,20 +26,20 @@ Sus publicaciones están en cuatro pestañas: «Publicaciones», «Publicaciones
 
 Para fijar una de tus publicaciones en tu perfil, elige «Fijar en el perfil» en «Más» de esa publicación; «Dejar de fijar en el perfil» en el mismo lugar lo deshace. Puedes fijar hasta cinco publicaciones: para fijar otra, primero deja de fijar una. Las publicaciones «Directo» no se pueden fijar.
 
-<!-- source: featuring-hashtags 750351ea2ccd -->
+<!-- source: featuring-hashtags 1b48d37a2ca8 -->
 ## Destacar etiquetas
 
-«Etiquetas destacadas», en «Perfil» de la configuración, pone hasta diez etiquetas en tu perfil, cada una con cuántas de tus publicaciones la llevan: consulta [Etiquetas destacadas](following.md#featured-hashtags).
+«Etiquetas destacadas», en «Perfil y privacidad» de la configuración, pone hasta diez etiquetas en tu perfil, cada una con cuántas de tus publicaciones la llevan: consulta [Etiquetas destacadas](following.md#featured-hashtags).
 
-<!-- source: marking-the-account-as-a-bot 252849faf86c -->
+<!-- source: marking-the-account-as-a-bot 8165160ac01f -->
 ## Marcar la cuenta como bot
 
-Activa «Marcar esta cuenta como bot», en «Tu perfil» dentro de la configuración de «Perfil», para una cuenta desde la que publica un programa. «Bot» aparece entonces junto a su nombre.
+Activa «Marcar esta cuenta como bot», en «Tu perfil» dentro de la configuración de «Perfil y privacidad», para una cuenta desde la que publica un programa. «Bot» aparece entonces junto a su nombre.
 
-<!-- source: showing-your-badges 5cf6ea2ec2b5 -->
+<!-- source: showing-your-badges 730aa3da93a3 -->
 ## Mostrar tus insignias
 
-Los moderadores de un servidor pueden dar insignias a una cuenta. «Insignias», en «Perfil» de la configuración, enumera las tuyas, cuando tienes alguna, con un interruptor cada una («Mostrar ...»): una insignia aparece junto a tu identificador en tu perfil mientras está activada.
+Los moderadores de un servidor pueden dar insignias a una cuenta. «Insignias», en «Perfil y privacidad» de la configuración, enumera las tuyas, cuando tienes alguna, con un interruptor cada una («Mostrar ...»): una insignia aparece junto a tu identificador en tu perfil mientras está activada.
 
 <!-- source: approving-who-follows-you bb06b340dc1e -->
 ## Aprobar quién te sigue

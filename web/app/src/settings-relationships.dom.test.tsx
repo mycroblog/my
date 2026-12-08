@@ -48,7 +48,7 @@ const beside = () =>
 
 /** The rows of the menu beside a screen of Blocks, mutes, and hashtags at `at`: that entry is the one the reader is at. */
 const besideRelationships = (at: string) => [
-  ["Profile", "/settings/profile", null],
+  ["Profile and privacy", "/settings/profile", null],
   ["Display and posting", "/settings/display", null],
   ["Notifications", "/settings/notifications", null],
   ["Voice chats you hosted", "/settings/voice", null],

@@ -56,12 +56,12 @@
 
 选择设置的最后一行“退出登录…”，并用“退出登录”确认。这会让当前浏览器退出登录；你的其他浏览器和应用仍保持登录。要让其他浏览器退出登录，请参阅[让其他浏览器退出登录](security.md#signing-out-other-browsers)。
 
-<!-- source: settings e3115ec89e31 -->
+<!-- source: settings 513bfe424c10 -->
 ## 设置
 
 导航中的“设置”会打开设置，分为四组。有些条目只在适用时才显示。
 
-- “常规”：“个人资料”（[你的个人资料](profile.md)）；“显示和发帖”（[应用及其外观](app-and-display.md)）；“通知”（[通知](notifications.md)）；“你主持的语音聊天”（[语音聊天](voice-chat.md#hosting)）；“活动提醒”（[活动](events.md#organizing-an-event)）；“自定义表情”（[申请自定义表情](custom-emoji.md)）；以及“支持者计划和打赏”（[支持你的服务器](supporters.md)）。
+- “常规”：“个人资料和隐私”（[你的个人资料](profile.md)）；“显示和发帖”（[应用及其外观](app-and-display.md)）；“通知”（[通知](notifications.md)）；“你主持的语音聊天”（[语音聊天](voice-chat.md#hosting)）；“活动提醒”（[活动](events.md#organizing-an-event)）；“自定义表情”（[申请自定义表情](custom-emoji.md)）；以及“支持者计划和打赏”（[支持你的服务器](supporters.md)）。
 - “人员和筛选”：“屏蔽、静音和话题标签”，列出你屏蔽和静音的账号、你静音的服务器以及你关注的话题标签，每一项都带有撤销它的按钮（[屏蔽和静音](safety.md)）；以及“关键词筛选”（[关键词筛选](keyword-filters.md)）。
 - “登录和访问”：“安全”（[保障账号安全](security.md)）；“应用”和“邀请”（[应用、邀请和你的数据](apps-and-data.md)）。
 - “账号”：“账号和数据”，其中有“账号状态”（[审核员对你的账号采取措施时](reporting.md#when-a-moderator-acts-on-your-account)）、你的数据和帖子，以及迁移、停用或删除账号（[迁移账号](moving-your-account.md)）。

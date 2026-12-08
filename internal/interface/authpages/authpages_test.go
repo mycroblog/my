@@ -409,3 +409,24 @@ func TestReturnToStaysOnSite(t *testing.T) {
 		delete(b.cookies, authpages.CookieSession)
 	}
 }
+
+func TestRefusedSignInKeepsReturnTo(t *testing.T) {
+	b := newBrowser(t, newServer(t, newFakeIdentity()))
+	const returnTo = "/oauth/authorize?x=1"
+	page := b.do(http.MethodGet, authpages.PathSignIn+"?return_to="+url.QueryEscape(returnTo), nil, nil)
+	for range 2 {
+		page = b.do(http.MethodPost, authpages.PathSignIn, b.form(page,
+			"email", "alice@example.com", "password", "wrong", "return_to", text(screenData(t, page), "returnTo")), nil)
+		if page.Code != http.StatusUnprocessableEntity {
+			t.Fatalf("POST sign_in with a wrong password = %d, want 422", page.Code)
+		}
+		if got := text(screenData(t, page), "returnTo"); got != returnTo {
+			t.Fatalf("the refused form drops return_to: returnTo = %q, want %q", got, returnTo)
+		}
+	}
+	w := b.do(http.MethodPost, authpages.PathSignIn, b.form(page,
+		"email", "alice@example.com", "password", "correct horse", "return_to", text(screenData(t, page), "returnTo")), nil)
+	if w.Code != http.StatusSeeOther || w.Header().Get("Location") != returnTo {
+		t.Fatalf("POST sign_in after refusals = %d → %q, want 303 to %s", w.Code, w.Header().Get("Location"), returnTo)
+	}
+}

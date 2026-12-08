@@ -48,7 +48,7 @@ const beside = () =>
 
 /** The rows of the menu beside a screen of Profile at `at`: Profile is the entry the reader is at. */
 const besideProfile = (at: string) => [
-  ["Profile", entry, "page"],
+  ["Profile and privacy", entry, "page"],
   ["Display and posting", "/settings/display", null],
   ["Notifications", "/settings/notifications", null],
   ["Voice chats you hosted", "/settings/voice", null],
@@ -123,8 +123,8 @@ describe("the entry", () => {
 
     await entryRead();
     expect(app.path()).toBe(entry);
-    expect(heading()).toBe("Profile");
-    expect(app.title()).toContain("Profile");
+    expect(heading()).toBe("Profile and privacy");
+    expect(app.title()).toContain("Profile and privacy");
     await withInvites();
     expect(beside().flatMap(rows)).toEqual(besideProfile(entry));
   });
@@ -143,11 +143,11 @@ describe("the entry", () => {
     // The form is a screen of the same entry: the menu beside it still marks Profile.
     expect(beside().flatMap(rows)).toEqual(besideProfile(form));
 
-    await app.user.click(main().getByRole("button", { name: "Profile" }));
+    await app.user.click(main().getByRole("button", { name: "Profile and privacy" }));
 
     await entryRead();
     expect(app.path()).toBe(entry);
-    expect(heading()).toBe("Profile");
+    expect(heading()).toBe("Profile and privacy");
     expect(confirmations()).toEqual([]);
   });
 
@@ -221,7 +221,7 @@ describe("a change saved in the form", () => {
     await save(app);
 
     // The entry, by the form's way back: nothing is unsaved, so nothing asks.
-    await app.user.click(main().getByRole("button", { name: "Profile" }));
+    await app.user.click(main().getByRole("button", { name: "Profile and privacy" }));
     await entryRead();
     expect(main().getAllByRole("group", { name: "Yuki Snow" })).toHaveLength(1);
     expect(confirmations()).toEqual([]);
@@ -264,7 +264,7 @@ describe("leaving the form with unsaved changes", () => {
   const ways = [
     {
       way: "the form's way back",
-      leave: (app: TestApp) => app.user.click(main().getByRole("button", { name: "Profile" })),
+      leave: (app: TestApp) => app.user.click(main().getByRole("button", { name: "Profile and privacy" })),
       to: entry,
     },
     {
@@ -322,7 +322,7 @@ describe("leaving the form with unsaved changes", () => {
 
   test("what was written and left is gone: the form opened again holds the account's name", async () => {
     const app = await unsaved();
-    await app.user.click(main().getByRole("button", { name: "Profile" }));
+    await app.user.click(main().getByRole("button", { name: "Profile and privacy" }));
     await app.user.click(within(await asked()).getByRole("button", { name: "Leave" }));
     await settledAt(app, entry);
     await entryRead();
@@ -336,7 +336,7 @@ describe("leaving the form with unsaved changes", () => {
     const app = await renderApp(form);
     await formRead();
 
-    await app.user.click(main().getByRole("button", { name: "Profile" }));
+    await app.user.click(main().getByRole("button", { name: "Profile and privacy" }));
 
     await entryRead();
     expect(app.path()).toBe(entry);
@@ -347,7 +347,7 @@ describe("leaving the form with unsaved changes", () => {
     const app = await unsaved();
     await save(app);
 
-    await app.user.click(main().getByRole("button", { name: "Profile" }));
+    await app.user.click(main().getByRole("button", { name: "Profile and privacy" }));
 
     await entryRead();
     expect(app.path()).toBe(entry);
@@ -507,7 +507,7 @@ describe("a choice of the entry whose save fails after the reader left the scree
     });
     if (toast === undefined) throw new Error("test: no toast");
     expect(others).toHaveLength(0);
-    expect(toast.textContent.startsWith("“Profile” could not be saved.")).toBe(true);
+    expect(toast.textContent.startsWith("“Profile and privacy” could not be saved.")).toBe(true);
     expect(app.path()).toBe("/lists");
 
     await app.user.click(within(toast).getByRole("button", { name: "Open settings" }));

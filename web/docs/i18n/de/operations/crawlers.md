@@ -5,7 +5,7 @@ Was der Server Suchmaschinen und KI-Crawlern mitteilt, welche Einstellungen das 
 
 robots.txt und Meta-Tags sind Aussagen, die Crawler beachten können oder nicht; sie sind keine technische Sperre. Wenn du sperren musst, nutze eine WAF oder Rate Limiting.
 
-<!-- source: settings 470e02c5f395 -->
+<!-- source: settings c96ac8b51a90 -->
 ## Einstellungen
 
 | Bereich | Einstellung | Wo du sie änderst | Wenn nicht gesetzt |
@@ -14,7 +14,7 @@ robots.txt und Meta-Tags sind Aussagen, die Crawler beachten können oder nicht;
 | Server | `ai_usage` (`allow` / `deny_training` / `deny`) | Gleich | `deny` |
 | Server | `indexable_default` (das `indexable` neuer Konten) | Gleich | `false` |
 | Server | `security_contact` (wohin Sicherheitslücken gemeldet werden) | Gleich | Leer (es wird kein `security.txt` ausgeliefert) |
-| Person | `indexable` (in der Suche erscheinen) | „Suchmaschinen und KI“ in den Profileinstellungen, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` bei der Registrierung |
+| Person | `indexable` (in der Suche erscheinen) | „Wie dein Konto gefunden wird“ auf der Seite „Profil und Privatsphäre“ der Einstellungen, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` bei der Registrierung |
 | Person | `ai_opt_out` (KI-Training und -Nutzung ablehnen) | Gleich | `false` |
 
 - Die Aussage einer Seite ist die strengere aus der Einstellung des Servers und der Einstellung des Seiteninhabers. Eine Person kann nicht mehr erlauben als der Server.

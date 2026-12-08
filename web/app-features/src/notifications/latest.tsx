@@ -1,13 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The reader's latest notifications, compact, for the column beside the main one (ADR-0086 §18): the newest few of
-// the same list the notifications' screen reads (its cache shared), each its kind's glyph and sentence, a link to where
-// it leads, when it came, and its unread mark against the read marker; following one reads it. While they load, when
-// there are none, and when they failed (with a try again), one line in a caption's size says so. It never asks for Web
-// Push.
+// The reader's latest notifications, compact, for the column beside the main one (ADR-0086 §18): the newest few of the
+// same list the notifications' screen reads (its cache shared), each its kind's glyph and sentence, a link to where it
+// leads, when it came, and its unread mark against the read marker, or, for an announcement, while it is unread;
+// following one reads it. While they load, when there are none, and when they failed (with a try again), one line in a
+// caption's size says so. It never asks for Web Push.
 
 import { notificationPath } from "@my/app-components";
-import { useNotificationReads, useNotifications } from "@my/app-data";
+import { useAnnouncementUnread, useNotificationReads, useNotifications } from "@my/app-data";
 import { RelativeTime, SectionLine, SectionList, SectionNote, TextButton, useLocale } from "@my/design-system";
 import { stringsIn } from "../locale";
 import { catalog } from "../messages.gen";
@@ -20,6 +20,7 @@ export function LatestNotifications({ instance, count = 5 }: { instance: string;
   const { t } = stringsIn(useLocale().locale);
   const { items, status, refetch } = useNotifications("all");
   const reads = useNotificationReads();
+  const announcementUnread = useAnnouncementUnread();
   if (status === "pending") return <SectionNote>{t("notifications.loading")}</SectionNote>;
   if (status === "error")
     return (
@@ -31,7 +32,7 @@ export function LatestNotifications({ instance, count = 5 }: { instance: string;
   return (
     <SectionList>
       {items.slice(0, count).map((n) => {
-        const unread = reads.unread(n.id);
+        const unread = announcementUnread(n) ?? reads.unread(n.id);
         return (
           <SectionLine
             key={n.id}

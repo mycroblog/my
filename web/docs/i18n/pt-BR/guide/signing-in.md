@@ -68,12 +68,12 @@ Escolha “Sair…”, a última linha das configurações, e confirme com “Sa
 navegadores e apps continuam conectados. Para sair dos seus outros navegadores, veja
 [Saindo de outros navegadores](security.md#signing-out-other-browsers).
 
-<!-- source: settings e3115ec89e31 -->
+<!-- source: settings 513bfe424c10 -->
 ## Configurações
 
 “Configurações” na navegação abre as configurações, em quatro grupos. Algumas entradas aparecem apenas onde se aplicam.
 
-- “Geral”: “Perfil” ([Seu perfil](profile.md)); “Exibição e publicação” ([O app e sua aparência](app-and-display.md));
+- “Geral”: “Perfil e privacidade” ([Seu perfil](profile.md)); “Exibição e publicação” ([O app e sua aparência](app-and-display.md));
   “Notificações” ([Notificações](notifications.md)); “Chats de voz que você criou” (
   [Chat de voz](voice-chat.md#hosting)); “Lembretes de eventos” ([Eventos](events.md#organizing-an-event)); “Emojis personalizados”
   ([Pedindo emojis personalizados](custom-emoji.md)); e “Planos de apoio e gorjetas” (

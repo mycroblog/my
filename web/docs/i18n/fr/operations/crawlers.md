@@ -5,7 +5,7 @@ Ce que le serveur indique aux moteurs de recherche et aux robots d’IA, les par
 
 Le fichier robots.txt et les balises meta sont des déclarations que les robots peuvent respecter ou non ; ce ne sont pas un blocage technique. Si vous devez bloquer, utilisez un WAF ou une limitation de débit.
 
-<!-- source: settings 470e02c5f395 -->
+<!-- source: settings c96ac8b51a90 -->
 ## Paramètres
 
 | Portée | Paramètre | Où le modifier | Si non défini |
@@ -14,7 +14,7 @@ Le fichier robots.txt et les balises meta sont des déclarations que les robots 
 | Serveur | `ai_usage` (`allow` / `deny_training` / `deny`) | Idem | `deny` |
 | Serveur | `indexable_default` (le `indexable` des nouveaux comptes) | Idem | `false` |
 | Serveur | `security_contact` (où signaler les vulnérabilités) | Idem | Vide (aucun `security.txt` n’est servi) |
-| Personne | `indexable` (apparaître dans la recherche) | « Moteurs de recherche et IA » dans les paramètres du profil, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` à l’inscription |
+| Personne | `indexable` (apparaître dans la recherche) | « Comment votre compte est trouvé » sur la page « Profil et confidentialité » des paramètres, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` à l’inscription |
 | Personne | `ai_opt_out` (refuser l’entraînement et l’utilisation par l’IA) | Idem | `false` |
 
 - La déclaration d’une page est la plus stricte entre le paramètre du serveur et celui du propriétaire de la page. Une personne ne peut pas autoriser plus que le serveur.

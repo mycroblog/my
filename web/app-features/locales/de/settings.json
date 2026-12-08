@@ -24,8 +24,8 @@
     "description": "A group heading of the settings menu, over the entry Account and data."
   },
   "settings.entry.profile": {
-    "defaultMessage": "Profil",
-    "description": "An entry of the settings menu, and the title of its page, where the reader edits their profile."
+    "defaultMessage": "Profil und Privatsphäre",
+    "description": "An entry of the settings menu, the title of its page, and the back button of its Edit profile form. The page shows the reader's profile small with the button Edit profile, their badges, who may follow them and see their lists, and how their account is found (search, AI, the Atom feed). Named apart from the navigation's Profile (app.profile), which opens the profile itself."
   },
   "settings.entry.display": {
     "defaultMessage": "Anzeige und Beiträge",

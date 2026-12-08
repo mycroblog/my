@@ -12,7 +12,7 @@
 // remote), and the featured hashtags. A moved account (ADR-0089 §4) says where it moved, its main action leading
 // there, with neither follow nor "Follows you"; an account that is not there (§15) shows back and a line, whatever
 // the reason. A failed action is told at the bottom of the page (usePostNotice). Under
-// it, the tabs of its posts (posts, posts and replies, media, articles), the pinned posts first under the first two. A blocked
+// it, the tabs of its posts (posts, posts and replies, media, articles), the pinned posts first under the first two, and only there. A blocked
 // account shows its head and no posts. A post's actions are answered as on every screen (post-actions.tsx). A visitor
 // reads it too, without what is the reader's own (the relationship, the note, the muted server, the rooms and the
 // events): Follow, the menu's Report and their posts' actions that need an account lead them to sign in, coming back.
@@ -760,7 +760,7 @@ function Head({
   );
 }
 
-/** A post of the list: the pinned ones first, keyed apart from the same post further down. */
+/** A post of the list: the pinned ones first, each shown once, at the top only. */
 type Item = { readonly status: Status; readonly pinned: boolean };
 
 function Posts({
@@ -784,9 +784,10 @@ function Posts({
   const votingOf = usePostVoting();
   const ownOf = usePostOwn();
   const picker = usePostPicker();
+  const pinnedIds = new Set(withPinned ? pinned.items.map((status) => status.id) : []);
   const items: Item[] = [
     ...(withPinned ? pinned.items.map((status) => ({ status, pinned: true })) : []),
-    ...posts.items.map((status) => ({ status, pinned: false })),
+    ...posts.items.filter((status) => !pinnedIds.has(status.id)).map((status) => ({ status, pinned: false })),
   ];
   return (
     <ListColumn
