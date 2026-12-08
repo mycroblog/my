@@ -16,6 +16,21 @@ import { MotionGlobalConfig } from "motion/react";
 // Neither simulation has an animation engine: Motion finishes every animation at once, so what leaves is gone.
 MotionGlobalConfig.skipAnimations = true;
 
+/** The most of a node's markup a failed expectation prints. */
+const shownMarkup = 2000;
+
+// A node a failed expectation prints is its markup. Without this, bun prints a node as an object, through every
+// property it reaches: the DOM's own state and React's fiber tree, the whole document behind it. That took tens of
+// seconds on a screen of the app, a time in which no timer runs, the test's timeout neither, so that a `waitFor`
+// whose first try failed on a node waited that long for its next.
+Object.defineProperty(Node.prototype, Symbol.for("nodejs.util.inspect.custom"), {
+  configurable: true,
+  value(this: Node): string {
+    const markup = this instanceof Element ? this.outerHTML : this.nodeName;
+    return markup.length > shownMarkup ? `${markup.slice(0, shownMarkup)}…` : markup;
+  },
+});
+
 // Each test starts from an empty document. React Aria's announcer lives on the body, outside what Testing Library
 // renders, and keeps what a test announced; its logs are emptied as its own clearAnnouncer does, the node left in place
 // for the next test's announcements.
