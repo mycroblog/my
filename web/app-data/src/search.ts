@@ -3,9 +3,10 @@
 // handle or a word of whose name starts with the words, and this server's accounts that contain them
 // (`GET /accounts/search`), each with the reader's relationship read in the same turn so that its follow shows at once;
 // the hashtags that start with them (`GET /tags/search`); a remote account named by `@user@host` or by its URL, looked up
-// and fetched from its server (`GET /accounts/lookup`, `resolve`); and the posts that contain every word, a page at a
-// time (`GET /statuses/search`), only while the server has a search engine (`Instance.full_text_search`). An answer is
-// fresh for a minute; a failure is not retried, and the screen says so with Try again.
+// and fetched from its server (`GET /accounts/lookup`, `resolve`), as an intent to follow looks it up too; and the
+// posts that contain every word, a page at a time (`GET /statuses/search`), only while the server has a search engine
+// (`Instance.full_text_search`). An answer is fresh for a minute; a failure is not retried, and the screen says so
+// with Try again.
 import { ProblemError, type components } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
 import type { Account } from "./accounts";
@@ -98,6 +99,18 @@ export function remoteAccountQuery(data: AppData, acct: string) {
     staleTime,
     retry: false,
   };
+}
+
+/**
+ * The account of `acct` (a handle or a URL, as `remoteOf` gives it), looked up as the search does and fetched from its
+ * server when this one does not know it yet, with the reader's relationship with it in the cache; undefined without an
+ * `acct` or while it is looked up. `failed` is true once it cannot be had: none at that address, a server that looks up
+ * no account of another (`restricted`), or a failure, which is not asked again by itself.
+ */
+export function useRemoteAccount(acct: string | undefined): { account: Account | undefined; failed: boolean } {
+  const query = useQuery({ ...remoteAccountQuery(useAppData(), acct ?? ""), enabled: acct !== undefined });
+  const account = query.data === null || query.data === "restricted" ? undefined : query.data;
+  return { account, failed: query.isError || query.data === null || query.data === "restricted" };
 }
 
 /** The posts that contain every word, newest first, a page at a time. */

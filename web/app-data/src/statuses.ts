@@ -21,7 +21,8 @@ type Pages<T> = { readonly pages: readonly { readonly items: readonly T[] }[] };
 /**
  * The statuses the data of a query holds, by the path of its operation: the timelines', an account's, the bookmarks',
  * the favourites' and an event's board's pages, the notifications' pages by the status each is about, the
- * conversations' pages and a conversation by its latest post, a status alone, and a thread; none for another query.
+ * conversations' pages and a conversation by its latest post, a status alone (by its ID, or looked up by its URL), and
+ * a thread; none for another query.
  */
 function* statusesIn(path: unknown, data: unknown): Generator<Status> {
   if (data === undefined || typeof path !== "string") return;
@@ -40,7 +41,7 @@ function* statusesIn(path: unknown, data: unknown): Generator<Status> {
     for (const page of (data as Pages<Conversation>).pages) for (const c of page.items) yield c.last_status;
   } else if (path === "/conversations/{id}") {
     yield (data as Conversation).last_status;
-  } else if (path === "/statuses/{id}") {
+  } else if (path === "/statuses/{id}" || path === "/statuses/lookup") {
     yield data as Status;
   } else if (path === "/statuses/{id}/context") {
     const context = data as StatusContext;

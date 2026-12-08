@@ -1048,3 +1048,26 @@ describe("what the reader writes", () => {
     expect(counts).toEqual([3, 0, 5]);
   });
 });
+
+describe("a status looked up by its address", () => {
+  test("found by its ActivityPub id or the page that serves it, as the reader reads it; any other address is a 404", async () => {
+    const fake = createFakeApi({ seed: small });
+    const read = await post(fake);
+    const lookup = (uri: string) => ask(fake, "GET", `/statuses/lookup?uri=${encodeURIComponent(uri)}`);
+    const [byUri, byUrl, elsewhere, tail] = [
+      (await lookup(read.uri)) as Answered<Status>,
+      (await lookup(read.url ?? "")) as Answered<Status>,
+      await lookup("https://far.example/notes/1"),
+      await lookup(`https://far.example/notes/${read.id}`),
+    ];
+    expect([byUri.status, byUri.body.id, byUrl.status, byUrl.body.id]).toEqual([200, read.id, 200, read.id]);
+    expect([elsewhere.status, tail.status]).toEqual([404, 404]);
+  });
+
+  test("a visitor may not look a status up", async () => {
+    const fake = createFakeApi({ seed: small, visitor: true });
+    const read = await post(fake);
+    const answer = await ask(fake, "GET", `/statuses/lookup?uri=${encodeURIComponent(read.uri)}`);
+    expect(answer.status).toBe(401);
+  });
+});

@@ -3,25 +3,26 @@
 // The root of every screen: the app's shell around the screen's route, with the links of the design system's parts
 // navigating through the router (but to the server's own pages, with a page load, and to the place of the navigation
 // already shown, which shows its newest), unless the server's maintenance or its closure takes the place of every
-// screen (ADR-0088 §2, §10). A visitor at / gets the landing page in place of the shell, and the article editor stands
-// without it, its menus in a sheet on a phone as the shell's; the welcome step of a signed-in reader is a page of its
-// own before the app, without the shell too. An address the app has no screen for shows its own heading inside the
-// shell.
+// screen (ADR-0088 §2, §10). A visitor at / gets the landing page in place of the shell, and the article editor and
+// the share and intents pages stand without it, their menus in a sheet on a phone as the shell's; the welcome step of
+// a signed-in reader is a page of its own before the app, without the shell too. An address the app has no screen for
+// shows its own heading inside the shell.
 
 import { useInstance, usePermissions, useServerState, useWritesInFlight } from "@my/app-data";
 import { useVoiceCall } from "@my/app-features";
-import { FeedNotice, MenuSheet, NavigationProvider, RestoringPosition, showNewest } from "@my/design-system";
+import { MenuSheet, NavigationProvider, RestoringPosition, showNewest } from "@my/design-system";
 import { watchKeyboardInset } from "@my/platform";
 import { createRootRouteWithContext, Outlet, useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { useStrings } from "../locale";
 import type { RouterContext } from "../router";
 import { isArticleEditor } from "../shell/article";
-import { ScreenHeading, useFocusOnNavigation } from "../shell/heading";
+import { useFocusOnNavigation } from "../shell/heading";
 import { Landing } from "../shell/landing";
 import { navigationPaths } from "../shell/places";
+import { NotFound } from "../shell/not-found";
 import { ClosedPage, MaintenancePage, pageServer } from "../shell/pages";
 import { useScreenScroll } from "../shell/scroll";
+import { isSharePage } from "../shell/share";
 import { Shell } from "../shell/shell";
 import { useThemePreviewSheet } from "../shell/theme-preview";
 import { useNarrowViewport } from "../shell/viewport";
@@ -118,15 +119,18 @@ function ServerPage({ signedIn, pathname, children }: { signedIn: boolean; pathn
  * one person's, whose operator's profile is its first page while it can be shown (ADR-0152 §7).
  */
 function Screens({ pathname, signedIn, serverName }: { pathname: string; signedIn: boolean; serverName: string }) {
+  // The query as the address wrote it, read again as it changes.
+  useRouterState({ select: (state) => state.location.searchStr });
+  const { query } = Route.useRouteContext();
   const operator = useInstance()?.single_user_account;
   const narrow = useNarrowViewport();
   const welcome = useShowsWelcome();
   if (!signedIn && pathname === "/" && operator === undefined) return <Landing serverName={serverName} />;
   // The welcome step of a signed-in reader is a page of its own; a visitor is asked to sign in, in the shell.
   if (signedIn && welcome) return <Outlet />;
-  // The article editor is a screen of its own, with no navigation around it; its menus and its schedule's form open as
-  // the shell's do, in a sheet on a phone.
-  if (isArticleEditor(pathname))
+  // The article editor, and the share and intents pages, are screens of their own, with no navigation around them;
+  // their menus and the composer's open as the shell's do, in a sheet on a phone.
+  if (isArticleEditor(pathname) || isSharePage(pathname, query()))
     return (
       <MenuSheet sheet={narrow}>
         <Outlet />
@@ -163,15 +167,5 @@ function Root() {
         </RestoringPosition>
       </ServerPage>
     </NavigationProvider>
-  );
-}
-
-function NotFound() {
-  const t = useStrings();
-  return (
-    <>
-      <ScreenHeading>{t("app.not_found")}</ScreenHeading>
-      <FeedNotice>{t("app.not_found")}</FeedNotice>
-    </>
   );
 }

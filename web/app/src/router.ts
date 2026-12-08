@@ -7,23 +7,26 @@
 import type { AppData } from "@my/app-data";
 import { routerTransitions } from "@my/design-system";
 import { settleSkippedTransitions, supportsViewTransitions } from "@my/platform";
-import { createMemoryHistory, createRouter } from "@tanstack/react-router";
+import { createBrowserHistory, createMemoryHistory, createRouter } from "@tanstack/react-router";
 import type { RuntimeConfig } from "./config";
 import type { ScreenScroll } from "./shell/scroll";
 import { routeTree } from "./routeTree.gen";
 import { navigationKind } from "./transitions";
 
 /**
- * What every route reads: the session's data (null without a session), the instance's configuration, and how the
- * app is left for a page that loads anew (`leave`: signing out).
+ * What every route reads: the session's data (null without a session), the instance's configuration, how the app is
+ * left for a page that loads anew (`leave`: signing out), and the query of the address as it was written (`query`,
+ * with its `?`), which the router's own search, parsed as JSON and written again, is not: it rounds an ID of 19
+ * digits and makes a number of `text=2026`.
  */
 export type RouterContext = {
   data: AppData | null;
   config: RuntimeConfig;
   leave: (href: string) => void;
+  query: () => string;
 };
 
-export type AppRouterOptions = Omit<RouterContext, "leave"> & {
+export type AppRouterOptions = Omit<RouterContext, "leave" | "query"> & {
   /**
    * The path to start at in a history of the router's own, apart from the page's address (a screen's story);
    * without it the router follows the browser's history.
@@ -46,10 +49,11 @@ export function createAppRouter({
 }: AppRouterOptions) {
   // A navigation that skips the previous one's transition leaves no unhandled rejection.
   settleSkippedTransitions();
+  const history = at === undefined ? createBrowserHistory() : createMemoryHistory({ initialEntries: [at] });
   return createRouter({
     routeTree,
-    context: { data, config, leave },
-    ...(at === undefined ? {} : { history: createMemoryHistory({ initialEntries: [at] }) }),
+    context: { data, config, leave, query: () => history.location.search },
+    history,
     // Every match is stale at once, so that a screen entered again runs its loader, which starts reading again what a
     // write marked stale (screen-load.ts). Not 0: a wall clock that steps back would make a match look fresh.
     defaultStaleTime: Number.NEGATIVE_INFINITY,

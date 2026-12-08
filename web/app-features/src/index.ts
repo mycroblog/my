@@ -99,10 +99,18 @@ export { NewMessageBox, type NewMessageBoxProps } from "./compose/new-message";
 export { ComposeLayer, type ComposeLayerProps, type ComposeSpecimen } from "./compose/layer";
 export {
   emptyDraft as emptyComposeDraft,
+  filledDraft as filledComposeDraft,
   type Draft as ComposeDraft,
+  type Fill as ComposeFill,
+  type Handed as ComposeHanded,
+  type Left as ComposeLeft,
   type Opening as ComposeOpening,
   type Target as ComposeTarget,
 } from "./compose/model";
+export { parseShare, sharedText, type Shared, type SharedTo } from "./compose/share";
+export { useSharedOpening } from "./compose/use-share";
+export { followOf, parseIntent, type Intent } from "./intent/intent";
+export { formatParts } from "./slots";
 export { LatestNotifications } from "./notifications/latest";
 export { loadNotifications, Notifications } from "./notifications/notifications";
 export { Held, HeldOf, loadHeld, loadHeldOf } from "./notifications/held";

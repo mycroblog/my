@@ -323,6 +323,8 @@ export type ComposerViewProps = {
   opened?: "schedule" | "drafts" | "delete" | "drop" | AudiencePanel | undefined;
   /** A specimen shows this as if its chunk could not be fetched: the whole view (the layer's), or its editors. */
   unloaded?: "composer" | "editor" | undefined;
+  /** A line its opener hands it, first over the text (ComposeLayer's `note`). */
+  note?: string | undefined;
 };
 
 export function ComposerView({
@@ -338,6 +340,7 @@ export function ComposerView({
   onDelete,
   opened,
   unloaded,
+  note,
 }: ComposerViewProps) {
   const { locale } = useLocale();
   const timeZone = useTimeZone();
@@ -666,6 +669,11 @@ export function ComposerView({
           </Button>
         }
       >
+        {note !== undefined && (
+          <CaptionLine icon="caution" alert>
+            {note}
+          </CaptionLine>
+        )}
         {editing && (
           <CaptionLine icon={visibilityIcon[draft.visibility]} lang={lang}>
             {t("compose.edit.fixed", { visibility: t(`compose.visibility.${draft.visibility}`) })}

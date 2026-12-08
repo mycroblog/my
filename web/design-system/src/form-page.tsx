@@ -31,7 +31,6 @@ const page = tv({
     root: [
       "box-border flex min-h-dvh justify-center bg-surface px-shell-edge pt-form-page-top pb-form-page-bottom font-sans",
       "text-body text-text [body:has(&)]:m-0 [html:has(&)]:bg-surface tablet:pt-form-page-top-wide",
-      "desktop:grid desktop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] desktop:p-0",
     ],
     // From `desktop`, the panel stays in view while the column scrolls.
     intro: [
@@ -53,8 +52,12 @@ const page = tv({
   },
   variants: {
     banner: { false: { intro: "desktop:items-center" }, true: { intro: "desktop:items-start" } },
-    // With no server to introduce, the column stands alone in the page's middle at every width.
-    alone: { true: { root: "desktop:flex desktop:px-shell-edge", column: "desktop:px-0" } },
+    // From `desktop`, the introduction's panel and the column side by side; with no server to introduce, the column
+    // stands alone in the page's middle at every width.
+    alone: {
+      false: { root: "desktop:grid desktop:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] desktop:p-0" },
+      true: { column: "desktop:px-0" },
+    },
   },
 });
 

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The composer over the screen, and how it is left (#3046's decisions, ADR-0156): the app opens it for a target (a new
-// post, a reply, a quote, an edit of the reader's post, a redraft) or for a draft of the reader's on the server, and
-// closes it when asked; this decides what leaving does.
+// post, a reply, a quote, an edit of the reader's post, a redraft), for a post handed from outside, or for a draft of
+// the reader's on the server, and closes it when asked; this decides what leaving does.
 //
 // - Post: the post goes into the home timeline at once (app-data), and the composer closes.
 // - Save (an edit): every copy of the post shows the edit (app-data), the composer closes, and a notice says so. An
@@ -17,6 +17,9 @@
 //   post is saved as a draft on the server, without a word, and kept here, so that opening the composer for the same
 //   target (New post, or Reply or Quote on the same post) brings it back. A post on an event's board is kept here
 //   alone: a draft of the server's would leave the board.
+// - A post handed from outside (the share page) opens with what it was handed, over a draft kept for its target, and
+//   its opener hears how it was left: posted, kept on the server, or closed unsent. Closed, or left by accident, it is
+//   kept on this page alone, without a word, and opening its target again without what it was handed brings it back.
 // - While a post or a save is in flight, none of these leaves it, nor do the drafts open; a composer the app closed
 //   then hears nothing of its answer.
 //
@@ -49,7 +52,7 @@ import { ChunkBoundary, retryingLazy } from "./chunk";
 import type { ComposerViewProps } from "./composer";
 import { DraftsView, useDraftWrites } from "./drafts";
 import { KeptDrafts } from "./kept";
-import { emptyDraft, fromServer, targetKey, written, type Draft, type Opening } from "./model";
+import { emptyDraft, filledDraft, fromServer, targetKey, written, type Draft, type Left, type Opening } from "./model";
 import { useComposer, type Phase } from "./use-composer";
 
 /** How long the notice of a discarded post offers Undo. */
@@ -146,6 +149,15 @@ async function load(id: string, writes: ComposeWrites, settings: ComposeSettings
 /** How the composer was left. */
 type Leaving = "posted" | "kept" | "close" | "dismiss" | "deleted";
 
+/** What a handed post's opener hears of each way of leaving. */
+const leftBy: Readonly<Record<Leaving, Left>> = {
+  posted: "posted",
+  kept: "kept",
+  close: "closed",
+  dismiss: "closed",
+  deleted: "closed",
+};
+
 function Open({
   initial,
   layer,
@@ -158,6 +170,7 @@ function Open({
   phase,
   opened,
   unloaded,
+  note,
 }: {
   initial: Draft;
   layer: boolean;
@@ -170,6 +183,7 @@ function Open({
   phase: Phase | undefined;
   opened: ComposerViewProps["opened"];
   unloaded: ComposerViewProps["unloaded"];
+  note: string | undefined;
 }) {
   const c = useComposer(
     initial,
@@ -194,6 +208,7 @@ function Open({
       pickerSheet={pickerSheet}
       opened={opened}
       unloaded={unloaded}
+      note={note}
       onClose={() => {
         onLeave("close", c.draft);
       }}
@@ -276,6 +291,11 @@ export type ComposeLayerProps = {
   specimen?: ComposeSpecimen | undefined;
   /** Opens the reader's draft of an article of `id` in the article editor, which the app places; the layer closes. */
   onOpenArticle?: ((id: string) => void) | undefined;
+  /**
+   * A line its opener hands it, over the text, while it is open: what the opener could not do of what it was asked
+   * (the share page's post to reply to or quote, not found).
+   */
+  note?: string | undefined;
 };
 
 /** A story's specimen of the composer: the phase it opens in, what is open in it, and what could not be loaded. */
@@ -303,6 +323,7 @@ export function ComposeLayer({
   initial,
   specimen = {},
   onOpenArticle,
+  note,
 }: ComposeLayerProps) {
   const { t } = stringsIn(useLocale().locale);
   const settings = useComposeSettings();
@@ -400,6 +421,7 @@ export function ComposeLayer({
 
   const leave = (how: Leaving, d: Draft) => {
     left.current = true;
+    const handed = target?.kind === "handed" ? target : undefined;
     const editing = d.target.kind === "edit";
     if (how === "posted" || how === "kept") {
       kept.settle(d, writes);
@@ -415,6 +437,10 @@ export function ComposeLayer({
       // post as it was.
       if (how === "dismiss") kept.set(targetKey(d.target), d);
       else kept.delete(targetKey(d.target));
+    } else if (handed !== undefined && d.stored !== true) {
+      // A handed post closed or left by accident is kept on this page alone, without a word, for its opener to open
+      // again (its target without a fill): never a server draft, nor a discard with Undo.
+      kept.set(targetKey(d.target), d);
     } else if (how === "dismiss") {
       if (written(d)) kept.keep(d, writes, settings);
     } else if (d.stored === true) {
@@ -425,6 +451,7 @@ export function ComposeLayer({
       if (written(d)) setDiscarded({ ...d, saved: undefined });
     }
     close();
+    handed?.onLeft?.(leftBy[how]);
   };
 
   /** Opens the reader's draft of `id` in the composer once it is read; the post being written, `back`, is left. */
@@ -449,7 +476,12 @@ export function ComposeLayer({
   const start =
     target &&
     target.kind !== "draft" &&
-    (initial ?? (key && kept.get(key)) ?? emptyDraft(target, settings, crypto.randomUUID()));
+    (initial ??
+      (target.kind === "handed" && target.fill !== undefined
+        ? filledDraft(target.target, target.fill, settings, crypto.randomUUID())
+        : undefined) ??
+      (key && kept.get(key)) ??
+      emptyDraft(target.kind === "handed" ? target.target : target, settings, crypto.randomUUID()));
   const composing =
     screen?.kind === "compose"
       ? screen
@@ -471,6 +503,7 @@ export function ComposeLayer({
             layer={!inline}
             phone={phone}
             pickerSheet={pickerSheet}
+            note={note}
             track={track}
             onLeave={leave}
             onDrafts={(d) => {

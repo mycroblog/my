@@ -24,6 +24,7 @@ reference is there too. The contributing and design documents below are read her
 - [Requesting custom emoji](guide/custom-emoji.md) (requests, the monthly limit, and your own emoji)
 - [Supporting your server](guide/supporters.md) (supporter plans, what they give, changing and cancelling, and tips)
 - [The server's costs and income](guide/open-books.md) (the funding meter, the totals, and why recent figures change)
+- [Share links for websites and apps](guide/share-links.md) (the share page's link, its parameters, and examples)
 
 ## Operation
 
