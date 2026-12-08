@@ -60,7 +60,7 @@ export function SignIn({ page }: { page: AuthPage }) {
   return (
     <AuthFrame page={page} title={title}>
       <FormHead title={title} />
-      <Form action={paths.signIn}>
+      <Form action={withReturnTo(paths.signIn, page.returnTo)}>
         <FormState page={page} />
         <TextField
           id="sign-in-email"
@@ -116,7 +116,7 @@ export function TwoFactor({ page }: { page: AuthPage }) {
       <FormHead title={title}>
         <FormText id="two-factor-prompt">{t("auth.two_factor.prompt")}</FormText>
       </FormHead>
-      <Form action={paths.twoFactor}>
+      <Form action={withReturnTo(paths.twoFactor, page.returnTo)}>
         <FormState page={page} />
         <TextField
           id="two-factor-code"
