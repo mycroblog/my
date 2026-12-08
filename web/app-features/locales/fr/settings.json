@@ -3635,6 +3635,18 @@
     "defaultMessage": "{audience, select, everyone {Tout le monde peut voir la liste, avec vous sous votre formule.} other {Les personnes connectées à ce serveur peuvent voir la liste, avec vous sous votre formule.}}",
     "description": "Under the switch of the reader's choice to be on the supporters list ({audience}: who may read the list)."
   },
+  "settings.supporter.badge": {
+    "defaultMessage": "Badge",
+    "description": "The heading of the Supporter screen's section of the badge the reader's plan comes with; the badge itself shows in it."
+  },
+  "settings.supporter.badge.label": {
+    "defaultMessage": "Afficher « {label} » sur mon profil",
+    "description": "The switch that shows the badge of the reader's plan on their profile, or hides it; the same choice as the switch of the badge in Profile. label is the name on the badge, written by the server's administrators (Gold supporter)."
+  },
+  "settings.supporter.badge.about": {
+    "defaultMessage": "Votre formule inclut ce badge. Tant qu’il est activé, il s’affiche à côté de votre identifiant sur votre profil.",
+    "description": "Under the switch of the badge of the reader's plan: where the badge shows."
+  },
   "settings.supporter.detail.price": {
     "defaultMessage": "{plan}, {interval, select, month {mensuel} other {annuel}} · {price} {interval, select, month {par mois} other {par an}}",
     "description": "Under the state of a subscription that renews: its plan, period and price ({price}: what it renews at)."

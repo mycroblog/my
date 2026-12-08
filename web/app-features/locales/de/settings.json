@@ -3635,6 +3635,18 @@
     "defaultMessage": "{audience, select, everyone {Alle können die Liste sehen, mit dir unter deinem Plan.} other {Auf diesem Server angemeldete Personen können die Liste sehen, mit dir unter deinem Plan.}}",
     "description": "Under the switch of the reader's choice to be on the supporters list ({audience}: who may read the list)."
   },
+  "settings.supporter.badge": {
+    "defaultMessage": "Abzeichen",
+    "description": "The heading of the Supporter screen's section of the badge the reader's plan comes with; the badge itself shows in it."
+  },
+  "settings.supporter.badge.label": {
+    "defaultMessage": "„{label}“ in meinem Profil anzeigen",
+    "description": "The switch that shows the badge of the reader's plan on their profile, or hides it; the same choice as the switch of the badge in Profile. label is the name on the badge, written by the server's administrators (Gold supporter)."
+  },
+  "settings.supporter.badge.about": {
+    "defaultMessage": "Dieses Abzeichen gehört zu deinem Plan. Solange es eingeschaltet ist, steht es in deinem Profil neben deinem Handle.",
+    "description": "Under the switch of the badge of the reader's plan: where the badge shows."
+  },
   "settings.supporter.detail.price": {
     "defaultMessage": "{plan}, {interval, select, month {monatlich} other {jährlich}} · {price} {interval, select, month {pro Monat} other {pro Jahr}}",
     "description": "Under the state of a subscription that renews: its plan, period and price ({price}: what it renews at)."
