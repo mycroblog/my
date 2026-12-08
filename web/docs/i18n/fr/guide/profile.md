@@ -1,12 +1,12 @@
-<!-- source: your-profile f7801f2fa92a -->
+<!-- source: your-profile 3fda282279c9 -->
 # Votre profil
 
-Votre profil est la page de votre compte que tout le monde voit, y compris les personnes qui ne sont pas connectées. « Profil » dans les paramètres le montre en petit, avec ce que vous choisissez à son sujet : son apparence, qui peut vous suivre, et comment votre compte est trouvé.
+Votre profil est la page de votre compte que tout le monde voit, y compris les personnes qui ne sont pas connectées. « Profil et confidentialité » dans les paramètres le montre en petit, avec ce que vous choisissez à son sujet : son apparence, qui peut vous suivre, et comment votre compte est trouvé.
 
-<!-- source: editing-your-profile 5e8bed3224df -->
+<!-- source: editing-your-profile 22fcbeb5ddef -->
 ## Modifier votre profil
 
-« Modifier le profil », sur votre propre profil ou sous « Profil » dans les paramètres, ouvre le formulaire. « Enregistrer » enregistre le tout d’un coup, et les autres serveurs qui connaissent votre compte reçoivent le changement. Si vous partez avec des modifications non enregistrées, le formulaire demande « Quitter sans enregistrer ? ».
+« Modifier le profil », sur votre propre profil ou sous « Profil et confidentialité » dans les paramètres, ouvre le formulaire. « Enregistrer » enregistre le tout d’un coup, et les autres serveurs qui connaissent votre compte reçoivent le changement. Si vous partez avec des modifications non enregistrées, le formulaire demande « Quitter sans enregistrer ? ».
 
 - **« Images »** : l’« Image d’en-tête », une bande large trois fois plus large que haute, et l’« Avatar », affiché dans un cercle. « Choisir une image » en prend une sur votre appareil, qui s’affiche aussitôt telle qu’elle apparaîtra ; « Remplacer » et « Retirer » la changent. L’image est téléversée lorsque vous enregistrez. L’avatar est recadré en carré.
 - **« Nom et bio »** : le « Nom affiché », jusqu’à 30 caractères sur une ligne, et la « Bio », jusqu’à 500 caractères. Les liens, les mentions et les hashtags de la bio deviennent des liens, comme dans une publication.
@@ -26,20 +26,20 @@ Ses publications sont sous quatre onglets : « Publications », « Publi
 
 Pour épingler une de vos publications à votre profil, choisissez « Épingler au profil » dans « Plus » de cette publication ; « Désépingler du profil » au même endroit retire l’épingle. Vous pouvez épingler jusqu’à cinq publications : pour en épingler une autre, désépinglez-en d’abord une. Les publications « Direct » ne peuvent pas être épinglées.
 
-<!-- source: featuring-hashtags 750351ea2ccd -->
+<!-- source: featuring-hashtags 1b48d37a2ca8 -->
 ## Mettre des hashtags en avant
 
-« Hashtags mis en avant », sous « Profil » dans les paramètres, place jusqu’à dix hashtags sur votre profil, chacun avec le nombre de vos publications qui le portent : voir [Hashtags mis en avant](following.md#featured-hashtags).
+« Hashtags mis en avant », sous « Profil et confidentialité » dans les paramètres, place jusqu’à dix hashtags sur votre profil, chacun avec le nombre de vos publications qui le portent : voir [Hashtags mis en avant](following.md#featured-hashtags).
 
-<!-- source: marking-the-account-as-a-bot 252849faf86c -->
+<!-- source: marking-the-account-as-a-bot 8165160ac01f -->
 ## Marquer le compte comme un bot
 
-Activez « Marquer ce compte comme un bot », sous « Votre profil » dans les paramètres « Profil », pour un compte depuis lequel un programme publie. « Bot » s’affiche alors à côté de son nom.
+Activez « Marquer ce compte comme un bot », sous « Votre profil » dans les paramètres « Profil et confidentialité », pour un compte depuis lequel un programme publie. « Bot » s’affiche alors à côté de son nom.
 
-<!-- source: showing-your-badges 5cf6ea2ec2b5 -->
+<!-- source: showing-your-badges 730aa3da93a3 -->
 ## Afficher vos badges
 
-Les modérateurs d’un serveur peuvent donner des badges à un compte. « Badges », sous « Profil » dans les paramètres, liste les vôtres, si vous en avez, avec un interrupteur chacun (« Afficher … ») : un badge s’affiche à côté de votre identifiant sur votre profil tant qu’il est activé.
+Les modérateurs d’un serveur peuvent donner des badges à un compte. « Badges », sous « Profil et confidentialité » dans les paramètres, liste les vôtres, si vous en avez, avec un interrupteur chacun (« Afficher … ») : un badge s’affiche à côté de votre identifiant sur votre profil tant qu’il est activé.
 
 <!-- source: approving-who-follows-you bb06b340dc1e -->
 ## Approuver qui vous suit

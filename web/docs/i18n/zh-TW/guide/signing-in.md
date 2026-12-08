@@ -56,12 +56,12 @@
 
 選擇設定最後一列的「登出…」，並用「登出」確認。這會讓這個瀏覽器登出；你的其他瀏覽器與應用程式仍保持登入。要登出你的其他瀏覽器，請參閱[登出其他瀏覽器](security.md#signing-out-other-browsers)。
 
-<!-- source: settings e3115ec89e31 -->
+<!-- source: settings 513bfe424c10 -->
 ## 設定
 
 導覽列中的「設定」會開啟設定，分成四個群組。有些項目只在適用時才會顯示。
 
-- 「一般」：「個人檔案」（[你的個人檔案](profile.md)）；「顯示與發文」（[應用程式與它的外觀](app-and-display.md)）；「通知」（[通知](notifications.md)）；「你主持過的語音聊天」（[語音聊天](voice-chat.md#hosting)）；「活動提醒」（[活動](events.md#organizing-an-event)）；「自訂表情符號」（[申請自訂表情符號](custom-emoji.md)）；以及「支持者方案與贊助」（[支持你的伺服器](supporters.md)）。
+- 「一般」：「個人檔案與隱私」（[你的個人檔案](profile.md)）；「顯示與發文」（[應用程式與它的外觀](app-and-display.md)）；「通知」（[通知](notifications.md)）；「你主持過的語音聊天」（[語音聊天](voice-chat.md#hosting)）；「活動提醒」（[活動](events.md#organizing-an-event)）；「自訂表情符號」（[申請自訂表情符號](custom-emoji.md)）；以及「支持者方案與贊助」（[支持你的伺服器](supporters.md)）。
 - 「人與篩選」：「封鎖、靜音與主題標籤」，列出你封鎖與靜音的帳號、你靜音的伺服器，以及你追蹤的主題標籤，每一項都有可以復原它的按鈕（[封鎖與靜音](safety.md)）；以及「關鍵字篩選」（[關鍵字篩選](keyword-filters.md)）。
 - 「登入與存取」：「安全性」（[保護你的帳號安全](security.md)）；「應用程式」和「邀請」（[應用程式、邀請與你的資料](apps-and-data.md)）。
 - 「帳號」：「帳號與資料」，其中有「帳號狀態」（[當版主對你的帳號採取處置時](reporting.md#when-a-moderator-acts-on-your-account)）、你的資料與貼文，以及移轉、停用或刪除帳號（[移轉你的帳號](moving-your-account.md)）。

@@ -39,7 +39,7 @@ A página de pagamento traz você de volta a “Planos de apoio e gorjetas” na
 Você apoia este servidor no plano …”, “Você saiu da página de pagamento. Nada foi cobrado.” ou “Seu pagamento está sendo confirmado.”
 até ele ser concluído. Uma assinatura que aguarda o primeiro pagamento não tem benefícios.
 
-<!-- source: what-a-plan-gives 1a15065a072c -->
+<!-- source: what-a-plan-gives 3bf118af3c23 -->
 ## O que um plano dá
 
 Um plano dá a você um papel do servidor, e o papel dá as permissões dele enquanto você pagar. As permissões que um plano
@@ -53,7 +53,7 @@ pode dar são:
   façam isso.
 
 O papel do plano também pode ter um selo. Os selos ficam ocultos até você mostrá-los: ative o selo do plano em “Selos”
-nas configurações de “Perfil” para mostrá-lo ao lado do seu identificador no seu perfil.
+nas configurações de “Perfil e privacidade” para mostrá-lo ao lado do seu identificador no seu perfil.
 
 <!-- source: being-listed-among-the-supporters e1aab842a390 -->
 ## Aparecendo na lista de apoiadores

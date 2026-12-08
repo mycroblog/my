@@ -61,12 +61,12 @@ Après la connexion, vous pouvez voir une page à la place de l’application 
 
 Choisissez « Se déconnecter… », la dernière ligne des paramètres, et confirmez avec « Se déconnecter ». Cela déconnecte ce navigateur ; vos autres navigateurs et applications restent connectés. Pour déconnecter vos autres navigateurs, voir [Déconnecter les autres navigateurs](security.md#signing-out-other-browsers).
 
-<!-- source: settings e3115ec89e31 -->
+<!-- source: settings 513bfe424c10 -->
 ## Paramètres
 
 « Paramètres » dans la navigation ouvre les paramètres, en quatre groupes. Certaines entrées ne s’affichent que là où elles s’appliquent.
 
-- « Général » : « Profil » ([Votre profil](profile.md)) ; « Affichage et publication » ([L’application et son apparence](app-and-display.md)) ; « Notifications » ([Notifications](notifications.md)) ; « Chats vocaux que vous avez hébergés » ([Chat vocal](voice-chat.md#hosting)) ; « Rappels d’événements » ([Événements](events.md#organizing-an-event)) ; « Émojis personnalisés » ([Demander des émojis personnalisés](custom-emoji.md)) ; et « Formules de soutien et pourboires » ([Soutenir votre serveur](supporters.md)).
+- « Général » : « Profil et confidentialité » ([Votre profil](profile.md)) ; « Affichage et publication » ([L’application et son apparence](app-and-display.md)) ; « Notifications » ([Notifications](notifications.md)) ; « Chats vocaux que vous avez hébergés » ([Chat vocal](voice-chat.md#hosting)) ; « Rappels d’événements » ([Événements](events.md#organizing-an-event)) ; « Émojis personnalisés » ([Demander des émojis personnalisés](custom-emoji.md)) ; et « Formules de soutien et pourboires » ([Soutenir votre serveur](supporters.md)).
 - « Personnes et filtres » : « Blocages, sourdines et hashtags », qui liste les comptes que vous bloquez et mettez en sourdine, les serveurs que vous mettez en sourdine et les hashtags que vous suivez, chacun avec le bouton qui annule l’action ([Bloquer et mettre en sourdine](safety.md)) ; et « Filtres de mots-clés » ([Filtres de mots-clés](keyword-filters.md)).
 - « Connexion et accès » : « Sécurité » ([Protéger votre compte](security.md)) ; « Applications » et « Invitations » ([Applications, invitations et vos données](apps-and-data.md)).
 - « Compte » : « Compte et données », qui contient « État du compte » ([Quand un modérateur agit sur votre compte](reporting.md#when-a-moderator-acts-on-your-account)), vos données et vos publications, ainsi que le déménagement, la désactivation ou la suppression du compte ([Déménager votre compte](moving-your-account.md)).

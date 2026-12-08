@@ -11,7 +11,7 @@ El servidor también sugiere personas de este servidor a las que seguir, en «Su
 En el perfil de una cuenta de otro servidor, la página muestra solo las publicaciones que este servidor ha recibido y enlaza al
 perfil original («Ver en ...»).
 
-<!-- source: following 4910790105e4 -->
+<!-- source: following c70ce7615f5d -->
 ## Seguir
 
 Un perfil tiene el botón «Seguir». Según la cuenta, dice otra cosa:
@@ -38,7 +38,7 @@ Cuando apruebas a tus seguidores, las personas que quieren seguirte envían una 
 notificaciones las abre, y «Aprobar» o «Rechazar» cada una. Tus seguidores y las cuentas que sigues están en la
 página del perfil, que muestra cuántos hay.
 
-«Quién puede ver tus listas de seguidos y seguidores», en «Perfil» de la configuración, decide quién puede abrir esas dos
+«Quién puede ver tus listas de seguidos y seguidores», en «Perfil y privacidad» de la configuración, decide quién puede abrir esas dos
 listas: «Cualquiera» (el valor predeterminado), «Seguidores» (personas de este servidor cuyo seguimiento aceptaste) o «Solo tú». Tú
 siempre ves ambas listas, y todo el mundo sigue viendo cuántas hay. Otros servidores reciben solo las cifras, salvo que
 elijas «Cualquiera». Una lista que no puedes abrir lo indica en lugar de las cuentas.
@@ -74,11 +74,11 @@ obtiene publicaciones de otros servidores.
 Puedes seguir hasta 100 etiquetas. «Etiquetas seguidas», en «Bloqueos, silenciados y etiquetas» de la configuración, las enumera, las más recientes
 primero, y te permite «Dejar de seguir» cada una.
 
-<!-- source: featured-hashtags c6448d8e219e -->
+<!-- source: featured-hashtags 58367989375c -->
 ## Etiquetas destacadas
 
 Un perfil puede destacar hasta diez etiquetas, en el orden que eligió su titular, cada una con cuántas de sus publicaciones «Público» y
-«Público discreto» la llevan y cuándo fue la última. Elige las tuyas en «Etiquetas destacadas», dentro de «Perfil» en la
+«Público discreto» la llevan y cuándo fue la última. Elige las tuyas en «Etiquetas destacadas», dentro de «Perfil y privacidad» en la
 configuración: escribe una etiqueta y pulsa Intro para añadirla después de las demás, y pulsa la × de una para quitarla; cada cambio se
 guarda al instante. También se puede destacar una etiqueta que aún no has usado. Otros servidores que muestran tu perfil reciben la misma lista.
 En el perfil de otro servidor, los recuentos son de las publicaciones que este servidor ha recibido, así que pueden ser menores que en
@@ -96,7 +96,7 @@ os conocisteis, qué le gusta. La cuenta no recibe aviso, y la nota no sale de e
 guardarla vacía la elimina. El archivo de «Exportar», en «Cuenta y datos» de la configuración, contiene tus notas, y una nota
 desaparece cuando se elimina tu cuenta o la otra.
 
-<!-- source: following-in-a-feed-reader 50caaa7dbc56 -->
+<!-- source: following-in-a-feed-reader f92cf9f5917c -->
 ## Seguir con un lector de feeds
 
 Las personas sin una cuenta en el fediverso pueden seguir un perfil o una etiqueta en un lector de feeds: añade la dirección del
@@ -107,7 +107,7 @@ etiqueta. Una publicación con una advertencia de contenido muestra solo la adve
 artículo muestra su título y su resumen, con un enlace al artículo. Para seguir solo los artículos de un perfil, añade `/articles.atom`
 a la dirección del perfil (`https://example.com/@alice/articles.atom`); sigue las mismas reglas.
 
-Si tus propias publicaciones están en los feeds lo decide «Ofrecer un feed Atom de tus publicaciones públicas», en «Perfil» de la configuración. Mientras
+Si tus propias publicaciones están en los feeds lo decide «Ofrecer un feed Atom de tus publicaciones públicas», en «Perfil y privacidad» de la configuración. Mientras
 no lo cambies, sigue a «Incluir tu perfil y tus publicaciones públicas en la búsqueda»: tus publicaciones están en los feeds mientras eso esté
 activado. Una vez que lo cambies, cambiar el ajuste de búsqueda lo deja como está. Cuando está desactivado, tu perfil no tiene feed
 y tus publicaciones no están en el feed de ninguna etiqueta. Un lector de feeds puede tardar uno o dos minutos en ver un cambio. Las cuentas que un

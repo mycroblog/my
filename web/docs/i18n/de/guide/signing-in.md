@@ -64,12 +64,12 @@ Wähle „Abmelden …“, die letzte Zeile der Einstellungen, und bestätige mi
 Browser und Apps bleiben angemeldet. Um deine anderen Browser abzumelden, siehe
 [Andere Browser abmelden](security.md#signing-out-other-browsers).
 
-<!-- source: settings e3115ec89e31 -->
+<!-- source: settings 513bfe424c10 -->
 ## Einstellungen
 
 „Einstellungen“ in der Navigation öffnet die Einstellungen, in vier Gruppen. Manche Einträge werden nur angezeigt, wo sie zutreffen.
 
-- „Allgemein“: „Profil“ ([Dein Profil](profile.md)); „Anzeige und Beiträge“ ([Die App und ihr Aussehen](app-and-display.md)); „Benachrichtigungen“ ([Benachrichtigungen](notifications.md)); „Von dir geleitete Sprachchats“ ([Sprachchat](voice-chat.md#hosting)); „Erinnerungen an Veranstaltungen“ ([Veranstaltungen](events.md#organizing-an-event)); „Eigene Emojis“ ([Eigene Emojis anfragen](custom-emoji.md)) und „Unterstützungspläne und Trinkgelder“ ([Deinen Server unterstützen](supporters.md)).
+- „Allgemein“: „Profil und Privatsphäre“ ([Dein Profil](profile.md)); „Anzeige und Beiträge“ ([Die App und ihr Aussehen](app-and-display.md)); „Benachrichtigungen“ ([Benachrichtigungen](notifications.md)); „Von dir geleitete Sprachchats“ ([Sprachchat](voice-chat.md#hosting)); „Erinnerungen an Veranstaltungen“ ([Veranstaltungen](events.md#organizing-an-event)); „Eigene Emojis“ ([Eigene Emojis anfragen](custom-emoji.md)) und „Unterstützungspläne und Trinkgelder“ ([Deinen Server unterstützen](supporters.md)).
 - „Personen und Filter“: „Blockierungen, Stummschaltungen und Hashtags“, das die Konten auflistet, die du blockierst und stummschaltest, die Server, die du stummschaltest, und die Hashtags, denen du folgst, jeweils mit der Schaltfläche, die es rückgängig macht ([Blockieren und Stummschalten](safety.md)); und „Stichwortfilter“ ([Stichwortfilter](keyword-filters.md)).
 - „Anmeldung und Zugriff“: „Sicherheit“ ([Dein Konto sichern](security.md)); „Apps“ und „Einladungen“ ([Apps, Einladungen und deine Daten](apps-and-data.md)).
 - „Konto“: „Konto und Daten“, das „Kontostatus“ ([Wenn ein Moderator gegen dein Konto vorgeht](reporting.md#when-a-moderator-acts-on-your-account)), deine Daten und Beiträge sowie den Umzug, die Deaktivierung oder das Löschen des Kontos enthält ([Dein Konto umziehen](moving-your-account.md)).

@@ -1,14 +1,14 @@
-<!-- source: your-profile f7801f2fa92a -->
+<!-- source: your-profile 3fda282279c9 -->
 # Seu perfil
 
-Seu perfil é a página da sua conta que todos veem, inclusive quem não entrou na conta. “Perfil” nas
+Seu perfil é a página da sua conta que todos veem, inclusive quem não entrou na conta. “Perfil e privacidade” nas
 configurações o mostra em tamanho pequeno, com o que você escolhe sobre ele: como ele aparece, quem pode seguir você e como sua conta é
 encontrada.
 
-<!-- source: editing-your-profile 5e8bed3224df -->
+<!-- source: editing-your-profile 22fcbeb5ddef -->
 ## Editando seu perfil
 
-“Editar perfil”, no seu próprio perfil ou em “Perfil” nas configurações, abre o formulário. “Salvar” salva tudo de uma vez,
+“Editar perfil”, no seu próprio perfil ou em “Perfil e privacidade” nas configurações, abre o formulário. “Salvar” salva tudo de uma vez,
 e os outros servidores que conhecem a sua conta recebem a mudança. Se você sair com alterações que não salvou, o formulário pergunta
 “Sair sem salvar?”.
 
@@ -41,22 +41,22 @@ publicações fixadas no perfil, marcadas como “Fixada”.
 
 Para fixar uma das suas publicações no seu perfil, escolha “Fixar no perfil” em “Mais” nela; “Desafixar do perfil” no mesmo lugar desfaz isso. Você pode fixar até cinco publicações: para fixar outra, desafixe uma antes. Publicações “Direta” não podem ser fixadas.
 
-<!-- source: featuring-hashtags 750351ea2ccd -->
+<!-- source: featuring-hashtags 1b48d37a2ca8 -->
 ## Destacando hashtags
 
-“Hashtags em destaque”, em “Perfil” nas configurações, coloca até dez hashtags no seu perfil, cada uma com quantas das
+“Hashtags em destaque”, em “Perfil e privacidade” nas configurações, coloca até dez hashtags no seu perfil, cada uma com quantas das
 suas publicações a usam: veja [Hashtags em destaque](following.md#featured-hashtags).
 
-<!-- source: marking-the-account-as-a-bot 252849faf86c -->
+<!-- source: marking-the-account-as-a-bot 8165160ac01f -->
 ## Marcando a conta como bot
 
-Ative “Marcar esta conta como bot”, em “Seu perfil” nas configurações de “Perfil”, para uma conta da qual um programa
+Ative “Marcar esta conta como bot”, em “Seu perfil” nas configurações de “Perfil e privacidade”, para uma conta da qual um programa
 publica. “Bot” então aparece ao lado do nome dela.
 
-<!-- source: showing-your-badges 5cf6ea2ec2b5 -->
+<!-- source: showing-your-badges 730aa3da93a3 -->
 ## Mostrando seus selos
 
-Os moderadores de um servidor podem dar selos a uma conta. “Selos”, em “Perfil” nas configurações, lista os seus, quando você
+Os moderadores de um servidor podem dar selos a uma conta. “Selos”, em “Perfil e privacidade” nas configurações, lista os seus, quando você
 tem algum, com uma chave para cada um (“Mostrar ...”): um selo aparece ao lado do seu identificador no seu perfil enquanto estiver ativado.
 
 <!-- source: approving-who-follows-you bb06b340dc1e -->
