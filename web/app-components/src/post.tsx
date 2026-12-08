@@ -8,12 +8,14 @@
 // reader's vote, else its results), the media (covered while sensitive; a picture opens the media viewer, which the
 // post holds open), or else the card of the voice chat room it links to or of its first link, the quoted post as a reduced preview, the emoji reactions, the
 // translate line, and the actions (reply, boost with its menu of boost and quote, favourite, react, and more at the
-// end, whose menu holds edit, delete and redraft on one's own post), whose keys
+// end, whose menu holds Show thread, which opens the post's own page, but on that page, and edit, delete and redraft
+// on one's own post), whose keys
 // (post.reply, post.boost, post.favourite, post.more) act while focus is inside it. A screen may add a line of its own
 // over it (`context`: pinned, or the heading of a thread's replies), lines under the reactions (`details`: a focused
-// post's date and counts), and a line after the actions (`after`: a thread's fold), inside its surface. Its author's name leads to their profile and its time to the post's own page (paths.ts). It shows its
-// extent by a surface only while hovered or focused (Entry), and while a pointer hovers it its animated emoji and GIFs
-// move even when the app moves less. A post that the reader's keyword filters matched
+// post's date and counts), and a line after the actions (`after`: a thread's fold), inside its surface. Its author's name leads to their profile and its time to the post's own page (paths.ts), as a click or a tap on its text does
+// outside the text's links, wherever the time is its link (not on that page, where `details` says it). It shows its
+// extent by a surface only while hovered or focused (Entry), and while a pointer is over it or a touch holds it its
+// animated avatar, emoji and GIFs move even when the app moves less. A post that the reader's keyword filters matched
 // (`filtered`, ADR-0157 §10) is folded whole under the line that names the filters, which the reader shows; a quoted
 // post that they matched is folded alone (post-filter.tsx). A post of an event's board (ADR-0161 §17) has the board's
 // glyph in place of the visibility's, no bookmark in its more menu and, as any post whose boost and quote are both
@@ -131,7 +133,10 @@ export type PostProps = {
   context?: ReactNode;
   /** The screen's own lines under the body, before the actions (a focused post's date and counts). */
   details?: ReactNode;
-  /** The visibility and the time at the end of the author's line; false where `details` says them in full. */
+  /**
+   * The visibility and the time at the end of the author's line, the time a link to the post's own page, as its text
+   * is; false where `details` says them in full (on that page), and there neither leads to it.
+   */
   stamp?: boolean | undefined;
   /** The screen's own line after the actions, inside it (a fold of the posts that follow it in a thread). */
   after?: ReactNode;
@@ -732,11 +737,24 @@ const needsAccount: ReadonlySet<PostAction["type"]> = new Set([
 
 /**
  * The more menu: what reaches the post (its link, its original page when it came from another server, sharing it),
- * the bookmark (none on a post of a board) and the thread's mute, then for one's own edit (none with a poll) and its pin
+ * the bookmark (none on a post of a board), Show thread, which opens the post's own page (`page`, none on that page),
+ * and the thread's mute, then for one's own edit (none with a poll) and its pin
  * to the profile or the pin's taking back (none on a direct post, which cannot be pinned), and apart and last delete
  * and delete-and-redraft, which ask first; an article is never redrafted, since the composer writes posts.
  */
-function MoreItems({ status, own, t, act }: { status: PostStatus; own: boolean; t: T; act: Act }) {
+function MoreItems({
+  status,
+  own,
+  page,
+  t,
+  act,
+}: {
+  status: PostStatus;
+  own: boolean;
+  page: string | undefined;
+  t: T;
+  act: Act;
+}) {
   const item = (type: Exclude<PostAction["type"], "reaction" | "vote">, icon: IconName, label: string, on = false) => (
     <MenuItem
       id={type}
@@ -763,6 +781,11 @@ function MoreItems({ status, own, t, act }: { status: PostStatus; own: boolean; 
       <MenuGroup>
         {!isBoardPost(status) &&
           item("bookmark", "bookmark", t(bookmarked ? "post.unbookmark" : "post.bookmark"), bookmarked)}
+        {page !== undefined && (
+          <MenuItem id="show-thread" icon="thread" href={page}>
+            {t("post.show_thread")}
+          </MenuItem>
+        )}
         {/* Only a reader with an account is told whether the thread is muted, and mutes it. */}
         {muted !== undefined &&
           item("mute-thread", "mute", t(muted ? "post.unmute_thread" : "post.mute_thread"), muted)}
@@ -890,6 +913,7 @@ function ReactAction({
 function Actions({
   status,
   own,
+  page,
   t,
   lang,
   act,
@@ -900,6 +924,8 @@ function Actions({
 }: {
   status: PostStatus;
   own: boolean;
+  /** The post's own page, where Show thread leads; none on that page. */
+  page: string | undefined;
   t: T;
   lang: string;
   act: Act;
@@ -954,7 +980,7 @@ function Actions({
         >
           {sub?.items ?? (
             <>
-              <MoreItems status={status} own={own} t={t} act={act} />
+              <MoreItems status={status} own={own} page={page} t={t} act={act} />
               {!own && authorMenu}
             </>
           )}
@@ -1076,6 +1102,8 @@ export function Post({
   const cardLink = card !== undefined && card.url !== failedCard ? card.link_url : undefined;
   // A room's card stands for the link to the room that ends the text, which the server gives no `link_url` for.
   const room = drawnRoom(shown);
+  // Where its time leads, its text and Show thread of its more menu lead too; a moderator's review of it leads nowhere.
+  const page = stamp && !review ? statusPath(shown) : undefined;
   const content = (
     <>
       <Stack gap="entry-line">
@@ -1086,6 +1114,7 @@ export function Post({
           lang={textLang}
           cardLink={cardLink}
           cardRoom={room?.id}
+          opens={page}
         />
         {!cw && translateLine}
       </Stack>
@@ -1126,7 +1155,15 @@ export function Post({
   );
   const byline = (
     <Byline
-      avatar={<Avatar name={nameOf(shown.account)} src={shown.account.avatar?.small.url} size="post" decorative />}
+      avatar={
+        <Avatar
+          name={nameOf(shown.account)}
+          src={shown.account.avatar?.small.url}
+          animatedSrc={shown.account.avatar?.animated?.small.url}
+          size="post"
+          decorative
+        />
+      }
       name={<Name account={shown.account} />}
       nameId={name}
       handle={handleOf(shown.account)}
@@ -1233,6 +1270,7 @@ export function Post({
         <Actions
           status={shown}
           own={own}
+          page={page}
           t={t}
           lang={lang}
           act={act}

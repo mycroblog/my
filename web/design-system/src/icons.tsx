@@ -96,6 +96,7 @@ import {
   IconLoader2,
   IconLayoutCards,
   IconListDetails,
+  IconListTree,
   IconLock,
   IconLockOpen,
   IconLogin2,
@@ -215,6 +216,8 @@ export const icons = {
   redraft: { off: IconFilePencil },
   // The versions of an edited post: a clock turning back.
   history: { off: IconHistory },
+  // A post's thread: the posts under one another, a reply indented toward the end of the line under what it answers.
+  thread: { off: IconListTree, directional: true },
   // The places of the navigation, on where the reader is, and the entry to write a post.
   home: { off: IconHome, on: IconHomeFilled },
   notifications: { off: IconBell, on: IconBellFilled },

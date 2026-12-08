@@ -41,11 +41,11 @@ test("delete and redraft takes the post away and opens it as a new post", async 
   expect(postsLike(feed, "Sam Rivera", "Day 3 of the sourdough")).toHaveLength(0);
 });
 
-test("the More menu of a visitor offers the link, sharing and the bookmark, which leads to the sign-in", async () => {
+test("the More menu of a visitor offers the link, sharing, the bookmark, which leads to the sign-in, and the thread", async () => {
   const app = await renderApp("/local", { visitor: true });
   const menu = await openMore(app, postOf(await feedOf("Local timeline"), "Sam Rivera", "Bread for Saturday's meetup"));
 
-  expect(items(menu)).toEqual(["Copy link", "Share", "Bookmark"]);
+  expect(items(menu)).toEqual(["Copy link", "Share", "Bookmark", "Show thread"]);
   await app.user.click(within(menu).getByRole("menuitem", { name: "Bookmark" }));
   expect(await within(screen.getByRole("main")).findByRole("heading", { level: 1, name: "Sign in" })).toBeDefined();
   expect(app.path()).toStartWith("/login");

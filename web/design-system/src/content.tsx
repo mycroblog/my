@@ -6,9 +6,11 @@
 // Long words and URLs wrap anywhere, so that no body scrolls sideways on a phone; code wraps where the renderer marks
 // a break first (after a slash or a question mark, before a pipe).
 
-import type { ReactNode } from "react";
+import { use, useRef, type MouseEvent, type PointerEvent, type ReactNode } from "react";
+import { useLink } from "react-aria";
 import { Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
+import { EntryPress } from "./entry";
 import { Box, Pin } from "./layout";
 import { useImagesMove } from "./reduced-motion";
 
@@ -32,8 +34,21 @@ const body = tv({
   ],
   // Under a link that reaches over it (`Box reach`), its own links are positioned, so that they stand over that link's
   // press, which comes before them, and keep their own targets.
-  variants: { reached: { true: "[&_a]:relative" } },
+  variants: {
+    reached: { true: "[&_a]:relative" },
+    // A text that opens a page: the pointer says it may be pressed, over the text alone.
+    opens: { true: "cursor-pointer" },
+  },
 });
+
+/** What keeps its own press inside a text that opens a page: a link (a mention, a hashtag), a control, a focusable. */
+const ownPress = "a[href], button, input, select, textarea, summary, label, [role='button'], [role='link'], [tabindex]";
+
+/** Whether `target` is, or is inside, a part of `body` with a press of its own. */
+function pressedOwn(target: EventTarget, body: Element): boolean {
+  const own = target instanceof Element ? target.closest(ownPress) : null;
+  return own !== null && body.contains(own);
+}
 
 export type ContentBodyProps = {
   /** The blocks of the text: paragraphs, quotes, lists and code. */
@@ -45,13 +60,63 @@ export type ContentBodyProps = {
    * their own targets, and a press anywhere else on it follows that one.
    */
   reached?: boolean | undefined;
+  /**
+   * Where a click or a tap on it leads, through the app's router (a post's own page, from a timeline), as the link of
+   * its time does, with the same keys held (a new tab); its links and controls keep their own press, and a selection of
+   * its text opens nothing. It adds no tab stop: the keyboard and assistive technology reach the page by that link.
+   * Inside an `Entry`, the entry shows the pressed surface from its pointerdown to its pointerup.
+   */
+  opens?: string | undefined;
 };
 
-/** The body of a text people wrote: its blocks one under another, a paragraph's gap apart. */
-export function ContentBody({ children, lang, reached = false }: ContentBodyProps) {
+/**
+ * The body of a text people wrote: its blocks one under another, a paragraph's gap apart. With `opens`, a press on it
+ * outside its own links and controls clicks a link to `opens` that no one sees or hears (React Aria's, which goes
+ * through the app's router, or opens a new tab with a key held), so that it leads where the entry's time does, by the
+ * same means.
+ */
+export function ContentBody({ children, lang, reached = false, opens }: ContentBodyProps) {
+  const press = use(EntryPress);
+  const ref = useRef<HTMLAnchorElement>(null);
+  const { linkProps } = useLink(opens === undefined ? {} : { href: opens }, ref);
+  const onPointerDown = (e: PointerEvent<HTMLElement>) => {
+    if (e.button !== 0 || pressedOwn(e.target, e.currentTarget) || press === undefined) return;
+    press(true);
+    const release = () => {
+      press(false);
+      window.removeEventListener("pointerup", release);
+      window.removeEventListener("pointercancel", release);
+    };
+    window.addEventListener("pointerup", release);
+    window.addEventListener("pointercancel", release);
+  };
+  const onClick = (e: MouseEvent<HTMLElement>) => {
+    if (e.button !== 0 || e.defaultPrevented || pressedOwn(e.target, e.currentTarget)) return;
+    // A press that selected text (a drag, a long press on a touch screen) leaves the selection to the reader.
+    const selection = window.getSelection();
+    if (selection !== null && !selection.isCollapsed) return;
+    const { ctrlKey, metaKey, shiftKey, altKey } = e;
+    ref.current?.dispatchEvent(
+      new window.MouseEvent("click", {
+        bubbles: true,
+        cancelable: true,
+        detail: 1,
+        ctrlKey,
+        metaKey,
+        shiftKey,
+        altKey,
+      }),
+    );
+  };
   return (
-    <Box clip="marks" className={body({ reached })} lang={lang}>
+    <Box
+      clip="marks"
+      className={body({ reached, opens: opens !== undefined })}
+      lang={lang}
+      {...(opens === undefined ? {} : { onPointerDown, onClick })}
+    >
       {children}
+      {opens !== undefined && <a {...linkProps} ref={ref} href={opens} hidden tabIndex={-1} aria-hidden="true" />}
     </Box>
   );
 }

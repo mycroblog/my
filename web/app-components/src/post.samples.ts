@@ -16,7 +16,8 @@ const minute = 60_000;
 const hour = 60 * minute;
 const day = 24 * hour;
 
-type Account = { name: string; handle: string; avatar?: string };
+/** An account: its name, handle and avatar, and the moving image of an animated avatar. */
+type Account = { name: string; handle: string; avatar?: string; animatedAvatar?: string };
 
 /** An attachment: its picture (a video's or a sound's poster), its kind (an image by default), its file and length. */
 type Media = {
@@ -734,6 +735,23 @@ const turningSparkle = tile(
   `<g><path d="M16 2 L19 13 L30 16 L19 19 L16 30 L13 19 L2 16 L13 13Z" fill="#ffc94a"/><animateTransform attributeName="transform" type="rotate" from="0 16 16" to="360 16 16" dur="2s" repeatCount="indefinite"/></g>`,
 );
 
+/** An avatar's star on a violet ground, `motion` inside the star's group (its turn, for the moving image). */
+const starAvatar = (motion: string) =>
+  svg(
+    64,
+    64,
+    `<rect width="64" height="64" fill="#7a5cff"/><g><path d="M32 8 L38 26 L56 32 L38 38 L32 56 L26 38 L8 32 L26 26Z" fill="#ffd34d"/>${motion}</g>`,
+  );
+
+/** Lena with an animated avatar: its still image a star, its moving one the star turning. */
+export const lenaAnimated: Account = {
+  ...lena,
+  avatar: starAvatar(""),
+  animatedAvatar: starAvatar(
+    `<animateTransform attributeName="transform" type="rotate" from="0 32 32" to="360 32 32" dur="3s" repeatCount="indefinite"/>`,
+  ),
+};
+
 /** The same emoji, :sparkle: animated. */
 const animatedEmojis: ContentEmoji[] = emojis.map((e) =>
   e.shortcode === "sparkle" ? { ...e, url: turningSparkle } : e,
@@ -752,7 +770,13 @@ export function accountOf(account: Account): PostAccount {
     domain,
     display_name: account.name,
     emojis,
-    avatar: account.avatar === undefined ? undefined : { small: { url: account.avatar } },
+    avatar:
+      account.avatar === undefined
+        ? undefined
+        : {
+            small: { url: account.avatar },
+            ...(account.animatedAvatar === undefined ? {} : { animated: { small: { url: account.animatedAvatar } } }),
+          },
   };
 }
 

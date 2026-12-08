@@ -72,6 +72,11 @@ export type PostContentProps = {
    * targets (`reached` of ContentBody). Not with `article`.
    */
   reached?: boolean | undefined;
+  /**
+   * Where a click or a tap on the text leads, outside its links (a post's own page, from a timeline: `opens` of
+   * ContentBody). Not with `article`.
+   */
+  opens?: string | undefined;
 };
 
 const shortcode = /:([a-zA-Z0-9_]+):/g;
@@ -325,6 +330,7 @@ export function PostContent({
   cardLink,
   cardRoom,
   reached = false,
+  opens,
 }: PostContentProps) {
   const drawing: Drawing = {
     emojis: new Map(emojis.map((emoji) => [emoji.shortcode, emoji])),
@@ -344,7 +350,7 @@ export function PostContent({
   // A text that was its card's link alone leaves no body, and no space for one.
   if (article || blocks.length === 0) return blocks;
   return (
-    <ContentBody lang={lang} reached={reached}>
+    <ContentBody lang={lang} reached={reached} opens={opens}>
       {blocks}
     </ContentBody>
   );

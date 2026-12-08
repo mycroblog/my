@@ -163,6 +163,10 @@
     "defaultMessage": "书签",
     "description": "The item of a post's more menu that bookmarks it."
   },
+  "post.show_thread": {
+    "defaultMessage": "显示对话",
+    "description": "The item of a post's more menu, directly above Mute thread, that opens the post's own page, where the thread the post is in is shown. Not listed on that page."
+  },
   "post.mute_thread": {
     "defaultMessage": "将对话静音",
     "description": "The item of a post's more menu that stops the notifications of the thread the post is in (replies, mentions, boosts, favourites, reactions and quotes in it); the posts still show in timelines."

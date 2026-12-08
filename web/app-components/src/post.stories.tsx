@@ -6,10 +6,11 @@
 // own, translated (and the notes when the source language, the provider or both are unknown), reviewed by a moderator
 // (no reactions and no actions), offered for
 // translation, its translation on its way (and the browser's model downloading), refused for each reason, translated
-// behind a content warning with a poll and an image, hovered and focused
-// from the keyboard (shown at rest), an animated emoji and a GIF when the app moves less, at rest and hovered, long names and handles in en and ja, for a reader without an account, whose
+// behind a content warning with a poll and an image, hovered, its text pressed (which opens its page) and focused
+// from the keyboard (shown at rest), an animated avatar and emoji, which move, and with a GIF when the app moves less,
+// at rest, hovered and held by a touch, long names and handles in en and ja, for a reader without an account, whose
 // actions lead to the sign-in, with a poll: open, its vote in flight, its results, and ended, the more menu open on
-// one's own post and another's, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
+// one's own post and another's, and on the post's own page, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
 // history; and what a post carries besides images: its link card in both sizes, without an image and with its author,
 // the card of the voice chat room it links to, open and ended,
 // a video, one without a poster, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, and the media viewer opened
@@ -28,7 +29,16 @@ import { loadStrings } from "./strings";
 import { statusPath } from "./paths";
 import type { PostProps, TranslationFailure } from "./post";
 import { ServerDomain } from "./post-content";
-import { mediaPosts, posts, roomPosts, translatedWhole, type TimelinePost } from "./post.samples";
+import { PostDetails } from "./post-details";
+import {
+  lenaAnimated,
+  mediaPosts,
+  posts,
+  roomPosts,
+  statusOf,
+  translatedWhole,
+  type TimelinePost,
+} from "./post.samples";
 import { SamplePost, type SampleOpen } from "./sample-post.samples";
 import type { PostTranslation } from "./status";
 
@@ -51,10 +61,11 @@ const ownReaction: TimelinePost = {
   ],
 };
 
-// A post whose custom emoji is animated, in its text and its reactions.
+// A post whose author's avatar and custom emoji are animated, the emoji in its text and its reactions.
 const turning: TimelinePost = {
   ...byId("lena-quiet"),
   id: "turning",
+  author: lenaAnimated,
   animated: true,
   text: "The new emoji of the server :sparkle: turns, unless you asked for less motion.",
   reactions: [
@@ -324,6 +335,8 @@ function Shown({
   translationAs?: Translation;
   votingAt?: readonly number[];
   open?: SampleOpen | undefined;
+  /** The focused post's own lines, on its own page (Post's `details`). */
+  details?: ReactNode;
 } & Pick<PostProps, "cardSize" | "defaultShown" | "defaultViewing" | "defaultMenuOpen" | "authorSub" | "review">) {
   const lang = new Intl.Locale(useLocale().locale).language === "ja" ? "ja" : "en";
   return (
@@ -668,35 +681,62 @@ export const TranslatedWarning: Story = { ...fixed, render: () => <TranslatedWho
 export const Visitor: Story = { ...fixed, render: () => <VisitorPost /> };
 export const Hovered: Story = { ...fixed, render: () => <Shown post={byId("alice-reply")} state="hover" /> };
 /**
- * When the app moves less (the reader's choice, or the device's): an animated emoji in the text and the reactions, and
- * a GIF, stand still, on their still image and first frame.
+ * Its text pressed, from the pointerdown to the pointerup: the pressed surface at once, before its own page opens, as
+ * its time's link opens it. A pointer over the text says it may be pressed.
+ */
+export const TextPressed: Story = { ...fixed, render: () => <Shown post={byId("alice-reply")} state="pressed" /> };
+/** An animated avatar of its author and an animated emoji in its text and its reactions, which move. */
+export const Animated: Story = { ...fixed, render: () => <Shown post={turning} /> };
+/**
+ * When the app moves less (the reader's choice, or the device's): an animated avatar, an animated emoji in the text and
+ * the reactions, and a GIF, stand still, on their still image and first frame.
  */
 export const ReducedMotion: Story = {
   ...fixed,
   beforeEach: reduceMotion,
   render: () => <Several posts={[turning, byId("gif")]} />,
 };
-/** The same post hovered by a pointer: its emoji move, as its GIFs would. */
+/** The same post hovered by a pointer: its avatar and emoji move, as its GIFs would. */
 export const ReducedMotionHovered: Story = {
   ...fixed,
   beforeEach: reduceMotion,
   render: () => <Shown post={turning} state="hover" />,
+};
+/** The same post held by a touch, from its pointerdown to its pointerup: its avatar and emoji move, as when hovered. */
+export const ReducedMotionPressed: Story = {
+  ...fixed,
+  beforeEach: reduceMotion,
+  render: () => <Shown post={turning} state="pressed" />,
 };
 export const FocusVisible: Story = {
   ...fixed,
   render: () => <Shown post={byId("alice-reply")} state="focus-visible" />,
 };
 /**
- * The more menu of the reader's own post: its link and sharing, the bookmark, edit and Pin to profile, then delete and
- * redraft apart.
+ * The more menu of the reader's own post: its link and sharing, the bookmark, Show thread, edit and Pin to profile, then
+ * delete and redraft apart.
  */
 export const OwnMenu: Story = { ...fixed, render: () => <Shown post={byId("own")} defaultMenuOpen /> };
 /** The more menu of the reader's own post pinned to their profile: Unpin from profile in Pin's place. */
 export const OwnPinnedMenu: Story = { ...fixed, render: () => <Shown post={ownPinned} defaultMenuOpen /> };
 /** The more menu of the reader's own direct post: no pin, which the server refuses for a direct post. */
 export const OwnDirectMenu: Story = { ...fixed, render: () => <Shown post={ownDirect} defaultMenuOpen /> };
-/** The more menu of another's post from another server: its link, its original page, sharing, the bookmark. */
+/**
+ * The more menu of another's post from another server: its link, its original page, sharing, the bookmark, and Show
+ * thread, which opens the post's own page.
+ */
 export const OthersMenu: Story = { ...fixed, render: () => <Shown post={byId("lena-quiet")} defaultMenuOpen /> };
+/** The same menu on the post's own page, its date and counts under it: no Show thread, which would lead to itself. */
+export const OthersMenuOnItsPage: Story = {
+  ...fixed,
+  render: () => (
+    <Shown
+      post={byId("lena-quiet")}
+      details={<PostDetails status={statusOf(byId("lena-quiet"), "lena-quiet")} />}
+      defaultMenuOpen
+    />
+  ),
+};
 /** Another's post whose more menu is on the submenu of how long to mute its author, as the screen opens it from Mute. */
 function MuteFor() {
   const [sub, setSub] = useState(true);

@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { expect, test } from "bun:test";
-import { render, screen, within } from "@testing-library/react";
+import { describe, expect, test } from "bun:test";
+import { NavigationProvider } from "@my/design-system";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider } from "react-aria-components";
 import { ContentBody, ContentLink, CustomEmoji, UrlPart } from "./content";
@@ -110,6 +111,112 @@ test("a link of the app opens in place through the app's navigation, by a click 
   expect(document.activeElement).toBe(link);
   await user.keyboard("{Enter}");
   expect(went).toEqual(["/tags/cats", "/tags/cats"]);
+});
+
+describe("a body that opens a page (#3959)", () => {
+  /** A body that opens `/@lena/status/10`, with a button, a part of its own focus and an emoji that acts on its own. */
+  function opening() {
+    const went: string[] = [];
+    const pressed: string[] = [];
+    render(
+      <NavigationProvider
+        navigate={(to: string) => {
+          went.push(to);
+        }}
+      >
+        <ContentBody opens="/@lena/status/10">
+          <p>
+            Quiet morning.{" "}
+            <button
+              type="button"
+              onClick={() => {
+                pressed.push("button");
+              }}
+            >
+              Play
+            </button>{" "}
+            <span role="note" tabIndex={0}>
+              A focusable note
+            </span>{" "}
+            <span
+              onClick={(event) => {
+                event.preventDefault();
+                pressed.push("emoji");
+              }}
+            >
+              <CustomEmoji shortcode="blobcat" url="https://m.example/b.gif" staticUrl="https://m.example/b.png" />
+            </span>
+          </p>
+        </ContentBody>
+      </NavigationProvider>,
+    );
+    return { went, pressed };
+  }
+
+  test("a click on its words opens the page through the app's navigation", () => {
+    const { went } = opening();
+
+    fireEvent.click(screen.getByText(/^Quiet morning\./));
+
+    expect(went).toEqual(["/@lena/status/10"]);
+  });
+
+  test("a button, a focusable part and a part that took the click for itself keep their own press", () => {
+    const { went, pressed } = opening();
+
+    fireEvent.click(screen.getByRole("button", { name: "Play" }));
+    fireEvent.click(screen.getByRole("note"));
+    fireEvent.click(screen.getByRole("img", { name: ":blobcat:" }));
+
+    expect(pressed).toEqual(["button", "emoji"]);
+    expect(went).toEqual([]);
+  });
+
+  test("a click its own page took already opens nothing", () => {
+    const { went } = opening();
+    const prevent = (event: Event) => {
+      event.preventDefault();
+    };
+    window.addEventListener("click", prevent, { capture: true });
+    try {
+      fireEvent.click(screen.getByText(/^Quiet morning\./));
+    } finally {
+      window.removeEventListener("click", prevent, { capture: true });
+    }
+
+    expect(went).toEqual([]);
+  });
+
+  test("it adds no tab stop: the keyboard reaches its own parts alone", async () => {
+    const user = userEvent.setup();
+    opening();
+
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "Play" }));
+    await user.tab();
+    expect(document.activeElement).toBe(screen.getByRole("note"));
+    await user.tab();
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test("a body that opens nothing opens nothing on a click", () => {
+    const went: string[] = [];
+    render(
+      <NavigationProvider
+        navigate={(to: string) => {
+          went.push(to);
+        }}
+      >
+        <ContentBody>
+          <p>Quiet morning.</p>
+        </ContentBody>
+      </NavigationProvider>,
+    );
+
+    fireEvent.click(screen.getByText("Quiet morning."));
+
+    expect(went).toEqual([]);
+  });
 });
 
 test("a shortened URL keeps every part in the link's text, so that it is copied whole", () => {

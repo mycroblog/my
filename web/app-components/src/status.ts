@@ -21,8 +21,11 @@ export type PostAccount = {
   display_name: string;
   /** The custom emoji of the display name. */
   emojis: readonly ContentEmoji[];
-  /** The avatar's renditions; omitted when there is none. */
-  avatar?: { small: { url: string } } | undefined;
+  /**
+   * The avatar's renditions; omitted when there is none. `animated`, the moving ones of an animated avatar, absent for
+   * a still one.
+   */
+  avatar?: { small: { url: string }; animated?: { small: { url: string } } | undefined } | undefined;
   /**
    * True for an account the reader may not see that a field names all the same (an event's organizer): its texts are
    * empty, and it leads to no profile.
