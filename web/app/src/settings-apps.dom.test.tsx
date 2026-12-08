@@ -58,7 +58,7 @@ const menu = () =>
 
 /** The menu beside the entry or a screen under it, at `path`: it marks Apps. */
 const marksApps = (path: string) => [
-  ["Profile", "/settings/profile", null],
+  ["Profile and privacy", "/settings/profile", null],
   ["Display and posting", "/settings/display", null],
   ["Notifications", "/settings/notifications", null],
   ["Voice chats you hosted", "/settings/voice", null],

@@ -18,7 +18,7 @@ export class ProfileSettings {
 
   /** The screen's heading, the entry's name. */
   get heading(): Locator {
-    return this.page.getByRole("main").getByRole("heading", { level: 1, name: "Profile", exact: true });
+    return this.page.getByRole("main").getByRole("heading", { level: 1, name: "Profile and privacy", exact: true });
   }
 
   /** Opens the entry at its address, and returns once its settings are read. */

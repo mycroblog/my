@@ -1,12 +1,12 @@
 # Your profile
 
-Your profile is the page of your account that everyone sees, also people who are not signed in. "Profile" in the
+Your profile is the page of your account that everyone sees, also people who are not signed in. "Profile and privacy" in the
 settings shows it small, with what you choose about it: how it looks, who may follow you, and how your account is
 found.
 
 ## Editing your profile
 
-"Edit profile", on your own profile or under "Profile" in the settings, opens the form. "Save" saves all of it at once,
+"Edit profile", on your own profile or under "Profile and privacy" in the settings, opens the form. "Save" saves all of it at once,
 and other servers that know your account get the change. If you leave with changes you have not saved, the form asks
 "Leave without saving?".
 
@@ -40,17 +40,17 @@ the pin back. You can pin up to five posts: to pin another, unpin one first. "Di
 
 ## Featuring hashtags
 
-"Featured hashtags", under "Profile" in the settings, puts up to ten hashtags on your profile, each with how many of
+"Featured hashtags", under "Profile and privacy" in the settings, puts up to ten hashtags on your profile, each with how many of
 your posts carry it: see [Featured hashtags](following.md#featured-hashtags).
 
 ## Marking the account as a bot
 
-Turn on "Mark this account as a bot", under "Your profile" in the "Profile" settings, for an account that a program
+Turn on "Mark this account as a bot", under "Your profile" in the "Profile and privacy" settings, for an account that a program
 posts from. "Bot" then shows beside its name.
 
 ## Showing your badges
 
-The moderators of a server can give an account badges. "Badges", under "Profile" in the settings, lists yours, when you
+The moderators of a server can give an account badges. "Badges", under "Profile and privacy" in the settings, lists yours, when you
 have any, with a switch each ("Show ..."): a badge shows beside your handle on your profile while it is on.
 
 ## Approving who follows you

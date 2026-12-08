@@ -23,10 +23,6 @@
     "defaultMessage": "帳號",
     "description": "A group heading of the settings menu, over the entry Account and data."
   },
-  "settings.entry.profile": {
-    "defaultMessage": "個人檔案",
-    "description": "An entry of the settings menu, and the title of its page, where the reader edits their profile."
-  },
   "settings.entry.display": {
     "defaultMessage": "顯示與發文",
     "description": "An entry of the settings menu, and the title of its page: the language, the time zone, how the app shows things, and what a new post starts with."

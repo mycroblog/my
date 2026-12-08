@@ -23,10 +23,6 @@
     "defaultMessage": "Konto",
     "description": "A group heading of the settings menu, over the entry Account and data."
   },
-  "settings.entry.profile": {
-    "defaultMessage": "Profil",
-    "description": "An entry of the settings menu, and the title of its page, where the reader edits their profile."
-  },
   "settings.entry.display": {
     "defaultMessage": "Anzeige und Beiträge",
     "description": "An entry of the settings menu, and the title of its page: the language, the time zone, how the app shows things, and what a new post starts with."
