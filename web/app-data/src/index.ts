@@ -47,6 +47,7 @@ export {
   useAnnouncement,
   useAnnouncementHistory,
   useAnnouncements,
+  useAnnouncementUnread,
   useMarkAnnouncementRead,
   type Announcement,
 } from "./announcements";

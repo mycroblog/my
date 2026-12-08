@@ -1,15 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The reader's notifications (FR-205, ADR-0158 §7, the rough of #3047), newest first, one entry each: over them the
-// tabs (all, or the mentions), then, under all, the row of the requests the notification policy holds back. Opening
-// the screen reads what its tab lists, and so does a change of tab, a page more, and a notification that comes while
-// the page is visible (@my/app-data's useNotificationVisit). Each notification that was unread when the screen opened,
-// or came since, carries its own mark until the screen is left. Over them all, a row counts the follow requests and
-// opens their screen (follow-requests.tsx), and one under it what waits for the reader's approval (waiting.tsx), where
-// those are answered: their notifications here are plain lines. A notification that asks for an answer of its own
-// (follow back) has it as the primary button; that of a scheduled post that could not be published opens its draft in
-// the composer. A line about an account that acted toward the reader has a menu at its
-// end, before Dismiss, whose Report… reports the account, with its post where the notification is about one
+// tabs (all, or the mentions), then, under all, the row of the requests the notification policy holds back. Opening the
+// screen reads what its tab lists, and so does a change of tab, a page more, and a notification that comes while the
+// page is visible (@my/app-data's useNotificationVisit). Each notification that was unread when the screen opened, or
+// came since, carries its own mark until the screen is left; one of an announcement is marked while the announcement is
+// unread, and loses its mark as soon as it is marked read, here or elsewhere (useAnnouncementUnread). Over them all, a
+// row counts the follow requests and opens their screen (follow-requests.tsx), and one under it what waits for the
+// reader's approval (waiting.tsx), where those are answered: their notifications here are plain lines. A notification
+// that asks for an answer of its own (follow back) has it as the primary button; that of a scheduled post that could
+// not be published opens its draft in the composer. A line about an account that acted toward the reader has a menu at
+// its end, before Dismiss, whose Report… reports the account, with its post where the notification is about one
 // (report.tsx).
 // New notifications come in at the top as the stream receives them. The actions of a post it shows are answered as on
 // every screen (post-actions.tsx).
@@ -32,6 +33,7 @@ import {
   notificationRequestSummaryQuery,
   notificationsQuery,
   refusalDetail,
+  useAnnouncementUnread,
   useDismissNotification,
   useNotificationRequestSummary,
   useNotifications,
@@ -358,6 +360,7 @@ function List({
   instance: string;
 }) {
   const { items, ...list } = useNotifications(filter);
+  const announcementUnread = useAnnouncementUnread();
   return (
     <ListColumn
       {...list}
@@ -372,7 +375,7 @@ function List({
         empty: t("notifications.empty"),
       }}
     >
-      {(n) => <NotificationRow n={n} unread={marked(n.id)} t={t} instance={instance} />}
+      {(n) => <NotificationRow n={n} unread={announcementUnread(n) ?? marked(n.id)} t={t} instance={instance} />}
     </ListColumn>
   );
 }

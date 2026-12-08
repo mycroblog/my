@@ -11,6 +11,9 @@
 // when the reader follows it (the latest beside the main column, the address a push opens). A notification read one by
 // one moves the marker up to the newest below which every one is read, and is sent to the server on its own above an
 // unread one. From the read until the server's answer, it counts as read here, in the marks and in the unread count.
+//
+// A notification of an announcement is marked unread while its announcement is (announcements.ts), and counts as unread
+// until it is read like any other; one whose announcement the reader read is read with it, as a list brings it.
 import { ProblemError, type components } from "@mycroblog/mykit";
 import { hashKey, useQuery } from "@tanstack/react-query";
 import { useEffect, useState, useSyncExternalStore } from "react";
@@ -86,7 +89,11 @@ export function notificationsQuery(data: AppData, filter: NotificationFilter) {
         params: { query: cursor === undefined ? query : { ...query, cursor } },
         signal,
       });
-      if (page !== undefined) await readRelationships(data, followedAccounts(page.items), signal);
+      if (page === undefined) return page;
+      await readRelationships(data, followedAccounts(page.items), signal);
+      // An announcement the reader already read leaves nothing unread in its notification: it is read with it, so
+      // that it counts no more (readAnnouncementNotifications reads it when the reader marks it read here).
+      for (const n of page.items) if (n.announcement?.read === true && !n.read) void readNotification(data, n.id);
       return page;
     },
   );
