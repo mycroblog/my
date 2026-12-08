@@ -4,12 +4,15 @@
 // (notifications.kind.*, which reuses the server's words) with its values, and its shape. A notification about a post
 // that speaks to the reader (a mention, a quote, a new post of an account they subscribe to) shows the post whole, the
 // sentence over it; the others are the line of their kind, with the post they are about as its first words (the
-// reader's, or a new one on an event's board), or the account and what the reader may do with it. A kind the client does not know reads as a new notification.
+// reader's, or a new one on an event's board), or the account and what the reader may do with it. A scheduled post
+// that could not be published is named by its draft, read from the server: the start of its text (an article's
+// title), else what it carries. A kind the client does not know reads as a new notification.
 
 import { AccountName } from "@my/app-components";
-import type { NotificationItem, NotificationType } from "@my/app-data";
+import { useDraft, type NotificationItem, type NotificationType, type ServerDraft } from "@my/app-data";
 import { SentenceName, type IconName } from "@my/design-system";
 import type { ReactNode } from "react";
+import { excerptOf } from "../excerpt";
 import type { stringsIn } from "../locale";
 import type { MessageId } from "../messages.gen";
 import { formatParts } from "../slots";
@@ -86,11 +89,25 @@ export const shapeOf = (n: NotificationItem): Shape =>
 
 const day = 86_400_000;
 
-/** The message of a kind, and the values it reads besides the account's name. */
+/**
+ * How the draft of a scheduled post names it in a sentence: the start of its text, or an article's title (`text`);
+ * else the files it carries (`media`), its poll (`poll`), or nothing to name it by (`other`, a draft not read too).
+ */
+function draftValues(d: ServerDraft | undefined): Record<string, string | number> {
+  const title = d?.article?.title.trim() ?? "";
+  const text = title === "" ? excerptOf(d?.text ?? "") : title;
+  if (text !== undefined) return { draft: "text", text, count: 0 };
+  if (d !== undefined && d.media.length > 0) return { draft: "media", text: "", count: d.media.length };
+  if (d?.poll !== undefined) return { draft: "poll", text: "", count: 0 };
+  return { draft: "other", text: "", count: 0 };
+}
+
+/** The message of a kind, and the values it reads besides the account's name; `draft`, a failed schedule's. */
 function messageOf(
   n: NotificationItem,
   instance: string,
   untitled: string,
+  draft: ServerDraft | undefined,
 ): { id: MessageId; values: Record<string, string | number> } {
   const kind = (name: string) => `notifications.kind.${name}` as MessageId;
   const title = n.event?.title || untitled;
@@ -107,7 +124,7 @@ function messageOf(
     case "scheduled_status_failed":
       return {
         id: kind("scheduled_status_failed"),
-        values: { instance, reason: n.scheduled_status_failure?.reason ?? "other" },
+        values: { instance, reason: n.scheduled_status_failure?.reason ?? "other", ...draftValues(draft) },
       };
     case "admin_error_group":
       return { id: kind(`admin_error_group_${n.error_group?.change ?? "created"}`), values: { instance } };
@@ -129,8 +146,36 @@ function messageOf(
  * message of the catalog says that there is a new notification.
  */
 export function sentenceOf(n: NotificationItem, t: T, instance: string, known: (id: string) => boolean): ReactNode {
+  if (n.type === "scheduled_status_failed")
+    return <FailedScheduleSentence n={n} t={t} instance={instance} known={known} />;
+  return sentence(n, t, instance, known, undefined);
+}
+
+/** The sentence of a scheduled post that could not be published, named by its draft once that is read. */
+function FailedScheduleSentence({
+  n,
+  t,
+  instance,
+  known,
+}: {
+  n: NotificationItem;
+  t: T;
+  instance: string;
+  known: (id: string) => boolean;
+}) {
+  const draft = useDraft(n.scheduled_status_failure?.draft_id);
+  return sentence(n, t, instance, known, draft);
+}
+
+function sentence(
+  n: NotificationItem,
+  t: T,
+  instance: string,
+  known: (id: string) => boolean,
+  draft: ServerDraft | undefined,
+): ReactNode {
   const untitled = t("notifications.untitled_event");
-  const message = messageOf(n, instance, untitled);
+  const message = messageOf(n, instance, untitled, draft);
   const id = known(message.id) ? message.id : ("notifications.kind.other" as MessageId);
   const name = n.account ? (
     <SentenceName>

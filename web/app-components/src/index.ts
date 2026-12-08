@@ -79,6 +79,7 @@ export {
   adminPath,
   autoDeletePath,
   dataExportPath,
+  displaySettingsPath,
   eventBoardPath,
   eventCoorganizersPath,
   eventEditPath,

@@ -571,6 +571,7 @@ export {
   readDraft,
   scheduleDraft,
   unscheduleDraft,
+  useDraft,
   useDrafts,
   type DraftFailureReason,
   type DraftLimits,

@@ -54,6 +54,7 @@ export type DraftsViewProps = {
   state: DraftsState;
   /** Back to the post being written. */
   onBack: () => void;
+  /** Its close: back to the post being written too, or, with none, the layer closes (layer.tsx). */
   onClose: () => void;
   onDismiss: () => void;
   onRetry: () => void;
@@ -290,7 +291,7 @@ export function DraftsView({
     <>
       <ComposerFrame
         title={t("compose.drafts")}
-        closeLabel={t("compose.close")}
+        closeLabel={t("compose.drafts.close")}
         onClose={onClose}
         onDismiss={onDismiss}
         layer={layer}

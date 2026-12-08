@@ -169,3 +169,18 @@ export function useDrafts(): Drafts {
     remove: (id) => deleteDraft(data, id),
   };
 }
+
+/**
+ * The reader's draft of `id` as the server holds it, read once and again after every write of the drafts; none while
+ * it is read, for no `id`, or when it could not be read (gone).
+ */
+export function useDraft(id: string | undefined): ServerDraft | undefined {
+  const data = useAppData();
+  const query = useQuery({
+    queryKey: [...draftsKey, "one", id] as const,
+    queryFn: async () => (await readDraft(data, id ?? "")).draft,
+    enabled: id !== undefined,
+    retry: false,
+  });
+  return query.data;
+}

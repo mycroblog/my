@@ -88,9 +88,15 @@ export class Drafts {
     });
   }
 
-  /** Closes the list with its Close button. */
+  /**
+   * Closes the list with its close, which goes back to the composer it was opened from, then closes that composer
+   * too, with nothing written in it.
+   */
   async close(): Promise<void> {
-    await this.dialog.getByRole("button", { name: "Close", exact: true }).click();
+    await this.dialog.getByRole("button", { name: "Close drafts and scheduled posts", exact: true }).click();
     await expect(this.dialog).toBeHidden();
+    const composer = this.page.getByRole("dialog");
+    await composer.getByRole("button", { name: "Close", exact: true }).click();
+    await expect(composer).toHaveCount(0);
   }
 }

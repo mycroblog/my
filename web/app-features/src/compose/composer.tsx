@@ -19,7 +19,8 @@
 // attaches them or why it cannot, and files that left some out say so in the form's error. A new post may go out later (ADR-0156): a tool of the row, on
 // while a time is set, opens the form of its time within the server's limits, in the reader's zone; while it has one,
 // a line over the row says when, and Schedule takes Post's place, which stays alone at the row's end. A menu in the
-// head, before close, keeps it as a draft or opens the drafts (drafts.tsx). A draft whose scheduled post failed says
+// head, before close, keeps it as a draft or opens the drafts (drafts.tsx). The language menu marks the reader's
+// default and leads to its setting, leaving the composer as by accident. A draft whose scheduled post failed says
 // why and what Post does now; a reply whose post is gone is not posted as it is, and its alert offers to make it a new
 // post or to delete it, after asking. A save refused for a newer draft saved elsewhere says so and opens that one. A new
 // post the server's automated review refused offers its appeal in the error's place (refused.tsx), and one a restriction of
@@ -30,6 +31,7 @@
 import { useHookAppeal } from "@my/app-data";
 import {
   accountStatusPath,
+  displaySettingsPath,
   isRemote,
   PollCard,
   PollOption,
@@ -646,6 +648,8 @@ export function ComposerView({
                 setOpen={(o) => {
                   setOpen(o ? "language" : undefined);
                 }}
+                // The setting of the language posts start from: the composer is left as by accident, nothing lost.
+                settings={{ href: displaySettingsPath, onFollow: onDismiss }}
               />
             </>
           )

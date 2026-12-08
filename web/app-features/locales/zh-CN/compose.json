@@ -21,7 +21,7 @@
   },
   "compose.close": {
     "defaultMessage": "关闭",
-    "description": "The button at the end of the composer's head that leaves it; a written post is discarded, with Undo."
+    "description": "The button at the end of the composer's head that leaves it; a written post is discarded, with Undo (compose.discarded), and the changes to a draft kept on the server are saved to it (compose.draft_saved)."
   },
   "compose.load_failed": {
     "defaultMessage": "无法加载发帖表单。",
@@ -283,6 +283,14 @@
     "defaultMessage": "语言：{language}",
     "description": "The name of the composer's language tool for assistive technology. language is the post's language, by its name in its own words."
   },
+  "compose.language.default": {
+    "defaultMessage": "默认",
+    "description": "In the composer's language menu, beside the language new posts start from (the reader's Post language setting, settings.display.post_language)."
+  },
+  "compose.language.settings": {
+    "defaultMessage": "在设置中更改默认语言",
+    "description": "The link at the foot of the composer's language menu: it opens the Display and posting page of the settings, where Post language (settings.display.post_language) in New posts sets the language new posts start from."
+  },
   "compose.remaining": {
     "defaultMessage": "{count, plural, other {还剩 # 个字符}}",
     "description": "What the composer's count says to assistive technology while the post is within its limit."
@@ -353,7 +361,7 @@
   },
   "compose.retry": {
     "defaultMessage": "重试",
-    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, deletes again a draft whose deletion failed, or takes again a scheduled post's time away (compose.drafts.unschedule.failed)."
+    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, deletes again a draft whose deletion failed, takes again a scheduled post's time away (compose.drafts.unschedule.failed), or saves again to the draft the changes of a closed composer (compose.draft_unsaved)."
   },
   "compose.remove": {
     "defaultMessage": "移除",
@@ -386,6 +394,18 @@
   "compose.undo": {
     "defaultMessage": "撤销",
     "description": "The action of the discarded post's notice: it opens the composer again with the post."
+  },
+  "compose.draft_saved": {
+    "defaultMessage": "更改已保存到草稿",
+    "description": "The notice at the bottom of the page after the composer, opened for a draft kept on the server, was closed (Close or Escape) with changes: the changes were saved to the draft, and the action compose.draft_saved.open follows."
+  },
+  "compose.draft_saved.open": {
+    "defaultMessage": "打开草稿",
+    "description": "The action of the notice compose.draft_saved: it opens the composer again with the draft."
+  },
+  "compose.draft_unsaved": {
+    "defaultMessage": "无法将更改保存到草稿。请检查网络连接后重试。",
+    "description": "The notice at the bottom of the page when the composer, opened for a draft kept on the server, was closed (Close or Escape) with changes and saving them to the draft got no answer from the server; Try again (compose.retry) follows and saves them again."
   },
   "compose.later": {
     "defaultMessage": "草稿",
@@ -526,6 +546,10 @@
   "compose.drafts.back": {
     "defaultMessage": "返回帖子",
     "description": "At the top of the list of drafts: back to the post being written."
+  },
+  "compose.drafts.close": {
+    "defaultMessage": "关闭草稿和定时帖子",
+    "description": "The name, for assistive technology, of the close button (×) at the end of the head of the list of drafts and scheduled posts opened from the composer: it closes the list and goes back to the post being written, which stays open."
   },
   "compose.drafts.blank": {
     "defaultMessage": "无文字",
