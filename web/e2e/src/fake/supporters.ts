@@ -6,7 +6,8 @@
 // The provider's pages are the server's fake provider's: what the reader would do there is done at once, and the URL
 // a start answers is the return to the app with its result (`?checkout=success`, `?checkout=canceled`), so that the
 // app goes straight back. As with the server, the payment shows once the server asked the provider again: the sync of
-// the return for a subscription, the next read for a tip.
+// the return for a subscription, the next read for a tip. Each plan is on a role, the Supporter's the one of the
+// reader's badge named Supporter (settings.ts), which they hold, and may show, while their subscription holds it.
 
 import { day, idAt, minute, type PageQuery } from "./common";
 import type { Answer, Handlers, Refusal, Schema } from "./spec";
@@ -66,6 +67,11 @@ export type FakeSupporters = {
   readonly subscription: () => Subscription | undefined;
   /** The members of each plan now, which the income totals count. */
   readonly planCounts: () => Schema<"IncomePlanCount">[];
+  /**
+   * Whether the reader holds the role of `roleId`, where it is a plan's: while their subscription to that plan holds
+   * it (active, canceling, past due); undefined for a role of no plan, or where the program is off.
+   */
+  readonly holdsRole: (roleId: string) => boolean | undefined;
 };
 
 /** What the supporter handlers take from the fake. */
@@ -86,6 +92,11 @@ export type SupporterContext = {
   readonly problem: (status: number, title: string, more?: Partial<Schema<"Problem">>) => Refusal;
   readonly notFound: () => Refusal;
   readonly page: <T>(items: readonly T[], query: PageQuery, key: (item: T) => string) => { body: { items: T[] } };
+  /**
+   * The role of the reader's badge choice of `label` (settings.ts), undefined for none: a plan's role is the one whose
+   * badge is named as the plan is, so that the reader's badge of their plan is that choice.
+   */
+  readonly badgeRoleOf: (label: string) => string | undefined;
 };
 
 const yen = (amount: number): Money => ({ amount: String(amount), currency: "JPY" });
@@ -144,6 +155,14 @@ export function supporterHandlers(c: SupporterContext): {
     monthly_price: yen(3000),
     yearly_price: yen(30000),
   };
+  /** The role of each plan, by the plan's ID: the reader's badge choice named as the plan where they have one. */
+  const roles = new Map(
+    [plans.supporter, plans.patron, founder].map((p, i) => [
+      p.id,
+      c.badgeRoleOf(p.name) ?? idAt(c.started - 400 * day, 70_101 + i),
+    ]),
+  );
+  const roleOf = (plan: Plan) => roles.get(plan.id) ?? "";
   const planById = (id: string) => planList.find((p) => p.id === id);
   /** A plan a subscription may be of: a public one, or the hidden one. */
   const anyPlan = (id: string) => planById(id) ?? (id === founder.id ? founder : undefined);
@@ -159,6 +178,7 @@ export function supporterHandlers(c: SupporterContext): {
     plan_id: plan.id,
     plan_name: plan.name,
     plan_rank: plan.rank,
+    role_id: roleOf(plan),
     interval,
     price: priceOf(plan, interval),
     period_ends_at: iso(c.started + 12 * day),
@@ -297,6 +317,7 @@ export function supporterHandlers(c: SupporterContext): {
         plan_id: plan.id,
         plan_name: plan.name,
         plan_rank: plan.rank,
+        role_id: roleOf(plan),
         interval: body.interval,
         price: priceOf(plan, body.interval),
         started_at: iso(Date.now()),
@@ -361,6 +382,7 @@ export function supporterHandlers(c: SupporterContext): {
         plan_id: plan.id,
         plan_name: plan.name,
         plan_rank: plan.rank,
+        role_id: roleOf(plan),
         interval: body.interval,
         price: priceOf(plan, body.interval),
         ...(body.interval === own.interval ? {} : { period_ends_at: iso(Date.now() + periodMs(body.interval)) }),
@@ -500,6 +522,8 @@ export function supporterHandlers(c: SupporterContext): {
                 (member() && own?.plan_id === p.id ? 1 : 0),
             }))
           : [],
+      holdsRole: (roleId) =>
+        program && [...roles.values()].includes(roleId) ? member() && own?.role_id === roleId : undefined,
     },
     instance: { supporters_enabled: program, tips_enabled: tipsOn, supporter_list_visibility: list },
   };

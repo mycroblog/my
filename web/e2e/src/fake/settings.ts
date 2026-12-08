@@ -479,6 +479,11 @@ export type SettingsEnv = {
   ownStatuses: () => Schema<"Status">[];
   /** The settings it starts with. */
   settings: FakeSettings;
+  /**
+   * Whether the reader holds the role of `roleId` now, where something else decides it (a supporter plan's role,
+   * while the subscription holds it); undefined where the badges say it, by being there.
+   */
+  holdsRole?: (roleId: string) => boolean | undefined;
 };
 
 /** A time of the seed: an offset from the start (`+30d`, `-5d`) or a date. */
@@ -510,6 +515,8 @@ export type SettingsState = {
   featured: () => FeaturedHashtag[];
   /** The badges the reader shows on their profile now. */
   shownBadges: () => { role_id: string; label: string; color: Schema<"BadgeColor"> }[];
+  /** The role of the reader's badge of `label`, held or not; undefined for none. */
+  badgeRoleId: (label: string) => string | undefined;
   /** The ID of the moderators' action on the reader's account at `index`, newest first; none past the last. */
   actionId: (index: number) => string | undefined;
   /** The ID of the reader's filter at `index`, oldest first; none past the last. */
@@ -623,6 +630,8 @@ export function createSettings(env: SettingsEnv): SettingsState {
   // ---- Badges and featured hashtags --------------------------------------------------------------------------------
 
   const badges: BadgeChoice[] = settings.badges.map((b, i) => ({ ...b, role_id: idAt(started, 110_000 + i) }));
+  /** The badges of the roles the reader holds now (`holdsRole`), which they may show. */
+  const heldBadges = () => badges.filter((b) => env.holdsRole?.(b.role_id) !== false);
   const featuredNames = [...settings.featured];
   const featuredBody = (): FeaturedHashtag[] =>
     featuredNames.map((name, i) => ({
@@ -893,9 +902,9 @@ export function createSettings(env: SettingsEnv): SettingsState {
       return { status: 204 };
     },
 
-    "GET /preferences/badges": () => ({ status: 200, body: { items: badges } }),
+    "GET /preferences/badges": () => ({ status: 200, body: { items: heldBadges() } }),
     "PUT /preferences/badges/{role_id}": ({ params, body }) => {
-      const at_ = badges.findIndex((b) => b.role_id === params.role_id);
+      const at_ = badges.findIndex((b) => b.role_id === params.role_id && env.holdsRole?.(b.role_id) !== false);
       const old = badges[at_];
       if (old === undefined) return notFound();
       const saved = { ...old, displayed: body.displayed };
@@ -1115,7 +1124,9 @@ export function createSettings(env: SettingsEnv): SettingsState {
   };
 
   const shownBadges = () =>
-    badges.filter((b) => b.displayed).map(({ role_id, label, color }) => ({ role_id, label, color }));
+    heldBadges()
+      .filter((b) => b.displayed)
+      .map(({ role_id, label, color }) => ({ role_id, label, color }));
   const filterId = (index: number) => filters[index]?.id;
   const actionId = (index: number) => actions[index]?.id;
   return {
@@ -1123,6 +1134,7 @@ export function createSettings(env: SettingsEnv): SettingsState {
     judged,
     featured: featuredBody,
     shownBadges,
+    badgeRoleId: (label) => badges.find((b) => b.label === label)?.role_id,
     filterId,
     actionId,
     movedTo: () => moveTarget,

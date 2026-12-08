@@ -888,6 +888,11 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   // client shows a profile from at once.
   const accountOf = (username: string): Account => fullAccount(personOf(username));
 
+  /**
+   * Whether the reader holds a supporter plan's role (supporters.ts), once the supporters are made, which read the
+   * roles of the reader's badges; until then, nothing says it.
+   */
+  let holdsPlanRole: (roleId: string) => boolean | undefined = () => undefined;
   /** The reader's personal settings (settings.ts), which start as `defaultSettings` with the options' members. */
   const personal = createSettings({
     started,
@@ -898,6 +903,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     accountId: (username) => accountId.get(username),
     ownStatuses: () => posts.filter((p) => p.author === viewer && visible(p)).map((p) => statusOf(p)),
     settings: { ...defaultSettings, ...o.settings },
+    // A supporter plan's role is held while the reader's subscription holds it (supporters.ts).
+    holdsRole: (roleId) => holdsPlanRole(roleId),
   });
   const shownBadges = personal.shownBadges;
   /** The statuses of a read as the reader's keyword filters leave them in a context (settings.ts). */
@@ -2283,7 +2290,9 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     problem,
     notFound,
     page,
+    badgeRoleOf: personal.badgeRoleId,
   });
+  holdsPlanRole = supporting.supporters.holdsRole;
   const finance = financeHandlers({
     options: o.finance,
     started,

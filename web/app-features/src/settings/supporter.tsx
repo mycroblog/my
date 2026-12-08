@@ -7,7 +7,9 @@
 // would replace, resume a cancelled one, the provider's portal of payment methods and invoices, cancel it, after a
 // question that says the perks stay until the period's end); the way to the plans on the supporters' page, where the
 // reader subscribes or changes the plan or the period, or why they may not subscribe, in one sentence; their choice to
-// be on the supporters list, for a member where the server shows the list; and the way to tip the server once.
+// be on the supporters list, for a member where the server shows the list; the badge of their plan's role and their
+// choice to show it on their profile, the same choice as in Profile, where they hold the role and it has a badge
+// (ADR-0070 §11); and the way to tip the server once.
 //
 // Back from the provider (its checkout or its portal: `?checkout=…` or `?portal=returned` on the address, which the
 // screen takes off once read) the screen has the server ask the provider again, then says what came of the checkout:
@@ -18,13 +20,16 @@
 import { supporterSettingsPath, supportersPagePath, supporterTipPath } from "@my/app-components";
 import {
   isSupporterMember,
+  loadPlanBadge,
   loadSupporterAccess,
   supporterActions,
   supporterRefusal,
   supporterReturnOf,
   supporterStanding,
+  useChooseBadge,
   useInstance,
   useOwnSubscription,
+  usePlanBadge,
   useSupporterAccess,
   useSupporterListing,
   useSupporterWrites,
@@ -33,6 +38,7 @@ import {
   type SupporterSubscription,
 } from "@my/app-data";
 import {
+  Badge,
   Box,
   Button,
   ModalPresence,
@@ -56,9 +62,10 @@ import { Asking, ReadingNotice, useFocusAfterDialog, useMoment } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** What the route's loader reads: who may subscribe and tip, and the reader's subscription. */
+/** What the route's loader reads: who may subscribe and tip, the reader's subscription, and its badge. */
 export async function loadSupporterSettings(data: AppData): Promise<void> {
   await loadSupporterAccess(data);
+  await loadPlanBadge(data);
 }
 
 /** What the section says came of the last action: its words, each a new element of the live region. */
@@ -149,6 +156,7 @@ export function SupporterSettings({ back, search, onSearchRead, leave }: Setting
       )}
       {read && program && <Plans subscription={own.subscription} t={t} />}
       {read && program && <Listing subscription={own.subscription} t={t} />}
+      {read && program && <PlanBadge subscription={own.subscription} t={t} />}
       {read && access.tips === true && (
         <SettingsSection heading={t("settings.supporter.tip")}>
           <SettingsList label={t("settings.supporter.tip")}>
@@ -432,6 +440,31 @@ function Listing({ subscription, t }: { subscription: SupporterSubscription | un
         about={t("settings.supporter.listing.about", { audience: visibility })}
         on={listing.listed}
         onChange={writes.setListed}
+      />
+    </SettingsSection>
+  );
+}
+
+/**
+ * The badge of the role of the reader's plan, and their choice to show it on their profile, the same choice as the
+ * switch of the badge in Profile (ADR-0070 §11); none without a subscription that holds the role, or a role without a
+ * badge.
+ */
+function PlanBadge({ subscription, t }: { subscription: SupporterSubscription | undefined; t: T }) {
+  const choice = usePlanBadge(subscription);
+  const choose = useChooseBadge();
+  if (choice === undefined) return null;
+  return (
+    <SettingsSection heading={t("settings.supporter.badge")}>
+      <Box>
+        <Badge hue={choice.color}>{choice.label}</Badge>
+      </Box>
+      <Toggle
+        page={supporterSettingsPath}
+        label={t("settings.supporter.badge.label", { label: choice.label })}
+        about={t("settings.supporter.badge.about")}
+        on={choice.displayed}
+        onChange={(displayed) => choose(choice.role_id, displayed)}
       />
     </SettingsSection>
   );
