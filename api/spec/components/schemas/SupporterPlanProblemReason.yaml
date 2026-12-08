@@ -9,6 +9,8 @@ description: |
   `role_position`: the role is not below every staff role, or its position is outside 0 to
   999. `order_rank`: another plan has the rank. `order_position`, `order_permissions`,
   `order_emoji_limit`: a higher plan's role must be above the lower plan's, have all its
-  permissions, and let its members create at least as many custom emoji.
+  permissions, and let its members create at least as many custom emoji. `badge_label`: the
+  badge's label is not 1 to 32 characters on one line. `badge_color`: the badge's color is
+  not one of the badge colors.
 type: string
-enum: [name, description, monthly_price, currency, annual_discount_percent, emoji_limit, rank, visibility, role_builtin, role_taken, role_held, role_permissions, role_position, order_rank, order_position, order_permissions, order_emoji_limit]
+enum: [name, description, monthly_price, currency, annual_discount_percent, emoji_limit, rank, visibility, role_builtin, role_taken, role_held, role_permissions, role_position, order_rank, order_position, order_permissions, order_emoji_limit, badge_label, badge_color]

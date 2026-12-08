@@ -13,3 +13,6 @@ properties:
     type: array
     items:
       $ref: ./Permission.yaml
+  badge:
+    description: The role's badge, absent when it has none.
+    $ref: ./RoleBadge.yaml

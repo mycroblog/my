@@ -4,7 +4,8 @@ description: |
   in the plan's currency, or discount makes new prices for the new subscriptions and the
   changes of plan; the subscriptions on the old ones keep them. `role_position` and
   `role_permissions` change the plan's role, kept to member permissions below every staff
-  role.
+  role. `role_badge` and `remove_role_badge` change the role's badge as `badge` and
+  `remove_badge` of a role's change do.
 type: object
 properties:
   name:
@@ -27,3 +28,11 @@ properties:
     type: array
     items:
       $ref: ./Permission.yaml
+  role_badge:
+    description: The new badge of the role. Its holders keep their choice to show it.
+    $ref: ./RoleBadge.yaml
+  remove_role_badge:
+    description: |
+      `true` removes the badge of the role, and every holder's choice to show it. Sending it
+      with `role_badge` is a 422 whose reason is `badge_label`.
+    type: boolean

@@ -27,3 +27,7 @@ properties:
     type: integer
   visibility:
     $ref: ./SupporterPlanVisibility.yaml
+  role_badge:
+    description: |
+      The badge of the role, which replaces the one it has. Omitted, the role keeps its badge.
+    $ref: ./RoleBadge.yaml

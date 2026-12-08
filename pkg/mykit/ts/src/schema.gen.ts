@@ -13211,6 +13211,8 @@ export interface components {
             /** @description 0 to 1,000,000, unique among the plans that are not retired. */
             rank: number;
             visibility: components["schemas"]["SupporterPlanVisibility"];
+            /** @description The badge of the role, which replaces the one it has. Omitted, the role keeps its badge. */
+            role_badge?: components["schemas"]["RoleBadge"];
         };
         /** @description Every supporter plan, retired ones too, by rank. */
         AdminSupporterPlanList: {
@@ -13222,13 +13224,16 @@ export interface components {
             key: string;
             position: number;
             permissions: components["schemas"]["Permission"][];
+            /** @description The role's badge, absent when it has none. */
+            badge?: components["schemas"]["RoleBadge"];
         };
         /**
          * @description A change of a supporter plan; an omitted property keeps its value. A new monthly price,
          *     in the plan's currency, or discount makes new prices for the new subscriptions and the
          *     changes of plan; the subscriptions on the old ones keep them. `role_position` and
          *     `role_permissions` change the plan's role, kept to member permissions below every staff
-         *     role.
+         *     role. `role_badge` and `remove_role_badge` change the role's badge as `badge` and
+         *     `remove_badge` of a role's change do.
          */
         AdminSupporterPlanUpdateRequest: {
             name?: string;
@@ -13240,6 +13245,13 @@ export interface components {
             visibility?: components["schemas"]["SupporterPlanVisibility"];
             role_position?: number;
             role_permissions?: components["schemas"]["Permission"][];
+            /** @description The new badge of the role. Its holders keep their choice to show it. */
+            role_badge?: components["schemas"]["RoleBadge"];
+            /**
+             * @description `true` removes the badge of the role, and every holder's choice to show it. Sending it
+             *     with `role_badge` is a 422 whose reason is `badge_label`.
+             */
+            remove_role_badge?: boolean;
         };
         /**
          * @description The supporter program. It is disabled by default; enabling it needs a
@@ -19305,10 +19317,12 @@ export interface components {
          *     `role_position`: the role is not below every staff role, or its position is outside 0 to
          *     999. `order_rank`: another plan has the rank. `order_position`, `order_permissions`,
          *     `order_emoji_limit`: a higher plan's role must be above the lower plan's, have all its
-         *     permissions, and let its members create at least as many custom emoji.
+         *     permissions, and let its members create at least as many custom emoji. `badge_label`: the
+         *     badge's label is not 1 to 32 characters on one line. `badge_color`: the badge's color is
+         *     not one of the badge colors.
          * @enum {string}
          */
-        SupporterPlanProblemReason: "name" | "description" | "monthly_price" | "currency" | "annual_discount_percent" | "emoji_limit" | "rank" | "visibility" | "role_builtin" | "role_taken" | "role_held" | "role_permissions" | "role_position" | "order_rank" | "order_position" | "order_permissions" | "order_emoji_limit";
+        SupporterPlanProblemReason: "name" | "description" | "monthly_price" | "currency" | "annual_discount_percent" | "emoji_limit" | "rank" | "visibility" | "role_builtin" | "role_taken" | "role_held" | "role_permissions" | "role_position" | "order_rank" | "order_position" | "order_permissions" | "order_emoji_limit" | "badge_label" | "badge_color";
         /**
          * @description Whether a supporter plan takes new subscriptions. `public`: offered. `hidden`: not offered;
          *     its subscriptions go on.
