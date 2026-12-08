@@ -344,6 +344,20 @@ test("a post and a pinned one answer their actions: a favourite reaches the serv
   expect(composed).toEqual([{ kind: "reply", id: pinned }]);
 });
 
+test.each([
+  // The reader's own pinned post, and one on another account's profile.
+  ["yuki", "今朝の尾根。三時に起きた甲斐がありました"],
+  ["hana", "mycroblog のデモサーバーへようこそ"],
+])("a pinned post on %s's profile shows once, at the top, marked Pinned", async (acct, text) => {
+  await shown(acct, {}, () => screen.getByText("Pinned"));
+  const posts = within(screen.getByRole("feed", { name: "Posts of the account" })).getAllByRole("article");
+  const showing = posts.filter((post) => post.textContent.includes(text));
+
+  expect(showing).toHaveLength(1);
+  expect(posts[0]).toBe(showing[0]);
+  expect(within(showing[0] as HTMLElement).queryAllByText("Pinned")).toHaveLength(1);
+});
+
 test("a vote in the poll of a post on the profile reaches the server", async () => {
   // sam asks which loaf to bake, in a poll the reader has not voted in.
   const { fake, user } = await shown("sam", {}, () => screen.getByRole("group", { name: "Poll" }));
