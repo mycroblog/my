@@ -423,13 +423,13 @@ Content-Type: application/json
 `outcome` がない、または不明な場合、呼び出しが失敗した場合、これらの規則に反するページは `OUTCOME_FAILED` として扱われ、
 そのようなページのものは何も表示されません。呼び出しは最大で `plugin_search_timeout`（既定は 10 秒）続き、その設定にかかわらず最大 10 秒です。
 
-<!-- source: converting-media 0b1c828cba98 -->
+<!-- source: converting-media b67b221346e9 -->
 ## メディアの変換
 
 メディアのプラグインは、アップロードの処理の重い部分を行い、それを別のマシンで動かせるようにします。種類は 3 つあり、
 それぞれ別に選べます。
 
-- `media_image` は、画像を各バリアントに再エンコードします。
+- `media_image` は、画像を各バリアントに再エンコードし、blurhash を持たずに届くリモートの画像の blurhash を読み取ります。
 - `media_video` は、動画（音声の有無にかかわらず、映像トラックを持つファイル）を再多重化します。HEVC の動画を H.264 に変換することもできます。
 - `media_audio` は、音声だけのファイルを再多重化します。
 
@@ -458,13 +458,13 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 - **失敗は遅延です。** プラグインが停止しているか失敗すると、組み込みの処理と同じく、ジョブが後で再試行します。リモートの絵文字のコピーや
   絵文字のリクエストの承認など、カスタム絵文字の画像がすぐに必要な操作は、プラグインが失敗している間は失敗します。
 
-<!-- source: the-contract-2 e5a6c17cd208 -->
+<!-- source: the-contract-2 43c2084cc7e1 -->
 ### 契約
 
 サービスは `my.plugin.media.v1.MediaService` で、RPC は画像のための `Process`、動画や音声ファイルのための `Remux`、
-そして `Process` が受け付ける JPEG、PNG、GIF、WebP 以外の形式と、`Remux` が H.264 に変換する動画のコーデックを申告する `Describe` です。サーバーは `Describe` を起動時と 5 分ごとに
-呼び出します。これを持たないプラグインには、その 4 つだけが許され、APNG は静止画の PNG として扱われ、HEVC は受け付けられません。ほかの 2 つは双方向に
-ストリームするので、プラグインには Connect か gRPC のライブラリと HTTP/2 が必要です。`proto` か `grpc` を、ALPN
+任意の `Placeholder`、そして `Process` が受け付ける JPEG、PNG、GIF、WebP 以外の形式と、`Remux` が H.264 に変換する動画のコーデックを申告する `Describe` です。サーバーは `Describe` を起動時と 5 分ごとに
+呼び出します。これを持たないプラグインには、その 4 つだけが許され、APNG は静止画の PNG として扱われ、HEVC は受け付けられません。`Process` と `Remux` は双方向に
+ストリームし、`Placeholder` はそのリクエストをストリームするので、プラグインには Connect か gRPC のライブラリと HTTP/2 が必要です。`proto` か `grpc` を、ALPN
 `h2` の TLS 上、または Unix ソケットや平文の TCP 上の平文の HTTP/2（h2c）で使います。
 
 呼び出しは半二重です。
@@ -488,6 +488,11 @@ JPEG か PNG（カスタム絵文字では常に PNG）、大の動く出力は 
 | `OUTCOME_UNSUPPORTED_FORMAT`、`OUTCOME_UNSUPPORTED_CODEC`、`OUTCOME_TOO_LARGE`、`OUTCOME_DIMENSIONS`、`OUTCOME_CORRUPT`、`OUTCOME_TOO_LONG` | ファイルを受け付けられない | アップロードを失敗として記録する |
 
 `outcome` がない、または不明な場合と、呼び出しが失敗した場合は `OUTCOME_TEMPORARY` として扱われます。
+
+`Placeholder` は `Process` と同じ `head` とチャンクを受け取り、出力は作らずに、`outcome`、EXIF の向きを適用した後の寸法、
+小さな静止画の出力の blurhash を 1 回だけ返します。サーバーは、blurhash を申告しないリモートの画像のためにジョブからこれを呼び出し、
+`Process` の head を確認するのと同じように応答を確認します。プラグインはこれを実装しなくてもかまいません。その場合、
+サーバーは次の `Describe` まで自分で blurhash を作ります。
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## ライブラリを使わないプラグイン

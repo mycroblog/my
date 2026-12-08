@@ -252,11 +252,11 @@ Cloud Run は HTTP のリクエストしか受け付けないので、`role = sf
 | `my.voice.sfu.migrations`、`my.voice.sfu.ice_restarts`、`my.voice.sfu.renegotiations` | ドレインで移動したルーム、ネットワークを変えたクライアント、話す人の変更。 |
 | `my.voice.sfu.reason` ごとの `my.voice.sfu.ticket_refusals` | `other_node` が増え続けるなら、クライアントが grant のノードとは別のノードに届いています。各ノードの `voice_sfu_public_url` がそのノードに通じているか確認してください。 |
 
-<!-- source: deployment-notes 63042f72a7c5 -->
+<!-- source: deployment-notes 8984a6eea316 -->
 ## デプロイの注意点
 
 - **ユーザーごとに 2 つのストリーム**: 通話中の参加者は、アプリが常に開いているストリームに加えて、ルーム自身のイベントストリーム（Server-Sent Events）を保持します。接続数の上限は、通話中のユーザー 1 人あたり 2 つの長時間のリクエストを見込んで決めてください。
-- **複数のプロセス**: アプリのほかの部分と同じく、共有のストリームアダプター（`stream` を `postgres`、`valkey`、`sns`、`pubsub` のいずれか）を使ってください。`stream = hub` で `role` が `all` 以外の場合、サーバーは起動時に、通話がプロセスをまたいで動かないことを警告します。
+- **複数のプロセス**: アプリのほかの部分と同じく、共有のストリームアダプター（`stream` を `postgres`、`valkey`、`nats`、`sns`、`pubsub` のいずれか）を使ってください。`stream = hub` で `role` が `all` 以外の場合、サーバーは起動時に、通話がプロセスをまたいで動かないことを警告します。
 - **Cloud Run**: ストリームは 1 つのリクエストで、開いている間は CPU が割り当てられます。リクエストのタイムアウトで切れると、クライアントは再接続します。タイムアウトはできるだけ長くしてください。[Google Cloud へのデプロイ](deploy-google-cloud.md#limits)の `service.request_timeout_seconds` です。
 - **メディアノードには VM が必要**: `sfu` のメディアノードは、長時間動き続けるプロセスで UDP の音声を受けるので、Cloud Run では動かせません（[Cloud Run](#cloud-run)）。
 

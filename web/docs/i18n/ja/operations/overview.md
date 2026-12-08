@@ -16,7 +16,7 @@
 - **選ぶ部品。** 図の中央にある各部品には、そのアダプターを選ぶ設定が 1 つずつあります。[次の節](#parts-you-choose-by-configuration)に一覧があります。
 - **サーバー外のサービス。** CAPTCHA、通話、支払い、プラグイン、クラウド費用の取り込みは、それぞれ設定するまで無効で、設定するとサーバーは指定したサービスを呼び出します。
 
-<!-- source: parts-you-choose-by-configuration 4d878bcd8b84 -->
+<!-- source: parts-you-choose-by-configuration 0ef5e974c824 -->
 ## 設定で選ぶ部品
 
 どの部品も[設定リファレンス](../reference/configuration.md)の設定項目で、TOML ファイルか環境変数（`MY_` にキーを大文字にしたもの。例: `MY_DATABASE`）で設定します。各一覧の最初の選択肢が既定値です。データを保持する部品は、最初の起動の前に選んでください。設定を変えても、データが自動で移ることはありません。
@@ -28,7 +28,7 @@
 | キャッシュ、レート制限、再送された書き込みへの 1 日分の応答のためのキーバリューストア | [`kv`](../reference/configuration.md#kv) | `db`（データベースのテーブル）、`memory`（プロセスごとに独立）、`valkey`（Valkey またはほかの Redis プロトコルのサーバー。全プロセスで共有） | [`kv`](../reference/configuration.md#kv) |
 | メディアの保存先 | [`blob`](../reference/configuration.md#blob) | `fs`（ディレクトリ）、`s3`（Amazon S3、Cloudflare R2、MinIO、Garage など S3 互換のストア）、`gcs`（Google Cloud Storage） | [Docker Compose のファイル](running.md#docker-compose-files)、[メディアのバックアップ](backup.md#media-in-a-bucket) |
 | メディアの処理 | ファイルの種類ごとに 1 つずつ [`media_image`](../reference/configuration.md#media_image)、[`media_video`](../reference/configuration.md#media_video)、[`media_audio`](../reference/configuration.md#media_audio) | `native`（サーバー内）、`plugin`（あなたのプラグインがその種類のファイルを変換します） | [メディアの変換](plugins.md#converting-media) |
-| プロセス間のリアルタイムストリーム | [`stream`](../reference/configuration.md#stream) | `hub`（1 つのプロセス内）、`postgres`（`LISTEN` / `NOTIFY`）、`valkey`、`sns`（Amazon SNS と SQS）、`pubsub`（Google Cloud Pub/Sub） | [`stream`](../reference/configuration.md#stream) |
+| プロセス間のリアルタイムストリーム | [`stream`](../reference/configuration.md#stream) | `hub`（1 つのプロセス内）、`postgres`（`LISTEN` / `NOTIFY`）、`valkey`、`nats`（コア NATS）、`sns`（Amazon SNS と SQS）、`pubsub`（Google Cloud Pub/Sub） | [`stream`](../reference/configuration.md#stream) |
 | アカウントの秘密鍵を暗号化する鍵管理 | [`key_manager`](../reference/configuration.md#key_manager) | `local`（あなたが保管する鍵暗号化鍵）、`gcpkms`（Google Cloud KMS）、`awskms`（AWS KMS）、`plugin` | [鍵の管理](key-management.md) |
 | メール | [`mail`](../reference/configuration.md#mail) | `none`、`smtp`、`ses`（Amazon SES）、`plugin` | [メールの送信](email.md) |
 | CAPTCHA | [`captcha`](../reference/configuration.md#captcha) | `none`、`turnstile`（Cloudflare Turnstile）、`hcaptcha`、`recaptcha`（Google reCAPTCHA v2） | [CAPTCHA](captcha.md) |
@@ -48,14 +48,14 @@
 
 `my config check` は、サーバーを起動する前に、設定の問題をまとめてすべて報告します（[本番運用のチェックリスト](production-checklist.md)）。
 
-<!-- source: from-a-small-server-to-a-large-one ed28f8cf5385 -->
+<!-- source: from-a-small-server-to-a-large-one 35ab62eb814c -->
 ## 小さなサーバーから大きなサーバーへ
 
 ![小さなサーバーから大きなサーバーへの 3 つの段階。SQLite とファイルシステムの上の 1 つのプロセス、次に PostgreSQL と CDN の後ろのオブジェクトストレージ、次にストリームのブローカーを使う web と worker の別々のプロセス。下の一覧が各段階を説明しています。](images/growth.svg)
 
 1. **小さく始める。** `role = all` の 1 つのプロセスで、SQLite を使い、メディアはファイルシステムに置き、そのほかは既定値のままにします。キューとキーバリューストアはデータベースに、リアルタイムストリームはプロセス内に置かれます。`deploy/docker` の Docker Compose のファイルで、この構成を 1 台のマシンで起動できます（[Docker Compose でのデプロイ](deploy-docker-compose.md)）。個人や小規模のサーバーに向いています。`stream = hub` は自分が動いているプロセスにしか届かないので、この構成は 1 つのプロセスのままです。
 2. **データを外に出す。** データベースに PostgreSQL、メディアに S3 互換のバケットか Google Cloud Storage を使い、メディアの前に CDN を置きます。サーバーはまだ 1 つのプロセスですが、1 つのディスクには依存しなくなり、次の段階のプロセス同士でデータを共有できます。できれば最初の起動の前に決めてください。あとから SQLite とファイルシステムからデータを移すのは、それだけで 1 つの作業になります（移すべきものは[バックアップする対象](backup.md#what-to-back-up)に一覧があります）。
-3. **スケールアウトする。** リクエスト用に `role = web`、ジョブ用に `role = worker` のプロセスを、それぞれ必要な数だけ動かし、ワーカーをジョブの種類ごとに分けます（[ワーカーの分割](running.md#splitting-workers-by-job-type)）。プロセスが複数あるときは、リアルタイムストリームにすべてのプロセスに届くブローカー（`postgres`、`valkey`、`sns`、`pubsub`）が必要です。また、`memory` ではレート制限と再送された書き込みへの応答がプロセスごとに別々になるので、キーバリューストアは共有するもの（`db` か `valkey`）にしてください。ジョブキューは PostgreSQL のままにするか、Google Cloud Tasks に移します（[Cloud Tasks](running.md#cloud-tasks)）。
+3. **スケールアウトする。** リクエスト用に `role = web`、ジョブ用に `role = worker` のプロセスを、それぞれ必要な数だけ動かし、ワーカーをジョブの種類ごとに分けます（[ワーカーの分割](running.md#splitting-workers-by-job-type)）。プロセスが複数あるときは、リアルタイムストリームにすべてのプロセスに届くブローカー（`postgres`、`valkey`、`nats`、`sns`、`pubsub`）が必要です。また、`memory` ではレート制限と再送された書き込みへの応答がプロセスごとに別々になるので、キーバリューストアは共有するもの（`db` か `valkey`）にしてください。`postgres` はそれ以上何も要りませんが、コミットのたびに `NOTIFY` を直列に処理します。`valkey` はすべての信号を 1 つのチャネルで送るため、Valkey クラスターでも分散されません。`nats` は、NATS クラスターがファンアウトを各ノードに分散するので、多数のプロセスに向いています。ジョブキューは PostgreSQL のままにするか、Google Cloud Tasks に移します（[Cloud Tasks](running.md#cloud-tasks)）。
 
 <!-- source: ways-to-deploy 29f149be6aef -->
 ## デプロイの方法
