@@ -46,6 +46,12 @@ var mediaImageCases = []Case{
 	},
 	{Name: "process_emoji", Run: mediaProcessEmoji},
 	{Name: "process_animation", Run: mediaProcessAnimation},
+	{
+		Name: "placeholder",
+		Run:  mediaPlaceholder,
+		// Unimplemented passes: the server then makes the placeholder itself.
+		Note: "the server reads the blurhash of remote images through Placeholder, or itself while the plugin answers unimplemented",
+	},
 }
 
 var mediaVideoCases = []Case{
@@ -150,6 +156,23 @@ func mediaProcessAnimation(ctx context.Context, env Env) error {
 	}
 	if out.Animated == nil {
 		return fmt.Errorf("an animation of three frames has no moving outputs")
+	}
+	return nil
+}
+
+// mediaPlaceholder asks for the placeholder of a photo rotated by its EXIF orientation. A plugin that answers
+// unimplemented passes, as the server then makes it itself.
+func mediaPlaceholder(ctx context.Context, env Env) error {
+	p, err := mediaImageProcessor(env)
+	if err != nil {
+		return err
+	}
+	out, err := p.Placeholder(ctx, testJPEG(96, 64), media.Limits{}, media.Sizes{}, media.Request{Purpose: media.PurposeAttachment})
+	if err != nil {
+		return describeCallError(env, err)
+	}
+	if out.Width != 64 || out.Height != 96 {
+		return fmt.Errorf("the dimensions are %d×%d, want 64×96: the EXIF orientation 6 turns the 96×64 photo", out.Width, out.Height)
 	}
 	return nil
 }

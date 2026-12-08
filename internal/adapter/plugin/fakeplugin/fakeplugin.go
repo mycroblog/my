@@ -53,6 +53,9 @@ type Options struct {
 	// Media is the processor behind the fake's media kind, whose output it hands on as it is. Without it the fake does not
 	// serve the kind, which only the Connect form can: its calls stream both ways.
 	Media media.Processor
+	// MediaNoPlaceholder answers Placeholder of the media kind with unimplemented, as a plugin that implements only
+	// Process does.
+	MediaNoPlaceholder bool
 	// MediaUnderstate declares each output of the media kind at half its size, as a plugin that lies about it.
 	MediaUnderstate bool
 	// MediaInputFormats are what Describe of the media kind declares, as they are; nil answers unimplemented, as a plugin

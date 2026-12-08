@@ -45,11 +45,34 @@ var mediaCaseNames = []string{"process_photo", "process_emoji", "process_animati
 
 func TestMediaCases(t *testing.T) {
 	results := runMedia(t, fakeplugin.Options{Media: native.New(native.Options{})})
-	for _, name := range append([]string{"reachable", "describe"}, mediaCaseNames...) {
+	for _, name := range append([]string{"reachable", "describe", "placeholder"}, mediaCaseNames...) {
 		if r := results[name]; r.Outcome != contract.Pass {
 			t.Errorf("%s: %+v", name, r)
 		}
 	}
+}
+
+// A plugin's placeholder that the server would refuse fails the case, and a plugin without Placeholder passes it.
+func TestMediaPlaceholderCase(t *testing.T) {
+	results := runMediaKind(t, kind.MediaImage, fakeplugin.Options{Media: flat{native.New(native.Options{})}})
+	if r := results["placeholder"]; r.Outcome != contract.Fail || !strings.Contains(r.Detail, "not those of the image") {
+		t.Errorf("placeholder of other dimensions: %+v", r)
+	}
+	results = runMediaKind(t, kind.MediaImage, fakeplugin.Options{Media: native.New(native.Options{}), MediaNoPlaceholder: true})
+	if r := results["placeholder"]; r.Outcome != contract.Pass {
+		t.Errorf("placeholder of a plugin without it: %+v", r)
+	}
+}
+
+// flat is a plugin's processor whose placeholder is of other dimensions than the image's.
+type flat struct {
+	*native.Processor
+}
+
+func (f flat) Placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	out, err := f.Processor.Placeholder(ctx, data, limits, sizes, req)
+	out.Width++
+	return out, err
 }
 
 // keeping is a plugin's processor that hands back the upload as its large output, with its metadata: the server's checks

@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-11-05
 - Deciders: @rosylilly
-- Issue: #2214（エピック #2228）、#2406、#3493、#3839
+- Issue: #2214（エピック #2228）、#2406、#3493、#3839、#3925
 
 ## Decision（決定）
 
@@ -193,13 +193,13 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `BillingSource.Fetch` | unary `Fetch`。`months`（`YYYY-MM`）・`max_requests` → `outcome`（`ImportErrorKind` と同じ値に `OK`）・`lines`・`requests`・`bytes_billed` |
 | `CostLine` | `amount` は 10 進の文字列のまま、`covered` は `YYYY-MM-DD` の 2 つ、`charge_type`・`category` は列挙、`final`・`provider` |
 | `Mailer.Send` | unary `Send`。`MailMessage` をそのままと `envelope_from`（`mail_from`）→ `outcome`（`SENT`・`INVALID`・`RECIPIENT_REJECTED`・`REJECTED`）・`enhanced_status` |
-| `Processor.Process`・`Remux` | 双方向ストリーム。§13 |
+| `Processor.Process`・`Remux`・`Placeholder` | 双方向ストリーム（`Placeholder` は片方向）。§13 |
 | `Processor.Inspect`・`InspectAV`・`Preview` | **委譲しない。** §13 |
 | （プラグインが申告する入力の形式・コーデック） | unary `Describe` → 列挙の並び。§13 |
 | `KeyManager.CurrentKeyID()` | unary `Describe` を起動時に呼んで保持する。`WrapKey` の応答の `key_id` で更新する |
 | `KeyManager.WrapKey`・`UnwrapKey` | unary。`bytes` の `dek`・`aad` など。§14 |
 
-- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`（`12-finance.sql` の 4 つの表）と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。費用のキーは `provider` を含む。設定 `plugin_billing_provider` は source の名前で、`provider` が空の明細の名前でもある
+- **`BillingSource`:** スキーマの `source` の `CHECK (source IN ('aws', 'gcp'))`と、API の `BillingImport` の `method` の列挙に値を足す。`v0.1.0` の前なので DB を作り直せる。費用のキーは `provider` を含む。設定 `plugin_billing_provider` は source の名前で、`provider` が空の明細の名前でもある
 - **`Mailer`:** `Send` はジョブからだけ呼ばれるので、遅延は要求に届かない。adapter は呼ぶ前に `ValidateMail` を通す。`Message-ID`・`Date`・`Auto-Submitted` はプラグインが付ける（契約に書き、§16 で確かめる）
 - **メディアの kind:** `Limits`・`AVLimits` は `int64` と `double`、時間はミリ秒、`Format`・`AVKind` は列挙。拒否の `outcome` は `UNSUPPORTED_FORMAT`・`UNSUPPORTED_CODEC`・`TOO_LARGE`・`DIMENSIONS`・`CORRUPT`・`TOO_LONG` で、`media.Rejected` がそのまま効く
 - **`translator`:** 断片・原語（`und` を含む）・訳語 → 訳文・検出した言語・`outcome`。形は ADR-0148 の翻訳のポートの決定に従う
@@ -207,7 +207,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 ### 12. 期限と上限
 
-既定は次のとおりで、期限は `plugin_<kind>_timeout` で変えられる。`connect/v2` の既定のメッセージの上限は読み書きとも 4 MiB（`connecthttp/option.go`。2026-11-05 に動作でも確認。同じサイトの Deployment の文書は既定で無制限と書いていて、v2.0.2 の実装と合わない）なので、既定に頼らず kind ごとに必ず指定する。grpc-go のサーバーも既定の受信の上限が 4 MiB なので、`my` が送るメッセージは 4 MiB を超えない。
+既定は次のとおりで、期限は `plugin_<kind>_timeout` で変えられる。`connect/v2` の既定のメッセージの上限は読み書きとも 4 MiB（2026-11-05 に動作で確認。Deployment の文書の「無制限」は v2.0.2 と合わない）なので、既定に頼らず kind ごとに必ず指定する。grpc-go のサーバーも既定の受信の上限が 4 MiB なので、`my` が送るメッセージは 4 MiB を超えない。
 
 | kind | 1 回の期限 | 送るメッセージ | 受けるメッセージ | 主な呼び出し元 |
 | --- | --- | --- | --- | --- |
@@ -220,7 +220,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | フック | ADR-0147 | 1 MiB | 64 KiB | ジョブ |
 
 - `key_manager` の 128 KiB は、包んだ鍵の上限 65,535 バイト（`kernel.Sealer` の見出しの 2 バイト）の base64 が JSON に収まる大きさ
-- ジョブの `context` の期限はリースの終わりで、リースは 5 分（`queue.DefaultLease`、`runner.go`）。**ジョブから呼ぶ kind の期限はこれより短くなければならず**、設定の検査で 5 分以上を拒む
+- ジョブの `context` の期限はリースの終わりで、リースは 5 分。**ジョブから呼ぶ kind の期限はこれより短くなければならず**、設定の検査で 5 分以上を拒む
 - 期限は `Connect-Timeout-Ms` でプラグインに届く（2026-11-05 に確認。gRPC は仕様の `grpc-timeout`）。手書きのプラグインは無視してもよく、`my` は期限で切る
 - 受信の上限は展開の後の大きさにかかる（圧縮の爆弾に効く）。`my` は送信を圧縮しない
 - 超過は `resource_exhausted` になる（2026-11-05 に確認）。§10 のとおり一時的な失敗として数え、繰り返せばジョブの再試行の上限で止まる
@@ -237,10 +237,11 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 
 検証（2026-11-05）: Unix ソケットの h2c で 100 MiB を 1 MiB のチャンクで往復し、mTLS の h2 で bearer 付きの 32 MiB を往復した。`context` の期限で `deadline_exceeded` になる。grpc-go へも双方向で届く。
 
-**委譲するのは `Process` と `Remux` だけ** とし、`Inspect`・`InspectAV`・`Preview` は組み込みの `media/native` のままにする。組み込みが拒む画像を受け付ける範囲は、下の入力の形式で決める。
+**委譲するのは `Process`・`Remux` と、画像の `Placeholder` だけ** とし、`Inspect`・`InspectAV`・`Preview` は組み込みの `media/native` のままにする。組み込みが拒む画像を受け付ける範囲は、下の入力の形式で決める。
 
-- `Inspect`・`InspectAV` はアップロードの要求の中で動き（`content/media.go`）、`Preview` はメディアプロキシの読み取りの経路で動く（`remote_media.go`）。どれも遅延を許す経路ではない
+- `Inspect`・`InspectAV` はアップロードの要求の中で動き、`Preview` はメディアプロキシの読み取りの経路で動く。どれも遅延を許す経路ではない
 - 重い変換という #2220 の目的は `Process` と `Remux` で足りる。`Preview` はプラグインとの出力の違いが問題にならない小さな変種である
+- 任意の `Placeholder` はリモートの画像の blurhash を読むジョブだけが呼ぶ。遅延を許し、縮小しながら復号できるプラグインのほうが安い。`unimplemented` なら次の `Describe` まで組み込みで作る
 - adapter は `Options` で組み込みの `media.Processor` を受け、`internal/platform` が組み立てる。adapter 同士の import は要らない
 
 **kind はファイルの種類ごとに 3 つに分ける。** 画像は `media_image`、映像のトラックを持つファイルは `media_video`、音声だけのファイルは `media_audio` で、それぞれに設定（`media_image` など。値は `native` か `plugin`）と宛先（`plugin_media_<kind>_*`）、期限、同時の呼び出しのセマフォを持つ。
@@ -291,7 +292,7 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 | `translator` | 翻訳が失敗として返る。投稿の表示は変わらない |
 | `billing` | 組み込みの source の失敗と同じ。過去の取り込みは変わらず、`unavailable` はジョブが再試行する |
 | `mailer` | 一時的な失敗として再試行する。メールが遅れる |
-| `media_image`・`media_video`・`media_audio` | 組み込みの一時的な失敗と同じで、処理が遅れる。カスタム絵文字の登録のように `Process` を同期で呼ぶ経路（`custom_emoji_admin.go`）は、その要求がエラーになる |
+| `media_image`・`media_video`・`media_audio` | 組み込みの一時的な失敗と同じで、処理が遅れる。カスタム絵文字の登録のように `Process` を同期で呼ぶ経路は、その要求がエラーになる |
 | `key_manager` | §14 |
 | フック | ADR-0147 |
 
@@ -359,10 +360,11 @@ proto の版はパッケージごとの `v1` で、`my` の Go のインター�
 - **メディアの本体を blob のキーや署名付き URL で渡す（#2220 の案）:** メッセージが小さく、プラグインが HTTP だけで動く。ただし次の理由で足りない
   - `blob.Signer` は読むだけの URL で書く URL がなく、出力の戻り道に新しいポートのメソッドが要る
   - `Signer` は `blob.Store` と別の任意のインターフェイスで、`s3` と `gcs` だけが実装し、`fs` にはない（2026-11-05 に確認）
-  - `Remux` の入力は blob にあるが、リンクカードの画像（`link_card.go`）と埋め込みのカバー（`AVOutput.Cover`）の `Process` の入力は blob にないので、一時的な blob と掃除が要る
+  - `Remux` の入力は blob にあるが、リンクカードの画像と埋め込みのカバー（`AVOutput.Cover`）の `Process` の入力は blob にないので、一時的な blob と掃除が要る
   - 利用者の未処理のアップロードの URL が外に出て、バケットへの到達性がプラグインの配置を縛る
 - **メディアの kind を 2 つの RPC に分けて HTTP/1.1 に乗せる（クライアントストリームで送り、ジョブ ID でサーバーストリームを受ける）:** HTTP/1.1 で動くが、プラグインに状態が生まれ、ロードバランサーの後ろで同じインスタンスに届く保証が要る
 - **メディアを 1 つの kind（`media`）で委譲する:** 設定と宛先が 1 組で済むが、画像・動画・音声が同じ宛先・期限・セマフォを分け合う。動画だけを別のマシンへ送れず、遅い動画が画像を待たせる。サーバーは `InspectAV` で種類を先に知っているので、分けても振り分けの費用は小さい
+- **blurhash を組み込みだけで作る:** プロトコルが変わらないが、復号の費用がサーバーのヒープに残る
 - **`Inspect`・`Preview` も委譲:** ポートをまるごと委譲できて単純だが、アップロードの要求と読み取りの経路にプラグインの遅延と障害が入る
 - **すべての kind で平文の TCP を拒む:** 規則は 1 つで済むが、本文も個人のデータも運ばない `billing` などの閉じたネットワークの設定まで重くなる
 - **拒む kind でもループバックの平文の TCP を許す:** サイドカーの設定が簡単で、Unix ソケットの共有ボリュームが要らないが、§6 の理由で判定が曖昧になる

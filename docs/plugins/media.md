@@ -5,13 +5,13 @@
 The services, messages, and enums of the package `my.plugin.media.v1`, which [`media.proto`](../../api/plugin/my/plugin/media/v1/media.proto) defines.
 
 Converting media files on another machine: re-encoding images into their variants and remuxing video and audio files,
-both without metadata. The server keeps detecting formats and checking uploads itself, and sends only the files that
-pass those checks.
+both without metadata, and reading the placeholder of an image. The server keeps detecting formats and checking uploads
+itself, and sends only the files that pass those checks.
 
-Both RPCs stream both ways, which needs HTTP/2: the server speaks the Connect protocol with binary protobuf or gRPC,
-never JSON, over TLS with ALPN h2, or h2c on a Unix socket or plain TCP. The calls are half-duplex: the server sends a
-head and the body in chunks, then closes its side; the plugin then answers with its head, and with a part and its
-chunks for each output.
+Process and Remux stream both ways, which needs HTTP/2: the server speaks the Connect protocol with binary protobuf or
+gRPC, never JSON, over TLS with ALPN h2, or h2c on a Unix socket or plain TCP. The calls are half-duplex: the server
+sends a head and the body in chunks, then closes its side; the plugin then answers with its head, and with a part and
+its chunks for each output. Placeholder streams the same head and chunks, and the plugin answers with one message.
 
 A chunk holds 1 MiB at most, and a message 2 MiB. The server does not trust the output: it detects the format of each
 one from its content, checks it with its own decoders and the same limits as an upload, and checks that it fits its
@@ -38,6 +38,25 @@ The server sends ProcessRequest.head first, then the image in chunks, then close
 ProcessResponse.head; with OUTCOME_OK, it then sends one part per output, each followed by its chunks, in any
 order: the three still outputs always, and the three animated ones only for an image of more than one frame.
 The server reads 2 × limits.max_bytes in all at most.
+
+#### `Placeholder`
+
+```proto
+rpc Placeholder(stream PlaceholderRequest) returns (PlaceholderResponse);
+```
+
+Request: [`PlaceholderRequest`](#placeholderrequest). Response: [`PlaceholderResponse`](#placeholderresponse).
+
+Placeholder reads what a client shows of an image before it loads it: its dimensions after its EXIF orientation and
+the blurhash of its small still output, as ProcessResult gives them, without making any output. The server calls it
+in a job, for a remote image that declares no blurhash, and never in a request. The plugin may decode no more than
+the first frame, and at a reduced scale, since only the small box matters. It lasts plugin_media_image_timeout at
+most.
+
+The server sends PlaceholderRequest.head first, then the image in chunks, then closes its side; the plugin answers
+once. The server checks the answer as it checks ProcessResult: dimensions that are not those of the image either way,
+or a blurhash that is not one, are OUTCOME_CORRUPT. Implementing it is optional: after unimplemented, the server makes
+the placeholder itself until the next Describe, and with Process for a format it does not decode.
 
 #### `Remux`
 
@@ -143,6 +162,19 @@ otherwise it keeps the aspect ratio within width × height, or, with crop, is fi
 - `width` (`int32`, field 2): The dimensions of the image after its EXIF orientation.
 - `height` (`int32`, field 3)
 - `blurhash` (`string`, field 4): The blurhash (<https://blurha.sh>) of the small still output.
+
+### `PlaceholderRequest`
+
+- `head` ([`ProcessHead`](#processhead), field 1, one of `message`): The first message, and only the first. The medium and large boxes are those of Process, and the plugin may ignore
+  them.
+- `chunk` (`bytes`, field 2, one of `message`): A piece of the image, 1 MiB at most, in order after the head.
+
+### `PlaceholderResponse`
+
+- `outcome` ([`Outcome`](#outcome), field 1): Anything but a value below, an empty message included, is a temporary failure.
+- `width` (`int32`, field 2): The dimensions of the image after its EXIF orientation.
+- `height` (`int32`, field 3)
+- `blurhash` (`string`, field 4): The blurhash (<https://blurha.sh>) of the small still output that Process would make.
 
 ### `RemuxRequest`
 

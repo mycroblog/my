@@ -4,8 +4,8 @@
 // conversion runs on another machine (ADR-0146 §11, §13). Each kind of file has its own plugin: Process of an image goes to
 // the media_image plugin, and Remux to the media_video or the media_audio plugin as the built-in processor reads the file.
 // A kind without a plugin stays on the built-in processor. Inspect, InspectAV, and Preview never call a plugin: they run in
-// the request of an upload and on the read path of the media proxy, which take no plugin's delay. Placeholder calls it only
-// for a format that the built-in processor does not decode.
+// the request of an upload and on the read path of the media proxy, which take no plugin's delay. Placeholder, which a job
+// calls, goes to the plugin of images, and to the built-in processor while that plugin does not implement it.
 //
 // The plugin of images may accept AVIF, HEIC, and APNG, which the server never decodes. It declares them through Describe,
 // which Run calls at start and every DescribeInterval; Inspect accepts a file in one of those formats when the last
@@ -77,6 +77,8 @@ type Processor struct {
 	declared atomic.Pointer[[]media.Format]
 	// codecs is the last declaration of the plugin of videos, likewise.
 	codecs atomic.Pointer[[]string]
+	// noPlaceholder is set when the plugin of images answered Placeholder with unimplemented, until the next Describe.
+	noPlaceholder atomic.Bool
 }
 
 var _ media.Processor = (*Processor)(nil)
@@ -133,6 +135,7 @@ func (p *Processor) describeImages(ctx context.Context) error {
 	if p.image == nil {
 		return nil
 	}
+	p.noPlaceholder.Store(false) // a plugin that did not implement Placeholder may have since
 	res, err := p.image.Describe(ctx, &mediav1.DescribeRequest{})
 	if connect.CodeOf(err) == connect.CodeUnimplemented {
 		p.declared.Store(&[]media.Format{})
@@ -249,14 +252,59 @@ func (p *Processor) Preview(ctx context.Context, data []byte, limits media.Limit
 	return p.builtin.Preview(ctx, data, limits, sizes, req)
 }
 
-// Placeholder implements media.Processor with the built-in processor. An AVIF or HEIC image, which only the plugin of
-// images decodes, goes through Process.
+// Placeholder implements media.Processor: the plugin of images reads the dimensions and the blurhash, which the server
+// checks as it checks the head of Process. While that plugin answers it with unimplemented, until the next Describe, and
+// without a plugin of images, the built-in processor makes it, and Process does for an AVIF or HEIC image, which the
+// built-in processor does not decode.
 func (p *Processor) Placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	if p.image != nil && !p.noPlaceholder.Load() {
+		out, err := p.placeholder(ctx, data, limits, sizes, req)
+		if connect.CodeOf(err) != connect.CodeUnimplemented {
+			return out, err
+		}
+		p.noPlaceholder.Store(true)
+	}
 	if f := media.Sniff(data); p.image != nil && (f == media.FormatAVIF || f == media.FormatHEIC) {
 		out, err := p.Process(ctx, data, limits, sizes, req)
 		return media.Placeholder{Width: out.Width, Height: out.Height, Blurhash: out.Blurhash}, err
 	}
 	return p.builtin.Placeholder(ctx, data, limits, sizes, req)
+}
+
+// placeholder calls Placeholder of the plugin of images with the head of Process.
+func (p *Processor) placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	probe, head, err := p.processHead(ctx, data, limits, sizes, req)
+	if err != nil {
+		return media.Placeholder{}, err
+	}
+	stream, err := p.image.Placeholder(ctx)
+	if err != nil {
+		return media.Placeholder{}, failed(err)
+	}
+	err = send(data,
+		func() error {
+			return stream.Send(&mediav1.PlaceholderRequest{Message: &mediav1.PlaceholderRequest_Head{Head: head}})
+		},
+		func(chunk []byte) error {
+			return stream.Send(&mediav1.PlaceholderRequest{Message: &mediav1.PlaceholderRequest_Chunk{Chunk: chunk}})
+		},
+		func() error { return nil })
+	if err != nil {
+		_, _ = stream.CloseAndReceive() // ends the call and gives back its turn
+		return media.Placeholder{}, failed(err)
+	}
+	res, err := stream.CloseAndReceive()
+	if err != nil {
+		return media.Placeholder{}, failed(eof(err))
+	}
+	if err := outcome(res.GetOutcome()); err != nil {
+		return media.Placeholder{}, err
+	}
+	w, h := int(res.GetWidth()), int(res.GetHeight())
+	if err := checkHead(probe, w, h, res.GetBlurhash()); err != nil {
+		return media.Placeholder{}, err
+	}
+	return media.Placeholder{Width: w, Height: h, Blurhash: res.GetBlurhash()}, nil
 }
 
 var purposes = map[media.Purpose]mediav1.Purpose{
@@ -277,12 +325,7 @@ func (p *Processor) Process(ctx context.Context, data []byte, limits media.Limit
 	if !req.Purpose.Valid() {
 		req.Purpose = media.PurposeAttachment
 	}
-	if media.Sniff(data).Extended() && p.declared.Load() == nil {
-		if err := p.Describe(ctx); err != nil {
-			return media.Output{}, err
-		}
-	}
-	probe, err := p.Inspect(ctx, data, limits)
+	probe, head, err := p.processHead(ctx, data, limits, sizes, req)
 	if err != nil {
 		return media.Output{}, err
 	}
@@ -293,16 +336,6 @@ func (p *Processor) Process(ctx context.Context, data []byte, limits media.Limit
 		return media.Output{}, failed(err)
 	}
 	defer func() { _ = stream.Close() }()
-	head := &mediav1.ProcessHead{
-		Limits: &mediav1.Limits{
-			MaxBytes: limits.MaxBytes, MaxSide: int32(min(limits.MaxSide, maxInt32)), //nolint:gosec // bounded by min
-			MaxPixels: limits.MaxPixels, MaxFrames: int32(min(limits.MaxFrames, maxInt32)), //nolint:gosec // bounded by min
-		},
-		Purpose: purposes[req.Purpose],
-		Small:   box(boxes.Small), Medium: box(boxes.Medium), Large: box(boxes.Large),
-		FocusX: req.FocusX, FocusY: req.FocusY,
-		Size: int64(len(data)),
-	}
 	err = send(data,
 		func() error {
 			return stream.Send(&mediav1.ProcessRequest{Message: &mediav1.ProcessRequest_Head{Head: head}})
@@ -347,16 +380,56 @@ func (p *Processor) Process(ctx context.Context, data []byte, limits media.Limit
 	return p.output(ctx, probe, result, parts, limits, boxes, req.Purpose)
 }
 
+// processHead inspects data before a call to the plugin of images and returns its probe and the head of the call. A file
+// in a format that only the plugin decodes, met before any declaration, first waits for Describe, since a job may wait for
+// the plugin.
+func (p *Processor) processHead(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Probe, *mediav1.ProcessHead, error) {
+	limits, sizes = limits.WithDefaults(), sizes.WithDefaults()
+	if !req.Purpose.Valid() {
+		req.Purpose = media.PurposeAttachment
+	}
+	if media.Sniff(data).Extended() && p.declared.Load() == nil {
+		if err := p.Describe(ctx); err != nil {
+			return media.Probe{}, nil, err
+		}
+	}
+	probe, err := p.Inspect(ctx, data, limits)
+	if err != nil {
+		return media.Probe{}, nil, err
+	}
+	boxes := sizes.For(req.Purpose)
+	head := &mediav1.ProcessHead{
+		Limits: &mediav1.Limits{
+			MaxBytes: limits.MaxBytes, MaxSide: int32(min(limits.MaxSide, maxInt32)), //nolint:gosec // bounded by min
+			MaxPixels: limits.MaxPixels, MaxFrames: int32(min(limits.MaxFrames, maxInt32)), //nolint:gosec // bounded by min
+		},
+		Purpose: purposes[req.Purpose],
+		Small:   box(boxes.Small), Medium: box(boxes.Medium), Large: box(boxes.Large),
+		FocusX: req.FocusX, FocusY: req.FocusY,
+		Size: int64(len(data)),
+	}
+	return probe, head, nil
+}
+
+// checkHead checks the dimensions and the blurhash that the plugin answered for an image of probe: the dimensions are those
+// of the image either way, as its EXIF orientation may turn it.
+func checkHead(probe media.Probe, w, h int, blurhash string) error {
+	if (w != probe.Width || h != probe.Height) && (w != probe.Height || h != probe.Width) {
+		return fmt.Errorf("media plugin: %w: the dimensions %d×%d are not those of the image, %d×%d either way", media.ErrCorrupt, w, h, probe.Width, probe.Height)
+	}
+	if !validBlurhash(blurhash) {
+		return fmt.Errorf("media plugin: %w: the blurhash is not one", media.ErrCorrupt)
+	}
+	return nil
+}
+
 // output checks what the plugin returned for an image of probe and makes the Output of it.
 func (p *Processor) output(ctx context.Context, probe media.Probe, result *mediav1.ProcessResult, parts map[mediav1.Output]received,
 	limits media.Limits, boxes media.Boxes, purpose media.Purpose,
 ) (media.Output, error) {
 	w, h := int(result.GetWidth()), int(result.GetHeight())
-	if (w != probe.Width || h != probe.Height) && (w != probe.Height || h != probe.Width) {
-		return media.Output{}, fmt.Errorf("media plugin: %w: the dimensions %d×%d are not those of the image, %d×%d either way", media.ErrCorrupt, w, h, probe.Width, probe.Height)
-	}
-	if !validBlurhash(result.GetBlurhash()) {
-		return media.Output{}, fmt.Errorf("media plugin: %w: the blurhash is not one", media.ErrCorrupt)
+	if err := checkHead(probe, w, h, result.GetBlurhash()); err != nil {
+		return media.Output{}, err
 	}
 	large := []media.Format{media.FormatJPEG, media.FormatPNG}
 	if purpose == media.PurposeEmoji {
