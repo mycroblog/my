@@ -12,7 +12,7 @@ robots.txt and meta tags are statements that crawlers may or may not honor; they
 | Server | `ai_usage` (`allow` / `deny_training` / `deny`) | Same | `deny` |
 | Server | `indexable_default` (the `indexable` of new accounts) | Same | `false` |
 | Server | `security_contact` (where to report vulnerabilities) | Same | Empty (no `security.txt` is served) |
-| Person | `indexable` (appear in search) | "Search engines and AI" in the profile settings, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` at registration |
+| Person | `indexable` (appear in search) | "How your account is found" on the "Profile and privacy" page of the settings, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` at registration |
 | Person | `ai_opt_out` (refuse AI training and use) | Same | `false` |
 
 - A page's statement is the stricter of the server's setting and the page owner's setting. A person cannot allow more than the server does.
