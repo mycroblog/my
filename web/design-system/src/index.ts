@@ -411,6 +411,7 @@ export {
   type PageTarget,
   type ShowMoreProps,
 } from "./pager";
+export { NavOrder, navOrderDivider, type NavOrderPhone, type NavOrderPlace, type NavOrderProps } from "./nav-order";
 export { RestoringPosition, useRestoringPosition, useScrollRestoration, type ScrollMode } from "./scroll";
 export { ActionScope, helpAction, ShortcutProvider, useAction } from "./shortcuts";
 export { RelativeTime, type RelativeTimeProps } from "./time";

@@ -73,6 +73,7 @@ import {
   IconFile,
   IconFilePencil,
   IconFilter,
+  IconGripVertical,
   IconFlag,
   IconGauge,
   IconGavel,
@@ -420,6 +421,11 @@ export const icons = {
   sortedUp: { off: IconArrowUp },
   sortedDown: { off: IconArrowDown },
   sortable: { off: IconArrowsSort },
+  // Ordering a list by hand (the navigation's places): the handle a row is dragged by, a grip of dots, and moving it
+  // one place up or down, arrows along the list, which point the same way in either direction of text.
+  drag: { off: IconGripVertical },
+  moveUp: { off: IconArrowUp },
+  moveDown: { off: IconArrowDown },
 } as const satisfies Record<string, Entry>;
 
 export type IconName = keyof typeof icons;

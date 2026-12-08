@@ -1,0 +1,42 @@
+{
+  "nav_order.bar": {
+    "defaultMessage": "In the bar",
+    "description": "The caption over the list of the editor that orders the navigation's places (Settings), before the first place: the places from here up to the divider (nav_order.divider) are in the navigation's bar (the sidebar, the rail, or a phone's tab bar)."
+  },
+  "nav_order.divider": {
+    "defaultMessage": "From here, in the menu",
+    "description": "The divider of the list that orders the navigation's places (Settings), a row the reader moves like a place: the places after it are in the navigation's Menu, not in its bar. Short: it shares a phone's row with two buttons."
+  },
+  "nav_order.up": {
+    "defaultMessage": "Move up",
+    "description": "An icon button of a row of the list that orders the navigation's places (a place, or the divider): moves the row one place up the list. Its name and its tooltip."
+  },
+  "nav_order.down": {
+    "defaultMessage": "Move down",
+    "description": "An icon button of a row of the list that orders the navigation's places (a place, or the divider): moves the row one place down the list. Its name and its tooltip."
+  },
+  "nav_order.phone_menu": {
+    "defaultMessage": "In the menu on a phone",
+    "description": "Said of a place of the navigation before the divider but after the fifth (a phone's tab bar holds five places): in the sidebar on a wider screen, in the Menu on a phone. A caption of the list that orders the navigation (Settings)."
+  },
+  "nav_order.on_phone": {
+    "defaultMessage": "On a phone",
+    "description": "The caption over a small picture of a phone's tab bar, at the top of the editor that orders the navigation's places (Settings): the bar shows the first five places and Menu."
+  },
+  "nav_order.moved_bar": {
+    "defaultMessage": "{name}: {position} of {count}, in the bar",
+    "description": "Read by assistive technology after the reader moved a place of the list that orders the navigation's places (Settings), by a button or a drag: the place's name, its new position, and where it is now: in the navigation's bar."
+  },
+  "nav_order.moved_phone_menu": {
+    "defaultMessage": "{name}: {position} of {count}, in the bar; in the menu on a phone",
+    "description": "Read by assistive technology after the reader moved a place of the navigation (Settings): its name, its new position, and where it is now: in the bar, but in the Menu on a phone, whose tab bar holds five places (see nav_order.phone_menu)."
+  },
+  "nav_order.moved_menu": {
+    "defaultMessage": "{name}: {position} of {count}, in the menu",
+    "description": "Read by assistive technology after the reader moved a place of the navigation (Settings): its name, its new position, and where it is now: in the navigation's Menu, after the divider."
+  },
+  "nav_order.moved": {
+    "defaultMessage": "{name}: {position} of {count}",
+    "description": "Read by assistive technology after the reader moved the divider of the list that orders the navigation's places (Settings), by a button or a drag: the divider's name (nav_order.divider) and its new position."
+  }
+}
