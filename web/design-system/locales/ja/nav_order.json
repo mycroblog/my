@@ -1,7 +1,7 @@
 {
   "nav_order.bar": {
-    "defaultMessage": "バーに表示",
-    "description": "The caption over the list of the editor that orders the navigation's places (Settings), before the first place: the places from here up to the divider (nav_order.divider) are in the navigation's bar (the sidebar, the rail, or a phone's tab bar)."
+    "defaultMessage": "常に表示",
+    "description": "The caption right over the list of the editor that orders the navigation's places (Settings): the places from here up to the divider (nav_order.divider) are always in view, in the sidebar or the rail, or as a phone's tabs (a phone shows five; nav_order.phone_menu marks the rest). True at every width: not 'bar' or 'sidebar'."
   },
   "nav_order.divider": {
     "defaultMessage": "ここから先はメニュー",
@@ -17,19 +17,15 @@
   },
   "nav_order.phone_menu": {
     "defaultMessage": "スマートフォンではメニュー",
-    "description": "Said of a place of the navigation before the divider but after the fifth (a phone's tab bar holds five places): in the sidebar on a wider screen, in the Menu on a phone. A caption of the list that orders the navigation (Settings)."
-  },
-  "nav_order.on_phone": {
-    "defaultMessage": "スマートフォンでは",
-    "description": "The caption over a small picture of a phone's tab bar, at the top of the editor that orders the navigation's places (Settings): the bar shows the first five places and Menu."
+    "description": "Where a phone's Menu starts among the places before the divider (a phone's tab bar holds five): the words of a dashed rule over the sixth place, in the list that orders the navigation (Settings); assistive technology reads them after each such place's name. The places are in the sidebar on a wider screen, in the Menu on a phone."
   },
   "nav_order.moved_bar": {
-    "defaultMessage": "{name}: {count} 件中 {position} 番目、バーに表示",
-    "description": "Read by assistive technology after the reader moved a place of the list that orders the navigation's places (Settings), by a button or a drag: the place's name, its new position, and where it is now: in the navigation's bar."
+    "defaultMessage": "{name}: {count} 件中 {position} 番目、常に表示",
+    "description": "Read by assistive technology after the reader moved a place of the list that orders the navigation's places (Settings), by a button or a drag: the place's name, its new position, and where it is now: always in view (nav_order.bar)."
   },
   "nav_order.moved_phone_menu": {
-    "defaultMessage": "{name}: {count} 件中 {position} 番目、バーに表示。スマートフォンではメニュー",
-    "description": "Read by assistive technology after the reader moved a place of the navigation (Settings): its name, its new position, and where it is now: in the bar, but in the Menu on a phone, whose tab bar holds five places (see nav_order.phone_menu)."
+    "defaultMessage": "{name}: {count} 件中 {position} 番目、常に表示。ただしスマートフォンではメニュー",
+    "description": "Read by assistive technology after the reader moved a place of the navigation (Settings): its name, its new position, and where it is now: always in view (nav_order.bar), but in the Menu on a phone, whose tab bar holds five places (see nav_order.phone_menu)."
   },
   "nav_order.moved_menu": {
     "defaultMessage": "{name}: {count} 件中 {position} 番目、メニュー",

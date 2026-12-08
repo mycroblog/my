@@ -6,8 +6,9 @@
 import { expect, test } from "bun:test";
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { NavOrder, navOrderDivider, type NavOrderPlace } from "./nav-order";
+import { SaveState } from "./save-state";
 
 const places: NavOrderPlace[] = [
   { id: "home", icon: "home", label: "Home" },
@@ -92,4 +93,16 @@ test("an id of no place is left out of the list", () => {
   render(<Editor start={["home", "gone", navOrderDivider]} seen={[]} />);
 
   expect(screen.getAllByRole("row")).toHaveLength(2);
+});
+
+test("the save state stands in the place of the line about the editor, which comes back once it has nothing to say", () => {
+  const about = "Drag a place, or move it with its arrows.";
+  const editor = (save: ReactNode) => (
+    <NavOrder label="Order" about={about} places={places} order={["home"]} onChange={() => undefined} save={save} />
+  );
+  const { rerender } = render(editor(<SaveState state="failed" onRetry={() => undefined} />));
+  expect(screen.getByText(about).className).toContain("invisible");
+
+  rerender(editor(null));
+  expect(screen.getByText(about).className).not.toContain("invisible");
 });

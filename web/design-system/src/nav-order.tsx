@@ -6,8 +6,11 @@
 // navigation and, for an administrator, the server's default.
 //
 // A row is a place's glyph and name between the handle it is dragged by, at its start, and its Move up and Move down
-// buttons, at its end; the divider is a row too, moved the same ways, a rule with its words. A caption over the list
-// says its first part is the bar's. A place before the divider that a phone's five tabs cannot hold says so (`phone`).
+// buttons, at its end, each a finger's target; every row is as tall as the next, the divider too, a row moved the same
+// ways, its words before a solid rule. A caption close over the list says its first part is always shown, a gap under
+// the line about the editor. Where a phone's Menu starts among the places before the divider (its tab bar holds five),
+// a dashed rule with its words stands in a band of its own over the sixth place, its words in line with the places'
+// names: dashed, as it holds on a phone alone, apart from the divider's solid rule, which holds at every width.
 // Every row is moved by the pointer (its handle, or the row itself), by the keyboard and by assistive technology
 // (React Aria's GridList and its drag and drop, which hold the drag's own words in the reader's language), and by its
 // buttons. After a move, the row's new position and where the place now is are read (a polite live region), and the
@@ -42,12 +45,6 @@ export type NavOrderPlace = {
   readonly label: string;
 };
 
-/**
- * How the editor shows the places a phone's tab bar cannot hold: a caption under each (`caption`), one line where the
- * phone's Menu starts (`cut`), or a picture of the phone's tab bar over the list (`preview`). Open among options.
- */
-export type NavOrderPhone = "caption" | "cut" | "preview";
-
 export type NavOrderProps = {
   /** What the list orders, its name for assistive technology (Order of the navigation). */
   label: string;
@@ -59,9 +56,11 @@ export type NavOrderProps = {
   order: readonly string[];
   /** The new order, as the reader makes it: the ids of the places and `navOrderDivider`. */
   onChange: (order: string[]) => void;
-  /** Its save state (a `SaveState`), in the line about it while there is one; `null` while it has nothing to say. */
+  /**
+   * Its save state (a `SaveState`), in the place of the line about it while there is one; `null` once it has nothing
+   * to say (a moment after Saved), which brings the line back.
+   */
   save: ReactNode | null;
-  phone?: NavOrderPhone | undefined;
 };
 
 const look = tv({
@@ -72,21 +71,24 @@ const look = tv({
     list: "outline-hidden",
     // A row is a finger's target tall; its focus is the ring a keyboard's focus shows, and while it is dragged it
     // dims in its place.
-    row: [
-      "box-border min-h-icon-button-touch rounded-control outline-hidden",
-      "data-focus-visible:shadow-focus data-dragging:opacity-disabled",
-    ],
+    row: "box-border rounded-control outline-hidden data-focus-visible:shadow-focus data-dragging:opacity-disabled",
+    // What a row holds: a finger's target tall, every row alike, whatever stands over it.
+    line: "min-h-icon-button-touch",
     name: "text-body text-text [word-break:auto-phrase]",
     // The divider: its words in the label's weight, muted, and a rule of the muted text's color across the room left,
     // which keeps 3:1 on the raised surface and shows in forced colors.
     divider: "text-caption font-label text-muted-text [word-break:auto-phrase]",
     rule: "h-px bg-muted-text forced-colors:bg-[CanvasText]",
-    // Where the phone's Menu starts among the bar's places: a dashed rule, apart from the divider's solid one.
+    // Where the phone's Menu starts among the places before the divider: a band of its own over the row, its words
+    // in line with the places' names, past the room of a handle and a glyph that do not show, then a dashed rule,
+    // apart from the divider's solid one.
+    band: "pt-screen-air text-caption text-muted-text [word-break:auto-phrase]",
+    unseen: "invisible",
+    // The room of a handle: an icon button's padding around its glyph.
+    handleRoom: "invisible px-icon-button-inline",
     cut: "border-0 border-t border-dashed border-muted-text",
     // Where a dragged row goes: a line of the text's color between two rows.
     drop: "h-0 outline-hidden data-drop-target:outline-2 data-drop-target:outline-text data-drop-target:outline-solid",
-    // A picture of a phone's tab bar: its cells on the page's surface, the glyphs in the text's color.
-    bar: "box-border h-control-form rounded-control bg-surface text-text",
   },
 });
 
@@ -120,7 +122,7 @@ function reordered(order: readonly string[], moving: readonly string[], target: 
 type Said = { readonly text: string; readonly n: number };
 
 /** The editor of the navigation's order: the places and the divider as one list, ordered by hand. */
-export function NavOrder({ label, about, places, order, onChange, save, phone = "caption" }: NavOrderProps) {
+export function NavOrder({ label, about, places, order, onChange, save }: NavOrderProps) {
   const s = look();
   const { lang } = useReader(undefined);
   const { t } = stringsIn(lang);
@@ -195,7 +197,6 @@ export function NavOrder({ label, about, places, order, onChange, save, phone = 
   });
 
   const firstPhoneMenu = shown.find((id) => standing.get(id) === "phoneMenu");
-  const tabs = shown.filter((id) => standing.get(id) === "bar");
 
   const controls = (id: string, i: number) => (
     <Row as="span" inline rigid align="center">
@@ -203,6 +204,7 @@ export function NavOrder({ label, about, places, order, onChange, save, phone = 
         icon="moveUp"
         label={t("nav_order.up")}
         tip
+        square
         isDisabled={i === 0}
         data-move="up"
         onPress={() => {
@@ -213,6 +215,7 @@ export function NavOrder({ label, about, places, order, onChange, save, phone = 
         icon="moveDown"
         label={t("nav_order.down")}
         tip
+        square
         isDisabled={i === shown.length - 1}
         data-move="down"
         onPress={() => {
@@ -228,41 +231,14 @@ export function NavOrder({ label, about, places, order, onChange, save, phone = 
     </ButtonBase>
   );
 
-  const phoneLine = (
-    <Row as="span" align="center" gap="entry-caption" className={s.caption()}>
-      <Icon name="menu" place="caption" />
-      <span>{t("nav_order.phone_menu")}</span>
-    </Row>
-  );
-
   return (
-    <Stack gap="screen-air">
+    <Stack gap="screen-row-gap">
       <Layers>
         <p className={saying ? `${s.about()} ${s.covered()}` : s.about()}>{about}</p>
         <span role="status">
           <SaveControlContext value={() => list.current?.focus()}>{saying && save}</SaveControlContext>
         </span>
       </Layers>
-      {phone === "preview" && (
-        <Stack gap="hair" aria-hidden="true">
-          <span className={s.caption()}>{t("nav_order.on_phone")}</span>
-          <Row even align="center" className={s.bar()}>
-            {tabs.map((id) => {
-              const place = byId.get(id);
-              return (
-                place !== undefined && (
-                  <Row key={id} as="span" align="center" justify="center">
-                    <Icon name={place.icon} place="navigation" />
-                  </Row>
-                )
-              );
-            })}
-            <Row as="span" align="center" justify="center">
-              <Icon name="menu" place="navigation" />
-            </Row>
-          </Row>
-        </Stack>
-      )}
       <Stack gap="hair">
         <span className={s.caption()}>{t("nav_order.bar")}</span>
         <GridList ref={list} aria-label={label} layout="stack" dragAndDropHooks={dragAndDropHooks} className={s.list()}>
@@ -276,7 +252,7 @@ export function NavOrder({ label, about, places, order, onChange, save, phone = 
                   className={s.row()}
                   data-nav-order={id}
                 >
-                  <Row align="center" gap="menu-icon-gap">
+                  <Row align="center" gap="menu-icon-gap" className={s.line()}>
                     {handle}
                     <span className={s.divider()}>{t("nav_order.divider")}</span>
                     <Box grow aria-hidden="true" className={s.rule()} />
@@ -289,23 +265,27 @@ export function NavOrder({ label, about, places, order, onChange, save, phone = 
             const overflow = standing.get(id) === "phoneMenu";
             return (
               <GridListItem key={id} id={id} textValue={place.label} className={s.row()} data-nav-order={id}>
-                <Stack gap="hair">
-                  {phone === "cut" && id === firstPhoneMenu && (
-                    <Row align="center" gap="entry-caption" aria-hidden="true">
-                      {phoneLine}
-                      <Box grow className={s.cut()} />
-                    </Row>
-                  )}
-                  <Row align="center" gap="menu-icon-gap">
-                    {handle}
-                    <Icon name={place.icon} place="action" />
-                    <Stack grow gap="hair">
-                      <span className={s.name()}>{place.label}</span>
-                      {overflow && (phone === "caption" ? phoneLine : <Spoken>{t("nav_order.phone_menu")}</Spoken>)}
-                    </Stack>
-                    {controls(id, i)}
+                {id === firstPhoneMenu && (
+                  <Row align="center" gap="menu-icon-gap" aria-hidden="true" className={s.band()}>
+                    <Box as="span" rigid className={s.handleRoom()}>
+                      <Icon name="drag" place="action" />
+                    </Box>
+                    <Box as="span" rigid className={s.unseen()}>
+                      <Icon name={place.icon} place="action" />
+                    </Box>
+                    <span>{t("nav_order.phone_menu")}</span>
+                    <Box grow className={s.cut()} />
                   </Row>
-                </Stack>
+                )}
+                <Row align="center" gap="menu-icon-gap" className={s.line()}>
+                  {handle}
+                  <Icon name={place.icon} place="action" />
+                  <Box grow className={s.name()}>
+                    {place.label}
+                    {overflow && <Spoken>{`, ${t("nav_order.phone_menu")}`}</Spoken>}
+                  </Box>
+                  {controls(id, i)}
+                </Row>
               </GridListItem>
             );
           })}

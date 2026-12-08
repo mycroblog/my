@@ -2,15 +2,15 @@
 
 // The editor of the navigation's order, in a section of a settings screen, in a column of the main column's width, in
 // the reader's language (the toolbar's locale; ja, else en): seven places in the bar, two more than a phone's tab bar
-// holds, and the rest in the menu; two places in the bar; and its save state, failed, in the line about it. Each
-// moves by its handle, by its arrows and by the keyboard. The places are those of ADR-0110 §11 a server offers.
+// holds, and the rest in the menu; two places in the bar; and its save state, failed, in the line about it, which
+// Try again saves (Saving…, then Saved for a moment), the line coming back after. Each moves by its handle, by its
+// arrows and by the keyboard. The places are those of ADR-0110 §11 a server offers.
 
-import { Options } from "@my/devtools/options";
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
 import { useLocale } from "react-aria-components";
-import { NavOrder, navOrderDivider, type NavOrderPhone, type NavOrderPlace } from "./nav-order";
+import { NavOrder, navOrderDivider, type NavOrderPlace } from "./nav-order";
 import { SaveState } from "./save-state";
 import { SettingsSection } from "./settings";
 
@@ -116,37 +116,30 @@ function Column({ children }: { children: ReactNode }) {
   return <div style={{ maxWidth: rem(600), padding: rem(16), display: "grid", gap: rem(16) }}>{children}</div>;
 }
 
-function Editor({ start, phone, save = null }: { start: string[]; phone?: NavOrderPhone; save?: ReactNode }) {
+function Editor({ start, save = null }: { start: string[]; save?: ReactNode }) {
   const w = useWords();
   const places = usePlaces();
   const [order, setOrder] = useState(start);
   return (
     <SettingsSection heading={w.heading}>
-      <NavOrder
-        label={w.label}
-        about={w.about}
-        places={places}
-        order={order}
-        onChange={setOrder}
-        save={save}
-        phone={phone}
-      />
+      <NavOrder label={w.label} about={w.about} places={places} order={order} onChange={setOrder} save={save} />
     </SettingsSection>
   );
 }
 
-/** The ways the editor shows the places a phone's tab bar cannot hold. */
-function Phone({ start }: { start: string[] }) {
-  return (
-    <Options
-      id="nav-order-phone"
-      variants={{
-        caption: <Editor start={start} phone="caption" />,
-        cut: <Editor start={start} phone="cut" />,
-        preview: <Editor start={start} phone="preview" />,
-      }}
-    />
-  );
+/** The order could not be saved; Try again saves it, and the line about the editor comes back after Saved. */
+function Failed() {
+  const [state, setState] = useState<"failed" | "saving" | "saved" | null>("failed");
+  const retry = () => {
+    setState("saving");
+    setTimeout(() => {
+      setState("saved");
+      setTimeout(() => {
+        setState(null);
+      }, 2000);
+    }, 1000);
+  };
+  return <Editor start={many} save={state === null ? null : <SaveState state={state} onRetry={retry} />} />;
 }
 
 // Tagged `themes`: the check of every story shows it in dark too.
@@ -159,7 +152,7 @@ type Story = StoryObj<typeof meta>;
 export const Order: Story = {
   render: () => (
     <Column>
-      <Phone start={many} />
+      <Editor start={many} />
     </Column>
   ),
 };
@@ -171,11 +164,11 @@ export const FewInTheBar: Story = {
     </Column>
   ),
 };
-/** The order could not be saved: the save state stands in the line about the editor. */
+/** The order could not be saved: the save state stands in the line about the editor until Try again saves it. */
 export const SaveFailed: Story = {
   render: () => (
     <Column>
-      <Editor start={many} save={<SaveState state="failed" onRetry={() => undefined} />} />
+      <Failed />
     </Column>
   ),
 };
