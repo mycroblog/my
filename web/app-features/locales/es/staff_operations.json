@@ -259,10 +259,6 @@
     "defaultMessage": "No se pudieron cargar los intentos.",
     "description": "In the place of a job's failed attempts when they could not be loaded. Read by administrators."
   },
-  "staff_operations.attempts.empty": {
-    "defaultMessage": "Ningún intento de esta tarea falló.",
-    "description": "In the place of a job's failed attempts when it has none. Read by administrators."
-  },
   "staff_operations.attempts.column.attempt": {
     "defaultMessage": "Intento",
     "description": "The head of the rows of the table of a job's failed attempts. Read by administrators."

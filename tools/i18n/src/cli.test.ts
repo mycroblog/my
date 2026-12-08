@@ -451,6 +451,16 @@ test("a web package's catalog is a namespace of its own, checked like locales/, 
   expect(checked.code).toBe(0);
   expect(checked.out).not.toContain("unused designsystem");
   expect(checked.out).toContain("warn:  de: untranslated designsystem:disclosure.show");
+  // A template literal that builds a key from one value refers to every key with one word in its place.
+  expect(run("add", "designsystem:state.idle.about", "--en", "Idle", "--ja", "待機", "--desc", "d").code).toBe(0);
+  expect(run("add", "designsystem:state.busy.far.about", "--en", "Busy", "--ja", "処理中", "--desc", "d").code).toBe(0);
+  write("web/design-system/src/state.tsx", "const about = t(`state.${s}.about`);\n");
+  const built = run("check", "--warnings").out;
+  expect(built).not.toContain("unused designsystem:state.idle.about");
+  expect(built).toContain("unused designsystem:state.busy.far.about");
+  expect(run("rm", "designsystem:state.idle.about").code).toBe(1);
+  write("web/design-system/src/state.tsx", "");
+  expect(run("rm", "designsystem:state.idle.about", "designsystem:state.busy.far.about").code).toBe(0);
   expect(run("mv", "designsystem:disclosure.show", "disclosure.open").code).toBe(0);
   expect(read("web/design-system/src/disclosure.tsx")).toBe('const label = t("disclosure.open");\n');
 

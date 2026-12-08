@@ -123,10 +123,6 @@
     "defaultMessage": "Vos rôles n’accordent plus {names} : vous ne pouvez ni les donner ni les retirer. Annulez vos modifications à leur sujet et enregistrez de nouveau.",
     "description": "Under the first permission of a role's form when the server refused a change of permissions the reader no longer holds (a list). Read by administrators."
   },
-  "staff_roles.facts.permissions": {
-    "defaultMessage": "Accorde {names}.",
-    "description": "On the page of a role the reader cannot change: the permissions it grants, as a list. Read by administrators."
-  },
   "staff_roles.facts.no_permissions": {
     "defaultMessage": "N’accorde aucune permission.",
     "description": "On the page of a role the reader cannot change, for one with no permission. Read by administrators."

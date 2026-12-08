@@ -255,10 +255,6 @@
     "defaultMessage": "Solo las personas que menciones",
     "description": "The line under Direct in the audience menu. Also the line under Who can see it on the Display and posting page of the settings while this visibility is the one chosen there."
   },
-  "compose.interactions": {
-    "defaultMessage": "Quién puede responder, impulsar y citar",
-    "description": "The name of the audience menu's second group, apart from the visibilities, for assistive technology: who may reply to, boost and quote the post."
-  },
   "compose.permissions": {
     "defaultMessage": "Quién puede responder, impulsar y citar",
     "description": "The row of the audience menu that opens the submenu of who may reply to, boost and quote the post, and the submenu's title beside its back button."

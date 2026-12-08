@@ -123,10 +123,6 @@
     "defaultMessage": "Your roles no longer grant {names}, so you cannot give or take them. Undo your change to them and save again.",
     "description": "Under the first permission of a role's form when the server refused a change of permissions the reader no longer holds (a list). Read by administrators."
   },
-  "staff_roles.facts.permissions": {
-    "defaultMessage": "Grants {names}.",
-    "description": "On the page of a role the reader cannot change: the permissions it grants, as a list. Read by administrators."
-  },
   "staff_roles.facts.no_permissions": {
     "defaultMessage": "Grants no permission.",
     "description": "On the page of a role the reader cannot change, for one with no permission. Read by administrators."

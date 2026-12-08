@@ -259,10 +259,6 @@
     "defaultMessage": "无法加载尝试记录。",
     "description": "In the place of a job's failed attempts when they could not be loaded. Read by administrators."
   },
-  "staff_operations.attempts.empty": {
-    "defaultMessage": "此任务没有失败的尝试。",
-    "description": "In the place of a job's failed attempts when it has none. Read by administrators."
-  },
   "staff_operations.attempts.column.attempt": {
     "defaultMessage": "尝试",
     "description": "The head of the rows of the table of a job's failed attempts. Read by administrators."

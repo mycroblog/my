@@ -507,10 +507,6 @@
     "defaultMessage": "La línea de comandos del servidor",
     "description": "Who took an action or decided an appeal when it was done on the command line. Read by moderators."
   },
-  "staff_accounts.action.issuer.someone": {
-    "defaultMessage": "Un moderador",
-    "description": "Who took an action or decided an appeal while their account is not read, or gone. Read by moderators."
-  },
   "staff_accounts.action.notified.yes": {
     "defaultMessage": "Avisada",
     "description": "The value of Account told in an action's facts. Read by moderators."

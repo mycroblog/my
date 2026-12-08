@@ -259,10 +259,6 @@
     "defaultMessage": "Impossible de charger les tentatives.",
     "description": "In the place of a job's failed attempts when they could not be loaded. Read by administrators."
   },
-  "staff_operations.attempts.empty": {
-    "defaultMessage": "Aucune tentative de cette tâche n’a échoué.",
-    "description": "In the place of a job's failed attempts when it has none. Read by administrators."
-  },
   "staff_operations.attempts.column.attempt": {
     "defaultMessage": "Tentative",
     "description": "The head of the rows of the table of a job's failed attempts. Read by administrators."

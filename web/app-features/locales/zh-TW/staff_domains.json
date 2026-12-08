@@ -623,14 +623,6 @@
     "defaultMessage": "上次擷取",
     "description": "On the moderators' screens of the subscriptions to domain block lists (/moderation/domain-actions/subscriptions), the fact of when the list was last fetched. Read by moderators."
   },
-  "staff_domains.list.fact.outcome": {
-    "defaultMessage": "結果",
-    "description": "On the moderators' screens of the subscriptions to domain block lists (/moderation/domain-actions/subscriptions), the fact of what came of the last fetch. Read by moderators."
-  },
-  "staff_domains.list.fact.failures": {
-    "defaultMessage": "失敗次數",
-    "description": "On the moderators' screens of the subscriptions to domain block lists (/moderation/domain-actions/subscriptions), the fact of how many fetches failed in a row. Read by moderators."
-  },
   "staff_domains.list.fact.created": {
     "defaultMessage": "訂閱時間",
     "description": "On the moderators' screens of the subscriptions to domain block lists (/moderation/domain-actions/subscriptions), the fact of when the subscription was made. Read by moderators."

@@ -123,10 +123,6 @@
     "defaultMessage": "Tus roles ya no conceden {names}, así que no puedes darlos ni quitarlos. Deshaz tu cambio en ellos y guarda de nuevo.",
     "description": "Under the first permission of a role's form when the server refused a change of permissions the reader no longer holds (a list). Read by administrators."
   },
-  "staff_roles.facts.permissions": {
-    "defaultMessage": "Concede {names}.",
-    "description": "On the page of a role the reader cannot change: the permissions it grants, as a list. Read by administrators."
-  },
   "staff_roles.facts.no_permissions": {
     "defaultMessage": "No concede ningún permiso.",
     "description": "On the page of a role the reader cannot change, for one with no permission. Read by administrators."
