@@ -164,6 +164,10 @@ func planReason(err error) (SupporterPlanProblemReason, bool) {
 		return SupporterPlanProblemReasonRolePosition, true
 	case errors.Is(err, appidentity.ErrInvalidRolePermissions):
 		return SupporterPlanProblemReasonRolePermissions, true
+	case errors.Is(err, appidentity.ErrInvalidBadgeLabel):
+		return SupporterPlanProblemReasonBadgeLabel, true
+	case errors.Is(err, appidentity.ErrInvalidBadgeColor):
+		return SupporterPlanProblemReasonBadgeColor, true
 	}
 	return "", false
 }
@@ -190,6 +194,7 @@ func newAdminSupporterPlan(p appsupporters.PlanView) AdminSupporterPlan {
 		AnnualDiscountPercent: p.Revision.AnnualDiscountPercent, EmojiLimit: p.Revision.EmojiLimit,
 		Role: AdminSupporterPlanRole{
 			Id: p.RoleID, Key: p.Role.Key, Position: p.Role.Position, Permissions: make([]Permission, 0, len(p.Role.Permissions)),
+			Badge: newRoleBadge(p.Role.Badge),
 		},
 		PricesReady: p.Ready(), Retired: p.Retired, Members: int(p.Members),
 		CreatedAt: p.CreatedAt.UTC(), RevisedAt: p.Revision.RevisedAt.UTC(),
@@ -305,6 +310,7 @@ func (s *Server) CreateSupporterPlan(ctx context.Context, req CreateSupporterPla
 	if b.Description != nil {
 		in.Terms.Description = *b.Description
 	}
+	in.RoleBadge = badgeInput(b.RoleBadge)
 	plan, err := s.o.Supporters.CreatePlan(ctx, in)
 	if reason, ok := planReason(err); ok {
 		return CreateSupporterPlan422ApplicationProblemPlusJSONResponse{s.planProblem(ctx, reason)}, nil
@@ -330,9 +336,14 @@ func (s *Server) UpdateSupporterPlan(ctx context.Context, req UpdateSupporterPla
 		return UpdateSupporterPlandefaultApplicationProblemPlusJSONResponse(s.invalidParameterResponse(ctx, "body")), nil
 	}
 	b := req.Body
+	removeBadge := b.RemoveRoleBadge != nil && *b.RemoveRoleBadge
+	if removeBadge && b.RoleBadge != nil {
+		return UpdateSupporterPlan422ApplicationProblemPlusJSONResponse{s.planProblem(ctx, SupporterPlanProblemReasonBadgeLabel)}, nil
+	}
 	in := appsupporters.PlanUpdate{
 		ID: req.Id, Name: b.Name, Description: b.Description, AnnualDiscountPercent: b.AnnualDiscountPercent,
 		EmojiLimit: b.EmojiLimit, Rank: b.Rank, RolePosition: b.RolePosition, ByUserID: v.UserID,
+		RoleBadge: badgeInput(b.RoleBadge), SetRoleBadge: removeBadge || b.RoleBadge != nil,
 	}
 	if b.Visibility != nil {
 		vis := supporters.Visibility(*b.Visibility)

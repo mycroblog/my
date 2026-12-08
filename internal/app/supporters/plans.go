@@ -134,6 +134,8 @@ type PlanInput struct {
 	RoleKey  string
 	Currency string
 	Terms    supporters.PlanTerms
+	// RoleBadge replaces the badge of the role (ADR-0070 §10), or nil to keep the one it has.
+	RoleBadge *appidentity.BadgeInput
 	// ByUserID is the administrator, "" for the CLI.
 	ByUserID string
 }
@@ -157,8 +159,10 @@ func (s *Service) checkAmounts(currency string, terms supporters.PlanTerms) erro
 // without a provider; with a *supporters.PlanError for terms that break a rule, a currency the
 // provider does not take, or a price below its minimum; with ErrNotFound for an unknown role;
 // with an *appidentity.UnmanageableRoleError for a role that a plan cannot have; with
-// ErrPlanRoleTaken for the role of another plan; and with a *supporters.TierError when the
-// plan breaks the order of the plans (a rank of another plan included). Audited.
+// ErrPlanRoleTaken for the role of another plan; with appidentity.ErrInvalidBadgeLabel or
+// appidentity.ErrInvalidBadgeColor for a badge that breaks a rule; and with a
+// *supporters.TierError when the plan breaks the order of the plans (a rank of another plan
+// included). Audited, and a new badge also as role_updated.
 func (s *Service) CreatePlan(ctx context.Context, in PlanInput) (PlanView, error) {
 	if s.d.Provider == nil {
 		return PlanView{}, ErrNoProvider
@@ -182,6 +186,13 @@ func (s *Service) CreatePlan(ctx context.Context, in PlanInput) (PlanView, error
 			return err
 		}
 		plan.RoleID = role.ID
+		if in.RoleBadge != nil {
+			if _, _, err := s.d.Roles.UpdateManagedRole(ctx, tx, appidentity.ManagedRoleUpdate{
+				RoleID: role.ID, Badge: in.RoleBadge, SetBadge: true, ByUserID: in.ByUserID, At: now,
+			}); err != nil {
+				return err
+			}
+		}
 		if err := s.d.Repository.InsertPlan(ctx, tx, plan); err != nil {
 			return err
 		}
@@ -240,8 +251,8 @@ func (s *Service) checkTiers(ctx context.Context, tx uow.Tx) error {
 	return supporters.CheckTiers(tiers)
 }
 
-// PlanUpdate changes a plan: each field that is not nil changes, and RolePermissions changes
-// when SetRolePermissions is true.
+// PlanUpdate changes a plan: each field that is not nil changes, RolePermissions changes when
+// SetRolePermissions is true, and RoleBadge when SetRoleBadge is true.
 type PlanUpdate struct {
 	ID                    string
 	Name, Description     *string
@@ -254,15 +265,20 @@ type PlanUpdate struct {
 	RolePosition       *int
 	RolePermissions    []appidentity.Permission
 	SetRolePermissions bool
-	ByUserID           string
+	// RoleBadge is the role's new badge; nil with SetRoleBadge removes it and every holder's
+	// choice to show it (ADR-0070 §10, §11).
+	RoleBadge    *appidentity.BadgeInput
+	SetRoleBadge bool
+	ByUserID     string
 }
 
 // RevisePlan changes a plan and returns it (ADR-0072 §3, §9): new terms are a new revision
 // (and new prices for a new amount, which the subscriptions on the old ones keep, V1), and a
 // change of the role goes through the identity module, which keeps it to member permissions
 // below every staff role. It fails with ErrNotFound for an unknown plan, with ErrPlanRetired for
-// a retired one, and as CreatePlan does for the terms, the role, and the order. A change to what
-// the plan has records nothing. Audited.
+// a retired one, and as CreatePlan does for the terms, the role, its badge, and the order. A
+// change to what the plan has records nothing. Audited, and a change of the role (its badge
+// included) also as role_updated.
 func (s *Service) RevisePlan(ctx context.Context, in PlanUpdate) (PlanView, error) {
 	if s.d.Provider == nil {
 		return PlanView{}, ErrNoProvider
@@ -316,10 +332,10 @@ func (s *Service) RevisePlan(ctx context.Context, in PlanUpdate) (PlanView, erro
 			}
 			changed = true
 		}
-		if in.RolePosition != nil || in.SetRolePermissions {
+		if in.RolePosition != nil || in.SetRolePermissions || in.SetRoleBadge {
 			_, roleChanged, err := s.d.Roles.UpdateManagedRole(ctx, tx, appidentity.ManagedRoleUpdate{
 				RoleID: p.RoleID, Position: in.RolePosition, Permissions: in.RolePermissions, SetPermissions: in.SetRolePermissions,
-				ByUserID: in.ByUserID, At: now,
+				Badge: in.RoleBadge, SetBadge: in.SetRoleBadge, ByUserID: in.ByUserID, At: now,
 			})
 			if err != nil {
 				return err

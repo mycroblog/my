@@ -55,6 +55,14 @@ func newRoleBadge(b *identity.RoleBadge) *RoleBadge {
 	return &RoleBadge{Label: b.Label, Color: BadgeColor(b.Color)}
 }
 
+// badgeInput reads the badge of a request, or nil for none.
+func badgeInput(b *RoleBadge) *appidentity.BadgeInput {
+	if b == nil {
+		return nil
+	}
+	return &appidentity.BadgeInput{Label: b.Label, Color: identity.BadgeColor(b.Color)}
+}
+
 // ListBadgeChoices serves GET /api/v1/preferences/badges.
 func (s *Server) ListBadgeChoices(ctx context.Context, _ ListBadgeChoicesRequestObject) (ListBadgeChoicesResponseObject, error) {
 	v, err := requireViewer(ctx)
