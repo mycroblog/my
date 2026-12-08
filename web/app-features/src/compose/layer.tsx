@@ -192,7 +192,6 @@ function Open({
   opened,
   unloaded,
   note,
-  fromDrafts,
 }: {
   initial: Draft;
   layer: boolean;
@@ -206,7 +205,6 @@ function Open({
   opened: ComposerViewProps["opened"];
   unloaded: ComposerViewProps["unloaded"];
   note: string | undefined;
-  fromDrafts: boolean;
 }) {
   const c = useComposer(
     initial,
@@ -232,7 +230,6 @@ function Open({
       opened={opened}
       unloaded={unloaded}
       note={note}
-      fromDrafts={fromDrafts}
       onClose={() => {
         onLeave("close", c.draft);
       }}
@@ -331,12 +328,11 @@ export type ComposeSpecimen = {
 
 /**
  * What the layer shows in place of the target's composer: a draft in the composer (`id` tells one opening from the
- * next; `fromDrafts`, back from the drafts by their close), or the drafts, with the post that was being written to go
+ * next), or the drafts, with the post that was being written to go
  * back to.
  */
 type Screen =
-  | { kind: "compose"; draft: Draft; id: string; schedule: boolean; fromDrafts?: boolean | undefined }
-  | { kind: "drafts"; back: Draft | undefined };
+  { kind: "compose"; draft: Draft; id: string; schedule: boolean } | { kind: "drafts"; back: Draft | undefined };
 
 /**
  * The notice of a draft opened from the server and closed with changes: saved to it (`id`), not saved for want of an
@@ -578,7 +574,6 @@ export function ComposeLayer({
             phase={screen === undefined ? specimen.phase : undefined}
             opened={composing.schedule ? "schedule" : screen === undefined ? specimen.opened : undefined}
             unloaded={screen === undefined ? specimen.unloaded : undefined}
-            fromDrafts={composing.fromDrafts === true}
           />
         )}
         {target && screen?.kind === "drafts" && (
@@ -592,10 +587,10 @@ export function ComposeLayer({
               else show({ kind: "compose", draft: back, id: crypto.randomUUID(), schedule: false });
             }}
             onClose={() => {
-              // Back to the post as it was, as Back goes, the focus on the head's menu that opened the drafts.
+              // Back to the post as it was, as Back goes.
               const back = screen.back;
               if (back === undefined) close();
-              else show({ kind: "compose", draft: back, id: crypto.randomUUID(), schedule: false, fromDrafts: true });
+              else show({ kind: "compose", draft: back, id: crypto.randomUUID(), schedule: false });
             }}
             onDismiss={() => {
               if (screen.back === undefined) close();

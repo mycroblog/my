@@ -799,7 +799,6 @@ export function MenuButton({
   onOpenChange,
   sub,
   tip,
-  autoFocus = false,
   "aria-keyshortcuts": keyshortcuts,
   "data-action": action,
   children,
@@ -822,15 +821,13 @@ export function MenuButton({
   sub?: MenuSurfaceProps["sub"];
   /** Its label in a tooltip as the pointer rests on it or the keyboard focuses it, as the icon button's `tip`. */
   tip?: boolean | undefined;
-  /** The button takes the focus as it mounts (the composer's drafts menu, back from the drafts it opened). */
-  autoFocus?: boolean | undefined;
   /** The keys that open the menu (what `useAction` returns). */
   "aria-keyshortcuts"?: string | undefined;
   /** The ID of the action that opens the menu (what `useAction` returns), by which its press is timed. */
   "data-action"?: string | undefined;
   children: ReactNode;
 }) {
-  const surface = (
+  return (
     <MenuSurface
       trigger={
         <IconButton
@@ -851,38 +848,5 @@ export function MenuButton({
     >
       {children}
     </MenuSurface>
-  );
-  return autoFocus ? <TakesFocusAsMounted>{surface}</TakesFocusAsMounted> : surface;
-}
-
-/**
- * Gives the focus to the button it holds as it mounts, and again each time the focus falls to what holds it (a dialog
- * around it, which focuses itself as it enters, or once a dialog that left over it gave the focus up) or to the page,
- * until the reader presses or types. A box of no layout of its own.
- */
-function TakesFocusAsMounted({ children }: { children: ReactNode }) {
-  const holder = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const take = () => {
-      const button = holder.current?.querySelector("button");
-      const active = document.activeElement;
-      if (button && active !== button && (active === null || active === document.body || active.contains(button)))
-        button.focus({ preventScroll: true });
-    };
-    take();
-    const stop = () => {
-      document.removeEventListener("focusin", take);
-      document.removeEventListener("pointerdown", stop, true);
-      document.removeEventListener("keydown", stop, true);
-    };
-    document.addEventListener("focusin", take);
-    document.addEventListener("pointerdown", stop, true);
-    document.addEventListener("keydown", stop, true);
-    return stop;
-  }, []);
-  return (
-    <span ref={holder} className="contents">
-      {children}
-    </span>
   );
 }
