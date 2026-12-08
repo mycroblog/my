@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// A post under reduced motion (#3797): its animated custom emoji and its GIFs stand still, but while a pointer that
-// hovers is over the post, that post's alone move; a touch keeps them still. Reduced motion is the root's data-motion,
+// A post under reduced motion (#3797): its animated custom emoji and its GIFs stand still, but while a pointer
+// is over the post or a touch holds it, that post's alone move. Reduced motion is the root's data-motion,
 // which the reader's choice puts there; what each part does with it is the design system's.
 
 import { afterEach, expect, test } from "bun:test";
@@ -83,11 +83,14 @@ test("a mouse over a post moves that post's emoji and GIF alone, until it leaves
   expect(moves()).toEqual([false, false, false, false]);
 });
 
-test("a touch on a post keeps its emoji and its GIF still", () => {
+test("a touch that holds a post moves its emoji and its GIF alone, until it lifts", () => {
   const { lena } = two();
 
   fireEvent.pointerEnter(lena, { pointerType: "touch" });
-  fireEvent.pointerOver(lena, { pointerType: "touch" });
+  fireEvent.pointerDown(lena, { pointerType: "touch" });
+  expect(moves()).toEqual([true, false, true, false]);
 
+  fireEvent.pointerUp(lena, { pointerType: "touch" });
+  fireEvent.pointerLeave(lena, { pointerType: "touch" });
   expect(moves()).toEqual([false, false, false, false]);
 });

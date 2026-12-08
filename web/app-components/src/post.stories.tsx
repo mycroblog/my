@@ -7,7 +7,8 @@
 // (no reactions and no actions), offered for
 // translation, its translation on its way (and the browser's model downloading), refused for each reason, translated
 // behind a content warning with a poll and an image, hovered and focused
-// from the keyboard (shown at rest), an animated emoji and a GIF when the app moves less, at rest and hovered, long names and handles in en and ja, for a reader without an account, whose
+// from the keyboard (shown at rest), an animated avatar and emoji, which move, and with a GIF when the app moves less,
+// at rest, hovered and held by a touch, long names and handles in en and ja, for a reader without an account, whose
 // actions lead to the sign-in, with a poll: open, its vote in flight, its results, and ended, the more menu open on
 // one's own post and another's, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
 // history; and what a post carries besides images: its link card in both sizes, without an image and with its author,
@@ -28,7 +29,7 @@ import { loadStrings } from "./strings";
 import { statusPath } from "./paths";
 import type { PostProps, TranslationFailure } from "./post";
 import { ServerDomain } from "./post-content";
-import { mediaPosts, posts, roomPosts, translatedWhole, type TimelinePost } from "./post.samples";
+import { lenaAnimated, mediaPosts, posts, roomPosts, translatedWhole, type TimelinePost } from "./post.samples";
 import { SamplePost, type SampleOpen } from "./sample-post.samples";
 import type { PostTranslation } from "./status";
 
@@ -51,10 +52,11 @@ const ownReaction: TimelinePost = {
   ],
 };
 
-// A post whose custom emoji is animated, in its text and its reactions.
+// A post whose author's avatar and custom emoji are animated, the emoji in its text and its reactions.
 const turning: TimelinePost = {
   ...byId("lena-quiet"),
   id: "turning",
+  author: lenaAnimated,
   animated: true,
   text: "The new emoji of the server :sparkle: turns, unless you asked for less motion.",
   reactions: [
@@ -667,20 +669,28 @@ export const TranslatedWarning: Story = { ...fixed, render: () => <TranslatedWho
  */
 export const Visitor: Story = { ...fixed, render: () => <VisitorPost /> };
 export const Hovered: Story = { ...fixed, render: () => <Shown post={byId("alice-reply")} state="hover" /> };
+/** An animated avatar of its author and an animated emoji in its text and its reactions, which move. */
+export const Animated: Story = { ...fixed, render: () => <Shown post={turning} /> };
 /**
- * When the app moves less (the reader's choice, or the device's): an animated emoji in the text and the reactions, and
- * a GIF, stand still, on their still image and first frame.
+ * When the app moves less (the reader's choice, or the device's): an animated avatar, an animated emoji in the text and
+ * the reactions, and a GIF, stand still, on their still image and first frame.
  */
 export const ReducedMotion: Story = {
   ...fixed,
   beforeEach: reduceMotion,
   render: () => <Several posts={[turning, byId("gif")]} />,
 };
-/** The same post hovered by a pointer: its emoji move, as its GIFs would. */
+/** The same post hovered by a pointer: its avatar and emoji move, as its GIFs would. */
 export const ReducedMotionHovered: Story = {
   ...fixed,
   beforeEach: reduceMotion,
   render: () => <Shown post={turning} state="hover" />,
+};
+/** The same post held by a touch, from its pointerdown to its pointerup: its avatar and emoji move, as when hovered. */
+export const ReducedMotionPressed: Story = {
+  ...fixed,
+  beforeEach: reduceMotion,
+  render: () => <Shown post={turning} state="pressed" />,
 };
 export const FocusVisible: Story = {
   ...fixed,

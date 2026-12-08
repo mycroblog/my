@@ -3,7 +3,7 @@
 // Reduced motion as the app sets it (#3797): the root's data-motion, which the reader's choice puts there, else the
 // device's prefers-reduced-motion. Under it an animated image stands still (a custom emoji, an animated avatar, a GIF)
 // and the screens change without a transition, but for what lets its images move: always (the profile's head), or
-// while a pointer that hovers is over an entry. That a choice reaches the root is @my/platform's test.
+// while a pointer is over an entry or a touch holds it. That a choice reaches the root is @my/platform's test.
 
 import { afterEach, describe, expect, test } from "bun:test";
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
@@ -280,10 +280,21 @@ describe("an entry whose images move while it is hovered", () => {
     expect(moves()).toEqual([false, false, false, false]);
   });
 
-  test("a pointer of a device without hover leaves them still", () => {
+  test("a touch that holds one moves them, from its pointerdown to its pointerup", () => {
     const { first } = two();
 
-    fireEvent.pointerEnter(first, { pointerType: "touch" });
+    fireEvent.pointerDown(first, { pointerType: "touch" });
+    expect(moves()).toEqual([true, false, true, false]);
+
+    fireEvent.pointerUp(first, { pointerType: "touch" });
+    expect(moves()).toEqual([false, false, false, false]);
+  });
+
+  test("a touch that the browser takes over for a scroll stills them", () => {
+    const { first } = two();
+
+    fireEvent.pointerDown(first, { pointerType: "touch" });
+    fireEvent.pointerCancel(first, { pointerType: "touch" });
 
     expect(moves()).toEqual([false, false, false, false]);
   });

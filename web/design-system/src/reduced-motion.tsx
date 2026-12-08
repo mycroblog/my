@@ -4,8 +4,8 @@
 // this device or the device's own, @my/platform's motion.ts), or the device's `prefers-reduced-motion` where nothing
 // put it there (a story, a test). The interface's transitions follow it: the screens' (motion.tsx, motion-css.ts), the
 // motion tokens (Tailwind's `motion-reduce:`, styles.css), the overlays', the scrolls'. Under it an animated image (a
-// custom emoji, a GIF) stands still, unless what holds it lets it move (`ImagesMove`): the head of a profile, always,
-// and a post while a pointer that hovers is over it (Entry's `movesWhileHovered`).
+// custom emoji, a GIF, an avatar) stands still, unless what holds it lets it move (`ImagesMove`): the head of a profile,
+// always, and a post while a pointer is over it or a touch holds it (Entry's `movesWhileHovered`).
 
 import { createContext, use, useSyncExternalStore, type ReactNode } from "react";
 
