@@ -5,7 +5,7 @@ O que o servidor informa aos mecanismos de busca e aos rastreadores de IA, as co
 
 robots.txt e as meta tags são declarações que os rastreadores podem ou não respeitar; elas não são um bloqueio técnico. Se você precisa bloquear, use um WAF ou limitação de taxa.
 
-<!-- source: settings 470e02c5f395 -->
+<!-- source: settings c96ac8b51a90 -->
 ## Configurações
 
 | Escopo | Configuração | Onde alterar | Quando não definida |
@@ -14,7 +14,7 @@ robots.txt e as meta tags são declarações que os rastreadores podem ou não r
 | Servidor | `ai_usage` (`allow` / `deny_training` / `deny`) | Igual | `deny` |
 | Servidor | `indexable_default` (o `indexable` das contas novas) | Igual | `false` |
 | Servidor | `security_contact` (onde relatar vulnerabilidades) | Igual | Vazio (nenhum `security.txt` é servido) |
-| Pessoa | `indexable` (aparecer na busca) | “Mecanismos de busca e IA” nas configurações do perfil, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` no cadastro |
+| Pessoa | `indexable` (aparecer na busca) | “Como sua conta é encontrada” na página “Perfil e privacidade” das configurações, `PATCH /api/v1/accounts/update_credentials` | `indexable_default` no cadastro |
 | Pessoa | `ai_opt_out` (recusar o treinamento e o uso por IA) | Igual | `false` |
 
 - A declaração de uma página é a mais restritiva entre a configuração do servidor e a do dono da página. Uma pessoa não pode permitir mais do que o servidor permite.

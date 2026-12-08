@@ -1,12 +1,12 @@
-<!-- source: your-profile f7801f2fa92a -->
+<!-- source: your-profile 3fda282279c9 -->
 # Dein Profil
 
-Dein Profil ist die Seite deines Kontos, die alle sehen, auch Personen, die nicht angemeldet sind. „Profil“ in den Einstellungen zeigt es klein, mit dem, was du darüber bestimmst: wie es aussieht, wer dir folgen darf und wie dein Konto gefunden wird.
+Dein Profil ist die Seite deines Kontos, die alle sehen, auch Personen, die nicht angemeldet sind. „Profil und Privatsphäre“ in den Einstellungen zeigt es klein, mit dem, was du darüber bestimmst: wie es aussieht, wer dir folgen darf und wie dein Konto gefunden wird.
 
-<!-- source: editing-your-profile 5e8bed3224df -->
+<!-- source: editing-your-profile 22fcbeb5ddef -->
 ## Dein Profil bearbeiten
 
-„Profil bearbeiten“, auf deinem eigenen Profil oder unter „Profil“ in den Einstellungen, öffnet das Formular. „Speichern“ speichert alles auf einmal, und andere Server, die dein Konto kennen, erhalten die Änderung. Wenn du das Formular mit nicht gespeicherten Änderungen verlässt, fragt es „Ohne Speichern verlassen?“.
+„Profil bearbeiten“, auf deinem eigenen Profil oder unter „Profil und Privatsphäre“ in den Einstellungen, öffnet das Formular. „Speichern“ speichert alles auf einmal, und andere Server, die dein Konto kennen, erhalten die Änderung. Wenn du das Formular mit nicht gespeicherten Änderungen verlässt, fragt es „Ohne Speichern verlassen?“.
 
 - **„Bilder“**: das „Titelbild“, ein breiter Streifen, dreimal so breit wie hoch, und das „Profilbild“, das in einem Kreis angezeigt wird. „Bild auswählen“ wählt eines von deinem Gerät, das sofort so angezeigt wird, wie es aussehen wird; „Ersetzen“ und „Entfernen“ ändern es. Das Bild wird hochgeladen, wenn du speicherst. Das Profilbild wird quadratisch zugeschnitten.
 - **„Name und Bio“**: der „Anzeigename“, bis zu 30 Zeichen in einer Zeile, und die „Bio“, bis zu 500 Zeichen. Links, Erwähnungen und Hashtags in der Bio werden zu Links, wie in einem Beitrag.
@@ -26,20 +26,20 @@ Seine Beiträge stehen unter vier Tabs: „Beiträge“, „Beiträge und Antwor
 
 Um einen deiner Beiträge an dein Profil anzuheften, wähle bei ihm unter „Mehr“ „Im Profil anheften“; „Im Profil lösen“ an derselben Stelle nimmt das wieder zurück. Du kannst bis zu fünf Beiträge anheften: Um einen weiteren anzuheften, löse zuerst einen. „Direkt“-Beiträge können nicht angeheftet werden.
 
-<!-- source: featuring-hashtags 750351ea2ccd -->
+<!-- source: featuring-hashtags 1b48d37a2ca8 -->
 ## Hashtags vorstellen
 
-„Vorgestellte Hashtags“ unter „Profil“ in den Einstellungen setzt bis zu zehn Hashtags auf dein Profil, jeweils mit der Zahl deiner Beiträge, die ihn tragen: siehe [Vorgestellte Hashtags](following.md#featured-hashtags).
+„Vorgestellte Hashtags“ unter „Profil und Privatsphäre“ in den Einstellungen setzt bis zu zehn Hashtags auf dein Profil, jeweils mit der Zahl deiner Beiträge, die ihn tragen: siehe [Vorgestellte Hashtags](following.md#featured-hashtags).
 
-<!-- source: marking-the-account-as-a-bot 252849faf86c -->
+<!-- source: marking-the-account-as-a-bot 8165160ac01f -->
 ## Das Konto als Bot kennzeichnen
 
-Schalte „Dieses Konto als Bot kennzeichnen“ unter „Dein Profil“ in den Einstellungen unter „Profil“ ein, bei einem Konto, von dem ein Programm postet. „Bot“ wird dann neben seinem Namen angezeigt.
+Schalte „Dieses Konto als Bot kennzeichnen“ unter „Dein Profil“ in den Einstellungen unter „Profil und Privatsphäre“ ein, bei einem Konto, von dem ein Programm postet. „Bot“ wird dann neben seinem Namen angezeigt.
 
-<!-- source: showing-your-badges 5cf6ea2ec2b5 -->
+<!-- source: showing-your-badges 730aa3da93a3 -->
 ## Deine Abzeichen zeigen
 
-Die Moderatoren eines Servers können einem Konto Abzeichen geben. „Abzeichen“ unter „Profil“ in den Einstellungen listet deine auf, wenn du welche hast, mit je einem Schalter („… anzeigen“): Ein Abzeichen wird neben deinem Handle in deinem Profil angezeigt, solange er eingeschaltet ist.
+Die Moderatoren eines Servers können einem Konto Abzeichen geben. „Abzeichen“ unter „Profil und Privatsphäre“ in den Einstellungen listet deine auf, wenn du welche hast, mit je einem Schalter („… anzeigen“): Ein Abzeichen wird neben deinem Handle in deinem Profil angezeigt, solange er eingeschaltet ist.
 
 <!-- source: approving-who-follows-you bb06b340dc1e -->
 ## Genehmigen, wer dir folgt

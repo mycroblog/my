@@ -5,7 +5,7 @@
 
 robots.txt 和 meta 标签只是一种声明，爬虫可能遵守，也可能不遵守，它们并不能在技术上阻止访问。如果需要阻止，请使用 WAF 或速率限制。
 
-<!-- source: settings 470e02c5f395 -->
+<!-- source: settings c96ac8b51a90 -->
 ## 设置
 
 | 范围 | 设置 | 修改位置 | 未设置时 |
@@ -14,7 +14,7 @@ robots.txt 和 meta 标签只是一种声明，爬虫可能遵守，也可能不
 | 服务器 | `ai_usage`（`allow` / `deny_training` / `deny`） | 同上 | `deny` |
 | 服务器 | `indexable_default`（新账号的 `indexable`） | 同上 | `false` |
 | 服务器 | `security_contact`（报告漏洞的联系方式） | 同上 | 空（不提供 `security.txt`） |
-| 个人 | `indexable`（出现在搜索结果中） | 个人资料设置中的“搜索引擎和 AI”、`PATCH /api/v1/accounts/update_credentials` | 注册时的 `indexable_default` |
+| 个人 | `indexable`（出现在搜索结果中） | 设置中“个人资料和隐私”页面的“如何找到你的账号”、`PATCH /api/v1/accounts/update_credentials` | 注册时的 `indexable_default` |
 | 个人 | `ai_opt_out`（拒绝 AI 训练和使用） | 同上 | `false` |
 
 - 页面的声明取服务器设置和页面所有者设置中更严格的一方。个人不能允许超出服务器所允许的范围。

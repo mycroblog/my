@@ -123,7 +123,7 @@ describe("the form opens with what the account has", () => {
   test("the way back, named after the entry, is the owner's to follow", async () => {
     const form = await profileForm();
 
-    await form.user.click(screen.getByRole("button", { name: "Profile" }));
+    await form.user.click(screen.getByRole("button", { name: "Profile and privacy" }));
 
     expect(form.told).toContain("back");
     expect(screen.getByRole("heading", { name: "Edit profile" })).not.toBeNull();

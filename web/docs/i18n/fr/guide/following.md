@@ -10,7 +10,7 @@ Le serveur suggère aussi des personnes de ce serveur à suivre, sous « Sugge
 
 Sur le profil d’un compte d’un autre serveur, la page n’affiche que les publications reçues par ce serveur et renvoie vers le profil d’origine (« Voir sur … »).
 
-<!-- source: following 4910790105e4 -->
+<!-- source: following c70ce7615f5d -->
 ## Suivre
 
 Un profil comporte le bouton « Suivre ». Selon le compte, il affiche autre chose :
@@ -30,7 +30,7 @@ Après avoir suivi un compte, la cloche « Me notifier des nouvelles publicati
 
 Lorsque vous approuvez vos abonnés, les personnes qui souhaitent vous suivre vous envoient une demande. La ligne « N demandes d’abonnement » au-dessus de vos notifications les ouvre, et vous choisissez « Approuver » ou « Refuser » pour chacune d’elles. Vos abonnés et les comptes que vous suivez figurent sur la page de profil, qui en indique le nombre.
 
-« Qui peut voir vos listes d’abonnements et d’abonnés » sous « Profil » dans les paramètres décide qui peut ouvrir ces deux listes : « Tout le monde » (par défaut), « Abonnés » (les personnes de ce serveur dont vous avez accepté l’abonnement) ou « Vous seul ». Vous voyez toujours les deux listes, et tout le monde voit toujours combien elles comptent d’éléments. Les autres serveurs ne reçoivent que les nombres, sauf si vous choisissez « Tout le monde ». Une liste que vous ne pouvez pas ouvrir l’indique à la place des comptes.
+« Qui peut voir vos listes d’abonnements et d’abonnés » sous « Profil et confidentialité » dans les paramètres décide qui peut ouvrir ces deux listes : « Tout le monde » (par défaut), « Abonnés » (les personnes de ce serveur dont vous avez accepté l’abonnement) ou « Vous seul ». Vous voyez toujours les deux listes, et tout le monde voit toujours combien elles comptent d’éléments. Les autres serveurs ne reçoivent que les nombres, sauf si vous choisissez « Tout le monde ». Une liste que vous ne pouvez pas ouvrir l’indique à la place des comptes.
 
 <!-- source: timelines ecf964fa1eb9 -->
 ## Chronologies
@@ -57,10 +57,10 @@ Une page de hashtag comporte le bouton « Suivre » lorsque vous êtes conne
 
 Vous pouvez suivre jusqu’à 100 hashtags. « Hashtags suivis », sous « Blocages, sourdines et hashtags » dans les paramètres, les liste, du plus récent au plus ancien, et vous permet de « Ne plus suivre » chacun.
 
-<!-- source: featured-hashtags c6448d8e219e -->
+<!-- source: featured-hashtags 58367989375c -->
 ## Hashtags mis en avant
 
-Un profil peut mettre en avant jusqu’à dix hashtags, dans l’ordre choisi par son titulaire, chacun avec le nombre de publications « Public » et « Public discret » du titulaire qui le portent, et la date de la dernière. Choisissez les vôtres dans « Hashtags mis en avant » sous « Profil » dans les paramètres : saisissez un hashtag et appuyez sur Entrée pour l’ajouter après les autres, et appuyez sur le × d’un hashtag pour le retirer ; chaque modification est enregistrée aussitôt. Un hashtag que vous n’avez pas encore utilisé peut aussi être mis en avant. Les autres serveurs qui affichent votre profil reçoivent la même liste. Sur le profil d’un autre serveur, les nombres portent sur les publications que ce serveur a reçues, et peuvent donc être inférieurs à ceux de ce serveur.
+Un profil peut mettre en avant jusqu’à dix hashtags, dans l’ordre choisi par son titulaire, chacun avec le nombre de publications « Public » et « Public discret » du titulaire qui le portent, et la date de la dernière. Choisissez les vôtres dans « Hashtags mis en avant » sous « Profil et confidentialité » dans les paramètres : saisissez un hashtag et appuyez sur Entrée pour l’ajouter après les autres, et appuyez sur le × d’un hashtag pour le retirer ; chaque modification est enregistrée aussitôt. Un hashtag que vous n’avez pas encore utilisé peut aussi être mis en avant. Les autres serveurs qui affichent votre profil reçoivent la même liste. Sur le profil d’un autre serveur, les nombres portent sur les publications que ce serveur a reçues, et peuvent donc être inférieurs à ceux de ce serveur.
 
 Un hashtag mis en avant ouvre les publications de cette personne portant ce hashtag, les plus récentes d’abord, que vous pouvez voir sur son profil (« Publications de Alice avec #cats ») ; les boosts n’y figurent pas. « Toutes les publications avec #cats » ouvre la page du hashtag avec les publications de tout le monde.
 
@@ -72,7 +72,7 @@ vous vous êtes rencontrés, ce que la personne aime. Le compte n’en est pas i
 l’enregistrer vide la supprime. L’archive de « Exporter », sous « Compte et données » dans les paramètres, contient vos notes, et une note disparaît lorsque
 vous ou l’autre compte êtes supprimés.
 
-<!-- source: following-in-a-feed-reader 50caaa7dbc56 -->
+<!-- source: following-in-a-feed-reader f92cf9f5917c -->
 ## Suivre dans un lecteur de flux
 
 Les personnes sans compte sur le fédivers peuvent suivre un profil ou un hashtag dans un lecteur de flux : ajoutez l’adresse du
@@ -83,7 +83,7 @@ hashtag. Une publication avec un avertissement de contenu n’affiche que l’av
 affiche son titre et son résumé, avec un lien vers l’article. Pour ne suivre que les articles d’un profil, ajoutez `/articles.atom`
 à l’adresse du profil à la place (`https://example.com/@alice/articles.atom`) ; il suit les mêmes règles.
 
-Vos propres publications figurent dans les flux selon « Proposer un flux Atom de vos publications publiques » sous « Profil » dans les paramètres. Tant que
+Vos propres publications figurent dans les flux selon « Proposer un flux Atom de vos publications publiques » sous « Profil et confidentialité » dans les paramètres. Tant que
 vous ne l’avez pas modifié, ce réglage suit « Inclure votre profil et vos publications publiques dans la recherche » : vos publications figurent dans les flux tant que celui-ci est
 activé. Une fois que vous l’avez modifié, changer le réglage de recherche le laisse tel quel. Lorsqu’il est désactivé, votre profil n’a pas de flux
 et vos publications ne figurent dans le flux d’aucun hashtag. Un lecteur de flux peut mettre une minute ou deux à voir un changement. Les comptes qu’un

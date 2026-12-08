@@ -84,7 +84,7 @@ describe("the menu", () => {
       ...others
     ] = rows(menu);
     // An entry's row says its name alone.
-    expect(profile?.[0]).toBe("Profile");
+    expect(profile?.[0]).toBe("Profile and privacy");
     expect(profile?.slice(1)).toEqual(["/settings/profile", null]);
     expect(display?.[0]).toBe("Display and posting");
     expect(display?.slice(1)).toEqual(["/settings/display", null]);
@@ -155,7 +155,7 @@ describe("an entry", () => {
     await counted(menu);
     expect(groups(menu)).toEqual(["General", "People and filters", "Sign-in and access", "Account"]);
     expect(rows(menu)).toEqual([
-      ["Profile", "/settings/profile", null],
+      ["Profile and privacy", "/settings/profile", null],
       ["Display and posting", "/settings/display", "page"],
       ["Notifications", "/settings/notifications", null],
       ["Voice chats you hosted", "/settings/voice", null],
@@ -185,7 +185,7 @@ describe("an entry", () => {
     await withInvites();
     for (const menu of beside()) await counted(menu);
     expect(beside().flatMap(rows)).toEqual([
-      ["Profile", "/settings/profile", null],
+      ["Profile and privacy", "/settings/profile", null],
       ["Display and posting", "/settings/display", null],
       ["Notifications", "/settings/notifications", null],
       ["Voice chats you hosted", "/settings/voice", null],
@@ -253,7 +253,7 @@ describe("the display language", () => {
     expect(app.title()).toContain("表示と投稿");
     for (const menu of beside("設定")) await counted(menu, "確認が必要な項目 1 件");
     expect(beside("設定").flatMap(rows)).toEqual([
-      ["プロフィール", "/settings/profile", null],
+      ["プロフィールとプライバシー", "/settings/profile", null],
       ["表示と投稿", "/settings/display", "page"],
       ["通知", "/settings/notifications", null],
       ["ホストをした通話", "/settings/voice", null],

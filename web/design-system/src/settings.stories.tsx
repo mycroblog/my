@@ -69,7 +69,7 @@ const en = {
     account: "Account",
   },
   entries: {
-    profile: "Profile",
+    profile: "Profile and privacy",
     display: "Display and posting",
     notifications: "Notifications",
     emoji: "Custom emoji",
@@ -183,7 +183,7 @@ const ja: typeof en = {
     account: "アカウント",
   },
   entries: {
-    profile: "プロフィール",
+    profile: "プロフィールとプライバシー",
     display: "表示と投稿",
     notifications: "通知",
     emoji: "カスタム絵文字",

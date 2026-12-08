@@ -8,7 +8,7 @@
     "description": "The first line under the title of the welcome step of a new account: what the step is for. The display name and the avatar are the two fields under it (settings.profile.name, settings.profile.avatar)."
   },
   "welcome.later": {
-    "defaultMessage": "兩項都是選填，之後可以在設定的「個人檔案」中變更。",
+    "defaultMessage": "兩項都是選填，之後可以在設定的「個人檔案與隱私」中變更。",
     "description": "The second line under the title of the welcome step of a new account: neither the display name nor the avatar has to be given, and where they are changed later. The quoted word is the entry of the settings (settings.entry.profile)."
   },
   "welcome.continue": {

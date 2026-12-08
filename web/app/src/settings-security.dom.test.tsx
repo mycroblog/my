@@ -50,7 +50,7 @@ const menu = () =>
 
 /** The menu beside a screen under Security, at `path`: it marks Security. */
 const marksSecurity = (path: string) => [
-  ["Profile", "/settings/profile", null],
+  ["Profile and privacy", "/settings/profile", null],
   ["Display and posting", "/settings/display", null],
   ["Notifications", "/settings/notifications", null],
   ["Voice chats you hosted", "/settings/voice", null],

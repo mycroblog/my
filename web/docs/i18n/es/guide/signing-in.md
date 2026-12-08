@@ -68,12 +68,12 @@ Elige «Cerrar sesión…», la última fila de la configuración, y confirma co
 navegadores y aplicaciones siguen con la sesión iniciada. Para cerrar la sesión de tus otros navegadores, consulta
 [Cerrar la sesión de otros navegadores](security.md#signing-out-other-browsers).
 
-<!-- source: settings e3115ec89e31 -->
+<!-- source: settings 513bfe424c10 -->
 ## Configuración
 
 «Configuración», en la navegación, abre la configuración, en cuatro grupos. Algunas entradas solo se muestran donde se aplican.
 
-- «General»: «Perfil» ([Tu perfil](profile.md)); «Visualización y publicación» (
+- «General»: «Perfil y privacidad» ([Tu perfil](profile.md)); «Visualización y publicación» (
   [La aplicación y su aspecto](app-and-display.md)); «Notificaciones» ([Notificaciones](notifications.md)); «Chats de voz que organizaste» (
   [Chat de voz](voice-chat.md#hosting)); «Recordatorios de eventos» ([Eventos](events.md#organizing-an-event)); «Emojis personalizados»
   ([Solicitar emojis personalizados](custom-emoji.md)); y «Planes de apoyo y propinas» (

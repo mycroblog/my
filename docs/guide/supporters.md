@@ -49,7 +49,7 @@ can give are:
   do so.
 
 The plan's role may also carry a badge. Badges are hidden until you show them: turn the plan's badge on under "Badges"
-in the "Profile" settings to show it beside your handle on your profile.
+in the "Profile and privacy" settings to show it beside your handle on your profile.
 
 ## Being listed among the supporters
 
