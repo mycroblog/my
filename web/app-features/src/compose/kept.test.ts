@@ -38,11 +38,11 @@ const written = (key: string, text: string): Draft => ({
 test("a draft left, opened again and left before the server answered is saved over the same server draft", async () => {
   const { writes, asked, answer } = server();
   const kept = new KeptDrafts();
-  kept.keep(written("k1", "first"), writes, defaultComposeSettings);
+  void kept.keep(written("k1", "first"), writes, defaultComposeSettings);
   // Opened again from what the page keeps, before the first save answered, and left again.
   const reopened = kept.get("new");
   expect(reopened?.saved).toBeUndefined();
-  kept.keep({ ...written("k1", "first, then more") }, writes, defaultComposeSettings);
+  void kept.keep({ ...written("k1", "first, then more") }, writes, defaultComposeSettings);
   await Bun.sleep(0);
   // The second save waits for the first.
   expect(asked).toEqual(["save new"]);
@@ -55,7 +55,7 @@ test("a draft left, opened again and left before the server answered is saved ov
 test("a draft discarded while its save is in flight is deleted once saved, leaving none", async () => {
   const { writes, asked, answer } = server();
   const kept = new KeptDrafts();
-  kept.keep(written("k1", "left"), writes, defaultComposeSettings);
+  void kept.keep(written("k1", "left"), writes, defaultComposeSettings);
   kept.forget(written("k1", "left"), writes);
   expect(kept.get("new")).toBeUndefined();
   await answer();
@@ -65,7 +65,7 @@ test("a draft discarded while its save is in flight is deleted once saved, leavi
 test("a draft posted from the composer while its save was in flight deletes the server draft that save made", async () => {
   const { writes, asked, answer } = server();
   const kept = new KeptDrafts();
-  kept.keep(written("k1", "left"), writes, defaultComposeSettings);
+  void kept.keep(written("k1", "left"), writes, defaultComposeSettings);
   // Posted from the composer opened again, which had no server draft yet.
   kept.settle(written("k1", "left"), writes);
   await answer();
@@ -75,7 +75,7 @@ test("a draft posted from the composer while its save was in flight deletes the 
 test("a draft posted from its own server draft leaves it to the server", async () => {
   const { writes, asked, answer } = server();
   const kept = new KeptDrafts();
-  kept.keep(written("k1", "left"), writes, defaultComposeSettings);
+  void kept.keep(written("k1", "left"), writes, defaultComposeSettings);
   await answer();
   const reopened = kept.get("new");
   expect(reopened?.saved?.id).toBe("d1");
@@ -106,8 +106,8 @@ test("a server draft removed is deleted on the server, and says whether the serv
 test("another post of the same target is not saved over the server draft of the one before", async () => {
   const { writes, asked, answer } = server();
   const kept = new KeptDrafts();
-  kept.keep(written("k1", "one post"), writes, defaultComposeSettings);
-  kept.keep(written("k2", "another post"), writes, defaultComposeSettings);
+  void kept.keep(written("k1", "one post"), writes, defaultComposeSettings);
+  void kept.keep(written("k2", "another post"), writes, defaultComposeSettings);
   await answer();
   await answer();
   expect(asked).toEqual(["save new", "save new"]);
