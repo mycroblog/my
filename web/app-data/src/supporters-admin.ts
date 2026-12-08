@@ -1,16 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The supporter program as a holder of `manage_supporters` keeps it (ADR-0072, ADR-0162; FR-910, FR-912, FR-914,
 // FR-918, FR-919): the program, on or off, with what it needs and the payment provider of the configuration, which
-// no screen changes; the tips and their amounts; the plans, each on a role of its own whose permissions and position
-// it sets, created, changed and retired; the subscriptions, a page at a time by plan and state, and ending one at once;
-// and the state of the payment provider, with running a reconciliation now. A write puts what the server answered
-// into the cache and reads again what it changes: the lists, the instance (what it says of the program and the tips)
-// and the public plans.
+// no screen changes; the tips and their amounts; the plans, each on a role of its own whose permissions, position
+// and badge it sets, created, changed and retired; the subscriptions, a page at a time by plan and state, and ending
+// one at once; and the state of the payment provider, with running a reconciliation now. A write puts what the server
+// answered into the cache and reads again what it changes: the lists, the instance (what it says of the program and
+// the tips), the public plans, and of a plan, its role and the badges it shows.
 import { ProblemError, type components } from "@mycroblog/mykit";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
 import { answered, oneRead, type OneRead } from "./finance-admin";
-import { adminRolesQuery, type AdminRole } from "./admin-roles";
+import { adminRolesQuery, badgeReads, type AdminRole } from "./admin-roles";
 import { instanceQuery } from "./instance";
 import { useAppData } from "./provider";
 import { pageOf, type StaffPage } from "./staff-reads";
@@ -281,6 +281,10 @@ async function planWritten(data: AppData, plan: AdminSupporterPlan | undefined):
     "/admin/supporter_subscriptions",
     "/instance/supporter_plans",
     ...membersRead,
+    // A plan's write changes its role, its place, its permissions and its badge, which its holders show.
+    "/admin/roles",
+    "/accounts/verify_credentials",
+    ...badgeReads,
   );
   return plan;
 }
