@@ -21,7 +21,7 @@
   },
   "compose.close": {
     "defaultMessage": "关闭",
-    "description": "The button at the end of the composer's head that leaves it; a written post is discarded, with Undo."
+    "description": "The button at the end of the composer's head that leaves it; a written post is discarded, with Undo (compose.discarded), and the changes to a draft kept on the server are saved to it (compose.draft_saved)."
   },
   "compose.load_failed": {
     "defaultMessage": "无法加载发帖表单。",
@@ -353,7 +353,7 @@
   },
   "compose.retry": {
     "defaultMessage": "重试",
-    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, deletes again a draft whose deletion failed, or takes again a scheduled post's time away (compose.drafts.unschedule.failed)."
+    "description": "The button that does again what failed: uploads a failed image, loads again a draft's image that could not be loaded, deletes again a draft whose deletion failed, takes again a scheduled post's time away (compose.drafts.unschedule.failed), or saves again to the draft the changes of a closed composer (compose.draft_unsaved)."
   },
   "compose.remove": {
     "defaultMessage": "移除",

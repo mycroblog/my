@@ -147,10 +147,6 @@
     "defaultMessage": "{instance}：超过 {days, plural, other {# 天}}的帖子将{daysLeft, plural, =0 {从现在起} other {在 # 天后}}被自动删除",
     "description": "The sentence of a notification in the reader's list of notifications: {days} is the most days after its publication that a post is kept; {daysLeft} is the days of the grace period until the maximum applies (0 when it applies at once). {instance} is the server's display name, or its domain name when it has none. Its words are those of the Web Push notification of the same kind."
   },
-  "notifications.kind.scheduled_status_failed": {
-    "defaultMessage": "{instance}：你的定时帖子无法发布{reason, select, restricted {，因为你的账号目前无法发帖} reply_unavailable {，因为它回复的帖子已不可用} quote_unavailable {，因为它引用的帖子已不可用} media_unavailable {，因为某个附件已不可用} invalid {，因为它不符合帖子的要求} rejected {，因为服务器的自动审核未予通过} other {}}",
-    "description": "The sentence of a notification in the reader's list of notifications: {reason} says why: restricted (the account may not post now), reply_unavailable (the post it replies to is gone or does not take the reply), quote_unavailable (the post it quotes is gone or may not be quoted), media_unavailable (an attached file is gone or failed processing), invalid (the post does not pass the checks, such as its length), rejected (the server's automated review refused it). {instance} is the server's display name, or its domain name when it has none. Its words are those of the Web Push notification of the same kind."
-  },
   "notifications.kind.appeal_decided": {
     "defaultMessage": "{instance} 的管理员已审核你的申诉",
     "description": "The sentence of a notification in the reader's list of notifications: the moderators upheld or overturned the user's appeal. {instance} is the server's display name, or its domain name when it has none. Its words are those of the Web Push notification of the same kind."
