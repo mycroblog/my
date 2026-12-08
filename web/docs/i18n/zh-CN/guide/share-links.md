@@ -5,7 +5,7 @@
 
 原本指向 Misskey 或 Mastodon 服务器的分享按钮，只需更换主机名即可用于 mycroblog 服务器：分享页面对相同的内容使用相同的参数名。
 
-<!-- source: the-share-link 005525a7c9c5 -->
+<!-- source: the-share-link 8666c1636f6e -->
 ## 分享链接
 
 ```text

@@ -5,7 +5,7 @@ Un bouton « Partager » sur un site web, un bookmarklet ou une application peut
 
 Un bouton de partage qui cible déjà un serveur Misskey ou Mastodon fonctionne avec un serveur mycroblog en changeant l’hôte : la page de partage lit les mêmes noms pour les mêmes choses.
 
-<!-- source: the-share-link 005525a7c9c5 -->
+<!-- source: the-share-link 8666c1636f6e -->
 ## Le lien de partage
 
 ```text

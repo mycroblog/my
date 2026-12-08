@@ -5,14 +5,14 @@ Un botón «Compartir» en un sitio web, un bookmarklet o una aplicación puede 
 
 Un botón para compartir que ya apunta a un servidor de Misskey o de Mastodon funciona con un servidor de mycroblog cambiando el host: la página para compartir lee los mismos nombres para las mismas cosas.
 
-<!-- source: the-share-link 005525a7c9c5 -->
+<!-- source: the-share-link 8666c1636f6e -->
 ## El enlace para compartir
 
 ```text
 https://<server>/share?title=<title>&text=<text>&url=<address>
 ```
 
-Todas las partes de la consulta son opcionales, y cada valor debe estar codificado como URL. La página para compartir lee estos nombres y ningún otro; ignora cualquier otro nombre, y el último valor de un nombre que se da dos veces:
+Todas las partes de la consulta son opcionales, y cada valor debe estar codificado como URL. La página para compartir lee estos nombres y ningún otro; ignora cualquier otro nombre y, de un nombre que se da dos veces, toma el último valor:
 
 | Nombre | Qué hace |
 | --- | --- |

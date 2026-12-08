@@ -5,7 +5,7 @@ Ein Teilen-Button auf einer Website, ein Bookmarklet oder eine App kann einen Be
 
 Ein Teilen-Button, der bereits auf einen Misskey- oder Mastodon-Server zeigt, funktioniert mit einem mycroblog-Server, wenn du den Host änderst: Die Teilen-Seite liest für dieselben Dinge dieselben Namen.
 
-<!-- source: the-share-link 005525a7c9c5 -->
+<!-- source: the-share-link 8666c1636f6e -->
 ## Der Teilen-Link
 
 ```text

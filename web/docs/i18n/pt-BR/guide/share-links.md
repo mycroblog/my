@@ -8,7 +8,7 @@ pessoa ainda a lê, altera se quiser e aperta “Publicar” por conta própria.
 Um botão de compartilhar que já aponta para um servidor Misskey ou Mastodon funciona com um servidor mycroblog trocando o host: a página
 de compartilhamento lê os mesmos nomes para as mesmas coisas.
 
-<!-- source: the-share-link 005525a7c9c5 -->
+<!-- source: the-share-link 8666c1636f6e -->
 ## O link de compartilhamento
 
 ```text

@@ -5,7 +5,7 @@ Web サイトの「共有」ボタン、ブックマークレット、アプリ�
 
 すでに Misskey や Mastodon のサーバーを宛先にしている共有ボタンは、ホストを変えるだけで mycroblog サーバーでも使えます。共有ページは、同じものに同じ名前を使って読み取ります。
 
-<!-- source: the-share-link 005525a7c9c5 -->
+<!-- source: the-share-link 8666c1636f6e -->
 ## 共有リンク
 
 ```text
