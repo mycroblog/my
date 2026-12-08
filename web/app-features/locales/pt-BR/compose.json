@@ -283,6 +283,14 @@
     "defaultMessage": "Idioma: {language}",
     "description": "The name of the composer's language tool for assistive technology. language is the post's language, by its name in its own words."
   },
+  "compose.language.default": {
+    "defaultMessage": "Padrão",
+    "description": "In the composer's language menu, beside the language new posts start from (the reader's Post language setting, settings.display.post_language)."
+  },
+  "compose.language.settings": {
+    "defaultMessage": "Alterar o idioma padrão nas configurações",
+    "description": "The link at the foot of the composer's language menu: it opens the Display and posting page of the settings, where Post language (settings.display.post_language) in New posts sets the language new posts start from."
+  },
   "compose.remaining": {
     "defaultMessage": "{count, plural, one {Resta # caractere} many {Restam # de caracteres} other {Restam # caracteres}}",
     "description": "What the composer's count says to assistive technology while the post is within its limit."
@@ -386,6 +394,18 @@
   "compose.undo": {
     "defaultMessage": "Desfazer",
     "description": "The action of the discarded post's notice: it opens the composer again with the post."
+  },
+  "compose.draft_saved": {
+    "defaultMessage": "Alterações salvas no rascunho",
+    "description": "The notice at the bottom of the page after the composer, opened for a draft kept on the server, was closed (Close or Escape) with changes: the changes were saved to the draft, and the action compose.draft_saved.open follows."
+  },
+  "compose.draft_saved.open": {
+    "defaultMessage": "Abrir o rascunho",
+    "description": "The action of the notice compose.draft_saved: it opens the composer again with the draft."
+  },
+  "compose.draft_unsaved": {
+    "defaultMessage": "Não foi possível salvar as alterações no rascunho. Verifique sua conexão e tente novamente.",
+    "description": "The notice at the bottom of the page when the composer, opened for a draft kept on the server, was closed (Close or Escape) with changes and saving them to the draft got no answer from the server; Try again (compose.retry) follows and saves them again."
   },
   "compose.later": {
     "defaultMessage": "Rascunhos",
@@ -526,6 +546,10 @@
   "compose.drafts.back": {
     "defaultMessage": "Voltar à publicação",
     "description": "At the top of the list of drafts: back to the post being written."
+  },
+  "compose.drafts.close": {
+    "defaultMessage": "Fechar rascunhos e publicações agendadas",
+    "description": "The name, for assistive technology, of the close button (×) at the end of the head of the list of drafts and scheduled posts opened from the composer: it closes the list and goes back to the post being written, which stays open."
   },
   "compose.drafts.blank": {
     "defaultMessage": "Sem texto",
