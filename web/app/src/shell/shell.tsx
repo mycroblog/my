@@ -180,7 +180,10 @@ function PlacesMenu({
   const t = useStrings();
   const { locale } = useLocale();
   const waiting = useStaffWaiting("moderation", signedIn) ?? 0;
-  const unread = useUnreadConversations(signedIn && direct) ?? 0;
+  // The count is read whatever `direct` says (another navigation may show it from the same cache), and shown only while
+  // the place is inside this menu.
+  const count = useUnreadConversations(signedIn) ?? 0;
+  const unread = direct ? count : 0;
   const said = [
     ...(unread > 0 ? [t("app.menu_direct", { count: unread })] : []),
     ...(waiting > 0 ? [t("app.menu_marked", { count: waiting })] : []),
