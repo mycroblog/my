@@ -644,11 +644,13 @@ func etag(content []byte) string {
 	return `"` + base64.RawURLEncoding.EncodeToString(sum[:18]) + `"`
 }
 
-// Register registers the hashed assets, the Web App Manifest, and the built-in preview image on r. The shell and the
+// Register registers the hashed assets, the Web App Manifest, the share target that no service worker took, and the
+// built-in preview image on r. The shell and the
 // files at the root of the build are served by ServeHTTP, which the caller routes to.
 func (h *Handler) Register(r Router) {
 	r.Handle("GET "+PathAssets+"{path...}", http.HandlerFunc(h.asset))
 	r.Handle("GET "+PathWebManifest, http.HandlerFunc(h.webManifest))
+	r.Handle("POST "+PathShare, http.HandlerFunc(h.serveShareTarget))
 	r.Handle("GET "+PathLicenses+"{file}", http.HandlerFunc(h.license))
 	r.Handle("GET "+PathDefaultImage, http.HandlerFunc(h.serveDefaultImage))
 	r.Handle("GET "+PathTheme+"{file}", http.HandlerFunc(h.serveThemeStylesheet))

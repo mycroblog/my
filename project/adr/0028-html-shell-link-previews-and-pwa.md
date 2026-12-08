@@ -55,6 +55,9 @@ Go がルートごとに HTML の外枠を `html/template` で返し、meta タ�
 ### 3. PWA
 
 - マニフェストはインスタンスの設定から Go が実行時に生成する（名前・テーマ色・言語。アイコンは ADR-0059）。
+  - 共有先（`share_target`）を 1 つ宣言する。他のアプリの共有は `POST /share`（`multipart/form-data`。`title`・`text`・`url` と、画像・動画・音声の `media`）で届く。
+  - `POST /share` は Service Worker が受け、ファイルを共有ページのために短い間だけ保持し、`/share` へ 303 で送る。共有ページが投稿欄にファイルを添付し、サーバーの制限は通常のアップロードと同じに効く。
+  - Service Worker がいないとき（ログアウトで消えた後など）は、Go が同じ `POST /share` を `title`・`text`・`url` だけの `GET /share` へ 303 で送り、ファイルは落とす。
 - Service Worker は `vite-plugin-pwa` の `injectManifest` で、自前の `sw.ts` を使う（Web Push に備える）。
   - **ハッシュ付きのアセット**: 事前にキャッシュする。
   - **ページ遷移**: ネットワーク優先にする（3 秒でタイムアウトし、オフライン用の外枠に切り替える）。サーバーが返す 404 や `noindex` を正とするため。
