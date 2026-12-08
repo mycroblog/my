@@ -2,11 +2,12 @@
 // The server's announcements (ADR-0125 §2–§5): those the viewer sees now, the unread first, then the read, each group
 // newest first, for the column beside the timeline and, unread only, above the home timeline; all that ever showed,
 // the ended ones included, newest first, a page at a time, for their list; one of them, for its page; and marking one
-// read, which puts the server's answer wherever the announcement is cached and reads its notification.
+// read, which puts the server's answer wherever the announcement is cached and reads its notification. A notification
+// of an announcement is unread while its announcement is, whatever the read marker of the notifications says.
 import type { components } from "@mycroblog/mykit";
 import { useQuery, type InfiniteData } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
-import { readAnnouncementNotifications } from "./notifications";
+import { readAnnouncementNotifications, type NotificationItem } from "./notifications";
 import { pagedQuery, usePagedList, type Page, type PagedList } from "./paged";
 import { useAppData } from "./provider";
 
@@ -58,6 +59,21 @@ export function useAnnouncementHistory(): PagedList<Announcement> {
 export function useAnnouncement(id: string): { announcement: Announcement | undefined; error: Error | null } {
   const query = useQuery(announcementQuery(useAppData(), id));
   return { announcement: query.data, error: query.error as Error | null };
+}
+
+/**
+ * Whether a notification shows as unread by its announcement: for an `announcement`, whether the announcement is
+ * unread, as the announcements the viewer sees now tell it once they are loaded, else as the notification brings it;
+ * undefined for any other notification, whose mark the read marker of the notifications gives. It reads only the
+ * cache: it never asks the server for the announcements.
+ */
+export function useAnnouncementUnread(): (n: NotificationItem) => boolean | undefined {
+  const now = useQuery({ ...announcementsQuery(useAppData()), enabled: false }).data;
+  return (n) => {
+    if (n.type !== "announcement" || n.announcement === undefined) return undefined;
+    const { id } = n.announcement;
+    return !(now?.items.find((a) => a.id === id) ?? n.announcement).read;
+  };
 }
 
 /** Puts `read` in place of the announcement of its id, wherever it is cached. */
