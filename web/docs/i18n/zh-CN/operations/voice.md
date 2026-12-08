@@ -232,11 +232,11 @@ Cloud Run 只接受 HTTP 请求，因此 `role = sfu` 无法在那里运行。�
 | `my.voice.sfu.migrations`、`my.voice.sfu.ice_restarts`、`my.voice.sfu.renegotiations` | 因排空而迁移的房间、更换了网络的客户端，以及发言者的变化。 |
 | 按 `my.voice.sfu.reason` 区分的 `my.voice.sfu.ticket_refusals` | `other_node` 持续上升，说明客户端连到的节点不是其授权中的那个：请检查每个节点的 `voice_sfu_public_url` 是否指向该节点。 |
 
-<!-- source: deployment-notes 63042f72a7c5 -->
+<!-- source: deployment-notes 8984a6eea316 -->
 ## 部署说明
 
 - **每位用户两个流**：通话期间，参与者除了应用始终打开的流之外，还会保持房间自己的事件流（Server-Sent Events）。请按通话中每位用户两个长连接请求来设置连接数限制。
-- **多个进程**：和应用的其他部分一样，使用共享的流适配器（`stream` 设为 `postgres`、`valkey`、`sns` 或 `pubsub`）。使用 `stream = hub` 且 `role` 不是 `all` 时，服务器会在启动时警告语音聊天无法跨进程工作。
+- **多个进程**：和应用的其他部分一样，使用共享的流适配器（`stream` 设为 `postgres`、`valkey`、`nats`、`sns` 或 `pubsub`）。使用 `stream = hub` 且 `role` 不是 `all` 时，服务器会在启动时警告语音聊天无法跨进程工作。
 - **Cloud Run**：一个流就是一个请求，打开期间会分配 CPU。请求超时切断它后，客户端会重新连接。请把超时时间设得尽可能长：见[在 Google Cloud 上部署](deploy-google-cloud.md#limits)中的 `service.request_timeout_seconds`。
 - **媒体节点需要虚拟机**：`sfu` 的媒体节点在长时间运行的进程中通过 UDP 接收音频，Cloud Run 无法托管它（[Cloud Run](#cloud-run)）。
 

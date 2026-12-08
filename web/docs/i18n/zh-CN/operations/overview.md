@@ -18,7 +18,7 @@
 - **你选择的组件。** 图中间的每个组件都有一个选择其适配器的设置，列在[下一节](#parts-you-choose-by-configuration)中。
 - **服务器外部的服务。** CAPTCHA、语音聊天、支付、插件和云费用导入在你设置之前都保持关闭，设置后服务器会调用你指定的服务。
 
-<!-- source: parts-you-choose-by-configuration 4d878bcd8b84 -->
+<!-- source: parts-you-choose-by-configuration 0ef5e974c824 -->
 ## 通过配置选择的部分
 
 每个部分都是[配置参考](../reference/configuration.md)中的一个设置，可以写在 TOML 文件中，也可以作为环境变量设置（`MY_` 加上大写的键，例如 `MY_DATABASE`）。每个列表中的第一个选项是默认值。
@@ -31,7 +31,7 @@
 | 键值存储，用于缓存、速率限制，以及为重复发送的写入请求保留一天的应答 | [`kv`](../reference/configuration.md#kv) | `db`（数据库中的一张表）、`memory`（每个进程各自独立）、`valkey`（Valkey 或其他 Redis 协议的服务器，由所有进程共享） | [`kv`](../reference/configuration.md#kv) |
 | 媒体存储 | [`blob`](../reference/configuration.md#blob) | `fs`（一个目录）、`s3`（Amazon S3、Cloudflare R2、MinIO、Garage 和其他 S3 兼容的存储）、`gcs`（Google Cloud Storage） | [Docker Compose 文件](running.md#docker-compose-files)、[备份媒体](backup.md#media-in-a-bucket) |
 | 媒体处理 | [`media_image`](../reference/configuration.md#media_image)、[`media_video`](../reference/configuration.md#media_video)、[`media_audio`](../reference/configuration.md#media_audio)，每种文件各一个 | `native`（在服务器内部）、`plugin`（由你的插件转换该类文件） | [转换媒体](plugins.md#converting-media) |
-| 进程之间的实时流 | [`stream`](../reference/configuration.md#stream) | `hub`（在一个进程内部）、`postgres`（`LISTEN` / `NOTIFY`）、`valkey`、`sns`（Amazon SNS 和 SQS）、`pubsub`（Google Cloud Pub/Sub） | [`stream`](../reference/configuration.md#stream) |
+| 进程之间的实时流 | [`stream`](../reference/configuration.md#stream) | `hub`（在一个进程内部）、`postgres`（`LISTEN` / `NOTIFY`）、`valkey`、`nats`（core NATS）、`sns`（Amazon SNS 和 SQS）、`pubsub`（Google Cloud Pub/Sub） | [`stream`](../reference/configuration.md#stream) |
 | 密钥管理器，用于加密账号的私钥 | [`key_manager`](../reference/configuration.md#key_manager) | `local`（由你保管的密钥加密密钥）、`gcpkms`（Google Cloud KMS）、`awskms`（AWS KMS）、`plugin` | [管理密钥](key-management.md) |
 | 电子邮件 | [`mail`](../reference/configuration.md#mail) | `none`、`smtp`、`ses`（Amazon SES）、`plugin` | [发送电子邮件](email.md) |
 | CAPTCHA | [`captcha`](../reference/configuration.md#captcha) | `none`、`turnstile`（Cloudflare Turnstile）、`hcaptcha`、`recaptcha`（Google reCAPTCHA v2） | [CAPTCHA](captcha.md) |
@@ -52,14 +52,14 @@
 `my config check` 会在你启动服务器之前，一次性报告配置的所有问题
 （[生产检查清单](production-checklist.md)）。
 
-<!-- source: from-a-small-server-to-a-large-one ed28f8cf5385 -->
+<!-- source: from-a-small-server-to-a-large-one 35ab62eb814c -->
 ## 从小型服务器到大型服务器
 
 ![从小型服务器到大型服务器的三个阶段：先是使用 SQLite 和文件系统的单个进程，然后是 PostgreSQL 和位于 CDN 后面的对象存储，最后是拆分开的 web 和 worker 进程以及流代理。下面的列表分别介绍每个阶段。](images/growth.svg)
 
 1. **从小规模开始。** 一个 `role = all` 的进程，使用 SQLite，媒体存放在文件系统上，其余使用默认值：队列和键值存储在数据库中，实时流在进程内部。`deploy/docker` 中的 Docker Compose 文件可以在一台机器上启动这套配置（[使用 Docker Compose 部署](deploy-docker-compose.md)）。它适合个人或小型服务器。`stream = hub` 只能到达它所在的进程，因此这套配置只能保持一个进程。
 2. **把数据移出去。** 数据库使用 PostgreSQL，媒体使用 S3 兼容存储桶或 Google Cloud Storage，并在媒体前面放置 CDN。服务器仍是一个进程，但不再依赖单块磁盘，下一阶段的多个进程也可以共享这些数据。如果可以，请在首次启动前做出决定：之后再把数据从 SQLite 和文件系统迁出是一项单独的工作（[需要备份的内容](backup.md#what-to-back-up)列出了需要迁移的内容）。
-3. **横向扩展。** 用 `role = web` 的进程处理请求，用 `role = worker` 的进程处理任务，按各自需要运行任意数量，并按任务类型拆分 worker（[拆分 worker](running.md#splitting-workers-by-job-type)）。有多个进程时，实时流需要一个能到达每个进程的代理（`postgres`、`valkey`、`sns` 或 `pubsub`），键值存储也应当共享（`db` 或 `valkey`），因为 `memory` 会让每个进程的速率限制和对重复发送的写入请求的应答彼此独立。任务队列继续留在 PostgreSQL 中，或迁移到 Google Cloud Tasks（[Cloud Tasks](running.md#cloud-tasks)）。
+3. **横向扩展。** 用 `role = web` 的进程处理请求，用 `role = worker` 的进程处理任务，按各自需要运行任意数量，并按任务类型拆分 worker（[拆分 worker](running.md#splitting-workers-by-job-type)）。有多个进程时，实时流需要一个能到达每个进程的代理（`postgres`、`valkey`、`nats`、`sns` 或 `pubsub`），键值存储也应当共享（`db` 或 `valkey`），因为 `memory` 会让每个进程的速率限制和对重复发送的写入请求的应答彼此独立。`postgres` 不需要其他东西，但会在提交时串行化每个 `NOTIFY`；`valkey` 通过同一个频道发送每个信号，Valkey 集群不会把它分散开；`nats` 适合许多进程，因为 NATS 集群会把扇出分散到各个节点。任务队列继续留在 PostgreSQL 中，或迁移到 Google Cloud Tasks（[Cloud Tasks](running.md#cloud-tasks)）。
 
 <!-- source: ways-to-deploy 29f149be6aef -->
 ## 部署方式

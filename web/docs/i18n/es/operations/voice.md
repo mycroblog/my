@@ -290,11 +290,11 @@ Cada nodo exporta sus propias métricas `my.voice.sfu.*` ([Métricas](running.md
 | `my.voice.sfu.migrations`, `my.voice.sfu.ice_restarts`, `my.voice.sfu.renegotiations` | Salas movidas por un vaciado, clientes que cambiaron de red y cambios de quienes hablan. |
 | `my.voice.sfu.ticket_refusals` por `my.voice.sfu.reason` | Un `other_node` que sigue subiendo significa que los clientes llegan a un nodo distinto del de su concesión: comprueba que el `voice_sfu_public_url` de cada nodo lleve a ese nodo. |
 
-<!-- source: deployment-notes 63042f72a7c5 -->
+<!-- source: deployment-notes 8984a6eea316 -->
 ## Notas de despliegue
 
 - **Dos flujos por usuario**: durante una llamada, un participante mantiene el flujo de eventos propio de la sala (Server-Sent Events) además del flujo que la aplicación abre siempre. Dimensiona los límites de conexiones para dos solicitudes de larga duración por usuario en una llamada.
-- **Varios procesos**: usa un adaptador de flujo compartido (`stream` definido como `postgres`, `valkey`, `sns` o `pubsub`), como para el resto de la aplicación. Con `stream = hub` y un `role` distinto de `all`, el servidor avisa al arrancar de que el chat de voz no funcionará entre procesos.
+- **Varios procesos**: usa un adaptador de flujo compartido (`stream` definido como `postgres`, `valkey`, `nats`, `sns` o `pubsub`), como para el resto de la aplicación. Con `stream = hub` y un `role` distinto de `all`, el servidor avisa al arrancar de que el chat de voz no funcionará entre procesos.
 - **Cloud Run**: un flujo es una solicitud, y la CPU se asigna mientras está abierta. Cuando el tiempo de espera de la solicitud la corta, el cliente se reconecta. Fija el tiempo de espera tan largo como puedas: `service.request_timeout_seconds` de [Desplegar en Google Cloud](deploy-google-cloud.md#limits).
 - **Los nodos multimedia necesitan una máquina virtual**: un nodo multimedia de `sfu` recibe el audio por UDP en un proceso de larga duración, que Cloud Run no puede alojar ([Cloud Run](#cloud-run)).
 

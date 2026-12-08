@@ -289,11 +289,11 @@ Jeder Knoten exportiert seine eigenen Metriken `my.voice.sfu.*` ([Metriken](runn
 | `my.voice.sfu.migrations`, `my.voice.sfu.ice_restarts`, `my.voice.sfu.renegotiations` | Durch eine Leerung verschobene Räume, Clients, die das Netzwerk gewechselt haben, und Wechsel der Sprecher. |
 | `my.voice.sfu.ticket_refusals` nach `my.voice.sfu.reason` | Ein `other_node`, das weiter steigt, heißt, dass Clients einen anderen Knoten erreichen als den ihres Grants: Prüfe, dass die `voice_sfu_public_url` jedes Knotens zu diesem Knoten führt. |
 
-<!-- source: deployment-notes 63042f72a7c5 -->
+<!-- source: deployment-notes 8984a6eea316 -->
 ## Hinweise zum Deployment
 
 - **Zwei Streams pro Nutzer**: Während eines Anrufs hält ein Teilnehmer zusätzlich zu dem Stream, den die App immer öffnet, den eigenen Ereignisstrom des Raums (Server-Sent Events). Dimensioniere die Verbindungslimits für zwei langlebige Anfragen pro Nutzer in einem Anruf.
-- **Mehrere Prozesse**: Nutze einen gemeinsamen Stream-Adapter (`stream` auf `postgres`, `valkey`, `sns` oder `pubsub` gesetzt), wie beim Rest der App. Bei `stream = hub` und einer `role` außer `all` warnt der Server beim Start, dass der Sprachchat nicht über Prozesse hinweg funktioniert.
+- **Mehrere Prozesse**: Nutze einen gemeinsamen Stream-Adapter (`stream` auf `postgres`, `valkey`, `nats`, `sns` oder `pubsub` gesetzt), wie beim Rest der App. Bei `stream = hub` und einer `role` außer `all` warnt der Server beim Start, dass der Sprachchat nicht über Prozesse hinweg funktioniert.
 - **Cloud Run**: Ein Stream ist eine Anfrage, und CPU wird zugewiesen, solange sie offen ist. Wenn das Anfrage-Timeout sie abschneidet, verbindet sich der Client neu. Setze das Timeout so lang wie möglich: `service.request_timeout_seconds` unter [Auf Google Cloud bereitstellen](deploy-google-cloud.md#limits).
 - **Medienknoten brauchen eine VM**: Ein Medienknoten von `sfu` nimmt Audio über UDP in einem dauerhaft laufenden Prozess entgegen, den Cloud Run nicht hosten kann ([Cloud Run](#cloud-run)).
 

@@ -289,11 +289,11 @@ Cada nó exporta suas próprias métricas `my.voice.sfu.*` ([Métricas](running.
 | `my.voice.sfu.migrations`, `my.voice.sfu.ice_restarts`, `my.voice.sfu.renegotiations` | Salas movidas por um esvaziamento, clientes que mudaram de rede e mudanças de quem fala. |
 | `my.voice.sfu.ticket_refusals` por `my.voice.sfu.reason` | Um `other_node` que não para de subir significa que os clientes alcançam um nó diferente do da sua concessão: verifique se o `voice_sfu_public_url` de cada nó leva a esse nó. |
 
-<!-- source: deployment-notes 63042f72a7c5 -->
+<!-- source: deployment-notes 8984a6eea316 -->
 ## Notas de implantação
 
 - **Dois streams por usuário**: durante uma chamada, um participante mantém o stream de eventos da própria sala (Server-Sent Events), além do stream que o app sempre abre. Dimensione os limites de conexão para duas requisições longas por usuário em uma chamada.
-- **Vários processos**: use um adaptador de stream compartilhado (`stream` definido como `postgres`, `valkey`, `sns` ou `pubsub`), como no resto do app. Com `stream = hub` e um `role` diferente de `all`, o servidor avisa ao iniciar que o chat de voz não funcionará entre processos.
+- **Vários processos**: use um adaptador de stream compartilhado (`stream` definido como `postgres`, `valkey`, `nats`, `sns` ou `pubsub`), como no resto do app. Com `stream = hub` e um `role` diferente de `all`, o servidor avisa ao iniciar que o chat de voz não funcionará entre processos.
 - **Cloud Run**: um stream é uma requisição, e a CPU é alocada enquanto ela está aberta. Quando o timeout da requisição a corta, o cliente se reconecta. Defina o timeout o mais longo que puder: `service.request_timeout_seconds` de [Implantar no Google Cloud](deploy-google-cloud.md#limits).
 - **Nós de mídia precisam de uma VM**: um nó de mídia de `sfu` recebe áudio por UDP em um processo de longa duração, que o Cloud Run não pode hospedar ([Cloud Run](#cloud-run)).
 

@@ -558,5 +558,77 @@
   "app.closure_notice_due": {
     "defaultMessage": "此伺服器的關閉日期 {closes} 已過，隨時可能關閉。請在 {until} 前匯出你的資料。",
     "description": "The notice on every screen once the closing date of the announced closure has passed and the administrators have not closed the server yet, which they do by hand ({closes}, the closing date; {until}, the last day to take the data away, which holds after the closure too; both dates written out in the reader's language). It cannot be dismissed; parallel to app.closure_notice."
+  },
+  "app.share_title": {
+    "defaultMessage": "{kind, select, reply {回覆} quote {引用} other {新貼文}}",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The heading and the document's title while the post to answer is looked up and behind the composer: what the composer opens as ({kind}: reply, quote, or other for a new post, also when the post to answer was not found). As the composer's own titles."
+  },
+  "app.share_looking_up": {
+    "defaultMessage": "{kind, select, reply {正在尋找要回覆的貼文…} other {正在尋找要引用的貼文…}}",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under the heading while the post the shared post replies to ({kind} reply) or quotes (other) is looked up, by its ID here or its URL on its server; the composer opens when it is found or not."
+  },
+  "app.share_not_found": {
+    "defaultMessage": "{kind, select, reply {找不到要回覆的貼文。} other {找不到要引用的貼文。}}",
+    "description": "In the composer the share page opens, one line with a caution icon over the text, which must fit one line at 320 px: the post the shared post was to reply to ({kind} reply) or quote (other) was not found (deleted, not visible to the reader, or its server did not answer). The composer opened as a new post with the shared text, which its title New post says."
+  },
+  "app.share_posted": {
+    "defaultMessage": "已發布",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The heading once the reader has posted from the composer."
+  },
+  "app.share_posted_where": {
+    "defaultMessage": "你的貼文已顯示在首頁時間軸。",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Posted, over the buttons Close window and Go to Home."
+  },
+  "app.share_close_refused": {
+    "defaultMessage": "瀏覽器沒有關閉此視窗，請自行關閉。",
+    "description": "On the share page (/share, /intent?reply=), the one line under Posted after the reader pressed Close window and the browser refused it (a browser closes only a window a page opened by script): the refusal, then to close the window or tab yourself. Go to Home stays under it."
+  },
+  "app.share_left": {
+    "defaultMessage": "尚未發布",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The heading after the reader closed the composer without posting. The text is kept by the page, and Back to your post opens it again."
+  },
+  "app.share_left_kept": {
+    "defaultMessage": "你寫的內容會保留到關閉此視窗為止。",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The quiet line under Not posted yet: the composer was closed without posting, and the page keeps the text until the window closes (it is not saved as a draft)."
+  },
+  "app.share_saved": {
+    "defaultMessage": "已儲存",
+    "description": "On the share page (/share, /intent?reply=), a bare page with the server's mark over a heading, one quiet line, and full-width buttons: the heading after the reader left the composer with Save as draft or Schedule, so the post is kept on the server, not posted."
+  },
+  "app.share_saved_where": {
+    "defaultMessage": "你可以從草稿與排程貼文開啟。",
+    "description": "On the share page (/share, /intent?reply=), a bare page with the server's mark over a heading, one quiet line, and full-width buttons: the quiet line under Saved: the post saved as a draft or scheduled opens again from the composer's Drafts and scheduled posts."
+  },
+  "app.share_back": {
+    "defaultMessage": "返回你的貼文",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. The primary button after the composer was closed without posting: opens the composer again with what the reader wrote."
+  },
+  "app.share_home": {
+    "defaultMessage": "前往首頁",
+    "description": "On the share page (/share, /intent?reply=) and the intents page (/intent?follow=), bare pages another site or app opens, usually in a popup: a button that leaves the page for the home timeline (Home, the place of the navigation)."
+  },
+  "app.share_close": {
+    "defaultMessage": "關閉視窗",
+    "description": "On the share page (/share, and /intent?reply=, which another site, a bookmarklet or an app opens, usually in a popup): a bare page with the server's mark over a heading, one quiet line, and full-width buttons. A button that closes the window or popup the page was opened in: the primary one after posting, the last one after the composer was closed without posting."
+  },
+  "app.intent_follow_title": {
+    "defaultMessage": "追蹤帳號",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The heading and the document's title while the account is looked up."
+  },
+  "app.intent_follow_looking_up": {
+    "defaultMessage": "正在向 {account} 所在的伺服器查詢…",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The quiet line under the heading while the account is looked up ({account}: the handle, such as @kai@far.example, or the address it was given). As search writes it."
+  },
+  "app.intent_account_not_found": {
+    "defaultMessage": "找不到帳號",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: a bare page with the server's mark over a heading, one quiet line, and full-width buttons; once the account is found it goes to the account's profile. The heading when the account to follow was not found."
+  },
+  "app.intent_account_not_found_why": {
+    "defaultMessage": "找不到 {account}。",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: the one quiet line under Account not found, over the buttons Search for this account and Go to Home, which are its next steps. {account} is the handle, such as @kai@far.example, or the address it was given, rendered as a part of its own (bold)."
+  },
+  "app.intent_search": {
+    "defaultMessage": "搜尋此帳號",
+    "description": "On the intents page (/intent?follow=), which a remote follow button of another server opens to follow an account from this server: the primary button when the account to follow was not found; opens search with the account's handle or address in it."
   }
 }

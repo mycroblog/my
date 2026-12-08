@@ -440,13 +440,13 @@ Un `outcome` ausente o desconocido, una llamada fallida y una página que incump
 de tal página. Una llamada dura como máximo `plugin_search_timeout` (10 segundos de forma predeterminada), y 10 segundos diga lo que diga ese
 configuración.
 
-<!-- source: converting-media 0b1c828cba98 -->
+<!-- source: converting-media b67b221346e9 -->
 ## Convertir archivos multimedia
 
 Un plugin de multimedia hace la parte pesada del procesamiento de las subidas, de modo que pueda ejecutarse en otra máquina. Hay tres tipos,
 y eliges cada uno por separado:
 
-- `media_image` recodifica las imágenes en sus variantes.
+- `media_image` recodifica las imágenes en sus variantes y lee el blurhash de las imágenes remotas que llegan sin uno.
 - `media_video` reempaqueta videos: archivos con una pista de video, con o sin sonido. Puede convertir videos HEVC a H.264.
 - `media_audio` reempaqueta archivos solo de audio.
 
@@ -483,13 +483,14 @@ encargarse de más de un tipo: dale la misma dirección para cada uno. Cada tipo
   acción que necesita de inmediato la imagen de un emoji personalizado, como copiar un emoji remoto o aceptar una solicitud de uno, falla
   mientras falla el plugin.
 
-<!-- source: the-contract-2 e5a6c17cd208 -->
+<!-- source: the-contract-2 43c2084cc7e1 -->
 ### El contrato
 
 El servicio es `my.plugin.media.v1.MediaService`, con los RPC `Process` para una imagen y `Remux` para un archivo de video o audio,
-y `Describe`, que declara los formatos, además de JPEG, PNG, GIF y WebP, que acepta `Process`, y los códecs de video
-que `Remux` convierte a H.264. El servidor llama a `Describe` al arrancar y cada 5 minutos; un plugin que no lo tiene recibe solo esos cuatro, un APNG como un PNG fijo y ningún HEVC. Los dos
-otros transmiten en ambos sentidos, así que el plugin necesita una biblioteca de Connect o gRPC y HTTP/2: `proto` o `grpc`, sobre TLS con ALPN
+el opcional `Placeholder`, y `Describe`, que declara los formatos, además de JPEG, PNG, GIF y WebP, que acepta `Process`, y los códecs de video
+que `Remux` convierte a H.264. El servidor llama a `Describe` al arrancar y cada 5 minutos; un plugin que no lo tiene recibe solo esos
+cuatro, un APNG como un PNG fijo y ningún HEVC. `Process`
+y `Remux` transmiten en ambos sentidos, y `Placeholder` transmite su solicitud, así que el plugin necesita una biblioteca de Connect o gRPC y HTTP/2: `proto` o `grpc`, sobre TLS con ALPN
 `h2`, o sobre HTTP/2 sin cifrar (h2c) en un socket Unix o TCP sin cifrar.
 
 Una llamada es semidúplex:
@@ -514,6 +515,11 @@ archivo y el límite de imagen para su portada.
 | `OUTCOME_UNSUPPORTED_FORMAT`, `OUTCOME_UNSUPPORTED_CODEC`, `OUTCOME_TOO_LARGE`, `OUTCOME_DIMENSIONS`, `OUTCOME_CORRUPT`, `OUTCOME_TOO_LONG` | El archivo no es aceptable | Marca la subida como fallida |
 
 Un `outcome` ausente o desconocido y una llamada fallida cuentan como `OUTCOME_TEMPORARY`.
+
+`Placeholder` toma el mismo `head` y los mismos chunks que `Process` y responde una sola vez, con el `outcome`, las dimensiones tras la
+orientación EXIF y el blurhash de la salida fija pequeña, sin crear ninguna salida. El servidor la llama desde un job para
+una imagen remota que no declara blurhash, y comprueba la respuesta como comprueba el head de `Process`. Un plugin puede dejarla
+sin implementar: el servidor crea entonces el blurhash él mismo hasta el siguiente `Describe`.
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## Un plugin sin biblioteca

@@ -14,7 +14,7 @@ https://<server>/share?title=<title>&text=<text>&url=<address>
 ```
 
 Every part of the query is optional, and each value must be URL-encoded. The share page reads these names and no
-others; it ignores any other name, and the last value of a name given twice:
+others; it ignores any other name, and of a name given twice it takes the last value:
 
 | Name | What it does |
 | --- | --- |

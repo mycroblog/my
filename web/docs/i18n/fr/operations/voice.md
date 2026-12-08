@@ -243,11 +243,11 @@ Chaque nœud exporte ses propres métriques `my.voice.sfu.*` ([Métriques](runni
 | `my.voice.sfu.migrations`, `my.voice.sfu.ice_restarts`, `my.voice.sfu.renegotiations` | Les salons déplacés par un drainage, les clients qui ont changé de réseau et les changements d’intervenants. |
 | `my.voice.sfu.ticket_refusals` par `my.voice.sfu.reason` | Un `other_node` qui ne cesse de monter signifie que des clients joignent un autre nœud que celui de leur autorisation : vérifiez que le `voice_sfu_public_url` de chaque nœud mène à ce nœud. |
 
-<!-- source: deployment-notes 63042f72a7c5 -->
+<!-- source: deployment-notes 8984a6eea316 -->
 ## Notes de déploiement
 
 - **Deux flux par utilisateur** : pendant un appel, un participant tient le flux d’événements propre au salon (Server-Sent Events) en plus du flux que l’application ouvre toujours. Dimensionnez les limites de connexions pour deux requêtes de longue durée par utilisateur en appel.
-- **Plusieurs processus** : utilisez un adaptateur de flux partagé (`stream` défini sur `postgres`, `valkey`, `sns` ou `pubsub`), comme pour le reste de l’application. Avec `stream = hub` et un `role` autre que `all`, le serveur avertit au démarrage que le chat vocal ne fonctionnera pas d’un processus à l’autre.
+- **Plusieurs processus** : utilisez un adaptateur de flux partagé (`stream` défini sur `postgres`, `valkey`, `nats`, `sns` ou `pubsub`), comme pour le reste de l’application. Avec `stream = hub` et un `role` autre que `all`, le serveur avertit au démarrage que le chat vocal ne fonctionnera pas d’un processus à l’autre.
 - **Cloud Run** : un flux est une requête, et le CPU est alloué tant qu’elle est ouverte. Lorsque le délai d’expiration de la requête la coupe, le client se reconnecte. Réglez le délai aussi long que vous le pouvez : `service.request_timeout_seconds` de [Déployer sur Google Cloud](deploy-google-cloud.md#limits).
 - **Les nœuds média ont besoin d’une VM** : un nœud média de `sfu` reçoit l’audio en UDP dans un processus de longue durée, que Cloud Run ne peut pas héberger ([Cloud Run](#cloud-run)).
 
