@@ -28,7 +28,7 @@ De arriba abajo en el diagrama:
 - **Servicios externos al servidor.** El CAPTCHA, el chat de voz, los pagos, los plugins y la importación de costes de la nube permanecen desactivados
   hasta que los configuras, y el servidor llama entonces al servicio que nombras.
 
-<!-- source: parts-you-choose-by-configuration 4d878bcd8b84 -->
+<!-- source: parts-you-choose-by-configuration 0ef5e974c824 -->
 ## Partes que eliges por configuración
 
 Cada parte es un ajuste de la [referencia de configuración](../reference/configuration.md), definido en un archivo TOML o como
@@ -42,7 +42,7 @@ Donde una parte guarda datos, elígela antes del primer arranque: los datos no s
 | Almacén clave-valor, para cachés, límites de tasa y las respuestas guardadas durante un día para escrituras reenviadas | [`kv`](../reference/configuration.md#kv) | `db` (una tabla en la base de datos), `memory` (cada proceso por su cuenta), `valkey` (Valkey u otro servidor con protocolo Redis, compartido por todos los procesos) | [`kv`](../reference/configuration.md#kv) |
 | Almacenamiento de multimedia | [`blob`](../reference/configuration.md#blob) | `fs` (un directorio), `s3` (Amazon S3, Cloudflare R2, MinIO, Garage y otros almacenes compatibles con S3), `gcs` (Google Cloud Storage) | [Archivos de Docker Compose](running.md#docker-compose-files), [copia de seguridad de la multimedia](backup.md#media-in-a-bucket) |
 | Procesamiento de multimedia | [`media_image`](../reference/configuration.md#media_image), [`media_video`](../reference/configuration.md#media_video), [`media_audio`](../reference/configuration.md#media_audio), uno para cada tipo de archivo | `native` (en el servidor), `plugin` (un plugin tuyo convierte los archivos de ese tipo) | [Convertir multimedia](plugins.md#converting-media) |
-| Stream en tiempo real entre procesos | [`stream`](../reference/configuration.md#stream) | `hub` (dentro de un proceso), `postgres` (`LISTEN` / `NOTIFY`), `valkey`, `sns` (Amazon SNS y SQS), `pubsub` (Google Cloud Pub/Sub) | [`stream`](../reference/configuration.md#stream) |
+| Stream en tiempo real entre procesos | [`stream`](../reference/configuration.md#stream) | `hub` (dentro de un proceso), `postgres` (`LISTEN` / `NOTIFY`), `valkey`, `nats` (NATS básico), `sns` (Amazon SNS y SQS), `pubsub` (Google Cloud Pub/Sub) | [`stream`](../reference/configuration.md#stream) |
 | Gestor de claves, que cifra las claves privadas de las cuentas | [`key_manager`](../reference/configuration.md#key_manager) | `local` (una clave de cifrado de claves que guardas tú), `gcpkms` (Google Cloud KMS), `awskms` (AWS KMS), `plugin` | [Gestionar la clave](key-management.md) |
 | Correo | [`mail`](../reference/configuration.md#mail) | `none`, `smtp`, `ses` (Amazon SES), `plugin` | [Enviar correo](email.md) |
 | CAPTCHA | [`captcha`](../reference/configuration.md#captcha) | `none`, `turnstile` (Cloudflare Turnstile), `hcaptcha`, `recaptcha` (Google reCAPTCHA v2) | [CAPTCHA](captcha.md) |
@@ -63,7 +63,7 @@ El binario publicado y la imagen de contenedor contienen todos los adaptadores d
 `my config check` informa de todos los problemas de la configuración a la vez, antes de que inicies el servidor
 ([lista de comprobación de producción](production-checklist.md)).
 
-<!-- source: from-a-small-server-to-a-large-one ed28f8cf5385 -->
+<!-- source: from-a-small-server-to-a-large-one 35ab62eb814c -->
 ## De un servidor pequeño a uno grande
 
 ![Tres pasos de un servidor pequeño a uno grande: un proceso con SQLite y el sistema de archivos, luego PostgreSQL y almacenamiento de objetos detrás de una CDN, y luego procesos web y worker separados con un broker de streams. La lista de abajo describe cada paso.](images/growth.svg)
@@ -81,8 +81,10 @@ El binario publicado y la imagen de contenedor contienen todos los adaptadores d
 3. **Escala horizontalmente.** Ejecuta procesos con `role = web` para las solicitudes y `role = worker` para los jobs, tantos como necesite cada
    uno, y divide los workers por tipo de job ([dividir los workers](running.md#splitting-workers-by-job-type)).
    Con más de un proceso, el stream en tiempo real necesita un broker que llegue a todos los procesos (`postgres`, `valkey`,
-   `sns` o `pubsub`), y el almacén clave-valor debería compartirse (`db` o `valkey`), ya que `memory` mantiene separados los límites
-   de tasa y las respuestas a escrituras reenviadas de cada proceso. La cola de jobs permanece en
+   `nats`, `sns` o `pubsub`), y el almacén clave-valor debería compartirse (`db` o `valkey`), ya que `memory` mantiene separados los límites
+   de tasa y las respuestas a escrituras reenviadas de cada proceso. `postgres` no necesita nada más, pero serializa
+   cada `NOTIFY` al confirmar la transacción; `valkey` envía todas las señales por un solo canal, que un clúster de Valkey no reparte;
+   `nats` sirve para muchos procesos, ya que un clúster de NATS reparte la difusión entre sus nodos. La cola de jobs permanece en
    PostgreSQL, o pasa a Google Cloud Tasks ([Cloud Tasks](running.md#cloud-tasks)).
 
 <!-- source: ways-to-deploy 29f149be6aef -->
