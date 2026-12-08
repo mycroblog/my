@@ -244,7 +244,8 @@ export function useSaid(): { say: (words: string, alert?: boolean) => void; stat
 
 /**
  * A control that has no label of its own (a choice from a list, a number) under its label, and what is wrong with its
- * value right under it, at `<id>-error`, which the control names among what describes it.
+ * value right under it, at `<id>-error`, which the control names among what describes it. The label is at
+ * `<id>-label`, so that a set of controls under it (`role="group"`) is named by it.
  */
 export function Field({
   id,
@@ -259,7 +260,9 @@ export function Field({
 }): ReactNode {
   return (
     <Stack gap="entry-line">
-      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <FieldLabel htmlFor={id} id={`${id}-label`}>
+        {label}
+      </FieldLabel>
       {children}
       {error !== undefined && <FieldError id={`${id}-error`}>{error}</FieldError>}
     </Stack>

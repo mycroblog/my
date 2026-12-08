@@ -565,7 +565,13 @@ function PlanForm({
           {/* The server holds it under every staff role, and says so under the field. */}
           {numberField("position", t("staff_supporters.plan.position"), 0, 999)}
           <Field id={ids.permissions} label={t("staff_supporters.plan.permissions")} error={errors.permissions}>
-            <Stack id={ids.permissions} tabIndex={-1} gap="entry-line">
+            <Stack
+              id={ids.permissions}
+              tabIndex={-1}
+              gap="entry-line"
+              role="group"
+              aria-labelledby={`${ids.permissions}-label`}
+            >
               {planPermissions.map((p) => (
                 <CheckField
                   key={p}
@@ -591,7 +597,7 @@ function PlanForm({
       )}
       {/* The badge's label and color under one name, set in under it. */}
       <Field id={badgeId} label={t("staff_supporters.plan.badge")}>
-        <Stack id={badgeId}>
+        <Stack id={badgeId} role="group" aria-labelledby={`${badgeId}-label`}>
           <NestedFields>
             <TextField
               key={labelRound}
