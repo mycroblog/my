@@ -188,6 +188,13 @@ func TestInteractionApprovalBonfire(t *testing.T) {
 	b := newBonfire(e, bonfireUser, "FEDERATION_LIVE_BONFIRE_TOKEN")
 	p := b.peer()
 	ctx := t.Context()
+	// Bonfire creates an actor's signing key on its first federation, and two requests that create it
+	// at once break a unique key: the fetch of bonnie's actor answers 500. So this server fetches her
+	// before she sends anything.
+	actor, err := e.local.resolve(ctx, p.handle())
+	if err != nil {
+		t.Fatal(err)
+	}
 	// The first lookup of an account that Bonfire does not know fetches it and answers 404.
 	var alice account
 	eventually(t, deliveryTimeout, p.host+" finds "+localHandle, func() (bool, string) {
@@ -196,10 +203,6 @@ func TestInteractionApprovalBonfire(t *testing.T) {
 		return err == nil, fmt.Sprint(err)
 	})
 	if _, err := b.follow(ctx, alice.ID); err != nil {
-		t.Fatal(err)
-	}
-	actor, err := e.local.resolve(ctx, p.handle())
-	if err != nil {
 		t.Fatal(err)
 	}
 	eventually(t, deliveryTimeout, localHandle+" is followed by "+p.handle(), func() (bool, string) {
