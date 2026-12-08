@@ -10,6 +10,9 @@
 // - public images under /media/ are cache first, at most 300 for 30 days; the instance theme's stylesheets under
 //   /theme/ and its icon and logos under /brand/ (ADR-0059), named by their revision, are cache first, at most 5 and
 //   30; the build's font splits, too large to precache, are cache first as a page first uses them, at most 300;
+// - a share from another app (the manifest's `share_target`, posted to /share): its files wait in a cache of their own
+//   for the share page, at most an hour, and the page is sent to /share with the rest of the share and their key
+//   (share-target.ts). Without the worker, the server sends it to /share without the files;
 // - the client API, the server's own pages and every other request are not answered by the worker at all;
 // - signing out deletes every cache, and the worker with them, since it precaches only as it installs: here on the
 //   server's own pages (/auth/sign_out), and from the page when the app signs out (src/sign-out.tsx). The next load
@@ -38,6 +41,7 @@ import { CacheFirst, NetworkOnly } from "workbox-strategies";
 import { cachePrefix, isMessage, shellPath, skipWaitingMessage } from "@my/platform/sw-protocol";
 import { clickedURL, notificationFor, windowToOpen } from "./push";
 import { classify, signsOut, type Handling } from "./routing";
+import { receiveShare } from "./share-target";
 
 declare const self: ServiceWorkerGlobalScope & {
   /** The precache manifest that vite-plugin-pwa injects at build time. */
@@ -90,6 +94,13 @@ registerRoute(
     networkTimeoutSeconds: navigationTimeoutSeconds,
     plugins: [new PrecacheFallbackPlugin({ fallbackURL: shellPath })],
   }),
+);
+
+// A share from another app keeps its files for the share page, then sends the page there.
+registerRoute(
+  (options) => handlingOf(options) === "share",
+  ({ request }) => receiveShare(request, self.location.origin),
+  "POST",
 );
 
 /** A cache-first route of `handling`, in the cache `name`, at most `maxEntries`, for `maxAgeSeconds` if given. */

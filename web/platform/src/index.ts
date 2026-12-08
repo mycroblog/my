@@ -46,6 +46,7 @@ export {
   type PushSubscriptionData,
 } from "./push";
 export { copyText, shareLink, type ShareOutcome } from "./share";
+export { takeSharedFiles } from "./shared-files";
 export { drawSvgPictures, type SvgPictureSpec } from "./svg-picture";
 export { adoptStyleSheet } from "./style-sheet";
 export { playSound, trySound } from "./sound";

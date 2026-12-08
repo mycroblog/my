@@ -40,8 +40,15 @@ export type Target =
   | { kind: "redraft"; id: string; source: PostSource; board?: string | undefined }
   | { kind: "board"; event: string; title: string };
 
-/** What a post handed to the composer from outside (the share page) is written with already: its text and audience. */
-export type Fill = { readonly text: string; readonly visibility?: Visibility | undefined };
+/**
+ * What a post handed to the composer from outside (the share page) is written with already: its text and audience,
+ * and the files shared with it, which attach as the composer opens as dropped ones do.
+ */
+export type Fill = {
+  readonly text: string;
+  readonly visibility?: Visibility | undefined;
+  readonly files?: readonly File[] | undefined;
+};
 
 /** How the composer was left: the post sent, kept on the server (scheduled or saved as a draft), or closed unsent. */
 export type Left = "posted" | "kept" | "closed";
@@ -135,7 +142,9 @@ export type Draft = {
   readonly attachments: readonly Attachment[];
   readonly poll?: PollDraft | undefined;
   /** What it was handed with from outside (the share page): a reply's mentions go before that text while it stands. */
-  readonly fill?: Fill | undefined;
+  readonly fill?: Omit<Fill, "files"> | undefined;
+  /** The files it was handed with, to attach once as the composer opens, as dropped files do; none after. */
+  readonly handedFiles?: readonly File[] | undefined;
   /** The reader took the quoted post out: it is a new post. */
   readonly quoteRemoved?: boolean | undefined;
   /** The draft on the server it was saved as, to save over or delete. */
@@ -228,10 +237,20 @@ export function emptyDraft(target: Target, settings: ComposeSettings, key: strin
   };
 }
 
-/** The draft a handed post opens with: its target's, written with `fill`, its audience the one given if any. */
+/**
+ * The draft a handed post opens with: its target's, written with `fill`, its audience the one given if any, and its
+ * files still to attach.
+ */
 export function filledDraft(target: Handed["target"], fill: Fill, settings: ComposeSettings, key: string): Draft {
   const d = emptyDraft(target, settings, key);
-  return { ...d, text: fill.text, visibility: fill.visibility ?? d.visibility, fill };
+  const { files, ...given } = fill;
+  return {
+    ...d,
+    text: fill.text,
+    visibility: fill.visibility ?? d.visibility,
+    fill: given,
+    ...(files === undefined || files.length === 0 ? {} : { handedFiles: files }),
+  };
 }
 
 /** Who may reply, boost and quote, as the server keeps it (`kept`, its kinds), the reader's defaults for the others. */

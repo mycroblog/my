@@ -14,9 +14,9 @@
 // says so in a line over the row. Editing the reader's post, it is titled Edit
 // post and saves with Save; what an edit cannot change leaves the row (the poll, the audience), and one muted line over
 // the text names the audience and that it stays (a post with a poll is never edited: the server refuses it). A
-// redraft is a new post, written from the deleted one. Files dropped on it attach as pasted ones do; while they are
-// dragged over it, it says that a drop attaches them or why it cannot, and a drop or a paste that left some out says
-// so in the form's error. A new post may go out later (ADR-0156): a tool of the row, on
+// redraft is a new post, written from the deleted one. Files dropped on it attach as pasted ones do, and so do the
+// files another app shared with a handed post, as it opens; while they are dragged over it, it says that a drop
+// attaches them or why it cannot, and files that left some out say so in the form's error. A new post may go out later (ADR-0156): a tool of the row, on
 // while a time is set, opens the form of its time within the server's limits, in the reader's zone; while it has one,
 // a line over the row says when, and Schedule takes Post's place, which stays alone at the row's end. A menu in the
 // head, before close, keeps it as a draft or opens the drafts (drafts.tsx). A draft whose scheduled post failed says
@@ -458,6 +458,16 @@ export function ComposerView({
     setSkipped(0);
     c.addFiles(files);
   };
+  // The files it was handed with (shared from another app) attach once as it opens, as dropped ones do; the draft lets
+  // them go, so that opening it again does not attach them twice.
+  const handed = useRef(draft.handedFiles);
+  useEffect(() => {
+    const files = handed.current;
+    handed.current = undefined;
+    if (files === undefined) return;
+    c.change({ handedFiles: undefined });
+    attach([...files]);
+  }, []);
   const setSchedule = (o: boolean) => {
     setOpen(o ? "schedule" : undefined);
   };

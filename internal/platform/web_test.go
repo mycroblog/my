@@ -70,6 +70,9 @@ func TestWebClient(t *testing.T) {
 		{"root file", http.MethodGet, "/sw.js", "", http.StatusOK, file, []string{"Accept"}},
 		{"missing asset", http.MethodGet, "/assets/gone.js", "", http.StatusNotFound, problem, []string{"Accept-Language"}},
 		{"manifest", http.MethodGet, "/manifest.webmanifest", "", http.StatusOK, "", nil},
+		{"share page", http.MethodGet, "/share?text=hi", acceptBrowser, http.StatusOK, shell, []string{"Accept"}},
+		// A share that no service worker took is sent to the share page (ADR-0028 §3).
+		{"share target", http.MethodPost, "/share", acceptBrowser, http.StatusSeeOther, "share", nil},
 		{"client API", http.MethodGet, "/api/v1/nope", acceptBrowser, http.StatusNotFound, problem, []string{"Origin", "Accept", "Accept-Language"}},
 		{"sign-in page", http.MethodGet, "/auth/sign_in", acceptBrowser, http.StatusOK, "signin", []string{"Accept-Language, Cookie"}},
 		{"unknown auth page", http.MethodGet, "/auth/nope", acceptBrowser, http.StatusNotFound, problem, []string{"Accept", "Accept-Language"}},
@@ -108,6 +111,10 @@ func TestWebClient(t *testing.T) {
 					!strings.Contains(body, `<link rel="stylesheet" href="/assets/auth-GGGG.css">`) || strings.Contains(body, "index-CCCC.css") ||
 					strings.Contains(body, `id="config"`) {
 					t.Errorf("sign-in page is the shell or lacks the auth entry: %s", body)
+				}
+			case "share":
+				if hd.Get("Location") != "/share" || hd.Get("Cache-Control") != "no-store" {
+					t.Errorf("share target Location = %q, Cache-Control = %q, want /share and no-store", hd.Get("Location"), hd.Get("Cache-Control"))
 				}
 			case problem:
 				if hd.Get("Content-Type") != "application/problem+json" {
