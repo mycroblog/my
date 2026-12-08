@@ -58,11 +58,11 @@ Under "Display":
 
 Under "Navigation", "Order of the navigation" lists the places of the navigation and the line "From here, in the menu".
 Move a place by dragging its handle or with "Move up" and "Move down". The places above the line are always in view, in
-the sidebar or as a phone's tabs (a phone shows the first five); the places below it are in the menu. The navigation
-follows at once.
+the sidebar or as a phone's tabs (a phone has five; "In the menu on a phone" marks the rest); the places below it are in
+the menu. The navigation follows at once.
 
 The order is kept on this device for your account. Until you change it, and on other devices, the navigation follows
-the server's order. "Reset to the server's default" goes back to it.
+the server's default. "Reset to the server's default" goes back to it.
 
 ## Choosing what a new post starts with
 

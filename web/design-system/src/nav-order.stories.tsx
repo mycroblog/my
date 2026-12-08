@@ -20,7 +20,7 @@ const words = {
   en: {
     heading: "Navigation",
     label: "Order of the navigation",
-    about: "Drag a place by its handle, or move it with its arrows. The navigation follows at once.",
+    about: "Drag a place by its handle, or move it with its arrow buttons. The navigation follows at once.",
     places: {
       home: "Home",
       notifications: "Notifications",

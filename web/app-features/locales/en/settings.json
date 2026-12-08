@@ -160,11 +160,11 @@
     "description": "The heading of the one section of the screen Order of the navigation (settings.navigation.title), over the list of the navigation's places (Home, Notifications, Search…) and the divider after which they are in the Menu."
   },
   "settings.navigation.section.about": {
-    "defaultMessage": "Kept on this device for this account.",
+    "defaultMessage": "Kept on this device for this account. Other devices show the server's default.",
     "description": "The line under the heading Places (settings.navigation.section) of the screen Order of the navigation: the order is kept in this browser or app, for the account signed in, not on the server; another device shows the server's default order."
   },
   "settings.navigation.about": {
-    "defaultMessage": "Drag a place by its handle, or move it with its arrows. The navigation follows at once.",
+    "defaultMessage": "Drag a place by its handle, or move it with its arrow buttons. The navigation follows at once.",
     "description": "The line over the list that orders the navigation's places (screen Order of the navigation), in whose place a change's save state stands for a moment: each place moves by dragging its handle or by its Move up and Move down buttons, and the navigation changes as the reader moves it."
   },
   "settings.navigation.reset": {

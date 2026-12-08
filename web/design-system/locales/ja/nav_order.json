@@ -16,7 +16,7 @@
     "description": "An icon button of a row of the list that orders the navigation's places (a place, or the divider): moves the row one place down the list. Its name and its tooltip."
   },
   "nav_order.phone_menu": {
-    "defaultMessage": "スマートフォンではメニュー",
+    "defaultMessage": "モバイルではメニュー",
     "description": "Where a phone's Menu starts among the places before the divider (a phone's tab bar holds five): the words of a dashed rule over the sixth place, in the list that orders the navigation (Settings); assistive technology reads them after each such place's name. The places are in the sidebar on a wider screen, in the Menu on a phone."
   },
   "nav_order.moved_bar": {
@@ -24,11 +24,11 @@
     "description": "Read by assistive technology after the reader moved a place of the list that orders the navigation's places (Settings), by a button or a drag: the place's name, its new position, and where it is now: always in view (nav_order.bar)."
   },
   "nav_order.moved_phone_menu": {
-    "defaultMessage": "{name}: {count} 件中 {position} 番目、常に表示。ただしスマートフォンではメニュー",
+    "defaultMessage": "{name}: {count} 件中 {position} 番目、常に表示。ただしモバイルではメニューの中",
     "description": "Read by assistive technology after the reader moved a place of the navigation (Settings): its name, its new position, and where it is now: always in view (nav_order.bar), but in the Menu on a phone, whose tab bar holds five places (see nav_order.phone_menu)."
   },
   "nav_order.moved_menu": {
-    "defaultMessage": "{name}: {count} 件中 {position} 番目、メニュー",
+    "defaultMessage": "{name}: {count} 件中 {position} 番目、メニューの中",
     "description": "Read by assistive technology after the reader moved a place of the navigation (Settings): its name, its new position, and where it is now: in the navigation's Menu, after the divider."
   },
   "nav_order.moved": {

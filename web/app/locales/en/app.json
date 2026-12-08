@@ -69,7 +69,7 @@
   },
   "app.menu": {
     "defaultMessage": "Menu",
-    "description": "The last item of the tab bar on a phone and of the rail and the sidebar, and the title of what it opens, which holds the places the navigation does not (profile, bookmarks, favourites, lists, settings, announcements, voice rooms, events)."
+    "description": "The last item of the tab bar on a phone and of the rail and the sidebar, and the title of what it opens: the places after the divider of the reader's order (by default profile, bookmarks, favourites, lists, settings, announcements, voice rooms, events), then the places of the reader's rights (moderation, administration, finance); on a phone, first the places of the bar past its five tabs."
   },
   "app.announcements": {
     "defaultMessage": "Announcements",
@@ -285,11 +285,11 @@
   },
   "app.menu_marked": {
     "defaultMessage": "{count, plural, one {# waiting in moderation} other {# waiting in moderation}}",
-    "description": "Said after Menu in the navigation, for assistive technology, while a place inside the menu (Moderation) has things waiting: how many reports, registrations and appeals wait for a moderator."
+    "description": "Said after Menu in the navigation, for assistive technology, at every width (the tab bar's Menu, the rail's and the sidebar's), while Moderation, a place always inside the menu, has things waiting: how many reports, registrations and appeals wait for a moderator. After app.menu_direct when both are said, joined as a list (…, and …)."
   },
   "app.menu_direct": {
     "defaultMessage": "{count, plural, one {# unread in direct messages} other {# unread in direct messages}}",
-    "description": "Said after Menu in the navigation, for assistive technology, while Direct messages, a place inside the menu, has unread conversations: how many. The number shows on Menu too."
+    "description": "Said after Menu in the navigation, for assistive technology, at every width (the tab bar's Menu, the rail's and the sidebar's), while Direct messages is a place inside the menu by the reader's order and has unread conversations: how many. The number shows on Menu too. Joined with app.menu_marked as a list (…, and …)."
   },
   "app.timeline_off": {
     "defaultMessage": "This server does not show this timeline.",

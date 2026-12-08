@@ -160,11 +160,11 @@
     "description": "The heading of the one section of the screen Order of the navigation (settings.navigation.title), over the list of the navigation's places (Home, Notifications, Search…) and the divider after which they are in the Menu."
   },
   "settings.navigation.section.about": {
-    "defaultMessage": "この端末に、このアカウントの順番として保存されます。",
+    "defaultMessage": "この端末に、このアカウントの順番として保存されます。ほかの端末では、サーバーの既定の順番で表示されます。",
     "description": "The line under the heading Places (settings.navigation.section) of the screen Order of the navigation: the order is kept in this browser or app, for the account signed in, not on the server; another device shows the server's default order."
   },
   "settings.navigation.about": {
-    "defaultMessage": "場所をハンドルでドラッグするか、矢印で移動します。ナビゲーションはすぐに変わります。",
+    "defaultMessage": "場所はハンドルでドラッグするか、矢印のボタンで移動します。ナビゲーションはすぐに変わります。",
     "description": "The line over the list that orders the navigation's places (screen Order of the navigation), in whose place a change's save state stands for a moment: each place moves by dragging its handle or by its Move up and Move down buttons, and the navigation changes as the reader moves it."
   },
   "settings.navigation.reset": {
