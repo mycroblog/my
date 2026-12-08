@@ -59,9 +59,9 @@ Em “Exibição”:
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Ordenar a navegação
 
-Em “Navigation”, “Order of the navigation” lista os lugares da navegação e a linha “From here, in the menu”. Mova um lugar arrastando a alça dele ou com “Move up” e “Move down”. Os lugares acima da linha ficam sempre à vista, na barra lateral ou como abas de um celular (um celular tem cinco; “In the menu on a phone” marca o restante); os lugares abaixo dela ficam no menu. A navegação acompanha na hora.
+Em “Navegação”, “Ordem da navegação” lista os lugares da navegação e a linha “A partir daqui, no menu”. Mova um lugar arrastando a alça dele ou com “Mover para cima” e “Mover para baixo”. Os lugares acima da linha ficam sempre à vista, na barra lateral ou como abas de um celular (um celular tem cinco; “No menu no celular” marca o restante); os lugares abaixo dela ficam no menu. A navegação acompanha na hora.
 
-A ordem fica guardada neste dispositivo, para a sua conta. Enquanto você não a mudar, e em outros dispositivos, a navegação segue o padrão do servidor. “Reset to the server's default” volta a ele.
+A ordem fica guardada neste dispositivo, para a sua conta. Enquanto você não a mudar, e em outros dispositivos, a navegação segue o padrão do servidor. “Voltar ao padrão do servidor” volta a ele.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Escolhendo com o que uma nova publicação começa

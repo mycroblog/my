@@ -46,9 +46,9 @@ En «Visualización»:
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Ordenar la navegación
 
-Bajo «Navigation», «Order of the navigation» lista los lugares de la navegación y la línea «From here, in the menu». Mueve un lugar arrastrando su asa o con «Move up» y «Move down». Los lugares sobre la línea están siempre a la vista, en la barra lateral o como pestañas de un teléfono (un teléfono tiene cinco; «In the menu on a phone» marca el resto); los lugares bajo ella están en el menú. La navegación cambia al instante.
+Bajo «Navegación», «Orden de la navegación» lista los sitios de la navegación y la línea «Desde aquí, en el menú». Mueve un sitio arrastrando su asa o con «Subir» y «Bajar». Los sitios sobre la línea están siempre a la vista, en la barra lateral o como pestañas de un móvil (un móvil tiene cinco; «En el menú en el móvil» marca el resto); los sitios bajo ella están en el menú. La navegación cambia al instante.
 
-El orden se guarda en este dispositivo para tu cuenta. Mientras no lo cambies, y en otros dispositivos, la navegación sigue el orden predeterminado del servidor. «Reset to the server's default» vuelve a él.
+El orden se guarda en este dispositivo para tu cuenta. Mientras no lo cambies, y en otros dispositivos, la navegación sigue el orden predeterminado del servidor. «Restablecer al valor del servidor» vuelve a él.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Elegir con qué empieza una publicación nueva

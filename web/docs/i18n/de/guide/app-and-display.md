@@ -46,9 +46,9 @@ Unter „Anzeige“:
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Die Navigation ordnen
 
-Unter „Navigation“ listet „Order of the navigation“ die Orte der Navigation und die Zeile „From here, in the menu“ auf. Verschiebe einen Ort, indem du ihn am Griff ziehst oder mit „Move up“ und „Move down“. Die Orte über der Zeile sind immer sichtbar, in der Seitenleiste oder als Tabs eines Smartphones (ein Smartphone hat fünf; „In the menu on a phone“ markiert die übrigen); die Orte darunter stehen im Menü. Die Navigation folgt sofort.
+Unter „Navigation“ listet „Reihenfolge der Navigation“ die Bereiche der Navigation und die Zeile „Ab hier im Menü“ auf. Verschiebe einen Bereich, indem du ihn am Griff ziehst oder mit „Nach oben“ und „Nach unten“. Die Bereiche über der Zeile sind immer sichtbar, in der Seitenleiste oder als Tabs eines Smartphones (ein Smartphone hat fünf; „Im Menü auf dem Smartphone“ markiert die übrigen); die Bereiche darunter stehen im Menü. Die Navigation folgt sofort.
 
-Die Reihenfolge wird für dein Konto auf diesem Gerät gespeichert. Solange du sie nicht änderst, und auf anderen Geräten, folgt die Navigation dem Standard des Servers. „Reset to the server's default“ kehrt dazu zurück.
+Die Reihenfolge wird für dein Konto auf diesem Gerät gespeichert. Solange du sie nicht änderst, und auf anderen Geräten, folgt die Navigation dem Standard des Servers. „Auf Serverstandard zurücksetzen“ kehrt dazu zurück.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Festlegen, womit ein neuer Beitrag beginnt

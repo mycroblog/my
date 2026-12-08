@@ -46,9 +46,9 @@ Sous « Affichage » :
 <!-- source: ordering-the-navigation 1fc5d0b56799 -->
 ## Ordonner la navigation
 
-Sous « Navigation », « Order of the navigation » liste les lieux de la navigation et la ligne « From here, in the menu ». Déplacez un lieu en faisant glisser sa poignée ou avec « Move up » et « Move down ». Les lieux au-dessus de la ligne sont toujours visibles, dans la barre latérale ou sous forme d’onglets sur un téléphone (un téléphone en a cinq ; « In the menu on a phone » marque les autres) ; les lieux en dessous sont dans le menu. La navigation suit aussitôt.
+Sous « Navigation », « Ordre de la navigation » liste les pages de la navigation et la ligne « À partir d’ici, dans le menu ». Déplacez une page en faisant glisser sa poignée ou avec « Monter » et « Descendre ». Les pages au-dessus de la ligne sont toujours visibles, dans la barre latérale ou sous forme d’onglets sur un téléphone (un téléphone en a cinq ; « Dans le menu sur mobile » marque les autres) ; les pages en dessous sont dans le menu. La navigation suit aussitôt.
 
-L’ordre est conservé sur cet appareil pour votre compte. Tant que vous ne le changez pas, et sur les autres appareils, la navigation suit l’ordre par défaut du serveur. « Reset to the server's default » y revient.
+L’ordre est conservé sur cet appareil pour votre compte. Tant que vous ne le changez pas, et sur les autres appareils, la navigation suit l’ordre par défaut du serveur. « Rétablir celui du serveur » y revient.
 
 <!-- source: choosing-what-a-new-post-starts-with c225657ca399 -->
 ## Choisir ce par quoi commence une nouvelle publication
