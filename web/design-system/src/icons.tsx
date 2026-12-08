@@ -131,6 +131,7 @@ import {
   IconProgress,
   IconQuestionMark,
   IconQuote,
+  IconReceipt,
   IconRefresh,
   IconRepeat,
   IconRotateClockwise,
@@ -232,6 +233,8 @@ export const icons = {
   menu: { off: IconMenu2 },
   // The readers' support of the server (its funding meter), apart from the staff's finance.
   funding: { off: IconHeartHandshake },
+  // What running the server costs, the page the funding meter says how much of is covered: apart from the supporters.
+  costs: { off: IconReceipt },
   // A figure from an estimate, not final yet (a cost imported while its month is open).
   estimate: { off: IconProgress },
   // What is coming on the server: its events.

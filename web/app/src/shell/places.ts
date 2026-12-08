@@ -52,7 +52,7 @@ const sortable: Readonly<Record<NavigationPlace, Place>> = {
   events: { href: "/events", icon: "events", label: "app.events_place" },
   supporters: { href: supportersPagePath, icon: "funding", label: "app.supporters" },
   // The funding meter's place: the costs page, whose month's costs the meter says are covered (FR-905).
-  funding: { href: costsPagePath, icon: "funding", label: "app.funding" },
+  funding: { href: costsPagePath, icon: "costs", label: "app.funding" },
 };
 
 /** The place of `name` in the order. */
