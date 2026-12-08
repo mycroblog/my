@@ -77,7 +77,7 @@ test("a server without a logo of its own shows the app's wordmark", () => {
   expect(pictures()).toContain("/light.svg");
 });
 
-test("the sign-in form posts the anti-forgery token, the return target and what was typed, to the server", () => {
+test("the sign-in form posts the anti-forgery token, the return target and what was typed, to an address that keeps the return target", () => {
   const { main, form } = shown({
     ...base,
     screen: "sign_in",
@@ -90,7 +90,8 @@ test("the sign-in form posts the anti-forgery token, the return target and what 
   expect([email.value, email.autocomplete, email.required]).toEqual(["a@example.com", "username", true]);
   expect([password.type, password.autocomplete, password.required]).toEqual(["password", "current-password", true]);
   const posted = form("Sign in");
-  expect([posted.method, posted.action]).toEqual(["post", "/auth/sign_in"]);
+  // A refused sign-in answers at this address, so reloading it keeps where the sign-in goes on to.
+  expect([posted.method, posted.action]).toEqual(["post", "/auth/sign_in?return_to=%2Foauth%2Fauthorize%3Fx%3D1"]);
   expect(posted.sends).toEqual({
     csrf_token: "token",
     return_to: "/oauth/authorize?x=1",
