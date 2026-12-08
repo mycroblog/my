@@ -323,6 +323,14 @@ type Output struct {
 	Blurhash string
 }
 
+// Placeholder is what a client shows of an image before it loads it.
+type Placeholder struct {
+	// Width and Height are the dimensions of the source after its EXIF orientation.
+	Width, Height int
+	// Blurhash is the blurhash of the variant that Preview makes (https://blurha.sh).
+	Blurhash string
+}
+
 // Processor is the MediaProcessor port. Zero fields of Limits and Sizes take their defaults
 // (WithDefaults). Implementations bound the time (through ctx) and the
 // number of concurrent decodes, and turn a panic of a decoder into ErrCorrupt.
@@ -340,6 +348,10 @@ type Processor interface {
 	// Output.Still.Small, decoding no more than the first frame. The media proxy makes it of
 	// remote files (ADR-0005 §10).
 	Preview(ctx context.Context, data []byte, limits Limits, sizes Sizes, req Request) (Variant, error)
+	// Placeholder inspects data as Inspect does and returns what Process gives as Output.Width,
+	// Output.Height, and Output.Blurhash, making only the variant that Preview makes. The media
+	// proxy reads it of remote images that declare no blurhash (ADR-0005 §10).
+	Placeholder(ctx context.Context, data []byte, limits Limits, sizes Sizes, req Request) (Placeholder, error)
 	// AVProcessor checks and remuxes video and audio files.
 	AVProcessor
 }

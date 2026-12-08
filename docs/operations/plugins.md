@@ -434,7 +434,7 @@ and you choose each one on its own:
 - `media_audio` remuxes audio-only files.
 
 The server still does the rest itself. It detects the format of each upload, tells videos from audio files, checks each
-upload against the limits when it arrives, and makes the previews of remote media. A kind whose setting stays `native` is
+upload against the limits when it arrives, and makes the previews of remote media and the blurhash of remote images. A kind whose setting stays `native` is
 processed in the server. A `media_image` plugin may also take AVIF, HEIC, and APNG uploads, and a `media_video` plugin
 HEVC videos, such as the "high efficiency" recordings of phones, which the server never decodes: it accepts those its
 plugin declares, after it reads their dimensions, frames, and duration from their headers. Without such a plugin, an HEVC

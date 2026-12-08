@@ -68,7 +68,26 @@ func (p *Processor) Process(ctx context.Context, data []byte, limits media.Limit
 // the small box.
 func (p *Processor) Preview(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Variant, error) {
 	sizes = sizes.WithDefaults()
-	return run(ctx, p, data, limits, func(probe media.Probe) (media.Variant, error) { return preview(data, probe, sizes, req) })
+	return run(ctx, p, data, limits, func(probe media.Probe) (media.Variant, error) {
+		img, err := firstImage(data, probe)
+		if err != nil {
+			return media.Variant{}, err
+		}
+		return encodeWebP(renderSmall(img, sizes, req))
+	})
+}
+
+// Placeholder implements media.Processor: as Preview, it decodes only the first frame, and scales
+// it only to the small box.
+func (p *Processor) Placeholder(ctx context.Context, data []byte, limits media.Limits, sizes media.Sizes, req media.Request) (media.Placeholder, error) {
+	sizes = sizes.WithDefaults()
+	return run(ctx, p, data, limits, func(probe media.Probe) (media.Placeholder, error) {
+		img, err := firstImage(data, probe)
+		if err != nil {
+			return media.Placeholder{}, err
+		}
+		return media.Placeholder{Width: img.Rect.Dx(), Height: img.Rect.Dy(), Blurhash: blurhash(renderSmall(img, sizes, req), blurhashX, blurhashY)}, nil
+	})
 }
 
 // run inspects data, then waits for a free slot of Options.Concurrency and calls fn in a
@@ -109,8 +128,9 @@ func run[T any](ctx context.Context, p *Processor, data []byte, limits media.Lim
 	}
 }
 
-// preview makes the small still variant of data: of an animation, its first frame.
-func preview(data []byte, probe media.Probe, sizes media.Sizes, req media.Request) (media.Variant, error) {
+// firstImage decodes the still image of data, after its EXIF orientation: of an animation, its
+// first frame.
+func firstImage(data []byte, probe media.Probe) (*image.NRGBA, error) {
 	var (
 		img *image.NRGBA
 		err error
@@ -133,10 +153,14 @@ func preview(data []byte, probe media.Probe, sizes media.Sizes, req media.Reques
 		}
 	}
 	if err != nil {
-		return media.Variant{}, err
+		return nil, err
 	}
-	t := plan(img.Rect.Dx(), img.Rect.Dy(), sizes.For(req.Purpose).Small, req.FocusX, req.FocusY)
-	return encodeWebP(render(img, t, draw.CatmullRom))
+	return img, nil
+}
+
+// renderSmall scales img into the small box of req's purpose.
+func renderSmall(img *image.NRGBA, sizes media.Sizes, req media.Request) *image.NRGBA {
+	return render(img, plan(img.Rect.Dx(), img.Rect.Dy(), sizes.For(req.Purpose).Small, req.FocusX, req.FocusY), draw.CatmullRom)
 }
 
 // firstGIFFrame decodes only the first frame of a GIF and draws it on the logical screen.

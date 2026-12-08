@@ -104,7 +104,7 @@ func newProbeEnv(t *testing.T, e *mediaEnv) *probeEnv {
 		},
 		UnitOfWork: e.h.UnitOfWork, Blobs: e.blobs, Clock: e.clock, ProfileImages: e.referrers,
 		Keys: [][]byte{bytes.Repeat([]byte("k"), 32)}, BaseURL: "https://social.example",
-		Processor: testkit.FakeMediaProcessor{},
+		Processor: placeholderOnly{},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -118,6 +118,14 @@ func newProbeEnv(t *testing.T, e *mediaEnv) *probeEnv {
 	}
 	p.handler = h
 	return p
+}
+
+// placeholderOnly is a FakeMediaProcessor whose Process fails: the probe makes only the placeholder
+// of a remote image, never its variants.
+type placeholderOnly struct{ testkit.FakeMediaProcessor }
+
+func (placeholderOnly) Process(context.Context, []byte, media.Limits, media.Sizes, media.Request) (media.Output, error) {
+	return media.Output{}, errors.New("testkit: the probe made every variant of a remote image")
 }
 
 // serviceWith is a media service of the environment with the outbox and proxy.

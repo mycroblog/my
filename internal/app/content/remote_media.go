@@ -523,11 +523,8 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 	if !strings.HasPrefix(src.ContentType, "image/") {
 		return nil, notFound("not an image")
 	}
-	var data []byte
-	if b, ok := src.Body.(interface{ Bytes() []byte }); ok {
-		// A file just fetched is read from its spool without a copy (spoolBody).
-		data = b.Bytes()
-	} else if data, err = io.ReadAll(src.Body); err != nil {
+	data, err := readProxied(src)
+	if err != nil {
 		return nil, readError(m, err)
 	}
 	req := media.Request{Purpose: media.Purpose(m.Purpose)}
@@ -595,6 +592,21 @@ func (p *MediaProxy) relay(ctx context.Context, m content.RemoteMedia, maxAge ti
 		return &ProxiedMedia{ContentType: f.contentType, Length: int64(len(data)), MaxAge: maxAge, Body: io.NopCloser(bytes.NewReader(data))}, nil
 	}
 	return &ProxiedMedia{ContentType: f.contentType, Length: f.length, MaxAge: maxAge, Body: f.body}, nil
+}
+
+// readProxied reads the whole body of pm: a file just fetched from its spool without a copy
+// (spoolBody), valid until the body is closed, and any other into a buffer of its length when
+// that is known, so that it is not copied as the buffer grows.
+func readProxied(pm *ProxiedMedia) ([]byte, error) {
+	if b, ok := pm.Body.(interface{ Bytes() []byte }); ok {
+		return b.Bytes(), nil
+	}
+	if pm.Length < 0 {
+		return io.ReadAll(pm.Body)
+	}
+	buf := bytes.NewBuffer(make([]byte, 0, pm.Length+bytes.MinRead))
+	_, err := buf.ReadFrom(pm.Body)
+	return buf.Bytes(), err
 }
 
 // readError classifies an error reading the body of a remote media file: a file over the size
