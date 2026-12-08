@@ -28,14 +28,16 @@ const passThroughPaths = [
 
 /**
  * - `navigation`: the network, with a timeout, falling back to the precached shell;
+ * - `share`: a share from another app posted to /share (the manifest's `share_target`), whose files the worker keeps
+ *   for the share page before sending the page there (share-target.ts);
  * - `media`: cache first, bounded: the public images under /media/;
  * - `theme`: cache first, bounded: the instance theme's stylesheets (ADR-0059), named by their revision;
  * - `brand`: cache first, bounded: the instance's own icon and logos (ADR-0059), named by their revision;
  * - `font`: cache first, bounded: the build's font splits (the Noto Color Emoji of ADR-0091 §10, and Noto Sans and
  *   Noto Sans CJK of ADR-0009 §5), named by the hash of their content, which the precache leaves out (tens of MB);
- * - `network`: not answered by the worker at all (the client API, every write, another origin, anything else).
+ * - `network`: not answered by the worker at all (the client API, every other write, another origin, anything else).
  */
-export type Handling = "navigation" | "media" | "theme" | "brand" | "font" | "network";
+export type Handling = "navigation" | "share" | "media" | "theme" | "brand" | "font" | "network";
 
 /** The fonts of the build: assets/<name>-<hash>.woff2. */
 const fontPath = /^\/assets\/[^/]+\.woff2$/;
@@ -55,9 +57,10 @@ const under = (path: string, prefixes: readonly string[]) =>
 
 /** How the worker answers a request; `origin` is its own origin. */
 export function classify(request: RequestFacts, origin: string): Handling {
-  if (request.method !== "GET") return "network";
   const url = new URL(request.url);
   if (url.origin !== origin) return "network";
+  if (request.method === "POST" && url.pathname === "/share") return "share";
+  if (request.method !== "GET") return "network";
   if (request.mode === "navigate") return under(url.pathname, passThroughPaths) ? "network" : "navigation";
   // A request with credentials in a header is never cached.
   if (request.authorized) return "network";
