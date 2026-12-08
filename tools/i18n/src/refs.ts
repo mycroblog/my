@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Where the source refers to catalog keys: a quoted key literal ("server:home.title"), a web package's own key quoted
-// in its code without the namespace ("disclosure.show" in web/design-system), or the Go accessor of a key
-// (`.ServerHomeTitle(`, a method expression, a field chain in an html/template file, and the `ServerHomeTitleArgs`
-// struct). check.ts reports the keys nothing refers to; cli.ts lists and rewrites the references.
+// in its code without the namespace ("disclosure.show" in web/design-system), a template literal that builds a key from
+// one value (`save_state.${state}`, `compose.visibility.${v}.about`: every key with one word in the value's place), or
+// the Go accessor of a key (`.ServerHomeTitle(`, a method expression, a field chain in an html/template file, and the
+// `ServerHomeTitleArgs` struct). check.ts reports the keys nothing refers to; cli.ts lists and rewrites the references.
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { repoRoot, tsNamespaces, writeFileAtomic } from "./catalog";
@@ -28,6 +29,13 @@ type Hit = { source: Source; index: number };
 const QUOTED = /(["'`])([a-z][a-z0-9]*:[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*)\1/g;
 /** A key of a web package's own namespace, as the package's code quotes it: without the namespace, with a dot. */
 const QUOTED_KEY = /(["'`])([a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)+)\1/g;
+/**
+ * A template literal that builds a key from one value: its words before the value, which end in a dot, and those after
+ * it. The namespace is optional, as in QUOTED and QUOTED_KEY.
+ */
+const TEMPLATE = /`((?:[a-z][a-z0-9]*:)?[a-z][a-z0-9_]*(?:\.[a-z][a-z0-9_]*)*\.)\$\{[^`}]*\}((?:\.[a-z][a-z0-9_]*)*)`/g;
+/** The word a template's value stands for. */
+const WORD = /^[a-z0-9_]+$/;
 const escapeRegExp = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
 /**
@@ -76,6 +84,8 @@ export class References {
   /** The keys a web package quotes without its namespace, by id; a quoted dotted word that is no key is never read. */
   private readonly keys = new Map<string, Hit[]>();
   private readonly accessors = new Map<string, Hit[]>();
+  /** The templates that build keys: the id's words before and after the value. */
+  private readonly templates: { before: string; after: string; hit: Hit }[] = [];
   private readonly accessor: RegExp | undefined;
 
   /** `namespaces` are the catalog's; they give the accessor names their first word. */
@@ -91,6 +101,11 @@ export class References {
     };
     for (const source of this.sources) {
       for (const { 2: id = "", index } of source.text.matchAll(QUOTED)) add(this.literals, id, { source, index });
+      for (const { 1: before = "", 2: after = "", index } of source.text.matchAll(TEMPLATE)) {
+        const ns = before.includes(":") ? "" : source.ns;
+        if (ns !== undefined)
+          this.templates.push({ before: ns ? `${ns}:${before}` : before, after, hit: { source, index } });
+      }
       if (source.ns !== undefined) {
         for (const { 2: key = "", index } of source.text.matchAll(QUOTED_KEY))
           add(this.keys, `${source.ns}:${key}`, { source, index });
@@ -109,6 +124,15 @@ export class References {
       ...(this.keys.get(id) ?? []),
       ...(this.accessors.get(name) ?? []),
       ...(this.accessors.get(`${name}Args`) ?? []),
+      ...this.templates
+        .filter(
+          ({ before, after }) =>
+            id.length > before.length + after.length &&
+            id.startsWith(before) &&
+            id.endsWith(after) &&
+            WORD.test(id.slice(before.length, id.length - after.length)),
+        )
+        .map((t) => t.hit),
     ];
   }
 
