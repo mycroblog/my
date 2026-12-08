@@ -66,6 +66,8 @@ export type Phase =
 
 export type Composer = {
   readonly draft: Draft;
+  /** The draft it opened with, once the post it answers filled it in (a reply's mentions): what it changed since. */
+  readonly from: Draft;
   readonly settings: ComposeSettings;
   /** The post replied to or quoted, once read. */
   readonly answered: Status | undefined;
@@ -157,12 +159,15 @@ export function useComposer(
       if (mounted.current) f(...args);
     };
 
-  // A reply mentions whom it answers, once the post is read; the reader's own writing is never replaced.
+  // A reply mentions whom it answers, once the post is read; the reader's own writing is never replaced. The draft it
+  // opened with takes the same, so that the fill is no change of the reader's.
+  const [from, setFrom] = useState(initial);
   const took = useRef(false);
   useEffect(() => {
     if (answered === undefined || took.current) return;
     took.current = true;
     setDraft((d) => answering(d, answered, settings.viewer));
+    setFrom((d) => answering(d, answered, settings.viewer));
   }, [answered, settings.viewer]);
 
   const change = (patch: Partial<Draft>) => {
@@ -272,6 +277,7 @@ export function useComposer(
 
   return {
     draft,
+    from,
     settings,
     answered,
     problems: problemsOf(draft, settings),

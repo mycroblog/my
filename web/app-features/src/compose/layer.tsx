@@ -152,7 +152,7 @@ function ComposerView(props: ComposerViewProps) {
 const kept = new KeptDrafts();
 
 /** The drafts read from the server, as they were read or last saved, by their key: what a closed one changed of them. */
-const opened = new Map<string, Draft>();
+const asRead = new Map<string, Draft>();
 
 /**
  * Reads the reader's draft of `id` from the server, with its images, as the composer's draft; the draft of an article,
@@ -163,7 +163,7 @@ async function load(id: string, writes: ComposeWrites, settings: ComposeSettings
   if (draft.article !== undefined) return "article";
   const media = await Promise.all(draft.media.map((m) => writes.media(m.id).catch(() => undefined)));
   const d = fromServer(draft, saved, media, settings, crypto.randomUUID());
-  opened.set(d.key, d);
+  asRead.set(d.key, d);
   return d;
 }
 
@@ -221,6 +221,11 @@ function Open({
   useEffect(() => {
     track(c.draft);
   });
+  // A draft read from the server and filled in by the post it answers as it opened (a reply's mentions): what a close
+  // compares with is the draft filled in, which the reader did not change.
+  useEffect(() => {
+    if (c.from !== initial && asRead.get(initial.key) === initial) asRead.set(initial.key, c.from);
+  }, [c.from, initial]);
   return (
     <ComposerView
       c={c}
@@ -461,7 +466,7 @@ export function ComposeLayer({
     void kept.keep(d, writes, settings, { onConflict: "refuse" }).then((result) => {
       let notice: DraftNotice | undefined;
       if (result.kind === "saved") {
-        opened.set(d.key, d);
+        asRead.set(d.key, d);
         const key = targetKey(d.target);
         if (kept.get(key)?.key === d.key) kept.delete(key);
         notice = { kind: "saved", id: result.saved.id };
@@ -502,7 +507,7 @@ export function ComposeLayer({
     } else if (d.stored === true) {
       // A draft opened from the server, closed: its changes are saved to it once the composer closed; unchanged, it
       // stays as it was. One brought back from this page (left by accident before) is saved again.
-      const from = opened.get(d.key);
+      const from = asRead.get(d.key);
       if (from !== undefined && !changed(d, from, settings)) kept.delete(targetKey(d.target));
       else saveClosed(d);
     } else {
