@@ -10,7 +10,7 @@
 // from the keyboard (shown at rest), an animated avatar and emoji, which move, and with a GIF when the app moves less,
 // at rest, hovered and held by a touch, long names and handles in en and ja, for a reader without an account, whose
 // actions lead to the sign-in, with a poll: open, its vote in flight, its results, and ended, the more menu open on
-// one's own post and another's, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
+// one's own post and another's, and on the post's own page, and another's on the submenu of how long to mute its author, the confirmations of delete and of delete and redraft, edited posts, and an edit
 // history; and what a post carries besides images: its link card in both sizes, without an image and with its author,
 // the card of the voice chat room it links to, open and ended,
 // a video, one without a poster, a GIF, a sound and a file, the kinds mixed, sensitive media covered and shown, and the media viewer opened
@@ -29,7 +29,16 @@ import { loadStrings } from "./strings";
 import { statusPath } from "./paths";
 import type { PostProps, TranslationFailure } from "./post";
 import { ServerDomain } from "./post-content";
-import { lenaAnimated, mediaPosts, posts, roomPosts, translatedWhole, type TimelinePost } from "./post.samples";
+import { PostDetails } from "./post-details";
+import {
+  lenaAnimated,
+  mediaPosts,
+  posts,
+  roomPosts,
+  statusOf,
+  translatedWhole,
+  type TimelinePost,
+} from "./post.samples";
 import { SamplePost, type SampleOpen } from "./sample-post.samples";
 import type { PostTranslation } from "./status";
 
@@ -326,6 +335,8 @@ function Shown({
   translationAs?: Translation;
   votingAt?: readonly number[];
   open?: SampleOpen | undefined;
+  /** The focused post's own lines, on its own page (Post's `details`). */
+  details?: ReactNode;
 } & Pick<PostProps, "cardSize" | "defaultShown" | "defaultViewing" | "defaultMenuOpen" | "authorSub" | "review">) {
   const lang = new Intl.Locale(useLocale().locale).language === "ja" ? "ja" : "en";
   return (
@@ -702,16 +713,30 @@ export const FocusVisible: Story = {
   render: () => <Shown post={byId("alice-reply")} state="focus-visible" />,
 };
 /**
- * The more menu of the reader's own post: its link and sharing, the bookmark, edit and Pin to profile, then delete and
- * redraft apart.
+ * The more menu of the reader's own post: its link and sharing, the bookmark, Show thread, edit and Pin to profile, then
+ * delete and redraft apart.
  */
 export const OwnMenu: Story = { ...fixed, render: () => <Shown post={byId("own")} defaultMenuOpen /> };
 /** The more menu of the reader's own post pinned to their profile: Unpin from profile in Pin's place. */
 export const OwnPinnedMenu: Story = { ...fixed, render: () => <Shown post={ownPinned} defaultMenuOpen /> };
 /** The more menu of the reader's own direct post: no pin, which the server refuses for a direct post. */
 export const OwnDirectMenu: Story = { ...fixed, render: () => <Shown post={ownDirect} defaultMenuOpen /> };
-/** The more menu of another's post from another server: its link, its original page, sharing, the bookmark. */
+/**
+ * The more menu of another's post from another server: its link, its original page, sharing, the bookmark, and Show
+ * thread, which opens the post's own page.
+ */
 export const OthersMenu: Story = { ...fixed, render: () => <Shown post={byId("lena-quiet")} defaultMenuOpen /> };
+/** The same menu on the post's own page, its date and counts under it: no Show thread, which would lead to itself. */
+export const OthersMenuOnItsPage: Story = {
+  ...fixed,
+  render: () => (
+    <Shown
+      post={byId("lena-quiet")}
+      details={<PostDetails status={statusOf(byId("lena-quiet"), "lena-quiet")} />}
+      defaultMenuOpen
+    />
+  ),
+};
 /** Another's post whose more menu is on the submenu of how long to mute its author, as the screen opens it from Mute. */
 function MuteFor() {
   const [sub, setSub] = useState(true);

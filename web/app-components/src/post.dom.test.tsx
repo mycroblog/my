@@ -727,7 +727,7 @@ describe("the actions", () => {
 
     const names = await more(user, part);
 
-    expect(names).toEqual(["Copy link", "Open original page", "Share", "Bookmark", "Mute"]);
+    expect(names).toEqual(["Copy link", "Open original page", "Share", "Bookmark", "Show thread", "Mute"]);
     expect(actions).toEqual([
       { type: "copy-link", id: "10" },
       { type: "open-original", id: "10" },
@@ -742,13 +742,14 @@ describe("the actions", () => {
     const { part, actions } = post({ own: true });
 
     // What every post's menu offers comes first, as on another's post.
-    const names = await more(user, part, 4);
+    const names = await more(user, part, 5);
 
     expect(names).toEqual([
       "Copy link",
       "Open original page",
       "Share",
       "Bookmark",
+      "Show thread",
       "Edit",
       "Pin to profile",
       "Delete and redraft…",
