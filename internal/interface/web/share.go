@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"unicode/utf8"
 )
 
 // PathShare is the web client's share page (ADR-0028 §3): another site links to it with the post's
@@ -101,6 +102,13 @@ func readShareFields(mr *multipart.Reader, q url.Values) {
 		if (name == shareTitle || name == shareText || name == shareURL) && part.FileName() == "" && !q.Has(name) {
 			b, err := io.ReadAll(io.LimitReader(part, shareFieldMax))
 			if err == nil {
+				// A character the cut split is left out whole.
+				for i := 0; len(b) == shareFieldMax-i && i < utf8.UTFMax-1; i++ {
+					if r, size := utf8.DecodeLastRune(b); r != utf8.RuneError || size != 1 {
+						break
+					}
+					b = b[:len(b)-1]
+				}
 				if v := strings.TrimSpace(string(b)); v != "" {
 					q.Set(name, v)
 				}
