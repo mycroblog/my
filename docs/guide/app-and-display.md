@@ -1,8 +1,8 @@
 # The app and how it looks
 
 The web client of a mycroblog server works in any recent browser, on a phone or a computer, and can be installed as an
-app. "Display and posting", in the settings, chooses its language, its time zone, how it looks, and what a new post
-starts with.
+app. "Display and posting", in the settings, chooses its language, its time zone, how it looks, the order of its
+navigation, and what a new post starts with.
 
 ## Installing the app
 
@@ -53,6 +53,16 @@ Under "Display":
   GIFs and animated custom emoji stay still, except while the pointer is over their post; a profile's avatar, header
   image and emoji still move. Kept on this device only, as "Light or dark" is.
 - **"Link previews in posts"**: "Large" or "Small", the size of the card that shows a link in a post.
+
+## Ordering the navigation
+
+Under "Navigation", "Order of the navigation" lists the places of the navigation and the line "From here, in the menu".
+Move a place by dragging its handle or with "Move up" and "Move down". The places above the line are always in view, in
+the sidebar or as a phone's tabs (a phone shows the first five); the places below it are in the menu. The navigation
+follows at once.
+
+The order is kept on this device for your account. Until you change it, and on other devices, the navigation follows
+the server's order. "Reset to the server's default" goes back to it.
 
 ## Choosing what a new post starts with
 

@@ -8,7 +8,13 @@
 // everyone and search, in the server's default order, and the sign-in in their menu.
 
 import { costsPagePath, supportersPagePath } from "@my/app-components";
-import { firstNavigationPlace, type NavigationOrder, type NavigationPlace, type Rights } from "@my/app-data";
+import {
+  firstNavigationPlace,
+  navigationPlaces,
+  type NavigationOrder,
+  type NavigationPlace,
+  type Rights,
+} from "@my/app-data";
 import type { IconName } from "@my/design-system";
 import type { MessageId } from "../messages.gen";
 
@@ -51,6 +57,13 @@ const sortable: Readonly<Record<NavigationPlace, Place>> = {
 
 /** The place of `name` in the order. */
 export const placeOf = (name: NavigationPlace): Place => sortable[name];
+
+/**
+ * Every place a reader may sort, as the editors of the order show it (the reader's in the settings, the server's
+ * default in the administration's): its glyph and its name in `t`, the app's strings, as the navigation names it.
+ */
+export const navOrderPlaces = (t: (id: MessageId) => string) =>
+  navigationPlaces.map((id) => ({ id, icon: placeOf(id).icon, label: t(placeOf(id).label) }));
 
 /** The places whose screens are a tree under their address. */
 const trees: ReadonlySet<Place> = new Set([settings, moderation, admin]);

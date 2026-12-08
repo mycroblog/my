@@ -39,7 +39,10 @@ export const RootNothingWaiting: Story = {
 
 /** Server settings: its pages in groups, each with a line of what it holds. */
 export const Settings: Story = { parameters: at("/admin/settings") };
-/** General: the name and descriptions, the default language, the contacts, and the thumbnail with its description. */
+/**
+ * General: the name and descriptions, the default language, the contacts, the thumbnail with its description, and the
+ * default order of the navigation.
+ */
 export const SettingsGeneral: Story = { parameters: at("/admin/settings/general", { server: { thumbnail: true } }) };
 /** The icon and logo, a logo and a logo for dark backgrounds set, the icon built in. */
 export const SettingsBranding: Story = { parameters: at("/admin/settings/branding", { server: { logo: true } }) };

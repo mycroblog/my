@@ -143,6 +143,34 @@
     "defaultMessage": "表示",
     "description": "The heading of the section of the Display and posting page of the settings about how the app shows things (the size of link previews)."
   },
+  "settings.display.section.navigation": {
+    "defaultMessage": "ナビゲーション",
+    "description": "The heading of the section of the Display and posting page of the settings that leads to the order of the navigation (settings.navigation.title): the sidebar, the rail, a phone's tabs and the Menu."
+  },
+  "settings.navigation.title": {
+    "defaultMessage": "ナビゲーションの順番",
+    "description": "A row of the Display and posting page of the settings that leads to a screen of its own, the title of that screen, and the name of its list: the order of the navigation's places (Home, Notifications, Search…) and which of them are in the Menu. Kept on this device."
+  },
+  "settings.navigation.door": {
+    "defaultMessage": "常に表示する場所と、メニューに入れる場所",
+    "description": "The line under the row Order of the navigation (settings.navigation.title) on the Display and posting page of the settings, which leads to its screen."
+  },
+  "settings.navigation.section": {
+    "defaultMessage": "場所",
+    "description": "The heading of the one section of the screen Order of the navigation (settings.navigation.title), over the list of the navigation's places (Home, Notifications, Search…) and the divider after which they are in the Menu."
+  },
+  "settings.navigation.section.about": {
+    "defaultMessage": "この端末に、このアカウントの順番として保存されます。",
+    "description": "The line under the heading Places (settings.navigation.section) of the screen Order of the navigation: the order is kept in this browser or app, for the account signed in, not on the server; another device shows the server's default order."
+  },
+  "settings.navigation.about": {
+    "defaultMessage": "場所をハンドルでドラッグするか、矢印で移動します。ナビゲーションはすぐに変わります。",
+    "description": "The line over the list that orders the navigation's places (screen Order of the navigation), in whose place a change's save state stands for a moment: each place moves by dragging its handle or by its Move up and Move down buttons, and the navigation changes as the reader moves it."
+  },
+  "settings.navigation.reset": {
+    "defaultMessage": "サーバーの既定に戻す",
+    "description": "A button under the list of the screen Order of the navigation, shown while this device keeps an order of the reader's own: forgets it, and the navigation takes the order the server's administrators set for everyone."
+  },
   "settings.display.section.posts": {
     "defaultMessage": "新しい投稿",
     "description": "The heading of the section of the Display and posting page of the settings about what the composer starts a new post with."

@@ -175,6 +175,11 @@ const definitions: readonly Definition[] = [
   ["article_authoring", "enum", "everyone", ["everyone", "permission"]],
   ["max_article_bytes", "int", "100000", [1000, 100000]],
   ["max_article_images", "int", "20", [0, 100]],
+  [
+    "navigation_order",
+    "navigation_order",
+    "home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding",
+  ],
 ];
 
 /** Whether `value` is one `kind` takes, as far as the fake checks: a number in its bounds, a choice, an address. */

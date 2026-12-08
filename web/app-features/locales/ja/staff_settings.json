@@ -191,6 +191,26 @@
     "defaultMessage": "画像",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
   },
+  "staff_settings.section.navigation": {
+    "defaultMessage": "ナビゲーション",
+    "description": "The heading of a section of the General page of Server settings: the server's default order of the navigation's places. Read by administrators."
+  },
+  "staff_settings.section.navigation.about": {
+    "defaultMessage": "各自が「表示と投稿」で自分の順番を決めるまで、全員に表示される順番です。変えても、各自が決めた順番はそのままです。",
+    "description": "The line under the heading Navigation on the General page of Server settings: this default applies to visitors and to every account that has not ordered the navigation on its device (settings.navigation.title, under Display and posting, settings.entry.display); an order a reader set is never replaced. Read by administrators."
+  },
+  "staff_settings.navigation.label": {
+    "defaultMessage": "ナビゲーションの既定の順番",
+    "description": "The name of the list on the General page of Server settings that orders the navigation's places for everyone by default (read by assistive technology). Read by administrators."
+  },
+  "staff_settings.navigation.about": {
+    "defaultMessage": "場所をハンドルでドラッグするか、矢印で移動します。サーバーが提供していない場所は、だれにも表示されません。",
+    "description": "The line over the list that orders the navigation's places by default, on the General page of Server settings: each place moves by dragging its handle or by its Move up and Move down buttons; the list holds every place, but one the server turns off (a timeline, voice rooms, the funding page without a meter) is left out of everyone's navigation. Saved with the page's Save. Read by administrators."
+  },
+  "staff_settings.navigation.reset": {
+    "defaultMessage": "組み込みの順番に戻す",
+    "description": "A button under the list that orders the navigation's places by default, on the General page of Server settings: puts back the order the server comes with; the page's Save saves it. Read by administrators."
+  },
   "staff_settings.section.mode": {
     "defaultMessage": "登録できる人",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."

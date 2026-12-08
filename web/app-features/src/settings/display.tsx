@@ -3,9 +3,9 @@
 // Display and posting, the entry of the settings at /settings/display (FR-007, FR-110, FR-114, FR-208): the language
 // and the time zone the app shows, each the account's choice or the browser's; the colour scheme, light, dark or the
 // device's, and how much the app moves, the device's, reduced or in full, each kept on this device alone (@my/platform's
-// theme.ts and motion.ts); how large a link's preview is; what a new post starts
-// with (who can see it, its language, whether media needs a description, and who can reply to, boost and quote it,
-// each with the choices the composer offers for one post); and what the timelines show (the languages, none chosen meaning all, and new posts as they arrive). Where the server itself
+// theme.ts and motion.ts); how large a link's preview is; the door to the order of the navigation (navigation.tsx);
+// what a new post starts with (who can see it, its language, whether media needs a description, and who can reply
+// to, boost and quote it, each with the choices the composer offers for one post); and what the timelines show (the languages, none chosen meaning all, and new posts as they arrive). Where the server itself
 // requires a description of media, the switch of it stands on and cannot be changed. Every control saves at
 // once and says so in the line under its name (controls.tsx, saving.tsx): the change shows at once, as the account's preferences show
 // it everywhere (app-data), and goes back to what the server has when the server does not take it. The language
@@ -315,6 +315,15 @@ function Sections({ preferences, languages }: { preferences: Preferences; langua
           value={preferences.link_card_size}
           onChoose={(value) => change({ link_card_size: value === "small" ? "small" : "large" })}
         />
+      </SettingsSection>
+      <SettingsSection heading={t("settings.display.section.navigation")}>
+        <SettingsList label={t("settings.display.section.navigation")}>
+          <SettingsListRow
+            title={t("settings.navigation.title")}
+            caption={t("settings.navigation.door")}
+            href={`${page}/navigation`}
+          />
+        </SettingsList>
       </SettingsSection>
       <SettingsSection heading={t("settings.display.section.posts")} about={t("settings.display.section.posts.about")}>
         <Choice

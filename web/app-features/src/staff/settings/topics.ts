@@ -4,8 +4,9 @@
 // Server settings, /admin/settings/<topic>, a form saved as a whole, its sections each a few settings of one concern.
 // A setting is drawn by what it holds (the server says each one's kind, its choices and its bounds): a choice whose
 // options each need a sentence is a list of them, a short choice a select, a number its field with its unit, a text a
-// field. The texts of the instance (its name, its descriptions, the alternative texts of its images) stand among the
-// settings they belong with, though the server keeps them apart. Translation is an entry of its own (its screen reads
+// field, the default order of the navigation the editor a reader orders their own with (navigation.tsx). The texts of
+// the instance (its name, its descriptions, the alternative texts of its images) stand among the settings they belong
+// with, though the server keeps them apart. Translation is an entry of its own (its screen reads
 // this table too), and the brand images a page whose pictures the browser draws (branding.tsx).
 //
 // What the settings of other screens hold (the costs and their publication, the supporters, the funding meter, the
@@ -52,7 +53,9 @@ export type SettingField =
   /** Settings that are yes or no, as checkboxes under one name (what a default policy keeps). */
   | { readonly kind: "checks"; readonly id: string; readonly keys: readonly AdminSettingKey[] }
   /** The translation providers, their order and what each receives (translation.tsx). */
-  | { readonly kind: "providers" };
+  | { readonly kind: "providers" }
+  /** The server's default order of the navigation, `navigation_order`, in the editor of the reader's own. */
+  | { readonly kind: "navigation" };
 
 /** A section of a topic: its heading (`staff_settings.section.<id>`), a line about it where the catalog has one. */
 type SettingSection = {
@@ -105,6 +108,7 @@ const settingTopics: readonly SettingTopic[] = [
         { kind: "image", key: "thumbnail", alt: "thumbnail_alt" },
         { kind: "image", key: "preview_image", alt: "preview_image_alt" },
       ]),
+      section("navigation", [{ kind: "navigation" }], true),
     ],
   },
   {
@@ -361,7 +365,9 @@ export function keysOf(topic: SettingTopic): readonly AdminSettingKey[] {
             ? [f.key]
             : f.kind === "providers"
               ? ["translation_providers", "translation_provider_visibilities"]
-              : [],
+              : f.kind === "navigation"
+                ? ["navigation_order"]
+                : [],
     ),
   );
 }
