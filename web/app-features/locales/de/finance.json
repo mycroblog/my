@@ -87,6 +87,54 @@
     "defaultMessage": "Schätzung",
     "description": "Read with a figure of the finance totals that comes from a bill its provider has not closed yet."
   },
+  "finance.converted.about": {
+    "defaultMessage": "Etwa",
+    "description": "Read by assistive technology before an amount converted to the server's base currency, which the eye sees marked ≈ (About ¥19,150), in the finance totals and breakdowns of /about, /about/costs, /finance and /admin/finance."
+  },
+  "finance.converted.from": {
+    "defaultMessage": "Umgerechnet aus",
+    "description": "Read by assistive technology before the amounts in their own currencies, muted under an amount converted to the server's base currency in the finance totals (Converted from ¥12,300 + US$45.67)."
+  },
+  "finance.converted.note": {
+    "defaultMessage": "Mit dem Wechselkurs des jeweiligen Tages in {currency} umgerechnet, eine Schätzung.",
+    "description": "Under a table of the finance totals or of a breakdown whose amounts are converted to the server's base currency, after the mark ≈ that it explains, followed by the link Exchange rates ({currency}: the base currency's ISO 4217 code, such as JPY). Each day's amount is converted at the rate in effect that day. Shown instead of Each currency is counted on its own and never converted."
+  },
+  "finance.converted.rates": {
+    "defaultMessage": "Wechselkurse",
+    "description": "The link after the line under converted finance totals, to the page of the exchange rates in use (/about/costs/rates); the page's title."
+  },
+  "finance.rates.about": {
+    "defaultMessage": "Die Summen werden mit dem Wechselkurs des jeweiligen Tages in {currency} umgerechnet, eine Schätzung. Angezeigt werden die heutigen Kurse.",
+    "description": "Under the title of the page of the exchange rates (/about/costs/rates): what the rates are for ({currency}: the base currency's ISO 4217 code, such as JPY), and that the list holds the rates applied today, no history."
+  },
+  "finance.rates.list": {
+    "defaultMessage": "Heutige Wechselkurse",
+    "description": "For assistive technology, the name of the list of the exchange rates applied today, a row a currency, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
+  "finance.rates.rate": {
+    "defaultMessage": "1 {currency} = {rate}",
+    "description": "A row of the exchange rates: one unit of a currency ({currency}: an ISO 4217 code, such as USD) and what it is worth in the other currency of its pair ({rate}: an amount formatted in that currency, such as ¥152.30)."
+  },
+  "finance.rates.since": {
+    "defaultMessage": "Gilt ab {date}",
+    "description": "Under a row of the exchange rates, muted: the date the rate applies from ({date}: a date such as Dec 1, 2026). On /about/costs/rates it is followed by where the rate comes from (the provider's name, or Entered by the administrators)."
+  },
+  "finance.rates.by_administrators": {
+    "defaultMessage": "Von den Administratoren eingegeben",
+    "description": "On /about/costs/rates, after the date of a rate, muted: the server's administrators entered the rate by hand, rather than a provider of rates giving it."
+  },
+  "finance.rates.loading": {
+    "defaultMessage": "Wechselkurse werden geladen …",
+    "description": "In place of the exchange rates while they load, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
+  "finance.rates.failed": {
+    "defaultMessage": "Die Wechselkurse konnten nicht geladen werden.",
+    "description": "In place of the exchange rates when they could not be loaded, beside a button to try again, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
+  "finance.rates.empty": {
+    "defaultMessage": "Noch keine Wechselkurse.",
+    "description": "In place of the exchange rates while the server has a base currency and no rate yet, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
   "finance.none": {
     "defaultMessage": "Keine",
     "description": "In a cell of the finance totals' table for a period with no costs, or no income."
@@ -110,6 +158,10 @@
   "finance.rules.dates": {
     "defaultMessage": "Zeiträume sind Kalenderdaten ohne Zeitzone, und eine Woche beginnt am Montag.",
     "description": "Under the finance totals: how their periods are cut."
+  },
+  "finance.rules.months": {
+    "defaultMessage": "Monate sind Kalendermonate, ohne Zeitzone.",
+    "description": "Under the month's figures, the first of How these numbers are counted: how the months are cut."
   },
   "finance.rules.currencies": {
     "defaultMessage": "Jede Währung wird für sich gezählt und nie umgerechnet.",
@@ -163,13 +215,33 @@
     "defaultMessage": "Finanzierung dieses Monats",
     "description": "The heading of the section of the funding meter on the page of the server's costs and income."
   },
+  "finance.meter.label": {
+    "defaultMessage": "Anteil des Ziels dieses Monats, der erreicht ist",
+    "description": "The name of the funding meter, for assistive technology: how much of this month's target (the month's costs, or a goal the administrators set) the income reaches."
+  },
   "finance.meter.estimated": {
     "defaultMessage": "Die Kosten dieses Monats enthalten eine Schätzung, daher kann sich das noch ändern.",
     "description": "Under the funding meter while this month's costs include a bill the provider has not closed yet."
   },
+  "finance.meter.amounts": {
+    "defaultMessage": "{target_is, select, costs {{income} der Kosten von {month}: {target}} other {{income} des monatlichen Ziels von {target}}}",
+    "description": "Caption under the funding meter on the costs and income page, where the amounts are public: this month's income, then what the share is of: this month's costs (target_is=costs) or the monthly goal the administrators set. income and target are amounts, maybe marked ≈; month is the month's name."
+  },
+  "finance.meter.target_goal": {
+    "defaultMessage": "Das Ziel ist ein Betrag, den die Administratoren festlegen, nicht die Kosten dieses Monats.",
+    "description": "Under the funding meter's caption when the target is an amount the administrators set rather than this month's costs."
+  },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month} ist gedeckt, gezählt in {currency}} other {der Kosten von {month} gedeckt, gezählt in {currency}}}",
     "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY): the base currency, into which income in other currencies is converted where it has a rate, or else the target's currency, since income in other currencies does not count."
+  },
+  "finance.meter.caption_goal": {
+    "defaultMessage": "{covered, select, yes {Das monatliche Ziel von {target} ist erreicht} other {des monatlichen Ziels von {target}}}",
+    "description": "Under the share of the funding meter (28%) where the server publishes its amounts and the target is an amount the administrators set ({target}, such as ¥20,000), not the month's costs: what the share is of, or that the goal is reached ({covered}: yes or no). Shown on /about, /about/costs and in the column beside the timeline."
+  },
+  "finance.meter.caption_target": {
+    "defaultMessage": "{covered, select, yes {Das Finanzierungsziel für {month} ist erreicht} other {des Finanzierungsziels für {month}}}",
+    "description": "Under the share of the funding meter (28%) where the server publishes the share alone, which does not say whether the target is the month's costs or a goal the administrators set: the month it is about ({month}, a month name in the reader's language) and whether its target is reached ({covered}: yes or no)."
   },
   "finance.plans_none": {
     "defaultMessage": "Noch kein Plan hat Mitglieder.",
@@ -178,5 +250,45 @@
   "finance.unpublished_totals": {
     "defaultMessage": "Dieser Server veröffentlicht seine Summen nicht.",
     "description": "On the page of the server's costs and income, under the funding meter, when the server publishes the meter but neither its costs nor its income."
+  },
+  "finance.month.previous": {
+    "defaultMessage": "Vorheriger Monat",
+    "description": "The button that opens the month before the one shown, on the page of the server's costs and income."
+  },
+  "finance.month.next": {
+    "defaultMessage": "Nächster Monat",
+    "description": "The button that opens the month after the one shown, on the page of the server's costs and income; disabled at the current month."
+  },
+  "finance.month.choose": {
+    "defaultMessage": "Monat",
+    "description": "The name of the choice of which month the page of the server's costs and income shows, a list of the months it has figures for."
+  },
+  "finance.month.statement": {
+    "defaultMessage": "{month}",
+    "description": "For assistive technology, the name of the table of a month's income, costs by category and provider, and balance ({month}: a month such as November 2026)."
+  },
+  "finance.month.line": {
+    "defaultMessage": "Posten",
+    "description": "The name of the first column of a month's statement, which holds Income, each category of costs with its providers under it, Total costs and Balance."
+  },
+  "finance.month.costs_total": {
+    "defaultMessage": "Kosten gesamt",
+    "description": "The row of a month's statement that sums its costs, under the categories and providers of the costs."
+  },
+  "finance.month.rules": {
+    "defaultMessage": "So werden diese Zahlen gezählt",
+    "description": "The heading of the rules under a month's figures: how months, spreading, conversion and the providers' billing time zones are counted."
+  },
+  "finance.month.all": {
+    "defaultMessage": "Alle Monate",
+    "description": "The heading of the list of every month with its costs, income and balance, each month opening its figures, with each year's total."
+  },
+  "finance.month.year": {
+    "defaultMessage": "{year}",
+    "description": "For assistive technology, the name of the table of a year's months ({year}: a year such as 2026, as the reader's language writes it)."
+  },
+  "finance.month.empty": {
+    "defaultMessage": "Für {month} wurde nichts erfasst.",
+    "description": "In place of a month's figures when the server recorded no costs and no income in it ({month}: a month such as November 2026)."
   }
 }

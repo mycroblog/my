@@ -527,6 +527,10 @@
     "defaultMessage": "Costos e ingresos",
     "description": "The heading of the page of the server's published costs and income, which anyone can read."
   },
+  "app.finance_rates": {
+    "defaultMessage": "Tipos de cambio",
+    "description": "The heading of the page of the exchange rates the server's finance totals are converted at (/about/costs/rates), and the document's title; its way back is Costs and income."
+  },
   "app.about": {
     "defaultMessage": "Acerca de {name}",
     "description": "The heading of the server's about page, and the document's title; {name} is the server's name."

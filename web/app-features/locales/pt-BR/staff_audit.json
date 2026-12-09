@@ -519,6 +519,10 @@
     "defaultMessage": "{actor} cancelou o evento {target}",
     "description": "On the audit log of the moderators (/moderation/audit-log), the sentence of an entry of `event_canceled`: `actor` is who did it (an account's handle, linked, or the command line, the server, another server), `target` the name of what it acted on when it happened, linked while it is there. Read by moderators."
   },
+  "staff_audit.action.exchange_rate_added": {
+    "defaultMessage": "{actor} adicionou uma taxa de câmbio para {target}",
+    "description": "On the audit log of the moderators (/moderation/audit-log), the sentence of an entry of `exchange_rate_added`: `actor` is who did it (an account's handle, linked, or the command line, the server, another server), `target` the pair of currencies of the rate as FROM:TO, such as USD:JPY, linked to its history while it is there. Read by moderators."
+  },
   "staff_audit.action.role_granted": {
     "defaultMessage": "{actor} concedeu a função {target} a {person}",
     "description": "On the audit log of the moderators (/moderation/audit-log), the sentence of an entry of `role_granted`: `actor` who did it, `target` the role's name, `person` the handle of whom it was granted to. Read by moderators."
