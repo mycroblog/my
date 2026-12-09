@@ -363,6 +363,62 @@ tests:
               description: 95% of the postgres pool is in use.
               runbook_url: https://mycroblog.dev/latest/operations/alerts/#mydbpoolsaturated
 
+  - name: adapter latency
+    interval: 1m
+    input_series:
+      # One blob put a minute, 0.25 s each, then 120 s each for 15 minutes from 21m.
+      - series: my_adapter_operation_duration_seconds_count{job="my", instance="a:9464", my_adapter="blob.s3", my_operation="put", my_outcome="success"}
+        values: 0+1x60
+      - series: my_adapter_operation_duration_seconds_sum{job="my", instance="a:9464", my_adapter="blob.s3", my_operation="put", my_outcome="success"}
+        values: 0+0.25x20 125+120x14 1805.25+0.25x24
+      # A blob get of 5 s is slow for Valkey, not for a blob store.
+      - series: my_adapter_operation_duration_seconds_count{job="my", instance="a:9464", my_adapter="blob.s3", my_operation="get", my_outcome="success"}
+        values: 0+1x60
+      - series: my_adapter_operation_duration_seconds_sum{job="my", instance="a:9464", my_adapter="blob.s3", my_operation="get", my_outcome="success"}
+        values: 0+5x60
+      # Valkey answers gets in 0.25 ms, and increments in 1 s.
+      - series: my_adapter_operation_duration_seconds_count{job="my", instance="a:9464", my_adapter="kv.valkey", my_operation="get", my_outcome="success"}
+        values: 0+100x60
+      - series: my_adapter_operation_duration_seconds_sum{job="my", instance="a:9464", my_adapter="kv.valkey", my_operation="get", my_outcome="success"}
+        values: 0+0.025x60
+      - series: my_adapter_operation_duration_seconds_count{job="my", instance="a:9464", my_adapter="kv.valkey", my_operation="incr_by", my_outcome="success"}
+        values: 0+100x60
+      - series: my_adapter_operation_duration_seconds_sum{job="my", instance="a:9464", my_adapter="kv.valkey", my_operation="incr_by", my_outcome="success"}
+        values: 0+100x60
+    alert_rule_test:
+      - eval_time: 20m
+        alertname: MyAdapterLatencyHigh
+        exp_alerts:
+          - &valkey-slow
+            exp_labels:
+              severity: ticket
+              job: my
+              instance: a:9464
+              my_adapter: kv.valkey
+              my_operation: incr_by
+            exp_annotations:
+              summary: The incr_by operations of the kv.valkey adapter are slow on a:9464
+              description: The incr_by operations of the kv.valkey adapter took 1s on average in the last 10 minutes.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myadapterlatencyhigh
+      - eval_time: 35m
+        alertname: MyAdapterLatencyHigh
+        exp_alerts:
+          - *valkey-slow
+          - exp_labels:
+              severity: ticket
+              job: my
+              instance: a:9464
+              my_adapter: blob.s3
+              my_operation: put
+            exp_annotations:
+              summary: The put operations of the blob.s3 adapter are slow on a:9464
+              description: The put operations of the blob.s3 adapter took 2m 0s on average in the last 10 minutes.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myadapterlatencyhigh
+      - eval_time: 55m
+        alertname: MyAdapterLatencyHigh
+        exp_alerts:
+          - *valkey-slow
+
   - name: email
     interval: 1m
     input_series:

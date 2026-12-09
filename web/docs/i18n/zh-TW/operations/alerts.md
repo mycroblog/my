@@ -80,7 +80,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) 的 `monitoring` 區段會以下表中的名稱把這些建立為警示，而[它背後模組的 README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) 附有相同的清單。
 
-<!-- source: the-alerts 06d86e8ce2b7 -->
+<!-- source: the-alerts cee298274a72 -->
 ## 警報一覽
 
 嚴重程度：**page** = 立即處理，**ticket** = 上班時間處理。規則欄中的「–」表示目前還沒有對應的指標；請依說明檢查。
@@ -110,6 +110,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 | 資源 | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | 超過你方案的上限減去餘裕（範例為 8 GiB）並持續 1 小時 | ticket | 貼文和快取的遠端內容增加；是時候升級方案或縮短保存期限了 |
 | 資源 | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | 超過 80% 並持續 15 分鐘 | ticket | 許多開啟中的串流和連線、`ulimit -n` 太低 |
 | 資源 | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | 超過單一轉接器操作的 5% 並持續 15 分鐘 | ticket | Valkey、blob 目錄或串流後端故障 |
+| 資源 | [`MyAdapterLatencyHigh`](#myadapterlatencyhigh) | 依轉接器與操作區分的 `my_adapter_operation_duration_seconds` 平均值 | blob 超過 30 秒、其他超過 0.5 秒，並持續 5 分鐘 | ticket | 通往 blob 儲存空間的上行鏈路壅塞、磁碟緩慢、Valkey 或資料庫負載過高 |
 | 資源 | [`MyRemoteMediaCacheOverLimit`](#myremotemediacacheoverlimit) | `my_media_stored_bytes{my_media_origin="remote_cache"}` | 超過 `remote_media_cache_max_bytes` 的 1.2 倍並持續 3 小時 | ticket | 每小時的清理沒有執行或失敗 |
 | 資源 | [`MyMediaStorageLarge`](#mymediastoragelarge) | `my_media_stored_bytes` | 超過你規劃的大小（範例為 50 GiB）並持續 1 小時 | ticket | 上傳增加；是時候升級方案或提高預算了 |
 | 電子郵件 | [`MyEmailFailing`](#myemailfailing) | 電子郵件任務中 `my_outcome="dead"` 的 `my_job_duration_seconds_count` | 一小時內有任何一個 | ticket | SMTP 或 SES 設定錯誤、帳號被停權或超出配額、地址被永久拒絕 |
@@ -121,7 +122,9 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 | 主機 | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | 低於 10% 並持續 15 分鐘 | page | 資料庫、媒體、日誌或升級備份的增加 |
 | 主機 | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | 6 小時內 `node_filesystem_avail_bytes` 的 `predict_linear` | 24 小時內會滿、可用空間低於 40%，並持續 1 小時 | ticket | 同上；遠端媒體暴增、日誌氾濫 |
 | 主機 | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | 低於 10% 並持續 15 分鐘 | ticket | 主機對其服務而言太小、記憶體洩漏、Valkey 沒有設定 `maxmemory` |
+| 主機 | [`MyHostOOMKill`](#myhostoomkill) | `node_vmstat_oom_kill` | 15 分鐘內有任何增加 | ticket | 同上；沒有 swap 的主機上記憶體突增 |
 | 主機 | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 並持續 15 分鐘 | ticket | 某個服務當機後不再重新啟動、某個計時器的任務失敗 |
+| 主機 | [`MyHostTCPRetransmissionsHigh`](#myhosttcpretransmissionshigh) | `node_netstat_Tcp_RetransSegs` / `node_netstat_Tcp_OutSegs` （10 分鐘） | 超過 15% 並持續 5 分鐘 | ticket | 聯邦或媒體流量突增使上行鏈路飽和、會掉封包的網路路徑 |
 | PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`、`pg_up` | 0 並持續 5 分鐘 | ticket | exporter 停止、PostgreSQL 停擺、exporter 的角色失去權限 |
 | PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | 超過 80% 並持續 15 分鐘 | ticket | 許多處理程序的連線池合計超過 `max_connections`、連線一直未關閉 |
 | PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | 一小時內超過 5 次 | ticket | 交易以不同的順序取得相同的資料列 |
@@ -467,6 +470,25 @@ Go 執行階段使用了超過 `GOMEMLIMIT` 的 90%。接近上限時，垃圾�
 
 **處理**：修復該服務。失敗的任務操作會被重試；失敗的串流通知只會延遲即時更新。
 
+<!-- source: myadapterlatencyhigh b1c261a18270 -->
+### MyAdapterLatencyHigh
+
+某一個轉接器的操作所花的時間超出其規模所容許的範圍（10 分鐘內的平均值）：搬移整個檔案的 blob 儲存空間（`blob.fs`、`blob.s3`、`blob.gcs`）為 30 秒，
+以毫秒回應的其他轉接器（`kv.valkey`、`kv.db`、`queue.db`、某個 `stream.<backend>`）為 0.5 秒。在流量少的伺服器上，一次超過門檻的操作就足以觸發。
+
+檢查：
+
+- 該轉接器依 `my_operation` 區分的 `my_adapter_operation_duration_seconds`：是某一個操作慢，還是全部都慢。
+- blob 儲存空間：主機的對外流量與 [MyHostTCPRetransmissionsHigh](#myhosttcpretransmissionshigh)（上行鏈路壅塞）、供應商的狀態頁面；
+  若是 `blob.fs`，查看磁碟的 I/O 等待。
+- Valkey：它的 CPU 與 `SLOWLOG GET`；資料庫的轉接器：[MyDBPoolWaiting](#mydbpoolwaiting) 與資料庫的慢查詢日誌。
+
+處理：
+
+- 遠端媒體快取在回應之後才寫入其副本（`put`），因此沒有請求會等待它們，但它們與請求和任務所等待的抓取共用上行鏈路。
+  聯邦流量突增期間緩慢的 `put` 會隨著突增結束而結束。
+- 若一直緩慢：給轉接器背後的服務更多資源，或讓它的位置更接近伺服器。
+
 <!-- source: myremotemediacacheoverlimit dea5d39a7027 -->
 ### MyRemoteMediaCacheOverLimit
 
@@ -595,6 +617,16 @@ Prometheus 無法擷取 node exporter，因此下方的主機警報無法觸發�
 
 **處理**為主機增加記憶體、設定 Valkey 的 `maxmemory`（[MyValkeyMemoryNearMax](#myvalkeymemorynearmax)），或調低 PostgreSQL 的 `shared_buffers` 和 `work_mem`。請回報持續增長的伺服器處理程序。
 
+<!-- source: myhostoomkill 38d8f10af26e -->
+### MyHostOOMKill
+
+因為主機的記憶體用盡，核心終止了一個處理程序。在沒有 swap 的主機上，記憶體突增幾秒內就會走到這一步，早於 `MyHostMemoryLow` 持續滿 15 分鐘。
+systemd 會重新啟動被終止的服務；警示會在處理程序被終止 15 分鐘後解除。
+
+**檢查** `sudo journalctl -k -g 'Killed process'`：核心終止了哪個處理程序，以及它佔用了多少記憶體。`systemctl --failed` 會顯示沒有恢復的服務。
+
+**處理**方式與 [MyHostMemoryLow](#myhostmemorylow) 相同。有了 swap 檔案，記憶體突增會讓主機變慢，而不是終止處理程序。
+
 <!-- source: myhostsystemdunitfailed 7c4e1bc558ec -->
 ### MyHostSystemdUnitFailed
 
@@ -603,6 +635,25 @@ Prometheus 無法擷取 node exporter，因此下方的主機警報無法觸發�
 **檢查** `systemctl --failed` 和 `journalctl -u <unit>`。
 
 **處理**日誌中顯示的原因，然後執行 `sudo systemctl restart <unit>`；對於你不再需要的 unit，則執行 `sudo systemctl reset-failed <unit>`。
+
+<!-- source: myhosttcpretransmissionshigh 170d6a63af0f -->
+### MyHostTCPRetransmissionsHigh
+
+主機在 10 分鐘內重送了超過 15% 的 TCP 區段；平常的一天大約是 2%。區段在途中遺失：上行鏈路已飽和，或路徑上的某個網路在丟棄它們。
+抓取遠端內容、遞送與 blob 寫入會變慢或逾時。沒有公開的標準訂出門檻：15% 約為平常一天的十倍，而平常一天的短暫尖峰超過它的時間只有一兩分鐘。
+
+檢查：
+
+- 主機的流量（`node_network_transmit_bytes_total`、`node_network_receive_bytes_total`），並與你方案的頻寬比較。
+- 同一時間在執行的東西：佇列中的聯邦任務（新的遠端伺服器突增、中繼）、對外的抓取
+  （依 `error_type` 區分的 `http_client_request_duration_seconds_count`），以及 blob 寫入（[MyAdapterLatencyHigh](#myadapterlatencyhigh)）。
+- `ss -ti`：每個連線的重送，用來查看它們是否集中在某一個對端。
+
+處理：
+
+- 自行結束的突增不需處理。反覆出現的突增需要更多頻寬，或減少同時執行的任務
+  （[`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency)）。
+- 送往某一個對端的遺失發生在它的網路或通往它的路徑上，而不在這台主機。
 
 <!-- source: mypostgresexporterdown 192c5740c3d6 -->
 ### MyPostgresExporterDown
