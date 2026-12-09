@@ -23,6 +23,7 @@ import { CardGrid, LinkButton } from "@astrojs/starlight/components";
 import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
+import federation from "../../assets/federation.svg";
 
 <Screenshot
   name="home"
@@ -69,11 +70,16 @@ MY_ROLE=web
     "Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and other ActivityPub servers.",
     "Posts for neighbors stay within your server and your followers.",
   ]}
-  screenshot={{
-    name: "post",
-    alt: "A post in Japanese with a photo of mountain ridges at dawn, with its replies, boosts, favourites and custom emoji reactions, and who reacted.",
-  }}
-/>
+  wide
+>
+  <img
+    src={federation.src}
+    width={federation.width}
+    height={federation.height}
+    alt="Your mycroblog server, used by your community, exchanges follows, posts, quote posts and emoji reactions over ActivityPub with Mastodon, Misskey, GoToSocial and other servers, while posts for neighbors stay on your server."
+    loading="lazy"
+  />
+</TourSection>
 
 <TourSection
   title="Supporters"
