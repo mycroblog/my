@@ -19,7 +19,7 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { CardGrid } from "@astrojs/starlight/components";
+import { CardGrid, LinkButton } from "@astrojs/starlight/components";
 import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
@@ -228,11 +228,11 @@ await bot.run();
 
 ## Sponsors
 
-mycroblog is supported by its sponsors. To join them, see [GitHub Sponsors](https://github.com/sponsors/mycroblog).
+Sponsors on GitHub Sponsors fund the development of mycroblog.
 
-<a href="https://github.com/sponsors/mycroblog">
-  <img src="https://sponsors.mycroblog.dev/canopy.svg" alt="The Canopy sponsors of mycroblog" width="800" height="160" />
-</a>
+<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
+  Become a sponsor
+</LinkButton>
 
 ## License
 
