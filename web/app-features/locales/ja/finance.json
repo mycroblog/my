@@ -247,6 +247,10 @@
     "defaultMessage": "{target}のうち{income}",
     "description": "Under the funding meter where the server publishes its amounts: this month's income ({income}) and the target ({target}), each an amount in its currency."
   },
+  "finance.meter.goal": {
+    "defaultMessage": "管理者が決めた毎月の目標 {target} のうち {income}",
+    "description": "Under the funding meter where the server publishes its amounts and the target is an amount the administrators set: this month's income ({income}) toward that goal ({target}), each an amount in its currency. Says that the target is a goal, not the month's costs."
+  },
   "finance.meter.target_costs": {
     "defaultMessage": "目標は今月の費用です。",
     "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the operators set."
@@ -275,13 +279,17 @@
     "defaultMessage": "月",
     "description": "The name of the choice of which month the page of the server's costs and income shows, a list of the months it has figures for."
   },
-  "finance.month.figures": {
-    "defaultMessage": "{month}の数字",
-    "description": "For assistive technology, the name of the list of a month's costs, income and balance ({month}: a month such as November 2026)."
-  },
   "finance.month.statement": {
     "defaultMessage": "{month}",
-    "description": "For assistive technology, the name of the table of a month's income, costs by provider and balance ({month}: a month such as November 2026)."
+    "description": "For assistive technology, the name of the table of a month's income, costs by category and provider, and balance ({month}: a month such as November 2026)."
+  },
+  "finance.month.line": {
+    "defaultMessage": "項目",
+    "description": "The name of the first column of a month's statement, which holds Income, each category of costs with its providers under it, Total costs and Balance."
+  },
+  "finance.month.costs_total": {
+    "defaultMessage": "費用の合計",
+    "description": "The row of a month's statement that sums its costs, under the categories and providers of the costs."
   },
   "finance.month.rules": {
     "defaultMessage": "この数字の数え方",
@@ -294,10 +302,6 @@
   "finance.month.year": {
     "defaultMessage": "{year}",
     "description": "For assistive technology, the name of the table of a year's months ({year}: a year such as 2026, as the reader's language writes it)."
-  },
-  "finance.month.year_total": {
-    "defaultMessage": "{year}の合計",
-    "description": "The head of the row of a year's total under its months ({year}: a year such as 2026, as the reader's language writes it, 2026年 in Japanese)."
   },
   "finance.month.empty": {
     "defaultMessage": "{month}の記録はありません。",

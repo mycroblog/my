@@ -5,7 +5,8 @@
 // is covered, the currency it counts in where the server publishes its amounts (income in another counts for nothing,
 // and the share is no balance of the month), and, while the month's costs hold an estimate, that it may change: the
 // one place the page says it. The page says more under it: the income and the target where the server publishes the
-// amounts, and that the target is the month's costs where it is. Where the server has a base currency (ADR-0067 §24),
+// amounts, as toward the monthly goal the administrators set where the target is theirs (not the month's costs, which
+// the page's figures show), and that the target is the month's costs where it is. Where the server has a base currency (ADR-0067 §24),
 // which the page's converted totals name, those amounts are in it, the income converted (an estimate, marked ≈, as the
 // target is where it is the month's costs), and a line under them says so and leads to the rates in use.
 
@@ -75,7 +76,7 @@ export function FundingMeterView({
       {shown}
       {meter.income !== undefined && meter.target !== undefined && (
         <Line>
-          {t("finance.meter.amounts", {
+          {t(meter.target_is_costs === true ? "finance.meter.amounts" : "finance.meter.goal", {
             income: estimate(locale, meter.income, incomeMarked),
             target: estimate(locale, meter.target, targetMarked),
           })}

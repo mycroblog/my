@@ -125,6 +125,17 @@ const SHORT_HEADS = {
   4: "grid-cols-[repeat(4,minmax(0,1fr))] @min-[34rem]:grid-cols-[max-content_minmax(0,1fr)_repeat(3,max-content)]",
 } as const satisfies Record<Count, string>;
 
+/**
+ * The tracks of a table whose heads are short at every width (a month's "Nov" under its year's heading): the heads as
+ * wide as the widest, beside the columns on a phone too, so that a row keeps to one line where its figures fit.
+ */
+const INLINE_HEADS = {
+  1: "grid-cols-[max-content_minmax(min-content,1fr)]",
+  2: "grid-cols-[max-content_repeat(2,minmax(min-content,1fr))]",
+  3: "grid-cols-[max-content_repeat(3,minmax(min-content,1fr))]",
+  4: "grid-cols-[max-content_repeat(4,minmax(min-content,1fr))]",
+} as const satisfies Record<Count, string>;
+
 const countOf = (columns: number): Count => Math.min(4, Math.max(1, columns)) as Count;
 
 /**
@@ -137,6 +148,7 @@ function FinanceFrame({
   contained,
   fitted,
   shortHeads,
+  inlineHeads,
   className,
   ...rest
 }: HTMLAttributes<HTMLDivElement> & {
@@ -144,9 +156,10 @@ function FinanceFrame({
   contained: boolean;
   fitted: boolean;
   shortHeads: boolean;
+  inlineHeads: boolean;
   className: string;
 }) {
-  const tracks = (fitted ? FITTED : shortHeads ? SHORT_HEADS : TRACKS)[countOf(columns)];
+  const tracks = (inlineHeads ? INLINE_HEADS : fitted ? FITTED : shortHeads ? SHORT_HEADS : TRACKS)[countOf(columns)];
   return (
     <div className="@container">
       <div
@@ -167,6 +180,7 @@ function FinanceLine({
   continued = false,
   total = false,
   opens = false,
+  tight = false,
   className,
   ...rest
 }: HTMLAttributes<HTMLDivElement> & {
@@ -175,12 +189,15 @@ function FinanceLine({
   total?: boolean;
   /** The row is one link, whose press reaches over it (`Box reach`): the anchor of that reach. */
   opens?: boolean;
+  /** The row belongs to the group above it: close under it, as a continued row is. */
+  tight?: boolean;
   className: string;
 }) {
-  const wide = WIDE.line[countOf(use(TableContext).columns.length)];
+  const { columns, inline } = use(TableContext);
+  const wide = inline ? "gap-y-0" : WIDE.line[countOf(columns.length)];
   const shown = head
     ? "pb-screen-air"
-    : continued
+    : continued || tight
       ? `pb-screen-row-block ${wide}`
       : `gap-y-entry-line py-screen-row-block ${wide}`;
   return (
@@ -208,16 +225,22 @@ const PLACE = {
 function FinancePlace({
   at,
   lines = false,
+  indent = false,
   className,
   ...rest
 }: {
   at: keyof typeof PLACE;
   lines?: boolean;
+  /** A head set in by a row's inset, under the group it belongs to (a provider under its category). */
+  indent?: boolean;
   className: string;
 } & HTMLAttributes<HTMLElement>) {
-  const wide = at === "head" || at === "corner" ? WIDE.head[countOf(use(TableContext).columns.length)] : "";
+  const { columns, inline } = use(TableContext);
+  const heads = at === "head" || at === "corner";
+  const wide = heads ? (inline ? "min-w-0" : WIDE.head[countOf(columns.length)]) : "";
+  const inset = indent ? "ps-screen-row-inline" : "";
   const shared = lines ? "row-span-3 grid grid-rows-subgrid items-start gap-y-hair" : "";
-  return <div {...rest} className={`${className} ${PLACE[at]} ${wide} ${shared}`} />;
+  return <div {...rest} className={`${className} ${PLACE[at]} ${wide} ${shared} ${inset}`} />;
 }
 
 /**
@@ -266,6 +289,8 @@ const table = tv({
       "has-[[data-row-link][data-pressed]]:bg-surface-pressed",
     ],
     rowLink: ["text-text underline decoration-1 underline-offset-[0.15em] outline-hidden", wordPress],
+    // A row that heads a group of rows and sums them (a category over its providers): strong, with no rule.
+    group: "font-strong",
     // The row of what the screen shows (the month open above the list): on the raised surface, its head strong.
     current: "rounded-control bg-surface-raised [&_[role=rowheader]]:font-strong",
     // The row that sums the others: strong, under a rule as long as its words, which stand where the rows' do
@@ -283,10 +308,13 @@ const TableContext = createContext<{
   readonly columns: readonly FinanceColumn[];
   readonly estimated: string;
   readonly converted: FinanceConverted | undefined;
+  /** The heads stand beside the columns at every width (`inlineHeads`). */
+  readonly inline: boolean;
 }>({
   columns: [],
   estimated: "",
   converted: undefined,
+  inline: false,
 });
 
 /** The words of a table whose cells lead with an amount converted to the base currency. */
@@ -377,6 +405,11 @@ export type FinanceTableProps = {
    * heads as wide as they are, the first column taking the room left.
    */
   shortHeads?: boolean | undefined;
+  /**
+   * Its heads are short at every width (a month's "Nov" under its year's heading): beside the columns on a phone too,
+   * a caption under its head.
+   */
+  inlineHeads?: boolean | undefined;
 };
 
 /**
@@ -395,6 +428,7 @@ export function FinanceTable({
   converted,
   contained = false,
   shortHeads = false,
+  inlineHeads = false,
 }: FinanceTableProps) {
   const s = table();
   const aboutId = useId();
@@ -408,9 +442,10 @@ export function FinanceTable({
         contained={contained}
         fitted={converted !== undefined}
         shortHeads={shortHeads}
+        inlineHeads={inlineHeads}
         className={s.root()}
       >
-        <TableContext value={{ columns, estimated: estimated ?? "", converted }}>
+        <TableContext value={{ columns, estimated: estimated ?? "", converted, inline: inlineHeads }}>
           <FinanceLine role="row" head className={s.line()}>
             <FinancePlace at="corner" role="columnheader" className={s.column()}>
               {head}
@@ -476,8 +511,12 @@ export type FinanceRowProps = {
   href?: string | undefined;
   /** The row is of what the screen shows (the month open above): marked, and no link. */
   current?: boolean | undefined;
-  /** The row sums the rows above it, among others (a year's months in a ledger): strong, under a rule. */
+  /** The row sums the rows above it, among others (a side's costs in a statement): strong, under a rule. */
   sums?: boolean | undefined;
+  /** The row heads the rows under it and sums them (a category over its providers): strong, with no rule. */
+  group?: boolean | undefined;
+  /** The row belongs to the group above it (a provider under its category): its head set in. */
+  nested?: boolean | undefined;
 };
 
 /**
@@ -564,8 +603,10 @@ export function FinanceRow({
   href,
   current = false,
   sums = false,
+  group = false,
+  nested = false,
 }: FinanceRowProps) {
-  const { columns, converted } = use(TableContext);
+  const { columns, converted, inline } = use(TableContext);
   const s = table();
   const fitted = converted !== undefined;
   const total = use(TotalContext) || sums;
@@ -580,9 +621,15 @@ export function FinanceRow({
   );
   const held = (
     <>
-      <FinancePlace at="head" role="rowheader" className={s.head()}>
+      <FinancePlace at="head" role="rowheader" indent={nested} className={s.head()}>
         {continued ? (
           <Spoken>{head}</Spoken>
+        ) : inline ? (
+          // A short head over its line, so that the head's column stays as narrow as its words.
+          <Stack as={<span ref={itemRef} />} gap="hair">
+            {named}
+            {caption !== undefined && <span className={s.caption()}>{caption}</span>}
+          </Stack>
         ) : (
           // Its line on the head's own line where it fits, never beside a figure of the row's next currency.
           <Row as={<span ref={itemRef} />} wrap align="baseline" gapX="entry-caption">
@@ -617,11 +664,14 @@ export function FinanceRow({
       })}
     </>
   );
-  const look = total ? s.total() : `${s.line()} ${current ? s.current() : href === undefined ? "" : s.opens()}`;
+  const look = total
+    ? s.total()
+    : `${s.line()} ${group ? s.group() : ""} ${current ? s.current() : href === undefined ? "" : s.opens()}`;
   return (
     <FinanceLine
       role="row"
       continued={continued}
+      tight={nested}
       total={total}
       opens={href !== undefined && !current && !total}
       className={look}
@@ -629,89 +679,5 @@ export function FinanceRow({
     >
       {held}
     </FinanceLine>
-  );
-}
-
-/**
- * The figures of a summary, which know their own width: as many columns alike as fit, each at least a sum's width;
- * a list, its own resets.
- */
-function SummaryGrid({ className, ...rest }: HTMLAttributes<HTMLUListElement> & { className: string }) {
-  return (
-    <ul
-      {...rest}
-      className={`${className} m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-entry-line p-0`}
-    />
-  );
-}
-
-const summary = tv({
-  slots: {
-    // As many figures to a line as fit, each at least a sum's width.
-    list: "",
-    label: "text-caption text-muted-text [word-break:auto-phrase]",
-    // The figure: a step up from the text, so that the period's answers read before its tables; from its start.
-    figure: "text-title font-strong",
-    caption: "text-caption text-muted-text [word-break:auto-phrase]",
-  },
-});
-
-/** A figure of a period's summary: what it is (Costs), its cell of figures as a table's, a line under it. */
-export type FinanceSummaryItem = {
-  label: string;
-  cell: FinanceFigures;
-  caption?: string | undefined;
-};
-
-/**
- * The figures that answer a period at a glance (its costs, its income, its balance), named `label`: each its name
- * over its amount, a step larger than the text, and, where the amounts are converted, the amounts it converted under
- * it; the lines under them say once what ≈ and the estimate's glyph mean, as a table's do.
- */
-export function FinanceSummary({
-  label,
-  items,
-  estimated,
-  converted,
-}: {
-  label: string;
-  items: readonly FinanceSummaryItem[];
-  estimated?: string | undefined;
-  converted?: FinanceConverted | undefined;
-}) {
-  const s = summary();
-  const t = table();
-  return (
-    <Stack gap="entry-line">
-      <TableContext value={{ columns: [], estimated: estimated ?? "", converted }}>
-        <SummaryGrid aria-label={label} className={s.list()}>
-          {items.map((item) => (
-            <Stack as="li" key={item.label} gap="hair">
-              <span className={s.label()}>{item.label}</span>
-              <span className={s.figure()}>
-                <CellFigures cell={item.cell} fitted={false} start />
-              </span>
-              {item.caption !== undefined && <span className={s.caption()}>{item.caption}</span>}
-            </Stack>
-          ))}
-        </SummaryGrid>
-      </TableContext>
-      {(estimated !== undefined || converted !== undefined) && (
-        <Stack gap="hair">
-          {converted !== undefined && (
-            <p className={t.note()}>
-              <AboutMark />
-              {converted.note}
-            </p>
-          )}
-          {estimated !== undefined && (
-            <Row align="center" gap="hair" className={t.note()} aria-hidden="true">
-              <EstimateMark />
-              <span>{estimated}</span>
-            </Row>
-          )}
-        </Stack>
-      )}
-    </Stack>
   );
 }
