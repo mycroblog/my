@@ -4,20 +4,23 @@
 # Reads the Prometheus, Tempo, Loki and Grafana of a host that runs my, over SSH, and never changes anything there.
 # The services listen on the host's loopback; each query runs curl on the host and the answer is summarized here.
 #
-#   obs.sh check                                    which of the four answer
-#   obs.sh targets                                  scrape targets: job, instance, health
-#   obs.sh names [REGEX]                            metric names, filtered by REGEX
-#   obs.sh prom  'PROMQL'                           instant query, sorted by value
-#   obs.sh range 'PROMQL' [--since 24h] [--step 5m] min, mean, max (and when), last of each series
-#   obs.sh alerts                                   the alerts firing now
-#   obs.sh trace-tags                               the span and resource attributes Tempo knows
-#   obs.sh traces 'TRACEQL' [--since 6h] [--limit 20]
-#   obs.sh trace TRACE_ID                           its spans, longest first
-#   obs.sh loki-labels [LABEL]                      Loki's labels, or the values of LABEL
-#   obs.sh logs 'LOGQL' [--since 6h] [--limit 200]
-#   obs.sh datasources                              names, types and URLs of Grafana's provisioned data sources
+#   obs.sh check                            which of the four answer
+#   obs.sh targets                          scrape targets: job, instance, health
+#   obs.sh names [REGEX]                    metric names, filtered by REGEX
+#   obs.sh prom 'PROMQL'                    instant query at the window's end, sorted by value
+#   obs.sh range 'PROMQL' [--step 5m]       per series: min, mean, max and when, last, and when it was above 0
+#   obs.sh alerts                           the alerts firing now
+#   obs.sh trace-tags                       the span and resource attributes Tempo knows
+#   obs.sh traces 'TRACEQL' [--limit 20]    the first matches Tempo finds (not the slowest), longest first
+#   obs.sh trace TRACE_ID                   its spans, longest first, and the names repeated in it
+#   obs.sh loki-labels [LABEL]              Loki's labels, or the values of LABEL
+#   obs.sh logs 'LOGQL' [--limit 200]       the lines, newest first
+#   obs.sh log-counts 'LOGQL' [--by L,...]  the number of lines in the window, by labels (extracted ones too)
+#   obs.sh datasources                      names, types and URLs of Grafana's provisioned data sources
 #
-# --raw before the command prints the answer's JSON instead of the summary.
+# The window is --since (default 24h) before --end (default now). --end takes a duration ago (16h) or what
+# `date -d` reads ("2026-12-08 18:20"). --raw before the command prints the answer's JSON instead of the summary.
+# Host names in a trace's attributes become remote-1, remote-2, ...: the same name gets the same number in one trace.
 #
 # The host comes from the environment, never from a file of the repository:
 #   MY_METRICS_HOST        the host (required)
@@ -34,7 +37,7 @@ die() {
   exit 2
 }
 usage() {
-  sed -n '4,19p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '4,25p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -65,9 +68,15 @@ remote() {
 # get URL [NAME=VALUE]...: a GET with the pairs URL-encoded in the query string.
 get() {
   local url="$1" && shift
-  local args=(curl -fsS --max-time 60 -G "$url") p
+  local args=(curl -sS --fail-with-body --max-time 60 -G "$url") p
   for p in "$@"; do args+=(--data-urlencode "$p"); done
-  remote "${args[@]}"
+  # The body of a refusal says why (a query that does not parse, a range too wide): print it, not a jq error.
+  local out
+  if ! out="$(remote "${args[@]}")"; then
+    printf '%s\n' "$out" >&2
+    exit 1
+  fi
+  printf '%s\n' "$out"
 }
 
 # seconds 6h|90m|2d|3600 -> seconds
@@ -85,21 +94,26 @@ seconds() {
 # show JQ: the summary, or the JSON with --raw.
 show() { if [ "$raw" = 1 ]; then jq .; else jq -r "$1"; fi; }
 
-since="" step="" limit=""
+since=24h until="" step="" limit="" by=""
 query="${1:-}"
 [ "$#" -gt 0 ] && shift
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --since) since="${2:?}" && shift ;;
+    --end) until="${2:?}" && shift ;;
     --step) step="${2:?}" && shift ;;
+    --by) by="${2:?}" && shift ;;
     --limit) limit="${2:?}" && shift ;;
     *) usage ;;
   esac
   shift
 done
-# A range reads the day by default, a search of traces or logs the last 6 hours.
-[ -n "$since" ] || if [ "$cmd" = range ]; then since=24h; else since=6h; fi
 end="$(date +%s)"
+case "$until" in
+  "") ;;
+  [0-9]*[smhd]) end=$((end - $(seconds "$until"))) ;;
+  *) end="$(date -d "$until" +%s)" || die "not a time: $until" ;;
+esac
 start=$((end - $(seconds "$since")))
 
 labels='(.metric // .stream // {} | to_entries | map("\(.key)=\(.value)") | join(","))'
@@ -119,16 +133,20 @@ case "$cmd" in
     ;;
   prom)
     [ -n "$query" ] || usage
-    get "$prom/api/v1/query" "query=$query" |
+    get "$prom/api/v1/query" "query=$query" "time=$end" |
       show ".data.result | sort_by(-(.value[1] | tonumber? // 0))[] | \"\(.value[1])\t\($labels)\""
     ;;
   range)
     [ -n "$query" ] || usage
-    step="${step:-$(($(seconds "$since") / 288))}"
+    step="$(seconds "${step:-$(($(seconds "$since") / 288))}")"
     get "$prom/api/v1/query_range" "query=$query" "start=$start" "end=$end" "step=$step" |
       show ".data.result[] | [.values[] | select(.[1] | test(\"^[-+0-9.e]+$\")) | [.[0], (.[1] | tonumber)]] as \$v
-        | select(\$v | length > 0) | (\$v | max_by(.[1])) as \$peak
-        | \"min \(\$v | map(.[1]) | min)\tmean \(\$v | map(.[1]) | add / length)\tmax \(\$peak[1]) at \(\$peak[0] | strflocaltime(\"%m-%d %H:%M\"))\tlast \(\$v[-1][1])\t\($labels)\""
+        | select(\$v | length > 0) | (\$v | max_by(.[1])) as \$peak | [\$v[] | select(.[1] > 0) | .[0]] as \$up
+        | def t: strflocaltime(\"%m-%d %H:%M\");
+          \"min \(\$v | map(.[1]) | min)\tmean \(\$v | map(.[1]) | add / length)\tmax \(\$peak[1]) at \(\$peak[0] | t)\tlast \(\$v[-1][1])\"
+          + (if (\$up | length) == 0 then \"\" else
+              \"\tabove 0: \(\$up | length * $step / 60 | floor)m between \(\$up[0] | t) and \(\$up[-1] | t)\" end)
+          + \"\t\($labels)\""
     ;;
   alerts)
     get "$prom/api/v1/alerts" |
@@ -142,16 +160,21 @@ case "$cmd" in
     [ -n "$query" ] || usage
     get "$tempo/api/search" "q=$query" "start=$start" "end=$end" "limit=${limit:-20}" |
       show '.traces // [] | sort_by(-(.durationMs // 0))[]
-        | [.traceID, "\(.durationMs // 0)ms", (.startTimeUnixNano | tonumber / 1e9 | floor | strflocaltime("%m-%d %H:%M:%S")),
+        | [(.traceID | ("0" * (32 - length)) + .), "\(.durationMs // 0)ms", (.startTimeUnixNano | tonumber / 1e9 | floor | strflocaltime("%m-%d %H:%M:%S")),
            .rootServiceName, .rootTraceName] | @tsv'
     ;;
   trace)
     [ -n "$query" ] || usage
+    # shellcheck disable=SC2016 # jq's variables
     get "$tempo/api/traces/$query" |
       show '[(.batches // .resourceSpans)[] | (.scopeSpans // .instrumentationLibrarySpans)[] | .spans[]
         | {name, ms: (((.endTimeUnixNano | tonumber) - (.startTimeUnixNano | tonumber)) / 1e6),
-           attrs: [.attributes[]? | select(.key | test("^(db|http|url|server|messaging|my)\\."))
-             | "\(.key)=\(.value | to_entries[0].value | tostring | .[0:160])"] | join(" ")}]
+           attrs: [.attributes[]? | select(.key | test("^(db|http|url|server|client|net|network|peer|messaging|my)\\."))
+             | {key, value: (.value | to_entries[0].value | tostring)}]}]
+        | ([.[].attrs[] | if (.key | test("address|host|peer\\.name")) then .value
+             elif (.key | test("url")) then (.value | capture("//(?<h>[^/:?]+)").h // empty) else empty end]
+           | unique | sort_by(-length)) as $hosts
+        | map(.attrs |= (map("\(.key)=\(.value | reduce range($hosts | length) as $i (.; split($hosts[$i]) | join("remote-\($i + 1)")) | .[0:160])") | join(" ")))
         | "\(length) spans", (sort_by(-.ms)[0:40][] | "\(.ms | floor)ms\t\(.name)\t\(.attrs)"),
           "repeated names:", (group_by(.name) | map(select(length > 2) | "\(length)x\t\(.[0].name)\t\(map(.ms) | add | floor)ms in all")[])'
     ;;
@@ -167,6 +190,11 @@ case "$cmd" in
     get "$loki/loki/api/v1/query_range" "query=$query" "start=${start}000000000" "end=${end}000000000" \
       "limit=${limit:-200}" direction=backward |
       show ".data.result[].values[] | \"\(.[0] | tonumber / 1e9 | floor | strflocaltime(\"%m-%d %H:%M:%S\"))\t\(.[1] | .[0:400])\""
+    ;;
+  log-counts)
+    [ -n "$query" ] || usage
+    get "$loki/loki/api/v1/query" "query=sum by (${by}) (count_over_time(${query} [$(seconds "$since")s]))" "time=$end" |
+      show ".data.result | sort_by(-(.value[1] | tonumber))[] | \"\(.value[1])\t\($labels)\""
     ;;
   datasources)
     # Only names, types and URLs: the files may hold passwords.

@@ -16,49 +16,71 @@ ends at a report; issues and changes come after the decider picks.
   host".
 - **Read only.** Only `obs.sh`'s GETs. No restart, no change of configuration, no write to the host's files or
   databases, no query wider than the window that was asked for (7 days at most).
-- **Logs and traces hold personal data** (accounts, addresses, remote servers). Quote counts and shapes, not lines,
-  outside this session.
+- **Logs and traces hold personal data** (accounts, addresses, remote servers). Outside this session quote counts
+  (`log-counts`) and shapes, not lines; `trace` already writes remote hosts as `remote-N`.
 
 ## Steps
 
-`O=.claude/skills/investigate-performance/obs.sh`. Every command prints a summary; `$O --raw <command>` prints the
-JSON for jq.
+`O=.claude/skills/investigate-performance/obs.sh`. Every command reads the 24 hours before now; `--since` and `--end`
+move the window (`--end 16h --since 1h` is the hour that ended 16 hours ago), so a peak found by `range` can be read
+again by every other command. `$O --raw <command>` prints the JSON for jq.
 
 1. **Connect.** `$O check`, then `$O targets` for the job names (`my`, and an exporter per job: postgres, valkey,
    node, ...) and `$O datasources` when Loki or Tempo is not at its default URL. `$O prom 'target_info'` gives the
-   running `service_version`: read the code at that tag, not at `main`.
-2. **The window.** 24 hours by default (`range`), 6 hours for traces and logs. Note the peaks' times; compare the
-   busiest hour with the quietest before calling something slow.
-3. **Survey**, each with `range` for the shape and `prom` for the ranking now. The queries of the dashboards in
+   running `service_version`: read the code at that tag (below), not at `main`.
+2. **Find the peaks.** `range` on the request rate, the latency and the CPU; note the peaks' times. Compare the busiest
+   hour with a quiet one before calling something slow. `range` on a series that is 0 or 1 (an alert, `up`) says when
+   it was above 0.
+3. **Survey every area below**, `range` for the shape and `prom` for the ranking. Rank by **total time**
+   (`increase(<histogram>_sum[24h])` by the label), not by mean latency. The queries of the dashboards in
    [deploy/monitoring/grafana/](../../../deploy/monitoring/grafana) are the starting set (`jq -r '.. | .expr? //
-   empty'` on a file; replace `$__rate_interval` with `5m` and drop `{job=~"$job"}`). In this order:
+   empty'` on a file; replace `$__rate_interval` with `5m` and drop `{job=~"$job"}`).
    - Alerts: `$O alerts`, and `$O range 'ALERTS{alertstate="firing"}'` for those that fired in the window.
-   - HTTP: requests per second and the 5xx ratio, then p95 and p99 by `http_route` with `my_surface!="streaming"`.
-     Rank routes by **total time**, `sum by (http_route) (rate(http_server_request_duration_seconds_sum[5m]))`, not
-     by latency alone.
-   - The worker: `my_job_duration_seconds_sum` by `my_job_type`, `my_queue_ready`, `my_queue_oldest_ready_age_seconds`.
-   - Federation: `my_delivery_duration_seconds` by `my_outcome`, `my_inbox_activities_total`.
-   - The database: the pool (`db_client_connection_count` used against `db_client_connection_max`,
-     `db_client_connection_wait_time_seconds_total`), then `pg_stat_statements` by total time and by mean time, cache
+   - HTTP in: `http_server_request_duration_seconds` by `http_route`, with `my_surface!="streaming"`; the 5xx ratio.
+   - HTTP out: `http_client_request_duration_seconds` by `my_http_purpose` and `error_type`. Federation's fetches
+     run here, sometimes inside an incoming request.
+   - Adapters: `my_adapter_operation_duration_seconds` and `my_adapter_operation_size_bytes` by `my_adapter` and
+     `my_operation` (blob storage, kv, search, mail, ...).
+   - The worker: `my_job_duration_seconds` by `my_job_type` and `my_outcome`, `my_queue_ready`,
+     `my_queue_oldest_ready_age_seconds`, `my_queue_dead`.
+   - Federation: `my_delivery_duration_seconds` and `my_delivery_attempts_total` by `my_outcome`,
+     `my_inbox_activities_total`, `my_federation_instances`.
+   - The database pool: `db_client_connection_count` used against `db_client_connection_max`, and
+     `db_client_connection_wait_time_seconds_total` / `db_client_connection_timeouts_total`. The wait counts every
+     acquisition that found no idle connection (pgx's EmptyAcquire), opening a new one included: a burst of it with the
+     pool mostly empty is connections being opened, not queueing.
+   - PostgreSQL: `pg_stat_statements_seconds_total` by `queryid` (total and per call) without the exporter's own
+     queries (`$O prom 'count by (user) (pg_stat_statements_calls_total)'` names its user; add `user!="<it>"`), cache
      hit ratio, dead rows.
-   - Valkey: command duration by `cmd`. The process and the host: CPU, `go_memory_used_bytes`, disk and network.
-   - `$O names REGEX` finds a metric the dashboards do not use.
-4. **Drill down** on the two or three biggest costs. `$O trace-tags` lists the attributes, then
-   `$O traces '{ resource.service.name = "my" && span.http.route = "<route>" && duration > 500ms }' --since 6h` around
-   a peak, and `$O trace <id>`: what dominates (the database, an outbound request, a lock wait), and a name repeated
-   many times in one trace (an N+1). `$O loki-labels` and `$O logs '{<label>="<value>"} |= "<word>"'` for errors and
-   timeouts at the same times.
-5. **Tie each lead to code** with `scripts/agentkit.sh grep` (a route, a span name, a job type, a fragment of SQL) and
-   `outline` / `refs`, and to the ADR that owns the area.
+   - Valkey: `redis_commands_duration_seconds_total` by `cmd`, hit ratio, memory, evictions.
+   - The process: `process_cpu_time_seconds_total`, `go_memory_used_bytes`, `go_goroutine_count`,
+     `go_memory_gc_pause_duration_seconds`. The host: CPU by mode, memory, swap, disk and network (node).
+   - `$O names REGEX` finds a metric this list misses. A gauge that is 0 where the other metrics show traffic is a
+     lead of its own (a metric that is not filled), not a quiet system.
+4. **Drill down** on the two or three biggest costs, at their peak's window. `$O trace-tags` lists the attributes.
+   `traces` returns the first matches Tempo finds, not the slowest: put the threshold in the query, as in
+   `$O traces '{ span.http.route = "<route>" && duration > 1s }' --end <peak> --since 30m`. `$O trace <id>` shows what
+   dominates (the database, an outbound request, a timeout) and the names repeated in one trace (an N+1). For the logs,
+   `$O loki-labels` (the server's lines are a systemd unit's, such as `{unit="my.service"}`), then
+   `$O log-counts '{unit="my.service"} | json | __error__=""' --by level,msg` for how many of what, and `$O logs` to
+   read a few.
+5. **Tie each lead to code at the running tag**: `git fetch --tags`, `git grep -n '<pattern>' <tag> -- internal`,
+   `git show <tag>:<path>`; `scripts/agentkit.sh grep` and `outline` read the working tree, which is right when `main`
+   has not changed that code since (`git diff <tag> main -- <path>`). Search for a route, a span name, a job type, a
+   `db.operation.name`, a fragment of SQL, and find the ADR that owns the area.
 
 ## Report
 
-In the user's language, ranked by the time or resources it would save:
+In the user's language:
 
-- **The symptom**: the number, the window, the peak's time, and the query that gives it.
-- **The cause**: measured (a trace shows it) or a hypothesis (say what would confirm it).
-- **Where**: `file:line` and the ADR.
-- **The gain and the risk**: rough size of the win, and what the change could break.
+1. **The window and the load**: the time range read, the running version, the peaks.
+2. **Leads**, ranked by the time or resources they would save, each with
+   - **the symptom**: the number, the window, the peak's time, and the query that gives it;
+   - **the cause**: measured (a trace shows it) or a hypothesis (say what would confirm it);
+   - **where**: `file:line` at the tag, and the ADR;
+   - **the gain and the risk**: rough size of the win, and what the change could break.
+3. **Every area of step 3**, one line each: the numbers read and the verdict (no problem, a lead above, or not
+   measured and why). An area left out reads as one not looked at.
+4. **What was not measured** (a missing metric, a gap in the window, data not read for privacy).
 
-End with what was not measured (a missing metric, a gap in the window) and offer `/new-issue` for the leads the
-decider picks. File nothing unasked.
+Offer `/new-issue` for the leads the decider picks. File nothing unasked.
