@@ -323,6 +323,10 @@
     "defaultMessage": "{value, select, private {不公开} totals {合计} breakdown {合计和明细} other {}}",
     "description": "An option of what the server publishes of its costs, and the fact of what it publishes now."
   },
+  "staff_finance.publication.costs.about": {
+    "defaultMessage": "{value, select, private {除管理员外，没有人能看到成本。} totals {所有人都能在“成本和收入”页面看到每个周期按每种货币计算的合计。} breakdown {所有人还能在那里看到按服务商和类别划分的成本，从中可以得知服务器运行在哪家云上。} other {}}",
+    "description": "Under an option of what the server publishes of its costs: what it publishes. Item names, memos and payments are never published."
+  },
   "staff_finance.publication.income": {
     "defaultMessage": "收入",
     "description": "Heading and name of the choice of what the server publishes of its income."
@@ -330,6 +334,10 @@
   "staff_finance.publication.income.option": {
     "defaultMessage": "{value, select, private {不公开} totals {合计} plans {合计和各方案的成员数} other {}}",
     "description": "An option of what the server publishes of its income, and the fact of what it publishes now."
+  },
+  "staff_finance.publication.income.about": {
+    "defaultMessage": "{value, select, private {除管理员外，没有人能看到收入。} totals {所有人都能在“成本和收入”页面看到每个周期的净收入。如果也公开了成本，还会显示结余。} plans {所有人还能在那里看到每个计划有多少成员。成员很少时，别人可能猜出他们是谁。} other {}}",
+    "description": "Under an option of what the server publishes of its income: what it publishes. Payments and who paid are never published."
   },
   "staff_finance.publication.meter": {
     "defaultMessage": "筹款进度条",
@@ -375,6 +383,10 @@
     "defaultMessage": "同时在宽屏的侧栏中显示进度条",
     "description": "Checkbox of the funding meter: whether the wide layout's side column shows it too."
   },
+  "staff_finance.publication.viewer": {
+    "defaultMessage": "“服务器财务”页面",
+    "description": "Heading of the settings of the Server finances page (/finance, the menu's Server finances), which only people allowed to read the server's finances see, whatever is published."
+  },
   "staff_finance.publication.viewer.names": {
     "defaultMessage": "显示成本项目的名称",
     "description": "Checkbox: whether people who read the finance see the cost items' names."
@@ -382,6 +394,10 @@
   "staff_finance.publication.viewer.memos": {
     "defaultMessage": "显示成本项目的备注",
     "description": "Checkbox: whether people who read the finance see the cost items' memos."
+  },
+  "staff_finance.publication.viewer.income": {
+    "defaultMessage": "“服务器财务”中的收入",
+    "description": "Name of the choice of what the Server finances page shows of the income: the totals, or also the members of each plan."
   },
   "staff_finance.publication.viewer_income.option": {
     "defaultMessage": "{value, select, totals {合计} plans {合计和各方案的成员数} other {}}",

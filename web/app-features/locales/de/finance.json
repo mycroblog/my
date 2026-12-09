@@ -199,6 +199,14 @@
     "defaultMessage": "Nur Personen, die die Finanzen dieses Servers lesen dürfen, sehen diese Seite. Um sie zu lesen, frage die Administratoren des Servers.",
     "description": "On the finance page for a signed-in reader who may not read the server's finances."
   },
+  "finance.viewer.about": {
+    "defaultMessage": "Nur Personen, die die Finanzen des Servers lesen dürfen, sehen diese Seite, mit mehr, als veröffentlicht ist.",
+    "description": "Caption under the title of the Server finances page (/finance): who sees it and that it shows more than the public Costs and income page (item names, income even when not published)."
+  },
+  "finance.viewer.manage": {
+    "defaultMessage": "Kosten und Einnahmen verwalten",
+    "description": "Link after the Server finances page's caption, for an administrator who may manage the finances: opens Admin > Costs and income, where costs and income are recorded."
+  },
   "finance.plans": {
     "defaultMessage": "Mitglieder nach Plan",
     "description": "The heading and the table name of how many members each supporter plan has now."

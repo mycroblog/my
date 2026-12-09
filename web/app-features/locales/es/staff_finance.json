@@ -323,6 +323,10 @@
     "defaultMessage": "{value, select, private {No publicados} totals {Totales} breakdown {Totales y desglose} other {}}",
     "description": "An option of what the server publishes of its costs, and the fact of what it publishes now."
   },
+  "staff_finance.publication.costs.about": {
+    "defaultMessage": "{value, select, private {Nadie fuera de los administradores ve los costos.} totals {Todos ven el total de cada periodo, en cada moneda, en la página Costos e ingresos.} breakdown {Todos ven también allí los costos por proveedor y categoría, lo que revela en qué nube funciona el servidor.} other {}}",
+    "description": "Under an option of what the server publishes of its costs: what it publishes. Item names, memos and payments are never published."
+  },
   "staff_finance.publication.income": {
     "defaultMessage": "Ingresos",
     "description": "Heading and name of the choice of what the server publishes of its income."
@@ -330,6 +334,10 @@
   "staff_finance.publication.income.option": {
     "defaultMessage": "{value, select, private {No publicados} totals {Totales} plans {Totales y miembros de cada plan} other {}}",
     "description": "An option of what the server publishes of its income, and the fact of what it publishes now."
+  },
+  "staff_finance.publication.income.about": {
+    "defaultMessage": "{value, select, private {Nadie fuera de los administradores ve los ingresos.} totals {Todos ven los ingresos netos de cada periodo en la página Costos e ingresos. Si los costos también se publican, se muestra el saldo.} plans {Todos ven también allí cuántos miembros tiene cada plan. Con pocos miembros, la gente podría adivinar quiénes son.} other {}}",
+    "description": "Under an option of what the server publishes of its income: what it publishes. Payments and who paid are never published."
   },
   "staff_finance.publication.meter": {
     "defaultMessage": "Medidor de financiación",
@@ -375,6 +383,10 @@
     "defaultMessage": "Mostrar también el medidor en la columna lateral de las pantallas anchas",
     "description": "Checkbox of the funding meter: whether the wide layout's side column shows it too."
   },
+  "staff_finance.publication.viewer": {
+    "defaultMessage": "Página Finanzas del servidor",
+    "description": "Heading of the settings of the Server finances page (/finance, the menu's Server finances), which only people allowed to read the server's finances see, whatever is published."
+  },
   "staff_finance.publication.viewer.names": {
     "defaultMessage": "Mostrar los nombres de los conceptos de costo",
     "description": "Checkbox: whether people who read the finance see the cost items' names."
@@ -382,6 +394,10 @@
   "staff_finance.publication.viewer.memos": {
     "defaultMessage": "Mostrar las notas de los conceptos de costo",
     "description": "Checkbox: whether people who read the finance see the cost items' memos."
+  },
+  "staff_finance.publication.viewer.income": {
+    "defaultMessage": "Ingresos en Finanzas del servidor",
+    "description": "Name of the choice of what the Server finances page shows of the income: the totals, or also the members of each plan."
   },
   "staff_finance.publication.viewer_income.option": {
     "defaultMessage": "{value, select, totals {Totales} plans {Totales y miembros de cada plan} other {}}",
