@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## キー
 
-<!-- source: settings-one-key-one-value b0b59e499633 -->
+<!-- source: settings-one-key-one-value 1504a68e7e7d -->
 ### 設定（1 つのキーに 1 つの値）
 
 | キー | 型 | 既定値 | 説明 |
@@ -91,9 +91,10 @@
 | `finance_viewer_income` | `totals` / `plans` | `totals` | `view_finance` を持つ利用者が、収入の合計だけ（`totals`）を見るか、プランごとの加入者数も（`plans`）見るか。プランごとの金額と、誰が支払ったかは表示されません。`income_visibility` が `plans` なら、公開している数はこの値にかかわらず表示されます。収入は Web クライアントの会計の画面（`/finance`）と `GET /api/v1/finance/income_totals` で見られます |
 | `income_visibility` | `private` / `totals` / `plans` | `private` | サポーターからの収入（決済プロバイダーの手数料を引いたあとの金額）をどこまで公開するか。`finance_visibility` とは別に選びます。`private`: 何も公開しません（`GET /api/v1/instance/income_totals` は 404 です）。`totals`: 期間と通貨ごとの収入の合計だけ。`plans`: プランごとの現在の加入者数も、誰にでも表示します。加入者の少ないプランでは、その数から誰が加入しているかを推測されることがあります。収支（収入から費用を引いたもの）は、この値も `finance_visibility` も `private` でないときにだけ表示されます。そうでなければ、収支から隠した側がわかってしまうためです。どの段階でも、個々の支払い、加入者、プランごとの金額、手数料を引く前の金額と手数料は公開されません。今日（UTC）を含む期間までが公開されます |
 | `funding_meter_visibility` | `off` / `percent` / `amounts` | `off` | 活動資金メーターが公開する内容。今月の収入（決済プロバイダーの手数料を引いたあと）が月の目標にどこまで届いているかを、概要のページ、サポーターの一覧（`/about/supporters`）、`GET /api/v1/instance`（`funding_meter`）に表示します。目標とともに `/admin/finance/publication` で設定し、そこでは現在の公開設定では選べない選択肢が無効になり、その理由が表示されます。`off`: 何も公開しません。`percent`: 1% 単位に切り捨てた達成率、その月がまかなえているか、見込みの費用が目標に含まれているかだけを公開します。`finance_visibility` と `income_visibility` がどちらも `private` の間だけ選べます。`amounts`: 収入と目標の額も公開します。どちらも `private` でない間だけ選べます。片方だけを公開している間は、公開した額と達成率から隠している側が分かってしまうため、メーターは表示できません。どちらかの公開設定を変えて、選んでいる値が許されなくなると、メーターは `off` になり、その変更はほかの変更と同じように記録され、監査されます。月は今日（UTC）を含む暦の月で、目標の通貨での収入だけを数えます |
-| `funding_meter_target_amount` | 0 より大きい小数、または空 | 空 | 活動資金メーターの月の目標。`funding_meter_target_currency` の主単位で指定します（`1650` 円、`12.50` ドル）。小数点以下の桁数は通貨が持つ桁数までです。空: 目標は今月の費用になり、費用が 1 つの通貨にそろっている必要があります。費用が複数の通貨にわたる月や、費用が 0 の月は、メーターは表示されません |
-| `funding_meter_target_currency` | ISO 4217 コード、または空 | 空 | `funding_meter_target_amount` の通貨（`JPY` など）。空: 今月の費用の通貨 |
+| `funding_meter_target_amount` | 0 より大きい小数、または空 | 空 | 活動資金メーターの月の目標。`funding_meter_target_currency` の主単位で指定します（`1650` 円、`12.50` ドル）。小数点以下の桁数は通貨が持つ桁数までです。空: 目標は今月の費用になり、費用が 1 つの通貨にそろっている必要があります。費用が複数の通貨にわたる月や、費用が 0 の月は、メーターは表示されません。`finance_base_currency` を設定している間は、金額は基準通貨で指定し、空にすると換算した今月の費用と比べます |
+| `funding_meter_target_currency` | ISO 4217 コード、または空 | 空 | `funding_meter_target_amount` の通貨（`JPY` など）。空: 今月の費用の通貨。`finance_base_currency` を設定している間は読まれません |
 | `funding_meter_rail` | `true` / `false` | `false` | `funding_meter_visibility` が `off` でない間、Web クライアントが、概要のページに加えて、広いレイアウトの右の列にも活動資金メーターを表示するかどうか |
+| `finance_base_currency` | ISO 4217 コード、または空 | 空 | 費用と収入の合計を、あわせて換算する通貨。換算には、管理画面に保存した為替レート（または、設定で `exchange_rates = plugin` としたときはプラグインが与えるレート）を使います。空: 何も換算しません |
 | `supporter_list_visibility` | `off` / `signed_in` / `everyone` | `off` | サポーターの一覧（`GET /api/v1/instance/supporters` と `/about/supporters`）を見られる人。`off`: 誰も見られません（API は 404 を返し、`/about` にリンクはありません）。`signed_in`: このサーバーにログインしている人だけ（それ以外には API が 401 を返します）。`everyone`: 誰でも。一覧には、掲載を選んだ有効な加入者のアカウントとプランだけが表示されます。金額、月払いか年払いか、日付、人数は表示されません。一覧のページと API の応答は、`search_indexing` にかかわらず常に `noindex, noarchive` です |
 | `user_app_registration` | `true` / `false` | `true` | ログインしている利用者が、クライアント API（`POST /api/v1/oauth_apps`）で自分の OAuth アプリ（パブリックまたはコンフィデンシャル）を登録できるかどうか。`false` のとき、登録には 403 を返します。登録済みのアプリの一覧、変更、削除、シークレットの再発行、自分へのトークンの発行、ほかの利用者による認可は引き続き使えます |
 | `voice_room_starters` | `everyone` / `permitted` | `permitted` | 構成 `voice` が `off` でないときに、通話のルームを開ける人（[構成](../reference/configuration.md#voice)）。`everyone`: 凍結も制限もされていない、ログインしているローカルの利用者全員。`permitted`: 権限 `start_voice_rooms` を持つ人だけ。この権限は既定では組み込みの `admin` ロールだけが持ち、サポーターのプランのロールに持たせることもできます |

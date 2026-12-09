@@ -1,4 +1,4 @@
-<!-- source: plugins f6f944095e31 -->
+<!-- source: plugins 7f66e51c6c33 -->
 # Plugins
 
 Um plugin é um programa ou serviço separado que você executa e ao qual o servidor entrega uma tarefa específica pela rede.
@@ -7,14 +7,14 @@ ou em outra máquina.
 
 Nada é delegado por padrão. Um servidor sem endereço de plugin não abre nenhuma conexão e não inicia nenhum processo.
 
-![Onde ficam os plugins: o processo my entrega seis portas a um plugin e consulta cinco hooks de decisão, tudo por um único cliente de plugins que se conecta aos plugins que você executa; a parte de baixo do diagrama mostra o que cada um faz quando uma chamada falha. A lista abaixo descreve cada parte.](images/plugins.svg)
+![Onde ficam os plugins: o processo my entrega sete portas a um plugin e consulta cinco hooks de decisão, tudo por um único cliente de plugins que se conecta aos plugins que você executa; a parte de baixo do diagrama mostra o que cada um faz quando uma chamada falha. A lista abaixo descreve cada parte.](images/plugins.svg)
 
 Do topo do diagrama para baixo:
 
 - **O processo my**, com qualquer `role`, faz dois tipos de chamadas a um plugin.
   - **Portas que ele entrega**: um plugin faz uma tarefa no lugar de uma parte embutida, e cada uma só está ativa quando uma configuração indica
     `plugin`: `translator` (a configuração da instância `translation_providers = plugin`), `billing` (`billing_sources` inclui
-    `plugin`), `mailer` (`mail = plugin`), `media_image`, `media_video` e `media_audio` (`media_image = plugin` e assim
+    `plugin`), `exchange_rate` (`exchange_rates = plugin`), `mailer` (`mail = plugin`), `media_image`, `media_video` e `media_audio` (`media_image = plugin` e assim
     por diante), `key_manager` (`key_manager = plugin`) e `search` (`search = plugin`).
   - **[Hooks de decisão](decision-hooks.md)**: um plugin responde se algo deve ser aceito, e é consultado a menos que o
     modo `hook_<hook>_mode` do hook seja `off`: `inbound.status` para publicações de outros servidores, `inbound.follow` para follows de
@@ -27,7 +27,7 @@ Do topo do diagrama para baixo:
 - **Seus plugins** são programas separados que você executa, como sidecar, sob o systemd ou em outra máquina. O servidor apenas
   se conecta a eles.
 - **Quando uma chamada falha ou expira** ([detalhes](#when-a-call-fails)):
-  - `billing`, `mailer` e os tipos de mídia: o job que fez a chamada roda de novo mais tarde.
+  - `billing`, `exchange_rate`, `mailer` e os tipos de mídia: o job que fez a chamada roda de novo mais tarde.
   - `translator`: o servidor consulta o próximo provedor, e quando não resta nenhum o leitor vê que a tradução falhou.
   - `key_manager` falha de forma fechada: tudo o que precisa de uma chave falha, e o servidor não inicia sem o plugin.
   - `search`: o job de uma gravação roda de novo mais tarde, e uma busca falha, de modo que a pessoa vê que a busca está indisponível.
@@ -67,7 +67,7 @@ roda como um usuário próprio e escuta em `unix:///run/<plugin>/plugin.sock`: a
 (`sudo apt install <plugin>=<version>`, listada por `apt list -a <plugin>`). O README de cada plugin em mycroblog/plugin diz
 o que ele faz e como configurá-lo.
 
-<!-- source: kinds 73da92ef7563 -->
+<!-- source: kinds f5b92f51a6cf -->
 ## Tipos
 
 Cada tipo tem seu próprio destino, nas configurações `plugin_<kind>_*`. Um ponto no nome de um tipo vira `_` na
@@ -78,6 +78,7 @@ chave, então `inbound.status` tem `plugin_inbound_status_address`.
 | `translator` | O texto de uma publicação que um leitor pediu para traduzir | **Recusado** | `json` | 10 s |
 | `search` | O texto, o autor, a visibilidade e o idioma das publicações `public` e `local`, e as consultas de pessoas conectadas | **Recusado** | `json` | 10 s |
 | `billing` | Os custos da instância | Permitido | `json` | 2 min |
+| `exchange_rate` | Códigos de moeda e suas taxas, e o nome e a URL do provedor das taxas | Permitido | `json` | 30 s |
 | `mailer` | Endereços e segredos, como links de confirmação | **Recusado** | `json` | 30 s |
 | `media_image` | Imagens enviadas, com seus metadados, que podem conter uma localização | Permitido | `proto` | 4 min |
 | `media_video` | Vídeos enviados, com seus metadados, que podem conter uma localização | Permitido | `proto` | 4 min |
@@ -178,7 +179,7 @@ gRPC). Um plugin pode ignorar esse cabeçalho: o servidor para de esperar de qua
 tipos que uma requisição pode ficar esperando (`key_manager`, `translator`, `search`, `signup.check`, `media.check`, `local.status`, `inbound.actor` e `local.profile`), e
 abaixo de 5 minutos, quanto um job pode durar, para os demais.
 
-<!-- source: test-a-plugin f954dc9b5d3e -->
+<!-- source: test-a-plugin fe44514e4eb9 -->
 ## Testar um plugin
 
 `my plugin test` executa o contrato de um tipo contra um plugin em execução e informa cada caso. Ele não lê nenhuma configuração,
@@ -205,6 +206,11 @@ uma flag o pede. Um tipo cujo contrato a versão ainda não tem informa `reachab
 faz uma busca real do mês atual e do anterior, e verifica a resposta como uma importação o faz; isso pode custar dinheiro nos
 provedores por trás do plugin. [Importar os custos de uso da nuvem](billing-import.md#a-plugin-billing_sources--plugin) tem o
 contrato do tipo.
+
+`--kind exchange_rate` pede as taxas de EUR e JPY para USD e verifica a resposta como a busca do servidor: o
+nome e a URL do provedor, e a moeda, o valor e a data de cada taxa. Ele também pede XTS, o código de moeda reservado
+para testes, que deve ficar sem taxa sem fazer a chamada falhar. Ele não consegue saber se as taxas estão certas, então compare
+algumas com o provedor. [Taxas de câmbio](#exchange-rates) tem o contrato do tipo.
 
 `--kind mailer` não faz nenhuma chamada do RPC a menos que `--mail-to` indique um destinatário. Com ele, o comando envia uma mensagem real a esse destinatário,
 de `--mail-from` (padrão: o mesmo endereço), e verifica que o plugin recusa uma requisição sem destinatário.
@@ -515,6 +521,63 @@ Um `outcome` ausente ou desconhecido e uma chamada que falhou contam como `OUTCO
 orientação EXIF e o blurhash da pequena saída estática, sem criar nenhuma saída. O servidor a chama a partir de um job para
 uma imagem remota que não declara blurhash, e verifica a resposta como verifica o head de `Process`. Um plugin pode deixá-lo
 sem implementação: o servidor então cria o blurhash por conta própria até o próximo `Describe`.
+
+<!-- source: exchange-rates 89e334b9ff75 -->
+## Taxas de câmbio
+
+Um plugin do tipo `exchange_rate` fornece as taxas que convertem os custos e a receita para a configuração da instância
+`finance_base_currency`, para que ninguém precise informá-las manualmente.
+
+```sh
+MY_EXCHANGE_RATES=plugin
+MY_PLUGIN_EXCHANGE_RATE_ADDRESS=unix:///run/my/exchange-rate.sock
+```
+
+Defina `exchange_rates = plugin` e `plugin_exchange_rate_address`, e reinicie. Ninguém mais poderá informar uma taxa na tela de
+administração. Enquanto `finance_base_currency` está definida, o job `finance.fetch_exchange_rates` consulta o plugin ao iniciar e
+a cada mudança da data UTC:
+
+- Ele pede as moedas que os custos e a receita usam, exceto a moeda base, cuja taxa do dia
+  (UTC) ainda não está registrada, e registra cada taxa que o plugin retorna como a taxa daquela data UTC em diante. Uma taxa registrada
+  para um dia nunca é substituída, então um reinício no mesmo dia não altera nada.
+- Quando a chamada falha, ou a resposta não tem um nome de provedor válido, nada é registrado e as taxas registradas antes continuam
+  em uso. A falha é registrada no log, e o job roda de novo após 5 minutos, depois espera o dobro a cada vez, até uma
+  hora, por cerca de 17 horas; o próximo dia UTC pede de novo de qualquer modo.
+- Uma moeda que não recebe taxa é pedida de novo no próximo dia UTC. Uma taxa que não é válida é registrada no log e ignorada.
+
+O tipo aceita `http://`, com um aviso ao iniciar: o plugin recebe códigos de moeda e retorna taxas, e nada das
+publicações nem das pessoas.
+
+<!-- source: the-contract-3 105acc87a9e3 -->
+### O contrato
+
+O RPC é `GetRates` de `my.plugin.exchange_rate.v1.ExchangeRateService`:
+
+```text
+POST /my.plugin.exchange_rate.v1.ExchangeRateService/GetRates
+Content-Type: application/json
+
+{"baseCurrency":"JPY","currencies":["EUR","USD"]}
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"rates":[{"currency":"EUR","rate":"162.37","asOf":"2026-12-08"},{"currency":"USD","rate":"151.2","asOf":"2026-12-08"}],
+ "providerName":"European Central Bank","providerUrl":"https://www.ecb.europa.eu/stats/exchange/eurofxref/"}
+```
+
+- `rate` é quantas unidades da moeda base vale uma unidade da moeda: um decimal maior que zero, com no máximo 12
+  dígitos antes do ponto e 12 depois, e sem sinal, expoente nem separador de milhares. `asOf` é a data da taxa do provedor,
+  `YYYY-MM-DD`, que pode ser um dia útil anterior.
+- `rates` tem no máximo uma taxa por moeda pedida. Uma moeda da qual o provedor não tem taxa fica sem nenhuma; a chamada
+  ainda tem sucesso.
+- `providerName` é obrigatório, com no máximo 100 caracteres em uma linha: uma resposta sem ele é uma falha, já que a resposta não
+  tem `outcome`. O servidor mostra o nome ao lado das taxas.
+- `providerUrl` é opcional. O servidor só o guarda quando é uma URL `https`, que ele liga ao lado do nome e nunca
+  busca; ele descarta qualquer outra URL e mantém o nome.
+- Um plugin que falha responde com um erro HTTP, ou com o `{"code":"unavailable"}` do Connect. O job tenta de novo.
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## Um plugin sem biblioteca

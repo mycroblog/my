@@ -10,10 +10,10 @@ Un servidor puede publicar lo que cuesta mantenerlo y lo que pagan sus mecenas p
 
 Algunas personas pueden leer más: aquellas cuyo rol tiene el permiso de leer las finanzas del servidor, que puede dar un plan de apoyo (consulta [Apoyar a tu servidor](supporters.md#what-a-plan-gives)). Para ellas, «Finanzas» en la navegación abre los totales sea cual sea lo que publique el servidor. Cualquier otra persona con sesión iniciada que la abra lee «Solo las personas autorizadas a leer las finanzas de este servidor pueden ver esta página.»
 
-<!-- source: this-months-funding ac77a2c8b414 -->
+<!-- source: this-months-funding 57b38afa4ffd -->
 ## La financiación de este mes
 
-El medidor de financiación, «Financiación de este mes», muestra qué parte del objetivo de este mes cubren hasta ahora los ingresos del mes, como un porcentaje sobre «de los costos de noviembre cubiertos», o «noviembre está cubierto». El objetivo es un importe que fijan los administradores, o «El objetivo son los costos de este mes.» Algunos servidores muestran también los importes («¥12,000 de ¥20,000»); entonces la parte cuenta solo los ingresos en la moneda del objetivo, que el medidor nombra. «Los costos de este mes incluyen una estimación, así que puede cambiar.» significa que una parte de los costos aún no está facturada (consulta [Por qué cambian las cifras recientes](#why-recent-figures-change)).
+El medidor de financiación, «Financiación de este mes», muestra qué parte del objetivo de este mes cubren hasta ahora los ingresos del mes, como un porcentaje sobre «de los costos de noviembre cubiertos», o «noviembre está cubierto». El objetivo es un importe que fijan los administradores, o «El objetivo son los costos de este mes.» Algunos servidores muestran también los importes («¥12,000 de ¥20,000»); entonces la parte cuenta solo los ingresos en la moneda del objetivo, que el medidor nombra, a menos que el servidor convierta sus totales a una sola moneda: entonces cuentan los ingresos en todas las monedas, convertidos. «Los costos de este mes incluyen una estimación, así que puede cambiar.» significa que una parte de los costos aún no está facturada (consulta [Por qué cambian las cifras recientes](#why-recent-figures-change)).
 
 <!-- source: reading-the-totals d4cd99d84bce -->
 ## Leer los totales
@@ -45,7 +45,7 @@ Algunos servidores publican también «Miembros por plan», cuántas personas ti
 
 Los costos que un servidor importa de su proveedor de nube son estimaciones hasta que el proveedor cierra la factura del mes, así que las cifras de este mes y del anterior aún pueden cambiar. «Estimación» las marca en las tablas. Una factura cerrada todavía puede corregirse más tarde. Los ingresos aparecen cuando el servidor ha leído de vuelta el pago desde el proveedor de pagos, y un reembolso posterior reduce los ingresos del periodo en que se hizo.
 
-<!-- source: currencies 87720ce0d208 -->
+<!-- source: currencies c5e8f6308bd5 -->
 ## Monedas
 
-Cada moneda se cuenta por separado y nunca se convierte: un periodo con costos en dólares estadounidenses y en yenes muestra ambos, uno bajo el otro, y el saldo se calcula en cada moneda aparte.
+Cada moneda se cuenta por separado: un periodo con costos en dólares estadounidenses y en yenes muestra ambos, uno bajo el otro, y el saldo se calcula en cada moneda aparte. Cuando el servidor tiene una moneda base, los totales se muestran también convertidos a ella, como estimación, con los importes originales al lado; los tipos de cambio usados están en la página `/about/costs/rates`.

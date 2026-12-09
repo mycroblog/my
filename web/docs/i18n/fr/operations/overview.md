@@ -27,7 +27,7 @@ Du haut du schéma vers le bas :
 - **Les services extérieurs au serveur.** Le CAPTCHA, le chat vocal, les paiements, les plugins et l’import des coûts du cloud restent chacun désactivés
   tant que vous ne les configurez pas, et le serveur appelle alors le service que vous nommez.
 
-<!-- source: parts-you-choose-by-configuration 0ef5e974c824 -->
+<!-- source: parts-you-choose-by-configuration 28ec5643412a -->
 ## Les composants que vous choisissez par la configuration
 
 Chaque composant est un paramètre de la [référence de la configuration](../reference/configuration.md), défini dans un fichier TOML ou comme une
@@ -47,11 +47,12 @@ Lorsqu’un composant conserve des données, choisissez-le avant le premier dém
 | CAPTCHA | [`captcha`](../reference/configuration.md#captcha) | `none`, `turnstile` (Cloudflare Turnstile), `hcaptcha`, `recaptcha` (Google reCAPTCHA v2) | [CAPTCHA](captcha.md) |
 | Chat vocal | [`voice`](../reference/configuration.md#voice) | `off`, `p2p` (de navigateur à navigateur), `sfu` (les nœuds média du serveur), chacun avec TURN depuis `voice_turn` : `none`, `coturn` ou `cloudflare` | [Chat vocal](voice.md) |
 | Paiements des soutiens | [`payments`](../reference/configuration.md#payments) | `none`, `stripe`, `payjp` (PAY.JP) | [Soutiens](supporters.md), [Stripe](payments-stripe.md), [PAY.JP](payments-payjp.md) |
-| Plugins | `plugin_<kind>_address` | aucun par défaut ; une adresse pour chaque type : `translator`, `search`, `billing`, `mailer`, `media_image`, `media_video`, `media_audio`, `key_manager`, et les hooks de décision `inbound.status`, `local.status`, `inbound.follow`, `signup.check`, `media.check`, `inbound.actor`, `local.profile` | [Plugins](plugins.md), [hooks de décision](decision-hooks.md) |
+| Plugins | `plugin_<kind>_address` | aucun par défaut ; une adresse pour chaque type : `translator`, `search`, `billing`, `exchange_rate`, `mailer`, `media_image`, `media_video`, `media_audio`, `key_manager`, et les hooks de décision `inbound.status`, `local.status`, `inbound.follow`, `signup.check`, `media.check`, `inbound.actor`, `local.profile` | [Plugins](plugins.md), [hooks de décision](decision-hooks.md) |
 | Traduction des publications | `translator_<provider>_*`, [`plugin_translator_address`](../reference/configuration.md#plugin_translator_address) | aucune (seulement la traduction propre au navigateur) ; `libretranslate`, `deepl`, `google` (Google Cloud Translation), `aws` (Amazon Translate), ou un plugin à vous devant le service que vous choisissez | [Traduire des publications](translation.md), [un plugin de traduction](plugins.md#translating-posts) |
 | Recherche en texte intégral des publications | [`search`](../reference/configuration.md#search) | `none` ; ou `elasticsearch`, `opensearch` ou `meilisearch` ([moteurs de recherche](search-engines.md)) ; ou `plugin`, un plugin à vous devant un autre moteur | [Recherche en texte intégral](search.md), [un plugin de recherche](plugins.md#searching-posts) |
 | CDN pour les médias | [`media_origin`](../reference/configuration.md#media_origin) | non défini (le serveur sert les médias depuis sa propre origine), ou l’origine de votre CDN | [Servir les médias par un CDN](cdn.md) |
 | Coûts du cloud | [`billing_sources`](../reference/configuration.md#billing_sources) | aucun, ou l’un quelconque de `aws` (AWS Cost Explorer), `gcp` (l’export de facturation ou le budget de Google Cloud), `cloudflare` (les frais d’utilisation de Cloudflare), `plugin` | [Importer les coûts du cloud](billing-import.md) |
+| Taux de change | [`exchange_rates`](../reference/configuration.md#exchange_rates) | `native` (saisis par les personnes qui gèrent les finances), ou `plugin` (récupérés chaque jour) | [Plugins](plugins.md) |
 | Journaux | [`logs_exporter`](../reference/configuration.md#logs_exporter) | `stderr` (lignes JSON), `gcp` (les mêmes lignes avec les champs de Cloud Logging), `otlp` (OpenTelemetry) | [Démarrer le serveur](running.md#start-the-server) |
 | Métriques | [`metrics_exporter`](../reference/configuration.md#metrics_exporter) | `none`, `prometheus`, `otlp` (OpenTelemetry), `emf` (CloudWatch) | [Métriques](running.md#metrics), [alertes](alerts.md) |
 | Traces | [`traces_exporter`](../reference/configuration.md#traces_exporter) | `none`, `otlp` | [Traces](running.md#traces) |

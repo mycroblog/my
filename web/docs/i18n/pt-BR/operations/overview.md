@@ -27,7 +27,7 @@ De cima para baixo no diagrama:
 - **Serviços fora do servidor.** CAPTCHA, chat de voz, pagamentos, plugins e a importação de custos de nuvem ficam desativados
   até você configurá-los, e o servidor então chama o serviço que você indicar.
 
-<!-- source: parts-you-choose-by-configuration 0ef5e974c824 -->
+<!-- source: parts-you-choose-by-configuration 28ec5643412a -->
 ## Partes que você escolhe por configuração
 
 Cada parte é uma configuração da [referência de configuração](../reference/configuration.md), definida em um arquivo TOML ou como
@@ -47,11 +47,12 @@ Onde uma parte guarda dados, escolha-a antes da primeira inicialização: os dad
 | CAPTCHA | [`captcha`](../reference/configuration.md#captcha) | `none`, `turnstile` (Cloudflare Turnstile), `hcaptcha`, `recaptcha` (Google reCAPTCHA v2) | [CAPTCHA](captcha.md) |
 | Chat de voz | [`voice`](../reference/configuration.md#voice) | `off`, `p2p` (de navegador para navegador), `sfu` (os nós de mídia do servidor), cada um com TURN de `voice_turn`: `none`, `coturn` ou `cloudflare` | [Chat de voz](voice.md) |
 | Pagamentos de apoiadores | [`payments`](../reference/configuration.md#payments) | `none`, `stripe`, `payjp` (PAY.JP) | [Apoiadores](supporters.md), [Stripe](payments-stripe.md), [PAY.JP](payments-payjp.md) |
-| Plugins | `plugin_<kind>_address` | nenhum por padrão; um endereço para cada tipo: `translator`, `search`, `billing`, `mailer`, `media_image`, `media_video`, `media_audio`, `key_manager` e os ganchos de decisão `inbound.status`, `local.status`, `inbound.follow`, `signup.check`, `media.check`, `inbound.actor`, `local.profile` | [Plugins](plugins.md), [ganchos de decisão](decision-hooks.md) |
+| Plugins | `plugin_<kind>_address` | nenhum por padrão; um endereço para cada tipo: `translator`, `search`, `billing`, `exchange_rate`, `mailer`, `media_image`, `media_video`, `media_audio`, `key_manager` e os ganchos de decisão `inbound.status`, `local.status`, `inbound.follow`, `signup.check`, `media.check`, `inbound.actor`, `local.profile` | [Plugins](plugins.md), [ganchos de decisão](decision-hooks.md) |
 | Tradução de publicações | `translator_<provider>_*`, [`plugin_translator_address`](../reference/configuration.md#plugin_translator_address) | nenhum (apenas a tradução do próprio navegador); `libretranslate`, `deepl`, `google` (Google Cloud Translation), `aws` (Amazon Translate) ou um plugin seu na frente do serviço que você escolher | [Traduzindo publicações](translation.md), [um plugin tradutor](plugins.md#translating-posts) |
 | Busca de texto completo das publicações | [`search`](../reference/configuration.md#search) | `none`; ou `elasticsearch`, `opensearch` ou `meilisearch` ([mecanismos de busca](search-engines.md)); ou `plugin`, um plugin seu na frente de outro mecanismo | [Busca de texto completo](search.md), [um plugin de busca](plugins.md#searching-posts) |
 | CDN para mídia | [`media_origin`](../reference/configuration.md#media_origin) | não definido (o servidor serve a mídia a partir da própria origem) ou a origem da sua CDN | [Servindo mídia por uma CDN](cdn.md) |
 | Custos de nuvem | [`billing_sources`](../reference/configuration.md#billing_sources) | nenhum, ou qualquer um de `aws` (AWS Cost Explorer), `gcp` (exportação de cobrança ou orçamento do Google Cloud), `cloudflare` (cobranças de uso da Cloudflare), `plugin` | [Importando custos de nuvem](billing-import.md) |
+| Taxas de câmbio | [`exchange_rates`](../reference/configuration.md#exchange_rates) | `native` (informadas por quem cuida das finanças) ou `plugin` (buscadas todo dia) | [Plugins](plugins.md) |
 | Logs | [`logs_exporter`](../reference/configuration.md#logs_exporter) | `stderr` (linhas JSON), `gcp` (as mesmas linhas com os campos do Cloud Logging), `otlp` (OpenTelemetry) | [Iniciando o servidor](running.md#start-the-server) |
 | Métricas | [`metrics_exporter`](../reference/configuration.md#metrics_exporter) | `none`, `prometheus`, `otlp` (OpenTelemetry), `emf` (CloudWatch) | [Métricas](running.md#metrics), [alertas](alerts.md) |
 | Traces | [`traces_exporter`](../reference/configuration.md#traces_exporter) | `none`, `otlp` | [Traces](running.md#traces) |

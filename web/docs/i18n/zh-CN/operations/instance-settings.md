@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 键
 
-<!-- source: settings-one-key-one-value b0b59e499633 -->
+<!-- source: settings-one-key-one-value 1504a68e7e7d -->
 ### 设置（一个键对应一个值）
 
 | 键 | 类型 | 默认值 | 说明 |
@@ -91,9 +91,10 @@
 | `finance_viewer_income` | `totals` / `plans` | `totals` | 拥有 `view_finance` 的用户只能看到收入合计（`totals`），还是还能看到每个方案的订阅人数（`plans`）。每个方案的金额和付款人永远不会显示。如果 `income_visibility` 为 `plans`，无论此值如何都会显示公开的人数。收入可以在 Web 客户端的财务界面（`/finance`）和 `GET /api/v1/finance/income_totals` 中查看 |
 | `income_visibility` | `private` / `totals` / `plans` | `private` | 公开多少支持者收入（扣除支付服务商手续费后的金额）。它与 `finance_visibility` 分开选择。`private`：不公开任何内容（`GET /api/v1/instance/income_totals` 为 404）。`totals`：只公开每个周期和每种货币的收入合计。`plans`：还向所有人显示每个方案当前的订阅人数。对于订阅人数很少的方案，人数可能让人猜出谁在订阅。只有当此值和 `finance_visibility` 都不是 `private` 时才显示结余（收入减去成本）；否则结余会暴露你隐藏的那一方。无论哪个级别，单笔付款、订阅者、每个方案的金额、总额和手续费都不公开。公开截至并包括今天（UTC）所在周期的数据 |
 | `funding_meter_visibility` | `off` / `percent` / `amounts` | `off` | 募资进度条公开什么：本月的收入（扣除支付服务商手续费后）距离每月目标还有多远，显示在关于页面、支持者列表（`/about/supporters`）和 `GET /api/v1/instance`（`funding_meter`）中。它与目标一起在 `/admin/finance/publication` 中设置，该页面只提供当前可见性设置允许的选项并说明原因。`off`：什么都不公开。`percent`：只有百分比（向下取整到 1%）、本月是否已经覆盖，以及目标中是否包含估算的成本。只有在 `finance_visibility` 和 `income_visibility` 都是 `private` 时才能选择。`amounts`：还包括收入和目标。只有在两者都不是 `private` 时才能选择。当只公开了其中一个时，无法显示进度条：已公开的金额和百分比会泄露被隐藏的那一方。更改任一可见性而使所选值不再被允许时，进度条会变为 `off`，这一更改会像其他任何更改一样被记录和审计。月份是包含今天（UTC）的日历月，并且只有目标币种的收入才会计入 |
-| `funding_meter_target_amount` | 大于零的小数，或留空 | 空 | 募资进度条的每月目标，以 `funding_meter_target_currency` 的主单位表示（`1650` 日元，`12.50` 美元），小数位数不超过该币种所有的位数。留空：目标是本月的成本，这要求成本使用同一种币种；在成本使用多种币种或为零的月份，不显示进度条 |
-| `funding_meter_target_currency` | ISO 4217 代码，或留空 | 空 | `funding_meter_target_amount` 的币种，例如 `JPY`。留空：本月成本的币种 |
+| `funding_meter_target_amount` | 大于零的小数，或留空 | 空 | 募资进度条的每月目标，以 `funding_meter_target_currency` 的主单位表示（`1650` 日元，`12.50` 美元），小数位数不超过该币种所有的位数。留空：目标是本月的成本，这要求成本使用同一种币种；在成本使用多种币种或为零的月份，不显示进度条。设置了 `finance_base_currency` 时，金额以基准币种计，留空则与换算后的本月成本比较 |
+| `funding_meter_target_currency` | ISO 4217 代码，或留空 | 空 | `funding_meter_target_amount` 的币种，例如 `JPY`。留空：本月成本的币种。设置了 `finance_base_currency` 时不读取 |
 | `funding_meter_rail` | `true` / `false` | `false` | 当 `funding_meter_visibility` 不是 `off` 时，Web 客户端除了关于页面之外，是否还在宽布局的右栏显示募资进度条 |
+| `finance_base_currency` | ISO 4217 代码，或留空 | 空 | 成本和收入的合计还会换算成的币种，按管理界面中保存的汇率（或由插件提供，需在配置中设置 `exchange_rates = plugin`）换算。留空：不做换算 |
 | `supporter_list_visibility` | `off` / `signed_in` / `everyone` | `off` | 谁能查看支持者列表（`GET /api/v1/instance/supporters` 和 `/about/supporters`）。`off`：无人（API 返回 404，`/about` 中没有链接）。`signed_in`：只有已登录本服务器的人（否则 API 返回 401）。`everyone`：所有人。列表只显示选择了公开列出的有效订阅者的账号和方案；金额、按月或按年计费、日期和人数永远不会显示。无论 `search_indexing` 如何，列表页面和 API 响应总是 `noindex, noarchive` |
 | `user_app_registration` | `true` / `false` | `true` | 已登录用户能否通过客户端 API（`POST /api/v1/oauth_apps`）注册自己的 OAuth 应用（公开或机密）。为 `false` 时，注册返回 403。列出、更改和删除已注册的应用、重新签发密钥、为自己签发令牌以及其他用户的授权都继续可用 |
 | `voice_room_starters` | `everyone` / `permitted` | `permitted` | 在配置 `voice` 不为 `off` 时，谁能开启语音聊天房间（[配置](../reference/configuration.md#voice)）。`everyone`：每个未被封禁或限制的已登录本站用户。`permitted`：只有拥有权限 `start_voice_rooms` 的人；默认只有内置的 `admin` 角色拥有该权限，支持者方案的角色也可以拥有 |

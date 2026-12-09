@@ -533,7 +533,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 `GET /api/v1/admin/counts` 會回傳待處理檢舉的數量（`open_reports`，需要 `manage_reports`）、等待核准的註冊申請數量（`pending_registrations`）與等待審查的申訴數量（`pending_appeals`）（兩者都需要 `manage_accounts`）、等待決定的自訂表情符號申請數量（`pending_custom_emoji_requests`，需要 `manage_custom_emojis`），以及未處理的錯誤群組（新的、再次發生的或已取消靜音的）數量（`open_error_groups`，需要 `manage_errors`）。
 你沒有權限的項目不會回傳。
 
-<!-- source: audit-log 6a072e747840 -->
+<!-- source: audit-log 9543174bbe86 -->
 ## 稽核記錄
 
 版主與管理員的操作會在與操作相同的交易中，每次一列記錄在稽核記錄（`audit_log_entries`）中。
@@ -558,6 +558,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 | `invite` | `invite_created`、`invite_revoked`（建立與撤銷邀請；目標名稱為邀請碼的前 4 個字元） |
 | `billing_source` | `billing_import_queued`（手動開始帳單匯入；目標名稱為供應商名稱） |
 | `cost_item` | `cost_item_created`、`cost_item_relabeled`、`cost_item_price_revised`、`cost_item_end_changed`、`cost_item_deleted`（登記支出、變更其名稱等、修訂其金額、變更其結束日期，以及刪除；目標名稱為項目名稱） |
+| `exchange_rate` | `exchange_rate_added`（手動輸入匯率；目標名稱是貨幣對，例如 `USD:JPY`） |
 | `supporter_program` | `supporter_program_enabled`、`supporter_program_disabled`（啟用與停用收費；目標名稱為金流服務名稱），以及 `supporter_tips_enabled`、`supporter_tips_revised`、`supporter_tips_disabled`（啟用小費、變更其金額，以及停用它們；目標名稱是貨幣與以最小單位表示的金額） |
 | `supporter_plan` | `supporter_plan_created`、`supporter_plan_revised`、`supporter_plan_retired`（建立、變更與停用支持者方案；目標名稱為方案名稱） |
 | `supporter_subscription` | `supporter_subscription_ended`（管理員立即結束訂閱；目標名稱為方案名稱與使用者帳號） |

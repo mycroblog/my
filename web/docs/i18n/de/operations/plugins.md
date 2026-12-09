@@ -1,4 +1,4 @@
-<!-- source: plugins f6f944095e31 -->
+<!-- source: plugins 7f66e51c6c33 -->
 # Plugins
 
 Ein Plugin ist ein separates Programm oder ein Dienst, den du betreibst und dem der Server über das Netzwerk eine eng umrissene Aufgabe übergibt.
@@ -7,14 +7,14 @@ oder auf einer anderen Maschine.
 
 Standardmäßig wird nichts delegiert. Ein Server ohne Plugin-Adresse öffnet keine Verbindung und startet keinen Prozess.
 
-![Wo Plugins sitzen: Der my-Prozess übergibt sechs Ports an ein Plugin und fragt fünf Entscheidungs-Hooks, alles über einen Plugin-Client, der sich mit den Plugins verbindet, die du betreibst; der untere Teil des Diagramms zeigt, was jedes tut, wenn ein Aufruf fehlschlägt. Die Liste unten beschreibt jeden Teil.](images/plugins.svg)
+![Wo Plugins sitzen: Der my-Prozess übergibt sieben Ports an ein Plugin und fragt fünf Entscheidungs-Hooks, alles über einen Plugin-Client, der sich mit den Plugins verbindet, die du betreibst; der untere Teil des Diagramms zeigt, was jedes tut, wenn ein Aufruf fehlschlägt. Die Liste unten beschreibt jeden Teil.](images/plugins.svg)
 
 Vom oberen Rand des Diagramms nach unten:
 
 - **Der my-Prozess**, mit beliebiger `role`, macht zwei Arten von Aufrufen an ein Plugin.
   - **Ports, die er übergibt**: Ein Plugin erledigt eine Aufgabe anstelle eines eingebauten Teils, und jeder ist nur eingeschaltet, wenn eine Einstellung
     `plugin` nennt: `translator` (die Servereinstellung `translation_providers = plugin`), `billing` (`billing_sources` enthält
-    `plugin`), `mailer` (`mail = plugin`), `media_image`, `media_video` und `media_audio` (`media_image = plugin` und so
+    `plugin`), `exchange_rate` (`exchange_rates = plugin`), `mailer` (`mail = plugin`), `media_image`, `media_video` und `media_audio` (`media_image = plugin` und so
     weiter), `key_manager` (`key_manager = plugin`) und `search` (`search = plugin`).
   - **[Entscheidungs-Hooks](decision-hooks.md)**: Ein Plugin antwortet, ob etwas angenommen werden soll, und wird gefragt, solange der Modus
     `hook_<hook>_mode` des Hooks nicht `off` ist: `inbound.status` für Beiträge von anderen Servern, `inbound.follow` für Follows von
@@ -27,7 +27,7 @@ Vom oberen Rand des Diagramms nach unten:
 - **Deine Plugins** sind separate Programme, die du betreibst, als Sidecar, unter systemd oder auf einer anderen Maschine. Der Server
   verbindet sich nur mit ihnen.
 - **Wenn ein Aufruf fehlschlägt oder abläuft** ([Details](#when-a-call-fails)):
-  - `billing`, `mailer` und die Medienarten: Der Job, der den Aufruf gemacht hat, läuft später erneut.
+  - `billing`, `exchange_rate`, `mailer` und die Medienarten: Der Job, der den Aufruf gemacht hat, läuft später erneut.
   - `translator`: Der Server fragt den nächsten Anbieter, und wenn keiner übrig ist, sieht der Leser, dass die Übersetzung fehlgeschlagen ist.
   - `key_manager` schlägt geschlossen fehl: Alles, was einen Schlüssel braucht, schlägt fehl, und der Server startet nicht ohne das Plugin.
   - `search`: Der Job eines Schreibvorgangs läuft später erneut, und eine Suche schlägt fehl, sodass die Person sieht, dass die Suche nicht verfügbar ist.
@@ -67,7 +67,7 @@ läuft als eigener Benutzer und lauscht auf `unix:///run/<plugin>/plugin.sock`: 
 (`sudo apt install <plugin>=<version>`, aufgelistet mit `apt list -a <plugin>`). Die README jedes Plugins in mycroblog/plugin sagt,
 was es tut und wie es eingerichtet wird.
 
-<!-- source: kinds 73da92ef7563 -->
+<!-- source: kinds f5b92f51a6cf -->
 ## Arten
 
 Jede Art hat ihr eigenes Ziel, unter den Einstellungen `plugin_<kind>_*`. Ein Punkt im Namen einer Art wird im
@@ -78,6 +78,7 @@ Schlüssel zu `_`, sodass `inbound.status` `plugin_inbound_status_address` hat.
 | `translator` | Den Text eines Beitrags, den ein Leser übersetzen lassen wollte | **Abgelehnt** | `json` | 10 s |
 | `search` | Text, Autor, Sichtbarkeit und Sprache von `public`- und `local`-Beiträgen sowie die Suchanfragen angemeldeter Personen | **Abgelehnt** | `json` | 10 s |
 | `billing` | Die Kosten des Servers | Erlaubt | `json` | 2 min |
+| `exchange_rate` | Währungscodes und ihre Kurse sowie Name und URL des Anbieters der Kurse | Erlaubt | `json` | 30 s |
 | `mailer` | Adressen und Secrets wie Bestätigungslinks | **Abgelehnt** | `json` | 30 s |
 | `media_image` | Hochgeladene Bilder mit ihren Metadaten, die einen Standort enthalten können | Erlaubt | `proto` | 4 min |
 | `media_video` | Hochgeladene Videos mit ihren Metadaten, die einen Standort enthalten können | Erlaubt | `proto` | 4 min |
@@ -178,7 +179,7 @@ gRPC). Ein Plugin darf diesen Header ignorieren: Der Server hört ohnehin auf zu
 Arten, auf die eine Anfrage warten kann (`key_manager`, `translator`, `search`, `signup.check`, `media.check`, `local.status`, `inbound.actor` und `local.profile`), unter 30 Sekunden bleiben und
 für die anderen unter 5 Minuten, so lange ein Job höchstens laufen darf.
 
-<!-- source: test-a-plugin f954dc9b5d3e -->
+<!-- source: test-a-plugin fe44514e4eb9 -->
 ## Ein Plugin testen
 
 `my plugin test` führt den Vertrag einer Art gegen ein laufendes Plugin aus und meldet jeden Fall. Es liest keine Konfiguration,
@@ -206,6 +207,11 @@ ein Flag ihn verlangt. Eine Art, deren Vertrag die Version noch nicht hat, melde
 einen echten Abruf des laufenden und des vorherigen Monats und prüft die Antwort wie ein Import; das kann bei den Anbietern hinter dem Plugin
 Geld kosten. [Cloud-Nutzungskosten importieren](billing-import.md#a-plugin-billing_sources--plugin) enthält den
 Vertrag der Art.
+
+`--kind exchange_rate` fragt nach den Kursen von EUR und JPY zu USD und prüft die Antwort wie der Abruf des Servers: den
+Namen und die URL des Anbieters sowie Währung, Wert und Datum jedes Kurses. Es fragt auch nach XTS, dem für Tests reservierten
+Währungscode, der keinen Kurs bekommen darf, ohne dass der Aufruf fehlschlägt. Es kann nicht beurteilen, ob die Kurse stimmen, vergleiche also
+ein paar mit dem Anbieter. [Wechselkurse](#exchange-rates) enthält den Vertrag der Art.
 
 `--kind mailer` macht keinen Aufruf des RPC, es sei denn, `--mail-to` nennt einen Empfänger. Damit sendet der Befehl eine echte Nachricht dorthin,
 von `--mail-from` (Standard: dieselbe Adresse), und prüft, dass das Plugin eine Anfrage ohne Empfänger ablehnt.
@@ -519,6 +525,63 @@ Ein fehlendes oder unbekanntes `outcome` und ein fehlgeschlagener Aufruf zählen
 EXIF-Ausrichtung und dem Blurhash der kleinen Standbild-Ausgabe, ohne eine Ausgabe zu erzeugen. Der Server ruft es aus einem Job für
 ein Remote-Bild auf, das keinen Blurhash angibt, und prüft die Antwort wie den Head von `Process`. Ein Plugin darf es
 unimplementiert lassen: Der Server erzeugt den Blurhash dann bis zum nächsten `Describe` selbst.
+
+<!-- source: exchange-rates 89e334b9ff75 -->
+## Wechselkurse
+
+Ein Plugin der Art `exchange_rate` liefert die Kurse, mit denen die Kosten und die Einnahmen in die Servereinstellung
+`finance_base_currency` umgerechnet werden, sodass niemand sie von Hand eingeben muss.
+
+```sh
+MY_EXCHANGE_RATES=plugin
+MY_PLUGIN_EXCHANGE_RATE_ADDRESS=unix:///run/my/exchange-rate.sock
+```
+
+Setze `exchange_rates = plugin` und `plugin_exchange_rate_address` und starte neu. Danach kann niemand mehr einen Kurs auf dem Admin-Bildschirm
+eingeben. Solange `finance_base_currency` gesetzt ist, fragt der Job `finance.fetch_exchange_rates` das Plugin beim Start und nach
+jedem Wechsel des UTC-Datums:
+
+- Er fragt nach den Währungen, die die Kosten und die Einnahmen verwenden, außer der Basiswährung, und deren Kurs des Tages
+  (UTC) noch nicht erfasst ist, und erfasst jeden Kurs, den das Plugin liefert, als Kurs ab diesem UTC-Datum. Ein für einen Tag erfasster Kurs
+  wird nie ersetzt, sodass ein Neustart am selben Tag nichts ändert.
+- Schlägt der Aufruf fehl oder enthält die Antwort keinen gültigen Anbieternamen, wird nichts erfasst, und die zuvor erfassten Kurse bleiben
+  in Gebrauch. Der Fehler wird geloggt, und der Job läuft nach 5 Minuten erneut, wartet dann jedes Mal doppelt so lange, bis zu einer
+  Stunde, etwa 17 Stunden lang; der nächste UTC-Tag fragt in jedem Fall erneut.
+- Eine Währung, die keinen Kurs bekommt, wird am nächsten UTC-Tag erneut abgefragt. Ein ungültiger Kurs wird geloggt und übersprungen.
+
+Die Art erlaubt `http://`, mit einer Warnung beim Start: Das Plugin erhält Währungscodes und liefert Kurse zurück, und nichts von
+den Beiträgen oder den Personen.
+
+<!-- source: the-contract-3 105acc87a9e3 -->
+### Der Vertrag
+
+Der RPC ist `GetRates` von `my.plugin.exchange_rate.v1.ExchangeRateService`:
+
+```text
+POST /my.plugin.exchange_rate.v1.ExchangeRateService/GetRates
+Content-Type: application/json
+
+{"baseCurrency":"JPY","currencies":["EUR","USD"]}
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"rates":[{"currency":"EUR","rate":"162.37","asOf":"2026-12-08"},{"currency":"USD","rate":"151.2","asOf":"2026-12-08"}],
+ "providerName":"European Central Bank","providerUrl":"https://www.ecb.europa.eu/stats/exchange/eurofxref/"}
+```
+
+- `rate` ist, wie viele Einheiten der Basiswährung eine Einheit der Währung wert ist: eine Dezimalzahl über null, mit höchstens 12
+  Stellen vor dem Punkt und 12 danach und ohne Vorzeichen, Exponent oder Gruppierung. `asOf` ist das Datum des Kurses des Anbieters,
+  `YYYY-MM-DD`, das ein früherer Geschäftstag sein kann.
+- `rates` hat höchstens einen Kurs pro abgefragter Währung. Eine Währung, für die der Anbieter keinen Kurs hat, bekommt keinen; der Aufruf
+  gelingt trotzdem.
+- `providerName` ist erforderlich, höchstens 100 Zeichen in einer Zeile: Eine Antwort ohne ihn ist ein Fehler, da die Antwort
+  kein `outcome` hat. Der Server zeigt den Namen neben den Kursen.
+- `providerUrl` ist optional. Der Server behält sie nur, wenn sie eine `https`-URL ist, die er neben dem Namen verlinkt und nie
+  abruft; jede andere URL verwirft er und behält den Namen.
+- Ein Plugin, das fehlschlägt, antwortet mit einem HTTP-Fehler oder mit `{"code":"unavailable"}` von Connect. Der Job versucht es erneut.
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## Ein Plugin ohne Bibliothek

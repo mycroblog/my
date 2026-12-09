@@ -1,21 +1,21 @@
-<!-- source: plugins f6f944095e31 -->
+<!-- source: plugins 7f66e51c6c33 -->
 # 外掛
 
 外掛是由你執行的獨立程式或服務，伺服器會透過網路把一項範圍明確的任務交給它。伺服器只會連線到一個位址：它不會啟動、停止或監看外掛。請以 sidecar、在 systemd 底下，或在另一台機器上執行它。
 
 預設不會委派任何任務。沒有外掛位址的伺服器不會開啟任何連線，也不會啟動任何程序。
 
-![外掛的位置：my 程序把六個 port 交給外掛，並詢問五個決策 hook，全都透過一個連線到你所執行外掛的外掛用戶端；圖的下方顯示呼叫失敗時各自的處理方式。下方清單說明每個部分。](images/plugins.svg)
+![外掛的位置：my 程序把七個 port 交給外掛，並詢問五個決策 hook，全都透過一個連線到你所執行外掛的外掛用戶端；圖的下方顯示呼叫失敗時各自的處理方式。下方清單說明每個部分。](images/plugins.svg)
 
 由上而下說明這張圖：
 
 - **my 程序**不論 `role` 為何，都會對外掛進行兩種呼叫。
-  - **交出的 port**：外掛代替內建的部分執行一項任務，只有在設定指定 `plugin` 時才會啟用：`translator`（實例設定 `translation_providers = plugin`）、`billing`（`billing_sources` 包含 `plugin`）、`mailer`（`mail = plugin`）、`media_image`、`media_video` 和 `media_audio`（`media_image = plugin` 等）、`key_manager`（`key_manager = plugin`），以及 `search`（`search = plugin`）。
+  - **交出的 port**：外掛代替內建的部分執行一項任務，只有在設定指定 `plugin` 時才會啟用：`translator`（實例設定 `translation_providers = plugin`）、`billing`（`billing_sources` 包含 `plugin`）、`exchange_rate`（`exchange_rates = plugin`）、`mailer`（`mail = plugin`）、`media_image`、`media_video` 和 `media_audio`（`media_image = plugin` 等）、`key_manager`（`key_manager = plugin`），以及 `search`（`search = plugin`）。
   - **[決策 hook](decision-hooks.md)**：外掛回答是否接受某件事，除非 hook 的模式 `hook_<hook>_mode` 為 `off`，否則都會詢問它：`inbound.status` 用於其他伺服器的貼文，`inbound.follow` 用於其他伺服器的追蹤，`signup.check` 用於註冊，`media.check` 用於上傳，`local.status` 用於本站帳號的貼文，`inbound.actor` 用於其他伺服器上帳號的個人檔案，`local.profile` 則用於本站帳號的個人檔案變更。
 - **外掛用戶端**負責所有呼叫。每個種類有一個目的地 `plugin_<kind>_address` 和一個期限 `plugin_<kind>_timeout`，同時最多執行 8 個呼叫（每個媒體種類為 2 個）。它透過 Unix socket、`https://`，或者（僅限[部分種類](#plain-tcp)）`http://` 連線。
 - **你的外掛**是你執行的獨立程式，可以是 sidecar、在 systemd 底下，或在另一台機器上。伺服器只會連線到它們。
 - **呼叫失敗或逾時時**（[詳細說明](#when-a-call-fails)）：
-  - `billing`、`mailer` 和媒體種類：發出呼叫的任務稍後會再次執行。
+  - `billing`、`exchange_rate`、`mailer` 和媒體種類：發出呼叫的任務稍後會再次執行。
   - `translator`：伺服器會詢問下一個供應者，沒有剩下的供應者時，讀者會看到翻譯失敗。
   - `key_manager` 採取失效封閉（fail closed）：需要金鑰的操作都會失敗，沒有外掛時伺服器不會啟動。
   - `search`：寫入的任務稍後會再次執行，而搜尋會失敗，使用者會看到搜尋無法使用。
@@ -47,7 +47,7 @@ sudo apt install my-media-libvips
 
 套件不會啟動外掛。請在 `/etc/default/<plugin>` 中設定它，然後執行 `sudo systemctl enable --now <plugin>`。它以自己的使用者執行，並監聽 `unix:///run/<plugin>/plugin.sock`：請把執行 `my` 的使用者加入群組 `<plugin>`，並把該位址設為[目的地](#the-destination)。外掛使用的是某一版 `my` 的協定，而套件庫保留了每個版本，所以請固定為與你的伺服器相符的版本（`sudo apt install <plugin>=<version>`，可用 `apt list -a <plugin>` 列出）。每個外掛在 mycroblog/plugin 中的 README 都說明它的功能與設定方式。
 
-<!-- source: kinds 73da92ef7563 -->
+<!-- source: kinds f5b92f51a6cf -->
 ## 種類
 
 每個種類在 `plugin_<kind>_*` 設定下都有自己的目的地。種類名稱中的點在鍵中會變成 `_`，因此 `inbound.status` 的設定是 `plugin_inbound_status_address`。
@@ -57,6 +57,7 @@ sudo apt install my-media-libvips
 | `translator` | 讀者要求翻譯的貼文文字 | **拒絕** | `json` | 10 秒 |
 | `search` | `public` 和 `local` 貼文的文字、作者、可見範圍和語言，以及已登入使用者的查詢 | **拒絕** | `json` | 10 秒 |
 | `billing` | 實例的費用 | 允許 | `json` | 2 分鐘 |
+| `exchange_rate` | 貨幣代碼與其匯率，以及匯率供應者的名稱與 URL | 允許 | `json` | 30 秒 |
 | `mailer` | 地址和確認連結等機密 | **拒絕** | `json` | 30 秒 |
 | `media_image` | 上傳的圖片及其中繼資料（可能包含位置） | 允許 | `proto` | 4 分鐘 |
 | `media_video` | 上傳的影片及其中繼資料（可能包含位置） | 允許 | `proto` | 4 分鐘 |
@@ -129,7 +130,7 @@ sudo apt install my-media-libvips
 
 呼叫的期限是 `plugin_<kind>_timeout`，外掛會以 `Connect-Timeout-Ms`（gRPC 為 `grpc-timeout`）收到它。外掛可以忽略這個標頭：伺服器無論如何都會停止等待。對於請求可能需要等待的種類（`key_manager`、`translator`、`search`、`signup.check`、`media.check`、`local.status`、`inbound.actor` 和 `local.profile`），期限必須少於 30 秒；其他種類則必須少於 5 分鐘，也就是任務可以執行的時間。
 
-<!-- source: test-a-plugin f954dc9b5d3e -->
+<!-- source: test-a-plugin fe44514e4eb9 -->
 ## 測試外掛
 
 `my plugin test` 會對執行中的外掛執行某個種類的契約，並回報每個案例。它不讀取任何設定，因此只需要 `my` 執行檔。
@@ -149,6 +150,8 @@ FAIL echo_empty: the outcome is OUTCOME_UNSPECIFIED, not OUTCOME_OK
 有案例失敗時，結束代碼為 1。旗標的意義與設定相同：`--protocol`、`--token-file`、`--tls-ca-file`、`--tls-cert-file`、`--tls-key-file` 和 `--timeout`；`--instance` 是在 `My-Instance` 標頭中傳送的 `host`（預設為 `my.test`）。它套用與伺服器相同的規則，因此 `--kind mailer` 會拒絕 `http://` 位址。受測的外掛可能是真正在使用的外掛，因此做了呼叫本身以外事情的案例，只有在旗標要求時才會執行。如果這個版本還沒有某個種類的契約，會回報 `reachable` 和一個 `SKIP`。
 
 `--kind billing` 只檢查在不允許任何計費請求時，外掛會拒絕產生任何花費。`--billed` 還會實際擷取本月和上個月的資料，並像匯入時一樣檢查回應；這可能會在外掛背後的供應商產生費用。[匯入雲端使用費用](billing-import.md#a-plugin-billing_sources--plugin)收錄了這個種類的契約。
+
+`--kind exchange_rate` 會要求 EUR 與 JPY 對 USD 的匯率，並像伺服器的擷取一樣檢查回應：供應者的名稱與 URL，以及每筆匯率的貨幣、數值與日期。它也會要求 XTS（保留給測試用的貨幣代碼），這個代碼必須得不到任何匯率，但呼叫不能失敗。它無法判斷匯率是否正確，所以請自己拿幾筆與供應者比對。[匯率](#exchange-rates)收錄了這個種類的契約。
 
 `--kind mailer` 除非 `--mail-to` 指定了收件者，否則不會呼叫 RPC。指定時，指令會從 `--mail-from`（預設為相同地址）寄送一則真正的訊息到那裡，並檢查外掛會拒絕沒有收件者的請求。[寄送電子郵件](email.md#a-plugin-mail--plugin)收錄了這個種類的契約。
 
@@ -359,6 +362,50 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 不存在或未知的 `outcome` 以及失敗的呼叫，都視為 `OUTCOME_TEMPORARY`。
 
 `Placeholder` 接收與 `Process` 相同的 `head` 和 chunk，並只回應一次，內容為 `outcome`、套用 EXIF 方向後的尺寸，以及小型靜態輸出的 blurhash，不產生任何輸出。伺服器會在一個任務中為沒有宣告 blurhash 的遠端圖片呼叫它，並以檢查 `Process` 的 head 的方式檢查其回應。外掛可以不實作它：伺服器接著會自己製作 blurhash，直到下一次 `Describe`。
+
+<!-- source: exchange-rates 89e334b9ff75 -->
+## 匯率
+
+`exchange_rate` 種類的外掛會提供把成本與收入換算成實例設定 `finance_base_currency` 所需的匯率，這樣就不必有人手動輸入。
+
+```sh
+MY_EXCHANGE_RATES=plugin
+MY_PLUGIN_EXCHANGE_RATE_ADDRESS=unix:///run/my/exchange-rate.sock
+```
+
+設定 `exchange_rates = plugin` 與 `plugin_exchange_rate_address`，然後重新啟動。之後就沒有人能在管理畫面上輸入匯率。只要設定了 `finance_base_currency`，工作 `finance.fetch_exchange_rates` 就會在啟動時，以及每次 UTC 日期變更之後詢問外掛：
+
+- 它會詢問成本與收入用到的、基準幣別以外的貨幣中，當天（UTC）匯率尚未記錄的那些，並把外掛回傳的每筆匯率記為從該 UTC 日期起適用的匯率。某一天已記錄的匯率不會被取代，所以同一天重新啟動不會改變任何東西。
+- 呼叫失敗，或回應中沒有有效的供應者名稱時，不會記錄任何東西，先前記錄的匯率仍會繼續使用。失敗會寫入日誌，工作在 5 分鐘後再次執行，之後每次等待時間加倍，最長一小時，持續約 17 小時；無論如何，下一個 UTC 日都會再詢問一次。
+- 沒有得到匯率的貨幣，會在下一個 UTC 日再詢問。無效的匯率會寫入日誌並略過。
+
+這個種類允許 `http://`，啟動時會顯示警告：外掛收到的是貨幣代碼，回傳的是匯率，不會接觸到任何貼文或人。
+
+<!-- source: the-contract-3 105acc87a9e3 -->
+### 契約
+
+RPC 是 `my.plugin.exchange_rate.v1.ExchangeRateService` 的 `GetRates`：
+
+```text
+POST /my.plugin.exchange_rate.v1.ExchangeRateService/GetRates
+Content-Type: application/json
+
+{"baseCurrency":"JPY","currencies":["EUR","USD"]}
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"rates":[{"currency":"EUR","rate":"162.37","asOf":"2026-12-08"},{"currency":"USD","rate":"151.2","asOf":"2026-12-08"}],
+ "providerName":"European Central Bank","providerUrl":"https://www.ecb.europa.eu/stats/exchange/eurofxref/"}
+```
+
+- `rate` 是一單位該貨幣值多少單位的基準幣別：大於零的十進位數，小數點前最多 12 位、後最多 12 位，不能有正負號、指數或千分位。`asOf` 是供應者該匯率的日期，格式為 `YYYY-MM-DD`，可能是更早的營業日。
+- `rates` 對每個被詢問的貨幣最多有一筆匯率。供應者沒有匯率的貨幣就不會有項目；呼叫仍然成功。
+- `providerName` 為必填，最多 100 個字元且在同一行：沒有它的回應視為失敗，因為回應沒有 `outcome`。伺服器會把這個名稱顯示在匯率旁邊。
+- `providerUrl` 為選填。伺服器只在它是 `https` URL 時才保留，並把它連結在名稱旁邊，絕不擷取它；其他任何 URL 都會被捨棄，只保留名稱。
+- 失敗的外掛會回應 HTTP 錯誤，或 Connect 的 `{"code":"unavailable"}`。工作會重試。
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## 不使用函式庫的外掛

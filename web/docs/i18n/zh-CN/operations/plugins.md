@@ -1,21 +1,21 @@
-<!-- source: plugins f6f944095e31 -->
+<!-- source: plugins 7f66e51c6c33 -->
 # 插件
 
 插件是由你运行的独立程序或服务，服务器通过网络把某一项范围很窄的工作交给它。服务器只负责连接一个地址：它不会启动、停止或监视插件。你可以把插件作为 sidecar 运行、在 systemd 下运行，或者在另一台机器上运行。
 
 默认情况下不委托任何工作。没有设置插件地址的服务器不会建立任何连接，也不会启动任何进程。
 
-![插件所处的位置：my 进程把六个端口交给插件，并询问五个决策钩子，所有调用都经过同一个插件客户端，由它连接你运行的插件；图的底部显示每种调用失败时会发生什么。下面的列表逐一说明各个部分。](images/plugins.svg)
+![插件所处的位置：my 进程把七个端口交给插件，并询问五个决策钩子，所有调用都经过同一个插件客户端，由它连接你运行的插件；图的底部显示每种调用失败时会发生什么。下面的列表逐一说明各个部分。](images/plugins.svg)
 
 从图的上方往下：
 
 - **my 进程**（任何 `role`）会对插件进行两类调用。
-  - **交出的端口**：插件代替某个内置部分完成一项工作，每一项只在某个设置指定 `plugin` 时才启用：`translator`（实例设置 `translation_providers = plugin`）、`billing`（`billing_sources` 包含 `plugin`）、`mailer`（`mail = plugin`）、`media_image`、`media_video` 和 `media_audio`（`media_image = plugin` 等）、`key_manager`（`key_manager = plugin`），以及 `search`（`search = plugin`）。
+  - **交出的端口**：插件代替某个内置部分完成一项工作，每一项只在某个设置指定 `plugin` 时才启用：`translator`（实例设置 `translation_providers = plugin`）、`billing`（`billing_sources` 包含 `plugin`）、`exchange_rate`（`exchange_rates = plugin`）、`mailer`（`mail = plugin`）、`media_image`、`media_video` 和 `media_audio`（`media_image = plugin` 等）、`key_manager`（`key_manager = plugin`），以及 `search`（`search = plugin`）。
   - **[决策钩子](decision-hooks.md)**：插件回答是否接受某样东西；除非该钩子的模式 `hook_<hook>_mode` 为 `off`，否则都会询问插件：`inbound.status` 用于来自其他服务器的帖子，`inbound.follow` 用于来自其他服务器的关注，`signup.check` 用于注册，`media.check` 用于上传，`local.status` 用于本站账号的帖子，`inbound.actor` 用于其他服务器上账号的个人资料，`local.profile` 用于本站账号的个人资料更改。
 - **插件客户端**负责所有调用。每一类调用有一个目标地址 `plugin_<kind>_address` 和一个截止时间 `plugin_<kind>_timeout`，同时最多运行 8 个调用（每种媒体类别为 2 个）。它通过 Unix 套接字、`https://`，或者（仅限[部分类别](#plain-tcp)）`http://` 进行连接。
 - **你的插件**是由你运行的独立程序，可以作为 sidecar、在 systemd 下或在另一台机器上运行。服务器只负责连接它们。
 - **当调用失败或超时**（[详情](#when-a-call-fails)）：
-  - `billing`、`mailer` 和各媒体类别：发起调用的任务稍后会再次运行。
+  - `billing`、`exchange_rate`、`mailer` 和各媒体类别：发起调用的任务稍后会再次运行。
   - `translator`：服务器会询问下一个服务商；如果已经没有服务商，读者会看到翻译失败。
   - `key_manager` 采取失败即关闭的方式：所有需要密钥的操作都会失败，没有插件时服务器不会启动。
   - `search`：写入的任务稍后会再次运行，而搜索会失败，所以用户会看到搜索不可用。
@@ -47,7 +47,7 @@ sudo apt install my-media-libvips
 
 软件包不会启动插件。请在 `/etc/default/<plugin>` 中设置它，然后运行 `sudo systemctl enable --now <plugin>`。插件以自己的用户运行，并监听 `unix:///run/<plugin>/plugin.sock`：把运行 `my` 的用户加入组 `<plugin>`，并把该地址设为[目标地址](#the-destination)。插件使用的是 `my` 某一个版本的协议，而仓库保留了每个版本，所以请固定与你的服务器匹配的那个版本（`sudo apt install <plugin>=<version>`，可用 `apt list -a <plugin>` 列出）。mycroblog/plugin 中每个插件的 README 说明了它的功能和设置方法。
 
-<!-- source: kinds 73da92ef7563 -->
+<!-- source: kinds f5b92f51a6cf -->
 ## 类别
 
 每个类别都有自己的目标地址，使用 `plugin_<kind>_*` 设置。类别名称中的点在键中变为 `_`，所以 `inbound.status` 对应 `plugin_inbound_status_address`。
@@ -57,6 +57,7 @@ sudo apt install my-media-libvips
 | `translator` | 读者要求翻译的帖子文本 | **拒绝** | `json` | 10 秒 |
 | `search` | `public` 和 `local` 帖子的文本、作者、可见范围和语言，以及已登录用户的查询 | **拒绝** | `json` | 10 秒 |
 | `billing` | 实例的费用 | 允许 | `json` | 2 分钟 |
+| `exchange_rate` | 货币代码及其汇率，以及汇率提供方的名称和 URL | 允许 | `json` | 30 秒 |
 | `mailer` | 地址，以及确认链接等机密 | **拒绝** | `json` | 30 秒 |
 | `media_image` | 上传的图片及其元数据，元数据中可能含有位置 | 允许 | `proto` | 4 分钟 |
 | `media_video` | 上传的视频及其元数据，元数据中可能含有位置 | 允许 | `proto` | 4 分钟 |
@@ -129,7 +130,7 @@ sudo apt install my-media-libvips
 
 调用的截止时间是 `plugin_<kind>_timeout`，插件以 `Connect-Timeout-Ms`（gRPC 上为 `grpc-timeout`）的形式收到它。插件可以忽略这个请求头：服务器到时仍会停止等待。对于请求可能需要等待的类别（`key_manager`、`translator`、`search`、`signup.check`、`media.check`、`local.status`、`inbound.actor` 和 `local.profile`），截止时间必须小于 30 秒；对于其他类别，必须小于任务可运行的时长 5 分钟。
 
-<!-- source: test-a-plugin f954dc9b5d3e -->
+<!-- source: test-a-plugin fe44514e4eb9 -->
 ## 测试插件
 
 `my plugin test` 针对正在运行的插件执行某个类别的契约，并报告每个用例的结果。它不读取任何配置，所以只需要 `my` 二进制文件。
@@ -149,6 +150,8 @@ FAIL echo_empty: the outcome is OUTCOME_UNSPECIFIED, not OUTCOME_OK
 有用例失败时，退出码为 1。各个标志的含义与对应设置相同：`--protocol`、`--token-file`、`--tls-ca-file`、`--tls-cert-file`、`--tls-key-file` 和 `--timeout`；`--instance` 是在 `My-Instance` 头中发送的 `host`（默认 `my.test`）。它采用与服务器相同的规则，所以 `--kind mailer` 会拒绝 `http://` 地址。被测试的插件可能是真实在用的插件，所以除调用本身之外还会产生其他影响的用例，只有在某个标志要求时才会运行。如果当前版本还没有某个类别的契约，会报告 `reachable` 和一个 `SKIP`。
 
 `--kind billing` 只检查在不允许任何计费请求时，插件是否拒绝产生任何花费。`--billed` 还会真正获取本月和上个月的数据，并像导入时那样检查回答；这可能会在插件背后的服务商处产生费用。[导入云使用费用](billing-import.md#a-plugin-billing_sources--plugin)中有该类别的契约。
+
+`--kind exchange_rate` 会请求 EUR 和 JPY 兑 USD 的汇率，并像服务器获取汇率时那样检查回答：提供方的名称和 URL，以及每个汇率的币种、数值和日期。它还会请求 XTS（专为测试保留的货币代码），插件对它不应返回汇率，且调用不能失败。它无法判断汇率是否正确，所以请拿几个与提供方的数据对照。[汇率](#exchange-rates)中有该类别的契约。
 
 除非 `--mail-to` 指定了收件人，否则 `--kind mailer` 不会调用 RPC。指定后，该命令会从 `--mail-from`（默认与收件地址相同）向该地址发送一封真实的邮件，并检查插件是否拒绝没有收件人的请求。[发送电子邮件](email.md#a-plugin-mail--plugin)中有该类别的契约。
 
@@ -359,6 +362,50 @@ MY_PLUGIN_MEDIA_VIDEO_ADDRESS=https://media.internal:9000
 缺失或未知的 `outcome` 以及失败的调用按 `OUTCOME_TEMPORARY` 处理。
 
 `Placeholder` 接收与 `Process` 相同的 `head` 和 chunk，只应答一次，内容是 `outcome`、按 EXIF 方向调整后的尺寸，以及小尺寸静态输出的 blurhash，不生成任何输出。服务器在为未声明 blurhash 的远程图片运行任务时调用它，并像检查 `Process` 的 head 那样检查应答。插件可以不实现它：服务器随后会自己生成 blurhash，直到下一次 `Describe`。
+
+<!-- source: exchange-rates 89e334b9ff75 -->
+## 汇率
+
+`exchange_rate` 类别的插件提供把成本和收入换算为实例设置 `finance_base_currency` 所需的汇率，这样就不必由人手动输入。
+
+```sh
+MY_EXCHANGE_RATES=plugin
+MY_PLUGIN_EXCHANGE_RATE_ADDRESS=unix:///run/my/exchange-rate.sock
+```
+
+设置 `exchange_rates = plugin` 和 `plugin_exchange_rate_address` 并重启。之后任何人都不能在管理界面上输入汇率。设置了 `finance_base_currency` 时，任务 `finance.fetch_exchange_rates` 会在启动时以及 UTC 日期每次变化后询问插件：
+
+- 它请求成本和收入所用的、基准币种以外的、当天（UTC）汇率尚未记录的币种，并把插件返回的每个汇率记录为自该 UTC 日期起的汇率。某一天已记录的汇率不会被替换，所以同一天重启不会改变任何东西。
+- 调用失败，或者回答中没有有效的服务商名称时，不会记录任何东西，此前记录的汇率继续使用。失败会被记入日志，任务在 5 分钟后再次运行，之后每次等待的时间翻倍，最长一小时，持续约 17 小时；无论如何，下一个 UTC 日都会再次询问。
+- 没有得到汇率的币种会在下一个 UTC 日再次请求。无效的汇率会被记入日志并跳过。
+
+该类别允许 `http://`，启动时会给出警告：插件收到的是货币代码，返回的是汇率，不涉及任何帖子或人的信息。
+
+<!-- source: the-contract-3 105acc87a9e3 -->
+### 契约
+
+RPC 是 `my.plugin.exchange_rate.v1.ExchangeRateService` 的 `GetRates`：
+
+```text
+POST /my.plugin.exchange_rate.v1.ExchangeRateService/GetRates
+Content-Type: application/json
+
+{"baseCurrency":"JPY","currencies":["EUR","USD"]}
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"rates":[{"currency":"EUR","rate":"162.37","asOf":"2026-12-08"},{"currency":"USD","rate":"151.2","asOf":"2026-12-08"}],
+ "providerName":"European Central Bank","providerUrl":"https://www.ecb.europa.eu/stats/exchange/eurofxref/"}
+```
+
+- `rate` 是一个单位该币种值多少个单位的基准币种：大于零的小数，小数点前最多 12 位，小数点后最多 12 位，不带符号、指数或分组。`asOf` 是提供方汇率的日期，格式为 `YYYY-MM-DD`，可能是更早的工作日。
+- `rates` 对每个被请求的币种最多包含一个汇率。提供方没有汇率的币种不返回；调用仍然成功。
+- `providerName` 是必需的，最多 100 个字符，且在一行内：没有它的响应视为失败，因为响应中没有 `outcome`。服务器会在汇率旁边显示这个名称。
+- `providerUrl` 是可选的。只有当它是 `https` URL 时服务器才保留它，并把它链接在名称旁边，但绝不会去获取它；其他任何 URL 都会被丢弃，名称则保留。
+- 失败的插件返回 HTTP 错误，或 Connect 的 `{"code":"unavailable"}`。任务会重试。
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## 不使用库的插件
