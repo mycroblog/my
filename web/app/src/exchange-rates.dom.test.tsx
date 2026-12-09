@@ -4,12 +4,14 @@
 // page of the rates in use, /about/costs/rates: a visitor reads them where the costs are public, finds no page where
 // nothing is, and a holder of `view_finance` reads them still; a plugin's provider links to its page, the
 // administrators' rates say who entered them. The converted totals of /about/costs, /finance, /admin/finance and the
-// funding meter: the converted amount first and marked as an estimate, the amounts in their own currencies after it,
-// both heard by a screen reader, an amount with no rate added after the converted one, the way to the rates; and the
-// screens as they were with no base currency. The administrators' rates: a rate added in `native` mode from today's
-// UTC date by default, the server's refusal of a field marked on it, the rate in its pair's history; no form in
-// `plugin` mode; the warnings of a currency with no rate and of a plugin's old rates, with their count on the door to
-// the rates; and the base currency among the server's settings. What each screen looks like is the stories'
+// funding meter: the month's total led by the converted amount marked as an estimate, the amounts in their own
+// currencies under it, both heard by a screen reader, an amount with no rate added after the converted one; the note
+// that they are converted once, with the way to the rates; every month's row the converted sum alone; the
+// administrators' sums on one line; and nothing converted with no base currency. The administrators' rates: a rate
+// added in `native` mode from today's UTC date by default, the server's refusal of a field marked on it, the rate in
+// its pair's history; no form in `plugin` mode; the warnings of a currency with no rate and of a plugin's old rates, a
+// row each of the first page's Needs attention, and the rates' record saying so; and the base currency among the
+// server's settings. What each screen looks like is the stories'
 // (finance.stories.tsx, finance-admin.stories.tsx); the warnings' and the rates' rules are the units'
 // (web/app-features/src/staff/finance/rates.test.ts, web/app-data/src/exchange-rates.test.ts).
 
@@ -79,16 +81,35 @@ const thisMonth = () => {
   return `granularity=month&from=${today.slice(0, 8)}01&to=${today}&basis=amortized`;
 };
 
-/** The row of the totals by month whose header starts with this month's name. */
-function latestRow(): HTMLElement {
-  const table = main().getByRole("table", { name: "Totals by month" });
-  const [, first] = within(table).getAllByRole("row");
-  if (first === undefined) throw new Error("test: the totals have no row");
-  return first;
+/** This month as the screens name it ("December 2026"). */
+const monthName = () =>
+  new Intl.DateTimeFormat("en", { timeZone: "UTC", year: "numeric", month: "long" }).format(new Date());
+
+/** The cell of the row headed `head` in the table `table` of the screen. */
+function cellOf(table: string, head: string): HTMLElement {
+  const row = within(main().getByRole("table", { name: table }))
+    .getAllByRole("row")
+    .find((r) => {
+      const header = within(r).queryAllByRole("rowheader")[0];
+      return header !== undefined && words(header) === head;
+    });
+  const cell = row === undefined ? undefined : within(row).getAllByRole("cell")[0];
+  if (cell === undefined) throw new Error(`test: ${table} has no row headed ${head}`);
+  return cell;
 }
 
-/** The cells of `row` after its header. */
-const cellsOf = (row: HTMLElement) => within(row).getAllByRole("cell");
+/** The cells of this month's row among every month (the open month, marked), after its header. */
+function thisMonthOfEvery(): HTMLElement[] {
+  const year = String(new Date().getUTCFullYear());
+  const row = within(main().getByRole("table", { name: year }))
+    .getAllByRole("row")
+    .find((r) => r.getAttribute("aria-current") === "true");
+  if (row === undefined) throw new Error(`test: no month of ${year} is marked`);
+  return within(row).getAllByRole("cell");
+}
+
+/** The note under the month that its amounts are converted. */
+const conversionNote = "Converted to JPY at each day's exchange rate, an estimate.";
 
 /**
  * Says what is wrong with `cell` as a converted amount of `amounts`: what it shows first is the converted amount
@@ -220,19 +241,21 @@ async function costsOf(on: ReturnType<typeof fakeApp>, path: string): Promise<Pe
   return latest;
 }
 
-/** What is wrong with the converted totals of this month's costs and the month's breakdown, which `period` holds. */
+/**
+ * What is wrong with the converted totals of this month's costs, which `period` holds: the month's Total costs led by
+ * its converted amount, the originals under it; the note that they are converted said once, under the month; and this
+ * month's row among every month the converted sum alone, ≈ before it.
+ */
 function costsFaults(period: Period): string[] {
   const { converted } = period;
   if (converted === undefined) return ["the server converted nothing"];
-  const [costs] = cellsOf(latestRow());
-  const faults = [costs === undefined ? "no costs cell" : convertedFault(costs, period.totals, converted)];
-  // The breakdown's total is converted alike, its last row.
-  const breakdown = main().queryAllByRole("table", { name: / by (provider|item)$/ })[0];
-  if (breakdown !== undefined) {
-    const total = within(breakdown).getAllByRole("row").at(-1);
-    const cell = total === undefined ? undefined : cellsOf(total).at(-1);
-    faults.push(cell === undefined ? "no total" : convertedFault(cell, period.totals, converted));
-  }
+  const faults = [convertedFault(cellOf(monthName(), "Total costs"), period.totals, converted)];
+  const notes = main().queryAllByText(conversionNote);
+  if (notes.length !== 1) faults.push(`the note that the amounts are converted is said ${String(notes.length)} times`);
+  const [costs] = thisMonthOfEvery();
+  const listed = costs === undefined ? "" : words(costs);
+  if (!listed.startsWith(`≈ About ${written(converted.amount)}`) || listed.includes("Converted from"))
+    faults.push(`this month among every month is not its converted sum alone: ${listed}`);
   return faults.filter((fault) => fault !== undefined);
 }
 
@@ -270,9 +293,8 @@ describe("the converted totals", () => {
     const period = await costsOf(on, "/instance/cost_totals");
     expect(period.converted?.unconverted.map((m) => m.currency)).toEqual(["EUR"]);
     expect(costsFaults(period)).toEqual([]);
-    const [costs] = cellsOf(latestRow());
     const euro = period.converted?.unconverted[0];
-    expect(heard(costs as HTMLElement)).toStartWith(
+    expect(heard(cellOf(monthName(), "Total costs"))).toStartWith(
       `About ${written(period.converted?.amount ?? { amount: "0", currency: "JPY" })} + ${euro === undefined ? "" : written(euro)}`,
     );
   });
@@ -286,11 +308,14 @@ describe("the converted totals", () => {
     expect(new Set(ratesLinks())).toEqual(new Set(["/about/costs/rates"]));
   });
 
-  test("the administrators' first page converts its totals", async () => {
+  test("the administrators' first page sums this month's costs converted, on one line, and leads to the rates", async () => {
     const on = fakeApp({ viewer: "hana", finance: { exchange: toYen }, financeAdmin: { rates: "native" } });
     await open("/admin/finance", on);
-    expect(costsFaults(await costsOf(on, "/admin/cost_totals"))).toEqual([]);
-    expect(ratesLinks().length).toBeGreaterThan(0);
+    const period = await costsOf(on, "/admin/cost_totals");
+    const costs = cellOf(`Totals of ${monthName()}`, "Costs");
+    expect(words(costs)).toBe(`≈ ${written(period.converted?.amount ?? { amount: "", currency: "JPY" })}`);
+    expect(main().getAllByText(conversionNote)).toHaveLength(1);
+    expect(ratesLinks()).toEqual(["/about/costs/rates"]);
   });
 
   test("the funding meter's amounts are in the base currency, marked as an estimate only where converted", async () => {
@@ -299,9 +324,9 @@ describe("the converted totals", () => {
       finance: { costs: "totals", income: "totals", meter: "amounts", currencies: threeCurrencies, exchange: toYen },
     });
     await open("/about/costs", on);
-    expect(main().getAllByRole("meter", { name: "Share of this month's costs covered" })).toHaveLength(1);
+    expect(main().getAllByRole("meter", { name: "Share of this month's target reached" })).toHaveLength(1);
     // The fake's target is ¥20,000, set by the operators, and its income in yen: nothing of them is converted.
-    const amounts = main().getByText(/^¥[\d,]+ of ¥20,000$/);
+    const amounts = main().getByText(/^¥[\d,]+ of the ¥20,000 monthly goal$/);
     const next = amounts.nextElementSibling;
     expect(
       next === null
@@ -317,20 +342,24 @@ describe("the converted totals", () => {
       "the public page",
       "/about/costs",
       { visitor: true, finance: { costs: "breakdown", income: "totals", meter: "amounts" } },
+      "",
+      "Total costs",
     ],
-    ["the finance page", "/finance", { finance: { viewer: { itemNames: true }, meter: "none" } }],
-    ["the administrators' first page", "/admin/finance", { viewer: "hana" }],
-  ] as const)("with no base currency, %s is as before: no estimate, no rates", async (_, at, options: FakeOptions) => {
-    await open(at, fakeApp(options));
-    await main().findByRole("table", { name: "Totals by month" });
-    const page = words(screen.getByRole("main"));
-    expect(page).not.toContain("≈");
-    expect(page).not.toContain("Converted from");
-    expect(ratesLinks()).toEqual([]);
-    // The costs cell holds a figure a currency, as before.
-    const [costs] = cellsOf(latestRow());
-    expect(words(costs as HTMLElement)).toMatch(/^¥[\d,]+\$[\d,.]+$/);
-  });
+    ["the finance page", "/finance", { finance: { viewer: { itemNames: true }, meter: "none" } }, "", "Total costs"],
+    ["the administrators' first page", "/admin/finance", { viewer: "hana" }, "Totals of ", "Costs"],
+  ] as const)(
+    "with no base currency, %s converts nothing: no estimate, no rates",
+    async (_, at, options: FakeOptions, table, head) => {
+      await open(at, fakeApp(options));
+      const page = words(screen.getByRole("main"));
+      expect(page).not.toContain("≈");
+      expect(page).not.toContain("Converted from");
+      expect(page).not.toContain(conversionNote);
+      expect(ratesLinks()).toEqual([]);
+      // The costs hold an amount a currency, on one line.
+      expect(words(cellOf(`${table}${monthName()}`, head))).toMatch(/^¥[\d,]+ \+ US\$[\d,.]+$/);
+    },
+  );
 });
 
 // ---- The administrators' exchange rates (#4001) ---------------------------------------------------------------------
@@ -495,13 +524,25 @@ describe("the administrators' exchange rates", () => {
 
 // ---- The warnings -------------------------------------------------------------------------------------------------
 
-/** The door to the rates among the finance's screens, its words (its count of warnings). */
-const door = () =>
-  words(
-    within(main().getByRole("navigation", { name: "Finance screens" })).getByRole("link", {
-      name: /^Exchange rates/,
-    }),
-  );
+/** The first page's row of the rates among its records: the words of the line under its name (its state). */
+const ratesState = () => {
+  const row = within(main().getByRole("list", { name: "Records" })).getByRole("link", { name: /^Exchange rates/ });
+  return words(row).replace(/^Exchange rates/, "");
+};
+
+/** The rows of the first page's Needs attention, each its words and its address; none where it is not there. */
+const attention = () => {
+  const list = main().queryByRole("list", { name: "Needs attention" });
+  return list === null
+    ? []
+    : within(list)
+        .getAllByRole("listitem")
+        .map((item) =>
+          within(item)
+            .getAllByRole("link")
+            .map((link) => [words(link), link.getAttribute("href")]),
+        );
+};
 
 /** The warnings' headings on the screen. */
 const warnings = () =>
@@ -512,21 +553,26 @@ const warnings = () =>
 
 describe("the warnings of the rates", () => {
   test.each([
-    ["a currency of the costs with no rate", "missing", "No exchange rate from USD to JPY"],
-    ["a plugin's rates older than 3 days", "stale", "The exchange rates are more than 3 days old"],
+    [
+      "a currency of the costs with no rate",
+      "missing",
+      "No exchange rate from USD to JPY",
+      "Their amounts stay unconverted until a rate is added.",
+    ],
+    [
+      "a plugin's rates older than 3 days",
+      "stale",
+      "The exchange rates are more than 3 days old",
+      "The totals use the old rates until the plugin gets new ones.",
+    ],
   ] as const)(
-    "%s warns on the first page, with its count on the door and the way to the rates",
-    async (_, rates, title) => {
+    "%s is a row of the first page's Needs attention, leading to the rates, and the rates' record says it needs attention",
+    async (_, rates, title, more) => {
       // The totals' fake converts the dollar where the rates' fake has a rate of it (ADR-0067 §24: one base, JPY).
       await open("/admin/finance", admin(rates, { finance: { exchange: rates === "missing" ? { rates: {} } : {} } }));
-      expect(warnings()).toEqual([title]);
-      expect(door()).toMatch(/^Exchange rates\s*1\s*1 warning$/);
-      const section = main().getByRole("heading", { name: title }).closest("section");
-      expect(
-        within(section as HTMLElement)
-          .getAllByRole("link")
-          .map((link) => link.getAttribute("href")),
-      ).toEqual(["/admin/finance/rates"]);
+      expect(main().getByRole("heading", { level: 2, name: "Needs attention" })).toBeDefined();
+      expect(attention()).toEqual([[[`${title}${more}`, "/admin/finance/rates"]]]);
+      expect(ratesState()).toBe("1 needs attention");
     },
   );
 
@@ -539,11 +585,12 @@ describe("the warnings of the rates", () => {
   });
 
   test.each([["native"], ["plugin"]] as const)(
-    "%s rates of every currency, and fresh, warn of nothing and count nothing",
+    "%s rates of every currency, and fresh, need no attention",
     async (rates) => {
       await open("/admin/finance", admin(rates, { finance: { exchange: {} } }));
-      expect(warnings()).toEqual([]);
-      expect(door()).toBe("Exchange rates");
+      expect(attention()).toEqual([]);
+      expect(main().queryAllByRole("heading", { name: "Needs attention" })).toHaveLength(0);
+      expect(ratesState()).toBe("Nothing needs attention");
     },
   );
 });
