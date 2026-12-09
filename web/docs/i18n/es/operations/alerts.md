@@ -740,7 +740,7 @@ KV del servidor también fallan ([MyAdapterErrors](#myadaptererrors)).
 
 **Soluciona** iniciando lo que se detuvo. Si al exporter se le deniega el acceso al socket, ejecuta otra vez el playbook, que añade el usuario `prometheus` al grupo `valkey`.
 
-<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+<!-- source: myvalkeymemorynearmax fa8c65f31b70 -->
 ### MyValkeyMemoryNearMax
 
 Valkey usa más del 90 % de su `maxmemory`. En el límite, expulsa claves o rechaza escrituras, según su `maxmemory-policy`. Esta alerta
@@ -748,7 +748,8 @@ necesita `maxmemory`, que Valkey deja sin definir por defecto; sin él, vigila l
 
 **Comprueba** el panel **Valkey**: si la memoria sigue el tráfico o crece sin parar, y el número de claves.
 
-**Soluciona** subiendo `maxmemory` en `/etc/valkey/valkey.conf` dentro de la memoria del host, y reinicia Valkey.
+**Soluciona** subiendo `maxmemory` en `/etc/valkey/valkey.conf` dentro de la memoria del host, y reinicia Valkey; con el rol de
+Ansible, sube `my_valkey_maxmemory` ([Valkey y Meilisearch](deploy-ansible.md#valkey-and-meilisearch)).
 
 <!-- source: myvalkeyevicting ca029276acea -->
 ### MyValkeyEvicting

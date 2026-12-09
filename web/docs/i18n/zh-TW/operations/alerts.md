@@ -654,14 +654,14 @@ Prometheus 無法擷取 Valkey exporter，或 exporter 無法連到 Valkey（`re
 
 **處理**啟動停止的服務。如果 exporter 被拒絕存取 socket，請再執行一次 playbook，它會把使用者 `prometheus` 加入群組 `valkey`。
 
-<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+<!-- source: myvalkeymemorynearmax fa8c65f31b70 -->
 ### MyValkeyMemoryNearMax
 
 Valkey 使用了超過 90% 的 `maxmemory`。到達上限時，它會依 `maxmemory-policy` 逐出鍵或拒絕寫入。這個警報需要 `maxmemory`，而 Valkey 預設不設定它；沒有設定時，請改看主機的記憶體（[MyHostMemoryLow](#myhostmemorylow)）。
 
 **檢查 Valkey** 儀表板：記憶體是隨流量變化，還是持續增長，以及鍵的數量。
 
-**處理**在主機記憶體允許的範圍內，調高 `/etc/valkey/valkey.conf` 中的 `maxmemory`，並重新啟動 Valkey。
+**處理**在主機記憶體允許的範圍內，調高 `/etc/valkey/valkey.conf` 中的 `maxmemory`，並重新啟動 Valkey；使用 Ansible 角色時，請調高 `my_valkey_maxmemory`（[Valkey 與 Meilisearch](deploy-ansible.md#valkey-and-meilisearch)）。
 
 <!-- source: myvalkeyevicting ca029276acea -->
 ### MyValkeyEvicting

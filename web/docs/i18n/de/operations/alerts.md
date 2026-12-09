@@ -739,7 +739,7 @@ KV-Operationen des Servers fehl ([MyAdapterErrors](#myadaptererrors)).
 
 **Behebe** es, indem du startest, was angehalten wurde. Wenn dem Exporter der Zugriff auf den Socket verweigert wird, führe das Playbook erneut aus, das den Benutzer `prometheus` zur Gruppe `valkey` hinzufügt.
 
-<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+<!-- source: myvalkeymemorynearmax fa8c65f31b70 -->
 ### MyValkeyMemoryNearMax
 
 Valkey belegt mehr als 90 % seines `maxmemory`. Am Limit verdrängt es Schlüssel oder lehnt Schreibzugriffe ab, je nach seiner `maxmemory-policy`. Dieser Alarm
@@ -747,7 +747,8 @@ braucht `maxmemory`, das Valkey standardmäßig nicht setzt; ohne es beobachte d
 
 **Prüfe** das **Valkey**-Dashboard: ob der Speicher dem Traffic folgt oder ständig wächst, und die Anzahl der Schlüssel.
 
-**Behebe** es, indem du `maxmemory` in `/etc/valkey/valkey.conf` im Rahmen des Speichers des Hosts erhöhst und Valkey neu startest.
+**Behebe** es, indem du `maxmemory` in `/etc/valkey/valkey.conf` im Rahmen des Speichers des Hosts erhöhst und Valkey neu startest; mit der
+Ansible-Rolle erhöhe `my_valkey_maxmemory` ([Valkey und Meilisearch](deploy-ansible.md#valkey-and-meilisearch)).
 
 <!-- source: myvalkeyevicting ca029276acea -->
 ### MyValkeyEvicting

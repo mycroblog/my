@@ -94,7 +94,7 @@ SQLite 同样接受 `pool_max_conns`（默认值相同），以及 `pool_max_idl
 
 `my serve` 从不运行 `my db upgrade -check`、`my schema apply` 或 `my db upgrade`；它们是一次性任务。同一时间对一个数据库只运行其中一个。
 
-<!-- source: running-the-steps-in-one-job f249b58d8047 -->
+<!-- source: running-the-steps-in-one-job 4cc0d406d5e5 -->
 ### 在一个作业中运行这些步骤
 
 `my upgrade` 会在 `my config check` 的检查之后，在一个进程中运行步骤 2 到 4，这样一个一次性作业（Cloud Run 作业的一次执行、ECS 任务、Kubernetes Job）就能承载整个迁移：
@@ -106,7 +106,7 @@ SQLite 同样接受 `pool_max_conns`（默认值相同），以及 `pool_max_idl
 
 它会在第一个失败的步骤处停止，并以该步骤的退出码退出；之后的步骤不会运行。每个步骤会先打印一行写有其名称的内容，例如 `==> my schema apply`，然后是该命令的输出，因此作业的日志会显示它停在哪里。修复原因后，请再次运行 `my upgrade`：已完成的步骤会发现无事可做。`-config <file>` 会传给每个步骤。
 
-`my upgrade -dry-run` 会运行 `my config check`、`my db upgrade -check` 和 `my schema apply -dry-run`，不会改变任何内容：请在升级之前阅读它打印的 SQL。请在 `my upgrade` 之前按步骤 1 备份数据库；它不会切换到维护模式，也不会启动服务器。
+`my upgrade -dry-run` 会运行 `my config check`、`my db upgrade -check`、`my schema apply -dry-run` 和列出要运行的数据升级步骤的 `my db upgrade -dry-run`，不会改变任何内容：请在升级之前阅读它打印的 SQL 和步骤。请在 `my upgrade` 之前按步骤 1 备份数据库；它不会切换到维护模式，也不会启动服务器。
 
 大多数版本不添加数据升级步骤：`my db upgrade -check` 会输出 `ok: the database can be upgraded to this release`，而在已经记录了先前版本各步骤的数据库上，`my db upgrade` 会输出 `ok: no data upgrade step to run`。新数据库会在第一次 `my db upgrade` 时记录该版本的每个步骤，没有需要重写的内容。无论如何都请把两者都运行一遍，这样流程就不用依赖阅读每份发布说明。发布说明的 **Upgrading** 部分列出了每个版本的步骤。
 

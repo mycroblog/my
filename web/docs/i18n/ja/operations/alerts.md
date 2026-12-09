@@ -733,7 +733,7 @@ KV の操作も失敗します（[MyAdapterErrors](#myadaptererrors)）。
 
 **対処**: 止まっているものを起動します。エクスポーターがソケットへのアクセスを拒否されるときは、playbook をもう一度実行してください。ユーザー `prometheus` をグループ `valkey` に加えます。
 
-<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+<!-- source: myvalkeymemorynearmax fa8c65f31b70 -->
 ### MyValkeyMemoryNearMax
 
 Valkey が `maxmemory` の 90% を超えて使っています。上限に達すると、`maxmemory-policy` に従ってキーを追い出すか、書き込みを拒否します。このアラートには
@@ -741,7 +741,8 @@ Valkey が `maxmemory` の 90% を超えて使っています。上限に達す�
 
 **確認**: **Valkey** のダッシュボード。メモリがトラフィックに連動しているか、増え続けているか、そしてキーの数。
 
-**対処**: ホストのメモリの範囲内で `/etc/valkey/valkey.conf` の `maxmemory` を上げ、Valkey を再起動します。
+**対処**: ホストのメモリの範囲内で `/etc/valkey/valkey.conf` の `maxmemory` を上げ、Valkey を再起動します。Ansible のロールでは、
+`my_valkey_maxmemory` を上げます（[Valkey と Meilisearch](deploy-ansible.md#valkey-and-meilisearch)）。
 
 <!-- source: myvalkeyevicting ca029276acea -->
 ### MyValkeyEvicting

@@ -44,7 +44,7 @@ Start; bis dahin fragt der Lauf weiter `/readyz` ab, standardmäßig 5 Minuten l
 Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzlich zum Vault: Eine wiederhergestellte Datenbank braucht ihn
 ([Den Schlüssel verwalten](key-management.md)).
 
-<!-- source: variables 37acb2fa2f22 -->
+<!-- source: variables 444a446a69c9 -->
 ## Variablen
 
 `my_version`, `my_host` und `my_kek` sind erforderlich; ohne sie bricht der Lauf sofort ab.
@@ -66,6 +66,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_garage_version`, `my_garage_sha256` | `v2.1.0` und seine Prüfsummen | Das Release von Garage und die SHA-256 seiner Binärdatei für `amd64` und `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | Die Metadaten und die Daten von Garage |
 | `my_valkey` | `false` | `true` führt `kv` und `stream` auf Valkey auf dem Host aus ([Valkey und Meilisearch](#valkey-and-meilisearch)) |
+| `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` und `noeviction` | Mit `my_valkey`: `maxmemory` von Valkey, `0` für keine Grenze, und `maxmemory-policy` ([Valkey und Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` führt die Volltextsuche auf Meilisearch auf dem Host aus ([Valkey und Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch_master_key` | keiner | Mit `my_meilisearch`: der Master-Key, mindestens 16 Bytes (`openssl rand -base64 32`). Bewahre ihn in Ansible Vault auf |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` und seine Prüfsummen | Das Release von Meilisearch und die SHA-256 seiner Binärdatei für `amd64` und `arm64` |
@@ -99,6 +100,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_data_dir` | `/var/lib/my` | Das Arbeitsverzeichnis, mit der SQLite-Datenbank `my.db` und den Medien in `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Wohin ein Upgrade das Archiv von `my_data_dir` schreibt, das es zuerst erstellt |
 | `my_upgrade_dry_run` | `false` | `true` gibt aus, was das Upgrade auf `my_version` tun würde, und ändert sonst nichts ([Upgrade](#upgrade)) |
+| `my_upgrade_maintenance` | `false` | `true` wechselt für ein Upgrade in den Wartungsmodus, auch wenn es ihn nicht braucht ([Upgrade](#upgrade)) |
 | `my_readyz_retries` | `60` | Wie oft, im Abstand von 5 Sekunden, der Lauf `/readyz` abfragt, bevor er fehlschlägt |
 
 Das Playbook setzt `host` aus `my_host`, `tls = acme` und `blob_fs_dir` sowie die Secrets `kek` und `database_url` (die
@@ -147,12 +149,12 @@ Wähle es vor dem ersten Lauf: Die Medien ziehen nicht von selbst vom Verzeichni
 andernorts (Amazon S3, Cloudflare R2, MinIO, ...) lass `my_garage` auf false und setze `blob: s3` und die `blob_s3_*`-Einstellungen
 in `my_config` und `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
-<!-- source: valkey-and-meilisearch f0e21e786f15 -->
+<!-- source: valkey-and-meilisearch d13205f2e79e -->
 ## Valkey und Meilisearch
 
 Mit `my_valkey: true` installiert der Lauf Valkey aus der Distribution, schaltet
 dessen TCP-Port ab, sodass es nur auf dem Unix-Socket `/run/valkey/valkey-server.sock` lauscht, fügt den Nutzer `my` der
-Gruppe hinzu, die den Socket verwenden darf, und setzt `kv = valkey`, `stream = valkey` und `valkey_url`. Es gibt kein Passwort. Der Lauf lässt `maxmemory` ungesetzt, daher wächst Valkey mit dem Speicher des Hosts, und [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) kann nicht auslösen: Setze `maxmemory` und `maxmemory-policy` in `/etc/valkey/valkey.conf`, dessen übrige Zeilen der Lauf unverändert lässt.
+Gruppe hinzu, die den Socket verwenden darf, und setzt `kv = valkey`, `stream = valkey` und `valkey_url`. Es gibt kein Passwort. Er schreibt `my_valkey_maxmemory` und `my_valkey_maxmemory_policy` in `/etc/valkey/valkey.conf`, dessen übrige Zeilen er unverändert lässt, und startet Valkey neu, wenn sie sich ändern. Durch die Grenze kann [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) auslösen; `my_valkey_maxmemory: 0` hebt sie auf. Behalte `noeviction`: Der Server legt Leases und Sperren in Valkey ab, die eine verdrängende Policy löschen würde, während sie gehalten werden. An der Grenze lehnt Valkey die Schreibzugriffe des Servers ab, die mit Fehlern scheitern, bis Einträge ablaufen.
 
 Mit `my_meilisearch: true` installiert der Lauf die Binärdatei von `my_meilisearch_version`, geprüft gegen
 `my_meilisearch_sha256`, als Dienst `meilisearch` auf `127.0.0.1:7700` im Produktionsmodus mit dem Master-Key, legt
@@ -203,7 +205,7 @@ Variable zu ändern. Um stattdessen einen PostgreSQL-Server andernorts zu nutzen
 `my_config` und `database_url` in `my_secrets`; sichere diese Datenbank vor jedem Upgrade selbst
 ([Backup](database.md#backing-up)).
 
-<!-- source: voice-chat 8418b8b4d497 -->
+<!-- source: voice-chat 8bc3ca3fbef4 -->
 ## Sprachchat
 
 Mit `my_sfu: true` läuft der Server als drei Dienste derselben Binärdatei und Konfiguration, wie es `compose.sfu.yaml`
@@ -215,7 +217,7 @@ wenn sie fehlen.
 
 Öffne außer 80 und 443 auch UDP 7882 und TCP 7881 zum Internet (`voice_sfu_udp_port` und `voice_sfu_tcp_port`); der Lauf
 gibt die Ports an seinem Ende aus. Liegt der Host hinter NAT oder ist seine Default-Route nicht seine öffentliche Adresse, setze
-`my_sfu_public_ip`. Ein Upgrade versetzt alle drei Dienste in den Wartungsmodus, und jeder hat 35 Sekunden zum Stoppen, was das
+`my_sfu_public_ip`. Ein Upgrade, das in den Wartungsmodus wechselt, versetzt alle drei Dienste hinein, und jeder hat 35 Sekunden zum Stoppen, was das
 Leeren der Räume durch den Medienknoten abdeckt ([Einen Knoten für ein Deployment leeren](voice.md#drain-a-node-for-a-deploy)).
 Wird `my_sfu` wieder ausgeschaltet, werden `my-worker` und `my-sfu` gestoppt und entfernt.
 
@@ -320,33 +322,44 @@ die Verzeichnisse des Hosts.
 
 Der Server loggt ins Journal: `journalctl -u my` (und `-u my-worker`, `-u my-sfu` mit `my_sfu`).
 
-<!-- source: upgrade 28c81f1645e7 -->
+<!-- source: upgrade 98130ccbed52 -->
 ## Upgrade
 
 Lies die Release Notes, ändere dann `my_version` auf das neue Release ([Releases überspringen](database.md#skipping-releases)
 sagt, welche du überspringen darfst) und prüfe, was das Upgrade tun würde. Das führt `my upgrade -dry-run` des neuen Releases mit
-der installierten Konfiguration aus, gibt das SQL aus, das es anwenden würde, und ändert sonst nichts:
+der installierten Konfiguration aus, gibt das SQL aus, das es anwenden würde, und die Datenupgrade-Schritte, die es ausführen würde,
+und ändert sonst nichts:
 
 ```sh
 ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 ```
 
 Führe dann das Playbook wie gewohnt aus. Unterscheidet sich `my_version` vom laufenden Release, folgt es
-[Upgrade](database.md#upgrading):
+[Upgrade](database.md#upgrading). In den [Wartungsmodus](maintenance.md) wechselt es nur, wenn der laufende Server nicht
+neben dem Upgrade weiterlaufen kann, und gibt aus, welche dieser Bedingungen zutraf, oder dass keine zutraf:
 
-1. Startet den Server im [Wartungsmodus](maintenance.md) neu, über das systemd-Drop-in
+- die Hauptversion ändert sich, etwa von `v0.x` auf `v1.x`;
+- `my_upgrade_maintenance` ist `true`;
+- `my upgrade -dry-run` des neuen Releases listet einen auszuführenden Datenupgrade-Schritt oder einen Plan, der eine Tabelle
+  oder Spalte löscht, oder kann es nicht sagen;
+- die Datenbank ist SQLite, deren Archiv und einziger Schreiber einen gestoppten Server brauchen.
+
+Setze `my_upgrade_maintenance: true` (oder `-e my_upgrade_maintenance=true`), um trotzdem hineinzuwechseln. Der Lauf dann:
+
+1. Nur mit dem Wartungsmodus: startet den Server darin neu, über das systemd-Drop-in
    `/etc/systemd/system/my.service.d/maintenance.conf`, das einen Neustart des Rechners übersteht.
 2. Archiviert `my_data_dir`, mit der SQLite-Datenbank und den Medien, als
-   `/var/backups/my/my-<previous>-to-<new>.tar.gz`.
+   `/var/backups/my/my-<previous>-to-<new>.tar.gz`, und erstellt einen Dump von PostgreSQL. Ohne den Wartungsmodus ist
+   der Dump konsistent, und eine Mediendatei, die währenddessen verschwindet, fehlt im Archiv.
 3. Führt `my upgrade` des neuen Releases aus.
-4. Lässt `/opt/my/current` auf das neue Release zeigen, entfernt das Drop-in, startet neu und wartet, bis `/readyz` mit `200` antwortet.
+4. Lässt `/opt/my/current` auf das neue Release zeigen, entfernt das Drop-in, startet einmal neu und wartet, bis `/readyz` mit `200` antwortet.
 
 Der Wartungsmodus liefert reines HTTP auf `listen`, oder `:8080`, wenn `listen` nicht gesetzt ist, was auch immer `tls` sagt; mit
 `tls = acme` antwortet also während des Upgrades nichts auf Port 443
 ([HTTPS vom Server aus ausliefern](running.md#serving-https-from-the-server)); mit [Caddy](#caddy) antwortet die Wartungsseite.
 
-Schlägt `my upgrade` fehl, beendet sich der Lauf mit seiner Ausgabe, dem Namen des Backups und dem Server weiterhin im Wartungsmodus auf
-dem vorherigen Release. Behebe die Ursache und führe das Playbook erneut aus: Die abgeschlossenen Schritte finden nichts mehr zu tun. Ein Lauf,
+Schlägt `my upgrade` fehl, beendet sich der Lauf mit seiner Ausgabe, dem Namen des Backups und dem Server auf dem vorherigen Release:
+im Wartungsmodus, wenn das Upgrade in ihn gewechselt ist, und sonst wie zuvor laufend. Behebe die Ursache und führe das Playbook erneut aus: Die abgeschlossenen Schritte finden nichts mehr zu tun. Ein Lauf,
 dessen `my_version` bereits läuft, berührt den Server nicht.
 
 <!-- source: rolling-back fdff7ac1bc3d -->

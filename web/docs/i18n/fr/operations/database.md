@@ -111,7 +111,7 @@ Une mise à niveau vers une nouvelle version exécute toujours ces étapes dans 
 
 `my serve` n’exécute jamais `my db upgrade -check`, `my schema apply` ni `my db upgrade` ; ce sont des jobs ponctuels. N’en exécutez qu’un seul à la fois sur une base de données.
 
-<!-- source: running-the-steps-in-one-job f249b58d8047 -->
+<!-- source: running-the-steps-in-one-job 4cc0d406d5e5 -->
 ### Exécuter les étapes dans un seul job
 
 `my upgrade` exécute les étapes 2 à 4 dans un seul processus, après les vérifications de `my config check`, de sorte qu’un seul job ponctuel (une exécution de job Cloud Run,
@@ -126,8 +126,8 @@ Il s’arrête à la première étape qui échoue et se termine avec le code de 
 comme `==> my schema apply`, puis la sortie de cette commande, de sorte que le journal du job montre où il s’est arrêté. Après avoir corrigé la cause, exécutez
 `my upgrade` de nouveau : les étapes terminées ne trouvent plus rien à faire. `-config <file>` est transmis à chaque étape.
 
-`my upgrade -dry-run` exécute `my config check`, `my db upgrade -check` et `my schema apply -dry-run`, et ne change rien : lisez le SQL qu’il
-affiche avant la mise à niveau. Sauvegardez la base de données avant `my upgrade`, comme à l’étape 1 ; il ne passe pas en mode maintenance et ne démarre pas
+`my upgrade -dry-run` exécute `my config check`, `my db upgrade -check`, `my schema apply -dry-run` et `my db upgrade -dry-run`, qui liste
+les étapes de mise à niveau des données à exécuter, et ne change rien : lisez le SQL et les étapes qu’il affiche avant la mise à niveau. Sauvegardez la base de données avant `my upgrade`, comme à l’étape 1 ; il ne passe pas en mode maintenance et ne démarre pas
 le serveur.
 
 La plupart des versions n’ajoutent aucune étape de mise à niveau des données : `my db upgrade -check` affiche `ok: the database can be upgraded to this release` et, sur une
