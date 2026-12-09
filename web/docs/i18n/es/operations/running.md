@@ -520,7 +520,7 @@ Las métricas se enumeran abajo. En Prometheus, `.` en un nombre pasa a `_` y se
 Las comprobaciones de salud (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) no se miden. Ninguna etiqueta contiene un dominio remoto, una cuenta, una URL ni una IP de cliente.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` y `my.billing.import.failing` son valores de toda la instancia: todos los procesos informan del mismo valor a partir de una instantánea conservada en el almacén clave-valor.
 
-<!-- source: system-metrics a978cfca0721 -->
+<!-- source: system-metrics 2e60fb027b30 -->
 ### Métricas del sistema
 
 Las métricas del proceso, del runtime de Go y de las conexiones a recursos se exportan mediante el mismo `metrics_exporter`.
@@ -554,6 +554,7 @@ No las uses para activar el escalado; úsalas para las alertas y para estimar el
 - Las métricas del runtime de Go (`go.*`) solo las exportan `prometheus` y `otlp`. Con `emf`, un job periódico de instantáneas escribe los gauges y los observable counters del proceso y del pool de conexiones.
 - Las esperas del pool y el tiempo de CPU son Observable Counters: el pool y el kernel guardan totales desde el inicio, y se leen en el momento de la recolección. En Prometheus son contadores `_total` (como `process_cpu_time_seconds_total`), en OTLP son sumas monótonas, y su crecimiento se ve con `rate()` de PromQL.
   `emf` no tiene contadores totales, así que escribe el aumento desde la escritura anterior (súmalos con la estadística Sum de CloudWatch).
+- La caché de medios remotos escribe sus copias en el almacén de blobs después de la respuesta, así que nadie espera el tiempo de esos `put`: un `blob.s3 put` que encabeza `my.adapter.operation.duration` consume ancho de banda hacia el almacén y goroutines, y el tiempo que esperan los usuarios está en `http.server.request.duration`.
 - El `claim` de la cola se mide solo cuando toma un job o falla. El sondeo de un worker que espera no registra nada.
 - `db.client.connection.pending_requests` no se exporta: las estadísticas de pgx y de `database/sql` no informan de cuántas hay esperando, así que el número y la duración de las esperas la sustituyen.
 - Alerta sobre la proporción entre la suma de `go.memory.used` y `go.memory.limit`, y sobre el crecimiento de `db.client.connection.wait_time` (se está alcanzando el límite del pool).

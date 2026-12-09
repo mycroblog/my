@@ -522,7 +522,7 @@ Les métriques sont listées ci-dessous. Dans Prometheus, `.` dans un nom devien
 Les vérifications de santé (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) ne sont pas mesurées. Aucune étiquette ne contient de domaine distant, de compte, d’URL ni d’IP de client.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` et `my.billing.import.failing` sont des valeurs pour toute l’instance : chaque processus signale la même valeur à partir d’un instantané conservé dans le magasin clé-valeur.
 
-<!-- source: system-metrics a978cfca0721 -->
+<!-- source: system-metrics 2e60fb027b30 -->
 ### Métriques système
 
 Les métriques sur le processus, le runtime Go et les connexions aux ressources sont exportées par le même `metrics_exporter`.
@@ -556,6 +556,7 @@ Ne les utilisez pas pour déclencher la mise à l’échelle ; utilisez-les po
 - Les métriques du runtime Go (`go.*`) ne sont exportées que par `prometheus` et `otlp`. Avec `emf`, un job d’instantané périodique écrit les jauges du processus et du pool de connexions ainsi que les compteurs observables.
 - Les attentes du pool et le temps CPU sont des compteurs observables : le pool et le noyau conservent des totaux depuis le démarrage, et ils sont lus au moment de la collecte. Dans Prometheus, ce sont des compteurs `_total` (comme `process_cpu_time_seconds_total`), dans OTLP ce sont des sommes monotones, et vous voyez leur croissance avec `rate()` de PromQL.
   `emf` n’a pas de compteurs totaux ; il écrit donc l’augmentation depuis l’écriture précédente (additionnez-les avec la statistique Sum de CloudWatch).
+- Le cache des médias distants écrit ses copies dans le stockage de blobs après la réponse, si bien que personne n'attend la durée de ces `put` : un `blob.s3 put` en tête de `my.adapter.operation.duration` coûte de la bande passante vers le stockage et des goroutines, et le temps qu'attendent les utilisateurs se lit dans `http.server.request.duration`.
 - Le `claim` de la file n’est mesuré que lorsqu’il prend un job ou échoue. L’interrogation d’un worker en attente n’enregistre rien.
 - `db.client.connection.pending_requests` n’est pas exporté : les statistiques de pgx et de `database/sql` ne signalent pas combien attendent ; le nombre et la durée des attentes en tiennent donc lieu.
 - Mettez en place une alerte sur le rapport entre la somme de `go.memory.used` et `go.memory.limit`, et sur la croissance de `db.client.connection.wait_time` (la limite du pool est atteinte).

@@ -118,10 +118,10 @@ my_config:
 
 請在第一次執行之前決定：媒體不會自己從目錄搬到 bucket。如果要用別處的儲存服務（Amazon S3、Cloudflare R2、MinIO 等），請讓 `my_garage` 維持 false，在 `my_config` 中設定 `blob: s3` 和 `blob_s3_*` 設定，並在 `my_secrets` 中設定 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch f37d58aa45b4 -->
+<!-- source: valkey-and-meilisearch f0e21e786f15 -->
 ## Valkey 與 Meilisearch
 
-設定 `my_valkey: true` 後，執行會從發行版安裝 Valkey，關閉它的 TCP 連接埠，讓它只監聽 Unix socket `/run/valkey/valkey-server.sock`，把使用者 `my` 加入可以使用該 socket 的群組，並設定 `kv = valkey`、`stream = valkey` 和 `valkey_url`。沒有密碼。
+設定 `my_valkey: true` 後，執行會從發行版安裝 Valkey，關閉它的 TCP 連接埠，讓它只監聽 Unix socket `/run/valkey/valkey-server.sock`，把使用者 `my` 加入可以使用該 socket 的群組，並設定 `kv = valkey`、`stream = valkey` 和 `valkey_url`。沒有密碼。執行不會設定 `maxmemory`，因此 Valkey 會隨主機的記憶體成長，[MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) 無法觸發：請在 `/etc/valkey/valkey.conf` 中設定 `maxmemory` 與 `maxmemory-policy`，執行不會更動該檔案的其他行。
 
 設定 `my_meilisearch: true` 後，執行會安裝 `my_meilisearch_version` 的二進位檔並以 `my_meilisearch_sha256` 驗證，把它作為服務 `meilisearch` 以含主金鑰的正式環境模式執行在 `127.0.0.1:7700` 上，建立一把只能使用伺服器索引的金鑰（[Meilisearch](search-engines.md#meilisearch)），並用該金鑰設定 `search = meilisearch`。索引可以從資料庫重建（`sudo my search rebuild`，[全文檢索](search.md)），所以升級不會備份它。Meilisearch 的資料庫不會自己在另一個版本中開啟：變更 `my_meilisearch_version` 之前，請閱讀 Meilisearch 關於更新的說明，或清空 `my_meilisearch_dir` 並重建索引。
 

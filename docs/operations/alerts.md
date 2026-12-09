@@ -435,6 +435,9 @@ A process restarted 3 times in an hour.
 
 Check:
 
+- Whether you restarted it: an upgrade or a change of the configuration restarts the service. A planned restart logs
+  `shutting down` at `INFO` and then `starting` with the new `version`; a crash logs neither before it. Silence the alert
+  during such work, as for [the maintenance mode](#prometheus-and-alertmanager).
 - The platform's reason for the restart: `OOMKilled` (memory), a failed liveness probe, or the exit code.
 - The last log lines before each restart, for a panic or a fatal configuration error.
 

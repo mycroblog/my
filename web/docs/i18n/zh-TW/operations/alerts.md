@@ -397,13 +397,14 @@ Prometheus 無法擷取某個處理程序。
 - 結構描述未套用：執行相同版本的 `my schema apply`，之後處理程序會自行進入就緒狀態。
 - 資料遺失或損毀：從備份還原，並保留封存該備份中金鑰時所用的 KEK（[KEK 管理](key-management.md)）。
 
-<!-- source: myprocessrestarting d96b041c2ff0 -->
+<!-- source: myprocessrestarting bd5fe2b3a64c -->
 ### MyProcessRestarting
 
 某個處理程序在一小時內重新啟動了 3 次。
 
 檢查：
 
+- 是否是你自己重新啟動的：升級或變更設定都會重新啟動服務。計畫內的重新啟動會在 `INFO` 層級記錄 `shutting down`，接著記錄帶有新 `version` 的 `starting`；當機在此之前兩者都不會記錄。在這類作業期間，請像[維護模式](#prometheus-and-alertmanager)那樣將警報靜音。
 - 平台說明的重新啟動原因：`OOMKilled`（記憶體）、存活探測失敗，或結束代碼。
 - 每次重新啟動前的最後幾行日誌，查看是否有 panic 或致命的設定錯誤。
 

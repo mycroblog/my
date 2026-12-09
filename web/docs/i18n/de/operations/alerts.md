@@ -453,13 +453,14 @@ Beheben:
 - Schema nicht angewendet: Führe `my schema apply` derselben Version aus, danach werden die Prozesse von selbst bereit.
 - Daten verloren oder beschädigt: Stelle aus deinem Backup wieder her und behalte den KEK, mit dem die Schlüssel des Backups versiegelt wurden ([KEK-Verwaltung](key-management.md)).
 
-<!-- source: myprocessrestarting d96b041c2ff0 -->
+<!-- source: myprocessrestarting bd5fe2b3a64c -->
 ### MyProcessRestarting
 
 Ein Prozess wurde in einer Stunde 3-mal neu gestartet.
 
 Prüfen:
 
+- Ob du ihn neu gestartet hast: Ein Upgrade oder eine Änderung der Konfiguration startet den Dienst neu. Ein geplanter Neustart protokolliert `shutting down` auf `INFO` und danach `starting` mit der neuen `version`; ein Absturz protokolliert vorher keines von beiden. Schalte den Alarm während solcher Arbeiten stumm, wie für [den Wartungsmodus](#prometheus-and-alertmanager).
 - Den Grund der Plattform für den Neustart: `OOMKilled` (Speicher), eine fehlgeschlagene Liveness-Probe oder der Exit-Code.
 - Die letzten Logzeilen vor jedem Neustart auf eine Panic oder einen fatalen Konfigurationsfehler.
 

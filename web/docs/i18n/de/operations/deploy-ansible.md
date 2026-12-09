@@ -147,12 +147,12 @@ Wähle es vor dem ersten Lauf: Die Medien ziehen nicht von selbst vom Verzeichni
 andernorts (Amazon S3, Cloudflare R2, MinIO, ...) lass `my_garage` auf false und setze `blob: s3` und die `blob_s3_*`-Einstellungen
 in `my_config` und `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
-<!-- source: valkey-and-meilisearch f37d58aa45b4 -->
+<!-- source: valkey-and-meilisearch f0e21e786f15 -->
 ## Valkey und Meilisearch
 
 Mit `my_valkey: true` installiert der Lauf Valkey aus der Distribution, schaltet
 dessen TCP-Port ab, sodass es nur auf dem Unix-Socket `/run/valkey/valkey-server.sock` lauscht, fügt den Nutzer `my` der
-Gruppe hinzu, die den Socket verwenden darf, und setzt `kv = valkey`, `stream = valkey` und `valkey_url`. Es gibt kein Passwort.
+Gruppe hinzu, die den Socket verwenden darf, und setzt `kv = valkey`, `stream = valkey` und `valkey_url`. Es gibt kein Passwort. Der Lauf lässt `maxmemory` ungesetzt, daher wächst Valkey mit dem Speicher des Hosts, und [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) kann nicht auslösen: Setze `maxmemory` und `maxmemory-policy` in `/etc/valkey/valkey.conf`, dessen übrige Zeilen der Lauf unverändert lässt.
 
 Mit `my_meilisearch: true` installiert der Lauf die Binärdatei von `my_meilisearch_version`, geprüft gegen
 `my_meilisearch_sha256`, als Dienst `meilisearch` auf `127.0.0.1:7700` im Produktionsmodus mit dem Master-Key, legt
