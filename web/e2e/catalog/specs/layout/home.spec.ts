@@ -1,26 +1,11 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The home timeline on the app's screen stories: the people suggested to a reader who follows no one stand over the
-// reader's own posts, and a post's link card is drawn in the size the reader chose (#3199), large with its picture over
-// its text, or small with the picture as a square beside it.
+// The home timeline on the app's screen stories: a post's link card is drawn in the size the reader chose (#3199), large
+// with its picture over its text, or small with the picture as a square beside it.
 
 import type { Page } from "@playwright/test";
 import { boxesAtRest, expectNoSidewaysScroll } from "../boxes";
 import { expect, minimum, pc, test } from "../test";
-
-test("the people suggested to a reader who follows no one stand over the reader's posts", async ({ page, open }) => {
-  await open("screens-search--new-account-home");
-  const main = page.getByRole("main");
-  const suggested = main.getByRole("list", { name: "Suggested for you", exact: true });
-  const post = main.getByRole("feed", { name: "Home timeline", exact: true }).getByRole("article", {
-    name: "QuickDeals",
-    exact: true,
-  });
-  await expect(suggested.getByRole("button", { name: "Follow", exact: true })).not.toHaveCount(0);
-  const at = await boxesAtRest({ suggested, post });
-  expect(at.suggested.bottom).toBeLessThanOrEqual(at.post.top);
-  await expectNoSidewaysScroll(page);
-});
 
 /** The card of the link in Layla's post in the home timeline: the card itself, its picture and its title. */
 function linkCard(page: Page) {

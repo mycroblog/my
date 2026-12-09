@@ -149,6 +149,11 @@ export type ColumnStates = {
   /** The list has no items: its glyph, its one sentence, and its main action where it has one. */
   readonly empty: PlaceholderEmpty;
   /**
+   * Where the list says that it was read to its end: under its last item, once there is no page after it, the
+   * placeholder's empty state in these words (Home's ways to go on); nothing there when left out.
+   */
+  readonly end?: PlaceholderEmpty | undefined;
+  /**
    * Set while a filter or a search is applied: the sentence said in place of `empty` when it leaves no item, which
    * says how to see all, with no glyph or action.
    */
@@ -187,13 +192,14 @@ export type ListColumnProps<T> = Omit<ColumnTimeline, "statuses"> & {
 /**
  * What stands at the end of a list's column, from its state, through the placeholder slot: the first items' loading
  * from the very start of the load, kept as one element until it ends (the slot's delay runs once); their failure,
- * which Try again keeps, busy, while the first page is read again; an empty list, or one a filter emptied; and the line
- * of more items loading or failing to under the items.
+ * which Try again keeps, busy, while the first page is read again; an empty list, or one a filter emptied; the line
+ * of more items loading or failing to under the items; and, once every item is drawn and none is left to read, its end.
  */
 function ListEnd({
   states,
   shape,
   count,
+  all,
   status,
   hasNextPage,
   isFetchingNextPage,
@@ -202,7 +208,7 @@ function ListEnd({
   refetch,
   retrying = false,
   refreshing,
-}: { states: ColumnStates; shape: PlaceholderShape; count: number } & Omit<
+}: { states: ColumnStates; shape: PlaceholderShape; count: number; all: boolean } & Omit<
   ColumnTimeline,
   "statuses" | "error" | "refresh"
 >) {
@@ -227,7 +233,10 @@ function ListEnd({
         {states.failedMore}
       </FeedNotice>
     );
-  if (count > 0) return undefined;
+  if (count > 0)
+    return all && status === "success" && !hasNextPage && states.end !== undefined ? (
+      <Placeholder place="column" state="empty" {...states.end} />
+    ) : undefined;
   if (states.filtered !== undefined) return <Placeholder place="column" state="filtered" text={states.filtered} />;
   return <Placeholder place="column" state="empty" {...states.empty} />;
 }
@@ -273,6 +282,7 @@ export function ListColumn<T>({
       states={states}
       shape={shape}
       count={items.length}
+      all={all}
       status={status}
       hasNextPage={hasNextPage}
       isFetchingNextPage={isFetchingNextPage}

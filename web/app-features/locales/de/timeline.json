@@ -13,11 +13,11 @@
   },
   "timeline.local": {
     "defaultMessage": "Lokale Timeline",
-    "description": "The name of the local timeline (the public posts of this server's people), for assistive technology."
+    "description": "The name of the local timeline (the public posts of this server's people), for assistive technology, and the title of the way to it from an empty home timeline."
   },
   "timeline.federated": {
     "defaultMessage": "Föderierte Timeline",
-    "description": "The name of the federated timeline (the public posts this server knows from every server), for assistive technology."
+    "description": "The name of the federated timeline (the public posts this server knows from every server), for assistive technology, and the title of the way to it from an empty home timeline."
   },
   "timeline.tag": {
     "defaultMessage": "Beiträge mit #{name}",

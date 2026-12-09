@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Finding people (FR-308): the accounts the server suggests the reader follow, each a row with its follow, on a screen
-// of its own; the first few of them where the reader starts out (the home timeline while it is empty, the search before
+// of its own, which Home's ways to start lead to; the first few of them where the reader starts out (the search before
 // anything is written, the decider's pick over a place of the menu), with a link to all. Finding people shows nowhere
 // unless the server suggests at least one account: a one-person server suggests no one (ADR-0152), and any server may
 // have none to suggest. Its screen, reached by its address, then says plainly there is no one to suggest.
@@ -9,7 +9,6 @@
 import { AccountLine } from "@my/app-components";
 import { suggestionsQuery, useInstance, useSuggestions, type Account, type AppData } from "@my/app-data";
 import {
-  FeedNotice,
   Fold,
   Placeholder,
   ResultGroup,
@@ -106,19 +105,16 @@ function useSuggestionsOffered(): boolean | undefined {
 }
 
 /**
- * The first few suggestions under their heading, where the reader starts out (`intro` says why, on an empty home);
- * nothing at all while the server suggests no one, busy while it is asked (unless `shown` says).
+ * The first few suggestions under their heading, where the reader starts out (the search before anything is written);
+ * nothing at all while the server suggests no one, busy while it is asked.
  */
-export function SuggestedPeople({ intro, shown }: { intro?: string | undefined; shown?: boolean | undefined }) {
+export function SuggestedPeople() {
   const { t } = stringsIn(useLocale().locale);
-  // A screen that decided already says so with `shown`, and the block then stands whatever is read again.
-  const asked = useSuggestionsOffered();
-  const offered = shown ?? asked;
+  const offered = useSuggestionsOffered();
   if (offered === undefined) return <ScreenStack busy>{null}</ScreenStack>;
   if (!offered) return null;
   return (
     <ScreenStack>
-      {intro !== undefined && <FeedNotice start>{intro}</FeedNotice>}
       <ResultGroup title={t("people.suggested")}>
         <Suggested label={t("people.suggested")} limit={fewSuggestions} t={t} />
       </ResultGroup>

@@ -3,8 +3,8 @@
 // Search (FR-305–FR-307, FR-309) and finding people (FR-308), on the fake server (app.samples.tsx): the search before
 // anything is written; its results on a server without a search engine (people and hashtags alone, no posts offered)
 // and on one with it (posts too); a remote account looked up by its handle, while it is, and one that is not there;
-// nothing found; each state every screen is shown in; the screen of the suggested accounts and its states, a one-person
-// server's; and the home of a reader who follows no one yet, which offers the suggestions and leads to all of them.
+// nothing found; each state every screen is shown in; and the screen of the suggested accounts and its states, a
+// one-person server's. The home of a reader who follows no one yet, which leads to them, is Home first run's.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, screenMeta } from "./app.samples";
@@ -53,14 +53,7 @@ export const PeopleFailed: Story = { parameters: screen({ at: "/people", state: 
 export const PeopleSingleUser: Story = {
   parameters: screen({ at: "/people", viewer: "hana", server: { singleUser: true } }),
 };
-/** The home of a reader who follows no one yet, as right after signing up: the suggested people to follow. */
-export const NewAccountHome: Story = { parameters: screen({ at: "/", viewer: "quickdeals" }) };
-/** The same home on a server that suggests no one: empty as every timeline is, nothing of finding people. */
-export const NewAccountHomeNoSuggestions: Story = {
-  parameters: screen({ at: "/", viewer: "quickdeals", state: "empty" }),
-};
-
-/** The new account's Find more people followed: the screen of all the suggested people, named Find people. */
+/** Find people followed from the home of a reader who follows no one: the screen of all the suggested people. */
 export const NewAccountFindsMore: Story = { parameters: screen({ at: "/people", viewer: "quickdeals" }) };
 /**
  * Before anything is written, for a reader who follows no one, whom the fake suggests more than five: five of them,

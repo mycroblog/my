@@ -1,15 +1,11 @@
 {
   "people.title": {
     "defaultMessage": "发现用户",
-    "description": "The title of the screen of the accounts the server suggests to follow, and of the place that opens it."
+    "description": "The title of the screen of the accounts the server suggests to follow, of the place that opens it, and of the way to it from an empty home timeline."
   },
   "people.suggested": {
     "defaultMessage": "为你推荐",
     "description": "The title of the accounts the server suggests to follow, where they show on another screen (the search before anything is written)."
-  },
-  "people.home": {
-    "defaultMessage": "你还没有关注任何人。关注他人后，就能在主页时间线中阅读他们的帖子。",
-    "description": "Over the accounts the server suggests to follow, on the home timeline while the reader follows no one (a new account)."
   },
   "people.loading": {
     "defaultMessage": "正在加载推荐…",

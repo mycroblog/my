@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // Finding people as a feature: an account found by the search or suggested is followed from its row; what the screen
-// of the suggested people says where the server suggests no one or its suggestions failed; and the people suggested
-// over the home of a reader who follows no one.
+// of the suggested people says where the server suggests no one or its suggestions failed; and the way to them from
+// the home of a reader who follows no one.
 
 import { expect, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
@@ -87,46 +87,19 @@ test("suggestions that could not be read say so once, with one Try again", async
   expect(accounts()).toHaveLength(0);
 });
 
-/** The home timeline of quickdeals, who follows no one and has one post of their own, loaded and drawn. */
-async function newHome(script: (fake: ReturnType<typeof fakeData>["fake"]) => void = () => undefined) {
-  const made = fakeData({ viewer: "quickdeals" });
-  script(made.fake);
-  await loadHomeTimeline(made.data);
+test("the home of a reader who follows no one leads on first to finding people, naming the first two suggested", async () => {
+  const { data } = fakeData({ viewer: "quickdeals" });
+  await loadHomeTimeline(data);
   renderFeature(
-    made.data,
+    data,
     <PostActions onCompose={() => undefined}>
       <HomeTimeline />
     </PostActions>,
   );
-  return made;
-}
 
-test("the home of a reader who follows no one suggests five people, each with its follow, before its posts, then the way to the rest", async () => {
-  await newHome();
-
-  const suggested = await screen.findByRole("list", { name: "Suggested for you" });
-  const rows = within(suggested).getAllByRole("listitem");
-  expect(rows).toHaveLength(5);
-  for (const row of rows) expect(within(row).getAllByRole("button", { name: "Follow" })).toHaveLength(1);
-  expect(screen.getByRole("link", { name: "Find more people" }).getAttribute("href")).toBe("/people");
-  // In the order a reader meets them; where they stand on the page is the layout test's (web/e2e/catalog/specs/layout/home.spec.ts).
-  const [post] = within(screen.getByRole("feed", { name: "Home timeline" })).getAllByRole("article");
-  if (post === undefined) throw new Error("test: the home timeline shows no post");
-  expect(suggested.compareDocumentPosition(post) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-});
-
-test("where the server suggests no one, that home shows nothing of finding people", async () => {
-  let answered = false;
-  const { data } = await newHome((fake) => {
-    const suggestions = fake.script("GET /accounts/suggestions", { change: (page) => ({ ...page, items: [] }) });
-    void suggestions.served().then(() => (answered = true));
-  });
-
-  // Nothing shows while the suggestions are on their way either: the test waits for the answer itself.
-  await waitFor(() => {
-    if (!answered || data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
-  });
-  expect(screen.getByRole("feed", { name: "Home timeline" })).not.toBeNull();
-  expect(screen.queryAllByRole("list")).toHaveLength(0);
-  expect(screen.queryAllByRole("link", { name: "Find more people" })).toHaveLength(0);
+  const ways = await screen.findByRole("list", { name: "Ways to start" });
+  const [first] = within(ways).getAllByRole("link");
+  if (first === undefined) throw new Error("test: the home leads nowhere");
+  expect(first.getAttribute("href")).toBe("/people");
+  expect(first.textContent).toMatch(/^Find people.+, .+ and \d+ others are suggested for you$/);
 });

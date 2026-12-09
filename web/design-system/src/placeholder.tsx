@@ -32,7 +32,7 @@ import type { AvatarSize } from "./avatar";
 import { Button, LinkButton } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Row, Spoken, Stack, type Gap } from "./layout";
-import { OpenRow } from "./list";
+import { OpenRow, type OpenRowTarget } from "./list";
 import { stringsIn, useReader } from "./locale";
 
 // --- The shared parts of a skeleton ---------------------------------------------------------------------------------
@@ -174,8 +174,11 @@ export type PlaceholderAction = { label: string } & (
 /** The shape of the content the skeletons stand for: a post, a notification's line, a row of a list. */
 export type PlaceholderShape = "post" | "notice" | "row";
 
-/** A way on from an empty area: where it leads, its glyph, its title, and a line that says where it leads. */
-export type PlaceholderDoor = { href: string; icon: IconName; title: string; hint: string };
+/**
+ * A way on from an empty area: where it leads (an address, or a press that opens what is no place: the composer), its
+ * glyph, its title, and a line that says where it leads.
+ */
+export type PlaceholderDoor = OpenRowTarget & { icon: IconName; title: string; hint: string };
 
 /** What an empty area says: its glyph, its one sentence, and its main action where it has one. */
 export type PlaceholderEmpty = {
@@ -332,8 +335,8 @@ export function Placeholder(props: PlaceholderProps) {
       {doors !== undefined ? (
         <Stack as="ul" plain full max="placeholder-doors" gap="placeholder-door-gap" aria-label={doors.doorsLabel}>
           {doors.doors.map((d, n) => (
-            <li key={d.href}>
-              <OpenRow href={d.href} icon={d.icon} title={d.title} hint={d.hint} raised lead={n === 0} />
+            <li key={d.title}>
+              <OpenRow {...d} raised lead={n === 0} />
             </li>
           ))}
         </Stack>
