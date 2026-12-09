@@ -131,6 +131,7 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | Resources | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | over your plan's limit less a margin (example 8 GiB) for 1 h | ticket | Growth of posts and cached remote content; time to raise the plan or shorten the retention |
 | Resources | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | over 80% for 15 min | ticket | Many open streams and connections, a low `ulimit -n` |
 | Resources | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | over 5% of one adapter's operations for 15 min | ticket | Valkey, the blob directory, or the stream backend failing |
+| Resources | [`MyAdapterLatencyHigh`](#myadapterlatencyhigh) | mean of `my_adapter_operation_duration_seconds` by adapter and operation | blob over 30 s, others over 0.5 s, for 5 min | ticket | A congested uplink to the blob store, a slow disk, Valkey or the database overloaded |
 | Resources | [`MyRemoteMediaCacheOverLimit`](#myremotemediacacheoverlimit) | `my_media_stored_bytes{my_media_origin="remote_cache"}` | over 1.2 × `remote_media_cache_max_bytes` for 3 h | ticket | The hourly cleanup does not run or fails |
 | Resources | [`MyMediaStorageLarge`](#mymediastoragelarge) | `my_media_stored_bytes` | over your planned size (example 50 GiB) for 1 h | ticket | Growth of uploads; time to raise the plan or the budget |
 | Email | [`MyEmailFailing`](#myemailfailing) | `my_job_duration_seconds_count` of the email jobs with `my_outcome="dead"` | any in an hour | ticket | Wrong SMTP or SES settings, an account suspended or out of quota, addresses refused for good |
@@ -500,6 +501,25 @@ More than 5% of the operations of one adapter fail: `kv.valkey` (Valkey), `kv.db
 
 **Fix** the service. Failed job operations are retried; failed stream notifications only delay live updates.
 
+### MyAdapterLatencyHigh
+
+The operations of one adapter took longer than their scale allows, on average over 10 minutes: 30 s for a blob store (`blob.fs`, `blob.s3`,
+`blob.gcs`), which moves whole files, and 0.5 s for the others (`kv.valkey`, `kv.db`, `queue.db`, a `stream.<backend>`), which answer in
+milliseconds. On a quiet server, one operation over the threshold is enough.
+
+Check:
+
+- `my_adapter_operation_duration_seconds` of that adapter by `my_operation`: one operation, or all of them.
+- A blob store: the host's outbound traffic and [MyHostTCPRetransmissionsHigh](#myhosttcpretransmissionshigh) (a congested uplink), the
+  provider's status page; for `blob.fs`, the disk's I/O wait.
+- Valkey: its CPU and `SLOWLOG GET`; the database adapters: [MyDBPoolWaiting](#mydbpoolwaiting) and the database's slow query log.
+
+Fix:
+
+- The remote media cache writes its copies (`put`) after the response, so no request waits for them, but they share the uplink with
+  the fetches that requests and jobs wait for. Slow `put`s during a burst of federation traffic end with the burst.
+- A slowness that stays: give the service behind the adapter more resources, or place it closer to the server.
+
 ### MyRemoteMediaCacheOverLimit
 
 The copies of remote media stay over `remote_media_cache_max_bytes`. The hourly cleanup normally removes expired and least recently used copies.
@@ -661,7 +681,7 @@ Check:
 
 - The host's traffic (`node_network_transmit_bytes_total`, `node_network_receive_bytes_total`) against the bandwidth of your plan.
 - What ran at the same time: the federation jobs in the queue (a burst of new remote servers, a relay), the outbound fetches
-  (`http_client_request_duration_seconds_count` by `error_type`), and the blob writes (`my_adapter_operation_duration_seconds` of a `blob.*` adapter).
+  (`http_client_request_duration_seconds_count` by `error_type`), and the blob writes ([MyAdapterLatencyHigh](#myadapterlatencyhigh)).
 - `ss -ti`: the retransmissions of each connection, to see whether they go to one peer.
 
 Fix:
