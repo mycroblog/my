@@ -76,6 +76,17 @@
 //   trail of its pages in the address itself (#3279): no `trail` read or written as a member or a key. useAddressPages
 //   of staff/parts.tsx is the one place that keeps a list's cursor and trail.
 //
+// - screen-states: in the screens (@my/app-features and the app's src/, but their stories and tests), no loading, empty
+//   or failed state is drawn by the screen itself (#3986): the placeholder slot draws them, `Placeholder` of
+//   @my/design-system or the `states` of a part (ListColumn, Column, RecordTable, SettingsEmpty, SectionNote). It
+//   refuses a `FeedNotice`, a `FormText` or a muted `Box` whose words are a message of such a state (`….loading`,
+//   `.failed`, `.empty`, `.none`, `.retry`, or with `_`), and one written in a branch on a read's state (`status ===
+//   "pending"` or `"error"`, `isPending`, `isError`), but a `lead` notice there, a screen's one sentence that is no such
+//   state (not found, forbidden); and a `Button`, `TextButton` or `LinkButton` that says a `*.retry` message, a Try
+//   again of the screen's own, but the retries of a write that WRITE_RETRIES names, unless its press reads again
+//   (`refetch`, `fetchNextPage`). The messages NOT_STATES names stay: a write that failed, a value that is none. It
+//   reads the message IDs written in the element's children, not one held in a variable.
+//
 // - html-sinks: in the web client, no string reaches the browser as markup (#3295). The shell requires Trusted Types
 //   and lets two policies be created (ADR-0019 §9; internal/interface/web/shell.go), so the browser throws on an HTML
 //   sink given a string, and the screen breaks (#3272, #3262). It refuses a write of `innerHTML`, `outerHTML` and
@@ -1228,6 +1239,30 @@ function createZoneDates(context) {
   };
 }
 
+/**
+ * The message IDs written in `node` as the first argument of a call of `t` (`t("…")`, `strings.t("…")`), short of the
+ * elements it holds.
+ */
+function messages(/** @type {unknown} */ node, /** @type {string[]} */ found = []) {
+  if (node === null || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    for (const n of node) messages(n, found);
+    return found;
+  }
+  const n = /** @type {Node} */ (node);
+  if (n.type === "JSXElement") return found;
+  if (n.type === "CallExpression") {
+    const callee = n.callee;
+    const named =
+      (callee.type === "Identifier" && callee.name === "t") ||
+      (callee.type === "MemberExpression" && !callee.computed && callee.property.name === "t");
+    const first = n.arguments[0];
+    if (named && first?.type === "Literal" && typeof first.value === "string") found.push(first.value);
+  }
+  for (const key of Object.keys(n)) if (key !== "parent" && key !== "loc" && key !== "range") messages(n[key], found);
+  return found;
+}
+
 /** The buttons a list's pager would be written with, by their names. */
 const PAGER_BUTTONS = new Set(["Button", "TextButton", "LinkButton"]);
 /** A message of the catalog that pages a list or grows it. */
@@ -1243,31 +1278,11 @@ const NOT_PAGING = new Set(["thread.earlier"]);
  * @param {any} context The rule's context, as Oxlint gives it to a JS plugin.
  */
 function createPagerParts(context) {
-  /** The message IDs written in `node` as the first argument of a call of `t` (`t("…")`, `strings.t("…")`). */
-  const messages = (/** @type {Node} */ node, /** @type {string[]} */ found) => {
-    if (node === null || typeof node !== "object") return found;
-    if (Array.isArray(node)) {
-      for (const n of node) messages(n, found);
-      return found;
-    }
-    if (node.type === "JSXElement") return found;
-    if (node.type === "CallExpression") {
-      const callee = node.callee;
-      const named =
-        (callee.type === "Identifier" && callee.name === "t") ||
-        (callee.type === "MemberExpression" && !callee.computed && callee.property.name === "t");
-      const first = node.arguments[0];
-      if (named && first?.type === "Literal" && typeof first.value === "string") found.push(first.value);
-    }
-    for (const key of Object.keys(node))
-      if (key !== "parent" && key !== "loc" && key !== "range") messages(node[key], found);
-    return found;
-  };
   return {
     JSXElement(/** @type {Node} */ node) {
       const name = elementName(node.openingElement.name);
       if (!PAGER_BUTTONS.has(name)) return;
-      const paging = messages(node.children, []).find((id) => PAGING_MESSAGE.test(id) && !NOT_PAGING.has(id));
+      const paging = messages(node.children).find((id) => PAGING_MESSAGE.test(id) && !NOT_PAGING.has(id));
       if (paging === undefined) return;
       context.report({
         node: node.openingElement,
@@ -1307,6 +1322,135 @@ function createPageTrail(context) {
     },
     Property(/** @type {Node} */ node) {
       if (node.parent?.type === "ObjectExpression" && keyName(node) === "trail") report(node);
+    },
+  };
+}
+
+/** The parts a screen would draw a state of its own with, by their names (`Box` only muted). */
+const STATE_NOTICES = new Set(["FeedNotice", "FormText", "Box"]);
+/** A message of a loading, empty or failed state, or of its Try again. */
+const STATE_MESSAGE = /[._](?:loading|failed|empty|none|retry)$/;
+/** A Try again. */
+const RETRY_MESSAGE = /[._]retry$/;
+/**
+ * The Try agains of a write, which send again what the reader wrote or asked and read nothing again: the composer's
+ * (a post, a cover, a draft's delete or unschedule), a job's run again, a report's translation asked again.
+ */
+const WRITE_RETRIES = new Set(["compose.retry", "staff_operations.job.retry", "staff.retry"]);
+/** The messages of a state's shape that say no loading, empty or failed state of a screen's read. */
+const NOT_STATES = new Set([
+  // A write or a request of the reader's that failed, said where it was made.
+  "compose.drafts.delete.failed",
+  "compose.drafts.unschedule.failed",
+  "closure.export_build_failed",
+  "closure.export_failed",
+  "closure.export_download_failed",
+  "closure.download_failed",
+  "app.sign_in_failed",
+  // The editor's code that could not be fetched, which no read of the screen fetches again.
+  "staff_announcements.editor_failed",
+  // How many of a list's posts could not be read, beside those that were.
+  "settings.account.action.posts.failed",
+  // A value that is none: no reason given, no software known.
+  "settings.account.action.reason.none",
+  "staff_domains.server.software.none",
+]);
+/** The values of a read's `status` that a screen's branch on it names: still loading, or failed. */
+const READ_STATES = new Set(["pending", "error"]);
+/** The members that say a read loads or failed. */
+const READ_FLAGS = new Set(["isPending", "isError"]);
+/** The calls that read again. */
+const READS_AGAIN = new Set(["refetch", "fetchNextPage"]);
+/** The keys of a node that are no child of it. */
+const NOT_CHILDREN = new Set(["parent", "loc", "range"]);
+
+/** The identifiers written in `node`, short of the elements and functions it holds but `node` itself. */
+function names(/** @type {unknown} */ node, /** @type {Set<string>} */ found = new Set()) {
+  if (node === null || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    for (const n of node) names(n, found);
+    return found;
+  }
+  const n = /** @type {Node} */ (node);
+  if (n.type === "JSXElement") return found;
+  if (n.type === "Identifier") found.add(n.name);
+  for (const key of Object.keys(n)) if (!NOT_CHILDREN.has(key)) names(n[key], found);
+  return found;
+}
+
+/** Whether `test` asks of a read whether it loads or failed (`status === "pending"`, `.isError`…). */
+function readsState(/** @type {unknown} */ test) {
+  if (test === null || typeof test !== "object") return false;
+  if (Array.isArray(test)) return test.some(readsState);
+  const n = /** @type {Node} */ (test);
+  if (n.type === "JSXElement" || n.type.includes("Function")) return false;
+  if (n.type === "Identifier" && READ_FLAGS.has(n.name)) return true;
+  if (n.type === "BinaryExpression" && /^[!=]==?$/.test(n.operator)) {
+    const sides = [unwrap(n.left), unwrap(n.right)];
+    const state = sides.some((x) => x.type === "Literal" && READ_STATES.has(x.value));
+    const status = sides.some(
+      (x) =>
+        (x.type === "Identifier" && x.name === "status") ||
+        (x.type === "MemberExpression" && !x.computed && x.property.name === "status"),
+    );
+    if (state && status) return true;
+  }
+  for (const key of Object.keys(n)) if (!NOT_CHILDREN.has(key) && readsState(n[key])) return true;
+  return false;
+}
+
+/** Whether `node` is written in a branch on a read's state, within the function it is in. */
+function inReadBranch(/** @type {Node} */ node) {
+  let child = node;
+  for (let at = node.parent; at; child = at, at = at.parent) {
+    if (at.type.includes("Function")) return false;
+    if ((at.type === "ConditionalExpression" || at.type === "IfStatement") && child !== at.test && readsState(at.test))
+      return true;
+    if (at.type === "LogicalExpression" && child === at.right && readsState(at.left)) return true;
+  }
+  return false;
+}
+
+/**
+ * screen-states (#3986): in the screens, a notice of a loading, empty or failed state, or a Try again, of their own.
+ * @param {any} context The rule's context, as Oxlint gives it to a JS plugin.
+ */
+function createScreenStates(context) {
+  const file = String(context.filename ?? context.getFilename?.() ?? "");
+  if (STORY_FILE.test(file) || TEST_FILE.test(file)) return {};
+  const fix =
+    "Draw the state through Placeholder of @my/design-system (`place` and `state`: loading, empty, filtered, or " +
+    "failed with `onRetry` and `retrying`), or the `states` of the part that shows the list (ListColumn, Column, " +
+    "RecordTable, SettingsEmpty, SectionNote), whose failed state has the one Try again.";
+  return {
+    JSXElement(/** @type {Node} */ node) {
+      const name = elementName(node.openingElement.name);
+      if (PAGER_BUTTONS.has(name)) {
+        const retry = messages(node.children).find((id) => RETRY_MESSAGE.test(id));
+        if (retry === undefined) return;
+        const press = node.openingElement.attributes.find(
+          (/** @type {Node} */ a) => a.type === "JSXAttribute" && a.name.name === "onPress",
+        );
+        const again = [...names(press?.value)].some((n) => READS_AGAIN.has(n));
+        if (WRITE_RETRIES.has(retry) && !again) return;
+        context.report({
+          node: node.openingElement,
+          message: `\`<${name}>\` says "${retry}" and is a Try again of the screen's own, which reads again. ${fix}`,
+        });
+        return;
+      }
+      if (!STATE_NOTICES.has(name)) return;
+      if (name === "Box" && attribute(node.openingElement, "tone") !== "muted") return;
+      const said = messages(node.children).find((id) => STATE_MESSAGE.test(id) && !NOT_STATES.has(id));
+      const lead = attribute(node.openingElement, "lead") !== undefined;
+      if (said === undefined && (lead || !inReadBranch(node))) return;
+      context.report({
+        node: node.openingElement,
+        message:
+          `\`<${name}>\` draws a loading, empty or failed state of the screen's own` +
+          (said === undefined ? ", in a branch on a read's state. " : ` ("${said}"). `) +
+          fix,
+      });
     },
   };
 }
@@ -1404,6 +1548,14 @@ export default {
         schema: [],
       },
       create: createHtmlSinks,
+    },
+    "screen-states": {
+      meta: {
+        type: "problem",
+        docs: { description: "Disallow a loading, empty or failed state, or a Try again, that a screen draws itself" },
+        schema: [],
+      },
+      create: createScreenStates,
     },
     "pager-parts": {
       meta: {

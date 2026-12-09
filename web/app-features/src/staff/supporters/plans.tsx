@@ -481,7 +481,7 @@ function PlanForm({
           />
         ) : offered.length === 0 ? (
           <Field id={ids.role} label={t("staff_supporters.plan.role")} error={errors.role}>
-            <FeedNotice start>{t("staff_supporters.plan.role.none")}</FeedNotice>
+            <Placeholder place="section" state="empty" icon="members" text={t("staff_supporters.plan.role.none")} />
           </Field>
         ) : (
           <Field id={ids.role} label={t("staff_supporters.plan.role")} error={errors.role}>

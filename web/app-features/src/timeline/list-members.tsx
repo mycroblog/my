@@ -88,7 +88,7 @@ export function ListMembers({ id, onBack }: { id: string; onBack: () => void }) 
       <ScreenStack>
         {back}
         {status === "gone" ? (
-          <FeedNotice start>{t("timeline.list_gone")}</FeedNotice>
+          <FeedNotice lead>{t("timeline.list_gone")}</FeedNotice>
         ) : (
           <Placeholder
             place="section"
