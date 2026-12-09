@@ -25,6 +25,7 @@ import { pagedQuery, useFirstPageAgain, usePagedList, type PagedList, type Pages
 import { useAppData } from "./provider";
 import { useShadow } from "./shadow";
 import type { Status } from "./statuses";
+import { retryingOf, statusOf, useKeptError } from "./reads";
 
 /** A notification of the client API (named apart from the browser's Notification). */
 export type NotificationItem = components["schemas"]["Notification"];
@@ -602,16 +603,18 @@ export type OneNotification = {
   /** `gone` once the server says the reader has no such notification (404): dismissed, another's, or none. */
   readonly status: "pending" | "success" | "error" | "gone";
   readonly refetch: () => void;
+  /** Whether it is read again after a failure (`status` stays `error` meanwhile): the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The reader's notification of `id`. */
 export function useNotification(id: string): OneNotification {
   const query = useQuery(notificationQuery(useAppData(), id));
-  const { error } = query;
+  const error = useKeptError(query);
   return {
     notification: query.data,
     status:
-      query.status === "error"
+      statusOf(query) === "error"
         ? error instanceof ProblemError && error.status === 404
           ? "gone"
           : "error"
@@ -619,5 +622,6 @@ export function useNotification(id: string): OneNotification {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }

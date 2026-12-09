@@ -24,6 +24,7 @@ import {
   Excerpt,
   FeedNotice,
   NoticeLine,
+  Placeholder,
   StateText,
   TextButton,
   TextLink,
@@ -167,7 +168,7 @@ export function AnnouncementPage({ id, onBack }: { id: string; onBack: () => voi
       <>
         {back}
         {error === null ? (
-          <FeedNotice>{t("announcements.loading_one")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="notice" label={t("announcements.loading_one")} />
         ) : (
           <FeedNotice alert action={<TextLink href="/announcements">{t("announcements.all")}</TextLink>}>
             {t("announcements.not_found")}

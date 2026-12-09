@@ -46,8 +46,8 @@ import {
   MenuButton,
   MenuItem,
   OpenRow,
+  Placeholder,
   ScreenStack,
-  TextButton,
   useLocale,
 } from "@my/design-system";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -253,21 +253,38 @@ export type ConversationReplyTo = {
   readonly names: string;
 };
 
-/** What a conversation's screen says until the conversation is read: that it loads, failed, or is none. */
-function ConversationNotice({ status, refetch, t }: { status: OneConversation["status"]; refetch: () => void; t: T }) {
+/**
+ * What a conversation's screen says until the conversation is read: that it is none, or in the placeholder slot that
+ * it loads or failed, with the slot's Try again.
+ */
+function ConversationNotice({
+  status,
+  refetch,
+  retrying,
+  t,
+}: {
+  status: OneConversation["status"];
+  refetch: () => void;
+  retrying: boolean;
+  t: T;
+}) {
   if (status === "gone") return <FeedNotice>{t("conversations.gone")}</FeedNotice>;
   if (status === "error")
     return (
-      <FeedNotice alert action={<TextButton onPress={refetch}>{t("conversations.retry")}</TextButton>}>
-        {t("conversations.conversation_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("conversations.conversation_failed")}
+        onRetry={refetch}
+        retrying={retrying}
+      />
     );
-  return <FeedNotice>{t("conversations.conversation_loading")}</FeedNotice>;
+  return <Placeholder place="section" state="loading" shape="post" label={t("conversations.conversation_loading")} />;
 }
 
 /** The posts of a conversation, oldest first, one exchange. */
 function Posts({ c, label, t }: { c: Conversation; label: string; t: T }) {
-  const { posts, status, refetch } = useConversationPosts(c);
+  const { posts, status, refetch, retrying } = useConversationPosts(c);
   const onAction = usePostActions();
   const votingOf = usePostVoting();
   const ownOf = usePostOwn();
@@ -295,11 +312,15 @@ function Posts({ c, label, t }: { c: Conversation; label: string; t: T }) {
       tight
       end={
         status === "error" ? (
-          <FeedNotice alert action={<TextButton onPress={refetch}>{t("conversations.retry")}</TextButton>}>
-            {t("conversations.posts_failed")}
-          </FeedNotice>
+          <Placeholder
+            place="column"
+            state="failed"
+            text={t("conversations.posts_failed")}
+            onRetry={refetch}
+            retrying={retrying}
+          />
         ) : status === "pending" && posts.length === 0 ? (
-          <FeedNotice>{t("conversations.conversation_loading")}</FeedNotice>
+          <Placeholder place="column" state="loading" shape="post" label={t("conversations.conversation_loading")} />
         ) : undefined
       }
     >
@@ -325,7 +346,7 @@ export function ConversationView({
   reply: (to: ConversationReplyTo) => ReactNode;
 }) {
   const { t, lang } = stringsIn(useLocale().locale);
-  const { conversation: c, status, refetch } = useConversation(id);
+  const { conversation: c, status, refetch, retrying } = useConversation(id);
   const { read, hide } = useConversationWrites();
   const failed = usePostNotice();
   const unread = c?.unread === true;
@@ -343,7 +364,7 @@ export function ConversationView({
     return (
       <ScreenStack>
         {back}
-        <ConversationNotice status={status} refetch={refetch} t={t} />
+        <ConversationNotice status={status} refetch={refetch} retrying={retrying} t={t} />
       </ScreenStack>
     );
   const names = namesOf(c.accounts, t, lang);

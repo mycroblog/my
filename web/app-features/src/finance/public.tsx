@@ -15,7 +15,7 @@ import {
   usePublicIncomeTotals,
   type FinancePublished,
 } from "@my/app-data";
-import { FeedNotice, ScreenStack, Stack } from "@my/design-system";
+import { FeedNotice, Placeholder, ScreenStack, Stack } from "@my/design-system";
 import type { ReactNode } from "react";
 import { FundingMeterView } from "./meter";
 import {
@@ -35,7 +35,8 @@ export function PublicFinanceScreen(): ReactNode {
   const { t } = useFinanceStrings();
   const published = useFinancePublished();
   const meter = useFundingMeter();
-  if (published === undefined) return <FeedNotice start>{t("finance.loading")}</FeedNotice>;
+  if (published === undefined)
+    return <Placeholder place="section" state="loading" shape="row" label={t("finance.loading")} />;
   return (
     <ScreenStack>
       {meter !== undefined && (

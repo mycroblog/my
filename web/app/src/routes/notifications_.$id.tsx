@@ -4,11 +4,11 @@
 // client): it reads the notification and goes on to what it tells of (notificationPath), in place of this address in
 // the history, and counts it as read. One that leads nowhere else opens the notifications; one the server no longer has
 // (dismissed, or never the reader's) opens them with a line that says so. While it is read, and when that failed (with
-// Try again), a line says so. Without a session it asks the reader to sign in, and the sign-in comes back here.
+// Try again), the placeholder slot says so. Without a session it asks the reader to sign in, and the sign-in comes back here.
 
 import { notificationPath } from "@my/app-components";
 import { notificationQuery, useNotification, useNotificationReads } from "@my/app-data";
-import { FeedNotice, ScreenStack, TextButton } from "@my/design-system";
+import { Placeholder, ScreenStack } from "@my/design-system";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useStrings } from "../locale";
@@ -32,7 +32,7 @@ export const Route = createFileRoute("/notifications_/$id")({
 function Open({ id }: { id: string }) {
   const t = useStrings();
   const router = useRouter();
-  const { notification, status, refetch } = useNotification(id);
+  const { notification, status, refetch, retrying } = useNotification(id);
   const reads = useNotificationReads();
   // Once: it goes on as soon as the notification is read, never again for a render after.
   const went = useRef(false);
@@ -50,11 +50,15 @@ function Open({ id }: { id: string }) {
   return (
     <ScreenStack busy={status === "pending"}>
       {status === "error" ? (
-        <FeedNotice start alert action={<TextButton onPress={refetch}>{t("app.notification_retry")}</TextButton>}>
-          {t("app.notification_failed")}
-        </FeedNotice>
+        <Placeholder
+          place="section"
+          state="failed"
+          text={t("app.notification_failed")}
+          onRetry={refetch}
+          retrying={retrying}
+        />
       ) : (
-        <FeedNotice start>{t("app.notification_opening")}</FeedNotice>
+        <Placeholder place="section" state="loading" shape="notice" label={t("app.notification_opening")} />
       )}
     </ScreenStack>
   );
