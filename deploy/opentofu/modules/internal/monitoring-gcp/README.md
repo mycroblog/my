@@ -122,6 +122,7 @@ The default is `900s` because it is the longest there is, and it means up to abo
 | `MyDBPoolWaiting` | Covered differently | The waits each line carries since its process's previous line, summed: over all the instances, not one at a time |
 | `MyFileDescriptorsNearLimit` | Not expressible | No line carries it, and Cloud Run sets the limit |
 | `MyAdapterErrors` | Covered differently | The operations and errors each request and job line carries, summed over all the adapters; the line names the adapter that failed |
+| `MyAdapterLatencyHigh` | Not expressible | The lines carry how many operations ran, not how long they took |
 | `MyTLSCertificateExpiring` | Not expressible | Cloud Run terminates TLS with its own certificates, so the server runs with `tls = off` and has no certificate to measure |
 | `MyTLSOrdersFailing` | Not expressible | The same: the server orders no certificate |
 

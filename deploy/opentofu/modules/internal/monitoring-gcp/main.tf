@@ -286,6 +286,7 @@ locals {
   not_expressible = [
     "MyRemoteServersPaused",
     "MyProcessRestarting",
+    "MyAdapterLatencyHigh",
     "MyFileDescriptorsNearLimit",
     "MyTLSCertificateExpiring",
     "MyTLSOrdersFailing",
