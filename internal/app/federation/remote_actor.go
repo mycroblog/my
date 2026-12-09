@@ -36,6 +36,10 @@ const (
 	// KeyResolveTimeout bounds fetching the actor of an unknown key for an inbound signature
 	// (ADR-0006 §6); storing it is not cut.
 	KeyResolveTimeout = 5 * time.Second
+	// GETKeyResolveTimeout bounds fetching the actor of an unknown key for the signature of a
+	// GET whose answer depends on the signer (KeyWaitGET); an actor that does not answer in
+	// time is fetched later by JobRefreshActor.
+	GETKeyResolveTimeout = 2 * time.Second
 	// IconlessRefetchAfter is how long after storing an actor for the first time without an icon it
 	// is fetched once more. A server may serve a reduced profile to a signer it does not know yet,
 	// as Friendica does while it fetches the signer's actor in the background; by then it knows
@@ -98,17 +102,20 @@ type RemoteActorsDeps struct {
 	Batch int
 	// KeyResolveTimeout bounds the fetch of ResolvePublicKey; 0 means KeyResolveTimeout.
 	KeyResolveTimeout time.Duration
+	// GETKeyResolveTimeout bounds the fetch of ResolvePublicKeyWaiting under KeyWaitGET; 0 means
+	// GETKeyResolveTimeout.
+	GETKeyResolveTimeout time.Duration
 }
 
 // RemoteActors fetches remote actors and keeps them in the account module (ADR-0006
 // §12): the document through the Fetcher, the handle through WebFinger, the keys and their
 // rotation, 410 Gone as a remote deletion, the servers seen and their NodeInfo, and the refresh
-// of actors fetched RemoteActorTTL ago. It implements PublicKeyResolver.
+// of actors fetched RemoteActorTTL ago. It implements WaitingKeyResolver.
 type RemoteActors struct {
 	d RemoteActorsDeps
 }
 
-var _ PublicKeyResolver = (*RemoteActors)(nil)
+var _ WaitingKeyResolver = (*RemoteActors)(nil)
 
 // NewRemoteActors returns RemoteActors on d.
 func NewRemoteActors(d RemoteActorsDeps) *RemoteActors {
@@ -410,6 +417,15 @@ func (r *RemoteActors) refreshIfStale(ctx context.Context, accountID string) {
 // Fetching gives up after KeyResolveTimeout, and the key is then unavailable (503, which the
 // sender retries); storing the fetched actor runs with ctx alone.
 func (r *RemoteActors) ResolvePublicKey(ctx context.Context, keyID string, refresh bool) (PublicKey, error) {
+	return r.ResolvePublicKeyWaiting(ctx, keyID, refresh, KeyWaitInbox)
+}
+
+// ResolvePublicKeyWaiting implements WaitingKeyResolver: ResolvePublicKey, with the fetch of a
+// key that is not stored bound by w. Under KeyWaitNone nothing is fetched and the key fails with
+// ErrPublicKeyNotStored; under KeyWaitGET the fetch gives up after GETKeyResolveTimeout and
+// JobRefreshActor fetches the owner later. A refresh (refresh set) waits as KeyWaitGET does
+// under KeyWaitNone.
+func (r *RemoteActors) ResolvePublicKeyWaiting(ctx context.Context, keyID string, refresh bool, w KeyWait) (PublicKey, error) {
 	kid, err := CanonicalIRI(keyID)
 	if err != nil {
 		return PublicKey{}, fmt.Errorf("%w: %w", ErrPublicKeyNotFound, err)
@@ -425,11 +441,18 @@ func (r *RemoteActors) ResolvePublicKey(ctx context.Context, keyID string, refre
 			return key, err
 		case !errors.Is(err, appaccount.ErrNotFound):
 			return PublicKey{}, err
+		case w == KeyWaitNone:
+			return PublicKey{}, fmt.Errorf("%w: %s", ErrPublicKeyNotStored, kid)
 		}
 	}
 	timeout := r.d.KeyResolveTimeout
 	if timeout <= 0 {
 		timeout = KeyResolveTimeout
+	}
+	if w != KeyWaitInbox {
+		if timeout = r.d.GETKeyResolveTimeout; timeout <= 0 {
+			timeout = GETKeyResolveTimeout
+		}
 	}
 	fetchCtx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
@@ -439,6 +462,11 @@ func (r *RemoteActors) ResolvePublicKey(ctx context.Context, keyID string, refre
 	// A server that did not answer within the timeout, while the request itself goes on, is
 	// unavailable now, whatever the fetch made of the cut.
 	case errors.Is(err, ErrFetchUnavailable), ctx.Err() == nil && fetchCtx.Err() != nil:
+		if w != KeyWaitInbox && !refresh {
+			if lerr := r.ResolvePublicKeyLater(ctx, string(kid)); lerr != nil {
+				r.d.Logger.WarnContext(ctx, "enqueue the resolution of a public key", slog.Any("error", lerr))
+			}
+		}
 		return PublicKey{}, fmt.Errorf("%w: %w", ErrPublicKeyUnavailable, err)
 	case isFetchError(err):
 		return PublicKey{}, fmt.Errorf("%w: %w", ErrPublicKeyNotFound, err)
@@ -478,8 +506,11 @@ func (r *RemoteActors) RegisterJobs(h *queue.JobHandlerRegistry, s *queue.Schedu
 	s.Add(queue.Schedule{Name: JobRefreshActors, Every: RefreshActorsEvery, Job: queue.NewJob{Type: JobRefreshActors}})
 }
 
+// refreshPayload names the actor that JobRefreshActor fetches: a stored one by AccountID, or
+// the owner of KeyID, a key that a signature named and that is not stored.
 type refreshPayload struct {
-	AccountID string `json:"account_id"`
+	AccountID string `json:"account_id,omitempty"`
+	KeyID     string `json:"key_id,omitempty"`
 }
 
 func refreshJob(accountID string) queue.NewJob {
@@ -487,10 +518,32 @@ func refreshJob(accountID string) queue.NewJob {
 	return queue.NewJob{Type: JobRefreshActor, Payload: payload, IdempotencyKey: "refresh_actor:" + accountID}
 }
 
+// ResolvePublicKeyLater implements WaitingKeyResolver: it enqueues JobRefreshActor for the
+// owner of keyID. The job's idempotency key is the URL fetched for the key, so that the requests
+// signed with a key that is not stored enqueue one fetch until it has run.
+func (r *RemoteActors) ResolvePublicKeyLater(ctx context.Context, keyID string) error {
+	kid, err := CanonicalIRI(keyID)
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrPublicKeyNotFound, err)
+	}
+	target, err := fetchTarget(string(kid))
+	if err != nil {
+		return fmt.Errorf("%w: %w", ErrPublicKeyNotFound, err)
+	}
+	payload, err := json.Marshal(refreshPayload{KeyID: string(kid)})
+	if err != nil {
+		return err
+	}
+	return r.d.Jobs.Enqueue(ctx, queue.NewJob{Type: JobRefreshActor, Payload: payload, IdempotencyKey: "refresh_actor:" + string(target)})
+}
+
 func (r *RemoteActors) handleRefresh(ctx context.Context, j queue.Job) queue.Result {
 	var p refreshPayload
-	if err := json.Unmarshal(j.Payload, &p); err != nil || p.AccountID == "" {
+	if err := json.Unmarshal(j.Payload, &p); err != nil || (p.AccountID == "") == (p.KeyID == "") {
 		return queue.Fail(fmt.Errorf("federation: refresh payload %s: %w", j.Payload, err))
+	}
+	if p.KeyID != "" {
+		return r.resolveKey(ctx, p.KeyID)
 	}
 	a, err := r.d.Accounts.FindByID(ctx, p.AccountID)
 	switch {
@@ -508,6 +561,27 @@ func (r *RemoteActors) handleRefresh(ctx context.Context, j queue.Job) queue.Res
 	case isFetchError(err):
 		// Recorded in the actor's head or lifecycle; the periodic refresh tries again later.
 		r.d.Logger.InfoContext(ctx, "remote actor not refreshed", slog.String("uri", a.Account.URI), slog.Any("reason", err))
+		return queue.Done()
+	}
+	return queue.Retry(0, err)
+}
+
+// resolveKey fetches and stores the owner of keyID for JobRefreshActor, unless the key was
+// stored meanwhile. A fetch that fails is not retried: the next request signed with the key
+// enqueues it again.
+func (r *RemoteActors) resolveKey(ctx context.Context, keyID string) queue.Result {
+	switch _, err := r.d.Accounts.CurrentKey(ctx, keyID); {
+	case err == nil:
+		return queue.Done()
+	case !errors.Is(err, appaccount.ErrNotFound):
+		return queue.Retry(0, err)
+	}
+	_, err := r.Refresh(ctx, keyID)
+	switch {
+	case err == nil:
+		return queue.Done()
+	case isFetchError(err):
+		r.d.Logger.InfoContext(ctx, "owner of a public key not fetched", slog.Any("reason", err))
 		return queue.Done()
 	}
 	return queue.Retry(0, err)

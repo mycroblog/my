@@ -3,10 +3,12 @@
 package activitypub
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 
 	appcontent "github.com/mycroblog/my/internal/app/content"
+	appfederation "github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/kernel"
 )
 
@@ -44,6 +46,15 @@ func (h *Handler) object(w http.ResponseWriter, r *http.Request) {
 		get = h.o.Objects.StatusActivity
 	}
 	obj, err := get(r.Context(), acc.requester, id)
+	// A status that the anonymous requester may see is served at once to a signer whose key is
+	// not stored yet; any other answer may depend on the signer, which is then waited for.
+	again, ok := h.settle(w, r, &acc, !errors.Is(err, appfederation.ErrNotFound))
+	if !ok {
+		return
+	}
+	if again {
+		obj, err = get(r.Context(), acc.requester, id)
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -82,6 +93,8 @@ func (h *Handler) authorization(kind appcontent.InteractionKind) http.HandlerFun
 			h.unauthorized(w, r)
 			return
 		}
+		// The answer is the same for every requester: a key that is not stored is not waited for.
+		h.settle(w, r, &acc, true)
 		obj, err := h.o.Objects.Authorization(r.Context(), kind, id)
 		if err != nil {
 			h.fail(w, r, err)
@@ -113,6 +126,13 @@ func (h *Handler) activity(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	obj, err := h.o.Objects.Announce(r.Context(), acc.requester, id)
+	again, ok := h.settle(w, r, &acc, !errors.Is(err, appfederation.ErrNotFound))
+	if !ok {
+		return
+	}
+	if again {
+		obj, err = h.o.Objects.Announce(r.Context(), acc.requester, id)
+	}
 	if err != nil {
 		h.fail(w, r, err)
 		return

@@ -5,6 +5,7 @@ package activitypub_test
 import (
 	"context"
 	"fmt"
+	"strings"
 	"sync"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
@@ -41,6 +42,19 @@ type fakeObjects struct {
 	// authorizedFetch is the authorized fetch setting.
 	authorizedFetch bool
 	err             error
+	// A Signature header that is a URL names a key that is not stored: AuthenticateStored leaves
+	// it pending, Authenticate cannot fetch it, and AwaitKey resolves it to awaitDomain ("" for
+	// anonymous). awaited and later are the keys AwaitKey and ResolveKeyLater were given.
+	awaitDomain    string
+	awaited, later []string
+	// authorizations are the interaction approvals served, by ID, of any kind.
+	authorizations map[string]bool
+}
+
+// pendingKey returns the key ID of r's signature when it names a key that is not stored.
+func pendingKey(r *appfederation.SignedRequest) (string, bool) {
+	sig := r.Header.Get("Signature")
+	return sig, strings.HasPrefix(sig, "https://")
 }
 
 func newObjects() *fakeObjects {
@@ -57,7 +71,45 @@ func (f *fakeObjects) Authenticate(_ context.Context, r *appfederation.SignedReq
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.requests = append(f.requests, r)
+	if _, ok := pendingKey(r); ok {
+		return appfederation.Requester{}, f.err
+	}
 	return appfederation.Requester{Domain: r.Header.Get("Signature")}, f.err
+}
+
+// AuthenticateStored decides as Authenticate, and leaves a key that is not stored pending.
+func (f *fakeObjects) AuthenticateStored(ctx context.Context, r *appfederation.SignedRequest) (appfederation.Authentication, error) {
+	req, err := f.Authenticate(ctx, r)
+	keyID, ok := pendingKey(r)
+	if !ok {
+		keyID = ""
+	}
+	return appfederation.Authentication{Requester: req, PendingKeyID: keyID}, err
+}
+
+func (f *fakeObjects) AwaitKey(ctx context.Context, r *appfederation.SignedRequest) (appfederation.Requester, error) {
+	keyID, ok := pendingKey(r)
+	if !ok {
+		return f.Authenticate(ctx, r)
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.requests = append(f.requests, r)
+	f.awaited = append(f.awaited, keyID)
+	return appfederation.Requester{Domain: f.awaitDomain}, f.err
+}
+
+func (f *fakeObjects) ResolveKeyLater(_ context.Context, keyID string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.later = append(f.later, keyID)
+}
+
+// keys returns the keys that AwaitKey and ResolveKeyLater were given.
+func (f *fakeObjects) keys() (awaited, later []string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return append([]string(nil), f.awaited...), append([]string(nil), f.later...)
 }
 
 func (f *fakeObjects) find(req appfederation.Requester, id, suffix string) (appfederation.Object, error) {
@@ -91,8 +143,15 @@ func (f *fakeObjects) StatusActivity(_ context.Context, req appfederation.Reques
 	return f.find(req, id, "/activity")
 }
 
-func (f *fakeObjects) Authorization(context.Context, appcontent.InteractionKind, string) (appfederation.Object, error) {
-	return appfederation.Object{}, appfederation.ErrNotFound
+func (f *fakeObjects) Authorization(_ context.Context, kind appcontent.InteractionKind, id string) (appfederation.Object, error) {
+	if !f.authorizations[id] {
+		return appfederation.Object{}, appfederation.ErrNotFound
+	}
+	return appfederation.Object{
+		Public: true,
+		Document: fmt.Appendf(nil, `{"@context":"https://www.w3.org/ns/activitystreams","id":"https://%s/ap/%s_authorizations/%s","type":"%sAuthorization"}`,
+			host, kind, id, kind),
+	}, nil
 }
 
 // Announce finds the one boost announceID.

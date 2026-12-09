@@ -87,6 +87,14 @@ func (a *keyAccounts) FindByID(ctx context.Context, id string) (appaccount.Actor
 
 func (a *keyAccounts) RecordRemoteFetchFailure(context.Context, string) error { return nil }
 
+// RemoteHead tells that the stored actor was fetched just now, so a stored key is fresh.
+func (a *keyAccounts) RemoteHead(ctx context.Context, id string) (appaccount.RemoteHead, error) {
+	if _, err := a.FindByID(ctx, id); err != nil {
+		return appaccount.RemoteHead{}, err
+	}
+	return appaccount.RemoteHead{AccountID: id, LastFetchedAt: fixedClock{}.Now()}, nil
+}
+
 // keyUnitOfWork runs fn with no transaction, failing as a database does once ctx is done.
 type keyUnitOfWork struct{ uow.UnitOfWork }
 
