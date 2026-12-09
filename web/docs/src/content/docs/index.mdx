@@ -43,7 +43,7 @@ import TourSection from "../../components/TourSection.astro";
 ```sh wrap
 # One machine, one process:
 # SQLite, media on disk
-MY_HOST=social.example
+MY_HOST=mycroblog.example
 MY_DATABASE_URL=/var/lib/my/my.db
 MY_KEK_FILE=/etc/my/kek
 my schema apply && my db upgrade
@@ -55,7 +55,7 @@ MY_DATABASE=postgres
 MY_DATABASE_URL=postgres://my@db.internal/my
 MY_BLOB=s3
 # and the other blob_s3_ settings
-MY_BLOB_S3_BUCKET=social-example-media
+MY_BLOB_S3_BUCKET=mycroblog-example-media
 MY_STREAM=postgres
 # or worker, one process each
 MY_ROLE=web
