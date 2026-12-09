@@ -94,6 +94,7 @@ export {
   heldPath,
   moderatedAccountPath,
   moderationPath,
+  notificationActorPath,
   notificationPath,
   notificationSettingsPath,
   reactorsPath,
