@@ -33,6 +33,98 @@ import federation from "../../assets/federation.svg";
 />
 
 <TourSection
+  title="Voice rooms"
+  lines={[
+    "Live audio rooms for the people of your server, with hosts, speakers, listeners and raised hands.",
+    "Small rooms run peer to peer; large ones run through the server's own media nodes.",
+  ]}
+  screenshot={{
+    name: "voice-room",
+    alt: "A live voice room, Saturday meetup: bread and tea: the host, a co-host and two more speakers, and three listeners, one with a raised hand.",
+  }}
+/>
+
+<TourSection
+  title="Events"
+  lines={[
+    "Choose a date together, answer Going or Maybe, and talk on the event's board.",
+    "The place is shown only to the attendees the organizers approve, and a voice room can open when the event starts.",
+  ]}
+  screenshot={{
+    name: "events",
+    alt: "The page of an event, Fediverse meetup in Tokyo, organized by Hana: its date and time, its places, a voice chat room that opens when it starts and a community room with its address, the answers Going, Maybe and Not going, and its organizer.",
+  }}
+/>
+
+<TourSection
+  title="Federation"
+  lines={[
+    "Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and other ActivityPub servers.",
+    "Posts for neighbors stay within your server and your followers.",
+  ]}
+  wide
+>
+  <img
+    src={federation.src}
+    width={federation.width}
+    height={federation.height}
+    alt="Your mycroblog server, used by your community, exchanges follows, posts, quote posts and emoji reactions over ActivityPub with Mastodon, Misskey, GoToSocial and other servers, while posts for neighbors stay on your server."
+    loading="lazy"
+  />
+</TourSection>
+
+<TourSection
+  title="On your phone"
+  lines={[
+    "Install the web app from the browser to the home screen.",
+    "It sends push notifications, signs in with a passkey, and is translated into eight languages.",
+  ]}
+  screenshot={{
+    name: "notifications-phone",
+    alt: "The notifications of mycroblog on a phone: three announcements from the server, reactions and a boost of a post in Japanese, above the bar of the app's places.",
+  }}
+/>
+
+<TourSection
+  title="Moderation"
+  lines={[
+    "Reports come into a queue the moderators share, and a person can appeal an action taken on their account.",
+    "Domain blocks and an audit log are built in.",
+    "Decision hooks let your own program review posts and sign-ups before they are accepted.",
+  ]}
+  screenshot={{
+    name: "reports",
+    alt: "The report queue of the moderators: four open reports of one account with their category, who reported them and when, one of them assigned to the moderator.",
+  }}
+/>
+
+<TourSection
+  title="Supporters"
+  lines={[
+    "Supporters choose a plan, paid through Stripe or PAY.JP, or send a tip.",
+    "A plan can grant roles, badges and the right to add custom emoji.",
+    "Supporters choose whether they are listed.",
+  ]}
+  screenshot={{
+    name: "supporters",
+    alt: "The supporters page of a server: two monthly plans, Coffee and A whole loaf, with their yearly prices, and the supporters who chose to be listed under each plan, with their avatars.",
+  }}
+/>
+
+<TourSection
+  title="Open books"
+  lines={[
+    "Record what the server costs, and import charges from AWS, Google Cloud and Cloudflare.",
+    "Publish the costs, the income from supporters and this month's funding, as much as you choose.",
+    "Only totals are shown, never what one person paid.",
+  ]}
+  screenshot={{
+    name: "books",
+    alt: "The Costs and income page of a server: this month's funding meter, the choice of period, and the latest months with their costs, income and balance.",
+  }}
+/>
+
+<TourSection
   title="Start small, scale out"
   lines={[
     "One binary holds the server, the job worker and the web app. It starts on SQLite, with media on disk.",
@@ -63,98 +155,6 @@ MY_ROLE=web
 ```
 
 </TourSection>
-
-<TourSection
-  title="Federation"
-  lines={[
-    "Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and other ActivityPub servers.",
-    "Posts for neighbors stay within your server and your followers.",
-  ]}
-  wide
->
-  <img
-    src={federation.src}
-    width={federation.width}
-    height={federation.height}
-    alt="Your mycroblog server, used by your community, exchanges follows, posts, quote posts and emoji reactions over ActivityPub with Mastodon, Misskey, GoToSocial and other servers, while posts for neighbors stay on your server."
-    loading="lazy"
-  />
-</TourSection>
-
-<TourSection
-  title="Supporters"
-  lines={[
-    "Supporters choose a plan, paid through Stripe or PAY.JP, or send a tip.",
-    "A plan can grant roles, badges and the right to add custom emoji.",
-    "Supporters choose whether they are listed.",
-  ]}
-  screenshot={{
-    name: "supporters",
-    alt: "The supporters page of a server: two monthly plans, Coffee and A whole loaf, with their yearly prices, and the supporters who chose to be listed under each plan, with their avatars.",
-  }}
-/>
-
-<TourSection
-  title="Open books"
-  lines={[
-    "Record what the server costs, and import charges from AWS, Google Cloud and Cloudflare.",
-    "Publish the costs, the income from supporters and this month's funding, as much as you choose.",
-    "Only totals are shown, never what one person paid.",
-  ]}
-  screenshot={{
-    name: "books",
-    alt: "The Costs and income page of a server: this month's funding meter, the choice of period, and the latest months with their costs, income and balance.",
-  }}
-/>
-
-<TourSection
-  title="Voice rooms"
-  lines={[
-    "Live audio rooms for the people of your server, with hosts, speakers, listeners and raised hands.",
-    "Small rooms run peer to peer; large ones run through the server's own media nodes.",
-  ]}
-  screenshot={{
-    name: "voice-room",
-    alt: "A live voice room, Saturday meetup: bread and tea: the host, a co-host and two more speakers, and three listeners, one with a raised hand.",
-  }}
-/>
-
-<TourSection
-  title="Events"
-  lines={[
-    "Choose a date together, answer Going or Maybe, and talk on the event's board.",
-    "The place is shown only to the attendees the organizers approve, and a voice room can open when the event starts.",
-  ]}
-  screenshot={{
-    name: "events",
-    alt: "The page of an event, Fediverse meetup in Tokyo, organized by Hana: its date and time, its places, a voice chat room that opens when it starts and a community room with its address, the answers Going, Maybe and Not going, and its organizer.",
-  }}
-/>
-
-<TourSection
-  title="On your phone"
-  lines={[
-    "Install the web app from the browser to the home screen.",
-    "It sends push notifications, signs in with a passkey, and is translated into eight languages.",
-  ]}
-  screenshot={{
-    name: "notifications-phone",
-    alt: "The notifications of mycroblog on a phone: three announcements from the server, reactions and a boost of a post in Japanese, above the bar of the app's places.",
-  }}
-/>
-
-<TourSection
-  title="Moderation"
-  lines={[
-    "Reports come into a queue the moderators share, and a person can appeal an action taken on their account.",
-    "Domain blocks and an audit log are built in.",
-    "Decision hooks let your own program review posts and sign-ups before they are accepted.",
-  ]}
-  screenshot={{
-    name: "reports",
-    alt: "The report queue of the moderators: four open reports of one account with their category, who reported them and when, one of them assigned to the moderator.",
-  }}
-/>
 
 <TourSection
   title="Extend it"
