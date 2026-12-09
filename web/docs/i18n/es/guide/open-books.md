@@ -15,13 +15,13 @@ Algunas personas pueden leer más: aquellas cuyo rol tiene el permiso de leer la
 
 El medidor de financiación, «Financiación de este mes», muestra qué parte del objetivo de este mes cubren hasta ahora los ingresos del mes, como un porcentaje sobre «de los costos de noviembre cubiertos», o «noviembre está cubierto». El objetivo es un importe que fijan los administradores, o «El objetivo son los costos de este mes.» Algunos servidores muestran también los importes («¥12,000 de ¥20,000»); entonces la parte cuenta solo los ingresos en la moneda del objetivo, que el medidor nombra, a menos que el servidor convierta sus totales a una sola moneda: entonces cuentan los ingresos en todas las monedas, convertidos. «Los costos de este mes incluyen una estimación, así que puede cambiar.» significa que una parte de los costos aún no está facturada (consulta [Por qué cambian las cifras recientes](#why-recent-figures-change)).
 
-<!-- source: reading-the-totals d4cd99d84bce -->
+<!-- source: reading-the-totals 7d4a52b1ea8f -->
 ## Leer los totales
 
 La tabla muestra una fila por periodo, el más reciente primero: «Costos», «Ingresos» y «Saldo», los ingresos menos los costos. Algunos servidores publican solo los costos o solo los ingresos, y la página dice cuáles no publican; el saldo se muestra solo donde se publican ambos.
 
 - «Periodo» elige «Semana», «Mes» o «Año». La tabla muestra 8 semanas, 6 meses o 5 años a la vez; «Meses anteriores» y «Meses posteriores» desplazan la ventana. El periodo de hoy dice «Hasta ahora».
-- «Cómo se cuentan los pagos» elige «Repartidos en su ciclo» (el valor predeterminado), que reparte por días un pago que cubre más de un mes en el tiempo que cubre, como una factura anual o una suscripción anual, para mostrar lo que cuesta un mes; o «En el periodo pagado», que cuenta cada pago el día en que se pagó, como en un extracto.
+- «Cómo se cuentan los pagos» elige «Prorrateado» (el valor predeterminado), que reparte por días un pago que cubre más de un mes en el tiempo que cubre, como una factura anual o una suscripción anual, para mostrar lo que cuesta un mes; o «Periodo de pago», que cuenta cada pago el día en que se pagó, como en un extracto.
 - «Ninguno» marca un periodo sin costos o sin ingresos.
 
 La nota bajo la tabla da sus reglas: los periodos son fechas de calendario sin zona horaria, una semana empieza el lunes, y la zona horaria en que las facturas y los pagos de cada proveedor caen en sus fechas.

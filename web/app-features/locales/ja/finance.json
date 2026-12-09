@@ -33,7 +33,7 @@
   },
   "finance.basis.cash": {
     "defaultMessage": "支払った期間に計上",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid."
+    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "ひと月より長い期間の支払いを、その期間に日割りして数えます。月にいくらかかるかが分かります。",
