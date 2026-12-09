@@ -3,35 +3,26 @@
 
 Un servidor puede publicar lo que cuesta mantenerlo y lo que pagan sus mecenas para ello. Sus administradores eligen cuánto publicar, y muchos servidores no publican nada. Nunca se muestran los pagos de nadie en particular, solo totales.
 
-<!-- source: where-to-find-them 50c8d5e33b92 -->
+<!-- source: where-to-find-them f9455900fdfe -->
 ## Dónde encontrarlos
 
 «Costos e ingresos» se abre desde «Costos y financiación» en la página «Acerca de» del servidor, donde el servidor publica sus costos, sus ingresos o su medidor de financiación. Cualquiera puede leer esa página, haya iniciado sesión o no. Donde el servidor muestra su medidor de financiación, «Financiación» en el menú también lleva allí, y en algunos servidores una sección «Financiación» junto a la cronología muestra el medidor en pantallas anchas.
 
-Algunas personas pueden leer más: aquellas cuyo rol tiene el permiso de leer las finanzas del servidor, que puede dar un plan de apoyo (consulta [Apoyar a tu servidor](supporters.md#what-a-plan-gives)). Para ellas, «Finanzas» en la navegación abre los totales sea cual sea lo que publique el servidor. Cualquier otra persona con sesión iniciada que la abra lee «Solo las personas autorizadas a leer las finanzas de este servidor pueden ver esta página.»
+Algunas personas pueden leer más: aquellas cuyo rol tiene el permiso de leer las finanzas del servidor, que puede dar un plan de apoyo (consulta [Apoyar a tu servidor](supporters.md#what-a-plan-gives)). Para ellas, «Finanzas» en la navegación abre la misma página del mes con todo lo que contiene, sea cual sea lo que publique el servidor. Cualquier otra persona con sesión iniciada que la abra lee «Solo las personas autorizadas a leer las finanzas de este servidor pueden ver esta página.»
 
-<!-- source: this-months-funding 57b38afa4ffd -->
+<!-- source: this-months-funding d662709dbe98 -->
 ## La financiación de este mes
 
-El medidor de financiación, «Financiación de este mes», muestra qué parte del objetivo de este mes cubren hasta ahora los ingresos del mes, como un porcentaje sobre «de los costos de noviembre cubiertos», o «noviembre está cubierto». El objetivo es un importe que fijan los administradores, o «El objetivo son los costos de este mes.» Algunos servidores muestran también los importes («¥12,000 de ¥20,000»); entonces la parte cuenta solo los ingresos en la moneda del objetivo, que el medidor nombra, a menos que el servidor convierta sus totales a una sola moneda: entonces cuentan los ingresos en todas las monedas, convertidos. «Los costos de este mes incluyen una estimación, así que puede cambiar.» significa que una parte de los costos aún no está facturada (consulta [Por qué cambian las cifras recientes](#why-recent-figures-change)).
+El medidor de financiación, «Financiación de este mes», muestra cuánto del objetivo de este mes alcanzan hasta ahora los ingresos del mes, como un porcentaje, y debajo cuál es el objetivo: «de la meta mensual de 20.000 ¥», un importe que fijan los administradores, o «de los costos de noviembre cubiertos, contados en JPY» («noviembre está cubierto, contado en JPY» cuando ya lo está). Un servidor que muestra solo el porcentaje no dice cuál de los dos es, y el medidor indica «del objetivo de financiación de noviembre». Donde el servidor muestra los importes, la página «Costos e ingresos» los dice en esa línea («12.000 ¥ de la meta mensual de 20.000 ¥»). Solo cuentan los ingresos en la moneda del objetivo, salvo que el servidor convierta sus totales a una sola moneda: entonces cuentan los ingresos en todas las monedas, convertidos. «Los costos de este mes incluyen una estimación, así que puede cambiar.» significa que parte de los costos aún no está facturada (consulta [Por qué cambian las cifras recientes](#why-recent-figures-change)).
 
-<!-- source: reading-the-totals 7d4a52b1ea8f -->
-## Leer los totales
+<!-- source: reading-a-month 54f504cc6441 -->
+## Leer un mes
 
-La tabla muestra una fila por periodo, el más reciente primero: «Costos», «Ingresos» y «Saldo», los ingresos menos los costos. Algunos servidores publican solo los costos o solo los ingresos, y la página dice cuáles no publican; el saldo se muestra solo donde se publican ambos.
+La página muestra un mes, al principio el actual («Hasta ahora»). Las flechas junto al mes, el propio mes (una lista de todos los meses) y la lista «Todos los meses» abren otro, y la dirección lo conserva, así que se puede enlazar un mes. El mes se lee como un estado de cuentas: «Ingresos», luego los costos por categoría («Servidores», «Base de datos», «Almacenamiento», «Red», «Dominio», «Correo electrónico», «Software», «Otros») con cada proveedor, la empresa a la que se paga, bajo su categoría donde el servidor publica el desglose, y después «Total de costos» y «Saldo», los ingresos menos los costos. Algunos servidores publican solo los costos o solo los ingresos, y la página dice cuáles no publican; el saldo solo se muestra donde están ambos. Las personas que leen las finanzas del servidor ven además los conceptos del mes, con el nombre o la nota de los administradores de cada costo en algunos servidores.
 
-- «Periodo» elige «Semana», «Mes» o «Año». La tabla muestra 8 semanas, 6 meses o 5 años a la vez; «Meses anteriores» y «Meses posteriores» desplazan la ventana. El periodo de hoy dice «Hasta ahora».
-- «Cómo se cuentan los pagos» elige «Prorrateado» (el valor predeterminado), que reparte por días un pago que cubre más de un mes en el tiempo que cubre, como una factura anual o una suscripción anual, para mostrar lo que cuesta un mes; o «Periodo de pago», que cuenta cada pago el día en que se pagó, como en un extracto.
-- «Ninguno» marca un periodo sin costos o sin ingresos.
+Un pago que cubre más de un mes, como una factura anual o una suscripción anual, se reparte por días durante el tiempo que cubre, para mostrar lo que cuesta un mes. «Cómo se cuentan estas cifras» da las demás reglas: los meses son meses naturales sin zona horaria, y las facturas y los pagos de cada proveedor caen en sus fechas en la zona horaria de ese proveedor.
 
-La nota bajo la tabla da sus reglas: los periodos son fechas de calendario sin zona horaria, una semana empieza el lunes, y la zona horaria en que las facturas y los pagos de cada proveedor caen en sus fechas.
-
-<!-- source: providers-and-categories b4759746308a -->
-## Proveedores y categorías
-
-Donde el servidor publica el desglose, la tabla bajo los totales, como «Noviembre de 2026 por proveedor», reparte los costos del último periodo mostrado por «Proveedor», la empresa a la que se paga (una nube, un registrador de dominios), y por «Categoría»: «Servidores», «Base de datos», «Almacenamiento», «Red», «Dominio», «Correo electrónico», «Software» u «Otros». «Total» los suma.
-
-Las personas que leen las finanzas del servidor ven el desglose en todos los servidores, y en algunos servidores también una tabla «… por concepto», con el nombre o la nota de los administradores de cada costo.
+«Todos los meses» lista los meses bajo cada año, con el total del año primero; un mes abre su estado de cuentas.
 
 <!-- source: income-from-supporters 1137168edc65 -->
 ## Ingresos de los mecenas
@@ -45,7 +36,7 @@ Algunos servidores publican también «Miembros por plan», cuántas personas ti
 
 Los costos que un servidor importa de su proveedor de nube son estimaciones hasta que el proveedor cierra la factura del mes, así que las cifras de este mes y del anterior aún pueden cambiar. «Estimación» las marca en las tablas. Una factura cerrada todavía puede corregirse más tarde. Los ingresos aparecen cuando el servidor ha leído de vuelta el pago desde el proveedor de pagos, y un reembolso posterior reduce los ingresos del periodo en que se hizo.
 
-<!-- source: currencies c5e8f6308bd5 -->
+<!-- source: currencies 732b6573b402 -->
 ## Monedas
 
-Cada moneda se cuenta por separado: un periodo con costos en dólares estadounidenses y en yenes muestra ambos, uno bajo el otro, y el saldo se calcula en cada moneda aparte. Cuando el servidor tiene una moneda base, los totales se muestran también convertidos a ella, como estimación, con los importes originales al lado; los tipos de cambio usados están en la página `/about/costs/rates`.
+Cada moneda se cuenta por separado: un mes con costos en dólares estadounidenses y en yenes muestra ambos, uno debajo del otro, y cada moneda tiene su propio saldo. Cuando el servidor tiene una moneda base, los importes se muestran también convertidos a ella, marcados con «≈» como estimación, con los importes originales debajo en el estado de cuentas del mes; los tipos de cambio usados están en la página `/about/costs/rates`.
