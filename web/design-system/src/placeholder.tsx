@@ -11,16 +11,15 @@
 //   where it has one (ADR-0110 §5); a status.
 // - Failed: one sentence and Try again (G18); an alert.
 //
-// `look` is the draft's: the arrangements the decider picks from (`placeholder-slot`). The build keeps the picked one
-// and drops the prop.
+// Empty and failed stand centred in their area, as the decider picked (`placeholder-slot`): the glyph on its disc
+// close over the sentence, the action under them.
 
 import type { ReactNode } from "react";
 import { tv } from "tailwind-variants/lite";
 import type { AvatarSize } from "./avatar";
-import { Button, LinkButton, TextButton, TextLink } from "./button";
+import { Button, LinkButton } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Row, Spoken, Stack, type Gap } from "./layout";
-import { actionJoint } from "./sentence";
 
 // --- The shared parts of a skeleton ---------------------------------------------------------------------------------
 
@@ -142,20 +141,12 @@ function SkeletonRow({ n = 0 }: { n?: number }) {
 /** Where the slot stands: in a list column (a timeline), in a section of a screen, in a section of the side column. */
 type PlaceholderPlace = "column" | "section" | "aside";
 
-/**
- * The draft's arrangements of an empty and a failed state, for the decider's pick: `center`, a glyph on a disc over
- * the sentence and the action, centred; `start`, a row of a list, the glyph in a row's box at the start, the sentence
- * and the action beside it; `line`, one line at the start, the glyph before the sentence and the action as words after
- * it.
- */
-export type PlaceholderLook = "center" | "start" | "line";
-
 /** What the reader can do from the empty area: a link to where it is done, or a press. */
 type PlaceholderAction = { label: string } & ({ href: string } | { onPress: () => void });
 
 type Shape = "post" | "notice" | "row";
 
-export type PlaceholderProps = { place: PlaceholderPlace; look: PlaceholderLook } & (
+export type PlaceholderProps = { place: PlaceholderPlace } & (
   | {
       state: "loading";
       /** What loads, for assistive technology ("Loading posts…"). */
@@ -195,42 +186,40 @@ const shapes: Record<Shape, (props: { n: number }) => ReactNode> = {
 const slot = tv({
   slots: {
     root: "",
-    disc: "size-placeholder-disc rounded-full bg-surface-raised text-muted-text",
-    box: "size-placeholder-box rounded-control bg-surface-raised text-muted-text",
-    glyph: "text-body text-muted-text",
-    sentence: "text-body text-text [word-break:auto-phrase]",
-    action: "whitespace-nowrap",
+    // The glyph on a disc of the raised surface; a failure's knocked out of a disc of the muted text's colour, a shape
+    // of its own that stays as quiet as the empty one's.
+    disc: "rounded-full bg-surface-raised text-muted-text",
+    // Muted, so that it reads as a state and not as content; centred, wrapping between phrases.
+    sentence: "text-center text-muted-text [word-break:auto-phrase]",
   },
   variants: {
-    // Centred under a heading or a column's head, it keeps a room above and below in a column of its own.
-    room: { true: { root: "py-placeholder-room" } },
-    centered: { true: { sentence: "text-center" } },
+    failed: { true: { disc: "bg-muted-text text-surface" } },
+    place: {
+      // In a list column of its own, it keeps a room above and below.
+      column: { root: "py-placeholder-room", disc: "size-placeholder-disc", sentence: "text-body" },
+      section: { disc: "size-placeholder-disc", sentence: "text-body" },
+      // In the side column, no larger than the section's heading: a caption, on a smaller disc.
+      aside: { disc: "size-placeholder-box", sentence: "text-caption" },
+    },
   },
 });
 
-/** The action of an empty area, or Try again, as a button of its own. */
+/** The action of an empty area, or Try again: a button a finger's target tall at every pointer. */
 function ActionButton({ action }: { action: PlaceholderAction }) {
   return "href" in action ? (
-    <LinkButton href={action.href}>{action.label}</LinkButton>
-  ) : (
-    <Button onPress={action.onPress}>{action.label}</Button>
-  );
-}
-
-/** The same as words after the sentence, a timeline control's height to press. */
-function ActionWords({ action }: { action: PlaceholderAction }) {
-  return "href" in action ? (
-    <TextLink href={action.href}>{action.label}</TextLink>
-  ) : (
-    <TextButton tall onPress={action.onPress}>
+    <LinkButton href={action.href} size="target">
       {action.label}
-    </TextButton>
+    </LinkButton>
+  ) : (
+    <Button size="target" onPress={action.onPress}>
+      {action.label}
+    </Button>
   );
 }
 
 /** What stands in for a list's or a section's content: that it loads, is empty, or failed. */
 export function Placeholder(props: PlaceholderProps) {
-  const { place, look } = props;
+  const { place } = props;
   if (props.state === "loading") {
     const Shown = shapes[props.shape];
     return (
@@ -247,46 +236,16 @@ export function Placeholder(props: PlaceholderProps) {
   const failed = props.state === "failed";
   const icon: IconName = failed ? "error" : props.icon;
   const action: PlaceholderAction | undefined = failed ? props.retry : props.action;
-  const role = failed ? "alert" : "status";
-  const s = slot({ room: look === "center" && place === "column", centered: look === "center" });
-  if (look === "center")
-    return (
-      <Stack role={role} justify="center" gap="screen-row-gap" className={s.root()}>
+  const s = slot({ place, failed });
+  return (
+    <Stack role={failed ? "alert" : "status"} justify="center" gap="screen-row-gap" className={s.root()}>
+      <Stack justify="center" gap="entry">
         <Row rigid align="center" justify="center" className={s.disc()}>
-          <Icon name={icon} place="navigation" />
+          <Icon name={icon} place={place === "aside" ? "action" : "navigation"} />
         </Row>
         <p className={s.sentence()}>{props.text}</p>
-        {action !== undefined && <ActionButton action={action} />}
       </Stack>
-    );
-  if (look === "start")
-    return (
-      <Row role={role} align="center" gap="screen-row-gap" className={s.root()}>
-        <Row rigid align="center" justify="center" className={s.box()}>
-          <Icon name={icon} place="action" />
-        </Row>
-        <Stack grow justify="start" gap="screen-row-gap">
-          <p className={s.sentence()}>{props.text}</p>
-          {action !== undefined && <ActionButton action={action} />}
-        </Stack>
-      </Row>
-    );
-  return (
-    <Row role={role} align="start" gap="entry-caption" className={s.root()}>
-      <Row as="span" line rigid align="center" className={s.glyph()}>
-        <Icon name={icon} place="action" />
-      </Row>
-      <p className={s.sentence()}>
-        {props.text}
-        {action !== undefined && (
-          <>
-            {actionJoint(props.text)}
-            <span className={s.action()}>
-              <ActionWords action={action} />
-            </span>
-          </>
-        )}
-      </p>
-    </Row>
+      {action !== undefined && <ActionButton action={action} />}
+    </Stack>
   );
 }

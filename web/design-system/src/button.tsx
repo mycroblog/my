@@ -11,6 +11,7 @@ import { motion } from "@my/design-tokens";
 import { createContext, use, type ComponentProps, type ReactNode } from "react";
 import { Button as AriaButton, Link as AriaLink, type ButtonProps as AriaButtonProps } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
+import { Icon, type IconName } from "./icons";
 import { Box, Pin, Row, Spoken, type Gap, type RowProps } from "./layout";
 import { timePress } from "./measure";
 import { usePreviewState } from "./preview";
@@ -302,6 +303,22 @@ export function LinkButton({ href, kind = "secondary", size = "form", children }
       <Label kind={kind} size={size} className={s.label()}>
         <Words>{children}</Words>
       </Label>
+    </Row>
+  );
+}
+
+/**
+ * A link to another page drawn as an icon button, square and a finger's target at every pointer, its glyph alone:
+ * the creating action at the end of an area's heading (Create event, Open a room), named by `label`. A draft of #3985.
+ */
+export function IconLink({ href, icon, label }: { href: string; icon: IconName; label: string }) {
+  const s = button({ kind: "icon", size: "square" });
+  return (
+    <Row
+      {...arrangement("icon", "square")}
+      as={<AriaLink href={href} aria-label={label} className={`${s.base()} no-underline`} />}
+    >
+      <Icon name={icon} place="action" />
     </Row>
   );
 }

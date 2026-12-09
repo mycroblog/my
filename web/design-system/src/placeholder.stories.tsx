@@ -1,23 +1,23 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The placeholder slot (#3985) and its three states, loading, empty and failed, in the three places it stands: a list
-// column (a list's timeline), a section of a screen (the events, the voice chat rooms) and a section of the side column,
-// in the reader's language (the toolbar's locale; ja, else en; ar-XB reads right to left). Three arrangements of the
-// empty and the failed state, in grays, for the decider's pick (`placeholder-slot`); the skeletons are the same in all
-// three. The words are placeholders of the copy role's.
-//
-// - center: a glyph on a disc over the sentence and the action, centred.
-// - start: the shape of a row of a list: the glyph in a row's box at the start, the sentence and the action beside it.
-// - line: one line at the start: the glyph before the sentence, the action as words after it.
+// column (a list's timeline), a section of a screen and a section of the side column, in the reader's language (the
+// toolbar's locale; ja, else en; ar-XB reads right to left). Empty and failed stand centred, as the decider picked
+// (`placeholder-slot`). And the head of an area whose content is not obvious (the events, the voice chat rooms): its
+// heading with the creating action at its end, over its rows or its empty state, which then repeats no action. The
+// words are placeholders of the copy role's.
 
-import { Options } from "@my/devtools/options";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { useLocale } from "react-aria-components";
+import { IconLink } from "./button";
+import { EventLine, EventTime } from "./event";
+import type { IconName } from "./icons";
 import { Stack } from "./layout";
-import { ScreenTitle } from "./list";
-import { Placeholder, type PlaceholderLook } from "./placeholder";
+import { RowItem, RowList, ScreenTitle } from "./list";
+import { Placeholder } from "./placeholder";
 import { FrameSection } from "./shell";
+import { RoomLine } from "./voice";
 
 const words = {
   en: {
@@ -28,6 +28,7 @@ const words = {
     section: "In a section of a screen",
     aside: "In a section of the side column",
     list: "Bakers",
+    lists: "Lists",
     events: "Events",
     rooms: "Voice chat rooms",
     notifications: "Notifications",
@@ -35,15 +36,25 @@ const words = {
     eventsLoading: "Loading events…",
     notificationsLoading: "Loading notifications…",
     postsEmpty: "No posts yet.",
+    listsEmpty: "No lists yet.",
     eventsEmpty: "No upcoming events.",
     roomsEmpty: "No voice chat room is open on this server right now.",
     asideEmpty: "No room is open now.",
+    newList: "New list",
     create: "Create event",
     open: "Open a room",
     postsFailed: "The posts could not be loaded.",
     eventsFailed: "The events could not be loaded.",
     notificationsFailed: "The notifications could not be loaded.",
     retry: "Try again",
+    withRows: "With its rows",
+    withNone: "With none",
+    event: "Fediverse meetup in Tokyo",
+    eventTime: "Sat, Dec 12, 7:00 PM",
+    month: "Dec",
+    room: "Morning coffee",
+    host: "Hosted by Mika",
+    inRoom: "4 in the room",
   },
   ja: {
     loading: "読み込み中",
@@ -53,6 +64,7 @@ const words = {
     section: "画面の区画で",
     aside: "横の列の区画で",
     list: "パン屋さん",
+    lists: "リスト",
     events: "イベント",
     rooms: "音声チャットルーム",
     notifications: "通知",
@@ -60,15 +72,25 @@ const words = {
     eventsLoading: "イベントを読み込んでいます…",
     notificationsLoading: "通知を読み込んでいます…",
     postsEmpty: "まだ投稿はありません。",
+    listsEmpty: "まだリストはありません。",
     eventsEmpty: "これからのイベントはありません。",
     roomsEmpty: "このサーバーでは、いま参加できる音声チャットルームはひとつも開かれていません。",
     asideEmpty: "いま開いているルームはありません。",
+    newList: "新しいリスト",
     create: "イベントを作成",
     open: "ルームを開く",
     postsFailed: "投稿を読み込めませんでした。",
     eventsFailed: "イベントを読み込めませんでした。",
     notificationsFailed: "通知を読み込めませんでした。",
     retry: "再試行",
+    withRows: "行があるとき",
+    withNone: "ないとき",
+    event: "東京でフェディバースの集まり",
+    eventTime: "12月12日(土) 19:00",
+    month: "12月",
+    room: "朝のコーヒー",
+    host: "ホスト: Mika",
+    inRoom: "ルームに 4 人",
   },
 } as const;
 
@@ -115,11 +137,26 @@ function Places({
   );
 }
 
-/** A screen's head over the slot, as a list's or the events' screen has. */
-function Screen({ glyph, title, children }: { glyph: "list" | "events" | "room"; title: string; children: ReactNode }) {
+/** A screen's head over the slot; `create`, the area's creating action at the heading's end. */
+function Screen({
+  glyph,
+  title,
+  create,
+  children,
+}: {
+  glyph: IconName;
+  title: string;
+  create?: string;
+  children: ReactNode;
+}) {
   return (
     <Stack gap="entry-room">
-      <ScreenTitle glyph={glyph}>{title}</ScreenTitle>
+      <ScreenTitle
+        glyph={glyph}
+        actions={create === undefined ? undefined : <IconLink href="#" icon="add" label={create} />}
+      >
+        {title}
+      </ScreenTitle>
       {children}
     </Stack>
   );
@@ -144,7 +181,7 @@ function Aside({
   );
 }
 
-function States({ look }: { look: PlaceholderLook }) {
+function States() {
   const w = useWords();
   const retry = { label: w.retry, onPress: noop };
   return (
@@ -153,17 +190,17 @@ function States({ look }: { look: PlaceholderLook }) {
         title={w.loading}
         column={
           <Screen glyph="list" title={w.list}>
-            <Placeholder look={look} place="column" state="loading" shape="post" label={w.postsLoading} />
+            <Placeholder place="column" state="loading" shape="post" label={w.postsLoading} />
           </Screen>
         }
         section={
-          <Screen glyph="events" title={w.events}>
-            <Placeholder look={look} place="section" state="loading" shape="row" label={w.eventsLoading} />
+          <Screen glyph="events" title={w.events} create={w.create}>
+            <Placeholder place="section" state="loading" shape="row" label={w.eventsLoading} />
           </Screen>
         }
         aside={
-          <Aside id={`${look}-loading-aside`} icon="notifications" heading={w.notifications}>
-            <Placeholder look={look} place="aside" state="loading" shape="notice" label={w.notificationsLoading} />
+          <Aside id="loading-aside" icon="notifications" heading={w.notifications}>
+            <Placeholder place="aside" state="loading" shape="notice" label={w.notificationsLoading} />
           </Aside>
         }
       />
@@ -171,36 +208,28 @@ function States({ look }: { look: PlaceholderLook }) {
         title={w.empty}
         column={
           <Screen glyph="list" title={w.list}>
-            <Placeholder look={look} place="column" state="empty" icon="list" text={w.postsEmpty} />
+            <Placeholder place="column" state="empty" icon="list" text={w.postsEmpty} />
           </Screen>
         }
         section={
           <Stack gap="feed">
-            <Screen glyph="events" title={w.events}>
+            <Screen glyph="list" title={w.lists}>
               <Placeholder
-                look={look}
                 place="section"
                 state="empty"
-                icon="events"
-                text={w.eventsEmpty}
-                action={{ label: w.create, href: "#" }}
+                icon="list"
+                text={w.listsEmpty}
+                action={{ label: w.newList, href: "#" }}
               />
             </Screen>
-            <Screen glyph="room" title={w.rooms}>
-              <Placeholder
-                look={look}
-                place="section"
-                state="empty"
-                icon="room"
-                text={w.roomsEmpty}
-                action={{ label: w.open, href: "#" }}
-              />
+            <Screen glyph="room" title={w.rooms} create={w.open}>
+              <Placeholder place="section" state="empty" icon="room" text={w.roomsEmpty} />
             </Screen>
           </Stack>
         }
         aside={
-          <Aside id={`${look}-empty-aside`} icon="room" heading={w.rooms}>
-            <Placeholder look={look} place="aside" state="empty" icon="room" text={w.asideEmpty} />
+          <Aside id="empty-aside" icon="room" heading={w.rooms}>
+            <Placeholder place="aside" state="empty" icon="room" text={w.asideEmpty} />
           </Aside>
         }
       />
@@ -208,20 +237,67 @@ function States({ look }: { look: PlaceholderLook }) {
         title={w.failed}
         column={
           <Screen glyph="list" title={w.list}>
-            <Placeholder look={look} place="column" state="failed" text={w.postsFailed} retry={retry} />
+            <Placeholder place="column" state="failed" text={w.postsFailed} retry={retry} />
           </Screen>
         }
         section={
-          <Screen glyph="events" title={w.events}>
-            <Placeholder look={look} place="section" state="failed" text={w.eventsFailed} retry={retry} />
+          <Screen glyph="events" title={w.events} create={w.create}>
+            <Placeholder place="section" state="failed" text={w.eventsFailed} retry={retry} />
           </Screen>
         }
         aside={
-          <Aside id={`${look}-failed-aside`} icon="notifications" heading={w.notifications}>
-            <Placeholder look={look} place="aside" state="failed" text={w.notificationsFailed} retry={retry} />
+          <Aside id="failed-aside" icon="notifications" heading={w.notifications}>
+            <Placeholder place="aside" state="failed" text={w.notificationsFailed} retry={retry} />
           </Aside>
         }
       />
+    </Stack>
+  );
+}
+
+/** The events' and the voice chat rooms' heads, each over its rows and over its empty state. */
+function Heads() {
+  const w = useWords();
+  const column = <div style={{ maxInlineSize: "var(--shell-column)" }} />;
+  return (
+    <Stack gap="feed">
+      <Stack as={column} gap="screen-row-gap">
+        <Label>{w.withRows}</Label>
+        <Screen glyph="events" title={w.events} create={w.create}>
+          <RowList label={w.events}>
+            <RowItem>
+              <EventLine
+                href="#"
+                title={w.event}
+                date={{ month: w.month, day: "12" }}
+                time={<EventTime dateTime="2026-12-12T19:00:00+09:00" shown={w.eventTime} />}
+              />
+            </RowItem>
+          </RowList>
+        </Screen>
+      </Stack>
+      <Stack as={column} gap="screen-row-gap">
+        <Label>{w.withNone}</Label>
+        <Screen glyph="events" title={w.events} create={w.create}>
+          <Placeholder place="section" state="empty" icon="events" text={w.eventsEmpty} />
+        </Screen>
+      </Stack>
+      <Stack as={column} gap="screen-row-gap">
+        <Label>{w.withRows}</Label>
+        <Screen glyph="room" title={w.rooms} create={w.open}>
+          <RowList label={w.rooms}>
+            <RowItem>
+              <RoomLine href="#" name={w.room} caption={w.host} count={{ shown: "4", label: w.inRoom }} />
+            </RowItem>
+          </RowList>
+        </Screen>
+      </Stack>
+      <Stack as={column} gap="screen-row-gap">
+        <Label>{w.withNone}</Label>
+        <Screen glyph="room" title={w.rooms} create={w.open}>
+          <Placeholder place="section" state="empty" icon="room" text={w.roomsEmpty} />
+        </Screen>
+      </Stack>
     </Stack>
   );
 }
@@ -230,15 +306,8 @@ const meta = { title: "Placeholder", tags: ["themes"] } satisfies Meta;
 
 export default meta;
 
-export const Slot: StoryObj = {
-  render: () => (
-    <Options
-      id="placeholder-slot"
-      variants={{
-        center: <States look="center" />,
-        start: <States look="start" />,
-        line: <States look="line" />,
-      }}
-    />
-  ),
-};
+/** The slot's three states in its three places. */
+export const Slot: StoryObj = { render: () => <States /> };
+
+/** The head of an area whose content is not obvious, its creating action at the heading's end. */
+export const AreaHead: StoryObj = { render: () => <Heads /> };
