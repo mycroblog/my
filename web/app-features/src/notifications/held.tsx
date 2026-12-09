@@ -35,6 +35,7 @@ import {
   Avatar,
   BackButton,
   Button,
+  FeedNotice,
   FormText,
   Placeholder,
   ScreenHead,
