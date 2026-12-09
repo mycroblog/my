@@ -3,12 +3,12 @@
 
 Ein Server kann veröffentlichen, was sein Betrieb kostet und was seine Unterstützer dazu zahlen. Seine Administratoren entscheiden, wie viel sie veröffentlichen, und viele Server veröffentlichen nichts. Die eigenen Zahlungen einer Person werden nie gezeigt, nur Summen.
 
-<!-- source: where-to-find-them f9455900fdfe -->
+<!-- source: where-to-find-them e99a8b6cdbf5 -->
 ## Wo du sie findest
 
 „Kosten und Einnahmen“ öffnet sich über „Kosten und Finanzierung“ auf der Seite „Info“ des Servers, wo der Server seine Kosten, seine Einnahmen oder sein Finanzierungsbarometer veröffentlicht. Jeder kann diese Seite lesen, angemeldet oder nicht. Wo der Server sein Finanzierungsbarometer zeigt, führt auch „Finanzierung“ im Menü dorthin, und auf manchen Servern zeigt ein Abschnitt „Finanzierung“ neben der Timeline das Barometer auf breiten Bildschirmen.
 
-Manche Personen dürfen mehr lesen: Personen, deren Rolle die Berechtigung hat, die Finanzen des Servers zu lesen, die ein Unterstützungsplan geben kann (siehe [Deinen Server unterstützen](supporters.md#what-a-plan-gives)). Für sie öffnet „Finanzen“ in der Navigation dieselbe Monatsseite mit allem darauf, was auch immer der Server veröffentlicht. Alle anderen Angemeldeten, die sie öffnen, lesen „Nur Personen, die die Finanzen dieses Servers lesen dürfen, sehen diese Seite.“
+Manche Personen dürfen mehr lesen: Personen, deren Rolle die Berechtigung hat, die Finanzen des Servers zu lesen, die ein Unterstützungsplan geben kann (siehe [Deinen Server unterstützen](supporters.md#what-a-plan-gives)). Für sie öffnet „Serverfinanzen“ in der Navigation dieselbe Monatsseite mit allem darauf, was auch immer der Server veröffentlicht. Alle anderen Angemeldeten, die sie öffnen, lesen „Nur Personen, die die Finanzen dieses Servers lesen dürfen, sehen diese Seite.“
 
 <!-- source: this-months-funding d662709dbe98 -->
 ## Die Finanzierung dieses Monats

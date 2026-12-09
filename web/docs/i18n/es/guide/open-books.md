@@ -3,12 +3,12 @@
 
 Un servidor puede publicar lo que cuesta mantenerlo y lo que pagan sus mecenas para ello. Sus administradores eligen cuánto publicar, y muchos servidores no publican nada. Nunca se muestran los pagos de nadie en particular, solo totales.
 
-<!-- source: where-to-find-them f9455900fdfe -->
+<!-- source: where-to-find-them e99a8b6cdbf5 -->
 ## Dónde encontrarlos
 
 «Costos e ingresos» se abre desde «Costos y financiación» en la página «Acerca de» del servidor, donde el servidor publica sus costos, sus ingresos o su medidor de financiación. Cualquiera puede leer esa página, haya iniciado sesión o no. Donde el servidor muestra su medidor de financiación, «Financiación» en el menú también lleva allí, y en algunos servidores una sección «Financiación» junto a la cronología muestra el medidor en pantallas anchas.
 
-Algunas personas pueden leer más: aquellas cuyo rol tiene el permiso de leer las finanzas del servidor, que puede dar un plan de apoyo (consulta [Apoyar a tu servidor](supporters.md#what-a-plan-gives)). Para ellas, «Finanzas» en la navegación abre la misma página del mes con todo lo que contiene, sea cual sea lo que publique el servidor. Cualquier otra persona con sesión iniciada que la abra lee «Solo las personas autorizadas a leer las finanzas de este servidor pueden ver esta página.»
+Algunas personas pueden leer más: aquellas cuyo rol tiene el permiso de leer las finanzas del servidor, que puede dar un plan de apoyo (consulta [Apoyar a tu servidor](supporters.md#what-a-plan-gives)). Para ellas, «Finanzas del servidor» en la navegación abre la misma página del mes con todo lo que contiene, sea cual sea lo que publique el servidor. Cualquier otra persona con sesión iniciada que la abra lee «Solo las personas autorizadas a leer las finanzas de este servidor pueden ver esta página.»
 
 <!-- source: this-months-funding d662709dbe98 -->
 ## La financiación de este mes
