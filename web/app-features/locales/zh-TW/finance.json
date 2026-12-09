@@ -33,7 +33,7 @@
   },
   "finance.basis.cash": {
     "defaultMessage": "計入付款期間",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
+    "description": "An option of how the administrators' totals of a period count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "涵蓋超過一個月的付款，會依涵蓋的時間按日分攤，以顯示每月的成本。",
@@ -178,14 +178,6 @@
   "finance.meter": {
     "defaultMessage": "本月的資金",
     "description": "The heading of the section of the funding meter on the page of the server's costs and income."
-  },
-  "finance.meter.label": {
-    "defaultMessage": "本月成本已涵蓋的比例",
-    "description": "The name of the funding meter, for assistive technology: how much of the server's costs this month its income covers."
-  },
-  "finance.meter.caption": {
-    "defaultMessage": "{covered, select, yes {{month}已涵蓋} other {{month}成本已涵蓋的比例}}",
-    "description": "Under the share of the funding meter: the month it is about ({month}, a month name in the reader's language), and whether its costs are covered."
   },
   "finance.meter.estimated": {
     "defaultMessage": "本月的成本包含估計值，所以可能會變動。",

@@ -325,9 +325,9 @@ export type FinanceConverted = {
   from: string;
   /**
    * The line under the table after "≈", which says what it means and leads to the rates in use ("Converted to JPY at
-   * the rates in use. Rates"): the app gives its link.
+   * the rates in use. Rates"): the app gives its link. None where another table of the screen says it once.
    */
-  note: ReactNode;
+  note?: ReactNode;
 };
 
 /** The mark of an amount converted to the base currency, for the eye: a screen reader hears the table's word. */
@@ -465,9 +465,9 @@ export function FinanceTable({
           {total !== undefined && <TotalContext value>{total}</TotalContext>}
         </TableContext>
       </FinanceFrame>
-      {(estimated !== undefined || about !== undefined || converted !== undefined) && (
+      {(estimated !== undefined || about !== undefined || converted?.note !== undefined) && (
         <Stack gap="hair">
-          {converted !== undefined && (
+          {converted?.note !== undefined && (
             <p className={s.note()}>
               <AboutMark />
               {converted.note}

@@ -5,11 +5,12 @@
 // price went up in April and a domain that ends, the monthly subscriptions and yearly ones, tips and a refund as the
 // income, and AWS as the billing import. The root of the administration with Finance; the first page, a glance at the
 // close of a month (ADR-0067 §25): this month, the months and the records with nothing to attend to, then with an
-// import that failed and a currency with no rate; loading, failing, and for a reader without the permission. One
-// period's totals: this month; last month counted in the period paid; a week; a year. The costs: the list, none, loading, failing; a new
-// cost; a cost with its two prices, each with the date it applies from; one that ends; an address that names none.
-// The income: its totals and its money movements, the refunds alone. The billing imports: as they are, one that failed
-// and why, none set up. What is published: nothing, everything with the meter's amounts, one side alone (which leaves
+// import that failed, last month still AWS's estimate and a currency with no rate; loading, failing, and for a reader
+// without the permission. One period's totals: this month; last month counted as paid; a year. Each record's screen
+// heads with what it is for. The costs: the list, opened from a period, none, loading, failing; a new cost; a cost with
+// its two prices, each with the date it applies from; one that ends; an address that names none. The income: its money
+// movements, the refunds alone, a period's alone as its totals open them. The billing imports: as they are, one that
+// failed and why, none set up. What is published: nothing, everything with the meter's amounts, one side alone (which leaves
 // the meter off). The exchange rates (ADR-0067 §24): the first page's warnings of a currency with no rate and of a
 // plugin's old rates; the rates entered, from a plugin, old, none, with no base currency, loading, failing; a pair's
 // history, from a plugin, an address of none. What follows a press (recording, revising, ending, deleting, saving, importing now) is the route
@@ -33,16 +34,6 @@ type Story = StoryObj<typeof meta>;
 const at = (path: string, server: Server = {}, more: Omit<Fake, "at" | "server"> = {}) =>
   screen({ at: path, viewer: "hana", server, ...more });
 
-/** The administration's root, with Finance and Supporters under Funding. */
-export const AdminRoot: Story = { parameters: at("/admin") };
-
-/** The first page with nothing to attend to: this month, the months and years with their state, the records. */
-export const Finance: Story = { parameters: at("/admin/finance") };
-/** The first page while AWS's last import failed and the dollar has no rate: one row each, over the months. */
-export const FinanceAttention: Story = {
-  parameters: at("/admin/finance", { financeAdmin: { imports: "failing", rates: "missing" } }),
-};
-
 /** The month before today's as a calendar month, `2026-11`. */
 const lastMonth = (() => {
   const d = new Date();
@@ -50,9 +41,25 @@ const lastMonth = (() => {
   return m.toISOString().slice(0, 7);
 })();
 
+/** The administration's root, with Finance and Supporters under Funding. */
+export const AdminRoot: Story = { parameters: at("/admin") };
+
+/** The first page with nothing to attend to: this month, the months and years with their state, the records. */
+export const Finance: Story = { parameters: at("/admin/finance") };
+/**
+ * The first page while AWS's last import failed, its bill of last month is still an estimate, and the dollar has no
+ * rate: one row each, over the months, where last month is Not final.
+ */
+export const FinanceAttention: Story = {
+  parameters: at("/admin/finance", {
+    financeAdmin: { imports: "failing", rates: "missing" },
+    finance: { lastMonthOpen: true },
+  }),
+};
+
 /** This month's totals: so far, spread, its costs by provider, its income by source, how they are counted. */
 export const Totals: Story = { parameters: at("/admin/finance/totals") };
-/** Last month counted in the period paid, to reconcile with the bills and the statement. */
+/** Last month counted as paid, to reconcile with the bills and the statement. */
 export const TotalsLastMonthAsPaid: Story = {
   parameters: at(`/admin/finance/totals?period=${lastMonth}&basis=cash`),
 };
@@ -66,6 +73,8 @@ export const FinanceNotOpen: Story = { parameters: screen({ at: "/admin/finance"
 
 /** The cost items, newest first: each its provider, how often, its price today, and whether it ends. */
 export const Costs: Story = { parameters: at("/admin/finance/costs") };
+/** The cost items opened from last month's totals: the way back leads to them. */
+export const CostsOfPeriod: Story = { parameters: at(`/admin/finance/costs?period=${lastMonth}`) };
 /** The cost items' second page, two a page. */
 export const CostsSecondPage: Story = { parameters: at("/admin/finance/costs", { staffPage: 2 }, { next: true }) };
 /** No cost recorded yet. */
@@ -85,8 +94,10 @@ export const CostMissing: Story = { parameters: at("/admin/finance/costs/none") 
 export const CostLoading: Story = { parameters: at("/admin/finance/costs/{cost:vps}", {}, { state: "loading" }) };
 export const CostError: Story = { parameters: at("/admin/finance/costs/{cost:vps}", {}, { state: "error" }) };
 
-/** The income by month (gross, fees, net, balance), the latest month's net by source, and the money movements. */
+/** The money movements, newest first, each its date, what it is, who paid, its gross, fees and net. */
 export const Income: Story = { parameters: at("/admin/finance/income") };
+/** The money movements of last month alone, opened from its totals: the way back leads to them. */
+export const IncomeOfPeriod: Story = { parameters: at(`/admin/finance/income?period=${lastMonth}`) };
 /** The money movements' second page, two a page. */
 export const IncomeSecondPage: Story = { parameters: at("/admin/finance/income", { staffPage: 2 }, { next: true }) };
 /** The refunds alone among the money movements. */
@@ -121,8 +132,8 @@ export const PublicationLoading: Story = { parameters: at("/admin/finance/public
 export const PublicationError: Story = { parameters: at("/admin/finance/publication", {}, { state: "error" }) };
 
 /**
- * The first page with a currency of the costs with no rate (USD): its warning over the totals, its count by the door;
- * the totals converted, the euro's costs among them, the dollar's after them unconverted.
+ * The first page with a currency of the costs with no rate (USD): its row among what needs attention; this month's
+ * sums converted, the euro's costs among them, the dollar's after them unconverted, on one line.
  */
 export const FinanceMissingRate: Story = {
   parameters: at("/admin/finance", {

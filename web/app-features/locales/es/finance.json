@@ -33,7 +33,7 @@
   },
   "finance.basis.cash": {
     "defaultMessage": "Periodo de pago",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
+    "description": "An option of how the administrators' totals of a period count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "Un pago que cubre más de un mes se reparte por días en el tiempo que cubre, para mostrar lo que cuesta un mes.",
@@ -178,14 +178,6 @@
   "finance.meter": {
     "defaultMessage": "Financiación de este mes",
     "description": "The heading of the section of the funding meter on the page of the server's costs and income."
-  },
-  "finance.meter.label": {
-    "defaultMessage": "Parte de los costos de este mes cubierta",
-    "description": "The name of the funding meter, for assistive technology: how much of the server's costs this month its income covers."
-  },
-  "finance.meter.caption": {
-    "defaultMessage": "{covered, select, yes {{month} está cubierto} other {de los costos de {month} cubiertos}}",
-    "description": "Under the share of the funding meter: the month it is about ({month}, a month name in the reader's language), and whether its costs are covered."
   },
   "finance.meter.estimated": {
     "defaultMessage": "Los costos de este mes incluyen una estimación, así que puede cambiar.",

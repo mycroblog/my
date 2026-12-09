@@ -35,6 +35,10 @@
     "defaultMessage": "費用",
     "description": "Name of the screen of the cost items, at /admin/finance/costs, and its title."
   },
+  "staff_finance.purpose.costs": {
+    "defaultMessage": "サーバーが払う費用の一覧と、支払う間隔、今の価格です。集計はこれをもとに数えます。",
+    "description": "Under the title of the administrators' list of cost items (/admin/finance/costs): what the screen is for."
+  },
   "staff_finance.costs.record": {
     "defaultMessage": "費用を記録",
     "description": "Button at the head of the list of cost items that opens the form of a new one."
@@ -46,6 +50,14 @@
   "staff_finance.costs.new": {
     "defaultMessage": "費用の記録",
     "description": "Title of the form of a new cost item, at /admin/finance/costs/new."
+  },
+  "staff_finance.purpose.new_cost": {
+    "defaultMessage": "サーバーが払う費用を記録します。集計は最初の支払いから数えます。",
+    "description": "Under the title of the form of a new cost item (/admin/finance/costs/new): what the screen is for."
+  },
+  "staff_finance.purpose.cost": {
+    "defaultMessage": "この費用と、適用日ごとの価格です。",
+    "description": "Under the title of one cost item (/admin/finance/costs/{id}), its name: what the screen is for."
   },
   "staff_finance.costs.loading": {
     "defaultMessage": "費用を読み込んでいます…",
@@ -95,6 +107,10 @@
     "defaultMessage": "収入",
     "description": "Name of the screen of the income and its money movements, at /admin/finance/income, and its title."
   },
+  "staff_finance.purpose.income": {
+    "defaultMessage": "支払い・返金・手数料を1件ずつ、誰が払ったかとともに示します。誰が何を払ったかが見えるのはこの画面だけです。",
+    "description": "Under the title of the administrators' income screen (/admin/finance/income), the list of money movements: what the screen is for."
+  },
   "staff_finance.income.totals": {
     "defaultMessage": "期間ごとの収入",
     "description": "Name, for assistive technology, of the table of the income per period."
@@ -138,6 +154,10 @@
   "staff_finance.income.movements": {
     "defaultMessage": "お金の動き",
     "description": "Heading of the list of the payment provider's money movements, newest first."
+  },
+  "staff_finance.income.movements_in": {
+    "defaultMessage": "{period}のお金の動き",
+    "description": "The heading of the money movements when the screen was opened from a period's totals and shows only that period's ({period}: its name, such as November 2026 or 2026). Clear filters shows every period again."
   },
   "staff_finance.income.filters": {
     "defaultMessage": "お金の動きを絞り込む",
@@ -186,6 +206,10 @@
   "staff_finance.imports": {
     "defaultMessage": "請求の取り込み",
     "description": "Name of the screen of the imports of cloud providers' usage charges, at /admin/finance/imports, and its title."
+  },
+  "staff_finance.purpose.imports": {
+    "defaultMessage": "プロバイダーの請求から毎日読み込む費用と、最後の読み込みがうまくいったかです。",
+    "description": "Under the title of the billing imports screen (/admin/finance/imports): what the screen is for."
   },
   "staff_finance.imports.loading": {
     "defaultMessage": "請求の取り込みを読み込んでいます…",
@@ -290,6 +314,10 @@
   "staff_finance.publication": {
     "defaultMessage": "公開する内容",
     "description": "Name of the screen of what the server publishes of its finance, at /admin/finance/publication, and its title. Read by administrators."
+  },
+  "staff_finance.purpose.publication": {
+    "defaultMessage": "費用と収入のうち、サーバーの公開ページと運営資金メーターで誰でも見られるものを決めます。",
+    "description": "Under the title of the screen of what is published of the server's finance (/admin/finance/publication): what the screen is for."
   },
   "staff_finance.publication.loading": {
     "defaultMessage": "公開の範囲を読み込んでいます…",
@@ -415,16 +443,16 @@
     "defaultMessage": "為替レート",
     "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
   },
+  "staff_finance.purpose.rates": {
+    "defaultMessage": "集計で他の通貨の額を換算するためのレートです。",
+    "description": "Under the title of the exchange rates screen (/admin/finance/rates): what the screen is for."
+  },
   "staff_finance.rates.count": {
     "defaultMessage": "{count, plural, other {警告 # 件}}",
     "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
   },
-  "staff_finance.rates.open": {
-    "defaultMessage": "為替レートを見る",
-    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
-  },
   "staff_finance.rates.missing": {
-    "defaultMessage": "{count, plural, other {{currencies} から {base} への為替レートがありません}}",
+    "defaultMessage": "{count, plural, other {{currencies}→{base} の為替レートがない}}",
     "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
   },
   "staff_finance.rates.missing.about": {
@@ -498,6 +526,10 @@
   "staff_finance.rates.pair": {
     "defaultMessage": "{from} → {to}",
     "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
+  },
+  "staff_finance.purpose.pair": {
+    "defaultMessage": "この通貨の組で記録したレートです。集計は適用日から、使用中のレートを使います。",
+    "description": "Under the title of one pair's exchange rates (/admin/finance/rates/USD-JPY): what the screen is for."
   },
   "staff_finance.rates.pair.missing": {
     "defaultMessage": "{from} → {to} の為替レートは記録されていません。アドレスが間違っている可能性があります。",
@@ -734,10 +766,6 @@
   "staff_finance.cost.amount.invalid": {
     "defaultMessage": "金額を数字で書いてください。小数は通貨の桁まで (1650、12.50)。",
     "description": "Under an amount of a cost item when it is not a number, or has more decimals than its currency."
-  },
-  "staff_finance.open_period": {
-    "defaultMessage": "{period}を開く",
-    "description": "Button under this month's figures on the first page of the administrators' finance: opens the month's totals, with the tools to reconcile. {period} is a period's name, such as November 2026."
   },
   "staff_finance.attention": {
     "defaultMessage": "確認が必要",
