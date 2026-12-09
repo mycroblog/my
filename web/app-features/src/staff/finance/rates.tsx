@@ -207,7 +207,11 @@ export function RateWarnings({ warnings, door }: { warnings: readonly RateWarnin
         about={formatParts(
           t,
           "staff_finance.rates.missing.about",
-          { mode: w.source, currencies: listOf(locale, w.currencies), provider: providerIn(t, w.provider) },
+          {
+            mode: w.source === "plugin" && w.provider === undefined ? "unnamed" : w.source,
+            currencies: listOf(locale, w.currencies),
+            provider: providerIn(t, w.provider),
+          },
           { setting: nativeSetting },
         )}
         action={action}
@@ -249,15 +253,17 @@ function NoBase() {
 }
 
 /**
- * While a plugin gives the rates: whose they are, and the setting that has the administrators enter them; the rows
+ * While a plugin gives the rates: whose they are (the plugin's alone until it gives one), and the setting that has the administrators enter them; the rows
  * link the provider's page.
  */
 function PluginLine({ rates }: { rates: readonly ExchangeRate[] }) {
   const { t } = useStaffStrings();
-  const provider = providerIn(t, newestPluginRate(rates)?.provider_name);
+  const provider = newestPluginRate(rates)?.provider_name;
   return (
     <FeedNotice start>
-      {formatParts(t, "staff_finance.rates.plugin", { provider }, { setting: nativeSetting })}
+      {provider === undefined
+        ? formatParts(t, "staff_finance.rates.plugin.unnamed", {}, { setting: nativeSetting })
+        : formatParts(t, "staff_finance.rates.plugin", { provider }, { setting: nativeSetting })}
     </FeedNotice>
   );
 }

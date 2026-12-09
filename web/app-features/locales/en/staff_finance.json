@@ -428,8 +428,8 @@
     "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
   },
   "staff_finance.rates.missing.about": {
-    "defaultMessage": "{mode, select, native {Amounts in {currencies} are not converted and are added after the converted totals. Add a rate to convert them.} other {{provider} gave no rate for {currencies}, so their amounts are not converted. Check that {provider} offers {currencies}. To enter the rates by hand, set {setting} in the server configuration.}}",
-    "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates, plugin while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration, exchange_rates = native, shown as code. Read by administrators."
+    "defaultMessage": "{mode, select, native {Amounts in {currencies} are not converted and are added after the converted totals. Add a rate to convert them.} unnamed {The server's plugin gave no rate for {currencies}, so their amounts are not converted. Check the server's log for the plugin's errors. To enter the rates by hand, set {setting} in the server configuration.} other {{provider} gave no rate for {currencies}, so their amounts are not converted. Check that {provider} offers {currencies}. To enter the rates by hand, set {setting} in the server configuration.}}",
+    "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates; unnamed while a plugin gives them but has given no rate yet, so its provider is unknown; plugin (other) while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code. Read by administrators."
   },
   "staff_finance.rates.stale": {
     "defaultMessage": "The exchange rates are more than 3 days old",
@@ -441,7 +441,11 @@
   },
   "staff_finance.rates.plugin": {
     "defaultMessage": "The rates come from {provider} each day, through the server's plugin, and cannot be entered here. To enter them by hand, set {setting} in the server configuration.",
-    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; {setting}: the setting of the server configuration, exchange_rates = native, shown as code). Read by administrators."
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
+  },
+  "staff_finance.rates.plugin.unnamed": {
+    "defaultMessage": "The rates come from the server's plugin each day and cannot be entered here. To enter them by hand, set {setting} in the server configuration.",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates but has given none yet, so its provider is unknown ({setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
   },
   "staff_finance.rates.no_base": {
     "defaultMessage": "No base currency is set, so the totals are not converted. Choose one under Finance in the server settings.",

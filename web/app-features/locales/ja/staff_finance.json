@@ -428,8 +428,8 @@
     "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
   },
   "staff_finance.rates.missing.about": {
-    "defaultMessage": "{mode, select, native {{currencies} の額は換算せず、換算した合計の後に並べています。換算するには、レートを追加してください。} other {{provider} から {currencies} のレートを受け取っていないため、その額は換算していません。{provider} が {currencies} を扱っているか確認してください。手入力するには、サーバーの設定を {setting} にしてください。}}",
-    "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates, plugin while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration, exchange_rates = native, shown as code. Read by administrators."
+    "defaultMessage": "{mode, select, native {{currencies} の額は換算せず、換算した合計の後に並べています。換算するには、レートを追加してください。} unnamed {サーバーのプラグインから {currencies} のレートを受け取っていないため、その額は換算していません。サーバーのログでプラグインのエラーを確認してください。手入力するには、サーバーの構成で {setting} を設定してください。} other {{provider} から {currencies} のレートを受け取っていないため、その額は換算していません。{provider} が {currencies} を扱っているか確認してください。手入力するには、サーバーの構成で {setting} を設定してください。}}",
+    "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates; unnamed while a plugin gives them but has given no rate yet, so its provider is unknown; plugin (other) while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code. Read by administrators."
   },
   "staff_finance.rates.stale": {
     "defaultMessage": "為替レートが 3 日より古くなっています",
@@ -440,11 +440,15 @@
     "description": "Under the title The exchange rates are more than 3 days old ({provider}: the name of the plugin's provider of rates; {date}: the date the latest rate applies from, such as Dec 4, 2026). The server asks the plugin again each day. Read by administrators."
   },
   "staff_finance.rates.plugin": {
-    "defaultMessage": "レートは、サーバーのプラグインを通して毎日 {provider} から取得しているため、ここでは入力できません。手入力するには、サーバーの設定を {setting} にしてください。",
-    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; {setting}: the setting of the server configuration, exchange_rates = native, shown as code). Read by administrators."
+    "defaultMessage": "レートは、サーバーのプラグインを通して毎日 {provider} から取得しているため、ここでは入力できません。手入力するには、サーバーの構成で {setting} を設定してください。",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
+  },
+  "staff_finance.rates.plugin.unnamed": {
+    "defaultMessage": "レートは、サーバーのプラグインから毎日取得しているため、ここでは入力できません。手入力するには、サーバーの構成で {setting} を設定してください。",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates but has given none yet, so its provider is unknown ({setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
   },
   "staff_finance.rates.no_base": {
-    "defaultMessage": "基軸通貨が設定されていないため、集計は換算されません。サーバーの設定の「会計」で選んでください。",
+    "defaultMessage": "基軸通貨が設定されていないため、集計は換算されません。サーバーの設定の「会計」で基軸通貨を選んでください。",
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, while the instance setting Base currency is empty: nothing is converted, and where to set it; followed by the link Server settings to the page that holds it. Read by administrators."
   },
   "staff_finance.rates.currency": {
