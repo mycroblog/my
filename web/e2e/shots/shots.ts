@@ -6,7 +6,7 @@
 //
 // The shot of a feature is its screen alone, as the app lays it out on a narrow window (`pane`), so that the landing
 // page shows it near its own size and it still reads on a phone; the home timeline is also shot whole on the desktop,
-// and on a phone with its bar of places.
+// and it and the notifications on a phone with its bar of places.
 
 import { expect, type Browser, type Page } from "@playwright/test";
 import type { ShotName } from "./list";
@@ -60,6 +60,16 @@ export const shots: Record<ShotName, Shot> = {
     as: "yuki",
     open: () => Promise.resolve("/"),
     ready: homeReady,
+    viewport: { width: 390, height: 700 },
+  },
+  // The notifications on the same phone, where the push notifications lead.
+  "notifications-phone": {
+    as: "yuki",
+    open: () => Promise.resolve("/notifications"),
+    ready: async (page) => {
+      await heading(page, "Notifications");
+      await expect(page.getByRole("main").getByRole("link", { name: "#写真", exact: true })).not.toHaveCount(0);
+    },
     viewport: { width: 390, height: 700 },
   },
   post: {

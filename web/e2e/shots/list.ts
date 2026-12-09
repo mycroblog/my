@@ -11,6 +11,7 @@ import { join } from "node:path";
 export const shotNames = [
   "home",
   "home-phone",
+  "notifications-phone",
   "post",
   "reports",
   "supporters",
