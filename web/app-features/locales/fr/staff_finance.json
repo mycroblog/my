@@ -323,10 +323,6 @@
     "defaultMessage": "{value, select, private {Non publiés} totals {Totaux} breakdown {Totaux et détail} other {}}",
     "description": "An option of what the server publishes of its costs, and the fact of what it publishes now."
   },
-  "staff_finance.publication.costs.about": {
-    "defaultMessage": "{value, select, private {Personne en dehors des administrateurs ne voit les coûts.} totals {Tout le monde voit le total de chaque période, dans chaque devise, sur la page À propos.} breakdown {Tout le monde voit aussi les coûts par prestataire et par catégorie, ce qui indique sur quel cloud le serveur fonctionne.} other {}}",
-    "description": "Under an option of what the server publishes of its costs: what it publishes. Item names, memos and payments are never published."
-  },
   "staff_finance.publication.income": {
     "defaultMessage": "Revenus",
     "description": "Heading and name of the choice of what the server publishes of its income."
@@ -334,10 +330,6 @@
   "staff_finance.publication.income.option": {
     "defaultMessage": "{value, select, private {Non publiés} totals {Totaux} plans {Totaux et membres de chaque formule} other {}}",
     "description": "An option of what the server publishes of its income, and the fact of what it publishes now."
-  },
-  "staff_finance.publication.income.about": {
-    "defaultMessage": "{value, select, private {Personne en dehors des administrateurs ne voit les revenus.} totals {Tout le monde voit le revenu net de chaque période. Si les coûts sont aussi publiés, le solde s’affiche.} plans {Tout le monde voit aussi combien de membres a chaque formule. Avec peu de membres, on peut deviner qui ils sont.} other {}}",
-    "description": "Under an option of what the server publishes of its income: what it publishes. Payments and who paid are never published."
   },
   "staff_finance.publication.meter": {
     "defaultMessage": "Jauge de financement",
@@ -383,10 +375,6 @@
     "defaultMessage": "Afficher aussi la jauge dans la colonne latérale des grands écrans",
     "description": "Checkbox of the funding meter: whether the wide layout's side column shows it too."
   },
-  "staff_finance.publication.viewer": {
-    "defaultMessage": "Écran des finances",
-    "description": "Heading of what people with the permission to read the finance see on /finance."
-  },
   "staff_finance.publication.viewer.names": {
     "defaultMessage": "Afficher les noms des éléments de coût",
     "description": "Checkbox: whether people who read the finance see the cost items' names."
@@ -394,10 +382,6 @@
   "staff_finance.publication.viewer.memos": {
     "defaultMessage": "Afficher les mémos des éléments de coût",
     "description": "Checkbox: whether people who read the finance see the cost items' memos."
-  },
-  "staff_finance.publication.viewer.income": {
-    "defaultMessage": "Leurs revenus",
-    "description": "Name of the choice of what people who read the finance see of the income."
   },
   "staff_finance.publication.viewer_income.option": {
     "defaultMessage": "{value, select, totals {Totaux} plans {Totaux et membres de chaque formule} other {}}",

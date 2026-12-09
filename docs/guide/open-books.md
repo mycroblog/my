@@ -11,7 +11,7 @@ its income, or its funding meter. Anyone can read that page, signed in or not. W
 wide screens.
 
 Some people may read more: those whose role has the permission to read the server's finances, which a supporter plan can
-give (see [Supporting your server](supporters.md#what-a-plan-gives)). For them, "Finance" in the navigation opens the
+give (see [Supporting your server](supporters.md#what-a-plan-gives)). For them, "Server finances" in the navigation opens the
 same month page with everything on it, whatever the server publishes. Anyone else signed in who opens it reads "Only
 people allowed to read this server's finances can see this page."
 

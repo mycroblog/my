@@ -23,7 +23,7 @@
 // `formatRange`), and gives every word: these parts lay them out. A provider's name is the operator's (`dir="auto"`).
 // A choice of the period's length, or of how a cost longer than a month is counted, is a `SegmentChoice` (choice.tsx).
 
-import { createContext, use, useId, type HTMLAttributes, type ReactNode, type RefCallback } from "react";
+import { createContext, Fragment, use, useId, type HTMLAttributes, type ReactNode, type RefCallback } from "react";
 import { Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { wordPress } from "./button";
@@ -570,7 +570,19 @@ function CellFigures({ cell, fitted, start = false }: { cell: FinanceFigures; fi
             <Row key={shown} as="span" justify={start ? "start" : "end"} align="center" gap="hair">
               {marked && <EstimateMark />}
               {/* Dense, a figure of several amounts breaks between them where its column has no room. */}
-              <span className={dense ? "tabular-nums" : s.figure()}>{shown}</span>
+              {dense ? (
+                <span className="tabular-nums">
+                  {/* Each amount with its sign is never broken; the line breaks only between them. */}
+                  {shown.split(" ").map((part, i) => (
+                    <Fragment key={`${String(i)}${part}`}>
+                      {i > 0 && " "}
+                      <span className="whitespace-nowrap">{part}</span>
+                    </Fragment>
+                  ))}
+                </span>
+              ) : (
+                <span className={s.figure()}>{shown}</span>
+              )}
               {marked && <Spoken>{` ${estimated}`}</Spoken>}
             </Row>
           );

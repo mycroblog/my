@@ -32,6 +32,7 @@ function FinancePage() {
         <SignedOut returnTo="/finance" />
       ) : (
         <FinanceScreen
+          title={t("app.finance")}
           place={{
             month,
             hrefOf: (m) => `/finance?month=${m}`,

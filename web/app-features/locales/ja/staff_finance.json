@@ -304,7 +304,7 @@
     "description": "Name of the screen of what the server publishes of its finance, at /admin/finance/publication, and its title. Read by administrators."
   },
   "staff_finance.purpose.publication": {
-    "defaultMessage": "費用と収入のうち、「費用と収入」のページと運営資金のメーターで誰でも見られるものです。",
+    "defaultMessage": "費用と収入のうち、「運営の費用と収入」のページと運営資金のメーターで誰でも見られるものです。",
     "description": "Under the title of the screen of what is published of the server's finance (/admin/finance/publication): what the screen is for."
   },
   "staff_finance.publication.loading": {
@@ -324,7 +324,7 @@
     "description": "An option of what the server publishes of its costs, and the fact of what it publishes now."
   },
   "staff_finance.publication.costs.about": {
-    "defaultMessage": "{value, select, private {管理者のほかは誰も費用を見られません。} totals {期間ごと・通貨ごとの合計を、情報ページで誰でも見られます。} breakdown {事業者ごと・区分ごとの費用も誰でも見られます。サーバーがどのクラウドで動いているかが分かります。} other {}}",
+    "defaultMessage": "{value, select, private {管理者のほかは誰も費用を見られません。} totals {期間ごと・通貨ごとの合計を、「運営の費用と収入」のページで誰でも見られます。} breakdown {事業者ごと・区分ごとの費用も、そのページで誰でも見られます。サーバーがどのクラウドで動いているかが分かります。} other {}}",
     "description": "Under an option of what the server publishes of its costs: what it publishes. Item names, memos and payments are never published."
   },
   "staff_finance.publication.income": {
@@ -336,7 +336,7 @@
     "description": "An option of what the server publishes of its income, and the fact of what it publishes now."
   },
   "staff_finance.publication.income.about": {
-    "defaultMessage": "{value, select, private {管理者のほかは誰も収入を見られません。} totals {期間ごとの純額を誰でも見られます。費用も公開していれば、収支も出ます。} plans {プランごとの人数も誰でも見られます。人数が少ないと、誰かを推測されることがあります。} other {}}",
+    "defaultMessage": "{value, select, private {管理者のほかは誰も収入を見られません。} totals {期間ごとの純額を、「運営の費用と収入」のページで誰でも見られます。費用も公開していれば、収支も出ます。} plans {プランごとの人数も、そのページで誰でも見られます。人数が少ないと、誰かを推測されることがあります。} other {}}",
     "description": "Under an option of what the server publishes of its income: what it publishes. Payments and who paid are never published."
   },
   "staff_finance.publication.meter": {
@@ -384,8 +384,8 @@
     "description": "Checkbox of the funding meter: whether the wide layout's side column shows it too."
   },
   "staff_finance.publication.viewer": {
-    "defaultMessage": "会計の画面",
-    "description": "Heading of what people with the permission to read the finance see on /finance."
+    "defaultMessage": "「サーバーの会計」のページ",
+    "description": "Heading of the settings of the Server finances page (/finance, the menu's Server finances), which only people allowed to read the server's finances see, whatever is published."
   },
   "staff_finance.publication.viewer.names": {
     "defaultMessage": "費用の項目の名前を出す",
@@ -396,8 +396,8 @@
     "description": "Checkbox: whether people who read the finance see the cost items' memos."
   },
   "staff_finance.publication.viewer.income": {
-    "defaultMessage": "見られる収入",
-    "description": "Name of the choice of what people who read the finance see of the income."
+    "defaultMessage": "「サーバーの会計」に出す収入",
+    "description": "Name of the choice of what the Server finances page shows of the income: the totals, or also the members of each plan."
   },
   "staff_finance.publication.viewer_income.option": {
     "defaultMessage": "{value, select, totals {合計} plans {合計とプランごとの人数} other {}}",
