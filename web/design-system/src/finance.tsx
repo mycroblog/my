@@ -107,21 +107,40 @@ const WIDE = {
   },
 } as const satisfies Record<string, Record<Count, string>>;
 
+/**
+ * The tracks of a table whose heads are short (a date) and whose first column is words with a note under them (when a
+ * rate was recorded, by whom): narrow, as `TRACKS`; wide, the heads and the other columns as wide as they are, the
+ * first column taking the room left, so that its words and its note each keep to a line.
+ */
+const SHORT_HEADS = {
+  1: "grid-cols-[minmax(0,1fr)] @min-[16rem]:grid-cols-[max-content_minmax(0,1fr)]",
+  2: "grid-cols-[repeat(2,minmax(0,1fr))] @min-[20rem]:grid-cols-[max-content_minmax(0,1fr)_max-content]",
+  3: "grid-cols-[repeat(3,minmax(0,1fr))] @min-[30rem]:grid-cols-[max-content_minmax(0,1fr)_repeat(2,max-content)]",
+  4: "grid-cols-[repeat(4,minmax(0,1fr))] @min-[34rem]:grid-cols-[max-content_minmax(0,1fr)_repeat(3,max-content)]",
+} as const satisfies Record<Count, string>;
+
 const countOf = (columns: number): Count => Math.min(4, Math.max(1, columns)) as Count;
 
 /**
  * The table's frame, which knows its own width: its rows one under another, on its tracks (`fitted`, those of
- * converted amounts), what they hold set in by a row's inset. It reaches past its container by that inset, so that
+ * converted amounts; `shortHeads`, those of short heads), what they hold set in by a row's inset. It reaches past its container by that inset, so that
  * what the rows hold lines up with what stands above and below the table; `contained`, it keeps within it.
  */
 function FinanceFrame({
   columns,
   contained,
   fitted,
+  shortHeads,
   className,
   ...rest
-}: HTMLAttributes<HTMLDivElement> & { columns: number; contained: boolean; fitted: boolean; className: string }) {
-  const tracks = (fitted ? FITTED : TRACKS)[countOf(columns)];
+}: HTMLAttributes<HTMLDivElement> & {
+  columns: number;
+  contained: boolean;
+  fitted: boolean;
+  shortHeads: boolean;
+  className: string;
+}) {
+  const tracks = (fitted ? FITTED : shortHeads ? SHORT_HEADS : TRACKS)[countOf(columns)];
   return (
     <div className="@container">
       <div
@@ -321,7 +340,11 @@ export type FinanceTableProps = {
    * column beside the main one); by default they reach past it by a row's inset, so that their words line up with what
    * stands above and below.
    */
-  contained?: boolean | undefined;
+  contained?: boolean | undefined; /**
+   * Its heads are short (a date) and its first column is words over a note (when a rate was recorded, by whom): the
+   * heads as wide as they are, the first column taking the room left.
+   */
+  shortHeads?: boolean | undefined;
 };
 
 /**
@@ -339,6 +362,7 @@ export function FinanceTable({
   total,
   converted,
   contained = false,
+  shortHeads = false,
 }: FinanceTableProps) {
   const s = table();
   const aboutId = useId();
@@ -351,6 +375,7 @@ export function FinanceTable({
         columns={columns.length}
         contained={contained}
         fitted={converted !== undefined}
+        shortHeads={shortHeads}
         className={s.root()}
       >
         <TableContext value={{ columns, estimated: estimated ?? "", converted }}>

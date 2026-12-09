@@ -293,17 +293,15 @@ describe("the converted totals", () => {
     expect(ratesLinks().length).toBeGreaterThan(0);
   });
 
-  test("the funding meter's amounts are in the base currency, marked as an estimate, with the way to the rates", async () => {
+  test("the funding meter's amounts are in the base currency, marked as an estimate only where converted", async () => {
     const on = fakeApp({
       visitor: true,
       finance: { costs: "totals", income: "totals", meter: "amounts", currencies: threeCurrencies, exchange: toYen },
     });
     await open("/about/costs", on);
     expect(main().getAllByRole("meter", { name: "Share of this month's costs covered" })).toHaveLength(1);
-    // The fake's target is ¥20,000, and its income in yen.
-    const amounts = main().getByText(/^≈ ¥[\d,]+ of ¥20,000$/);
-    // A screen reader hears it as an estimate too.
-    expect(heard(amounts)).toMatch(/^(≈|About) ¥[\d,]+ of ¥20,000$/);
+    // The fake's target is ¥20,000, set by the operators, and its income in yen: nothing of them is converted.
+    const amounts = main().getByText(/^¥[\d,]+ of ¥20,000$/);
     const next = amounts.nextElementSibling;
     expect(
       next === null
@@ -311,7 +309,7 @@ describe("the converted totals", () => {
         : within(next as HTMLElement)
             .queryAllByRole("link")
             .map((l) => l.getAttribute("href")),
-    ).toEqual(["/about/costs/rates"]);
+    ).toEqual([]);
   });
 
   test.each([

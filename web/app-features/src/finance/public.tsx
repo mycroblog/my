@@ -16,8 +16,11 @@ import {
   useFundingMeter,
   usePublicCostTotals,
   usePublicIncomeTotals,
+  type ConvertedMoney,
   type CostTotals,
   type FinancePublished,
+  type FundingMeter,
+  type Money,
   type IncomeTotals,
   type PublicTotalsRead,
 } from "@my/app-data";
@@ -38,6 +41,28 @@ import {
   type FinanceView,
 } from "../finance-totals";
 
+/** A period of the totals, by its dates, with the amounts of one side and what the server converted of them. */
+type SidePeriod = {
+  starts_on: string;
+  ends_on: string;
+  amounts: readonly Money[];
+  converted?: ConvertedMoney | undefined;
+};
+
+/**
+ * Whether the periods of the totals that overlap the meter's month hold an amount in another currency than `base`
+ * that the server converted; true where the totals are not read, so that the meter says no less than it knows.
+ */
+function convertedIn(periods: readonly SidePeriod[] | undefined, meter: FundingMeter, base: string): boolean {
+  if (periods === undefined) return true;
+  return periods
+    .filter((p) => p.starts_on <= meter.ends_on && p.ends_on >= meter.starts_on)
+    .some((p) => {
+      const unconverted = new Set((p.converted?.unconverted ?? []).map((m) => m.currency));
+      return p.amounts.some((m) => m.currency !== base && !unconverted.has(m.currency));
+    });
+}
+
 /** The page of the server's published costs and income. */
 export function PublicFinanceScreen(): ReactNode {
   const { t } = useFinanceStrings();
@@ -51,13 +76,28 @@ export function PublicFinanceScreen(): ReactNode {
     ...(costs.totals?.periods ?? []).map((p) => p.converted),
     ...(income.totals?.periods ?? []).map((p) => p.net_converted),
   ]);
+  const converted =
+    meter === undefined || base === undefined
+      ? undefined
+      : {
+          income: convertedIn(
+            income.totals?.periods.map((p) => ({ ...p, amounts: p.net, converted: p.net_converted })),
+            meter,
+            base,
+          ),
+          costs: convertedIn(
+            costs.totals?.periods.map((p) => ({ ...p, amounts: p.totals, converted: p.converted })),
+            meter,
+            base,
+          ),
+        };
   if (published === undefined)
     return <Placeholder place="section" state="loading" shape="row" label={t("finance.loading")} />;
   return (
     <ScreenStack>
       {meter !== undefined && (
         <Titled title={t("finance.meter")}>
-          <FundingMeterView meter={meter} detail base={base} />
+          <FundingMeterView meter={meter} detail base={base} converted={converted} />
         </Titled>
       )}
       {published.any ? (

@@ -636,6 +636,7 @@ function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: E
       <>
         <FinanceTable
           label={t("staff_finance.rates.history")}
+          shortHeads
           head={t("staff_finance.rates.column.date")}
           columns={[
             { label: t("staff_finance.rates.column.recorded") },

@@ -24,17 +24,21 @@ function Line({ children }: { children: ReactNode }) {
 }
 
 /**
- * The funding meter of `meter`'s month; `detail`, with what the page says under it, its amounts converted to `base`,
- * the base currency of the page's totals, where they have one.
+ * The funding meter of `meter`'s month; `detail`, with what the page says under it, its amounts in `base`, the base
+ * currency of the page's totals, where they have one. `converted`: whether the month's income, and its costs, held an
+ * amount in another currency that was converted, as the page's totals tell; an amount is marked ≈ only where it was
+ * (the target only where it is the costs), as a cell of the totals is. Unknown, both count as converted.
  */
 export function FundingMeterView({
   meter,
   detail = false,
   base,
+  converted,
 }: {
   meter: FundingMeter;
   detail?: boolean | undefined;
   base?: string | undefined;
+  converted?: { income: boolean; costs: boolean } | undefined;
 }) {
   const { t, locale } = useFinanceStrings();
   const amounts = detail && meter.income !== undefined && meter.target !== undefined;
@@ -64,19 +68,21 @@ export function FundingMeterView({
     />
   );
   if (!detail) return shown;
+  const incomeMarked = base !== undefined && (converted?.income ?? true);
+  const targetMarked = base !== undefined && meter.target_is_costs === true && (converted?.costs ?? true);
   return (
     <Stack gap="entry-line">
       {shown}
       {meter.income !== undefined && meter.target !== undefined && (
         <Line>
           {t("finance.meter.amounts", {
-            income: estimate(locale, meter.income, base !== undefined),
-            target: estimate(locale, meter.target, base !== undefined && meter.target_is_costs === true),
+            income: estimate(locale, meter.income, incomeMarked),
+            target: estimate(locale, meter.target, targetMarked),
           })}
         </Line>
       )}
       {meter.target_is_costs === true && <Line>{t("finance.meter.target_costs")}</Line>}
-      {amounts && base !== undefined && (
+      {amounts && base !== undefined && (incomeMarked || targetMarked) && (
         <Line>
           <span aria-hidden="true">≈{"\u00a0"}</span>
           {convertedWords(t, base)?.note}
