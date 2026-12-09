@@ -83,10 +83,10 @@ function Face({
 }
 
 /** A glimpse of the place, where the server has no picture of its own: people talking. */
-export function Glimpse({ domain, custom }: { domain: string; custom: boolean }) {
+export function Glimpse({ custom }: { custom: boolean }) {
   const t = useStrings();
   const { locale } = useLocale();
-  const people = samplePeople(domain);
+  const people = samplePeople();
   const now = Date.now();
   const loaf = samplePost("loaf", people.sam, t("app.landing_sample_loaf"), locale, now - 40 * minute, {
     replies_count: 3,
@@ -111,10 +111,10 @@ export function Glimpse({ domain, custom }: { domain: string; custom: boolean })
 }
 
 /** Posts: a photo with reactions under it, the server's own emoji among them where it has any, and a reply coming in. */
-export function TalkScene({ domain, custom }: { domain: string; custom: boolean }) {
+export function TalkScene({ custom }: { custom: boolean }) {
   const t = useStrings();
   const { locale } = useLocale();
-  const people = samplePeople(domain);
+  const people = samplePeople();
   const now = Date.now();
   const photo = samplePhoto();
   const ridge = samplePost("ridge", people.yuki, t("app.landing_sample_ridge"), locale, now - 25 * minute, {
@@ -179,12 +179,12 @@ export function VoiceScene() {
 }
 
 /** An event: when and where, the answer, who goes, and a word on its board. */
-export function EventScene({ domain }: { domain: string }) {
+export function EventScene() {
   const t = useStrings();
   const { locale } = useLocale();
   const timeZone = useTimeZone();
   const words = useSampleWords().event;
-  const people = samplePeople(domain);
+  const people = samplePeople();
   const now = Date.now();
   // In three days, from nine to eleven in the morning of the reader's zone.
   const starts = instantAt({ ...wallTime(new Date(now + 3 * day), timeZone), hour: 9, minute: 0 }, timeZone);
@@ -256,11 +256,11 @@ export function FediverseScene({ domain, custom }: { domain: string; custom: boo
 }
 
 /** The phone: the app at home on it, and a notification coming in. */
-export function PhoneScene({ domain }: { domain: string }) {
+export function PhoneScene() {
   const t = useStrings();
   const { locale } = useLocale();
   const words = useSampleWords();
-  const people = samplePeople(domain);
+  const people = samplePeople();
   const now = Date.now();
   const tea = samplePost("tea", people.layla, t("app.landing_sample_tea"), locale, now - 8 * minute, {
     replies_count: 2,
@@ -294,20 +294,14 @@ const shownRules = 5;
  * a made-up post with its menu open under it (mute, block, report), and the contact the server names. Without rules
  * the post is the scene's card.
  */
-export function RulesScene({ instance, domain }: { instance: Instance; domain: string }) {
+export function RulesScene({ instance }: { instance: Instance }) {
   const t = useStrings();
   const { locale } = useLocale();
   const words = useSampleWords().menu;
   const number = new Intl.NumberFormat(locale);
   const rules = instance.rules.slice(0, shownRules);
   const contact = instance.contact?.account;
-  const loud = samplePost(
-    "match",
-    samplePeople(domain).theo,
-    t("app.landing_sample_match"),
-    locale,
-    Date.now() - 3 * minute,
-  );
+  const loud = samplePost("match", samplePeople().theo, t("app.landing_sample_match"), locale, Date.now() - 3 * minute);
   const menu = (
     <SceneMenu
       items={[

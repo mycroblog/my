@@ -81,9 +81,15 @@ function person(username: string, name: string, domain: string, face: SampleFace
   };
 }
 
-/** The made-up people of the server at `domain`, as accounts of it. */
-export function samplePeople(domain: string): Record<SampleLocal, PostAccount> {
-  const account = (who: SampleLocal) => person(who, locals[who], domain, who);
+/**
+ * The domain of the made-up people: one reserved for examples, which no server has, so that a made-up post never bears
+ * the handle of an account of this server.
+ */
+const sampleDomain = "mycroblog.example";
+
+/** The made-up people, as accounts. */
+export function samplePeople(): Record<SampleLocal, PostAccount> {
+  const account = (who: SampleLocal) => person(who, locals[who], sampleDomain, who);
   return {
     hana: account("hana"),
     marco: account("marco"),
@@ -128,12 +134,12 @@ export function samplePost(
   };
 }
 
-/** The sample of each tile of what else a member can do, by its key (landingFeatures), on the server at `domain`. */
-export function useLandingSamples(domain: string): Readonly<Record<string, ReactNode>> {
+/** The sample of each tile of what else a member can do, by its key (landingFeatures). */
+export function useLandingSamples(): Readonly<Record<string, ReactNode>> {
   const t = useStrings();
   const { locale } = useLocale();
   const now = Date.now();
-  const people = samplePeople(domain);
+  const people = samplePeople();
   // Someone on another server, who writes in another language than the reader's.
   const far = person("ines", "Ines", "another.example", "far2");
   const theirs = locale.startsWith("ja") ? "en" : "ja";

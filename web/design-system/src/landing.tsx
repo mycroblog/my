@@ -201,6 +201,8 @@ const lay = tv({
     // The links as words of one centred line, which breaks evenly where it must.
     footerList: "m-0 list-none p-0 text-center",
     footerItem: "mx-[0.625rem] inline-block",
+    // A link's target reaches the minimum around its text (WCAG 2.5.8).
+    footerLink: "inline-block py-target-em",
   },
 });
 
@@ -216,8 +218,24 @@ function Place({
 }: {
   of: keyof ReturnType<typeof lay>;
   as?:
-    "div" | "span" | "section" | "header" | "main" | "footer" | "nav" | "ul" | "ol" | "li" | "p" | "h1" | "h2" | "h3";
+    | "div"
+    | "span"
+    | "section"
+    | "header"
+    | "main"
+    | "footer"
+    | "nav"
+    | "ul"
+    | "ol"
+    | "li"
+    | "p"
+    | "h1"
+    | "h2"
+    | "h3"
+    | "a";
   className?: string | undefined;
+  /** Where a link (`as="a"`) leads. */
+  href?: string | undefined;
 } & HTMLAttributes<HTMLElement>) {
   const s = lay();
   return <As {...rest} className={`box-border ${s[of]()}${className === undefined ? "" : ` ${className}`}`} />;
@@ -367,8 +385,7 @@ const look = tv({
     joinHeading: `text-tagline leading-[1.2] font-[800] tracking-[-0.02em] text-balance ${phrase}`,
     joinText: `text-[1rem] text-muted-text text-balance ${phrase}`,
     footer: `text-caption ${lead} text-muted-text text-balance`,
-    // A link's target reaches the minimum around its text without moving the line (WCAG 2.5.8).
-    footerLink: "py-target-em text-muted-text no-underline underline-offset-[0.15em] hover:underline",
+    footerLink: "text-muted-text no-underline underline-offset-[0.15em] hover:underline",
   },
 });
 
@@ -1081,9 +1098,9 @@ export function LandingFooter({ label, links }: { label: string; links: readonly
         <Place of="footerList" as="ul">
           {links.map((link) => (
             <Place key={link.href} of="footerItem" as="li">
-              <a className={s.footerLink()} href={link.href}>
+              <Place of="footerLink" as="a" className={s.footerLink()} href={link.href}>
                 {link.label}
-              </a>
+              </Place>
             </Place>
           ))}
         </Place>

@@ -215,7 +215,7 @@ function Tour({ instance }: { instance: Instance }) {
       heading: t("app.landing_talk_heading"),
       lines: [t("app.landing_talk_post", { custom: custom ? "yes" : "no" }), t("app.landing_talk_home")],
       link: local ? { href: localPath, label: t("app.landing_local") } : undefined,
-      scene: <TalkScene domain={domain} custom={custom} />,
+      scene: <TalkScene custom={custom} />,
     },
     instance.voice_enabled && {
       key: "voice",
@@ -227,7 +227,7 @@ function Tour({ instance }: { instance: Instance }) {
       key: "events",
       heading: t("app.landing_events_heading"),
       lines: [t("app.landing_events_plan"), t("app.landing_events_place")],
-      scene: <EventScene domain={domain} />,
+      scene: <EventScene />,
     },
     // The words say that people follow each other across servers: only a server that federates both ways shows them.
     instance.landing_fediverse_explanation &&
@@ -244,7 +244,7 @@ function Tour({ instance }: { instance: Instance }) {
         t("app.landing_phone_install"),
         ...(instance.push_server_key === undefined ? [] : [t("app.landing_phone_push")]),
       ],
-      scene: <PhoneScene domain={domain} />,
+      scene: <PhoneScene />,
     },
     looksAfter(instance) && {
       key: "rules",
@@ -254,7 +254,7 @@ function Tour({ instance }: { instance: Instance }) {
         t("app.landing_rules_safety"),
       ],
       link: { href: aboutPagePath, label: t("app.landing_about") },
-      scene: <RulesScene instance={instance} domain={instance.domain} />,
+      scene: <RulesScene instance={instance} />,
     },
     sustained.ways !== undefined && {
       key: "sustain",
@@ -291,7 +291,7 @@ function Tour({ instance }: { instance: Instance }) {
 /** What else a member can do here, a tile each: a sample of its screen over its name and its sentence. */
 function Tiles({ instance }: { instance: Instance }) {
   const t = useStrings();
-  const samples = useLandingSamples(instance.domain);
+  const samples = useLandingSamples();
   return (
     <LandingTiles
       heading={t("app.landing_features_heading")}
@@ -341,8 +341,8 @@ function Join({ instance }: { instance: Instance }) {
 }
 
 /** The glimpse of the place that stands in the hero of a server without a picture of its own. */
-function HeroGlimpse({ domain }: { domain: string }) {
-  return <Glimpse domain={domain} custom={useCustomEmojis().length > 0} />;
+function HeroGlimpse() {
+  return <Glimpse custom={useCustomEmojis().length > 0} />;
 }
 
 /**
@@ -394,7 +394,7 @@ export function Landing({
           </LandingIntro>
         }
         facts={<Counts />}
-        glimpse={instance !== undefined && <HeroGlimpse domain={instance.domain} />}
+        glimpse={instance !== undefined && <HeroGlimpse />}
       />
       {instance !== undefined && (
         <>
