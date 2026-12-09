@@ -151,10 +151,6 @@
     "defaultMessage": "Aún no hay publicaciones de los miembros de esta lista.",
     "description": "In place of a list's posts when its members have none."
   },
-  "timeline.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "The action after a failure to load the reader's lists, or a list, which fetches it again."
-  },
   "timeline.bookmarks": {
     "defaultMessage": "Marcadores",
     "description": "The name of the column of the posts the reader bookmarked, for assistive technology."

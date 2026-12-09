@@ -151,10 +151,6 @@
     "defaultMessage": "此列表的成员还没有帖子。",
     "description": "In place of a list's posts when its members have none."
   },
-  "timeline.retry": {
-    "defaultMessage": "重试",
-    "description": "The action after a failure to load the reader's lists, or a list, which fetches it again."
-  },
   "timeline.bookmarks": {
     "defaultMessage": "书签",
     "description": "The name of the column of the posts the reader bookmarked, for assistive technology."

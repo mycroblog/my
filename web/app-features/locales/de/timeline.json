@@ -151,10 +151,6 @@
     "defaultMessage": "Noch keine Beiträge von den Mitgliedern dieser Liste.",
     "description": "In place of a list's posts when its members have none."
   },
-  "timeline.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The action after a failure to load the reader's lists, or a list, which fetches it again."
-  },
   "timeline.bookmarks": {
     "defaultMessage": "Lesezeichen",
     "description": "The name of the column of the posts the reader bookmarked, for assistive technology."

@@ -151,10 +151,6 @@
     "defaultMessage": "No posts from this list's members yet.",
     "description": "In place of a list's posts when its members have none."
   },
-  "timeline.retry": {
-    "defaultMessage": "Try again",
-    "description": "The action after a failure to load the reader's lists, or a list, which fetches it again."
-  },
   "timeline.bookmarks": {
     "defaultMessage": "Bookmarks",
     "description": "The name of the column of the posts the reader bookmarked, for assistive technology."
