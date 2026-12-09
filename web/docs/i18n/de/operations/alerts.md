@@ -107,7 +107,7 @@ werden nicht in EMF geschrieben; nutze stattdessen die CPU- und Speichermetriken
 
 Der Abschnitt `monitoring` von [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) erzeugt diese als Alarme mit den Namen aus der Tabelle unten, und [die README des Moduls dahinter](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) hat dieselbe Liste.
 
-<!-- source: the-alerts 06d86e8ce2b7 -->
+<!-- source: the-alerts cee298274a72 -->
 ## Die Alarme
 
 Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. „–“ in der Regelspalte bedeutet, dass es dafür noch keine Metrik gibt; prüfe es wie beschrieben.
@@ -137,6 +137,7 @@ Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. �
 | Ressourcen | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | über dem Limit deines Tarifs abzüglich eines Puffers (Beispiel 8 GiB) für 1 Std. | ticket | Wachstum von Beiträgen und zwischengespeicherten entfernten Inhalten; Zeit, den Tarif zu erhöhen oder die Aufbewahrung zu verkürzen |
 | Ressourcen | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | über 80 % für 15 Min. | ticket | Viele offene Streams und Verbindungen, ein niedriges `ulimit -n` |
 | Ressourcen | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | über 5 % der Operationen eines Adapters für 15 Min. | ticket | Valkey, das Blob-Verzeichnis oder das Stream-Backend fällt aus |
+| Ressourcen | [`MyAdapterLatencyHigh`](#myadapterlatencyhigh) | Mittelwert von `my_adapter_operation_duration_seconds` nach Adapter und Operation | Blob über 30 s, andere über 0,5 s, für 5 Min. | ticket | Eine überlastete Uplink-Verbindung zum Blob-Speicher, eine langsame Festplatte, Valkey oder die Datenbank überlastet |
 | Ressourcen | [`MyRemoteMediaCacheOverLimit`](#myremotemediacacheoverlimit) | `my_media_stored_bytes{my_media_origin="remote_cache"}` | über dem 1,2-Fachen von `remote_media_cache_max_bytes` für 3 Std. | ticket | Die stündliche Bereinigung läuft nicht oder schlägt fehl |
 | Ressourcen | [`MyMediaStorageLarge`](#mymediastoragelarge) | `my_media_stored_bytes` | über deiner geplanten Größe (Beispiel 50 GiB) für 1 Std. | ticket | Wachstum der Uploads; Zeit, den Tarif oder das Budget zu erhöhen |
 | E-Mail | [`MyEmailFailing`](#myemailfailing) | `my_job_duration_seconds_count` der E-Mail-Jobs mit `my_outcome="dead"` | irgendeiner in einer Stunde | ticket | Falsche SMTP- oder SES-Einstellungen, ein gesperrtes Konto oder aufgebrauchtes Kontingent, dauerhaft abgelehnte Adressen |
@@ -148,7 +149,9 @@ Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. �
 | Host | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | unter 10 % für 15 Min. | page | Wachstum der Datenbank, der Medien, der Logs oder der Backups von Upgrades |
 | Host | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | `predict_linear` von `node_filesystem_avail_bytes` über 6 Std. | innerhalb von 24 Std. voll, unter 40 % frei, für 1 Std. | ticket | Dasselbe; ein Schwall entfernter Medien, ein Log, das überläuft |
 | Host | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | unter 10 % für 15 Min. | ticket | Ein Host, der für seine Dienste zu klein ist, ein Leck, Valkey ohne `maxmemory` |
+| Host | [`MyHostOOMKill`](#myhostoomkill) | `node_vmstat_oom_kill` | jeder Anstieg in 15 Min. | ticket | Dasselbe; ein Speicherschub auf einem Host ohne Swap |
 | Host | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 für 15 Min. | ticket | Ein Dienst, der abgestürzt ist und nicht mehr neu startet, ein Timer, dessen Job fehlschlägt |
+| Host | [`MyHostTCPRetransmissionsHigh`](#myhosttcpretransmissionshigh) | `node_netstat_Tcp_RetransSegs` / `node_netstat_Tcp_OutSegs` über 10 Min. | über 15 % für 5 Min. | ticket | Ein durch einen Schub von Föderations- oder Medienverkehr ausgelasteter Uplink, ein verlustbehafteter Netzwerkpfad |
 | PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`, `pg_up` | 0 für 5 Min. | ticket | Der Exporter wurde angehalten, PostgreSQL ist ausgefallen, die Rolle des Exporters hat ihren Zugriff verloren |
 | PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | über 80 % für 15 Min. | ticket | Pools vieler Prozesse über `max_connections`, offen gelassene Verbindungen |
 | PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | über 5 in einer Stunde | ticket | Transaktionen, die dieselben Zeilen in unterschiedlicher Reihenfolge sperren |
@@ -529,6 +532,26 @@ Mehr als 5 % der Operationen eines Adapters schlagen fehl: `kv.valkey` (Valkey),
 
 **Behebe** den Dienst. Fehlgeschlagene Job-Operationen werden wiederholt; fehlgeschlagene Stream-Benachrichtigungen verzögern nur Live-Aktualisierungen.
 
+<!-- source: myadapterlatencyhigh b1c261a18270 -->
+### MyAdapterLatencyHigh
+
+Die Operationen eines Adapters dauerten länger, als ihre Größenordnung erlaubt, im Mittel über 10 Minuten: 30 s für einen Blob-Speicher (`blob.fs`, `blob.s3`,
+`blob.gcs`), der ganze Dateien bewegt, und 0,5 s für die anderen (`kv.valkey`, `kv.db`, `queue.db`, ein `stream.<backend>`), die in
+Millisekunden antworten. Auf einem ruhigen Server genügt eine einzige Operation über dem Schwellenwert.
+
+Prüfen:
+
+- `my_adapter_operation_duration_seconds` dieses Adapters nach `my_operation`: eine Operation oder alle.
+- Ein Blob-Speicher: der ausgehende Verkehr des Hosts und [MyHostTCPRetransmissionsHigh](#myhosttcpretransmissionshigh) (ein überlasteter Uplink), die
+  Statusseite des Anbieters; bei `blob.fs` die I/O-Wartezeit der Festplatte.
+- Valkey: seine CPU und `SLOWLOG GET`; die Datenbank-Adapter: [MyDBPoolWaiting](#mydbpoolwaiting) und das Slow-Query-Log der Datenbank.
+
+Beheben:
+
+- Der Cache für entfernte Medien schreibt seine Kopien (`put`) nach der Antwort, sodass keine Anfrage auf sie wartet, aber sie teilen sich den Uplink mit
+  den Abrufen, auf die Anfragen und Jobs warten. Langsame `put`s während eines Schubs von Föderationsverkehr enden mit dem Schub.
+- Bleibt es langsam: Gib dem Dienst hinter dem Adapter mehr Ressourcen oder platziere ihn näher am Server.
+
 <!-- source: myremotemediacacheoverlimit dea5d39a7027 -->
 ### MyRemoteMediaCacheOverLimit
 
@@ -674,6 +697,17 @@ Weniger als 10 % des Speichers des Hosts sind verfügbar. Darunter beendet der K
 **Behebe** es, indem du dem Host mehr Speicher gibst, `maxmemory` von Valkey setzt ([MyValkeyMemoryNearMax](#myvalkeymemorynearmax)) oder `shared_buffers` und `work_mem` von
 PostgreSQL senkst. Melde einen Serverprozess, der weiter wächst.
 
+<!-- source: myhostoomkill 38d8f10af26e -->
+### MyHostOOMKill
+
+Der Kernel hat einen Prozess beendet, weil dem Host der Speicher ausging. Auf einem Host ohne Swap kommt ein Speicherschub in Sekunden dorthin, bevor
+`MyHostMemoryLow` 15 Minuten angehalten hat. systemd startet die beendeten Dienste neu; der Alarm erlischt 15 Minuten nach dem Beenden.
+
+**Prüfe** `sudo journalctl -k -g 'Killed process'`: welchen Prozess der Kernel beendet hat und wie viel Speicher er hielt. `systemctl --failed`
+zeigt einen Dienst, der nicht wieder hochkam.
+
+**Behebe** es wie bei [MyHostMemoryLow](#myhostmemorylow). Mit einer Swap-Datei verlangsamt ein Schub den Host, statt einen Prozess zu beenden.
+
 <!-- source: myhostsystemdunitfailed 7c4e1bc558ec -->
 ### MyHostSystemdUnitFailed
 
@@ -682,6 +716,26 @@ Eine systemd-Unit ist im Zustand failed: Sie ist abgestürzt und startet nicht m
 **Prüfe** `systemctl --failed` und `journalctl -u <unit>`.
 
 **Behebe** die Ursache aus dem Log und führe dann `sudo systemctl restart <unit>` aus, oder `sudo systemctl reset-failed <unit>` für eine Unit, die du nicht mehr brauchst.
+
+<!-- source: myhosttcpretransmissionshigh 170d6a63af0f -->
+### MyHostTCPRetransmissionsHigh
+
+Der Host hat über 10 Minuten mehr als 15 % seiner TCP-Segmente erneut gesendet; ein normaler Tag liegt bei etwa 2 %. Segmente gehen unterwegs verloren: Der
+Uplink ist ausgelastet, oder ein Netzwerk auf dem Pfad verwirft sie. Abrufe entfernter Inhalte, Zustellungen und Blob-Schreibvorgänge werden langsam oder laufen in Timeouts.
+Kein veröffentlichter Standard nennt einen Schwellenwert: 15 % sind etwa das Zehnfache eines normalen Tages, dessen kurze Spitzen ihn nur ein bis zwei Minuten überschreiten.
+
+Prüfen:
+
+- Den Verkehr des Hosts (`node_network_transmit_bytes_total`, `node_network_receive_bytes_total`) im Vergleich zur Bandbreite deines Tarifs.
+- Was zur selben Zeit lief: die Föderations-Jobs in der Queue (ein Schub neuer entfernter Server, ein Relay), die ausgehenden Abrufe
+  (`http_client_request_duration_seconds_count` nach `error_type`) und die Blob-Schreibvorgänge ([MyAdapterLatencyHigh](#myadapterlatencyhigh)).
+- `ss -ti`: die Neuübertragungen jeder Verbindung, um zu sehen, ob sie zu einer Gegenstelle gehen.
+
+Beheben:
+
+- Ein Schub, der von selbst endet, braucht nichts. Einer, der sich wiederholt, braucht mehr Bandbreite oder weniger gleichzeitige Jobs
+  ([`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency)).
+- Verluste zu einer Gegenstelle liegen in deren Netzwerk oder auf dem Pfad dorthin, nicht auf diesem Host.
 
 <!-- source: mypostgresexporterdown 192c5740c3d6 -->
 ### MyPostgresExporterDown
