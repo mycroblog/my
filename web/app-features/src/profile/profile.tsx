@@ -82,6 +82,7 @@ import {
   MenuGroup,
   MenuItem,
   ModalPresence,
+  Placeholder,
   ScreenStack,
   TabRow,
   TextButton,
@@ -136,7 +137,18 @@ export function useProfileTitle(acct: string | undefined, signedIn = true): stri
 export function OwnProfile() {
   const { t } = stringsIn(useLocale().locale);
   const viewer = useViewer();
-  return viewer === undefined ? <FeedNotice>{t("profile.loading")}</FeedNotice> : <Profile acct={viewer.acct} />;
+  return viewer === undefined ? (
+    <ScreenStack busy>
+      <ProfileLoading t={t} />
+    </ScreenStack>
+  ) : (
+    <Profile acct={viewer.acct} />
+  );
+}
+
+/** In a profile's place while its account loads: the skeletons of its posts, which follow its head. */
+function ProfileLoading({ t }: { t: T }) {
+  return <Placeholder place="column" state="loading" shape="post" label={t("profile.loading")} />;
 }
 
 /** A press that waits for the server, busy until it answered. */
@@ -853,19 +865,21 @@ export function Profile({
 }) {
   const { t, lang } = stringsIn(useLocale().locale);
   const signedIn = signIn === undefined;
-  const { account, error, missing } = useAccount(acct, signedIn);
+  const { account, error, missing, refetch, retrying } = useAccount(acct, signedIn);
   const viewer = useViewer(signedIn);
   const own = account !== undefined && viewer?.id === account.id;
   const relationship = useRelationship(account === undefined || own || missing || !signedIn ? undefined : account.id);
   const [tab, setTab] = useState<Tab>("posts");
   if (missing) return <NotFound acct={acct} onBack={onBack} />;
   if (account === undefined)
-    return error === null ? (
-      <ScreenStack busy>
-        <FeedNotice>{t("profile.loading")}</FeedNotice>
+    return (
+      <ScreenStack busy={error === null}>
+        {error === null ? (
+          <ProfileLoading t={t} />
+        ) : (
+          <Placeholder place="column" state="failed" text={t("profile.failed")} onRetry={refetch} retrying={retrying} />
+        )}
       </ScreenStack>
-    ) : (
-      <FeedNotice alert>{t("profile.failed")}</FeedNotice>
     );
   const blocked = relationship?.blocking ?? false;
   const closed = account.locked && !own && !(relationship?.following ?? false);

@@ -13,11 +13,12 @@ import {
   FinanceChoices,
   FinancePages,
   PlanMembers,
+  TotalsPlaceholder,
   TotalsTable,
   useFinanceView,
 } from "../../finance-totals";
 import { useStaffStrings } from "../parts";
-import { financePaths, TotalsPlaceholder } from "./parts";
+import { financePaths } from "./parts";
 
 /** The doors to the screens under Finance. */
 function Doors() {

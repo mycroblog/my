@@ -23,7 +23,7 @@ import {
   FinanceChoices,
   FinancePages,
   PlanMembers,
-  ReadNotice,
+  TotalsPlaceholder,
   Titled,
   TotalsTable,
   useFinanceStrings,
@@ -87,7 +87,7 @@ function PublishedTotals({ published, meter }: { published: FinancePublished; me
             incomeRules={incomeShown ? income.totals?.rules : undefined}
           />
         ) : (
-          <ReadNotice reads={reads} />
+          <TotalsPlaceholder reads={reads} />
         )}
         {!costsShown && <FeedNotice start>{t("finance.unpublished_costs")}</FeedNotice>}
         {!incomeShown && <FeedNotice start>{t("finance.unpublished_income")}</FeedNotice>}

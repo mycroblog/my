@@ -11,10 +11,6 @@
     "defaultMessage": "The events could not be loaded.",
     "description": "In place of the list of events when they could not be loaded, beside a button to try again."
   },
-  "events.retry": {
-    "defaultMessage": "Try again",
-    "description": "The button after a sentence that says something of an event's screens could not be loaded."
-  },
   "events.empty": {
     "defaultMessage": "No upcoming events.",
     "description": "In place of the list of events when there is none the reader sees."
@@ -296,7 +292,7 @@
     "description": "In place of the form that creates an event, for a reader who may not create events (the server's setting, a role without the permission, or an account a moderator limited)."
   },
   "events.create.loading": {
-    "defaultMessage": "Loading…",
+    "defaultMessage": "Loading the form to create an event…",
     "description": "In place of the form that creates an event while the server's settings and the reader's account, which say whether they may create events, load."
   },
   "events.create.failed": {

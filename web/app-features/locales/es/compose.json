@@ -643,10 +643,6 @@
     "defaultMessage": "No se pudieron cargar los borradores.",
     "description": "The list of drafts when it failed to load."
   },
-  "compose.drafts.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "After compose.drafts.failed: loads the list again."
-  },
   "compose.drafts.tab.drafts": {
     "defaultMessage": "Borradores {count}",
     "description": "The tab, or the heading, of the drafts, with how many."

@@ -643,10 +643,6 @@
     "defaultMessage": "Die Entwürfe konnten nicht geladen werden.",
     "description": "The list of drafts when it failed to load."
   },
-  "compose.drafts.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "After compose.drafts.failed: loads the list again."
-  },
   "compose.drafts.tab.drafts": {
     "defaultMessage": "Entwürfe {count}",
     "description": "The tab, or the heading, of the drafts, with how many."

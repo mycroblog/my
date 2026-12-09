@@ -53,6 +53,7 @@ import {
   GroupHeading,
   ModalPresence,
   NumberField,
+  Placeholder,
   Row,
   ScreenStack,
   ScreenTitle,
@@ -705,7 +706,7 @@ export function VoiceRoomSettingsScreen({
 }) {
   const { t } = stringsIn(useLocale().locale);
   const viewer = useViewer();
-  const { room, error, refetch } = useVoiceRoom(id);
+  const { room, error, refetch, retrying } = useVoiceRoom(id);
   const serverMax = useInstance()?.voice_max_participants;
   const [busy, setBusy] = useState(false);
   const [refused, setRefused] = useState<Faults>(noFaults);
@@ -731,11 +732,9 @@ export function VoiceRoomSettingsScreen({
       <ScreenStack busy={error === null}>
         {head}
         {error === null ? (
-          <FeedNotice>{t("voice.loading")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="row" label={t("voice.loading")} />
         ) : (
-          <FeedNotice alert action={<TextButton onPress={refetch}>{t("voice.retry")}</TextButton>}>
-            {t("voice.failed")}
-          </FeedNotice>
+          <Placeholder place="section" state="failed" text={t("voice.failed")} onRetry={refetch} retrying={retrying} />
         )}
       </ScreenStack>
     );

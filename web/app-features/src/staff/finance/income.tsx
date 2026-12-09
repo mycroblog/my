@@ -37,12 +37,13 @@ import {
   moneyText,
   periodName,
   periodOfAnswer,
+  TotalsPlaceholder,
   useFinanceView,
   type FinanceView,
 } from "../../finance-totals";
 import type { StaffSearch, StaffUnderProps } from "../entries";
 import { filtered, ReadPlaceholder, useAddressPages, Section, useStaffStrings, type T } from "../parts";
-import { FinanceBack, TotalsPlaceholder, useDay } from "./parts";
+import { FinanceBack, useDay } from "./parts";
 
 /** The figures of a cell: an amount a currency, or None. */
 const figuresOf = (t: T, locale: string, amounts: readonly Money[] | undefined): FinanceFigure[] =>

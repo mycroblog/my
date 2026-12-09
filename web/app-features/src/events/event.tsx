@@ -83,7 +83,7 @@ import { CancelDialog, EventMenu } from "./manage";
 import { Attendees, Organizers } from "./people";
 import { hasPlaces, Places, RoomFoot, type JoinRoom, type Say } from "./places";
 import { Poll, PollAskDialog, type PollAsk } from "./poll";
-import { focusWhenFree, Retry, useEventStrings, type T } from "./parts";
+import { EventFailed, EventLoading, focusWhenFree, useEventStrings, type T } from "./parts";
 
 /**
  * What the page's loader reads: the event, from the cache unless a write marked it stale; on the Board tab, the
@@ -589,7 +589,7 @@ export function EventScreen({
   onBack: () => void;
 }) {
   const t = useEventStrings();
-  const { event, error, gone, refetch } = useEvent(id);
+  const { event, error, gone, refetch, retrying } = useEvent(id);
   const [told, setTold] = useState<{ words: string; n: number } | null>(null);
   const say: Say = (words) => {
     setTold((before) => ({ words, n: (before?.n ?? 0) + 1 }));
@@ -611,15 +611,13 @@ export function EventScreen({
       return (
         <ScreenStack>
           {back}
-          <FeedNotice alert action={<Retry onPress={refetch} t={t} />}>
-            {t("events.event_failed")}
-          </FeedNotice>
+          <EventFailed refetch={refetch} retrying={retrying} t={t} />
         </ScreenStack>
       );
     return (
       <ScreenStack busy>
         {back}
-        <FeedNotice>{t("events.event_loading")}</FeedNotice>
+        <EventLoading t={t} />
       </ScreenStack>
     );
   })();

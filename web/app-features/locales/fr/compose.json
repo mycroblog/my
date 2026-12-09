@@ -643,10 +643,6 @@
     "defaultMessage": "Les brouillons n’ont pas pu être chargés.",
     "description": "The list of drafts when it failed to load."
   },
-  "compose.drafts.retry": {
-    "defaultMessage": "Réessayer",
-    "description": "After compose.drafts.failed: loads the list again."
-  },
   "compose.drafts.tab.drafts": {
     "defaultMessage": "Brouillons {count}",
     "description": "The tab, or the heading, of the drafts, with how many."

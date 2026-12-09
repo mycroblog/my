@@ -643,10 +643,6 @@
     "defaultMessage": "无法加载草稿。",
     "description": "The list of drafts when it failed to load."
   },
-  "compose.drafts.retry": {
-    "defaultMessage": "重试",
-    "description": "After compose.drafts.failed: loads the list again."
-  },
   "compose.drafts.tab.drafts": {
     "defaultMessage": "草稿 {count}",
     "description": "The tab, or the heading, of the drafts, with how many."

@@ -643,10 +643,6 @@
     "defaultMessage": "下書きを読み込めませんでした。",
     "description": "The list of drafts when it failed to load."
   },
-  "compose.drafts.retry": {
-    "defaultMessage": "もう一度試す",
-    "description": "After compose.drafts.failed: loads the list again."
-  },
   "compose.drafts.tab.drafts": {
     "defaultMessage": "下書き {count}",
     "description": "The tab, or the heading, of the drafts, with how many."

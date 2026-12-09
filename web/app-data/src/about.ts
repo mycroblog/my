@@ -49,7 +49,7 @@ export function instanceDocumentQuery({ queries }: AppData, kind: InstanceDocume
  */
 export type InstanceDocumentRead =
   | { readonly status: "pending" }
-  | { readonly status: "error"; readonly retry: () => void }
+  | { readonly status: "error"; readonly retry: () => void; readonly retrying: boolean }
   | { readonly status: "unpublished" }
   | { readonly status: "success"; readonly document: InstanceDocument };
 
@@ -65,6 +65,7 @@ export function useInstanceDocument(kind: InstanceDocumentKind): InstanceDocumen
       retry: () => {
         void query.refetch();
       },
+      retrying: query.isFetching,
     };
   return { status: "pending" };
 }
@@ -98,13 +99,15 @@ export function useInstanceDomainActions(enabled = true): PagedList<InstanceDoma
 export function useAboutInstance(): {
   readonly instance: Instance | undefined;
   readonly retry: (() => void) | undefined;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 } {
   const query = useQuery(instanceQuery(useAppData()));
-  const retry =
-    query.data === undefined && query.status === "error"
-      ? () => {
-          void query.refetch();
-        }
-      : undefined;
-  return { instance: query.data, retry };
+  const failed = query.data === undefined && query.status === "error";
+  const retry = failed
+    ? () => {
+        void query.refetch();
+      }
+    : undefined;
+  return { instance: query.data, retry, retrying: failed && query.isFetching };
 }

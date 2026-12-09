@@ -643,10 +643,6 @@
     "defaultMessage": "The drafts could not be loaded.",
     "description": "The list of drafts when it failed to load."
   },
-  "compose.drafts.retry": {
-    "defaultMessage": "Try again",
-    "description": "After compose.drafts.failed: loads the list again."
-  },
   "compose.drafts.tab.drafts": {
     "defaultMessage": "Drafts {count}",
     "description": "The tab, or the heading, of the drafts, with how many."

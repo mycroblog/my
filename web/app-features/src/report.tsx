@@ -83,6 +83,7 @@ function usePosts(subject: ReportSubject) {
     failedMore: list.failedNextPage,
     onMore: list.fetchNextPage,
     onRetry: list.refetch,
+    retrying: list.refreshing === true,
   };
 }
 

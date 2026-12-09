@@ -7,10 +7,6 @@
     "defaultMessage": "The server's information could not be loaded.",
     "description": "In place of the about page when the server's information could not be loaded, before Try again."
   },
-  "about.retry": {
-    "defaultMessage": "Try again",
-    "description": "The button after a sentence of the about page or a document's page that says something could not be loaded."
-  },
   "about.sign_in": {
     "defaultMessage": "Sign in",
     "description": "The link after the line that says the moderated servers are shown to signed-in people. Read by visitors."

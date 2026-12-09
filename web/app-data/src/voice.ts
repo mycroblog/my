@@ -124,19 +124,21 @@ export function useVoiceRoom(
 
 /**
  * The summary of the room `id`, which needs no session: undefined until the server answered, and its failure (a 404
- * for a room the server does not know, and for every room while the voice chat is off), and what reads it again.
+ * for a room the server does not know, and for every room while the voice chat is off), what reads it again, and
+ * whether it is read again after a failure (`retrying`).
  */
 export function useVoiceRoomSummary(
   id: string,
   enabled = true,
-): { summary: VoiceRoomSummary | undefined; error: Error | null; refetch: () => void } {
+): { summary: VoiceRoomSummary | undefined; error: Error | null; refetch: () => void; retrying: boolean } {
   const query = useQuery({ ...voiceRoomSummaryQuery(useAppData(), id), enabled });
   const refetch = () => {
     void query.refetch();
   };
+  const error = query.error as Error | null;
   return enabled
-    ? { summary: query.data, error: query.error as Error | null, refetch }
-    : { summary: undefined, error: null, refetch };
+    ? { summary: query.data, error, refetch, retrying: error !== null && query.isFetching }
+    : { summary: undefined, error: null, refetch, retrying: false };
 }
 
 /**

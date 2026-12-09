@@ -993,6 +993,8 @@ export type MayCreateEvents = {
   readonly may: boolean | undefined;
   /** What it is from could not be read: `retry` reads it again. */
   readonly failed: boolean;
+  /** Whether what failed is read again: the reader's Try again runs. */
+  readonly retrying: boolean;
   readonly retry: () => void;
 };
 
@@ -1005,16 +1007,14 @@ export function useMayCreateEvents(): MayCreateEvents {
     if (instance.data === undefined) void instance.refetch();
     if (viewer.data === undefined) void viewer.refetch();
   };
-  if (instance.data === undefined || viewer.data === undefined)
-    return {
-      may: undefined,
-      failed: (instance.data === undefined && instance.isError) || (viewer.data === undefined && viewer.isError),
-      retry,
-    };
+  if (instance.data === undefined || viewer.data === undefined) {
+    const failed = (instance.data === undefined && instance.isError) || (viewer.data === undefined && viewer.isError);
+    return { may: undefined, failed, retrying: failed && (instance.isFetching || viewer.isFetching), retry };
+  }
   const may =
     viewer.data.posting.visibility_ceiling === "public" &&
     (instance.data.event_creators === "everyone" || viewer.data.permissions.includes("create_events"));
-  return { may, failed: false, retry };
+  return { may, failed: false, retrying: false, retry };
 }
 
 /** What the form that creates an event waits for: the instance and the reader's account, which say whether they may. */

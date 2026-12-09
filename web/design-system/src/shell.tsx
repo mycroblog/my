@@ -644,7 +644,6 @@ const line = tv({
     ],
     caption: "text-caption text-muted-text",
     glyph: "text-muted-text",
-    note: "text-caption text-muted-text",
   },
   variants: {
     read: { true: { title: "text-muted-text" } },
@@ -652,31 +651,11 @@ const line = tv({
 });
 
 /**
- * Deprecated: a section's note in its old form, a sentence and what follows it, drawn by the screen. Pass the state
- * instead (`state`, its words, and `onRetry`, for which the slot draws Try again); this form goes once no screen
- * passes it.
- */
-type SectionNoteLine = {
-  /** Deprecated: the action after the sentence (a button to try again). */
-  action?: ReactNode;
-  /** Deprecated: the sentence. */
-  children: string;
-};
-
-/**
  * What a section of the side column shows in place of its lines: that they load, that there are none, or that they
- * failed, given as the state of the placeholder slot (`Placeholder` in the side column's place). Its old form, a
- * sentence in a caption's size with `action` after it, stays only while a screen still passes one.
+ * failed, given as the state of the placeholder slot (`Placeholder` in the side column's place).
  */
-export function SectionNote(props: PlaceholderState | SectionNoteLine) {
-  if ("state" in props) return <Placeholder place="aside" {...props} />;
-  const { action, children } = props;
-  return (
-    <Row as="p" wrap align="baseline" gapX="shell-edge" className={line().note()}>
-      <span>{children}</span>
-      {action}
-    </Row>
-  );
+export function SectionNote(props: PlaceholderState) {
+  return <Placeholder place="aside" {...props} />;
 }
 
 /** The lines of a section: what it lists, in order. */

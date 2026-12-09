@@ -148,6 +148,8 @@ export type Drafts = {
   readonly lists: DraftLists | undefined;
   /** The lists could not be read. */
   readonly failed: boolean;
+  /** Whether they are read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
   readonly retry: () => void;
   readonly unschedule: (id: string) => Promise<void>;
   readonly remove: (id: string) => Promise<void>;
@@ -160,6 +162,7 @@ export function useDrafts(): Drafts {
   return {
     lists: query.data,
     failed: query.isError,
+    retrying: query.isError && query.isFetching,
     retry: () => {
       void query.refetch();
     },

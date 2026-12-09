@@ -129,7 +129,7 @@
   },
   "profile.failed": {
     "defaultMessage": "プロフィールを読み込めませんでした。",
-    "description": "What a profile says when the account could not be found or loaded, beside a button to try again."
+    "description": "What a profile says when the account could not be loaded; the placeholder's Try again follows it."
   },
   "profile.title": {
     "defaultMessage": "{name} ({handle})",

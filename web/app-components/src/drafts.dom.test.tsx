@@ -5,7 +5,7 @@
 // asks of the caller.
 
 import { expect, test } from "bun:test";
-import { I18nProvider, IconButton, TimeZoneProvider } from "@my/design-system";
+import { I18nProvider, IconButton, Placeholder, TimeZoneProvider } from "@my/design-system";
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import {
@@ -14,7 +14,6 @@ import {
   DraftRow,
   DraftSection,
   DraftSections,
-  DraftsEmpty,
   localInput,
   readerZone,
   ScheduleForm,
@@ -54,7 +53,7 @@ test("the sections of the drafts are headed, each heading with how many it holds
         </DraftList>
       </DraftSection>
       <DraftSection title="Drafts">
-        <DraftsEmpty>No drafts yet.</DraftsEmpty>
+        <Placeholder place="section" state="empty" icon="drafts" text="No drafts yet." />
       </DraftSection>
     </DraftSections>,
   );

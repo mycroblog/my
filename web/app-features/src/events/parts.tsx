@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the screens of events share: their strings, the line that says a list loads, failed or is empty, a field of a
+// What the screens of events share: their strings, the placeholder of an event that loads or failed, a field of a
 // date and a time under its name, and the focus handed on once a dialog that holds it is gone.
 
-import { DateTimeField, FieldError, FieldLabel, Stack, TextButton, useLocale } from "@my/design-system";
+import { DateTimeField, FieldError, FieldLabel, Placeholder, Stack, useLocale } from "@my/design-system";
 import { stringsIn } from "../locale";
 
 export type T = ReturnType<typeof stringsIn>["t"];
@@ -35,9 +35,16 @@ export function useEventStrings(): T {
   return stringsIn(useLocale().locale).t;
 }
 
-/** The button that tries again what failed. */
-export function Retry({ onPress, t }: { onPress: () => void; t: T }) {
-  return <TextButton onPress={onPress}>{t("events.retry")}</TextButton>;
+/** In an event's place while it loads (its page, its editor): the skeletons of its rows. */
+export function EventLoading({ t }: { t: T }) {
+  return <Placeholder place="section" state="loading" shape="row" label={t("events.event_loading")} />;
+}
+
+/** In an event's place when it could not be loaded, with the slot's Try again, busy while `retrying`. */
+export function EventFailed({ refetch, retrying, t }: { refetch: () => void; retrying: boolean; t: T }) {
+  return (
+    <Placeholder place="section" state="failed" text={t("events.event_failed")} onRetry={refetch} retrying={retrying} />
+  );
 }
 
 /** A field of a date and a time under its name, what is wrong with it under it. */

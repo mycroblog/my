@@ -11,10 +11,6 @@
     "defaultMessage": "Não foi possível carregar os eventos.",
     "description": "In place of the list of events when they could not be loaded, beside a button to try again."
   },
-  "events.retry": {
-    "defaultMessage": "Tentar novamente",
-    "description": "The button after a sentence that says something of an event's screens could not be loaded."
-  },
   "events.empty": {
     "defaultMessage": "Não há próximos eventos.",
     "description": "In place of the list of events when there is none the reader sees."
@@ -294,10 +290,6 @@
   "events.create.not_allowed": {
     "defaultMessage": "Você não pode criar eventos neste servidor. Os administradores escolhem quem pode.",
     "description": "In place of the form that creates an event, for a reader who may not create events (the server's setting, a role without the permission, or an account a moderator limited)."
-  },
-  "events.create.loading": {
-    "defaultMessage": "Carregando…",
-    "description": "In place of the form that creates an event while the server's settings and the reader's account, which say whether they may create events, load."
   },
   "events.create.failed": {
     "defaultMessage": "Não foi possível carregar o formulário para criar um evento.",

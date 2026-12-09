@@ -24,7 +24,7 @@ export const Route = createFileRoute("/about/")({
 function AboutPage() {
   const { data, config } = Route.useRouteContext();
   const t = useStrings();
-  const { instance, retry } = useAboutInstance();
+  const { instance, retry, retrying } = useAboutInstance();
   const shown = domainActionsShown(instance, data !== null);
   const list = useInstanceDomainActions(shown);
   const domains: AboutDomains = shown
@@ -35,7 +35,14 @@ function AboutPage() {
   return (
     <>
       <ScreenHeading>{t("app.about", { name: instance?.name ?? config.instanceName })}</ScreenHeading>
-      <AboutView instance={instance} retry={retry} domains={domains} builtInIcon={icon} signedIn={data !== null} />
+      <AboutView
+        instance={instance}
+        retry={retry}
+        retrying={retrying}
+        domains={domains}
+        builtInIcon={icon}
+        signedIn={data !== null}
+      />
     </>
   );
 }

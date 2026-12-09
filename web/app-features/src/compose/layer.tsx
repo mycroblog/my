@@ -277,7 +277,7 @@ function Drafts({
   const state = drafts.lists
     ? { kind: "ready" as const, ...drafts.lists }
     : drafts.failed
-      ? { kind: "failed" as const }
+      ? { kind: "failed" as const, retrying: drafts.retrying }
       : { kind: "loading" as const };
   return (
     <DraftsView

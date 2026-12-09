@@ -643,10 +643,6 @@
     "defaultMessage": "Não foi possível carregar os rascunhos.",
     "description": "The list of drafts when it failed to load."
   },
-  "compose.drafts.retry": {
-    "defaultMessage": "Tentar novamente",
-    "description": "After compose.drafts.failed: loads the list again."
-  },
   "compose.drafts.tab.drafts": {
     "defaultMessage": "Rascunhos {count}",
     "description": "The tab, or the heading, of the drafts, with how many."

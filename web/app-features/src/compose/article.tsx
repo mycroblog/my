@@ -364,12 +364,10 @@ export function ArticleView({ e, onClose, onDrafts, onNewer, mode: initialMode, 
       empty={t("compose.article.preview.empty")}
       lang={textLang}
       busy={preview.busy}
-      notice={
-        preview.failed ? (
-          <FeedNotice alert start action={<TextButton onPress={preview.retry}>{t("compose.load_retry")}</TextButton>}>
-            {t("compose.article.preview.failed")}
-          </FeedNotice>
-        ) : undefined
+      failed={
+        preview.failed
+          ? { text: t("compose.article.preview.failed"), onRetry: preview.retry, retrying: preview.busy }
+          : undefined
       }
     >
       {shown === undefined ? undefined : <PostContent html={shown.content} lang={textLang} article />}
@@ -628,7 +626,7 @@ function ArticleDrafts({ onBack, onOpen }: { onBack: () => void; onOpen: (id: st
         scheduled: lists.scheduled.filter((d) => d.article !== undefined),
       }
     : drafts.failed
-      ? { kind: "failed" as const }
+      ? { kind: "failed" as const, retrying: drafts.retrying }
       : { kind: "loading" as const };
   return (
     <DraftsView

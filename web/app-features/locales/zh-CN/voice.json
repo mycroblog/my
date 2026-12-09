@@ -27,10 +27,6 @@
     "defaultMessage": "无法加载房间。",
     "description": "In place of a voice chat room when it could not be loaded, beside a button to try again."
   },
-  "voice.retry": {
-    "defaultMessage": "重试",
-    "description": "The button after a voice chat room's or a list's failure to load that loads it again."
-  },
   "voice.hosted_by": {
     "defaultMessage": "主持人：{host}",
     "description": "Under a voice chat room's title on its page: who hosts it ({host}, a display name)."
