@@ -282,3 +282,28 @@ func CurrentRates(rates []ExchangeRate, on Date) []ExchangeRate {
 	})
 	return out
 }
+
+// RatesInUse returns the rate that converts each currency into base on the date on (PickRate),
+// one for each currency that has a rate with base, as it was recorded: of the pair currency:base
+// or of its inverse, whichever applies. The rates of pairs without base convert nothing and are
+// left out. They are ordered by the currency other than base.
+func RatesInUse(rates []ExchangeRate, base Currency, on Date) []ExchangeRate {
+	var currencies []Currency
+	for _, r := range rates {
+		switch base {
+		case r.Pair.To:
+			currencies = append(currencies, r.Pair.From)
+		case r.Pair.From:
+			currencies = append(currencies, r.Pair.To)
+		}
+	}
+	slices.Sort(currencies)
+	currencies = slices.Compact(currencies)
+	out := make([]ExchangeRate, 0, len(currencies))
+	for _, c := range currencies {
+		if applied, ok := PickRate(rates, c, base, on); ok {
+			out = append(out, applied.Rate)
+		}
+	}
+	return out
+}

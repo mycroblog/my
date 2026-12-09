@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+description: |
+  The exchange rate that converts a currency to the base currency, in the direction it was
+  recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
+  currency. Where `to` is the other currency, the totals apply its inverse.
+type: object
+required: [from, to, rate, effective_on, source]
+properties:
+  from:
+    $ref: ./CurrencyCode.yaml
+  to:
+    $ref: ./CurrencyCode.yaml
+  rate:
+    $ref: ./ExchangeRateValue.yaml
+  effective_on:
+    description: The date the rate is in effect from.
+    allOf:
+      - $ref: ./CalendarDate.yaml
+  source:
+    description: |
+      `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
+      `provider_name`.
+    allOf:
+      - $ref: ./ExchangeRateSource.yaml
+  provider_name:
+    description: The provider that the plugin named for a `plugin` rate; omitted for `native`.
+    type: string
+  provider_url:
+    description: |
+      The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+      `native`. The server never fetches it.
+    type: string
+    format: uri

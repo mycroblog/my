@@ -326,6 +326,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instance/exchange_rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the exchange rates the public totals use
+         * @description The exchange rates that convert the public totals to the base currency today (UTC), with
+         *     their effective dates and where they came from. It answers while the instance setting
+         *     `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
+         *     `private`; otherwise it is a 404.
+         */
+        get: operations["getInstanceExchangeRates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instance/supporter_plans": {
         parameters: {
             query?: never;
@@ -4485,6 +4508,29 @@ export interface paths {
          *     `/api/v1/problems/missing-permission` otherwise).
          */
         get: operations["getFinanceIncomeTotals"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/finance/exchange_rates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the exchange rates the totals use for the finance viewers
+         * @description The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
+         *     `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
+         *     `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
+         *     permission (a 403 `/api/v1/problems/missing-permission` otherwise).
+         */
+        get: operations["getFinanceExchangeRates"];
         put?: never;
         post?: never;
         delete?: never;
@@ -20584,6 +20630,12 @@ export interface components {
             to: components["schemas"]["CurrencyCode"];
         };
         /**
+         * @description An exchange rate as a decimal string above zero, never a JSON number: at most 12
+         *     digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+         *     without leading or trailing zeros.
+         */
+        ExchangeRateValue: string;
+        /**
          * @description Where exchange rates come from: `native` (entered by the holders of the
          *     `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
          *     server's configuration chooses it, never an API.
@@ -20591,11 +20643,41 @@ export interface components {
          */
         ExchangeRateSource: "native" | "plugin";
         /**
-         * @description An exchange rate as a decimal string above zero, never a JSON number: at most 12
-         *     digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
-         *     without leading or trailing zeros.
+         * @description The exchange rate that converts a currency to the base currency, in the direction it was
+         *     recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
+         *     currency. Where `to` is the other currency, the totals apply its inverse.
          */
-        ExchangeRateValue: string;
+        ExchangeRateInUse: {
+            from: components["schemas"]["CurrencyCode"];
+            to: components["schemas"]["CurrencyCode"];
+            rate: components["schemas"]["ExchangeRateValue"];
+            /** @description The date the rate is in effect from. */
+            effective_on: components["schemas"]["CalendarDate"];
+            /**
+             * @description `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
+             *     `provider_name`.
+             */
+            source: components["schemas"]["ExchangeRateSource"];
+            /** @description The provider that the plugin named for a `plugin` rate; omitted for `native`. */
+            provider_name?: string;
+            /**
+             * Format: uri
+             * @description The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+             *     `native`. The server never fetches it.
+             */
+            provider_url?: string;
+        };
+        /**
+         * @description The exchange rates that convert the totals to the base currency today (UTC): for each
+         *     currency that has a rate with the base currency, the one rate that applies, ordered by
+         *     that currency. Rates of pairs without the base currency convert nothing and are left out,
+         *     and a currency with no rate with the base currency has no entry. No history.
+         */
+        ExchangeRatesInUse: {
+            /** @description The instance setting `finance_base_currency` that the totals are converted to. */
+            base_currency: components["schemas"]["CurrencyCode"];
+            rates: components["schemas"]["ExchangeRateInUse"][];
+        };
         /**
          * @description A recorded exchange rate: one unit of `from` is worth `rate` units of `to` from
          *     `effective_on` on, until a rate of the two currencies (in either direction) of a later
@@ -21892,6 +21974,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncomeTotals"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getInstanceExchangeRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The exchange rates in use. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRatesInUse"];
                 };
             };
             default: components["responses"]["Problem"];
@@ -27660,6 +27764,28 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["IncomeTotals"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    getFinanceExchangeRates: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The exchange rates in use. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExchangeRatesInUse"];
                 };
             };
             default: components["responses"]["Problem"];

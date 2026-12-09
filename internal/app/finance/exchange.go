@@ -132,6 +132,20 @@ func (s *Service) CurrentRates(ctx context.Context) ([]finance.ExchangeRate, err
 	return finance.CurrentRates(rates, s.Today()), nil
 }
 
+// RatesInUse returns the rate that converts each currency into base today (UTC), as it was
+// recorded (finance.RatesInUse): the rates that the converted totals use. It returns none when
+// base is "" or not a currency with minor units, which converts nothing.
+func (s *Service) RatesInUse(ctx context.Context, base finance.Currency) ([]finance.ExchangeRate, error) {
+	if base == "" || !base.Valid() {
+		return nil, nil
+	}
+	rates, err := s.d.Repository.AllExchangeRates(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("finance: read the exchange rates: %w", err)
+	}
+	return finance.RatesInUse(rates, base, s.Today()), nil
+}
+
 // RateHistory returns up to limit rates of pair (in that direction), the last recorded first,
 // before the rate before ("" for the first page).
 func (s *Service) RateHistory(ctx context.Context, pair finance.Pair, before string, limit int) ([]finance.ExchangeRate, error) {

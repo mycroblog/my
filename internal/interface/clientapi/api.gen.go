@@ -12599,6 +12599,36 @@ type ExchangeRateCreateRequest struct {
 	To CurrencyCode `json:"to"`
 }
 
+// ExchangeRateInUse The exchange rate that converts a currency to the base currency, in the direction it was
+// recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
+// currency. Where `to` is the other currency, the totals apply its inverse.
+type ExchangeRateInUse struct {
+	// EffectiveOn The date the rate is in effect from.
+	EffectiveOn CalendarDate `json:"effective_on"`
+
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// ProviderName The provider that the plugin named for a `plugin` rate; omitted for `native`.
+	ProviderName *string `json:"provider_name,omitempty"`
+
+	// ProviderUrl The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+	// `native`. The server never fetches it.
+	ProviderUrl *string `json:"provider_url,omitempty"`
+
+	// Rate An exchange rate as a decimal string above zero, never a JSON number: at most 12
+	// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+	// without leading or trailing zeros.
+	Rate ExchangeRateValue `json:"rate"`
+
+	// Source `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
+	// `provider_name`.
+	Source ExchangeRateSource `json:"source"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
 // ExchangeRateList The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
 // `from` and then `to`: of each pair, the rate of the latest effective date not after today,
 // and of one date the last recorded. With the base currency and where the rates come from.
@@ -12640,6 +12670,16 @@ type ExchangeRateSource string
 // digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
 // without leading or trailing zeros.
 type ExchangeRateValue = string
+
+// ExchangeRatesInUse The exchange rates that convert the totals to the base currency today (UTC): for each
+// currency that has a rate with the base currency, the one rate that applies, ordered by
+// that currency. Rates of pairs without the base currency convert nothing and are left out,
+// and a currency with no rate with the base currency has no entry. No history.
+type ExchangeRatesInUse struct {
+	// BaseCurrency The instance setting `finance_base_currency` that the totals are converted to.
+	BaseCurrency CurrencyCode        `json:"base_currency"`
+	Rates        []ExchangeRateInUse `json:"rates"`
+}
 
 // ExternalAuthorizationStart Where the browser goes to sign in at a login provider.
 type ExternalAuthorizationStart struct {
@@ -25894,6 +25934,9 @@ type ServerInterface interface {
 	// GetFinanceCostTotals Total the costs by period for the finance viewers
 	// (GET /finance/cost_totals)
 	GetFinanceCostTotals(w http.ResponseWriter, r *http.Request, params GetFinanceCostTotalsParams)
+	// GetFinanceExchangeRates List the exchange rates the totals use for the finance viewers
+	// (GET /finance/exchange_rates)
+	GetFinanceExchangeRates(w http.ResponseWriter, r *http.Request)
 	// GetFinanceIncomeTotals Total the income by period for the finance viewers
 	// (GET /finance/income_totals)
 	GetFinanceIncomeTotals(w http.ResponseWriter, r *http.Request, params GetFinanceIncomeTotalsParams)
@@ -25936,6 +25979,9 @@ type ServerInterface interface {
 	// ListInstanceDomainActions List the domains that the instance moderates
 	// (GET /instance/domain_actions)
 	ListInstanceDomainActions(w http.ResponseWriter, r *http.Request, params ListInstanceDomainActionsParams)
+	// GetInstanceExchangeRates List the exchange rates the public totals use
+	// (GET /instance/exchange_rates)
+	GetInstanceExchangeRates(w http.ResponseWriter, r *http.Request)
 	// GetServerHealth Get the health of the server
 	// (GET /instance/health)
 	GetServerHealth(w http.ResponseWriter, r *http.Request)
@@ -39995,6 +40041,20 @@ func (siw *ServerInterfaceWrapper) GetFinanceCostTotals(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetFinanceExchangeRates operation middleware
+func (siw *ServerInterfaceWrapper) GetFinanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFinanceExchangeRates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFinanceIncomeTotals operation middleware
 func (siw *ServerInterfaceWrapper) GetFinanceIncomeTotals(w http.ResponseWriter, r *http.Request) {
 
@@ -40548,6 +40608,20 @@ func (siw *ServerInterfaceWrapper) ListInstanceDomainActions(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListInstanceDomainActions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetInstanceExchangeRates operation middleware
+func (siw *ServerInterfaceWrapper) GetInstanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInstanceExchangeRates(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -46993,6 +47067,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/domain_actions", wrapper.ListInstanceDomainActions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/cost_totals", wrapper.GetInstanceCostTotals)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/income_totals", wrapper.GetInstanceIncomeTotals)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/exchange_rates", wrapper.GetInstanceExchangeRates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/supporter_plans", wrapper.ListSupporterPlans)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/supporters", wrapper.ListInstanceSupporters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/tip_amounts", wrapper.GetInstanceTipAmounts)
@@ -47190,6 +47265,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/announcements/history", wrapper.ListAnnouncementHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/finance/cost_totals", wrapper.GetFinanceCostTotals)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/finance/income_totals", wrapper.GetFinanceIncomeTotals)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/finance/exchange_rates", wrapper.GetFinanceExchangeRates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/supporter/subscription", wrapper.GetOwnSupporterSubscription)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/supporter/checkout", wrapper.StartSupporterCheckout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/supporter/subscription/sync", wrapper.SyncOwnSupporterSubscription)
@@ -66744,6 +66820,67 @@ func (response GetFinanceCostTotalsdefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type GetFinanceExchangeRatesRequestObject struct {
+}
+
+type GetFinanceExchangeRatesResponseObject interface {
+	VisitGetFinanceExchangeRatesResponse(w http.ResponseWriter) error
+}
+
+type GetFinanceExchangeRates200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetFinanceExchangeRates200JSONResponse struct {
+	Body    ExchangeRatesInUse
+	Headers GetFinanceExchangeRates200ResponseHeaders
+}
+
+func (response GetFinanceExchangeRates200JSONResponse) VisitGetFinanceExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFinanceExchangeRatesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response GetFinanceExchangeRatesdefaultApplicationProblemPlusJSONResponse) VisitGetFinanceExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFinanceIncomeTotalsRequestObject struct {
 	Params GetFinanceIncomeTotalsParams
 }
@@ -67566,6 +67703,67 @@ type ListInstanceDomainActionsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListInstanceDomainActionsdefaultApplicationProblemPlusJSONResponse) VisitListInstanceDomainActionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInstanceExchangeRatesRequestObject struct {
+}
+
+type GetInstanceExchangeRatesResponseObject interface {
+	VisitGetInstanceExchangeRatesResponse(w http.ResponseWriter) error
+}
+
+type GetInstanceExchangeRates200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetInstanceExchangeRates200JSONResponse struct {
+	Body    ExchangeRatesInUse
+	Headers GetInstanceExchangeRates200ResponseHeaders
+}
+
+func (response GetInstanceExchangeRates200JSONResponse) VisitGetInstanceExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInstanceExchangeRatesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response GetInstanceExchangeRatesdefaultApplicationProblemPlusJSONResponse) VisitGetInstanceExchangeRatesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -77871,6 +78069,9 @@ type StrictServerInterface interface {
 	// GetFinanceCostTotals Total the costs by period for the finance viewers
 	// (GET /finance/cost_totals)
 	GetFinanceCostTotals(ctx context.Context, request GetFinanceCostTotalsRequestObject) (GetFinanceCostTotalsResponseObject, error)
+	// GetFinanceExchangeRates List the exchange rates the totals use for the finance viewers
+	// (GET /finance/exchange_rates)
+	GetFinanceExchangeRates(ctx context.Context, request GetFinanceExchangeRatesRequestObject) (GetFinanceExchangeRatesResponseObject, error)
 	// GetFinanceIncomeTotals Total the income by period for the finance viewers
 	// (GET /finance/income_totals)
 	GetFinanceIncomeTotals(ctx context.Context, request GetFinanceIncomeTotalsRequestObject) (GetFinanceIncomeTotalsResponseObject, error)
@@ -77913,6 +78114,9 @@ type StrictServerInterface interface {
 	// ListInstanceDomainActions List the domains that the instance moderates
 	// (GET /instance/domain_actions)
 	ListInstanceDomainActions(ctx context.Context, request ListInstanceDomainActionsRequestObject) (ListInstanceDomainActionsResponseObject, error)
+	// GetInstanceExchangeRates List the exchange rates the public totals use
+	// (GET /instance/exchange_rates)
+	GetInstanceExchangeRates(ctx context.Context, request GetInstanceExchangeRatesRequestObject) (GetInstanceExchangeRatesResponseObject, error)
 	// GetServerHealth Get the health of the server
 	// (GET /instance/health)
 	GetServerHealth(ctx context.Context, request GetServerHealthRequestObject) (GetServerHealthResponseObject, error)
@@ -87201,6 +87405,30 @@ func (sh *strictHandler) GetFinanceCostTotals(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// GetFinanceExchangeRates operation middleware
+func (sh *strictHandler) GetFinanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+	var request GetFinanceExchangeRatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFinanceExchangeRates(ctx, request.(GetFinanceExchangeRatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFinanceExchangeRates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFinanceExchangeRatesResponseObject); ok {
+		if err := validResponse.VisitGetFinanceExchangeRatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetFinanceIncomeTotals operation middleware
 func (sh *strictHandler) GetFinanceIncomeTotals(w http.ResponseWriter, r *http.Request, params GetFinanceIncomeTotalsParams) {
 	var request GetFinanceIncomeTotalsRequestObject
@@ -87576,6 +87804,30 @@ func (sh *strictHandler) ListInstanceDomainActions(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListInstanceDomainActionsResponseObject); ok {
 		if err := validResponse.VisitListInstanceDomainActionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInstanceExchangeRates operation middleware
+func (sh *strictHandler) GetInstanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+	var request GetInstanceExchangeRatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInstanceExchangeRates(ctx, request.(GetInstanceExchangeRatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInstanceExchangeRates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInstanceExchangeRatesResponseObject); ok {
+		if err := validResponse.VisitGetInstanceExchangeRatesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

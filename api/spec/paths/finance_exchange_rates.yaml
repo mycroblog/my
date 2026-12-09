@@ -1,0 +1,24 @@
+# SPDX-License-Identifier: MIT
+get:
+  operationId: getFinanceExchangeRates
+  summary: List the exchange rates the totals use for the finance viewers
+  description: |
+    The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
+    `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
+    `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
+    permission (a 403 `/api/v1/problems/missing-permission` otherwise).
+  tags: [finance]
+  security:
+    - oauth2: ["read:finance"]
+  responses:
+    "200":
+      description: The exchange rates in use.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ExchangeRatesInUse.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

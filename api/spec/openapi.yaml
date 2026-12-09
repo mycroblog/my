@@ -169,6 +169,8 @@ paths:
     $ref: ./paths/instance_cost_totals.yaml
   /instance/income_totals:
     $ref: ./paths/instance_income_totals.yaml
+  /instance/exchange_rates:
+    $ref: ./paths/instance_exchange_rates.yaml
   /instance/supporter_plans:
     $ref: ./paths/instance_supporter_plans.yaml
   /instance/supporters:
@@ -465,6 +467,8 @@ paths:
     $ref: ./paths/finance_cost_totals.yaml
   /finance/income_totals:
     $ref: ./paths/finance_income_totals.yaml
+  /finance/exchange_rates:
+    $ref: ./paths/finance_exchange_rates.yaml
   /supporter/subscription:
     $ref: ./paths/supporter_subscription.yaml
   /supporter/checkout:

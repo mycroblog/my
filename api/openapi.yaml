@@ -602,6 +602,30 @@ paths:
                 $ref: '#/components/schemas/IncomeTotals'
         default:
           $ref: '#/components/responses/Problem'
+  /instance/exchange_rates:
+    get:
+      operationId: getInstanceExchangeRates
+      summary: List the exchange rates the public totals use
+      description: |
+        The exchange rates that convert the public totals to the base currency today (UTC), with
+        their effective dates and where they came from. It answers while the instance setting
+        `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
+        `private`; otherwise it is a 404.
+      tags:
+        - instance
+      security: []
+      responses:
+        '200':
+          description: The exchange rates in use.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRatesInUse'
+        default:
+          $ref: '#/components/responses/Problem'
   /instance/supporter_plans:
     get:
       operationId: listSupporterPlans
@@ -6517,6 +6541,32 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/IncomeTotals'
+        default:
+          $ref: '#/components/responses/Problem'
+  /finance/exchange_rates:
+    get:
+      operationId: getFinanceExchangeRates
+      summary: List the exchange rates the totals use for the finance viewers
+      description: |
+        The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
+        `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
+        `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
+        permission (a 403 `/api/v1/problems/missing-permission` otherwise).
+      tags:
+        - finance
+      security:
+        - oauth2:
+            - read:finance
+      responses:
+        '200':
+          description: The exchange rates in use.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRatesInUse'
         default:
           $ref: '#/components/responses/Problem'
   /supporter/subscription:
@@ -32793,6 +32843,13 @@ components:
           $ref: '#/components/schemas/CurrencyCode'
         to:
           $ref: '#/components/schemas/CurrencyCode'
+    ExchangeRateValue:
+      description: |
+        An exchange rate as a decimal string above zero, never a JSON number: at most 12
+        digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+        without leading or trailing zeros.
+      type: string
+      pattern: ^[0-9]+(\.[0-9]+)?$
     ExchangeRateSource:
       description: |
         Where exchange rates come from: `native` (entered by the holders of the
@@ -32802,13 +32859,63 @@ components:
       enum:
         - native
         - plugin
-    ExchangeRateValue:
+    ExchangeRateInUse:
       description: |
-        An exchange rate as a decimal string above zero, never a JSON number: at most 12
-        digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
-        without leading or trailing zeros.
-      type: string
-      pattern: ^[0-9]+(\.[0-9]+)?$
+        The exchange rate that converts a currency to the base currency, in the direction it was
+        recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
+        currency. Where `to` is the other currency, the totals apply its inverse.
+      type: object
+      required:
+        - from
+        - to
+        - rate
+        - effective_on
+        - source
+      properties:
+        from:
+          $ref: '#/components/schemas/CurrencyCode'
+        to:
+          $ref: '#/components/schemas/CurrencyCode'
+        rate:
+          $ref: '#/components/schemas/ExchangeRateValue'
+        effective_on:
+          description: The date the rate is in effect from.
+          allOf:
+            - $ref: '#/components/schemas/CalendarDate'
+        source:
+          description: |
+            `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
+            `provider_name`.
+          allOf:
+            - $ref: '#/components/schemas/ExchangeRateSource'
+        provider_name:
+          description: The provider that the plugin named for a `plugin` rate; omitted for `native`.
+          type: string
+        provider_url:
+          description: |
+            The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+            `native`. The server never fetches it.
+          type: string
+          format: uri
+    ExchangeRatesInUse:
+      description: |
+        The exchange rates that convert the totals to the base currency today (UTC): for each
+        currency that has a rate with the base currency, the one rate that applies, ordered by
+        that currency. Rates of pairs without the base currency convert nothing and are left out,
+        and a currency with no rate with the base currency has no entry. No history.
+      type: object
+      required:
+        - base_currency
+        - rates
+      properties:
+        base_currency:
+          description: The instance setting `finance_base_currency` that the totals are converted to.
+          allOf:
+            - $ref: '#/components/schemas/CurrencyCode'
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeRateInUse'
     ExchangeRate:
       description: |
         A recorded exchange rate: one unit of `from` is worth `rate` units of `to` from

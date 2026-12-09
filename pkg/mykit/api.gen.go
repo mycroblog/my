@@ -12601,6 +12601,36 @@ type ExchangeRateCreateRequest struct {
 	To CurrencyCode `json:"to"`
 }
 
+// ExchangeRateInUse The exchange rate that converts a currency to the base currency, in the direction it was
+// recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
+// currency. Where `to` is the other currency, the totals apply its inverse.
+type ExchangeRateInUse struct {
+	// EffectiveOn The date the rate is in effect from.
+	EffectiveOn CalendarDate `json:"effective_on"`
+
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// ProviderName The provider that the plugin named for a `plugin` rate; omitted for `native`.
+	ProviderName *string `json:"provider_name,omitempty"`
+
+	// ProviderUrl The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+	// `native`. The server never fetches it.
+	ProviderUrl *string `json:"provider_url,omitempty"`
+
+	// Rate An exchange rate as a decimal string above zero, never a JSON number: at most 12
+	// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+	// without leading or trailing zeros.
+	Rate ExchangeRateValue `json:"rate"`
+
+	// Source `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
+	// `provider_name`.
+	Source ExchangeRateSource `json:"source"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
 // ExchangeRateList The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
 // `from` and then `to`: of each pair, the rate of the latest effective date not after today,
 // and of one date the last recorded. With the base currency and where the rates come from.
@@ -12642,6 +12672,16 @@ type ExchangeRateSource string
 // digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
 // without leading or trailing zeros.
 type ExchangeRateValue = string
+
+// ExchangeRatesInUse The exchange rates that convert the totals to the base currency today (UTC): for each
+// currency that has a rate with the base currency, the one rate that applies, ordered by
+// that currency. Rates of pairs without the base currency convert nothing and are left out,
+// and a currency with no rate with the base currency has no entry. No history.
+type ExchangeRatesInUse struct {
+	// BaseCurrency The instance setting `finance_base_currency` that the totals are converted to.
+	BaseCurrency CurrencyCode        `json:"base_currency"`
+	Rates        []ExchangeRateInUse `json:"rates"`
+}
 
 // ExternalAuthorizationStart Where the browser goes to sign in at a login provider.
 type ExternalAuthorizationStart struct {
@@ -28619,6 +28659,16 @@ type ClientInterface interface {
 	// Corresponds with GET /finance/cost_totals (the `GetFinanceCostTotals` operationId).
 	GetFinanceCostTotals(ctx context.Context, params *GetFinanceCostTotalsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// GetFinanceExchangeRates List the exchange rates the totals use for the finance viewers
+	//
+	// The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
+	// `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
+	// `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
+	// permission (a 403 `/api/v1/problems/missing-permission` otherwise).
+	//
+	// Corresponds with GET /finance/exchange_rates (the `GetFinanceExchangeRates` operationId).
+	GetFinanceExchangeRates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetFinanceIncomeTotals Total the income by period for the finance viewers
 	//
 	// The income totals for the holders of `view_finance`. It takes
@@ -28830,6 +28880,16 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /instance/domain_actions (the `ListInstanceDomainActions` operationId).
 	ListInstanceDomainActions(ctx context.Context, params *ListInstanceDomainActionsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetInstanceExchangeRates List the exchange rates the public totals use
+	//
+	// The exchange rates that convert the public totals to the base currency today (UTC), with
+	// their effective dates and where they came from. It answers while the instance setting
+	// `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
+	// `private`; otherwise it is a 404.
+	//
+	// Corresponds with GET /instance/exchange_rates (the `GetInstanceExchangeRates` operationId).
+	GetInstanceExchangeRates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetServerHealth Get the health of the server
 	//
@@ -40325,6 +40385,26 @@ func (c *Client) GetFinanceCostTotals(ctx context.Context, params *GetFinanceCos
 	return c.Client.Do(req)
 }
 
+// GetFinanceExchangeRates List the exchange rates the totals use for the finance viewers
+//
+// The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
+// `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
+// `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
+// permission (a 403 `/api/v1/problems/missing-permission` otherwise).
+//
+// Corresponds with GET /finance/exchange_rates (the `GetFinanceExchangeRates` operationId).
+func (c *Client) GetFinanceExchangeRates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetFinanceExchangeRatesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetFinanceIncomeTotals Total the income by period for the finance viewers
 //
 // The income totals for the holders of `view_finance`. It takes
@@ -40697,6 +40777,26 @@ func (c *Client) GetInstanceDocument(ctx context.Context, kind InstanceDocumentK
 // Corresponds with GET /instance/domain_actions (the `ListInstanceDomainActions` operationId).
 func (c *Client) ListInstanceDomainActions(ctx context.Context, params *ListInstanceDomainActionsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListInstanceDomainActionsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetInstanceExchangeRates List the exchange rates the public totals use
+//
+// The exchange rates that convert the public totals to the base currency today (UTC), with
+// their effective dates and where they came from. It answers while the instance setting
+// `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
+// `private`; otherwise it is a 404.
+//
+// Corresponds with GET /instance/exchange_rates (the `GetInstanceExchangeRates` operationId).
+func (c *Client) GetInstanceExchangeRates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetInstanceExchangeRatesRequest(c.Server)
 	if err != nil {
 		return nil, err
 	}
@@ -58988,6 +59088,33 @@ func NewGetFinanceCostTotalsRequest(server string, params *GetFinanceCostTotalsP
 	return req, nil
 }
 
+// NewGetFinanceExchangeRatesRequest constructs an http.Request for the GetFinanceExchangeRates method
+func NewGetFinanceExchangeRatesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/finance/exchange_rates")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewGetFinanceIncomeTotalsRequest constructs an http.Request for the GetFinanceIncomeTotals method
 func NewGetFinanceIncomeTotalsRequest(server string, params *GetFinanceIncomeTotalsParams) (*http.Request, error) {
 	var err error
@@ -59610,6 +59737,33 @@ func NewListInstanceDomainActionsRequest(server string, params *ListInstanceDoma
 			rawQueryFragments = append(rawQueryFragments, encoded)
 		}
 		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewGetInstanceExchangeRatesRequest constructs an http.Request for the GetInstanceExchangeRates method
+func NewGetInstanceExchangeRatesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/instance/exchange_rates")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
@@ -71736,6 +71890,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /finance/cost_totals (the `GetFinanceCostTotals` operationId).
 	GetFinanceCostTotalsWithResponse(ctx context.Context, params *GetFinanceCostTotalsParams, reqEditors ...RequestEditorFn) (*GetFinanceCostTotalsResponse, error)
 
+	// GetFinanceExchangeRatesWithResponse List the exchange rates the totals use for the finance viewers
+	//
+	// The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
+	// `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
+	// `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
+	// permission (a 403 `/api/v1/problems/missing-permission` otherwise).
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /finance/exchange_rates (the `GetFinanceExchangeRates` operationId).
+	GetFinanceExchangeRatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetFinanceExchangeRatesResponse, error)
+
 	// GetFinanceIncomeTotalsWithResponse Total the income by period for the finance viewers
 	//
 	// The income totals for the holders of `view_finance`. It takes
@@ -71969,6 +72135,18 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /instance/domain_actions (the `ListInstanceDomainActions` operationId).
 	ListInstanceDomainActionsWithResponse(ctx context.Context, params *ListInstanceDomainActionsParams, reqEditors ...RequestEditorFn) (*ListInstanceDomainActionsResponse, error)
+
+	// GetInstanceExchangeRatesWithResponse List the exchange rates the public totals use
+	//
+	// The exchange rates that convert the public totals to the base currency today (UTC), with
+	// their effective dates and where they came from. It answers while the instance setting
+	// `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
+	// `private`; otherwise it is a 404.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /instance/exchange_rates (the `GetInstanceExchangeRates` operationId).
+	GetInstanceExchangeRatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetInstanceExchangeRatesResponse, error)
 
 	// GetServerHealthWithResponse Get the health of the server
 	//
@@ -94709,6 +94887,71 @@ func (r GetFinanceCostTotalsResponse) ContentType() string {
 	return ""
 }
 
+// GetFinanceExchangeRatesResponse200Headers the declared response headers of an HTTP 200 response for GetFinanceExchangeRates
+type GetFinanceExchangeRatesResponse200Headers struct {
+	CacheControl *string
+}
+
+// GetFinanceExchangeRatesResponseDefaultHeaders the declared response headers of an HTTP default response for GetFinanceExchangeRates
+type GetFinanceExchangeRatesResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type GetFinanceExchangeRatesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExchangeRatesInUse
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetFinanceExchangeRatesResponse200Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetFinanceExchangeRatesResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetFinanceExchangeRatesResponse) GetJSON200() *ExchangeRatesInUse {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetFinanceExchangeRatesResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetFinanceExchangeRatesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetFinanceExchangeRatesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetFinanceExchangeRatesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetFinanceExchangeRatesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetFinanceIncomeTotalsResponse200Headers the declared response headers of an HTTP 200 response for GetFinanceIncomeTotals
 type GetFinanceIncomeTotalsResponse200Headers struct {
 	CacheControl *string
@@ -95613,6 +95856,71 @@ func (r ListInstanceDomainActionsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListInstanceDomainActionsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetInstanceExchangeRatesResponse200Headers the declared response headers of an HTTP 200 response for GetInstanceExchangeRates
+type GetInstanceExchangeRatesResponse200Headers struct {
+	CacheControl *string
+}
+
+// GetInstanceExchangeRatesResponseDefaultHeaders the declared response headers of an HTTP default response for GetInstanceExchangeRates
+type GetInstanceExchangeRatesResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type GetInstanceExchangeRatesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExchangeRatesInUse
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetInstanceExchangeRatesResponse200Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetInstanceExchangeRatesResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetInstanceExchangeRatesResponse) GetJSON200() *ExchangeRatesInUse {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetInstanceExchangeRatesResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetInstanceExchangeRatesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetInstanceExchangeRatesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetInstanceExchangeRatesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetInstanceExchangeRatesResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -113439,6 +113747,24 @@ func (c *ClientWithResponses) GetFinanceCostTotalsWithResponse(ctx context.Conte
 	return ParseGetFinanceCostTotalsResponse(rsp)
 }
 
+// GetFinanceExchangeRatesWithResponse List the exchange rates the totals use for the finance viewers
+//
+// The answer of `GET /instance/exchange_rates` for the holders of `view_finance`, whatever
+// `finance_visibility` and `income_visibility` publish. A 404 while the instance setting
+// `finance_base_currency` is empty. Needs the `view_finance` or the `manage_finance`
+// permission (a 403 `/api/v1/problems/missing-permission` otherwise).
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /finance/exchange_rates (the `GetFinanceExchangeRates` operationId).
+func (c *ClientWithResponses) GetFinanceExchangeRatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetFinanceExchangeRatesResponse, error) {
+	rsp, err := c.GetFinanceExchangeRates(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetFinanceExchangeRatesResponse(rsp)
+}
+
 // GetFinanceIncomeTotalsWithResponse Total the income by period for the finance viewers
 //
 // The income totals for the holders of `view_finance`. It takes
@@ -113773,6 +114099,24 @@ func (c *ClientWithResponses) ListInstanceDomainActionsWithResponse(ctx context.
 		return nil, err
 	}
 	return ParseListInstanceDomainActionsResponse(rsp)
+}
+
+// GetInstanceExchangeRatesWithResponse List the exchange rates the public totals use
+//
+// The exchange rates that convert the public totals to the base currency today (UTC), with
+// their effective dates and where they came from. It answers while the instance setting
+// `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
+// `private`; otherwise it is a 404.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /instance/exchange_rates (the `GetInstanceExchangeRates` operationId).
+func (c *ClientWithResponses) GetInstanceExchangeRatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*GetInstanceExchangeRatesResponse, error) {
+	rsp, err := c.GetInstanceExchangeRates(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetInstanceExchangeRatesResponse(rsp)
 }
 
 // GetServerHealthWithResponse Get the health of the server
@@ -141793,6 +142137,83 @@ func ParseGetFinanceCostTotalsResponse(rsp *http.Response) (*GetFinanceCostTotal
 	return response, nil
 }
 
+// ParseGetFinanceExchangeRatesResponse parses an HTTP response from a GetFinanceExchangeRatesWithResponse call
+func ParseGetFinanceExchangeRatesResponse(rsp *http.Response) (*GetFinanceExchangeRatesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetFinanceExchangeRatesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExchangeRatesInUse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetFinanceExchangeRatesResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case true:
+		var headers GetFinanceExchangeRatesResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseGetFinanceIncomeTotalsResponse parses an HTTP response from a GetFinanceIncomeTotalsWithResponse call
 func ParseGetFinanceIncomeTotalsResponse(rsp *http.Response) (*GetFinanceIncomeTotalsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -142837,6 +143258,83 @@ func ParseListInstanceDomainActionsResponse(rsp *http.Response) (*ListInstanceDo
 		response.Headers200 = &headers
 	case true:
 		var headers ListInstanceDomainActionsResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetInstanceExchangeRatesResponse parses an HTTP response from a GetInstanceExchangeRatesWithResponse call
+func ParseGetInstanceExchangeRatesResponse(rsp *http.Response) (*GetInstanceExchangeRatesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetInstanceExchangeRatesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExchangeRatesInUse
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetInstanceExchangeRatesResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case true:
+		var headers GetInstanceExchangeRatesResponseDefaultHeaders
 		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

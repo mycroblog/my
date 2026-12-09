@@ -26,6 +26,7 @@ type ExchangeRates interface {
 	RateMode() finance.RateSource
 	AddRate(ctx context.Context, in appfinance.AddRateInput, byUserID string) (finance.ExchangeRate, error)
 	CurrentRates(ctx context.Context) ([]finance.ExchangeRate, error)
+	RatesInUse(ctx context.Context, base finance.Currency) ([]finance.ExchangeRate, error)
 	RateHistory(ctx context.Context, pair finance.Pair, before string, limit int) ([]finance.ExchangeRate, error)
 }
 

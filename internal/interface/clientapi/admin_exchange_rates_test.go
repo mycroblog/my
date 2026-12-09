@@ -70,6 +70,10 @@ func (f *fakeExchangeRates) CurrentRates(context.Context) ([]finance.ExchangeRat
 	return finance.CurrentRates(f.rates, finance.DateOf(time.Now().UTC())), nil
 }
 
+func (f *fakeExchangeRates) RatesInUse(_ context.Context, base finance.Currency) ([]finance.ExchangeRate, error) {
+	return finance.RatesInUse(f.rates, base, finance.DateOf(time.Now().UTC())), nil
+}
+
 func (f *fakeExchangeRates) RateHistory(_ context.Context, pair finance.Pair, before string, limit int) ([]finance.ExchangeRate, error) {
 	f.pages = append(f.pages, pair.String()+" before "+before)
 	var out []finance.ExchangeRate
