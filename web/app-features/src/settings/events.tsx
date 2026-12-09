@@ -110,6 +110,7 @@ export function EventSettings({ back }: SettingsEntryProps) {
           <ReadingNotice
             status={read.status === "error" ? "failed" : "loading"}
             retry={read.refetch}
+            retrying={read.retrying}
             words={{ loading: t("settings.events.loading"), failed: t("settings.events.failed") }}
           />
         ) : undefined

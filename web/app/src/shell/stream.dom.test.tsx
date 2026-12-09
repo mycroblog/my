@@ -8,21 +8,26 @@ import { screen } from "@testing-library/react";
 import { renderApp } from "../test/app";
 import { fakeApp, type FakeApp } from "../test/server";
 
-type Key = "stream_connecting" | "stream_open" | "stream_reconnecting" | "stream_stopped";
-const keys: readonly Key[] = ["stream_connecting", "stream_open", "stream_reconnecting", "stream_stopped"];
+type Key = "app.stream_connecting" | "app.stream_open" | "app.stream_reconnecting" | "app.stream_stopped";
+const keys: readonly Key[] = [
+  "app.stream_connecting",
+  "app.stream_open",
+  "app.stream_reconnecting",
+  "app.stream_stopped",
+];
 
 /** The catalog of the app in `locale`, as its translators keep it. */
 const catalogs = new Map<string, unknown>();
 for (const locale of ["en", "ja"])
   catalogs.set(locale, await Bun.file(new URL(`../../locales/${locale}/app.json`, import.meta.url)).json());
 
-/** The words of the app's message `app.<key>` in `locale`, as the catalog has them. */
+/** The words of the app's message `key` in `locale`, as the catalog has them. */
 function message(key: Key, locale = "en"): string {
   const catalog = catalogs.get(locale);
   if (typeof catalog !== "object" || catalog === null) throw new Error(`test: no catalog of ${locale}`);
-  const entry: unknown = Reflect.get(catalog, `app.${key}`) ?? Reflect.get(catalog, key);
+  const entry: unknown = Reflect.get(catalog, key);
   const words: unknown = typeof entry === "object" && entry !== null ? Reflect.get(entry, "defaultMessage") : entry;
-  if (typeof words !== "string") throw new Error(`test: the catalog of ${locale} has no app.${key}`);
+  if (typeof words !== "string") throw new Error(`test: the catalog of ${locale} has no ${key}`);
   return words;
 }
 
@@ -31,20 +36,20 @@ const marks = (locale = "en") => keys.flatMap((key) => screen.queryAllByRole("im
 
 test("a signed-in reader sees the mark of their stream, named as open once it connected", async () => {
   await renderApp("/");
-  expect(await screen.findByRole("img", { name: message("stream_open") })).toBeDefined();
+  expect(await screen.findByRole("img", { name: message("app.stream_open") })).toBeDefined();
   expect(marks()).toHaveLength(1);
 });
 
 test("the mark of the stream is named in the reader's language", async () => {
   await renderApp("/", { locale: "ja" });
-  expect(await screen.findByRole("img", { name: message("stream_open", "ja") })).toBeDefined();
+  expect(await screen.findByRole("img", { name: message("app.stream_open", "ja") })).toBeDefined();
 });
 
 test("before the server answers the stream, its mark says it connects", async () => {
   const on = fakeApp();
   on.fake.script("GET /streaming", { hold: "response" });
   await renderApp("/", { on });
-  expect(await screen.findByRole("img", { name: message("stream_connecting") })).toBeDefined();
+  expect(await screen.findByRole("img", { name: message("app.stream_connecting") })).toBeDefined();
   expect(marks()).toHaveLength(1);
 });
 
@@ -52,14 +57,14 @@ test("while the stream waits to connect again after a failure, its mark says it 
   const on = fakeApp();
   on.fake.script("GET /streaming", { fail: 502 });
   await renderApp("/", { on });
-  expect(await screen.findByRole("img", { name: message("stream_reconnecting") })).toBeDefined();
+  expect(await screen.findByRole("img", { name: message("app.stream_reconnecting") })).toBeDefined();
 });
 
 test("a stream the server refused for good leaves a mark that says it stopped", async () => {
   const on = fakeApp();
   on.fake.script("GET /streaming", { fail: 403 });
   await renderApp("/", { on });
-  expect(await screen.findByRole("img", { name: message("stream_stopped") })).toBeDefined();
+  expect(await screen.findByRole("img", { name: message("app.stream_stopped") })).toBeDefined();
   expect(marks()).toHaveLength(1);
 });
 

@@ -173,6 +173,7 @@ export function AdminOAuthAppsScreen({ search, onSearch }: StaffAddress): ReactN
           <ScreenNotice
             status={page.status === "error" ? "failed" : "loading"}
             retry={page.refetch}
+            retrying={page.retrying}
             words={{ loading: t("staff_settings.apps.loading"), failed: t("staff_settings.apps.failed") }}
           />
         }
@@ -311,6 +312,7 @@ export function OAuthHostsScreen({
             <ScreenNotice
               status={page.status === "error" ? "failed" : "loading"}
               retry={page.refetch}
+              retrying={page.retrying}
               words={{ loading: t("staff_settings.hosts.loading"), failed: t("staff_settings.hosts.read_failed") }}
             />
           ) : page.items.length === 0 ? (

@@ -19,7 +19,7 @@ import { instanceQuery } from "./instance";
 import { pagedQuery, usePagedList, wholeList, type Page, type PagedList, type Pages } from "./paged";
 import { useAppData } from "./provider";
 import { answered, shownWrite } from "./shown-write";
-import { retryingOf, useKeptError } from "./reads";
+import { retryingOf, statusOf, useKeptError } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -433,7 +433,10 @@ export function useEventBallots(
 export type EventRemindersRead = {
   /** The reminders, as the reader chose them last; undefined until the server answered and while not enabled. */
   readonly reminders: EventReminders | undefined;
+  /** Where the read is: `error` too while the read that failed is asked again (`retrying`). */
   readonly status: "pending" | "error" | "success";
+  /** Whether the read that failed is asked again (`retryingOf`). */
+  readonly retrying: boolean;
   readonly error: Error | null;
   readonly refetch: () => void;
 };
@@ -444,8 +447,9 @@ export function useEventReminders(enabled = true): EventRemindersRead {
   const refetch = () => {
     void query.refetch();
   };
-  if (!enabled) return { reminders: undefined, status: "pending", error: null, refetch };
-  return { reminders: query.data, status: query.status, error: query.error as Error | null, refetch };
+  const error = useKeptError(query);
+  if (!enabled) return { reminders: undefined, status: "pending", retrying: false, error: null, refetch };
+  return { reminders: query.data, status: statusOf(query), retrying: retryingOf(query), error, refetch };
 }
 
 // ---- The cache --------------------------------------------------------------------------------------------------------
