@@ -443,6 +443,10 @@
     "defaultMessage": "レートは、サーバーのプラグインを通して毎日 {provider} から取得しているため、ここでは入力できません。手入力するには、サーバーの設定で exchange_rates を native にしてください。",
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; the app may follow it with the provider's link). Read by administrators."
   },
+  "staff_finance.rates.no_base": {
+    "defaultMessage": "基軸通貨が設定されていないため、集計は換算されません。サーバーの設定の「会計」で選んでください。",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, while the instance setting Base currency is empty: nothing is converted, and where to set it; followed by the link Server settings to the page that holds it. Read by administrators."
+  },
   "staff_finance.rates.currency": {
     "defaultMessage": "通貨",
     "description": "The label of the choice of the currency of a new exchange rate, on the exchange rates screen of /admin/finance. Read by administrators."

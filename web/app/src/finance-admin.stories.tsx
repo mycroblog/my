@@ -8,7 +8,9 @@
 // cost; a cost with its two prices, each with the date it applies from; one that ends; an address that names none.
 // The income: its totals and its money movements, the refunds alone. The billing imports: as they are, one that failed
 // and why, none set up. What is published: nothing, everything with the meter's amounts, one side alone (which leaves
-// the meter off). What follows a press (recording, revising, ending, deleting, saving, importing now) is the route
+// the meter off). The exchange rates (ADR-0067 §24): the first page's warnings of a currency with no rate and of a
+// plugin's old rates; the rates entered, from a plugin, old, none, with no base currency, loading, failing; a pair's
+// history, from a plugin, an address of none. What follows a press (recording, revising, ending, deleting, saving, importing now) is the route
 // tests' and the E2E's.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -94,3 +96,46 @@ export const PublicationOneSide: Story = {
 };
 export const PublicationLoading: Story = { parameters: at("/admin/finance/publication", {}, { state: "loading" }) };
 export const PublicationError: Story = { parameters: at("/admin/finance/publication", {}, { state: "error" }) };
+
+/** The first page with a currency of the costs with no rate (USD): its warning over the totals, its count by the door. */
+export const FinanceMissingRate: Story = { parameters: at("/admin/finance", { financeAdmin: { rates: "missing" } }) };
+/** The first page with a plugin's rates of 5 days ago: the warning that they are old. */
+export const FinanceStaleRates: Story = { parameters: at("/admin/finance", { financeAdmin: { rates: "stale" } }) };
+
+/** The exchange rates the administrators entered: each with its date, then the form of a new rate. */
+export const Rates: Story = { parameters: at("/admin/finance/rates", { financeAdmin: { rates: "native" } }) };
+/** A currency of the costs with no rate (USD): its warning at the head, the form starting with it. */
+export const RatesMissing: Story = { parameters: at("/admin/finance/rates", { financeAdmin: { rates: "missing" } }) };
+/** The rates from a plugin, read only, with its provider. */
+export const RatesPlugin: Story = { parameters: at("/admin/finance/rates", { financeAdmin: { rates: "plugin" } }) };
+/** The plugin's latest rates, of 5 days ago: the warning that they are old. */
+export const RatesStale: Story = { parameters: at("/admin/finance/rates", { financeAdmin: { rates: "stale" } }) };
+/** A base currency and no rate yet: the form alone. */
+export const RatesEmpty: Story = { parameters: at("/admin/finance/rates", { financeAdmin: { rates: "none" } }) };
+/** No base currency: nothing is converted, and the way to the setting. */
+export const RatesNoBase: Story = { parameters: at("/admin/finance/rates") };
+export const RatesLoading: Story = {
+  parameters: at("/admin/finance/rates", { financeAdmin: { rates: "native" } }, { state: "loading" }),
+};
+export const RatesError: Story = {
+  parameters: at("/admin/finance/rates", { financeAdmin: { rates: "native" } }, { state: "error" }),
+};
+
+/** USD → JPY: its four rates, the latest in use, and the form of a new rate of USD. */
+export const RatePair: Story = {
+  parameters: at("/admin/finance/rates/USD-JPY", { financeAdmin: { rates: "native" } }),
+};
+/** A pair from a plugin: its daily rates, read only. */
+export const RatePairPlugin: Story = {
+  parameters: at("/admin/finance/rates/USD-JPY", { financeAdmin: { rates: "plugin" } }),
+};
+/** An address of a pair with no rate recorded. */
+export const RatePairMissing: Story = {
+  parameters: at("/admin/finance/rates/CHF-JPY", { financeAdmin: { rates: "native" } }),
+};
+export const RatePairLoading: Story = {
+  parameters: at("/admin/finance/rates/USD-JPY", { financeAdmin: { rates: "native" } }, { state: "loading" }),
+};
+export const RatePairError: Story = {
+  parameters: at("/admin/finance/rates/USD-JPY", { financeAdmin: { rates: "native" } }, { state: "error" }),
+};

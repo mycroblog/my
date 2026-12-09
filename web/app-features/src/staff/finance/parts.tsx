@@ -18,10 +18,19 @@ export const financePaths = {
   income: "/admin/finance/income",
   imports: "/admin/finance/imports",
   publication: "/admin/finance/publication",
+  rates: "/admin/finance/rates",
+  ratePair: (from: string, to: string) => `/admin/finance/rates/${encodeURIComponent(from)}-${encodeURIComponent(to)}`,
 } as const;
 
-/** Back to the first page of Finance, or to the costs. */
-export function FinanceBack({ to, go }: { to: "root" | "costs"; go: (href: string) => void }) {
+/** The words of the way back to each screen it leads to. */
+const backWords = {
+  root: "staff_finance.back.root",
+  costs: "staff_finance.back.costs",
+  rates: "staff_finance.back.rates",
+} as const;
+
+/** Back to the first page of Finance, to the costs, or to the exchange rates. */
+export function FinanceBack({ to, go }: { to: keyof typeof backWords; go: (href: string) => void }) {
   const { t } = useStaffStrings();
   return (
     <BackButton
@@ -29,7 +38,7 @@ export function FinanceBack({ to, go }: { to: "root" | "costs"; go: (href: strin
         go(financePaths[to]);
       }}
     >
-      {t(to === "root" ? "staff_finance.back.root" : "staff_finance.back.costs")}
+      {t(backWords[to])}
     </BackButton>
   );
 }

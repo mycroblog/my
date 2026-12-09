@@ -3,7 +3,9 @@
 // The fake's finance as a holder of `manage_finance` keeps it (ADR-0067, ADR-0068): the cost items of the fake's
 // finance (finance.ts, whose totals they are), recorded, relabelled, revised from a date, ended and deleted as the
 // server checks them; the billing imports of AWS, an estimate for this month and final ones before it, and running
-// one now. The totals and the income are finance.ts's; the settings of what the server publishes, admin-settings.ts's.
+// one now; the exchange rates (ADR-0067 §24), entered from a date or a plugin's, each pair's history, and the pairs of
+// the administrators' totals with no rate. The totals and the income are finance.ts's; the settings of what the server
+// publishes and of the base currency, admin-settings.ts's.
 
 import { day, idAt, page } from "./common";
 import type { Answer, Handlers, Refusal, Schema } from "./spec";
@@ -22,7 +24,17 @@ export type FakeFinanceAdminOptions = {
   imports?: "failing" | "none";
   /** An import of AWS ran in the last hour, so that another is refused (429). */
   importTooSoon?: boolean;
+  /**
+   * The exchange rates (ADR-0067 §24), with JPY as the base currency; none and no base currency where left out. Where
+   * they come from: entered by the administrators (`native`, EUR and USD to JPY, USD with its history) or a plugin's
+   * (`plugin`, of Example FX, EUR, GBP and USD of today); `stale`, the plugin's, of 5 days ago; `missing`, entered, with
+   * no rate of USD, which the costs hold; `none`, no rate recorded yet.
+   */
+  rates?: "native" | "plugin" | "stale" | "missing" | "none";
 };
+
+/** The base currency of a fake whose administrators keep exchange rates. */
+export const fakeBaseCurrency = "JPY";
 
 /** What the handlers of the administrators' finance take from the fake. */
 export type FinanceAdminContext = {
@@ -33,6 +45,10 @@ export type FinanceAdminContext = {
   readonly permissions: () => readonly Schema<"Permission">[];
   readonly problem: (status: number, title: string, more?: Partial<Schema<"Problem">>) => Refusal;
   readonly notFound: () => Refusal;
+  /** The instance setting `finance_base_currency` now ("" for none), which the settings' fake keeps. */
+  readonly base: () => string;
+  /** The administrators' totals of the finance's fake (finance.ts), to which the pairs with no rate are added. */
+  readonly totals: { readonly [R in "GET /admin/cost_totals" | "GET /admin/income_totals"]: Handlers[R] | undefined };
 };
 
 /** What a story or a test does with the administrators' finance of the fake. */
@@ -232,7 +248,126 @@ export function financeAdminHandlers(c: FinanceAdminContext): { handlers: Handle
     };
   };
 
+  // ---- The exchange rates -----------------------------------------------------------------------------------------
+
+  const today = iso(c.started).slice(0, 10);
+  const daysAgo = (n: number) => iso(startedDay * day - n * day).slice(0, 10);
+  const provider = { provider_name: "Example FX", provider_url: "https://fx.example" };
+  const plugin = o.rates === "plugin" || o.rates === "stale";
+  /** The rates of the seed: one unit of `from` is worth `rate` of `to` from `days` ago. */
+  const seedRates: readonly { from: string; rate: string; days: number }[] =
+    o.rates === "native"
+      ? [
+          { from: "USD", rate: "146.55", days: 99 },
+          { from: "USD", rate: "147.1", days: 69 },
+          { from: "USD", rate: "149.8", days: 38 },
+          { from: "EUR", rate: "163.1", days: 24 },
+          { from: "USD", rate: "152.3", days: 8 },
+        ]
+      : o.rates === "missing"
+        ? [{ from: "EUR", rate: "163.1", days: 24 }]
+        : plugin
+          ? [4, 3, 2, 1, 0].flatMap((n) => {
+              const days = n + (o.rates === "stale" ? 5 : 0);
+              return [
+                { from: "EUR", rate: (162.95 - n * 0.4).toFixed(2), days },
+                { from: "GBP", rate: (191.42 - n * 0.3).toFixed(2), days },
+                { from: "USD", rate: (151.84 - n * 0.25).toFixed(2), days },
+              ];
+            })
+          : [];
+  const rates: Schema<"ExchangeRate">[] = seedRates.map(({ from, rate, days }, i) => ({
+    id: idAt(startedDay * day - days * day + 9 * 3_600_000, 79_500 + i),
+    from,
+    to: fakeBaseCurrency,
+    rate,
+    effective_on: daysAgo(days),
+    source: plugin ? "plugin" : "native",
+    ...(plugin ? provider : {}),
+    recorded_at: iso(startedDay * day - days * day + 9 * 3_600_000),
+  }));
+  /** Of each pair, the rate in effect today: of the latest date not after today, the last recorded of one date. */
+  const inEffect = (): Schema<"ExchangeRate">[] => {
+    const current = new Map<string, Schema<"ExchangeRate">>();
+    for (const r of rates) {
+      const key = `${r.from}:${r.to}`;
+      const was = current.get(key);
+      if (r.effective_on <= today && (was === undefined || r.effective_on >= was.effective_on)) current.set(key, r);
+    }
+    return [...current.values()].toSorted((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+  };
+  /** The pairs of the currencies of `amounts` and the base currency with no rate; none without a base currency. */
+  const missingOf = (amounts: readonly Money[]): Schema<"ExchangeRatePair">[] | undefined => {
+    const base = c.base();
+    if (base === "") return undefined;
+    const rated = new Set(inEffect().flatMap((r) => (r.to === base ? [r.from] : r.from === base ? [r.to] : [])));
+    const unrated = new Set(amounts.map((m) => m.currency).filter((code) => code !== base && !rated.has(code)));
+    return [...unrated].toSorted().map((from) => ({ from, to: base }));
+  };
+  const codeValid = (code: string) => /^[A-Z]{3}$/.test(code);
+  const rateValid = (rate: string) => /^\d{1,12}(\.\d{1,12})?$/.test(rate) && /[1-9]/.test(rate);
+
   const handlers: Handlers = {
+    "GET /admin/cost_totals": async (call): Promise<Answer<"GET /admin/cost_totals">> => {
+      const answer = await c.totals["GET /admin/cost_totals"]?.(call);
+      if (answer === undefined) return c.notFound();
+      if (!("body" in answer)) return answer;
+      const missing = missingOf(answer.body.periods.flatMap((p) => p.totals));
+      return missing === undefined ? answer : { ...answer, body: { ...answer.body, missing_rates: missing } };
+    },
+    "GET /admin/income_totals": async (call): Promise<Answer<"GET /admin/income_totals">> => {
+      const answer = await c.totals["GET /admin/income_totals"]?.(call);
+      if (answer === undefined) return c.notFound();
+      if (!("body" in answer)) return answer;
+      const missing = missingOf(answer.body.periods.flatMap((p) => [...p.gross, ...p.fee, ...p.net]));
+      return missing === undefined ? answer : { ...answer, body: { ...answer.body, missing_rates: missing } };
+    },
+    "GET /admin/exchange_rates": (): Answer<"GET /admin/exchange_rates"> => {
+      if (!may("manage_finance")) return missing("manage_finance");
+      const base = c.base();
+      return {
+        status: 200,
+        body: {
+          ...(base === "" ? {} : { base_currency: base }),
+          source: plugin ? "plugin" : "native",
+          rates: inEffect(),
+        },
+      };
+    },
+    "POST /admin/exchange_rates": ({ body }): Answer<"POST /admin/exchange_rates"> => {
+      if (!may("manage_finance")) return missing("manage_finance");
+      if (plugin)
+        return c.problem(409, "The exchange rates come from a plugin", {
+          type: "/api/v1/problems/exchange-rates-from-plugin",
+        });
+      if (!codeValid(body.from)) return invalid("from");
+      if (!codeValid(body.to) || body.to === body.from) return invalid("to");
+      if (!rateValid(body.rate)) return invalid("rate");
+      const effective = body.effective_on ?? today;
+      if (!dateValid(effective) || effective > today) return invalid("effective_on");
+      const now = Date.now();
+      const rate: Schema<"ExchangeRate"> = {
+        id: idAt(now, 79_900 + (next += 1)),
+        from: body.from,
+        to: body.to,
+        rate: body.rate.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""),
+        effective_on: effective,
+        source: "native",
+        recorded_at: iso(now),
+      };
+      rates.push(rate);
+      return { status: 201, body: rate };
+    },
+    "GET /admin/exchange_rates/{from}/{to}": ({ params, query }): Answer<"GET /admin/exchange_rates/{from}/{to}"> => {
+      if (!may("manage_finance")) return missing("manage_finance");
+      if (!codeValid(params.from) || !codeValid(params.to))
+        return c.problem(400, "Bad Request", { detail: "This parameter is not valid." });
+      const history = rates
+        .filter((r) => r.from === params.from && r.to === params.to)
+        .toSorted((a, b) => b.recorded_at.localeCompare(a.recorded_at) || b.id.localeCompare(a.id));
+      return { status: 200, body: page(history, query).body };
+    },
+
     "GET /admin/cost_items": ({ query }): Answer<"GET /admin/cost_items"> => {
       if (!may("manage_finance")) return missing("manage_finance");
       return { status: 200, body: page(newestFirst(), query).body };

@@ -18,6 +18,7 @@
 
 import { languageName } from "@my/app-components";
 import {
+  currencies,
   refusalDetail,
   refusedField,
   useAdminSettingsWrites,
@@ -59,6 +60,7 @@ import { factorOf, keysOf, textsOf, type SettingField, type SettingTopic } from 
 import {
   choiceAbouts,
   choiceNames,
+  noCurrencyWords,
   optionWords,
   sectionAbouts,
   sectionHeadings,
@@ -593,6 +595,22 @@ export function TopicForm({
           />,
         );
       }
+      case "currency":
+        // Every currency the server takes, after the choice of none, which the setting starts with.
+        return row(
+          <Select
+            name={f.key}
+            options={[
+              { value: "", label: t(wordOf(noCurrencyWords, f.key)) },
+              ...currencies.map((code) => ({ value: code, label: code })),
+            ]}
+            value={value}
+            onChange={(v) => {
+              setValue(f.key, v);
+            }}
+            isDisabled={busy}
+          />,
+        );
       default:
         return (
           <TextField

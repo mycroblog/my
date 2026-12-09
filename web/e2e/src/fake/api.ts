@@ -72,7 +72,12 @@ import { articleHtml, serverHtml } from "./html";
 import { createSettings, defaultSettings, type FakeSettings } from "./settings";
 import { eventHandlers, fakeEventPlans, type FakeEventPlan, type FakeEvents } from "./events";
 import { financeHandlers, type FakeFinanceOptions } from "./finance";
-import { financeAdminHandlers, type FakeFinanceAdmin, type FakeFinanceAdminOptions } from "./finance-admin";
+import {
+  fakeBaseCurrency,
+  financeAdminHandlers,
+  type FakeFinanceAdmin,
+  type FakeFinanceAdminOptions,
+} from "./finance-admin";
 import { supporterHandlers, type FakeSupporterOptions, type FakeSupporters } from "./supporters";
 import { supportersAdminHandlers, type FakeSupportersAdmin, type FakeSupportersAdminOptions } from "./supporters-admin";
 import {
@@ -548,7 +553,10 @@ export type FakeOptions = {
    * holds in place of the scenario's, and what each area starts with.
    */
   staffServer?: FakeStaffServerOptions;
-  /** The administrators' finance (finance-admin.ts): the cost items, the totals, the income, the billing imports. */
+  /**
+   * The administrators' finance (finance-admin.ts): the cost items, the totals, the income, the billing imports, the
+   * exchange rates.
+   */
   financeAdmin?: FakeFinanceAdminOptions;
   /** The administrators' supporter program (supporters-admin.ts): the program, the tips, the plans, the subscriptions. */
   supportersAdmin?: FakeSupportersAdminOptions;
@@ -2311,6 +2319,12 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     permissions: () => (visitor ? [] : permissionsOf(viewer)),
     problem,
     notFound,
+    // The settings' fake (below) keeps the base currency, read as a request comes.
+    base: () => administered.admin.setting("finance_base_currency"),
+    totals: {
+      "GET /admin/cost_totals": finance.handlers["GET /admin/cost_totals"],
+      "GET /admin/income_totals": finance.handlers["GET /admin/income_totals"],
+    },
   });
   const supportersAdmin = supportersAdminHandlers({
     options: o.supportersAdmin,
@@ -2799,6 +2813,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       funding_meter_target_amount: "20000",
       funding_meter_target_currency: "JPY",
       funding_meter_rail: "true",
+      // The base currency of the exchange rates the administrators keep (finance-admin.ts), where they keep any.
+      ...(o.financeAdmin?.rates === undefined ? {} : { finance_base_currency: fakeBaseCurrency }),
       supporter_list_visibility: supporting.instance.supporter_list_visibility,
       ...(o.thumbnail === true ? { thumbnail: idAt(started, 990_900) } : {}),
       ...(o.translation?.provider === undefined ? {} : { translation_providers: translationProvider.id }),

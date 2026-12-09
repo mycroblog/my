@@ -139,7 +139,7 @@ const totalsPaths = new Set([
 ]);
 
 /** Reads again every total of the costs and the income, and the instance with its funding meter. */
-function totalsChanged(data: AppData): void {
+export function financeTotalsChanged(data: AppData): void {
   void data.queryClient.invalidateQueries({ predicate: ({ queryKey }) => totalsPaths.has(String(queryKey[1])) });
   void data.queryClient.invalidateQueries({ queryKey: instanceQuery(data).queryKey });
 }
@@ -151,7 +151,7 @@ async function itemWritten(data: AppData, item: CostItem | undefined): Promise<C
   await data.queryClient.cancelQueries({ queryKey: key });
   data.queryClient.setQueryData(key, item);
   void data.queryClient.invalidateQueries({ queryKey: costItemsQuery(data).queryKey });
-  totalsChanged(data);
+  financeTotalsChanged(data);
   return item;
 }
 
@@ -199,7 +199,7 @@ export function costItemActions(data: AppData): CostItemActions {
       });
       data.queryClient.removeQueries({ queryKey: costItemQuery(data, id).queryKey, exact: true });
       void data.queryClient.invalidateQueries({ queryKey: costItemsQuery(data).queryKey });
-      totalsChanged(data);
+      financeTotalsChanged(data);
     },
   };
 }
@@ -347,7 +347,7 @@ export async function saveFinanceSettings(data: AppData, values: Readonly<Record
   const key = adminSettingsQuery(data).queryKey;
   await data.queryClient.cancelQueries({ queryKey: key });
   if (list !== undefined) data.queryClient.setQueryData(key, list);
-  totalsChanged(data);
+  financeTotalsChanged(data);
 }
 
 /** Changes instance settings together, for a screen. */

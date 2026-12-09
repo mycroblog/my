@@ -103,6 +103,7 @@ const settingTopics: readonly SettingTopic[] = [
     sections: [
       section("about", [text("name"), text("short_description", 3), text("description", 8)]),
       section("language", [setting("default_locale")]),
+      section("finance", [setting("finance_base_currency", { about: true })]),
       section("contact", [setting("contact_account"), setting("contact_email", { about: true })]),
       section("images", [
         { kind: "image", key: "thumbnail", alt: "thumbnail_alt" },

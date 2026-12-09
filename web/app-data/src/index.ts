@@ -1651,6 +1651,23 @@ export {
   type OneRead,
 } from "./finance-admin";
 export {
+  addExchangeRate,
+  exchangeRateHistoryQuery,
+  exchangeRatesQuery,
+  loadExchangeRateHistory,
+  loadExchangeRates,
+  rateFits,
+  rateInUse,
+  useAddExchangeRate,
+  useExchangeRateHistory,
+  useExchangeRates,
+  type ExchangeRate,
+  type ExchangeRateDraft,
+  type ExchangeRateList,
+  type ExchangeRatePair,
+  type ExchangeRateSource,
+} from "./admin-exchange-rates";
+export {
   adminPlansQuery,
   adminSubscriptionQuery,
   adminSubscriptionsQuery,

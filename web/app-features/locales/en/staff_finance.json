@@ -443,6 +443,10 @@
     "defaultMessage": "The rates come from {provider} each day, through the server's plugin, and cannot be entered here. To enter them by hand, set exchange_rates = native in the server configuration.",
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; the app may follow it with the provider's link). Read by administrators."
   },
+  "staff_finance.rates.no_base": {
+    "defaultMessage": "No base currency is set, so the totals are not converted. Choose one under Finance in the server settings.",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, while the instance setting Base currency is empty: nothing is converted, and where to set it; followed by the link Server settings to the page that holds it. Read by administrators."
+  },
   "staff_finance.rates.currency": {
     "defaultMessage": "Currency",
     "description": "The label of the choice of the currency of a new exchange rate, on the exchange rates screen of /admin/finance. Read by administrators."
