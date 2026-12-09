@@ -6,10 +6,10 @@
 // and the share is no balance of the month), and, while the month's costs hold an estimate, that it may change: the
 // one place the page says it. The page says more under it: the income and the target where the server publishes the
 // amounts, and that the target is the month's costs where it is. Where the server has a base currency (ADR-0067 §24),
-// those amounts are in it, the income converted (an estimate, marked ≈, as the target is where it is the month's
-// costs), and a line under them says so and leads to the rates in use.
+// which the page's converted totals name, those amounts are in it, the income converted (an estimate, marked ≈, as the
+// target is where it is the month's costs), and a line under them says so and leads to the rates in use.
 
-import { usePublicBaseCurrency, type FundingMeter, type Money } from "@my/app-data";
+import type { FundingMeter, Money } from "@my/app-data";
 import { Box, dateFormat, Meter, Stack } from "@my/design-system";
 import type { ReactNode } from "react";
 import { convertedWords, moneyText, useFinanceStrings } from "../finance-totals";
@@ -23,12 +23,21 @@ function Line({ children }: { children: ReactNode }) {
   );
 }
 
-/** The funding meter of `meter`'s month; `detail`, with what the page says under it. */
-export function FundingMeterView({ meter, detail = false }: { meter: FundingMeter; detail?: boolean | undefined }) {
+/**
+ * The funding meter of `meter`'s month; `detail`, with what the page says under it, its amounts converted to `base`,
+ * the base currency of the page's totals, where they have one.
+ */
+export function FundingMeterView({
+  meter,
+  detail = false,
+  base,
+}: {
+  meter: FundingMeter;
+  detail?: boolean | undefined;
+  base?: string | undefined;
+}) {
   const { t, locale } = useFinanceStrings();
   const amounts = detail && meter.income !== undefined && meter.target !== undefined;
-  // The amounts are in the base currency while the server has one, which the public rates name.
-  const base = usePublicBaseCurrency(amounts);
   // The month of a date of the calendar, which is no moment: read where it is written, in UTC.
   const month = dateFormat(locale, "UTC", { month: "long" }).format(new Date(`${meter.starts_on}T00:00:00Z`));
   const covered = meter.covered ? "yes" : "no";

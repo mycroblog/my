@@ -6,15 +6,18 @@
 // earlier and later periods, the table of the totals (costs, income and the balance, each a figure a currency on its
 // own line, an estimate marked on its currency's figure, the rules that cut the periods as its note), a period's costs
 // by provider, and the members of each plan. Where the server has a base currency (ADR-0067 §24) it gives each amount
-// converted too: a cell leads with that estimate (≈), its own currencies under it, and the table's note says what ≈
-// means and leads to the rates in use; an amount in the base currency alone, or in currencies with no rate alone, shows
-// as it is. Amounts and periods are written here with `Intl` in the reader's locale; a calendar date is no moment, so
-// it is read where it is written, in UTC.
+// converted too: a cell leads with that estimate (≈) and the amounts of a currency with no rate after it, on one line
+// where there is room, the amounts it converted under it, the base currency's first, and the table's note says what ≈
+// means and leads to the rates in use; an amount in the base currency alone shows as it is, and amounts of currencies
+// with no rate (with the base currency's) add up on one line, with no ≈. Next to a base currency, a currency whose
+// symbol several write ("$", "¥") is written with its country's letters ("US$"). Amounts and periods are written here
+// with `Intl` in the reader's locale; a calendar date is no moment, so it is read where it is written, in UTC.
 
 import { ratesPagePath } from "@my/app-components";
 import {
   costBases,
   costGranularities,
+  currencies,
   digitsOf,
   financePeriodAfter,
   type CostBasis,
@@ -170,16 +173,59 @@ export function useFinanceView(): FinanceView {
 /** A date of the calendar as an instant at its UTC midnight, to format in UTC. */
 const instantOf = (date: string) => new Date(`${date}T00:00:00Z`);
 
-/** `money` as `format` writes it, with the typeset minus sign (U+2212) where Intl writes a hyphen-minus (en, ja). */
-function typeset(format: Intl.NumberFormat, money: Money): string {
+/**
+ * `money` as `format` writes it, with the typeset minus sign (U+2212) where Intl writes a hyphen-minus (en, ja), and
+ * `symbol` for the currency's where it is given.
+ */
+function typeset(format: Intl.NumberFormat, money: Money, symbol?: string): string {
   return format
     .formatToParts(money.amount as `${number}`)
-    .map((part) => (part.type === "minusSign" ? "\u2212" : part.value))
+    .map((part) =>
+      part.type === "minusSign" ? "\u2212" : part.type === "currency" && symbol !== undefined ? symbol : part.value,
+    )
     .join("");
 }
 
-/** An amount in its currency, as the reader's language writes it. */
-export function moneyText(locale: string, money: Money): string {
+/** The symbol `locale` writes `currency` with, as `display` asks. */
+const symbolIn = (locale: string, currency: string, display: "symbol" | "narrowSymbol") =>
+  new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: display })
+    .formatToParts(0)
+    .find((part) => part.type === "currency")?.value ?? currency;
+
+/** Of each locale, the narrow symbols that more than one currency writes ("$", "¥"). */
+const sharedSymbols = new Map<string, ReadonlySet<string>>();
+
+function sharedIn(locale: string): ReadonlySet<string> {
+  const known = sharedSymbols.get(locale);
+  if (known !== undefined) return known;
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const currency of currencies) {
+    const symbol = symbolIn(locale, currency, "narrowSymbol");
+    if (seen.has(symbol)) shared.add(symbol);
+    seen.add(symbol);
+  }
+  sharedSymbols.set(locale, shared);
+  return shared;
+}
+
+/**
+ * The symbol of `currency` beside amounts of another: where the reader's language writes it with a symbol several
+ * currencies write ("$"), that symbol after its country's letters ("US$"); undefined where its own says which it is
+ * ("€", "CA$", "$US").
+ */
+function symbolBeside(locale: string, currency: string): string | undefined {
+  const symbol = symbolIn(locale, currency, "symbol");
+  return symbol === symbolIn(locale, currency, "narrowSymbol") && sharedIn(locale).has(symbol)
+    ? `${currency.slice(0, 2)}${symbol}`
+    : undefined;
+}
+
+/**
+ * An amount in its currency, as the reader's language writes it; beside amounts in the base currency `base`, an
+ * amount of another currency with a symbol that says which it is ("US$32.40" beside yen).
+ */
+export function moneyText(locale: string, money: Money, base?: string): string {
   // The digits the server keeps for the currency (ISO 4217), which Intl's own (CLDR) do not always match.
   const digits = digitsOf(money.currency);
   const format = new Intl.NumberFormat(locale, {
@@ -188,7 +234,8 @@ export function moneyText(locale: string, money: Money): string {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  return typeset(format, money);
+  const symbol = base === undefined || base === money.currency ? undefined : symbolBeside(locale, money.currency);
+  return typeset(format, money, symbol);
 }
 
 /** The period of a period of the totals as the API gives it. */
@@ -267,18 +314,11 @@ function figuresOf(
 }
 
 /**
- * Whether `converted` converted an amount of `amounts`: one of a currency other than the base currency, with a rate. An
- * amount in the base currency alone, or in currencies with no rate alone, is shown as it is.
- */
-const convertsAny = (amounts: readonly Money[], converted: ConvertedMoney) =>
-  amounts.some(
-    (m) => m.currency !== converted.amount.currency && !converted.unconverted.some((u) => u.currency === m.currency),
-  );
-
-/**
  * A cell of `amounts` that the server also converted to the base currency (`converted`, while it has one): led by the
- * converted amount, an estimate, with what it left unconverted after it and the amounts in their own currencies under
- * it, marked an estimate where one of them is; else their figures as they are, or None.
+ * converted amount, an estimate, with the amounts of a currency with no rate after it, then the amounts it converted
+ * in their own currencies under it, the base currency's first; marked an estimate where one of them is. Amounts of no
+ * other currency than the base one show as they are, or None; amounts of currencies with no rate (with the base
+ * currency's, or alone) as their sum on one line, with no ≈ and nothing under it.
  */
 export function amountsCell(
   t: T,
@@ -288,21 +328,31 @@ export function amountsCell(
   estimated: Estimated = notEstimated,
 ): FinanceFigures {
   const list = amounts ?? [];
-  if (converted === undefined || !convertsAny(list, converted))
+  if (converted === undefined || list.every((m) => m.currency === converted.amount.currency))
     return { figures: figuresOf(t, locale, list, estimated) };
+  const base = converted.amount.currency;
+  // The amounts it converted, the base currency's among them: those of a currency with no rate stand in the sum.
+  const rated = list
+    .filter((m) => !converted.unconverted.some((u) => u.currency === m.currency))
+    .toSorted((a, b) => Number(b.currency === base) - Number(a.currency === base));
+  const exact = rated.every((m) => m.currency === base);
   return {
-    figures: list.map((m) => moneyText(locale, m)),
+    figures: exact ? [] : rated.map((m) => moneyText(locale, m, base)),
     converted: {
-      shown: moneyText(locale, converted.amount),
-      unconverted: converted.unconverted.map((m) => moneyText(locale, m)),
+      ...(rated.length === 0 ? {} : { shown: moneyText(locale, converted.amount) }),
+      unconverted: converted.unconverted.map((m) => moneyText(locale, m, base)),
+      ...(exact ? { exact } : {}),
     },
     estimated: list.some((m) => estimated(m.currency)),
   };
 }
 
-/** The amounts a cell leads with, which a bar compares: the converted ones where it is converted, else its own. */
-const ledBy = (amounts: readonly Money[], converted: ConvertedMoney | undefined): readonly Money[] =>
-  converted !== undefined && convertsAny(amounts, converted) ? [converted.amount, ...converted.unconverted] : amounts;
+/**
+ * The amounts a bar of a cell compares: the converted one where the server has a base currency (what it leaves
+ * unconverted left out), else the cell's own, which draw a bar where they are one.
+ */
+const barred = (amounts: readonly Money[], converted: ConvertedMoney | undefined): readonly Money[] =>
+  converted === undefined ? amounts : [converted.amount];
 
 /**
  * The base currency of the first of `converted` that the server gave; undefined where it gave none. A list, never
@@ -495,8 +545,8 @@ export function TotalsTable({
     ...(income ?? []).flatMap((p) => [p.net_converted, p.balance_converted]),
   ]);
   const compared = [
-    ...(costs ?? []).flatMap((p) => ledBy(p.totals, p.converted)),
-    ...(income ?? []).flatMap((p) => ledBy(p.net, p.net_converted)),
+    ...(costs ?? []).flatMap((p) => barred(p.totals, p.converted)),
+    ...(income ?? []).flatMap((p) => barred(p.net, p.net_converted)),
   ];
   const currencies = new Set(compared.map((m) => m.currency));
   const largest = largestOf(compared);
@@ -535,12 +585,12 @@ export function TotalsTable({
             : [
                 {
                   ...amountsCell(t, locale, cost?.totals, cost?.converted, marked),
-                  ...share(ledBy(cost?.totals ?? [], cost?.converted)),
+                  ...share(barred(cost?.totals ?? [], cost?.converted)),
                 },
               ]),
           ...(income === undefined
             ? []
-            : [{ ...amountsCell(t, locale, net, netConverted), ...share(ledBy(net, netConverted)) }]),
+            : [{ ...amountsCell(t, locale, net, netConverted), ...share(barred(net, netConverted)) }]),
           ...(balance ? [amountsCell(t, locale, got?.balance, got?.balance_converted, marked)] : []),
         ];
         return (

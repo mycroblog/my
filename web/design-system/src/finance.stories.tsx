@@ -137,9 +137,10 @@ const toYen: FinanceConverted = {
 
 /**
  * The totals by month of a server that pays in yen and dollars, converted to yen: each month's converted amount
- * leading, an estimate, the amounts in their own currencies under it; this month's dollars from AWS's estimate; in
- * October a cost in euros, which has no rate, added after the converted amount. A figure in yen alone is shown as it
- * is. In one currency now, the costs and the income compare: a bar under each.
+ * leading, an estimate, its bar under it, the amounts it converted under that, yen first; this month's dollars from
+ * AWS's estimate; in October a cost in euros, which has no rate, added after the converted amount and not again under
+ * it. A figure in yen alone is shown as it is. In one currency now, the costs and the income compare: a bar of one
+ * length under each sum, the bars of a row on one line.
  */
 function ByMonthConverted() {
   const share = (amount: number) => amount / 19400;
@@ -171,11 +172,11 @@ function ByMonthConverted() {
         cells={[
           {
             converted: { shown: "¥18,000", unconverted: ["€12.00"] },
-            figures: ["¥11,450", "US$44.10", "€12.00"],
+            figures: ["¥11,450", "US$44.10"],
             share: share(18000),
           },
           { figures: ["¥19,400"], share: share(19400) },
-          { converted: { shown: "¥1,400", unconverted: ["−€12.00"] }, figures: ["¥7,950", "−US$44.10", "−€12.00"] },
+          { converted: { shown: "¥1,400", unconverted: ["−€12.00"] }, figures: ["¥7,950", "−US$44.10"] },
         ]}
       />
       <FinanceRow

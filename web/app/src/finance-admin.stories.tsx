@@ -97,9 +97,17 @@ export const PublicationOneSide: Story = {
 export const PublicationLoading: Story = { parameters: at("/admin/finance/publication", {}, { state: "loading" }) };
 export const PublicationError: Story = { parameters: at("/admin/finance/publication", {}, { state: "error" }) };
 
-/** The first page with a currency of the costs with no rate (USD): its warning over the totals, its count by the door. */
-export const FinanceMissingRate: Story = { parameters: at("/admin/finance", { financeAdmin: { rates: "missing" } }) };
-/** The first page with a plugin's rates of 5 days ago: the warning that they are old. */
+/**
+ * The first page with a currency of the costs with no rate (USD): its warning over the totals, its count by the door;
+ * the totals converted, the euro's costs among them, the dollar's after them unconverted.
+ */
+export const FinanceMissingRate: Story = {
+  parameters: at("/admin/finance", {
+    financeAdmin: { rates: "missing" },
+    finance: { currencies: ["JPY", "USD", "EUR"] },
+  }),
+};
+/** The first page with a plugin's rates of 5 days ago: the warning that they are old, the totals converted at them. */
 export const FinanceStaleRates: Story = { parameters: at("/admin/finance", { financeAdmin: { rates: "stale" } }) };
 
 /** The exchange rates the administrators entered: each with its date, then the form of a new rate. */

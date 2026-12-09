@@ -31,11 +31,12 @@ import { useFinanceStrings, type T } from "../finance-totals";
 import { ReadPlaceholder } from "../read-placeholder";
 
 /**
- * One unit of `currency` in the base currency (`base`), as the reader's language writes an amount of it: an exact rate
- * with all its digits, at least the currency's own; an inverse to six significant digits.
+ * One unit of a currency in `base`, as the reader's language writes an amount of it, the one rule of every screen of
+ * the rates ("¥152.30"): an exact rate with all the digits it was recorded with, at least two after the point and at
+ * least the currency's own, never rounded to its minor unit; an inverse to six significant digits.
  */
 export function rateText(locale: string, base: string, rate: { rate: string; exact: boolean }): string {
-  const digits = digitsOf(base);
+  const least = Math.max(2, digitsOf(base));
   const fraction = rate.rate.split(".")[1]?.length ?? 0;
   const format = new Intl.NumberFormat(
     locale,
@@ -43,8 +44,8 @@ export function rateText(locale: string, base: string, rate: { rate: string; exa
       ? {
           style: "currency",
           currency: base,
-          minimumFractionDigits: digits,
-          maximumFractionDigits: Math.max(digits, fraction),
+          minimumFractionDigits: least,
+          maximumFractionDigits: Math.max(least, fraction),
         }
       : { style: "currency", currency: base, maximumSignificantDigits: 6 },
   );

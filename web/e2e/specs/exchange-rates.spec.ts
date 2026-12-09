@@ -62,7 +62,7 @@ test("an administrator sets the base currency, adds a rate, and finds it in use,
   expect((await added).status()).toBe(201);
   const inUse = main
     .getByRole("navigation", { name: "Today's exchange rates", exact: true })
-    .getByRole("link", { name: "1 CHF = ¥171.25", exact: true });
+    .getByRole("link", { name: /^1 CHF = ¥171\.25(?:\D.*)?$/ });
   await expect(inUse).toBeVisible();
 
   // Its pair's history, the last recorded first: the rate in use.

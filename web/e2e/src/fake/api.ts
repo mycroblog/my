@@ -71,13 +71,9 @@ import { day, idAt, minute, notFound, page, problem, variants, type PageQuery } 
 import { articleHtml, serverHtml } from "./html";
 import { createSettings, defaultSettings, type FakeSettings } from "./settings";
 import { eventHandlers, fakeEventPlans, type FakeEventPlan, type FakeEvents } from "./events";
+import { fakeExchangeRates } from "./exchange-rates";
 import { financeHandlers, type FakeFinanceOptions } from "./finance";
-import {
-  fakeBaseCurrency,
-  financeAdminHandlers,
-  type FakeFinanceAdmin,
-  type FakeFinanceAdminOptions,
-} from "./finance-admin";
+import { financeAdminHandlers, type FakeFinanceAdmin, type FakeFinanceAdminOptions } from "./finance-admin";
 import { supporterHandlers, type FakeSupporterOptions, type FakeSupporters } from "./supporters";
 import { supportersAdminHandlers, type FakeSupportersAdmin, type FakeSupportersAdminOptions } from "./supporters-admin";
 import {
@@ -2301,6 +2297,9 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     badgeRoleOf: personal.badgeRoleId,
   });
   holdsPlanRole = supporting.supporters.holdsRole;
+  // One base currency and one record of exchange rates (ADR-0067 §24), which every endpoint of the finance reads: the
+  // finance's options and the administrators' preset of rates make one model.
+  const exchange = fakeExchangeRates(o.finance?.exchange, o.financeAdmin?.rates, started);
   const finance = financeHandlers({
     options: o.finance,
     started,
@@ -2310,6 +2309,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     problem,
     notFound,
     accountId: idOf,
+    exchange,
   });
   const fundingMeter = o.finance === undefined ? undefined : finance.meter(month);
   // What the administrators keep of the finance and the supporter program (finance-admin.ts, supporters-admin.ts).
@@ -2319,12 +2319,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     permissions: () => (visitor ? [] : permissionsOf(viewer)),
     problem,
     notFound,
-    // The settings' fake (below) keeps the base currency, read as a request comes.
-    base: () => administered.admin.setting("finance_base_currency"),
-    totals: {
-      "GET /admin/cost_totals": finance.handlers["GET /admin/cost_totals"],
-      "GET /admin/income_totals": finance.handlers["GET /admin/income_totals"],
-    },
+    exchange,
   });
   const supportersAdmin = supportersAdminHandlers({
     options: o.supportersAdmin,
@@ -2813,8 +2808,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       funding_meter_target_amount: "20000",
       funding_meter_target_currency: "JPY",
       funding_meter_rail: "true",
-      // The base currency of the exchange rates the administrators keep (finance-admin.ts), where they keep any.
-      ...(o.financeAdmin?.rates === undefined ? {} : { finance_base_currency: fakeBaseCurrency }),
+      // The base currency of the exchange rates (exchange-rates.ts), where the fake has one.
+      ...(exchange.initialBase === undefined ? {} : { finance_base_currency: exchange.initialBase }),
       supporter_list_visibility: supporting.instance.supporter_list_visibility,
       ...(o.thumbnail === true ? { thumbnail: idAt(started, 990_900) } : {}),
       ...(o.translation?.provider === undefined ? {} : { translation_providers: translationProvider.id }),
@@ -2852,6 +2847,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     viewer,
     host: fakeHost,
   });
+  // The base currency of the exchange rates is the setting from now on, which the administrators may change.
+  exchange.follow(() => administered.admin.setting("finance_base_currency"));
 
   // The operations (operations.ts): the job queue, the error groups, the UX measurements, the link card crawler's rules.
   const operated = operationsHandlers({

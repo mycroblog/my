@@ -8,10 +8,10 @@ import { expect, test } from "bun:test";
 import { rateToBase } from "@my/app-data";
 import { rateText } from "./rates";
 
-test("a rate recorded toward the base currency is written as it was recorded, in the base currency", () => {
-  expect(rateText("en", "JPY", { rate: "152.3", exact: true })).toBe("¥152.3");
+test("a rate recorded toward the base currency is written with its digits, two after the point at least", () => {
+  expect(rateText("en", "JPY", { rate: "152.3", exact: true })).toBe("¥152.30");
   expect(rateText("en", "USD", { rate: "0.0066", exact: true })).toBe("$0.0066");
-  expect(rateText("ja", "JPY", { rate: "152.3", exact: true })).toBe("￥152.3");
+  expect(rateText("ja", "JPY", { rate: "152.3", exact: true })).toBe("￥152.30");
 });
 
 test("a rate turned round from the other direction is shortened, and stays within a ten-thousandth of it", () => {

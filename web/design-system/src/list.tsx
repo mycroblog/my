@@ -697,10 +697,11 @@ function LinkRow({
 export type OpenRowTarget = { href: string; onPress?: undefined } | { onPress: () => void; href?: undefined };
 
 /**
- * A row that opens what waits elsewhere (the requests the notification policy holds back): its glyph, a title over a
- * hint. `raised`: a group of its own over a list (New message over the direct messages), on the raised surface with an
- * entry's corners, so that it does not read as the list's first item. `lead`: the way on an empty state leads with,
- * on the accent's fill, as the area's action. It is a link to `href`, or a button that does `onPress`.
+ * A row that opens what waits elsewhere (the requests the notification policy holds back): its glyph, where its kind
+ * has one, a title over a hint. `raised`: a group of its own over a list (New message over the direct messages), on
+ * the raised surface with an entry's corners, so that it does not read as the list's first item. `lead`: the way on an
+ * empty state leads with, on the accent's fill, as the area's action. It is a link to `href`, or a button that does
+ * `onPress`.
  */
 export function OpenRow({
   icon,
@@ -710,7 +711,7 @@ export function OpenRow({
   lead = false,
   ...target
 }: OpenRowTarget & {
-  icon: IconName;
+  icon?: IconName | undefined;
   title: string;
   hint?: string | undefined;
   raised?: boolean | undefined;
@@ -725,9 +726,11 @@ export function OpenRow({
     );
   return (
     <LinkRow contained={raised || lead} full={target.href === undefined} as={as}>
-      <Row as="span" inline rigid>
-        <Icon name={icon} place="action" />
-      </Row>
+      {icon !== undefined && (
+        <Row as="span" inline rigid>
+          <Icon name={icon} place="action" />
+        </Row>
+      )}
       <Stack as="span" grow>
         <span className={s.title()}>{title}</span>
         {hint !== undefined && <span className={s.hint()}>{hint}</span>}

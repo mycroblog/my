@@ -7,7 +7,8 @@
 
 import { expect, test } from "bun:test";
 import type { ExchangeRate, ExchangeRateList } from "@my/app-data";
-import { adminRateText, ratePairOf, rateWarningsOf } from "./rates";
+import { rateText } from "../../finance/rates";
+import { ratePairOf, rateWarningsOf } from "./rates";
 
 /** A rate of one `from` in `rate` yen, in effect from `on`, entered or from the plugin of Example FX. */
 const rate = (from: string, value: string, on: string, source: ExchangeRate["source"] = "native"): ExchangeRate => ({
@@ -71,7 +72,7 @@ test("an address names a pair as its two codes joined by a hyphen, in capitals",
 });
 
 test("a rate is written in the currency it is worth, its decimals kept", () => {
-  expect(adminRateText("en", "152.3", "JPY")).toBe("¥152.30");
-  expect(adminRateText("en", "0.0066", "USD")).toBe("$0.0066");
-  expect(adminRateText("en", "1.123456789012", "USD")).toContain("1.123456789012");
+  expect(rateText("en", "JPY", { rate: "152.3", exact: true })).toBe("¥152.30");
+  expect(rateText("en", "USD", { rate: "0.0066", exact: true })).toBe("$0.0066");
+  expect(rateText("en", "USD", { rate: "1.123456789012", exact: true })).toContain("1.123456789012");
 });

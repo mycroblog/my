@@ -8,18 +8,24 @@
 // members of each plan where they are. Never who paid what; and where a side is not published, the page says so and
 // reads nothing of it. A side the server stops publishing while the page is open (its
 // totals answered 404) is not published from then on: nothing of what was read stays, and the instance is read again.
+// The meter's amounts are in the base currency the totals are converted to, which they name: the page asks nothing more
+// for it.
 
 import {
   useFinancePublished,
   useFundingMeter,
   usePublicCostTotals,
   usePublicIncomeTotals,
+  type CostTotals,
   type FinancePublished,
+  type IncomeTotals,
+  type PublicTotalsRead,
 } from "@my/app-data";
 import { FeedNotice, Placeholder, ScreenStack, Stack } from "@my/design-system";
 import type { ReactNode } from "react";
 import { FundingMeterView } from "./meter";
 import {
+  baseOf,
   CostBreakdown,
   FinanceChoices,
   FinancePages,
@@ -29,6 +35,7 @@ import {
   TotalsTable,
   useFinanceStrings,
   useFinanceView,
+  type FinanceView,
 } from "../finance-totals";
 
 /** The page of the server's published costs and income. */
@@ -36,17 +43,25 @@ export function PublicFinanceScreen(): ReactNode {
   const { t } = useFinanceStrings();
   const published = useFinancePublished();
   const meter = useFundingMeter();
+  const view = useFinanceView();
+  const costs = usePublicCostTotals(view.query, published !== undefined && published.costs !== null);
+  const income = usePublicIncomeTotals(view.query, published !== undefined && published.income !== null);
+  // The base currency the totals are converted to, which the meter's amounts are in: none where they carry none.
+  const base = baseOf([
+    ...(costs.totals?.periods ?? []).map((p) => p.converted),
+    ...(income.totals?.periods ?? []).map((p) => p.net_converted),
+  ]);
   if (published === undefined)
     return <Placeholder place="section" state="loading" shape="row" label={t("finance.loading")} />;
   return (
     <ScreenStack>
       {meter !== undefined && (
         <Titled title={t("finance.meter")}>
-          <FundingMeterView meter={meter} detail />
+          <FundingMeterView meter={meter} detail base={base} />
         </Titled>
       )}
       {published.any ? (
-        <PublishedTotals published={published} meter={meter !== undefined} />
+        <PublishedTotals published={published} meter={meter !== undefined} view={view} costs={costs} income={income} />
       ) : (
         <Unpublished meter={meter !== undefined} />
       )}
@@ -60,12 +75,21 @@ function Unpublished({ meter }: { meter: boolean }) {
   return <FeedNotice lead>{t(meter ? "finance.unpublished_totals" : "finance.unpublished")}</FeedNotice>;
 }
 
-/** The totals of what the server publishes, in the reader's window. */
-function PublishedTotals({ published, meter }: { published: FinancePublished; meter: boolean }) {
+/** The totals of what the server publishes, in the reader's window `view`, as `costs` and `income` read them. */
+function PublishedTotals({
+  published,
+  meter,
+  view,
+  costs,
+  income,
+}: {
+  published: FinancePublished;
+  meter: boolean;
+  view: FinanceView;
+  costs: PublicTotalsRead<CostTotals>;
+  income: PublicTotalsRead<IncomeTotals>;
+}) {
   const { t } = useFinanceStrings();
-  const view = useFinanceView();
-  const costs = usePublicCostTotals(view.query, published.costs !== null);
-  const income = usePublicIncomeTotals(view.query, published.income !== null);
   // A side is shown while the instance says it is published and the server has not said since that it is not.
   const costsShown = published.costs !== null && !costs.unpublished;
   const incomeShown = published.income !== null && !income.unpublished;

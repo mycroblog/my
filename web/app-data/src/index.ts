@@ -287,7 +287,6 @@ export {
   publicExchangeRatesQuery,
   rateToBase,
   useExchangeRates,
-  usePublicBaseCurrency,
   type ConvertedMoney,
   type ExchangeRateInUse,
   type ExchangeRatesInUse,

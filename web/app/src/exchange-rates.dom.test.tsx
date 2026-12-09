@@ -93,7 +93,8 @@ const cellsOf = (row: HTMLElement) => within(row).getAllByRole("cell");
 /**
  * Says what is wrong with `cell` as a converted amount of `amounts`: what it shows first is the converted amount
  * marked as an estimate (≈, hidden from assistive technology, which hears "About"), the amounts of a currency with no
- * rate after it, then the amounts in their own currencies; a screen reader hears all of them. Nothing when it is right.
+ * rate after it, then the amounts it converted in their own currencies; a screen reader hears all of them. Nothing
+ * when it is right.
  */
 function convertedFault(cell: HTMLElement, amounts: readonly Money[], converted: Converted): string | undefined {
   const shown = words(cell);
@@ -109,7 +110,8 @@ function convertedFault(cell: HTMLElement, amounts: readonly Money[], converted:
     if (!lead.includes(unsigned(m)))
       return `${unsigned(m)}, which has no rate, is not after the converted amount: ${said}`;
   for (const m of amounts)
-    if (!originals.includes(unsigned(m))) return `${unsigned(m)} is not among the original amounts: ${said}`;
+    if (!converted.unconverted.some((u) => u.currency === m.currency) && !originals.includes(unsigned(m)))
+      return `${unsigned(m)} is not among the original amounts: ${said}`;
   return undefined;
 }
 
@@ -135,8 +137,8 @@ describe("the page of the exchange rates in use", () => {
     // The administrators entered theirs a week ago.
     const from = dated(daysBack(7));
     expect(await ratesListed()).toEqual([
-      `1 EUR = ¥163.1Applies from ${from} · Entered by the administrators`,
-      `1 USD = ¥152.3Applies from ${from} · Entered by the administrators`,
+      `1 EUR = ¥163.10Applies from ${from} · Entered by the administrators`,
+      `1 USD = ¥152.30Applies from ${from} · Entered by the administrators`,
     ]);
     expect(app.path()).toBe("/about/costs/rates");
   });
@@ -185,7 +187,7 @@ describe("the page of the exchange rates in use", () => {
     });
     await open("/about/costs/rates", on);
     const [item] = await ratesListed();
-    expect(item).toBe(`1 USD = ¥152.3Applies from ${dated(daysBack(0))} · Example FX`);
+    expect(item).toBe(`1 USD = ¥152.30Applies from ${dated(daysBack(0))} · Example FX`);
     const list = main().getByRole("list", { name: "Today's exchange rates" });
     expect(
       within(list)
@@ -339,11 +341,11 @@ describe("the converted totals", () => {
 const admin = (rates: NonNullable<NonNullable<FakeOptions["financeAdmin"]>["rates"]>, options: FakeOptions = {}) =>
   fakeApp({ viewer: "hana", financeAdmin: { rates }, ...options });
 
-/** The rates in use as the rates' screen lists them: each link's words and address. */
+/** The rates in use as the rates' screen lists them: each link's rate and address. */
 const inUse = () =>
   within(main().getByRole("navigation", { name: "Today's exchange rates" }))
     .getAllByRole("link")
-    .map((link) => [words(link), link.getAttribute("href")]);
+    .map((link) => [words(within(link).getByText(/^1 [A-Z]{3} = /)), link.getAttribute("href")]);
 
 /** The rows of the history of a pair, each its header's and its cells' words. */
 const history = () =>

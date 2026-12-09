@@ -11,7 +11,6 @@
 
 import {
   currencies,
-  digitsOf,
   loadExchangeRateHistory,
   loadExchangeRates,
   rateFits,
@@ -36,13 +35,14 @@ import {
   focusRefusedField,
   FormAlert,
   LinkButton,
+  OpenRow,
   Pager,
   Placeholder,
   Row,
+  RowItem,
+  RowList,
   ScreenStack,
   ScreenTitle,
-  SectionLine,
-  SectionList,
   Select,
   Stack,
   StatusSummary,
@@ -51,6 +51,7 @@ import {
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { placeRefusal } from "../../field-errors";
+import { rateText } from "../../finance/rates";
 import { todayIn, useFinanceView } from "../../finance-totals";
 import { ReadPlaceholder } from "../../read-placeholder";
 import type { StaffSearch, StaffUnderProps } from "../entries";
@@ -72,20 +73,9 @@ const todayUtc = (): string => todayIn("UTC");
 const daysBetween = (from: string, to: string): number =>
   Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 
-/**
- * A rate in the currency it is worth (`1 USD = ¥152.30`): the digits it was recorded with, at least two after the
- * point and at least the currency's own, never rounded to the currency's minor unit.
- */
-export function adminRateText(locale: string, rate: string, currency: string): string {
-  const least = Math.max(2, digitsOf(currency));
-  const written = rate.split(".")[1]?.length ?? 0;
-  return new Intl.NumberFormat(locale, {
-    style: "currency",
-    currency,
-    minimumFractionDigits: least,
-    maximumFractionDigits: Math.max(least, written),
-  }).format(rate as `${number}`);
-}
+/** A rate in the currency it is worth (`1 USD = ¥152.30`), as every screen of the rates writes it. */
+const adminRateText = (locale: string, rate: string, currency: string): string =>
+  rateText(locale, currency, { rate, exact: true });
 
 /** The two codes of a pair's address (`USD-JPY`), as it writes them, in capitals. */
 const codesOf = (segment: string): ExchangeRatePair => {
@@ -217,37 +207,54 @@ function NoBase() {
   );
 }
 
-/** While a plugin gives the rates: whose they are, the provider's address after the sentence where it gave one. */
+/**
+ * While a plugin gives the rates: whose they are, and the provider's page after the sentence, by the provider's name,
+ * where it gave an https address.
+ */
 function PluginLine({ rates }: { rates: readonly ExchangeRate[] }) {
   const { t } = useStaffStrings();
   const newest = newestPluginRate(rates);
   const url = newest?.provider_url;
+  const provider = providerIn(t, newest?.provider_name);
   return (
     <FeedNotice
       start
-      action={url?.startsWith("https://") === true ? <TextLink href={url}>{new URL(url).host}</TextLink> : undefined}
+      action={
+        url?.startsWith("https://") === true ? (
+          <TextLink href={url} external>
+            <bdi>{provider}</bdi>
+          </TextLink>
+        ) : undefined
+      }
     >
-      {t("staff_finance.rates.plugin", { provider: providerIn(t, newest?.provider_name) })}
+      {t("staff_finance.rates.plugin", { provider })}
     </FeedNotice>
   );
 }
 
-/** The rates in effect today, a line each, close together, each leading to its pair's history. */
+/**
+ * The rates in effect today, as the page of the rates in use lists them, a row each: one unit of the currency in the
+ * other, over the date it applies from and who gave it (the administrators, or the provider by its name); each row
+ * leads to its pair's history.
+ */
 function RatesInUse({ rates }: { rates: readonly ExchangeRate[] }) {
   const { t, locale } = useStaffStrings();
   const day = useDay();
   return (
     <nav aria-label={t("finance.rates.list")}>
-      <SectionList>
+      <RowList label={t("finance.rates.list")}>
         {rates.map((r) => (
-          <SectionLine
-            key={`${r.from}-${r.to}`}
-            href={financePaths.ratePair(r.from, r.to)}
-            title={t("finance.rates.rate", { currency: r.from, rate: adminRateText(locale, r.rate, r.to) })}
-            caption={t("finance.rates.since", { date: day(r.effective_on) })}
-          />
+          <RowItem key={`${r.from}-${r.to}`}>
+            <OpenRow
+              href={financePaths.ratePair(r.from, r.to)}
+              title={t("finance.rates.rate", { currency: r.from, rate: adminRateText(locale, r.rate, r.to) })}
+              hint={`${t("finance.rates.since", { date: day(r.effective_on) })} · ${
+                r.source === "native" ? t("finance.rates.by_administrators") : providerIn(t, r.provider_name)
+              }`}
+            />
+          </RowItem>
         ))}
-      </SectionList>
+      </RowList>
     </nav>
   );
 }
@@ -391,7 +398,7 @@ function NewRate({
           </Row>
         </Field>
       )}
-      <Row wrap align="start" gap="screen-tab-gap">
+      <Row wrap align="start" justify="between" gap="screen-tab-gap">
         <TextField
           key={round}
           id={idOf("value")}
@@ -427,7 +434,7 @@ function NewRate({
         </FormAlert>
       )}
       <Row>
-        <Button type="submit" busy={busy}>
+        <Button type="submit" kind="primary" busy={busy}>
           {t("staff_finance.rates.add")}
         </Button>
       </Row>

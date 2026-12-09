@@ -319,7 +319,6 @@ export { FinanceAdminScreen } from "./staff/finance/overview";
 export { financePaths } from "./staff/finance/parts";
 export {
   AdminExchangeRatesScreen,
-  adminRateText,
   ExchangeRatePairScreen,
   loadExchangeRatePairScreen,
   loadExchangeRatesScreen,

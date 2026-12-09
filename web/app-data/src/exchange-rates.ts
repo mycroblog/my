@@ -90,14 +90,6 @@ export function useExchangeRates(signedIn: boolean): ExchangeRatesRead {
 }
 
 /**
- * The base currency the public totals and the funding meter are converted to, while the public rates answer (a base
- * currency, and a side public); undefined while they do not, until they answered, and while `enabled` is false.
- */
-export function usePublicBaseCurrency(enabled = true): string | undefined {
-  return useQuery({ ...publicExchangeRatesQuery(useAppData()), enabled }).data?.base_currency;
-}
-
-/**
  * A rate in use as one unit of its other currency in the base currency (`base`): the rate as recorded where it was
  * recorded into the base currency (`exact`), its inverse where it was recorded from it, which the page rounds.
  */
