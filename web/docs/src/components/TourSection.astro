@@ -64,8 +64,9 @@ const href = link === undefined ? undefined : await landingLink(link.path, Astro
   p {
     color: var(--sl-color-gray-2);
   }
+  /* No `display` on the picture: Starlight's light:sl-hidden and dark:sl-hidden hide the other theme's with it. */
   .wide .picture :global(img) {
-    display: block;
+    vertical-align: middle;
     inline-size: 100%;
     max-inline-size: 47.5rem;
     block-size: auto;
