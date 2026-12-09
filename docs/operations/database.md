@@ -117,8 +117,8 @@ It stops at the first step that fails and exits with that step's code; the later
 such as `==> my schema apply`, and then the output of that command, so the job's log shows where it stopped. After fixing the cause, run
 `my upgrade` again: the steps that completed find nothing left to do. `-config <file>` is passed to every step.
 
-`my upgrade -dry-run` runs `my config check`, `my db upgrade -check`, and `my schema apply -dry-run`, and changes nothing: read the SQL it
-prints before the upgrade. Back up the database before `my upgrade`, as in step 1; it does not switch to the maintenance mode or start
+`my upgrade -dry-run` runs `my config check`, `my db upgrade -check`, `my schema apply -dry-run`, and `my db upgrade -dry-run`, which lists
+the data upgrade steps to run, and changes nothing: read the SQL and the steps it prints before the upgrade. Back up the database before `my upgrade`, as in step 1; it does not switch to the maintenance mode or start
 the server.
 
 Most releases add no data upgrade step: `my db upgrade -check` prints `ok: the database can be upgraded to this release` and, on a

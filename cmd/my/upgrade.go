@@ -17,7 +17,7 @@ import (
 func runUpgrade(args []string, stdout, stderr io.Writer) int {
 	var dryRun, allowDestructive bool
 	c, code := parseSubcommand("my upgrade", args, 0, stderr, upgradeUsage, func(fs *flag.FlagSet) {
-		fs.BoolVar(&dryRun, "dry-run", false, "run the checks and print the SQL of the schema's plan, and change nothing")
+		fs.BoolVar(&dryRun, "dry-run", false, "run the checks, print the SQL of the schema's plan and the data upgrade steps to run, and change nothing")
 		fs.BoolVar(&allowDestructive, "allow-destructive", false, "apply a plan that drops a table or a column")
 	})
 	if code >= 0 {
@@ -36,7 +36,9 @@ func runUpgrade(args []string, stdout, stderr io.Writer) int {
 		{"db", runDB, []string{"upgrade", "-check"}},
 		{"schema", runSchema, apply},
 	}
-	if !dryRun {
+	if dryRun {
+		steps = append(steps, upgradeStep{"db", runDB, []string{"upgrade", "-dry-run"}})
+	} else {
 		steps = append(steps, upgradeStep{"db", runDB, []string{"upgrade"}})
 	}
 	for _, s := range steps {
@@ -82,11 +84,13 @@ exits with 0. "my serve" never runs it, and only one may run against a database
 at a time. A second run after a successful one finds nothing to apply and no
 data upgrade step to run.
 
-With -dry-run it runs steps 1 and 2 and "my schema apply -dry-run", which prints
-the SQL of the plan, and changes nothing.
+With -dry-run it runs steps 1 and 2, "my schema apply -dry-run", which prints
+the SQL of the plan, and "my db upgrade -dry-run", which lists the data upgrade
+steps to run, and changes nothing.
 
 Flags:
-  -dry-run            run the checks and print the SQL of the plan, and change nothing
+  -dry-run            run the checks, print the SQL of the plan and the data upgrade
+                      steps to run, and change nothing
   -allow-destructive  apply a plan that drops a table or a column
   -config <file>      TOML config file (default: $MY_CONFIG)
 `+docsLine("docs/operations/database.md"))

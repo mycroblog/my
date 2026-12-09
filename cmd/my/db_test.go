@@ -30,6 +30,9 @@ func TestDBUpgradeWithoutSteps(t *testing.T) {
 	if code, stdout, stderr := runCmd(t, dbCmd, "upgrade"); code != 0 || stdout != "ok: no data upgrade step to run\n" {
 		t.Errorf("db upgrade = %d %q %q", code, stdout, stderr)
 	}
+	if code, stdout, stderr := runCmd(t, dbCmd, "upgrade", "-dry-run"); code != 0 || stdout != "ok: no data upgrade step to run (dry run)\n" {
+		t.Errorf("db upgrade -dry-run = %d %q %q", code, stdout, stderr)
+	}
 	for _, tc := range []struct {
 		args []string
 		code int
@@ -38,6 +41,7 @@ func TestDBUpgradeWithoutSteps(t *testing.T) {
 		{nil, 2, "Usage:"},
 		{[]string{"downgrade"}, 2, `unknown subcommand "downgrade"`},
 		{[]string{"upgrade", "now"}, 2, "want 0 argument(s)"},
+		{[]string{"upgrade", "-check", "-dry-run"}, 2, "-check and -dry-run do not go together"},
 	} {
 		if code, _, stderr := runCmd(t, dbCmd, tc.args...); code != tc.code || !strings.Contains(stderr, tc.want) {
 			t.Errorf("db %v = %d %q; want %d containing %q", tc.args, code, stderr, tc.code, tc.want)
@@ -73,6 +77,12 @@ func TestDBUpgradeRunsAndChecksSteps(t *testing.T) {
 		t.Fatalf("db upgrade -check on a database without the prerequisite = %d %q %q", code, stdout, stderr)
 	}
 
+	code, stdout, stderr = runCmd(t, dbCmd, "upgrade", "-dry-run")
+	if want := "test.retired: to run: carried over by an earlier release\ntest.backfill: to run: fill the new column\n" +
+		"ok: 2 data upgrade step(s) to run (dry run)\n"; code != 0 || stdout != want || runs != 0 {
+		t.Fatalf("db upgrade -dry-run = %d %q %q (ran the step %d times); want %q and nothing run", code, stdout, stderr, runs, want)
+	}
+
 	code, stdout, stderr = runCmd(t, dbCmd, "upgrade")
 	if code != 1 || !strings.Contains(stdout, "test.retired: done\n") || strings.Contains(stdout, "test.backfill: done") ||
 		!strings.Contains(stderr, "step test.backfill: interrupted") || !strings.Contains(stderr, "run my db upgrade again to resume") {
@@ -80,6 +90,11 @@ func TestDBUpgradeRunsAndChecksSteps(t *testing.T) {
 	}
 	if code, stdout, stderr := runCmd(t, dbCmd, "upgrade", "--check"); code != 0 {
 		t.Errorf("db upgrade --check after the prerequisite ran = %d %q %q", code, stdout, stderr)
+	}
+
+	if code, stdout, stderr := runCmd(t, dbCmd, "upgrade", "-dry-run"); code != 0 ||
+		stdout != "test.backfill: to run: fill the new column\nok: 1 data upgrade step(s) to run (dry run)\n" {
+		t.Errorf("db upgrade -dry-run after the failed step = %d %q %q", code, stdout, stderr)
 	}
 
 	fail = false

@@ -22,6 +22,7 @@ const (
 	stepApply   = "==> my schema apply\n"
 	stepDryRun  = "==> my schema apply -dry-run\n"
 	stepUpgrade = "==> my db upgrade\n"
+	stepSteps   = "==> my db upgrade -dry-run\n"
 )
 
 // stepsInOrder reports whether the step lines of stdout are steps, in that order.
@@ -51,10 +52,11 @@ func TestUpgrade(t *testing.T) {
 	path := newUpgradeEnv(t)
 
 	code, stdout, stderr := runCmd(t, upgradeCmd, "-dry-run")
-	if code != 0 || !stepsInOrder(stdout, stepConfig, stepCheck, stepDryRun) ||
+	if code != 0 || !stepsInOrder(stdout, stepConfig, stepCheck, stepDryRun, stepSteps) ||
 		!strings.Contains(stdout, "configuration OK\n") ||
 		!strings.Contains(stdout, "ok: the database can be upgraded to this release\n") ||
-		!strings.Contains(stdout, "none applied (dry run)\n") || !strings.HasSuffix(stdout, "nothing was changed\n") {
+		!strings.Contains(stdout, "none applied (dry run)\n") ||
+		!strings.Contains(stdout, "data upgrade step(s) to run (dry run)\n") || !strings.HasSuffix(stdout, "nothing was changed\n") {
 		t.Fatalf("upgrade -dry-run = %d %q %q", code, stdout, stderr)
 	}
 	if n := countTables(t, path); n != 0 {
@@ -69,6 +71,13 @@ func TestUpgrade(t *testing.T) {
 	}
 	if n := countTables(t, path); n == 0 {
 		t.Error("upgrade created no table")
+	}
+
+	// After the upgrade, the dry run finds no data upgrade step to run.
+	code, stdout, stderr = runCmd(t, upgradeCmd, "-dry-run")
+	if code != 0 || !stepsInOrder(stdout, stepConfig, stepCheck, stepDryRun, stepSteps) ||
+		!strings.Contains(stdout, "ok: no data upgrade step to run (dry run)\n") {
+		t.Errorf("upgrade -dry-run after the upgrade = %d %q %q", code, stdout, stderr)
 	}
 
 	// A second run has nothing to do.
@@ -118,7 +127,7 @@ func TestUpgradeDestructive(t *testing.T) {
 
 	// -dry-run changes nothing, also with -allow-destructive.
 	code, stdout, stderr = runCmd(t, upgradeCmd, "-dry-run", "-allow-destructive")
-	if code != 0 || !stepsInOrder(stdout, stepConfig, stepCheck, "==> my schema apply -dry-run -allow-destructive\n") ||
+	if code != 0 || !stepsInOrder(stdout, stepConfig, stepCheck, "==> my schema apply -dry-run -allow-destructive\n", stepSteps) ||
 		!strings.Contains(stdout, "DROP TABLE") {
 		t.Errorf("upgrade -dry-run -allow-destructive = %d %q %q", code, stdout, stderr)
 	}

@@ -30,12 +30,17 @@ func runDB(args []string, stdout, stderr io.Writer) int {
 	if sub == "backup" {
 		return dbBackup(name, args[1:], stdout, stderr)
 	}
-	var check *bool
+	var check, dryRun *bool
 	c, code := parseSubcommand(name, args[1:], 0, stderr, dbUsage, func(fs *flag.FlagSet) {
 		check = fs.Bool("check", false, "check that the database ran the data upgrade steps that this release's schema requires, and change nothing")
+		dryRun = fs.Bool("dry-run", false, "print the data upgrade steps that my db upgrade would run, and change nothing")
 	})
 	if code >= 0 {
 		return code
+	}
+	if *check && *dryRun {
+		_, _ = fmt.Fprintf(stderr, "%s: -check and -dry-run do not go together\n", name)
+		return 2
 	}
 	ctx := context.Background()
 	cfg, _, err := config.Load(config.Source{File: *c.file})
@@ -44,7 +49,7 @@ func runDB(args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	opts := dbAppOptions
-	opts.CheckDomainsOnly = *check
+	opts.CheckDomainsOnly = *check || *dryRun
 	app, err := platform.NewApp(ctx, cfg, opts)
 	if err != nil {
 		_, _ = fmt.Fprintf(stderr, "%s: %v\n", name, err)
@@ -53,6 +58,9 @@ func runDB(args []string, stdout, stderr io.Writer) int {
 	defer func() { _ = app.Close() }()
 	if *check {
 		return dbUpgradeCheck(ctx, app.DataUpgrades, name+" -check", stdout, stderr)
+	}
+	if *dryRun {
+		return dbUpgradeDryRun(ctx, app.DataUpgrades, name+" -dry-run", stdout, stderr)
 	}
 	return dbUpgrade(ctx, app.DataUpgrades, name, stdout, stderr)
 }
@@ -85,6 +93,29 @@ func dbUpgradeCheck(ctx context.Context, svc *dbupgrade.Service, name string, st
 		_, _ = fmt.Fprintf(stderr, "upgrade through %s first: apply its schema and run its my db upgrade; do not apply this release's schema\n", via)
 	}
 	return 1
+}
+
+// dbUpgradeDryRun implements `my db upgrade -dry-run`: it prints the steps that my db upgrade
+// would run after the schema is applied. A database without the record (one that is new or
+// whose schema predates the record) would run every step.
+func dbUpgradeDryRun(ctx context.Context, svc *dbupgrade.Service, name string, stdout, stderr io.Writer) int {
+	pending, err := svc.Pending(ctx)
+	switch {
+	case errors.Is(err, dbupgrade.ErrNoRecord), errors.Is(err, dbupgrade.ErrEmptyDatabase):
+		pending = svc.Steps()
+	case err != nil:
+		_, _ = fmt.Fprintf(stderr, "%s: %v\n", name, err)
+		return 1
+	}
+	for _, s := range pending {
+		_, _ = fmt.Fprintf(stdout, "%s: to run: %s\n", s.Key, s.Description)
+	}
+	if len(pending) == 0 {
+		_, _ = fmt.Fprintln(stdout, "ok: no data upgrade step to run (dry run)")
+	} else {
+		_, _ = fmt.Fprintf(stdout, "ok: %d data upgrade step(s) to run (dry run)\n", len(pending))
+	}
+	return 0
 }
 
 // dbUpgrade implements `my db upgrade`: it runs the pending steps and exits with 1 at the first
@@ -146,6 +177,7 @@ func dbUsage(w io.Writer) {
 	_, _ = fmt.Fprint(w, `Usage:
   my db upgrade [-config <file>]
   my db upgrade -check [-config <file>]
+  my db upgrade -dry-run [-config <file>]
   my db backup [-config <file>] <file>
 
 Upgrading to a new release runs, in this order: back up the database, run the
@@ -169,6 +201,11 @@ nothing. It exits with 0 when every step has run, and with 1 at the first step
 that fails; the steps that completed stay recorded, and running it again
 resumes from the failed step. The server reports not ready (503 on /readyz)
 until every step of its release is recorded.
+
+my db upgrade -dry-run changes nothing. It prints each step that my db upgrade
+would run, as "<key>: to run: <description>", and then "ok: no data upgrade
+step to run (dry run)" or "ok: <n> data upgrade step(s) to run (dry run)". It
+may run before the schema is applied.
 
 my db backup copies a SQLite database (database = sqlite) to the new <file>, which
 must not exist, in one consistent snapshot: the server may keep running and

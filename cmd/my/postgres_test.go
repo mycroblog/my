@@ -25,7 +25,8 @@ func TestPostgresUpgrade(t *testing.T) {
 	t.Setenv(config.EnvPrefix+"DATABASE_URL", pgtest.NewEmptyDatabase(t))
 
 	code, stdout, stderr := runCmd(t, upgradeCmd, "-dry-run")
-	if code != 0 || !stepsInOrder(stdout, stepConfig, stepCheck, stepDryRun) || !strings.Contains(stdout, "none applied (dry run)\n") {
+	if code != 0 || !stepsInOrder(stdout, stepConfig, stepCheck, stepDryRun, stepSteps) ||
+		!strings.Contains(stdout, "none applied (dry run)\n") || !strings.Contains(stdout, "data upgrade step(s) to run (dry run)\n") {
 		t.Fatalf("upgrade -dry-run = %d %q %q", code, stdout, stderr)
 	}
 	code, stdout, stderr = runCmd(t, upgradeCmd)
@@ -39,5 +40,9 @@ func TestPostgresUpgrade(t *testing.T) {
 		!strings.Contains(stdout, "ok: the database matches the schema; nothing to apply\n") ||
 		!strings.Contains(stdout, "ok: no data upgrade step to run\n") {
 		t.Errorf("upgrade again = %d %q %q", code, stdout, stderr)
+	}
+	code, stdout, stderr = runCmd(t, upgradeCmd, "-dry-run")
+	if code != 0 || !strings.Contains(stdout, "ok: no data upgrade step to run (dry run)\n") {
+		t.Errorf("upgrade -dry-run after the upgrade = %d %q %q", code, stdout, stderr)
 	}
 }
