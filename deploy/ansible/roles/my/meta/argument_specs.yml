@@ -242,6 +242,9 @@ argument_specs:
       my_upgrade_maintenance:
         type: bool
         description: Enter the maintenance mode for an upgrade even when it does not need it.
+      my_upgrade_allow_destructive:
+        type: bool
+        description: Run my upgrade with -allow-destructive, for the one upgrade whose release notes say that it drops a table or a column.
       my_readyz_retries:
         type: int
         description: How many times, 5 seconds apart, to ask /readyz before the run fails.

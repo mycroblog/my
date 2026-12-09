@@ -99,6 +99,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_backup_dir` | `/var/backups/my` | Where an upgrade writes the archive of `my_data_dir` it takes first |
 | `my_upgrade_dry_run` | `false` | `true` prints what the upgrade to `my_version` would do and changes nothing else ([Upgrade](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` enters the maintenance mode for an upgrade that does not need it ([Upgrade](#upgrade)) |
+| `my_upgrade_allow_destructive` | `false` | `true` runs `my upgrade -allow-destructive`, for an upgrade whose plan drops a table or a column on purpose ([Upgrade](#upgrade)) |
 | `my_readyz_retries` | `60` | How many times, 5 seconds apart, the run asks `/readyz` before it fails |
 
 The playbook sets `host` from `my_host`, `tls = acme`, and `blob_fs_dir`, and the secrets `kek` and `database_url` (the
@@ -349,6 +350,11 @@ Set `my_upgrade_maintenance: true` (or `-e my_upgrade_maintenance=true`) to ente
 The maintenance mode serves plain HTTP on `listen`, or `:8080` when `listen` is unset, whatever `tls` says, so with
 `tls = acme` nothing answers on port 443 during the upgrade
 ([Serving HTTPS from the server](running.md#serving-https-from-the-server)); with [Caddy](#caddy), the maintenance page does.
+
+A release whose plan drops a table or a column on purpose says so in its notes. `my upgrade` refuses such a plan
+unless it is given `-allow-destructive`: read the plan with `my_upgrade_dry_run`, then run that one upgrade with
+`-e my_upgrade_allow_destructive=true` rather than setting it in the inventory. The upgrade enters the maintenance mode
+and takes the backup first, as above.
 
 If `my upgrade` fails, the run stops with its output, the backup's name, and the server on the previous release, in the
 maintenance mode when the upgrade entered it and running as before otherwise. Fix the cause and run the playbook again:

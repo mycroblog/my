@@ -86,3 +86,4 @@ my_backup_dir: /var/backups/my
 my_readyz_retries: 60
 my_upgrade_dry_run: false
 my_upgrade_maintenance: false
+my_upgrade_allow_destructive: false
