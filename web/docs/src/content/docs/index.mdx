@@ -55,7 +55,7 @@ MY_DATABASE=postgres
 MY_DATABASE_URL=postgres://my@db/my
 MY_BLOB=s3
 # and the other blob_s3_ settings
-MY_BLOB_S3_BUCKET=mycroblog-example-media
+MY_BLOB_S3_BUCKET=mycroblog-media
 MY_STREAM=postgres
 # or worker, one process each
 MY_ROLE=web
@@ -160,11 +160,13 @@ MY_ROLE=web
 >
 
 ```ts
-import { Bot } from "@mycroblog/mybot";
+import {
+  Bot,
+} from "@mycroblog/mybot";
 
 const env = process.env;
 const bot = new Bot({
-  server: "https://mycroblog.example",
+  server: env.SERVER_URL!,
   oauth: {
     clientId: env.CLIENT_ID!,
     clientSecret: env.CLIENT_SECRET!,
