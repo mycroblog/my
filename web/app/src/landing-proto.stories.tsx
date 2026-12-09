@@ -9,13 +9,9 @@
 
 import {
   AccountLine,
-  EventListLine,
   Post,
-  VoiceRoomLine,
-  type EventShown,
   type PostAccount,
   type PostStatus,
-  type RoomShown,
 } from "@my/app-components";
 import { useInstance, useInstanceCounts, useSupporterPlans, type Instance } from "@my/app-data";
 import { FundingMeterView } from "@my/app-features";
@@ -30,8 +26,6 @@ import {
   ParticipantTile,
   PlaceLine,
   PlaceList,
-  PlanCard,
-  PlanList,
   RoomTitle,
   ServerMark,
   useLocale,
@@ -67,35 +61,39 @@ const css = `
 .lp-hero-row { display: grid; gap: 2rem; margin-top: 1.75rem; }
 .lp-eyebrow { font-weight: 600; color: var(--color-muted-text); }
 .lp-name { font-size: var(--text-tagline); line-height: 1.15; font-weight: 800; letter-spacing: -0.02em;
-  margin-top: 0.25rem; overflow-wrap: anywhere; }
-.lp-summary { font-size: 1.0625rem; line-height: 1.65; max-width: 36rem; margin-top: 0.75rem; }
+  margin-top: 0.25rem; overflow-wrap: anywhere; text-wrap: balance; }
+.lp-summary { font-size: 1.0625rem; line-height: 1.65; max-width: 36rem; margin-top: 0.75rem; text-wrap: pretty; }
 .lp-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 1.5rem; align-items: center; }
-.lp-note { color: var(--color-muted-text); font-size: var(--text-caption); margin-top: 0.625rem; }
+.lp-note { color: var(--color-muted-text); font-size: var(--text-caption); margin-top: 0.625rem; text-wrap: balance; }
 .lp-facts { display: flex; flex-wrap: wrap; gap: 1.25rem 2.5rem; align-items: end; }
 .lp-fact b { display: block; font-size: var(--text-headline); line-height: 1.2; font-weight: 700; }
 .lp-fact span { color: var(--color-muted-text); font-size: var(--text-caption); }
-.lp-runby { display: grid; gap: 0.125rem; }
-.lp-runby > span { color: var(--color-muted-text); font-size: var(--text-caption); }
 /* Without a picture of the server's own: the introduction on a raised band, beside a glimpse of the place. */
 .lp-plain { background: var(--color-surface-raised); border-radius: 1.5rem; padding: 2rem 1.25rem; display: grid;
   gap: 2rem; overflow: hidden; }
-.lp-plain .lp-hero-row { margin-top: 0; }
-.lp-pic { display: block; max-width: 100%; height: auto; max-height: 26rem; width: auto; border-radius: 1.25rem;
-  justify-self: center; }
+.lp-plain .lp-hero-row, .lp-beside .lp-hero-row { margin-top: 0; }
+.lp-glimpse { justify-self: center; }
+/* A picture that is not wide stands beside the introduction, in its own shape. */
+.lp-beside { display: grid; gap: 2rem; margin-top: 1rem; align-items: center; }
+.lp-pic { display: block; width: 100%; height: auto; border-radius: 1.25rem; }
 
 /* A section of the tour: its words beside its scene. */
 .lp-sec { padding-block: 2.25rem; display: grid; gap: 1.5rem; align-items: center; }
-.lp-words h2 { font-size: var(--text-headline); line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; }
-.lp-lines { margin-top: 0.75rem; display: grid; gap: 0.375rem; max-width: 27rem; }
-.lp-lines p { font-size: 1rem; line-height: 1.65; color: var(--color-muted-text); }
+.lp-words h2 { font-size: var(--text-headline); line-height: 1.25; font-weight: 800; letter-spacing: -0.01em;
+  text-wrap: balance; }
+.lp-lines { margin-top: 0.75rem; display: grid; gap: 0.375rem; max-width: 30rem; }
+.lp-lines p { font-size: 1rem; line-height: 1.65; color: var(--color-muted-text); text-wrap: pretty; }
 .lp-link { display: inline-block; margin-top: 1.125rem; font-weight: 600; color: var(--color-accent-text);
   text-decoration: none; }
 .lp-stage { position: relative; background: var(--color-surface-raised); border-radius: 1.5rem;
   padding: 1.75rem 1rem; display: grid; place-items: center; }
 .lp-card { position: relative; width: 100%; background: var(--color-surface); border-radius: 0.875rem;
   box-shadow: var(--shadow-overlay); padding: 1rem; display: grid; gap: 1rem; align-content: start; }
-.lp-float { position: relative; z-index: 1; margin-top: -0.75rem; margin-inline-start: auto; width: min(90%, 17.5rem);
-  background: var(--color-surface); border-radius: 0.875rem; box-shadow: var(--shadow-overlay); padding: 0.75rem; }
+/* A card over another: a ring of the stage's tone keeps the two apart, in dark too, where a shadow does not show. */
+.lp-float { position: relative; z-index: 1; margin-top: -0.75rem; margin-inline: auto 0; width: min(90%, 17.5rem);
+  background: var(--color-surface); border-radius: 0.875rem; padding: 0.75rem;
+  box-shadow: 0 0 0 0.1875rem var(--color-surface-raised), var(--shadow-overlay); }
+.lp-float-back { margin-inline: 0 auto; }
 .lp-stack { position: relative; width: min(100%, 23rem); display: grid; }
 .lp-label { font-size: var(--text-caption); color: var(--color-muted-text); }
 .lp-title { font-size: var(--text-title); line-height: 1.35; font-weight: 700; }
@@ -106,16 +104,31 @@ const css = `
 .lp-datetile i { display: block; font-style: normal; font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em;
   background: var(--color-accent); color: var(--color-on-accent); padding-block: 0.125rem; }
 .lp-datetile b { display: block; font-size: 1.375rem; line-height: 1.5; font-weight: 800; }
+/* Reactions rising beside a room: on a phone over its top edge, with room beside it up its side. */
 .lp-bubble { position: absolute; z-index: 2; background: var(--color-surface); border-radius: 999px;
-  box-shadow: var(--shadow-overlay); font-size: 1.25rem; line-height: 1; padding: 0.5rem; }
-.lp-b1 { top: 3.5rem; inset-inline-end: -0.75rem; }
-.lp-b2 { top: 7rem; inset-inline-end: -0.5rem; }
+  box-shadow: 0 0 0 0.1875rem var(--color-surface-raised), var(--shadow-overlay); font-size: 1.125rem;
+  line-height: 1; padding: 0.4375rem; top: -1.125rem; }
+.lp-b1 { inset-inline-end: 1rem; }
+.lp-b2 { inset-inline-end: 3.5rem; top: -1.5rem; }
+.lp-b3 { inset-inline-end: 6rem; top: -0.875rem; }
+.lp-menu { position: relative; z-index: 1; margin-top: -0.75rem; margin-inline: 0 auto; background: var(--color-surface);
+  border-radius: 0.75rem; box-shadow: 0 0 0 0.1875rem var(--color-surface-raised), var(--shadow-overlay);
+  padding: 0.375rem; display: flex; font-weight: 600; }
+.lp-menu + .lp-float { margin-top: 0.5rem; }
+.lp-float + .lp-float { margin-top: 0.5rem; }
+.lp-menu span { display: flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.75rem 0.375rem 0.5rem; }
 .lp-rules { padding: 0; list-style: none; display: grid; gap: 0.875rem; counter-reset: r; }
 .lp-rules li { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: 0.625rem; align-items: start;
   font-size: 0.9375rem; line-height: 1.5; padding-top: 0.125rem; }
 .lp-rules li::before { counter-increment: r; content: counter(r); display: grid; place-items: center;
   width: 1.75rem; height: 1.75rem; border-radius: 999px; background: var(--color-surface-raised);
   font-weight: 700; font-size: var(--text-caption); margin-top: -0.125rem; }
+.lp-plans { margin-top: 0.75rem; gap: 0; padding-block: 0.25rem; }
+.lp-plan { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.875rem; }
+.lp-plan + .lp-plan { box-shadow: 0 -1px 0 var(--color-surface-raised); }
+.lp-plan b { font-size: 1rem; }
+.lp-plan p { color: var(--color-muted-text); font-size: var(--text-caption); margin-top: 0.125rem; }
+.lp-plan > :last-child { flex: none; }
 
 /* The fediverse: this server's place and its people, the roads, and the other places. */
 .lp-fedi { width: min(100%, 25rem); display: grid; }
@@ -124,10 +137,11 @@ const css = `
 .lp-place-name { font-weight: 700; font-size: 1rem; display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
 .lp-place-name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .lp-crowd { display: flex; justify-content: space-between; max-width: 20rem; padding-top: 0.5rem; }
+.lp-wide { display: none; }
 .lp-who { position: relative; display: inline-flex; }
-.lp-who img.lp-react { position: absolute; top: -0.625rem; inset-inline-end: -0.625rem; width: 1.375rem;
+.lp-who img.lp-react { position: absolute; top: -0.625rem; inset-inline-end: -0.5rem; width: 1.375rem;
   height: 1.375rem; border-radius: 0.375rem; box-shadow: 0 0 0 2px var(--color-surface); }
-.lp-who span.lp-react { position: absolute; top: -0.75rem; inset-inline-end: -0.75rem; font-size: 1.125rem;
+.lp-who span.lp-react { position: absolute; top: -0.75rem; inset-inline-end: -0.625rem; font-size: 1.125rem;
   line-height: 1; }
 .lp-neighbors { background: var(--color-surface-raised); border-radius: 0.75rem; padding: 0.625rem 0.75rem;
   display: grid; gap: 0.375rem; }
@@ -135,52 +149,56 @@ const css = `
   font-weight: 600; color: var(--color-muted-text); }
 .lp-roads { position: relative; height: 12.5rem; margin-block: -0.5rem; display: grid;
   grid-template-columns: repeat(3, 1fr); }
-.lp-roads i { justify-self: center; width: 1rem; background: var(--color-surface-raised-pressed)
+.lp-roads i { justify-self: center; width: 1rem;
+  background: color-mix(in srgb, var(--color-muted-text) 30%, var(--color-surface-raised))
   repeating-linear-gradient(to bottom, var(--color-surface-raised) 0 0.5rem, transparent 0.5rem 1.125rem)
   center / 0.125rem 100% no-repeat; }
 .lp-road-item { position: absolute; background: var(--color-surface); border-radius: 0.875rem;
   box-shadow: var(--shadow-overlay); padding: 0.5rem 0.75rem 0.5rem 0.5rem; display: flex; gap: 0.5rem;
   align-items: center; font-size: 0.875rem; line-height: 1.35; white-space: nowrap; }
+.lp-road-item.lp-pill { padding: 0.375rem 0.5rem; gap: 0.375rem; border-radius: 999px; }
 .lp-others { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
 .lp-other { background: var(--color-surface-raised-hover); border-radius: 1rem; padding: 0.75rem 0.5rem;
   display: grid; gap: 0.5rem; justify-items: center; font-weight: 600; font-size: 0.8125rem; }
 
-/* The phone: the app at home on it, and a notification coming in. */
-.lp-phone { position: relative; width: 15.5rem; border-radius: 2.25rem; padding: 0.5rem;
-  background: var(--color-surface-raised-pressed); box-shadow: var(--shadow-overlay); }
-.lp-phone-screen { border-radius: 1.75rem; background: var(--color-surface); overflow: hidden; height: 27rem;
-  display: grid; grid-template-rows: minmax(0, 1fr) auto; }
-.lp-phone-feed { zoom: 0.82; padding: 6.25rem 0.875rem 0; display: grid; gap: 1rem; align-content: start;
+/* The phone: on a phone, the notification over the posts; with room, the app at home on a phone's screen. */
+.lp-phone { position: relative; width: min(100%, 23rem); display: grid; gap: 0.75rem; }
+.lp-phone-screen { background: var(--color-surface); border-radius: 0.875rem; box-shadow: var(--shadow-overlay);
   overflow: hidden; }
-.lp-phone-tabs { display: flex; justify-content: space-around; padding: 0.625rem 0.5rem 0.875rem;
-  box-shadow: var(--shadow-bar); color: var(--color-muted-text); }
+.lp-phone-feed { padding: 1rem; display: grid; gap: 1rem; }
+.lp-phone-feed > :nth-child(n + 2), .lp-phone-tabs { display: none; }
+.lp-phone-tabs { justify-content: space-around; padding: 0.625rem 0.5rem 0.875rem; box-shadow: var(--shadow-bar);
+  color: var(--color-muted-text); }
 .lp-phone-tabs .on { color: var(--color-text); }
-.lp-toast { position: absolute; z-index: 2; top: 1.25rem; inset-inline: -1.5rem; background: var(--color-surface);
-  border-radius: 1rem; box-shadow: var(--shadow-overlay); padding: 0.625rem 0.75rem; display: grid;
-  grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; align-items: center; font-size: 0.8125rem;
-  line-height: 1.35; }
+.lp-toast { order: -1; background: var(--color-surface); border-radius: 1rem;
+  box-shadow: 0 0 0 0.1875rem var(--color-surface-raised), var(--shadow-overlay); padding: 0.625rem 0.75rem;
+  display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.625rem; align-items: center;
+  font-size: 0.8125rem; line-height: 1.35; }
 .lp-toast b { display: block; }
 
 /* More of what a member can do here. */
 .lp-more { padding-block: 2.25rem; display: grid; gap: 1.5rem; }
 .lp-more h2 { font-size: var(--text-headline); line-height: 1.25; font-weight: 800; letter-spacing: -0.01em; }
-.lp-tiles { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr)); }
-.lp-tile { background: var(--color-surface-raised); border-radius: 1.25rem; padding: 1rem; display: grid;
-  grid-template-rows: minmax(0, 1fr) auto; gap: 1rem; }
+.lp-tiles { display: flex; flex-wrap: wrap; gap: 1rem; }
+.lp-tiles:has(> :nth-child(4):last-child) .lp-tile { flex-basis: 40%; }
+.lp-tile { flex: 1 1 19rem; min-width: min(100%, 15rem); background: var(--color-surface-raised);
+  border-radius: 1.25rem; padding: 1rem; display: grid; grid-template-rows: 1fr auto; gap: 1rem; }
 .lp-tile-sample { background: var(--color-surface); border-radius: 0.75rem; box-shadow: var(--shadow-overlay);
-  padding: 0.75rem; zoom: 0.9; align-self: center; }
+  padding: 0.75rem; zoom: 0.9; align-self: center; justify-self: center; width: min(100%, 24rem); }
+.lp-tile-words { min-height: 4.25rem; }
 .lp-tile h3 { font-size: 1rem; font-weight: 700; }
 .lp-tile p { color: var(--color-muted-text); margin-top: 0.125rem; }
 
 /* Joining, at the end. */
 .lp-join { margin-block: 2.25rem 2rem; background: var(--color-surface-raised); border-radius: 1.5rem;
   padding: 3rem 1.25rem; display: grid; justify-items: center; text-align: center; gap: 0.75rem; }
-.lp-join h2 { font-size: var(--text-tagline); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em; }
+.lp-join h2 { font-size: var(--text-tagline); line-height: 1.2; font-weight: 800; letter-spacing: -0.02em;
+  text-wrap: balance; }
 .lp-join p { font-size: 1rem; color: var(--color-muted-text); max-width: 30rem; }
 .lp-join .lp-actions { margin-top: 0.75rem; justify-content: center; }
 .lp-join .lp-note { font-size: var(--text-caption); margin-top: 0; }
-.lp-look { margin-top: 1rem; display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; justify-content: center;
-  font-size: var(--text-body); }
+.lp-look { margin-top: 1rem; display: grid; gap: 0.25rem; justify-items: center; }
+.lp-look > span:last-child { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; justify-content: center; }
 .lp-look a { color: var(--color-accent-text); font-weight: 600; text-decoration: none; }
 .lp-footer { padding-block: 1.5rem 2.5rem; font-size: var(--text-caption); color: var(--color-muted-text);
   display: flex; gap: 1.25rem; flex-wrap: wrap; justify-content: center; }
@@ -190,25 +208,51 @@ const css = `
   .lp-name { font-size: 2.75rem; }
   .lp-summary { font-size: 1.125rem; }
   .lp-plain { padding: 3rem 2.5rem; }
-  .lp-stage { padding: 3rem 2rem; }
   .lp-join { padding: 4.5rem 2rem; }
   .lp-join h2 { font-size: 2.25rem; }
+  .lp-wide { display: inline-flex; }
+  .lp-tile { grid-template-rows: minmax(13.5rem, 1fr) auto; }
+  .lp-look { display: flex; flex-wrap: wrap; gap: 0.25rem 1.25rem; justify-content: center; }
+  /* The app at home on a phone's screen. */
+  .lp-phone { width: 15.5rem; display: block; border-radius: 2.25rem; padding: 0.5rem;
+    background: var(--color-surface-raised-pressed); box-shadow: var(--shadow-overlay); }
+  .lp-phone-screen { border-radius: 1.75rem; box-shadow: none; height: 27rem; display: grid;
+    grid-template-rows: minmax(0, 1fr) auto; }
+  .lp-phone-feed { zoom: 0.82; padding: 6.25rem 0.875rem 0; align-content: start; overflow: hidden; }
+  .lp-phone-feed > :nth-child(n + 2) { display: block; }
+  .lp-phone-tabs { display: flex; }
+  .lp-toast { position: absolute; z-index: 2; top: 1.25rem; inset-inline: -1.5rem; box-shadow: var(--shadow-overlay); }
+}
+/* From here the words stand beside their scene, the scene on the other side each time. */
+@media (min-width: 48rem) {
+  .lp-beside { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); gap: 2.5rem; }
+  .lp-sec { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 2rem; padding-block: 2.5rem; }
+  .lp-sec.lp-flip { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); }
+  .lp-sec.lp-flip .lp-words { order: 2; }
+  .lp-stage { padding: 2.25rem 1.25rem; min-height: 27rem; }
+  .lp-sec .lp-float { margin-inline: -2rem auto; }
+  .lp-sec.lp-flip .lp-float { margin-inline: auto -2rem; }
 }
 @media (min-width: 60rem) {
   .lp-hero { padding-block: 0.5rem 3rem; }
   .lp-hero-row { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 4rem; }
   .lp-plain, .lp-beside { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); align-items: center; gap: 3.5rem; }
   .lp-plain .lp-hero-row, .lp-beside .lp-hero-row { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
-  .lp-beside { display: grid; margin-top: 1rem; }
   .lp-sec { grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 5rem; padding-block: 3rem; }
   .lp-sec.lp-flip { grid-template-columns: minmax(0, 6fr) minmax(0, 5fr); }
-  .lp-sec.lp-flip .lp-words { order: 2; }
   .lp-words h2, .lp-more h2 { font-size: 2rem; line-height: 1.2; }
+  .lp-lines { max-width: 27rem; }
   .lp-lines p { font-size: 1.0625rem; }
-  .lp-b1 { inset-inline-end: -1.25rem; }
-  .lp-b2 { inset-inline-end: -2.5rem; }
-  .lp-float { margin-inline: -7rem auto; }
-  .lp-flip .lp-float { margin-inline: auto -7rem; }
+  .lp-stage { padding: 3rem 2rem; min-height: 29rem; }
+  .lp-sec .lp-float { margin-inline: -7rem auto; }
+  .lp-sec.lp-flip .lp-float { margin-inline: auto -7rem; }
+  .lp-bubble { top: auto; }
+  .lp-b1 { top: 3.25rem; inset-inline-end: -3rem; }
+  .lp-b2 { top: 6.5rem; inset-inline-end: -3.75rem; }
+  .lp-b3 { top: 0.25rem; inset-inline-end: -3.5rem; }
+  .lp-menu { position: absolute; z-index: 2; margin: 0; display: grid; inset-inline-end: -3rem; top: -1.25rem; }
+  .lp-menu + .lp-float { margin-top: -0.75rem; }
+  .lp-rules { padding-inline-end: 4.5rem; }
   .lp-more { padding-block: 3rem; }
 }
 `;
@@ -417,12 +461,9 @@ function VoiceScene() {
             Join
           </LinkButton>
         </div>
-        <span className="lp-bubble lp-b1">
-          👏
-        </span>
-        <span className="lp-bubble lp-b2">
-          😂
-        </span>
+        <span className="lp-bubble lp-b1">👏</span>
+        <span className="lp-bubble lp-b2">😂</span>
+        <span className="lp-bubble lp-b3">🎉</span>
       </div>
     </Scene>
   );
@@ -492,7 +533,9 @@ function FediScene({ instance }: { instance: Instance }) {
             <Who who="sam" size="post" />
             <Who who="layla" size="post" react={<span className="lp-react">🎉</span>} />
             <Who who="ren" size="post" />
-            <Who who="mio" size="post" />
+            <span className="lp-wide">
+              <Who who="mio" size="post" />
+            </span>
           </div>
           <div className="lp-neighbors">
             <b>
@@ -517,9 +560,9 @@ function FediScene({ instance }: { instance: Instance }) {
             <Who who="far2" />
             Rye. Always rye.
           </span>
-          <span className="lp-road-item" style={{ bottom: "1.5rem", insetInlineStart: "18%" }}>
+          <span className="lp-road-item lp-pill" style={{ bottom: "1.5rem", insetInlineStart: "18%" }}>
             <Who who="far3" />
-            <Icon name="follow" place="caption" />
+            <Icon name="follow" place="action" />
             <Who who="yuki" />
           </span>
         </div>
@@ -602,6 +645,20 @@ function RulesScene({ instance }: { instance: Instance }) {
             ))}
           </ol>
         </div>
+        <div className="lp-menu">
+          <span>
+            <Icon name="mute" place="action" />
+            Mute
+          </span>
+          <span>
+            <Icon name="block" place="action" />
+            Block
+          </span>
+          <span>
+            <Icon name="report" place="action" />
+            Report
+          </span>
+        </div>
         {contact !== undefined && (
           <div className="lp-float">
             <span className="lp-label">Run by</span>
@@ -629,24 +686,20 @@ function SustainScene({ instance }: { instance: Instance }) {
           </div>
         )}
         {plans !== undefined && plans.length > 0 && (
-          <div className="lp-card" style={{ marginTop: "0.75rem" }}>
-            <PlanList label={t("app.supporters")}>
-              {plans.slice(0, 2).map((plan) => (
-                <PlanCard
-                  key={plan.id}
-                  name={plan.name}
-                  price={
-                    <Money
-                      amount={money(plan.monthly_price.amount, plan.monthly_price.currency)}
-                      per={t("app.landing_sample_month")}
-                      size="headline"
-                    />
-                  }
-                  description={plan.description}
-                  perks={[]}
+          <div className="lp-card lp-plans">
+            {plans.slice(0, 3).map((plan) => (
+              <div key={plan.id} className="lp-plan">
+                <div>
+                  <b>{plan.name}</b>
+                  {plan.description !== undefined && <p>{plan.description}</p>}
+                </div>
+                <Money
+                  amount={money(plan.monthly_price.amount, plan.monthly_price.currency)}
+                  per={t("app.landing_sample_month")}
+                  size="headline"
                 />
-              ))}
-            </PlanList>
+              </div>
+            ))}
           </div>
         )}
       </div>
@@ -654,48 +707,34 @@ function SustainScene({ instance }: { instance: Instance }) {
   );
 }
 
-/** A glimpse of the place, where the server has no picture of its own: a post, a room, an event. */
-function Glimpse({ domain }: { domain: string }) {
-  const p = usePeople(domain);
-  const room: RoomShown = {
-    id: "sample-room",
-    name: "Saturday night radio",
-    host: p.hana,
-    participants_count: 7,
-    participants: [
-      { account: p.hana, role: "speaker", hosting: true },
-      { account: p.sam, role: "speaker", hosting: false },
-      { account: p.layla, role: "speaker", hosting: false },
-    ],
-  };
-  const starts = Date.now() + 3 * day;
-  const event: EventShown = {
-    id: "sample-event",
-    title: "Morning walk by the river",
-    organizer: p.ren,
-    time_zone: "UTC",
-    starts_at: new Date(starts).toISOString(),
-    ends_at: new Date(starts + 2 * hour).toISOString(),
-    state: "scheduled",
-    places: [{ kind: "physical" }],
-    hidden_places: [],
-    going_count: 12,
-  };
+/** A glimpse of the place, where the server has no picture of its own: people talking. */
+function Glimpse({ instance }: { instance: Instance }) {
+  const p = usePeople(instance.domain);
   const bread = post("bread", p.sam, "First loaf from the new starter. The crumb is finally open!", 40 * minute, {
     replies_count: 3,
     favourites_count: 9,
-    reactions: [{ name: "😋", count: 4 }],
+    reactions: [
+      { name: "😋", count: 4 },
+      {
+        name: "sparkle",
+        shortcode: "sparkle",
+        emoji: { shortcode: "sparkle", url: sparkle, static_url: sparkle },
+        count: 2,
+      },
+    ],
   });
+  const answer = post("answer", p.hana, "Save me a slice. I'll bring the jam.", 22 * minute);
+  const late = post("late", p.mio, "Anyone else still up? The moon is ridiculous tonight.", 6 * minute);
   return (
-    <div className="lp-stack" aria-hidden="true" inert style={{ justifySelf: "center", gap: "0.75rem" }}>
+    <div className="lp-stack lp-glimpse" aria-hidden="true" inert>
       <div className="lp-card">
         <Post status={bread} />
       </div>
-      <div className="lp-card" style={{ width: "88%", marginInlineStart: "auto" }}>
-        <VoiceRoomLine room={room} />
+      <div className="lp-float">
+        <Post status={answer} review />
       </div>
-      <div className="lp-card" style={{ width: "88%" }}>
-        <EventListLine event={event} now={Date.now()} />
+      <div className="lp-float lp-float-back">
+        <Post status={late} review />
       </div>
     </div>
   );
@@ -750,17 +789,10 @@ function Intro({ instance }: { instance: Instance }) {
   );
 }
 
-function Facts({ instance }: { instance: Instance }) {
-  const contact = instance.contact?.account;
+function Facts() {
   return (
     <div className="lp-facts">
       <Counts />
-      {contact !== undefined && (
-        <div className="lp-runby">
-          <span>Run by</span>
-          <AccountLine account={contact} />
-        </div>
-      )}
     </div>
   );
 }
@@ -774,9 +806,9 @@ function Hero({ instance, square = false }: { instance: Instance; square?: boole
       <div className="lp-plain">
         <div className="lp-hero-row">
           <Intro instance={instance} />
-          <Facts instance={instance} />
+          <Facts />
         </div>
-        <Glimpse domain={instance.domain} />
+        <Glimpse instance={instance} />
       </div>
     );
   if (wide)
@@ -785,7 +817,7 @@ function Hero({ instance, square = false }: { instance: Instance; square?: boole
         <img className="lp-banner" src={picture.url} width={picture.width} height={picture.height} alt="" />
         <div className="lp-hero-row">
           <Intro instance={instance} />
-          <Facts instance={instance} />
+          <Facts />
         </div>
       </>
     );
@@ -793,7 +825,7 @@ function Hero({ instance, square = false }: { instance: Instance; square?: boole
     <div className="lp-beside">
       <div className="lp-hero-row">
         <Intro instance={instance} />
-        <Facts instance={instance} />
+        <Facts />
       </div>
       <img className="lp-pic" src={picture.url} width={picture.width} height={picture.height} alt="" />
     </div>
@@ -928,6 +960,10 @@ function More({ instance }: { instance: Instance }) {
     },
   });
   const warned = post("cw", p.layla, "The ending, though.", 4 * hour, { spoiler_text: "Spoilers for the finale" });
+  const quoted = post("quoted", p.ren, "Trail report: the east path is open again.", 6 * hour);
+  const quote = post("quote", p.hana, "Saturday is on, then.", 5 * hour, {
+    quote: { state: "accepted", quoted_status: quoted },
+  } as Partial<PostStatus>);
   const tiles = [
     { key: "polls", name: "Polls", text: "Ask, and let people vote.", sample: <Post status={poll} review /> },
     {
@@ -936,6 +972,7 @@ function More({ instance }: { instance: Instance }) {
       text: "Fold a post behind a word on what is in it.",
       sample: <Post status={warned} review />,
     },
+    { key: "quotes", name: "Quotes", text: "Pass a post on with a word of your own.", sample: <Post status={quote} review /> },
     ...features.map((f) => ({ key: f.key, name: t(f.name), text: t(f.text), sample: samples[f.key] })),
   ];
   return (
@@ -947,7 +984,7 @@ function More({ instance }: { instance: Instance }) {
             <div className="lp-tile-sample" aria-hidden="true" inert>
               {tile.sample}
             </div>
-            <div>
+            <div className="lp-tile-words">
               <h3>{tile.name}</h3>
               <p>{tile.text}</p>
             </div>
@@ -1008,8 +1045,10 @@ function Landing({ instance, signIn, square }: { instance: Instance; signIn: str
           {instance.timelines.local === "everyone" && (
             <div className="lp-look">
               <span className="lp-muted">Or look around first:</span>
-              <a href="#">the local timeline</a>
-              <a href="#">search</a>
+              <span>
+                <a href="#">the local timeline</a>
+                <a href="#">search</a>
+              </span>
             </div>
           )}
         </section>
