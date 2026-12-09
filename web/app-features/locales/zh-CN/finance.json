@@ -27,17 +27,13 @@
     "defaultMessage": "付款的计算方式",
     "description": "The name of the choice of how a payment that covers more than a month counts in the finance totals: spread over what it covers, or on the day it was paid."
   },
-  "finance.basis.amortized": {
-    "defaultMessage": "按周期分摊",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default)."
-  },
   "finance.basis.cash": {
     "defaultMessage": "计入付款当期",
     "description": "An option of how the finance totals count a payment: all of it on the day it was paid."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "涵盖一个月以上的付款会按其涵盖的时间逐日拆分，以显示一个月的成本。",
-    "description": "Under the choice of how payments count, while Spread over their cycle is chosen: what it means."
+    "description": "Under the choice of how payments count, while Spread over time is chosen: what it means."
   },
   "finance.basis.cash_about": {
     "defaultMessage": "每笔付款计入付款当天，与账单一致。",

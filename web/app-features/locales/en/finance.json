@@ -28,8 +28,8 @@
     "description": "The name of the choice of how a payment that covers more than a month counts in the finance totals: spread over what it covers, or on the day it was paid."
   },
   "finance.basis.amortized": {
-    "defaultMessage": "Spread over their cycle",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default)."
+    "defaultMessage": "Spread over time",
+    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
   },
   "finance.basis.cash": {
     "defaultMessage": "In the period paid",
@@ -37,7 +37,7 @@
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "A payment that covers more than a month is split by day over the time it covers, to show what a month costs.",
-    "description": "Under the choice of how payments count, while Spread over their cycle is chosen: what it means."
+    "description": "Under the choice of how payments count, while Spread over time is chosen: what it means."
   },
   "finance.basis.cash_about": {
     "defaultMessage": "Each payment counts on the day it was paid, as on a statement.",

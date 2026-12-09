@@ -29,7 +29,7 @@
   },
   "finance.basis.amortized": {
     "defaultMessage": "周期で按分",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default)."
+    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
   },
   "finance.basis.cash": {
     "defaultMessage": "支払った期間に計上",
@@ -37,7 +37,7 @@
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "ひと月より長い期間の支払いを、その期間に日割りして数えます。月にいくらかかるかが分かります。",
-    "description": "Under the choice of how payments count, while Spread over their cycle is chosen: what it means."
+    "description": "Under the choice of how payments count, while Spread over time is chosen: what it means."
   },
   "finance.basis.cash_about": {
     "defaultMessage": "支払いをそれぞれ支払った日に数えます。明細と照らし合わせられます。",

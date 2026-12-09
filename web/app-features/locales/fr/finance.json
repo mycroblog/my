@@ -27,17 +27,13 @@
     "defaultMessage": "Comptabilisation des paiements",
     "description": "The name of the choice of how a payment that covers more than a month counts in the finance totals: spread over what it covers, or on the day it was paid."
   },
-  "finance.basis.amortized": {
-    "defaultMessage": "Étalés sur leur cycle",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default)."
-  },
   "finance.basis.cash": {
     "defaultMessage": "Dans la période de paiement",
     "description": "An option of how the finance totals count a payment: all of it on the day it was paid."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "Un paiement qui couvre plus d’un mois est réparti par jour sur la durée qu’il couvre, pour montrer ce que coûte un mois.",
-    "description": "Under the choice of how payments count, while Spread over their cycle is chosen: what it means."
+    "description": "Under the choice of how payments count, while Spread over time is chosen: what it means."
   },
   "finance.basis.cash_about": {
     "defaultMessage": "Chaque paiement compte le jour où il a été réglé, comme sur un relevé.",

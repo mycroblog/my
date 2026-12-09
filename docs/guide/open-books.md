@@ -31,7 +31,7 @@ shown only where both are.
 
 - "Period" chooses "Week", "Month", or "Year". The table shows 8 weeks, 6 months, or 5 years at a time; "Earlier
   months" and "Later months" move the window. The period of today says "So far".
-- "How payments count" chooses "Spread over their cycle" (the default), which splits a payment that covers more than a
+- "How payments count" chooses "Spread over time" (the default), which splits a payment that covers more than a
   month by day over the time it covers, such as a yearly bill or a yearly subscription, to show what a month costs; or
   "In the period paid", which counts each payment on the day it was paid, as on a statement.
 - "None" marks a period with no costs or no income.
