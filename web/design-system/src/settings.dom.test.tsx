@@ -564,6 +564,45 @@ test("a setting's row that saves at once cannot be written without its save stat
   expect(without).toHaveLength(2);
 });
 
+// ---- An empty list ----------------------------------------------------------------------------------------------
+
+test("an empty list says why through the placeholder slot, with its action, and is marked as holding one while it does", async () => {
+  const user = userEvent.setup();
+  let added = 0;
+  const { container, rerender } = render(
+    <SettingsEmpty
+      icon="list"
+      text="No filters yet."
+      action={{ label: "New filter", href: "/settings/filters/new" }}
+    />,
+  );
+
+  const empty = screen.getByRole("status");
+  expect(within(empty).getByText("No filters yet.")).not.toBeNull();
+  expect(within(empty).getByRole("link", { name: "New filter" }).getAttribute("href")).toBe("/settings/filters/new");
+  expect(container.querySelectorAll("[data-settings-action]")).toHaveLength(1);
+
+  rerender(
+    <SettingsEmpty
+      icon="list"
+      text="No filters yet."
+      action={{
+        label: "New filter",
+        onPress: () => {
+          added += 1;
+        },
+      }}
+    />,
+  );
+  await user.click(within(screen.getByRole("status")).getByRole("button", { name: "New filter" }));
+  expect(added).toBe(1);
+  expect(container.querySelectorAll("[data-settings-action]")).toHaveLength(1);
+
+  rerender(<SettingsEmpty icon="list" text="No filters yet." />);
+  expect(screen.getByRole("status").textContent).toBe("No filters yet.");
+  expect(container.querySelectorAll("[data-settings-action]")).toHaveLength(0);
+});
+
 // ---- The submit bar -----------------------------------------------------------------------------------------------
 
 test("the submit bar's result stands in a status region that is there without a result, before the button", () => {

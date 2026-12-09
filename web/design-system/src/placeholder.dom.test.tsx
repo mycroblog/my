@@ -4,11 +4,13 @@
 // its skeletons hidden; empty and emptied by a filter a status of its sentence, the empty one's action a link or a
 // button; failed an alert with the slot's own Try again, busy while it runs and the alert staying. The area's create
 // link at its heading's end, named by its label and showing it in a tooltip. How each looks in its place, and the
-// delay of the skeletons, are the stories' (Placeholder).
+// delay of the skeletons, are the stories' (Placeholder) and their layout test (web/e2e/catalog/specs/layout/
+// placeholder.spec.ts).
 
 import { expect, mock, test } from "bun:test";
 import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { I18nProvider } from "@my/design-system";
 import { IconLink } from "./button";
 import { Placeholder } from "./placeholder";
 
@@ -84,6 +86,17 @@ test("failed is an alert with the slot's own Try again, busy while it runs, the 
   await user.click(busy);
   expect(retry).toHaveBeenCalledTimes(1);
   expect(screen.queryAllByRole("status", { busy: true })).toHaveLength(0);
+});
+
+test("the slot's own Try again is in the reader's language", () => {
+  render(
+    <I18nProvider locale="ja">
+      <Placeholder place="section" state="failed" text="イベントを読み込めませんでした。" onRetry={() => undefined} />
+    </I18nProvider>,
+  );
+
+  expect(within(screen.getByRole("alert")).getByRole("button", { name: "もう一度試す" })).not.toBeNull();
+  expect(screen.queryAllByRole("button", { name: "Try again" })).toHaveLength(0);
 });
 
 test("the area's create link is a link named by its label, which a tooltip shows as the keyboard focuses it", async () => {

@@ -607,6 +607,37 @@ test("a section's note says what it shows in place of its lines, then what the r
   expect(tries).toBe(1);
 });
 
+test("a side column's section draws its state through the placeholder slot: loading busy, empty, failed with Try again", async () => {
+  const user = userEvent.setup();
+  let tries = 0;
+  const { rerender } = render(<SectionNote state="loading" shape="notice" label="Loading notifications…" />);
+
+  const loading = screen.getByRole("status", { busy: true });
+  const heard = [...loading.children].filter((child) => child.getAttribute("aria-hidden") !== "true");
+  expect(heard.map((child) => child.textContent)).toEqual(["Loading notifications…"]);
+
+  rerender(<SectionNote state="empty" icon="room" text="No room is open now." />);
+  expect(screen.getByRole("status").textContent).toBe("No room is open now.");
+  expect(screen.getByRole("status").getAttribute("aria-busy")).toBeNull();
+
+  rerender(<SectionNote state="filtered" text="No notifications match." />);
+  expect(screen.getByRole("status").textContent).toBe("No notifications match.");
+
+  rerender(
+    <SectionNote
+      state="failed"
+      text="The notifications could not be loaded."
+      onRetry={() => {
+        tries += 1;
+      }}
+    />,
+  );
+  const alert = screen.getByRole("alert");
+  expect(within(alert).getByText("The notifications could not be loaded.")).not.toBeNull();
+  await user.click(within(alert).getByRole("button", { name: "Try again" }));
+  expect(tries).toBe(1);
+});
+
 test("the dock holds the tab bar under its name, the call's bar, the primary action and the toasts", () => {
   render(
     <>
