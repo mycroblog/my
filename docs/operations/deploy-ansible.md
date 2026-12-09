@@ -98,6 +98,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_data_dir` | `/var/lib/my` | The working directory, with the SQLite database `my.db` and the media in `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Where an upgrade writes the archive of `my_data_dir` it takes first |
 | `my_upgrade_dry_run` | `false` | `true` prints what the upgrade to `my_version` would do and changes nothing else ([Upgrade](#upgrade)) |
+| `my_upgrade_maintenance` | `false` | `true` enters the maintenance mode for an upgrade that does not need it ([Upgrade](#upgrade)) |
 | `my_readyz_retries` | `60` | How many times, 5 seconds apart, the run asks `/readyz` before it fails |
 
 The playbook sets `host` from `my_host`, `tls = acme`, and `blob_fs_dir`, and the secrets `kek` and `database_url` (the
@@ -212,8 +213,8 @@ without them.
 
 Open UDP 7882 and TCP 7881 to the internet besides 80 and 443 (`voice_sfu_udp_port` and `voice_sfu_tcp_port`); the run
 prints the ports at its end. When the host is behind NAT, or its default route is not its public address, set
-`my_sfu_public_ip`. An upgrade puts all three services in the maintenance mode, and each has 35 seconds to stop, which
-covers the media node's drain of its rooms ([Drain a node for a deploy](voice.md#drain-a-node-for-a-deploy)).
+`my_sfu_public_ip`. An upgrade that enters the maintenance mode puts all three services in it, and each has 35 seconds
+to stop, which covers the media node's drain of its rooms ([Drain a node for a deploy](voice.md#drain-a-node-for-a-deploy)).
 Turning `my_sfu` off again stops and removes `my-worker` and `my-sfu`.
 
 ## Monitoring
@@ -318,29 +319,40 @@ The server logs to the journal: `journalctl -u my` (and `-u my-worker`, `-u my-s
 
 Read the release notes, then change `my_version` to the new release ([Skipping releases](database.md#skipping-releases)
 says which you may skip) and check what the upgrade would do. This runs `my upgrade -dry-run` of the new release with
-the installed configuration, prints the SQL it would apply, and changes nothing else:
+the installed configuration, prints the SQL it would apply and the data upgrade steps it would run, and changes nothing
+else:
 
 ```sh
 ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 ```
 
 Then run the playbook as usual. When `my_version` differs from the running release, it follows
-[Upgrading](database.md#upgrading):
+[Upgrading](database.md#upgrading). It enters the [maintenance mode](maintenance.md) only when the running server cannot
+go on beside the upgrade, and prints which of these held, or that none did:
 
-1. Restarts the server in the [maintenance mode](maintenance.md), through the systemd drop-in
+- the major version changes, such as `v0.x` to `v1.x`;
+- `my_upgrade_maintenance` is `true`;
+- the new release's `my upgrade -dry-run` lists a data upgrade step to run or a plan that drops a table or a column, or
+  does not tell;
+- the database is SQLite, whose archive and single writer need the server stopped.
+
+Set `my_upgrade_maintenance: true` (or `-e my_upgrade_maintenance=true`) to enter it anyway. The run then:
+
+1. Only with the maintenance mode: restarts the server in it, through the systemd drop-in
    `/etc/systemd/system/my.service.d/maintenance.conf`, which a reboot keeps.
 2. Archives `my_data_dir`, with the SQLite database and the media, as
-   `/var/backups/my/my-<previous>-to-<new>.tar.gz`.
+   `/var/backups/my/my-<previous>-to-<new>.tar.gz`, and dumps PostgreSQL. Without the maintenance mode, the dump is
+   consistent, and a media file that goes meanwhile is left out.
 3. Runs `my upgrade` of the new release.
-4. Points `/opt/my/current` at the new release, removes the drop-in, restarts, and waits until `/readyz` answers `200`.
+4. Points `/opt/my/current` at the new release, removes the drop-in, restarts once, and waits until `/readyz` answers `200`.
 
 The maintenance mode serves plain HTTP on `listen`, or `:8080` when `listen` is unset, whatever `tls` says, so with
 `tls = acme` nothing answers on port 443 during the upgrade
 ([Serving HTTPS from the server](running.md#serving-https-from-the-server)); with [Caddy](#caddy), the maintenance page does.
 
-If `my upgrade` fails, the run stops with its output, the backup's name, and the server still in the maintenance mode on
-the previous release. Fix the cause and run the playbook again: the steps that completed find nothing left to do. A run
-whose `my_version` is already running does not touch the server.
+If `my upgrade` fails, the run stops with its output, the backup's name, and the server on the previous release, in the
+maintenance mode when the upgrade entered it and running as before otherwise. Fix the cause and run the playbook again:
+the steps that completed find nothing left to do. A run whose `my_version` is already running does not touch the server.
 
 ### Rolling back
 
