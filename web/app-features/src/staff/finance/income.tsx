@@ -25,9 +25,9 @@ import {
   FinanceTable,
   ScreenStack,
   ScreenTitle,
-  TextButton,
   type FilterValue,
   type FinanceFigure,
+  Placeholder,
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import {
@@ -37,13 +37,12 @@ import {
   moneyText,
   periodName,
   periodOfAnswer,
-  ReadNotice,
   useFinanceView,
   type FinanceView,
 } from "../../finance-totals";
 import type { StaffSearch, StaffUnderProps } from "../entries";
-import { filtered, useAddressPages, Section, useStaffStrings, type T } from "../parts";
-import { FinanceBack, useDay } from "./parts";
+import { filtered, ReadPlaceholder, useAddressPages, Section, useStaffStrings, type T } from "../parts";
+import { FinanceBack, TotalsPlaceholder, useDay } from "./parts";
 
 /** The figures of a cell: an amount a currency, or None. */
 const figuresOf = (t: T, locale: string, amounts: readonly Money[] | undefined): FinanceFigure[] =>
@@ -138,20 +137,21 @@ function Movements({ search, onSearch }: { search: StaffSearch; onSearch: (searc
   }));
   let shown: ReactNode;
   if (list.status !== "success" && !list.stale)
-    shown =
-      list.status === "error" ? (
-        <FeedNotice alert start action={<TextButton onPress={list.refetch}>{t("staff.retry")}</TextButton>}>
-          {t("staff_finance.income.movements.failed")}
-        </FeedNotice>
-      ) : (
-        <FeedNotice start>{t("staff_finance.income.movements.loading")}</FeedNotice>
-      );
-  else if (list.items.length === 0)
     shown = (
-      <FeedNotice start>
-        {t(kind === undefined ? "staff_finance.income.movements.empty" : "staff_finance.income.movements.none")}
-      </FeedNotice>
+      <ReadPlaceholder
+        status={list.status === "error" ? "error" : "pending"}
+        loading={t("staff_finance.income.movements.loading")}
+        failed={t("staff_finance.income.movements.failed")}
+        retry={list.refetch}
+      />
     );
+  else if (list.items.length === 0)
+    shown =
+      kind === undefined ? (
+        <Placeholder place="section" state="empty" icon="finance" text={t("staff_finance.income.movements.empty")} />
+      ) : (
+        <Placeholder place="section" state="filtered" text={t("staff_finance.income.movements.none")} />
+      );
   else
     shown = (
       <FinanceTable
@@ -222,7 +222,7 @@ export function IncomeAdminScreen({ search, onSearch, go }: StaffUnderProps): Re
     <ScreenStack>
       {title}
       <FinanceChoices view={view} about={false} />
-      {got === undefined ? <ReadNotice reads={[totals]} /> : <IncomeTable view={view} periods={got.periods} />}
+      {got === undefined ? <TotalsPlaceholder reads={[totals]} /> : <IncomeTable view={view} periods={got.periods} />}
       <FinancePages view={view} />
       <BySource view={view} period={got?.periods.at(-1)} />
       <Movements search={search} onSearch={onSearch} />

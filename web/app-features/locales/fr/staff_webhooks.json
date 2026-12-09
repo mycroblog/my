@@ -35,10 +35,6 @@
     "defaultMessage": "Configurer un webhook",
     "description": "The button that opens the form of a new webhook, at the end of the webhooks' heading or under the sentence that there is none. Read by administrators."
   },
-  "staff_webhooks.empty": {
-    "defaultMessage": "Aucun webhook pour l’instant. Configurez-en un pour envoyer les événements du serveur à un autre service.",
-    "description": "In the list of webhooks while there is none, over Set up a webhook. Read by administrators."
-  },
   "staff_webhooks.row.events": {
     "defaultMessage": "{count, plural, one {# événement} other {# événements}}",
     "description": "A fact of a webhook in the list: how many kinds of events it receives. Read by administrators."

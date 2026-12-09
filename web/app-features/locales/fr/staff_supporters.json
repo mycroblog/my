@@ -39,17 +39,9 @@
     "defaultMessage": "Chargement des formules…",
     "description": "While the supporter plans are read."
   },
-  "staff_supporters.plans.failed": {
-    "defaultMessage": "Impossible de charger les formules. Vérifiez votre connexion, puis réessayez.",
-    "description": "When the supporter plans could not be read; Try again follows."
-  },
   "staff_supporters.plans.create": {
     "defaultMessage": "Créer une formule",
     "description": "Button that opens the form of a new supporter plan, and that form's title."
-  },
-  "staff_supporters.plans.empty": {
-    "defaultMessage": "Aucune formule pour l’instant. Créez-en une pour accepter des abonnements.",
-    "description": "In the place of the list of plans while there is none."
   },
   "staff_supporters.plans.column.plan": {
     "defaultMessage": "Formule",
@@ -83,10 +75,6 @@
     "defaultMessage": "Chargement des abonnements…",
     "description": "While the subscriptions are read."
   },
-  "staff_supporters.subscriptions.failed": {
-    "defaultMessage": "Impossible de charger les abonnements. Vérifiez votre connexion, puis réessayez.",
-    "description": "When the subscriptions could not be read; Try again follows."
-  },
   "staff_supporters.subscriptions.filters": {
     "defaultMessage": "Filtres",
     "description": "Name of the filters over the subscriptions."
@@ -111,10 +99,6 @@
     "defaultMessage": "Aucun abonnement pour l’instant.",
     "description": "In the place of the subscriptions while there is none."
   },
-  "staff_supporters.subscriptions.empty.filtered": {
-    "defaultMessage": "Aucun abonnement ne correspond à ces filtres.",
-    "description": "In the place of the subscriptions when the filters match none; Clear filters is above."
-  },
   "staff_supporters.subscriptions.column.subscriber": {
     "defaultMessage": "Souscripteur",
     "description": "Header of the column of the subscribers' handles."
@@ -138,10 +122,6 @@
   "staff_supporters.program.loading": {
     "defaultMessage": "Chargement du programme de soutien…",
     "description": "On the first page of Supporters while the program is read."
-  },
-  "staff_supporters.program.failed": {
-    "defaultMessage": "Impossible de charger le programme de soutien. Vérifiez votre connexion, puis réessayez.",
-    "description": "On the first page of Supporters when the program could not be read; Try again follows."
   },
   "staff_supporters.program.state": {
     "defaultMessage": "État",
@@ -259,10 +239,6 @@
     "defaultMessage": "Chargement de qui peut lire la liste…",
     "description": "While the setting of who may read the supporter list is read."
   },
-  "staff_supporters.list.failed": {
-    "defaultMessage": "Impossible de charger qui peut lire la liste. Vérifiez votre connexion, puis réessayez.",
-    "description": "When the setting of who may read the supporter list could not be read; Try again follows."
-  },
   "staff_supporters.list.now": {
     "defaultMessage": "{audience, select, off {Personne ne peut lire la liste des soutiens.} signed_in {Seules les personnes connectées à ce serveur peuvent lire la liste des soutiens.} other {Tout le monde peut lire la liste des soutiens.}} Les administrateurs autorisés à modifier les paramètres du serveur peuvent changer cela.",
     "description": "For a reader who may not change the server's settings: who may read the supporter list now, and who changes it."
@@ -290,10 +266,6 @@
   "staff_supporters.tips.loading": {
     "defaultMessage": "Chargement des pourboires…",
     "description": "While the state of the tips is read."
-  },
-  "staff_supporters.tips.failed": {
-    "defaultMessage": "Impossible de charger les pourboires. Vérifiez votre connexion, puis réessayez.",
-    "description": "When the state of the tips could not be read; Try again follows."
   },
   "staff_supporters.tips.state": {
     "defaultMessage": "État",
@@ -375,10 +347,6 @@
     "defaultMessage": "Chargement de l’état du prestataire de paiement…",
     "description": "While the payment provider's state is read."
   },
-  "staff_supporters.payments.failed": {
-    "defaultMessage": "Impossible de charger l’état du prestataire de paiement. Vérifiez votre connexion, puis réessayez.",
-    "description": "When the payment provider's state could not be read; Try again follows."
-  },
   "staff_supporters.payments.none": {
     "defaultMessage": "Aucun prestataire de paiement n’est défini dans la configuration.",
     "description": "In the payment provider's section when the deployment configures none."
@@ -450,10 +418,6 @@
   "staff_supporters.plan.loading": {
     "defaultMessage": "Chargement de la formule…",
     "description": "While a plan is read."
-  },
-  "staff_supporters.plan.failed": {
-    "defaultMessage": "Impossible de charger la formule. Vérifiez votre connexion, puis réessayez.",
-    "description": "When a plan could not be read; Try again follows."
   },
   "staff_supporters.plan.missing": {
     "defaultMessage": "Cette formule n’existe pas. L’adresse est peut-être erronée.",
@@ -666,10 +630,6 @@
   "staff_supporters.subscription.loading": {
     "defaultMessage": "Chargement de l’abonnement…",
     "description": "While a subscription is read."
-  },
-  "staff_supporters.subscription.failed": {
-    "defaultMessage": "Impossible de charger l’abonnement. Vérifiez votre connexion, puis réessayez.",
-    "description": "When a subscription could not be read; Try again follows."
   },
   "staff_supporters.subscription.missing": {
     "defaultMessage": "Cet abonnement n’existe pas. L’adresse est peut-être erronée.",

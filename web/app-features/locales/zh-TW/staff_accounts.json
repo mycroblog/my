@@ -1051,10 +1051,6 @@
     "defaultMessage": "雜湊 {hash}…",
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
-  "staff_accounts.blocks.empty": {
-    "defaultMessage": "目前沒有生效中的註冊封鎖。新增一項即可拒絕註冊或保留待核准。",
-    "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
-  },
   "staff_accounts.blocks.empty.filtered": {
     "defaultMessage": "沒有符合的註冊封鎖。清除篩選條件即可查看生效中的封鎖。",
     "description": "In place of the table of sign-up blocks when none matches the filters. Read by moderators."
@@ -1314,10 +1310,6 @@
   "staff_accounts.invites.revoked": {
     "defaultMessage": "{count, plural, other {已撤回 # 項邀請。}}",
     "description": "Said after invites were revoked. Read by moderators."
-  },
-  "staff_accounts.invites.empty": {
-    "defaultMessage": "還沒有邀請。建立一項，讓大家用其連結註冊。",
-    "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {
     "defaultMessage": "正在載入邀請…",

@@ -67,11 +67,12 @@ import {
   TextLink,
   type Fact,
   type IconName,
+  Placeholder,
 } from "@my/design-system";
 import { Fragment, useId, useState, type ReactNode } from "react";
 import { charsOf } from "../../chars";
 import { readerLanguage, usePostTranslation } from "../../post-translation";
-import { handleIn, ReadNotice, Titled, useMoment, useSaid, useStaffStrings, type T } from "../parts";
+import { handleIn, ReadPlaceholder, Titled, useMoment, useSaid, useStaffStrings, type T } from "../parts";
 import { AccountServerButton } from "../domains/servers";
 import { categoryWords, queueHref } from "./queue";
 import type { StaffSearch } from "../entries";
@@ -105,7 +106,7 @@ export function ReportScreen({ id, search, onBack }: ReportScreenProps): ReactNo
   if (read.forbidden) return <FeedNotice lead>{t("staff.reports.forbidden")}</FeedNotice>;
   if (read.report === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff.report.loading")}
         failed={t("staff.report.failed")}
@@ -483,7 +484,7 @@ function Comment({ report }: { report: ReportDetail }) {
   return (
     <Titled title={t("staff.report.comment")}>
       {report.comment === "" ? (
-        <FeedNotice start>{t("staff.report.comment.none")}</FeedNotice>
+        <Placeholder place="section" state="empty" icon="report" text={t("staff.report.comment.none")} />
       ) : (
         <Box as="p" text="body" breaks="phrase" dir="auto" lang={shown?.language} keeps="lines">
           {shown?.comment ?? report.comment}
@@ -769,7 +770,7 @@ function Notes({ report }: { report: ReportDetail }) {
     <Titled title={t("staff.report.notes")}>
       <Stack gap="entry-room">
         {report.notes.length === 0 ? (
-          <FeedNotice start>{t("staff.report.notes.none")}</FeedNotice>
+          <Placeholder place="section" state="empty" icon="note" text={t("staff.report.notes.none")} />
         ) : (
           <LogList label={t("staff.report.notes")}>
             {[...report.notes].reverse().map((n) => (

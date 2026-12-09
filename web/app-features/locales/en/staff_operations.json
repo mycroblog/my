@@ -172,7 +172,7 @@
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
   "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "No jobs match these filters.",
+    "defaultMessage": "No job matches. Clear the filters to see every job.",
     "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.job.loading": {
@@ -340,7 +340,7 @@
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
   },
   "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "No errors match these filters.",
+    "defaultMessage": "No error matches. Clear the filters to see every open error.",
     "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {

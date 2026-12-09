@@ -1051,10 +1051,6 @@
     "defaultMessage": "Hash {hash} …",
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
-  "staff_accounts.blocks.empty": {
-    "defaultMessage": "Keine Registrierungssperre gilt. Füge eine hinzu, um Registrierungen abzulehnen oder zur Genehmigung zurückzuhalten.",
-    "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
-  },
   "staff_accounts.blocks.empty.filtered": {
     "defaultMessage": "Keine Registrierungssperre passt. Setze die Filter zurück, um die geltenden zu sehen.",
     "description": "In place of the table of sign-up blocks when none matches the filters. Read by moderators."
@@ -1314,10 +1310,6 @@
   "staff_accounts.invites.revoked": {
     "defaultMessage": "{count, plural, one {# Einladung widerrufen.} other {# Einladungen widerrufen.}}",
     "description": "Said after invites were revoked. Read by moderators."
-  },
-  "staff_accounts.invites.empty": {
-    "defaultMessage": "Noch keine Einladung. Erstelle eine, damit sich Personen über ihren Link registrieren können.",
-    "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {
     "defaultMessage": "Die Einladungen werden geladen …",

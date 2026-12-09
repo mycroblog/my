@@ -28,7 +28,6 @@ import {
   Pager,
   Button,
   DateTimeField,
-  FeedNotice,
   FieldError,
   focusRefusedField,
   FormAlert,
@@ -49,7 +48,7 @@ import { useId, useState, type ReactNode } from "react";
 import { fieldError, placeRefusal, type Refused } from "../../field-errors";
 import { moneyText } from "../../finance-totals";
 import type { StaffSearch, StaffUnderProps } from "../entries";
-import { cursorOf, errorOf, Field, useAddressPages, ReadNotice, useStaffStrings, type T } from "../parts";
+import { cursorOf, errorOf, Field, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
 import { FinanceBack, financePaths, scheduleWords, currencyOptions, useDay, useTodayDate } from "./parts";
 
 // ---- The list ---------------------------------------------------------------------------------------------------------
@@ -96,7 +95,7 @@ export function CostItemsScreen({ go, search, onSearch }: StaffUnderProps): Reac
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={list.status === "error" ? "error" : "pending"}
           loading={t("staff_finance.costs.loading")}
           failed={t("staff_finance.costs.failed")}
@@ -134,7 +133,7 @@ export function CostItemsScreen({ go, search, onSearch }: StaffUnderProps): Reac
         rows={rows}
         busy={list.stale}
         even
-        empty={<FeedNotice start>{t("staff_finance.costs.empty")}</FeedNotice>}
+        states={{ empty: { icon: "costs", text: t("staff_finance.costs.empty") } }}
       />
       <Pager {...pages.pager(list.next)} />
     </ScreenStack>

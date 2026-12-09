@@ -2,11 +2,12 @@
 
 // The root of an area of the staff's screens, /moderation or /admin (ADR-0058 §2): the screens of the area the
 // reader's permissions open (entries.tsx), in their groups, each with how many things wait there; or, where none is
-// open to them, why. It lists nothing until the server said who the reader is, so that no
+// open to them, why, as the area's empty state. It lists nothing until the server said who the reader is, so that no
 // entry comes after the others painted.
 
 import {
   FeedNotice,
+  Placeholder,
   ScreenStack,
   ScreenTitle,
   SettingsGroup,
@@ -45,14 +46,19 @@ export function StaffRoot({ area, rights }: { area: StaffArea; rights: boolean }
     return (
       <ScreenStack>
         {title}
-        <FeedNotice lead>{t("staff.root.loading")}</FeedNotice>
+        <Placeholder place="section" state="loading" shape="row" label={t("staff.root.loading")} />
       </ScreenStack>
     );
   if (entries.length === 0)
     return (
       <ScreenStack>
         {title}
-        <FeedNotice lead>{t(rights ? "staff.root.none_yet" : areaNames[area].none)}</FeedNotice>
+        <Placeholder
+          place="section"
+          state="empty"
+          icon={area}
+          text={t(rights ? "staff.root.none_yet" : areaNames[area].none)}
+        />
       </ScreenStack>
     );
   return (

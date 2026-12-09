@@ -239,11 +239,6 @@ export type RecordTableProps<K extends string> = {
    */
   states?: RecordTableStates | undefined;
   /**
-   * Deprecated: in place of the table, while it has no row, a notice the screen drew. Pass `states` instead; this goes
-   * once no screen passes it.
-   */
-  empty?: ReactNode;
-  /**
    * The heads' column and the columns of words share the room evenly, whatever the rows hold, so that the columns stand
    * in one place from one filter or page to the next; the heads' captions wrap only at that share.
    */
@@ -666,7 +661,6 @@ export function RecordTable<K extends string>({
   selection,
   busy = false,
   states,
-  empty,
   even = false,
   contained = false,
   itemRef,
@@ -680,7 +674,6 @@ export function RecordTable<K extends string>({
     ) : (
       <Placeholder place="section" state="filtered" text={states.filtered} />
     );
-  if (rows.length === 0 && empty !== undefined) return <>{empty}</>;
   const picks = selection !== undefined;
   const picked = selection?.selected;
   // The rows that may be picked, which select all checks and counts: a row that may not is no part of it.

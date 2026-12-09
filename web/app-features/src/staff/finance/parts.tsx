@@ -1,13 +1,14 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the screens of Finance share (ADR-0067, ADR-0068): their addresses, the way back to the first page, a calendar
+// What the screens of Finance share (ADR-0067, ADR-0068): their addresses, the totals' place while they load, the way
+// back to the first page, a calendar
 // date and a cost item's schedule as the reader's language writes them, today in the reader's zone, and the
 // currencies a cost is written in.
 
 import { currencies, type CostItem } from "@my/app-data";
 import { BackButton, dateFormat, useLocale, useTimeZone } from "@my/design-system";
-import { todayIn } from "../../finance-totals";
-import { useStaffStrings, type T } from "../parts";
+import { todayIn, type SideRead } from "../../finance-totals";
+import { ReadPlaceholder, useStaffStrings, type T } from "../parts";
 
 /** The addresses of the screens of Finance. */
 export const financePaths = {
@@ -19,6 +20,24 @@ export const financePaths = {
   imports: "/admin/finance/imports",
   publication: "/admin/finance/publication",
 } as const;
+
+/**
+ * In the totals' place until every side of them is read: their skeletons, or that they could not be read, Try again
+ * reading again the sides that failed.
+ */
+export function TotalsPlaceholder({ reads }: { reads: readonly SideRead[] }) {
+  const { t } = useStaffStrings();
+  return (
+    <ReadPlaceholder
+      status={reads.some((r) => r.status === "error") ? "error" : "pending"}
+      loading={t("finance.loading")}
+      failed={t("finance.failed")}
+      retry={() => {
+        for (const r of reads) if (r.status === "error") r.refetch();
+      }}
+    />
+  );
+}
 
 /** Back to the first page of Finance, or to the costs. */
 export function FinanceBack({ to, go }: { to: "root" | "costs"; go: (href: string) => void }) {

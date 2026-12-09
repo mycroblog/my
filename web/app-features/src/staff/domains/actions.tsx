@@ -33,7 +33,7 @@ import {
 } from "@my/design-system";
 import { useEffect, useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
-import { ReadNotice, useMoment, useStaffStrings, useSaid } from "../parts";
+import { ReadPlaceholder, useMoment, useStaffStrings, useSaid } from "../parts";
 import {
   auditLogPath,
   cursorOf,
@@ -148,7 +148,7 @@ export function DomainActionsScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_domains.actions.loading")}
           failed={t("staff_domains.actions.failed")}
@@ -181,15 +181,10 @@ export function DomainActionsScreen(address: StaffAddress): ReactNode {
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice>
-            {t(
-              q.domain === undefined && q.active
-                ? "staff_domains.actions.empty"
-                : "staff_domains.actions.empty.filtered",
-            )}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "block", text: t("staff_domains.actions.empty") },
+          filtered: q.domain === undefined && q.active ? undefined : t("staff_domains.actions.empty.filtered"),
+        }}
         even
       />
       <Pager {...pages.pager(page.next)} />
@@ -215,7 +210,7 @@ export function DomainActionScreen({ id, onBack }: { id: string; onBack: () => v
   if (read.forbidden) return <FeedNotice lead>{t("staff_domains.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_domains.action.loading")}
         failed={t("staff_domains.action.failed")}

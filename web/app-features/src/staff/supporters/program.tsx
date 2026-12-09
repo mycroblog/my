@@ -46,10 +46,11 @@ import {
   StateMark,
   TextField,
   type Fact,
+  Placeholder,
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { moneyText } from "../../finance-totals";
-import { Field, ReadNotice, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
+import { Field, ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
 import { supporterCurrencies, supportersPaths, tipAmountsOf } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
@@ -65,7 +66,7 @@ export function SupportersAdminScreen(): ReactNode {
     return (
       <ScreenStack>
         {title}
-        <ReadNotice
+        <ReadPlaceholder
           status={program.status === "error" ? "error" : "pending"}
           loading={t("staff_supporters.program.loading")}
           failed={t("staff_supporters.program.failed")}
@@ -298,16 +299,20 @@ function ListAudience({ say }: { say: Say }) {
     const now = instance?.supporter_list_visibility;
     return (
       <Section title={t("staff_supporters.list")}>
-        <FeedNotice start lead>
-          {now === undefined ? t("staff_supporters.list.loading") : t("staff_supporters.list.now", { audience: now })}
-        </FeedNotice>
+        {now === undefined ? (
+          <Placeholder place="section" state="loading" shape="row" label={t("staff_supporters.list.loading")} />
+        ) : (
+          <FeedNotice start lead>
+            {t("staff_supporters.list.now", { audience: now })}
+          </FeedNotice>
+        )}
       </Section>
     );
   }
   if (stored === undefined)
     return (
       <Section title={t("staff_supporters.list")}>
-        <ReadNotice
+        <ReadPlaceholder
           status={settings.status === "error" ? "error" : "pending"}
           loading={t("staff_supporters.list.loading")}
           failed={t("staff_supporters.list.failed")}
@@ -373,7 +378,7 @@ function Tips({ say }: { say: Say }) {
   if (read.value === undefined)
     return (
       <Section title={t("staff_supporters.tips")}>
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "error" ? "error" : "pending"}
           loading={t("staff_supporters.tips.loading")}
           failed={t("staff_supporters.tips.failed")}
@@ -552,14 +557,10 @@ function Payments({ say }: { say: Say }) {
   const [busy, setBusy] = useState(false);
   let body: ReactNode;
   if (read.missing)
-    body = (
-      <FeedNotice start lead>
-        {t("staff_supporters.payments.none")}
-      </FeedNotice>
-    );
+    body = <Placeholder place="section" state="empty" icon="funding" text={t("staff_supporters.payments.none")} />;
   else if (read.value === undefined)
     body = (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_supporters.payments.loading")}
         failed={t("staff_supporters.payments.failed")}

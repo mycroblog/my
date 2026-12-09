@@ -38,7 +38,7 @@ import {
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import type { StaffSearch } from "../entries";
-import { ReadNotice, useMoment, useStaffStrings, Section } from "../parts";
+import { ReadPlaceholder, useMoment, useStaffStrings, Section } from "../parts";
 import { appealHref } from "./appeals";
 import { accountPagePath, ActionTable } from "./account";
 import {
@@ -88,7 +88,7 @@ export function AccountActionsPage({
     return (
       <ScreenStack>
         {filters}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.actions.loading")}
           failed={t("staff_accounts.actions.failed")}
@@ -103,9 +103,7 @@ export function AccountActionsPage({
         account={account.id}
         actions={page.items}
         busy={page.stale}
-        empty={
-          <FeedNotice>{t(active ? "staff_accounts.actions.none_active" : "staff_accounts.actions.none")}</FeedNotice>
-        }
+        filtered={active ? t("staff_accounts.actions.none_active") : undefined}
       />
       <Pager {...pages.pager(page.next)} />
     </ScreenStack>
@@ -150,7 +148,7 @@ export function AccountActionScreen({ account, id, onBack }: AccountActionScreen
   if (read.forbidden) return <FeedNotice lead>{t("staff_accounts.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_accounts.action.loading")}
         failed={t("staff_accounts.action.failed")}

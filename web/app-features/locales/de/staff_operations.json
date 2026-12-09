@@ -171,10 +171,6 @@
     "defaultMessage": "Keine Jobs sind eingereiht oder laufen.",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
-  "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "Keine Jobs entsprechen diesen Filtern.",
-    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
-  },
   "staff_operations.job.loading": {
     "defaultMessage": "Job wird geladen …",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -338,10 +334,6 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "Keine Fehler sind offen.",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
-  },
-  "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "Keine Fehler entsprechen diesen Filtern.",
-    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "Fehler wird geladen …",

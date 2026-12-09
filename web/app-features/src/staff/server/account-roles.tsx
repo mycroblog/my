@@ -33,7 +33,7 @@ import {
 } from "@my/design-system";
 import { ProblemError } from "@mycroblog/mykit";
 import { useState, type ReactNode } from "react";
-import { Titled, useStaffStrings, type T } from "../parts";
+import { ReadPlaceholder, Titled, useStaffStrings, type T } from "../parts";
 import { useStillThere } from "./parts";
 
 /** A word on why the reader may not revoke a role the account holds. */
@@ -77,25 +77,15 @@ export function AccountRoles({ accountId, handle, say }: AccountRolesProps): Rea
     const failed = held.status === "failed" || all.status === "failed";
     return (
       <Titled title={heading}>
-        <FeedNotice
-          alert={failed}
-          action={
-            failed ? (
-              <Button
-                size="timeline"
-                touch
-                onPress={() => {
-                  held.retry();
-                  all.retry();
-                }}
-              >
-                {t("staff.retry")}
-              </Button>
-            ) : undefined
-          }
-        >
-          {t(failed ? "staff_roles.failed" : "staff_roles.loading")}
-        </FeedNotice>
+        <ReadPlaceholder
+          status={failed ? "error" : "pending"}
+          loading={t("staff_roles.loading")}
+          failed={t("staff_roles.failed")}
+          retry={() => {
+            held.retry();
+            all.retry();
+          }}
+        />
       </Titled>
     );
   }
@@ -155,7 +145,7 @@ export function AccountRoles({ accountId, handle, say }: AccountRolesProps): Rea
             head={{ label: t("staff_roles.account.role") }}
             columns={columns}
             rows={rows}
-            empty={<FeedNotice>{t("staff_roles.account.none")}</FeedNotice>}
+            states={{ empty: { icon: "members", text: t("staff_roles.account.none") } }}
           />
           {pick === undefined ? (
             <FeedNotice>{t("staff_roles.account.none_to_grant")}</FeedNotice>

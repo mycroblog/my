@@ -47,10 +47,6 @@
     "defaultMessage": "Chargement des coûts…",
     "description": "On the list of cost items while it loads."
   },
-  "staff_finance.costs.failed": {
-    "defaultMessage": "Impossible de charger les coûts. Vérifiez votre connexion, puis réessayez.",
-    "description": "On the list of cost items when it could not be loaded, before Try again."
-  },
   "staff_finance.costs.empty": {
     "defaultMessage": "Aucun coût n’est encore enregistré.",
     "description": "In the place of the list of cost items while there is none; Record a cost stands over it."
@@ -167,10 +163,6 @@
     "defaultMessage": "Chargement des mouvements d’argent…",
     "description": "In the place of the money movements while they load."
   },
-  "staff_finance.income.movements.failed": {
-    "defaultMessage": "Impossible de charger les mouvements d’argent. Vérifiez votre connexion, puis réessayez.",
-    "description": "In the place of the money movements when they could not be loaded, before Try again."
-  },
   "staff_finance.income.movements.empty": {
     "defaultMessage": "Aucun argent n’a encore circulé.",
     "description": "In the place of the money movements while there is none."
@@ -186,10 +178,6 @@
   "staff_finance.imports.loading": {
     "defaultMessage": "Chargement des imports de facturation…",
     "description": "On the billing imports' screen while it loads."
-  },
-  "staff_finance.imports.failed": {
-    "defaultMessage": "Impossible de charger les imports de facturation. Vérifiez votre connexion, puis réessayez.",
-    "description": "On the billing imports' screen when it could not be loaded, before Try again."
   },
   "staff_finance.imports.facts": {
     "defaultMessage": "Les imports de {provider}",
@@ -290,10 +278,6 @@
   "staff_finance.publication.loading": {
     "defaultMessage": "Chargement de ce qui est publié…",
     "description": "On the publication screen while the settings load."
-  },
-  "staff_finance.publication.failed": {
-    "defaultMessage": "Impossible de charger ce qui est publié. Vérifiez votre connexion, puis réessayez.",
-    "description": "On the publication screen when the settings could not be loaded, before Try again."
   },
   "staff_finance.publication.costs": {
     "defaultMessage": "Coûts",
@@ -494,10 +478,6 @@
   "staff_finance.cost.loading": {
     "defaultMessage": "Chargement du coût…",
     "description": "On a cost item's screen while it loads."
-  },
-  "staff_finance.cost.failed": {
-    "defaultMessage": "Impossible de charger le coût. Vérifiez votre connexion, puis réessayez.",
-    "description": "On a cost item's screen when it could not be loaded, before Try again."
   },
   "staff_finance.cost.missing": {
     "defaultMessage": "Ce coût n’est pas enregistré. Il a peut-être été supprimé.",

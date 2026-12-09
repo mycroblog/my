@@ -17,7 +17,6 @@ import {
 } from "@my/app-data";
 import {
   Button,
-  FeedNotice,
   LinkButton,
   ModalPresence,
   RecordTable,
@@ -30,7 +29,7 @@ import {
   type RecordRow,
 } from "@my/design-system";
 import { use, useState, type ReactNode } from "react";
-import { ReadNotice, useStaffStrings } from "../parts";
+import { ReadPlaceholder, useStaffStrings } from "../parts";
 import { LeaveDialog, type AdminSubProps } from "../settings/parts";
 import { BackTo, useStillThere } from "./parts";
 import {
@@ -77,7 +76,7 @@ export function AdminWebhooksScreen(): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "failed" ? "error" : "pending"}
           loading={t("staff_webhooks.loading")}
           failed={t("staff_webhooks.failed")}
@@ -117,7 +116,7 @@ export function AdminWebhooksScreen(): ReactNode {
           rows={rows}
           even
           contained
-          empty={<FeedNotice>{t("staff_webhooks.empty")}</FeedNotice>}
+          states={{ empty: { icon: "link", text: t("staff_webhooks.empty") } }}
         />
       </SettingsSection>
     </ScreenStack>

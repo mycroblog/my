@@ -35,6 +35,7 @@ import {
   type Fact,
   type RecordColumn,
   type RecordRow,
+  Placeholder,
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
 import { staffEntryPath, staffHref } from "../entries";
@@ -163,7 +164,7 @@ function SignIns({ account, data }: { account: string; data: AccountPrivateData 
           columns={columns}
           rows={rows}
           itemRef={added.item}
-          empty={<FeedNotice start>{t("staff_accounts.private.sign_ins.none")}</FeedNotice>}
+          states={{ empty: { icon: "signIn", text: t("staff_accounts.private.sign_ins.none") } }}
         />
         <ListMore list={list} added={added} />
       </Stack>
@@ -183,7 +184,7 @@ function SameIp({ account, data }: { account: string; data: AccountPrivateData }
   return (
     <Titled title={t("staff_accounts.private.same_ip")}>
       {groups.length === 0 ? (
-        <FeedNotice start>{t("staff_accounts.private.same_ip.none")}</FeedNotice>
+        <Placeholder place="section" state="empty" icon="members" text={t("staff_accounts.private.same_ip.none")} />
       ) : (
         <Stack gap="entry-room">
           {groups.map((group) => (

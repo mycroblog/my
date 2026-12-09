@@ -171,10 +171,6 @@
     "defaultMessage": "Aucune tâche n’est en file ou en cours.",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
-  "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "Aucune tâche ne correspond à ces filtres.",
-    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
-  },
   "staff_operations.job.loading": {
     "defaultMessage": "Chargement de la tâche…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -338,10 +334,6 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "Aucune erreur n’est ouverte.",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
-  },
-  "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "Aucune erreur ne correspond à ces filtres.",
-    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "Chargement de l’erreur…",

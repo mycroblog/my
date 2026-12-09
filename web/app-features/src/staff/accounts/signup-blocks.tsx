@@ -49,7 +49,7 @@ import {
 } from "@my/design-system";
 import { useId, useRef, useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
-import { ReadNotice, Titled, useMoment, useStaffStrings, type T } from "../parts";
+import { ReadPlaceholder, Titled, useMoment, useStaffStrings, type T } from "../parts";
 import { accountActionPath } from "./account";
 import {
   cursorOf,
@@ -150,7 +150,7 @@ export function SignupBlocksScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.blocks.loading")}
           failed={t("staff_accounts.blocks.failed")}
@@ -186,15 +186,10 @@ export function SignupBlocksScreen(address: StaffAddress): ReactNode {
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice>
-            {t(
-              q.kind === undefined && q.active === true
-                ? "staff_accounts.blocks.empty"
-                : "staff_accounts.blocks.empty.filtered",
-            )}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "block", text: t("staff_accounts.blocks.empty") },
+          filtered: q.kind === undefined && q.active === true ? undefined : t("staff_accounts.blocks.empty.filtered"),
+        }}
       />
       <Pager {...pages.pager(page.next)} />
     </ScreenStack>
@@ -422,7 +417,7 @@ export function ImportSignupBlocksScreen({ onBack }: { onBack: () => void }) {
                 reason: t("staff_accounts.blocks.skip_reason", { reason: s.reason }),
               },
             }))}
-            empty={<FeedNotice start>{t("staff_accounts.blocks.skipped.none")}</FeedNotice>}
+            states={{ empty: { icon: "accepted", text: t("staff_accounts.blocks.skipped.none") } }}
           />
         </Titled>
         <Row>
@@ -490,7 +485,7 @@ export function SignupBlockScreen({ id, onBack }: { id: string; onBack: () => vo
   if (read.forbidden) return <FeedNotice lead>{t("staff_accounts.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_accounts.block.loading")}
         failed={t("staff_accounts.block.failed")}

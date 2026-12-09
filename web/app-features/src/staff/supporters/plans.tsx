@@ -58,11 +58,12 @@ import {
   type RecordColumn,
   type RecordRow,
   type RecordState,
+  Placeholder,
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import type { StaffUnderProps } from "../entries";
 import { moneyText } from "../../finance-totals";
-import { errorOf, Field, ReadNotice, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
+import { errorOf, Field, ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
 import { Irreversible } from "../settings/parts";
 import { supporterCurrencies, supportersPaths } from "./parts";
 
@@ -121,7 +122,7 @@ export function PlanListScreen({ go }: StaffUnderProps): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "error" ? "error" : "pending"}
           loading={t("staff_supporters.plans.loading")}
           failed={t("staff_supporters.plans.failed")}
@@ -154,7 +155,7 @@ export function PlanListScreen({ go }: StaffUnderProps): ReactNode {
         head={{ label: t("staff_supporters.plans.column.plan") }}
         columns={columns}
         rows={rows}
-        empty={<FeedNotice>{t("staff_supporters.plans.empty")}</FeedNotice>}
+        states={{ empty: { icon: "funding", text: t("staff_supporters.plans.empty") } }}
       />
     </ScreenStack>
   );
@@ -464,7 +465,7 @@ function PlanForm({
       {plan === undefined &&
         (readsRoles && roles.status === "pending" ? (
           <Field id={ids.role} label={t("staff_supporters.plan.role")}>
-            <FeedNotice start>{t("staff_supporters.plan.role.loading")}</FeedNotice>
+            <Placeholder place="section" state="loading" shape="row" label={t("staff_supporters.plan.role.loading")} />
           </Field>
         ) : offered === undefined || !readsRoles ? (
           <TextField
@@ -741,7 +742,7 @@ export function PlanScreen({ id, go }: StaffUnderProps & { id: string }): ReactN
     );
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_supporters.plan.loading")}
         failed={t("staff_supporters.plan.failed")}

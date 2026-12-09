@@ -47,10 +47,6 @@
     "defaultMessage": "Kosten werden geladen …",
     "description": "On the list of cost items while it loads."
   },
-  "staff_finance.costs.failed": {
-    "defaultMessage": "Die Kosten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "description": "On the list of cost items when it could not be loaded, before Try again."
-  },
   "staff_finance.costs.empty": {
     "defaultMessage": "Es sind noch keine Kosten erfasst.",
     "description": "In the place of the list of cost items while there is none; Record a cost stands over it."
@@ -167,10 +163,6 @@
     "defaultMessage": "Geldbewegungen werden geladen …",
     "description": "In the place of the money movements while they load."
   },
-  "staff_finance.income.movements.failed": {
-    "defaultMessage": "Die Geldbewegungen konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "description": "In the place of the money movements when they could not be loaded, before Try again."
-  },
   "staff_finance.income.movements.empty": {
     "defaultMessage": "Es wurde noch kein Geld bewegt.",
     "description": "In the place of the money movements while there is none."
@@ -186,10 +178,6 @@
   "staff_finance.imports.loading": {
     "defaultMessage": "Abrechnungsimporte werden geladen …",
     "description": "On the billing imports' screen while it loads."
-  },
-  "staff_finance.imports.failed": {
-    "defaultMessage": "Die Abrechnungsimporte konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "description": "On the billing imports' screen when it could not be loaded, before Try again."
   },
   "staff_finance.imports.facts": {
     "defaultMessage": "Die Importe von {provider}",
@@ -290,10 +278,6 @@
   "staff_finance.publication.loading": {
     "defaultMessage": "Veröffentlichtes wird geladen …",
     "description": "On the publication screen while the settings load."
-  },
-  "staff_finance.publication.failed": {
-    "defaultMessage": "Das Veröffentlichte konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "description": "On the publication screen when the settings could not be loaded, before Try again."
   },
   "staff_finance.publication.costs": {
     "defaultMessage": "Kosten",
@@ -494,10 +478,6 @@
   "staff_finance.cost.loading": {
     "defaultMessage": "Kosten werden geladen …",
     "description": "On a cost item's screen while it loads."
-  },
-  "staff_finance.cost.failed": {
-    "defaultMessage": "Die Kosten konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
-    "description": "On a cost item's screen when it could not be loaded, before Try again."
   },
   "staff_finance.cost.missing": {
     "defaultMessage": "Diese Kosten sind nicht erfasst. Sie wurden möglicherweise gelöscht.",

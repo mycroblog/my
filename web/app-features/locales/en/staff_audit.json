@@ -24,7 +24,7 @@
     "description": "On the audit log of the moderators (/moderation/audit-log), when the log holds nothing. Read by moderators."
   },
   "staff_audit.empty.filtered": {
-    "defaultMessage": "Nothing recorded matches these filters.",
+    "defaultMessage": "Nothing recorded matches. Clear the filters to see every record.",
     "description": "On the audit log of the moderators (/moderation/audit-log), when the filters leave nothing; Clear filters is above. Read by moderators."
   },
   "staff_audit.filters": {

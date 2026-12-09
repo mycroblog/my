@@ -37,11 +37,13 @@ import {
   SettingsSection,
   SubmitBar,
   TextField,
+  FeedNotice,
+  TextLink,
 } from "@my/design-system";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useMoment, useStaffStrings, type T } from "../parts";
+import { ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
 import { adminEmojiPath, adminEmojisPath, coded, EmojiImage, EmojiState, originOf } from "./emoji-parts";
-import { Irreversible, LeaveDialog, OnOffRow, ScreenNotice, type AdminSubProps } from "../settings/parts";
+import { Irreversible, LeaveDialog, OnOffRow, type AdminSubProps } from "../settings/parts";
 import { BackTo, useStillThere, useUnsavedReport } from "./parts";
 
 /** The fields a refusal is said under. */
@@ -636,16 +638,18 @@ export function EmojiScreen({ id, ...sub }: AdminSubProps & { id: string }): Rea
         title={t("staff_emoji.entry")}
         back={<BackToEmoji go={sub.go} />}
         notice={
-          <ScreenNotice
-            status={read.missing ? "missing" : read.status === "failed" ? "failed" : "loading"}
-            retry={read.retry}
-            words={{
-              loading: t("staff_emoji.one.loading"),
-              failed: t("staff_emoji.one.failed"),
-              missing: t("staff_emoji.missing"),
-            }}
-            all={{ label: t("staff_emoji.all"), href: adminEmojisPath }}
-          />
+          read.missing ? (
+            <FeedNotice alert lead action={<TextLink href={adminEmojisPath}>{t("staff_emoji.all")}</TextLink>}>
+              {t("staff_emoji.missing")}
+            </FeedNotice>
+          ) : (
+            <ReadPlaceholder
+              status={read.status === "failed" ? "error" : "pending"}
+              loading={t("staff_emoji.one.loading")}
+              failed={t("staff_emoji.one.failed")}
+              retry={read.retry}
+            />
+          )
         }
       />
     );

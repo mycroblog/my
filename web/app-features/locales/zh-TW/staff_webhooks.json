@@ -35,10 +35,6 @@
     "defaultMessage": "設定 Webhook",
     "description": "The button that opens the form of a new webhook, at the end of the webhooks' heading or under the sentence that there is none. Read by administrators."
   },
-  "staff_webhooks.empty": {
-    "defaultMessage": "目前沒有 Webhook。設定一個，即可將伺服器的事件傳送到其他服務。",
-    "description": "In the list of webhooks while there is none, over Set up a webhook. Read by administrators."
-  },
   "staff_webhooks.row.events": {
     "defaultMessage": "{count, plural, other {# 個事件}}",
     "description": "A fact of a webhook in the list: how many kinds of events it receives. Read by administrators."

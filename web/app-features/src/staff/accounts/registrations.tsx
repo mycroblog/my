@@ -33,7 +33,7 @@ import {
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import type { StaffAddress } from "../entries";
-import { ReadNotice, useStaffStrings } from "../parts";
+import { ReadPlaceholder, useStaffStrings } from "../parts";
 import { useAddressPages, refusalWords, useSaid } from "./parts";
 
 type Column = "email" | "reason" | "submitted" | "state";
@@ -73,7 +73,7 @@ export function RegistrationsScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.registrations.loading")}
           failed={t("staff_accounts.registrations.failed")}
@@ -214,7 +214,7 @@ export function RegistrationsScreen(address: StaffAddress): ReactNode {
                 ],
               }
         }
-        empty={<FeedNotice>{t("staff_accounts.registrations.empty")}</FeedNotice>}
+        states={{ empty: { icon: "signUp", text: t("staff_accounts.registrations.empty") } }}
       />
       <Pager {...pages.pager(page.next)} />
       <ModalPresence>

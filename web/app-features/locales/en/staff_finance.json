@@ -48,7 +48,7 @@
     "description": "On the list of cost items while it loads."
   },
   "staff_finance.costs.failed": {
-    "defaultMessage": "The costs could not be loaded. Check your connection, then try again.",
+    "defaultMessage": "The costs could not be loaded.",
     "description": "On the list of cost items when it could not be loaded, before Try again."
   },
   "staff_finance.costs.empty": {
@@ -168,7 +168,7 @@
     "description": "In the place of the money movements while they load."
   },
   "staff_finance.income.movements.failed": {
-    "defaultMessage": "The money movements could not be loaded. Check your connection, then try again.",
+    "defaultMessage": "The money movements could not be loaded.",
     "description": "In the place of the money movements when they could not be loaded, before Try again."
   },
   "staff_finance.income.movements.empty": {
@@ -188,7 +188,7 @@
     "description": "On the billing imports' screen while it loads."
   },
   "staff_finance.imports.failed": {
-    "defaultMessage": "The billing imports could not be loaded. Check your connection, then try again.",
+    "defaultMessage": "The billing imports could not be loaded.",
     "description": "On the billing imports' screen when it could not be loaded, before Try again."
   },
   "staff_finance.imports.facts": {
@@ -292,7 +292,7 @@
     "description": "On the publication screen while the settings load."
   },
   "staff_finance.publication.failed": {
-    "defaultMessage": "What is published could not be loaded. Check your connection, then try again.",
+    "defaultMessage": "What is published could not be loaded.",
     "description": "On the publication screen when the settings could not be loaded, before Try again."
   },
   "staff_finance.publication.costs": {
@@ -496,7 +496,7 @@
     "description": "On a cost item's screen while it loads."
   },
   "staff_finance.cost.failed": {
-    "defaultMessage": "The cost could not be loaded. Check your connection, then try again.",
+    "defaultMessage": "The cost could not be loaded.",
     "description": "On a cost item's screen when it could not be loaded, before Try again."
   },
   "staff_finance.cost.missing": {

@@ -31,10 +31,11 @@ import {
   type RecordColumn,
   type RecordRow,
   type RecordState,
+  type RecordTableStates,
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
-import { cursorOf, useAddressPages, ReadNotice, useStaffStrings, type T } from "../parts";
+import { cursorOf, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
 
 type Category = (typeof reportCategories)[number];
 
@@ -116,7 +117,7 @@ function QueueTable({
   current,
   busy,
   onOrder,
-  empty,
+  states,
 }: {
   reports: readonly QueuedReport[];
   search: StaffSearch;
@@ -124,7 +125,7 @@ function QueueTable({
   current?: string | undefined;
   busy?: boolean | undefined;
   onOrder?: ((order: "newest" | "oldest") => void) | undefined;
-  empty?: ReactNode;
+  states?: RecordTableStates | undefined;
 }) {
   const { t } = useStaffStrings();
   const me = useViewer()?.id;
@@ -165,7 +166,7 @@ function QueueTable({
       }
       current={current}
       busy={busy}
-      empty={empty}
+      states={states}
       even={!compact}
       contained={compact}
     />
@@ -251,7 +252,7 @@ export function ReportQueueScreen({ search, onSearch }: StaffAddress): ReactNode
     return (
       <ScreenStack>
         {filters}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff.reports.loading")}
           failed={t("staff.reports.failed")}
@@ -270,14 +271,10 @@ export function ReportQueueScreen({ search, onSearch }: StaffAddress): ReactNode
         onOrder={(order) => {
           go({ ...q, order, cursor: undefined });
         }}
-        empty={
-          // The filters' own Clear filters, over the notice, is the way back.
-          filtered(q) ? (
-            <FeedNotice>{t("staff.reports.empty.filtered")}</FeedNotice>
-          ) : (
-            <FeedNotice>{t("staff.reports.empty.open")}</FeedNotice>
-          )
-        }
+        states={{
+          empty: { icon: "report", text: t("staff.reports.empty.open") },
+          filtered: filtered(q) ? t("staff.reports.empty.filtered") : undefined,
+        }}
       />
       <Pager {...pages.pager(page.next)} />
     </ScreenStack>

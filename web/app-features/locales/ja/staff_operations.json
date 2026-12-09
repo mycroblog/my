@@ -172,7 +172,7 @@
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
   "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "この条件に合うジョブはありません。",
+    "defaultMessage": "一致するジョブはありません。絞り込みを外すと、すべて表示します。",
     "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.job.loading": {
@@ -340,7 +340,7 @@
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
   },
   "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "この条件に合うエラーはありません。",
+    "defaultMessage": "一致するエラーはありません。絞り込みを外すと、未解決のエラーをすべて表示します。",
     "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {

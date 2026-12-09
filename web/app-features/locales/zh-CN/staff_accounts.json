@@ -1051,10 +1051,6 @@
     "defaultMessage": "哈希 {hash}…",
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
-  "staff_accounts.blocks.empty": {
-    "defaultMessage": "没有生效中的注册封锁。添加一项以拒绝注册或留待批准。",
-    "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
-  },
   "staff_accounts.blocks.empty.filtered": {
     "defaultMessage": "没有匹配的注册封锁。清除筛选条件以查看生效中的封锁。",
     "description": "In place of the table of sign-up blocks when none matches the filters. Read by moderators."
@@ -1314,10 +1310,6 @@
   "staff_accounts.invites.revoked": {
     "defaultMessage": "{count, plural, other {已撤销 # 个邀请。}}",
     "description": "Said after invites were revoked. Read by moderators."
-  },
-  "staff_accounts.invites.empty": {
-    "defaultMessage": "还没有邀请。创建一个，让人通过其链接注册。",
-    "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {
     "defaultMessage": "正在加载邀请…",

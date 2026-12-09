@@ -171,10 +171,6 @@
     "defaultMessage": "No hay tareas en cola ni en ejecución.",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
-  "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "Ninguna tarea coincide con estos filtros.",
-    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
-  },
   "staff_operations.job.loading": {
     "defaultMessage": "Cargando la tarea…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -338,10 +334,6 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "No hay errores abiertos.",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
-  },
-  "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "Ningún error coincide con estos filtros.",
-    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "Cargando el error…",

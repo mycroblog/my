@@ -52,10 +52,11 @@ import {
   type RecordColumn,
   type RecordRow,
   useAddedFocus,
+  Placeholder,
 } from "@my/design-system";
 import { useId, useState, type ReactNode, type RefCallback } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
-import { ListMore, ReadNotice, useMoment, useStaffStrings, type T, useSaid } from "../parts";
+import { ListMore, ReadPlaceholder, useMoment, useStaffStrings, type T, useSaid } from "../parts";
 import {
   auditLogPath,
   cursorOf,
@@ -169,7 +170,7 @@ export function RemoteServersScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_domains.servers.loading")}
           failed={t("staff_domains.servers.failed")}
@@ -213,11 +214,10 @@ export function RemoteServersScreen(address: StaffAddress): ReactNode {
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice>
-            {t(filter === undefined ? "staff_domains.servers.empty" : "staff_domains.servers.empty.filtered")}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "federated", text: t("staff_domains.servers.empty") },
+          filtered: filter === undefined ? undefined : t("staff_domains.servers.empty.filtered"),
+        }}
         even
       />
       <Pager {...pages.pager(page.next)} />
@@ -280,7 +280,7 @@ export function RemoteServerScreen({ domain, onBack, ...address }: RemoteServerS
     return (
       <ScreenStack>
         <ScreenTitle back={back}>{domain}</ScreenTitle>
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "error" ? "error" : "pending"}
           loading={t("staff_domains.server.loading")}
           failed={t("staff_domains.server.failed")}
@@ -416,14 +416,14 @@ function Availability({ domain }: { domain: string }) {
   return (
     <Section title={t("staff_domains.availability.title")}>
       {list.items.length === 0 && list.status !== "success" ? (
-        <ReadNotice
+        <ReadPlaceholder
           status={list.status}
           loading={t("staff_domains.availability.loading")}
           failed={t("staff_domains.availability.failed")}
           retry={list.refetch}
         />
       ) : list.items.length === 0 ? (
-        <FeedNotice start>{t("staff_domains.availability.empty")}</FeedNotice>
+        <Placeholder place="section" state="empty" icon="federated" text={t("staff_domains.availability.empty")} />
       ) : (
         <Stack gap="entry-room">
           <LogList label={t("staff_domains.availability.title")}>
@@ -464,20 +464,18 @@ function Deliveries({ domain, address }: { domain: string; address: StaffAddress
         {list.refused ? (
           <FeedNotice start>{t("staff_domains.deliveries.not_local")}</FeedNotice>
         ) : list.items.length === 0 && list.status !== "success" ? (
-          <ReadNotice
+          <ReadPlaceholder
             status={list.status}
             loading={t("staff_domains.deliveries.loading")}
             failed={t("staff_domains.deliveries.failed")}
             retry={list.refetch}
           />
         ) : list.items.length === 0 ? (
-          <FeedNotice start>
-            {t(
-              q.activity === undefined && q.account === undefined
-                ? "staff_domains.deliveries.empty"
-                : "staff_domains.deliveries.empty.filtered",
-            )}
-          </FeedNotice>
+          q.activity === undefined && q.account === undefined ? (
+            <Placeholder place="section" state="empty" icon="federated" text={t("staff_domains.deliveries.empty")} />
+          ) : (
+            <Placeholder place="section" state="filtered" text={t("staff_domains.deliveries.empty.filtered")} />
+          )
         ) : (
           <>
             <LogList label={t("staff_domains.deliveries")}>

@@ -278,7 +278,7 @@ test("a table with no row gives its place to what says why", () => {
       head={{ label: "Account" }}
       columns={columns}
       rows={[]}
-      empty={<p>No open reports.</p>}
+      states={{ empty: { icon: "report", text: "No open reports." } }}
     />,
   );
   expect(screen.queryByRole("table")).toBeNull();

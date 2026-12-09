@@ -1051,10 +1051,6 @@
     "defaultMessage": "Hash {hash}…",
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
-  "staff_accounts.blocks.empty": {
-    "defaultMessage": "Nenhum bloqueio de cadastro está em vigor. Adicione um para recusar cadastros ou retê-los para aprovação.",
-    "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
-  },
   "staff_accounts.blocks.empty.filtered": {
     "defaultMessage": "Nenhum bloqueio de cadastro corresponde. Limpe os filtros para ver os que estão em vigor.",
     "description": "In place of the table of sign-up blocks when none matches the filters. Read by moderators."
@@ -1314,10 +1310,6 @@
   "staff_accounts.invites.revoked": {
     "defaultMessage": "{count, plural, one {# convite revogado.} many {# de convites revogados.} other {# convites revogados.}}",
     "description": "Said after invites were revoked. Read by moderators."
-  },
-  "staff_accounts.invites.empty": {
-    "defaultMessage": "Nenhum convite ainda. Crie um para que as pessoas possam se cadastrar pelo link dele.",
-    "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {
     "defaultMessage": "Carregando os convites…",

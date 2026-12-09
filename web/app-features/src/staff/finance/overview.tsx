@@ -13,12 +13,11 @@ import {
   FinanceChoices,
   FinancePages,
   PlanMembers,
-  ReadNotice,
   TotalsTable,
   useFinanceView,
 } from "../../finance-totals";
 import { useStaffStrings } from "../parts";
-import { financePaths } from "./parts";
+import { financePaths, TotalsPlaceholder } from "./parts";
 
 /** The doors to the screens under Finance. */
 function Doors() {
@@ -63,7 +62,7 @@ export function FinanceAdminScreen(): ReactNode {
       <Doors />
       <FinanceChoices view={view} about={false} />
       {spent === undefined || got === undefined ? (
-        <ReadNotice reads={[costs, income]} />
+        <TotalsPlaceholder reads={[costs, income]} />
       ) : (
         <TotalsTable
           view={view}

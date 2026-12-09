@@ -39,7 +39,7 @@ import { useId, useState, type ReactNode } from "react";
 import { fieldError, placeRefusal, type Refused } from "../../field-errors";
 import { moneyText } from "../../finance-totals";
 import type { StaffUnderProps } from "../entries";
-import { errorOf, ReadNotice, Section, useStaffStrings, useSaid, type T } from "../parts";
+import { errorOf, ReadPlaceholder, Section, useStaffStrings, useSaid, type T } from "../parts";
 import { FinanceBack, currencyOptions } from "./parts";
 
 /** The settings of this screen. */
@@ -461,7 +461,7 @@ export function FinancePublicationScreen({ go }: StaffUnderProps): ReactNode {
     return (
       <ScreenStack>
         {title}
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "error" ? "error" : "pending"}
           loading={t("staff_finance.publication.loading")}
           failed={t("staff_finance.publication.failed")}

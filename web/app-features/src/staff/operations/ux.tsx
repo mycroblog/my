@@ -42,11 +42,12 @@ import {
   SegmentChoice,
   Stack,
   useLocale,
+  Placeholder,
 } from "@my/design-system";
 import { useEffect, useId, useState, type ReactNode } from "react";
 import type { StaffSearch } from "../entries";
-import { ReadNotice, Titled, useMoment, useStaffStrings } from "../parts";
-import { LeaveDialog, OnOffRow, ScreenNotice, type AdminSubProps } from "../settings/parts";
+import { ReadPlaceholder, Titled, useMoment, useStaffStrings } from "../parts";
+import { LeaveDialog, OnOffRow, type AdminSubProps } from "../settings/parts";
 
 type Window = (typeof uxWindows)[number];
 
@@ -190,7 +191,7 @@ function Measurements({ hours, onHours, on }: { hours: Window; onHours: (hours: 
     return (
       <>
         {choice()}
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "error" ? "error" : "pending"}
           loading={t("staff_operations.ux.loading")}
           failed={t("staff_operations.ux.failed")}
@@ -202,12 +203,15 @@ function Measurements({ hours, onHours, on }: { hours: Window; onHours: (hours: 
   const metrics = uxMetrics.filter((m) => list.items.some((i) => i.metric === m));
   // Off with nothing kept from before, or off while what shows was read before it was turned off: there is no period to
   // choose among.
-  if (!on && (metrics.length === 0 || read.stale)) return <FeedNotice start>{t("staff_operations.ux.off")}</FeedNotice>;
+  if (!on && (metrics.length === 0 || read.stale))
+    return <Placeholder place="section" state="empty" icon="measurements" text={t("staff_operations.ux.off")} />;
   return (
     <>
       {choice(t("staff_operations.ux.since", { date: moment(list.since) }))}
       {!on && <FeedNotice start>{t("staff_operations.ux.off")}</FeedNotice>}
-      {on && metrics.length === 0 && <FeedNotice start>{t("staff_operations.ux.empty")}</FeedNotice>}
+      {on && metrics.length === 0 && (
+        <Placeholder place="section" state="empty" icon="measurements" text={t("staff_operations.ux.empty")} />
+      )}
       {metrics.map((metric) => (
         <Titled key={metric} title={t("staff_operations.ux.metric", { metric })}>
           <MetricTable metric={metric} items={list.items.filter((i) => i.metric === metric)} />
@@ -264,10 +268,11 @@ function MeasuringSetting({ onUnsaved, leaving }: Partial<AdminSubProps>): React
   if (read.settings === undefined)
     return (
       <Titled title={heading}>
-        <ScreenNotice
-          status={read.status === "failed" ? "failed" : "loading"}
+        <ReadPlaceholder
+          status={read.status === "failed" ? "error" : "pending"}
           retry={read.retry}
-          words={{ loading: t("staff_settings.loading"), failed: t("staff_settings.failed") }}
+          loading={t("staff_settings.loading")}
+          failed={t("staff_settings.failed")}
         />
       </Titled>
     );

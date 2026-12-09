@@ -111,10 +111,6 @@
     "defaultMessage": "Todavía no hay ningún emoji personalizado.",
     "description": "At /admin/custom-emojis when the server has no custom emoji at all. Read by administrators."
   },
-  "staff_emoji.empty.filtered": {
-    "defaultMessage": "Ningún emoji personalizado coincide con estos filtros.",
-    "description": "At /admin/custom-emojis when the filters or the search keep none, over Clear filters. Read by administrators."
-  },
   "staff_emoji.new": {
     "defaultMessage": "Emoji personalizado nuevo",
     "description": "The title of the form of a new local custom emoji. Read by administrators."
@@ -442,10 +438,6 @@
   "staff_emoji.request.empty": {
     "defaultMessage": "Ninguna solicitud espera una decisión.",
     "description": "At /admin/custom-emojis/requests when no request is pending. Read by administrators."
-  },
-  "staff_emoji.request.empty.state": {
-    "defaultMessage": "Ninguna solicitud está en este estado.",
-    "description": "At /admin/custom-emojis/requests when no request is in the state filtered, over Clear filters. Read by administrators."
   },
   "staff_emoji.request.approve": {
     "defaultMessage": "Aprobar",

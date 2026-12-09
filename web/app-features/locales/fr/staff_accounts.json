@@ -1051,10 +1051,6 @@
     "defaultMessage": "Hachage {hash}…",
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
-  "staff_accounts.blocks.empty": {
-    "defaultMessage": "Aucun blocage d’inscription n’est en vigueur. Ajoutez-en un pour refuser des inscriptions ou les mettre en attente d’approbation.",
-    "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
-  },
   "staff_accounts.blocks.empty.filtered": {
     "defaultMessage": "Aucun blocage d’inscription ne correspond. Effacez les filtres pour voir ceux en vigueur.",
     "description": "In place of the table of sign-up blocks when none matches the filters. Read by moderators."
@@ -1314,10 +1310,6 @@
   "staff_accounts.invites.revoked": {
     "defaultMessage": "{count, plural, one {# invitation révoquée.} other {# invitations révoquées.}}",
     "description": "Said after invites were revoked. Read by moderators."
-  },
-  "staff_accounts.invites.empty": {
-    "defaultMessage": "Aucune invitation pour l’instant. Créez-en une pour permettre de s’inscrire avec son lien.",
-    "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {
     "defaultMessage": "Chargement des invitations…",

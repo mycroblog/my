@@ -171,10 +171,6 @@
     "defaultMessage": "Nenhuma tarefa está na fila ou em execução.",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
-  "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "Nenhuma tarefa corresponde a estes filtros.",
-    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
-  },
   "staff_operations.job.loading": {
     "defaultMessage": "Carregando a tarefa…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -338,10 +334,6 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "Nenhum erro está aberto.",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
-  },
-  "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "Nenhum erro corresponde a estes filtros.",
-    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "Carregando o erro…",

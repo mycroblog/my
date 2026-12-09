@@ -26,7 +26,6 @@ import {
   Box,
   Button,
   FactList,
-  FeedNotice,
   FilterBar,
   FilterFacet,
   FormAlert,
@@ -46,7 +45,7 @@ import {
 } from "@my/design-system";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StaffAddress, StaffSearch } from "../entries";
-import { cursorOf, filtered, useAddressPages, ReadNotice, useMoment, useStaffStrings, type T } from "../parts";
+import { cursorOf, filtered, useAddressPages, ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
 import { coded, EmojiImage, EmojiTabs, EmojiTitle } from "./emoji-parts";
 import { type AdminSubProps } from "../settings/parts";
 import { useStillThere } from "./parts";
@@ -330,7 +329,12 @@ export function AdminEmojiRequestsScreen({
               {said === undefined ? undefined : <span key={said.n}>{said.text}</span>}
             </SettingsResult>
             {page.items === undefined ? (
-              <ReadNoticeOf status={page.status} retry={page.retry} />
+              <ReadPlaceholder
+                status={page.status === "failed" ? "error" : "pending"}
+                loading={t("staff_emoji.request.loading")}
+                failed={t("staff_emoji.request.failed")}
+                retry={page.retry}
+              />
             ) : (
               <>
                 <RecordTable
@@ -340,11 +344,10 @@ export function AdminEmojiRequestsScreen({
                   rows={rows}
                   busy={page.stale}
                   even
-                  empty={
-                    <FeedNotice>
-                      {state === "pending" ? t("staff_emoji.request.empty") : t("staff_emoji.request.empty.state")}
-                    </FeedNotice>
-                  }
+                  states={{
+                    empty: { icon: "emojiCustom", text: t("staff_emoji.request.empty") },
+                    filtered: state === "pending" ? undefined : t("staff_emoji.request.empty.state"),
+                  }}
                 />
                 <Pager {...pages.pager(page.next)} />
               </>
@@ -369,18 +372,5 @@ export function AdminEmojiRequestsScreen({
         )}
       </ModalPresence>
     </>
-  );
-}
-
-/** That the requests load, or could not be read, with Try again. */
-function ReadNoticeOf({ status, retry }: { status: "loading" | "failed" | "read"; retry: () => void }) {
-  const { t } = useStaffStrings();
-  return (
-    <ReadNotice
-      status={status === "failed" ? "error" : "pending"}
-      loading={t("staff_emoji.request.loading")}
-      failed={t("staff_emoji.request.failed")}
-      retry={retry}
-    />
   );
 }

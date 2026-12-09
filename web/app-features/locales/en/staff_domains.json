@@ -120,7 +120,7 @@
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when no action is in effect. Read by moderators."
   },
   "staff_domains.actions.empty.filtered": {
-    "defaultMessage": "No action matches these filters.",
+    "defaultMessage": "No action matches. Clear the filters to see every action in effect.",
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when the filters leave nothing; Clear filters is above. Read by moderators."
   },
   "staff_domains.actions.back": {
@@ -944,7 +944,7 @@
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when there is no delivery. Read by moderators."
   },
   "staff_domains.deliveries.empty.filtered": {
-    "defaultMessage": "No delivery matches these filters in the last 30 days.",
+    "defaultMessage": "No delivery in the last 30 days matches. Clear the filters to see every delivery.",
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when the filters leave nothing. Read by moderators."
   },
   "staff_domains.delivery": {

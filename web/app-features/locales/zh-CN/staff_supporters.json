@@ -39,17 +39,9 @@
     "defaultMessage": "正在加载方案…",
     "description": "While the supporter plans are read."
   },
-  "staff_supporters.plans.failed": {
-    "defaultMessage": "无法加载方案。请检查网络连接后重试。",
-    "description": "When the supporter plans could not be read; Try again follows."
-  },
   "staff_supporters.plans.create": {
     "defaultMessage": "创建方案",
     "description": "Button that opens the form of a new supporter plan, and that form's title."
-  },
-  "staff_supporters.plans.empty": {
-    "defaultMessage": "还没有方案。创建一个即可接受订阅。",
-    "description": "In the place of the list of plans while there is none."
   },
   "staff_supporters.plans.column.plan": {
     "defaultMessage": "方案",
@@ -83,10 +75,6 @@
     "defaultMessage": "正在加载订阅…",
     "description": "While the subscriptions are read."
   },
-  "staff_supporters.subscriptions.failed": {
-    "defaultMessage": "无法加载订阅。请检查网络连接后重试。",
-    "description": "When the subscriptions could not be read; Try again follows."
-  },
   "staff_supporters.subscriptions.filters": {
     "defaultMessage": "筛选",
     "description": "Name of the filters over the subscriptions."
@@ -111,10 +99,6 @@
     "defaultMessage": "还没有订阅。",
     "description": "In the place of the subscriptions while there is none."
   },
-  "staff_supporters.subscriptions.empty.filtered": {
-    "defaultMessage": "没有符合这些筛选条件的订阅。",
-    "description": "In the place of the subscriptions when the filters match none; Clear filters is above."
-  },
   "staff_supporters.subscriptions.column.subscriber": {
     "defaultMessage": "订阅者",
     "description": "Header of the column of the subscribers' handles."
@@ -138,10 +122,6 @@
   "staff_supporters.program.loading": {
     "defaultMessage": "正在加载支持者计划…",
     "description": "On the first page of Supporters while the program is read."
-  },
-  "staff_supporters.program.failed": {
-    "defaultMessage": "无法加载支持者计划。请检查网络连接后重试。",
-    "description": "On the first page of Supporters when the program could not be read; Try again follows."
   },
   "staff_supporters.program.state": {
     "defaultMessage": "状态",
@@ -259,10 +239,6 @@
     "defaultMessage": "正在加载谁可以查看名单…",
     "description": "While the setting of who may read the supporter list is read."
   },
-  "staff_supporters.list.failed": {
-    "defaultMessage": "无法加载谁可以查看名单。请检查网络连接后重试。",
-    "description": "When the setting of who may read the supporter list could not be read; Try again follows."
-  },
   "staff_supporters.list.now": {
     "defaultMessage": "{audience, select, off {任何人都无法查看支持者名单。} signed_in {只有登录此服务器的人才能查看支持者名单。} other {所有人都可以查看支持者名单。}}拥有修改服务器设置权限的管理员可以更改此项。",
     "description": "For a reader who may not change the server's settings: who may read the supporter list now, and who changes it."
@@ -290,10 +266,6 @@
   "staff_supporters.tips.loading": {
     "defaultMessage": "正在加载打赏设置…",
     "description": "While the state of the tips is read."
-  },
-  "staff_supporters.tips.failed": {
-    "defaultMessage": "无法加载打赏设置。请检查网络连接后重试。",
-    "description": "When the state of the tips could not be read; Try again follows."
   },
   "staff_supporters.tips.state": {
     "defaultMessage": "状态",
@@ -375,10 +347,6 @@
     "defaultMessage": "正在加载支付服务商的状态…",
     "description": "While the payment provider's state is read."
   },
-  "staff_supporters.payments.failed": {
-    "defaultMessage": "无法加载支付服务商的状态。请检查网络连接后重试。",
-    "description": "When the payment provider's state could not be read; Try again follows."
-  },
   "staff_supporters.payments.none": {
     "defaultMessage": "配置中没有设置支付服务商。",
     "description": "In the payment provider's section when the deployment configures none."
@@ -450,10 +418,6 @@
   "staff_supporters.plan.loading": {
     "defaultMessage": "正在加载方案…",
     "description": "While a plan is read."
-  },
-  "staff_supporters.plan.failed": {
-    "defaultMessage": "无法加载此方案。请检查网络连接后重试。",
-    "description": "When a plan could not be read; Try again follows."
   },
   "staff_supporters.plan.missing": {
     "defaultMessage": "此方案不存在，地址可能有误。",
@@ -666,10 +630,6 @@
   "staff_supporters.subscription.loading": {
     "defaultMessage": "正在加载订阅…",
     "description": "While a subscription is read."
-  },
-  "staff_supporters.subscription.failed": {
-    "defaultMessage": "无法加载此订阅。请检查网络连接后重试。",
-    "description": "When a subscription could not be read; Try again follows."
   },
   "staff_supporters.subscription.missing": {
     "defaultMessage": "此订阅不存在，地址可能有误。",

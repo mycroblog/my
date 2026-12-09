@@ -43,13 +43,14 @@ import {
   SubmitBar,
   TextField,
   useTimeZone,
+  TextLink,
 } from "@my/design-system";
 import type { EditorHandle, PlainTextEditorProps } from "@my/design-system/editor";
 import { Component, lazy, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { AnnouncementEntry } from "../../announcements/announcements";
-import { useMoment, useStaffStrings, type T } from "../parts";
+import { ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
 import { adminAnnouncementPath, adminAnnouncementsPath, StandingMark, useWindowWords } from "./announcements";
-import { Irreversible, LeaveDialog, ScreenNotice, type AdminSubProps } from "../settings/parts";
+import { Irreversible, LeaveDialog, type AdminSubProps } from "../settings/parts";
 import { BackTo, useStillThere, useUnsavedReport } from "./parts";
 
 /** The text's editor, a chunk of its own with Lexical, fetched as the form first shows. */
@@ -691,16 +692,22 @@ export function AnnouncementScreen({ id, ...sub }: AdminSubProps & { id: string 
         title={t("staff_announcements.one")}
         back={<BackToList go={sub.go} />}
         notice={
-          <ScreenNotice
-            status={read.missing ? "missing" : read.status === "failed" ? "failed" : "loading"}
-            retry={read.retry}
-            words={{
-              loading: t("staff_announcements.loading_one"),
-              failed: t("staff_announcements.failed_one"),
-              missing: t("staff_announcements.missing"),
-            }}
-            all={{ label: t("staff_announcements.all"), href: adminAnnouncementsPath }}
-          />
+          read.missing ? (
+            <FeedNotice
+              alert
+              lead
+              action={<TextLink href={adminAnnouncementsPath}>{t("staff_announcements.all")}</TextLink>}
+            >
+              {t("staff_announcements.missing")}
+            </FeedNotice>
+          ) : (
+            <ReadPlaceholder
+              status={read.status === "failed" ? "error" : "pending"}
+              loading={t("staff_announcements.loading_one")}
+              failed={t("staff_announcements.failed_one")}
+              retry={read.retry}
+            />
+          )
         }
       />
     );
