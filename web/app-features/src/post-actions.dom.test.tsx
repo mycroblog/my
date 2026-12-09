@@ -266,7 +266,7 @@ const openItems = () =>
   screen
     .getAllByRole("menuitem")
     .map((item) => item.textContent)
-    .filter((words) => words !== "" && words !== "You have read everything.");
+    .filter((words) => words !== "" && !homeEnd.has(words));
 
 /** Opens the More menu of sam's first loaf and chooses Mute; gives the head that says what the items are for. */
 async function muteLoaf({ user, post }: Awaited<ReturnType<typeof timeline>>) {
@@ -449,15 +449,18 @@ describe.each([
 // Unmute thread each tell the reader in the page's live region, once the server has answered, and a failure offers
 // Try again.
 
+/** The end of the home timeline, under the posts these tests read. */
+const homeEnd = new Set(["You have read everything.", "すべて読みました。"]);
+
 /**
  * What the page's live regions say now: the words of each status that says something, but the end of the home
- * timeline, which stands under these few posts and says it was read to its end.
+ * timeline, which stands under these few posts and says it was read to its end, in either language.
  */
 const notices = () =>
   screen
     .queryAllByRole("status")
     .map((region) => region.textContent)
-    .filter((words) => words !== "" && words !== "You have read everything.");
+    .filter((words) => words !== "" && !homeEnd.has(words));
 
 /** The status that says `words`, beside what it offers, or nothing. */
 const noticeOf = (words: string) =>

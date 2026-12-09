@@ -101,15 +101,18 @@ async function timeline({
   return { ...made, user, posts, post, itemsOf, choose };
 }
 
+/** The end of the home timeline, under the posts these tests read. */
+const homeEnd = new Set(["You have read everything.", "すべて読みました。"]);
+
 /**
  * What the page's live regions say now: the words of each status that says something, but the end of the home
- * timeline, which stands under these few posts and says it was read to its end.
+ * timeline, which stands under these few posts and says it was read to its end, in either language.
  */
 const notices = () =>
   screen
     .queryAllByRole("status")
     .map((region) => region.textContent)
-    .filter((said) => said !== "" && said !== "You have read everything.");
+    .filter((said) => said !== "" && !homeEnd.has(said));
 
 /** The status that says `said`, or nothing. */
 const noticeOf = (said: string) => screen.queryAllByRole("status").find((region) => region.textContent.includes(said));
