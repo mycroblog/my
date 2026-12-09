@@ -28,7 +28,8 @@ const skeleton = tv({
   slots: {
     // A line of text: as tall as a line of its step, its bar a share of the step's size, on the raised surface.
     line: "h-placeholder-line",
-    bar: "h-placeholder-bar rounded-full bg-surface-raised",
+    // A rounded bar, never `rounded-full`: that is 50%, a circle's, and turns a wide bar into an ellipse.
+    bar: "h-placeholder-bar rounded-control bg-surface-raised",
     avatar: "rounded-full bg-surface-raised",
     control: "rounded-control bg-surface-raised",
   },
