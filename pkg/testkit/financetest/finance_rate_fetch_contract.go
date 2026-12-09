@@ -298,7 +298,7 @@ func financeFetchFailure(t *testing.T, e *financeEnv) {
 	}) {
 		t.Errorf("schedules = %+v, want %s every 24h", sc.Schedules(), appfinance.JobFetchExchangeRates)
 	}
-	run := func(what string) queue.Result {
+	run := func(_ string) queue.Result {
 		t.Helper()
 		return handler(t.Context(), queue.Job{ID: ids.NewID(), Type: appfinance.JobFetchExchangeRates, Attempt: 1, RunAt: e.clock.Now()})
 	}
@@ -478,7 +478,9 @@ func financeFirstPluginRateOfADay(t *testing.T, e *financeEnv) {
 	var wg sync.WaitGroup
 	errs := make([]error, 2)
 	for i := range errs {
-		wg.Go(func() { errs[i] = insert(rate(uint32(7+i), gbp, []string{"190", "191"}[i], day, finance.RatePlugin)) })
+		wg.Go(func() {
+			errs[i] = insert(rate([]uint32{7, 8}[i], gbp, []string{"190", "191"}[i], day, finance.RatePlugin))
+		})
 	}
 	wg.Wait()
 	for i, err := range errs {

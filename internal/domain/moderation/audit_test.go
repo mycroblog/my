@@ -64,8 +64,8 @@ func TestAuditActionsHaveTargets(t *testing.T) {
 	if _, ok := moderation.AuditAction("nothing").Target(); ok {
 		t.Error("an unknown action has a target")
 	}
-	if len(moderation.AuditTargetKinds()) != 32 {
-		t.Errorf("target kinds = %v, want the 32 of the schema", moderation.AuditTargetKinds())
+	if len(moderation.AuditTargetKinds()) != 33 {
+		t.Errorf("target kinds = %v, want the 33 of the schema", moderation.AuditTargetKinds())
 	}
 }
 
