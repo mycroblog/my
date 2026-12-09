@@ -24,6 +24,7 @@ const colors = {
   layla: [120, 90, 190],
   ren: [70, 160, 110],
   mio: [240, 130, 90],
+  theo: [96, 125, 139],
   far1: [52, 140, 140],
   far2: [160, 120, 70],
   far3: [110, 130, 170],
@@ -59,6 +60,7 @@ const locals = {
   layla: "Layla",
   ren: "Ren",
   mio: "Mio",
+  theo: "Theo",
 } as const satisfies Partial<Record<SampleFace, string>>;
 
 /** A made-up person of this server. */
@@ -90,6 +92,7 @@ export function samplePeople(domain: string): Record<SampleLocal, PostAccount> {
     layla: account("layla"),
     ren: account("ren"),
     mio: account("mio"),
+    theo: account("theo"),
   };
 }
 

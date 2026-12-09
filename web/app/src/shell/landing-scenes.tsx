@@ -289,37 +289,54 @@ export function PhoneScene({ domain }: { domain: string }) {
 /** The most rules a scene shows: the first of them, which the about page shows in full. */
 const shownRules = 5;
 
-/** The server's own rules, what a member can do about an account, and who answers for the server. */
-export function RulesScene({ instance }: { instance: Instance }) {
+/**
+ * Who looks after the place, and what a member can do about what they would rather not see: the server's own rules,
+ * a made-up post with its menu open under it (mute, block, report), and the contact the server names. Without rules
+ * the post is the scene's card.
+ */
+export function RulesScene({ instance, domain }: { instance: Instance; domain: string }) {
   const t = useStrings();
   const { locale } = useLocale();
   const words = useSampleWords().menu;
   const number = new Intl.NumberFormat(locale);
   const rules = instance.rules.slice(0, shownRules);
   const contact = instance.contact?.account;
+  const loud = samplePost(
+    "match",
+    samplePeople(domain).theo,
+    t("app.landing_sample_match"),
+    locale,
+    Date.now() - 3 * minute,
+  );
+  const menu = (
+    <SceneMenu
+      items={[
+        { icon: "mute", label: words.mute },
+        { icon: "block", label: words.block },
+        { icon: "report", label: words.report },
+      ]}
+    />
+  );
   return (
     <SceneStack>
-      {rules.length > 0 ? (
+      {rules.length > 0 && (
         <SceneCard>
           <SceneRules rules={rules.map((rule) => rule.text)} numbers={rules.map((_, i) => number.format(i + 1))} />
         </SceneCard>
-      ) : (
-        // Without rules, the contact is the scene's card, the menu on its corner.
-        contact !== undefined && (
-          <SceneCard label={t("app.landing_contact")}>
-            <AccountLine account={contact} />
-          </SceneCard>
-        )
       )}
-      <SceneMenu
-        items={[
-          { icon: "mute", label: words.mute },
-          { icon: "block", label: words.block },
-          { icon: "report", label: words.report },
-        ]}
-      />
-      {contact !== undefined && rules.length > 0 && (
-        <SceneFloat label={t("app.landing_contact")}>
+      {rules.length > 0 ? (
+        <SceneFloat>
+          <Post status={loud} review />
+          {menu}
+        </SceneFloat>
+      ) : (
+        <SceneCard>
+          <Post status={loud} />
+          {menu}
+        </SceneCard>
+      )}
+      {contact !== undefined && (
+        <SceneFloat back label={t("app.landing_contact")}>
           <AccountLine account={contact} />
         </SceneFloat>
       )}
@@ -327,7 +344,6 @@ export function RulesScene({ instance }: { instance: Instance }) {
   );
 }
 
-/** The most plans a scene shows: the first of them, which the supporters' page shows in full. */
 const shownPlans = 3;
 
 /**

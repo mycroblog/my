@@ -567,6 +567,10 @@
     "defaultMessage": "還有人沒睡嗎？今晚的月亮美得誇張。",
     "description": "On the landing page, a sample post of a timeline, in the picture beside Like an app on your phone and in the one at the top of a server without a picture; made-up content, not a real post."
   },
+  "app.landing_sample_match": {
+    "defaultMessage": "今天是比賽日。每進一球我都會發文。",
+    "description": "On the landing page, a made-up post by Theo in the picture beside Someone looks after this place, with the menu to mute, block or report under it: a post a reader might rather not see; made-up content, not a real post."
+  },
   "app.landing_sample_loaf": {
     "defaultMessage": "新酵種烤出的第一個麵包，內部的氣孔終於漂亮了。",
     "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample post about baking bread; made-up content, not a real post."

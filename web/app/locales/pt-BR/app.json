@@ -567,6 +567,10 @@
     "defaultMessage": "Mais alguém acordado? A lua está incrível hoje.",
     "description": "On the landing page, a sample post of a timeline, in the picture beside Like an app on your phone and in the one at the top of a server without a picture; made-up content, not a real post."
   },
+  "app.landing_sample_match": {
+    "defaultMessage": "Dia de jogo. Vou postar cada gol assim que sair.",
+    "description": "On the landing page, a made-up post by Theo in the picture beside Someone looks after this place, with the menu to mute, block or report under it: a post a reader might rather not see; made-up content, not a real post."
+  },
   "app.landing_sample_loaf": {
     "defaultMessage": "Primeiro pão com o fermento novo. O miolo finalmente ficou aberto.",
     "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample post about baking bread; made-up content, not a real post."

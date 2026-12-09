@@ -33,7 +33,7 @@ const lay = tv({
     page: "min-h-dvh [body:has(&)]:m-0",
     bar: "sticky top-0 z-10",
     barRow: [
-      "mx-auto flex h-landing-bar max-w-[var(--landing-column)] items-center justify-between gap-[1rem]",
+      "mx-auto flex h-landing-bar max-w-[var(--landing-column)] items-center justify-between gap-[0.5rem]",
       "px-landing-edge tablet:px-landing-edge-wide",
     ],
     // The mark keeps one line, whatever the name's length: its picture whole, its name cut at the room's end.
@@ -83,25 +83,29 @@ const lay = tv({
     link: "mt-[1.125rem]",
     arrow: "inline-block",
     stage: [
-      "relative grid min-w-0 place-items-center px-[1rem] py-[1.75rem]",
+      "relative grid min-w-0 place-items-center px-[0.75rem] py-[1.75rem]",
       "min-[48rem]:min-h-[27rem] min-[48rem]:px-[1.25rem] min-[48rem]:py-[2.25rem]",
       "min-[60rem]:min-h-[29rem] min-[60rem]:px-[2rem] min-[60rem]:py-[3rem]",
     ],
 
-    // One column no wider than the scene, whatever its cards hold.
-    stack: "relative grid w-[min(100%,23rem)] grid-cols-[minmax(0,1fr)]",
+    // One column no wider than the scene, whatever its cards hold: on a phone drawn a step smaller, as the tiles'
+    // samples are, so that the app's parts have the room they have on its own screens.
+    stack: [
+      "relative grid w-[min(100%,23rem)] grid-cols-[minmax(0,1fr)] [zoom:var(--landing-sample-scale)]",
+      "tablet:[zoom:1]",
+    ],
     card: "relative grid w-full content-start gap-[1rem] p-[1rem] [&:not(:first-child)]:mt-[0.75rem]",
     // The plans, under the meter when both stand.
     plans: "relative grid w-full content-start px-[1rem] py-[0.25rem] [&:not(:first-child)]:mt-[0.75rem]",
-    plan: "flex items-center justify-between gap-[1rem] py-[0.875rem]",
-    planWords: "min-w-0",
-    planText: "mt-[0.125rem]",
-    planPrice: "flex-none",
+    // A plan: its name and its price on one line, what it gives under them.
+    plan: "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-[1rem] py-[0.875rem]",
+    planText: "col-span-2 mt-[0.125rem]",
     // A card over the one before it, toward the words where the scene stands beside them, and past the scene's edge
     // with room.
     float: [
-      "relative z-1 ms-auto me-0 mt-[-0.75rem] w-[min(90%,17.5rem)] p-[0.75rem]",
-      "[[data-float]+&]:mt-[0.5rem] [[data-menu]+&]:mt-[0.5rem] min-[60rem]:[[data-menu]+&]:mt-[-0.75rem]",
+      // A card that holds an open menu stands over the one after it.
+      "relative z-1 ms-auto me-0 mt-[-0.75rem] w-[min(90%,17.5rem)] p-[0.75rem] has-[[data-menu]]:z-2",
+      "[[data-float]+&]:mt-[0.5rem]",
       "min-[48rem]:group-data-[scene=end]/sec:ms-[-2rem] min-[48rem]:group-data-[scene=end]/sec:me-auto",
       "min-[48rem]:group-data-[scene=start]/sec:me-[-2rem]",
       "min-[60rem]:group-data-[scene=end]/sec:ms-[-7rem] min-[60rem]:group-data-[scene=start]/sec:me-[-7rem]",
@@ -111,21 +115,18 @@ const lay = tv({
     date: "absolute end-[1rem] top-[-0.875rem] z-2 w-[3.5rem] overflow-hidden",
     dateMonth: "block py-[0.125rem]",
     dateDay: "block",
-    // Reactions rising beside a room: over its top edge on a phone, up its side with room.
+    // Reactions rising beside a room: above its top edge on a phone, clear of its title, up its side with room.
     bubbleFirst:
-      "absolute end-[1rem] top-[-1.125rem] z-2 p-[0.4375rem] min-[60rem]:end-[-3rem] min-[60rem]:top-[3.25rem]",
+      "absolute end-[1rem] top-[-1.5rem] z-2 p-[0.4375rem] min-[60rem]:end-[-3rem] min-[60rem]:top-[3.25rem]",
     bubbleSecond:
-      "absolute end-[3.5rem] top-[-1.5rem] z-2 p-[0.4375rem] min-[60rem]:end-[-3.75rem] min-[60rem]:top-[6.5rem]",
+      "absolute end-[3.5rem] top-[-1.75rem] z-2 p-[0.4375rem] min-[60rem]:end-[-3.75rem] min-[60rem]:top-[6.5rem]",
     bubbleThird:
-      "absolute end-[6rem] top-[-0.875rem] z-2 p-[0.4375rem] min-[60rem]:end-[-3.5rem] min-[60rem]:top-[0.25rem]",
-    menu: [
-      // In a row its items wrap where the scene is narrower than them.
-      "relative z-1 ms-0 me-auto mt-[-0.75rem] flex max-w-full flex-wrap p-[0.375rem]",
-      "min-[60rem]:absolute min-[60rem]:end-[-3rem] min-[60rem]:top-[-1.25rem] min-[60rem]:z-2 min-[60rem]:m-0",
-      "min-[60rem]:grid",
-    ],
-    menuItem: "flex items-center gap-[0.375rem] py-[0.375rem] ps-[0.375rem] pe-[0.5rem] min-[60rem]:pe-[0.75rem]",
-    rules: "m-0 grid list-none gap-[0.875rem] p-0 min-[60rem]:pe-[4.5rem]",
+      "absolute end-[6rem] top-[-1.375rem] z-2 p-[0.4375rem] min-[60rem]:end-[-3.5rem] min-[60rem]:top-[0.25rem]",
+    // A menu open under the post it is about, the last thing on its card: it hangs from the card's end corner, past
+    // its edges and over the end of the card after it.
+    menu: "relative z-2 ms-auto me-[-0.5rem] mt-[-0.25rem] mb-[-5.25rem] grid w-fit p-[0.375rem]",
+    menuItem: "flex items-center gap-[0.375rem] py-[0.375rem] ps-[0.375rem] pe-[0.5rem]",
+    rules: "m-0 grid list-none gap-[0.875rem] p-0",
     rule: "grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-[0.625rem] pt-[0.125rem]",
     ruleNumber: "mt-[-0.125rem] grid size-[1.75rem] place-items-center",
 
@@ -181,7 +182,7 @@ const lay = tv({
       "tablet:grid-rows-[minmax(13.5rem,1fr)_auto]",
     ],
     tileSample: "w-[min(100%,24rem)] self-center justify-self-center p-[0.75rem]",
-    tileWords: "min-h-[4.25rem]",
+    tileWords: "tablet:min-h-[4.25rem]",
     tileText: "mt-[0.125rem]",
 
     join: [
@@ -197,7 +198,9 @@ const lay = tv({
     ],
     lookLinks: "flex flex-wrap justify-center gap-x-[1.25rem] gap-y-[0.25rem]",
     footer: "pt-[1.5rem] pb-[2.5rem]",
-    footerList: "m-0 flex list-none flex-wrap justify-center gap-[1.25rem] p-0",
+    // The links as words of one centred line, which breaks evenly where it must.
+    footerList: "m-0 list-none p-0 text-center",
+    footerItem: "mx-[0.625rem] inline-block",
   },
 });
 
@@ -291,6 +294,10 @@ const ring = "shadow-[0_0_0_var(--landing-ring)_var(--color-surface-raised),var(
 // A caption of the page keeps the line of the text around it, so that a line of it stands as tall as one of the body's.
 const lead = "leading-[var(--text-body--line-height)]";
 
+// Words break between phrases where the language has no spaces (Japanese), never before a small kana or a long-vowel
+// mark.
+const phrase = "[line-break:strict] [word-break:auto-phrase]";
+
 const look = tv({
   slots: {
     page: "bg-surface font-sans text-body text-text [html:has(&)]:bg-surface",
@@ -300,13 +307,13 @@ const look = tv({
     picture: "rounded-[var(--landing-panel)]",
     address: "font-label text-muted-text",
     name: "text-tagline leading-[1.15] font-[800] tracking-[-0.02em] text-balance [overflow-wrap:anywhere]",
-    summary: "leading-[1.65] text-pretty",
-    note: `text-caption ${lead} text-muted-text text-balance`,
+    summary: `leading-[1.65] text-pretty ${phrase}`,
+    note: `text-caption ${lead} text-muted-text text-balance ${phrase}`,
     factFigure: "text-headline leading-[1.2] font-strong",
     factLabel: `text-caption ${lead} text-muted-text`,
 
-    heading: "text-headline leading-[1.25] font-[800] tracking-[-0.01em] text-balance",
-    line: "text-[1rem] leading-[1.65] text-muted-text text-pretty",
+    heading: `text-headline leading-[1.25] font-[800] tracking-[-0.01em] text-balance ${phrase}`,
+    line: `text-[1rem] leading-[1.65] text-muted-text text-pretty ${phrase}`,
     link: [
       "rounded-control font-label text-accent-text no-underline underline-offset-[0.15em] outline-hidden",
       "data-focus-visible:shadow-focus",
@@ -343,23 +350,23 @@ const look = tv({
     travelling:
       "rounded-[var(--landing-card)] bg-surface text-[0.875rem] leading-[1.35] whitespace-nowrap shadow-overlay",
     follow: "rounded-full bg-surface shadow-overlay",
-    other: "rounded-[1rem] bg-surface-raised-hover text-[0.8125rem] font-label",
+    other: "rounded-[1rem] bg-surface-raised-pressed text-[0.8125rem] font-label",
 
     phoneScreen: "bg-surface",
     phoneTabs: "text-muted-text shadow-bar",
     phoneTab: "text-text",
     toast: "rounded-[1rem] bg-surface text-[0.8125rem] leading-[1.35]",
-    toastTitle: "font-strong",
+    toastTitle: `font-strong ${phrase}`,
 
     tile: "rounded-[var(--landing-panel)] bg-surface-raised",
     tileSample: "rounded-[var(--landing-piece)] bg-surface shadow-overlay [zoom:var(--landing-sample-scale)]",
     tileName: "text-[1rem] font-strong",
-    tileText: "text-muted-text",
+    tileText: `text-muted-text text-pretty ${phrase}`,
 
     join: "rounded-[var(--landing-band)] bg-surface-raised text-center",
-    joinHeading: "text-tagline leading-[1.2] font-[800] tracking-[-0.02em] text-balance",
-    joinText: "text-[1rem] text-muted-text",
-    footer: `text-caption ${lead} text-muted-text`,
+    joinHeading: `text-tagline leading-[1.2] font-[800] tracking-[-0.02em] text-balance ${phrase}`,
+    joinText: `text-[1rem] text-muted-text text-balance ${phrase}`,
+    footer: `text-caption ${lead} text-muted-text text-balance`,
     // A link's target reaches the minimum around its text without moving the line (WCAG 2.5.8).
     footerLink: "py-target-em text-muted-text no-underline underline-offset-[0.15em] hover:underline",
   },
@@ -724,7 +731,7 @@ export function SceneBubbles({ emoji }: { emoji: readonly [string, string, strin
   );
 }
 
-/** A menu's items over a card, each its glyph and its words: side by side on a phone, one under another with room. */
+/** A menu open under the post before it on a card, each item its glyph and its words, one under another. */
 export function SceneMenu({ items }: { items: readonly { icon: IconName; label: string }[] }) {
   const s = look();
   return (
@@ -756,7 +763,7 @@ export function SceneRules({ rules, numbers }: { rules: readonly string[]; numbe
   );
 }
 
-/** The ways to pay toward the server, a row each under a line: its `name` and `description`, and its `price` at the end. */
+/** The ways to pay toward the server, each under a line: its `name` and its `price` on one line, its `description` under them. */
 export function ScenePlans({
   plans,
 }: {
@@ -767,17 +774,15 @@ export function ScenePlans({
     <Place of="plans" className={s.card()}>
       {plans.map((plan) => (
         <Place key={plan.key} of="plan" className={s.plan()}>
-          <Place of="planWords">
-            <span className={s.planName()} dir="auto">
-              {plan.name}
-            </span>
-            {plan.description !== undefined && (
-              <Place of="planText" as="p" className={s.planText()} dir="auto">
-                {plan.description}
-              </Place>
-            )}
-          </Place>
-          <Place of="planPrice">{plan.price}</Place>
+          <span className={s.planName()} dir="auto">
+            {plan.name}
+          </span>
+          <span>{plan.price}</span>
+          {plan.description !== undefined && (
+            <Place of="planText" as="p" className={s.planText()} dir="auto">
+              {plan.description}
+            </Place>
+          )}
         </Place>
       ))}
     </Place>
@@ -1075,11 +1080,11 @@ export function LandingFooter({ label, links }: { label: string; links: readonly
       <nav aria-label={label}>
         <Place of="footerList" as="ul">
           {links.map((link) => (
-            <li key={link.href}>
+            <Place key={link.href} of="footerItem" as="li">
               <a className={s.footerLink()} href={link.href}>
                 {link.label}
               </a>
-            </li>
+            </Place>
           ))}
         </Place>
       </nav>

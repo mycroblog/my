@@ -567,6 +567,10 @@
     "defaultMessage": "まだ起きている人いますか？今夜は月がすごいですよ。",
     "description": "On the landing page, a sample post of a timeline, in the picture beside Like an app on your phone and in the one at the top of a server without a picture; made-up content, not a real post."
   },
+  "app.landing_sample_match": {
+    "defaultMessage": "今日は試合の日。ゴールが決まるたびに投稿します。",
+    "description": "On the landing page, a made-up post by Theo in the picture beside Someone looks after this place, with the menu to mute, block or report under it: a post a reader might rather not see; made-up content, not a real post."
+  },
   "app.landing_sample_loaf": {
     "defaultMessage": "新しい酵母で焼いた最初のパン。やっと気泡がきれいに入りました。",
     "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample post about baking bread; made-up content, not a real post."

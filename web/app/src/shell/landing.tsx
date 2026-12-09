@@ -254,7 +254,7 @@ function Tour({ instance }: { instance: Instance }) {
         t("app.landing_rules_safety"),
       ],
       link: { href: aboutPagePath, label: t("app.landing_about") },
-      scene: <RulesScene instance={instance} />,
+      scene: <RulesScene instance={instance} domain={instance.domain} />,
     },
     sustained.ways !== undefined && {
       key: "sustain",
@@ -306,19 +306,33 @@ function Tiles({ instance }: { instance: Instance }) {
 }
 
 /**
- * The band that asks to join: while the server takes new accounts, its heading, its line and the way to an account;
- * on a server that takes none, that it takes none; and the local timeline to read first, where everyone may.
+ * The band at the page's end. On a server that takes accounts it asks to join, with the way in and the places to look
+ * at first. On one closed to them it says so under the server's name and leads to the local timeline, and is absent
+ * where a visitor may not read that timeline.
  */
 function Join({ instance }: { instance: Instance }) {
   const t = useStrings();
-  const takes = accountOffer(instance.registrations.mode).signUp !== undefined;
+  const offer = accountOffer(instance.registrations.mode);
+  const readable = instance.timelines.local === "everyone";
+  if (offer.signUp === undefined) {
+    if (!readable || offer.note === undefined) return null;
+    return (
+      <LandingJoin heading={instance.name} text={t(offer.note)}>
+        <LandingActions centered>
+          <LinkButton href={localPath} kind="primary">
+            {t("app.landing_local")}
+          </LinkButton>
+        </LandingActions>
+      </LandingJoin>
+    );
+  }
   return (
     <LandingJoin
-      heading={takes ? t("app.landing_join_heading", { name: instance.name }) : undefined}
-      text={takes ? t("app.landing_join_text") : undefined}
+      heading={t("app.landing_join_heading", { name: instance.name })}
+      text={t("app.landing_join_text")}
       look={{
         label: t("app.landing_without_account"),
-        links: instance.timelines.local === "everyone" ? [{ href: localPath, label: t("app.landing_local") }] : [],
+        links: readable ? [{ href: localPath, label: t("app.landing_local") }] : [],
       }}
     >
       <Account instance={instance} />
