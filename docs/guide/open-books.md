@@ -65,5 +65,6 @@ income of the period it was made in.
 
 ## Currencies
 
-Each currency is counted on its own and never converted: a period with costs in US dollars and in yen shows both, one
-under the other, and the balance is figured in each currency apart.
+Each currency is counted on its own: a period with costs in US dollars and in yen shows both, one under the other, and
+the balance is figured in each currency apart. When the server has a base currency, the totals are also shown converted
+to it, as an estimate, with the original amounts beside them; the rates used are on the page `/about/costs/rates`.
