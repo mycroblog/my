@@ -199,6 +199,14 @@
     "defaultMessage": "只有获准查看此服务器财务的人才能看到此页面。如需查看，请联系服务器管理员。",
     "description": "On the finance page for a signed-in reader who may not read the server's finances."
   },
+  "finance.viewer.about": {
+    "defaultMessage": "只有获准查看服务器财务的人才能看到此页面，其中的内容比公开的更多。",
+    "description": "Caption under the title of the Server finances page (/finance): who sees it and that it shows more than the public Costs and income page (item names, income even when not published)."
+  },
+  "finance.viewer.manage": {
+    "defaultMessage": "管理成本和收入",
+    "description": "Link after the Server finances page's caption, for an administrator who may manage the finances: opens Admin > Costs and income, where costs and income are recorded."
+  },
   "finance.plans": {
     "defaultMessage": "按计划划分的成员",
     "description": "The heading and the table name of how many members each supporter plan has now."
