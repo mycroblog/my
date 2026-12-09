@@ -4,12 +4,12 @@
 Um servidor pode publicar quanto custa mantê-lo e quanto os apoiadores pagam para isso. Os administradores escolhem quanto
 publicar, e muitos servidores não publicam nada. Os pagamentos de cada pessoa nunca são mostrados, só os totais.
 
-<!-- source: where-to-find-them f9455900fdfe -->
+<!-- source: where-to-find-them e99a8b6cdbf5 -->
 ## Onde encontrá-los
 
 “Custos e receitas” abre a partir de “Custos e apoio financeiro” na página “Sobre” do servidor, onde o servidor publica seus custos, sua receita ou seu medidor de financiamento. Qualquer pessoa pode ler essa página, tendo entrado na conta ou não. Onde o servidor mostra o medidor de financiamento, “Financiamento” no menu leva até lá também, e em alguns servidores uma seção “Financiamento” ao lado da linha do tempo mostra o medidor em telas largas.
 
-Algumas pessoas podem ler mais: aquelas cujo papel tem a permissão de ler as finanças do servidor, que um plano de apoio pode dar (veja [Apoiando seu servidor](supporters.md#what-a-plan-gives)). Para elas, “Finanças” na navegação abre a mesma página do mês com tudo nela, seja o que for que o servidor publique. Qualquer outra pessoa que entrou na conta e a abre lê “Só quem tem permissão para ler as finanças deste servidor pode ver esta página.”
+Algumas pessoas podem ler mais: aquelas cujo papel tem a permissão de ler as finanças do servidor, que um plano de apoio pode dar (veja [Apoiando seu servidor](supporters.md#what-a-plan-gives)). Para elas, “Finanças do servidor” na navegação abre a mesma página do mês com tudo nela, seja o que for que o servidor publique. Qualquer outra pessoa que entrou na conta e a abre lê “Só quem tem permissão para ler as finanças deste servidor pode ver esta página.”
 
 <!-- source: this-months-funding d662709dbe98 -->
 ## O financiamento deste mês

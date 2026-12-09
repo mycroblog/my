@@ -3,12 +3,12 @@
 
 Un serveur peut publier ce que coûte son fonctionnement et ce que ses soutiens versent pour y participer. Ses administrateurs choisissent ce qu’ils publient, et beaucoup de serveurs ne publient rien. Les paiements de chacun ne sont jamais affichés, seulement des totaux.
 
-<!-- source: where-to-find-them f9455900fdfe -->
+<!-- source: where-to-find-them e99a8b6cdbf5 -->
 ## Où les trouver
 
 « Coûts et revenus » s’ouvre depuis « Coûts et financement » sur la page « À propos » du serveur, là où le serveur publie ses coûts, ses revenus ou sa jauge de financement. Tout le monde peut lire cette page, connecté ou non. Là où le serveur affiche sa jauge de financement, « Financement » dans le menu y mène aussi, et sur certains serveurs une section « Financement » à côté de la timeline affiche la jauge sur les grands écrans.
 
-Certaines personnes peuvent lire davantage : celles dont le rôle a la permission de lire les finances du serveur, qu’une formule de soutien peut donner (voir [Soutenir votre serveur](supporters.md#what-a-plan-gives)). Pour elles, « Finances » dans la navigation ouvre la même page du mois avec tout dessus, quoi que le serveur publie. Toute autre personne connectée qui l’ouvre lit « Seules les personnes autorisées à consulter les finances de ce serveur peuvent voir cette page. »
+Certaines personnes peuvent lire davantage : celles dont le rôle a la permission de lire les finances du serveur, qu’une formule de soutien peut donner (voir [Soutenir votre serveur](supporters.md#what-a-plan-gives)). Pour elles, « Finances du serveur » dans la navigation ouvre la même page du mois avec tout dessus, quoi que le serveur publie. Toute autre personne connectée qui l’ouvre lit « Seules les personnes autorisées à consulter les finances de ce serveur peuvent voir cette page. »
 
 <!-- source: this-months-funding d662709dbe98 -->
 ## Le financement de ce mois
