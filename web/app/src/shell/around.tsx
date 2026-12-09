@@ -4,7 +4,8 @@
 // §22, ADR-0086 §18): what is around the reader, in sections on the page, in the decider's order (ADR-0125 §4): the
 // unread announcements the reader sees now, when there are any (not on the announcements' own screen, which lists
 // them; the menu leads to all of them); the first open voice rooms; the first upcoming events; the latest notifications
-// (not on their own screen); and the funding meter when the instance shows it here, which leads to the costs page.
+// (not on their own screen); and the funding meter when the instance shows it here (not on the costs page, which
+// heads with it), which leads to the costs page.
 // The server's pages end it, as they end the menu's sheet. Under `wide`, a line above the home timeline counts the
 // unread announcements instead.
 
@@ -206,7 +207,7 @@ export function Around({
           <LatestNotifications instance={instance?.name ?? ""} />
         </FrameSection>
       )}
-      {meter?.rail === true && <Funding meter={meter} />}
+      {meter?.rail === true && pathname !== costsPagePath && <Funding meter={meter} />}
       <ServerFooter instance={instance} />
     </FrameAside>
   );

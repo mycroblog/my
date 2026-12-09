@@ -27,17 +27,13 @@
     "defaultMessage": "Wie Zahlungen gezählt werden",
     "description": "The name of the choice of how a payment that covers more than a month counts in the finance totals: spread over what it covers, or on the day it was paid."
   },
-  "finance.basis.amortized": {
-    "defaultMessage": "Über ihren Zyklus verteilt",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default)."
-  },
   "finance.basis.cash": {
     "defaultMessage": "Im Zeitraum der Zahlung",
     "description": "An option of how the finance totals count a payment: all of it on the day it was paid."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "Eine Zahlung, die mehr als einen Monat abdeckt, wird tageweise auf den abgedeckten Zeitraum aufgeteilt, um zu zeigen, was ein Monat kostet.",
-    "description": "Under the choice of how payments count, while Spread over their cycle is chosen: what it means."
+    "description": "Under the choice of how payments count, while Spread over time is chosen: what it means."
   },
   "finance.basis.cash_about": {
     "defaultMessage": "Jede Zahlung zählt an dem Tag, an dem sie bezahlt wurde, wie auf einem Kontoauszug.",

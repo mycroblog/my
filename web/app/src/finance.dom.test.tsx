@@ -6,7 +6,7 @@
 // kept; a figure a currency, a zero of income beside a currency's costs, a balance a currency, an estimate on the
 // imported provider's currency, a bar only for a figure in one currency; a server that publishes nothing is asked
 // nothing, and a side it stops publishing goes; the billing rules only with the breakdown; today is the reader's date
-// and moves on with it; the rail's funding meter leads to the public page; and the finance page tells a reader who
+// and moves on with it; the rail's funding meter leads to the public page, which leaves it out of the rail; and the finance page tells a reader who
 // may not read it so, and shows a holder the items as the settings allow. What each state looks like is the stories'
 // (finance.stories.tsx).
 
@@ -137,6 +137,13 @@ test("the funding meter in the column beside the timeline leads to the public pa
   const around = await screen.findByRole("complementary");
   const heading = await within(around).findByRole("link", { name: "Funding" });
   expect(heading.getAttribute("href")).toBe("/about/costs");
+});
+
+test("the costs page, which heads with the funding meter, leaves it out of the column beside it", async () => {
+  await renderApp("/about/costs", { finance: { ...published, meter: "amounts" } });
+  expect(await main().findByText("This month's funding")).toBeDefined();
+  const around = await screen.findByRole("complementary");
+  expect(within(around).queryByRole("link", { name: "Funding" })).toBeNull();
 });
 
 test("the finance page tells a reader who may not read it so", async () => {
