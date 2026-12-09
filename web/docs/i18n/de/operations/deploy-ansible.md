@@ -44,7 +44,7 @@ Start; bis dahin fragt der Lauf weiter `/readyz` ab, standardmäßig 5 Minuten l
 Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzlich zum Vault: Eine wiederhergestellte Datenbank braucht ihn
 ([Den Schlüssel verwalten](key-management.md)).
 
-<!-- source: variables 444a446a69c9 -->
+<!-- source: variables 0afb5c1ccb90 -->
 ## Variablen
 
 `my_version`, `my_host` und `my_kek` sind erforderlich; ohne sie bricht der Lauf sofort ab.
@@ -101,6 +101,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_backup_dir` | `/var/backups/my` | Wohin ein Upgrade das Archiv von `my_data_dir` schreibt, das es zuerst erstellt |
 | `my_upgrade_dry_run` | `false` | `true` gibt aus, was das Upgrade auf `my_version` tun würde, und ändert sonst nichts ([Upgrade](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` wechselt für ein Upgrade in den Wartungsmodus, auch wenn es ihn nicht braucht ([Upgrade](#upgrade)) |
+| `my_upgrade_allow_destructive` | `false` | `true` führt `my upgrade -allow-destructive` aus, für ein Upgrade, dessen Plan absichtlich eine Tabelle oder Spalte entfernt ([Upgrade](#upgrade)) |
 | `my_readyz_retries` | `60` | Wie oft, im Abstand von 5 Sekunden, der Lauf `/readyz` abfragt, bevor er fehlschlägt |
 
 Das Playbook setzt `host` aus `my_host`, `tls = acme` und `blob_fs_dir` sowie die Secrets `kek` und `database_url` (die
@@ -322,7 +323,7 @@ die Verzeichnisse des Hosts.
 
 Der Server loggt ins Journal: `journalctl -u my` (und `-u my-worker`, `-u my-sfu` mit `my_sfu`).
 
-<!-- source: upgrade 98130ccbed52 -->
+<!-- source: upgrade 273d01303d47 -->
 ## Upgrade
 
 Lies die Release Notes, ändere dann `my_version` auf das neue Release ([Releases überspringen](database.md#skipping-releases)
@@ -357,6 +358,8 @@ Setze `my_upgrade_maintenance: true` (oder `-e my_upgrade_maintenance=true`), um
 Der Wartungsmodus liefert reines HTTP auf `listen`, oder `:8080`, wenn `listen` nicht gesetzt ist, was auch immer `tls` sagt; mit
 `tls = acme` antwortet also während des Upgrades nichts auf Port 443
 ([HTTPS vom Server aus ausliefern](running.md#serving-https-from-the-server)); mit [Caddy](#caddy) antwortet die Wartungsseite.
+
+Ein Release, dessen Plan absichtlich eine Tabelle oder Spalte entfernt, sagt das in seinen Notes. `my upgrade` lehnt einen solchen Plan ab, sofern es nicht `-allow-destructive` erhält: Lies den Plan mit `my_upgrade_dry_run` und führe dann genau dieses eine Upgrade mit `-e my_upgrade_allow_destructive=true` aus, statt es im Inventar zu setzen. Das Upgrade wechselt in den Wartungsmodus und erstellt zuerst die Sicherung, wie oben.
 
 Schlägt `my upgrade` fehl, beendet sich der Lauf mit seiner Ausgabe, dem Namen des Backups und dem Server auf dem vorherigen Release:
 im Wartungsmodus, wenn das Upgrade in ihn gewechselt ist, und sonst wie zuvor laufend. Behebe die Ursache und führe das Playbook erneut aus: Die abgeschlossenen Schritte finden nichts mehr zu tun. Ein Lauf,

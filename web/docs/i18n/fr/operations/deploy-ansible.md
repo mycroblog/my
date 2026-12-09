@@ -44,7 +44,7 @@ démarrage ; en attendant, l’exécution continue d’interroger `/readyz`, p
 Conservez la clé de chiffrement de clés à part des sauvegardes de la base de données, en plus du coffre : une base restaurée en a besoin
 ([Gérer la clé](key-management.md)).
 
-<!-- source: variables 444a446a69c9 -->
+<!-- source: variables 0afb5c1ccb90 -->
 ## Variables
 
 `my_version`, `my_host` et `my_kek` sont obligatoires ; l’exécution s’arrête aussitôt sans elles.
@@ -101,6 +101,7 @@ Conservez la clé de chiffrement de clés à part des sauvegardes de la base de 
 | `my_backup_dir` | `/var/backups/my` | Où une mise à niveau écrit l’archive de `my_data_dir` qu’elle prend d’abord |
 | `my_upgrade_dry_run` | `false` | `true` affiche ce que la mise à niveau vers `my_version` ferait et ne change rien d’autre ([Mettre à niveau](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` passe en mode maintenance pour une mise à niveau qui n’en a pas besoin ([Mettre à niveau](#upgrade)) |
+| `my_upgrade_allow_destructive` | `false` | `true` exécute `my upgrade -allow-destructive`, pour une mise à niveau dont le plan supprime volontairement une table ou une colonne ([Mise à niveau](#upgrade)) |
 | `my_readyz_retries` | `60` | Combien de fois, à 5 secondes d’intervalle, l’exécution interroge `/readyz` avant d’échouer |
 
 Le playbook définit `host` à partir de `my_host`, `tls = acme` et `blob_fs_dir`, ainsi que les secrets `kek` et `database_url` (le
@@ -322,7 +323,7 @@ les répertoires de l’hôte.
 
 Le serveur écrit ses logs dans le journal : `journalctl -u my` (et `-u my-worker`, `-u my-sfu` avec `my_sfu`).
 
-<!-- source: upgrade 98130ccbed52 -->
+<!-- source: upgrade 273d01303d47 -->
 ## Mettre à niveau
 
 Lisez les notes de version, puis changez `my_version` pour la nouvelle version ([Sauter des versions](database.md#skipping-releases)
@@ -359,6 +360,8 @@ ensuite :
 Le mode maintenance sert du HTTP simple sur `listen`, ou sur `:8080` quand `listen` n’est pas défini, quelle que soit la valeur de `tls` ; avec
 `tls = acme`, rien ne répond donc sur le port 443 pendant la mise à niveau
 ([Servir le HTTPS depuis le serveur](running.md#serving-https-from-the-server)) ; avec [Caddy](#caddy), c’est la page de maintenance qui répond.
+
+Une version dont le plan supprime volontairement une table ou une colonne le dit dans ses notes. `my upgrade` refuse un tel plan s'il ne reçoit pas `-allow-destructive` : lisez le plan avec `my_upgrade_dry_run`, puis lancez cette seule mise à niveau avec `-e my_upgrade_allow_destructive=true` plutôt que de le définir dans l'inventaire. La mise à niveau entre dans le mode maintenance et fait d'abord la sauvegarde, comme ci-dessus.
 
 Si `my upgrade` échoue, l’exécution s’arrête avec sa sortie, le nom de la sauvegarde, et le serveur sur la version précédente :
 en mode maintenance quand la mise à niveau y est passée, et tournant comme avant sinon. Corrigez la cause et exécutez de nouveau le playbook : les étapes terminées n’ont plus rien à faire. Une exécution

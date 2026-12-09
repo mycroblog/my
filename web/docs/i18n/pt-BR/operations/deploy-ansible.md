@@ -45,7 +45,7 @@ inicialização; até lá, a execução continua consultando `/readyz`, por 5 mi
 Guarde a chave de criptografia de chaves separada dos backups do banco de dados, além de no vault: um banco de dados restaurado precisa dela
 ([Gerenciando a chave](key-management.md)).
 
-<!-- source: variables 444a446a69c9 -->
+<!-- source: variables 0afb5c1ccb90 -->
 ## Variáveis
 
 `my_version`, `my_host` e `my_kek` são obrigatórias; sem elas a execução para de imediato.
@@ -102,6 +102,7 @@ Guarde a chave de criptografia de chaves separada dos backups do banco de dados,
 | `my_backup_dir` | `/var/backups/my` | Onde uma atualização grava o arquivo de `my_data_dir` que ela faz primeiro |
 | `my_upgrade_dry_run` | `false` | `true` mostra o que a atualização para `my_version` faria e não muda mais nada ([Atualização](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` entra no modo de manutenção numa atualização que não precisa dele ([Atualização](#upgrade)) |
+| `my_upgrade_allow_destructive` | `false` | `true` executa `my upgrade -allow-destructive`, para uma atualização cujo plano remove de propósito uma tabela ou uma coluna ([Atualização](#upgrade)) |
 | `my_readyz_retries` | `60` | Quantas vezes, com 5 segundos de intervalo, a execução consulta `/readyz` antes de falhar |
 
 O playbook define `host` a partir de `my_host`, `tls = acme` e `blob_fs_dir`, e os segredos `kek` e `database_url` (o
@@ -323,7 +324,7 @@ os diretórios do host.
 
 O servidor grava os logs no journal: `journalctl -u my` (e `-u my-worker`, `-u my-sfu` com `my_sfu`).
 
-<!-- source: upgrade 98130ccbed52 -->
+<!-- source: upgrade 273d01303d47 -->
 ## Atualizar
 
 Leia as notas da versão, depois mude `my_version` para a nova versão ([Pulando versões](database.md#skipping-releases)
@@ -358,6 +359,8 @@ execução:
 O modo de manutenção serve HTTP simples em `listen`, ou em `:8080` quando `listen` não está definido, seja qual for o valor de `tls`, então com
 `tls = acme` nada responde na porta 443 durante a atualização
 ([Servindo HTTPS pelo servidor](running.md#serving-https-from-the-server)); com o [Caddy](#caddy), a página de manutenção responde.
+
+Uma versão cujo plano remove de propósito uma tabela ou uma coluna diz isso em suas notas. `my upgrade` recusa esse plano a menos que receba `-allow-destructive`: leia o plano com `my_upgrade_dry_run` e então execute essa única atualização com `-e my_upgrade_allow_destructive=true`, em vez de defini-lo no inventário. A atualização entra no modo de manutenção e faz primeiro o backup, como acima.
 
 Se `my upgrade` falhar, a execução para com a saída dele, o nome do backup e o servidor na versão anterior: em modo de
 manutenção quando a atualização entrou nele, e rodando como antes caso contrário. Corrija a causa e execute o playbook de novo: as etapas que foram concluídas não encontram mais nada a fazer. Uma execução

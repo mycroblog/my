@@ -45,7 +45,7 @@ inicio; hasta entonces, la ejecución sigue consultando `/readyz`, durante 5 min
 Guarda la clave de cifrado de claves aparte de las copias de seguridad de la base de datos además de en el vault: una base de datos restaurada la necesita
 ([Gestionar la clave](key-management.md)).
 
-<!-- source: variables 444a446a69c9 -->
+<!-- source: variables 0afb5c1ccb90 -->
 ## Variables
 
 `my_version`, `my_host` y `my_kek` son obligatorias; sin ellas la ejecución se detiene de inmediato.
@@ -102,6 +102,7 @@ Guarda la clave de cifrado de claves aparte de las copias de seguridad de la bas
 | `my_backup_dir` | `/var/backups/my` | Donde una actualización escribe el archivo de `my_data_dir` que toma primero |
 | `my_upgrade_dry_run` | `false` | `true` muestra lo que haría la actualización a `my_version` y no cambia nada más ([Actualización](#upgrade)) |
 | `my_upgrade_maintenance` | `false` | `true` entra en el modo de mantenimiento para una actualización que no lo necesita ([Actualización](#upgrade)) |
+| `my_upgrade_allow_destructive` | `false` | `true` ejecuta `my upgrade -allow-destructive`, para una actualización cuyo plan elimina a propósito una tabla o una columna ([Actualización](#upgrade)) |
 | `my_readyz_retries` | `60` | Cuántas veces, con 5 segundos de separación, consulta la ejecución `/readyz` antes de fallar |
 
 El playbook define `host` a partir de `my_host`, `tls = acme` y `blob_fs_dir`, y los secretos `kek` y `database_url` (el
@@ -323,7 +324,7 @@ los directorios del host.
 
 El servidor escribe sus registros en el journal: `journalctl -u my` (y `-u my-worker`, `-u my-sfu` con `my_sfu`).
 
-<!-- source: upgrade 98130ccbed52 -->
+<!-- source: upgrade 273d01303d47 -->
 ## Actualizar
 
 Lee las notas de la versión y luego cambia `my_version` a la versión nueva ([Saltarse versiones](database.md#skipping-releases)
@@ -359,6 +360,8 @@ ejecución:
 El modo de mantenimiento sirve HTTP sin cifrar en `listen`, o en `:8080` cuando `listen` no está definido, diga lo que diga `tls`, así que con
 `tls = acme` nada responde en el puerto 443 durante la actualización
 ([Servir HTTPS desde el servidor](running.md#serving-https-from-the-server)); con [Caddy](#caddy), la página de mantenimiento sí.
+
+Una versión cuyo plan elimina a propósito una tabla o una columna lo dice en sus notas. `my upgrade` rechaza ese plan si no recibe `-allow-destructive`: lee el plan con `my_upgrade_dry_run` y luego ejecuta esa única actualización con `-e my_upgrade_allow_destructive=true`, en lugar de definirlo en el inventario. La actualización entra en el modo de mantenimiento y hace primero la copia de seguridad, como arriba.
 
 Si `my upgrade` falla, la ejecución se detiene con su salida, el nombre de la copia de seguridad y el servidor con la versión anterior:
 en modo de mantenimiento si la actualización entró en él, y funcionando como antes si no. Corrige la causa y ejecuta el playbook de nuevo: los pasos que se completaron no encuentran nada que hacer. Una ejecución
