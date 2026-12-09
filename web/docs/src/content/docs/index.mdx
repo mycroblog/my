@@ -168,8 +168,8 @@ const env = process.env;
 const bot = new Bot({
   server: env.SERVER_URL!,
   oauth: {
-    clientId: env.CLIENT_ID!,
-    clientSecret: env.CLIENT_SECRET!,
+    clientId: env.APP_ID!,
+    clientSecret: env.APP_SECRET!,
   },
   refreshToken: env.REFRESH_TOKEN!,
   userAgent: "echobot/1.0",
