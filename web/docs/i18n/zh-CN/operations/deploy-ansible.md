@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables 37acb2fa2f22 -->
+<!-- source: variables 444a446a69c9 -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -57,6 +57,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_garage_version`, `my_garage_sha256` | `v2.1.0` 及其校验和 | Garage 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
 | `my_garage_dir` | `/var/lib/garage` | Garage 的元数据和数据 |
 | `my_valkey` | `false` | `true` 会在主机上用 Valkey 运行 `kv` 和 `stream`（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
+| `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` 和 `noeviction` | 配合 `my_valkey`：Valkey 的 `maxmemory`（`0` 表示不设上限）和 `maxmemory-policy`（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch` | `false` | `true` 会在主机上用 Meilisearch 运行全文搜索（[Valkey 和 Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch_master_key` | 无 | 配合 `my_meilisearch`：主密钥，至少 16 字节（`openssl rand -base64 32`）。请把它保存在 Ansible Vault 中 |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` 及其校验和 | Meilisearch 的版本，以及它在 `amd64` 和 `arm64` 上的二进制文件的 SHA-256 |
@@ -90,6 +91,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_data_dir` | `/var/lib/my` | 工作目录，其中有 SQLite 数据库 `my.db` 和 `blobs` 中的媒体 |
 | `my_backup_dir` | `/var/backups/my` | 升级时先为 `my_data_dir` 制作的归档的存放位置 |
 | `my_upgrade_dry_run` | `false` | `true` 会打印升级到 `my_version` 将会做的事，不做其他任何更改（[升级](#upgrade)） |
+| `my_upgrade_maintenance` | `false` | `true` 会让不需要维护模式的升级也进入维护模式（[升级](#upgrade)） |
 | `my_readyz_retries` | `60` | 运行在失败之前请求 `/readyz` 的次数，每次间隔 5 秒 |
 
 playbook 会根据 `my_host` 设置 `host`，还会设置 `tls = acme`、`blob_fs_dir`，以及机密 `kek` 和 `database_url`（SQLite 文件）；`my_config` 和 `my_secrets` 会覆盖它们。`tls = acme` 需要 `tls_acme_agree_terms: true`，这表示你同意证书颁发机构的条款；没有它时，`my config check` 会让运行停止。
@@ -118,10 +120,10 @@ my_config:
 
 请在首次运行之前选定：媒体不会自己从目录迁移到存储桶。如果要用别处的存储（Amazon S3、Cloudflare R2、MinIO 等），请让 `my_garage` 保持 false，在 `my_config` 中设置 `blob: s3` 和 `blob_s3_*` 设置，并在 `my_secrets` 中设置 `blob_s3_secret_access_key`（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch f0e21e786f15 -->
+<!-- source: valkey-and-meilisearch d13205f2e79e -->
 ## Valkey 和 Meilisearch
 
-设置 `my_valkey: true` 后，运行会从发行版安装 Valkey，关闭它的 TCP 端口，使它只监听 Unix 套接字 `/run/valkey/valkey-server.sock`，把用户 `my` 加入可以使用该套接字的组，并设置 `kv = valkey`、`stream = valkey` 和 `valkey_url`。没有密码。运行不会设置 `maxmemory`，因此 Valkey 会随主机的内存增长，[MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) 无法触发：请在 `/etc/valkey/valkey.conf` 中设置 `maxmemory` 和 `maxmemory-policy`，运行不会改动该文件的其他行。
+设置 `my_valkey: true` 后，运行会从发行版安装 Valkey，关闭它的 TCP 端口，使它只监听 Unix 套接字 `/run/valkey/valkey-server.sock`，把用户 `my` 加入可以使用该套接字的组，并设置 `kv = valkey`、`stream = valkey` 和 `valkey_url`。没有密码。运行会把 `my_valkey_maxmemory` 和 `my_valkey_maxmemory_policy` 写入 `/etc/valkey/valkey.conf`，不改动该文件的其他行，并在它们变化时重启 Valkey。有了这个上限，[MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) 才能触发；`my_valkey_maxmemory: 0` 会去掉上限。请保持 `noeviction`：服务器在 Valkey 中保存租约和锁，淘汰键的策略会在它们被持有时把它们删掉。到达上限后，Valkey 会拒绝服务器的写入，这些写入会以错误失败，直到条目过期。
 
 设置 `my_meilisearch: true` 后，运行会安装 `my_meilisearch_version` 的二进制文件并用 `my_meilisearch_sha256` 校验，把它作为服务 `meilisearch` 以带主密钥的生产模式运行在 `127.0.0.1:7700` 上，创建一个只能使用服务器索引的密钥（[Meilisearch](search-engines.md#meilisearch)），并用该密钥设置 `search = meilisearch`。索引可以从数据库重建（`sudo my search rebuild`，[全文搜索](search.md)），所以升级不会备份它。Meilisearch 的数据库不会自己在另一个版本中打开：更改 `my_meilisearch_version` 之前，请阅读 Meilisearch 关于更新的说明，或者清空 `my_meilisearch_dir` 并重建索引。
 
@@ -154,12 +156,12 @@ my_config:
 
 请在首次运行之前选定：之后再把实例从 SQLite 迁移到 PostgreSQL，并不是改一下变量就行。如果要改用别处的 PostgreSQL 服务器，请让 `my_postgres` 保持 false，在 `my_config` 中设置 `database: postgres`，在 `my_secrets` 中设置 `database_url`；每次升级之前请自行备份该数据库（[备份](database.md#backing-up)）。
 
-<!-- source: voice-chat 8418b8b4d497 -->
+<!-- source: voice-chat 8bc3ca3fbef4 -->
 ## 语音聊天
 
 设置 `my_sfu: true` 后，服务器会作为同一个二进制文件和同一份配置的三个服务运行，就像 `compose.sfu.yaml` 所做的那样（[语音聊天](voice.md)）：`my` 以 `role = web` 运行在 `127.0.0.1:8080`，`my-worker` 以 `role = worker` 运行在 `127.0.0.1:8081`，`my-sfu` 以 `role = sfu` 运行在 `127.0.0.1:8082`。运行会设置 `voice = sfu`、`voice_sfu_public_ip` 和 `stream = postgres`（配合 `my_valkey` 时则保持 `stream = valkey`），Caddy 把 `/voice/sfu` 传给媒体节点，其余每个请求传给 `my`。它需要 `my_postgres` 和 `my_caddy`，缺少它们时会拒绝运行。
 
-除了 80 和 443，还要向互联网开放 UDP 7882 和 TCP 7881（`voice_sfu_udp_port` 和 `voice_sfu_tcp_port`）；运行结束时会打印这些端口。当主机在 NAT 之后，或者它的默认路由不是它的公网地址时，请设置 `my_sfu_public_ip`。升级会让三个服务都进入维护模式，每个服务有 35 秒的时间停止，足以让媒体节点把它的房间排空（[为部署排空一个节点](voice.md#drain-a-node-for-a-deploy)）。再次关闭 `my_sfu` 会停止并移除 `my-worker` 和 `my-sfu`。
+除了 80 和 443，还要向互联网开放 UDP 7882 和 TCP 7881（`voice_sfu_udp_port` 和 `voice_sfu_tcp_port`）；运行结束时会打印这些端口。当主机在 NAT 之后，或者它的默认路由不是它的公网地址时，请设置 `my_sfu_public_ip`。进入维护模式的升级会让三个服务都进入维护模式，每个服务有 35 秒的时间停止，足以让媒体节点把它的房间排空（[为部署排空一个节点](voice.md#drain-a-node-for-a-deploy)）。再次关闭 `my_sfu` 会停止并移除 `my-worker` 和 `my-sfu`。
 
 <!-- source: monitoring 3ea8f30b2f48 -->
 ## 监控
@@ -226,25 +228,32 @@ Google Cloud Storage 也可以通过 HMAC 密钥应答 S3 API：`blob: s3`、`bl
 
 服务器把日志写入 journal：`journalctl -u my`（配合 `my_sfu` 时还有 `-u my-worker` 和 `-u my-sfu`）。
 
-<!-- source: upgrade 28c81f1645e7 -->
+<!-- source: upgrade 98130ccbed52 -->
 ## 升级
 
-请阅读发布说明，然后把 `my_version` 改为新版本（[跳过版本](database.md#skipping-releases)说明哪些版本可以跳过），并检查升级会做什么。下面的命令会用已安装的配置运行新版本的 `my upgrade -dry-run`，打印它将应用的 SQL，不做其他任何更改：
+请阅读发布说明，然后把 `my_version` 改为新版本（[跳过版本](database.md#skipping-releases)说明哪些版本可以跳过），并检查升级会做什么。下面的命令会用已安装的配置运行新版本的 `my upgrade -dry-run`，打印它将应用的 SQL 和将运行的数据升级步骤，不做其他任何更改：
 
 ```sh
 ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 ```
 
-然后照常运行 playbook。当 `my_version` 与正在运行的版本不同时，它会按照[升级](database.md#upgrading)进行：
+然后照常运行 playbook。当 `my_version` 与正在运行的版本不同时，它会按照[升级](database.md#upgrading)进行。只有在正在运行的服务器无法与升级并行继续运行时，它才会进入[维护模式](maintenance.md)，并打印下列哪些条件成立，或者都不成立：
 
-1. 通过 systemd drop-in `/etc/systemd/system/my.service.d/maintenance.conf`，以[维护模式](maintenance.md)重启服务器；该文件在重启系统后仍然保留。
-2. 把 `my_data_dir`（含 SQLite 数据库和媒体）归档为 `/var/backups/my/my-<previous>-to-<new>.tar.gz`。
+- 主版本号发生变化，例如从 `v0.x` 到 `v1.x`；
+- `my_upgrade_maintenance` 为 `true`；
+- 新版本的 `my upgrade -dry-run` 列出了要运行的数据升级步骤，或者会删除表或列的计划，或者无法判断；
+- 数据库是 SQLite，它的归档和单一写入者需要停止服务器。
+
+设置 `my_upgrade_maintenance: true`（或 `-e my_upgrade_maintenance=true`）可以强制进入维护模式。之后运行会：
+
+1. 仅在维护模式下：通过 systemd drop-in `/etc/systemd/system/my.service.d/maintenance.conf`，以维护模式重启服务器；该文件在重启系统后仍然保留。
+2. 把 `my_data_dir`（含 SQLite 数据库和媒体）归档为 `/var/backups/my/my-<previous>-to-<new>.tar.gz`，并转储 PostgreSQL。不进入维护模式时，转储仍然是一致的，而在此期间被删除的媒体文件不会被归档。
 3. 运行新版本的 `my upgrade`。
-4. 让 `/opt/my/current` 指向新版本，移除 drop-in，重启，并等到 `/readyz` 返回 `200`。
+4. 让 `/opt/my/current` 指向新版本，移除 drop-in，重启一次，并等到 `/readyz` 返回 `200`。
 
 无论 `tls` 如何设置，维护模式都会在 `listen`（未设置 `listen` 时为 `:8080`）上提供纯 HTTP，所以在 `tls = acme` 时，升级期间 443 端口上没有任何应答（[由服务器提供 HTTPS](running.md#serving-https-from-the-server)）；使用 [Caddy](#caddy) 时，则由维护页面应答。
 
-如果 `my upgrade` 失败，运行会连同它的输出和备份的名称一起停止，服务器仍处于维护模式，运行着之前的版本。请排除原因后再次运行 playbook：已经完成的步骤会发现没有事情可做。如果 `my_version` 已经在运行，这次运行不会触碰服务器。
+如果 `my upgrade` 失败，运行会连同它的输出和备份的名称一起停止，服务器仍运行着之前的版本：升级进入了维护模式时，它仍处于维护模式，否则照常运行。请排除原因后再次运行 playbook：已经完成的步骤会发现没有事情可做。如果 `my_version` 已经在运行，这次运行不会触碰服务器。
 
 <!-- source: rolling-back fdff7ac1bc3d -->
 ### 回滚

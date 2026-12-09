@@ -61,6 +61,12 @@ argument_specs:
       my_valkey:
         type: bool
         description: Install Valkey on the host for kv and stream, reached over a Unix socket.
+      my_valkey_maxmemory:
+        type: str
+        description: Valkey's maxmemory, such as 256mb or 1gb; 0 sets no bound.
+      my_valkey_maxmemory_policy:
+        type: str
+        description: Valkey's maxmemory-policy. noeviction refuses writes at the bound and drops nothing that the server keeps.
       my_meilisearch:
         type: bool
         description: Install Meilisearch on the host for search = meilisearch.
@@ -233,6 +239,9 @@ argument_specs:
       my_upgrade_dry_run:
         type: bool
         description: Print what my upgrade of my_version would do (my upgrade -dry-run) with the installed configuration, and change nothing else.
+      my_upgrade_maintenance:
+        type: bool
+        description: Enter the maintenance mode for an upgrade even when it does not need it.
       my_readyz_retries:
         type: int
         description: How many times, 5 seconds apart, to ask /readyz before the run fails.

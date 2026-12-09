@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
 
-<!-- source: variables 37acb2fa2f22 -->
+<!-- source: variables 444a446a69c9 -->
 ## 変数
 
 `my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
@@ -57,6 +57,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_garage_version`, `my_garage_sha256` | `v2.1.0` とそのチェックサム | Garage のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
 | `my_garage_dir` | `/var/lib/garage` | Garage のメタデータとデータ |
 | `my_valkey` | `false` | `true` で `kv` と `stream` をホスト上の Valkey で動かします（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
+| `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` と `noeviction` | `my_valkey` のとき、Valkey の `maxmemory`（`0` で上限なし）と `maxmemory-policy` です（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch` | `false` | `true` で全文検索をホスト上の Meilisearch で動かします（[Valkey と Meilisearch](#valkey-and-meilisearch)） |
 | `my_meilisearch_master_key` | なし | `my_meilisearch` のとき: マスターキー。16 バイト以上（`openssl rand -base64 32`）。Ansible Vault に入れてください |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` とそのチェックサム | Meilisearch のリリースと、`amd64` と `arm64` のバイナリの SHA-256 |
@@ -90,6 +91,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_data_dir` | `/var/lib/my` | 作業ディレクトリ。SQLite のデータベース `my.db` と、`blobs` のメディアがあります |
 | `my_backup_dir` | `/var/backups/my` | アップグレードが最初に取る `my_data_dir` のアーカイブを書き込む場所 |
 | `my_upgrade_dry_run` | `false` | `true` で `my_version` へのアップグレードが何をするかを表示し、それ以外は何も変えません（[アップグレード](#upgrade)） |
+| `my_upgrade_maintenance` | `false` | `true` で、必要のないアップグレードでもメンテナンスモードに入ります（[アップグレード](#upgrade)） |
 | `my_readyz_retries` | `60` | 実行が失敗するまでに、5 秒おきに `/readyz` に問い合わせる回数 |
 
 playbook は、`host` を `my_host` から、`tls = acme`、`blob_fs_dir`、シークレットの `kek` と `database_url`（SQLite のファイル）を設定します。`my_config` と `my_secrets` はこれらより優先されます。`tls = acme` には `tls_acme_agree_terms: true` が必要で、これによって認証局の利用規約に同意します。これがないと、`my config check` が実行を止めます。
@@ -118,10 +120,10 @@ my_config:
 
 これは最初の実行の前に選んでください。メディアはディレクトリからバケットへひとりでには移りません。ほかの場所のストア（Amazon S3、Cloudflare R2、MinIO など）を使うには、`my_garage` を false のままにして、`my_config` に `blob: s3` と `blob_s3_*` の設定を、`my_secrets` に `blob_s3_secret_access_key` を設定してください（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch f0e21e786f15 -->
+<!-- source: valkey-and-meilisearch d13205f2e79e -->
 ## Valkey と Meilisearch
 
-`my_valkey: true` にすると、実行は Valkey をディストリビューションからインストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。実行は `maxmemory` を設定しないので、Valkey はホストのメモリいっぱいまで大きくなり、[MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) は発火できません。`/etc/valkey/valkey.conf` に `maxmemory` と `maxmemory-policy` を設定してください。実行はこのファイルのほかの行には手を触れません。
+`my_valkey: true` にすると、実行は Valkey をディストリビューションからインストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。実行は `my_valkey_maxmemory` と `my_valkey_maxmemory_policy` を `/etc/valkey/valkey.conf` に書き込み（このファイルのほかの行には手を触れません）、これらが変わったときに Valkey を再起動します。この上限があるので [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) が発火できます。`my_valkey_maxmemory: 0` で上限をなくせます。`noeviction` のままにしてください。サーバーは Valkey にリースやロックを置いており、キーを追い出すポリシーでは、保持している間にそれらが消えてしまいます。上限に達すると、Valkey はサーバーの書き込みを拒否し、エントリーが期限切れになるまで、書き込みはエラーで失敗します。
 
 `my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。Meilisearch のデータベースは、別のバージョンではそのままでは開けません。`my_meilisearch_version` を変える前に、Meilisearch の更新についての説明を読むか、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
 
@@ -154,12 +156,12 @@ my_config:
 
 これは最初の実行の前に選んでください。あとからインスタンスを SQLite から PostgreSQL に移すのは、変数を変えれば済むことではありません。代わりにほかの場所の PostgreSQL サーバーを使うには、`my_postgres` を false のままにして、`my_config` に `database: postgres` を、`my_secrets` に `database_url` を設定してください。そのデータベースは、アップグレードの前に毎回自分でバックアップしてください（[バックアップ](database.md#backing-up)）。
 
-<!-- source: voice-chat 8418b8b4d497 -->
+<!-- source: voice-chat 8bc3ca3fbef4 -->
 ## 音声チャット
 
 `my_sfu: true` にすると、サーバーは同じバイナリと設定の 3 つのサービスとして動きます。`compose.sfu.yaml` と同じです（[音声チャット](voice.md)）。`127.0.0.1:8080` の `role = web` の `my`、`127.0.0.1:8081` の `role = worker` の `my-worker`、`127.0.0.1:8082` の `role = sfu` の `my-sfu` です。実行は `voice = sfu`、`voice_sfu_public_ip`、`stream = postgres` を設定し（`my_valkey` のときは `stream = valkey` のままにします）、Caddy は `/voice/sfu` をメディアノードに、それ以外のすべてのリクエストを `my` に渡します。`my_postgres` と `my_caddy` が必要で、これらがないと実行を拒否します。
 
-80 と 443 のほかに、UDP 7882 と TCP 7881 をインターネットに開いてください（`voice_sfu_udp_port` と `voice_sfu_tcp_port`）。実行は最後にこれらのポートを表示します。ホストが NAT の内側にあるときや、デフォルトルートが公開アドレスでないときは、`my_sfu_public_ip` を設定してください。アップグレードは 3 つのサービスすべてをメンテナンスモードにし、それぞれに停止までの 35 秒を与えます。これでメディアノードがルームを退避させる時間がまかなえます（[デプロイのためにノードを退避させる](voice.md#drain-a-node-for-a-deploy)）。`my_sfu` を再び off にすると、`my-worker` と `my-sfu` を止めて取り除きます。
+80 と 443 のほかに、UDP 7882 と TCP 7881 をインターネットに開いてください（`voice_sfu_udp_port` と `voice_sfu_tcp_port`）。実行は最後にこれらのポートを表示します。ホストが NAT の内側にあるときや、デフォルトルートが公開アドレスでないときは、`my_sfu_public_ip` を設定してください。メンテナンスモードに入るアップグレードは 3 つのサービスすべてをメンテナンスモードにし、それぞれに停止までの 35 秒を与えます。これでメディアノードがルームを退避させる時間がまかなえます（[デプロイのためにノードを退避させる](voice.md#drain-a-node-for-a-deploy)）。`my_sfu` を再び off にすると、`my-worker` と `my-sfu` を止めて取り除きます。
 
 <!-- source: monitoring 3ea8f30b2f48 -->
 ## 監視
@@ -226,25 +228,32 @@ Google Cloud Storage は HMAC キーで S3 API にも応答します。`blob: s3
 
 サーバーはジャーナルにログを書きます: `journalctl -u my`（`my_sfu` のときは `-u my-worker`、`-u my-sfu` も）。
 
-<!-- source: upgrade 28c81f1645e7 -->
+<!-- source: upgrade 98130ccbed52 -->
 ## アップグレード
 
-リリースノートを読んでから、`my_version` を新しいリリースに変え（飛ばしてよいリリースは[リリースを飛ばす](database.md#skipping-releases)にあります）、アップグレードが何をするかを確認します。次のコマンドは、インストール済みの設定で新しいリリースの `my upgrade -dry-run` を実行し、適用する SQL を表示して、それ以外は何も変えません。
+リリースノートを読んでから、`my_version` を新しいリリースに変え（飛ばしてよいリリースは[リリースを飛ばす](database.md#skipping-releases)にあります）、アップグレードが何をするかを確認します。次のコマンドは、インストール済みの設定で新しいリリースの `my upgrade -dry-run` を実行し、適用する SQL と実行するデータアップグレードの手順を表示して、それ以外は何も変えません。
 
 ```sh
 ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 ```
 
-そのあと、いつもどおり playbook を実行します。`my_version` が動いているリリースと違うときは、[アップグレード](database.md#upgrading)の手順に従います。
+そのあと、いつもどおり playbook を実行します。`my_version` が動いているリリースと違うときは、[アップグレード](database.md#upgrading)の手順に従います。[メンテナンスモード](maintenance.md)に入るのは、動いているサーバーがアップグレードと並んで動き続けられないときだけです。次のどれが当てはまったか、あるいはどれも当てはまらなかったかを表示します。
 
-1. systemd のドロップイン `/etc/systemd/system/my.service.d/maintenance.conf` を通じて、サーバーを[メンテナンスモード](maintenance.md)で再起動します。このドロップインは再起動後も残ります。
-2. SQLite のデータベースとメディアを含む `my_data_dir` を、`/var/backups/my/my-<previous>-to-<new>.tar.gz` としてアーカイブします。
+- メジャーバージョンが変わる（`v0.x` から `v1.x` など）。
+- `my_upgrade_maintenance` が `true` である。
+- 新しいリリースの `my upgrade -dry-run` が、実行するデータアップグレードの手順か、テーブルや列を削除する計画を示す。または、それを判断できない。
+- データベースが SQLite である。そのアーカイブと単一の書き手のために、サーバーを止める必要があります。
+
+それでもメンテナンスモードに入るには、`my_upgrade_maintenance: true`（または `-e my_upgrade_maintenance=true`）を設定します。そのあと実行は次のことをします。
+
+1. メンテナンスモードのときだけ、systemd のドロップイン `/etc/systemd/system/my.service.d/maintenance.conf` を通じて、サーバーをメンテナンスモードで再起動します。このドロップインは再起動後も残ります。
+2. SQLite のデータベースとメディアを含む `my_data_dir` を、`/var/backups/my/my-<previous>-to-<new>.tar.gz` としてアーカイブし、PostgreSQL をダンプします。メンテナンスモードでなくてもダンプは一貫しており、その間に消えたメディアのファイルはアーカイブに含まれません。
 3. 新しいリリースの `my upgrade` を実行します。
-4. `/opt/my/current` を新しいリリースに向け、ドロップインを取り除いて再起動し、`/readyz` が `200` を返すまで待ちます。
+4. `/opt/my/current` を新しいリリースに向け、ドロップインを取り除いて一度だけ再起動し、`/readyz` が `200` を返すまで待ちます。
 
 メンテナンスモードは、`tls` の値にかかわらず、`listen`（`listen` が未設定なら `:8080`）で平文の HTTP を提供します。そのため `tls = acme` では、アップグレード中はポート 443 で何も応答しません（[サーバーから HTTPS を提供する](running.md#serving-https-from-the-server)）。[Caddy](#caddy) があれば、メンテナンスページが応答します。
 
-`my upgrade` が失敗すると、実行はその出力とバックアップの名前を示して止まり、サーバーは前のリリースのままメンテナンスモードにとどまります。原因を直して、もう一度 playbook を実行してください。完了した手順には、やることが残っていません。`my_version` がすでに動いている実行は、サーバーに触れません。
+`my upgrade` が失敗すると、実行はその出力とバックアップの名前を示して止まり、サーバーは前のリリースのままです。アップグレードがメンテナンスモードに入っていればメンテナンスモードにとどまり、そうでなければこれまでどおり動き続けます。原因を直して、もう一度 playbook を実行してください。完了した手順には、やることが残っていません。`my_version` がすでに動いている実行は、サーバーに触れません。
 
 <!-- source: rolling-back fdff7ac1bc3d -->
 ### ロールバック

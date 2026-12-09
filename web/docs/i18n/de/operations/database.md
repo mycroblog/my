@@ -110,7 +110,7 @@ Ein Upgrade auf ein neues Release führt immer diese Schritte in dieser Reihenfo
 
 `my serve` führt nie `my db upgrade -check`, `my schema apply` oder `my db upgrade` aus; sie sind einmalige Jobs. Führe immer nur einen davon gleichzeitig gegen eine Datenbank aus.
 
-<!-- source: running-the-steps-in-one-job f249b58d8047 -->
+<!-- source: running-the-steps-in-one-job 4cc0d406d5e5 -->
 ### Die Schritte in einem Job ausführen
 
 `my upgrade` führt die Schritte 2 bis 4 in einem Prozess aus, nach den Prüfungen von `my config check`, sodass ein einziger einmaliger Job (eine Cloud-Run-Job-Ausführung, ein ECS-Task, ein Kubernetes Job) die gesamte Migration trägt:
@@ -124,8 +124,8 @@ Es hält beim ersten fehlgeschlagenen Schritt an und endet mit dem Code dieses S
 etwa `==> my schema apply`, und danach die Ausgabe dieses Befehls, sodass das Log des Jobs zeigt, wo er angehalten hat. Führe nach der Behebung der Ursache
 `my upgrade` erneut aus: Die abgeschlossenen Schritte finden nichts mehr zu tun. `-config <file>` wird an jeden Schritt weitergegeben.
 
-`my upgrade -dry-run` führt `my config check`, `my db upgrade -check` und `my schema apply -dry-run` aus und ändert nichts: Lies das SQL, das es
-ausgibt, vor dem Upgrade. Sichere die Datenbank vor `my upgrade`, wie in Schritt 1; es schaltet weder in den Wartungsmodus noch startet es
+`my upgrade -dry-run` führt `my config check`, `my db upgrade -check`, `my schema apply -dry-run` und `my db upgrade -dry-run` aus, das die
+auszuführenden Datenupgrade-Schritte auflistet, und ändert nichts: Lies das SQL und die Schritte, die es ausgibt, vor dem Upgrade. Sichere die Datenbank vor `my upgrade`, wie in Schritt 1; es schaltet weder in den Wartungsmodus noch startet es
 den Server.
 
 Die meisten Releases fügen keinen Datenupgrade-Schritt hinzu: `my db upgrade -check` gibt `ok: the database can be upgraded to this release` aus und, bei einer

@@ -750,7 +750,8 @@ needs `maxmemory`, which Valkey leaves unset by default; without it, watch the h
 
 **Check** the **Valkey** dashboard: whether the memory follows the traffic or keeps growing, and the number of keys.
 
-**Fix** raise `maxmemory` in `/etc/valkey/valkey.conf` within the host's memory, and restart Valkey.
+**Fix** raise `maxmemory` in `/etc/valkey/valkey.conf` within the host's memory, and restart Valkey; with the Ansible role,
+raise `my_valkey_maxmemory` ([Valkey and Meilisearch](deploy-ansible.md#valkey-and-meilisearch)).
 
 ### MyValkeyEvicting
 

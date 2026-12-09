@@ -27,6 +27,8 @@ my_garage_key_id: ""
 my_garage_secret_key: ""
 
 my_valkey: false
+my_valkey_maxmemory: 256mb
+my_valkey_maxmemory_policy: noeviction
 
 my_meilisearch: false
 my_meilisearch_version: v1.56.1
@@ -83,3 +85,4 @@ my_postgres_database: my
 my_backup_dir: /var/backups/my
 my_readyz_retries: 60
 my_upgrade_dry_run: false
+my_upgrade_maintenance: false

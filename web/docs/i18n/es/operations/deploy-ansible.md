@@ -45,7 +45,7 @@ inicio; hasta entonces, la ejecución sigue consultando `/readyz`, durante 5 min
 Guarda la clave de cifrado de claves aparte de las copias de seguridad de la base de datos además de en el vault: una base de datos restaurada la necesita
 ([Gestionar la clave](key-management.md)).
 
-<!-- source: variables 37acb2fa2f22 -->
+<!-- source: variables 444a446a69c9 -->
 ## Variables
 
 `my_version`, `my_host` y `my_kek` son obligatorias; sin ellas la ejecución se detiene de inmediato.
@@ -67,6 +67,7 @@ Guarda la clave de cifrado de claves aparte de las copias de seguridad de la bas
 | `my_garage_version`, `my_garage_sha256` | `v2.1.0` y sus sumas de comprobación | La versión de Garage y el SHA-256 de su binario para `amd64` y `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | Los metadatos y los datos de Garage |
 | `my_valkey` | `false` | `true` ejecuta `kv` y `stream` sobre Valkey en el host ([Valkey y Meilisearch](#valkey-and-meilisearch)) |
+| `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` y `noeviction` | Con `my_valkey`: el `maxmemory` de Valkey, `0` para no poner límite, y su `maxmemory-policy` ([Valkey y Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` ejecuta la búsqueda de texto completo sobre Meilisearch en el host ([Valkey y Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch_master_key` | ninguno | Con `my_meilisearch`: la clave maestra, de al menos 16 bytes (`openssl rand -base64 32`). Guárdala en Ansible Vault |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` y sus sumas de comprobación | La versión de Meilisearch y el SHA-256 de su binario para `amd64` y `arm64` |
@@ -100,6 +101,7 @@ Guarda la clave de cifrado de claves aparte de las copias de seguridad de la bas
 | `my_data_dir` | `/var/lib/my` | El directorio de trabajo, con la base de datos SQLite `my.db` y los archivos multimedia en `blobs` |
 | `my_backup_dir` | `/var/backups/my` | Donde una actualización escribe el archivo de `my_data_dir` que toma primero |
 | `my_upgrade_dry_run` | `false` | `true` muestra lo que haría la actualización a `my_version` y no cambia nada más ([Actualización](#upgrade)) |
+| `my_upgrade_maintenance` | `false` | `true` entra en el modo de mantenimiento para una actualización que no lo necesita ([Actualización](#upgrade)) |
 | `my_readyz_retries` | `60` | Cuántas veces, con 5 segundos de separación, consulta la ejecución `/readyz` antes de fallar |
 
 El playbook define `host` a partir de `my_host`, `tls = acme` y `blob_fs_dir`, y los secretos `kek` y `database_url` (el
@@ -148,12 +150,12 @@ Elígelo antes de la primera ejecución: el contenido multimedia no pasa por sí
 en otro lugar (Amazon S3, Cloudflare R2, MinIO, ...), deja `my_garage` en false y establece `blob: s3` y los ajustes `blob_s3_*`
 en `my_config`, y `blob_s3_secret_access_key` en `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
-<!-- source: valkey-and-meilisearch f0e21e786f15 -->
+<!-- source: valkey-and-meilisearch d13205f2e79e -->
 ## Valkey y Meilisearch
 
 Con `my_valkey: true`, la ejecución instala Valkey desde la distribución, desactiva
 su puerto TCP para que escuche solo en el socket Unix `/run/valkey/valkey-server.sock`, añade al usuario `my` al
-grupo que puede usar el socket y establece `kv = valkey`, `stream = valkey` y `valkey_url`. No hay contraseña. La ejecución deja `maxmemory` sin definir, así que Valkey crece con la memoria del host y [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) no puede dispararse: define `maxmemory` y `maxmemory-policy` en `/etc/valkey/valkey.conf`, cuyas demás líneas la ejecución no toca.
+grupo que puede usar el socket y establece `kv = valkey`, `stream = valkey` y `valkey_url`. No hay contraseña. Escribe `my_valkey_maxmemory` y `my_valkey_maxmemory_policy` en `/etc/valkey/valkey.conf`, cuyas demás líneas no toca, y reinicia Valkey cuando cambian. El límite permite que [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) se dispare; `my_valkey_maxmemory: 0` lo quita. Mantén `noeviction`: el servidor guarda en Valkey arrendamientos y bloqueos, que una política de expulsión eliminaría mientras están tomados. En el límite, Valkey rechaza las escrituras del servidor, que fallan con errores, hasta que expiran entradas.
 
 Con `my_meilisearch: true`, la ejecución instala el binario de `my_meilisearch_version`, comprobado con
 `my_meilisearch_sha256`, como el servicio `meilisearch` en `127.0.0.1:7700` en modo de producción con la clave maestra, crea
@@ -204,7 +206,7 @@ variable. Para usar en cambio un servidor PostgreSQL en otro lugar, deja `my_pos
 `my_config` y `database_url` en `my_secrets`; haz tú mismo la copia de seguridad de esa base de datos antes de cada actualización
 ([Copias de seguridad](database.md#backing-up)).
 
-<!-- source: voice-chat 8418b8b4d497 -->
+<!-- source: voice-chat 8bc3ca3fbef4 -->
 ## Chat de voz
 
 Con `my_sfu: true`, el servidor se ejecuta como tres servicios del mismo binario y la misma configuración, como hace `compose.sfu.yaml`
@@ -216,7 +218,7 @@ sin ellos.
 
 Abre el puerto UDP 7882 y el TCP 7881 a internet además del 80 y el 443 (`voice_sfu_udp_port` y `voice_sfu_tcp_port`); la ejecución
 muestra los puertos al final. Cuando el host está detrás de NAT, o su ruta predeterminada no es su dirección pública, establece
-`my_sfu_public_ip`. Una actualización pone los tres servicios en modo de mantenimiento, y cada uno tiene 35 segundos para detenerse, lo que
+`my_sfu_public_ip`. Una actualización que entra en el modo de mantenimiento pone en él los tres servicios, y cada uno tiene 35 segundos para detenerse, lo que
 cubre el drenaje de sus salas por el nodo multimedia ([Drenar un nodo para un despliegue](voice.md#drain-a-node-for-a-deploy)).
 Volver a desactivar `my_sfu` detiene y elimina `my-worker` y `my-sfu`.
 
@@ -321,33 +323,45 @@ los directorios del host.
 
 El servidor escribe sus registros en el journal: `journalctl -u my` (y `-u my-worker`, `-u my-sfu` con `my_sfu`).
 
-<!-- source: upgrade 28c81f1645e7 -->
+<!-- source: upgrade 98130ccbed52 -->
 ## Actualizar
 
 Lee las notas de la versión y luego cambia `my_version` a la versión nueva ([Saltarse versiones](database.md#skipping-releases)
 indica cuáles puedes saltarte) y comprueba lo que haría la actualización. Esto ejecuta `my upgrade -dry-run` de la versión nueva con
-la configuración instalada, muestra el SQL que aplicaría y no cambia nada más:
+la configuración instalada, muestra el SQL que aplicaría y los pasos de actualización de datos que ejecutaría, y no cambia nada más:
 
 ```sh
 ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 ```
 
 Después ejecuta el playbook como de costumbre. Cuando `my_version` difiere de la versión en ejecución, sigue
-[Actualizar](database.md#upgrading):
+[Actualizar](database.md#upgrading). Solo entra en el [modo de mantenimiento](maintenance.md) cuando el servidor en
+ejecución no puede seguir funcionando junto a la actualización, y muestra cuál de estas condiciones se cumplió, o que
+no se cumplió ninguna:
 
-1. Reinicia el servidor en [modo de mantenimiento](maintenance.md), mediante el drop-in de systemd
+- cambia la versión mayor, por ejemplo de `v0.x` a `v1.x`;
+- `my_upgrade_maintenance` es `true`;
+- el `my upgrade -dry-run` de la versión nueva lista un paso de actualización de datos por ejecutar o un plan que elimina
+  una tabla o una columna, o no permite saberlo;
+- la base de datos es SQLite, cuyo archivo y único escritor necesitan el servidor detenido.
+
+Establece `my_upgrade_maintenance: true` (o `-e my_upgrade_maintenance=true`) para entrar de todos modos. Después, la
+ejecución:
+
+1. Solo con el modo de mantenimiento: reinicia el servidor en él, mediante el drop-in de systemd
    `/etc/systemd/system/my.service.d/maintenance.conf`, que un reinicio de la máquina conserva.
 2. Archiva `my_data_dir`, con la base de datos SQLite y el contenido multimedia, como
-   `/var/backups/my/my-<previous>-to-<new>.tar.gz`.
+   `/var/backups/my/my-<previous>-to-<new>.tar.gz`, y hace un volcado de PostgreSQL. Sin el modo de mantenimiento, el
+   volcado es coherente, y un archivo multimedia que desaparece mientras tanto queda fuera.
 3. Ejecuta `my upgrade` de la versión nueva.
-4. Apunta `/opt/my/current` a la versión nueva, elimina el drop-in, reinicia y espera hasta que `/readyz` responde `200`.
+4. Apunta `/opt/my/current` a la versión nueva, elimina el drop-in, reinicia una sola vez y espera hasta que `/readyz` responde `200`.
 
 El modo de mantenimiento sirve HTTP sin cifrar en `listen`, o en `:8080` cuando `listen` no está definido, diga lo que diga `tls`, así que con
 `tls = acme` nada responde en el puerto 443 durante la actualización
 ([Servir HTTPS desde el servidor](running.md#serving-https-from-the-server)); con [Caddy](#caddy), la página de mantenimiento sí.
 
-Si `my upgrade` falla, la ejecución se detiene con su salida, el nombre de la copia de seguridad y el servidor todavía en modo de mantenimiento con
-la versión anterior. Corrige la causa y ejecuta el playbook de nuevo: los pasos que se completaron no encuentran nada que hacer. Una ejecución
+Si `my upgrade` falla, la ejecución se detiene con su salida, el nombre de la copia de seguridad y el servidor con la versión anterior:
+en modo de mantenimiento si la actualización entró en él, y funcionando como antes si no. Corrige la causa y ejecuta el playbook de nuevo: los pasos que se completaron no encuentran nada que hacer. Una ejecución
 cuyo `my_version` ya se está ejecutando no toca el servidor.
 
 <!-- source: rolling-back fdff7ac1bc3d -->

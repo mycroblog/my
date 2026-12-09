@@ -794,7 +794,7 @@ Prometheus ne peut pas collecter l’exporter Valkey, ou l’exporter ne peut pa
 
 **Corrigez** en redémarrant ce qui s’est arrêté. Si l’accès au socket est refusé à l’exporter, exécutez de nouveau le playbook, qui ajoute l’utilisateur `prometheus` au groupe `valkey`.
 
-<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+<!-- source: myvalkeymemorynearmax fa8c65f31b70 -->
 ### MyValkeyMemoryNearMax
 
 Valkey utilise plus de 90 % de son `maxmemory`. À la limite, il évince des clés ou refuse les écritures, selon sa `maxmemory-policy`. Cette alerte
@@ -802,7 +802,8 @@ exige `maxmemory`, que Valkey laisse non défini par défaut ; sans lui, surve
 
 **Vérifiez** le tableau de bord **Valkey** : si la mémoire suit le trafic ou continue de croître, et le nombre de clés.
 
-**Corrigez** en relevant `maxmemory` dans `/etc/valkey/valkey.conf` dans la limite de la mémoire de l’hôte, puis en redémarrant Valkey.
+**Corrigez** en relevant `maxmemory` dans `/etc/valkey/valkey.conf` dans la limite de la mémoire de l’hôte, puis en redémarrant Valkey ;
+avec le rôle Ansible, relevez `my_valkey_maxmemory` ([Valkey et Meilisearch](deploy-ansible.md#valkey-and-meilisearch)).
 
 <!-- source: myvalkeyevicting ca029276acea -->
 ### MyValkeyEvicting

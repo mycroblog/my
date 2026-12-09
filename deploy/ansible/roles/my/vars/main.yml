@@ -9,7 +9,16 @@ my_postgres_exporter_name: "postgres_exporter-{{ my_postgres_exporter_version }}
 
 # The maintenance mode serves plain HTTP on listen, or :8080 when it is unset (docs/operations/maintenance.md).
 my_maintenance_port: "{{ (my_config_all.listen | default(':8080')).split(':') | last }}"
-my_backup: "{{ my_backup_dir }}/my-{{ my_current.stat.lnk_source | default('none') | basename }}-to-{{ my_tag }}.tar.gz"
+# The running release, from the link current (tasks/main.yml), or none.
+my_previous_tag: "{{ my_current.stat.lnk_source | default('none') | basename }}"
+my_backup: "{{ my_backup_dir }}/my-{{ my_previous_tag }}-to-{{ my_tag }}.tar.gz"
+
+# What decides whether an upgrade enters the maintenance mode (tasks/switch.yml). A running release whose major version
+# cannot be read counts as another major version.
+my_upgrade_major: >-
+  {{ (my_previous_tag | regex_search('^v[0-9]+[.]') or 'unknown') != (my_tag | regex_search('^v[0-9]+[.]') or 'none') }}
+my_sqlite: "{{ (my_config_all.database | default('sqlite')) == 'sqlite' }}"
+my_maintenance: "{{ my_current.stat.exists and my_maintenance_reasons | default([]) | length > 0 }}"
 
 # The lines of `my upgrade` worth showing: the steps, their results, and the data upgrade steps, without the SQL and
 # the table of `my config check`.

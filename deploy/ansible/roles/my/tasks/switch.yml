@@ -1,49 +1,116 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 # The release differs from the running one, or nothing runs yet. An upgrade follows docs/operations/database.md,
-# "Upgrading": the maintenance mode, a backup, `my upgrade` of the new release, then the new release.
+# "Upgrading": a backup, `my upgrade` of the new release, then the new release. It enters the maintenance mode first
+# only when the running server cannot go on beside the upgrade (my_maintenance_reasons): a change of the major version,
+# my_upgrade_maintenance, a data upgrade step to run or a plan that drops data, or SQLite, whose archive and single
+# writer need the server stopped. Otherwise the server runs until the restart on the new release.
+
+- name: Decide whether the upgrade enters the maintenance mode
+  when: my_current.stat.exists
+  block:
+    - name: Find the conditions that hold without a dry run
+      ansible.builtin.set_fact:
+        my_maintenance_reasons: >-
+          {{ (['the major version changes, from ' ~ my_previous_tag ~ ' to ' ~ my_tag] if my_upgrade_major else [])
+             + (['my_upgrade_maintenance is true'] if my_upgrade_maintenance else [])
+             + (['the database is SQLite'] if my_sqlite else []) }}
+
+    # Each my upgrade -dry-run step ends with an "ok: ..." line; those of my schema apply -dry-run and my db upgrade
+    # -dry-run say whether the plan drops a table or a column and how many data upgrade steps would run. A release
+    # whose my db upgrade -dry-run is missing prints neither of the latter lines: it cannot tell, so the upgrade enters
+    # the maintenance mode.
+    - name: Run my upgrade -dry-run of the release
+      ansible.builtin.command: /usr/local/sbin/my upgrade -dry-run
+      environment:
+        MY_BINARY: "{{ my_release_dir }}/my"
+      register: my_upgrade_plan
+      changed_when: false
+      failed_when: false
+      when: my_maintenance_reasons | length == 0
+
+    - name: Stop when the dry run fails
+      ansible.builtin.fail:
+        msg: |-
+          my upgrade -dry-run of {{ my_tag }} failed; nothing was changed, and the server keeps running {{ my_previous_tag }}.
+          {% for line in my_upgrade_plan.stdout_lines | select('match', my_upgrade_lines) %}
+          {{ line }}
+          {% endfor %}
+          {{ my_upgrade_plan.stderr }}
+          Fix the cause and run the playbook again.
+      when: my_upgrade_plan is not skipped and my_upgrade_plan.rc != 0
+
+    - name: Find the conditions that the dry run shows
+      ansible.builtin.set_fact:
+        my_maintenance_reasons: >-
+          {{ (['the plan of my schema apply drops a table or a column'] if my_plan_drops else [])
+             + (['my upgrade -dry-run lists ' ~ (my_plan_steps | first).split(' ')[1] ~ ' data upgrade step(s) to run']
+                if my_plan_steps else [])
+             + (['my upgrade -dry-run of ' ~ my_tag ~ ' does not list the data upgrade steps to run']
+                if not my_plan_steps and not my_plan_no_steps else []) }}
+      vars:
+        my_plan_drops: >-
+          {{ my_upgrade_plan.stdout_lines
+             | select('match', '^ok: [0-9]+ statement[(]s[)] planned and none applied [(]dry run[)]; the plan drops ')
+             | list | length > 0 }}
+        my_plan_steps: "{{ my_upgrade_plan.stdout_lines | select('match', '^ok: [0-9]+ data upgrade step[(]s[)] to run [(]dry run[)]$') | list }}"
+        my_plan_no_steps: "{{ 'ok: no data upgrade step to run (dry run)' in my_upgrade_plan.stdout_lines }}"
+      when: my_upgrade_plan is not skipped
+
+    - name: Say whether the upgrade enters the maintenance mode
+      ansible.builtin.debug:
+        msg: >-
+          {{ 'The upgrade from ' ~ my_previous_tag ~ ' to ' ~ my_tag ~ ' enters the maintenance mode: '
+             ~ my_maintenance_reasons | join('; ') ~ '.' if my_maintenance else
+             'The upgrade from ' ~ my_previous_tag ~ ' to ' ~ my_tag ~ ' does not enter the maintenance mode: the major '
+             ~ 'version is the same, my_upgrade_maintenance is false, the database is PostgreSQL, and my upgrade -dry-run '
+             ~ 'lists no data upgrade step to run and no plan that drops data.' }}
 
 - name: Upgrade from the running release
   when: my_current.stat.exists
   block:
-    - name: Create the drop-in directories
-      ansible.builtin.file:
-        path: "/etc/systemd/system/{{ item.name }}.service.d"
-        state: directory
-        mode: "0755"
-      loop: "{{ my_units }}"
-      loop_control:
-        label: "{{ item.name }}"
+    - name: Enter the maintenance mode
+      when: my_maintenance
+      block:
+        - name: Create the drop-in directories
+          ansible.builtin.file:
+            path: "/etc/systemd/system/{{ item.name }}.service.d"
+            state: directory
+            mode: "0755"
+          loop: "{{ my_units }}"
+          loop_control:
+            label: "{{ item.name }}"
 
-    - name: Switch to the maintenance mode
-      ansible.builtin.copy:
-        dest: "/etc/systemd/system/{{ item.name }}.service.d/maintenance.conf"
-        content: |
-          # Managed by Ansible: the playbook upgrades my to {{ my_tag }} and removes this file when it is done.
-          [Service]
-          Environment=MY_MAINTENANCE=true
-        mode: "0644"
-      loop: "{{ my_units }}"
-      loop_control:
-        label: "{{ item.name }}"
+        - name: Switch to the maintenance mode
+          ansible.builtin.copy:
+            dest: "/etc/systemd/system/{{ item.name }}.service.d/maintenance.conf"
+            content: |
+              # Managed by Ansible: the playbook upgrades my to {{ my_tag }} and removes this file when it is done.
+              [Service]
+              Environment=MY_MAINTENANCE=true
+            mode: "0644"
+          loop: "{{ my_units }}"
+          loop_control:
+            label: "{{ item.name }}"
 
-    - name: Restart in the maintenance mode
-      ansible.builtin.systemd_service:
-        name: "{{ item.name }}"
-        state: restarted
-        daemon_reload: true
-      loop: "{{ my_units }}"
-      loop_control:
-        label: "{{ item.name }}"
+        - name: Restart in the maintenance mode
+          ansible.builtin.systemd_service:
+            name: "{{ item.name }}"
+            state: restarted
+            daemon_reload: true
+          loop: "{{ my_units }}"
+          loop_control:
+            label: "{{ item.name }}"
 
-    - name: Wait for the maintenance mode
-      ansible.builtin.command:
-        argv: [curl, -fsS, "http://127.0.0.1:{{ my_maintenance_port }}/readyz"]
-      register: my_maintenance_readyz
-      until: my_maintenance_readyz.rc == 0 and 'maintenance' in my_maintenance_readyz.stdout
-      retries: 12
-      delay: 5
-      changed_when: false
+        - name: Wait for the maintenance mode
+          ansible.builtin.command:
+            argv: [curl, -fsS, "http://127.0.0.1:{{ my_maintenance_port }}/readyz"]
+          register: my_maintenance_readyz
+          until: my_maintenance_readyz.rc == 0 and 'maintenance' in my_maintenance_readyz.stdout
+          retries: 12
+          delay: 5
+          changed_when: false
 
+    # pg_dump takes one snapshot, so the dump is consistent while the server runs.
     - name: Back up the PostgreSQL database
       # The user postgres cannot write to my_backup_dir: root writes what pg_dump prints.
       ansible.builtin.shell:
@@ -70,10 +137,14 @@
             name: garage
             state: started
 
+    # Outside the maintenance mode the server writes the media meanwhile. Each file is written aside and renamed into
+    # place, so an archived file is whole, but one may go before tar reads it (exit status 1, or a failed read).
     - name: Back up the data directory
       ansible.builtin.command:
-        argv: [tar, -C, "{{ my_data_dir }}", -czf, "{{ my_backup }}", .]
+        argv: "{{ ['tar'] + ([] if my_maintenance else ['--ignore-failed-read']) + ['-C', my_data_dir, '-czf', my_backup, '.'] }}"
         creates: "{{ my_backup }}"
+      register: my_backup_tar
+      failed_when: my_backup_tar.rc | default(0) != 0 and (my_maintenance or my_backup_tar.rc != 1)
 
 - name: Apply the schema and the data upgrade steps of the release
   block:
@@ -87,7 +158,13 @@
     - name: Say how to go on
       ansible.builtin.fail:
         msg: |-
-          my upgrade of {{ my_tag }} failed; the server stays in the maintenance mode on the release {{ my_current.stat.lnk_source | default('none') | basename }}.
+          {% if not my_current.stat.exists %}
+          my upgrade of {{ my_tag }} failed; nothing ran before it, and the server is not started.
+          {% elif my_maintenance %}
+          my upgrade of {{ my_tag }} failed; the server stays in the maintenance mode on the release {{ my_previous_tag }}.
+          {% else %}
+          my upgrade of {{ my_tag }} failed; the upgrade did not enter the maintenance mode, and the server keeps running the release {{ my_previous_tag }}.
+          {% endif %}
           {% for line in my_upgrade.stdout_lines | default([]) | select('match', my_upgrade_lines) %}
           {{ line }}
           {% endfor %}

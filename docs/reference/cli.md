@@ -1936,6 +1936,7 @@ Subcommands: [`backup`](#my-db-backup), [`upgrade`](#my-db-upgrade).
 Usage:
   my db upgrade [-config <file>]
   my db upgrade -check [-config <file>]
+  my db upgrade -dry-run [-config <file>]
   my db backup [-config <file>] <file>
 
 Upgrading to a new release runs, in this order: back up the database, run the
@@ -1959,6 +1960,11 @@ nothing. It exits with 0 when every step has run, and with 1 at the first step
 that fails; the steps that completed stay recorded, and running it again
 resumes from the failed step. The server reports not ready (503 on /readyz)
 until every step of its release is recorded.
+
+my db upgrade -dry-run changes nothing. It prints each step that my db upgrade
+would run, as "<key>: to run: <description>", and then "ok: no data upgrade
+step to run (dry run)" or "ok: <n> data upgrade step(s) to run (dry run)". It
+may run before the schema is applied.
 
 my db backup copies a SQLite database (database = sqlite) to the new <file>, which
 must not exist, in one consistent snapshot: the server may keep running and
@@ -1986,14 +1992,17 @@ Its help is the help of [`my db`](#my-db).
 ```text
 my db upgrade [-config <file>]
 my db upgrade -check [-config <file>]
+my db upgrade -dry-run [-config <file>]
 my db upgrade -check runs before the schema is applied and changes nothing. It
 my db upgrade runs after the schema is applied. It runs, in order, each data
+my db upgrade -dry-run changes nothing. It prints each step that my db upgrade
 ```
 
 | Flag | Default | Description |
 | --- | --- | --- |
 | `-check` | `false` | check that the database ran the data upgrade steps that this release's schema requires, and change nothing |
 | `-config <string>` |  | TOML config file (default: $MY_CONFIG) |
+| `-dry-run` | `false` | print the data upgrade steps that my db upgrade would run, and change nothing |
 
 Its help is the help of [`my db`](#my-db).
 
@@ -3110,7 +3119,7 @@ my upgrade [-dry-run] [-allow-destructive] [-config <file>]
 | --- | --- | --- |
 | `-allow-destructive` | `false` | apply a plan that drops a table or a column |
 | `-config <string>` |  | TOML config file (default: $MY_CONFIG) |
-| `-dry-run` | `false` | run the checks and print the SQL of the schema's plan, and change nothing |
+| `-dry-run` | `false` | run the checks, print the SQL of the schema's plan and the data upgrade steps to run, and change nothing |
 
 ```text
 Usage: my upgrade [-dry-run] [-allow-destructive] [-config <file>]
@@ -3132,11 +3141,13 @@ exits with 0. "my serve" never runs it, and only one may run against a database
 at a time. A second run after a successful one finds nothing to apply and no
 data upgrade step to run.
 
-With -dry-run it runs steps 1 and 2 and "my schema apply -dry-run", which prints
-the SQL of the plan, and changes nothing.
+With -dry-run it runs steps 1 and 2, "my schema apply -dry-run", which prints
+the SQL of the plan, and "my db upgrade -dry-run", which lists the data upgrade
+steps to run, and changes nothing.
 
 Flags:
-  -dry-run            run the checks and print the SQL of the plan, and change nothing
+  -dry-run            run the checks, print the SQL of the plan and the data upgrade
+                      steps to run, and change nothing
   -allow-destructive  apply a plan that drops a table or a column
   -config <file>      TOML config file (default: $MY_CONFIG)
 ```

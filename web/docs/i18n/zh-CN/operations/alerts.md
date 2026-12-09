@@ -712,7 +712,7 @@ KV 操作也会失败（[MyAdapterErrors](#myadaptererrors)）。
 
 **处理**：启动已停止的服务。如果 exporter 被拒绝访问套接字，请再运行一次 playbook，它会把用户 `prometheus` 加入组 `valkey`。
 
-<!-- source: myvalkeymemorynearmax e7f34a39eb82 -->
+<!-- source: myvalkeymemorynearmax fa8c65f31b70 -->
 ### MyValkeyMemoryNearMax
 
 Valkey 使用的内存超过了 `maxmemory` 的 90%。到达上限后，它会按 `maxmemory-policy` 淘汰键或拒绝写入。这条告警
@@ -720,7 +720,8 @@ Valkey 使用的内存超过了 `maxmemory` 的 90%。到达上限后，它会�
 
 **检查**：**Valkey** 仪表盘：内存是否随流量变化，还是在持续增长，以及键的数量。
 
-**处理**：在主机内存允许的范围内调高 `/etc/valkey/valkey.conf` 中的 `maxmemory`，并重启 Valkey。
+**处理**：在主机内存允许的范围内调高 `/etc/valkey/valkey.conf` 中的 `maxmemory`，并重启 Valkey；使用 Ansible 角色时，
+请调高 `my_valkey_maxmemory`（[Valkey 和 Meilisearch](deploy-ansible.md#valkey-and-meilisearch)）。
 
 <!-- source: myvalkeyevicting ca029276acea -->
 ### MyValkeyEvicting

@@ -111,7 +111,7 @@ Una actualización a una versión nueva siempre ejecuta estos pasos en este orde
 
 `my serve` nunca ejecuta `my db upgrade -check`, `my schema apply` ni `my db upgrade`; son jobs puntuales. Ejecuta solo uno de ellos a la vez contra una base de datos.
 
-<!-- source: running-the-steps-in-one-job f249b58d8047 -->
+<!-- source: running-the-steps-in-one-job 4cc0d406d5e5 -->
 ### Ejecutar los pasos en un solo job
 
 `my upgrade` ejecuta los pasos 2 a 4 en un solo proceso, después de las comprobaciones de `my config check`, para que un único job puntual (una ejecución de job de Cloud Run,
@@ -126,8 +126,8 @@ Se detiene en el primer paso que falla y termina con el código de ese paso; los
 como `==> my schema apply`, y luego la salida de ese comando, así que el registro del job muestra dónde se detuvo. Tras corregir la causa, ejecuta
 `my upgrade` de nuevo: los pasos que se completaron no encuentran nada que hacer. `-config <file>` se pasa a cada paso.
 
-`my upgrade -dry-run` ejecuta `my config check`, `my db upgrade -check` y `my schema apply -dry-run`, y no cambia nada: lee el SQL que
-imprime antes de la actualización. Haz una copia de seguridad de la base de datos antes de `my upgrade`, como en el paso 1; no cambia al modo de mantenimiento ni inicia
+`my upgrade -dry-run` ejecuta `my config check`, `my db upgrade -check`, `my schema apply -dry-run` y `my db upgrade -dry-run`, que lista
+los pasos de actualización de datos por ejecutar, y no cambia nada: lee el SQL y los pasos que imprime antes de la actualización. Haz una copia de seguridad de la base de datos antes de `my upgrade`, como en el paso 1; no cambia al modo de mantenimiento ni inicia
 el servidor.
 
 La mayoría de las versiones no añaden ningún paso de actualización de datos: `my db upgrade -check` imprime `ok: the database can be upgraded to this release` y, en una

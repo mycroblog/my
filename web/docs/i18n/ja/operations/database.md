@@ -111,7 +111,7 @@ SQLite も `pool_max_conns` を同じ既定値で受け付けます。さらに 
 
 `my serve` は `my db upgrade -check`、`my schema apply`、`my db upgrade` のどれも実行しません。これらは一回限りのジョブです。1 つのデータベースに対しては、同時に 1 つだけ実行してください。
 
-<!-- source: running-the-steps-in-one-job f249b58d8047 -->
+<!-- source: running-the-steps-in-one-job 4cc0d406d5e5 -->
 ### 手順を 1 つのジョブで実行する
 
 `my upgrade` は、`my config check` の確認のあとで手順 2 から 4 を 1 つのプロセスで実行するので、単発のジョブ 1 つ（Cloud Run のジョブの
@@ -126,8 +126,8 @@ SQLite も `pool_max_conns` を同じ既定値で受け付けます。さらに 
 その手順の名前を示す行を出力し、続けてそのコマンドの出力を出すので、ジョブのログを見れば止まった場所がわかります。原因を直したら、
 `my upgrade` をもう一度実行してください。完了した手順には、もうすることが残っていません。`-config <file>` はすべての手順に渡されます。
 
-`my upgrade -dry-run` は `my config check`、`my db upgrade -check`、`my schema apply -dry-run` を実行し、何も変更しません。
-アップグレードの前に、出力される SQL を読んでください。`my upgrade` の前には、手順 1 のとおりデータベースをバックアップしてください。
+`my upgrade -dry-run` は `my config check`、`my db upgrade -check`、`my schema apply -dry-run`、そして実行するデータアップグレードの手順を
+一覧にする `my db upgrade -dry-run` を実行し、何も変更しません。アップグレードの前に、出力される SQL と手順を読んでください。`my upgrade` の前には、手順 1 のとおりデータベースをバックアップしてください。
 これはメンテナンスモードに切り替えず、サーバーも起動しません。
 
 ほとんどのリリースにはデータアップグレード手順がありません。そのとき `my db upgrade -check` は `ok: the database can be upgraded to this release` を、
