@@ -32,13 +32,13 @@ export async function hideStreamMark(page: Page): Promise<void> {
 }
 
 /**
- * The height, at most `height`, at which a shot of the top of `page` ends between whole parts of its main region: above
- * every part (a line of text, a bar, a picture) that the line at `height` would cut, half-way down the gap under the
- * last part it keeps, so that no shot ends inside a line or a row.
+ * The height, at most `height`, at which a shot of the top of `page` ends between whole parts of it, in every column
+ * (the navigation and the side column too): above every part (a line of text, a bar, a picture) that the line at
+ * `height` would cut, half-way down the gap under the last part it keeps, so that no shot ends inside a line or a row.
  */
 export function cleanCut(page: Page, height: number): Promise<number> {
   return page.evaluate((limit) => {
-    const parts = [...document.querySelectorAll("main *")]
+    const parts = [...document.querySelectorAll("body *")]
       .filter(
         (el) =>
           el.checkVisibility() &&

@@ -51,9 +51,11 @@ const pane = { viewport: { width: 420, height: 820 }, clip: 660 } as const;
 
 export const shots: Record<ShotName, Shot> = {
   home: {
+    // The top of the desktop, ended above the photo of the loaf, which a cut through it would leave a part of.
     as: "yuki",
     open: () => Promise.resolve("/"),
     ready: homeReady,
+    clip: 800,
   },
   // The installed web app on a phone: the width of a common phone, held upright, and about the height of the others.
   "home-phone": {
