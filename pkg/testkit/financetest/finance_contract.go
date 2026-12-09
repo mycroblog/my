@@ -40,8 +40,9 @@ type FinanceFactory func(t *testing.T, opts uow.Options) FinanceHarness
 // stop at the request caps by UTC day and month without calling the source, and record every
 // failed attempt alone. A source of several providers keeps the lines of each provider apart, under
 // its name in the totals, and fails as an invalid response on a provider's name that a label cannot
-// hold. The income records follow finance_income_contract.go, and the exchange rates
-// finance_exchange_contract.go.
+// hold. The income records follow finance_income_contract.go, the exchange rates
+// finance_exchange_contract.go, and the rates of an exchange_rate plugin
+// finance_rate_fetch_contract.go.
 func FinanceRepositoryContract(t *testing.T, newHarness FinanceFactory) {
 	t.Helper()
 	cases := []struct {
@@ -70,6 +71,7 @@ func FinanceRepositoryContract(t *testing.T, newHarness FinanceFactory) {
 		{"UpgradesTheSourcesOfOldIncome", financeIncomeSourcesUpgrade},
 	}
 	cases = append(cases, financeExchangeRateCases...)
+	cases = append(cases, financeRateFetchCases...)
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) { tc.run(t, newFinanceEnv(t, newHarness)) })
 	}
