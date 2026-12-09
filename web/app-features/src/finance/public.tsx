@@ -28,6 +28,15 @@ import { FeedNotice, Placeholder, ScreenStack, Stack } from "@my/design-system";
 import type { ReactNode } from "react";
 import { FundingMeterView } from "./meter";
 import {
+  MeterPart,
+  monthQueries,
+  MonthsScreen,
+  SideNotices,
+  useFinanceDesign,
+  type FinanceDesign,
+  type MonthPlace,
+} from "./month";
+import {
   baseOf,
   CostBreakdown,
   FinanceChoices,
@@ -38,6 +47,7 @@ import {
   TotalsTable,
   useFinanceStrings,
   useFinanceView,
+  useToday,
   type FinanceView,
 } from "../finance-totals";
 
@@ -63,8 +73,90 @@ function convertedIn(periods: readonly SidePeriod[] | undefined, meter: FundingM
     });
 }
 
-/** The page of the server's published costs and income. */
-export function PublicFinanceScreen(): ReactNode {
+/**
+ * The page of the server's published costs and income; at the month of `place` in the arrangement a story asks for
+ * (month.tsx), where it asks for one.
+ */
+export function PublicFinanceScreen({ place }: { place?: MonthPlace | undefined } = {}): ReactNode {
+  const design = useFinanceDesign();
+  return design === undefined || place === undefined ? (
+    <PeriodsScreen />
+  ) : (
+    <PublicMonthsScreen design={design} place={place} />
+  );
+}
+
+/** The page of the server's published costs and income, at a month of `place`, in `design`. */
+function PublicMonthsScreen({ design, place }: { design: FinanceDesign; place: MonthPlace }): ReactNode {
+  const { t } = useFinanceStrings();
+  const published = useFinancePublished();
+  const meter = useFundingMeter();
+  const today = useToday();
+  const { months, years } = monthQueries(today);
+  const costsOn = published !== undefined && published.costs !== null;
+  const incomeOn = published !== undefined && published.income !== null;
+  const costs = usePublicCostTotals(months, costsOn);
+  const income = usePublicIncomeTotals(months, incomeOn);
+  const yearCosts = usePublicCostTotals(years, costsOn);
+  const yearIncome = usePublicIncomeTotals(years, incomeOn);
+  const base = baseOf([
+    ...(costs.totals?.periods ?? []).map((p) => p.converted),
+    ...(income.totals?.periods ?? []).map((p) => p.net_converted),
+  ]);
+  const converted =
+    meter === undefined || base === undefined
+      ? undefined
+      : {
+          income: convertedIn(
+            income.totals?.periods.map((p) => ({ ...p, amounts: p.net, converted: p.net_converted })),
+            meter,
+            base,
+          ),
+          costs: convertedIn(
+            costs.totals?.periods.map((p) => ({ ...p, amounts: p.totals, converted: p.converted })),
+            meter,
+            base,
+          ),
+        };
+  if (published === undefined)
+    return <Placeholder place="section" state="loading" shape="row" label={t("finance.loading")} />;
+  const meterPart = meter === undefined ? null : <MeterPart meter={meter} base={base} converted={converted} />;
+  const costsShown = costsOn && !costs.unpublished && !yearCosts.unpublished;
+  const incomeShown = incomeOn && !income.unpublished && !yearIncome.unpublished;
+  if (!costsShown && !incomeShown)
+    return (
+      <ScreenStack>
+        {meterPart}
+        <Unpublished meter={meter !== undefined} />
+      </ScreenStack>
+    );
+  const reads = [...(costsShown ? [costs, yearCosts] : []), ...(incomeShown ? [income, yearIncome] : [])];
+  return (
+    <MonthsScreen
+      design={design}
+      place={place}
+      today={today}
+      reads={reads}
+      meter={meterPart}
+      notices={<SideNotices costs={costsShown} income={incomeShown} />}
+      data={{
+        costs: costsShown ? costs.totals?.periods : undefined,
+        income: incomeShown ? income.totals?.periods : undefined,
+        yearCosts: costsShown ? yearCosts.totals?.periods : undefined,
+        yearIncome: incomeShown ? yearIncome.totals?.periods : undefined,
+        balance: costsShown && incomeShown && published.balance,
+        breakdown: published.costs === "breakdown",
+        sources: published.costs === "breakdown" ? costs.totals?.rules.sources : undefined,
+        incomeRules: incomeShown ? income.totals?.rules : undefined,
+        plans: incomeShown && published.income === "plans" ? income.totals?.plans : undefined,
+        tips: income.totals?.tips === true,
+      }}
+    />
+  );
+}
+
+/** The page of the server's published costs and income by week, month or year, as it was. */
+function PeriodsScreen(): ReactNode {
   const { t } = useFinanceStrings();
   const published = useFinancePublished();
   const meter = useFundingMeter();

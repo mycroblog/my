@@ -34,11 +34,72 @@ import {
   TotalsTable,
   useFinanceStrings,
   useFinanceView,
+  useToday,
   type FinanceView,
 } from "../finance-totals";
+import { monthQueries, MonthsScreen, useFinanceDesign, type FinanceDesign, type MonthPlace } from "./month";
 
-/** The finance page of a holder of `view_finance`. */
-export function FinanceScreen(): ReactNode {
+/**
+ * The finance page of a holder of `view_finance`; at the month of `place` in the arrangement a story asks for
+ * (month.tsx), where it asks for one.
+ */
+export function FinanceScreen({ place }: { place?: MonthPlace | undefined } = {}): ReactNode {
+  const design = useFinanceDesign();
+  return design === undefined || place === undefined ? (
+    <PeriodsScreen />
+  ) : (
+    <ViewerMonthsScreen design={design} place={place} />
+  );
+}
+
+/**
+ * The finance page at a month of `place`, in `design`: what the public page shows of it, all of it, the cost items of
+ * the month where the settings show them, and the members of each plan where they do.
+ */
+function ViewerMonthsScreen({ design, place }: { design: FinanceDesign; place: MonthPlace }): ReactNode {
+  const { t } = useFinanceStrings();
+  const today = useToday();
+  const { months, years } = monthQueries(today);
+  const costs = useFinanceCostTotals(months);
+  const income = useFinanceIncomeTotals(months);
+  const yearCosts = useFinanceCostTotals(years);
+  const yearIncome = useFinanceIncomeTotals(years);
+  if (financeRefusal(costs.error) === "forbidden" || financeRefusal(income.error) === "forbidden")
+    return <FeedNotice lead>{t("finance.forbidden")}</FeedNotice>;
+  const spent = costs.totals;
+  return (
+    <MonthsScreen
+      design={design}
+      place={place}
+      today={today}
+      reads={[costs, income, yearCosts, yearIncome]}
+      meter={null}
+      notices={null}
+      data={{
+        costs: spent?.periods,
+        income: income.totals?.periods,
+        yearCosts: yearCosts.totals?.periods,
+        yearIncome: yearIncome.totals?.periods,
+        balance: true,
+        breakdown: true,
+        sources: spent?.rules.sources,
+        incomeRules: income.totals?.rules,
+        plans: income.totals?.plans,
+        tips: income.totals?.tips === true,
+      }}
+      extra={(month) => (
+        <CostItems
+          view={{ granularity: "month" }}
+          period={spent?.periods.find((p) => p.label === month)}
+          sources={spent?.rules.sources ?? []}
+        />
+      )}
+    />
+  );
+}
+
+/** The finance page by week, month or year, as it was. */
+function PeriodsScreen(): ReactNode {
   const { t } = useFinanceStrings();
   const view = useFinanceView();
   const costs = useFinanceCostTotals(view.query);
@@ -88,7 +149,7 @@ function CostItems({
   period,
   sources,
 }: {
-  view: FinanceView;
+  view: Pick<FinanceView, "granularity">;
   period: FinanceCostPeriodTotal | undefined;
   /** The imported providers, whose lines are the period's estimate. */
   sources: CostTotalsRules["sources"];

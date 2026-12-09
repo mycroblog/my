@@ -80,7 +80,7 @@ export function todayIn(timeZone: string | undefined, now: Date = new Date()): s
 const dayCheck = 60_000;
 
 /** Today in the reader's time zone, which follows the zone and turns at the date's change while the screen is open. */
-function useToday(): string {
+export function useToday(): string {
   const timeZone = useTimeZone();
   const [today, setToday] = useState(() => ({ timeZone, date: todayIn(timeZone) }));
   useEffect(() => {
@@ -291,7 +291,10 @@ const notEstimated: Estimated = () => false;
  * Which currencies of `period` come from its estimate: where the period is one, those of the lines of the imported
  * providers (`sources`, whose open billing month the estimate is), or every currency where no breakdown says which.
  */
-function estimatedIn(period: CostPeriodTotal | undefined, sources: CostTotalsRules["sources"] | undefined): Estimated {
+export function estimatedIn(
+  period: CostPeriodTotal | undefined,
+  sources: CostTotalsRules["sources"] | undefined,
+): Estimated {
   if (period?.estimated !== true) return notEstimated;
   const lines = period.breakdown.filter((line) => importedBy(sources, line.provider));
   if (lines.length === 0) return () => true;
@@ -619,8 +622,23 @@ function rulesOf(
   income: IncomeTotalsRules | undefined,
   converted: boolean,
 ): string {
+  return rulesList(t, sources, income, converted).join(" ");
+}
+
+/**
+ * The rules of `rulesOf`, a sentence each; `spread`, for a screen that counts payments one way alone (spread over
+ * time, ADR-0067 §25), which says it among them, where no choice says it.
+ */
+export function rulesList(
+  t: T,
+  sources: CostTotalsRules["sources"] | undefined,
+  income: IncomeTotalsRules | undefined,
+  converted: boolean,
+  spread = false,
+): string[] {
   return [
-    t("finance.rules.dates"),
+    t(spread ? "finance.rules.months" : "finance.rules.dates"),
+    ...(spread ? [t("finance.basis.amortized_about")] : []),
     ...(converted ? [] : [t("finance.rules.currencies")]),
     ...(sources ?? []).map((s) => t("finance.rules.billing", { provider: s.provider, zone: s.time_zone })),
     ...(income === undefined
@@ -630,7 +648,7 @@ function rulesOf(
           t("finance.rules.net"),
           t("finance.rules.payers"),
         ]),
-  ].join(" ");
+  ];
 }
 
 // ---- A period's costs -------------------------------------------------------------------------------------------------
@@ -655,7 +673,7 @@ export function CostBreakdown({
   period,
   sources,
 }: {
-  view: FinanceView;
+  view: Pick<FinanceView, "granularity">;
   period: CostPeriodTotal | undefined;
   /** The imported providers, whose lines are the period's estimate. */
   sources: CostTotalsRules["sources"];

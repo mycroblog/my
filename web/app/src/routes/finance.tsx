@@ -1,15 +1,20 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The server's finance for a holder of `view_finance`, at /finance, a place of the menu for them (ADR-0070 §1, §5):
-// the totals of its costs and income. Without a session it asks the reader to sign in.
+// the totals of its costs and income, `?month=2026-11` naming the month it opens (ADR-0067 §25). Without a session it
+// asks the reader to sign in.
 
-import { FinanceScreen } from "@my/app-features";
+import { FinanceScreen, monthParam } from "@my/app-features";
 import { createFileRoute } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 
 export const Route = createFileRoute("/finance")({
+  validateSearch: (search: Record<string, unknown>): { month?: string } => {
+    const month = monthParam(search["month"]);
+    return month === undefined ? {} : { month };
+  },
   component: FinancePage,
   // A place of the menu opens at its top, where the latest periods come first.
   staticData: { scroll: "top" },
@@ -17,11 +22,23 @@ export const Route = createFileRoute("/finance")({
 
 function FinancePage() {
   const { data } = Route.useRouteContext();
+  const { month } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const t = useStrings();
   return (
     <>
       <ScreenHeading>{t("app.finance")}</ScreenHeading>
-      {data === null ? <SignedOut returnTo="/finance" /> : <FinanceScreen />}
+      {data === null ? (
+        <SignedOut returnTo="/finance" />
+      ) : (
+        <FinanceScreen
+          place={{
+            month,
+            hrefOf: (m) => `/finance?month=${m}`,
+            onMonth: (m) => void navigate({ search: { month: m } }),
+          }}
+        />
+      )}
     </>
   );
 }
