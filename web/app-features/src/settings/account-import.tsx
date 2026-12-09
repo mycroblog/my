@@ -64,6 +64,7 @@ import {
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { stringsIn } from "../locale";
 import { tied, useActionDate } from "./account";
+import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
@@ -114,21 +115,16 @@ function Recent({ list, status, t }: { list: DataImports; status: ReactNode; t: 
       <Stack>
         {status}
         {read !== "success" || imports === undefined ? (
-          read === "error" ? (
-            <SettingsEmpty
-              action={
-                <Button size="timeline" touch onPress={retry}>
-                  {t("settings.retry")}
-                </Button>
-              }
-            >
-              {t("settings.account.import.recent.failed")}
-            </SettingsEmpty>
-          ) : (
-            <SettingsEmpty>{t("settings.account.import.recent.loading")}</SettingsEmpty>
-          )
+          <ReadingNotice
+            words={{
+              loading: t("settings.account.import.recent.loading"),
+              failed: t("settings.account.import.recent.failed"),
+            }}
+            status={read === "error" ? "failed" : "loading"}
+            retry={retry}
+          />
         ) : imports.length === 0 ? (
-          <SettingsEmpty>{t("settings.account.import.recent.none")}</SettingsEmpty>
+          <SettingsEmpty icon="accountData" text={t("settings.account.import.recent.none")} />
         ) : (
           <SettingsList label={heading}>
             {imports.map((i) => (

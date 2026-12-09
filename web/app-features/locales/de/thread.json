@@ -35,10 +35,6 @@
     "defaultMessage": "Dieser Beitrag wurde nicht gefunden. Möglicherweise wurde er gelöscht, oder der Link ist falsch. Prüfe den Link oder gehe zurück.",
     "description": "In place of a post's screen, or of the list of who reacted to it, when the server answers that the post is not there: it never was, was deleted, or the reader may not see it (never say which), under a button back."
   },
-  "thread.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The button that loads the post again after it failed."
-  },
   "thread.reactors_loading": {
     "defaultMessage": "Reaktionen werden geladen …",
     "description": "What the list of who reacted to a post with one emoji says while the first of them load."

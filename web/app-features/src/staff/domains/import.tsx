@@ -19,7 +19,6 @@ import {
   BackButton,
   Button,
   ConfirmDialog,
-  FeedNotice,
   FileField,
   FormAlert,
   LinkButton,
@@ -31,6 +30,7 @@ import {
   Stack,
   TextField,
   type RecordRow,
+  Placeholder,
 } from "@my/design-system";
 import { useId, useRef, useState, type ReactNode, type Ref } from "react";
 import { saveFile } from "../../save-file";
@@ -212,7 +212,7 @@ function Import({ onImported }: { onImported: (result: DomainImportResult) => vo
           isDisabled={busy}
         />
         {file !== undefined && previewed.status === "pending" && (
-          <FeedNotice start>{t("staff_domains.import.previewing")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="row" label={t("staff_domains.import.previewing")} />
         )}
         {previewed.preview !== undefined && (
           <>
@@ -232,7 +232,7 @@ function Import({ onImported }: { onImported: (result: DomainImportResult) => vo
                   },
                   actions: [],
                 }}
-                empty={<FeedNotice start>{t("staff_domains.import.importable.none")}</FeedNotice>}
+                states={{ empty: { icon: "block", text: t("staff_domains.import.importable.none") } }}
               />
             </Section>
             {others.length > 0 && (
@@ -361,7 +361,7 @@ function Imported({
             head: s.domain,
             cells: { reason: t("staff_domains.import.status", { status: s.reason }) },
           }))}
-          empty={<FeedNotice start>{t("staff_domains.imported.skipped.none")}</FeedNotice>}
+          states={{ empty: { icon: "accepted", text: t("staff_domains.imported.skipped.none") } }}
         />
       </Section>
       <Row>

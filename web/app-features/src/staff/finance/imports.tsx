@@ -27,11 +27,12 @@ import {
   Stack,
   StateMark,
   type Fact,
+  Placeholder,
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
 import { moneyText } from "../../finance-totals";
 import type { StaffUnderProps } from "../entries";
-import { ReadNotice, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
+import { ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
 import { FinanceBack } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
@@ -139,7 +140,7 @@ function Source({ source, say }: { source: BillingImport; say: Say }) {
           items={sourceFacts(t, locale, moment, source)}
         />
         {source.months.length === 0 ? (
-          <FeedNotice start>{t("staff_finance.imports.no_months")}</FeedNotice>
+          <Placeholder place="section" state="empty" icon="costs" text={t("staff_finance.imports.no_months")} />
         ) : (
           <FinanceTable
             label={t("staff_finance.imports.months", { provider: source.provider })}
@@ -191,11 +192,12 @@ export function BillingImportsScreen({ go }: StaffUnderProps): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "error" ? "error" : "pending"}
           loading={t("staff_finance.imports.loading")}
           failed={t("staff_finance.imports.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );
@@ -203,7 +205,7 @@ export function BillingImportsScreen({ go }: StaffUnderProps): ReactNode {
     <ScreenStack>
       {head}
       {read.value.length === 0 ? (
-        <FeedNotice lead>{t("staff_finance.imports.none")}</FeedNotice>
+        <Placeholder place="section" state="empty" icon="costs" text={t("staff_finance.imports.none")} />
       ) : (
         read.value.map((source) => <Source key={source.source} source={source} say={say} />)
       )}

@@ -60,7 +60,7 @@ test("a failed first page does not fail the loader: the column fetches it again 
   renderFeature(data, <HomeTimeline />);
 
   expect(screen.queryAllByRole("feed")).toHaveLength(0);
-  expect(screen.getByText("Loading posts…").getAttribute("role")).toBe("status");
+  expect(screen.getByText("Loading posts…").closest("[role=status]")).not.toBeNull();
   await waitFor(() => {
     if (post("Bread at ten on Saturday") === undefined) throw new Error("the column shows no post yet");
   });
@@ -277,139 +277,92 @@ test("for a reader who did not, new posts go in by themselves, with no button", 
   });
   expect(screen.queryAllByRole("button", { name: /new posts?$/ })).toHaveLength(0);
 });
-
-/** The people suggested over the home timeline, and the feed under them, as the screen shows them. */
-const suggested = () => screen.queryByRole("list", { name: "Suggested for you" });
-const feed = () => screen.queryByRole("feed", { name: "Home timeline" });
+/** The ways to start under the home timeline's sentence, as the screen shows them; null while there are none. */
+const doors = () => screen.queryByRole("list", { name: "Ways to start" });
+/** The texts of the ways to start, the one to take first first. */
+const doorTexts = () =>
+  within(screen.getByRole("list", { name: "Ways to start" }))
+    .getAllByRole("listitem")
+    .map((item) => item.textContent);
 
 /** Quickdeals follows no one: the server suggests people to them, and their home holds one post, their own. */
 const newcomer: FakeOptions = { viewer: "quickdeals" };
 
-/** Waits until the home timeline's first page is read, so that a test looks at the screen when it could have it. */
-const timelineRead = (data: ReturnType<typeof fakeData>["data"]) =>
+/** Waits until the server's answers are all in. */
+const atRest = (data: ReturnType<typeof fakeData>["data"]) =>
   waitFor(() => {
-    if (data.queryClient.getQueryState(homeTimelineQuery(data).queryKey)?.status !== "success")
-      throw new Error("the first page of the timeline is not read yet");
+    if (data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
   });
 
-test("for a reader who follows no one, no post shows while the suggestions are on their way, then the people and the feed show together, the people first", async () => {
+test("for a reader who follows no one, the end of their home waits for the suggestions, then leads on with Find people under the posts", async () => {
   const { fake, data } = fakeData(newcomer);
   const suggestions = fake.script("GET /accounts/suggestions", { hold: "response" });
   const loading = loadHomeTimeline(data);
   renderFeature(data, <HomeTimeline />);
 
   await suggestions.served();
-  await timelineRead(data);
-  // The timeline is read and the suggestions are not: the column is loading, and nothing of the feed is drawn.
-  expect(screen.getByText("Loading posts…").getAttribute("role")).toBe("status");
-  expect(feed()).toBeNull();
-  expect(screen.queryAllByRole("article")).toHaveLength(0);
-  expect(suggested()).toBeNull();
+  expect(doors()).toBeNull();
 
   suggestions.release();
   await loading;
-  const people = await screen.findByRole("list", { name: "Suggested for you" });
+  const list = await screen.findByRole("list", { name: "Ways to start" });
+  expect(screen.getByText("You have read everything.")).not.toBeNull();
+  expect(doorTexts()[0]?.startsWith("Find people")).toBe(true);
   const [first] = within(screen.getByRole("feed", { name: "Home timeline" })).getAllByRole("article");
   if (first === undefined) throw new Error("test: the home timeline shows no post");
-  expect(people.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-  expect(screen.queryByText("Loading posts…")).toBeNull();
+  expect(first.compareDocumentPosition(list) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
 });
 
-// The first paint does not wait for a retry of the suggestions after a failed answer: the feed shows at once, with
-// one request seen.
-test("for a reader who follows no one, suggestions that fail leave the feed alone, and the block is not added later", async () => {
+// The first paint does not wait for a retry of the suggestions after a failed answer.
+test("for a reader who follows no one, suggestions that fail leave Find people out, and the local timeline leads", async () => {
   const { fake, data } = fakeData(newcomer);
   const suggestions = fake.script("GET /accounts/suggestions", { fail: 500 });
   await loadHomeTimeline(data);
   renderFeature(data, <HomeTimeline />);
 
   expect(screen.getAllByRole("article").length).toBeGreaterThan(0);
-  expect(suggested()).toBeNull();
-  await waitFor(() => {
-    if (data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
-  });
+  await atRest(data);
   expect(suggestions.seen).toHaveLength(1);
-  expect(suggested()).toBeNull();
+  expect(doorTexts()[0]?.startsWith("Local timeline")).toBe(true);
+  expect(doorTexts().some((text) => text.startsWith("Find people"))).toBe(false);
   expect(screen.queryAllByRole("alert")).toHaveLength(0);
 });
 
-test("for a reader who follows no one, suggestions that name no one leave the feed alone", async () => {
+test("for a reader who follows no one, suggestions that name no one leave Find people out", async () => {
   const { fake, data } = fakeData(newcomer);
   fake.script("GET /accounts/suggestions", { change: (page) => ({ ...page, items: [] }) });
   await loadHomeTimeline(data);
   renderFeature(data, <HomeTimeline />);
 
-  expect(screen.getAllByRole("article").length).toBeGreaterThan(0);
-  await waitFor(() => {
-    if (data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
-  });
-  expect(suggested()).toBeNull();
-  expect(screen.queryAllByRole("link", { name: "Find more people" })).toHaveLength(0);
+  await atRest(data);
+  expect(doorTexts().some((text) => text.startsWith("Find people"))).toBe(false);
 });
 
-test("for a reader who follows someone, no suggestions are asked for, and the feed shows without them", async () => {
+test("for a reader who follows someone, the suggestions are asked once the timeline is read to its end, and Find people leads on", async () => {
   const { fake, data } = fakeData(server);
   const suggestions = fake.script("GET /accounts/suggestions");
   await loadHomeTimeline(data);
+  expect(suggestions.seen).toHaveLength(0);
   renderFeature(data, <HomeTimeline />);
 
   expect(post("Bread at ten on Saturday")).toBeDefined();
-  await waitFor(() => {
-    if (data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
-  });
-  expect(suggestions.seen).toHaveLength(0);
-  expect(suggested()).toBeNull();
+  await screen.findByRole("list", { name: "Ways to start" });
+  expect(suggestions.seen).toHaveLength(1);
+  expect(doorTexts()[0]?.startsWith("Find people")).toBe(true);
 });
 
-/** Follows the first person the block suggests, as the viewer's reading says they now follow one, and waits for it. */
-async function followFromTheBlock({ fake, data }: ReturnType<typeof fakeData>, user: ReturnType<typeof renderFeature>) {
-  const people = await screen.findByRole("list", { name: "Suggested for you" });
-  const viewer = fake.script("GET /accounts/verify_credentials", {
-    change: (account) => ({ ...account, following_count: 1 }),
-  });
-  const follow = fake.script("POST /accounts/{id}/follow");
-  const [row] = within(people).getAllByRole("listitem");
-  if (row === undefined) throw new Error("test: the block suggests no one");
-  await user.click(within(row).getByRole("button", { name: "Follow" }));
-  await follow.served();
-  // Nothing in the block reads the viewer again by itself; whatever does (a refocus, the stream) is this.
-  await data.queryClient.invalidateQueries({ queryKey: ["get", "/accounts/verify_credentials"] });
-  await viewer.served();
-  await waitFor(() => {
-    if (data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
-  });
-}
+test("Write a post, a way on from the end of the home timeline, opens the composer for a new post", async () => {
+  const { data } = fakeData(newcomer);
+  await loadHomeTimeline(data);
+  const composed: ComposeRequest[] = [];
+  const user = renderFeature(
+    data,
+    <PostActions onCompose={(to) => composed.push(to)}>
+      <HomeTimeline />
+    </PostActions>,
+  );
 
-test("the block stays while the reader stays on Home, though they now follow someone, and the feed stays after it", async () => {
-  const made = fakeData(newcomer);
-  await loadHomeTimeline(made.data);
-  const user = renderFeature(made.data, <HomeTimeline />);
+  await user.click(await screen.findByRole("button", { name: /^Write a post/ }));
 
-  await followFromTheBlock(made, user);
-
-  const people = screen.getByRole("list", { name: "Suggested for you" });
-  const [first] = within(screen.getByRole("feed", { name: "Home timeline" })).getAllByRole("article");
-  if (first === undefined) throw new Error("test: the home timeline shows no post");
-  expect(people.compareDocumentPosition(first) & Node.DOCUMENT_POSITION_FOLLOWING).not.toBe(0);
-});
-
-test("leaving Home and coming back decides again: after a follow, the feed shows without the block", async () => {
-  const made = fakeData(newcomer);
-  const suggestions = made.fake.script("GET /accounts/suggestions");
-  await loadHomeTimeline(made.data);
-  const user = renderFeature(made.data, <HomeTimeline />);
-  await followFromTheBlock(made, user);
-  const asked = suggestions.seen.length;
-
-  cleanup();
-  await loadHomeTimeline(made.data);
-  renderFeature(made.data, <HomeTimeline />);
-
-  expect(screen.getAllByRole("article").length).toBeGreaterThan(0);
-  expect(suggested()).toBeNull();
-  await waitFor(() => {
-    if (made.data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
-  });
-  expect(suggested()).toBeNull();
-  expect(suggestions.seen).toHaveLength(asked);
+  expect(composed).toEqual([{ kind: "new" }]);
 });

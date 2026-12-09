@@ -74,7 +74,7 @@ test("while the favourites are on their way, the column says that it loads them"
   shown(data);
   await read.arrived();
 
-  expect(screen.getByText("Loading posts…").getAttribute("role")).toBe("status");
+  expect(screen.getByText("Loading posts…").closest("[role=status]")).not.toBeNull();
   expect(screen.queryAllByRole("article")).toHaveLength(0);
 
   read.release();

@@ -36,12 +36,7 @@ test("a person blocks another from their profile, unblocks them from the setting
 
   await page.reload();
   await relationships.read();
-  await expect(
-    relationships.empty(
-      "Blocked accounts",
-      "You have not blocked anyone. To block an account, choose “Block…” in the menu of its profile or of one of its posts.",
-    ),
-  ).toBeVisible();
+  await expect(relationships.empty("Blocked accounts", "No blocked accounts.")).toBeVisible();
   await expect(row).toHaveCount(0);
 
   // The profile is as before the block: it can be followed, and blocked again.

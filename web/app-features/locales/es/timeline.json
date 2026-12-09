@@ -3,6 +3,58 @@
     "defaultMessage": "Cronología de inicio",
     "description": "The name of the home timeline (the posts of the accounts the reader follows), for assistive technology."
   },
+  "timeline.home_empty": {
+    "defaultMessage": "Aún no hay publicaciones en tu cronología de inicio.",
+    "description": "In place of the home timeline's posts when it has none, under its glyph."
+  },
+  "timeline.home_following_empty": {
+    "defaultMessage": "Las personas a las que sigues aún no han publicado.",
+    "description": "In place of the home timeline's posts when the reader follows people who have not posted yet, under its glyph, over the ways to start."
+  },
+  "timeline.home_end": {
+    "defaultMessage": "Lo has leído todo.",
+    "description": "Under the last post of the home timeline once nothing more is left to read, under its glyph, over the ways to go on."
+  },
+  "timeline.home_start": {
+    "defaultMessage": "Formas de empezar",
+    "description": "The name of the list of ways to go on from an empty or finished home timeline (find people, the public timelines, write a post), for assistive technology."
+  },
+  "timeline.home_start_find_hint": {
+    "defaultMessage": "{count, plural, one {Te sugerimos a {first}} =2 {Te sugerimos a {first} y {second}} other {Te sugerimos a {first}, {second} y {others, plural, one {# persona más} other {# personas más}}}}",
+    "description": "Under Find people, the first way to start from an empty home timeline: who the server suggests to follow. count is how many it suggests, first and second the names of the first two, others how many more."
+  },
+  "timeline.home_start_local_hint": {
+    "defaultMessage": "Publicaciones públicas de personas de {host}",
+    "description": "Under Local timeline, a way to start from an empty home timeline: what that timeline shows. host is this server's domain."
+  },
+  "timeline.home_start_federated_hint": {
+    "defaultMessage": "Publicaciones públicas de todo el fediverso",
+    "description": "Under Federated timeline, a way to start from an empty home timeline: what that timeline shows."
+  },
+  "timeline.home_start_write_first": {
+    "defaultMessage": "Escribe tu primera publicación",
+    "description": "A way to start from the empty home timeline of a reader who follows no one: opens the composer."
+  },
+  "timeline.home_start_write_first_hint": {
+    "defaultMessage": "Saluda y preséntate",
+    "description": "Under Write your first post: what to write."
+  },
+  "timeline.home_start_write": {
+    "defaultMessage": "Escribir una publicación",
+    "description": "A way to go on from a home timeline with nothing more to read: opens the composer."
+  },
+  "timeline.home_start_write_hint": {
+    "defaultMessage": "Comparte lo que estás haciendo",
+    "description": "Under Write a post: what to write."
+  },
+  "timeline.home_start_search": {
+    "defaultMessage": "Buscar a alguien",
+    "description": "A way to start from an empty home timeline where the server suggests no one and shows no public timeline (a one-person server): opens the search."
+  },
+  "timeline.home_start_search_hint": {
+    "defaultMessage": "Sigue a alguien que conozcas con su dirección",
+    "description": "Under Search for someone: what the search finds."
+  },
   "timeline.new_posts": {
     "defaultMessage": "{count, plural, one {# publicación nueva} other {# publicaciones nuevas}}",
     "description": "The button over the top of the home timeline or a list's timeline while new posts wait or went in above the reader; pressing it shows them at the top. count is how many."
@@ -13,11 +65,19 @@
   },
   "timeline.local": {
     "defaultMessage": "Cronología local",
-    "description": "The name of the local timeline (the public posts of this server's people), for assistive technology."
+    "description": "The name of the local timeline (the public posts of this server's people), for assistive technology, and the title of the way to it from an empty home timeline."
+  },
+  "timeline.local_empty": {
+    "defaultMessage": "Aún no hay publicaciones en la cronología local.",
+    "description": "In place of the local timeline's posts (the public posts of this server's people) when it has none, under its glyph."
   },
   "timeline.federated": {
     "defaultMessage": "Cronología federada",
-    "description": "The name of the federated timeline (the public posts this server knows from every server), for assistive technology."
+    "description": "The name of the federated timeline (the public posts this server knows from every server), for assistive technology, and the title of the way to it from an empty home timeline."
+  },
+  "timeline.federated_empty": {
+    "defaultMessage": "Aún no hay publicaciones en la cronología federada.",
+    "description": "In place of the federated timeline's posts (the public posts this server knows from every server) when it has none, under its glyph."
   },
   "timeline.tag": {
     "defaultMessage": "Publicaciones con #{name}",
@@ -90,10 +150,6 @@
   "timeline.list_empty": {
     "defaultMessage": "Aún no hay publicaciones de los miembros de esta lista.",
     "description": "In place of a list's posts when its members have none."
-  },
-  "timeline.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "The action after a failure to load the reader's lists, or a list, which fetches it again."
   },
   "timeline.bookmarks": {
     "defaultMessage": "Marcadores",
@@ -198,6 +254,14 @@
   "timeline.list_members_empty": {
     "defaultMessage": "Aún no hay nadie en esta lista.",
     "description": "In place of a list's members when it has none."
+  },
+  "timeline.list_members_loading": {
+    "defaultMessage": "Cargando los miembros…",
+    "description": "In place of the members of a list, on its members' screen, while the first of them load; for assistive technology."
+  },
+  "timeline.list_members_failed": {
+    "defaultMessage": "No se pudieron cargar los miembros.",
+    "description": "In place of the members of a list, on its members' screen, when they could not be loaded; Try again follows it."
   },
   "timeline.list_members_limit": {
     "defaultMessage": "Una lista puede tener como máximo 1000 miembros. Quita uno primero.",

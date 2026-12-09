@@ -119,7 +119,12 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
   [
     "public-loading",
     async (page) => {
-      await expect(main(page).getByText(/^Loading the totals…$/)).toBeVisible();
+      // The slot's busy status, named by what loads, in place of the totals.
+      await expect(
+        main(page)
+          .getByRole("status")
+          .filter({ hasText: /^Loading the totals…$/ }),
+      ).toHaveAttribute("aria-busy", "true");
     },
   ],
   [
@@ -208,7 +213,12 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
   [
     "finance-loading",
     async (page) => {
-      await expect(main(page).getByText(/^Loading the totals…$/)).toBeVisible();
+      // The slot's busy status, named by what loads, in place of the totals.
+      await expect(
+        main(page)
+          .getByRole("status")
+          .filter({ hasText: /^Loading the totals…$/ }),
+      ).toHaveAttribute("aria-busy", "true");
     },
   ],
   [

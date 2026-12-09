@@ -13,7 +13,7 @@ import {
   FinanceChoices,
   FinancePages,
   PlanMembers,
-  ReadNotice,
+  TotalsPlaceholder,
   TotalsTable,
   useFinanceView,
 } from "../../finance-totals";
@@ -63,7 +63,7 @@ export function FinanceAdminScreen(): ReactNode {
       <Doors />
       <FinanceChoices view={view} about={false} />
       {spent === undefined || got === undefined ? (
-        <ReadNotice reads={[costs, income]} />
+        <TotalsPlaceholder reads={[costs, income]} />
       ) : (
         <TotalsTable
           view={view}

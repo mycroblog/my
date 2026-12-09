@@ -30,11 +30,11 @@ import {
   FactList,
   FeedNotice,
   OpenRow,
+  Placeholder,
   Row,
   ScreenStack,
   ShowMore,
   Stack,
-  TextButton,
   TextLink,
   useAddedFocus,
   useLocale,
@@ -92,6 +92,8 @@ export type AboutViewProps = {
   instance: Instance | undefined;
   /** Reads the instance again, once it could not be read: its Try again. */
   retry?: (() => void) | undefined;
+  /** Its Try again runs: the failed state stays, its button busy. */
+  retrying?: boolean | undefined;
   domains: AboutDomains;
   /** The built-in icon, which a server without its own shows. */
   builtInIcon: string;
@@ -101,23 +103,27 @@ export type AboutViewProps = {
 
 /**
  * In place of a page of the server's information until the instance is read: that it loads, or, with `retry`, that it
- * could not be read, with Try again.
+ * could not be read, with the slot's Try again, busy while `retrying`.
  */
-export function AboutWaiting({ retry }: { retry?: (() => void) | undefined }): ReactNode {
+export function AboutWaiting({
+  retry,
+  retrying,
+}: {
+  retry?: (() => void) | undefined;
+  retrying?: boolean | undefined;
+}): ReactNode {
   const t = useAboutStrings();
   return retry === undefined ? (
-    <FeedNotice lead>{t("about.loading")}</FeedNotice>
+    <Placeholder place="section" state="loading" shape="row" label={t("about.loading")} />
   ) : (
-    <FeedNotice alert lead action={<TextButton onPress={retry}>{t("about.retry")}</TextButton>}>
-      {t("about.failed")}
-    </FeedNotice>
+    <Placeholder place="section" state="failed" text={t("about.failed")} onRetry={retry} retrying={retrying} />
   );
 }
 
 /** The about page of the server. */
-export function AboutView({ instance, retry, domains, builtInIcon, signedIn }: AboutViewProps): ReactNode {
+export function AboutView({ instance, retry, retrying, domains, builtInIcon, signedIn }: AboutViewProps): ReactNode {
   const t = useAboutStrings();
-  if (instance === undefined) return <AboutWaiting retry={retry} />;
+  if (instance === undefined) return <AboutWaiting retry={retry} retrying={retrying} />;
   return (
     <ScreenStack>
       <Head instance={instance} builtInIcon={builtInIcon} />
@@ -269,14 +275,20 @@ function ModeratedDomains({ domains, t }: { domains: NonNullable<AboutDomains>; 
 /** The list of the moderated domains, a page at a time. */
 function DomainList({ list, t }: { list: PagedList<InstanceDomainAction>; t: T }) {
   const added = useAddedFocus(list.items.length);
-  if (list.status === "pending") return <FeedNotice start>{t("about.domains.loading")}</FeedNotice>;
-  if (list.status === "error")
+  if (list.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("about.domains.loading")} />;
+  if (list.status === "error" && list.items.length === 0)
     return (
-      <FeedNotice start alert action={<TextButton onPress={list.refetch}>{t("about.retry")}</TextButton>}>
-        {t("about.domains.failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("about.domains.failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     );
-  if (list.items.length === 0) return <FeedNotice start>{t("about.domains.none")}</FeedNotice>;
+  if (list.items.length === 0)
+    return <Placeholder place="section" state="empty" icon="moderation" text={t("about.domains.none")} />;
   return (
     <Stack gap="screen-row-gap">
       <Stack as="ul" plain gap="screen-row-gap" aria-label={t("about.domains")}>

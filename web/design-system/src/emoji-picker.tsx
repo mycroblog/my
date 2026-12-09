@@ -73,6 +73,7 @@ import { tv } from "tailwind-variants/lite";
 import { heardPointerDown } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row } from "./layout";
+import { Placeholder } from "./placeholder";
 import { stringsIn, useReader } from "./locale";
 import { motionReduced } from "./reduced-motion";
 
@@ -182,7 +183,7 @@ const picker = tv({
     ],
     // A custom emoji's image, as large against the cell's font size as a post draws one against its text.
     image: "size-content-emoji object-contain",
-    empty: "min-h-emoji-picker-cell py-emoji-picker-gap text-center text-caption text-muted-text",
+    empty: "min-h-emoji-picker-cell py-emoji-picker-gap",
     status: "sr-only",
     menu: "box-border rounded-overlay bg-surface p-menu-padding shadow-overlay outline-hidden",
     menuList: "outline-hidden",
@@ -935,7 +936,7 @@ export function EmojiPicker({
           {layout.rows.length === 0 ? (
             <div role="row" aria-rowindex={1}>
               <Row role="gridcell" aria-colspan={columns} align="center" justify="center" className={s.empty()}>
-                {t("emoji_picker.empty", { query: searched })}
+                <Placeholder place="aside" state="filtered" text={t("emoji_picker.empty", { query: searched })} />
               </Row>
             </div>
           ) : (

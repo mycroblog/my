@@ -35,10 +35,6 @@
     "defaultMessage": "この投稿は見つかりませんでした。削除されたか、リンクが間違っている可能性があります。リンクを確かめるか、前の画面に戻ってください。",
     "description": "In place of a post's screen, or of the list of who reacted to it, when the server answers that the post is not there: it never was, was deleted, or the reader may not see it (never say which), under a button back."
   },
-  "thread.retry": {
-    "defaultMessage": "もう一度試す",
-    "description": "The button that loads the post again after it failed."
-  },
   "thread.reactors_loading": {
     "defaultMessage": "リアクションを読み込んでいます…",
     "description": "What the list of who reacted to a post with one emoji says while the first of them load."

@@ -229,7 +229,11 @@ function Passkeys({ limited }: { limited: boolean }) {
       >
         {result.line}
         {passkeys.length === 0 ? (
-          <SettingsEmpty action={limited ? undefined : add}>{t("settings.security.passkeys.none")}</SettingsEmpty>
+          <SettingsEmpty
+            icon="passkey"
+            text={t("settings.security.passkeys.none")}
+            action={limited ? undefined : { label: t("settings.security.passkeys.add"), href: securityPaths.passkey }}
+          />
         ) : (
           <SettingsList label={t("settings.security.passkeys")}>
             {passkeys.map((passkey) => (

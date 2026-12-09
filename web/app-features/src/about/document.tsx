@@ -18,8 +18,8 @@ import {
   BackButton,
   dateFormat,
   FeedNotice,
+  Placeholder,
   Stack,
-  TextButton,
   TextLink,
   useLocale,
   useTimeZone,
@@ -41,7 +41,7 @@ export function AboutBack({ onPress }: { onPress: () => void }): ReactNode {
 /** A document as the page reads it: until it is read, when it could not be, when the server has none, or it. */
 export type DocumentRead =
   | { readonly status: "pending" }
-  | { readonly status: "error"; readonly retry: () => void }
+  | { readonly status: "error"; readonly retry: () => void; readonly retrying?: boolean | undefined }
   | { readonly status: "unpublished" }
   | { readonly status: "success"; readonly document: InstanceDocument };
 
@@ -51,12 +51,17 @@ export function DocumentView({ kind, read }: { kind: InstanceDocumentKind; read:
   const { locale } = useLocale();
   const zone = useTimeZone();
   const title = useAboutTitle(kind);
-  if (read.status === "pending") return <FeedNotice lead>{t("about.document.loading")}</FeedNotice>;
+  if (read.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("about.document.loading")} />;
   if (read.status === "error")
     return (
-      <FeedNotice alert lead action={<TextButton onPress={read.retry}>{t("about.retry")}</TextButton>}>
-        {t("about.document.failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("about.document.failed")}
+        onRetry={read.retry}
+        retrying={read.retrying}
+      />
     );
   if (read.status === "unpublished")
     return (

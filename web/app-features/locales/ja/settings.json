@@ -117,11 +117,7 @@
   },
   "settings.failed": {
     "defaultMessage": "設定を読み込めませんでした。",
-    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); Try again follows it on the same line (settings.retry)."
-  },
-  "settings.retry": {
-    "defaultMessage": "もう一度試す",
-    "description": "The button after settings.failed that reads the settings from the server again."
+    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); the slot's own Try again follows it."
   },
   "settings.unsaved": {
     "defaultMessage": "「{setting}」を保存できませんでした。設定を開いて、もう一度変更してください。",
@@ -508,7 +504,7 @@
     "description": "The line under the Fields heading of the Edit profile page. max is the most fields a profile has (4)."
   },
   "settings.profile.fields.empty": {
-    "defaultMessage": "補足情報はまだありません。",
+    "defaultMessage": "まだ補足情報はありません。",
     "description": "In the place of the list of fields on the Edit profile page while the profile has none, over the button Add a field."
   },
   "settings.profile.fields.add": {
@@ -864,16 +860,16 @@
     "description": "The heading of a section of the settings' page Relationships, and the title of the page under it that holds the whole list. list is blocked (the accounts the reader blocks), muted (the accounts they mute), servers (the servers they mute) or hashtags (the hashtags they follow)."
   },
   "settings.relationships.empty": {
-    "defaultMessage": "{list, select, blocked {ブロックしているアカウントはありません。アカウントをブロックするには、そのプロフィールか投稿のメニューで「ブロック…」を選びます。} muted {ミュートしているアカウントはありません。アカウントをミュートするには、そのプロフィールか投稿のメニューで「ミュート」を選びます。} servers {ミュートしているサーバーはありません。サーバーをミュートするには、そのサーバーのアカウントのプロフィールか投稿のメニューで「サーバーをミュート」を選びます。} other {フォローしているハッシュタグはありません。ハッシュタグを開いて「フォロー」を選ぶと、その投稿がホームタイムラインに届きます。}}",
-    "description": "In place of a list of the settings' page Relationships while it is empty: what it would hold, and how something comes to be in it, in the words of the menus of a profile and of a post (profile.block, profile.mute, profile.mute_server) and of a hashtag's page (timeline.tag_follow). list is as in settings.relationships.list."
+    "defaultMessage": "{list, select, blocked {ブロックしたアカウントはありません。} muted {ミュートしたアカウントはありません。} servers {ミュートしたサーバーはありません。} other {フォロー中のハッシュタグはありません。}}",
+    "description": "The empty state of a list of the settings' page Relationships, its name with the state word as in settings.relationships.list. list is as in settings.relationships.list."
   },
   "settings.relationships.loading": {
-    "defaultMessage": "この一覧を読み込んでいます…",
-    "description": "In place of a list of the settings' page Relationships while it is read from the server."
+    "defaultMessage": "{list, select, blocked {ブロックしたアカウントを読み込んでいます…} muted {ミュートしたアカウントを読み込んでいます…} servers {ミュートしたサーバーを読み込んでいます…} other {フォロー中のハッシュタグを読み込んでいます…}}",
+    "description": "For assistive technology, in place of a list of the settings' page Relationships while it is read from the server. list is as in settings.relationships.list."
   },
   "settings.relationships.failed_list": {
-    "defaultMessage": "この一覧を読み込めませんでした。",
-    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); Try again follows it (settings.retry)."
+    "defaultMessage": "{list, select, blocked {ブロックしたアカウントを読み込めませんでした。} muted {ミュートしたアカウントを読み込めませんでした。} servers {ミュートしたサーバーを読み込めませんでした。} other {フォロー中のハッシュタグを読み込めませんでした。}}",
+    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); the slot's own Try again follows it. list is as in settings.relationships.list."
   },
   "settings.relationships.all": {
     "defaultMessage": "{list, select, blocked {ブロックしたアカウントをすべて表示} muted {ミュートしたアカウントをすべて表示} servers {ミュートしたサーバーをすべて表示} other {フォロー中のハッシュタグをすべて表示}}",
@@ -932,8 +928,8 @@
     "description": "The primary button of the settings' page Keyword filters, at the end of the list's heading or under the sentence of an empty list, which opens the form of a new filter."
   },
   "settings.filters.empty": {
-    "defaultMessage": "キーワードフィルタはありません。フィルタは、その言葉を含む投稿を、選んだ場所で畳むか隠します。",
-    "description": "In place of the list of keyword filters while the reader has none; Add a filter follows it."
+    "defaultMessage": "まだキーワードフィルタはありません。",
+    "description": "The empty state of the list of keyword filters while the reader has none, over the button Add a filter; the section's line settings.filters.about says what a filter does, so this one does not."
   },
   "settings.filters.place": {
     "defaultMessage": "{context, select, home {ホームとリスト} notifications {通知} public {公開タイムライン} thread {スレッド} other {プロフィール}}",
@@ -996,7 +992,7 @@
     "description": "The button at the end of the heading of a keyword filter's words, or under the sentence of an empty list, that adds a field for one more word or phrase."
   },
   "settings.filters.words.empty": {
-    "defaultMessage": "このフィルタには言葉がありません。",
+    "defaultMessage": "まだ言葉はありません。",
     "description": "In place of a keyword filter's words when the reader removed every one; Add a word follows it."
   },
   "settings.filters.words.missing": {
@@ -1193,14 +1189,14 @@
   },
   "settings.account.status.failed": {
     "defaultMessage": "アカウントの状態を読み込めませんでした。",
-    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.actions.active": {
     "defaultMessage": "適用中の処分",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions in effect on the reader's account now. The page of an account kept out of the app says In effect (auth.status.action_active) with the same word. A heading: no full stop."
   },
   "settings.account.actions.active.empty": {
-    "defaultMessage": "このアカウントに適用中の処分はありません。",
+    "defaultMessage": "適用中の処分はありません。",
     "description": "In place of the list Actions in effect on the settings page Account status while no moderators' action is in effect on the reader's account."
   },
   "settings.account.actions.past": {
@@ -1385,10 +1381,10 @@
   },
   "settings.account.export.archive.failed_read": {
     "defaultMessage": "アーカイブを読み込めませんでした。",
-    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.export.archive.none": {
-    "defaultMessage": "アーカイブはありません。",
+    "defaultMessage": "まだアーカイブはありません。",
     "description": "In place of the list in the section Archive of the settings page Export while the reader has requested no archive lately; the button Request an archive follows it (settings.account.export.archive.request)."
   },
   "settings.account.export.archive.request": {
@@ -1601,7 +1597,7 @@
   },
   "settings.account.import.recent.failed": {
     "defaultMessage": "インポートを読み込めませんでした。",
-    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.import.recent.none": {
     "defaultMessage": "この 7 日間にインポートはありません。",
@@ -1633,7 +1629,7 @@
   },
   "settings.account.auto_delete.failed": {
     "defaultMessage": "古い投稿の設定を読み込めませんでした。",
-    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.auto_delete.bound": {
     "defaultMessage": "{state, select, from {{date} から、このサーバーの上限が投稿に適用されます} now {このサーバーの上限が投稿に適用されています} other {このサーバーの上限が投稿に適用されます}}",
@@ -1769,7 +1765,7 @@
   },
   "settings.account.auto_delete.count.failed": {
     "defaultMessage": "投稿を数えられませんでした。",
-    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; Try again follows it (settings.retry)."
+    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; the slot's own Try again follows it."
   },
   "settings.account.auto_delete.count.oldest": {
     "defaultMessage": "そのうち最も古い投稿",
@@ -1845,7 +1841,7 @@
   },
   "settings.account.aliases.failed": {
     "defaultMessage": "別名を読み込めませんでした。",
-    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.aliases.count": {
     "defaultMessage": "{count, plural, =0 {別名はありません} other {別名 # 件 (最大 {max, number} 件)}}",
@@ -1856,8 +1852,8 @@
     "description": "Under the heading of the list on the settings page Aliases: what an alias is for, and that it does nothing by itself."
   },
   "settings.account.aliases.empty": {
-    "defaultMessage": "下で移転元のアカウントを追加してください。",
-    "description": "In place of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
+    "defaultMessage": "まだ別名はありません。",
+    "description": "The empty state of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
   },
   "settings.account.aliases.added": {
     "defaultMessage": "{date} に追加",
@@ -2516,7 +2512,7 @@
     "description": "The button at the end of the heading Passkeys (or under settings.security.passkeys.none) that leads to the page where the reader names a new passkey; the title of that page; and the button at its end that adds the passkey."
   },
   "settings.security.passkeys.none": {
-    "defaultMessage": "パスキーはまだありません。",
+    "defaultMessage": "まだパスキーはありません。",
     "description": "In the place of the list of passkeys while the account has none, over the button Add a passkey. The line above it (settings.security.passkeys.about) says what a passkey is for, so this one does not."
   },
   "settings.security.passkeys.added": {
@@ -2828,8 +2824,8 @@
     "description": "The line under the heading Your apps: what registering an app is for. A client is a program that uses the account through the server's programming interface."
   },
   "settings.apps.own.none": {
-    "defaultMessage": "まだアプリを登録していません。登録すると、アプリのクライアント ID とトークンを取得できます。",
-    "description": "In the place of the list of the reader's own apps while it is empty, over the button Register an app and under the line settings.apps.own.about, which says what an app is registered for: this line does not repeat it."
+    "defaultMessage": "まだ登録したアプリはありません。",
+    "description": "The empty state of the list of the reader's own apps, over the button Register an app; the line settings.apps.own.about says what an app is registered for, so this one does not."
   },
   "settings.apps.own.off": {
     "defaultMessage": "サーバーの管理者が、アプリの登録をオフにしています。登録済みのアプリは引き続き使えます。",
@@ -3292,8 +3288,8 @@
     "description": "The line under the heading Your invites: how an invite is used. An invite has a code and a link that holds the code; the sign-up page has a field named Invite code (auth.sign_up.invite_label)."
   },
   "settings.invites.none": {
-    "defaultMessage": "{may, select, yes {招待はまだありません。作成すると、招待する人に送るリンクができます。} other {招待はありません。}}",
-    "description": "In the place of the list of the reader's invites while it is empty. may is yes for a reader who may create an invite, over the button Create invite, and other for a reader who may not, under the summary that says why (settings.invites.cannot)."
+    "defaultMessage": "まだ招待はありません。",
+    "description": "The empty state of the list of the reader's invites, over the button Create invite for a reader who may create one, else alone under the summary that says why (settings.invites.cannot)."
   },
   "settings.invites.create": {
     "defaultMessage": "招待を作成",
@@ -3408,7 +3404,7 @@
     "description": "Under the heading of the rooms the reader hosted, in the settings."
   },
   "settings.voice.none": {
-    "defaultMessage": "まだルームのホストをしたことはありません。",
+    "defaultMessage": "まだホストしたルームはありません。",
     "description": "In place of the rooms the reader hosted, in the settings, while there are none."
   },
   "settings.voice.ended": {

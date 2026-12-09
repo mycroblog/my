@@ -79,9 +79,11 @@ export function InvitesSettings({ back }: SettingsEntryProps) {
           <SettingsNote>{t("settings.invites.left", { left, max: limits.max_active })}</SettingsNote>
         )}
         {items.length === 0 ? (
-          <SettingsEmpty action={may ? create : undefined}>
-            {t("settings.invites.none", { may: may ? "yes" : "no" })}
-          </SettingsEmpty>
+          <SettingsEmpty
+            icon="invite"
+            text={t("settings.invites.none")}
+            action={may ? { label: t("settings.invites.create"), href: invitesPaths.create } : undefined}
+          />
         ) : (
           <SettingsList label={t("settings.invites.own")}>
             {items.map((invite, i) => {

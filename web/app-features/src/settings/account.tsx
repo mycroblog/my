@@ -32,9 +32,7 @@ import {
   type DataExport,
 } from "@my/app-data";
 import {
-  Button,
   LinkButton,
-  SettingsEmpty,
   SettingsList,
   SettingsListRow,
   SettingsScreen,
@@ -45,7 +43,7 @@ import {
 import { stringsIn } from "../locale";
 import { AccountDeparture, AccountEnd } from "./account-leave";
 import type { SettingsEntryProps } from "./entries";
-import { useMoment as useActionDate } from "./parts";
+import { ReadingNotice, useMoment as useActionDate } from "./parts";
 
 /** The address of the entry's screen. */
 const accountPath = "/settings/account";
@@ -111,19 +109,11 @@ function AccountStatus() {
   if (active.status !== "success")
     return (
       <SettingsSection heading={heading}>
-        {active.status === "pending" ? (
-          <SettingsEmpty>{t("settings.account.status.loading")}</SettingsEmpty>
-        ) : (
-          <SettingsEmpty
-            action={
-              <Button size="timeline" touch onPress={active.refetch}>
-                {t("settings.retry")}
-              </Button>
-            }
-          >
-            {t("settings.account.status.failed")}
-          </SettingsEmpty>
-        )}
+        <ReadingNotice
+          words={{ loading: t("settings.account.status.loading"), failed: t("settings.account.status.failed") }}
+          status={active.status === "pending" ? "loading" : "failed"}
+          retry={active.refetch}
+        />
       </SettingsSection>
     );
   const count = active.items.length;

@@ -1,9 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the supporters' page shares among its parts: its strings, a day as the reader writes it, and the button that
-// tries again what failed.
+// What the supporters' page shares among its parts: its strings, and a day as the reader writes it.
 
-import { dateFormat, TextButton, useLocale, useTimeZone } from "@my/design-system";
+import { dateFormat, useLocale, useTimeZone } from "@my/design-system";
 import { stringsIn } from "../locale";
 
 export type T = ReturnType<typeof stringsIn>["t"];
@@ -24,9 +23,4 @@ export function useDay(): (iso: string) => string {
   const { locale } = useLocale();
   const format = dateFormat(locale, useTimeZone(), { dateStyle: "medium" });
   return (iso) => format.format(new Date(iso)).replaceAll(" ", noBreak);
-}
-
-/** The button that tries again what failed. */
-export function Retry({ onPress, t }: { onPress: () => void; t: T }) {
-  return <TextButton onPress={onPress}>{t("supporters.retry")}</TextButton>;
 }

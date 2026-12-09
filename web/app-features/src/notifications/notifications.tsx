@@ -370,13 +370,17 @@ function List({
       label={t("notifications.label")}
       items={items}
       keyOf={(n) => n.id}
-      words={{
+      states={{
         loading: t("notifications.loading"),
         loadingMore: t("notifications.loading_more"),
         failed: t("notifications.failed"),
         failedMore: t("notifications.failed_more"),
-        empty: t("notifications.empty"),
+        empty: {
+          icon: "notifications",
+          text: filter === "mentions" ? t("notifications.mentions_empty") : t("notifications.empty"),
+        },
       }}
+      shape="notice"
     >
       {(n) => <NotificationRow n={n} unread={announcementUnread(n) ?? marked(n.id)} t={t} instance={instance} />}
     </ListColumn>

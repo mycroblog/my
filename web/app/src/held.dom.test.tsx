@@ -72,7 +72,7 @@ test("one account's screen whose request could not be read says so with Try agai
   await accountOf("kiri@far.example", (on) => on.fake.script("GET /notifications/requests/{id}", { fail: 500 }));
 
   const failure = await main().findByRole("alert");
-  expect(failure.textContent).toContain("Held-back notifications could not be loaded.");
+  expect(failure.textContent).toContain("The held-back notifications could not be loaded.");
   expect(within(failure).getByRole("button", { name: "Try again" })).toBeDefined();
   expect(main().queryAllByText("This person has no held-back notifications now.")).toHaveLength(0);
   expect(buttons("Accept")).toHaveLength(0);

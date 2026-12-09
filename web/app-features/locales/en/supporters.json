@@ -1,8 +1,4 @@
 {
-  "supporters.retry": {
-    "defaultMessage": "Try again",
-    "description": "The button that reads again what the supporters' page could not read."
-  },
   "supporters.list.about": {
     "defaultMessage": "People who support this server and chose to be listed, under their plans.",
     "description": "Under the heading of the supporters list."

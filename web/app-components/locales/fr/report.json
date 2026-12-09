@@ -64,16 +64,12 @@
     "description": "Said in the place of the account's posts in the report panel while they load."
   },
   "report.posts_none": {
-    "defaultMessage": "Aucune publication à inclure. Vous pouvez tout de même envoyer le signalement.",
+    "defaultMessage": "Aucune publication à inclure.",
     "description": "Said in the place of the account's posts in the report panel when the reader sees none of them."
   },
   "report.posts_failed": {
-    "defaultMessage": "Les publications n’ont pas pu être chargées. Vérifiez votre connexion, puis réessayez.",
-    "description": "Said in the place of the account's posts in the report panel when they could not be read; Try again follows it."
-  },
-  "report.retry": {
-    "defaultMessage": "Réessayer",
-    "description": "The button that reads the account's posts again in the report panel."
+    "defaultMessage": "Impossible de charger les publications.",
+    "description": "Said in the place of the account's posts in the report panel when they could not be read; the placeholder's Try again follows it."
   },
   "report.post_warning": {
     "defaultMessage": "Avertissement de contenu : {warning}",

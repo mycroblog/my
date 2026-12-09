@@ -65,15 +65,6 @@ export function DraftSection({ title, note, children }: { title: ReactNode; note
   );
 }
 
-/** That a list of drafts has none, muted, where its first heading would stand. */
-export function DraftsEmpty({ children }: { children: string }) {
-  return (
-    <Box as="p" tone="muted">
-      {children}
-    </Box>
-  );
-}
-
 /** The rows of drafts or of scheduled posts, one under another. */
 export function DraftList({ label, children }: { label: string; children: ReactNode }) {
   return (

@@ -201,8 +201,10 @@ export function useOAuthAppTokenRead(id: string): {
  */
 export function useOAuthAppsRead(): ScreenRead {
   const read = useQuery(oAuthAppsQuery(useAppData()));
+  const { status, retrying } = readOf([read]);
   return {
-    status: readOf([read]).status,
+    status,
+    retrying,
     // It reads the list again wherever its read is, not only once it failed.
     retry: () => {
       void read.refetch();

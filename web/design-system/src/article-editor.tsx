@@ -19,6 +19,7 @@ import { IconButton } from "./icon-button";
 import { Icon } from "./icons";
 import { Box, Row, Stack } from "./layout";
 import { useReader } from "./locale";
+import { Placeholder } from "./placeholder";
 
 const frame = tv({
   slots: {
@@ -744,7 +745,6 @@ const view = tv({
     root: "text-body",
     // The page's shape of a cover the editor knows no size of: 16:9, never taller than `article-cover-max`.
     cover: "[aspect-ratio:16/9] rounded-control bg-surface-raised-pressed object-cover",
-    empty: "text-muted-text",
   },
 });
 
@@ -755,8 +755,9 @@ function PreviewBody({ children }: { children: ReactNode }) {
 
 /**
  * The article as it will be published, from the server's rendering: its title, its summary, its cover and its body,
- * whose text is set as the article's page sets it; `empty` stands in for a body not written yet, and `notice` for one
- * the server could not render (a notice with its Try again). While it renders again it is busy, showing what it showed.
+ * whose text is set as the article's page sets it; `empty` stands in for a body not written yet, and `failed` for one
+ * the server could not render, each in the placeholder slot (the failed with its Try again, busy while `retrying`).
+ * While it renders again it is busy, showing what it showed.
  */
 export function ArticlePreview({
   title,
@@ -765,7 +766,7 @@ export function ArticlePreview({
   empty,
   lang,
   busy = false,
-  notice,
+  failed,
   children,
 }: {
   title: string;
@@ -774,7 +775,8 @@ export function ArticlePreview({
   empty?: string | undefined;
   lang?: string | undefined;
   busy?: boolean | undefined;
-  notice?: ReactNode;
+  /** The body could not be rendered: its sentence, and the slot's Try again. */
+  failed?: { text: string; onRetry: () => void; retrying?: boolean | undefined } | undefined;
   children?: ReactNode;
 }) {
   const s = view();
@@ -793,14 +795,15 @@ export function ArticlePreview({
       {coverImage && (
         <Box full max="article-cover" as={<img className={s.cover()} src={coverImage.src} alt={coverImage.alt} />} />
       )}
-      {notice ??
-        (children === undefined ? (
-          <p className={s.empty()}>{empty}</p>
-        ) : (
-          <PreviewBody>
-            <ArticleText lang={lang}>{children}</ArticleText>
-          </PreviewBody>
-        ))}
+      {failed !== undefined ? (
+        <Placeholder place="section" state="failed" {...failed} />
+      ) : children === undefined ? (
+        empty !== undefined && <Placeholder place="section" state="empty" icon="article" text={empty} />
+      ) : (
+        <PreviewBody>
+          <ArticleText lang={lang}>{children}</ArticleText>
+        </PreviewBody>
+      )}
     </Stack>
   );
 }

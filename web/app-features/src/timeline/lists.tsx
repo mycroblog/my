@@ -38,11 +38,11 @@ import {
   MenuItem,
   ModalPresence,
   OpenRow,
+  Placeholder,
   RowItem,
   RowList,
   ScreenStack,
   ScreenTitle,
-  TextButton,
   TextField,
   useLocale,
 } from "@my/design-system";
@@ -214,21 +214,20 @@ export function ListIndex({ create = false, add }: { create?: boolean; add?: str
   const { account } = useAccount(add);
   const relationship = useRelationship(account?.id);
   const offered = account !== undefined && relationship?.following === true ? account : undefined;
-  const { status } = useLists();
+  const { lists, status } = useLists();
+  const openNew = () => {
+    setCreating(true);
+  };
   return (
     <ScreenStack>
       <ScreenTitle
         glyph="list"
         actions={
+          // With no list yet, the empty state holds New list.
           !creating &&
-          status === "success" && (
-            <Button
-              size="timeline"
-              kind="primary"
-              onPress={() => {
-                setCreating(true);
-              }}
-            >
+          status === "success" &&
+          lists.length > 0 && (
+            <Button size="timeline" kind="primary" onPress={openNew}>
               {t("timeline.list_new")}
             </Button>
           )
@@ -245,7 +244,7 @@ export function ListIndex({ create = false, add }: { create?: boolean; add?: str
           t={t}
         />
       )}
-      <ListRows />
+      <ListRows onCreate={creating ? undefined : openNew} />
       <ModalPresence>
         {made !== undefined && offered !== undefined && (
           <AskToAdd
@@ -262,18 +261,35 @@ export function ListIndex({ create = false, add }: { create?: boolean; add?: str
   );
 }
 
-/** The rows of the reader's lists, or what stands in their place: that they load, failed with Try again, or are none. */
-function ListRows() {
+/**
+ * The rows of the reader's lists, or what stands in their place: that they load, failed, or are none, with New list
+ * (`onCreate`, while the name of a new list is not open).
+ */
+function ListRows({ onCreate }: { onCreate: (() => void) | undefined }) {
   const { t } = stringsIn(useLocale().locale);
-  const { lists, status, refetch } = useLists();
-  if (status === "pending") return <FeedNotice>{t("timeline.lists_loading")}</FeedNotice>;
+  const { lists, status, refetch, retrying } = useLists();
+  if (status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("timeline.lists_loading")} />;
   if (status === "error")
     return (
-      <FeedNotice alert action={<TextButton onPress={refetch}>{t("timeline.retry")}</TextButton>}>
-        {t("timeline.lists_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("timeline.lists_failed")}
+        onRetry={refetch}
+        retrying={retrying}
+      />
     );
-  if (lists.length === 0) return <FeedNotice>{t("timeline.lists_empty")}</FeedNotice>;
+  if (lists.length === 0)
+    return (
+      <Placeholder
+        place="section"
+        state="empty"
+        icon="list"
+        text={t("timeline.lists_empty")}
+        action={onCreate === undefined ? undefined : { label: t("timeline.list_new"), onPress: onCreate }}
+      />
+    );
   return (
     <RowList label={t("timeline.lists")}>
       {lists.map((list) => (
@@ -290,17 +306,16 @@ function ListRows() {
   );
 }
 
-/** What a list's screen says until the list is read: that it loads, that it failed with Try again, or that it is gone. */
+/**
+ * What a list's screen says until the list is read, in its column's place: that it loads, as skeletons of its posts,
+ * that it failed with Try again, or, its one sentence, that it is gone.
+ */
 function ListNotice({ status, refetch }: { status: OneList["status"]; refetch: () => void }) {
   const { t } = stringsIn(useLocale().locale);
-  if (status === "gone") return <FeedNotice>{t("timeline.list_gone")}</FeedNotice>;
+  if (status === "gone") return <FeedNotice lead>{t("timeline.list_gone")}</FeedNotice>;
   if (status === "error")
-    return (
-      <FeedNotice alert action={<TextButton onPress={refetch}>{t("timeline.retry")}</TextButton>}>
-        {t("timeline.list_failed")}
-      </FeedNotice>
-    );
-  return <FeedNotice>{t("timeline.list_loading")}</FeedNotice>;
+    return <Placeholder place="column" state="failed" text={t("timeline.list_failed")} onRetry={refetch} />;
+  return <Placeholder place="column" state="loading" shape="post" label={t("timeline.list_loading")} />;
 }
 
 /** The path of the members of the list of `id`. */
@@ -437,7 +452,14 @@ export function ListTimeline({ id, onBack }: { id: string; onBack: () => void })
         onAction={onAction}
         postProps={(s) => ({ voting: votingOf(s), own: ownOf(s), picker })}
         postAs={TranslatablePost}
-        empty={<FeedNotice>{t("timeline.list_empty")}</FeedNotice>}
+        states={{
+          empty: {
+            icon: "list",
+            text: t("timeline.list_empty"),
+            // Its posts are its members': who is in it is the way to fill it.
+            action: { label: t("timeline.list_members_open"), href: listMembersPath(id) },
+          },
+        }}
       />
       <ModalPresence>
         {asking && (

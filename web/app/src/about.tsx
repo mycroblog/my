@@ -37,12 +37,16 @@ export function DocumentPage({ kind }: { kind: InstanceDocumentKind }): ReactNod
 
 /** The page of the server's link card crawler, once the instance is read. */
 export function CrawlerPage(): ReactNode {
-  const { instance, retry } = useAboutInstance();
+  const { instance, retry, retrying } = useAboutInstance();
   return (
     <>
       <ScreenHeading>{useAboutTitle("crawler")}</ScreenHeading>
       <Back />
-      {instance !== undefined ? <CrawlerView instance={instance} /> : <AboutWaiting retry={retry} />}
+      {instance !== undefined ? (
+        <CrawlerView instance={instance} />
+      ) : (
+        <AboutWaiting retry={retry} retrying={retrying} />
+      )}
     </>
   );
 }

@@ -26,7 +26,7 @@ import {
   periodOfAnswer,
   importedProvider,
   PlanMembers,
-  ReadNotice,
+  TotalsPlaceholder,
   Titled,
   TotalsTable,
   useFinanceStrings,
@@ -50,7 +50,7 @@ export function FinanceScreen(): ReactNode {
     return (
       <ScreenStack>
         <FinanceChoices view={view} />
-        <ReadNotice reads={[costs, income]} />
+        <TotalsPlaceholder reads={[costs, income]} />
         {pages}
       </ScreenStack>
     );

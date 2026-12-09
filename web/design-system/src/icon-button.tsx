@@ -11,13 +11,10 @@
 // rests on it or the keyboard focuses it; the tooltip repeats the name, so it describes nothing more.
 
 import { Tooltip, TooltipTrigger } from "react-aria-components";
-import { ButtonBase, type ButtonProps } from "./button";
+import { ButtonBase, tooltipLook, type ButtonProps } from "./button";
 import { Icon, type IconName } from "./icons";
 import { useReader } from "./locale";
 import { usePreviewState } from "./preview";
-
-/** A tooltip's look: the text's color as its fill, caption-sized, as the frame's call bar has it (shell.tsx). */
-export const tooltipLook = "rounded-control bg-text px-shell-inset py-shell-toast-inset text-caption text-surface";
 
 export type IconButtonProps = Omit<ButtonProps, "kind" | "size" | "children" | "aria-label"> & {
   /** The icon, by its meaning. */

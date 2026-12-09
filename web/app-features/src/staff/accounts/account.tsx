@@ -35,7 +35,7 @@ import {
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import { staffEntryPath } from "../entries";
-import { ListMore, ReadNotice, useMoment, useStaffStrings, type T, Section } from "../parts";
+import { ListMore, ReadPlaceholder, useMoment, useStaffStrings, type T, Section } from "../parts";
 import { categoryWords } from "../reports/queue";
 import { ActionForm } from "./action-form";
 import { AccountActionsPage } from "./actions";
@@ -95,11 +95,12 @@ export function AccountScreen(props: AccountScreenProps): ReactNode {
   if (read.forbidden) return <FeedNotice lead>{t("staff_accounts.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_accounts.account.loading")}
         failed={t("staff_accounts.account.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const account = read.value;
@@ -243,12 +244,13 @@ export function ActionTable({
   account,
   actions,
   busy,
-  empty,
+  filtered,
 }: {
   account: string;
   actions: readonly AccountAction[];
   busy?: boolean | undefined;
-  empty?: ReactNode;
+  /** The sentence in place of the table while a filter hides every action. */
+  filtered?: string | undefined;
 }) {
   const { t } = useStaffStrings();
   const end = useEnd();
@@ -277,7 +279,7 @@ export function ActionTable({
       columns={columns}
       rows={rows}
       busy={busy}
-      empty={empty ?? <FeedNotice start>{t("staff_accounts.actions.none")}</FeedNotice>}
+      states={{ empty: { icon: "moderation", text: t("staff_accounts.actions.none") }, filtered }}
       even
     />
   );
@@ -318,7 +320,7 @@ function ReportTable({ account, newest }: { account: string; newest: readonly Qu
         columns={columns}
         rows={rows}
         itemRef={added.item}
-        empty={<FeedNotice start>{t("staff_accounts.reports.none")}</FeedNotice>}
+        states={{ empty: { icon: "report", text: t("staff_accounts.reports.none") } }}
       />
       <ListMore list={list} added={added} />
     </Stack>

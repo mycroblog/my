@@ -270,7 +270,9 @@ test("a search on its way says so, and one that failed says to try again", async
 
   app.fake.script("GET /accounts/search", { fail: 500 });
   await search(app, "kobo");
-  expect(await main().findByText("The search did not finish. Try again.")).toBeDefined();
+  const failure = await main().findByRole("alert");
+  expect(failure.textContent).toContain("The search did not finish.");
+  expect(within(failure).getByRole("button", { name: "Try again" })).toBeDefined();
 });
 
 test("an account found without a confirmed handle cannot be added", async () => {

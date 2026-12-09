@@ -111,7 +111,7 @@ export const LinkCardDomains: Story = { parameters: at("/admin/link-card-domains
 export const LinkCardDomainsMany: Story = {
   parameters: at("/admin/link-card-domains", { server: { operations: "crowded" } }),
 };
-/** No domain has a rule. */
+/** No domain rules yet. */
 export const LinkCardDomainsEmpty: Story = {
   parameters: at("/admin/link-card-domains", { server: { operations: "none" } }),
 };

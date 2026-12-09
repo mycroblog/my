@@ -95,10 +95,6 @@
     "defaultMessage": "Die Benachrichtigungen konnten nicht geladen werden.",
     "description": "What the notifications say when the first of them could not be loaded, beside a button to try again."
   },
-  "notifications.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The button after the notifications in the column beside the timeline that could not be loaded; it loads them again."
-  },
   "notifications.failed_more": {
     "defaultMessage": "Weitere Benachrichtigungen konnten nicht geladen werden.",
     "description": "What the notifications say under them when more could not be loaded, beside a button to try again."
@@ -106,6 +102,10 @@
   "notifications.empty": {
     "defaultMessage": "Noch keine Benachrichtigungen.",
     "description": "What the notifications say when the reader has none."
+  },
+  "notifications.mentions_empty": {
+    "defaultMessage": "Noch keine Erwähnungen.",
+    "description": "In place of the notifications under the Mentions tab when there are none."
   },
   "notifications.untitled_event": {
     "defaultMessage": "eine Veranstaltung",
@@ -392,7 +392,7 @@
     "description": "What the screens of the held-back notifications say while the first of them load."
   },
   "notifications.held_failed": {
-    "defaultMessage": "Zurückgehaltene Benachrichtigungen konnten nicht geladen werden.",
+    "defaultMessage": "Die zurückgehaltenen Benachrichtigungen konnten nicht geladen werden.",
     "description": "What the screens of the held-back notifications say when they could not be loaded, beside a button to try again."
   },
   "notifications.held_empty": {

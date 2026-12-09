@@ -14,6 +14,7 @@ import { useInstance } from "./instance";
 import { pagedQuery, usePagedList, type PagedList } from "./paged";
 import { useAppData } from "./provider";
 import { usePermissions } from "./rights";
+import { retryingOf, useKeptError } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -103,37 +104,42 @@ export function useVoiceRooms(tag?: string, enabled = true): PagedList<VoiceRoom
 
 /**
  * The room of `id`; undefined until the server answered and once it answered 404 (a room that ended), its failure,
- * and what reads it again (the reader's Try again).
+ * what reads it again (the reader's Try again), and whether that read runs after a failure.
  */
 export function useVoiceRoom(
   id: string,
   enabled = true,
-): { room: VoiceRoom | undefined; error: Error | null; refetch: () => void } {
+): { room: VoiceRoom | undefined; error: Error | null; refetch: () => void; retrying: boolean } {
   const query = useQuery({ ...voiceRoomQuery(useAppData(), id), enabled });
   const refetch = () => {
     void query.refetch();
   };
-  const error = query.error as Error | null;
+  const error = useKeptError(query);
   // A room the server holds no more (it ended, or the reader sees it no more) is gone, whatever the cache held of it.
   const gone = error instanceof ProblemError && error.status === 404;
-  return enabled ? { room: gone ? undefined : query.data, error, refetch } : { room: undefined, error: null, refetch };
+  const retrying = retryingOf(query);
+  return enabled
+    ? { room: gone ? undefined : query.data, error, refetch, retrying }
+    : { room: undefined, error: null, refetch, retrying: false };
 }
 
 /**
  * The summary of the room `id`, which needs no session: undefined until the server answered, and its failure (a 404
- * for a room the server does not know, and for every room while the voice chat is off), and what reads it again.
+ * for a room the server does not know, and for every room while the voice chat is off), what reads it again, and
+ * whether it is read again after a failure (`retrying`).
  */
 export function useVoiceRoomSummary(
   id: string,
   enabled = true,
-): { summary: VoiceRoomSummary | undefined; error: Error | null; refetch: () => void } {
+): { summary: VoiceRoomSummary | undefined; error: Error | null; refetch: () => void; retrying: boolean } {
   const query = useQuery({ ...voiceRoomSummaryQuery(useAppData(), id), enabled });
   const refetch = () => {
     void query.refetch();
   };
+  const error = useKeptError(query);
   return enabled
-    ? { summary: query.data, error: query.error as Error | null, refetch }
-    : { summary: undefined, error: null, refetch };
+    ? { summary: query.data, error, refetch, retrying: retryingOf(query) }
+    : { summary: undefined, error: null, refetch, retrying: false };
 }
 
 /**

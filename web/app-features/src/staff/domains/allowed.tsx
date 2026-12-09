@@ -22,7 +22,7 @@ import {
   type RecordRow,
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
-import { ReadNotice, useMoment, useStaffStrings, useSaid } from "../parts";
+import { ReadPlaceholder, useMoment, useStaffStrings, useSaid } from "../parts";
 import { refusalWords, Section, tied } from "./parts";
 
 /** The allowlist: allowing a domain, and the domains allowed, which the reader removes. */
@@ -78,11 +78,12 @@ export function DomainAllowsScreen({ onBack }: { onBack: () => void }): ReactNod
       {status}
       <Section title={t("staff_domains.allows.list")}>
         {read.value === undefined ? (
-          <ReadNotice
+          <ReadPlaceholder
             status={read.status === "error" ? "error" : "pending"}
             loading={t("staff_domains.allows.loading")}
             failed={t("staff_domains.allows.failed")}
             retry={read.refetch}
+            retrying={read.retrying}
           />
         ) : (
           <RecordTable
@@ -104,7 +105,7 @@ export function DomainAllowsScreen({ onBack }: { onBack: () => void }): ReactNod
                 },
               ],
             }}
-            empty={<FeedNotice start>{t("staff_domains.allows.empty")}</FeedNotice>}
+            states={{ empty: { icon: "federated", text: t("staff_domains.allows.empty") } }}
           />
         )}
       </Section>

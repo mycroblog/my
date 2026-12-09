@@ -353,7 +353,7 @@ describe("useAccount", () => {
 
   test("without a handle, has nothing and asks nothing", () => {
     const { data, requests } = fakeData();
-    expect(probe(data, () => useAccount(undefined))).toEqual({ account: undefined, error: null, missing: false });
+    expect(probe(data, () => useAccount(undefined))).toMatchObject({ account: undefined, error: null, missing: false });
     expect(requests).toHaveLength(0);
   });
 

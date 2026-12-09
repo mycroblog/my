@@ -40,7 +40,7 @@ import {
 } from "@my/design-system";
 import { useId, useRef, useState, type ReactNode } from "react";
 import type { StaffAddress } from "../entries";
-import { ReadNotice, useMoment, useStaffStrings, type T } from "../parts";
+import { ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
 import { CopyValue } from "../settings/parts";
 import { LabelledSelect, lengthOptions, useAddressPages, refusalWords, secondsOf, useEnd, useSaid } from "./parts";
 
@@ -94,11 +94,12 @@ export function InvitesScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.invites.loading")}
           failed={t("staff_accounts.invites.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -167,7 +168,7 @@ export function InvitesScreen(address: StaffAddress): ReactNode {
                 ],
               }
         }
-        empty={<FeedNotice>{t("staff_accounts.invites.empty")}</FeedNotice>}
+        states={{ empty: { icon: "invite", text: t("staff_accounts.invites.empty") } }}
       />
       <Pager {...pages.pager(page.next)} />
       <ModalPresence>

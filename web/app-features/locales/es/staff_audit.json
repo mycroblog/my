@@ -24,7 +24,7 @@
     "description": "On the audit log of the moderators (/moderation/audit-log), when the log holds nothing. Read by moderators."
   },
   "staff_audit.empty.filtered": {
-    "defaultMessage": "Nada de lo registrado coincide con estos filtros.",
+    "defaultMessage": "Ningún registro coincide. Quita los filtros para ver todos los registros.",
     "description": "On the audit log of the moderators (/moderation/audit-log), when the filters leave nothing; Clear filters is above. Read by moderators."
   },
   "staff_audit.filters": {

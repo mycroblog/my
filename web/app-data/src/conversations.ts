@@ -16,6 +16,7 @@ import { useAppData } from "./provider";
 import { showList, useShadow, type ShowStatus } from "./shadow";
 import type { Status } from "./statuses";
 import { statusContextQuery, type StatusContext } from "./thread";
+import { retryingOf, statusOf, useKeptError } from "./reads";
 
 /** A conversation of the reader's direct messages: its other accounts, its latest post, and whether it is unread. */
 export type Conversation = components["schemas"]["Conversation"];
@@ -315,6 +316,8 @@ export type OneConversation = {
   readonly status: "pending" | "gone" | "error" | "success";
   /** Reads the conversation again: the reader's try again after it failed. */
   readonly refetch: () => void;
+  /** Whether it is read again after a failure (`status` stays `error` meanwhile): the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The reader's conversation of `id`, at once from the list when it holds it. */
@@ -325,11 +328,11 @@ export function useConversation(id: string): OneConversation {
     ...conversationQuery(data, id),
     initialData: () => cachedConversation(data, id),
   });
-  const { error } = query;
+  const error = useKeptError(query);
   return {
     conversation: query.data && (showConversation(show, query.data) ?? query.data),
     status:
-      query.status === "error"
+      statusOf(query) === "error"
         ? error instanceof ProblemError && error.status === 404
           ? "gone"
           : "error"
@@ -337,6 +340,7 @@ export function useConversation(id: string): OneConversation {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 
@@ -348,6 +352,8 @@ export type ConversationPosts = {
   readonly status: "pending" | "error" | "success";
   /** Reads the posts again, after they failed. */
   readonly refetch: () => void;
+  /** Whether they are read again after a failure (`status` stays `error` meanwhile): the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 const byTime = (a: Status, b: Status) =>
@@ -376,10 +382,11 @@ export function useConversationPosts(conversation: Conversation | undefined): Co
   });
   return {
     posts: showList(show, direct.toSorted(byTime)),
-    status: last === undefined ? "pending" : query.status,
+    status: last === undefined ? "pending" : statusOf(query),
     refetch: () => {
       void query.refetch();
     },
+    retrying: last !== undefined && retryingOf(query),
   };
 }
 

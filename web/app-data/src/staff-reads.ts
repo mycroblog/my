@@ -5,6 +5,7 @@
 // write of theirs means, by the problem's type, never its status alone.
 import { ProblemError } from "@mycroblog/mykit";
 import type { AppData } from "./app-data";
+import { retryingOf } from "./reads";
 
 /** What a screen shows of a page of a list: its items, the next page's cursor, and where its read is. */
 export type StaffPage<T> = {
@@ -21,6 +22,8 @@ export type StaffPage<T> = {
   /** The server refused what the list was asked for (400): a filter's value it cannot search by, the same again. */
   readonly invalid: boolean;
   readonly refetch: () => void;
+  /** The read that failed is asked again: from Try again until it ends, whether it fails again or not. */
+  readonly retrying: boolean;
 };
 
 /** What a screen shows of one thing: the thing, once read, and where its read is. */
@@ -33,6 +36,8 @@ export type StaffOne<T> = {
   /** The server refused the reader the thing (403). */
   readonly forbidden: boolean;
   readonly refetch: () => void;
+  /** The read that failed is asked again: from Try again until it ends, whether it fails again or not. */
+  readonly retrying: boolean;
 };
 
 /** Whether `error` is the server's answer of `status`. */
@@ -44,6 +49,8 @@ type Query<D> = {
   readonly status: "pending" | "error" | "success";
   readonly isPlaceholderData: boolean;
   readonly error: unknown;
+  readonly isFetching: boolean;
+  readonly isFetchedAfterMount: boolean;
   readonly refetch: () => unknown;
 };
 
@@ -60,6 +67,7 @@ export function pageOf<T>(query: Query<{ items: T[]; next_cursor?: string }>): S
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 
@@ -73,6 +81,7 @@ export function oneOf<T>(query: Query<T>): StaffOne<T> {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 

@@ -191,6 +191,10 @@
     "defaultMessage": "没有匹配的账号。请更改搜索或筛选条件。",
     "description": "At /moderation/accounts when no account matches the search and the filters. Read by moderators."
   },
+  "staff_accounts.search.none": {
+    "defaultMessage": "还没有账号。",
+    "description": "At /moderation/accounts in place of the table when the server has no account and no search or filter is applied. Read by moderators."
+  },
   "staff_accounts.search.empty_more": {
     "defaultMessage": "本页没有结果。显示下一页以继续搜索。",
     "description": "At /moderation/accounts when a page of the search found none but the search goes on to a next page. Read by moderators."
@@ -1052,7 +1056,7 @@
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
   "staff_accounts.blocks.empty": {
-    "defaultMessage": "没有生效中的注册封锁。添加一项以拒绝注册或留待批准。",
+    "defaultMessage": "没有生效中的注册封锁。",
     "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
   },
   "staff_accounts.blocks.empty.filtered": {
@@ -1316,7 +1320,7 @@
     "description": "Said after invites were revoked. Read by moderators."
   },
   "staff_accounts.invites.empty": {
-    "defaultMessage": "还没有邀请。创建一个，让人通过其链接注册。",
+    "defaultMessage": "还没有邀请。",
     "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {

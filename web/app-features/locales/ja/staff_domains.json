@@ -120,7 +120,7 @@
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when no action is in effect. Read by moderators."
   },
   "staff_domains.actions.empty.filtered": {
-    "defaultMessage": "この絞り込みに合う処分はありません。",
+    "defaultMessage": "一致する処分はありません。絞り込みを外すと、有効な処分をすべて表示します。",
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when the filters leave nothing; Clear filters is above. Read by moderators."
   },
   "staff_domains.actions.back": {
@@ -944,7 +944,7 @@
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when there is no delivery. Read by moderators."
   },
   "staff_domains.deliveries.empty.filtered": {
-    "defaultMessage": "この 30 日間に、この絞り込みに合う配送はありません。",
+    "defaultMessage": "この 30 日間に一致する配送はありません。絞り込みを外すと、すべて表示します。",
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when the filters leave nothing. Read by moderators."
   },
   "staff_domains.delivery": {

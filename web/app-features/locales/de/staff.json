@@ -188,8 +188,8 @@
     "description": "In the place of the queue of reports when no report is open and no filter is applied."
   },
   "staff.reports.empty.filtered": {
-    "defaultMessage": "Keine Meldungen entsprechen diesen Filtern.",
-    "description": "In the place of the queue of reports when the filters match none; Clear filters follows."
+    "defaultMessage": "Keine Meldung passt. Entferne die Filter, um die offenen Meldungen zu sehen.",
+    "description": "In the place of the queue of reports when the filters match none."
   },
   "staff.reports.loading": {
     "defaultMessage": "Meldungen werden geladen …",

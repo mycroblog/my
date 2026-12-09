@@ -59,6 +59,7 @@ import {
   GroupHeading,
   NestedFields,
   NumberField,
+  Placeholder,
   Row,
   ScreenStack,
   ScreenTitle,
@@ -73,7 +74,7 @@ import {
 } from "@my/design-system";
 import { useEffect, useEffectEvent, useId, useState, type ReactNode } from "react";
 import { timeZoneOptions, withTimeZone } from "../time-zones";
-import { DateField, Retry, useEventStrings, type T } from "./parts";
+import { DateField, EventFailed, EventLoading, useEventStrings, type T } from "./parts";
 
 /** A start and an end as the form's fields hold them, in the event's time zone (2026-11-16T09:00). */
 type Span = { readonly start: string; readonly end: string };
@@ -1033,7 +1034,7 @@ function updateOf(event: ServerEvent, draft: Draft, voiceOffered: boolean): Even
  */
 export function EventCreateScreen({ onCreated, onBack }: { onCreated: (id: string) => void; onBack: () => void }) {
   const t = useEventStrings();
-  const { may, failed, retry } = useMayCreateEvents();
+  const { may, failed, retrying, retry } = useMayCreateEvents();
   const voiceOffered = useMayOpenVoiceRooms();
   const create = useCreateEvent();
   const zone = timeZoneName(useTimeZone());
@@ -1051,11 +1052,15 @@ export function EventCreateScreen({ onCreated, onBack }: { onCreated: (id: strin
       <ScreenStack busy={!failed}>
         {head}
         {failed ? (
-          <FeedNotice alert action={<Retry onPress={retry} t={t} />}>
-            {t("events.create.failed")}
-          </FeedNotice>
+          <Placeholder
+            place="section"
+            state="failed"
+            text={t("events.create.failed")}
+            onRetry={retry}
+            retrying={retrying}
+          />
         ) : (
-          <FeedNotice>{t("events.create.loading")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="row" label={t("events.create.loading")} />
         )}
       </ScreenStack>
     );
@@ -1137,7 +1142,7 @@ function EditForm({ event, onSaved, t }: { event: ServerEvent; onSaved: () => vo
  */
 export function EventEditScreen({ id, onBack }: { id: string; onBack: () => void }) {
   const t = useEventStrings();
-  const { event, error, gone, refetch } = useEvent(id);
+  const { event, error, gone, refetch, retrying } = useEvent(id);
   const back = <BackButton onPress={onBack}>{t("events.back_to_event")}</BackButton>;
   const head = (
     <ScreenTitle back={back} glyph="events">
@@ -1155,14 +1160,10 @@ export function EventEditScreen({ id, onBack }: { id: string; onBack: () => void
     return error === null ? (
       <ScreenStack busy>
         {head}
-        <FeedNotice>{t("events.event_loading")}</FeedNotice>
+        <EventLoading t={t} />
       </ScreenStack>
     ) : (
-      notice(
-        <FeedNotice alert action={<Retry onPress={refetch} t={t} />}>
-          {t("events.event_failed")}
-        </FeedNotice>,
-      )
+      notice(<EventFailed refetch={refetch} retrying={retrying} t={t} />)
     );
   if (!(event.viewer.organizer || event.viewer.coorganizer))
     return notice(

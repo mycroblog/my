@@ -191,6 +191,10 @@
     "defaultMessage": "沒有符合的帳號。請變更搜尋或篩選條件。",
     "description": "At /moderation/accounts when no account matches the search and the filters. Read by moderators."
   },
+  "staff_accounts.search.none": {
+    "defaultMessage": "還沒有帳號。",
+    "description": "At /moderation/accounts in place of the table when the server has no account and no search or filter is applied. Read by moderators."
+  },
   "staff_accounts.search.empty_more": {
     "defaultMessage": "此頁沒有結果。請顯示下一頁繼續搜尋。",
     "description": "At /moderation/accounts when a page of the search found none but the search goes on to a next page. Read by moderators."
@@ -1052,7 +1056,7 @@
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
   "staff_accounts.blocks.empty": {
-    "defaultMessage": "目前沒有生效中的註冊封鎖。新增一項即可拒絕註冊或保留待核准。",
+    "defaultMessage": "沒有生效中的註冊封鎖。",
     "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
   },
   "staff_accounts.blocks.empty.filtered": {
@@ -1316,7 +1320,7 @@
     "description": "Said after invites were revoked. Read by moderators."
   },
   "staff_accounts.invites.empty": {
-    "defaultMessage": "還沒有邀請。建立一項，讓大家用其連結註冊。",
+    "defaultMessage": "還沒有邀請。",
     "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {

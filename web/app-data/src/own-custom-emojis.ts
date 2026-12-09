@@ -75,6 +75,8 @@ const firstRead = (list: PagedList<unknown>, read: boolean) => ({
   data: read ? list.items : undefined,
   status: list.status,
   isFetching: list.status === "pending",
+  // The list says itself whether it is read again after it failed (`retryingOf`).
+  isFetchedAfterMount: list.retrying,
   refetch: list.refetch,
 });
 

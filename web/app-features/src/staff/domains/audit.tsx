@@ -36,13 +36,14 @@ import {
   TextLink,
   type FilterValue,
   type IconName,
+  Placeholder,
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import type { MessageId } from "../../messages.gen";
 import { formatParts } from "../../slots";
 import { settingNames, textLabels } from "../settings/words";
 import { staffHref, useStaffEntries, type StaffAddress, type StaffArea, type StaffSearch } from "../entries";
-import { ReadNotice, useStaffStrings, type T } from "../parts";
+import { ReadPlaceholder, useStaffStrings, type T } from "../parts";
 import {
   auditLogPath,
   cursorOf,
@@ -407,11 +408,12 @@ export function AuditLogScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_audit.loading")}
           failed={t("staff_audit.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -420,7 +422,11 @@ export function AuditLogScreen(address: StaffAddress): ReactNode {
     <ScreenStack busy={page.stale}>
       {head}
       {page.items.length === 0 ? (
-        <FeedNotice>{t(anything ? "staff_audit.empty.filtered" : "staff_audit.empty")}</FeedNotice>
+        anything ? (
+          <Placeholder place="section" state="filtered" text={t("staff_audit.empty.filtered")} />
+        ) : (
+          <Placeholder place="section" state="empty" icon="history" text={t("staff_audit.empty")} />
+        )
       ) : (
         <LogList label={t("staff_audit.entry.audit_log")}>
           {page.items.map((e) => (

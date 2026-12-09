@@ -12,6 +12,7 @@ import { useAppData } from "./provider";
 import { showList, useShadow } from "./shadow";
 import { retryStream } from "./stream-retry";
 import type { Status, StatusPage } from "./statuses";
+import { retryingOf } from "./reads";
 
 /**
  * The home timeline, newest first, a page per cursor. Its key is the one openapi-react-query gives the operation, so
@@ -61,6 +62,8 @@ export type HomeTimeline = {
   readonly fetchNextPage: () => void;
   /** Fetches the timeline again from its first page: the reader's try again after the first page failed. */
   readonly refetch: () => void;
+  /** The first page, which failed, is read again (`refetch`): from Try again until that read ends. */
+  readonly retrying: boolean;
   /**
    * Reads the timeline's newest again, which the reader at its top asked for (a pull): its first page alone, in place
    * of every page fetched, and the stream again where the server refused it. It resolves once the page arrived or
@@ -218,6 +221,7 @@ function useTimelineColumn<Key extends readonly unknown[]>(
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query) && !query.isFetchingNextPage,
     refresh: () => {
       retryStream(data);
       return readFirstPageAgain(data.queryClient, options.queryKey);

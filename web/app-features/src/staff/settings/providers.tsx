@@ -8,7 +8,7 @@
 // local and unlisted posts; `private` and `direct` go only to one named with them).
 
 import { useTranslationProviders, type TranslationProvider } from "@my/app-data";
-import { Box, Button, CheckField, Row, Stack } from "@my/design-system";
+import { Button, CheckField, Placeholder, Row, Stack } from "@my/design-system";
 import { OnOffRow } from "./parts";
 import type { ReactNode } from "react";
 import { useStaffStrings } from "../parts";
@@ -78,13 +78,10 @@ export function ProvidersField({
   const providers = useTranslationProviders();
   const used = idsOf(value.list);
   const named = namedOf(value.visibilities);
-  if (providers === undefined) return <Box as="p">{t("staff_settings.providers.loading")}</Box>;
+  if (providers === undefined)
+    return <Placeholder place="section" state="loading" shape="row" label={t("staff_settings.providers.loading")} />;
   if (providers.length === 0)
-    return (
-      <Box as="p" breaks="phrase">
-        {t("staff_settings.providers.none")}
-      </Box>
-    );
+    return <Placeholder place="section" state="empty" icon="translate" text={t("staff_settings.providers.none")} />;
   const shown = ordered(providers, used);
   const set = (list: readonly string[], next = named) => {
     onChange({ list: list.join(","), visibilities: visibilitiesOf(next) });

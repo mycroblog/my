@@ -53,10 +53,11 @@ import {
   type RecordColumn,
   type RecordRow,
   useAddedFocus,
+  Placeholder,
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import type { StaffAddress, StaffSearch } from "../entries";
-import { ListMore, ReadNotice, useMoment, useStaffStrings, type T, useSaid } from "../parts";
+import { ListMore, ReadPlaceholder, useMoment, useStaffStrings, type T, useSaid } from "../parts";
 import {
   cursorOf,
   domainKindWords,
@@ -113,11 +114,12 @@ export function DomainListsScreen({ address, onBack }: { address: StaffAddress; 
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_domains.lists.loading")}
           failed={t("staff_domains.lists.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -153,7 +155,7 @@ export function DomainListsScreen({ address, onBack }: { address: StaffAddress; 
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={<FeedNotice>{t("staff_domains.lists.empty")}</FeedNotice>}
+        states={{ empty: { icon: "list", text: t("staff_domains.lists.empty") } }}
         even
       />
       <Pager {...pages.pager(page.next)} />
@@ -402,11 +404,12 @@ export function DomainListScreen({ id, onBack, onRemoved }: DomainListScreenProp
   if (read.forbidden) return <FeedNotice lead>{t("staff_domains.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_domains.list.loading")}
         failed={t("staff_domains.list.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const subscription = read.value;
@@ -526,11 +529,12 @@ function Drafts({ id }: { id: string }) {
     <Section title={t("staff_domains.drafts")}>
       <Stack gap="entry-line">
         {read.value === undefined ? (
-          <ReadNotice
+          <ReadPlaceholder
             status={read.status === "error" ? "error" : "pending"}
             loading={t("staff_domains.drafts.loading")}
             failed={t("staff_domains.drafts.failed")}
             retry={read.refetch}
+            retrying={read.retrying}
           />
         ) : (
           <RecordTable
@@ -565,7 +569,7 @@ function Drafts({ id }: { id: string }) {
                 },
               ],
             }}
-            empty={<FeedNotice start>{t("staff_domains.drafts.empty")}</FeedNotice>}
+            states={{ empty: { icon: "list", text: t("staff_domains.drafts.empty") } }}
           />
         )}
         {status}
@@ -600,14 +604,15 @@ function Fetches({ id }: { id: string }) {
   return (
     <Section title={t("staff_domains.fetches")}>
       {list.items.length === 0 && list.status !== "success" ? (
-        <ReadNotice
+        <ReadPlaceholder
           status={list.status}
           loading={t("staff_domains.fetches.loading")}
           failed={t("staff_domains.fetches.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       ) : list.items.length === 0 ? (
-        <FeedNotice start>{t("staff_domains.fetches.empty")}</FeedNotice>
+        <Placeholder place="section" state="empty" icon="history" text={t("staff_domains.fetches.empty")} />
       ) : (
         <Stack gap="entry-room">
           <LogList label={t("staff_domains.fetches")}>

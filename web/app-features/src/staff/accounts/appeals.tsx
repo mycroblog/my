@@ -46,7 +46,7 @@ import {
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { staffEntryPath, staffHref, type StaffAddress, type StaffSearch } from "../entries";
-import { ReadNotice, Titled, useMoment, useStaffStrings, Section } from "../parts";
+import { ReadPlaceholder, Titled, useMoment, useStaffStrings, Section } from "../parts";
 import { accountActionPath } from "./account";
 import { actionCategoryWords, whoIn, filtered, kindWords, useAddressPages, refusalWords, useSaid } from "./parts";
 
@@ -111,11 +111,12 @@ export function AppealQueueScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.appeals.loading")}
           failed={t("staff_accounts.appeals.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -143,11 +144,10 @@ export function AppealQueueScreen(address: StaffAddress): ReactNode {
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice>
-            {t(state === "pending" ? "staff_accounts.appeals.empty.pending" : "staff_accounts.appeals.empty.filtered")}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "appeal", text: t("staff_accounts.appeals.empty.pending") },
+          filtered: state === "pending" ? undefined : t("staff_accounts.appeals.empty.filtered"),
+        }}
         even
       />
       <Pager {...pages.pager(page.next)} />
@@ -190,11 +190,12 @@ export function AppealScreen({ id, onBack }: AppealScreenProps): ReactNode {
   if (read.forbidden) return <FeedNotice lead>{t("staff_accounts.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_accounts.appeal.loading")}
         failed={t("staff_accounts.appeal.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const appeal = read.value;

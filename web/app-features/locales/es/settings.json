@@ -117,11 +117,7 @@
   },
   "settings.failed": {
     "defaultMessage": "No se pudo cargar tu configuración.",
-    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); Try again follows it on the same line (settings.retry)."
-  },
-  "settings.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "The button after settings.failed that reads the settings from the server again."
+    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); the slot's own Try again follows it."
   },
   "settings.unsaved": {
     "defaultMessage": "No se pudo guardar «{setting}». Abre la configuración y vuelve a cambiarlo.",
@@ -864,16 +860,16 @@
     "description": "The heading of a section of the settings' page Relationships, and the title of the page under it that holds the whole list. list is blocked (the accounts the reader blocks), muted (the accounts they mute), servers (the servers they mute) or hashtags (the hashtags they follow)."
   },
   "settings.relationships.empty": {
-    "defaultMessage": "{list, select, blocked {No has bloqueado a nadie. Para bloquear una cuenta, elige «Bloquear…» en el menú de su perfil o de una de sus publicaciones.} muted {No has silenciado a nadie. Para silenciar una cuenta, elige «Silenciar» en el menú de su perfil o de una de sus publicaciones.} servers {No has silenciado ningún servidor. Para silenciar uno, elige «Silenciar servidor» en el menú de un perfil o de una publicación suya.} other {No sigues ninguna etiqueta. Para seguir una, ábrela y elige «Seguir»: sus publicaciones se unen entonces a tu cronología de inicio.}}",
-    "description": "In place of a list of the settings' page Relationships while it is empty: what it would hold, and how something comes to be in it, in the words of the menus of a profile and of a post (profile.block, profile.mute, profile.mute_server) and of a hashtag's page (timeline.tag_follow). list is as in settings.relationships.list."
+    "defaultMessage": "{list, select, blocked {No hay cuentas bloqueadas.} muted {No hay cuentas silenciadas.} servers {No hay servidores silenciados.} other {No hay etiquetas seguidas.}}",
+    "description": "The empty state of a list of the settings' page Relationships, its name with the state word as in settings.relationships.list. list is as in settings.relationships.list."
   },
   "settings.relationships.loading": {
-    "defaultMessage": "Cargando esta lista…",
-    "description": "In place of a list of the settings' page Relationships while it is read from the server."
+    "defaultMessage": "{list, select, blocked {Cargando las cuentas bloqueadas…} muted {Cargando las cuentas silenciadas…} servers {Cargando los servidores silenciados…} other {Cargando las etiquetas seguidas…}}",
+    "description": "For assistive technology, in place of a list of the settings' page Relationships while it is read from the server. list is as in settings.relationships.list."
   },
   "settings.relationships.failed_list": {
-    "defaultMessage": "No se pudo cargar esta lista.",
-    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); Try again follows it (settings.retry)."
+    "defaultMessage": "{list, select, blocked {No se pudieron cargar las cuentas bloqueadas.} muted {No se pudieron cargar las cuentas silenciadas.} servers {No se pudieron cargar los servidores silenciados.} other {No se pudieron cargar las etiquetas seguidas.}}",
+    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); the slot's own Try again follows it. list is as in settings.relationships.list."
   },
   "settings.relationships.all": {
     "defaultMessage": "{list, select, blocked {Ver todas las cuentas bloqueadas} muted {Ver todas las cuentas silenciadas} servers {Ver todos los servidores silenciados} other {Ver todas las etiquetas seguidas}}",
@@ -932,8 +928,8 @@
     "description": "The primary button of the settings' page Keyword filters, at the end of the list's heading or under the sentence of an empty list, which opens the form of a new filter."
   },
   "settings.filters.empty": {
-    "defaultMessage": "No tienes filtros de palabras clave. Un filtro contrae u oculta las publicaciones que contienen sus palabras, donde tú elijas.",
-    "description": "In place of the list of keyword filters while the reader has none; Add a filter follows it."
+    "defaultMessage": "Aún no hay filtros de palabras clave.",
+    "description": "The empty state of the list of keyword filters while the reader has none, over the button Add a filter; the section's line settings.filters.about says what a filter does, so this one does not."
   },
   "settings.filters.place": {
     "defaultMessage": "{context, select, home {inicio y listas} notifications {notificaciones} public {cronologías públicas} thread {hilos} other {perfiles}}",
@@ -996,7 +992,7 @@
     "description": "The button at the end of the heading of a keyword filter's words, or under the sentence of an empty list, that adds a field for one more word or phrase."
   },
   "settings.filters.words.empty": {
-    "defaultMessage": "Este filtro no tiene palabras.",
+    "defaultMessage": "Aún no hay palabras.",
     "description": "In place of a keyword filter's words when the reader removed every one; Add a word follows it."
   },
   "settings.filters.words.missing": {
@@ -1193,14 +1189,14 @@
   },
   "settings.account.status.failed": {
     "defaultMessage": "No se pudo cargar el estado de tu cuenta.",
-    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.actions.active": {
     "defaultMessage": "Acciones vigentes",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions in effect on the reader's account now. The page of an account kept out of the app says In effect (auth.status.action_active) with the same word. A heading: no full stop."
   },
   "settings.account.actions.active.empty": {
-    "defaultMessage": "No hay ninguna acción de moderación vigente en tu cuenta.",
+    "defaultMessage": "No hay acciones vigentes.",
     "description": "In place of the list Actions in effect on the settings page Account status while no moderators' action is in effect on the reader's account."
   },
   "settings.account.actions.past": {
@@ -1385,10 +1381,10 @@
   },
   "settings.account.export.archive.failed_read": {
     "defaultMessage": "No se pudieron cargar tus archivos.",
-    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.export.archive.none": {
-    "defaultMessage": "No tienes ningún archivo.",
+    "defaultMessage": "Aún no hay archivos.",
     "description": "In place of the list in the section Archive of the settings page Export while the reader has requested no archive lately; the button Request an archive follows it (settings.account.export.archive.request)."
   },
   "settings.account.export.archive.request": {
@@ -1601,7 +1597,7 @@
   },
   "settings.account.import.recent.failed": {
     "defaultMessage": "No se pudieron cargar tus importaciones.",
-    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.import.recent.none": {
     "defaultMessage": "Ninguna importación en los últimos 7 días.",
@@ -1633,7 +1629,7 @@
   },
   "settings.account.auto_delete.failed": {
     "defaultMessage": "No se pudo cargar tu configuración de publicaciones antiguas.",
-    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.auto_delete.bound": {
     "defaultMessage": "{state, select, from {Desde el {date}, el límite de este servidor se aplica a tus publicaciones} now {El límite de este servidor se aplica a tus publicaciones} other {El límite de este servidor se aplicará a tus publicaciones}}",
@@ -1769,7 +1765,7 @@
   },
   "settings.account.auto_delete.count.failed": {
     "defaultMessage": "No se pudieron contar tus publicaciones.",
-    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; Try again follows it (settings.retry)."
+    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; the slot's own Try again follows it."
   },
   "settings.account.auto_delete.count.oldest": {
     "defaultMessage": "La más antigua",
@@ -1845,7 +1841,7 @@
   },
   "settings.account.aliases.failed": {
     "defaultMessage": "No se pudieron cargar tus alias.",
-    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.aliases.count": {
     "defaultMessage": "{count, plural, =0 {Sin alias} one {# de {max, number} alias} other {# de {max, number} alias}}",
@@ -1856,8 +1852,8 @@
     "description": "Under the heading of the list on the settings page Aliases: what an alias is for, and that it does nothing by itself."
   },
   "settings.account.aliases.empty": {
-    "defaultMessage": "Añade abajo la cuenta de la que te mudas.",
-    "description": "In place of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
+    "defaultMessage": "Aún no hay alias.",
+    "description": "The empty state of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
   },
   "settings.account.aliases.added": {
     "defaultMessage": "Añadido el {date}",
@@ -2828,8 +2824,8 @@
     "description": "The line under the heading Your apps: what registering an app is for. A client is a program that uses the account through the server's programming interface."
   },
   "settings.apps.own.none": {
-    "defaultMessage": "Aún no has registrado ninguna aplicación. Registra una para obtener su ID de cliente y sus tokens.",
-    "description": "In the place of the list of the reader's own apps while it is empty, over the button Register an app and under the line settings.apps.own.about, which says what an app is registered for: this line does not repeat it."
+    "defaultMessage": "Aún no hay aplicaciones registradas.",
+    "description": "The empty state of the list of the reader's own apps, over the button Register an app; the line settings.apps.own.about says what an app is registered for, so this one does not."
   },
   "settings.apps.own.off": {
     "defaultMessage": "Los administradores del servidor desactivaron el registro de aplicaciones. Las aplicaciones ya registradas siguen funcionando.",
@@ -3292,8 +3288,8 @@
     "description": "The line under the heading Your invites: how an invite is used. An invite has a code and a link that holds the code; the sign-up page has a field named Invite code (auth.sign_up.invite_label)."
   },
   "settings.invites.none": {
-    "defaultMessage": "{may, select, yes {Aún no tienes invitaciones. Crea una para obtener un enlace para la persona que invites.} other {No tienes invitaciones.}}",
-    "description": "In the place of the list of the reader's invites while it is empty. may is yes for a reader who may create an invite, over the button Create invite, and other for a reader who may not, under the summary that says why (settings.invites.cannot)."
+    "defaultMessage": "Aún no hay invitaciones.",
+    "description": "The empty state of the list of the reader's invites, over the button Create invite for a reader who may create one, else alone under the summary that says why (settings.invites.cannot)."
   },
   "settings.invites.create": {
     "defaultMessage": "Crear invitación",
@@ -3408,7 +3404,7 @@
     "description": "Under the heading of the rooms the reader hosted, in the settings."
   },
   "settings.voice.none": {
-    "defaultMessage": "Aún no has organizado ninguna sala.",
+    "defaultMessage": "Aún no hay salas organizadas.",
     "description": "In place of the rooms the reader hosted, in the settings, while there are none."
   },
   "settings.voice.ended": {

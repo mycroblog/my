@@ -40,7 +40,7 @@
     "description": "While the supporter plans are read."
   },
   "staff_supporters.plans.failed": {
-    "defaultMessage": "No se pudieron cargar los planes. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudieron cargar los planes.",
     "description": "When the supporter plans could not be read; Try again follows."
   },
   "staff_supporters.plans.create": {
@@ -48,7 +48,7 @@
     "description": "Button that opens the form of a new supporter plan, and that form's title."
   },
   "staff_supporters.plans.empty": {
-    "defaultMessage": "Aún no hay ningún plan. Crea uno para aceptar suscripciones.",
+    "defaultMessage": "Aún no hay planes.",
     "description": "In the place of the list of plans while there is none."
   },
   "staff_supporters.plans.column.plan": {
@@ -84,7 +84,7 @@
     "description": "While the subscriptions are read."
   },
   "staff_supporters.subscriptions.failed": {
-    "defaultMessage": "No se pudieron cargar las suscripciones. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudieron cargar las suscripciones.",
     "description": "When the subscriptions could not be read; Try again follows."
   },
   "staff_supporters.subscriptions.filters": {
@@ -112,7 +112,7 @@
     "description": "In the place of the subscriptions while there is none."
   },
   "staff_supporters.subscriptions.empty.filtered": {
-    "defaultMessage": "Ninguna suscripción coincide con estos filtros.",
+    "defaultMessage": "Ninguna suscripción coincide. Quita los filtros para ver todas las suscripciones.",
     "description": "In the place of the subscriptions when the filters match none; Clear filters is above."
   },
   "staff_supporters.subscriptions.column.subscriber": {
@@ -140,7 +140,7 @@
     "description": "On the first page of Supporters while the program is read."
   },
   "staff_supporters.program.failed": {
-    "defaultMessage": "No se pudo cargar el programa de mecenas. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudo cargar el programa de mecenas.",
     "description": "On the first page of Supporters when the program could not be read; Try again follows."
   },
   "staff_supporters.program.state": {
@@ -260,7 +260,7 @@
     "description": "While the setting of who may read the supporter list is read."
   },
   "staff_supporters.list.failed": {
-    "defaultMessage": "No se pudo cargar quién puede leer la lista. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudo cargar quién puede leer la lista.",
     "description": "When the setting of who may read the supporter list could not be read; Try again follows."
   },
   "staff_supporters.list.now": {
@@ -292,7 +292,7 @@
     "description": "While the state of the tips is read."
   },
   "staff_supporters.tips.failed": {
-    "defaultMessage": "No se pudieron cargar las propinas. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudieron cargar las propinas.",
     "description": "When the state of the tips could not be read; Try again follows."
   },
   "staff_supporters.tips.state": {
@@ -376,7 +376,7 @@
     "description": "While the payment provider's state is read."
   },
   "staff_supporters.payments.failed": {
-    "defaultMessage": "No se pudo cargar el estado del proveedor de pago. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudo cargar el estado del proveedor de pago.",
     "description": "When the payment provider's state could not be read; Try again follows."
   },
   "staff_supporters.payments.none": {
@@ -452,7 +452,7 @@
     "description": "While a plan is read."
   },
   "staff_supporters.plan.failed": {
-    "defaultMessage": "No se pudo cargar el plan. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudo cargar el plan.",
     "description": "When a plan could not be read; Try again follows."
   },
   "staff_supporters.plan.missing": {
@@ -668,7 +668,7 @@
     "description": "While a subscription is read."
   },
   "staff_supporters.subscription.failed": {
-    "defaultMessage": "No se pudo cargar la suscripción. Comprueba tu conexión e inténtalo de nuevo.",
+    "defaultMessage": "No se pudo cargar la suscripción.",
     "description": "When a subscription could not be read; Try again follows."
   },
   "staff_supporters.subscription.missing": {

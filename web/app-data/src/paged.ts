@@ -10,6 +10,7 @@ import {
   type QueryKey,
 } from "@tanstack/react-query";
 import { useState } from "react";
+import { retryingOf } from "./reads";
 
 /** A page of a list: its items and the cursor of the next page. */
 export type Page<T> = { readonly items: readonly T[]; readonly next_cursor?: string | undefined };
@@ -63,6 +64,8 @@ export type PagedList<T> = {
   readonly fetchNextPage: () => void;
   /** Fetches the list again from its first page: the reader's try again after the first page failed. */
   readonly refetch: () => void;
+  /** The list that failed is read again from its first page (`refetch`): from Try again until that read ends. */
+  readonly retrying: boolean;
   /**
    * Reads the list's newest again, which the reader at its top asked for (a pull): its first page alone, in place of
    * every page fetched. It resolves once the page arrived or failed. Only a list a reader pulls has it: a profile's
@@ -115,6 +118,8 @@ export function wholeList<T>(query: {
   readonly status: "pending" | "error" | "success";
   /** The client rejects with a ProblemError or a NetworkError of mykit, whatever the query's type says. */
   readonly error: unknown;
+  readonly isFetching: boolean;
+  readonly isFetchedAfterMount: boolean;
   readonly refetch: () => Promise<unknown>;
 }): PagedList<T> {
   return {
@@ -128,6 +133,7 @@ export function wholeList<T>(query: {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 
@@ -161,6 +167,7 @@ export function usePagedListOf<T, P extends Page<T>>(
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query) && !query.isFetchingNextPage,
   };
 }
 
@@ -206,6 +213,7 @@ export function useListAfter<T>(newest: readonly T[], options: ReturnType<typeof
       refetch: () => {
         if (asked) void query.refetch();
       },
+      retrying: false,
     };
   }
   return {
@@ -221,5 +229,6 @@ export function useListAfter<T>(newest: readonly T[], options: ReturnType<typeof
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query) && !query.isFetchingNextPage,
   };
 }

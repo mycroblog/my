@@ -5,7 +5,8 @@
 // columns' order, a fact's name shown on a phone hidden from what is read; the column it is sorted by and its
 // direction (aria-sort), and a press on a column's name that sorts by it or turns it; select all over the rows'
 // checkboxes, how many are picked, said, and the actions waiting while none is; the open record marked; the filters
-// as a search landmark, a facet saying its value, Clear filters only while one is applied. How each stands at a width
+// as a search landmark, a facet saying its value, Clear filters only while one is applied; with no row, its states
+// through the placeholder slot, a filter's sentence in place of empty while set. How each stands at a width
 // is its stories' (Records), and how Chromium reads the table cell by cell is the catalog's (web/e2e/catalog).
 
 import { expect, mock, test } from "bun:test";
@@ -277,11 +278,60 @@ test("a table with no row gives its place to what says why", () => {
       head={{ label: "Account" }}
       columns={columns}
       rows={[]}
-      empty={<p>No open reports.</p>}
+      states={{ empty: { icon: "report", text: "No open reports." } }}
     />,
   );
   expect(screen.queryByRole("table")).toBeNull();
   expect(screen.getByText("No open reports.")).toBeTruthy();
+});
+
+test("a table with no row given its states says why through the slot, and a filter's sentence replaces it while set", () => {
+  const table = (filtered?: string) => (
+    <RecordTable
+      label="Reports"
+      head={{ label: "Account" }}
+      columns={columns}
+      rows={[]}
+      states={{
+        empty: {
+          icon: "list",
+          text: "No open reports.",
+          action: { label: "See closed reports", href: "/reports/closed" },
+        },
+        ...(filtered === undefined ? {} : { filtered }),
+      }}
+    />
+  );
+  const { rerender } = render(table());
+
+  expect(screen.queryAllByRole("table")).toHaveLength(0);
+  const empty = screen.getByRole("status");
+  expect(within(empty).getByText("No open reports.")).toBeTruthy();
+  expect(within(empty).getByRole("link", { name: "See closed reports" }).getAttribute("href")).toBe("/reports/closed");
+
+  rerender(table("No reports match. Clear the filters to see them all."));
+  expect(screen.getByRole("status").textContent).toBe("No reports match. Clear the filters to see them all.");
+  expect(screen.queryAllByText("No open reports.")).toHaveLength(0);
+  expect(screen.queryAllByRole("link")).toHaveLength(0);
+
+  rerender(table());
+  expect(within(screen.getByRole("status")).getByText("No open reports.")).toBeTruthy();
+});
+
+test("a table with rows says nothing of its states", () => {
+  render(
+    <RecordTable
+      label="Reports"
+      head={{ label: "Account" }}
+      columns={columns}
+      rows={rows}
+      states={{ empty: { icon: "list", text: "No open reports." }, filtered: "No reports match." }}
+    />,
+  );
+
+  expect(screen.getByRole("table", { name: "Reports" })).toBeTruthy();
+  expect(screen.queryAllByText("No open reports.")).toHaveLength(0);
+  expect(screen.queryAllByText("No reports match.")).toHaveLength(0);
 });
 
 test("the filters are a search landmark: a facet says the value applied, and Clear filters stands only while one is", async () => {

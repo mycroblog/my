@@ -21,6 +21,7 @@ import { pagedQuery, usePagedListOf, type PagedListOf } from "./paged";
 import { badgeChoicesQuery, type BadgeChoice } from "./profile";
 import { useAppData } from "./provider";
 import { answered, shownWrite } from "./shown-write";
+import { retryingOf, statusOf } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -314,13 +315,22 @@ type Read<T> = {
   readonly error: Error | null;
   /** Reads it again (the reader's Try again). */
   readonly refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 } & T;
 
-const notRead = { status: "pending", error: null } as const;
+const notRead = { status: "pending", error: null, retrying: false } as const;
 
 /** The read of `query` for a screen, whose data `shown` gives; nothing while not enabled. */
 function readOfQuery<D, T>(
-  query: { data: D | undefined; status: "pending" | "error" | "success"; error: unknown; refetch: () => unknown },
+  query: {
+    data: D | undefined;
+    status: "pending" | "error" | "success";
+    error: unknown;
+    isFetching: boolean;
+    isFetchedAfterMount: boolean;
+    refetch: () => unknown;
+  },
   enabled: boolean,
   shown: (data: D | undefined) => T,
 ): Read<T> {
@@ -328,7 +338,13 @@ function readOfQuery<D, T>(
     void query.refetch();
   };
   if (!enabled) return { ...notRead, refetch, ...shown(undefined) };
-  return { status: query.status, error: query.error as Error | null, refetch, ...shown(query.data) };
+  return {
+    status: statusOf(query),
+    error: query.error as Error | null,
+    refetch,
+    retrying: retryingOf(query),
+    ...shown(query.data),
+  };
 }
 
 /** What a screen reads of the plans: none until the server answered and while not enabled (the program off). */
@@ -492,9 +508,10 @@ export type SupporterAccess = {
   readonly subscribe: SupporterOffer;
   /** Paying a tip (a local reader with a confirmed address; a subscription is no bar). */
   readonly tip: SupporterOffer;
-  /** What it is from could not be read: `retry` reads it again. */
+  /** What it is from could not be read: `retry` reads it again, `retrying` while it does. */
   readonly failed: boolean;
   readonly retry: () => void;
+  readonly retrying: boolean;
 };
 
 const offer = (bar: SupporterBar | undefined): SupporterOffer => ({ may: bar === undefined, bar });
@@ -527,7 +544,15 @@ export function useSupporterAccess(signedIn = true): SupporterAccess {
     if (amountsUnread) void amounts.refetch();
   };
   if (instance.data === undefined)
-    return { program, tips, subscribe: unknown, tip: unknown, failed: instance.isError, retry };
+    return {
+      program,
+      tips,
+      subscribe: unknown,
+      tip: unknown,
+      failed: instance.isError || retryingOf(instance),
+      retry,
+      retrying: retryingOf(instance),
+    };
   const before = (on: boolean | undefined): SupporterBar | undefined =>
     on !== true ? "off" : !signedIn ? "signed-out" : undefined;
   const subscribeBar = before(program);
@@ -548,8 +573,10 @@ export function useSupporterAccess(signedIn = true): SupporterAccess {
     tips,
     subscribe,
     tip,
-    failed: (ownUnread && own.isError) || (amountsUnread && amounts.isError),
+    failed:
+      (ownUnread && (own.isError || retryingOf(own))) || (amountsUnread && (amounts.isError || retryingOf(amounts))),
     retry,
+    retrying: (ownUnread && retryingOf(own)) || (amountsUnread && retryingOf(amounts)),
   };
 }
 

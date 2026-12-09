@@ -7,6 +7,7 @@ import type { components } from "@mycroblog/mykit";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
 import { useAppData } from "./provider";
+import { retryingOf, statusOf } from "./reads";
 
 /** An OAuth app, as the administrators see it. */
 export type AdminOAuthClient = components["schemas"]["AdminOAuthClient"];
@@ -52,7 +53,10 @@ export function oAuthHostDenialsQuery({ queries }: AppData, cursor: string | und
 export type AdminPage<T> = {
   readonly items: readonly T[];
   readonly next: string | undefined;
+  /** Where the read is: `error` too while the read that failed is asked again (`retrying`). */
   readonly status: "pending" | "error" | "success";
+  /** Whether the read that failed is asked again (`retryingOf`). */
+  readonly retrying: boolean;
   /** The page shows what the reader asked before while the page they asked for now is on its way. */
   readonly stale: boolean;
   readonly refetch: () => void;
@@ -62,6 +66,8 @@ export type AdminPage<T> = {
 function usePage<T>(query: {
   data: { items: T[]; next_cursor?: string } | undefined;
   status: "pending" | "error" | "success";
+  isFetching: boolean;
+  isFetchedAfterMount: boolean;
   isPlaceholderData: boolean;
   refetch: () => unknown;
 }): AdminPage<T> {
@@ -69,7 +75,8 @@ function usePage<T>(query: {
   return {
     items: query.data?.items ?? [],
     next: cursor === undefined || cursor === "" ? undefined : cursor,
-    status: query.status,
+    status: statusOf(query),
+    retrying: retryingOf(query),
     stale: query.isPlaceholderData,
     refetch: () => {
       void query.refetch();

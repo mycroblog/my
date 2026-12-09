@@ -515,18 +515,14 @@ test("while it renders again the preview is busy, showing what it showed", () =>
   expect(within(screen.getByRole("article", { busy: true })).getByText("Nothing, then bubbles.")).not.toBeNull();
 });
 
-test("the preview says that nothing is written yet, or shows the notice of a body that could not be rendered", () => {
+test("the preview says that nothing is written yet, or that a body could not be rendered, with Try again", () => {
   const { rerender } = render(<ArticlePreview title="A sourdough starter" empty="Nothing written yet." />);
   expect(within(screen.getByRole("article")).getByText("Nothing written yet.")).not.toBeNull();
 
   rerender(
     <ArticlePreview
       title="A sourdough starter"
-      notice={
-        <p role="alert">
-          The preview could not be made. <button type="button">Try again</button>
-        </p>
-      }
+      failed={{ text: "The preview could not be shown.", onRetry: () => undefined }}
     />,
   );
   const preview = within(screen.getByRole("article"));

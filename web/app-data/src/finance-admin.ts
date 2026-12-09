@@ -14,6 +14,7 @@ import { adminSettingsQuery, type AdminSetting } from "./admin-settings";
 import { instanceQuery } from "./instance";
 import { useAppData } from "./provider";
 import { pageOf, type StaffPage } from "./staff-reads";
+import { retryingOf } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -68,6 +69,8 @@ export type OneRead<T> = {
   /** The server refused the reader (403): their roles no longer have the permission. */
   readonly forbidden: boolean;
   readonly refetch: () => void;
+  /** The read that failed is asked again: from Try again until it ends, whether it fails again or not. */
+  readonly retrying: boolean;
 };
 
 /** What a query gives a screen of one thing (a list read whole, a set of totals). */
@@ -75,6 +78,8 @@ export function oneRead<T>(query: {
   data: T | undefined;
   status: "pending" | "error" | "success";
   error: unknown;
+  isFetching: boolean;
+  isFetchedAfterMount: boolean;
   refetch: () => unknown;
 }): OneRead<T> {
   return {
@@ -85,6 +90,7 @@ export function oneRead<T>(query: {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 

@@ -46,13 +46,13 @@ test("a composer or an editor whose code could not be fetched says so, and Try a
   const both = await withoutImported(page, viewAndText);
   await open("screens-timeline--normal", { width: pc, height: 800 });
   const composer = await new Frame(page).newPost();
-  await expect(composer.dialog.getByRole("alert")).toHaveText("The post form could not be loaded. Try again");
+  await expect(composer.dialog.getByRole("alert")).toHaveText(/^The post form could not be loaded\.\s*Try again$/);
   expect(both.refused).not.toEqual([]);
   await both.back();
   // Only the editor fails now.
   const field = await withoutImported(page, text);
   await composer.dialog.getByRole("button", { name: "Try again", exact: true }).click();
-  await expect(composer.dialog.getByRole("alert")).toHaveText("The text field could not be loaded. Try again");
+  await expect(composer.dialog.getByRole("alert")).toHaveText(/^The text field could not be loaded\.\s*Try again$/);
   await expect(composer.postButton).toBeVisible();
   expect(field.refused).not.toEqual([]);
   await field.back();

@@ -1,7 +1,7 @@
 {
   "voice.rooms": {
     "defaultMessage": "Jetzt offene Räume",
-    "description": "The name of the list of the open voice chat rooms on the rooms' screen, for assistive technology."
+    "description": "The heading of the voice chat rooms' screen, over the list of the open rooms, and the name of that list for assistive technology."
   },
   "voice.rooms_loading": {
     "defaultMessage": "Räume werden geladen …",
@@ -26,10 +26,6 @@
   "voice.failed": {
     "defaultMessage": "Der Raum konnte nicht geladen werden.",
     "description": "In place of a voice chat room when it could not be loaded, beside a button to try again."
-  },
-  "voice.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The button after a voice chat room's or a list's failure to load that loads it again."
   },
   "voice.hosted_by": {
     "defaultMessage": "Gehostet von {host}",
@@ -233,7 +229,7 @@
   },
   "voice.open": {
     "defaultMessage": "Einen Raum öffnen",
-    "description": "Over the list of voice chat rooms, the button that leads to the form that opens one; and the title of that form."
+    "description": "The name of the icon-only link at the end of the voice chat rooms' heading, for a reader who may open rooms, said by assistive technology and shown as its tooltip, that leads to the form that opens one; and the title of that form."
   },
   "voice.open.submit": {
     "defaultMessage": "Öffnen und beitreten",
@@ -544,11 +540,11 @@
     "description": "In place of the people found to invite to a voice chat room while the search runs."
   },
   "voice.invite.search_failed": {
-    "defaultMessage": "Die Suche wurde nicht abgeschlossen. Versuche es erneut.",
+    "defaultMessage": "Die Suche wurde nicht abgeschlossen.",
     "description": "In place of the people found to invite to a voice chat room when the search failed."
   },
   "voice.invite.none_found": {
-    "defaultMessage": "Niemand auf diesem Server passt.",
+    "defaultMessage": "Niemand auf diesem Server passt dazu. Versuche andere Begriffe.",
     "description": "In place of the people found to invite to a voice chat room when the search found none."
   },
   "voice.invite.found": {

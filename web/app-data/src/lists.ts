@@ -11,6 +11,7 @@ import type { AppData } from "./app-data";
 import { pagedQuery, usePagedList, type PagedList, type Pages } from "./paged";
 import { useAppData } from "./provider";
 import { listTimelineQuery } from "./timeline";
+import { retryingOf, statusOf, useKeptError } from "./reads";
 
 /** A list of the reader's: its name and how many accounts are in it. */
 export type List = components["schemas"]["List"];
@@ -30,6 +31,8 @@ export type Lists = {
   readonly lists: readonly List[];
   readonly status: "pending" | "error" | "success";
   readonly refetch: () => void;
+  /** Whether they are read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The reader's lists, empty until the server answered; nothing is asked while `enabled` is false. */
@@ -37,10 +40,11 @@ export function useLists(enabled = true): Lists {
   const query = useQuery({ ...listsQuery(useAppData()), enabled });
   return {
     lists: query.data?.items ?? [],
-    status: query.status,
+    status: statusOf(query),
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 
@@ -234,16 +238,18 @@ export type OneList = {
   readonly status: "pending" | "gone" | "error" | "success";
   /** Reads the list again: the reader's try again after it failed. */
   readonly refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The reader's list of `id`. */
 export function useList(id: string): OneList {
   const query = useQuery(listQuery(useAppData(), id));
-  const { error } = query;
+  const error = useKeptError(query);
   return {
     list: query.data,
     status:
-      query.status === "error"
+      statusOf(query) === "error"
         ? error instanceof ProblemError && error.status === 404
           ? "gone"
           : "error"
@@ -251,5 +257,6 @@ export function useList(id: string): OneList {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }

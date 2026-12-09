@@ -31,10 +31,6 @@
     "defaultMessage": "Die Suche konnte nicht durchgeführt werden.",
     "description": "When a search failed; Try again follows it."
   },
-  "search.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The action that asks a failed search again."
-  },
   "search.none": {
     "defaultMessage": "Für „{q}“ wurde nichts gefunden. Versuche andere Wörter.",
     "description": "When a search found nothing of any kind. q is what the reader wrote."

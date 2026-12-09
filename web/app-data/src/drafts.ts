@@ -6,6 +6,7 @@ import { ProblemError, type components } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
 import { useAppData } from "./provider";
+import { retryingOf } from "./reads";
 
 /** A draft as the server keeps it: its content, when it was saved, its schedule and how the last one ended. */
 export type ServerDraft = components["schemas"]["Draft"];
@@ -148,6 +149,8 @@ export type Drafts = {
   readonly lists: DraftLists | undefined;
   /** The lists could not be read. */
   readonly failed: boolean;
+  /** Whether they are read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
   readonly retry: () => void;
   readonly unschedule: (id: string) => Promise<void>;
   readonly remove: (id: string) => Promise<void>;
@@ -159,7 +162,8 @@ export function useDrafts(): Drafts {
   const query = useQuery(draftListsQuery(data));
   return {
     lists: query.data,
-    failed: query.isError,
+    failed: query.isError || retryingOf(query),
+    retrying: retryingOf(query),
     retry: () => {
       void query.refetch();
     },

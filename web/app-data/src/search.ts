@@ -16,6 +16,7 @@ import { instanceQuery } from "./instance";
 import { pagedQuery, usePagedList, type PagedList } from "./paged";
 import { useAppData } from "./provider";
 import type { Status } from "./statuses";
+import { retryingOf, statusOf } from "./reads";
 
 /** A hashtag the search found, with how many posts carry it. */
 type FoundTag = components["schemas"]["TagSuggestion"];
@@ -158,6 +159,8 @@ export type SearchResults = {
   readonly status: "pending" | "error" | "success";
   /** Asks again every kind that failed. */
   readonly retry: () => void;
+  /** Whether a kind that failed is asked again: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 const found = <T>(query: {
@@ -194,10 +197,11 @@ export function useSearch(q: string): SearchResults {
   // What this search asks for: a handle or an address names one account, which neither hashtags nor posts are asked
   // for; posts only where the server searches them.
   const shownPosts = offered && acct === undefined ? posts : undefined;
+  // A read that failed stays failed while Try again reads it again.
   const statuses = [
-    accounts.status,
-    ...(acct === undefined ? [tags.status] : [remote.status]),
-    ...(shownPosts === undefined ? [] : [shownPosts.status]),
+    statusOf(accounts),
+    ...(acct === undefined ? [statusOf(tags)] : [statusOf(remote)]),
+    ...(shownPosts === undefined ? [] : [shownPosts.retrying ? "error" : shownPosts.status]),
   ];
   return {
     accounts: found({ ...accounts, data: accountItems }),
@@ -217,5 +221,6 @@ export function useSearch(q: string): SearchResults {
       if (remote.isError) void remote.refetch();
       if (shownPosts?.status === "error") shownPosts.refetch();
     },
+    retrying: retryingOf(accounts) || retryingOf(tags) || retryingOf(remote) || shownPosts?.retrying === true,
   };
 }

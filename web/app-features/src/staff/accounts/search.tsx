@@ -30,7 +30,7 @@ import {
 } from "@my/design-system";
 import { useEffect, useState, type ReactNode } from "react";
 import type { StaffAddress, StaffSearch } from "../entries";
-import { ReadNotice, useStaffStrings } from "../parts";
+import { ReadPlaceholder, useStaffStrings } from "../parts";
 import { AccountStateMark, cursorOf, filtered, useAddressPages } from "./parts";
 
 /** What the search's words are matched against. */
@@ -67,11 +67,12 @@ type Column = "origin" | "created" | "state";
 function AccountTable({
   accounts,
   busy,
-  empty,
+  filtered,
 }: {
   accounts: readonly ModeratedAccount[];
   busy?: boolean;
-  empty?: ReactNode;
+  /** The sentence in place of the table while a search or a filter hides every account. */
+  filtered?: string | undefined;
 }) {
   const { t } = useStaffStrings();
   const columns: RecordColumn<Column>[] = [
@@ -97,7 +98,7 @@ function AccountTable({
       columns={columns}
       rows={rows}
       busy={busy}
-      empty={empty}
+      states={{ empty: { icon: "members", text: t("staff_accounts.search.none") }, filtered }}
       even
     />
   );
@@ -200,11 +201,12 @@ export function AccountSearchScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.search.loading")}
           failed={t("staff_accounts.search.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -214,10 +216,12 @@ export function AccountSearchScreen(address: StaffAddress): ReactNode {
       <AccountTable
         accounts={page.items}
         busy={page.stale}
-        empty={
-          <FeedNotice>
-            {page.next === undefined ? t("staff_accounts.search.empty") : t("staff_accounts.search.empty_more")}
-          </FeedNotice>
+        filtered={
+          page.next !== undefined
+            ? t("staff_accounts.search.empty_more")
+            : applied
+              ? t("staff_accounts.search.empty")
+              : undefined
         }
       />
       <Pager {...pages.pager(page.next)} />

@@ -24,6 +24,7 @@ import {
   Button,
   FeedNotice,
   FoundRows,
+  Placeholder,
   RowItem,
   RowList,
   ScreenStack,
@@ -31,7 +32,6 @@ import {
   SearchField,
   ShowMore,
   StateText,
-  TextButton,
   useAddedFocus,
   useLocale,
 } from "@my/design-system";
@@ -53,7 +53,7 @@ type Refusal = { readonly text: string; readonly limit: boolean };
 /** The members of the reader's list of `id`; `onBack` goes back to the list's timeline. */
 export function ListMembers({ id, onBack }: { id: string; onBack: () => void }) {
   const { t } = stringsIn(useLocale().locale);
-  const { list, status, refetch } = useList(id);
+  const { list, status, refetch, retrying } = useList(id);
   const members = useListMembers(id);
   const added = useAddedFocus(members.items.length);
   const writes = useListWrites();
@@ -83,30 +83,37 @@ export function ListMembers({ id, onBack }: { id: string; onBack: () => void }) 
         sending.current = false;
       });
   };
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("timeline.retry")}</TextButton>;
   if (list === undefined && status !== "pending")
     return (
       <ScreenStack>
         {back}
         {status === "gone" ? (
-          <FeedNotice start>{t("timeline.list_gone")}</FeedNotice>
+          <FeedNotice lead>{t("timeline.list_gone")}</FeedNotice>
         ) : (
-          <FeedNotice start alert action={retry(refetch)}>
-            {t("timeline.list_failed")}
-          </FeedNotice>
+          <Placeholder
+            place="section"
+            state="failed"
+            text={t("timeline.list_failed")}
+            onRetry={refetch}
+            retrying={retrying}
+          />
         )}
       </ScreenStack>
     );
   const inList = new Set(members.items.map((a) => a.id));
   const end =
     members.status === "pending" ? (
-      <FeedNotice start>{t("timeline.list_loading")}</FeedNotice>
+      <Placeholder place="section" state="loading" shape="row" label={t("timeline.list_members_loading")} />
     ) : members.status === "error" && !members.failedNextPage ? (
-      <FeedNotice start alert action={retry(members.refetch)}>
-        {t("timeline.list_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("timeline.list_members_failed")}
+        onRetry={members.refetch}
+        retrying={members.refreshing === true}
+      />
     ) : members.items.length === 0 ? (
-      <FeedNotice start>{t("timeline.list_members_empty")}</FeedNotice>
+      <Placeholder place="section" state="empty" icon="members" text={t("timeline.list_members_empty")} />
     ) : (
       <ShowMore
         more={members.hasNextPage}

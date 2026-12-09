@@ -54,6 +54,7 @@ import {
   type RecordColumn,
   type RecordRow,
   type RecordState,
+  Placeholder,
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
@@ -61,7 +62,7 @@ import {
   cursorOf,
   filtered,
   useAddressPages,
-  ReadNotice,
+  ReadPlaceholder,
   Titled,
   useMoment,
   useSaid,
@@ -176,11 +177,12 @@ export function ErrorGroupsScreen({ search, onSearch }: StaffAddress): ReactNode
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_operations.error_groups.loading")}
           failed={t("staff_operations.error_groups.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -218,15 +220,13 @@ export function ErrorGroupsScreen({ search, onSearch }: StaffAddress): ReactNode
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice start>
-            {t(
-              q.state === "open" && q.source === undefined
-                ? "staff_operations.error_groups.empty"
-                : "staff_operations.error_groups.empty.filtered",
-            )}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "errors", text: t("staff_operations.error_groups.empty") },
+          filtered:
+            q.state === "open" && q.source === undefined
+              ? undefined
+              : t("staff_operations.error_groups.empty.filtered"),
+        }}
       />
       <Pager {...pages.pager(page.next)} />
     </ScreenStack>
@@ -362,7 +362,12 @@ function Hours({ group }: { group: ErrorGroupDetail }): ReactNode {
   return (
     <Titled title={title}>
       {hours.length === 0 ? (
-        <FeedNotice start>{t("staff_operations.error_groups.hours.empty")}</FeedNotice>
+        <Placeholder
+          place="section"
+          state="empty"
+          icon="errors"
+          text={t("staff_operations.error_groups.hours.empty")}
+        />
       ) : (
         <Stack gap="entry-room">
           <FinanceTable
@@ -474,7 +479,12 @@ function GroupView({ group, onBack }: { group: ErrorGroupDetail; onBack: () => v
       <Hours group={group} />
       <Titled title={t("staff_operations.error_groups.events")}>
         {group.events.length === 0 ? (
-          <FeedNotice start>{t("staff_operations.error_groups.events.empty")}</FeedNotice>
+          <Placeholder
+            place="section"
+            state="empty"
+            icon="history"
+            text={t("staff_operations.error_groups.events.empty")}
+          />
         ) : (
           <LogList label={t("staff_operations.error_groups.events")}>
             {group.events.toReversed().map((e, i) => (
@@ -512,11 +522,12 @@ export function ErrorGroupScreen({
   if (read.forbidden) return <FeedNotice lead>{t("staff_operations.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_operations.error_groups.one.loading")}
         failed={t("staff_operations.error_groups.one.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <GroupView group={read.value} onBack={onBack} />;

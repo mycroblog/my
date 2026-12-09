@@ -9,17 +9,17 @@ import { main, renderApp } from "../test/app";
 import { fakeApp } from "../test/server";
 import { onAPhone } from "../test/viewport";
 
-type Key = "stream_open" | "stream_stopped";
+type Key = "app.stream_open" | "app.stream_stopped";
 
 /** The catalog of the app in English, as its translators keep it. */
 const catalog: unknown = await Bun.file(new URL("../../locales/en/app.json", import.meta.url)).json();
 
-/** The words of the app's message `app.<key>`, as the catalog has them. */
+/** The words of the app's message `key`, as the catalog has them. */
 function message(key: Key): string {
   if (typeof catalog !== "object" || catalog === null) throw new Error("test: no catalog of en");
-  const entry: unknown = Reflect.get(catalog, `app.${key}`) ?? Reflect.get(catalog, key);
+  const entry: unknown = Reflect.get(catalog, key);
   const words: unknown = typeof entry === "object" && entry !== null ? Reflect.get(entry, "defaultMessage") : entry;
-  if (typeof words !== "string") throw new Error(`test: the catalog of en has no app.${key}`);
+  if (typeof words !== "string") throw new Error(`test: the catalog of en has no ${key}`);
   return words;
 }
 
@@ -58,13 +58,13 @@ for (const [name, at, read] of timelines) {
     const on = fakeApp();
     const streams = on.fake.script("GET /streaming", { times: 1, fail: 403 });
     await renderApp(at, { on });
-    expect(await screen.findByRole("img", { name: message("stream_stopped") })).toBeDefined();
+    expect(await screen.findByRole("img", { name: message("app.stream_stopped") })).toBeDefined();
     expect(streams.seen).toHaveLength(1);
     const reads = on.fake.script(read);
 
     await pullTheFeed();
 
-    expect(await screen.findByRole("img", { name: message("stream_open") })).toBeDefined();
+    expect(await screen.findByRole("img", { name: message("app.stream_open") })).toBeDefined();
     expect(streams.seen).toHaveLength(2);
     await waitFor(() => {
       if (reads.seen.length === 0) throw new Error("the pull did not read the timeline");
@@ -77,7 +77,7 @@ test("a pull of the home timeline while the stream is open reads the timeline an
   const on = fakeApp();
   const streams = on.fake.script("GET /streaming");
   await renderApp("/", { on });
-  expect(await screen.findByRole("img", { name: message("stream_open") })).toBeDefined();
+  expect(await screen.findByRole("img", { name: message("app.stream_open") })).toBeDefined();
   expect(streams.seen).toHaveLength(1);
   const reads = on.fake.script("GET /timelines/home");
 
@@ -90,5 +90,5 @@ test("a pull of the home timeline while the stream is open reads the timeline an
     if (on.data.queryClient.isFetching() > 0) throw new Error("the server's answers are still on their way");
   });
   expect(streams.seen).toHaveLength(1);
-  expect(screen.getByRole("img", { name: message("stream_open") })).toBeDefined();
+  expect(screen.getByRole("img", { name: message("app.stream_open") })).toBeDefined();
 });

@@ -13,7 +13,6 @@ import {
   DraftCount,
   DraftList,
   DraftRow,
-  DraftsEmpty,
   DraftSection,
   DraftSections,
   ScheduleTime,
@@ -31,6 +30,7 @@ import {
   MenuButton,
   MenuGroup,
   MenuItem,
+  Placeholder,
   RelativeTime,
   TextButton,
   useLocale,
@@ -44,7 +44,7 @@ type T = ReturnType<typeof stringsIn>["t"];
 
 export type DraftsState =
   | { kind: "loading" }
-  | { kind: "failed" }
+  | { kind: "failed"; /** Try again runs: the failed state stays, its button busy. */ retrying?: boolean | undefined }
   | { kind: "ready"; drafts: readonly ServerDraft[]; scheduled: readonly ServerDraft[] };
 
 /** A write of the list that failed (a delete, or taking a schedule back), and what does it again. */
@@ -250,15 +250,20 @@ export function DraftsView({
   );
 
   let body;
-  if (state.kind === "loading") body = <FeedNotice>{t("compose.drafts.loading")}</FeedNotice>;
+  if (state.kind === "loading")
+    body = <Placeholder place="section" state="loading" shape="row" label={t("compose.drafts.loading")} />;
   else if (state.kind === "failed")
     body = (
-      <FeedNotice alert action={<TextButton onPress={onRetry}>{t("compose.drafts.retry")}</TextButton>}>
-        {t("compose.drafts.failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("compose.drafts.failed")}
+        onRetry={onRetry}
+        retrying={state.retrying}
+      />
     );
   else if (state.drafts.length === 0 && state.scheduled.length === 0)
-    body = <DraftsEmpty>{t("compose.drafts.empty")}</DraftsEmpty>;
+    body = <Placeholder place="section" state="empty" icon="drafts" text={t("compose.drafts.empty")} />;
   else
     body = (
       <>
@@ -279,7 +284,7 @@ export function DraftsView({
           title={formatParts(t, "compose.drafts.tab.drafts", {}, { count: <DraftCount count={state.drafts.length} /> })}
         >
           {state.drafts.length === 0 ? (
-            <DraftsEmpty>{t("compose.drafts.empty.drafts")}</DraftsEmpty>
+            <Placeholder place="section" state="empty" icon="drafts" text={t("compose.drafts.empty.drafts")} />
           ) : (
             rows(state.drafts, t("compose.drafts.list.drafts"))
           )}

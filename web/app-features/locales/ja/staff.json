@@ -188,8 +188,8 @@
     "description": "In the place of the queue of reports when no report is open and no filter is applied."
   },
   "staff.reports.empty.filtered": {
-    "defaultMessage": "この条件に合う通報はありません。",
-    "description": "In the place of the queue of reports when the filters match none; Clear filters follows."
+    "defaultMessage": "一致する通報はありません。絞り込みを外すと、未対応の通報を表示します。",
+    "description": "In the place of the queue of reports when the filters match none."
   },
   "staff.reports.loading": {
     "defaultMessage": "通報を読み込んでいます…",

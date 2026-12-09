@@ -191,6 +191,10 @@
     "defaultMessage": "Nenhuma conta corresponde. Altere a busca ou os filtros.",
     "description": "At /moderation/accounts when no account matches the search and the filters. Read by moderators."
   },
+  "staff_accounts.search.none": {
+    "defaultMessage": "Ainda não há contas.",
+    "description": "At /moderation/accounts in place of the table when the server has no account and no search or filter is applied. Read by moderators."
+  },
   "staff_accounts.search.empty_more": {
     "defaultMessage": "Nenhuma nesta página. Mostre a próxima página para continuar a busca.",
     "description": "At /moderation/accounts when a page of the search found none but the search goes on to a next page. Read by moderators."
@@ -1052,7 +1056,7 @@
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
   "staff_accounts.blocks.empty": {
-    "defaultMessage": "Nenhum bloqueio de cadastro está em vigor. Adicione um para recusar cadastros ou retê-los para aprovação.",
+    "defaultMessage": "Nenhum bloqueio de cadastro em vigor.",
     "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
   },
   "staff_accounts.blocks.empty.filtered": {
@@ -1316,7 +1320,7 @@
     "description": "Said after invites were revoked. Read by moderators."
   },
   "staff_accounts.invites.empty": {
-    "defaultMessage": "Nenhum convite ainda. Crie um para que as pessoas possam se cadastrar pelo link dele.",
+    "defaultMessage": "Ainda não há convites.",
     "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {

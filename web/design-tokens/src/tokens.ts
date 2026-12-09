@@ -727,6 +727,23 @@ export const event = {
   answers: 8.5,
 } as const;
 
+/**
+ * What stands in for a list's or a section's content while it loads, is empty or failed (placeholder.tsx, a draft of
+ * #3985), in rem: the room above it in a list column; the disc of the glyph of an empty or a failed state; the box
+ * of that glyph at the start of its line; the height of a skeleton's bar of text, a share of its text's size; and the
+ * doors of an empty state that leads on (Home's first run): the space between them, the room above their group, and
+ * the most their group is wide.
+ */
+export const placeholder = { room: 2, disc: 3, box: 2.5, bar: 0.75, doorGap: 0.5, doorsRoom: 1.5, doors: 30 } as const;
+
+/**
+ * How long a loading placeholder waits, in ms, before its skeletons show: a load that ends sooner shows no skeleton
+ * and the content takes the slot at once; until then the slot keeps the skeletons' height, drawing nothing. 400 ms is
+ * about as long as an answer still reads as at once, and well short of the second after which a reader left with
+ * nothing starts to wonder. Not a motion: it holds with reduced motion too.
+ */
+export const skeleton = { delay: 400 } as const;
+
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /** The WCAG 2 relative luminance of a #rrggbb color. */
@@ -770,7 +787,7 @@ const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase(
  * region's family), `--text-*` (with Tailwind's
  * `--line-height`, `--font-weight` and `--letter-spacing` suffixes), `--color-*` as `light-dark()`, which follows the
  * color scheme of the system or of `<html data-theme>`, and `--font-weight-*`, `--radius-*`, `--control-*`, `--icon-button-*`, `--focus-ring-*`,
- * `--press-*`, `--duration-*`, `--ease-*`, `--transition-*`, `--spinner-*`, `--diff-*`, `--icon-*`, `--avatar-*`, `--shadow-overlay`, `--shadow-bar`, `--menu-*`, `--disclosure-*`, `--content-*`, `--article-*`, `--entry-*`, `--feed-*`, `--embed-*`, `--media-*`, `--viewer-*`, `--chip-*`, `--toggle-*`, `--emoji-picker-*`, `--dialog-*`, `--composer-*`, `--kbd-*`, `--shell-*`, `--screen-*`, `--voice-*`, `--event-*`, `--form-page-*` and `--landing-*`. The design system's stylesheet declares them on
+ * `--press-*`, `--duration-*`, `--ease-*`, `--transition-*`, `--spinner-*`, `--diff-*`, `--icon-*`, `--avatar-*`, `--shadow-overlay`, `--shadow-bar`, `--menu-*`, `--disclosure-*`, `--content-*`, `--article-*`, `--entry-*`, `--feed-*`, `--embed-*`, `--media-*`, `--viewer-*`, `--chip-*`, `--toggle-*`, `--emoji-picker-*`, `--dialog-*`, `--composer-*`, `--kbd-*`, `--shell-*`, `--screen-*`, `--voice-*`, `--event-*`, `--placeholder-*`, `--skeleton-delay`, `--form-page-*` and `--landing-*`. The design system's stylesheet declares them on
  * :root.
  */
 export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Object.fromEntries<string>([
@@ -951,6 +968,11 @@ export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Obje
   ]),
   ...Object.entries(voice.ease).map(([kind, ease]): [string, string] => [`--voice-${kebab(kind)}-ease`, ease]),
   ...Object.entries(event).map(([name, value]): [string, string] => [`--event-${kebab(name)}`, `${value}rem`]),
+  ...Object.entries(placeholder).map(([name, value]): [string, string] => [
+    `--placeholder-${kebab(name)}`,
+    name === "bar" ? `${value}` : `${value}rem`,
+  ]),
+  ["--skeleton-delay", `${skeleton.delay}ms`],
   ...Object.entries(formPage).map(([name, value]): [string, string] => [
     `--form-page-${kebab(name)}`,
     name === "bannerRatio" ? `${value}` : `${value}rem`,

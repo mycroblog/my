@@ -387,7 +387,11 @@ function EditForm({
           action={pairs.length > 0 && pairs.length < profileLimits.fields ? add : undefined}
         >
           {pairs.length === 0 ? (
-            <SettingsEmpty action={add}>{t("settings.profile.fields.empty")}</SettingsEmpty>
+            <SettingsEmpty
+              icon="profile"
+              text={t("settings.profile.fields.empty")}
+              action={{ label: t("settings.profile.fields.add"), onPress: addField, id: addId, disabled: busy }}
+            />
           ) : (
             <PairList id={listId} label={t("settings.profile.fields")} error={fieldsError}>
               {pairs.map((pair, i) => (

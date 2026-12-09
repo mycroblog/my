@@ -17,6 +17,7 @@ import {
   formPage,
   landing,
   motion,
+  placeholder,
   properties,
   radius,
   screen,
@@ -116,6 +117,14 @@ const theme = {
         .map((name) => [`voice-${kebab(name)}`, ref(`--voice-${kebab(name)}`)]),
     ),
     ...Object.fromEntries(names(event).map((name) => [`event-${kebab(name)}`, ref(`--event-${kebab(name)}`)])),
+    ...Object.fromEntries(
+      names(placeholder)
+        .filter((name) => name !== "bar")
+        .map((name) => [`placeholder-${kebab(name)}`, ref(`--placeholder-${kebab(name)}`)]),
+    ),
+    // A skeleton's line of text: as tall as a line of its text, and its bar a share of the text's size.
+    "placeholder-line": "1lh",
+    "placeholder-bar": "calc(var(--placeholder-bar) * 1em)",
     // The room above an entry of a feed from what stands before it outside the feed (a heading, the tabs): the
     // entry's surface reaches past its content and its focus ring past the surface, neither touching what is above.
     "entry-room":
@@ -283,6 +292,9 @@ const theme = {
     reaction: "my-reaction var(--voice-reaction-duration) var(--voice-reaction-ease) both",
     "reaction-still": "my-reaction-still var(--voice-reaction-duration) var(--voice-reaction-still-ease) both",
     speaking: "my-speaking var(--voice-speaking-duration) var(--voice-speaking-ease) infinite alternate",
+    // A loading placeholder's skeletons: hidden while it runs, for the delay, and there at once when it ends (no
+    // motion, so the same with reduced motion).
+    reveal: "my-reveal var(--skeleton-delay)",
   },
 };
 
@@ -326,6 +338,7 @@ export default plugin(
         to: { opacity: "0" },
       },
       "@keyframes my-speaking": { to: { boxShadow: speaking("var(--voice-halo)") } },
+      "@keyframes my-reveal": { "from, to": { visibility: "hidden" } },
     });
     api.addBase(transitionRules);
   },

@@ -50,7 +50,7 @@ import {
   cursorOf,
   filtered,
   useAddressPages,
-  ReadNotice,
+  ReadPlaceholder,
   Section,
   useMoment,
   useMomentDay,
@@ -143,11 +143,12 @@ export function SubscriptionListScreen({ search, onSearch, go }: StaffUnderProps
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={list.status === "error" ? "error" : "pending"}
           loading={t("staff_supporters.subscriptions.loading")}
           failed={t("staff_supporters.subscriptions.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       </ScreenStack>
     );
@@ -180,11 +181,10 @@ export function SubscriptionListScreen({ search, onSearch, go }: StaffUnderProps
         rows={rows}
         busy={list.stale}
         even
-        empty={
-          <FeedNotice>
-            {t(narrowed ? "staff_supporters.subscriptions.empty.filtered" : "staff_supporters.subscriptions.empty")}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "funding", text: t("staff_supporters.subscriptions.empty") },
+          filtered: narrowed ? t("staff_supporters.subscriptions.empty.filtered") : undefined,
+        }}
       />
       <Pager {...pages.pager(list.next)} />
     </ScreenStack>
@@ -224,11 +224,12 @@ export function SubscriptionScreen({ id, search, go }: StaffUnderProps & { id: s
     );
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_supporters.subscription.loading")}
         failed={t("staff_supporters.subscription.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return (

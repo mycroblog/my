@@ -48,7 +48,7 @@
     "description": "On the list of cost items while it loads."
   },
   "staff_finance.costs.failed": {
-    "defaultMessage": "Não foi possível carregar os custos. Verifique sua conexão e tente novamente.",
+    "defaultMessage": "Não foi possível carregar os custos.",
     "description": "On the list of cost items when it could not be loaded, before Try again."
   },
   "staff_finance.costs.empty": {
@@ -168,7 +168,7 @@
     "description": "In the place of the money movements while they load."
   },
   "staff_finance.income.movements.failed": {
-    "defaultMessage": "Não foi possível carregar as movimentações financeiras. Verifique sua conexão e tente novamente.",
+    "defaultMessage": "Não foi possível carregar as movimentações de dinheiro.",
     "description": "In the place of the money movements when they could not be loaded, before Try again."
   },
   "staff_finance.income.movements.empty": {
@@ -188,7 +188,7 @@
     "description": "On the billing imports' screen while it loads."
   },
   "staff_finance.imports.failed": {
-    "defaultMessage": "Não foi possível carregar as importações de faturas. Verifique sua conexão e tente novamente.",
+    "defaultMessage": "Não foi possível carregar as importações de faturas.",
     "description": "On the billing imports' screen when it could not be loaded, before Try again."
   },
   "staff_finance.imports.facts": {
@@ -292,7 +292,7 @@
     "description": "On the publication screen while the settings load."
   },
   "staff_finance.publication.failed": {
-    "defaultMessage": "Não foi possível carregar o que está publicado. Verifique sua conexão e tente novamente.",
+    "defaultMessage": "Não foi possível carregar o que está publicado.",
     "description": "On the publication screen when the settings could not be loaded, before Try again."
   },
   "staff_finance.publication.costs": {
@@ -496,7 +496,7 @@
     "description": "On a cost item's screen while it loads."
   },
   "staff_finance.cost.failed": {
-    "defaultMessage": "Não foi possível carregar o custo. Verifique sua conexão e tente novamente.",
+    "defaultMessage": "Não foi possível carregar o custo.",
     "description": "On a cost item's screen when it could not be loaded, before Try again."
   },
   "staff_finance.cost.missing": {

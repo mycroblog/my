@@ -35,9 +35,10 @@ import {
   FormAlert,
   FormHead,
   FormPage,
-  FormText,
-  useLocale,
   type FormPageServer,
+  FormText,
+  Placeholder,
+  useLocale,
 } from "@my/design-system";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { fieldError, placeRefusal, type FieldMembers, type Refused } from "../field-errors";
@@ -268,7 +269,7 @@ function Arrived({
 /** In the step's place while the account is read, or while the app goes on to the home timeline. */
 function Reading() {
   const { t } = stringsIn(useLocale().locale);
-  return <FormText role="status">{t("welcome.loading")}</FormText>;
+  return <Placeholder place="section" state="loading" shape="notice" label={t("welcome.loading")} />;
 }
 
 /** The page of the welcome step. */

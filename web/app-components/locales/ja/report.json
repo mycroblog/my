@@ -64,16 +64,12 @@
     "description": "Said in the place of the account's posts in the report panel while they load."
   },
   "report.posts_none": {
-    "defaultMessage": "含められる投稿はありません。このまま通報できます。",
+    "defaultMessage": "含められる投稿はありません。",
     "description": "Said in the place of the account's posts in the report panel when the reader sees none of them."
   },
   "report.posts_failed": {
-    "defaultMessage": "投稿を読み込めませんでした。接続を確認して、もう一度試してください。",
-    "description": "Said in the place of the account's posts in the report panel when they could not be read; Try again follows it."
-  },
-  "report.retry": {
-    "defaultMessage": "もう一度試す",
-    "description": "The button that reads the account's posts again in the report panel."
+    "defaultMessage": "投稿を読み込めませんでした。",
+    "description": "Said in the place of the account's posts in the report panel when they could not be read; the placeholder's Try again follows it."
   },
   "report.post_warning": {
     "defaultMessage": "注意書き: {warning}",

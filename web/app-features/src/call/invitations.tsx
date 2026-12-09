@@ -27,6 +27,7 @@ import {
   ChoiceList,
   FeedNotice,
   GroupHeading,
+  Placeholder,
   RowItem,
   RowList,
   ScreenStack,
@@ -35,7 +36,6 @@ import {
   ShowMore,
   Stack,
   StateText,
-  TextButton,
   useAddedFocus,
   useLocale,
 } from "@my/design-system";
@@ -73,13 +73,23 @@ function Found({
   t: T;
 }) {
   const viewer = useViewer();
-  const { items, failed } = useAccountSearch(q === "" ? undefined : q);
+  const { items, failed, retry, retrying } = useAccountSearch(q === "" ? undefined : q);
   const [sending, setSending] = useState<string | null>(null);
   if (q === "") return null;
-  if (failed) return <FeedNotice alert>{t("voice.invite.search_failed")}</FeedNotice>;
-  if (items === undefined) return <FeedNotice>{t("voice.invite.searching")}</FeedNotice>;
+  if (failed)
+    return (
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("voice.invite.search_failed")}
+        onRetry={retry}
+        retrying={retrying}
+      />
+    );
+  if (items === undefined)
+    return <Placeholder place="section" state="loading" shape="row" label={t("voice.invite.searching")} />;
   const found = items.filter((a) => isLocal(a) && a.id !== viewer?.id);
-  if (found.length === 0) return <FeedNotice>{t("voice.invite.none_found")}</FeedNotice>;
+  if (found.length === 0) return <Placeholder place="section" state="filtered" text={t("voice.invite.none_found")} />;
   const invite = (account: Account) => {
     if (sending !== null) return;
     setSending(account.id);
@@ -129,15 +139,19 @@ function Invited({ data, roomId, onSaid, t }: { data: AppData; roomId: string; o
   const list = useVoiceInvitations(roomId);
   const added = useAddedFocus(list.items.length);
   const [revoking, setRevoking] = useState<string | null>(null);
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("voice.retry")}</TextButton>;
-  if (list.status === "pending") return <FeedNotice>{t("voice.invitations.loading")}</FeedNotice>;
+  if (list.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("voice.invitations.loading")} />;
   if (list.items.length === 0)
     return list.status === "error" ? (
-      <FeedNotice alert action={retry(list.refetch)}>
-        {t("voice.invitations.failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("voice.invitations.failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     ) : (
-      <FeedNotice>{t("voice.invitations.none")}</FeedNotice>
+      <Placeholder place="section" state="empty" icon="invite" text={t("voice.invitations.none")} />
     );
   const revoke = (accountId: string, name: string) => {
     if (revoking !== null) return;
@@ -199,7 +213,7 @@ function Invited({ data, roomId, onSaid, t }: { data: AppData; roomId: string; o
 export function VoiceInvitations({ data, id, onBack }: { data: AppData; id: string; onBack: () => void }) {
   const { t } = stringsIn(useLocale().locale);
   const viewer = useViewer();
-  const { room, error, refetch } = useVoiceRoom(id);
+  const { room, error, refetch, retrying } = useVoiceRoom(id);
   const [q, setQ] = useState("");
   const [role, setRole] = useState<VoiceRole>("listener");
   const [said, setSaid] = useState<Said | null>(null);
@@ -224,11 +238,9 @@ export function VoiceInvitations({ data, id, onBack }: { data: AppData; id: stri
       <ScreenStack busy={error === null}>
         {head}
         {error === null ? (
-          <FeedNotice>{t("voice.loading")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="row" label={t("voice.loading")} />
         ) : (
-          <FeedNotice alert action={<TextButton onPress={refetch}>{t("voice.retry")}</TextButton>}>
-            {t("voice.failed")}
-          </FeedNotice>
+          <Placeholder place="section" state="failed" text={t("voice.failed")} onRetry={refetch} retrying={retrying} />
         )}
       </ScreenStack>
     );

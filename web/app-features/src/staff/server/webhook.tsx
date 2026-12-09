@@ -40,10 +40,11 @@ import {
   type IconName,
   type RecordRow,
   type RecordState,
+  TextLink,
 } from "@my/design-system";
 import { use, useState, type ReactNode } from "react";
-import { ListMore, shownPayload, useMoment, useStaffStrings, type T } from "../parts";
-import { CopyValue, Irreversible, LeaveDialog, ScreenNotice, type AdminSubProps } from "../settings/parts";
+import { ReadPlaceholder, ListMore, shownPayload, useMoment, useStaffStrings, type T } from "../parts";
+import { CopyValue, Irreversible, LeaveDialog, type AdminSubProps } from "../settings/parts";
 import { useStillThere } from "./parts";
 import {
   eventName,
@@ -261,13 +262,12 @@ function Deliveries({ webhook }: { webhook: AdminWebhook }) {
   if (list.status !== "success" && list.items.length === 0)
     return (
       <SettingsSection heading={heading}>
-        <ScreenNotice
-          status={list.status === "error" ? "failed" : "loading"}
+        <ReadPlaceholder
+          status={list.status === "error" ? "error" : "pending"}
+          loading={t("staff_webhooks.deliveries.loading")}
+          failed={t("staff_webhooks.deliveries.failed")}
           retry={list.refetch}
-          words={{
-            loading: t("staff_webhooks.deliveries.loading"),
-            failed: t("staff_webhooks.deliveries.failed"),
-          }}
+          retrying={list.retrying}
         />
       </SettingsSection>
     );
@@ -324,7 +324,7 @@ function Deliveries({ webhook }: { webhook: AdminWebhook }) {
         ]}
         rows={rows}
         itemRef={added.item}
-        empty={<FeedNotice>{t("staff_webhooks.deliveries.empty")}</FeedNotice>}
+        states={{ empty: { icon: "link", text: t("staff_webhooks.deliveries.empty") } }}
       />
       <SettingsResult>{said === undefined ? undefined : <span key={said.n}>{said.text}</span>}</SettingsResult>
       <ListMore list={list} added={added} />
@@ -586,16 +586,19 @@ export function WebhookScreen({ id, ...sub }: AdminSubProps & { id: string }): R
         title={t("staff_webhooks.entry")}
         back={<BackToWebhooks go={sub.go} />}
         notice={
-          <ScreenNotice
-            status={read.missing ? "missing" : read.status === "failed" ? "failed" : "loading"}
-            retry={read.retry}
-            words={{
-              loading: t("staff_webhooks.one.loading"),
-              failed: t("staff_webhooks.one.failed"),
-              missing: t("staff_webhooks.missing"),
-            }}
-            all={{ label: t("staff_webhooks.all"), href: adminWebhooksPath }}
-          />
+          read.missing ? (
+            <FeedNotice alert lead action={<TextLink href={adminWebhooksPath}>{t("staff_webhooks.all")}</TextLink>}>
+              {t("staff_webhooks.missing")}
+            </FeedNotice>
+          ) : (
+            <ReadPlaceholder
+              status={read.status === "failed" ? "error" : "pending"}
+              loading={t("staff_webhooks.one.loading")}
+              failed={t("staff_webhooks.one.failed")}
+              retry={read.retry}
+              retrying={read.retrying}
+            />
+          )
         }
       />
     );

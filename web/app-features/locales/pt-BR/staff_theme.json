@@ -156,8 +156,8 @@
     "description": "The title of the theme editor of the administration (/admin/theme/draft). Read by administrators."
   },
   "staff_theme.draft.none": {
-    "defaultMessage": "Nenhum rascunho está salvo. Comece um a partir do tema em vigor.",
-    "description": "On the theme's screen of the administration (/admin/theme), in the draft's section while no draft was saved. Read by administrators."
+    "defaultMessage": "Ainda não há rascunho.",
+    "description": "The empty state of the draft's section of the theme's screen of the administration (/admin/theme) while no draft was saved, over the button Start a draft. Read by administrators."
   },
   "staff_theme.draft.same": {
     "defaultMessage": "Igual ao tema publicado",

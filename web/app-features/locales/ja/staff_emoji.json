@@ -112,7 +112,7 @@
     "description": "At /admin/custom-emojis when the server has no custom emoji at all. Read by administrators."
   },
   "staff_emoji.empty.filtered": {
-    "defaultMessage": "この条件に合うカスタム絵文字はありません。",
+    "defaultMessage": "一致するカスタム絵文字はありません。絞り込みを外すと、すべて表示します。",
     "description": "At /admin/custom-emojis when the filters or the search keep none, over Clear filters. Read by administrators."
   },
   "staff_emoji.new": {
@@ -444,7 +444,7 @@
     "description": "At /admin/custom-emojis/requests when no request is pending. Read by administrators."
   },
   "staff_emoji.request.empty.state": {
-    "defaultMessage": "この状態の申請はありません。",
+    "defaultMessage": "一致する申請はありません。絞り込みを外すと、審査を待つ申請を表示します。",
     "description": "At /admin/custom-emojis/requests when no request is in the state filtered, over Clear filters. Read by administrators."
   },
   "staff_emoji.request.approve": {
