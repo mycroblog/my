@@ -313,7 +313,7 @@ describe("Account status", () => {
     const on = await drawnStatus(acted());
     await answered(on);
 
-    expect(linesOf(section(inEffect))).toEqual(["No moderation action is in effect on your account."]);
+    expect(linesOf(section(inEffect))).toEqual(["No actions in effect."]);
     expect(linesOf(section(past))).toEqual(["No past actions."]);
     expect([titled(inEffect), titled(past)]).toEqual([inEffect, past]);
     expect(main().queryAllByRole("list")).toHaveLength(0);
@@ -381,7 +381,8 @@ describe("Account status", () => {
 
     await answered(on);
     expect(rows(inEffect)).toHaveLength(1);
-    expect(said()).toEqual([]);
+    // The loading status is gone: what is said now is the empty state of the past actions.
+    expect(said()).toEqual(["No past actions."]);
   });
 
   test("when the actions could not be read the screen says so in an alert, and Try again reads them", async () => {

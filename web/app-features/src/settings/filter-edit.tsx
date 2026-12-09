@@ -616,7 +616,17 @@ function EditForm({
             </Box>
           )}
           {form.words.length === 0 ? (
-            <SettingsEmpty action={add}>{t("settings.filters.words.empty")}</SettingsEmpty>
+            <SettingsEmpty
+              icon="filter"
+              text={t("settings.filters.words.empty")}
+              action={{
+                label: t("settings.filters.words.add"),
+                onPress: addWord,
+                id: addId,
+                describedBy: addDescribed,
+                disabled: busy || room <= 0,
+              }}
+            />
           ) : (
             <SettingsList
               label={wordsHeading}

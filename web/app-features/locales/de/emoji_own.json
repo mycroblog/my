@@ -139,10 +139,6 @@
     "defaultMessage": "Deine Anfragen",
     "description": "The heading of the section of the reader's requests for custom emoji."
   },
-  "emoji_own.requests.empty": {
-    "defaultMessage": "Du hast noch kein Emoji angefragt.",
-    "description": "In Your requests while the reader made none."
-  },
   "emoji_own.emojis": {
     "defaultMessage": "Deine Emoji",
     "description": "The heading of the section of the custom emoji the reader made."

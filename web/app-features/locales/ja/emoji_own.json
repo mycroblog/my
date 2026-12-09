@@ -140,7 +140,7 @@
     "description": "The heading of the section of the reader's requests for custom emoji."
   },
   "emoji_own.requests.empty": {
-    "defaultMessage": "まだ絵文字を申請していません。",
+    "defaultMessage": "まだ絵文字の申請はありません。",
     "description": "In Your requests while the reader made none."
   },
   "emoji_own.emojis": {

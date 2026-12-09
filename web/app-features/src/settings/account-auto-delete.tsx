@@ -63,7 +63,7 @@ import {
   SaveState,
   Select,
   SettingRow,
-  SettingsEmpty,
+  Placeholder,
   SettingsList,
   SettingsListRow,
   SettingsScreen,
@@ -577,15 +577,12 @@ function PolicyForm({
             )}
           </Box>
           {counted.status === "error" && (
-            <SettingsEmpty
-              action={
-                <Button size="timeline" touch onPress={counted.retry}>
-                  {t("settings.retry")}
-                </Button>
-              }
-            >
-              {t("settings.account.auto_delete.count.failed")}
-            </SettingsEmpty>
+            <Placeholder
+              place="section"
+              state="failed"
+              text={t("settings.account.auto_delete.count.failed")}
+              onRetry={counted.retry}
+            />
           )}
           {preview !== undefined && preview.examples.length > 0 && (
             <Stack gap="hair">

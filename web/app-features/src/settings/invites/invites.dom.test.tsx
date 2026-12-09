@@ -207,14 +207,7 @@ describe("for an account that may create invites", () => {
 
     expect(sections()).toEqual(["Your invites"]);
     expect(rows("Your invites")).toEqual([]);
-    expect(words(section("Your invites"))).toMatch(
-      inOrder(
-        "Your invites",
-        about,
-        "You have no invites yet. Create one to get a link for the person you invite.",
-        "Create invite",
-      ),
-    );
+    expect(words(section("Your invites"))).toMatch(inOrder("Your invites", about, "No invites yet.", "Create invite"));
     expect(creates()).toEqual(["/settings/invites/new"]);
     expect(settingsFindings(document.body)).toEqual([]);
   });
@@ -322,7 +315,7 @@ describe("on a server that takes no new account", () => {
     await invitesRead({ invites: "none" }, { server });
 
     expect(sections()).toEqual([cannot, "Your invites"]);
-    expect(words(section("Your invites"))).toMatch(inOrder("Your invites", about, "You have no invites."));
+    expect(words(section("Your invites"))).toMatch(inOrder("Your invites", about, "No invites yet."));
     expect(creates()).toEqual([]);
   });
 });

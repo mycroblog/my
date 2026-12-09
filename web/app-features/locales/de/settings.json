@@ -117,11 +117,7 @@
   },
   "settings.failed": {
     "defaultMessage": "Deine Einstellungen konnten nicht geladen werden.",
-    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); Try again follows it on the same line (settings.retry)."
-  },
-  "settings.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The button after settings.failed that reads the settings from the server again."
+    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); the slot's own Try again follows it."
   },
   "settings.unsaved": {
     "defaultMessage": "„{setting}“ konnte nicht gespeichert werden. Öffne die Einstellungen und ändere es noch einmal.",
@@ -863,18 +859,6 @@
     "defaultMessage": "{list, select, blocked {Blockierte Konten} muted {Stummgeschaltete Konten} servers {Stummgeschaltete Server} other {Gefolgte Hashtags}}",
     "description": "The heading of a section of the settings' page Relationships, and the title of the page under it that holds the whole list. list is blocked (the accounts the reader blocks), muted (the accounts they mute), servers (the servers they mute) or hashtags (the hashtags they follow)."
   },
-  "settings.relationships.empty": {
-    "defaultMessage": "{list, select, blocked {Du hast niemanden blockiert. Um ein Konto zu blockieren, wähle „Blockieren …“ im Menü seines Profils oder eines seiner Beiträge.} muted {Du hast niemanden stummgeschaltet. Um ein Konto stummzuschalten, wähle „Stummschalten“ im Menü seines Profils oder eines seiner Beiträge.} servers {Du hast keinen Server stummgeschaltet. Um einen stummzuschalten, wähle „Server stummschalten“ im Menü eines Profils oder eines Beitrags von ihm.} other {Du folgst keinem Hashtag. Um einem zu folgen, öffne ihn und wähle „Folgen“: Seine Beiträge erscheinen dann in deiner Startseite.}}",
-    "description": "In place of a list of the settings' page Relationships while it is empty: what it would hold, and how something comes to be in it, in the words of the menus of a profile and of a post (profile.block, profile.mute, profile.mute_server) and of a hashtag's page (timeline.tag_follow). list is as in settings.relationships.list."
-  },
-  "settings.relationships.loading": {
-    "defaultMessage": "Diese Liste wird geladen …",
-    "description": "In place of a list of the settings' page Relationships while it is read from the server."
-  },
-  "settings.relationships.failed_list": {
-    "defaultMessage": "Diese Liste konnte nicht geladen werden.",
-    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); Try again follows it (settings.retry)."
-  },
   "settings.relationships.all": {
     "defaultMessage": "{list, select, blocked {Alle blockierten Konten anzeigen} muted {Alle stummgeschalteten Konten anzeigen} servers {Alle stummgeschalteten Server anzeigen} other {Alle gefolgten Hashtags anzeigen}}",
     "description": "The button under the first few rows of a list on the settings' page Relationships, where the list has more, which opens the page that holds the whole list. list is as in settings.relationships.list."
@@ -930,10 +914,6 @@
   "settings.filters.add": {
     "defaultMessage": "Filter hinzufügen",
     "description": "The primary button of the settings' page Keyword filters, at the end of the list's heading or under the sentence of an empty list, which opens the form of a new filter."
-  },
-  "settings.filters.empty": {
-    "defaultMessage": "Du hast keine Stichwortfilter. Ein Filter klappt die Beiträge mit seinen Wörtern ein oder blendet sie aus, wo du es festlegst.",
-    "description": "In place of the list of keyword filters while the reader has none; Add a filter follows it."
   },
   "settings.filters.place": {
     "defaultMessage": "{context, select, home {Startseite und Listen} notifications {Benachrichtigungen} public {öffentliche Timelines} thread {Threads} other {Profile}}",
@@ -994,10 +974,6 @@
   "settings.filters.words.add": {
     "defaultMessage": "Wort hinzufügen",
     "description": "The button at the end of the heading of a keyword filter's words, or under the sentence of an empty list, that adds a field for one more word or phrase."
-  },
-  "settings.filters.words.empty": {
-    "defaultMessage": "Dieser Filter hat keine Wörter.",
-    "description": "In place of a keyword filter's words when the reader removed every one; Add a word follows it."
   },
   "settings.filters.words.missing": {
     "defaultMessage": "Füge mindestens ein Wort oder eine Wendung hinzu.",
@@ -1193,15 +1169,11 @@
   },
   "settings.account.status.failed": {
     "defaultMessage": "Dein Kontostatus konnte nicht geladen werden.",
-    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.actions.active": {
     "defaultMessage": "Geltende Maßnahmen",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions in effect on the reader's account now. The page of an account kept out of the app says In effect (auth.status.action_active) with the same word. A heading: no full stop."
-  },
-  "settings.account.actions.active.empty": {
-    "defaultMessage": "Für dein Konto gilt keine Moderationsmaßnahme.",
-    "description": "In place of the list Actions in effect on the settings page Account status while no moderators' action is in effect on the reader's account."
   },
   "settings.account.actions.past": {
     "defaultMessage": "Frühere Maßnahmen",
@@ -1385,11 +1357,7 @@
   },
   "settings.account.export.archive.failed_read": {
     "defaultMessage": "Deine Archive konnten nicht geladen werden.",
-    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); Try again follows it (settings.retry)."
-  },
-  "settings.account.export.archive.none": {
-    "defaultMessage": "Du hast kein Archiv.",
-    "description": "In place of the list in the section Archive of the settings page Export while the reader has requested no archive lately; the button Request an archive follows it (settings.account.export.archive.request)."
+    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.export.archive.request": {
     "defaultMessage": "Archiv anfordern",
@@ -1601,7 +1569,7 @@
   },
   "settings.account.import.recent.failed": {
     "defaultMessage": "Deine Importe konnten nicht geladen werden.",
-    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.import.recent.none": {
     "defaultMessage": "Kein Import in den letzten 7 Tagen.",
@@ -1633,7 +1601,7 @@
   },
   "settings.account.auto_delete.failed": {
     "defaultMessage": "Deine Einstellungen für alte Beiträge konnten nicht geladen werden.",
-    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.auto_delete.bound": {
     "defaultMessage": "{state, select, from {Ab {date} gilt die Obergrenze dieses Servers für deine Beiträge} now {Die Obergrenze dieses Servers gilt für deine Beiträge} other {Die Obergrenze dieses Servers wird für deine Beiträge gelten}}",
@@ -1769,7 +1737,7 @@
   },
   "settings.account.auto_delete.count.failed": {
     "defaultMessage": "Deine Beiträge konnten nicht gezählt werden.",
-    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; Try again follows it (settings.retry)."
+    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; the slot's own Try again follows it."
   },
   "settings.account.auto_delete.count.oldest": {
     "defaultMessage": "Die ältesten davon",
@@ -1845,7 +1813,7 @@
   },
   "settings.account.aliases.failed": {
     "defaultMessage": "Deine Aliasse konnten nicht geladen werden.",
-    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.aliases.count": {
     "defaultMessage": "{count, plural, =0 {Keine Aliasse} one {# von {max, number} Aliassen} other {# von {max, number} Aliassen}}",
@@ -1854,10 +1822,6 @@
   "settings.account.aliases.about": {
     "defaultMessage": "Ein Alias ist ein Konto, von dem du umziehst. Wenn du es hier nennst, kann dieses Konto seine Follower zu diesem umziehen. Sonst ändert sich nichts: Den Umzug startest du in jenem Konto.",
     "description": "Under the heading of the list on the settings page Aliases: what an alias is for, and that it does nothing by itself."
-  },
-  "settings.account.aliases.empty": {
-    "defaultMessage": "Füge unten das Konto hinzu, von dem du umziehst.",
-    "description": "In place of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
   },
   "settings.account.aliases.added": {
     "defaultMessage": "Hinzugefügt am {date}",
@@ -2827,10 +2791,6 @@
     "defaultMessage": "Apps, die du für einen Bot, ein Skript oder einen eigenen Client registriert hast.",
     "description": "The line under the heading Your apps: what registering an app is for. A client is a program that uses the account through the server's programming interface."
   },
-  "settings.apps.own.none": {
-    "defaultMessage": "Du hast noch keine App registriert. Registriere eine, um ihre Client-ID und Tokens zu erhalten.",
-    "description": "In the place of the list of the reader's own apps while it is empty, over the button Register an app and under the line settings.apps.own.about, which says what an app is registered for: this line does not repeat it."
-  },
   "settings.apps.own.off": {
     "defaultMessage": "Die Administratoren des Servers haben die App-Registrierung deaktiviert. Bereits registrierte Apps funktionieren weiter.",
     "description": "A sentence in the section Your apps, in the place of the button Register an app, and in the place of the form on the page Register an app, on a server whose administrators do not let users register apps."
@@ -3291,10 +3251,6 @@
     "defaultMessage": "Eine Person registriert sich über den Link einer Einladung oder gibt ihren Code auf der Registrierungsseite ein.",
     "description": "The line under the heading Your invites: how an invite is used. An invite has a code and a link that holds the code; the sign-up page has a field named Invite code (auth.sign_up.invite_label)."
   },
-  "settings.invites.none": {
-    "defaultMessage": "{may, select, yes {Du hast noch keine Einladungen. Erstelle eine, um einen Link für die eingeladene Person zu erhalten.} other {Du hast keine Einladungen.}}",
-    "description": "In the place of the list of the reader's invites while it is empty. may is yes for a reader who may create an invite, over the button Create invite, and other for a reader who may not, under the summary that says why (settings.invites.cannot)."
-  },
   "settings.invites.create": {
     "defaultMessage": "Einladung erstellen",
     "description": "The button on the Invites page that opens the page where the reader creates an invite; the title of that page, and the button at its end that creates the invite."
@@ -3406,10 +3362,6 @@
   "settings.voice.hosted.about": {
     "defaultMessage": "Die Räume, die du eröffnet oder übernommen hast, die neuesten zuerst.",
     "description": "Under the heading of the rooms the reader hosted, in the settings."
-  },
-  "settings.voice.none": {
-    "defaultMessage": "Du hast noch keinen Raum geleitet.",
-    "description": "In place of the rooms the reader hosted, in the settings, while there are none."
   },
   "settings.voice.ended": {
     "defaultMessage": "{reason, select, host {Von der Leitung beendet} empty {Beendet, als alle gegangen waren} host_disconnected {Beendet, als die Leitung die Verbindung verlor} host_ineligible {Beendet, als die Leitung keine Räume mehr eröffnen durfte} moderator {Von Moderatoren beendet} time_limit {Am Zeitlimit beendet} disabled {Beendet, als der Sprachchat deaktiviert wurde} host_absent {Beendet, als die Leitung nicht kam} other {Beendet, als niemand kam}}",

@@ -17,6 +17,7 @@ import {
   dateFormat,
   FeedNotice,
   focusRefusedField,
+  Placeholder,
   TextLink,
   useLocale,
   useTimeZone,
@@ -25,6 +26,7 @@ import {
 import { copyText } from "@my/platform";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { stringsIn } from "../locale";
+import { useRetrying } from "../retrying";
 import { saidOf, useGone } from "./confirmation";
 
 /** That a screen's address names nothing of the reader's, and the way to the list of what it could name. */
@@ -38,11 +40,12 @@ type Missing = {
 };
 
 /**
- * In the sections' place, as a screen's `notice` (of a `SettingsScreen`), as the screen's text reads, at its start:
- * that what the screen shows loads, that it could not be read, with Try again after it, a button whose target is a
- * finger's on a touch screen, or that its address names nothing of the reader's (`missing`, which an entry words),
- * with the way to the list. A screen that reads one thing says it by name (`words`: the account's status), as the
- * part of its entry that reads the same does; without them, the settings.
+ * In the sections' place, as a screen's `notice` (of a `SettingsScreen`), at its start, or in a list's place in its
+ * section (the archives, the imports, the account's status, a list of Relationships): the placeholder slot while
+ * what the screen shows loads (skeletons of its rows), or when it could not be read, with the slot's Try again, which
+ * keeps it failed and busy until the load ends; or that its address names nothing of the reader's (`missing`, which an
+ * entry words), with the way to the list. A screen that reads one thing says it by name (`words`: the account's
+ * status), as the part of its entry that reads the same does; without them, the settings.
  */
 export function ReadingNotice({
   status,
@@ -51,32 +54,29 @@ export function ReadingNotice({
   words,
 }: {
   status: "loading" | "failed" | "missing";
-  retry: () => void;
+  retry: () => unknown;
   /** What `missing` says; an entry whose screens name nothing of a list gives none, and no such screen is missing. */
   missing?: Missing | undefined;
   words?: { readonly loading: string; readonly failed: string } | undefined;
 }) {
   const { t } = stringsIn(useLocale().locale);
+  const { retrying, onRetry } = useRetrying(status === "loading", retry);
   if (status === "missing" && missing !== undefined)
     return (
       <FeedNotice alert lead action={<TextLink href={missing.href}>{missing.all}</TextLink>}>
         {missing.said}
       </FeedNotice>
     );
-  return status === "failed" ? (
-    <FeedNotice
-      alert
-      lead
-      action={
-        <Button size="timeline" touch onPress={retry}>
-          {t("settings.retry")}
-        </Button>
-      }
-    >
-      {words?.failed ?? t("settings.failed")}
-    </FeedNotice>
+  return status === "failed" || retrying ? (
+    <Placeholder
+      place="section"
+      state="failed"
+      text={words?.failed ?? t("settings.failed")}
+      onRetry={onRetry}
+      retrying={retrying}
+    />
   ) : (
-    <FeedNotice lead>{words?.loading ?? t("settings.loading")}</FeedNotice>
+    <Placeholder place="section" state="loading" shape="row" label={words?.loading ?? t("settings.loading")} />
   );
 }
 
@@ -84,7 +84,7 @@ export function ReadingNotice({
  * The `notice` of a settings screen while it has no section to show: that what it shows is being read, or that it
  * could not be, with the way to try again; none once it is read.
  */
-export function useReadingNotice(status: "loading" | "failed" | "read", retry: () => void): ReactNode {
+export function useReadingNotice(status: "loading" | "failed" | "read", retry: () => unknown): ReactNode {
   return status === "read" ? undefined : <ReadingNotice status={status} retry={retry} />;
 }
 

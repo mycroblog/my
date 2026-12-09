@@ -117,11 +117,7 @@
   },
   "settings.failed": {
     "defaultMessage": "無法載入你的設定。",
-    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); Try again follows it on the same line (settings.retry)."
-  },
-  "settings.retry": {
-    "defaultMessage": "重試",
-    "description": "The button after settings.failed that reads the settings from the server again."
+    "description": "In place of the sections of a settings page when what it shows could not be read from the server (the network, the server); the slot's own Try again follows it."
   },
   "settings.unsaved": {
     "defaultMessage": "無法儲存「{setting}」。請開啟設定後重新變更。",
@@ -863,18 +859,6 @@
     "defaultMessage": "{list, select, blocked {已封鎖的帳號} muted {已靜音的帳號} servers {已靜音的伺服器} other {已追蹤的主題標籤}}",
     "description": "The heading of a section of the settings' page Relationships, and the title of the page under it that holds the whole list. list is blocked (the accounts the reader blocks), muted (the accounts they mute), servers (the servers they mute) or hashtags (the hashtags they follow)."
   },
-  "settings.relationships.empty": {
-    "defaultMessage": "{list, select, blocked {你還沒有封鎖任何人。若要封鎖帳號，請在其個人檔案或其貼文的選單中選擇「封鎖…」。} muted {你還沒有靜音任何人。若要靜音帳號，請在其個人檔案或其貼文的選單中選擇「靜音」。} servers {你還沒有靜音任何伺服器。若要靜音，請在該伺服器的個人檔案或貼文的選單中選擇「靜音伺服器」。} other {你還沒有追蹤任何主題標籤。若要追蹤，請開啟該標籤並選擇「追蹤」：其貼文就會加入你的首頁時間軸。}}",
-    "description": "In place of a list of the settings' page Relationships while it is empty: what it would hold, and how something comes to be in it, in the words of the menus of a profile and of a post (profile.block, profile.mute, profile.mute_server) and of a hashtag's page (timeline.tag_follow). list is as in settings.relationships.list."
-  },
-  "settings.relationships.loading": {
-    "defaultMessage": "正在載入此清單…",
-    "description": "In place of a list of the settings' page Relationships while it is read from the server."
-  },
-  "settings.relationships.failed_list": {
-    "defaultMessage": "無法載入此清單。",
-    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); Try again follows it (settings.retry)."
-  },
   "settings.relationships.all": {
     "defaultMessage": "{list, select, blocked {查看所有已封鎖的帳號} muted {查看所有已靜音的帳號} servers {查看所有已靜音的伺服器} other {查看所有已追蹤的主題標籤}}",
     "description": "The button under the first few rows of a list on the settings' page Relationships, where the list has more, which opens the page that holds the whole list. list is as in settings.relationships.list."
@@ -930,10 +914,6 @@
   "settings.filters.add": {
     "defaultMessage": "新增篩選",
     "description": "The primary button of the settings' page Keyword filters, at the end of the list's heading or under the sentence of an empty list, which opens the form of a new filter."
-  },
-  "settings.filters.empty": {
-    "defaultMessage": "你還沒有關鍵字篩選。篩選會在你選擇的地方摺疊或隱藏含有其詞語的貼文。",
-    "description": "In place of the list of keyword filters while the reader has none; Add a filter follows it."
   },
   "settings.filters.place": {
     "defaultMessage": "{context, select, home {首頁與清單} notifications {通知} public {公開時間軸} thread {討論串} other {個人檔案}}",
@@ -994,10 +974,6 @@
   "settings.filters.words.add": {
     "defaultMessage": "新增詞語",
     "description": "The button at the end of the heading of a keyword filter's words, or under the sentence of an empty list, that adds a field for one more word or phrase."
-  },
-  "settings.filters.words.empty": {
-    "defaultMessage": "此篩選沒有詞語。",
-    "description": "In place of a keyword filter's words when the reader removed every one; Add a word follows it."
   },
   "settings.filters.words.missing": {
     "defaultMessage": "請至少新增一個詞語或片語。",
@@ -1193,15 +1169,11 @@
   },
   "settings.account.status.failed": {
     "defaultMessage": "無法載入你的帳號狀態。",
-    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Account status of the settings page Account and data when the moderation actions on the reader's account could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.actions.active": {
     "defaultMessage": "生效中的處置",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions in effect on the reader's account now. The page of an account kept out of the app says In effect (auth.status.action_active) with the same word. A heading: no full stop."
-  },
-  "settings.account.actions.active.empty": {
-    "defaultMessage": "你的帳號沒有生效中的管理處置。",
-    "description": "In place of the list Actions in effect on the settings page Account status while no moderators' action is in effect on the reader's account."
   },
   "settings.account.actions.past": {
     "defaultMessage": "過去的處置",
@@ -1385,11 +1357,7 @@
   },
   "settings.account.export.archive.failed_read": {
     "defaultMessage": "無法載入你的封存檔。",
-    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); Try again follows it (settings.retry)."
-  },
-  "settings.account.export.archive.none": {
-    "defaultMessage": "你沒有封存檔。",
-    "description": "In place of the list in the section Archive of the settings page Export while the reader has requested no archive lately; the button Request an archive follows it (settings.account.export.archive.request)."
+    "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.export.archive.request": {
     "defaultMessage": "要求封存檔",
@@ -1601,7 +1569,7 @@
   },
   "settings.account.import.recent.failed": {
     "defaultMessage": "無法載入你的匯入。",
-    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "In the section Recent imports of the settings page Import when the reader's imports could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.import.recent.none": {
     "defaultMessage": "最近 7 天沒有匯入。",
@@ -1633,7 +1601,7 @@
   },
   "settings.account.auto_delete.failed": {
     "defaultMessage": "無法載入舊貼文的設定。",
-    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Delete old posts automatically when the reader's settings could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.auto_delete.bound": {
     "defaultMessage": "{state, select, from {自 {date} 起，此伺服器的限制適用於你的貼文} now {此伺服器的限制適用於你的貼文} other {此伺服器的限制將適用於你的貼文}}",
@@ -1769,7 +1737,7 @@
   },
   "settings.account.auto_delete.count.failed": {
     "defaultMessage": "無法計算你的貼文數。",
-    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; Try again follows it (settings.retry)."
+    "description": "In the section Posts that would be deleted of the settings page Delete old posts automatically when the server did not answer the count; the slot's own Try again follows it."
   },
   "settings.account.auto_delete.count.oldest": {
     "defaultMessage": "其中最舊的",
@@ -1845,7 +1813,7 @@
   },
   "settings.account.aliases.failed": {
     "defaultMessage": "無法載入你的別名。",
-    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); Try again follows it (settings.retry)."
+    "description": "On the settings page Aliases when the reader's aliases could not be read (the network, the server); the slot's own Try again follows it."
   },
   "settings.account.aliases.count": {
     "defaultMessage": "{count, plural, =0 {沒有別名} other {# / {max, number} 個別名}}",
@@ -1854,10 +1822,6 @@
   "settings.account.aliases.about": {
     "defaultMessage": "別名是你要搬離的帳號。在此指定後，該帳號就能將其追蹤者搬到這個帳號，不會有其他變更：搬家要從該帳號開始。",
     "description": "Under the heading of the list on the settings page Aliases: what an alias is for, and that it does nothing by itself."
-  },
-  "settings.account.aliases.empty": {
-    "defaultMessage": "請在下方新增你要搬離的帳號。",
-    "description": "In place of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
   },
   "settings.account.aliases.added": {
     "defaultMessage": "新增於 {date}",
@@ -2827,10 +2791,6 @@
     "defaultMessage": "你為機器人、腳本或自己的用戶端註冊的應用程式。",
     "description": "The line under the heading Your apps: what registering an app is for. A client is a program that uses the account through the server's programming interface."
   },
-  "settings.apps.own.none": {
-    "defaultMessage": "你還沒有註冊應用程式。註冊一個，即可取得其用戶端 ID 與權杖。",
-    "description": "In the place of the list of the reader's own apps while it is empty, over the button Register an app and under the line settings.apps.own.about, which says what an app is registered for: this line does not repeat it."
-  },
   "settings.apps.own.off": {
     "defaultMessage": "此伺服器的管理員已關閉應用程式註冊。已註冊的應用程式仍可繼續使用。",
     "description": "A sentence in the section Your apps, in the place of the button Register an app, and in the place of the form on the page Register an app, on a server whose administrators do not let users register apps."
@@ -3291,10 +3251,6 @@
     "defaultMessage": "對方可用邀請連結註冊，或在註冊頁面輸入邀請碼。",
     "description": "The line under the heading Your invites: how an invite is used. An invite has a code and a link that holds the code; the sign-up page has a field named Invite code (auth.sign_up.invite_label)."
   },
-  "settings.invites.none": {
-    "defaultMessage": "{may, select, yes {你還沒有邀請。建立一項，即可取得給受邀者的連結。} other {你沒有邀請。}}",
-    "description": "In the place of the list of the reader's invites while it is empty. may is yes for a reader who may create an invite, over the button Create invite, and other for a reader who may not, under the summary that says why (settings.invites.cannot)."
-  },
   "settings.invites.create": {
     "defaultMessage": "建立邀請",
     "description": "The button on the Invites page that opens the page where the reader creates an invite; the title of that page, and the button at its end that creates the invite."
@@ -3406,10 +3362,6 @@
   "settings.voice.hosted.about": {
     "defaultMessage": "你開設或接手的聊天室，由新到舊排列。",
     "description": "Under the heading of the rooms the reader hosted, in the settings."
-  },
-  "settings.voice.none": {
-    "defaultMessage": "你還沒有主持過聊天室。",
-    "description": "In place of the rooms the reader hosted, in the settings, while there are none."
   },
   "settings.voice.ended": {
     "defaultMessage": "{reason, select, host {主持人已結束} empty {所有人離開後結束} host_disconnected {主持人斷線後結束} host_ineligible {主持人不再能開設聊天室後結束} moderator {版主已結束} time_limit {已達時間上限而結束} disabled {語音聊天關閉後結束} host_absent {主持人未到而結束} other {無人到場而結束}}",

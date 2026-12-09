@@ -150,9 +150,20 @@ function SkeletonRow({ n = 0 }: { n?: number }) {
 /** Where the slot stands: in a list column (a timeline), in a section of a screen, in a section of the side column. */
 export type PlaceholderPlace = "column" | "section" | "aside";
 
-/** What the reader can do from the empty area: a link to where it is done, or a press. */
+/**
+ * What the reader can do from the empty area: a link to where it is done, or a press. A press that adds to a form
+ * takes the `id` the form moves the focus to, the `describedBy` of what its error or limit says, and is `disabled`
+ * while the form is sent.
+ */
 export type PlaceholderAction = { label: string } & (
-  { href: string } | { onPress: () => void; busy?: boolean | undefined }
+  | { href: string }
+  | {
+      onPress: () => void;
+      busy?: boolean | undefined;
+      id?: string | undefined;
+      describedBy?: string | undefined;
+      disabled?: boolean | undefined;
+    }
 );
 
 /** The shape of the content the skeletons stand for: a post, a notification's line, a row of a list. */
@@ -236,7 +247,14 @@ function ActionButton({ action }: { action: PlaceholderAction }) {
       {action.label}
     </LinkButton>
   ) : (
-    <Button size="target" onPress={action.onPress} busy={action.busy ?? false}>
+    <Button
+      size="target"
+      onPress={action.onPress}
+      busy={action.busy ?? false}
+      isDisabled={action.disabled ?? false}
+      {...(action.id === undefined ? {} : { id: action.id })}
+      {...(action.describedBy === undefined ? {} : { "aria-describedby": action.describedBy })}
+    >
       {action.label}
     </Button>
   );

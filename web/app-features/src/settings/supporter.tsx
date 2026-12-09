@@ -340,7 +340,7 @@ function Subscription({
   const shown = said?.text ?? returnWords(returned, subscription, t);
   return (
     <SettingsSection heading={t("supporters.subscription")}>
-      {line ?? <SettingsEmpty>{t("settings.supporter.none")}</SettingsEmpty>}
+      {line ?? <SettingsEmpty icon="funding" text={t("settings.supporter.none")} />}
       {actions.portal && !failing && (
         <Box>
           <Button size="target" busy={busy === "portal"} onPress={portal}>

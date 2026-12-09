@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the screens of the server's administration built here share: the notice in a screen's sections' place while
-// what it shows loads, when it could not be read (with Try again, a finger's target), or when its address names
-// nothing (with the way to its list); the question before leaving a form with changes not saved; what a screen under
-// an entry is given by its route; and a value to pass on, with the button that copies it.
+// What the screens of the server's administration built here share: the placeholder slot in a screen's sections' place
+// while what it shows loads or when it could not be read, the notice when its address names nothing (with the way to
+// its list); the question before leaving a form with changes not saved; what a screen under an entry is given by its
+// route; and a value to pass on, with the button that copies it.
 
 import {
   Box,
@@ -12,6 +12,7 @@ import {
   CopyBlock,
   FeedNotice,
   Icon,
+  Placeholder,
   Row,
   Select,
   SettingRow,
@@ -19,6 +20,7 @@ import {
 } from "@my/design-system";
 import { copyText } from "@my/platform";
 import { useState, type ReactNode } from "react";
+import { useRetrying } from "../../retrying";
 import { useStaffStrings } from "../parts";
 
 /** What a screen under an entry of the administration is given by its route. */
@@ -32,8 +34,9 @@ export type AdminSubProps = {
 };
 
 /**
- * In a screen's sections' place: that what it shows loads (`loading`), could not be read (`failed`, with Try again),
- * or that its address names nothing (`missing`, with the way to the list at `all`).
+ * In a screen's sections' place: the placeholder slot while what it shows loads (skeletons of its rows), or when it
+ * could not be read (`failed`), with the slot's Try again, which keeps it failed and busy until the load ends; or that
+ * its address names nothing (`missing`, with the way to the list at `all`).
  */
 export function ScreenNotice({
   status,
@@ -42,31 +45,20 @@ export function ScreenNotice({
   all,
 }: {
   status: "loading" | "failed" | "missing";
-  retry: () => void;
+  retry: () => unknown;
   words: { readonly loading: string; readonly failed: string; readonly missing?: string | undefined };
   all?: { readonly label: string; readonly href: string } | undefined;
 }): ReactNode {
-  const { t } = useStaffStrings();
+  const { retrying, onRetry } = useRetrying(status === "loading", retry);
   if (status === "missing")
     return (
       <FeedNotice alert lead action={all === undefined ? undefined : <TextLink href={all.href}>{all.label}</TextLink>}>
         {words.missing ?? words.failed}
       </FeedNotice>
     );
-  if (status === "loading") return <FeedNotice lead>{words.loading}</FeedNotice>;
-  return (
-    <FeedNotice
-      alert
-      lead
-      action={
-        <Button size="timeline" touch onPress={retry}>
-          {t("staff.retry")}
-        </Button>
-      }
-    >
-      {words.failed}
-    </FeedNotice>
-  );
+  if (status === "failed" || retrying)
+    return <Placeholder place="section" state="failed" text={words.failed} onRetry={onRetry} retrying={retrying} />;
+  return <Placeholder place="section" state="loading" shape="row" label={words.loading} />;
 }
 
 /** The question before leaving a form whose changes are not saved: leave, losing them, or stay. */

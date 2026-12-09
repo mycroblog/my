@@ -290,7 +290,7 @@ describe("the words", () => {
 
   test("with its last word removed, where the list would be says that the filter has no words, and Add a word brings a row back", async () => {
     const form = await filterForm();
-    const none = "This filter has no words.";
+    const none = "No words yet.";
     expect(section("Words").queryAllByText(none)).toHaveLength(0);
 
     await form.user.click(removeWord(1));
@@ -716,7 +716,8 @@ describe("what the reader left out is said before anything is sent", () => {
       expect(invalid()).toEqual(rows === 0 ? [] : ["Word or phrase 1"]);
       expect(describedBy(rows === 0 ? addWord() : wordField(1))).toEqual([missing]);
       expect(addWord().getAttribute("aria-invalid")).toBeNull();
-      expect(said()).toEqual([marked]);
+      // With no row, the words' empty state, a status of its own, says that there is none, with Add a word.
+      expect(said()).toEqual(rows === 0 ? ["No words yet.Add a word", marked] : [marked]);
       expect(writes(form)).toEqual([]);
       expect(nameField().value).toBe("Sourdough");
 

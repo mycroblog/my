@@ -153,7 +153,7 @@ export function AccountStatusScreen({ onBack }: { onBack: () => void }) {
     <SettingsScreen sub title={title} back={back}>
       <SettingsSection heading={activeHeading} count={active.hasNextPage ? undefined : count(active.items.length)}>
         {active.items.length === 0 ? (
-          <SettingsEmpty>{t("settings.account.actions.active.empty")}</SettingsEmpty>
+          <SettingsEmpty icon="moderation" text={t("settings.account.actions.active.empty")} />
         ) : (
           <ActionList label={activeHeading} actions={active.items} t={t} />
         )}
@@ -162,7 +162,7 @@ export function AccountStatusScreen({ onBack }: { onBack: () => void }) {
         {past.length > 0 ? (
           <ActionList label={pastHeading} actions={past} item={added.item} t={t} />
         ) : (
-          !all.hasNextPage && <SettingsEmpty>{t("settings.account.actions.past.empty")}</SettingsEmpty>
+          !all.hasNextPage && <SettingsEmpty icon="moderation" text={t("settings.account.actions.past.empty")} />
         )}
         <ShowMore
           more={all.hasNextPage}

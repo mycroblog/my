@@ -170,22 +170,10 @@ describe("the entry", () => {
     expect(screen.queryAllByRole("list")).toHaveLength(0);
     expect(screen.queryAllByRole("button", { name: /^(Unblock|Unmute|Unfollow)$/ })).toHaveLength(0);
     for (const [name, sentence] of [
-      [
-        "Blocked accounts",
-        "You have not blocked anyone. To block an account, choose “Block…” in the menu of its profile or of one of its posts.",
-      ],
-      [
-        "Muted accounts",
-        "You have not muted anyone. To mute an account, choose “Mute” in the menu of its profile or of one of its posts.",
-      ],
-      [
-        "Muted servers",
-        "You have not muted any server. To mute one, choose “Mute server” in the menu of a profile or a post from it.",
-      ],
-      [
-        "Followed hashtags",
-        "You do not follow any hashtag. To follow one, open it and choose “Follow”: its posts then join your home timeline.",
-      ],
+      ["Blocked accounts", "No blocked accounts."],
+      ["Muted accounts", "No muted accounts."],
+      ["Muted servers", "No muted servers."],
+      ["Followed hashtags", "No followed hashtags."],
     ] as const)
       expect(within(section(name)).getAllByText(sentence)).toHaveLength(1);
   });
@@ -576,10 +564,12 @@ describe("undoing", () => {
 
     const again = await within(section("Blocked accounts")).findByRole("button", { name: "Try again" });
     await read(on);
-    expect(within(section("Blocked accounts")).getAllByText("This list could not be loaded.")).toHaveLength(1);
+    expect(within(section("Blocked accounts")).getAllByText("The blocked accounts could not be loaded.")).toHaveLength(
+      1,
+    );
     expect(rows(section("Blocked accounts"))).toHaveLength(0);
     expect(rows(section("Muted servers"))).toHaveLength(2);
-    expect(screen.queryAllByRole("alert")).toHaveLength(0);
+    expect(screen.getAllByRole("alert")).toEqual([within(section("Blocked accounts")).getByRole("alert")]);
     failing.end();
 
     await on.user.click(again);
@@ -594,7 +584,9 @@ describe("undoing", () => {
     );
     expect(rows(section("Blocked accounts"))).toHaveLength(2);
     expect(headed("Blocked accounts")).toBe("Blocked accounts 1");
-    expect(within(section("Blocked accounts")).queryAllByText("This list could not be loaded.")).toHaveLength(0);
+    expect(
+      within(section("Blocked accounts")).queryAllByText("The blocked accounts could not be loaded."),
+    ).toHaveLength(0);
   });
 });
 
@@ -737,12 +729,12 @@ describe("the whole list", () => {
       "Muted accounts",
       "Muted accounts",
     ]);
-    expect(screen.getAllByText("Loading this list…")).toHaveLength(1);
+    expect(screen.getAllByText("Loading the muted accounts…")).toHaveLength(1);
     expect(screen.queryAllByRole("listitem")).toHaveLength(0);
 
     reading.release();
     const again = await screen.findByRole("button", { name: "Try again" });
-    expect(screen.getAllByText("This list could not be loaded.")).toHaveLength(1);
+    expect(screen.getAllByText("The muted accounts could not be loaded.")).toHaveLength(1);
     expect(screen.getAllByRole("heading").map((heading) => plain(heading.textContent))).toEqual([
       "Muted accounts",
       "Muted accounts",
@@ -752,7 +744,7 @@ describe("the whole list", () => {
 
     await screen.findByRole("region", { name: "1 account" });
     expect(reading.seen).toHaveLength(2);
-    expect(screen.queryAllByText("This list could not be loaded.")).toHaveLength(0);
+    expect(screen.queryAllByText("The muted accounts could not be loaded.")).toHaveLength(0);
   });
 
   test("the way back, named Blocks, mutes, and hashtags, is the owner's to follow", async () => {
@@ -833,6 +825,6 @@ describe("before the lists are read", () => {
     // Time for the other lists to come and for the screen to draw them: twenty turns of the event loop.
     for (let turn = 0; turn < 20; turn += 1) await new Promise((resolve) => setTimeout(resolve, 0));
 
-    expect(screen.queryAllByText("This list could not be loaded.")).toHaveLength(1);
+    expect(screen.queryAllByText("The muted accounts could not be loaded.")).toHaveLength(1);
   });
 });

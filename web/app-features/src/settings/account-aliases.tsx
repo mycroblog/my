@@ -80,7 +80,7 @@ function Aliases({ aliases, t }: { aliases: readonly AccountAlias[]; t: T }) {
     <SettingsSection heading={heading} about={t("settings.account.aliases.about")}>
       <Stack>
         {shown.length === 0 ? (
-          <SettingsEmpty>{t("settings.account.aliases.empty")}</SettingsEmpty>
+          <SettingsEmpty icon="moved" text={t("settings.account.aliases.empty")} />
         ) : (
           <SettingsList label={heading}>
             {shown.map((alias, at) => {

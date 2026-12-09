@@ -157,16 +157,12 @@ describe("the list", () => {
     expect(rows().map(([words]) => /·\s*([\d,]+ words?)/.exec(words)?.[1])).toEqual(["1 word", "2 words", "100 words"]);
   });
 
-  test("with no filter, the section says what a filter does and leads to adding one, with no count, no list and no caption", async () => {
+  test("with no filter, the section says what a filter does in its caption, that there is none, and leads to adding one, with no count and no list", async () => {
     await entry({ settings: { filters: [] } });
 
     expect(plain(within(section()).getAllByRole("heading")[0]?.textContent)).toBe("Filters");
-    expect(
-      within(section()).getAllByText(
-        "You have no keyword filters. A filter folds or hides the posts that contain its words, where you choose.",
-      ),
-    ).toHaveLength(1);
-    expect(within(section()).queryAllByText(caption)).toHaveLength(0);
+    expect(within(section()).getAllByText("No keyword filters yet.")).toHaveLength(1);
+    expect(within(section()).getAllByText(caption)).toHaveLength(1);
     expect(within(section()).queryAllByRole("list")).toHaveLength(0);
     // One way to add, after the sentence.
     const [add, ...others] = within(section()).getAllByRole("link");

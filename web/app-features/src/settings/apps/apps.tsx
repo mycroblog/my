@@ -52,7 +52,7 @@ function Authorized() {
       about={t("settings.apps.authorized.about")}
     >
       {apps.length === 0 ? (
-        <SettingsEmpty>{t("settings.apps.authorized.none")}</SettingsEmpty>
+        <SettingsEmpty icon="apps" text={t("settings.apps.authorized.none")} />
       ) : (
         <SettingsList label={t("settings.apps.authorized")}>
           {apps.map((app) => (
@@ -111,7 +111,13 @@ function Own() {
           ))}
         </SettingsList>
       ) : (
-        !off && <SettingsEmpty action={register}>{t("settings.apps.own.none")}</SettingsEmpty>
+        !off && (
+          <SettingsEmpty
+            icon="apps"
+            text={t("settings.apps.own.none")}
+            action={{ label: t("settings.apps.register"), href: appsPaths.register }}
+          />
+        )
       )}
     </SettingsSection>
   );

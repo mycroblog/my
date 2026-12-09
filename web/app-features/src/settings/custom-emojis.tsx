@@ -146,7 +146,7 @@ function Requests({ requests, more }: { requests: readonly OwnCustomEmojiRequest
   return (
     <SettingsSection heading={heading}>
       {requests.length === 0 ? (
-        <SettingsEmpty>{t("emoji_own.requests.empty")}</SettingsEmpty>
+        <SettingsEmpty icon="emojiCustom" text={t("emoji_own.requests.empty")} />
       ) : (
         <SettingsList label={heading}>
           {requests.map((r, i) => (
@@ -245,7 +245,7 @@ function Emojis({ emojis, more }: { emojis: readonly OwnCustomEmoji[]; more: Own
   return (
     <SettingsSection heading={t("emoji_own.emojis")}>
       {emojis.length === 0 ? (
-        <SettingsEmpty>{t("emoji_own.emojis.empty")}</SettingsEmpty>
+        <SettingsEmpty icon="emojiCustom" text={t("emoji_own.emojis.empty")} />
       ) : (
         <SettingsList label={t("emoji_own.emojis")}>
           {emojis.map((e, i) => (

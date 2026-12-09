@@ -60,6 +60,7 @@ import {
   useAddedFocus,
   useLocale,
   type SettingsRowResult,
+  type IconName,
 } from "@my/design-system";
 import { Fragment, useEffect, useId, useRef, useState, type ReactNode, type RefCallback } from "react";
 import { stringsIn } from "../locale";
@@ -71,6 +72,14 @@ type T = ReturnType<typeof stringsIn>["t"];
 /** The lists of the entry, in the order of its sections. */
 const relationshipLists = ["blocked", "muted", "servers", "hashtags"] as const;
 type RelationshipList = (typeof relationshipLists)[number];
+
+/** The glyph of each list, in its empty state: what its menu item or button on a profile or a tag shows. */
+const listIcon: Record<RelationshipList, IconName> = {
+  blocked: "block",
+  muted: "mute",
+  servers: "mute",
+  hashtags: "hashtag",
+};
 
 /** The address of the entry's screen. */
 const entryPath = "/settings/relationships";
@@ -217,37 +226,36 @@ function ListSection<I>({ list, items, keyOf, row, capped, t }: ListOf<I> & { ca
   const door = capped && (listed.length > most || items.hasNextPage);
   const shown = door ? listed.slice(0, few) : listed;
   const added = useAddedFocus(shown.length);
-  const retry = (onPress: () => void) => (
-    <Button size="timeline" touch onPress={onPress}>
-      {t("settings.retry")}
-    </Button>
+  const rows = !read ? (
+    <ReadingNotice
+      words={{
+        loading: t("settings.relationships.loading", { list }),
+        failed: t("settings.relationships.failed_list", { list }),
+      }}
+      status={items.status === "pending" ? "loading" : "failed"}
+      retry={items.refetch}
+    />
+  ) : shown.length === 0 ? (
+    <SettingsEmpty icon={listIcon[list]} text={t("settings.relationships.empty", { list })} />
+  ) : (
+    <SettingsList label={heading}>
+      {shown.map((item, at) => {
+        const key = keyOf(item);
+        return (
+          <Fragment key={key}>
+            {row(item, {
+              busy: busy.has(key),
+              result: kept.get(key)?.result,
+              itemRef: capped ? undefined : added.item(at),
+              remove: (removal) => {
+                remove(key, item, at, removal);
+              },
+            })}
+          </Fragment>
+        );
+      })}
+    </SettingsList>
   );
-  const rows =
-    items.status === "pending" ? (
-      <SettingsEmpty>{t("settings.relationships.loading")}</SettingsEmpty>
-    ) : !read ? (
-      <SettingsEmpty action={retry(items.refetch)}>{t("settings.relationships.failed_list")}</SettingsEmpty>
-    ) : shown.length === 0 ? (
-      <SettingsEmpty>{t("settings.relationships.empty", { list })}</SettingsEmpty>
-    ) : (
-      <SettingsList label={heading}>
-        {shown.map((item, at) => {
-          const key = keyOf(item);
-          return (
-            <Fragment key={key}>
-              {row(item, {
-                busy: busy.has(key),
-                result: kept.get(key)?.result,
-                itemRef: capped ? undefined : added.item(at),
-                remove: (removal) => {
-                  remove(key, item, at, removal);
-                },
-              })}
-            </Fragment>
-          );
-        })}
-      </SettingsList>
-    );
   const all = t("settings.relationships.all", { list });
   const more = capped ? (
     door && (

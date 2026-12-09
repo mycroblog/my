@@ -71,7 +71,7 @@ export function VoiceSettings({ back }: SettingsEntryProps) {
       {read && (
         <SettingsSection heading={t("settings.voice.hosted")} about={t("settings.voice.hosted.about")}>
           {list.items.length === 0 ? (
-            <SettingsEmpty>{t("settings.voice.none")}</SettingsEmpty>
+            <SettingsEmpty icon="room" text={t("settings.voice.none")} />
           ) : (
             <SettingsList label={t("settings.voice.hosted")}>
               {list.items.map((room, i) => (
