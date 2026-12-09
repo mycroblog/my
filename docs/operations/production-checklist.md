@@ -189,6 +189,9 @@ or with `my instance set`. `my config check -instance` warns about the texts, co
   source when you run a fork or a modified version. Verify the link on `/about`.
   See [running the server](running.md) (publishing the source code).
 - **Maintenance**: know how to put the server into the maintenance mode before you need it. See [maintenance](maintenance.md).
+- **Memory**: on a host that runs PostgreSQL, Valkey and the server together, a burst of memory without swap ends with
+  the kernel killing one of them. Give the host swap, or bound each: `GOMEMLIMIT` for the server, `maxmemory` for Valkey,
+  `shared_buffers` and `work_mem` for PostgreSQL. See [MyHostMemoryLow](alerts.md#myhostmemorylow).
 
 ## Federation
 
