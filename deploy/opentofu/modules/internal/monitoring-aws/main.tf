@@ -282,6 +282,7 @@ locals {
     "MyProcessRestarting",
     "MyDBPoolSaturated",
     "MyDBPoolWaiting",
+    "MyAdapterLatencyHigh",
     "MyFileDescriptorsNearLimit",
     "MyTLSCertificateExpiring",
     "MyTLSOrdersFailing",

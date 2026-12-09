@@ -100,6 +100,7 @@ The rest of the bill: each custom metric costs $0.30 a month after the first 10,
 | `MyHTTPErrorsElevated` | Covered differently | The same |
 | `MyAPILatencyHigh` | Covered differently | p95 of `http.server.request.duration` on `my.surface = client_api`. The streams are `my.surface = streaming`, not in it |
 | `MyAdapterErrors` | Covered differently | `my.adapter.operation.duration` by outcome, over all adapters: the adapter is not a dimension |
+| `MyAdapterLatencyHigh` | Not expressible | Its limit is the adapter's, a blob store's far above the others', and the adapter is not a dimension |
 | `MyDatabaseStorageLarge` | Covered | `my.db.size`, from the snapshot job |
 | `MyMediaStorageLarge` | Covered | `my.media.stored_bytes` of both origins |
 | `MyRemoteMediaCacheOverLimit` | Covered | The same, of the remote cache |
