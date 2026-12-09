@@ -27,7 +27,7 @@ apenas a receita na moeda da meta, que o medidor nomeia, a menos que o servidor 
 nesse caso, a receita em todas as moedas conta, já convertida. “Os custos deste mês incluem uma estimativa, então isto pode
 mudar.” significa que parte dos custos ainda não foi faturada (veja [Por que os números recentes mudam](#why-recent-figures-change)).
 
-<!-- source: reading-the-totals d4cd99d84bce -->
+<!-- source: reading-the-totals 7d4a52b1ea8f -->
 ## Lendo os totais
 
 A tabela mostra uma linha para cada período, do mais recente ao mais antigo: “Custos”, “Receita” e “Saldo”, a receita menos os custos.
@@ -36,9 +36,9 @@ mostrado apenas onde os dois são publicados.
 
 - “Período” escolhe “Semana”, “Mês” ou “Ano”. A tabela mostra 8 semanas, 6 meses ou 5 anos por vez; “Meses
   anteriores” e “Meses seguintes” movem a janela. O período de hoje diz “Até agora”.
-- “Como os pagamentos são contados” escolhe “Distribuídos pelo ciclo” (o padrão), que divide por dia um pagamento que cobre mais de um
+- “Como os pagamentos são contados” escolhe “Rateado no tempo” (o padrão), que divide por dia um pagamento que cobre mais de um
   mês ao longo do tempo que ele cobre, como uma fatura anual ou uma assinatura anual, para mostrar quanto custa um mês; ou
-  “No período do pagamento”, que conta cada pagamento no dia em que foi feito, como em um extrato.
+  “No período pago”, que conta cada pagamento no dia em que foi feito, como em um extrato.
 - “Nenhum” marca um período sem custos ou sem receita.
 
 A nota abaixo da tabela dá as regras dela: os períodos são datas de calendário sem fuso horário, a semana começa na segunda-feira, e o

@@ -15,13 +15,13 @@ Certaines personnes peuvent lire davantage : celles dont le rôle a la permiss
 
 La jauge de financement, « Financement de ce mois », montre quelle part de l’objectif du mois les revenus du mois couvrent jusqu’ici, sous la forme d’un pourcentage au-dessus de « des coûts de novembre couverts », ou « novembre est couvert ». L’objectif est un montant que fixent les administrateurs, ou « L’objectif correspond aux coûts de ce mois. » Certains serveurs affichent aussi les montants (« 12 000 ¥ sur 20 000 ¥ ») ; la part ne compte alors que les revenus dans la devise de l’objectif, que la jauge nomme, sauf si le serveur convertit ses totaux dans une seule devise : les revenus de toutes les devises comptent alors, convertis. « Les coûts de ce mois comprennent une estimation : cela peut donc changer. » signifie qu’une partie des coûts n’est pas encore facturée (voir [Pourquoi les chiffres récents changent](#why-recent-figures-change)).
 
-<!-- source: reading-the-totals d4cd99d84bce -->
+<!-- source: reading-the-totals 7d4a52b1ea8f -->
 ## Lire les totaux
 
 Le tableau affiche une ligne par période, la plus récente d’abord : « Coûts », « Revenus » et « Solde », les revenus moins les coûts. Certains serveurs ne publient que les coûts ou que les revenus, et la page dit lesquels ils ne publient pas ; le solde n’est affiché que là où les deux le sont.
 
 - « Période » choisit « Semaine », « Mois » ou « Année ». Le tableau affiche 8 semaines, 6 mois ou 5 ans à la fois ; « Mois précédents » et « Mois suivants » déplacent la fenêtre. La période d’aujourd’hui indique « Jusqu’ici ».
-- « Comptabilisation des paiements » choisit « Étalés sur leur cycle » (le choix par défaut), qui répartit par jour un paiement couvrant plus d’un mois sur la durée qu’il couvre, comme une facture annuelle ou un abonnement annuel, pour montrer ce que coûte un mois ; ou « Dans la période de paiement », qui compte chaque paiement le jour où il a été réglé, comme sur un relevé.
+- « Comptabilisation des paiements » choisit « Étalé sur la durée » (le choix par défaut), qui répartit par jour un paiement couvrant plus d’un mois sur la durée qu’il couvre, comme une facture annuelle ou un abonnement annuel, pour montrer ce que coûte un mois ; ou « Période payée », qui compte chaque paiement le jour où il a été réglé, comme sur un relevé.
 - « Aucun » marque une période sans coûts ou sans revenus.
 
 La note sous le tableau donne ses règles : les périodes sont des dates du calendrier sans fuseau horaire, une semaine commence le lundi, et le fuseau horaire dans lequel les factures et les paiements de chaque prestataire tombent à leurs dates.

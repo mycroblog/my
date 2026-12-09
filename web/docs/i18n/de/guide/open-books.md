@@ -15,13 +15,13 @@ Manche Personen dürfen mehr lesen: Personen, deren Rolle die Berechtigung hat, 
 
 Das Finanzierungsbarometer, „Finanzierung dieses Monats“, zeigt, wie viel des Ziels dieses Monats die Einnahmen des Monats bisher decken, als Prozentzahl über „der Kosten von November gedeckt“ oder „November ist gedeckt“. Das Ziel ist ein Betrag, den die Administratoren festlegen, oder „Das Ziel sind die Kosten dieses Monats.“ Manche Server zeigen auch die Beträge („12.000 ¥ von 20.000 ¥“); der Anteil zählt dann nur die Einnahmen in der Währung des Ziels, die das Barometer nennt, es sei denn, der Server rechnet seine Summen in eine Währung um: Dann zählen die Einnahmen in jeder Währung, umgerechnet. „Die Kosten dieses Monats enthalten eine Schätzung, daher kann sich das noch ändern.“ bedeutet, dass ein Teil der Kosten noch nicht abgerechnet ist (siehe [Warum sich aktuelle Zahlen ändern](#why-recent-figures-change)).
 
-<!-- source: reading-the-totals d4cd99d84bce -->
+<!-- source: reading-the-totals 7d4a52b1ea8f -->
 ## Die Summen lesen
 
 Die Tabelle zeigt eine Zeile für jeden Zeitraum, den neuesten zuerst: „Kosten“, „Einnahmen“ und „Saldo“, die Einnahmen abzüglich der Kosten. Manche Server veröffentlichen nur die Kosten oder nur die Einnahmen, und die Seite sagt, was sie nicht veröffentlichen; der Saldo wird nur gezeigt, wo beides da ist.
 
 - „Zeitraum“ wählt „Woche“, „Monat“ oder „Jahr“. Die Tabelle zeigt jeweils 8 Wochen, 6 Monate oder 5 Jahre; „Frühere Monate“ und „Spätere Monate“ verschieben das Fenster. Der Zeitraum von heute sagt „Bisher“.
-- „Wie Zahlungen gezählt werden“ wählt „Über ihren Zyklus verteilt“ (der Standard), was eine Zahlung, die mehr als einen Monat abdeckt, wie eine Jahresrechnung oder ein Jahresabonnement, tageweise auf den abgedeckten Zeitraum aufteilt, um zu zeigen, was ein Monat kostet; oder „Im Zeitraum der Zahlung“, was jede Zahlung an dem Tag zählt, an dem sie bezahlt wurde, wie auf einem Kontoauszug.
+- „Wie Zahlungen gezählt werden“ wählt „Zeitlich verteilt“ (der Standard), was eine Zahlung, die mehr als einen Monat abdeckt, wie eine Jahresrechnung oder ein Jahresabonnement, tageweise auf den abgedeckten Zeitraum aufteilt, um zu zeigen, was ein Monat kostet; oder „Bei Zahlung“, was jede Zahlung an dem Tag zählt, an dem sie bezahlt wurde, wie auf einem Kontoauszug.
 - „Keine“ kennzeichnet einen Zeitraum ohne Kosten oder ohne Einnahmen.
 
 Der Hinweis unter der Tabelle nennt ihre Regeln: Zeiträume sind Kalenderdaten ohne Zeitzone, eine Woche beginnt am Montag, und die Zeitzone, in der die Rechnungen und Zahlungen jedes Anbieters auf ihre Daten fallen.
