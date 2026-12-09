@@ -493,14 +493,14 @@ export const loadExchangeRatesScreen = (data: AppData): Promise<void> => loadExc
  * The rates' screen: its warnings over the rates in effect, then the form of a new rate, or whose they are where a
  * plugin gives them; without a base currency, that nothing is converted.
  */
-export function AdminExchangeRatesScreen({ go }: StaffUnderProps): ReactNode {
+export function AdminExchangeRatesScreen(_props: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const { say, status } = useSaid();
   const read = useAdminExchangeRates();
   const missing = useMissingPairs();
   const warnings = rateWarningsOf(read.value, missing, todayUtc());
   const head = (
-    <FinanceHead back={<FinanceBack to="root" go={go} />} purpose={t("staff_finance.purpose.rates")} more={status}>
+    <FinanceHead back={<FinanceBack to="root" />} purpose={t("staff_finance.purpose.rates")} more={status}>
       {t("staff_finance.rates")}
     </FinanceHead>
   );
@@ -577,7 +577,7 @@ export function ExchangeRatePairScreen({ segment, ...address }: StaffUnderProps 
     const codes = codesOf(segment);
     return (
       <ScreenStack>
-        <FinanceHead back={<FinanceBack to="rates" go={address.go} />} purpose={t("staff_finance.purpose.pair")}>
+        <FinanceHead back={<FinanceBack to="rates" />} purpose={t("staff_finance.purpose.pair")}>
           {t("staff_finance.rates.pair", { from: codes.from, to: codes.to })}
         </FinanceHead>
         <PairMissing pair={codes} />
@@ -587,7 +587,7 @@ export function ExchangeRatePairScreen({ segment, ...address }: StaffUnderProps 
   return <PairHistory key={segment} pair={pair} {...address} />;
 }
 
-function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: ExchangeRatePair }) {
+function PairHistory({ pair, search, onSearch }: StaffUnderProps & { pair: ExchangeRatePair }) {
   const { t, locale } = useStaffStrings();
   const day = useDay();
   const moment = useMoment();
@@ -598,7 +598,7 @@ function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: E
   const list = read.value;
   const inUse = list === undefined ? undefined : rateInUse(list.rates, pair);
   const head = (
-    <FinanceHead back={<FinanceBack to="rates" go={go} />} purpose={t("staff_finance.purpose.pair")} more={status}>
+    <FinanceHead back={<FinanceBack to="rates" />} purpose={t("staff_finance.purpose.pair")} more={status}>
       {t("staff_finance.rates.pair", { from: pair.from, to: pair.to })}
     </FinanceHead>
   );

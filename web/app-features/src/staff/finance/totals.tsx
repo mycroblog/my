@@ -34,6 +34,7 @@ import {
   FinanceRow,
   FinanceTable,
   IconButton,
+  IconLink,
   Row,
   ScreenStack,
   ScreenTitle,
@@ -58,7 +59,7 @@ import {
 } from "../../finance-totals";
 import type { StaffSearch, StaffUnderProps } from "../entries";
 import { useStaffStrings } from "../parts";
-import { Doors, FinanceBack, financePaths, fromPeriod, granularityOf, useTodayDate } from "./parts";
+import { Doors, FinanceBack, financePaths, fromPeriod, granularityOf, totalsPath, useTodayDate } from "./parts";
 
 /** How many periods of each length the choice offers, today's the first. */
 const reach: Readonly<Record<CostGranularity, number>> = { week: 26, month: 36, year: 10 };
@@ -205,15 +206,39 @@ function addressed(search: StaffSearch, today: string) {
   return { granularity, list, period, basis };
 }
 
-/** The bar of the period, as wide as it needs: the previous one, the choice of every one, the next one. */
+/** A step to a neighbour period, its glyph named by `label`: a link to its address, disabled where there is none. */
+function Step({
+  to,
+  basis,
+  icon,
+  label,
+}: {
+  to: FinancePeriod | undefined;
+  basis: CostBasis;
+  icon: "previous" | "onward";
+  label: string;
+}) {
+  return to === undefined ? (
+    <IconButton icon={icon} label={label} isDisabled />
+  ) : (
+    <IconLink href={totalsPath(to.label, basis)} icon={icon} label={label} />
+  );
+}
+
+/**
+ * The bar of the period, as wide as it needs: the previous one, the choice of every one, the next one; the steps links
+ * to their periods, as the months of /about/costs are.
+ */
 function PeriodBar({
   granularity,
+  basis,
   list,
   period,
   name,
   choose,
 }: {
   granularity: CostGranularity;
+  basis: CostBasis;
   list: readonly FinancePeriod[];
   period: FinancePeriod;
   name: (p: FinancePeriod) => string;
@@ -225,14 +250,7 @@ function PeriodBar({
   const newer = at > 0 ? list[at - 1] : undefined;
   return (
     <Row align="center" gap="entry-caption">
-      <IconButton
-        icon="previous"
-        label={t("staff_finance.totals.previous", { granularity })}
-        isDisabled={older === undefined}
-        onPress={() => {
-          if (older !== undefined) choose(older.label);
-        }}
-      />
+      <Step to={older} basis={basis} icon="previous" label={t("staff_finance.totals.previous", { granularity })} />
       {/* As wide as the period it shows. */}
       <Box>
         <Select
@@ -242,20 +260,13 @@ function PeriodBar({
           onChange={choose}
         />
       </Box>
-      <IconButton
-        icon="onward"
-        label={t("staff_finance.totals.next", { granularity })}
-        isDisabled={newer === undefined}
-        onPress={() => {
-          if (newer !== undefined) choose(newer.label);
-        }}
-      />
+      <Step to={newer} basis={basis} icon="onward" label={t("staff_finance.totals.next", { granularity })} />
     </Row>
   );
 }
 
 /** One period's totals, at /admin/finance/totals. */
-export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): ReactNode {
+export function FinanceTotalsScreen({ search, onSearch }: StaffUnderProps): ReactNode {
   const { t, locale } = useStaffStrings();
   const today = useTodayDate();
   const { granularity, list, period, basis } = addressed(search, today);
@@ -274,7 +285,7 @@ export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): 
     const b = next.basis ?? basis;
     onSearch({ period: next.period ?? period?.label, ...(b === "cash" ? { basis: "cash" } : {}) });
   };
-  const back = <FinanceBack to="root" go={go} />;
+  const back = <FinanceBack to="root" />;
   if (costs.forbidden || income.forbidden)
     return (
       <ScreenStack>
@@ -295,6 +306,7 @@ export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): 
           <Stack gap="hair">
             <PeriodBar
               granularity={granularity}
+              basis={basis}
               list={list}
               period={period}
               name={name}

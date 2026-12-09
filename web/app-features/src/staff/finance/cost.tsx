@@ -87,7 +87,7 @@ function CostItemView({ item, go }: { item: CostItem; go: (href: string) => void
   const { say, status } = useSaid();
   return (
     <ScreenStack>
-      <FinanceHead back={<FinanceBack to="costs" go={go} />} purpose={t("staff_finance.purpose.cost")} more={status}>
+      <FinanceHead back={<FinanceBack to="costs" />} purpose={t("staff_finance.purpose.cost")} more={status}>
         {item.name}
       </FinanceHead>
       <CostFacts item={item} />

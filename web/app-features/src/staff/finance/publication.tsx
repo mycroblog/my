@@ -444,12 +444,12 @@ function PublishedNow(): ReactNode {
 }
 
 /** What the server publishes of its finance: the form, or what is published now. */
-export function FinancePublicationScreen({ go }: StaffUnderProps): ReactNode {
+export function FinancePublicationScreen(_props: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const may = usePermissions().includes("manage_settings");
   const read = useFinanceSettings(keys, may);
   const title = (
-    <FinanceHead back={<FinanceBack to="root" go={go} />} purpose={t("staff_finance.purpose.publication")}>
+    <FinanceHead back={<FinanceBack to="root" />} purpose={t("staff_finance.purpose.publication")}>
       {t("staff_finance.publication")}
     </FinanceHead>
   );

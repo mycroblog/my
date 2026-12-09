@@ -109,23 +109,11 @@ const backWords = {
  * Back to the first page of Finance, to the costs, or to the exchange rates; or, for a record opened from a period's
  * totals (`period`), back to them, named by the period.
  */
-export function FinanceBack({
-  to,
-  go,
-  period,
-}: {
-  to: keyof typeof backWords;
-  go: (href: string) => void;
-  period?: FinancePeriod | undefined;
-}) {
+export function FinanceBack({ to, period }: { to: keyof typeof backWords; period?: FinancePeriod | undefined }) {
   const { t } = useStaffStrings();
   const name = usePeriodName();
   return (
-    <BackButton
-      onPress={() => {
-        go(period === undefined ? financePaths[to] : totalsPath(period.label));
-      }}
-    >
+    <BackButton href={period === undefined ? financePaths[to] : totalsPath(period.label)}>
       {period === undefined ? t(backWords[to]) : name(period)}
     </BackButton>
   );

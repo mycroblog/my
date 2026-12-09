@@ -141,7 +141,8 @@ const countOf = (columns: number): Count => Math.min(4, Math.max(1, columns)) as
 /**
  * The table's frame, which knows its own width: its rows one under another, on its tracks (`fitted`, those of
  * converted amounts; `shortHeads`, those of short heads), what they hold set in by a row's inset. It reaches past its container by that inset, so that
- * what the rows hold lines up with what stands above and below the table; `contained`, it keeps within it.
+ * what the rows hold lines up with what stands above and below the table; `contained`, it keeps within it; `dense`,
+ * its columns closer on a narrow phone, where an amount of several currencies with its sign must still fit (320px).
  */
 function FinanceFrame({
   columns,
@@ -149,6 +150,7 @@ function FinanceFrame({
   fitted,
   shortHeads,
   inlineHeads,
+  dense,
   className,
   ...rest
 }: HTMLAttributes<HTMLDivElement> & {
@@ -157,15 +159,17 @@ function FinanceFrame({
   fitted: boolean;
   shortHeads: boolean;
   inlineHeads: boolean;
+  dense: boolean;
   className: string;
 }) {
+  // Dense on a narrow phone, a step down as well, so that three columns of sums fit at 320px in every language.
+  const gap = dense
+    ? "gap-x-entry-line @max-[24rem]:text-caption @min-[24rem]:gap-x-entry-avatar"
+    : "gap-x-entry-avatar";
   const tracks = (inlineHeads ? INLINE_HEADS : fitted ? FITTED : shortHeads ? SHORT_HEADS : TRACKS)[countOf(columns)];
   return (
     <div className="@container">
-      <div
-        {...rest}
-        className={`${className} ${contained ? "" : "-mx-screen-row-inline"} grid gap-x-entry-avatar ${tracks}`}
-      />
+      <div {...rest} className={`${className} ${contained ? "" : "-mx-screen-row-inline"} grid ${gap} ${tracks}`} />
     </div>
   );
 }
@@ -454,6 +458,7 @@ export function FinanceTable({
         fitted={converted !== undefined}
         shortHeads={shortHeads}
         inlineHeads={inlineHeads}
+        dense={dense}
         className={s.root()}
       >
         <TableContext value={{ columns, estimated: estimated ?? "", converted, inline: inlineHeads, dense }}>
@@ -567,7 +572,8 @@ function CellFigures({ cell, fitted, start = false }: { cell: FinanceFigures; fi
           const shown = typeof figure === "string" ? figure : figure.shown;
           const marked = cell.estimated === true || (typeof figure !== "string" && figure.estimated === true);
           return (
-            <Row key={shown} as="span" justify={start ? "start" : "end"} align="center" gap="hair">
+            // Dense, the mark of an estimate goes over the amounts where the column has no room for both.
+            <Row key={shown} as="span" justify={start ? "start" : "end"} align="center" gap="hair" wrap={dense}>
               {marked && <EstimateMark />}
               {/* Dense, a figure of several amounts breaks between them where its column has no room. */}
               {dense ? (

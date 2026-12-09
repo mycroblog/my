@@ -27,6 +27,7 @@ import {
   periodOfAnswer,
   Titled,
   TotalsPlaceholder,
+  zeroCurrencyOf,
   type T,
 } from "../../finance-totals";
 import { useMoment, useStaffStrings } from "../parts";
@@ -102,9 +103,10 @@ type Answered = { costs: readonly CostPeriodTotal[]; income: readonly AdminIncom
  */
 function Periods({ months, years, current }: { months: Answered; years: Answered; current: string }) {
   const { t, locale } = useStaffStrings();
+  const zero = zeroCurrencyOf([...months.costs, ...months.income, ...years.costs]);
   const door = (granularity: "month" | "year", cost: CostPeriodTotal, income: Answered["income"]): Door => {
     const got = income.find((p) => p.label === cost.label);
-    const cells = periodCells(t, locale, cost, got, undefined, lineCell);
+    const cells = periodCells(t, locale, cost, got, undefined, lineCell, undefined, zero);
     return {
       key: cost.label,
       icon: granularity === "month" ? "schedule" : "history",

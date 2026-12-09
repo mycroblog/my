@@ -170,12 +170,12 @@ function Source({ source, say }: { source: BillingImport; say: Say }) {
 }
 
 /** The billing imports of every source, or that none is set up. */
-export function BillingImportsScreen({ go }: StaffUnderProps): ReactNode {
+export function BillingImportsScreen(_props: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const read = useBillingImports();
   const { say, status } = useSaid();
   const head = (
-    <FinanceHead back={<FinanceBack to="root" go={go} />} purpose={t("staff_finance.purpose.imports")} more={status}>
+    <FinanceHead back={<FinanceBack to="root" />} purpose={t("staff_finance.purpose.imports")} more={status}>
       {t("staff_finance.imports")}
     </FinanceHead>
   );

@@ -45,6 +45,7 @@ import {
   baseOf,
   besideOf,
   convertedWords,
+  zeroCurrencyOf,
   PageSection,
   periodCells,
   periodName,
@@ -148,13 +149,17 @@ function rowCells(
   cost: CostPeriodTotal | undefined,
   got: IncomePeriodTotal | undefined,
 ): FinanceCell[] {
-  const cells = periodCells(t, locale, cost, got, data.sources, amountsCell, besideOfData(data));
+  const cells = periodCells(t, locale, cost, got, data.sources, amountsCell, besideOfData(data), zeroOfData(data));
   return [
     ...(data.costs === undefined ? [] : [cells.costs]),
     ...(data.income === undefined ? [] : [cells.income]),
     ...(data.balance ? [cells.balance] : []),
   ].map(sumOnly);
 }
+
+/** The currency a side of nothing of `data` is a zero of (`zeroCurrencyOf`). */
+const zeroOfData = (data: MonthsData) =>
+  zeroCurrencyOf([...(data.costs ?? []), ...(data.income ?? []), ...(data.yearCosts ?? [])]);
 
 /** The currency every unconverted amount of `data` is written beside (`besideOf`). */
 const besideOfData = (data: MonthsData) => besideOf([...(data.costs ?? []), ...(data.yearCosts ?? [])]);

@@ -131,13 +131,13 @@ function Movements({ search, onSearch }: { search: StaffSearch; onSearch: (searc
 }
 
 /** The income's money movements, at /admin/finance/income. */
-export function IncomeAdminScreen({ search, onSearch, go }: StaffUnderProps): ReactNode {
+export function IncomeAdminScreen({ search, onSearch }: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const periodNamed = usePeriodName();
   const period = periodOfSearch(search);
   return (
     <ScreenStack>
-      <FinanceHead back={<FinanceBack to="root" go={go} period={period} />} purpose={t("staff_finance.purpose.income")}>
+      <FinanceHead back={<FinanceBack to="root" period={period} />} purpose={t("staff_finance.purpose.income")}>
         {period === undefined
           ? t("staff_finance.income")
           : t("staff_finance.income.movements_in", { period: periodNamed(period) })}

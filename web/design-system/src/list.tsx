@@ -1022,14 +1022,24 @@ export const BackLead = createContext(false);
 
 /**
  * Back to where the reader came from, muted and small, at the start of the screen; where it is the reader's only way
- * back (`BackLead`), in the text's size and color, a finger's target tall.
+ * back (`BackLead`), in the text's size and color, a finger's target tall. A button that does `onPress`, or, where the
+ * way back is an address (`href`), a link to it, which the browser's Back returns from.
  */
-export function BackButton({ onPress, children }: { onPress: () => void; children: string }) {
+export function BackButton({
+  children,
+  ...to
+}: ({ onPress: () => void; href?: undefined } | { href: string; onPress?: undefined }) & { children: string }) {
   const lead = use(BackLead);
   const s = back({ lead });
+  const as =
+    to.href === undefined ? (
+      <Button className={s.button()} onPress={to.onPress} />
+    ) : (
+      <Link href={to.href} className={`${s.button()} no-underline`} />
+    );
   return (
     <p className={s.root()}>
-      <Row inline align="center" gap="entry-caption" as={<Button className={s.button()} onPress={onPress} />}>
+      <Row inline align="center" gap="entry-caption" as={as}>
         <Icon name="back" place={lead ? "action" : "caption"} />
         {children}
       </Row>

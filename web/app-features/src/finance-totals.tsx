@@ -278,8 +278,11 @@ export function convertedAny(amounts: readonly Money[] | undefined, converted: C
   );
 }
 
-/** A sign of a negative amount as `Intl` formats it. */
-const negative = /^[−-]/u;
+/**
+ * A sign of a negative amount as `Intl` formats it, after the marks of direction a right-to-left language sets before
+ * it ("‏‎−413.10 US$"), which the amount keeps.
+ */
+const negative = /^([‎‏؜]*)[−-]/u;
 
 /**
  * Amounts in one line, as an administrator's sum reads: the converted sum where the server converted any of them,
@@ -309,7 +312,7 @@ export function amountsLine(
       : list.map((m) => moneyText(locale, m, list.length > 1 ? list[0]?.currency : beside));
   // A sign stays with its amount: where the line has no room, it breaks before a sign alone.
   const line = parts
-    .map((part, i) => (i === 0 ? part : negative.test(part) ? `− ${part.replace(negative, "")}` : `+ ${part}`))
+    .map((part, i) => (i === 0 ? part : negative.test(part) ? `− ${part.replace(negative, "$1")}` : `+ ${part}`))
     .join(" ");
   return convertedAny(list, converted) ? `≈ ${line}` : line;
 }
@@ -560,8 +563,22 @@ export type CellOf = (
 export type IncomeSide = Pick<IncomePeriodTotal, "net" | "net_converted" | "balance" | "balance_converted">;
 
 /**
- * The cells of a period's costs, income and balance, written by `cell`, unconverted amounts beside `beside`: income in
- * a currency of none left out.
+ * The first currency of `periods`' amounts, a page's, in which a side of nothing is written as zero (`periodCells`);
+ * undefined where none has one.
+ */
+export function zeroCurrencyOf(
+  periods: readonly (Partial<Pick<CostPeriodTotal, "totals">> & Partial<Pick<IncomeSide, "net">>)[],
+): string | undefined {
+  for (const p of periods) {
+    const currency = (p.totals ?? p.net ?? [])[0]?.currency;
+    if (currency !== undefined) return currency;
+  }
+  return undefined;
+}
+
+/**
+ * The cells of a period's costs, income and balance, written by `cell`, unconverted amounts beside `beside`, a side of
+ * nothing a zero of `zero` where it is given: income in a currency of none left out.
  */
 export function periodCells(
   t: T,
@@ -571,8 +588,12 @@ export function periodCells(
   sources: CostTotalsRules["sources"] | undefined,
   cell: CellOf = amountsCell,
   beside = besideOf([cost]),
+  zero?: string,
 ) {
   const marked = estimatedIn(cost, sources);
+  // A side of nothing is a zero of `zero`, the page's currency, where it is given, as every screen writes it.
+  const or0 = (amounts: readonly Money[] | undefined): readonly Money[] | undefined =>
+    zero === undefined || heldAmounts(amounts ?? []).length > 0 ? amounts : [{ amount: "0", currency: zero }];
   const netConverted = got?.net_converted;
   // Converted, an income of nothing is a zero of the base currency, which stands beside a balance below zero.
   const net =
@@ -582,9 +603,9 @@ export function periodCells(
         ? (got?.net ?? [])
         : [netConverted.amount];
   return {
-    costs: cell(t, locale, cost?.totals, cost?.converted, marked, beside),
-    income: cell(t, locale, net, netConverted, notEstimated, beside),
-    balance: cell(t, locale, got?.balance, got?.balance_converted, marked, beside),
+    costs: cell(t, locale, or0(cost?.totals), cost?.converted, marked, beside),
+    income: cell(t, locale, or0(net), netConverted, notEstimated, beside),
+    balance: cell(t, locale, or0(got?.balance), got?.balance_converted, marked, beside),
   };
 }
 

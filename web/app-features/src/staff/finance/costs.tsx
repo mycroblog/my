@@ -82,14 +82,14 @@ function EndMark({ item, today }: { item: CostItem; today: string }) {
 }
 
 /** The cost items, newest first, a page at a time, the page kept in the address; and Record a cost. */
-export function CostItemsScreen({ go, search, onSearch }: StaffUnderProps): ReactNode {
+export function CostItemsScreen({ search, onSearch }: StaffUnderProps): ReactNode {
   const pages = useAddressPages({ search, onSearch });
   const { t, locale } = useStaffStrings();
   const list = useCostItems(pages.cursor);
   const today = useTodayDate();
   const head = (
     <FinanceHead
-      back={<FinanceBack to="root" go={go} period={periodOfSearch(search)} />}
+      back={<FinanceBack to="root" period={periodOfSearch(search)} />}
       actions={
         <LinkButton kind="primary" size="timeline" href={financePaths.newCost}>
           {t("staff_finance.costs.record")}
@@ -300,7 +300,7 @@ export function CostItemCreateScreen({ go }: StaffUnderProps): ReactNode {
   const failed = Object.keys(faults).length > 0 || refused !== undefined;
   return (
     <ScreenStack>
-      <FinanceHead back={<FinanceBack to="costs" go={go} />} purpose={t("staff_finance.purpose.new_cost")}>
+      <FinanceHead back={<FinanceBack to="costs" />} purpose={t("staff_finance.purpose.new_cost")}>
         {t("staff_finance.costs.new")}
       </FinanceHead>
       <Stack

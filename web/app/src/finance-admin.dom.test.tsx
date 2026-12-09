@@ -40,6 +40,7 @@ async function open(on: ReturnType<typeof server>, at: string) {
 }
 
 const button = (name: string) => main().getByRole("button", { name });
+const link = (name: string) => main().getByRole("link", { name });
 const textbox = (name: string) => main().getByRole("textbox", { name });
 const field = (name: string) => main().getByLabelText(name, { exact: true });
 
@@ -518,10 +519,10 @@ test.each([
 
 test("Previous month and the choice of period open another period in one step, each in the address, and Back returns", async () => {
   const app = await open(december(), "/admin/finance/totals?period=2026-11");
-  await app.user.click(main().getByRole("button", { name: "Previous month" }));
+  await app.user.click(main().getByRole("link", { name: "Previous month" }));
   expect(await main().findByRole("table", { name: "Totals of October 2026" })).toBeDefined();
   expect(param(app, "period")).toBe("2026-10");
-  await app.user.click(main().getByRole("button", { name: "Next month" }));
+  await app.user.click(main().getByRole("link", { name: "Next month" }));
   expect(await main().findByRole("table", { name: "Totals of November 2026" })).toBeDefined();
   await app.user.selectOptions(periodChoice(), "2025-06");
   expect(await main().findByRole("table", { name: "Totals of June 2025" })).toBeDefined();
@@ -582,7 +583,7 @@ test("a period's money movements are that period's alone, and lead back to its t
   expect(dates.length).toBeGreaterThan(0);
   for (const date of dates) expect(date).toMatch(/^Nov \d{1,2}, 2026/);
   expect(main().queryAllByRole("button", { name: "Clear filters" })).toHaveLength(0);
-  await app.user.click(main().getByRole("button", { name: "November 2026" }));
+  await app.user.click(main().getByRole("link", { name: "November 2026" }));
   await app.arrived("/admin/finance/totals?period=2026-11");
 });
 
@@ -632,7 +633,7 @@ test.each([
 ] as const)("the screen of the %s says what it is for, and leads back to the first page", async (_, at, purpose) => {
   const app = await open(december({ financeAdmin: { rates: "native" } }), at);
   expect(main().getByText(purpose, { exact: true })).toBeDefined();
-  await app.user.click(button("Costs and income"));
+  await app.user.click(link("Costs and income"));
   await app.arrived("/admin/finance");
 });
 
@@ -640,7 +641,7 @@ test.each([["costs"], ["income"]] as const)(
   "the %s opened from a period's totals lead back to them",
   async (record) => {
     const app = await open(december(), `/admin/finance/${record}?period=2026-11`);
-    await app.user.click(button("November 2026"));
+    await app.user.click(link("November 2026"));
     await app.arrived("/admin/finance/totals?period=2026-11");
   },
 );
