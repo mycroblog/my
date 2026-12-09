@@ -266,7 +266,7 @@ const openItems = () =>
   screen
     .getAllByRole("menuitem")
     .map((item) => item.textContent)
-    .filter((words) => words !== "");
+    .filter((words) => words !== "" && words !== "You have read everything.");
 
 /** Opens the More menu of sam's first loaf and chooses Mute; gives the head that says what the items are for. */
 async function muteLoaf({ user, post }: Awaited<ReturnType<typeof timeline>>) {
@@ -451,14 +451,13 @@ describe.each([
 
 /**
  * What the page's live regions say now: the words of each status that says something, but the end of the home
- * timeline, which says it was read to its end over the ways to go on.
+ * timeline, which stands under these few posts and says it was read to its end.
  */
 const notices = () =>
   screen
     .queryAllByRole("status")
-    .filter((region) => within(region).queryAllByRole("list").length === 0)
     .map((region) => region.textContent)
-    .filter((words) => words !== "");
+    .filter((words) => words !== "" && words !== "You have read everything.");
 
 /** The status that says `words`, beside what it offers, or nothing. */
 const noticeOf = (words: string) =>

@@ -103,14 +103,13 @@ async function timeline({
 
 /**
  * What the page's live regions say now: the words of each status that says something, but the end of the home
- * timeline, which says it was read to its end over the ways to go on.
+ * timeline, which stands under these few posts and says it was read to its end.
  */
 const notices = () =>
   screen
     .queryAllByRole("status")
-    .filter((region) => within(region).queryAllByRole("list").length === 0)
     .map((region) => region.textContent)
-    .filter((said) => said !== "");
+    .filter((said) => said !== "" && said !== "You have read everything.");
 
 /** The status that says `said`, or nothing. */
 const noticeOf = (said: string) => screen.queryAllByRole("status").find((region) => region.textContent.includes(said));

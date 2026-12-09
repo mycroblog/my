@@ -320,13 +320,15 @@ export function Placeholder(props: PlaceholderProps) {
   const s = slot({ place, failed });
   const doors = props.state === "empty" && props.doors !== undefined ? props : undefined;
   return (
+    // With doors, only the glyph and the sentence are the live status: a reader who reaches the end of a list is told
+    // that it ended, not read every way on.
     <Stack
-      role={failed ? "alert" : "status"}
+      role={doors !== undefined ? undefined : failed ? "alert" : "status"}
       justify="center"
       gap={doors === undefined ? "screen-row-gap" : "placeholder-doors-room"}
       className={s.root()}
     >
-      <Stack justify="center" gap="entry">
+      <Stack role={doors !== undefined ? "status" : undefined} justify="center" gap="entry">
         <Row rigid align="center" justify="center" className={s.disc()}>
           <Icon name={icon} place={place === "aside" ? "action" : "navigation"} />
         </Row>
