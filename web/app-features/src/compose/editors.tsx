@@ -86,7 +86,7 @@ function Chosen<P extends object>({
 const nothing = () => null;
 
 /** Tries both editors again, as one: they come in one chunk. */
-export function retryEditors(): void {
+function retryEditors(): void {
   lazyPostText.retry();
   lazyWarningText.retry();
 }

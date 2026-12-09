@@ -17,9 +17,7 @@ export const own = [
   <FeedNotice>{t("lists.loading")}</FeedNotice>, // error: state <FeedNotice>
   <FeedNotice alert>{strings.t("settings.filters.failed")}</FeedNotice>, // error: state <FeedNotice>
   <FormText>{t("staff_settings.rules.empty")}</FormText>, // error: state <FormText>
-  <Box as="p" tone="muted">
-    {t("settings.invites.none")}
-  </Box>, // error: state <Box>
+  <Box tone="muted">{t("invites.none")}</Box>, // error: state <Box>
   read.status === "pending" ? <FeedNotice>{t("lists.reading")}</FeedNotice> : null, // error: state <FeedNotice>
   read.isError && <FeedNotice alert>{t("lists.unread")}</FeedNotice>, // error: state <FeedNotice>
   <TextButton onPress={read.refetch}>{t("lists.retry")}</TextButton>, // error: retry <TextButton>
