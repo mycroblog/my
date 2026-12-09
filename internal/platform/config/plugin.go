@@ -100,13 +100,14 @@ func pluginTranslatorName() field {
 
 // pluginAddressRequiredWhen documents the kinds whose address another setting requires, which pluginChecks checks.
 var pluginAddressRequiredWhen = map[string]string{
-	kind.Billing:    "when `billing_sources` includes `plugin`",
-	kind.Mailer:     "when `mail = plugin`",
-	kind.Search:     "when `search = plugin`",
-	kind.KeyManager: "when `key_manager = plugin`",
-	kind.MediaImage: "when `media_image = plugin`",
-	kind.MediaVideo: "when `media_video = plugin`",
-	kind.MediaAudio: "when `media_audio = plugin`",
+	kind.Billing:      "when `billing_sources` includes `plugin`",
+	kind.ExchangeRate: "when `exchange_rates = plugin`",
+	kind.Mailer:       "when `mail = plugin`",
+	kind.Search:       "when `search = plugin`",
+	kind.KeyManager:   "when `key_manager = plugin`",
+	kind.MediaImage:   "when `media_image = plugin`",
+	kind.MediaVideo:   "when `media_video = plugin`",
+	kind.MediaAudio:   "when `media_audio = plugin`",
 }
 
 func pluginFieldsOf(k kind.Kind) []field {
@@ -202,6 +203,9 @@ func pluginChecks(vals map[string]string, present map[string]bool) []Issue {
 				issues = append(issues, Issue{Key: key, Missing: true, Message: "required when billing_sources includes plugin"})
 			}
 		}
+	}
+	if pluginsLeftOutTag == "" && vals["exchange_rates"] == "plugin" && !present["plugin_exchange_rate_address"] {
+		issues = append(issues, Issue{Key: "plugin_exchange_rate_address", Missing: true, Message: "required when exchange_rates is plugin"})
 	}
 	if pluginsLeftOutTag == "" && vals["mail"] == "plugin" && !present["plugin_mailer_address"] {
 		issues = append(issues, Issue{Key: "plugin_mailer_address", Missing: true, Message: "required when mail is plugin"})

@@ -268,6 +268,13 @@ An instance setting that has never been set reads as its default, which is defin
 | [`plugin_billing_timeout`](#plugin_billing_timeout) | `MY_PLUGIN_BILLING_TIMEOUT` | `2m0s` | no | no |
 | [`plugin_billing_location`](#plugin_billing_location) | `MY_PLUGIN_BILLING_LOCATION` | none | when `billing_sources` includes `plugin` | no |
 | [`plugin_billing_provider`](#plugin_billing_provider) | `MY_PLUGIN_BILLING_PROVIDER` | none | when `billing_sources` includes `plugin` | no |
+| [`plugin_exchange_rate_address`](#plugin_exchange_rate_address) | `MY_PLUGIN_EXCHANGE_RATE_ADDRESS` | none | when `exchange_rates = plugin` | no |
+| [`plugin_exchange_rate_protocol`](#plugin_exchange_rate_protocol) | `MY_PLUGIN_EXCHANGE_RATE_PROTOCOL` | `json` | no | no |
+| [`plugin_exchange_rate_token`](#plugin_exchange_rate_token) | `MY_PLUGIN_EXCHANGE_RATE_TOKEN` | none | no | yes |
+| [`plugin_exchange_rate_tls_ca_file`](#plugin_exchange_rate_tls_ca_file) | `MY_PLUGIN_EXCHANGE_RATE_TLS_CA_FILE` | the system's roots | no | no |
+| [`plugin_exchange_rate_tls_cert_file`](#plugin_exchange_rate_tls_cert_file) | `MY_PLUGIN_EXCHANGE_RATE_TLS_CERT_FILE` | none | no | no |
+| [`plugin_exchange_rate_tls_key_file`](#plugin_exchange_rate_tls_key_file) | `MY_PLUGIN_EXCHANGE_RATE_TLS_KEY_FILE` | none | no | no |
+| [`plugin_exchange_rate_timeout`](#plugin_exchange_rate_timeout) | `MY_PLUGIN_EXCHANGE_RATE_TIMEOUT` | `30s` | no | no |
 | [`plugin_mailer_address`](#plugin_mailer_address) | `MY_PLUGIN_MAILER_ADDRESS` | none | when `mail = plugin` | no |
 | [`plugin_mailer_protocol`](#plugin_mailer_protocol) | `MY_PLUGIN_MAILER_PROTOCOL` | `json` | no | no |
 | [`plugin_mailer_token`](#plugin_mailer_token) | `MY_PLUGIN_MAILER_TOKEN` | none | no | yes |
@@ -1499,7 +1506,7 @@ Where the exchange rates come from that convert the costs and the income to the 
 | Value | Description |
 | --- | --- |
 | `native` | The holders of the `manage_finance` permission enter each rate on the admin screen, effective from a date (today unless they choose an earlier one); each entry is recorded in the audit log. |
-| `plugin` | A plugin of yours supplies the rates; nobody can enter one by hand. |
+| `plugin` | The `exchange_rate` plugin at `plugin_exchange_rate_address` supplies the rates, asked at start and each UTC day while `finance_base_currency` is set; nobody can enter one by hand. |
 
 ### `payments`
 
@@ -2360,6 +2367,68 @@ The provider's name that the totals, the costs page, and the audit log show for 
 - Environment variable: `MY_PLUGIN_BILLING_PROVIDER`
 - Default: none
 - Required: when `billing_sources` includes `plugin`
+
+### `plugin_exchange_rate_address`
+
+Where the `exchange_rate` plugin listens: `unix:///path/to.sock`, `https://host[:port]`, or `http://host[:port]`, which is plain TCP: nothing encrypts or authenticates it, and the server warns at start. Empty delegates nothing, and the server opens no connection. Host names are resolved per connection. Restart to change it; no instance setting or API can.
+
+- Environment variable: `MY_PLUGIN_EXCHANGE_RATE_ADDRESS`
+- Default: none
+- Required: when `exchange_rates = plugin`
+
+### `plugin_exchange_rate_protocol`
+
+What the server sends to the `exchange_rate` plugin; it must be what the plugin accepts.
+
+- Environment variable: `MY_PLUGIN_EXCHANGE_RATE_PROTOCOL`
+- Default: `json`
+- Required: no
+
+| Value | Description |
+| --- | --- |
+| `json` | The Connect protocol with JSON, which a plugin of an HTTP server and a JSON library serves with no Connect library. |
+| `proto` | The Connect protocol with binary protobuf, for a server on a Connect library. |
+| `grpc` | gRPC, for a server that speaks only that. |
+
+### `plugin_exchange_rate_token`
+
+Bearer token that the server sends to the `exchange_rate` plugin, over `https://` or `unix://` only.
+
+- Environment variable: `MY_PLUGIN_EXCHANGE_RATE_TOKEN` or `MY_PLUGIN_EXCHANGE_RATE_TOKEN_FILE`
+- Default: none
+- Required: no
+
+### `plugin_exchange_rate_tls_ca_file`
+
+File of the CA that verifies the `exchange_rate` plugin at an `https://` address.
+
+- Environment variable: `MY_PLUGIN_EXCHANGE_RATE_TLS_CA_FILE`
+- Default: the system's roots
+- Required: no
+
+### `plugin_exchange_rate_tls_cert_file`
+
+File of the client certificate that the server shows the `exchange_rate` plugin at an `https://` address (mTLS), with its key file.
+
+- Environment variable: `MY_PLUGIN_EXCHANGE_RATE_TLS_CERT_FILE`
+- Default: none
+- Required: no
+
+### `plugin_exchange_rate_tls_key_file`
+
+File of the key of that client certificate of the `exchange_rate` plugin.
+
+- Environment variable: `MY_PLUGIN_EXCHANGE_RATE_TLS_KEY_FILE`
+- Default: none
+- Required: no
+
+### `plugin_exchange_rate_timeout`
+
+Deadline of one call of the `exchange_rate` plugin, less than `5m0s`.
+
+- Environment variable: `MY_PLUGIN_EXCHANGE_RATE_TIMEOUT`
+- Default: `30s`
+- Required: no
 
 ### `plugin_mailer_address`
 

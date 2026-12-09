@@ -446,6 +446,44 @@ func (q *Queries) InsertIncomeMovement(ctx context.Context, arg InsertIncomeMove
 	return result.RowsAffected(), nil
 }
 
+const insertPluginExchangeRate = `-- name: InsertPluginExchangeRate :exec
+INSERT INTO exchange_rates (
+  id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+ON CONFLICT (from_currency, to_currency, effective_on) WHERE source = 'plugin' DO NOTHING
+`
+
+type InsertPluginExchangeRateParams struct {
+	ID               string
+	FromCurrency     string
+	ToCurrency       string
+	Rate             string
+	EffectiveOn      pgtype.Date
+	Source           string
+	ProviderName     string
+	ProviderUrl      string
+	RecordedByUserID *string
+	RecordedAt       time.Time
+}
+
+// InsertPluginExchangeRate records a plugin's rate unless the pair has one of its effective_on:
+// the first recorded of a day stays, whatever runs overlap (ADR-0067, section 24).
+func (q *Queries) InsertPluginExchangeRate(ctx context.Context, arg InsertPluginExchangeRateParams) error {
+	_, err := q.db.Exec(ctx, insertPluginExchangeRate,
+		arg.ID,
+		arg.FromCurrency,
+		arg.ToCurrency,
+		arg.Rate,
+		arg.EffectiveOn,
+		arg.Source,
+		arg.ProviderName,
+		arg.ProviderUrl,
+		arg.RecordedByUserID,
+		arg.RecordedAt,
+	)
+	return err
+}
+
 const knownIncomeMovements = `-- name: KnownIncomeMovements :many
 SELECT provider_movement_id FROM income_movements
 WHERE provider = $1 AND provider_movement_id = ANY($2::text[])

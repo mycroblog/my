@@ -48,6 +48,7 @@ const (
 	Translator    = "translator"
 	Search        = "search"
 	Billing       = "billing"
+	ExchangeRate  = "exchange_rate"
 	Mailer        = "mailer"
 	MediaImage    = "media_image"
 	MediaVideo    = "media_video"
@@ -90,6 +91,7 @@ var delegated = []Kind{
 	{Name: Translator, Protocol: ProtocolJSON, InRequests: true, Timeout: 10 * time.Second, MaxSend: mib, MaxReceive: mib, Concurrency: DefaultConcurrency},
 	{Name: Search, Protocol: ProtocolJSON, InRequests: true, Timeout: 10 * time.Second, MaxSend: mib, MaxReceive: mib, Concurrency: DefaultConcurrency},
 	{Name: Billing, Protocol: ProtocolJSON, PlainTCP: true, Timeout: 2 * time.Minute, MaxSend: 64 * kib, MaxReceive: 4 * mib, Concurrency: DefaultConcurrency},
+	{Name: ExchangeRate, Protocol: ProtocolJSON, PlainTCP: true, Timeout: 30 * time.Second, MaxSend: 64 * kib, MaxReceive: mib, Concurrency: DefaultConcurrency},
 	{Name: Mailer, Protocol: ProtocolJSON, Timeout: 30 * time.Second, MaxSend: 2 * mib, MaxReceive: 64 * kib, Concurrency: DefaultConcurrency},
 	{Name: MediaImage, Protocol: ProtocolProto, Streaming: true, PlainTCP: true, Timeout: 4 * time.Minute, MaxSend: 2 * mib, MaxReceive: 2 * mib, Concurrency: 2},
 	{Name: MediaVideo, Protocol: ProtocolProto, Streaming: true, PlainTCP: true, Timeout: 4 * time.Minute, MaxSend: 2 * mib, MaxReceive: 2 * mib, Concurrency: 2},

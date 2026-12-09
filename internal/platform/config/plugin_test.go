@@ -64,7 +64,7 @@ func TestPlainTCPIsRefusedForTheKindsOfTheRule(t *testing.T) {
 		"inbound.status": "MY_PLUGIN_INBOUND_STATUS_ADDRESS", "local.status": "MY_PLUGIN_LOCAL_STATUS_ADDRESS",
 	}
 	allowed := map[string]string{
-		"billing": "MY_PLUGIN_BILLING_ADDRESS", "media_image": "MY_PLUGIN_MEDIA_IMAGE_ADDRESS",
+		"billing": "MY_PLUGIN_BILLING_ADDRESS", "exchange_rate": "MY_PLUGIN_EXCHANGE_RATE_ADDRESS", "media_image": "MY_PLUGIN_MEDIA_IMAGE_ADDRESS",
 		"media_video": "MY_PLUGIN_MEDIA_VIDEO_ADDRESS", "media_audio": "MY_PLUGIN_MEDIA_AUDIO_ADDRESS",
 		"inbound.follow": "MY_PLUGIN_INBOUND_FOLLOW_ADDRESS", "media.check": "MY_PLUGIN_MEDIA_CHECK_ADDRESS",
 		"inbound.actor": "MY_PLUGIN_INBOUND_ACTOR_ADDRESS",

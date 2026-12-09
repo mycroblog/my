@@ -152,14 +152,17 @@ func (r ExchangeRate) Validate() error {
 			return fmt.Errorf("%w: a native rate names a provider", ErrInvalidRateSource)
 		}
 	case RatePlugin:
-		return r.Provider.validate()
+		return r.Provider.Validate()
 	default:
 		return fmt.Errorf("%w: %q", ErrInvalidRateSource, r.Source)
 	}
 	return nil
 }
 
-func (p RateProvider) validate() error {
+// Validate fails with ErrInvalidRateSource for the provider of a plugin's rate whose name is
+// empty, longer than MaxRateProvider characters, or not one line, or whose URL is neither "" nor
+// an https URL of at most MaxRateProviderURL bytes.
+func (p RateProvider) Validate() error {
 	if n := utf8.RuneCountInString(p.Name); n == 0 || n > MaxRateProvider || !utf8.ValidString(p.Name) || hasControl(p.Name) {
 		return fmt.Errorf("%w: provider name %q", ErrInvalidRateSource, p.Name)
 	}

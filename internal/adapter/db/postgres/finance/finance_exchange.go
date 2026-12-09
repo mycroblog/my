@@ -14,17 +14,22 @@ import (
 
 // The exchange rates (ADR-0067 §24).
 
-// InsertExchangeRate implements appfinance.Repository.
+// InsertExchangeRate implements appfinance.Repository. A plugin's rate of a pair and effective
+// date that is recorded already writes nothing (exchange_rates_plugin_day): the first stays.
 func (r *Repository) InsertExchangeRate(ctx context.Context, tx uow.Tx, rate finance.ExchangeRate) error {
 	q, err := r.db.queries(tx)
 	if err != nil {
 		return err
 	}
-	return postgres.Wrap(q.InsertExchangeRate(ctx, financegen.InsertExchangeRateParams{
+	params := financegen.InsertExchangeRateParams{
 		ID: rate.ID, FromCurrency: string(rate.Pair.From), ToCurrency: string(rate.Pair.To), Rate: rate.Rate,
 		EffectiveOn: toDate(rate.EffectiveOn), Source: string(rate.Source), ProviderName: rate.Provider.Name, ProviderUrl: rate.Provider.URL,
 		RecordedByUserID: postgres.ToNullString(rate.RecordedByUserID), RecordedAt: rate.RecordedAt,
-	}), "insert exchange rate")
+	}
+	if rate.Source == finance.RatePlugin {
+		return postgres.Wrap(q.InsertPluginExchangeRate(ctx, financegen.InsertPluginExchangeRateParams(params)), "insert plugin exchange rate")
+	}
+	return postgres.Wrap(q.InsertExchangeRate(ctx, params), "insert exchange rate")
 }
 
 // AllExchangeRates implements appfinance.Repository.

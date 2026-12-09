@@ -202,6 +202,14 @@ INSERT INTO exchange_rates (
   id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
 ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
 
+-- InsertPluginExchangeRate records a plugin's rate unless the pair has one of its effective_on:
+-- the first recorded of a day stays, whatever runs overlap (ADR-0067, section 24).
+-- name: InsertPluginExchangeRate :exec
+INSERT INTO exchange_rates (
+  id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (from_currency, to_currency, effective_on) WHERE source = 'plugin' DO NOTHING;
+
 -- name: ListAllExchangeRates :many
 SELECT id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
 FROM exchange_rates

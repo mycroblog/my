@@ -4,7 +4,7 @@ Every job type the server runs and every job it starts on a schedule: what the j
 again by hand does. Use this page to read the types on the admin jobs page, in `my job list`, and in the `my.job.*` metrics. How the queue runs, and the commands and pages that manage it, are in
 [The job queue and failed (dead) jobs](../operations/running.md#the-job-queue-and-failed-dead-jobs).
 
-The server has 110 job types. 46 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
+The server has 111 job types. 47 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
 
 A worker can run only some of these types: [Splitting workers by job type](../operations/running.md#splitting-workers-by-job-type).
 
@@ -149,6 +149,7 @@ Mail jobs run when `mail` is set to a provider. With `mail = none`, only `identi
 | `supporters.reconcile_payments` | Compares the provider's records with this server's, within a request limit, and continues in a later job when it uses them up. A provider failure is recorded and waits for the next run. | Schedule, then itself | Default, for failures of this server | Next run |
 | `supporters.purge_payment_receipts` | Deletes old webhook receipts and expired checkout claims. | Schedule | Default | Next run |
 | `finance.import_billing` | Imports the charges of one source of `billing_sources`. A run that already succeeded for its key does nothing, and a source over its request limit ends without retrying. See [Importing hosting costs](../operations/billing-import.md). | Schedule, or an administrator, at most once an hour | Default, for throttling or an unavailable source | Next run |
+| `finance.fetch_exchange_rates` | With `exchange_rates = plugin` and `finance_base_currency` set, asks the plugin for the rates of the currencies of the costs and the income that have no rate of the UTC day yet, and records each valid one as the rate of that day. A rate recorded for the day is never replaced, so a run that finds every rate of the day makes no call. See [Exchange rates](../operations/plugins.md#exchange-rates). | Schedule | Up to 20 runs: the wait starts at 5 minutes and doubles after each failed run, up to 1 hour. The rates recorded before stay in use. | Next run |
 
 ## Voice
 
@@ -254,6 +255,7 @@ The scheduler queues one job per period, however many processes run it, and the 
 | `hook.purge_decisions` | 1 hour |
 | `federation.probe_instances` | 24 hours |
 | `finance.import_billing` | 24 hours, one schedule per source of `billing_sources`, named `finance.import_billing.<source>` |
+| `finance.fetch_exchange_rates` | 24 hours, from 00:00 UTC |
 | `notification.purge_error_group_notices` | 24 hours |
 | `translation.purge_cache` | 24 hours |
 | `projection.verify` | 24 hours |
@@ -271,6 +273,7 @@ Most job types exist on every server. These do not:
 | `stream = sns` or `pubsub` | `stream.sweep` |
 | `payments` set | `supporters.apply_payment_event`, `supporters.reconcile_payments`, `supporters.purge_payment_receipts` |
 | `billing_sources` set | The `finance.import_billing` schedules. The job type itself always exists. |
+| `exchange_rates = plugin` | The `finance.fetch_exchange_rates` schedule. The job type itself always exists, and does nothing without the plugin. |
 
 A job whose type has no handler on the process that claims it, for example after you change one of these settings, counts as a failure, retries with the default waits, and becomes a dead job. It appears as `other` in the `my.job.*` metrics. Restore the setting and run it again, or delete it.
 

@@ -1087,7 +1087,7 @@ var schema = []field{
 		def: "native",
 		choices: []choice{
 			{value: "native", doc: "The holders of the `manage_finance` permission enter each rate on the admin screen, effective from a date (today unless they choose an earlier one); each entry is recorded in the audit log."},
-			{value: "plugin", doc: "A plugin of yours supplies the rates; nobody can enter one by hand."},
+			{value: "plugin", doc: "The `exchange_rate` plugin at `plugin_exchange_rate_address` supplies the rates, asked at start and each UTC day while `finance_base_currency` is set; nobody can enter one by hand."},
 		},
 		set: func(c *Config, v string) { c.ExchangeRates = v },
 	},

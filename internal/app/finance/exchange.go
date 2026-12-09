@@ -29,7 +29,9 @@ var (
 // ExchangeRateRepository is the part of Repository that records the exchange rates
 // (exchange_rates).
 type ExchangeRateRepository interface {
-	// InsertExchangeRate records a rate.
+	// InsertExchangeRate records a rate. A finance.RatePlugin rate of a pair whose plugin rate of
+	// the same effective date is recorded already writes nothing, so the first of a day stays
+	// whatever runs overlap; native rates are always recorded.
 	InsertExchangeRate(ctx context.Context, tx uow.Tx, r finance.ExchangeRate) error
 	// AllExchangeRates returns every rate, in the order they were recorded.
 	AllExchangeRates(ctx context.Context) ([]finance.ExchangeRate, error)

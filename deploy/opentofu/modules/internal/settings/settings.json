@@ -447,6 +447,34 @@
     "env": "MY_PLUGIN_BILLING_TOKEN",
     "secret": true
   },
+  "plugin_exchange_rate_address": {
+    "env": "MY_PLUGIN_EXCHANGE_RATE_ADDRESS",
+    "secret": false
+  },
+  "plugin_exchange_rate_protocol": {
+    "env": "MY_PLUGIN_EXCHANGE_RATE_PROTOCOL",
+    "secret": false
+  },
+  "plugin_exchange_rate_timeout": {
+    "env": "MY_PLUGIN_EXCHANGE_RATE_TIMEOUT",
+    "secret": false
+  },
+  "plugin_exchange_rate_tls_ca_file": {
+    "env": "MY_PLUGIN_EXCHANGE_RATE_TLS_CA_FILE",
+    "secret": false
+  },
+  "plugin_exchange_rate_tls_cert_file": {
+    "env": "MY_PLUGIN_EXCHANGE_RATE_TLS_CERT_FILE",
+    "secret": false
+  },
+  "plugin_exchange_rate_tls_key_file": {
+    "env": "MY_PLUGIN_EXCHANGE_RATE_TLS_KEY_FILE",
+    "secret": false
+  },
+  "plugin_exchange_rate_token": {
+    "env": "MY_PLUGIN_EXCHANGE_RATE_TOKEN",
+    "secret": true
+  },
   "plugin_inbound_actor_address": {
     "env": "MY_PLUGIN_INBOUND_ACTOR_ADDRESS",
     "secret": false
