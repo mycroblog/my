@@ -16,10 +16,12 @@ const t = Astro.locals.t;
 
 <Default />
 <p class="docs-llms" data-pagefind-ignore>
-  {t("docs.llms.lead")}
-  {markdown !== undefined && <><a href={markdown} type="text/markdown">{t("docs.llms.page")}</a>, </>}
-  <a href={`${base}llms.txt`}>llms.txt</a>,
-  <a href={`${base}llms-full.txt`}>llms-full.txt</a>, <a href={`${base}llms-small.txt`}>llms-small.txt</a>
+  {/* The spaces are expressions: Astro drops the whitespace between an expression and an element. */}
+  {t("docs.llms.lead")}{" "}
+  {markdown !== undefined && <><a href={markdown} type="text/markdown">{t("docs.llms.page")}</a>{", "}</>}
+  <a href={`${base}llms.txt`}>llms.txt</a>{", "}
+  <a href={`${base}llms-full.txt`}>llms-full.txt</a>{", "}
+  <a href={`${base}llms-small.txt`}>llms-small.txt</a>
 </p>
 <p class="docs-analytics" data-pagefind-ignore>
   <a href={analytics}>{t("docs.analytics.link")}</a>
