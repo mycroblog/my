@@ -3,7 +3,7 @@
 
 使用 OpenTofu 根模块的每个部署所共有的内容：[在 Google Cloud 上部署](deploy-google-cloud.md)和[在 AWS 上部署](deploy-aws.md)补充各自平台所需要的内容。两个模块都需要 [OpenTofu](https://opentofu.org) 1.11 或更高版本。不支持 Terraform。
 
-<!-- source: the-root-modules fcbe3d057c3e -->
+<!-- source: the-root-modules 0b6281366038 -->
 ## 根模块
 
 根模块的一个块就能部署整个服务器：服务、它的后台任务，以及每个角色的后端。
@@ -17,7 +17,7 @@
 
 ```hcl
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.2.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.2.1&depth=1"
 
   host = "social.example.org"
   # the sections, below

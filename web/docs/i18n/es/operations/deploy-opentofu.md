@@ -5,7 +5,7 @@ Lo que comparte todo despliegue con los módulos raíz de OpenTofu: [Desplegar e
 [Desplegar en AWS](deploy-aws.md) añaden lo que necesita su plataforma. Ambos módulos necesitan
 [OpenTofu](https://opentofu.org) 1.11 o posterior. Terraform no está soportado.
 
-<!-- source: the-root-modules fcbe3d057c3e -->
+<!-- source: the-root-modules 0b6281366038 -->
 ## Los módulos raíz
 
 Un bloque de un módulo raíz despliega todo el servidor: el servicio, sus jobs y un backend para cada rol.
@@ -20,7 +20,7 @@ versión:
 
 ```hcl
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.2.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.2.1&depth=1"
 
   host = "social.example.org"
   # the sections, below
