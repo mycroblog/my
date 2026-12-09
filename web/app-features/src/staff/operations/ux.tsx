@@ -196,6 +196,7 @@ function Measurements({ hours, onHours, on }: { hours: Window; onHours: (hours: 
           loading={t("staff_operations.ux.loading")}
           failed={t("staff_operations.ux.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </>
     );
@@ -271,6 +272,7 @@ function MeasuringSetting({ onUnsaved, leaving }: Partial<AdminSubProps>): React
         <ReadPlaceholder
           status={read.status === "failed" ? "error" : "pending"}
           retry={read.retry}
+          retrying={read.retrying}
           loading={t("staff_settings.loading")}
           failed={t("staff_settings.failed")}
         />

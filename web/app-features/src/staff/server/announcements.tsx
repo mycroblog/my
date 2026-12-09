@@ -131,6 +131,7 @@ export function AdminAnnouncementsScreen({ search, onSearch }: StaffEntryProps):
           loading={t("staff_announcements.loading")}
           failed={t("staff_announcements.failed")}
           retry={page.retry}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );

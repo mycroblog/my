@@ -7,6 +7,7 @@ import type { AppData } from "./app-data";
 import { useAppData } from "./provider";
 import { showList, useShadow, type ShowStatus } from "./shadow";
 import type { Status } from "./statuses";
+import { retryingOf, useKeptError } from "./reads";
 
 /** The statuses around a status: what it replies to and what replies to it. */
 export type StatusContext = components["schemas"]["StatusContext"];
@@ -81,12 +82,11 @@ export function useThread(id: string): Thread {
   return {
     status: status.data && show(status.data),
     context: context.data && showContext(show, context.data),
-    // The client rejects with a ProblemError or a NetworkError, which openapi-react-query types as the problem's body.
-    error: status.error as Error | null,
+    error: useKeptError(status),
     refetch: () => {
       void status.refetch();
       void context.refetch();
     },
-    retrying: status.isError && status.isFetching,
+    retrying: retryingOf(status),
   };
 }

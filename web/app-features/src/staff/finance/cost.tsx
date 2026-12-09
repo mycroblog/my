@@ -77,6 +77,7 @@ export function CostItemScreen({ id, go }: StaffUnderProps & { id: string }): Re
         loading={t("staff_finance.cost.loading")}
         failed={t("staff_finance.cost.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <CostItemView item={read.value} go={go} />;

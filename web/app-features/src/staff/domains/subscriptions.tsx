@@ -119,6 +119,7 @@ export function DomainListsScreen({ address, onBack }: { address: StaffAddress; 
           loading={t("staff_domains.lists.loading")}
           failed={t("staff_domains.lists.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -408,6 +409,7 @@ export function DomainListScreen({ id, onBack, onRemoved }: DomainListScreenProp
         loading={t("staff_domains.list.loading")}
         failed={t("staff_domains.list.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const subscription = read.value;
@@ -532,6 +534,7 @@ function Drafts({ id }: { id: string }) {
             loading={t("staff_domains.drafts.loading")}
             failed={t("staff_domains.drafts.failed")}
             retry={read.refetch}
+            retrying={read.retrying}
           />
         ) : (
           <RecordTable
@@ -606,6 +609,7 @@ function Fetches({ id }: { id: string }) {
           loading={t("staff_domains.fetches.loading")}
           failed={t("staff_domains.fetches.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       ) : list.items.length === 0 ? (
         <Placeholder place="section" state="empty" icon="history" text={t("staff_domains.fetches.empty")} />

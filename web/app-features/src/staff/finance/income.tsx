@@ -144,6 +144,7 @@ function Movements({ search, onSearch }: { search: StaffSearch; onSearch: (searc
         loading={t("staff_finance.income.movements.loading")}
         failed={t("staff_finance.income.movements.failed")}
         retry={list.refetch}
+        retrying={list.retrying}
       />
     );
   else if (list.items.length === 0)

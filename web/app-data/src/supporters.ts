@@ -21,6 +21,7 @@ import { pagedQuery, usePagedListOf, type PagedListOf } from "./paged";
 import { badgeChoicesQuery, type BadgeChoice } from "./profile";
 import { useAppData } from "./provider";
 import { answered, shownWrite } from "./shown-write";
+import { retryingOf, statusOf } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -327,6 +328,7 @@ function readOfQuery<D, T>(
     status: "pending" | "error" | "success";
     error: unknown;
     isFetching: boolean;
+    isFetchedAfterMount: boolean;
     refetch: () => unknown;
   },
   enabled: boolean,
@@ -336,8 +338,13 @@ function readOfQuery<D, T>(
     void query.refetch();
   };
   if (!enabled) return { ...notRead, refetch, ...shown(undefined) };
-  const retrying = query.status === "error" && query.isFetching;
-  return { status: query.status, error: query.error as Error | null, refetch, retrying, ...shown(query.data) };
+  return {
+    status: statusOf(query),
+    error: query.error as Error | null,
+    refetch,
+    retrying: retryingOf(query),
+    ...shown(query.data),
+  };
 }
 
 /** What a screen reads of the plans: none until the server answered and while not enabled (the program off). */
@@ -542,9 +549,9 @@ export function useSupporterAccess(signedIn = true): SupporterAccess {
       tips,
       subscribe: unknown,
       tip: unknown,
-      failed: instance.isError,
+      failed: instance.isError || retryingOf(instance),
       retry,
-      retrying: instance.isError && instance.isFetching,
+      retrying: retryingOf(instance),
     };
   const before = (on: boolean | undefined): SupporterBar | undefined =>
     on !== true ? "off" : !signedIn ? "signed-out" : undefined;
@@ -566,9 +573,10 @@ export function useSupporterAccess(signedIn = true): SupporterAccess {
     tips,
     subscribe,
     tip,
-    failed: (ownUnread && own.isError) || (amountsUnread && amounts.isError),
+    failed:
+      (ownUnread && (own.isError || retryingOf(own))) || (amountsUnread && (amounts.isError || retryingOf(amounts))),
     retry,
-    retrying: (ownUnread && own.isError && own.isFetching) || (amountsUnread && amounts.isError && amounts.isFetching),
+    retrying: (ownUnread && retryingOf(own)) || (amountsUnread && retryingOf(amounts)),
   };
 }
 

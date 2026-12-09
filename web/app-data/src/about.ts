@@ -9,6 +9,7 @@ import type { AppData } from "./app-data";
 import { instanceQuery, type Instance } from "./instance";
 import { pagedQuery, usePagedList, type PagedList } from "./paged";
 import { useAppData } from "./provider";
+import { retryingOf } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -59,13 +60,13 @@ export function useInstanceDocument(kind: InstanceDocumentKind): InstanceDocumen
   // A 404 after an earlier answer means the instance took the document down: the page says so, not what it kept.
   if (query.error instanceof ProblemError && query.error.status === 404) return { status: "unpublished" };
   if (query.data !== undefined) return { status: "success", document: query.data };
-  if (query.status === "error")
+  if (query.status === "error" || retryingOf(query))
     return {
       status: "error",
       retry: () => {
         void query.refetch();
       },
-      retrying: query.isFetching,
+      retrying: retryingOf(query),
     };
   return { status: "pending" };
 }
@@ -103,11 +104,11 @@ export function useAboutInstance(): {
   readonly retrying: boolean;
 } {
   const query = useQuery(instanceQuery(useAppData()));
-  const failed = query.data === undefined && query.status === "error";
+  const failed = query.data === undefined && (query.status === "error" || retryingOf(query));
   const retry = failed
     ? () => {
         void query.refetch();
       }
     : undefined;
-  return { instance: query.data, retry, retrying: failed && query.isFetching };
+  return { instance: query.data, retry, retrying: query.data === undefined && retryingOf(query) };
 }

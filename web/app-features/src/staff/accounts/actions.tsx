@@ -93,6 +93,7 @@ export function AccountActionsPage({
           loading={t("staff_accounts.actions.loading")}
           failed={t("staff_accounts.actions.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -153,6 +154,7 @@ export function AccountActionScreen({ account, id, onBack }: AccountActionScreen
         loading={t("staff_accounts.action.loading")}
         failed={t("staff_accounts.action.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const action = read.value;

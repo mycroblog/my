@@ -706,6 +706,7 @@ export function AnnouncementScreen({ id, ...sub }: AdminSubProps & { id: string 
               loading={t("staff_announcements.loading_one")}
               failed={t("staff_announcements.failed_one")}
               retry={read.retry}
+              retrying={read.retrying}
             />
           )
         }

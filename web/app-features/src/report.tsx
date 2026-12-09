@@ -77,13 +77,13 @@ function usePosts(subject: ReportSubject) {
   const items = first === undefined ? read : [first, ...read.filter((s) => s.id !== first.id)];
   return {
     items,
-    status: list.status,
+    status: list.retrying ? "error" : list.status,
     more: list.hasNextPage,
     loadingMore: list.isFetchingNextPage,
     failedMore: list.failedNextPage,
     onMore: list.fetchNextPage,
     onRetry: list.refetch,
-    retrying: list.refreshing === true,
+    retrying: list.retrying || list.refreshing === true,
   };
 }
 

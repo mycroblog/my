@@ -81,6 +81,7 @@ export function AdminWebhooksScreen(): ReactNode {
           loading={t("staff_webhooks.loading")}
           failed={t("staff_webhooks.failed")}
           retry={read.retry}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );

@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { accountQuery, type Account } from "./accounts";
 import type { AppData } from "./app-data";
 import { useAppData } from "./provider";
+import { retryingOf } from "./reads";
 
 /** A hashtag the search found, with how many posts carry it. */
 export type TagSuggestion = components["schemas"]["TagSuggestion"];
@@ -100,8 +101,9 @@ export function useAccountSearch(q: string | undefined): AccountsFound {
   const retry = () => {
     void search.refetch();
   };
-  if (q === undefined || search.isError)
-    return { items: undefined, failed: search.isError, retry, retrying: search.isError && search.isFetching };
+  const retrying = retryingOf(search);
+  if (q === undefined || search.isError || retrying)
+    return { items: undefined, failed: search.isError || retrying, retry, retrying };
   return { items, failed: false, retry, retrying: false };
 }
 

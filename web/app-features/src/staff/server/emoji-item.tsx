@@ -648,6 +648,7 @@ export function EmojiScreen({ id, ...sub }: AdminSubProps & { id: string }): Rea
               loading={t("staff_emoji.one.loading")}
               failed={t("staff_emoji.one.failed")}
               retry={read.retry}
+              retrying={read.retrying}
             />
           )
         }

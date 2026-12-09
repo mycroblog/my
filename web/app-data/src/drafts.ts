@@ -6,6 +6,7 @@ import { ProblemError, type components } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
 import { useAppData } from "./provider";
+import { retryingOf } from "./reads";
 
 /** A draft as the server keeps it: its content, when it was saved, its schedule and how the last one ended. */
 export type ServerDraft = components["schemas"]["Draft"];
@@ -161,8 +162,8 @@ export function useDrafts(): Drafts {
   const query = useQuery(draftListsQuery(data));
   return {
     lists: query.data,
-    failed: query.isError,
-    retrying: query.isError && query.isFetching,
+    failed: query.isError || retryingOf(query),
+    retrying: retryingOf(query),
     retry: () => {
       void query.refetch();
     },

@@ -267,6 +267,7 @@ function Deliveries({ webhook }: { webhook: AdminWebhook }) {
           loading={t("staff_webhooks.deliveries.loading")}
           failed={t("staff_webhooks.deliveries.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       </SettingsSection>
     );
@@ -595,6 +596,7 @@ export function WebhookScreen({ id, ...sub }: AdminSubProps & { id: string }): R
               loading={t("staff_webhooks.one.loading")}
               failed={t("staff_webhooks.one.failed")}
               retry={read.retry}
+              retrying={read.retrying}
             />
           )
         }

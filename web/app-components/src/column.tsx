@@ -58,6 +58,11 @@ export type ColumnTimeline = {
   /** Fetches the timeline again from its first page, after the first page failed. */
   readonly refetch: () => void;
   /**
+   * Whether the first page, which failed, is read again (`refetch`): its status is `pending` again meanwhile, and the
+   * column still shows it failed, its Try again busy. Left out, as never.
+   */
+  readonly retrying?: boolean | undefined;
+  /**
    * Reads the timeline's newest again, when the reader pulls the column down at its top on a phone; it resolves once
    * they arrived or failed. Left out, the column cannot be pulled.
    */
@@ -195,14 +200,16 @@ function ListEnd({
   failedNextPage,
   fetchNextPage,
   refetch,
+  retrying = false,
   refreshing,
 }: { states: ColumnStates; shape: PlaceholderShape; count: number } & Omit<
   ColumnTimeline,
   "statuses" | "error" | "refresh"
 >) {
   const { t } = stringsIn(useLocale().locale);
-  if (status === "pending") return <Placeholder place="column" state="loading" shape={shape} label={states.loading} />;
-  if (status === "error" && !failedNextPage)
+  if (status === "pending" && !retrying)
+    return <Placeholder place="column" state="loading" shape={shape} label={states.loading} />;
+  if ((status === "error" || retrying) && !failedNextPage)
     return (
       <Placeholder
         place="column"
@@ -210,7 +217,7 @@ function ListEnd({
         text={states.failed}
         onRetry={refetch}
         // A first page read again after it failed: the failed state stays, its Try again busy.
-        retrying={refreshing === true}
+        retrying={retrying || refreshing === true}
       />
     );
   if (isFetchingNextPage) return <FeedNotice>{states.loadingMore}</FeedNotice>;
@@ -242,6 +249,7 @@ export function ListColumn<T>({
   failedNextPage,
   fetchNextPage,
   refetch,
+  retrying,
   refresh,
   refreshing,
   states,
@@ -271,6 +279,7 @@ export function ListColumn<T>({
       failedNextPage={failedNextPage}
       fetchNextPage={fetchNextPage}
       refetch={refetch}
+      retrying={retrying}
       refreshing={refreshing}
     />
   );

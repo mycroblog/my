@@ -413,6 +413,7 @@ export function AuditLogScreen(address: StaffAddress): ReactNode {
           loading={t("staff_audit.loading")}
           failed={t("staff_audit.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );

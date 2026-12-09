@@ -182,6 +182,7 @@ export function ErrorGroupsScreen({ search, onSearch }: StaffAddress): ReactNode
           loading={t("staff_operations.error_groups.loading")}
           failed={t("staff_operations.error_groups.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -526,6 +527,7 @@ export function ErrorGroupScreen({
         loading={t("staff_operations.error_groups.one.loading")}
         failed={t("staff_operations.error_groups.one.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <GroupView group={read.value} onBack={onBack} />;

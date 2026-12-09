@@ -125,6 +125,7 @@ export function AdminRolesScreen(): ReactNode {
           <ReadPlaceholder
             status={read.status === "failed" ? "error" : "pending"}
             retry={read.retry}
+            retrying={read.retrying}
             loading={t("staff_roles.loading")}
             failed={t("staff_roles.failed")}
           />
@@ -463,6 +464,7 @@ export function NewRoleScreen({ go, onUnsaved, leaving }: AdminSubProps): ReactN
           <ReadPlaceholder
             status={read.status === "failed" ? "error" : "pending"}
             retry={read.retry}
+            retrying={read.retrying}
             loading={t("staff_roles.loading")}
             failed={t("staff_roles.failed")}
           />
@@ -712,6 +714,7 @@ export function RoleScreen({ roleKey, ...sub }: AdminSubProps & { roleKey: strin
               loading={t("staff_roles.loading")}
               failed={t("staff_roles.failed")}
               retry={read.retry}
+              retrying={read.retrying}
             />
           )
         }

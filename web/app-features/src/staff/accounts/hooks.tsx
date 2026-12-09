@@ -192,6 +192,7 @@ export function HookDecisionsScreen(address: StaffAddress): ReactNode {
           loading={t("staff_accounts.decisions.loading")}
           failed={t("staff_accounts.decisions.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -270,6 +271,7 @@ export function HookDecisionScreen({ id, onBack }: { id: string; onBack: () => v
         loading={t("staff_accounts.decision.loading")}
         failed={t("staff_accounts.decision.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const decision = read.value;
@@ -436,6 +438,7 @@ export function HookAppealsScreen({ onBack, ...address }: StaffAddress & { onBac
           loading={t("staff_accounts.hook_appeals.loading")}
           failed={t("staff_accounts.hook_appeals.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -503,6 +506,7 @@ export function HookAppealScreen({ id, onBack }: { id: string; onBack: () => voi
         loading={t("staff_accounts.appeal.loading")}
         failed={t("staff_accounts.appeal.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const appeal: ModeratedHookAppeal = read.value;

@@ -336,7 +336,11 @@ export function FinancePages({ view }: { view: FinanceView }) {
 // ---- Reads ------------------------------------------------------------------------------------------------------------
 
 /** What the screen read of one side. */
-export type SideRead = { readonly status: "pending" | "error" | "success"; readonly refetch: () => void };
+export type SideRead = {
+  readonly status: "pending" | "error" | "success";
+  readonly refetch: () => void;
+  readonly retrying: boolean;
+};
 
 /**
  * In the totals' place until every side of them is read: their skeletons, or that they could not be read, Try again
@@ -352,6 +356,7 @@ export function TotalsPlaceholder({ reads }: { reads: readonly SideRead[] }): Re
       retry={() => {
         for (const r of reads) if (r.status === "error") r.refetch();
       }}
+      retrying={reads.some((r) => r.retrying)}
     />
   );
 }

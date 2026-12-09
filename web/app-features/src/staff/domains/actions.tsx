@@ -153,6 +153,7 @@ export function DomainActionsScreen(address: StaffAddress): ReactNode {
           loading={t("staff_domains.actions.loading")}
           failed={t("staff_domains.actions.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -215,6 +216,7 @@ export function DomainActionScreen({ id, onBack }: { id: string; onBack: () => v
         loading={t("staff_domains.action.loading")}
         failed={t("staff_domains.action.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <ActionView action={read.value} onBack={onBack} />;

@@ -219,6 +219,7 @@ export function useAdminRoles(): ScreenRead & {
       read.retry();
       rights.retry();
     },
+    retrying: read.retrying || rights.retrying,
     roles: query.data?.items,
     rights: rights.rights,
   };

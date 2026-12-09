@@ -131,6 +131,7 @@ export function AdminEmojiScreen({ search, onSearch, go }: StaffEntryProps): Rea
               loading={t("staff_emoji.loading")}
               failed={t("staff_emoji.failed")}
               retry={page.retry}
+              retrying={page.retrying}
             />
           ) : (
             <>

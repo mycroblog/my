@@ -111,6 +111,7 @@ export function ReportScreen({ id, search, onBack }: ReportScreenProps): ReactNo
         loading={t("staff.report.loading")}
         failed={t("staff.report.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <ReportView report={read.report} onBack={onBack} />;

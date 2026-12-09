@@ -10,6 +10,7 @@ import { pagedQuery, useFirstPageAgain, usePagedList, type PagedList } from "./p
 import { useAppData } from "./provider";
 import { showList, useShadow } from "./shadow";
 import { copiesIn, type Status } from "./statuses";
+import { retryingOf, useKeptError } from "./reads";
 
 /** An account of the client API. */
 export type Account = components["schemas"]["Account"];
@@ -170,13 +171,12 @@ export function useAccount(
     enabled: acct !== undefined && id === undefined,
   });
   const query = id === undefined ? lookup : byId;
-  // The client rejects with a ProblemError or a NetworkError, which openapi-react-query types as the problem's body.
-  const error = query.error as Error | null;
+  const error = useKeptError(query);
   const missing = error instanceof ProblemError && (error.status === 404 || error.status === 410);
   const refetch = () => {
     void query.refetch();
   };
-  return { account: query.data, error, missing, refetch, retrying: error !== null && query.isFetching };
+  return { account: query.data, error, missing, refetch, retrying: retryingOf(query) };
 }
 
 /** The viewer's own account, undefined until the server answered; not read while `enabled` is false (no session). */

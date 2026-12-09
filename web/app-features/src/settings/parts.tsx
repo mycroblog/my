@@ -50,17 +50,20 @@ type Missing = {
 export function ReadingNotice({
   status,
   retry,
+  retrying: reading,
   missing,
   words,
 }: {
   status: "loading" | "failed" | "missing";
   retry: () => unknown;
+  /** The read's own: whether the read that failed is asked again (`useRetrying`). */
+  retrying?: boolean | undefined;
   /** What `missing` says; an entry whose screens name nothing of a list gives none, and no such screen is missing. */
   missing?: Missing | undefined;
   words?: { readonly loading: string; readonly failed: string } | undefined;
 }) {
   const { t } = stringsIn(useLocale().locale);
-  const { retrying, onRetry } = useRetrying(status === "loading", retry);
+  const { retrying, onRetry } = useRetrying(status === "loading", retry, reading);
   if (status === "missing" && missing !== undefined)
     return (
       <FeedNotice alert lead action={<TextLink href={missing.href}>{missing.all}</TextLink>}>

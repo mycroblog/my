@@ -257,6 +257,7 @@ export function ReportQueueScreen({ search, onSearch }: StaffAddress): ReactNode
           loading={t("staff.reports.loading")}
           failed={t("staff.reports.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );

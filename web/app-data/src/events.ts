@@ -19,6 +19,7 @@ import { instanceQuery } from "./instance";
 import { pagedQuery, usePagedList, wholeList, type Page, type PagedList, type Pages } from "./paged";
 import { useAppData } from "./provider";
 import { answered, shownWrite } from "./shown-write";
+import { retryingOf, useKeptError } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -390,13 +391,13 @@ export type EventRead = {
 /** The event `id` as the reader sees it; nothing is read, and nothing given, while `enabled` is false. */
 export function useEvent(id: string, enabled = true): EventRead {
   const query = useQuery({ ...eventQuery(useAppData(), id), enabled });
+  const error = useKeptError(query);
   const refetch = () => {
     void query.refetch();
   };
   if (!enabled) return { event: undefined, error: null, gone: false, refetch, retrying: false };
-  const error = query.error as Error | null;
   const gone = error instanceof ProblemError && error.status === 404;
-  return { event: gone ? undefined : query.data, error, gone, refetch, retrying: error !== null && query.isFetching };
+  return { event: gone ? undefined : query.data, error, gone, refetch, retrying: retryingOf(query) };
 }
 
 /** The attendees of the event `id` who answer going or maybe; nothing is read while `enabled` is false. */
@@ -1008,8 +1009,10 @@ export function useMayCreateEvents(): MayCreateEvents {
     if (viewer.data === undefined) void viewer.refetch();
   };
   if (instance.data === undefined || viewer.data === undefined) {
-    const failed = (instance.data === undefined && instance.isError) || (viewer.data === undefined && viewer.isError);
-    return { may: undefined, failed, retrying: failed && (instance.isFetching || viewer.isFetching), retry };
+    const failed =
+      (instance.data === undefined && (instance.isError || retryingOf(instance))) ||
+      (viewer.data === undefined && (viewer.isError || retryingOf(viewer)));
+    return { may: undefined, failed, retrying: retryingOf(instance) || retryingOf(viewer), retry };
   }
   const may =
     viewer.data.posting.visibility_ceiling === "public" &&

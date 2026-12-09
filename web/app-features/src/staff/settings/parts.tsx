@@ -41,15 +41,18 @@ export type AdminSubProps = {
 export function ScreenNotice({
   status,
   retry,
+  retrying: reading,
   words,
   all,
 }: {
   status: "loading" | "failed" | "missing";
   retry: () => unknown;
+  /** The read's own: whether the read that failed is asked again (`useRetrying`). */
+  retrying?: boolean | undefined;
   words: { readonly loading: string; readonly failed: string; readonly missing?: string | undefined };
   all?: { readonly label: string; readonly href: string } | undefined;
 }): ReactNode {
-  const { retrying, onRetry } = useRetrying(status === "loading", retry);
+  const { retrying, onRetry } = useRetrying(status === "loading", retry, reading);
   if (status === "missing")
     return (
       <FeedNotice alert lead action={all === undefined ? undefined : <TextLink href={all.href}>{all.label}</TextLink>}>

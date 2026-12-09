@@ -14,6 +14,7 @@ import { useInstance } from "./instance";
 import { pagedQuery, usePagedList, type PagedList } from "./paged";
 import { useAppData } from "./provider";
 import { usePermissions } from "./rights";
+import { retryingOf, useKeptError } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -113,10 +114,10 @@ export function useVoiceRoom(
   const refetch = () => {
     void query.refetch();
   };
-  const error = query.error as Error | null;
+  const error = useKeptError(query);
   // A room the server holds no more (it ended, or the reader sees it no more) is gone, whatever the cache held of it.
   const gone = error instanceof ProblemError && error.status === 404;
-  const retrying = error !== null && query.isFetching;
+  const retrying = retryingOf(query);
   return enabled
     ? { room: gone ? undefined : query.data, error, refetch, retrying }
     : { room: undefined, error: null, refetch, retrying: false };
@@ -135,9 +136,9 @@ export function useVoiceRoomSummary(
   const refetch = () => {
     void query.refetch();
   };
-  const error = query.error as Error | null;
+  const error = useKeptError(query);
   return enabled
-    ? { summary: query.data, error, refetch, retrying: error !== null && query.isFetching }
+    ? { summary: query.data, error, refetch, retrying: retryingOf(query) }
     : { summary: undefined, error: null, refetch, retrying: false };
 }
 

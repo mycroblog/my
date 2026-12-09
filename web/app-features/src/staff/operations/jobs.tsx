@@ -178,6 +178,7 @@ export function JobQueueScreen(): ReactNode {
           loading={t("staff_operations.queue.loading")}
           failed={t("staff_operations.queue.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );
@@ -325,6 +326,7 @@ export function JobListScreen({ search, onSearch, onBack }: StaffAddress & { onB
           loading={t("staff_operations.jobs.loading")}
           failed={t("staff_operations.jobs.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -451,6 +453,7 @@ function Attempts({ id }: { id: string }): ReactNode {
           loading={t("staff_operations.attempts.loading")}
           failed={t("staff_operations.attempts.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       </Titled>
     );
@@ -604,6 +607,7 @@ export function JobScreen({ id, onBack }: { id: string; onBack: () => void }): R
         loading={t("staff_operations.job.loading")}
         failed={t("staff_operations.job.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <JobView job={read.value} onBack={onBack} />;

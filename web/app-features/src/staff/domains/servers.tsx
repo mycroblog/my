@@ -175,6 +175,7 @@ export function RemoteServersScreen(address: StaffAddress): ReactNode {
           loading={t("staff_domains.servers.loading")}
           failed={t("staff_domains.servers.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -285,6 +286,7 @@ export function RemoteServerScreen({ domain, onBack, ...address }: RemoteServerS
           loading={t("staff_domains.server.loading")}
           failed={t("staff_domains.server.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );
@@ -421,6 +423,7 @@ function Availability({ domain }: { domain: string }) {
           loading={t("staff_domains.availability.loading")}
           failed={t("staff_domains.availability.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       ) : list.items.length === 0 ? (
         <Placeholder place="section" state="empty" icon="federated" text={t("staff_domains.availability.empty")} />
@@ -469,6 +472,7 @@ function Deliveries({ domain, address }: { domain: string; address: StaffAddress
             loading={t("staff_domains.deliveries.loading")}
             failed={t("staff_domains.deliveries.failed")}
             retry={list.refetch}
+            retrying={list.retrying}
           />
         ) : list.items.length === 0 ? (
           q.activity === undefined && q.account === undefined ? (

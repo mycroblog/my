@@ -71,6 +71,7 @@ export function SupportersAdminScreen(): ReactNode {
           loading={t("staff_supporters.program.loading")}
           failed={t("staff_supporters.program.failed")}
           retry={program.refetch}
+          retrying={program.retrying}
         />
       </ScreenStack>
     );
@@ -317,6 +318,7 @@ function ListAudience({ say }: { say: Say }) {
           loading={t("staff_supporters.list.loading")}
           failed={t("staff_supporters.list.failed")}
           retry={settings.refetch}
+          retrying={settings.retrying}
         />
       </Section>
     );
@@ -383,6 +385,7 @@ function Tips({ say }: { say: Say }) {
           loading={t("staff_supporters.tips.loading")}
           failed={t("staff_supporters.tips.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </Section>
     );
@@ -565,6 +568,7 @@ function Payments({ say }: { say: Say }) {
         loading={t("staff_supporters.payments.loading")}
         failed={t("staff_supporters.payments.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   else

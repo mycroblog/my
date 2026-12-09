@@ -100,6 +100,7 @@ export function CostItemsScreen({ go, search, onSearch }: StaffUnderProps): Reac
           loading={t("staff_finance.costs.loading")}
           failed={t("staff_finance.costs.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       </ScreenStack>
     );

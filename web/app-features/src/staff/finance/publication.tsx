@@ -466,6 +466,7 @@ export function FinancePublicationScreen({ go }: StaffUnderProps): ReactNode {
           loading={t("staff_finance.publication.loading")}
           failed={t("staff_finance.publication.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );

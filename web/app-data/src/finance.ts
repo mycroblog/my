@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import type { AppData } from "./app-data";
 import { instanceQuery, type FundingMeter, type Instance } from "./instance";
 import { useAppData } from "./provider";
+import { retryingOf } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -302,17 +303,32 @@ export type TotalsRead<T> = {
   readonly error: Error | null;
   /** Reads them again (the reader's Try again). */
   readonly refetch: () => void;
+  /** The read that failed is asked again: from Try again until it ends, whether it fails again or not. */
+  readonly retrying: boolean;
 };
 
 function totalsRead<T>(
-  query: { data: T | undefined; status: "pending" | "error" | "success"; error: unknown; refetch: () => unknown },
+  query: {
+    data: T | undefined;
+    status: "pending" | "error" | "success";
+    error: unknown;
+    isFetching: boolean;
+    isFetchedAfterMount: boolean;
+    refetch: () => unknown;
+  },
   enabled: boolean,
 ): TotalsRead<T> {
   const refetch = () => {
     void query.refetch();
   };
-  if (!enabled) return { totals: undefined, status: "pending", error: null, refetch };
-  return { totals: query.data, status: query.status, error: query.error as Error | null, refetch };
+  if (!enabled) return { totals: undefined, status: "pending", error: null, refetch, retrying: false };
+  return {
+    totals: query.data,
+    status: query.status,
+    error: query.error as Error | null,
+    refetch,
+    retrying: retryingOf(query),
+  };
 }
 
 /** What a screen reads of a set of public totals: also whether the server says they are no longer published. */

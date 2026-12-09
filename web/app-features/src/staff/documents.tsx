@@ -216,6 +216,7 @@ export function AdminDocumentScreen({ path, ...sub }: AdminSubProps & { path: st
           <ScreenNotice
             status={found === undefined ? "missing" : read.status === "failed" ? "failed" : "loading"}
             retry={read.retry}
+            retrying={read.retrying}
             words={{
               loading: t("staff_settings.loading"),
               failed: t("staff_settings.failed"),

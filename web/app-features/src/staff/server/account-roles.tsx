@@ -85,6 +85,7 @@ export function AccountRoles({ accountId, handle, say }: AccountRolesProps): Rea
             held.retry();
             all.retry();
           }}
+          retrying={held.retrying || all.retrying}
         />
       </Titled>
     );

@@ -83,6 +83,7 @@ export function DomainAllowsScreen({ onBack }: { onBack: () => void }): ReactNod
             loading={t("staff_domains.allows.loading")}
             failed={t("staff_domains.allows.failed")}
             retry={read.refetch}
+            retrying={read.retrying}
           />
         ) : (
           <RecordTable

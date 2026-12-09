@@ -100,6 +100,7 @@ export function AccountScreen(props: AccountScreenProps): ReactNode {
         loading={t("staff_accounts.account.loading")}
         failed={t("staff_accounts.account.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const account = read.value;

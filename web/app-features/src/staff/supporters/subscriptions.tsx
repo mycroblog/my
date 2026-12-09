@@ -148,6 +148,7 @@ export function SubscriptionListScreen({ search, onSearch, go }: StaffUnderProps
           loading={t("staff_supporters.subscriptions.loading")}
           failed={t("staff_supporters.subscriptions.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       </ScreenStack>
     );
@@ -228,6 +229,7 @@ export function SubscriptionScreen({ id, search, go }: StaffUnderProps & { id: s
         loading={t("staff_supporters.subscription.loading")}
         failed={t("staff_supporters.subscription.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return (

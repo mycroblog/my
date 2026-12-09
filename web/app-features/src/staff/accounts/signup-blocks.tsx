@@ -155,6 +155,7 @@ export function SignupBlocksScreen(address: StaffAddress): ReactNode {
           loading={t("staff_accounts.blocks.loading")}
           failed={t("staff_accounts.blocks.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -490,6 +491,7 @@ export function SignupBlockScreen({ id, onBack }: { id: string; onBack: () => vo
         loading={t("staff_accounts.block.loading")}
         failed={t("staff_accounts.block.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const block = read.value;

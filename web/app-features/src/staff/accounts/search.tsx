@@ -206,6 +206,7 @@ export function AccountSearchScreen(address: StaffAddress): ReactNode {
           loading={t("staff_accounts.search.loading")}
           failed={t("staff_accounts.search.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );

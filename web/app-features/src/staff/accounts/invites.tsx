@@ -99,6 +99,7 @@ export function InvitesScreen(address: StaffAddress): ReactNode {
           loading={t("staff_accounts.invites.loading")}
           failed={t("staff_accounts.invites.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );

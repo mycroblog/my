@@ -10,6 +10,7 @@ import type { AppData } from "./app-data";
 import { readRelationships } from "./follows";
 import { instanceQuery } from "./instance";
 import { useAppData } from "./provider";
+import { retryingOf, statusOf } from "./reads";
 
 /** The suggested accounts, with the reader's relationships with them in the cache. */
 export function suggestionsQuery(data: AppData) {
@@ -46,11 +47,11 @@ export function useSuggestions(enabled = true): Suggestions {
   const query = useQuery({ ...suggestionsQuery(useAppData()), enabled });
   return {
     items: query.data ?? [],
-    status: query.status,
+    status: statusOf(query),
     refetch: () => {
       void query.refetch();
     },
-    retrying: query.status === "error" && query.isFetching,
+    retrying: retryingOf(query),
   };
 }
 

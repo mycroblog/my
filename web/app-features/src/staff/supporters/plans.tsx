@@ -127,6 +127,7 @@ export function PlanListScreen({ go }: StaffUnderProps): ReactNode {
           loading={t("staff_supporters.plans.loading")}
           failed={t("staff_supporters.plans.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );
@@ -747,6 +748,7 @@ export function PlanScreen({ id, go }: StaffUnderProps & { id: string }): ReactN
         loading={t("staff_supporters.plan.loading")}
         failed={t("staff_supporters.plan.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <PlanView plan={read.value} go={go} />;

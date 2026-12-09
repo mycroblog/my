@@ -78,6 +78,7 @@ export function RegistrationsScreen(address: StaffAddress): ReactNode {
           loading={t("staff_accounts.registrations.loading")}
           failed={t("staff_accounts.registrations.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );

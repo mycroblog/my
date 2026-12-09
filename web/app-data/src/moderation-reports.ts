@@ -14,6 +14,7 @@ import { accountByIdQuery, viewerQuery, type Account } from "./accounts";
 import { moderationCountsQuery } from "./rights";
 import { useAppData } from "./provider";
 import { TranslationRefusal, translationRefusalOf, type StatusTranslation } from "./translation";
+import { retryingOf } from "./reads";
 
 /** A report in the moderators' queue. */
 export type QueuedReport = components["schemas"]["AdminReport"];
@@ -94,6 +95,8 @@ export type ReportQueuePage = {
   /** The server refused the reader the queue (403): their roles no longer have `manage_reports`. */
   readonly forbidden: boolean;
   readonly refetch: () => void;
+  /** The read that failed is asked again: from Try again until it ends, whether it fails again or not. */
+  readonly retrying: boolean;
 };
 
 /** Whether `error` is the server's answer of `status` (403: a permission the reader lacks; 404: nothing there). */
@@ -116,6 +119,7 @@ export function useReportQueue(q: ReportQueueQuery): ReportQueuePage {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 
@@ -134,6 +138,8 @@ export type ReportRead = {
   /** The server refused the reader the report (403). */
   readonly forbidden: boolean;
   readonly refetch: () => void;
+  /** The read that failed is asked again: from Try again until it ends, whether it fails again or not. */
+  readonly retrying: boolean;
 };
 
 /** The report of `id` as a moderator opens it. */
@@ -147,6 +153,7 @@ export function useReport(id: string): ReportRead {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 

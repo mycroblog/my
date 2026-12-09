@@ -334,6 +334,7 @@ export function AdminEmojiRequestsScreen({
                 loading={t("staff_emoji.request.loading")}
                 failed={t("staff_emoji.request.failed")}
                 retry={page.retry}
+                retrying={page.retrying}
               />
             ) : (
               <>

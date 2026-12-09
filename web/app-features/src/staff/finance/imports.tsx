@@ -197,6 +197,7 @@ export function BillingImportsScreen({ go }: StaffUnderProps): ReactNode {
           loading={t("staff_finance.imports.loading")}
           failed={t("staff_finance.imports.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );

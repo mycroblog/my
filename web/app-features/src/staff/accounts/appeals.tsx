@@ -116,6 +116,7 @@ export function AppealQueueScreen(address: StaffAddress): ReactNode {
           loading={t("staff_accounts.appeals.loading")}
           failed={t("staff_accounts.appeals.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -194,6 +195,7 @@ export function AppealScreen({ id, onBack }: AppealScreenProps): ReactNode {
         loading={t("staff_accounts.appeal.loading")}
         failed={t("staff_accounts.appeal.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const appeal = read.value;
