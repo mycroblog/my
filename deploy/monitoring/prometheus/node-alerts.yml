@@ -50,6 +50,14 @@ groups:
           summary: '{{ $labels.instance }} has less than 10% of its memory available'
           description: '{{ $labels.instance }} has {{ $value | humanizePercentage }} of its memory available.'
           runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostmemorylow
+      - alert: MyHostOOMKill
+        expr: increase(node_vmstat_oom_kill{job="node"}[15m]) > 0
+        labels:
+          severity: ticket
+        annotations:
+          summary: The kernel killed a process on {{ $labels.instance }} for lack of memory
+          description: The OOM killer of {{ $labels.instance }} killed a process in the last 15 minutes.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostoomkill
       - alert: MyHostSystemdUnitFailed
         expr: node_systemd_unit_state{job="node", state="failed"} == 1
         for: 15m
@@ -59,3 +67,16 @@ groups:
           summary: The unit {{ $labels.name }} failed
           description: The systemd unit {{ $labels.name }} on {{ $labels.instance }} has been in the failed state for 15 minutes.
           runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostsystemdunitfailed
+      - alert: MyHostTCPRetransmissionsHigh
+        # No published standard gives a threshold. 15% over 10 minutes is about ten times the ratio of a normal day,
+        # whose short spikes stay over it for less than the 5 minutes of `for`.
+        expr: >-
+          rate(node_netstat_Tcp_RetransSegs{job="node"}[10m])
+            / rate(node_netstat_Tcp_OutSegs{job="node"}[10m]) > 0.15
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: '{{ $labels.instance }} retransmits more than 15% of its TCP segments'
+          description: '{{ $labels.instance }} retransmitted {{ $value | humanizePercentage }} of the TCP segments it sent in the last 10 minutes.'
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhosttcpretransmissionshigh

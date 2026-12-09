@@ -279,6 +279,25 @@ groups:
           summary: More than 5% of the {{ $labels.my_adapter }} operations fail on {{ $labels.instance }}
           description: '{{ $value | humanizePercentage }} of the operations of the {{ $labels.my_adapter }} adapter failed.'
           runbook_url: https://mycroblog.dev/latest/operations/alerts/#myadaptererrors
+      - alert: MyAdapterLatencyHigh
+        # The mean, not a quantile: a blob store sees a few operations in 10 minutes, whose quantile is the slowest one,
+        # and the other adapters answer under the histogram's lowest bound (5 ms). A blob operation moves a file over
+        # the network and takes seconds at worst; the queue, key-value, and stream adapters take milliseconds.
+        expr: >-
+          sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_sum{my_adapter=~"blob[.].*"}[10m]))
+            / sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_count{my_adapter=~"blob[.].*"}[10m])) > 30
+          or
+          sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_sum{my_adapter!~"blob[.].*"}[10m]))
+            / sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_count{my_adapter!~"blob[.].*"}[10m])) > 0.5
+        for: 5m
+        labels:
+          severity: ticket
+        annotations:
+          summary: The {{ $labels.my_operation }} operations of the {{ $labels.my_adapter }} adapter are slow on {{ $labels.instance }}
+          description: >-
+            The {{ $labels.my_operation }} operations of the {{ $labels.my_adapter }} adapter took
+            {{ $value | humanizeDuration }} on average in the last 10 minutes.
+          runbook_url: https://mycroblog.dev/latest/operations/alerts/#myadapterlatencyhigh
       - alert: MyRemoteMediaCacheOverLimit
         # 1073741824 is the default remote_media_cache_max_bytes; use your value.
         expr: max(my_media_stored_bytes{my_media_origin="remote_cache"}) > 1.2 * 1073741824

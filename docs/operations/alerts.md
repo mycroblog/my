@@ -131,6 +131,7 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | Resources | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | over your plan's limit less a margin (example 8 GiB) for 1 h | ticket | Growth of posts and cached remote content; time to raise the plan or shorten the retention |
 | Resources | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | over 80% for 15 min | ticket | Many open streams and connections, a low `ulimit -n` |
 | Resources | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | over 5% of one adapter's operations for 15 min | ticket | Valkey, the blob directory, or the stream backend failing |
+| Resources | [`MyAdapterLatencyHigh`](#myadapterlatencyhigh) | mean of `my_adapter_operation_duration_seconds` by adapter and operation | blob over 30 s, others over 0.5 s, for 5 min | ticket | A congested uplink to the blob store, a slow disk, Valkey or the database overloaded |
 | Resources | [`MyRemoteMediaCacheOverLimit`](#myremotemediacacheoverlimit) | `my_media_stored_bytes{my_media_origin="remote_cache"}` | over 1.2 × `remote_media_cache_max_bytes` for 3 h | ticket | The hourly cleanup does not run or fails |
 | Resources | [`MyMediaStorageLarge`](#mymediastoragelarge) | `my_media_stored_bytes` | over your planned size (example 50 GiB) for 1 h | ticket | Growth of uploads; time to raise the plan or the budget |
 | Email | [`MyEmailFailing`](#myemailfailing) | `my_job_duration_seconds_count` of the email jobs with `my_outcome="dead"` | any in an hour | ticket | Wrong SMTP or SES settings, an account suspended or out of quota, addresses refused for good |
@@ -142,7 +143,9 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | Host | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | under 10% for 15 min | page | Growth of the database, the media, the logs, or the backups of upgrades |
 | Host | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | `predict_linear` of `node_filesystem_avail_bytes` over 6 h | full within 24 h, under 40% free, for 1 h | ticket | Same; a burst of remote media, a log that floods |
 | Host | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | under 10% for 15 min | ticket | A host too small for its services, a leak, Valkey without `maxmemory` |
+| Host | [`MyHostOOMKill`](#myhostoomkill) | `node_vmstat_oom_kill` | any increase in 15 min | ticket | Same; a burst of memory on a host without swap |
 | Host | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 for 15 min | ticket | A service that crashed and stopped restarting, a timer whose job fails |
+| Host | [`MyHostTCPRetransmissionsHigh`](#myhosttcpretransmissionshigh) | `node_netstat_Tcp_RetransSegs` / `node_netstat_Tcp_OutSegs` over 10 min | over 15% for 5 min | ticket | An uplink saturated by a burst of federation or media traffic, a lossy network path |
 | PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`, `pg_up` | 0 for 5 min | ticket | The exporter stopped, PostgreSQL is down, the exporter's role lost its access |
 | PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | over 80% for 15 min | ticket | Pools of many processes over `max_connections`, connections left open |
 | PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | over 5 in an hour | ticket | Transactions that take the same rows in different orders |
@@ -501,6 +504,25 @@ More than 5% of the operations of one adapter fail: `kv.valkey` (Valkey), `kv.db
 
 **Fix** the service. Failed job operations are retried; failed stream notifications only delay live updates.
 
+### MyAdapterLatencyHigh
+
+The operations of one adapter took longer than their scale allows, on average over 10 minutes: 30 s for a blob store (`blob.fs`, `blob.s3`,
+`blob.gcs`), which moves whole files, and 0.5 s for the others (`kv.valkey`, `kv.db`, `queue.db`, a `stream.<backend>`), which answer in
+milliseconds. On a quiet server, one operation over the threshold is enough.
+
+Check:
+
+- `my_adapter_operation_duration_seconds` of that adapter by `my_operation`: one operation, or all of them.
+- A blob store: the host's outbound traffic and [MyHostTCPRetransmissionsHigh](#myhosttcpretransmissionshigh) (a congested uplink), the
+  provider's status page; for `blob.fs`, the disk's I/O wait.
+- Valkey: its CPU and `SLOWLOG GET`; the database adapters: [MyDBPoolWaiting](#mydbpoolwaiting) and the database's slow query log.
+
+Fix:
+
+- The remote media cache writes its copies (`put`) after the response, so no request waits for them, but they share the uplink with
+  the fetches that requests and jobs wait for. Slow `put`s during a burst of federation traffic end with the burst.
+- A slowness that stays: give the service behind the adapter more resources, or place it closer to the server.
+
 ### MyRemoteMediaCacheOverLimit
 
 The copies of remote media stay over `remote_media_cache_max_bytes`. The hourly cleanup normally removes expired and least recently used copies.
@@ -634,6 +656,16 @@ Less than 10% of the host's memory is available. Further down, the kernel kills 
 **Fix** give the host more memory, set Valkey's `maxmemory` ([MyValkeyMemoryNearMax](#myvalkeymemorynearmax)), or lower PostgreSQL's
 `shared_buffers` and `work_mem`. Report a server process that keeps growing.
 
+### MyHostOOMKill
+
+The kernel killed a process because the host ran out of memory. On a host without swap, a burst of memory gets there in seconds, before
+`MyHostMemoryLow` has held for 15 minutes. systemd restarts the services it killed; the alert clears 15 minutes after the kill.
+
+**Check** `sudo journalctl -k -g 'Killed process'`: which process the kernel killed and how much memory it held. `systemctl --failed`
+shows a service that did not come back.
+
+**Fix** as for [MyHostMemoryLow](#myhostmemorylow). A swap file lets a burst slow the host down instead of killing a process.
+
 ### MyHostSystemdUnitFailed
 
 A systemd unit is in the failed state: it crashed and stopped restarting, or a oneshot service, such as the job of a timer, failed.
@@ -641,6 +673,25 @@ A systemd unit is in the failed state: it crashed and stopped restarting, or a o
 **Check** `systemctl --failed` and `journalctl -u <unit>`.
 
 **Fix** the cause in the log, then `sudo systemctl restart <unit>`, or `sudo systemctl reset-failed <unit>` for a unit you no longer need.
+
+### MyHostTCPRetransmissionsHigh
+
+The host sent more than 15% of its TCP segments again over 10 minutes; a normal day stays around 2%. Segments are lost on the way: the
+uplink is saturated, or a network on the path drops them. Fetches of remote content, deliveries, and blob writes slow down or time out.
+No published standard gives a threshold: 15% is about ten times a normal day, whose short spikes stay over it for a minute or two.
+
+Check:
+
+- The host's traffic (`node_network_transmit_bytes_total`, `node_network_receive_bytes_total`) against the bandwidth of your plan.
+- What ran at the same time: the federation jobs in the queue (a burst of new remote servers, a relay), the outbound fetches
+  (`http_client_request_duration_seconds_count` by `error_type`), and the blob writes ([MyAdapterLatencyHigh](#myadapterlatencyhigh)).
+- `ss -ti`: the retransmissions of each connection, to see whether they go to one peer.
+
+Fix:
+
+- A burst that ends by itself needs nothing. One that repeats needs more bandwidth, or fewer jobs at once
+  ([`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency)).
+- Losses to one peer are on its network or on the path to it, not on this host.
 
 ### MyPostgresExporterDown
 

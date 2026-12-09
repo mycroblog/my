@@ -104,7 +104,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 
 [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) の `monitoring` セクションは、これらを下の表の名前のアラームとして作ります。[その背後にあるモジュールの README](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) にも同じ一覧があります。
 
-<!-- source: the-alerts 06d86e8ce2b7 -->
+<!-- source: the-alerts cee298274a72 -->
 ## アラートの一覧
 
 緊急度: **page** = 今すぐ対応する、**ticket** = 業務時間内に対応する。ルールの列の「–」は、それに対するメトリクスがまだないことを示します。説明のとおりに確認してください。
@@ -134,6 +134,7 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 | リソース | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | プランの上限から余裕を引いた値（例: 8 GiB）超が 1 時間続く | ticket | 投稿とキャッシュしたリモートのコンテンツの増加。プランを上げるか保存期間を短くする時期 |
 | リソース | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | 80% 超が 15 分続く | ticket | 開いているストリームと接続が多い、`ulimit -n` が低い |
 | リソース | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | 1 つのアダプターの操作の 5% 超が 15 分続く | ticket | Valkey、ブロブのディレクトリ、ストリームのバックエンドの障害 |
+| リソース | [`MyAdapterLatencyHigh`](#myadapterlatencyhigh) | アダプターと操作ごとの `my_adapter_operation_duration_seconds` の平均 | ブロブは 30 秒超、ほかは 0.5 秒超が 5 分続く | ticket | ブロブストアへの上り回線の輻輳、遅いディスク、Valkey やデータベースの過負荷 |
 | リソース | [`MyRemoteMediaCacheOverLimit`](#myremotemediacacheoverlimit) | `my_media_stored_bytes{my_media_origin="remote_cache"}` | `remote_media_cache_max_bytes` の 1.2 倍超が 3 時間続く | ticket | 1 時間ごとの掃除が動いていない、または失敗する |
 | リソース | [`MyMediaStorageLarge`](#mymediastoragelarge) | `my_media_stored_bytes` | 計画したサイズ（例: 50 GiB）超が 1 時間続く | ticket | アップロードの増加。プランや予算を上げる時期 |
 | メール | [`MyEmailFailing`](#myemailfailing) | `my_outcome="dead"` のメールのジョブの `my_job_duration_seconds_count` | 1 時間に 1 件でも | ticket | SMTP や SES の設定の誤り、アカウントの停止や送信枠の超過、恒久的に拒否されたアドレス |
@@ -145,7 +146,9 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 | ホスト | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | 10% 未満が 15 分続く | page | データベース、メディア、ログ、アップグレードのバックアップの増加 |
 | ホスト | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | 6 時間にわたる `node_filesystem_avail_bytes` の `predict_linear` | 24 時間以内にいっぱいになり、空きが 40% 未満の状態が 1 時間続く | ticket | 上と同じ。リモートのメディアの急増、あふれるログ |
 | ホスト | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | 10% 未満が 15 分続く | ticket | サービスに対してホストが小さい、リーク、`maxmemory` のない Valkey |
+| ホスト | [`MyHostOOMKill`](#myhostoomkill) | `node_vmstat_oom_kill` | 15 分以内の増加 | ticket | 上と同じ。スワップのないホストでのメモリの急増 |
 | ホスト | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 が 15 分続く | ticket | クラッシュして再起動しなくなったサービス、ジョブが失敗するタイマー |
+| ホスト | [`MyHostTCPRetransmissionsHigh`](#myhosttcpretransmissionshigh) | `node_netstat_Tcp_RetransSegs` / `node_netstat_Tcp_OutSegs` （10 分間） | 15% 超が 5 分続く | ticket | 連合やメディアの通信の急増で飽和した上り回線、パケットを落とすネットワーク経路 |
 | PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`、`pg_up` | 0 が 5 分続く | ticket | エクスポーターが停止した、PostgreSQL が停止している、エクスポーターのロールがアクセスを失った |
 | PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | 80% 超が 15 分続く | ticket | 多くのプロセスのプールが `max_connections` を超える、接続が開いたままになっている |
 | PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | 1 時間に 5 件超 | ticket | 同じ行を違う順序で取るトランザクション |
@@ -526,6 +529,26 @@ Go ランタイムが `GOMEMLIMIT` の 90% を超えて使っています。上�
 
 **対処:** そのサービスを直します。失敗したジョブの操作は再試行されます。失敗したストリームの通知は、ライブの更新を遅らせるだけです。
 
+<!-- source: myadapterlatencyhigh b1c261a18270 -->
+### MyAdapterLatencyHigh
+
+1 つのアダプターの操作に、その規模で許されるより長い時間がかかっています（10 分間の平均）。丸ごとのファイルを動かすブロブストア（`blob.fs`、`blob.s3`、
+`blob.gcs`）では 30 秒、ミリ秒で応答するそれ以外（`kv.valkey`、`kv.db`、`queue.db`、`stream.<backend>`）では 0.5 秒です。
+静かなサーバーでは、しきい値を超える操作が 1 つあれば発火します。
+
+確認すること:
+
+- そのアダプターの `my_operation` ごとの `my_adapter_operation_duration_seconds`: 1 つの操作だけか、すべてか。
+- ブロブストア: ホストの送信トラフィックと [MyHostTCPRetransmissionsHigh](#myhosttcpretransmissionshigh)（上り回線の輻輳）、
+  プロバイダーのステータスページ。`blob.fs` ならディスクの I/O 待ち。
+- Valkey: その CPU と `SLOWLOG GET`。データベースのアダプター: [MyDBPoolWaiting](#mydbpoolwaiting) とデータベースのスロークエリログ。
+
+対処:
+
+- リモートメディアのキャッシュは、コピーを応答のあとに書き込みます（`put`）。そのためどのリクエストもそれを待ちませんが、リクエストやジョブが待つ取得と
+  上り回線を分け合います。連合の通信が急増したときの遅い `put` は、急増が終われば終わります。
+- 遅いままなら、アダプターの背後のサービスのリソースを増やすか、サーバーの近くに置きます。
+
 <!-- source: myremotemediacacheoverlimit dea5d39a7027 -->
 ### MyRemoteMediaCacheOverLimit
 
@@ -669,6 +692,17 @@ Prometheus が node エクスポーターをスクレイプできないため、
 **対処**: ホストのメモリを増やす、Valkey の `maxmemory` を設定する（[MyValkeyMemoryNearMax](#myvalkeymemorynearmax)）、または PostgreSQL の
 `shared_buffers` と `work_mem` を下げます。増え続けるサーバーのプロセスは報告してください。
 
+<!-- source: myhostoomkill 38d8f10af26e -->
+### MyHostOOMKill
+
+ホストのメモリが尽きたため、カーネルがプロセスを強制終了しました。スワップのないホストでは、メモリの急増は数秒でここに達し、
+`MyHostMemoryLow` が 15 分続くより先に起こります。強制終了されたサービスは systemd が再起動します。アラートは強制終了の 15 分後に解消します。
+
+**確認**: `sudo journalctl -k -g 'Killed process'`。カーネルがどのプロセスを強制終了したか、それがどれだけのメモリを持っていたか。
+戻らなかったサービスは `systemctl --failed` でわかります。
+
+**対処**: [MyHostMemoryLow](#myhostmemorylow) と同じです。スワップファイルがあれば、メモリの急増はプロセスの強制終了ではなくホストの遅れになります。
+
 <!-- source: myhostsystemdunitfailed 7c4e1bc558ec -->
 ### MyHostSystemdUnitFailed
 
@@ -677,6 +711,26 @@ systemd のユニットが failed の状態です。クラッシュして再起�
 **確認**: `systemctl --failed` と `journalctl -u <unit>`。
 
 **対処**: ログにある原因を直してから `sudo systemctl restart <unit>` を実行します。不要になったユニットなら `sudo systemctl reset-failed <unit>` です。
+
+<!-- source: myhosttcpretransmissionshigh 170d6a63af0f -->
+### MyHostTCPRetransmissionsHigh
+
+ホストが 10 分間に送った TCP セグメントの 15% 超を再送しました。普段の日は 2% ほどです。セグメントが途中で失われています。上り回線が
+飽和しているか、経路上のネットワークが落としています。リモートのコンテンツの取得、配送、ブロブの書き込みが遅くなるか、タイムアウトします。
+しきい値を定めた公開の標準はありません。15% は普段の日のおよそ 10 倍で、普段の日の短いスパイクがこれを超えるのは 1、2 分です。
+
+確認すること:
+
+- ホストのトラフィック（`node_network_transmit_bytes_total`、`node_network_receive_bytes_total`）を、プランの帯域と比べます。
+- 同じ時間に動いていたもの: キューの連合のジョブ（新しいリモートサーバーの急増、リレー）、外向きの取得
+  （`error_type` ごとの `http_client_request_duration_seconds_count`）、ブロブの書き込み（[MyAdapterLatencyHigh](#myadapterlatencyhigh)）。
+- `ss -ti`: 接続ごとの再送。1 つの相手に偏っているかを見ます。
+
+対処:
+
+- 自然に終わる急増なら何もしなくてかまいません。繰り返すなら、帯域を増やすか、同時に動かすジョブを減らします
+  （[`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency)）。
+- 1 つの相手への損失は、その相手のネットワークか、そこへの経路にあり、このホストにはありません。
 
 <!-- source: mypostgresexporterdown 192c5740c3d6 -->
 ### MyPostgresExporterDown

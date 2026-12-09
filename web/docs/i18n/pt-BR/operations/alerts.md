@@ -108,7 +108,7 @@ não são gravadas em EMF; use no lugar as métricas de CPU e de memória do ser
 
 A seção `monitoring` do [`mycroblog-aws`](../../deploy/opentofu/README.md#sections) cria esses itens como alarmes com os nomes da tabela abaixo, e [o README do módulo por trás dela](../../deploy/opentofu/modules/internal/monitoring-aws/README.md) traz a mesma lista.
 
-<!-- source: the-alerts 06d86e8ce2b7 -->
+<!-- source: the-alerts cee298274a72 -->
 ## Os alertas
 
 Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente. “–” na coluna de regra significa que ainda não há métrica para isso; verifique como descrito.
@@ -138,6 +138,7 @@ Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente.
 | Recursos | [`MyDatabaseStorageLarge`](#mydatabasestoragelarge) | `my_db_size_bytes` | acima do limite do seu plano menos uma margem (exemplo 8 GiB) por 1 h | ticket | Crescimento de publicações e de conteúdo remoto em cache; hora de aumentar o plano ou reduzir a retenção |
 | Recursos | [`MyFileDescriptorsNearLimit`](#myfiledescriptorsnearlimit) | `process_unix_file_descriptor_count` / `my_process_file_descriptor_limit` | acima de 80% por 15 min | ticket | Muitos streams e conexões abertos, um `ulimit -n` baixo |
 | Recursos | [`MyAdapterErrors`](#myadaptererrors) | `my_adapter_operation_duration_seconds_count{my_outcome="error"}` | acima de 5% das operações de um adaptador por 15 min | ticket | Valkey, o diretório de blobs ou o backend de streams falhando |
+| Recursos | [`MyAdapterLatencyHigh`](#myadapterlatencyhigh) | média de `my_adapter_operation_duration_seconds` por adaptador e operação | blob acima de 30 s, os demais acima de 0,5 s, por 5 min | ticket | Um uplink congestionado até o armazenamento de blobs, um disco lento, o Valkey ou o banco de dados sobrecarregado |
 | Recursos | [`MyRemoteMediaCacheOverLimit`](#myremotemediacacheoverlimit) | `my_media_stored_bytes{my_media_origin="remote_cache"}` | acima de 1,2 × `remote_media_cache_max_bytes` por 3 h | ticket | A limpeza de hora em hora não executa ou falha |
 | Recursos | [`MyMediaStorageLarge`](#mymediastoragelarge) | `my_media_stored_bytes` | acima do tamanho planejado (exemplo 50 GiB) por 1 h | ticket | Crescimento de envios; hora de aumentar o plano ou o orçamento |
 | E-mail | [`MyEmailFailing`](#myemailfailing) | `my_job_duration_seconds_count` dos jobs de e-mail com `my_outcome="dead"` | qualquer um em uma hora | ticket | Configurações de SMTP ou SES erradas, uma conta suspensa ou sem cota, endereços recusados definitivamente |
@@ -149,7 +150,9 @@ Gravidade: **page** = agir agora, **ticket** = durante o horário de expediente.
 | Host | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | menos de 10% por 15 min | page | Crescimento do banco de dados, da mídia, dos logs ou dos backups das atualizações |
 | Host | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | `predict_linear` de `node_filesystem_avail_bytes` sobre 6 h | cheio em 24 h, com menos de 40% livre, por 1 h | ticket | O mesmo; uma rajada de mídia remota, um log que transborda |
 | Host | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | menos de 10% por 15 min | ticket | Um host pequeno demais para os seus serviços, um vazamento, Valkey sem `maxmemory` |
+| Host | [`MyHostOOMKill`](#myhostoomkill) | `node_vmstat_oom_kill` | qualquer aumento em 15 min | ticket | O mesmo; um pico de memória em um host sem swap |
 | Host | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 por 15 min | ticket | Um serviço que caiu e parou de reiniciar, um timer cujo job falha |
+| Host | [`MyHostTCPRetransmissionsHigh`](#myhosttcpretransmissionshigh) | `node_netstat_Tcp_RetransSegs` / `node_netstat_Tcp_OutSegs` em 10 min | acima de 15% por 5 min | ticket | Um uplink saturado por um pico de tráfego de federação ou de mídia, um caminho de rede com perdas |
 | PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`, `pg_up` | 0 por 5 min | ticket | O exporter parou, o PostgreSQL está fora do ar, a role do exporter perdeu o acesso |
 | PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | mais de 80% por 15 min | ticket | Pools de muitos processos acima de `max_connections`, conexões deixadas abertas |
 | PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | mais de 5 por hora | ticket | Transações que pegam as mesmas linhas em ordens diferentes |
@@ -531,6 +534,26 @@ Mais de 5% das operações de um adaptador falham: `kv.valkey` (Valkey), `kv.db`
 
 **Corrija** o serviço. As operações de job que falharam são repetidas; as notificações de stream que falharam apenas atrasam as atualizações ao vivo.
 
+<!-- source: myadapterlatencyhigh b1c261a18270 -->
+### MyAdapterLatencyHigh
+
+As operações de um adaptador levaram mais tempo do que a sua escala permite, em média ao longo de 10 minutos: 30 s para um armazenamento de blobs (`blob.fs`, `blob.s3`,
+`blob.gcs`), que move arquivos inteiros, e 0,5 s para os demais (`kv.valkey`, `kv.db`, `queue.db`, um `stream.<backend>`), que respondem em
+milissegundos. Em um servidor com pouco uso, uma única operação acima do limite basta.
+
+Verifique:
+
+- `my_adapter_operation_duration_seconds` desse adaptador por `my_operation`: uma operação, ou todas.
+- Um armazenamento de blobs: o tráfego de saída do host e [MyHostTCPRetransmissionsHigh](#myhosttcpretransmissionshigh) (um uplink congestionado), a
+  página de status do provedor; com `blob.fs`, a espera de E/S do disco.
+- Valkey: a CPU dele e `SLOWLOG GET`; os adaptadores de banco de dados: [MyDBPoolWaiting](#mydbpoolwaiting) e o log de consultas lentas do banco de dados.
+
+Corrija:
+
+- O cache de mídia remota grava as suas cópias (`put`) depois da resposta, então nenhuma requisição espera por elas, mas elas dividem o uplink com
+  as buscas pelas quais as requisições e os jobs esperam. `put`s lentos durante um pico de tráfego de federação terminam com o pico.
+- Se a lentidão continuar: dê mais recursos ao serviço por trás do adaptador, ou coloque-o mais perto do servidor.
+
 <!-- source: myremotemediacacheoverlimit dea5d39a7027 -->
 ### MyRemoteMediaCacheOverLimit
 
@@ -676,6 +699,17 @@ Menos de 10% da memória do host está disponível. Mais adiante, o kernel mata 
 **Corrija** dando mais memória ao host, definindo `maxmemory` no Valkey ([MyValkeyMemoryNearMax](#myvalkeymemorynearmax)) ou reduzindo
 `shared_buffers` e `work_mem` do PostgreSQL. Relate um processo do servidor que não para de crescer.
 
+<!-- source: myhostoomkill 38d8f10af26e -->
+### MyHostOOMKill
+
+O kernel matou um processo porque o host ficou sem memória. Em um host sem swap, um pico de memória chega lá em segundos, antes que
+`MyHostMemoryLow` tenha durado 15 minutos. O systemd reinicia os serviços que foram mortos; o alerta some 15 minutos depois.
+
+**Verifique** `sudo journalctl -k -g 'Killed process'`: qual processo o kernel matou e quanta memória ele retinha. `systemctl --failed`
+mostra um serviço que não voltou.
+
+**Corrija** como em [MyHostMemoryLow](#myhostmemorylow). Um arquivo de swap faz um pico deixar o host lento em vez de matar um processo.
+
 <!-- source: myhostsystemdunitfailed 7c4e1bc558ec -->
 ### MyHostSystemdUnitFailed
 
@@ -684,6 +718,26 @@ Uma unit do systemd está no estado failed: ela caiu e parou de reiniciar, ou um
 **Verifique** `systemctl --failed` e `journalctl -u <unit>`.
 
 **Corrija** a causa indicada no log e depois `sudo systemctl restart <unit>`, ou `sudo systemctl reset-failed <unit>` para uma unit de que você não precisa mais.
+
+<!-- source: myhosttcpretransmissionshigh 170d6a63af0f -->
+### MyHostTCPRetransmissionsHigh
+
+O host reenviou mais de 15% dos seus segmentos TCP em 10 minutos; um dia normal fica em torno de 2%. Segmentos se perdem no caminho: o
+uplink está saturado, ou uma rede no caminho os descarta. Buscas de conteúdo remoto, entregas e gravações de blobs ficam lentas ou estouram o tempo limite.
+Nenhum padrão publicado define um limite: 15% é cerca de dez vezes um dia normal, cujos picos curtos ficam acima dele por um ou dois minutos.
+
+Verifique:
+
+- O tráfego do host (`node_network_transmit_bytes_total`, `node_network_receive_bytes_total`) em comparação com a banda do seu plano.
+- O que rodava ao mesmo tempo: os jobs de federação na fila (um pico de novos servidores remotos, um relay), as buscas de saída
+  (`http_client_request_duration_seconds_count` por `error_type`) e as gravações de blobs ([MyAdapterLatencyHigh](#myadapterlatencyhigh)).
+- `ss -ti`: as retransmissões de cada conexão, para ver se vão para um mesmo destino.
+
+Corrija:
+
+- Um pico que termina sozinho não precisa de nada. Um que se repete precisa de mais banda, ou de menos jobs ao mesmo tempo
+  ([`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency)).
+- Perdas para um mesmo destino estão na rede dele ou no caminho até ele, não neste host.
 
 <!-- source: mypostgresexporterdown 192c5740c3d6 -->
 ### MyPostgresExporterDown
