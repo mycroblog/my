@@ -35,6 +35,10 @@
     "defaultMessage": "Costs",
     "description": "Name of the screen of the cost items, at /admin/finance/costs, and its title."
   },
+  "staff_finance.purpose.costs": {
+    "defaultMessage": "Every cost the server pays, with how often and its price today. The totals count from these.",
+    "description": "Under the title of the administrators' list of cost items (/admin/finance/costs): what the screen is for."
+  },
   "staff_finance.costs.record": {
     "defaultMessage": "Record a cost",
     "description": "Button at the head of the list of cost items that opens the form of a new one."
@@ -46,6 +50,14 @@
   "staff_finance.costs.new": {
     "defaultMessage": "Record a cost",
     "description": "Title of the form of a new cost item, at /admin/finance/costs/new."
+  },
+  "staff_finance.purpose.new_cost": {
+    "defaultMessage": "Record a cost the server pays. The totals count it from its first payment.",
+    "description": "Under the title of the form of a new cost item (/admin/finance/costs/new): what the screen is for."
+  },
+  "staff_finance.purpose.cost": {
+    "defaultMessage": "This cost and its prices, each from the date it applies.",
+    "description": "Under the title of one cost item (/admin/finance/costs/{id}), its name: what the screen is for."
   },
   "staff_finance.costs.loading": {
     "defaultMessage": "Loading the costs…",
@@ -95,6 +107,10 @@
     "defaultMessage": "Income",
     "description": "Name of the screen of the income and its money movements, at /admin/finance/income, and its title."
   },
+  "staff_finance.purpose.income": {
+    "defaultMessage": "Each payment, refund and fee one by one, and who paid it. Only this screen shows who paid what.",
+    "description": "Under the title of the administrators' income screen (/admin/finance/income), the list of money movements: what the screen is for."
+  },
   "staff_finance.income.totals": {
     "defaultMessage": "Income per period",
     "description": "Name, for assistive technology, of the table of the income per period."
@@ -138,6 +154,10 @@
   "staff_finance.income.movements": {
     "defaultMessage": "Money movements",
     "description": "Heading of the list of the payment provider's money movements, newest first."
+  },
+  "staff_finance.income.movements_in": {
+    "defaultMessage": "Money movements of {period}",
+    "description": "The heading of the money movements when the screen was opened from a period's totals and shows only that period's ({period}: its name, such as November 2026 or 2026). Clear filters shows every period again."
   },
   "staff_finance.income.filters": {
     "defaultMessage": "Filter the money movements",
@@ -186,6 +206,10 @@
   "staff_finance.imports": {
     "defaultMessage": "Billing imports",
     "description": "Name of the screen of the imports of cloud providers' usage charges, at /admin/finance/imports, and its title."
+  },
+  "staff_finance.purpose.imports": {
+    "defaultMessage": "The costs the server reads from its providers' bills each day, and whether the last read worked.",
+    "description": "Under the title of the billing imports screen (/admin/finance/imports): what the screen is for."
   },
   "staff_finance.imports.loading": {
     "defaultMessage": "Loading the billing imports…",
@@ -290,6 +314,10 @@
   "staff_finance.publication": {
     "defaultMessage": "What to publish",
     "description": "Name of the screen of what the server publishes of its finance, at /admin/finance/publication, and its title. Read by administrators."
+  },
+  "staff_finance.purpose.publication": {
+    "defaultMessage": "What everyone sees of the costs and the income on the server's public page and in the funding meter.",
+    "description": "Under the title of the screen of what is published of the server's finance (/admin/finance/publication): what the screen is for."
   },
   "staff_finance.publication.loading": {
     "defaultMessage": "Loading what is published…",
@@ -415,13 +443,13 @@
     "defaultMessage": "Exchange rates",
     "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
   },
+  "staff_finance.purpose.rates": {
+    "defaultMessage": "The rates that convert amounts in other currencies for the totals.",
+    "description": "Under the title of the exchange rates screen (/admin/finance/rates): what the screen is for."
+  },
   "staff_finance.rates.count": {
     "defaultMessage": "{count, plural, one {# warning} other {# warnings}}",
     "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
-  },
-  "staff_finance.rates.open": {
-    "defaultMessage": "See the exchange rates",
-    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
   },
   "staff_finance.rates.missing": {
     "defaultMessage": "{count, plural, one {No exchange rate from {currencies} to {base}} other {No exchange rates from {currencies} to {base}}}",
@@ -498,6 +526,10 @@
   "staff_finance.rates.pair": {
     "defaultMessage": "{from} → {to}",
     "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
+  },
+  "staff_finance.purpose.pair": {
+    "defaultMessage": "Each rate recorded for this pair. The totals use the one in use from its date.",
+    "description": "Under the title of one pair's exchange rates (/admin/finance/rates/USD-JPY): what the screen is for."
   },
   "staff_finance.rates.pair.missing": {
     "defaultMessage": "No exchange rate is recorded for {from} → {to}. The address may be wrong.",
@@ -734,10 +766,6 @@
   "staff_finance.cost.amount.invalid": {
     "defaultMessage": "Write the amount in digits, with no more decimals than the currency has (1650, 12.50).",
     "description": "Under an amount of a cost item when it is not a number, or has more decimals than its currency."
-  },
-  "staff_finance.open_period": {
-    "defaultMessage": "Open {period}",
-    "description": "Button under this month's figures on the first page of the administrators' finance: opens the month's totals, with the tools to reconcile. {period} is a period's name, such as November 2026."
   },
   "staff_finance.attention": {
     "defaultMessage": "Needs attention",

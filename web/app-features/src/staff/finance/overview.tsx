@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The finance of the server as a holder of `manage_finance` keeps it, at /admin/finance (ADR-0067 §7, §16, §24, §25;
-// ADR-0068 §9; FR-902, FR-903, FR-917): a glance at the close of a month. This month's costs, income and balance so
-// far, with the way to its totals; what needs attention, one problem a row, each leading where it is settled (an import
+// ADR-0068 §9; FR-902, FR-903, FR-917): a glance at the close of a month. This month's income, costs and balance so
+// far, each sum on one line; what needs attention, one problem a row, each leading where it is settled (an import
 // that failed, or none for days; a provider's month that is still an estimate once it is over; a currency with no
 // rate; rates a plugin has not renewed), only while there is one; the months, each with whether it is final and its
 // figures, and the years, each opening its totals; then the records, each with a line of its state.
@@ -18,43 +18,16 @@ import {
   type CostPeriodTotal,
   type FinanceQuery,
 } from "@my/app-data";
-import {
-  Box,
-  dateFormat,
-  FeedNotice,
-  LinkButton,
-  OpenRow,
-  Row,
-  ScreenStack,
-  ScreenTitle,
-  Stack,
-  type IconName,
-} from "@my/design-system";
+import { Box, dateFormat, FeedNotice, ScreenStack, ScreenTitle } from "@my/design-system";
 import type { ReactNode } from "react";
-import { periodName, periodOfAnswer, Titled, TotalsPlaceholder, type T } from "../../finance-totals";
+import { amountsLine, periodName, periodOfAnswer, Titled, TotalsPlaceholder, type T } from "../../finance-totals";
 import { useMoment, useStaffStrings } from "../parts";
-import { financePaths, useTodayDate } from "./parts";
+import { Doors, financePaths, firstPageMonths, totalsPath, useTodayDate, type Door } from "./parts";
 import { useRateWarnings, type RateWarning } from "./rates";
-import { amountsLine, PeriodSum, periodState, totalsPath } from "./totals";
+import { PeriodSum, periodState } from "./totals";
 
 /** How long the daily import may go without a success before it is late: a missed day and some. */
 const lateAfter = 2 * 24 * 60 * 60 * 1000;
-
-/** A row that opens where something is: its glyph, what it is, a line on it, and where it leads. */
-type Door = { key: string; icon: IconName; title: string; hint: string; href: string };
-
-/** Rows that open what they name, close together, named `label`. */
-function Rows({ label, doors, raised = false }: { label: string; doors: readonly Door[]; raised?: boolean }) {
-  return (
-    <Stack as="ul" plain gap="placeholder-door-gap" aria-label={label}>
-      {doors.map((d) => (
-        <li key={d.key}>
-          <OpenRow href={d.href} icon={d.icon} title={d.title} hint={d.hint} raised={raised} />
-        </li>
-      ))}
-    </Stack>
-  );
-}
 
 /** The problems of the billing imports: one failed, one late, a month over that is still an estimate. */
 function importNeeds(
@@ -154,7 +127,7 @@ function Periods({ months, years, current }: { months: Answered; years: Answered
       <Box as="p" text="caption" tone="muted" breaks="phrase">
         {t("staff_finance.months.counted")}
       </Box>
-      <Rows
+      <Doors
         label={t("staff_finance.months")}
         doors={[
           ...months.costs.toReversed().map((p) => door("month", p, months.income)),
@@ -171,12 +144,7 @@ export function FinanceAdminScreen(): ReactNode {
   const moment = useMoment();
   const today = useTodayDate();
   const thisMonth = financePeriodAfter("month", today, 0);
-  const monthQuery: FinanceQuery = {
-    granularity: "month",
-    from: financePeriodAfter("month", today, -5)?.startsOn ?? today,
-    to: today,
-    basis: "amortized",
-  };
+  const monthQuery = firstPageMonths(today);
   const yearQuery: FinanceQuery = {
     granularity: "year",
     from: financePeriodAfter("year", today, -1)?.startsOn ?? today,
@@ -260,21 +228,16 @@ export function FinanceAdminScreen(): ReactNode {
         <Titled title={t("staff_finance.this_month", { month: monthName })}>
           <PeriodSum
             name={monthName}
-            head=""
             cost={spent.periods.find((p) => p.label === monthLabel)}
-            income={got.periods.find((p) => p.label === monthLabel)}
+            got={got.periods.find((p) => p.label === monthLabel)}
             sources={spent.rules.sources}
+            breakdown={false}
           />
-          <Row>
-            <LinkButton href={totalsPath(monthLabel)} kind="secondary">
-              {t("staff_finance.open_period", { period: monthName })}
-            </LinkButton>
-          </Row>
         </Titled>
       )}
       {needs.length > 0 && (
         <Titled title={t("staff_finance.attention")}>
-          <Rows label={t("staff_finance.attention")} doors={needs} raised />
+          <Doors label={t("staff_finance.attention")} doors={needs} raised />
         </Titled>
       )}
       {spent !== undefined && got !== undefined && (
@@ -285,7 +248,7 @@ export function FinanceAdminScreen(): ReactNode {
         />
       )}
       <Titled title={t("staff_finance.records")}>
-        <Rows label={t("staff_finance.records")} doors={records} />
+        <Doors label={t("staff_finance.records")} doors={records} />
       </Titled>
     </ScreenStack>
   );

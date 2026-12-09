@@ -2,11 +2,13 @@
 
 // One period of the server's finance as a holder of `manage_finance` reads it, at /admin/finance/totals (ADR-0067 §4,
 // §15, §25): the week, month or year the address names (`?period=2026-11`, `2026-W47`, `2026`), this month where it
-// names none, counted spread over the time a payment covers or in the period paid (`?basis=cash`), the tools the
-// administrators reconcile with. Its name and whether it is final (so far, an estimate, final); the previous period,
-// a choice of every period, the next one, each a step the address keeps; its costs, income and balance; its costs by
-// provider; its income by source, the gross and the fees under the net; how these numbers are counted; and the ways
-// to its records. A glance, no ledger: the payments one by one stay with the money movements.
+// names none, counted spread over the time a payment covers or as paid (`?basis=cash`), the tools the administrators
+// reconcile with. Its name and whether it is final (so far, an estimate, final); the previous period, a choice of
+// every period, the next one, each a step the address keeps; the period's length and how payments count, quiet
+// choices that weigh less than the figures; the period as the statement /about/costs shows a month (its income, its
+// costs by category over their providers, their total, the balance), each sum on one line; its income by source, the
+// gross and the fees beside the net; how these numbers are counted; and the ways to its records, which keep the
+// period. A glance, no ledger: the payments one by one stay with the money movements.
 
 import {
   costBases,
@@ -16,6 +18,7 @@ import {
   useAdminCostTotals,
   useAdminIncomeTotals,
   type AdminIncomePeriodTotal,
+  type ConvertedMoney,
   type CostBasis,
   type CostGranularity,
   type CostPeriodTotal,
@@ -30,43 +33,34 @@ import {
   FinanceRow,
   FinanceTable,
   IconButton,
-  OpenRow,
   Row,
   ScreenStack,
   ScreenTitle,
   SegmentChoice,
   Select,
   Stack,
+  type FinanceConverted,
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import {
-  amountsCell,
+  amountsLine,
   baseOf,
+  convertedAny,
   convertedWords,
-  CostBreakdown,
-  importedProvider,
-  incomeBeside,
-  moneyText,
+  lineCell,
   periodName,
+  PeriodStatement,
   Titled,
   TotalsPlaceholder,
-  type FinanceView,
+  type IncomeSide,
   type T,
 } from "../../finance-totals";
 import type { StaffSearch, StaffUnderProps } from "../entries";
 import { useStaffStrings } from "../parts";
-import { FinanceBack, financePaths, useTodayDate } from "./parts";
+import { Doors, FinanceBack, financePaths, fromPeriod, granularityOf, useTodayDate } from "./parts";
 
 /** How many periods of each length the choice offers, today's the first. */
 const reach: Readonly<Record<CostGranularity, number>> = { week: 26, month: 36, year: 10 };
-
-/** The length of the period a label names: `2026`, `2026-11`, `2026-W47`. */
-function granularityOf(label: string): CostGranularity | undefined {
-  if (/^\d{4}$/.test(label)) return "year";
-  if (/^\d{4}-\d{2}$/.test(label)) return "month";
-  if (/^\d{4}-W\d{2}$/.test(label)) return "week";
-  return undefined;
-}
 
 /** The periods of `granularity` the choice offers, the latest (today's) first. */
 function periodsBack(granularity: CostGranularity, today: string): FinancePeriod[] {
@@ -78,10 +72,6 @@ function periodsBack(granularity: CostGranularity, today: string): FinancePeriod
   return list;
 }
 
-/** The address of a period's totals, counted as `basis`. */
-export const totalsPath = (period: string, basis: CostBasis = "amortized"): string =>
-  `${financePaths.totals}?period=${encodeURIComponent(period)}${basis === "cash" ? "&basis=cash" : ""}`;
-
 /** Whether a period is final, an estimate, or under way (today's), as a word goes with its name. */
 export type PeriodState = "open" | "estimate" | "final";
 
@@ -89,85 +79,55 @@ export const periodState = (cost: CostPeriodTotal | undefined, current: boolean)
   current ? "open" : cost?.estimated === true ? "estimate" : "final";
 
 /**
- * Which currencies of `period` come from its estimate: those of the imported providers' lines where the period is one,
- * every currency where no line says which.
+ * The words of ≈ for a table of sums on one line, and the line under it, only where the server converted any of
+ * `sums`: an amount of a currency with no rate stays as it is, and says nothing of a rate.
  */
-function estimateOf(
-  period: CostPeriodTotal | undefined,
-  sources: CostTotalsRules["sources"] | undefined,
-): (currency: string) => boolean {
-  if (period?.estimated !== true) return () => false;
-  const lines = period.breakdown.filter((line) => importedProvider(sources, line.provider));
-  if (lines.length === 0) return () => true;
-  const currencies = new Set(lines.map((line) => line.amount.currency));
-  return (currency) => currencies.has(currency);
-}
-
-/** Amounts in one line, as a row's hint says them: the converted sum where there is one ("≈ ¥9,264"), else each. */
-export function amountsLine(
+function lineConverted(
   t: T,
-  locale: string,
-  amounts: readonly Money[] | undefined,
-  converted: { amount: Money; unconverted: readonly Money[] } | undefined,
-): string {
-  const list = amounts ?? [];
-  if (converted !== undefined && list.some((m) => m.currency !== converted.amount.currency)) {
-    const base = converted.amount.currency;
-    // An estimate only where it converted a currency: the base currency's amount and those with no rate are exact.
-    const exact = list.every(
-      (m) => m.currency === base || converted.unconverted.some((u) => u.currency === m.currency),
-    );
-    return [
-      `${exact ? "" : "\u2248\u00a0"}${moneyText(locale, converted.amount)}`,
-      ...converted.unconverted.map((m) => moneyText(locale, m, base)),
-    ].join(" + ");
-  }
-  if (list.length === 0) return t("finance.none");
-  return list.map((m) => moneyText(locale, m, list.length > 1 ? list[0]?.currency : undefined)).join(" + ");
+  sums: readonly (readonly [readonly Money[] | undefined, ConvertedMoney | undefined])[],
+): FinanceConverted | undefined {
+  if (!sums.some(([amounts, converted]) => convertedAny(amounts, converted))) return undefined;
+  return convertedWords(t, baseOf(sums.map(([, converted]) => converted)));
 }
 
-/** The sum of a period: its costs, its income (net) and its balance, a line each. */
+/**
+ * A period's statement as the administrators read it: the statement of /about/costs, every side shown, each sum on
+ * one line ("¥3,743 + US$32.40"); `breakdown`, its costs by category over their providers.
+ */
 export function PeriodSum({
   name,
-  head = name,
   cost,
-  income,
+  got,
   sources,
+  breakdown = true,
 }: {
   name: string;
-  /** The name of the rows' column; the period's name, unless a heading over the table says it. */
-  head?: string;
   cost: CostPeriodTotal | undefined;
-  income: AdminIncomePeriodTotal | undefined;
+  got: IncomeSide | undefined;
   sources: CostTotalsRules["sources"] | undefined;
+  breakdown?: boolean;
 }) {
-  const { t, locale } = useStaffStrings();
-  const marked = estimateOf(cost, sources);
-  const net = income?.net_converted === undefined ? incomeBeside(income?.net ?? [], cost?.totals ?? []) : income.net;
+  const { t } = useStaffStrings();
+  const lines = breakdown ? (cost?.breakdown ?? []) : [];
   return (
-    <FinanceTable
+    <PeriodStatement
       label={t("staff_finance.totals.sum", { period: name })}
-      head={head}
-      columns={[{ label: t("finance.column.amount"), figures: true }]}
-      estimated={cost?.estimated === true ? t("finance.estimate") : undefined}
-      converted={convertedWords(t, baseOf([cost?.converted, income?.net_converted, income?.balance_converted]))}
-      total={
-        <FinanceRow
-          head={t("finance.column.balance")}
-          cells={[amountsCell(t, locale, income?.balance, income?.balance_converted, marked)]}
-        />
-      }
-    >
-      <FinanceRow
-        head={t("finance.column.costs")}
-        cells={[amountsCell(t, locale, cost?.totals, cost?.converted, marked)]}
-      />
-      <FinanceRow head={t("finance.column.income")} cells={[amountsCell(t, locale, net, income?.net_converted)]} />
-    </FinanceTable>
+      cost={cost}
+      got={got}
+      sources={sources}
+      breakdown={breakdown}
+      cell={lineCell}
+      converted={lineConverted(t, [
+        [cost?.totals, cost?.converted],
+        [got?.net, got?.net_converted],
+        [got?.balance, got?.balance_converted],
+        ...lines.map((line) => [[line.amount], line.converted] as const),
+      ])}
+    />
   );
 }
 
-/** A period's income by source, the net of each; under the total, the gross and the fees it is the net of. */
+/** A period's income by source, the net of each; beside the total, the gross and the fees it is the net of. */
 function IncomeBySource({ name, period }: { name: string; period: AdminIncomePeriodTotal | undefined }): ReactNode {
   const { t, locale } = useStaffStrings();
   if (period === undefined || period.net.length === 0) return null;
@@ -178,10 +138,10 @@ function IncomeBySource({ name, period }: { name: string; period: AdminIncomePer
         label={title}
         head={t("staff_finance.income.column.source")}
         columns={[{ label: t("staff_finance.income.column.net"), figures: true }]}
-        converted={convertedWords(
-          t,
-          baseOf([period.net_converted, ...period.net_by_source.map((line) => line.net_converted)]),
-        )}
+        converted={lineConverted(t, [
+          [period.net, period.net_converted],
+          ...period.net_by_source.map((line) => [line.net, line.net_converted] as const),
+        ])}
         total={
           <FinanceRow
             head={t("finance.total")}
@@ -189,7 +149,7 @@ function IncomeBySource({ name, period }: { name: string; period: AdminIncomePer
               gross: amountsLine(t, locale, period.gross, period.gross_converted),
               fees: amountsLine(t, locale, period.fee, period.fee_converted),
             })}
-            cells={[amountsCell(t, locale, period.net, period.net_converted)]}
+            cells={[lineCell(t, locale, period.net, period.net_converted)]}
           />
         }
       >
@@ -197,7 +157,7 @@ function IncomeBySource({ name, period }: { name: string; period: AdminIncomePer
           <FinanceRow
             key={line.source}
             head={t("staff_finance.income.source", { source: line.source })}
-            cells={[amountsCell(t, locale, line.net, line.net_converted)]}
+            cells={[lineCell(t, locale, line.net, line.net_converted)]}
           />
         ))}
       </FinanceTable>
@@ -306,20 +266,6 @@ export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): 
   };
   const costs = useAdminCostTotals(query);
   const income = useAdminIncomeTotals(query);
-  // The view the shared parts of the totals read: this one period.
-  const view: FinanceView = {
-    granularity,
-    basis,
-    offset: 0,
-    periods: period === undefined ? [] : [period],
-    current: list[0]?.label ?? "",
-    query,
-    changes: 0,
-    choose: noop,
-    count: noop,
-    earlier: noop,
-    later: noop,
-  };
   const name = (p: FinancePeriod) => periodName(t, locale, granularity, p);
   const shown = period === undefined ? "" : name(period);
   const set = (next: { period?: string | undefined; basis?: CostBasis }) => {
@@ -341,26 +287,29 @@ export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): 
   const state = periodState(cost, current);
   return (
     <ScreenStack>
-      <ScreenTitle back={back}>{shown}</ScreenTitle>
-      <Box as="p" text="caption" tone="muted">
-        {t("staff_finance.period.state", { state })}
-      </Box>
-      {period !== undefined && (
-        <PeriodBar
-          granularity={granularity}
-          list={list}
-          period={period}
-          name={name}
-          choose={(label) => {
-            set({ period: label });
-          }}
-        />
-      )}
-      <Stack gap="screen-row-gap">
+      <Stack gap="hair">
+        <ScreenTitle back={back}>{shown}</ScreenTitle>
+        <Box as="p" text="caption" tone="muted">
+          {t("staff_finance.period.state", { state })}
+        </Box>
+      </Stack>
+      <Stack gap="entry-line">
+        {period !== undefined && (
+          <PeriodBar
+            granularity={granularity}
+            list={list}
+            period={period}
+            name={name}
+            choose={(label) => {
+              set({ period: label });
+            }}
+          />
+        )}
         <SegmentChoice
           label={t("finance.period")}
           shown
           fit
+          quiet
           options={costGranularities.map((value) => ({ value, label: t(`finance.period.${value}`) }))}
           value={granularity}
           onChange={(g) => {
@@ -371,6 +320,7 @@ export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): 
           label={t("finance.basis")}
           shown
           fit
+          quiet
           options={costBases.map((value) => ({ value, label: t(`finance.basis.${value}`) }))}
           value={basis}
           onChange={(b) => {
@@ -382,34 +332,32 @@ export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): 
         <TotalsPlaceholder reads={[costs, income]} />
       ) : (
         <>
-          <PeriodSum name={shown} cost={cost} income={gotten} sources={spent.rules.sources} />
-          <CostBreakdown view={view} period={cost} sources={spent.rules.sources} />
+          <PeriodSum name={shown} cost={cost} got={gotten} sources={spent.rules.sources} />
           <IncomeBySource name={shown} period={gotten} />
           <Counting basis={basis} sources={spent.rules.sources} income={got.rules} />
         </>
       )}
-      <Stack as="ul" plain gap="placeholder-door-gap" aria-label={t("staff_finance.records")}>
-        <li>
-          <OpenRow
-            href={financePaths.costs}
-            icon="costs"
-            title={t("staff_finance.costs")}
-            hint={t("staff_finance.records.costs")}
-            raised
-          />
-        </li>
-        <li>
-          <OpenRow
-            href={financePaths.income}
-            icon="funding"
-            title={t("staff_finance.income")}
-            hint={t("staff_finance.records.income")}
-            raised
-          />
-        </li>
-      </Stack>
+      <Titled title={t("staff_finance.records")}>
+        <Doors
+          label={t("staff_finance.records")}
+          doors={[
+            {
+              key: "costs",
+              icon: "costs",
+              title: t("staff_finance.costs"),
+              hint: t("staff_finance.records.costs"),
+              href: fromPeriod(financePaths.costs, period?.label),
+            },
+            {
+              key: "income",
+              icon: "funding",
+              title: t("staff_finance.income"),
+              hint: t("staff_finance.records.income"),
+              href: fromPeriod(financePaths.income, period?.label),
+            },
+          ]}
+        />
+      </Titled>
     </ScreenStack>
   );
 }
-
-const noop = () => undefined;

@@ -30,7 +30,6 @@ import {
   ModalPresence,
   Row,
   ScreenStack,
-  ScreenTitle,
   Select,
   Stack,
   TextField,
@@ -43,7 +42,7 @@ import { moneyText } from "../../finance-totals";
 import type { StaffUnderProps } from "../entries";
 import { errorOf, Field, ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid } from "../parts";
 import { Irreversible } from "../settings/parts";
-import { FinanceBack, financePaths, scheduleWords, useDay, useTodayDate } from "./parts";
+import { FinanceBack, FinanceHead, financePaths, scheduleWords, useDay, useTodayDate } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
 
@@ -84,13 +83,13 @@ export function CostItemScreen({ id, go }: StaffUnderProps & { id: string }): Re
 }
 
 function CostItemView({ item, go }: { item: CostItem; go: (href: string) => void }) {
+  const { t } = useStaffStrings();
   const { say, status } = useSaid();
   return (
     <ScreenStack>
-      <Stack gap="entry-line">
-        <ScreenTitle back={<FinanceBack to="costs" go={go} />}>{item.name}</ScreenTitle>
-        {status}
-      </Stack>
+      <FinanceHead back={<FinanceBack to="costs" go={go} />} purpose={t("staff_finance.purpose.cost")} more={status}>
+        {item.name}
+      </FinanceHead>
       <CostFacts item={item} />
       <Prices item={item} say={say} />
       <Label item={item} say={say} />

@@ -23,7 +23,6 @@ import {
   FinanceTable,
   Row,
   ScreenStack,
-  ScreenTitle,
   Stack,
   StateMark,
   type Fact,
@@ -33,7 +32,7 @@ import { useState, type ReactNode } from "react";
 import { moneyText } from "../../finance-totals";
 import type { StaffUnderProps } from "../entries";
 import { ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
-import { FinanceBack } from "./parts";
+import { FinanceBack, FinanceHead } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
 
@@ -176,10 +175,9 @@ export function BillingImportsScreen({ go }: StaffUnderProps): ReactNode {
   const read = useBillingImports();
   const { say, status } = useSaid();
   const head = (
-    <Stack gap="entry-line">
-      <ScreenTitle back={<FinanceBack to="root" go={go} />}>{t("staff_finance.imports")}</ScreenTitle>
-      {status}
-    </Stack>
+    <FinanceHead back={<FinanceBack to="root" go={go} />} purpose={t("staff_finance.purpose.imports")} more={status}>
+      {t("staff_finance.imports")}
+    </FinanceHead>
   );
   if (read.forbidden)
     return (

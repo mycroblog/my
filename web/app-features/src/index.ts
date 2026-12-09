@@ -324,7 +324,6 @@ export {
   ExchangeRatePairScreen,
   loadExchangeRatePairScreen,
   loadExchangeRatesScreen,
-  RateWarnings,
   ratePairOf,
   rateWarningsOf,
   useExchangeRatePairTitle,

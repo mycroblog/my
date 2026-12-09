@@ -32,8 +32,8 @@
     "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
   },
   "finance.basis.cash": {
-    "defaultMessage": "支払った期間に計上",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
+    "defaultMessage": "支払った日で",
+    "description": "An option of how the administrators' totals of a period count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "ひと月より長い期間の支払いを、その期間に日割りして数えます。月にいくらかかるかが分かります。",
@@ -232,12 +232,8 @@
     "description": "The heading of the section of the funding meter on the page of the server's costs and income."
   },
   "finance.meter.label": {
-    "defaultMessage": "今月の費用をまかなえた割合",
-    "description": "The name of the funding meter, for assistive technology: how much of the server's costs this month its income covers."
-  },
-  "finance.meter.caption": {
-    "defaultMessage": "{covered, select, yes {{month}の費用はまかなえています} other {{month}の費用をまかなえた割合}}",
-    "description": "Under the share of the funding meter: the month it is about ({month}, a month name in the reader's language), and whether its costs are covered."
+    "defaultMessage": "今月の目標に対する割合",
+    "description": "The name of the funding meter, for assistive technology: how much of this month's target (the month's costs, or a goal the administrators set) the income reaches."
   },
   "finance.meter.estimated": {
     "defaultMessage": "今月の費用には見込みが含まれるため、変わることがあります。",
@@ -247,17 +243,25 @@
     "defaultMessage": "{target}のうち{income}",
     "description": "Under the funding meter where the server publishes its amounts: this month's income ({income}) and the target ({target}), each an amount in its currency."
   },
-  "finance.meter.goal": {
-    "defaultMessage": "管理者が決めた毎月の目標 {target} のうち {income}",
-    "description": "Under the funding meter where the server publishes its amounts and the target is an amount the administrators set: this month's income ({income}) toward that goal ({target}), each an amount in its currency. Says that the target is a goal, not the month's costs."
-  },
   "finance.meter.target_costs": {
     "defaultMessage": "目標は今月の費用です。",
     "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the operators set."
   },
+  "finance.meter.target_goal": {
+    "defaultMessage": "目標は管理者が決めた額で、今月の費用ではありません。",
+    "description": "Under the funding meter's amounts when the target is an amount the administrators set rather than this month's costs, which the page's figures show apart."
+  },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month}の費用はまかなえています ({currency}で計算)} other {{month}の費用をまかなえた割合 ({currency}で計算)}}",
     "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY): the base currency, into which income in other currencies is converted where it has a rate, or else the target's currency, since income in other currencies does not count."
+  },
+  "finance.meter.caption_goal": {
+    "defaultMessage": "{covered, select, yes {毎月の目標 {target} に届きました} other {毎月の目標 {target} に対する割合}}",
+    "description": "Under the share of the funding meter (28%) where the server publishes its amounts and the target is an amount the administrators set ({target}, such as ¥20,000), not the month's costs: what the share is of, or that the goal is reached ({covered}: yes or no). Shown on /about, /about/costs and in the column beside the timeline."
+  },
+  "finance.meter.caption_target": {
+    "defaultMessage": "{covered, select, yes {{month}の目標に届きました} other {{month}の目標に対する割合}}",
+    "description": "Under the share of the funding meter (28%) where the server publishes the share alone, which does not say whether the target is the month's costs or a goal the administrators set: the month it is about ({month}, a month name in the reader's language) and whether its target is reached ({covered}: yes or no)."
   },
   "finance.plans_none": {
     "defaultMessage": "まだどのプランにも加入者がいません。",

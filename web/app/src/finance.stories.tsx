@@ -56,7 +56,7 @@ export const PublicTotals: Story = { parameters: publicAt({ costs: "totals", met
 /**
  * The costs with their breakdown and the income beside them, the balance, the month's costs by provider (a yearly and
  * a quarterly cost spread over their periods, AWS by its billing month), and the meter with its amounts against the
- * operators' target in yen, the currency it counts in named.
+ * administrators' goal of ¥20,000, which the line under the share names.
  */
 export const PublicBreakdown: Story = {
   parameters: publicAt({ costs: "breakdown", income: "totals", meter: "amounts" }),

@@ -25,7 +25,7 @@ import {
   periodName,
   periodOfAnswer,
   importedProvider,
-  Titled,
+  PageSection,
   useFinanceStrings,
   useToday,
 } from "../finance-totals";
@@ -110,18 +110,18 @@ function CostItems({
     return `${kind}\u0000${String(n)}`;
   });
   return (
-    <Titled title={title}>
+    <PageSection title={title}>
       <FinanceTable
         label={title}
         head={t(named ? "finance.column.item" : "finance.column.provider")}
         columns={columns}
         estimated={period.estimated ? t("finance.estimate") : undefined}
-        converted={convertedWords(t, baseOf(period.items.map((item) => item.converted)))}
+        converted={convertedWords(t, baseOf(period.items.map((item) => item.converted)), false)}
       >
         {period.items.map((item, i) => (
           <FinanceRow key={keys[i]} head={item.name ?? item.provider} caption={item.memo} cells={cellsOf(item)} />
         ))}
       </FinanceTable>
-    </Titled>
+    </PageSection>
   );
 }

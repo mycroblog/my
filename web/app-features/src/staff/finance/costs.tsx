@@ -36,7 +36,6 @@ import {
   RecordTable,
   Row,
   ScreenStack,
-  ScreenTitle,
   Select,
   Stack,
   StateMark,
@@ -49,7 +48,16 @@ import { fieldError, placeRefusal, type Refused } from "../../field-errors";
 import { moneyText } from "../../finance-totals";
 import type { StaffSearch, StaffUnderProps } from "../entries";
 import { cursorOf, errorOf, Field, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
-import { FinanceBack, financePaths, scheduleWords, currencyOptions, useDay, useTodayDate } from "./parts";
+import {
+  currencyOptions,
+  FinanceBack,
+  FinanceHead,
+  financePaths,
+  periodOfSearch,
+  scheduleWords,
+  useDay,
+  useTodayDate,
+} from "./parts";
 
 // ---- The list ---------------------------------------------------------------------------------------------------------
 
@@ -80,16 +88,17 @@ export function CostItemsScreen({ go, search, onSearch }: StaffUnderProps): Reac
   const list = useCostItems(pages.cursor);
   const today = useTodayDate();
   const head = (
-    <ScreenTitle
-      back={<FinanceBack to="root" go={go} />}
+    <FinanceHead
+      back={<FinanceBack to="root" go={go} period={periodOfSearch(search)} />}
       actions={
         <LinkButton kind="primary" size="timeline" href={financePaths.newCost}>
           {t("staff_finance.costs.record")}
         </LinkButton>
       }
+      purpose={t("staff_finance.purpose.costs")}
     >
       {t("staff_finance.costs")}
-    </ScreenTitle>
+    </FinanceHead>
   );
   if (list.status !== "success" && !list.stale)
     return (
@@ -291,7 +300,9 @@ export function CostItemCreateScreen({ go }: StaffUnderProps): ReactNode {
   const failed = Object.keys(faults).length > 0 || refused !== undefined;
   return (
     <ScreenStack>
-      <ScreenTitle back={<FinanceBack to="costs" go={go} />}>{t("staff_finance.costs.new")}</ScreenTitle>
+      <FinanceHead back={<FinanceBack to="costs" go={go} />} purpose={t("staff_finance.purpose.new_cost")}>
+        {t("staff_finance.costs.new")}
+      </FinanceHead>
       <Stack
         gap="screen-field-gap"
         as={
