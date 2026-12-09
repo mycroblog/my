@@ -613,6 +613,7 @@ Failed operations and operations that changed nothing are not recorded: lifting 
 | `invite` | `invite_created`, `invite_revoked` (creating and revoking an invite; the target name is the first 4 characters of the code) |
 | `billing_source` | `billing_import_queued` (a billing import was started by hand; the target name is the provider's name) |
 | `cost_item` | `cost_item_created`, `cost_item_relabeled`, `cost_item_price_revised`, `cost_item_end_changed`, `cost_item_deleted` (registering a cost, changing its name and the like, revising its amount, changing its end date, and deleting it; the target name is the item's name) |
+| `exchange_rate` | `exchange_rate_added` (entering an exchange rate by hand; the target name is the pair, such as `USD:JPY`) |
 | `supporter_program` | `supporter_program_enabled`, `supporter_program_disabled` (enabling and disabling billing; the target name is the payment provider's name), and `supporter_tips_enabled`, `supporter_tips_revised`, `supporter_tips_disabled` (enabling the tips, changing their amounts, and disabling them; the target name is the currency and the amounts in minor units) |
 | `supporter_plan` | `supporter_plan_created`, `supporter_plan_revised`, `supporter_plan_retired` (creating, changing and retiring a supporter plan; the target name is the plan's name) |
 | `supporter_subscription` | `supporter_subscription_ended` (an administrator ended a subscription at once; the target name is the plan's name and the user's handle) |

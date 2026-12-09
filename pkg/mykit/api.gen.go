@@ -337,6 +337,7 @@ const (
 	AdminAuditActionDomainStatusesRefetchQueued     AdminAuditAction = "domain_statuses_refetch_queued"
 	AdminAuditActionEmailSuppressionLifted          AdminAuditAction = "email_suppression_lifted"
 	AdminAuditActionEventCanceled                   AdminAuditAction = "event_canceled"
+	AdminAuditActionExchangeRateAdded               AdminAuditAction = "exchange_rate_added"
 	AdminAuditActionHookAppealUpheld                AdminAuditAction = "hook_appeal_upheld"
 	AdminAuditActionHookDecisionApplied             AdminAuditAction = "hook_decision_applied"
 	AdminAuditActionHookDecisionOverridden          AdminAuditAction = "hook_decision_overridden"
@@ -500,6 +501,8 @@ func (e AdminAuditAction) Valid() bool {
 	case AdminAuditActionEmailSuppressionLifted:
 		return true
 	case AdminAuditActionEventCanceled:
+		return true
+	case AdminAuditActionExchangeRateAdded:
 		return true
 	case AdminAuditActionHookAppealUpheld:
 		return true
@@ -685,6 +688,7 @@ const (
 	AdminAuditTargetKindDomainAllow            AdminAuditTargetKind = "domain_allow"
 	AdminAuditTargetKindDomainListSubscription AdminAuditTargetKind = "domain_list_subscription"
 	AdminAuditTargetKindEvent                  AdminAuditTargetKind = "event"
+	AdminAuditTargetKindExchangeRate           AdminAuditTargetKind = "exchange_rate"
 	AdminAuditTargetKindHookDecision           AdminAuditTargetKind = "hook_decision"
 	AdminAuditTargetKindInstance               AdminAuditTargetKind = "instance"
 	AdminAuditTargetKindInvite                 AdminAuditTargetKind = "invite"
@@ -732,6 +736,8 @@ func (e AdminAuditTargetKind) Valid() bool {
 	case AdminAuditTargetKindDomainListSubscription:
 		return true
 	case AdminAuditTargetKindEvent:
+		return true
+	case AdminAuditTargetKindExchangeRate:
 		return true
 	case AdminAuditTargetKindHookDecision:
 		return true
@@ -2649,6 +2655,24 @@ func (e EventVote) Valid() bool {
 	}
 }
 
+// Defines values for ExchangeRateSource.
+const (
+	ExchangeRateSourceNative ExchangeRateSource = "native"
+	ExchangeRateSourcePlugin ExchangeRateSource = "plugin"
+)
+
+// Valid indicates whether the value is a known member of the ExchangeRateSource enum.
+func (e ExchangeRateSource) Valid() bool {
+	switch e {
+	case ExchangeRateSourceNative:
+		return true
+	case ExchangeRateSourcePlugin:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FederationScopeImpactScope.
 const (
 	FederationScopeImpactScopeAllowlist FederationScopeImpactScope = "allowlist"
@@ -3225,6 +3249,7 @@ const (
 	InstanceSettingKeyFederatedTimelineVisibility        InstanceSettingKey = "federated_timeline_visibility"
 	InstanceSettingKeyFederationMode                     InstanceSettingKey = "federation_mode"
 	InstanceSettingKeyFederationScope                    InstanceSettingKey = "federation_scope"
+	InstanceSettingKeyFinanceBaseCurrency                InstanceSettingKey = "finance_base_currency"
 	InstanceSettingKeyFinanceViewerIncome                InstanceSettingKey = "finance_viewer_income"
 	InstanceSettingKeyFinanceViewerItemMemos             InstanceSettingKey = "finance_viewer_item_memos"
 	InstanceSettingKeyFinanceViewerItemNames             InstanceSettingKey = "finance_viewer_item_names"
@@ -3396,6 +3421,8 @@ func (e InstanceSettingKey) Valid() bool {
 	case InstanceSettingKeyFederationMode:
 		return true
 	case InstanceSettingKeyFederationScope:
+		return true
+	case InstanceSettingKeyFinanceBaseCurrency:
 		return true
 	case InstanceSettingKeyFinanceViewerIncome:
 		return true
@@ -6726,7 +6753,8 @@ type AdminAppealPage struct {
 // the ID is the source (`aws`, `gcp`, `cloudflare`, `plugin`) and the label the provider's name. On a `cost_item`:
 // `cost_item_created`, `cost_item_relabeled` (its name, provider, category, or memo),
 // `cost_item_price_revised`, `cost_item_end_changed`, and `cost_item_deleted`; the label is
-// the item's name. On the `supporter_program`: `supporter_program_enabled`,
+// the item's name. On an `exchange_rate`: `exchange_rate_added`, a rate entered by hand; the
+// label is its pair, such as `USD:JPY`. On the `supporter_program`: `supporter_program_enabled`,
 // `supporter_program_disabled`, where the label is the payment provider's name, and
 // `supporter_tips_enabled`, `supporter_tips_revised` (their amounts), and
 // `supporter_tips_disabled`, where the label is the currency and the amounts in minor units. On a
@@ -6821,7 +6849,8 @@ type AdminAuditEntry struct {
 	// the ID is the source (`aws`, `gcp`, `cloudflare`, `plugin`) and the label the provider's name. On a `cost_item`:
 	// `cost_item_created`, `cost_item_relabeled` (its name, provider, category, or memo),
 	// `cost_item_price_revised`, `cost_item_end_changed`, and `cost_item_deleted`; the label is
-	// the item's name. On the `supporter_program`: `supporter_program_enabled`,
+	// the item's name. On an `exchange_rate`: `exchange_rate_added`, a rate entered by hand; the
+	// label is its pair, such as `USD:JPY`. On the `supporter_program`: `supporter_program_enabled`,
 	// `supporter_program_disabled`, where the label is the payment provider's name, and
 	// `supporter_tips_enabled`, `supporter_tips_revised` (their amounts), and
 	// `supporter_tips_disabled`, where the label is the currency and the amounts in minor units. On a
@@ -10962,6 +10991,9 @@ type CredentialAccount struct {
 	VoiceRoom *VoiceRoomEntry `json:"voice_room,omitempty"`
 }
 
+// CurrencyCode An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+type CurrencyCode = string
+
 // Cursor An opaque pagination cursor. Clients pass it back unchanged and never parse it.
 type Cursor = string
 
@@ -12469,6 +12501,97 @@ type EventVoteUpdate struct {
 	// Vote An answer to a candidate date of an event's date poll.
 	Vote EventVote `json:"vote"`
 }
+
+// ExchangeRate A recorded exchange rate: one unit of `from` is worth `rate` units of `to` from
+// `effective_on` on, until a rate of the two currencies (in either direction) of a later
+// date. A new rate never changes a recorded one.
+type ExchangeRate struct {
+	// EffectiveOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
+	// of a payment on a card statement or an invoice.
+	EffectiveOn CalendarDate `json:"effective_on"`
+
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// Id The ID of a resource, a UUIDv7 in its canonical string form.
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	Id Id `json:"id"`
+
+	// ProviderName The provider that the plugin named for a `plugin` rate; omitted for `native`.
+	ProviderName *string `json:"provider_name,omitempty"`
+
+	// ProviderUrl The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+	// `native`. The server never fetches it.
+	ProviderUrl *string `json:"provider_url,omitempty"`
+
+	// Rate An exchange rate as a decimal string above zero, never a JSON number: at most 12
+	// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+	// without leading or trailing zeros.
+	Rate       ExchangeRateValue `json:"rate"`
+	RecordedAt time.Time         `json:"recorded_at"`
+
+	// Source Where exchange rates come from: `native` (entered by the holders of the
+	// `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+	// server's configuration chooses it, never an API.
+	Source ExchangeRateSource `json:"source"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
+// ExchangeRateCreateRequest An exchange rate to record: one unit of `from` is worth `rate` units of `to` from
+// `effective_on` on, today (UTC) when it is omitted. An earlier date revises the rate of the
+// past from that date; a later one is refused.
+type ExchangeRateCreateRequest struct {
+	// EffectiveOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
+	// of a payment on a card statement or an invoice.
+	EffectiveOn *CalendarDate `json:"effective_on,omitempty"`
+
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// Rate An exchange rate as a decimal string above zero, never a JSON number: at most 12
+	// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+	// without leading or trailing zeros.
+	Rate ExchangeRateValue `json:"rate"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
+// ExchangeRateList The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
+// `from` and then `to`: of each pair, the rate of the latest effective date not after today,
+// and of one date the last recorded. With the base currency and where the rates come from.
+type ExchangeRateList struct {
+	// BaseCurrency The instance setting `finance_base_currency` that the totals are converted to;
+	// omitted while it is empty, which converts nothing.
+	BaseCurrency *CurrencyCode  `json:"base_currency,omitempty"`
+	Rates        []ExchangeRate `json:"rates"`
+
+	// Source Where exchange rates come from: `native` (entered by the holders of the
+	// `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+	// server's configuration chooses it, never an API.
+	Source ExchangeRateSource `json:"source"`
+}
+
+// ExchangeRatePage A page of the exchange rates of a pair, the last recorded first.
+type ExchangeRatePage struct {
+	Items []ExchangeRate `json:"items"`
+
+	// NextCursor An opaque pagination cursor. Clients pass it back unchanged and never parse it.
+	NextCursor *Cursor `json:"next_cursor,omitempty"`
+}
+
+// ExchangeRateSource Where exchange rates come from: `native` (entered by the holders of the
+// `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+// server's configuration chooses it, never an API.
+type ExchangeRateSource string
+
+// ExchangeRateValue An exchange rate as a decimal string above zero, never a JSON number: at most 12
+// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+// without leading or trailing zeros.
+type ExchangeRateValue = string
 
 // ExternalAuthorizationStart Where the browser goes to sign in at a login provider.
 type ExternalAuthorizationStart struct {
@@ -16124,6 +16247,8 @@ type PreviewDomainBlockImportRequest struct {
 //     the plan (`PATCH /admin/supporter_plans/{id}`). Its badge changes as any role's.
 //   - `/api/v1/problems/breaks-supporter-roles` (409): the change would put a staff role (one
 //     with a moderation or server permission) at or below the role of a supporter plan.
+//   - `/api/v1/problems/exchange-rates-from-plugin` (409): the exchange rates come from a
+//     plugin in the deployment's configuration, so none is entered by hand.
 //   - `/api/v1/problems/supporters-unavailable` (409): the supporter program needs a payment
 //     provider in the deployment's configuration and a server that sends email.
 //   - `/api/v1/problems/live-subscriptions` (409): subscriptions to the supporter plans go on;
@@ -19614,6 +19739,15 @@ type ListErrorGroupsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ListExchangeRateHistoryParams defines parameters for ListExchangeRateHistory.
+type ListExchangeRateHistoryParams struct {
+	// Cursor The `next_cursor` of the previous page; omitted for the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit The maximum number of items in the page.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListHookAppealsParams defines parameters for ListHookAppeals.
 type ListHookAppealsParams struct {
 	// State Keep only the appeals in this state; omitted keeps every state.
@@ -20468,6 +20602,9 @@ type RejectDomainListDraftsJSONRequestBody = DomainListDraftsRequest
 
 // CancelEventAsModeratorJSONRequestBody defines body for CancelEventAsModerator for application/json ContentType.
 type CancelEventAsModeratorJSONRequestBody = AdminEventCancel
+
+// CreateExchangeRateJSONRequestBody defines body for CreateExchangeRate for application/json ContentType.
+type CreateExchangeRateJSONRequestBody = ExchangeRateCreateRequest
 
 // SanitizeAdminBrandMultipartRequestBody defines body for SanitizeAdminBrand for multipart/form-data ContentType.
 type SanitizeAdminBrandMultipartRequestBody = SanitizeBrandRequest
@@ -25420,6 +25557,57 @@ type ClientInterface interface {
 	// Corresponds with POST /admin/events/{id}/cancel (the `CancelEventAsModerator` operationId).
 	CancelEventAsModerator(ctx context.Context, id EventId, body CancelEventAsModeratorJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ListExchangeRates List the exchange rates in effect
+	//
+	// The exchange rate of each pair that is in effect today (UTC), with its effective date
+	// and where it came from, the base currency, and whether the rates are entered by hand or
+	// come from a plugin. Needs the `manage_finance` permission.
+	//
+	// Corresponds with GET /admin/exchange_rates (the `ListExchangeRates` operationId).
+	ListExchangeRates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateExchangeRateWithBody Record an exchange rate
+	//
+	// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+	// omitted) until a rate of the two currencies of a later date. A recorded rate never
+	// changes: a new one of the same date applies in its place. While the rates come from a
+	// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+	// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+	// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+	// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+	// permission.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+	CreateExchangeRateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CreateExchangeRate Record an exchange rate
+	//
+	// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+	// omitted) until a rate of the two currencies of a later date. A recorded rate never
+	// changes: a new one of the same date applies in its place. While the rates come from a
+	// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+	// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+	// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+	// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+	// permission.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+	CreateExchangeRate(ctx context.Context, body CreateExchangeRateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ListExchangeRateHistory List the exchange rates of a pair
+	//
+	// Every recorded rate of one unit of `from` in `to`, the last recorded first, each with
+	// its effective date and where it came from; the rates recorded the other way round are
+	// the history of the inverse pair. A code that is not an ISO 4217 currency is a 400. Needs
+	// the `manage_finance` permission.
+	//
+	// Corresponds with GET /admin/exchange_rates/{from}/{to} (the `ListExchangeRateHistory` operationId).
+	ListExchangeRateHistory(ctx context.Context, from CurrencyCode, to CurrencyCode, params *ListExchangeRateHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListHookAppeals List the appeals of refused posts
 	//
 	// The authors' appeals of a `reject` of `local.status`, the newest first, with the text each
@@ -26660,8 +26848,8 @@ type ClientInterface interface {
 	// while neither is, judged after the whole change, so another value is a 422; a change of
 	// either visibility that leaves the stored value invalid turns it `off` with a revision of its
 	// own. `funding_meter_target_amount` is above zero, with no more digits than
-	// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-	// permission.
+	// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+	// `finance_base_currency`. Needs the `manage_settings` permission.
 	//
 	// Takes any type of body and a specified content type.
 	//
@@ -26683,8 +26871,8 @@ type ClientInterface interface {
 	// while neither is, judged after the whole change, so another value is a 422; a change of
 	// either visibility that leaves the stored value invalid turns it `off` with a revision of its
 	// own. `funding_meter_target_amount` is above zero, with no more digits than
-	// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-	// permission.
+	// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+	// `finance_base_currency`. Needs the `manage_settings` permission.
 	//
 	// Takes a body of the `application/json` content type.
 	//
@@ -34655,6 +34843,97 @@ func (c *Client) CancelEventAsModerator(ctx context.Context, id EventId, body Ca
 	return c.Client.Do(req)
 }
 
+// ListExchangeRates List the exchange rates in effect
+//
+// The exchange rate of each pair that is in effect today (UTC), with its effective date
+// and where it came from, the base currency, and whether the rates are entered by hand or
+// come from a plugin. Needs the `manage_finance` permission.
+//
+// Corresponds with GET /admin/exchange_rates (the `ListExchangeRates` operationId).
+func (c *Client) ListExchangeRates(ctx context.Context, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListExchangeRatesRequest(c.Server)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateExchangeRateWithBody Record an exchange rate
+//
+// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+// omitted) until a rate of the two currencies of a later date. A recorded rate never
+// changes: a new one of the same date applies in its place. While the rates come from a
+// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+// permission.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+func (c *Client) CreateExchangeRateWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateExchangeRateRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CreateExchangeRate Record an exchange rate
+//
+// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+// omitted) until a rate of the two currencies of a later date. A recorded rate never
+// changes: a new one of the same date applies in its place. While the rates come from a
+// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+// permission.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+func (c *Client) CreateExchangeRate(ctx context.Context, body CreateExchangeRateJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCreateExchangeRateRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ListExchangeRateHistory List the exchange rates of a pair
+//
+// Every recorded rate of one unit of `from` in `to`, the last recorded first, each with
+// its effective date and where it came from; the rates recorded the other way round are
+// the history of the inverse pair. A code that is not an ISO 4217 currency is a 400. Needs
+// the `manage_finance` permission.
+//
+// Corresponds with GET /admin/exchange_rates/{from}/{to} (the `ListExchangeRateHistory` operationId).
+func (c *Client) ListExchangeRateHistory(ctx context.Context, from CurrencyCode, to CurrencyCode, params *ListExchangeRateHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewListExchangeRateHistoryRequest(c.Server, from, to, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListHookAppeals List the appeals of refused posts
 //
 // The authors' appeals of a `reject` of `local.status`, the newest first, with the text each
@@ -36885,8 +37164,8 @@ func (c *Client) ListInstanceSettings(ctx context.Context, reqEditors ...Request
 // while neither is, judged after the whole change, so another value is a 422; a change of
 // either visibility that leaves the stored value invalid turns it `off` with a revision of its
 // own. `funding_meter_target_amount` is above zero, with no more digits than
-// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-// permission.
+// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+// `finance_base_currency`. Needs the `manage_settings` permission.
 //
 // Takes any type of body and a specified content type.
 //
@@ -36918,8 +37197,8 @@ func (c *Client) UpdateInstanceSettingsWithBody(ctx context.Context, contentType
 // while neither is, judged after the whole change, so another value is a 422; a change of
 // either visibility that leaves the stored value invalid turns it `off` with a revision of its
 // own. `funding_meter_target_amount` is above zero, with no more digits than
-// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-// permission.
+// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+// `finance_base_currency`. Needs the `manage_settings` permission.
 //
 // Takes a body of the `application/json` content type.
 //
@@ -50230,6 +50509,153 @@ func NewCancelEventAsModeratorRequestWithBody(server string, id EventId, content
 	}
 
 	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListExchangeRatesRequest constructs an http.Request for the ListExchangeRates method
+func NewListExchangeRatesRequest(server string) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/exchange_rates")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewCreateExchangeRateRequest calls the generic CreateExchangeRate builder with application/json body
+func NewCreateExchangeRateRequest(server string, body CreateExchangeRateJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCreateExchangeRateRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewCreateExchangeRateRequestWithBody constructs an http.Request for the CreateExchangeRate method, with any body, and a specified content type
+func NewCreateExchangeRateRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/exchange_rates")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewListExchangeRateHistoryRequest constructs an http.Request for the ListExchangeRateHistory method
+func NewListExchangeRateHistoryRequest(server string, from CurrencyCode, to CurrencyCode, params *ListExchangeRateHistoryParams) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "from", from, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	var pathParam1 string
+
+	pathParam1, err = runtime.StyleParamWithOptions("simple", false, "to", to, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/exchange_rates/%s/%s", pathParam0, pathParam1)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if params.Cursor != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.Limit != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "limit", *params.Limit, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
 
 	return req, nil
 }
@@ -67976,6 +68402,61 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /admin/events/{id}/cancel (the `CancelEventAsModerator` operationId).
 	CancelEventAsModeratorWithResponse(ctx context.Context, id EventId, body CancelEventAsModeratorJSONRequestBody, reqEditors ...RequestEditorFn) (*CancelEventAsModeratorResponse, error)
 
+	// ListExchangeRatesWithResponse List the exchange rates in effect
+	//
+	// The exchange rate of each pair that is in effect today (UTC), with its effective date
+	// and where it came from, the base currency, and whether the rates are entered by hand or
+	// come from a plugin. Needs the `manage_finance` permission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/exchange_rates (the `ListExchangeRates` operationId).
+	ListExchangeRatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListExchangeRatesResponse, error)
+
+	// CreateExchangeRateWithBodyWithResponse Record an exchange rate
+	//
+	// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+	// omitted) until a rate of the two currencies of a later date. A recorded rate never
+	// changes: a new one of the same date applies in its place. While the rates come from a
+	// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+	// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+	// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+	// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+	// permission.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+	CreateExchangeRateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateExchangeRateResponse, error)
+
+	// CreateExchangeRateWithResponse Record an exchange rate
+	//
+	// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+	// omitted) until a rate of the two currencies of a later date. A recorded rate never
+	// changes: a new one of the same date applies in its place. While the rates come from a
+	// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+	// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+	// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+	// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+	// permission.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+	CreateExchangeRateWithResponse(ctx context.Context, body CreateExchangeRateJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateExchangeRateResponse, error)
+
+	// ListExchangeRateHistoryWithResponse List the exchange rates of a pair
+	//
+	// Every recorded rate of one unit of `from` in `to`, the last recorded first, each with
+	// its effective date and where it came from; the rates recorded the other way round are
+	// the history of the inverse pair. A code that is not an ISO 4217 currency is a 400. Needs
+	// the `manage_finance` permission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/exchange_rates/{from}/{to} (the `ListExchangeRateHistory` operationId).
+	ListExchangeRateHistoryWithResponse(ctx context.Context, from CurrencyCode, to CurrencyCode, params *ListExchangeRateHistoryParams, reqEditors ...RequestEditorFn) (*ListExchangeRateHistoryResponse, error)
+
 	// ListHookAppealsWithResponse List the appeals of refused posts
 	//
 	// The authors' appeals of a `reject` of `local.status`, the newest first, with the text each
@@ -69330,8 +69811,8 @@ type ClientWithResponsesInterface interface {
 	// while neither is, judged after the whole change, so another value is a 422; a change of
 	// either visibility that leaves the stored value invalid turns it `off` with a revision of its
 	// own. `funding_meter_target_amount` is above zero, with no more digits than
-	// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-	// permission.
+	// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+	// `finance_base_currency`. Needs the `manage_settings` permission.
 	//
 	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -69353,8 +69834,8 @@ type ClientWithResponsesInterface interface {
 	// while neither is, judged after the whole change, so another value is a 422; a change of
 	// either visibility that leaves the stored value invalid turns it `off` with a revision of its
 	// own. `funding_meter_target_amount` is above zero, with no more digits than
-	// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-	// permission.
+	// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+	// `finance_base_currency`. Needs the `manage_settings` permission.
 	//
 	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 	//
@@ -81698,6 +82179,201 @@ func (r CancelEventAsModeratorResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r CancelEventAsModeratorResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListExchangeRatesResponse200Headers the declared response headers of an HTTP 200 response for ListExchangeRates
+type ListExchangeRatesResponse200Headers struct {
+	CacheControl *string
+}
+
+// ListExchangeRatesResponseDefaultHeaders the declared response headers of an HTTP default response for ListExchangeRates
+type ListExchangeRatesResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type ListExchangeRatesResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExchangeRateList
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListExchangeRatesResponse200Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListExchangeRatesResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListExchangeRatesResponse) GetJSON200() *ExchangeRateList {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListExchangeRatesResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListExchangeRatesResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListExchangeRatesResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListExchangeRatesResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListExchangeRatesResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// CreateExchangeRateResponse201Headers the declared response headers of an HTTP 201 response for CreateExchangeRate
+type CreateExchangeRateResponse201Headers struct {
+	CacheControl *string
+}
+
+// CreateExchangeRateResponseDefaultHeaders the declared response headers of an HTTP default response for CreateExchangeRate
+type CreateExchangeRateResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type CreateExchangeRateResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON201 the response for an HTTP 201 `application/json` response
+	JSON201 *ExchangeRate
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers201 the parsed response headers for an HTTP 201 response
+	Headers201 *CreateExchangeRateResponse201Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *CreateExchangeRateResponseDefaultHeaders
+}
+
+// GetJSON201 returns the response for an HTTP 201 `application/json` response
+func (r CreateExchangeRateResponse) GetJSON201() *ExchangeRate {
+	return r.JSON201
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r CreateExchangeRateResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r CreateExchangeRateResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CreateExchangeRateResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CreateExchangeRateResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CreateExchangeRateResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ListExchangeRateHistoryResponse200Headers the declared response headers of an HTTP 200 response for ListExchangeRateHistory
+type ListExchangeRateHistoryResponse200Headers struct {
+	CacheControl *string
+}
+
+// ListExchangeRateHistoryResponseDefaultHeaders the declared response headers of an HTTP default response for ListExchangeRateHistory
+type ListExchangeRateHistoryResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type ListExchangeRateHistoryResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *ExchangeRatePage
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ListExchangeRateHistoryResponse200Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ListExchangeRateHistoryResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ListExchangeRateHistoryResponse) GetJSON200() *ExchangeRatePage {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ListExchangeRateHistoryResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ListExchangeRateHistoryResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ListExchangeRateHistoryResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ListExchangeRateHistoryResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ListExchangeRateHistoryResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -107977,6 +108653,85 @@ func (c *ClientWithResponses) CancelEventAsModeratorWithResponse(ctx context.Con
 	return ParseCancelEventAsModeratorResponse(rsp)
 }
 
+// ListExchangeRatesWithResponse List the exchange rates in effect
+//
+// The exchange rate of each pair that is in effect today (UTC), with its effective date
+// and where it came from, the base currency, and whether the rates are entered by hand or
+// come from a plugin. Needs the `manage_finance` permission.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/exchange_rates (the `ListExchangeRates` operationId).
+func (c *ClientWithResponses) ListExchangeRatesWithResponse(ctx context.Context, reqEditors ...RequestEditorFn) (*ListExchangeRatesResponse, error) {
+	rsp, err := c.ListExchangeRates(ctx, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListExchangeRatesResponse(rsp)
+}
+
+// CreateExchangeRateWithBodyWithResponse Record an exchange rate
+//
+// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+// omitted) until a rate of the two currencies of a later date. A recorded rate never
+// changes: a new one of the same date applies in its place. While the rates come from a
+// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+// permission.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+func (c *ClientWithResponses) CreateExchangeRateWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CreateExchangeRateResponse, error) {
+	rsp, err := c.CreateExchangeRateWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateExchangeRateResponse(rsp)
+}
+
+// CreateExchangeRateWithResponse Record an exchange rate
+//
+// Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+// omitted) until a rate of the two currencies of a later date. A recorded rate never
+// changes: a new one of the same date applies in its place. While the rates come from a
+// plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+// An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+// above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+// a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+// permission.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/exchange_rates (the `CreateExchangeRate` operationId).
+func (c *ClientWithResponses) CreateExchangeRateWithResponse(ctx context.Context, body CreateExchangeRateJSONRequestBody, reqEditors ...RequestEditorFn) (*CreateExchangeRateResponse, error) {
+	rsp, err := c.CreateExchangeRate(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCreateExchangeRateResponse(rsp)
+}
+
+// ListExchangeRateHistoryWithResponse List the exchange rates of a pair
+//
+// Every recorded rate of one unit of `from` in `to`, the last recorded first, each with
+// its effective date and where it came from; the rates recorded the other way round are
+// the history of the inverse pair. A code that is not an ISO 4217 currency is a 400. Needs
+// the `manage_finance` permission.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/exchange_rates/{from}/{to} (the `ListExchangeRateHistory` operationId).
+func (c *ClientWithResponses) ListExchangeRateHistoryWithResponse(ctx context.Context, from CurrencyCode, to CurrencyCode, params *ListExchangeRateHistoryParams, reqEditors ...RequestEditorFn) (*ListExchangeRateHistoryResponse, error) {
+	rsp, err := c.ListExchangeRateHistory(ctx, from, to, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseListExchangeRateHistoryResponse(rsp)
+}
+
 // ListHookAppealsWithResponse List the appeals of refused posts
 //
 // The authors' appeals of a `reject` of `local.status`, the newest first, with the text each
@@ -109925,8 +110680,8 @@ func (c *ClientWithResponses) ListInstanceSettingsWithResponse(ctx context.Conte
 // while neither is, judged after the whole change, so another value is a 422; a change of
 // either visibility that leaves the stored value invalid turns it `off` with a revision of its
 // own. `funding_meter_target_amount` is above zero, with no more digits than
-// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-// permission.
+// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+// `finance_base_currency`. Needs the `manage_settings` permission.
 //
 // Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
 //
@@ -109954,8 +110709,8 @@ func (c *ClientWithResponses) UpdateInstanceSettingsWithBodyWithResponse(ctx con
 // while neither is, judged after the whole change, so another value is a 422; a change of
 // either visibility that leaves the stored value invalid turns it `off` with a revision of its
 // own. `funding_meter_target_amount` is above zero, with no more digits than
-// `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-// permission.
+// `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+// `finance_base_currency`. Needs the `manage_settings` permission.
 //
 // Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
 //
@@ -125915,6 +126670,237 @@ func ParseCancelEventAsModeratorResponse(rsp *http.Response) (*CancelEventAsMode
 	switch {
 	case true:
 		var headers CancelEventAsModeratorResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListExchangeRatesResponse parses an HTTP response from a ListExchangeRatesWithResponse call
+func ParseListExchangeRatesResponse(rsp *http.Response) (*ListExchangeRatesResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListExchangeRatesResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExchangeRateList
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListExchangeRatesResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case true:
+		var headers ListExchangeRatesResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseCreateExchangeRateResponse parses an HTTP response from a CreateExchangeRateWithResponse call
+func ParseCreateExchangeRateResponse(rsp *http.Response) (*CreateExchangeRateResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CreateExchangeRateResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 201:
+		var dest ExchangeRate
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON201 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 201:
+		var headers CreateExchangeRateResponse201Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers201 = &headers
+	case true:
+		var headers CreateExchangeRateResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseListExchangeRateHistoryResponse parses an HTTP response from a ListExchangeRateHistoryWithResponse call
+func ParseListExchangeRateHistoryResponse(rsp *http.Response) (*ListExchangeRateHistoryResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ListExchangeRateHistoryResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest ExchangeRatePage
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ListExchangeRateHistoryResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case true:
+		var headers ListExchangeRateHistoryResponseDefaultHeaders
 		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

@@ -171,6 +171,7 @@ const actionTargets: Readonly<Record<AuditAction, TargetKind>> = {
   domain_list_draft_rejected: "domain_list_subscription",
   domain_list_fetch_queued: "domain_list_subscription",
   event_canceled: "event",
+  exchange_rate_added: "exchange_rate",
 };
 
 /** The name a target of each kind has in the fake's log (its label), and whether it is still there. */
@@ -207,6 +208,7 @@ const targets: Readonly<Record<TargetKind, { label: string; exists: boolean }>> 
   domain_allow: { label: "friend.example", exists: true },
   domain_list_subscription: { label: "Shared block list", exists: true },
   event: { label: "Book swap", exists: true },
+  exchange_rate: { label: "USD:JPY", exists: true },
 };
 
 /** Who did the operations of the fake's log in turn: the reader, another moderator, the command line. */

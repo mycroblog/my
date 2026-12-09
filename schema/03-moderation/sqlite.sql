@@ -287,7 +287,7 @@ CREATE TABLE audit_log_entries (
     'domain_allow_added', 'domain_allow_removed',
     'domain_list_subscription_created', 'domain_list_subscription_updated', 'domain_list_subscription_deleted',
     'domain_list_draft_accepted', 'domain_list_draft_rejected', 'domain_list_fetch_queued',
-    'event_canceled'
+    'event_canceled', 'exchange_rate_added'
   )),
   target_kind TEXT NOT NULL CHECK (target_kind IN (
     'account', 'status', 'domain', 'report', 'appeal', 'user', 'role', 'setting', 'rule',
@@ -295,7 +295,7 @@ CREATE TABLE audit_log_entries (
     'cost_item', 'supporter_program', 'supporter_plan', 'supporter_subscription', 'custom_emoji_request',
     'payment_provider', 'oauth_client', 'oauth_client_host', 'instance', 'voice_room', 'login_provider',
     'link_card_domain', 'hook_decision',
-    'domain_allow', 'domain_list_subscription', 'event'
+    'domain_allow', 'domain_list_subscription', 'event', 'exchange_rate'
   )),
   target_id TEXT NOT NULL,
   target_label TEXT NOT NULL,

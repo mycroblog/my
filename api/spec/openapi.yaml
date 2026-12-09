@@ -605,6 +605,10 @@ paths:
     $ref: ./paths/admin_income_totals.yaml
   /admin/income_movements:
     $ref: ./paths/admin_income_movements.yaml
+  /admin/exchange_rates:
+    $ref: ./paths/admin_exchange_rates.yaml
+  /admin/exchange_rates/{from}/{to}:
+    $ref: ./paths/admin_exchange_rates_{from}_{to}.yaml
   /admin/domain_actions:
     $ref: ./paths/admin_domain_actions.yaml
   /admin/domain_actions/{id}:

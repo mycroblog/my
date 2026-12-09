@@ -87,6 +87,7 @@ export const auditTargetKinds = [
   "domain_allow",
   "domain_list_subscription",
   "event",
+  "exchange_rate",
 ] as const satisfies readonly AuditTargetKind[];
 
 /**
@@ -209,6 +210,7 @@ export const auditActionTargets = {
   domain_list_draft_rejected: "domain_list_subscription",
   domain_list_fetch_queued: "domain_list_subscription",
   event_canceled: "event",
+  exchange_rate_added: "exchange_rate",
 } as const satisfies Readonly<Record<AuditAction, AuditTargetKind>>;
 
 /** Every kind of operation, in the server's order. */

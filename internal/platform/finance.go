@@ -10,6 +10,7 @@ import (
 	"github.com/mycroblog/my/internal/app/finance"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
+	domainfinance "github.com/mycroblog/my/internal/domain/finance"
 	"github.com/mycroblog/my/internal/platform/config"
 )
 
@@ -53,7 +54,9 @@ func (a *App) setUpFinance(ctx context.Context, cfg *config.Config, repo finance
 			"aws": {PerDay: cfg.BillingAWSMaxRequestsPerDay, PerMonth: cfg.BillingAWSMaxRequestsPerMonth},
 		},
 		Supporters: supporterDirectory{a},
-		Outbox:     outbox, Logger: a.Logger, Meter: a.Meter,
+		// Where the exchange rates come from (ADR-0067 §24).
+		ExchangeRates: domainfinance.RateSource(cfg.ExchangeRates),
+		Outbox:        outbox, Logger: a.Logger, Meter: a.Meter,
 	})
 	a.Finance.RegisterJobs(a.Handlers, a.Scheduler)
 	return nil

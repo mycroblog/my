@@ -206,3 +206,25 @@ WHERE p.id = c.parent_movement_id AND c.id IN (
   SELECT x.id FROM income_movements x JOIN income_movements y ON y.id = x.parent_movement_id
   WHERE x.source <> y.source ORDER BY x.id LIMIT sqlc.arg(lim)::integer
 );
+
+-- The exchange rates (ADR-0067, section 24): written once, read whole or by pair.
+
+-- name: InsertExchangeRate :exec
+INSERT INTO exchange_rates (
+  id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10);
+
+-- name: ListAllExchangeRates :many
+SELECT id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+FROM exchange_rates
+ORDER BY id;
+
+-- ListExchangeRatesOfPair returns up to lim rates of one pair, the last recorded first, before
+-- the rate before (NULL for the first page).
+-- name: ListExchangeRatesOfPair :many
+SELECT id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+FROM exchange_rates
+WHERE from_currency = sqlc.arg(from_currency) AND to_currency = sqlc.arg(to_currency)
+  AND (sqlc.narg(before)::uuid IS NULL OR id < sqlc.narg(before)::uuid)
+ORDER BY id DESC
+LIMIT sqlc.arg(lim);

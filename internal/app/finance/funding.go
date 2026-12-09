@@ -13,7 +13,7 @@ import (
 // that is an ISO 4217 code with minor units, and an amount with no more digits than it has. An
 // empty currency passes: the amount is then in the currency of the month's costs, which only the
 // meter knows. It fails with finance.ErrInvalidCurrency and the errors of finance.ParseMoney; the
-// instance module calls it, through its port FundingTargets, before it records either setting.
+// instance module calls it, through its port Currencies, before it records either setting.
 func CheckFundingTarget(amount, currency string) error {
 	switch {
 	case currency == "":
@@ -23,6 +23,18 @@ func CheckFundingTarget(amount, currency string) error {
 		return err
 	}
 	_, err := finance.ParseMoney(amount, currency)
+	return err
+}
+
+// CheckCurrency checks the base currency that the instance setting finance_base_currency holds
+// (ADR-0067 §24): "" or an ISO 4217 code with minor units. It fails with
+// finance.ErrInvalidCurrency; the instance module calls it, through its port Currencies, before
+// it records the setting.
+func CheckCurrency(code string) error {
+	if code == "" {
+		return nil
+	}
+	_, err := finance.ParseCurrency(code)
 	return err
 }
 

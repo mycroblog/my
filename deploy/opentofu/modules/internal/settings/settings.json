@@ -171,6 +171,10 @@
     "env": "MY_ERRORS_SENTRY_DSN",
     "secret": true
   },
+  "exchange_rates": {
+    "env": "MY_EXCHANGE_RATES",
+    "secret": false
+  },
   "host": {
     "env": "MY_HOST",
     "secret": false

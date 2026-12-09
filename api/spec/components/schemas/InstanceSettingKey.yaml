@@ -125,6 +125,7 @@ enum:
   - funding_meter_target_amount
   - funding_meter_target_currency
   - funding_meter_rail
+  - finance_base_currency
   - ux_measurement
   - ux_measurement_share
   - navigation_order

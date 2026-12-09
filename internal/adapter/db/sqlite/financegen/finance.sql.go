@@ -298,6 +298,43 @@ func (q *Queries) InsertCostItemPriceRevision(ctx context.Context, arg InsertCos
 	return err
 }
 
+const insertExchangeRate = `-- name: InsertExchangeRate :exec
+
+INSERT INTO exchange_rates (
+  id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+`
+
+type InsertExchangeRateParams struct {
+	ID               string
+	FromCurrency     string
+	ToCurrency       string
+	Rate             string
+	EffectiveOn      string
+	Source           string
+	ProviderName     string
+	ProviderUrl      string
+	RecordedByUserID sql.NullString
+	RecordedAt       int64
+}
+
+// The exchange rates (ADR-0067, section 24): written once, read whole or by pair.
+func (q *Queries) InsertExchangeRate(ctx context.Context, arg InsertExchangeRateParams) error {
+	_, err := q.db.ExecContext(ctx, insertExchangeRate,
+		arg.ID,
+		arg.FromCurrency,
+		arg.ToCurrency,
+		arg.Rate,
+		arg.EffectiveOn,
+		arg.Source,
+		arg.ProviderName,
+		arg.ProviderUrl,
+		arg.RecordedByUserID,
+		arg.RecordedAt,
+	)
+	return err
+}
+
 const insertImportedCostRevision = `-- name: InsertImportedCostRevision :execrows
 INSERT INTO imported_cost_revisions (
   id, source, provider, billing_month, service, charge_type, category, starts_on, ends_on, amount_minor, currency, kind,
@@ -471,6 +508,46 @@ func (q *Queries) LastBillingImportRun(ctx context.Context, arg LastBillingImpor
 	return i, err
 }
 
+const listAllExchangeRates = `-- name: ListAllExchangeRates :many
+SELECT id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+FROM exchange_rates
+ORDER BY id
+`
+
+func (q *Queries) ListAllExchangeRates(ctx context.Context) ([]ExchangeRate, error) {
+	rows, err := q.db.QueryContext(ctx, listAllExchangeRates)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExchangeRate{}
+	for rows.Next() {
+		var i ExchangeRate
+		if err := rows.Scan(
+			&i.ID,
+			&i.FromCurrency,
+			&i.ToCurrency,
+			&i.Rate,
+			&i.EffectiveOn,
+			&i.Source,
+			&i.ProviderName,
+			&i.ProviderUrl,
+			&i.RecordedByUserID,
+			&i.RecordedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listCostItemPriceRevisions = `-- name: ListCostItemPriceRevisions :many
 SELECT id, cost_item_id, effective_on, amount_minor, currency, revised_at FROM cost_item_price_revisions
 WHERE cost_item_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT)))
@@ -580,6 +657,63 @@ func (q *Queries) ListCostItems(ctx context.Context, arg ListCostItemsParams) ([
 			&i.Memo,
 			&i.LabelRevisionID,
 			&i.LabelRevisedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listExchangeRatesOfPair = `-- name: ListExchangeRatesOfPair :many
+SELECT id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+FROM exchange_rates
+WHERE from_currency = ?1 AND to_currency = ?2
+  AND (CAST(?3 AS TEXT) = '' OR id < ?3)
+ORDER BY id DESC
+LIMIT ?4
+`
+
+type ListExchangeRatesOfPairParams struct {
+	FromCurrency string
+	ToCurrency   string
+	Before       string
+	Lim          int64
+}
+
+// ListExchangeRatesOfPair returns up to lim rates of one pair, the last recorded first, before
+// the rate before (empty for the first page).
+func (q *Queries) ListExchangeRatesOfPair(ctx context.Context, arg ListExchangeRatesOfPairParams) ([]ExchangeRate, error) {
+	rows, err := q.db.QueryContext(ctx, listExchangeRatesOfPair,
+		arg.FromCurrency,
+		arg.ToCurrency,
+		arg.Before,
+		arg.Lim,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ExchangeRate{}
+	for rows.Next() {
+		var i ExchangeRate
+		if err := rows.Scan(
+			&i.ID,
+			&i.FromCurrency,
+			&i.ToCurrency,
+			&i.Rate,
+			&i.EffectiveOn,
+			&i.Source,
+			&i.ProviderName,
+			&i.ProviderUrl,
+			&i.RecordedByUserID,
+			&i.RecordedAt,
 		); err != nil {
 			return nil, err
 		}

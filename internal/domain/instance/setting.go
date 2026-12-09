@@ -113,6 +113,9 @@ const (
 	SettingFundingMeterTargetAmount   SettingKey = "funding_meter_target_amount"
 	SettingFundingMeterTargetCurrency SettingKey = "funding_meter_target_currency"
 	SettingFundingMeterRail           SettingKey = "funding_meter_rail"
+	// SettingFinanceBaseCurrency is the ISO 4217 currency that the totals of the costs and the
+	// income are also converted to (ADR-0067 §24); empty converts nothing.
+	SettingFinanceBaseCurrency SettingKey = "finance_base_currency"
 	// SettingFederationMode is the direction the instance federates in (FR-413, ADR-0006).
 	SettingFederationMode SettingKey = "federation_mode"
 	// SettingFederationScope is which domains the instance federates with: every domain that no
@@ -760,6 +763,10 @@ var definitions = []Definition{
 	{
 		Key: SettingFundingMeterRail, Kind: KindBool, Default: "false",
 		Doc: "Whether the web client shows the funding meter in its right rail as well as on the about page, while funding_meter_visibility is not off (FR-905, ADR-0067 §22).",
+	},
+	{
+		Key: SettingFinanceBaseCurrency, Kind: KindCurrency, Default: "",
+		Doc: "The ISO 4217 currency that the totals of the costs and the income are also shown converted to, at the exchange rates the finance module keeps; empty shows the total of each currency alone (ADR-0067 §24).",
 	},
 	{
 		Key: SettingFederationMode, Kind: KindEnum, Default: string(FederationBoth),
@@ -1525,6 +1532,12 @@ func (s Settings) HookLocalStatusAccountAge() time.Duration {
 // the profile updates of every account.
 func (s Settings) HookLocalProfileAccountAge() time.Duration {
 	return time.Duration(s.intValue(SettingHookLocalProfileAccountAgeDays)) * 24 * time.Hour
+}
+
+// FinanceBaseCurrency returns the ISO 4217 code of SettingFinanceBaseCurrency, "" for none.
+func (s Settings) FinanceBaseCurrency() string {
+	v, _ := s.Value(SettingFinanceBaseCurrency)
+	return v
 }
 
 // FinanceVisibility returns the value of SettingFinanceVisibility; an unexpected value is private.

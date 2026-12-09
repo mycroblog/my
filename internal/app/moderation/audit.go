@@ -76,6 +76,7 @@ const (
 	AuditCostItemPriceRevised            = moderation.AuditCostItemPriceRevised
 	AuditCostItemEndChanged              = moderation.AuditCostItemEndChanged
 	AuditCostItemDeleted                 = moderation.AuditCostItemDeleted
+	AuditExchangeRateAdded               = moderation.AuditExchangeRateAdded
 	AuditSupporterProgramEnabled         = moderation.AuditSupporterProgramEnabled
 	AuditSupporterProgramDisabled        = moderation.AuditSupporterProgramDisabled
 	AuditSupporterTipsEnabled            = moderation.AuditSupporterTipsEnabled
@@ -126,6 +127,7 @@ const (
 	AuditTargetDomain                = moderation.AuditTargetDomain
 	AuditTargetBillingSource         = moderation.AuditTargetBillingSource
 	AuditTargetCostItem              = moderation.AuditTargetCostItem
+	AuditTargetExchangeRate          = moderation.AuditTargetExchangeRate
 	AuditTargetSupporterProgram      = moderation.AuditTargetSupporterProgram
 	AuditTargetSupporterPlan         = moderation.AuditTargetSupporterPlan
 	AuditTargetSupporterSubscription = moderation.AuditTargetSupporterSubscription

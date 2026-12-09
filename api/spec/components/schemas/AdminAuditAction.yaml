@@ -54,7 +54,8 @@ description: |
   the ID is the source (`aws`, `gcp`, `cloudflare`, `plugin`) and the label the provider's name. On a `cost_item`:
   `cost_item_created`, `cost_item_relabeled` (its name, provider, category, or memo),
   `cost_item_price_revised`, `cost_item_end_changed`, and `cost_item_deleted`; the label is
-  the item's name. On the `supporter_program`: `supporter_program_enabled`,
+  the item's name. On an `exchange_rate`: `exchange_rate_added`, a rate entered by hand; the
+  label is its pair, such as `USD:JPY`. On the `supporter_program`: `supporter_program_enabled`,
   `supporter_program_disabled`, where the label is the payment provider's name, and
   `supporter_tips_enabled`, `supporter_tips_revised` (their amounts), and
   `supporter_tips_disabled`, where the label is the currency and the amounts in minor units. On a
@@ -203,3 +204,4 @@ enum:
   - domain_list_draft_rejected
   - domain_list_fetch_queued
   - event_canceled
+  - exchange_rate_added

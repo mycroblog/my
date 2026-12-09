@@ -1082,6 +1082,16 @@ var schema = []field{
 		set:          func(c *Config, v string) { c.BillingCloudflareAPIToken = strings.TrimSpace(v) },
 	},
 	{
+		key: "exchange_rates",
+		doc: "Where the exchange rates come from that convert the costs and the income to the instance setting `finance_base_currency`. Only this setting chooses it: the admin screen and the instance settings do not.",
+		def: "native",
+		choices: []choice{
+			{value: "native", doc: "The holders of the `manage_finance` permission enter each rate on the admin screen, effective from a date (today unless they choose an earlier one); each entry is recorded in the audit log."},
+			{value: "plugin", doc: "A plugin of yours supplies the rates; nobody can enter one by hand."},
+		},
+		set: func(c *Config, v string) { c.ExchangeRates = v },
+	},
+	{
 		key: "payments",
 		doc: "The payment provider of the supporters: local users subscribe to paid plans on its hosted checkout (PAY.JP: the server's own checkout page), and the roles of the plans follow the state of their payments. Only one provider is active on a server; switching to another one needs the subscribers to subscribe again. The provider calls `POST /payments/webhooks/{provider}` (signed or carrying the account's token, at most 1 MiB, recorded once per event), and a reconciliation reads its lists every `payments_reconcile_interval`. Card details never reach the server. An administrator still enables the supporters and sets up the plans on the admin screen.",
 		def: "none",

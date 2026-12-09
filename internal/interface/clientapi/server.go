@@ -319,6 +319,9 @@ type Options struct {
 	// Costs records the instance's costs and totals them (admin_finance.go); nil answers 404 to
 	// their operations.
 	Costs Costs
+	// ExchangeRates lists and records the exchange rates (admin_exchange_rates.go); nil answers
+	// 404 to their operations.
+	ExchangeRates ExchangeRates
 	// Income totals the instance's income and lists its money movements (income.go); nil
 	// answers 404 to their operations.
 	Income Income

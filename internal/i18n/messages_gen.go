@@ -1419,6 +1419,13 @@ func (l *Localizer) ServerErrorsFederationRestricted() string {
 	return l.format("server:errors.federation_restricted", nil)
 }
 
+// ServerErrorsFinanceExchangeRatesFromPlugin formats "server:errors.finance.exchange_rates_from_plugin". API error title for HTTP 409 when a holder of manage_finance enters an exchange rate while the server's configuration takes the rates from a plugin (exchange_rates = plugin).
+//
+//	en: The exchange rates come from a plugin. To enter them by hand, set exchange_rates = native in the server configuration.
+func (l *Localizer) ServerErrorsFinanceExchangeRatesFromPlugin() string {
+	return l.format("server:errors.finance.exchange_rates_from_plugin", nil)
+}
+
 // ServerErrorsFirstPartyOnly formats "server:errors.first_party_only". API error title for HTTP 403 when an app that is not this server's own client calls an account security operation (password, two-factor authentication, passkeys, deleting the account).
 //
 //	en: Only this server's own app can do this. Open this server in a browser and do it there.

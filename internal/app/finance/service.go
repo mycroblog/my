@@ -32,6 +32,9 @@ type Deps struct {
 	ProviderNames map[string]string
 	// Caps bounds the billed requests of the sources it names (the AWS caps of ADR-0068 §4).
 	Caps map[string]RequestCaps
+	// ExchangeRates is where the exchange rates come from (exchange_rates, ADR-0067 §24):
+	// finance.RatePlugin refuses the rates entered by hand; "" is finance.RateNative.
+	ExchangeRates finance.RateSource
 	// Outbox enqueues the manual imports; nil refuses them.
 	Outbox queue.Outbox
 	// Supporters reads the supporters module for the income (ADR-0067 §11); nil reads no plans,

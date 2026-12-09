@@ -9413,6 +9413,112 @@ paths:
                 $ref: '#/components/schemas/IncomeMovementPage'
         default:
           $ref: '#/components/responses/Problem'
+  /admin/exchange_rates:
+    get:
+      operationId: listExchangeRates
+      x-permission: manage_finance
+      summary: List the exchange rates in effect
+      description: |
+        The exchange rate of each pair that is in effect today (UTC), with its effective date
+        and where it came from, the base currency, and whether the rates are entered by hand or
+        come from a plugin. Needs the `manage_finance` permission.
+      tags:
+        - admin-server
+      security:
+        - oauth2:
+            - admin:read
+      responses:
+        '200':
+          description: The exchange rates in effect.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRateList'
+        default:
+          $ref: '#/components/responses/Problem'
+    post:
+      operationId: createExchangeRate
+      x-permission: manage_finance
+      summary: Record an exchange rate
+      description: |
+        Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+        omitted) until a rate of the two currencies of a later date. A recorded rate never
+        changes: a new one of the same date applies in its place. While the rates come from a
+        plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+        An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+        above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+        a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+        permission.
+      tags:
+        - admin-server
+      security:
+        - oauth2:
+            - admin:write
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExchangeRateCreateRequest'
+      responses:
+        '201':
+          description: The recorded exchange rate.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRate'
+        default:
+          $ref: '#/components/responses/Problem'
+  /admin/exchange_rates/{from}/{to}:
+    get:
+      operationId: listExchangeRateHistory
+      x-permission: manage_finance
+      summary: List the exchange rates of a pair
+      description: |
+        Every recorded rate of one unit of `from` in `to`, the last recorded first, each with
+        its effective date and where it came from; the rates recorded the other way round are
+        the history of the inverse pair. A code that is not an ISO 4217 currency is a 400. Needs
+        the `manage_finance` permission.
+      tags:
+        - admin-server
+      security:
+        - oauth2:
+            - admin:read
+      parameters:
+        - name: from
+          in: path
+          required: true
+          description: The currency that the rates convert from.
+          schema:
+            $ref: '#/components/schemas/CurrencyCode'
+        - name: to
+          in: path
+          required: true
+          description: The currency that the rates convert to.
+          schema:
+            $ref: '#/components/schemas/CurrencyCode'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/Limit'
+      responses:
+        '200':
+          description: A page of the rates of the pair.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExchangeRatePage'
+        default:
+          $ref: '#/components/responses/Problem'
   /admin/domain_actions:
     get:
       operationId: listDomainActions
@@ -12919,8 +13025,8 @@ paths:
         while neither is, judged after the whole change, so another value is a 422; a change of
         either visibility that leaves the stored value invalid turns it `off` with a revision of its
         own. `funding_meter_target_amount` is above zero, with no more digits than
-        `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-        permission.
+        `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+        `finance_base_currency`. Needs the `manage_settings` permission.
       tags:
         - admin-server
       security:
@@ -17902,7 +18008,8 @@ components:
         the ID is the source (`aws`, `gcp`, `cloudflare`, `plugin`) and the label the provider's name. On a `cost_item`:
         `cost_item_created`, `cost_item_relabeled` (its name, provider, category, or memo),
         `cost_item_price_revised`, `cost_item_end_changed`, and `cost_item_deleted`; the label is
-        the item's name. On the `supporter_program`: `supporter_program_enabled`,
+        the item's name. On an `exchange_rate`: `exchange_rate_added`, a rate entered by hand; the
+        label is its pair, such as `USD:JPY`. On the `supporter_program`: `supporter_program_enabled`,
         `supporter_program_disabled`, where the label is the payment provider's name, and
         `supporter_tips_enabled`, `supporter_tips_revised` (their amounts), and
         `supporter_tips_disabled`, where the label is the currency and the amounts in minor units. On a
@@ -18051,6 +18158,7 @@ components:
         - domain_list_draft_rejected
         - domain_list_fetch_queued
         - event_canceled
+        - exchange_rate_added
     AdminAuditActorKind:
       description: |
         Who performed the operation. `user`: a signed-in moderator or administrator.
@@ -18171,6 +18279,7 @@ components:
         - domain_allow
         - domain_list_subscription
         - event
+        - exchange_rate
     AdminAvailabilityEvent:
       description: The time a remote server was marked unavailable or available again, and why.
       type: object
@@ -26050,6 +26159,7 @@ components:
         - funding_meter_target_amount
         - funding_meter_target_currency
         - funding_meter_rail
+        - finance_base_currency
         - ux_measurement
         - ux_measurement_share
         - navigation_order
@@ -28729,6 +28839,8 @@ components:
           the plan (`PATCH /admin/supporter_plans/{id}`). Its badge changes as any role's.
         - `/api/v1/problems/breaks-supporter-roles` (409): the change would put a staff role (one
           with a moderation or server permission) at or below the role of a supporter plan.
+        - `/api/v1/problems/exchange-rates-from-plugin` (409): the exchange rates come from a
+          plugin in the deployment's configuration, so none is entered by hand.
         - `/api/v1/problems/supporters-unavailable` (409): the supporter program needs a payment
           provider in the deployment's configuration and a server that sends email.
         - `/api/v1/problems/live-subscriptions` (409): subscriptions to the supporter plans go on;
@@ -32591,3 +32703,115 @@ components:
       properties:
         endpoint_id:
           $ref: '#/components/schemas/Id'
+    CurrencyCode:
+      description: An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+      type: string
+      pattern: ^[A-Z]{3}$
+    ExchangeRateSource:
+      description: |
+        Where exchange rates come from: `native` (entered by the holders of the
+        `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+        server's configuration chooses it, never an API.
+      type: string
+      enum:
+        - native
+        - plugin
+    ExchangeRateValue:
+      description: |
+        An exchange rate as a decimal string above zero, never a JSON number: at most 12
+        digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+        without leading or trailing zeros.
+      type: string
+      pattern: ^[0-9]+(\.[0-9]+)?$
+    ExchangeRate:
+      description: |
+        A recorded exchange rate: one unit of `from` is worth `rate` units of `to` from
+        `effective_on` on, until a rate of the two currencies (in either direction) of a later
+        date. A new rate never changes a recorded one.
+      type: object
+      required:
+        - id
+        - from
+        - to
+        - rate
+        - effective_on
+        - source
+        - recorded_at
+      properties:
+        id:
+          $ref: '#/components/schemas/Id'
+        from:
+          $ref: '#/components/schemas/CurrencyCode'
+        to:
+          $ref: '#/components/schemas/CurrencyCode'
+        rate:
+          $ref: '#/components/schemas/ExchangeRateValue'
+        effective_on:
+          $ref: '#/components/schemas/CalendarDate'
+        source:
+          $ref: '#/components/schemas/ExchangeRateSource'
+        provider_name:
+          description: The provider that the plugin named for a `plugin` rate; omitted for `native`.
+          type: string
+        provider_url:
+          description: |
+            The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+            `native`. The server never fetches it.
+          type: string
+          format: uri
+        recorded_at:
+          type: string
+          format: date-time
+    ExchangeRateList:
+      description: |
+        The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
+        `from` and then `to`: of each pair, the rate of the latest effective date not after today,
+        and of one date the last recorded. With the base currency and where the rates come from.
+      type: object
+      required:
+        - source
+        - rates
+      properties:
+        base_currency:
+          description: |
+            The instance setting `finance_base_currency` that the totals are converted to;
+            omitted while it is empty, which converts nothing.
+          allOf:
+            - $ref: '#/components/schemas/CurrencyCode'
+        source:
+          $ref: '#/components/schemas/ExchangeRateSource'
+        rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeRate'
+    ExchangeRateCreateRequest:
+      description: |
+        An exchange rate to record: one unit of `from` is worth `rate` units of `to` from
+        `effective_on` on, today (UTC) when it is omitted. An earlier date revises the rate of the
+        past from that date; a later one is refused.
+      type: object
+      required:
+        - from
+        - to
+        - rate
+      properties:
+        from:
+          $ref: '#/components/schemas/CurrencyCode'
+        to:
+          $ref: '#/components/schemas/CurrencyCode'
+        rate:
+          $ref: '#/components/schemas/ExchangeRateValue'
+        effective_on:
+          $ref: '#/components/schemas/CalendarDate'
+    ExchangeRatePage:
+      description: A page of the exchange rates of a pair, the last recorded first.
+      allOf:
+        - $ref: '#/components/schemas/PageInfo'
+        - type: object
+          required:
+            - items
+          properties:
+            items:
+              type: array
+              items:
+                $ref: '#/components/schemas/ExchangeRate'

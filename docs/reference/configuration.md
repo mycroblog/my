@@ -172,6 +172,7 @@ An instance setting that has never been set reads as its default, which is defin
 | [`billing_gcp_budget_subscription`](#billing_gcp_budget_subscription) | `MY_BILLING_GCP_BUDGET_SUBSCRIPTION` | none | when `billing_sources` includes `gcp` and `billing_gcp_method = budget` | no |
 | [`billing_cloudflare_account_id`](#billing_cloudflare_account_id) | `MY_BILLING_CLOUDFLARE_ACCOUNT_ID` | none | when `billing_sources` includes `cloudflare` | no |
 | [`billing_cloudflare_api_token`](#billing_cloudflare_api_token) | `MY_BILLING_CLOUDFLARE_API_TOKEN` | none | when `billing_sources` includes `cloudflare` | yes |
+| [`exchange_rates`](#exchange_rates) | `MY_EXCHANGE_RATES` | `native` | no | no |
 | [`payments`](#payments) | `MY_PAYMENTS` | `none` | no | no |
 | [`payments_stripe_secret_key`](#payments_stripe_secret_key) | `MY_PAYMENTS_STRIPE_SECRET_KEY` | none | when `payments = stripe` | yes |
 | [`payments_stripe_webhook_secret`](#payments_stripe_webhook_secret) | `MY_PAYMENTS_STRIPE_WEBHOOK_SECRET` | none | when `payments = stripe` | yes |
@@ -1486,6 +1487,19 @@ An API token of the account of `billing_cloudflare_account_id` that the Cloudfla
 - Environment variable: `MY_BILLING_CLOUDFLARE_API_TOKEN` or `MY_BILLING_CLOUDFLARE_API_TOKEN_FILE`
 - Default: none
 - Required: when `billing_sources` includes `cloudflare`
+
+### `exchange_rates`
+
+Where the exchange rates come from that convert the costs and the income to the instance setting `finance_base_currency`. Only this setting chooses it: the admin screen and the instance settings do not.
+
+- Environment variable: `MY_EXCHANGE_RATES`
+- Default: `native`
+- Required: no
+
+| Value | Description |
+| --- | --- |
+| `native` | The holders of the `manage_finance` permission enter each rate on the admin screen, effective from a date (today unless they choose an earlier one); each entry is recorded in the audit log. |
+| `plugin` | A plugin of yours supplies the rates; nobody can enter one by hand. |
 
 ### `payments`
 

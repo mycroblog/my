@@ -1,0 +1,60 @@
+# SPDX-License-Identifier: MIT
+get:
+  operationId: listExchangeRates
+  x-permission: manage_finance
+  summary: List the exchange rates in effect
+  description: |
+    The exchange rate of each pair that is in effect today (UTC), with its effective date
+    and where it came from, the base currency, and whether the rates are entered by hand or
+    come from a plugin. Needs the `manage_finance` permission.
+  tags: [admin-server]
+  security:
+    - oauth2: ["admin:read"]
+  responses:
+    "200":
+      description: The exchange rates in effect.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ExchangeRateList.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml
+post:
+  operationId: createExchangeRate
+  x-permission: manage_finance
+  summary: Record an exchange rate
+  description: |
+    Records a rate entered by hand, effective from `effective_on` (today in UTC when it is
+    omitted) until a rate of the two currencies of a later date. A recorded rate never
+    changes: a new one of the same date applies in its place. While the rates come from a
+    plugin, the request is a 409 of the type `/api/v1/problems/exchange-rates-from-plugin`.
+    An unknown currency (`from`, `to`), a pair of one currency (`to`), a rate that is not
+    above zero or has too many digits (`rate`), and a date after today (`effective_on`) are
+    a 422 naming the property. Recorded in the audit log. Needs the `manage_finance`
+    permission.
+  tags: [admin-server]
+  security:
+    - oauth2: ["admin:write"]
+  parameters:
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/ExchangeRateCreateRequest.yaml
+  responses:
+    "201":
+      description: The recorded exchange rate.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ExchangeRate.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

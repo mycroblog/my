@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT
+get:
+  operationId: listExchangeRateHistory
+  x-permission: manage_finance
+  summary: List the exchange rates of a pair
+  description: |
+    Every recorded rate of one unit of `from` in `to`, the last recorded first, each with
+    its effective date and where it came from; the rates recorded the other way round are
+    the history of the inverse pair. A code that is not an ISO 4217 currency is a 400. Needs
+    the `manage_finance` permission.
+  tags: [admin-server]
+  security:
+    - oauth2: ["admin:read"]
+  parameters:
+    - name: from
+      in: path
+      required: true
+      description: The currency that the rates convert from.
+      schema:
+        $ref: ../components/schemas/CurrencyCode.yaml
+    - name: to
+      in: path
+      required: true
+      description: The currency that the rates convert to.
+      schema:
+        $ref: ../components/schemas/CurrencyCode.yaml
+    - $ref: ../components/parameters/Cursor.yaml
+    - $ref: ../components/parameters/Limit.yaml
+  responses:
+    "200":
+      description: A page of the rates of the pair.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ExchangeRatePage.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml
