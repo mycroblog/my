@@ -11,6 +11,7 @@
 #   obs.sh prom 'PROMQL'                    instant query at the window's end, sorted by value
 #   obs.sh range 'PROMQL' [--step 5m]       per series: min, mean, max and when, last, and when it was above 0
 #   obs.sh alerts                           the alerts firing now
+#   obs.sh rules [REGEX]                    the alert rules Prometheus has loaded: group, name, state, and for how long
 #   obs.sh trace-tags                       the span and resource attributes Tempo knows
 #   obs.sh traces 'TRACEQL' [--limit 20]    the first matches Tempo finds (not the slowest), longest first
 #   obs.sh trace TRACE_ID                   its spans, longest first, and the names repeated in it
@@ -20,7 +21,8 @@
 #   obs.sh datasources                      names, types and URLs of Grafana's provisioned data sources
 #
 # The window is --since (default 24h) before --end (default now). --end takes a duration ago (16h) or what
-# `date -d` reads ("2026-12-08 18:20"). --raw before the command prints the answer's JSON instead of the summary.
+# `date -d` reads ("2026-12-08 18:20"). Summaries print this machine's local time (TZ= changes it); --raw before the
+# command prints the answer's JSON, whose times are Unix seconds.
 # Host names in a trace's attributes become remote-1, remote-2, ...: the same name gets the same number in one trace.
 #
 # The host comes from the environment, never from a file of the repository:
@@ -38,7 +40,7 @@ die() {
   exit 2
 }
 usage() {
-  sed -n '4,26p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '4,28p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -158,6 +160,11 @@ case "$cmd" in
     get "$prom/api/v1/alerts" |
       show '.data.alerts[] | [.labels.alertname, .state, .activeAt, (.labels | del(.alertname) | tostring)] | @tsv'
     ;;
+  rules)
+    get "$prom/api/v1/rules" type=alert |
+      jq -r --arg re "${query:-.}" '.data.groups[] | .name as $g | .rules[] | select(.name | test($re))
+        | [$g, .name, .state, "for \(.duration)s", .health] | @tsv'
+    ;;
   trace-tags)
     get "$tempo/api/v2/search/tags" |
       show '.scopes[] | "\(.name): \(.tags | join(" "))"'
@@ -203,8 +210,9 @@ case "$cmd" in
       show ".data.result | sort_by(-(.value[1] | tonumber))[] | \"\(.value[1])\t\($labels)\""
     ;;
   datasources)
-    # Only names, types and URLs: the files may hold passwords.
-    remote sh -c 'grep -hE "^[[:space:]]*(- )?(name|type|url):" /etc/grafana/provisioning/datasources/*.y*ml'
+    # Only names, types and URLs: the files may hold passwords. They are often readable by root and grafana only.
+    remote sh -c 'grep -hE "^[[:space:]]*(- )?(name|type|url):" /etc/grafana/provisioning/datasources/*.y*ml' ||
+      die "the data sources are not readable by this user; when check passes, the default URLs are the right ones"
     ;;
   *) usage ;;
 esac

@@ -26,8 +26,11 @@ move the window (`--end 16h --since 1h` is the hour that ended 16 hours ago), so
 again by every other command. `$O --raw <command>` prints the JSON for jq.
 
 1. **Connect.** `$O check`, then `$O targets` for the job names (`my`, and an exporter per job: postgres, valkey,
-   node, ...) and `$O datasources` when Loki or Tempo is not at its default URL. `$O prom 'target_info'` gives the
-   running `service_version`: read the code at that tag (below), not at `main`.
+   node, ...) and `$O datasources` when Loki or Tempo fails `check`. `$O prom 'target_info'` gives the running
+   `service_version`: read the code at that tag (below), not at `main`. It says nothing of the versions before:
+   `$O prom 'changes(process_start_time_seconds{job="my"}[24h])'` counts the restarts, and
+   `$O logs '{unit="my.service"} |= "starting"'` gives the version each one started with. Say which part of the
+   window each version ran.
 2. **Find the peaks.** `range` on the request rate, the latency and the CPU; note the peaks' times. Compare the busiest
    hour with a quiet one before calling something slow. `range` on a series that is 0 or 1 (an alert, `up`) says when
    it was above 0.
@@ -35,12 +38,15 @@ again by every other command. `$O --raw <command>` prints the JSON for jq.
    (`increase(<histogram>_sum[24h])` by the label), not by mean latency. The queries of the dashboards in
    [deploy/monitoring/grafana/](../../../deploy/monitoring/grafana) are the starting set (`jq -r '.. | .expr? //
    empty'` on a file; replace `$__rate_interval` with `5m` and drop `{job=~"$job"}`).
-   - Alerts: `$O alerts`, and `$O range 'ALERTS{alertstate="firing"}'` for those that fired in the window.
+   Totals come from `increase(...[24h])`: the mean of a `range` times the window samples the series and disagrees.
+   A ratio whose numerator had no sample is an empty answer, not 0: add `or vector(0)`.
+   - Alerts: `$O alerts`, `$O range 'ALERTS{alertstate="firing"}'` for those that fired in the window, and
+     `$O rules` for the rules loaded (the manual's feedback needs it).
    - HTTP in: `http_server_request_duration_seconds` by `http_route`, with `my_surface!="streaming"`; the 5xx ratio.
    - HTTP out: `http_client_request_duration_seconds` by `my_http_purpose` and `error_type`. Federation's fetches
      run here, sometimes inside an incoming request.
-   - Adapters: `my_adapter_operation_duration_seconds` and `my_adapter_operation_size_bytes` by `my_adapter` and
-     `my_operation` (blob storage, kv, search, mail, ...).
+   - Adapters: `my_adapter_operation_duration_seconds` and `my_adapter_operation_size_bytes` by `my_adapter`,
+     `my_operation`, and `my_outcome` (success or error) (blob storage, kv, queue, stream).
    - The worker: `my_job_duration_seconds` by `my_job_type` and `my_outcome`, `my_queue_ready`,
      `my_queue_oldest_ready_age_seconds`, `my_queue_dead`.
    - Federation: `my_delivery_duration_seconds` and `my_delivery_attempts_total` by `my_outcome`,
@@ -63,7 +69,9 @@ again by every other command. `$O --raw <command>` prints the JSON for jq.
 4. **Drill down** on the two or three biggest costs, at their peak's window. `$O trace-tags` lists the attributes.
    `traces` returns the first matches Tempo finds, not the slowest: put the threshold in the query, as in
    `$O traces '{ span.http.route = "<route>" && duration > 1s }' --end <peak> --since 30m`. `$O trace <id>` shows what
-   dominates (the database, an outbound request, a timeout) and the names repeated in one trace (an N+1). For the logs,
+   dominates (the database, an outbound request, a timeout) and the names repeated in one trace (an N+1). A span
+   that outlives its parent is work left running after the answer: its time is nobody's wait, so a large total of
+   it (a blob put of the remote media cache) costs bandwidth and goroutines, not latency. For the logs,
    `$O loki-labels` (the server's lines are a systemd unit's, such as `{unit="my.service"}`), then
    `$O log-counts '{unit="my.service"} | json | __error__=""' --by level,msg` for how many of what, and `$O logs` to
    read a few.
@@ -85,7 +93,8 @@ In the user's language:
 3. **Every area of step 3**, one line each: the numbers read and the verdict (no problem, a lead above, or not
    measured and why). An area left out reads as one not looked at.
 4. **What was not measured** (a missing metric, a gap in the window, data not read for privacy).
-5. **Feedback on the operations manual** ([docs/operations/](../../../docs/operations)), from what this host showed.
+5. **Feedback on the operations manual** ([docs/operations/](../../../docs/operations)), from what this host showed,
+   read with `scripts/agentkit.sh outline` and `grep` like the code (`deploy/` holds the role and the alert rules).
    For each, the page and its section, what an operator would have missed or done wrong by it, and the change:
    - an alert that fired: does its runbook in `alerts.md` lead to the cause found here;
    - a lead or a risk no alert caught (an OOM with no swap, a slow peak): which alert or threshold would have;

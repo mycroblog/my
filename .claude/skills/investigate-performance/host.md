@@ -13,9 +13,9 @@ non-zero saturation can matter ([USE][um]). Above 70% utilization, queueing star
 
 | | Expression | A problem when |
 | --- | --- | --- |
-| U | `1 - avg(rate(node_cpu_seconds_total{mode=~"idle\|iowait\|steal"}[5m]))` | above 90% for 15m |
+| U | `1 - sum(rate(node_cpu_seconds_total{mode=~"idle\|iowait\|steal"}[5m])) / count(node_cpu_seconds_total{mode="idle"})` | above 90% for 15m |
 | S | `rate(node_pressure_cpu_waiting_seconds_total[5m])` (PSI some), `rate(node_schedstat_waiting_seconds_total[5m])` | above 0 and growing; no source gives a number |
-| S | `node_load1 / count(node_cpu_seconds_total{mode="idle"})` | above 2 per core for 15m; load counts tasks waiting on I/O too, so prefer PSI ([Linux checklist][lx]) |
+| S | `node_load1 / on(instance, job) count by (instance, job) (node_cpu_seconds_total{mode="idle"})` | above 2 per core for 15m; load counts tasks waiting on I/O too, so prefer PSI ([Linux checklist][lx]) |
 | Steal | `rate(node_cpu_seconds_total{mode="steal"}[5m])` | a noisy neighbour on a VM shows only here; no source gives a number |
 
 `iowait` is idle time while I/O is pending, not CPU work. PSI's `full` for the CPU is not defined for the whole system
