@@ -55,12 +55,14 @@ const loading = eager ? "eager" : "lazy";
 </figure>
 
 <style>
+  /* A screenshot narrower than its place (a phone's) keeps its own width, in the middle; a wider one shrinks to fit. */
   .screenshot {
     margin: 0;
+    text-align: center;
   }
   /* No `display` here: Starlight's light:sl-hidden and dark:sl-hidden hide the image of the other theme with it. */
   .screenshot img {
-    inline-size: 100%;
+    max-inline-size: 100%;
     block-size: auto;
     vertical-align: middle;
     border: 1px solid var(--sl-color-gray-5);

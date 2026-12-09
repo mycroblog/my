@@ -2,7 +2,7 @@
 
 // The documentation site's screenshots (list.ts, shots.ts), one test a shot: what it shows is made (stage.ts), the
 // person who looks at it signs in through the API, and the screen is shot in the light and the dark theme at the
-// viewport of the configuration, at the time of time.ts, once its fonts and the pictures in view have loaded
+// viewport of the configuration or of the shot, at the time of time.ts (or its own), once its fonts and the pictures in view have loaded
 // (capture.ts), and written as WebP.
 
 import { writeFileSync } from "node:fs";
@@ -25,8 +25,9 @@ for (const name of shotNames) {
     const shot = shots[name];
     const path = await shot.open(stage, browser);
     await stage.settled();
-    await fixTime(page, new URL(baseURL).origin);
+    if (shot.ownClock === undefined) await fixTime(page, new URL(baseURL).origin);
     await signedIn(page, person(shot.as));
+    if (shot.viewport !== undefined) await page.setViewportSize(shot.viewport);
     for (const theme of themes) {
       await page.emulateMedia({ colorScheme: theme });
       await page.goto(path);

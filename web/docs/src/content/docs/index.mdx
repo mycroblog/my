@@ -3,13 +3,8 @@ title: mycroblog
 description: A microblog for the fediverse that starts small and grows with your community.
 template: splash
 hero:
-  tagline: |
-    <p><strong>mycroblog</strong> — a microblog for the fediverse that starts small and grows with your community.</p>
-    <p><code>my</code>, the mycroblog server, speaks ActivityPub and is written in Go. Start on one small machine or a scale-to-zero container with SQLite. When your community grows, move to PostgreSQL, a job queue, a stream broker and separate web and worker processes: same code, same data.</p>
-  image:
-    light: ../../assets/wordmark-light.svg
-    dark: ../../assets/wordmark-dark.svg
-    alt: mycroblog
+  title: A microblog for the fediverse.
+  tagline: Start with one binary and SQLite on one machine. As your community grows, move to PostgreSQL and separate web and worker processes, with the same binary.
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: Run a server
@@ -24,9 +19,10 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { CardGrid } from "@astrojs/starlight/components";
 import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
+import TourSection from "../../components/TourSection.astro";
 
 <Screenshot
   name="home"
@@ -34,66 +30,145 @@ import Screenshot from "../../components/Screenshot.astro";
   eager
 />
 
-## What it does
+<TourSection
+  title="Start small, scale out"
+  lines={[
+    "One binary holds the server, the job worker and the web app. It starts on SQLite, with media on disk.",
+    "As the community grows, settings move it to PostgreSQL, media in a bucket, and separate web and worker processes.",
+    "Choose the database before the first start: the data does not move by itself.",
+  ]}
+>
 
-<CardGrid>
-  <Card title="Start small, scale out" icon="rocket">
-    One binary and SQLite on a $5 VM, or a container that scales to zero. Grow into PostgreSQL, Cloud Tasks, Valkey,
-    Pub/Sub or SNS, S3 or GCS behind a CDN, and as many web and worker processes as you need.
-  </Card>
-  <Card title="Federates" icon="random">
-    Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and more.
-    Posts for neighbors stay within your server and your followers.
-  </Card>
-  <Card title="Supporters and open books" icon="heart">
-    Paid plans through Stripe or PAY.JP that grant roles, badges and the right to add custom emoji. Record what the
-    server costs, import AWS, Google Cloud, and Cloudflare charges automatically, and publish costs and income to your community.
-  </Card>
-  <Card title="Voice rooms" icon="comment">
-    Live audio rooms for the people of your server, with hosts, speakers, invitations and reactions. Peer to peer for
-    small rooms, the server's own SFU for large ones.
-  </Card>
-  <Card title="Events" icon="clock">
-    Gatherings for the people of your server: choose a date together, answer Going or Maybe, show the place to the
-    attendees you approve, and talk on the event's board. An event can open a voice room when it starts.
-  </Card>
-  <Card title="A web app for everyone" icon="laptop">
-    An installable web app with push notifications and passkeys, translated from day one.
-  </Card>
-  <Card title="Moderation built in" icon="approve-check-circle">
-    Reports with appeals, domain blocks, an audit log, and decision hooks that let your own program review posts and
-    sign-ups before they are accepted.
-  </Card>
-  <Card title="Extend it" icon="puzzle">
-    Plugins over a versioned protocol, server webhooks, OAuth apps, and client and bot libraries for Go and TypeScript.
-    Translation of posts runs through a plugin of your choice.
-  </Card>
-</CardGrid>
+```sh
+# One machine: one process, SQLite, media on disk
+MY_HOST=social.example
+MY_DATABASE_URL=/var/lib/my/my.db
+MY_KEK_FILE=/etc/my/kek
+my schema apply && my db upgrade && my serve
 
-## See it in action
+# Grown: PostgreSQL, media in S3, web and worker apart
+MY_DATABASE=postgres
+MY_DATABASE_URL=postgres://my@db.internal/my
+MY_BLOB=s3
+MY_BLOB_S3_BUCKET=social-example-media   # and the other blob_s3_ settings
+MY_STREAM=postgres
+MY_ROLE=web   # or worker, one process each
+```
 
-<CardGrid>
-  <Screenshot
-    name="post"
-    caption="Federates"
-    alt="A post in Japanese with a photo of mountain ridges at dawn, with its replies, boosts, favourites and custom emoji reactions, and who reacted."
-  />
-  <Screenshot
-    name="supporters"
-    caption="Supporters and open books"
-    alt="The supporters page of a server: two monthly plans, Coffee and A whole loaf, with their yearly prices, and the supporters who chose to be listed under each plan, with their avatars."
-  />
-  <Screenshot
-    name="voice-room"
-    caption="Voice rooms"
-    alt="A live voice room, Saturday meetup: bread and tea: the host, a co-host and two more speakers, and three listeners, one with a raised hand."
-  />
-  <Screenshot
-    name="reports"
-    caption="Moderation built in"
-    alt="The report queue of the moderators: four open reports of one account with their category, who reported them and when, one of them assigned to the moderator."
-  />
-</CardGrid>
+</TourSection>
+
+<TourSection
+  title="Federation"
+  lines={[
+    "Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and other ActivityPub servers.",
+    "Posts for neighbors stay within your server and your followers.",
+  ]}
+  screenshot={{
+    name: "post",
+    alt: "A post in Japanese with a photo of mountain ridges at dawn, with its replies, boosts, favourites and custom emoji reactions, and who reacted.",
+  }}
+/>
+
+<TourSection
+  title="Supporters"
+  lines={[
+    "Supporters choose a plan, paid through Stripe or PAY.JP, or send a tip.",
+    "A plan can grant roles, badges and the right to add custom emoji.",
+    "Supporters choose whether they are listed.",
+  ]}
+  screenshot={{
+    name: "supporters",
+    alt: "The supporters page of a server: two monthly plans, Coffee and A whole loaf, with their yearly prices, and the supporters who chose to be listed under each plan, with their avatars.",
+  }}
+/>
+
+<TourSection
+  title="Open books"
+  lines={[
+    "Record what the server costs, and import charges from AWS, Google Cloud and Cloudflare.",
+    "Publish the costs, the income from supporters and this month's funding, as much as you choose.",
+    "Only totals are shown, never what one person paid.",
+  ]}
+  screenshot={{
+    name: "books",
+    alt: "The Costs and income page of a server: this month's funding meter, and a table of the last six months with their costs, income and balance.",
+  }}
+/>
+
+<TourSection
+  title="Voice rooms"
+  lines={[
+    "Live audio rooms for the people of your server, with hosts, speakers, listeners and raised hands.",
+    "Small rooms run peer to peer; large ones run through the server's own media nodes.",
+  ]}
+  screenshot={{
+    name: "voice-room",
+    alt: "A live voice room, Saturday meetup: bread and tea: the host, a co-host and two more speakers, and three listeners, one with a raised hand.",
+  }}
+/>
+
+<TourSection
+  title="Events"
+  lines={[
+    "Choose a date together, answer Going or Maybe, and talk on the event's board.",
+    "The place is shown only to the attendees the organizers approve, and a voice room can open when the event starts.",
+  ]}
+  screenshot={{
+    name: "events",
+    alt: "The page of an event, Fediverse meetup in Tokyo, organized by Hana: its date and time, its places, a voice chat room that opens when it starts and a community room with its address, the answers Going, Maybe and Not going, and who is going.",
+  }}
+/>
+
+<TourSection
+  title="On your phone"
+  lines={[
+    "Install the web app from the browser to the home screen.",
+    "It sends push notifications, signs in with a passkey, and is translated into eight languages.",
+  ]}
+  screenshot={{
+    name: "home-phone",
+    alt: "The home timeline of mycroblog on a phone: the unread announcements, a post about translating jokes, a welcome post in Japanese, and the post about sourdough with its photo of the loaf, above the bar of the app's places.",
+  }}
+/>
+
+<TourSection
+  title="Moderation"
+  lines={[
+    "Reports come into a queue the moderators share, and a person can appeal an action taken on their account.",
+    "Domain blocks and an audit log are built in.",
+    "Decision hooks let your own program review posts and sign-ups before they are accepted.",
+  ]}
+  screenshot={{
+    name: "reports",
+    alt: "The report queue of the moderators: four open reports of one account with their category, who reported them and when, one of them assigned to the moderator.",
+  }}
+/>
+
+<TourSection
+  title="Extend it"
+  lines={[
+    "Plugins take over narrow jobs such as translation, search and media conversion, and decision hooks decide what to accept.",
+    "Webhooks send reports, sign-ups and moderation actions to tools such as Slack or n8n.",
+    "Apps and bots use OAuth and the client libraries for Go and TypeScript.",
+  ]}
+>
+
+```ts
+import { Bot } from "@mycroblog/mybot";
+
+const bot = new Bot({
+  server: "https://example.com",
+  oauth: { clientId: process.env.CLIENT_ID!, clientSecret: process.env.CLIENT_SECRET! },
+  refreshToken: process.env.REFRESH_TOKEN!,
+  userAgent: "echobot/1.0",
+});
+bot.onMention(async (ctx) => {
+  await ctx.reply(ctx.text);
+});
+await bot.run();
+```
+
+</TourSection>
 
 ## Documentation
 

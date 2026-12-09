@@ -1,0 +1,81 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+// A section of the landing page's tour of the product: a short heading and two or three lines, with a link to a
+// document where there is one, beside its picture, which is a screenshot of the web app by name (Screenshot.astro) or
+// the children, a code block. From the width of a tablet the text and the picture sit side by side, the picture on the
+// other side from one section to the next; on a phone the picture comes under the text. A screenshot narrower than its
+// column (a phone's) keeps its own width.
+import { landingLink } from "../landing";
+import Screenshot from "./Screenshot.astro";
+
+interface Props {
+  /** The heading. */
+  title: string;
+  /** The text, two or three short lines, each a paragraph of its own. */
+  lines: string[];
+  /** A document to read on: its repository path (as DocLinks.astro takes it) and the text of the link. */
+  link?: { path: string; label: string };
+  /** The screenshot that is the picture, by its name and what it shows; without it, the children are. */
+  screenshot?: { name: string; alt: string };
+}
+
+const { title, lines, link, screenshot } = Astro.props;
+const href = link === undefined ? undefined : await landingLink(link.path, Astro.url.pathname);
+---
+
+<section class="tour not-content">
+  <div class="text">
+    <h2>{title}</h2>
+    {lines.map((line) => <p>{line}</p>)}
+    {link && <a href={href}>{link.label}</a>}
+  </div>
+  <div class="picture">
+    {screenshot ? <Screenshot name={screenshot.name} alt={screenshot.alt} /> : <slot />}
+  </div>
+</section>
+
+<style>
+  .tour {
+    display: grid;
+    gap: 1.5rem;
+    align-items: center;
+    margin-block-start: 5rem;
+  }
+  /* A grid item is as wide as its content by default: a long line of code would widen the page instead of scrolling. */
+  .text,
+  .picture {
+    min-inline-size: 0;
+  }
+  .text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  h2 {
+    margin-block-end: 0.5rem;
+    color: var(--sl-color-white);
+    font-size: var(--sl-text-h2);
+    font-weight: 600;
+    line-height: var(--sl-line-height-headings);
+  }
+  p {
+    color: var(--sl-color-gray-2);
+  }
+  a {
+    margin-block-start: 0.5rem;
+    color: var(--sl-color-text-accent);
+    font-weight: 600;
+  }
+  @media (min-width: 48rem) {
+    .tour {
+      grid-template-columns: 2fr 3fr;
+      gap: 3rem;
+    }
+    .tour:nth-of-type(even) {
+      grid-template-columns: 3fr 2fr;
+    }
+    .tour:nth-of-type(even) .text {
+      order: 2;
+    }
+  }
+</style>
