@@ -27,6 +27,8 @@ my_garage_key_id: ""
 my_garage_secret_key: ""
 
 my_valkey: false
+my_valkey_maxmemory: 256mb
+my_valkey_maxmemory_policy: noeviction
 
 my_meilisearch: false
 my_meilisearch_version: v1.56.1

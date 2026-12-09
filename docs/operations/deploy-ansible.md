@@ -64,6 +64,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_garage_version`, `my_garage_sha256` | `v2.1.0` and its checksums | The release of Garage, and the SHA-256 of its binary for `amd64` and `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | The metadata and the data of Garage |
 | `my_valkey` | `false` | `true` runs `kv` and `stream` on Valkey on the host ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
+| `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` and `noeviction` | With `my_valkey`: Valkey's `maxmemory`, `0` for no bound, and `maxmemory-policy` ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` runs full-text search on Meilisearch on the host ([Valkey and Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch_master_key` | none | With `my_meilisearch`: the master key, at least 16 bytes (`openssl rand -base64 32`). Keep it in Ansible Vault |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` and its checksums | The release of Meilisearch, and the SHA-256 of its binary for `amd64` and `arm64` |
@@ -147,9 +148,11 @@ in `my_config`, and `blob_s3_secret_access_key` in `my_secrets` ([`blob`](../ref
 
 With `my_valkey: true`, the run installs Valkey from the distribution, turns off its TCP port so that it listens on the
 Unix socket `/run/valkey/valkey-server.sock` only, adds the user `my` to the group that may use the socket, and sets
-`kv = valkey`, `stream = valkey`, and `valkey_url`. There is no password. The run leaves `maxmemory` unset, so Valkey
-grows with the host's memory and [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) cannot fire: set
-`maxmemory` and `maxmemory-policy` in `/etc/valkey/valkey.conf`, whose other lines the run leaves alone.
+`kv = valkey`, `stream = valkey`, and `valkey_url`. There is no password. It writes `my_valkey_maxmemory` and
+`my_valkey_maxmemory_policy` to `/etc/valkey/valkey.conf`, whose other lines it leaves alone, and restarts Valkey when
+they change. The bound lets [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) fire; `my_valkey_maxmemory: 0`
+removes it. Keep `noeviction`: the server keeps leases and locks in Valkey, which an evicting policy would drop while they
+are held. At the bound, Valkey refuses the server's writes, which fail with errors, until entries expire.
 
 With `my_meilisearch: true`, the run installs the binary of `my_meilisearch_version`, checked against
 `my_meilisearch_sha256`, as the service `meilisearch` on `127.0.0.1:7700` in production mode with the master key, creates
