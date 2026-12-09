@@ -191,6 +191,10 @@
     "defaultMessage": "没有匹配的账号。请更改搜索或筛选条件。",
     "description": "At /moderation/accounts when no account matches the search and the filters. Read by moderators."
   },
+  "staff_accounts.search.none": {
+    "defaultMessage": "还没有账号。",
+    "description": "At /moderation/accounts in place of the table when the server has no account and no search or filter is applied. Read by moderators."
+  },
   "staff_accounts.search.empty_more": {
     "defaultMessage": "本页没有结果。显示下一页以继续搜索。",
     "description": "At /moderation/accounts when a page of the search found none but the search goes on to a next page. Read by moderators."
@@ -1051,6 +1055,10 @@
     "defaultMessage": "哈希 {hash}…",
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
+  "staff_accounts.blocks.empty": {
+    "defaultMessage": "没有生效中的注册封锁。",
+    "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
+  },
   "staff_accounts.blocks.empty.filtered": {
     "defaultMessage": "没有匹配的注册封锁。清除筛选条件以查看生效中的封锁。",
     "description": "In place of the table of sign-up blocks when none matches the filters. Read by moderators."
@@ -1310,6 +1318,10 @@
   "staff_accounts.invites.revoked": {
     "defaultMessage": "{count, plural, other {已撤销 # 个邀请。}}",
     "description": "Said after invites were revoked. Read by moderators."
+  },
+  "staff_accounts.invites.empty": {
+    "defaultMessage": "还没有邀请。",
+    "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {
     "defaultMessage": "正在加载邀请…",

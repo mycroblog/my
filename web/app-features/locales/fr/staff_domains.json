@@ -119,6 +119,10 @@
     "defaultMessage": "Aucune mesure n’est en vigueur sur un domaine.",
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when no action is in effect. Read by moderators."
   },
+  "staff_domains.actions.empty.filtered": {
+    "defaultMessage": "Aucune mesure ne correspond. Effacez les filtres pour voir toutes les mesures en vigueur.",
+    "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when the filters leave nothing; Clear filters is above. Read by moderators."
+  },
   "staff_domains.actions.back": {
     "defaultMessage": "Mesures sur les domaines",
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), the back button to the list of domain actions. Read by moderators."
@@ -938,6 +942,10 @@
   "staff_domains.deliveries.empty": {
     "defaultMessage": "Rien n’a été envoyé à ce serveur ces 30 derniers jours.",
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when there is no delivery. Read by moderators."
+  },
+  "staff_domains.deliveries.empty.filtered": {
+    "defaultMessage": "Aucun envoi des 30 derniers jours ne correspond. Effacez les filtres pour voir tous les envois.",
+    "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when the filters leave nothing. Read by moderators."
   },
   "staff_domains.delivery": {
     "defaultMessage": "{shared, select, yes {{type} vers la boîte de réception partagée} other {{type} vers une boîte de réception}}",

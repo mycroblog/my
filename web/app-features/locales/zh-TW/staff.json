@@ -187,6 +187,10 @@
     "defaultMessage": "沒有未處理的檢舉。",
     "description": "In the place of the queue of reports when no report is open and no filter is applied."
   },
+  "staff.reports.empty.filtered": {
+    "defaultMessage": "沒有符合的檢舉。清除篩選條件即可查看未處理的檢舉。",
+    "description": "In the place of the queue of reports when the filters match none."
+  },
   "staff.reports.loading": {
     "defaultMessage": "正在載入檢舉…",
     "description": "In the place of the queue of reports while it loads."

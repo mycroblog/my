@@ -119,6 +119,10 @@
     "defaultMessage": "Nenhuma ação está em vigor em nenhum domínio.",
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when no action is in effect. Read by moderators."
   },
+  "staff_domains.actions.empty.filtered": {
+    "defaultMessage": "Nenhuma ação corresponde. Limpe os filtros para ver todas as ações em vigor.",
+    "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when the filters leave nothing; Clear filters is above. Read by moderators."
+  },
   "staff_domains.actions.back": {
     "defaultMessage": "Ações de domínio",
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), the back button to the list of domain actions. Read by moderators."
@@ -938,6 +942,10 @@
   "staff_domains.deliveries.empty": {
     "defaultMessage": "Nada foi entregue a este servidor nos últimos 30 dias.",
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when there is no delivery. Read by moderators."
+  },
+  "staff_domains.deliveries.empty.filtered": {
+    "defaultMessage": "Nenhuma entrega dos últimos 30 dias corresponde. Limpe os filtros para ver todas as entregas.",
+    "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when the filters leave nothing. Read by moderators."
   },
   "staff_domains.delivery": {
     "defaultMessage": "{shared, select, yes {{type} para a caixa de entrada compartilhada} other {{type} para uma caixa de entrada}}",

@@ -103,6 +103,10 @@
     "defaultMessage": "Ainda não há notificações.",
     "description": "What the notifications say when the reader has none."
   },
+  "notifications.mentions_empty": {
+    "defaultMessage": "Ainda não há menções.",
+    "description": "In place of the notifications under the Mentions tab when there are none."
+  },
   "notifications.untitled_event": {
     "defaultMessage": "um evento",
     "description": "The name of an event without a title, in the sentence of a notification about it."
@@ -386,6 +390,10 @@
   "notifications.held_loading": {
     "defaultMessage": "Carregando notificações retidas…",
     "description": "What the screens of the held-back notifications say while the first of them load."
+  },
+  "notifications.held_failed": {
+    "defaultMessage": "Não foi possível carregar as notificações retidas.",
+    "description": "What the screens of the held-back notifications say when they could not be loaded, beside a button to try again."
   },
   "notifications.held_empty": {
     "defaultMessage": "Nenhuma notificação está retida.",

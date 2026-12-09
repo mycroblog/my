@@ -171,6 +171,10 @@
     "defaultMessage": "Aucune tâche n’est en file ou en cours.",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
+  "staff_operations.jobs.empty.filtered": {
+    "defaultMessage": "Aucune tâche ne correspond. Effacez les filtres pour voir toutes les tâches.",
+    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
+  },
   "staff_operations.job.loading": {
     "defaultMessage": "Chargement de la tâche…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -334,6 +338,10 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "Aucune erreur n’est ouverte.",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
+  },
+  "staff_operations.error_groups.empty.filtered": {
+    "defaultMessage": "Aucune erreur ne correspond. Effacez les filtres pour voir toutes les erreurs ouvertes.",
+    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "Chargement de l’erreur…",
@@ -546,6 +554,10 @@
   "staff_operations.link_cards.add": {
     "defaultMessage": "Ajouter une règle",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
+  },
+  "staff_operations.link_cards.empty": {
+    "defaultMessage": "Aucune règle de domaine pour le moment.",
+    "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {Ne plus rien récupérer} other {Ne plus récupérer que les images}}",

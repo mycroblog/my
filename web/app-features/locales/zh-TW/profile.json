@@ -119,6 +119,10 @@
     "defaultMessage": "只有它的追蹤者能看到它的其他貼文。",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
+  "profile.posts_empty": {
+    "defaultMessage": "{tab, select, replies {還沒有貼文或回覆。} media {還沒有附媒體的貼文。} articles {還沒有文章。} other {還沒有貼文。}}",
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+  },
   "profile.loading": {
     "defaultMessage": "正在載入個人檔案…",
     "description": "What a profile says while the account loads."

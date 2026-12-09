@@ -859,6 +859,18 @@
     "defaultMessage": "{list, select, blocked {已封鎖的帳號} muted {已靜音的帳號} servers {已靜音的伺服器} other {已追蹤的主題標籤}}",
     "description": "The heading of a section of the settings' page Relationships, and the title of the page under it that holds the whole list. list is blocked (the accounts the reader blocks), muted (the accounts they mute), servers (the servers they mute) or hashtags (the hashtags they follow)."
   },
+  "settings.relationships.empty": {
+    "defaultMessage": "{list, select, blocked {沒有已封鎖的帳號。} muted {沒有已靜音的帳號。} servers {沒有已靜音的伺服器。} other {沒有已追蹤的主題標籤。}}",
+    "description": "The empty state of a list of the settings' page Relationships, its name with the state word as in settings.relationships.list. list is as in settings.relationships.list."
+  },
+  "settings.relationships.loading": {
+    "defaultMessage": "{list, select, blocked {正在載入已封鎖的帳號…} muted {正在載入已靜音的帳號…} servers {正在載入已靜音的伺服器…} other {正在載入已追蹤的主題標籤…}}",
+    "description": "For assistive technology, in place of a list of the settings' page Relationships while it is read from the server. list is as in settings.relationships.list."
+  },
+  "settings.relationships.failed_list": {
+    "defaultMessage": "{list, select, blocked {無法載入已封鎖的帳號。} muted {無法載入已靜音的帳號。} servers {無法載入已靜音的伺服器。} other {無法載入已追蹤的主題標籤。}}",
+    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); the slot's own Try again follows it. list is as in settings.relationships.list."
+  },
   "settings.relationships.all": {
     "defaultMessage": "{list, select, blocked {查看所有已封鎖的帳號} muted {查看所有已靜音的帳號} servers {查看所有已靜音的伺服器} other {查看所有已追蹤的主題標籤}}",
     "description": "The button under the first few rows of a list on the settings' page Relationships, where the list has more, which opens the page that holds the whole list. list is as in settings.relationships.list."
@@ -914,6 +926,10 @@
   "settings.filters.add": {
     "defaultMessage": "新增篩選",
     "description": "The primary button of the settings' page Keyword filters, at the end of the list's heading or under the sentence of an empty list, which opens the form of a new filter."
+  },
+  "settings.filters.empty": {
+    "defaultMessage": "還沒有關鍵字篩選。",
+    "description": "The empty state of the list of keyword filters while the reader has none, over the button Add a filter; the section's line settings.filters.about says what a filter does, so this one does not."
   },
   "settings.filters.place": {
     "defaultMessage": "{context, select, home {首頁與清單} notifications {通知} public {公開時間軸} thread {討論串} other {個人檔案}}",
@@ -974,6 +990,10 @@
   "settings.filters.words.add": {
     "defaultMessage": "新增詞語",
     "description": "The button at the end of the heading of a keyword filter's words, or under the sentence of an empty list, that adds a field for one more word or phrase."
+  },
+  "settings.filters.words.empty": {
+    "defaultMessage": "還沒有詞語。",
+    "description": "In place of a keyword filter's words when the reader removed every one; Add a word follows it."
   },
   "settings.filters.words.missing": {
     "defaultMessage": "請至少新增一個詞語或片語。",
@@ -1175,6 +1195,10 @@
     "defaultMessage": "生效中的處置",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions in effect on the reader's account now. The page of an account kept out of the app says In effect (auth.status.action_active) with the same word. A heading: no full stop."
   },
+  "settings.account.actions.active.empty": {
+    "defaultMessage": "沒有生效中的處置。",
+    "description": "In place of the list Actions in effect on the settings page Account status while no moderators' action is in effect on the reader's account."
+  },
   "settings.account.actions.past": {
     "defaultMessage": "過去的處置",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions on the reader's account that ended or were lifted. A heading: no full stop."
@@ -1358,6 +1382,10 @@
   "settings.account.export.archive.failed_read": {
     "defaultMessage": "無法載入你的封存檔。",
     "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); the slot's own Try again follows it."
+  },
+  "settings.account.export.archive.none": {
+    "defaultMessage": "還沒有封存檔。",
+    "description": "In place of the list in the section Archive of the settings page Export while the reader has requested no archive lately; the button Request an archive follows it (settings.account.export.archive.request)."
   },
   "settings.account.export.archive.request": {
     "defaultMessage": "要求封存檔",
@@ -1822,6 +1850,10 @@
   "settings.account.aliases.about": {
     "defaultMessage": "別名是你要搬離的帳號。在此指定後，該帳號就能將其追蹤者搬到這個帳號，不會有其他變更：搬家要從該帳號開始。",
     "description": "Under the heading of the list on the settings page Aliases: what an alias is for, and that it does nothing by itself."
+  },
+  "settings.account.aliases.empty": {
+    "defaultMessage": "還沒有別名。",
+    "description": "The empty state of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
   },
   "settings.account.aliases.added": {
     "defaultMessage": "新增於 {date}",
@@ -2791,6 +2823,10 @@
     "defaultMessage": "你為機器人、腳本或自己的用戶端註冊的應用程式。",
     "description": "The line under the heading Your apps: what registering an app is for. A client is a program that uses the account through the server's programming interface."
   },
+  "settings.apps.own.none": {
+    "defaultMessage": "還沒有註冊的應用程式。",
+    "description": "The empty state of the list of the reader's own apps, over the button Register an app; the line settings.apps.own.about says what an app is registered for, so this one does not."
+  },
   "settings.apps.own.off": {
     "defaultMessage": "此伺服器的管理員已關閉應用程式註冊。已註冊的應用程式仍可繼續使用。",
     "description": "A sentence in the section Your apps, in the place of the button Register an app, and in the place of the form on the page Register an app, on a server whose administrators do not let users register apps."
@@ -3251,6 +3287,10 @@
     "defaultMessage": "對方可用邀請連結註冊，或在註冊頁面輸入邀請碼。",
     "description": "The line under the heading Your invites: how an invite is used. An invite has a code and a link that holds the code; the sign-up page has a field named Invite code (auth.sign_up.invite_label)."
   },
+  "settings.invites.none": {
+    "defaultMessage": "還沒有邀請。",
+    "description": "The empty state of the list of the reader's invites, over the button Create invite for a reader who may create one, else alone under the summary that says why (settings.invites.cannot)."
+  },
   "settings.invites.create": {
     "defaultMessage": "建立邀請",
     "description": "The button on the Invites page that opens the page where the reader creates an invite; the title of that page, and the button at its end that creates the invite."
@@ -3362,6 +3402,10 @@
   "settings.voice.hosted.about": {
     "defaultMessage": "你開設或接手的聊天室，由新到舊排列。",
     "description": "Under the heading of the rooms the reader hosted, in the settings."
+  },
+  "settings.voice.none": {
+    "defaultMessage": "還沒有你主持過的聊天室。",
+    "description": "In place of the rooms the reader hosted, in the settings, while there are none."
   },
   "settings.voice.ended": {
     "defaultMessage": "{reason, select, host {主持人已結束} empty {所有人離開後結束} host_disconnected {主持人斷線後結束} host_ineligible {主持人不再能開設聊天室後結束} moderator {版主已結束} time_limit {已達時間上限而結束} disabled {語音聊天關閉後結束} host_absent {主持人未到而結束} other {無人到場而結束}}",

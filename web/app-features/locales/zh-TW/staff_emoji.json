@@ -111,6 +111,10 @@
     "defaultMessage": "目前沒有自訂表情符號。",
     "description": "At /admin/custom-emojis when the server has no custom emoji at all. Read by administrators."
   },
+  "staff_emoji.empty.filtered": {
+    "defaultMessage": "沒有符合的自訂表情符號。清除篩選條件即可查看所有自訂表情符號。",
+    "description": "At /admin/custom-emojis when the filters or the search keep none, over Clear filters. Read by administrators."
+  },
   "staff_emoji.new": {
     "defaultMessage": "新增自訂表情符號",
     "description": "The title of the form of a new local custom emoji. Read by administrators."
@@ -438,6 +442,10 @@
   "staff_emoji.request.empty": {
     "defaultMessage": "沒有等待決定的申請。",
     "description": "At /admin/custom-emojis/requests when no request is pending. Read by administrators."
+  },
+  "staff_emoji.request.empty.state": {
+    "defaultMessage": "沒有符合的申請。清除篩選條件即可查看等待處理的申請。",
+    "description": "At /admin/custom-emojis/requests when no request is in the state filtered, over Clear filters. Read by administrators."
   },
   "staff_emoji.request.approve": {
     "defaultMessage": "核准",

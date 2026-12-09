@@ -171,6 +171,10 @@
     "defaultMessage": "Nenhuma tarefa está na fila ou em execução.",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
+  "staff_operations.jobs.empty.filtered": {
+    "defaultMessage": "Nenhuma tarefa corresponde. Limpe os filtros para ver todas as tarefas.",
+    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
+  },
   "staff_operations.job.loading": {
     "defaultMessage": "Carregando a tarefa…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -334,6 +338,10 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "Nenhum erro está aberto.",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
+  },
+  "staff_operations.error_groups.empty.filtered": {
+    "defaultMessage": "Nenhum erro corresponde. Limpe os filtros para ver todos os erros abertos.",
+    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "Carregando o erro…",
@@ -546,6 +554,10 @@
   "staff_operations.link_cards.add": {
     "defaultMessage": "Adicionar uma regra",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
+  },
+  "staff_operations.link_cards.empty": {
+    "defaultMessage": "Ainda não há regras de domínio.",
+    "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {Parar de buscar} other {Parar só as imagens}}",

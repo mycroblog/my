@@ -39,9 +39,17 @@
     "defaultMessage": "正在載入方案…",
     "description": "While the supporter plans are read."
   },
+  "staff_supporters.plans.failed": {
+    "defaultMessage": "無法載入方案。",
+    "description": "When the supporter plans could not be read; Try again follows."
+  },
   "staff_supporters.plans.create": {
     "defaultMessage": "建立方案",
     "description": "Button that opens the form of a new supporter plan, and that form's title."
+  },
+  "staff_supporters.plans.empty": {
+    "defaultMessage": "還沒有方案。",
+    "description": "In the place of the list of plans while there is none."
   },
   "staff_supporters.plans.column.plan": {
     "defaultMessage": "方案",
@@ -75,6 +83,10 @@
     "defaultMessage": "正在載入訂閱…",
     "description": "While the subscriptions are read."
   },
+  "staff_supporters.subscriptions.failed": {
+    "defaultMessage": "無法載入訂閱。",
+    "description": "When the subscriptions could not be read; Try again follows."
+  },
   "staff_supporters.subscriptions.filters": {
     "defaultMessage": "篩選",
     "description": "Name of the filters over the subscriptions."
@@ -99,6 +111,10 @@
     "defaultMessage": "目前沒有訂閱。",
     "description": "In the place of the subscriptions while there is none."
   },
+  "staff_supporters.subscriptions.empty.filtered": {
+    "defaultMessage": "沒有符合的訂閱。清除篩選條件即可查看所有訂閱。",
+    "description": "In the place of the subscriptions when the filters match none; Clear filters is above."
+  },
   "staff_supporters.subscriptions.column.subscriber": {
     "defaultMessage": "訂閱者",
     "description": "Header of the column of the subscribers' handles."
@@ -122,6 +138,10 @@
   "staff_supporters.program.loading": {
     "defaultMessage": "正在載入支持者方案…",
     "description": "On the first page of Supporters while the program is read."
+  },
+  "staff_supporters.program.failed": {
+    "defaultMessage": "無法載入支持者方案。",
+    "description": "On the first page of Supporters when the program could not be read; Try again follows."
   },
   "staff_supporters.program.state": {
     "defaultMessage": "狀態",
@@ -239,6 +259,10 @@
     "defaultMessage": "正在載入誰可以閱讀名單…",
     "description": "While the setting of who may read the supporter list is read."
   },
+  "staff_supporters.list.failed": {
+    "defaultMessage": "無法載入誰可以閱讀名單。",
+    "description": "When the setting of who may read the supporter list could not be read; Try again follows."
+  },
   "staff_supporters.list.now": {
     "defaultMessage": "{audience, select, off {沒有人可以閱讀支持者名單。} signed_in {只有登入這個伺服器的人可以閱讀支持者名單。} other {所有人都可以閱讀支持者名單。}}擁有變更伺服器設定權限的管理員可以變更這項設定。",
     "description": "For a reader who may not change the server's settings: who may read the supporter list now, and who changes it."
@@ -266,6 +290,10 @@
   "staff_supporters.tips.loading": {
     "defaultMessage": "正在載入贊助…",
     "description": "While the state of the tips is read."
+  },
+  "staff_supporters.tips.failed": {
+    "defaultMessage": "無法載入贊助。",
+    "description": "When the state of the tips could not be read; Try again follows."
   },
   "staff_supporters.tips.state": {
     "defaultMessage": "狀態",
@@ -347,6 +375,10 @@
     "defaultMessage": "正在載入付款提供者的狀態…",
     "description": "While the payment provider's state is read."
   },
+  "staff_supporters.payments.failed": {
+    "defaultMessage": "無法載入付款提供者的狀態。",
+    "description": "When the payment provider's state could not be read; Try again follows."
+  },
   "staff_supporters.payments.none": {
     "defaultMessage": "設定中沒有付款提供者。",
     "description": "In the payment provider's section when the deployment configures none."
@@ -418,6 +450,10 @@
   "staff_supporters.plan.loading": {
     "defaultMessage": "正在載入方案…",
     "description": "While a plan is read."
+  },
+  "staff_supporters.plan.failed": {
+    "defaultMessage": "無法載入方案。",
+    "description": "When a plan could not be read; Try again follows."
   },
   "staff_supporters.plan.missing": {
     "defaultMessage": "這個方案不存在。位址可能有誤。",
@@ -630,6 +666,10 @@
   "staff_supporters.subscription.loading": {
     "defaultMessage": "正在載入訂閱…",
     "description": "While a subscription is read."
+  },
+  "staff_supporters.subscription.failed": {
+    "defaultMessage": "無法載入訂閱。",
+    "description": "When a subscription could not be read; Try again follows."
   },
   "staff_supporters.subscription.missing": {
     "defaultMessage": "這個訂閱不存在。位址可能有誤。",

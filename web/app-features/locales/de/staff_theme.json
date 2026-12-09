@@ -155,6 +155,10 @@
     "defaultMessage": "Entwurf des Designs",
     "description": "The title of the theme editor of the administration (/admin/theme/draft). Read by administrators."
   },
+  "staff_theme.draft.none": {
+    "defaultMessage": "Noch kein Entwurf.",
+    "description": "The empty state of the draft's section of the theme's screen of the administration (/admin/theme) while no draft was saved, over the button Start a draft. Read by administrators."
+  },
   "staff_theme.draft.same": {
     "defaultMessage": "Wie das veröffentlichte Design",
     "description": "On the theme's screen of the administration (/admin/theme), the draft's state: it overrides what the published theme does. Read by administrators."

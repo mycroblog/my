@@ -3,6 +3,58 @@
     "defaultMessage": "主页时间线",
     "description": "The name of the home timeline (the posts of the accounts the reader follows), for assistive technology."
   },
+  "timeline.home_empty": {
+    "defaultMessage": "你的主页时间线里还没有帖子。",
+    "description": "In place of the home timeline's posts when it has none, under its glyph."
+  },
+  "timeline.home_following_empty": {
+    "defaultMessage": "你关注的人还没有发过帖子。",
+    "description": "In place of the home timeline's posts when the reader follows people who have not posted yet, under its glyph, over the ways to start."
+  },
+  "timeline.home_end": {
+    "defaultMessage": "你已经全部看完了。",
+    "description": "Under the last post of the home timeline once nothing more is left to read, under its glyph, over the ways to go on."
+  },
+  "timeline.home_start": {
+    "defaultMessage": "开始的方式",
+    "description": "The name of the list of ways to go on from an empty or finished home timeline (find people, the public timelines, write a post), for assistive technology."
+  },
+  "timeline.home_start_find_hint": {
+    "defaultMessage": "{count, plural, =1 {为你推荐 {first}} =2 {为你推荐 {first} 和 {second}} other {为你推荐 {first}、{second} 等 {others, plural, other {# 人}}}}",
+    "description": "Under Find people, the first way to start from an empty home timeline: who the server suggests to follow. count is how many it suggests, first and second the names of the first two, others how many more."
+  },
+  "timeline.home_start_local_hint": {
+    "defaultMessage": "{host} 上的人的公开帖子",
+    "description": "Under Local timeline, a way to start from an empty home timeline: what that timeline shows. host is this server's domain."
+  },
+  "timeline.home_start_federated_hint": {
+    "defaultMessage": "来自整个联邦宇宙的公开帖子",
+    "description": "Under Federated timeline, a way to start from an empty home timeline: what that timeline shows."
+  },
+  "timeline.home_start_write_first": {
+    "defaultMessage": "发布你的第一条帖子",
+    "description": "A way to start from the empty home timeline of a reader who follows no one: opens the composer."
+  },
+  "timeline.home_start_write_first_hint": {
+    "defaultMessage": "打个招呼，介绍一下自己",
+    "description": "Under Write your first post: what to write."
+  },
+  "timeline.home_start_write": {
+    "defaultMessage": "发布帖子",
+    "description": "A way to go on from a home timeline with nothing more to read: opens the composer."
+  },
+  "timeline.home_start_write_hint": {
+    "defaultMessage": "分享你正在做的事",
+    "description": "Under Write a post: what to write."
+  },
+  "timeline.home_start_search": {
+    "defaultMessage": "搜索某个人",
+    "description": "A way to start from an empty home timeline where the server suggests no one and shows no public timeline (a one-person server): opens the search."
+  },
+  "timeline.home_start_search_hint": {
+    "defaultMessage": "通过地址关注你认识的人",
+    "description": "Under Search for someone: what the search finds."
+  },
   "timeline.new_posts": {
     "defaultMessage": "{count, plural, other {# 条新帖子}}",
     "description": "The button over the top of the home timeline or a list's timeline while new posts wait or went in above the reader; pressing it shows them at the top. count is how many."
@@ -15,9 +67,17 @@
     "defaultMessage": "本站时间线",
     "description": "The name of the local timeline (the public posts of this server's people), for assistive technology, and the title of the way to it from an empty home timeline."
   },
+  "timeline.local_empty": {
+    "defaultMessage": "本站时间线里还没有帖子。",
+    "description": "In place of the local timeline's posts (the public posts of this server's people) when it has none, under its glyph."
+  },
   "timeline.federated": {
     "defaultMessage": "联合时间线",
     "description": "The name of the federated timeline (the public posts this server knows from every server), for assistive technology, and the title of the way to it from an empty home timeline."
+  },
+  "timeline.federated_empty": {
+    "defaultMessage": "联合时间线里还没有帖子。",
+    "description": "In place of the federated timeline's posts (the public posts this server knows from every server) when it has none, under its glyph."
   },
   "timeline.tag": {
     "defaultMessage": "含 #{name} 的帖子",
@@ -198,6 +258,14 @@
   "timeline.list_members_empty": {
     "defaultMessage": "此列表中还没有人。",
     "description": "In place of a list's members when it has none."
+  },
+  "timeline.list_members_loading": {
+    "defaultMessage": "正在加载成员…",
+    "description": "In place of the members of a list, on its members' screen, while the first of them load; for assistive technology."
+  },
+  "timeline.list_members_failed": {
+    "defaultMessage": "无法加载成员。",
+    "description": "In place of the members of a list, on its members' screen, when they could not be loaded; Try again follows it."
   },
   "timeline.list_members_limit": {
     "defaultMessage": "一个列表最多只能有 1,000 位成员。请先移除一位。",

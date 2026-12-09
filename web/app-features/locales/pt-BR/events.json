@@ -291,6 +291,10 @@
     "defaultMessage": "Você não pode criar eventos neste servidor. Os administradores escolhem quem pode.",
     "description": "In place of the form that creates an event, for a reader who may not create events (the server's setting, a role without the permission, or an account a moderator limited)."
   },
+  "events.create.loading": {
+    "defaultMessage": "Carregando o formulário para criar um evento…",
+    "description": "In place of the form that creates an event while the server's settings and the reader's account, which say whether they may create events, load."
+  },
   "events.create.failed": {
     "defaultMessage": "Não foi possível carregar o formulário para criar um evento.",
     "description": "In place of the form that creates an event when the server's settings or the reader's account could not be loaded, beside a button to try again."
@@ -719,6 +723,14 @@
     "defaultMessage": "Buscando…",
     "description": "In place of the people found for an event while the search runs."
   },
+  "events.people.search_failed": {
+    "defaultMessage": "A busca não foi concluída.",
+    "description": "In place of the people found when the search failed: for an event, or under the To field of the Send a direct message screen."
+  },
+  "events.people.none_found": {
+    "defaultMessage": "Ninguém neste servidor corresponde. Tente outras palavras.",
+    "description": "In place of the people found for an event when the search found none."
+  },
   "events.people.found": {
     "defaultMessage": "Pessoas encontradas",
     "description": "The name of the list of people found, for assistive technology: to invite to an event or name its co-organizers, or to send a new direct message to."
@@ -742,6 +754,10 @@
   "events.invitations.failed": {
     "defaultMessage": "Não foi possível carregar os convites.",
     "description": "In place of the invitations of an event when they could not be loaded, beside a button to try again."
+  },
+  "events.invitations.none": {
+    "defaultMessage": "Ninguém foi convidado ainda.",
+    "description": "In place of the invitations of an event while there are none."
   },
   "events.invitations.revoke": {
     "defaultMessage": "Revogar o convite…",
@@ -806,6 +822,10 @@
   "events.coorganizers.count": {
     "defaultMessage": "{count, plural, =0 {Coorganizadores} other {Coorganizadores ({count} de {max})}}",
     "description": "The heading of an event's co-organizers on their screen: count is how many, max the most an event has (3)."
+  },
+  "events.coorganizers.none": {
+    "defaultMessage": "Ainda não há coorganizadores.",
+    "description": "In place of an event's co-organizers while there are none."
   },
   "events.coorganizers.remove": {
     "defaultMessage": "Remover como coorganizador…",

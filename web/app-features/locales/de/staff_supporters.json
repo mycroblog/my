@@ -39,9 +39,17 @@
     "defaultMessage": "Die Pläne werden geladen …",
     "description": "While the supporter plans are read."
   },
+  "staff_supporters.plans.failed": {
+    "defaultMessage": "Die Pläne konnten nicht geladen werden.",
+    "description": "When the supporter plans could not be read; Try again follows."
+  },
   "staff_supporters.plans.create": {
     "defaultMessage": "Plan erstellen",
     "description": "Button that opens the form of a new supporter plan, and that form's title."
+  },
+  "staff_supporters.plans.empty": {
+    "defaultMessage": "Noch keine Pläne.",
+    "description": "In the place of the list of plans while there is none."
   },
   "staff_supporters.plans.column.plan": {
     "defaultMessage": "Plan",
@@ -75,6 +83,10 @@
     "defaultMessage": "Abos werden geladen …",
     "description": "While the subscriptions are read."
   },
+  "staff_supporters.subscriptions.failed": {
+    "defaultMessage": "Die Abos konnten nicht geladen werden.",
+    "description": "When the subscriptions could not be read; Try again follows."
+  },
   "staff_supporters.subscriptions.filters": {
     "defaultMessage": "Filter",
     "description": "Name of the filters over the subscriptions."
@@ -99,6 +111,10 @@
     "defaultMessage": "Noch kein Abo.",
     "description": "In the place of the subscriptions while there is none."
   },
+  "staff_supporters.subscriptions.empty.filtered": {
+    "defaultMessage": "Kein Abo passt. Entferne die Filter, um alle Abos zu sehen.",
+    "description": "In the place of the subscriptions when the filters match none; Clear filters is above."
+  },
   "staff_supporters.subscriptions.column.subscriber": {
     "defaultMessage": "Abonnent",
     "description": "Header of the column of the subscribers' handles."
@@ -122,6 +138,10 @@
   "staff_supporters.program.loading": {
     "defaultMessage": "Unterstützerprogramm wird geladen …",
     "description": "On the first page of Supporters while the program is read."
+  },
+  "staff_supporters.program.failed": {
+    "defaultMessage": "Das Unterstützerprogramm konnte nicht geladen werden.",
+    "description": "On the first page of Supporters when the program could not be read; Try again follows."
   },
   "staff_supporters.program.state": {
     "defaultMessage": "Status",
@@ -239,6 +259,10 @@
     "defaultMessage": "Es wird geladen, wer die Liste lesen darf…",
     "description": "While the setting of who may read the supporter list is read."
   },
+  "staff_supporters.list.failed": {
+    "defaultMessage": "Es konnte nicht geladen werden, wer die Liste lesen darf.",
+    "description": "When the setting of who may read the supporter list could not be read; Try again follows."
+  },
   "staff_supporters.list.now": {
     "defaultMessage": "{audience, select, off {Niemand kann die Unterstützerliste lesen.} signed_in {Nur auf diesem Server angemeldete Personen können die Unterstützerliste lesen.} other {Alle können die Unterstützerliste lesen.}} Das ändern Administratoren, die die Servereinstellungen ändern dürfen.",
     "description": "For a reader who may not change the server's settings: who may read the supporter list now, and who changes it."
@@ -266,6 +290,10 @@
   "staff_supporters.tips.loading": {
     "defaultMessage": "Trinkgelder werden geladen …",
     "description": "While the state of the tips is read."
+  },
+  "staff_supporters.tips.failed": {
+    "defaultMessage": "Die Trinkgelder konnten nicht geladen werden.",
+    "description": "When the state of the tips could not be read; Try again follows."
   },
   "staff_supporters.tips.state": {
     "defaultMessage": "Status",
@@ -347,6 +375,10 @@
     "defaultMessage": "Status des Zahlungsanbieters wird geladen …",
     "description": "While the payment provider's state is read."
   },
+  "staff_supporters.payments.failed": {
+    "defaultMessage": "Der Status des Zahlungsanbieters konnte nicht geladen werden.",
+    "description": "When the payment provider's state could not be read; Try again follows."
+  },
   "staff_supporters.payments.none": {
     "defaultMessage": "In der Konfiguration ist kein Zahlungsanbieter festgelegt.",
     "description": "In the payment provider's section when the deployment configures none."
@@ -418,6 +450,10 @@
   "staff_supporters.plan.loading": {
     "defaultMessage": "Plan wird geladen …",
     "description": "While a plan is read."
+  },
+  "staff_supporters.plan.failed": {
+    "defaultMessage": "Der Plan konnte nicht geladen werden.",
+    "description": "When a plan could not be read; Try again follows."
   },
   "staff_supporters.plan.missing": {
     "defaultMessage": "Dieser Plan existiert nicht. Die Adresse ist möglicherweise falsch.",
@@ -630,6 +666,10 @@
   "staff_supporters.subscription.loading": {
     "defaultMessage": "Abo wird geladen …",
     "description": "While a subscription is read."
+  },
+  "staff_supporters.subscription.failed": {
+    "defaultMessage": "Das Abo konnte nicht geladen werden.",
+    "description": "When a subscription could not be read; Try again follows."
   },
   "staff_supporters.subscription.missing": {
     "defaultMessage": "Dieses Abo existiert nicht. Die Adresse ist möglicherweise falsch.",

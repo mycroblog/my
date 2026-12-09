@@ -859,6 +859,18 @@
     "defaultMessage": "{list, select, blocked {Comptes bloqués} muted {Comptes en sourdine} servers {Serveurs en sourdine} other {Hashtags suivis}}",
     "description": "The heading of a section of the settings' page Relationships, and the title of the page under it that holds the whole list. list is blocked (the accounts the reader blocks), muted (the accounts they mute), servers (the servers they mute) or hashtags (the hashtags they follow)."
   },
+  "settings.relationships.empty": {
+    "defaultMessage": "{list, select, blocked {Aucun compte bloqué.} muted {Aucun compte en sourdine.} servers {Aucun serveur en sourdine.} other {Aucun hashtag suivi.}}",
+    "description": "The empty state of a list of the settings' page Relationships, its name with the state word as in settings.relationships.list. list is as in settings.relationships.list."
+  },
+  "settings.relationships.loading": {
+    "defaultMessage": "{list, select, blocked {Chargement des comptes bloqués…} muted {Chargement des comptes en sourdine…} servers {Chargement des serveurs en sourdine…} other {Chargement des hashtags suivis…}}",
+    "description": "For assistive technology, in place of a list of the settings' page Relationships while it is read from the server. list is as in settings.relationships.list."
+  },
+  "settings.relationships.failed_list": {
+    "defaultMessage": "{list, select, blocked {Impossible de charger les comptes bloqués.} muted {Impossible de charger les comptes en sourdine.} servers {Impossible de charger les serveurs en sourdine.} other {Impossible de charger les hashtags suivis.}}",
+    "description": "In place of a list of the settings' page Relationships when it could not be read (the network, the server); the slot's own Try again follows it. list is as in settings.relationships.list."
+  },
   "settings.relationships.all": {
     "defaultMessage": "{list, select, blocked {Voir tous les comptes bloqués} muted {Voir tous les comptes en sourdine} servers {Voir tous les serveurs en sourdine} other {Voir tous les hashtags suivis}}",
     "description": "The button under the first few rows of a list on the settings' page Relationships, where the list has more, which opens the page that holds the whole list. list is as in settings.relationships.list."
@@ -914,6 +926,10 @@
   "settings.filters.add": {
     "defaultMessage": "Ajouter un filtre",
     "description": "The primary button of the settings' page Keyword filters, at the end of the list's heading or under the sentence of an empty list, which opens the form of a new filter."
+  },
+  "settings.filters.empty": {
+    "defaultMessage": "Aucun filtre de mots-clés pour le moment.",
+    "description": "The empty state of the list of keyword filters while the reader has none, over the button Add a filter; the section's line settings.filters.about says what a filter does, so this one does not."
   },
   "settings.filters.place": {
     "defaultMessage": "{context, select, home {l’accueil et les listes} notifications {les notifications} public {les chronologies publiques} thread {les discussions} other {les profils}}",
@@ -974,6 +990,10 @@
   "settings.filters.words.add": {
     "defaultMessage": "Ajouter un mot",
     "description": "The button at the end of the heading of a keyword filter's words, or under the sentence of an empty list, that adds a field for one more word or phrase."
+  },
+  "settings.filters.words.empty": {
+    "defaultMessage": "Aucun mot pour le moment.",
+    "description": "In place of a keyword filter's words when the reader removed every one; Add a word follows it."
   },
   "settings.filters.words.missing": {
     "defaultMessage": "Ajoutez au moins un mot ou une expression.",
@@ -1175,6 +1195,10 @@
     "defaultMessage": "Mesures en vigueur",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions in effect on the reader's account now. The page of an account kept out of the app says In effect (auth.status.action_active) with the same word. A heading: no full stop."
   },
+  "settings.account.actions.active.empty": {
+    "defaultMessage": "Aucune mesure en vigueur.",
+    "description": "In place of the list Actions in effect on the settings page Account status while no moderators' action is in effect on the reader's account."
+  },
   "settings.account.actions.past": {
     "defaultMessage": "Mesures passées",
     "description": "A heading on the settings page Account status, over the list of the moderators' actions on the reader's account that ended or were lifted. A heading: no full stop."
@@ -1358,6 +1382,10 @@
   "settings.account.export.archive.failed_read": {
     "defaultMessage": "Vos archives n’ont pas pu être chargées.",
     "description": "In the section Archive of the settings page Export when the reader's requests for an archive could not be read (the network, the server); the slot's own Try again follows it."
+  },
+  "settings.account.export.archive.none": {
+    "defaultMessage": "Aucune archive pour le moment.",
+    "description": "In place of the list in the section Archive of the settings page Export while the reader has requested no archive lately; the button Request an archive follows it (settings.account.export.archive.request)."
   },
   "settings.account.export.archive.request": {
     "defaultMessage": "Demander une archive",
@@ -1822,6 +1850,10 @@
   "settings.account.aliases.about": {
     "defaultMessage": "Un alias est un compte que vous quittez. Le nommer ici permet à ce compte de déménager ses abonnés vers celui-ci, et ne change rien d’autre : vous lancez le déménagement depuis ce compte.",
     "description": "Under the heading of the list on the settings page Aliases: what an alias is for, and that it does nothing by itself."
+  },
+  "settings.account.aliases.empty": {
+    "defaultMessage": "Aucun alias pour le moment.",
+    "description": "The empty state of the list on the settings page Aliases while the reader has no alias; the section Add an alias follows."
   },
   "settings.account.aliases.added": {
     "defaultMessage": "Ajouté le {date}",
@@ -2791,6 +2823,10 @@
     "defaultMessage": "Applications que vous avez enregistrées pour un bot, un script ou un client à vous.",
     "description": "The line under the heading Your apps: what registering an app is for. A client is a program that uses the account through the server's programming interface."
   },
+  "settings.apps.own.none": {
+    "defaultMessage": "Aucune application enregistrée pour le moment.",
+    "description": "The empty state of the list of the reader's own apps, over the button Register an app; the line settings.apps.own.about says what an app is registered for, so this one does not."
+  },
   "settings.apps.own.off": {
     "defaultMessage": "Les administrateurs du serveur ont désactivé l’enregistrement d’applications. Les applications déjà enregistrées continuent de fonctionner.",
     "description": "A sentence in the section Your apps, in the place of the button Register an app, and in the place of the form on the page Register an app, on a server whose administrators do not let users register apps."
@@ -3251,6 +3287,10 @@
     "defaultMessage": "Une personne s’inscrit avec le lien d’une invitation, ou saisit son code sur la page d’inscription.",
     "description": "The line under the heading Your invites: how an invite is used. An invite has a code and a link that holds the code; the sign-up page has a field named Invite code (auth.sign_up.invite_label)."
   },
+  "settings.invites.none": {
+    "defaultMessage": "Aucune invitation pour le moment.",
+    "description": "The empty state of the list of the reader's invites, over the button Create invite for a reader who may create one, else alone under the summary that says why (settings.invites.cannot)."
+  },
   "settings.invites.create": {
     "defaultMessage": "Créer une invitation",
     "description": "The button on the Invites page that opens the page where the reader creates an invite; the title of that page, and the button at its end that creates the invite."
@@ -3362,6 +3402,10 @@
   "settings.voice.hosted.about": {
     "defaultMessage": "Les salons que vous avez ouverts ou repris, du plus récent au plus ancien.",
     "description": "Under the heading of the rooms the reader hosted, in the settings."
+  },
+  "settings.voice.none": {
+    "defaultMessage": "Aucun salon hébergé pour le moment.",
+    "description": "In place of the rooms the reader hosted, in the settings, while there are none."
   },
   "settings.voice.ended": {
     "defaultMessage": "{reason, select, host {L’hôte l’a terminé} empty {Terminé quand tout le monde est parti} host_disconnected {Terminé quand l’hôte a perdu la connexion} host_ineligible {Terminé quand l’hôte n’a plus pu ouvrir de salons} moderator {Un modérateur l’a terminé} time_limit {Terminé à sa limite de durée} disabled {Terminé quand le chat vocal a été désactivé} host_absent {Terminé parce que l’hôte n’est pas venu} other {Terminé parce que personne n’est venu}}",

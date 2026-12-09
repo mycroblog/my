@@ -187,6 +187,10 @@
     "defaultMessage": "没有未处理的举报。",
     "description": "In the place of the queue of reports when no report is open and no filter is applied."
   },
+  "staff.reports.empty.filtered": {
+    "defaultMessage": "没有匹配的举报。清除筛选条件即可查看未处理的举报。",
+    "description": "In the place of the queue of reports when the filters match none."
+  },
   "staff.reports.loading": {
     "defaultMessage": "正在加载举报…",
     "description": "In the place of the queue of reports while it loads."

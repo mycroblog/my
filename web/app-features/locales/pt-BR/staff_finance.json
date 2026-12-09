@@ -47,6 +47,10 @@
     "defaultMessage": "Carregando os custos…",
     "description": "On the list of cost items while it loads."
   },
+  "staff_finance.costs.failed": {
+    "defaultMessage": "Não foi possível carregar os custos.",
+    "description": "On the list of cost items when it could not be loaded, before Try again."
+  },
   "staff_finance.costs.empty": {
     "defaultMessage": "Nenhum custo foi registrado ainda.",
     "description": "In the place of the list of cost items while there is none; Record a cost stands over it."
@@ -163,6 +167,10 @@
     "defaultMessage": "Carregando as movimentações financeiras…",
     "description": "In the place of the money movements while they load."
   },
+  "staff_finance.income.movements.failed": {
+    "defaultMessage": "Não foi possível carregar as movimentações de dinheiro.",
+    "description": "In the place of the money movements when they could not be loaded, before Try again."
+  },
   "staff_finance.income.movements.empty": {
     "defaultMessage": "Nenhum dinheiro se movimentou ainda.",
     "description": "In the place of the money movements while there is none."
@@ -178,6 +186,10 @@
   "staff_finance.imports.loading": {
     "defaultMessage": "Carregando as importações de faturas…",
     "description": "On the billing imports' screen while it loads."
+  },
+  "staff_finance.imports.failed": {
+    "defaultMessage": "Não foi possível carregar as importações de faturas.",
+    "description": "On the billing imports' screen when it could not be loaded, before Try again."
   },
   "staff_finance.imports.facts": {
     "defaultMessage": "As importações de {provider}",
@@ -278,6 +290,10 @@
   "staff_finance.publication.loading": {
     "defaultMessage": "Carregando o que está publicado…",
     "description": "On the publication screen while the settings load."
+  },
+  "staff_finance.publication.failed": {
+    "defaultMessage": "Não foi possível carregar o que está publicado.",
+    "description": "On the publication screen when the settings could not be loaded, before Try again."
   },
   "staff_finance.publication.costs": {
     "defaultMessage": "Custos",
@@ -478,6 +494,10 @@
   "staff_finance.cost.loading": {
     "defaultMessage": "Carregando o custo…",
     "description": "On a cost item's screen while it loads."
+  },
+  "staff_finance.cost.failed": {
+    "defaultMessage": "Não foi possível carregar o custo.",
+    "description": "On a cost item's screen when it could not be loaded, before Try again."
   },
   "staff_finance.cost.missing": {
     "defaultMessage": "Este custo não está registrado. Ele pode ter sido excluído.",

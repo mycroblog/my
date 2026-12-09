@@ -155,6 +155,10 @@
     "defaultMessage": "主题草稿",
     "description": "The title of the theme editor of the administration (/admin/theme/draft). Read by administrators."
   },
+  "staff_theme.draft.none": {
+    "defaultMessage": "还没有草稿。",
+    "description": "The empty state of the draft's section of the theme's screen of the administration (/admin/theme) while no draft was saved, over the button Start a draft. Read by administrators."
+  },
   "staff_theme.draft.same": {
     "defaultMessage": "与已发布的主题相同",
     "description": "On the theme's screen of the administration (/admin/theme), the draft's state: it overrides what the published theme does. Read by administrators."

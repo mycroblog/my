@@ -15,6 +15,10 @@
     "defaultMessage": "Les suggestions n’ont pas pu être chargées.",
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
+  "people.empty": {
+    "defaultMessage": "Personne à suggérer pour le moment.",
+    "description": "In place of the suggested accounts when there are none."
+  },
   "people.more": {
     "defaultMessage": "Trouver plus de personnes",
     "description": "The link under a few suggested accounts that opens the screen of all of them."

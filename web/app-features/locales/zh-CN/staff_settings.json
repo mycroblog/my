@@ -1175,6 +1175,10 @@
     "defaultMessage": "已有 {max} 条生效中的规则，已达上限。请先废止一条再添加。",
     "description": "Under the heading of the rules in effect while they are at the limit. Read by administrators."
   },
+  "staff_settings.rules.empty": {
+    "defaultMessage": "还没有规则。",
+    "description": "The empty state of the list of rules while there is none, over the button Add a rule. Read by administrators."
+  },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
     "description": "A rule in effect in the list: its place and its text. Read by administrators."
@@ -1262,6 +1266,10 @@
   "staff_settings.relays.add": {
     "defaultMessage": "加入中继",
     "description": "The button that leads to the form of a new relay. Read by administrators."
+  },
+  "staff_settings.relays.empty": {
+    "defaultMessage": "还没有中继。",
+    "description": "The empty state of the list of relays while there is none, over the button Join a relay. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {等待中继答复} accepted {已加入} rejected {被中继拒绝} left {已退出} other {其服务器已被暂停：不向其发送也不从其接收任何内容}}",
@@ -1394,6 +1402,10 @@
   "staff_settings.providers_admin.add": {
     "defaultMessage": "添加登录提供方",
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
+  },
+  "staff_settings.providers_admin.empty": {
+    "defaultMessage": "还没有登录提供方。",
+    "description": "The empty state of the list of providers while there is none, over the button Add a login provider. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {已启用} other {已停用}}",
@@ -1583,6 +1595,14 @@
     "defaultMessage": "应用",
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
+  "staff_settings.apps.empty": {
+    "defaultMessage": "还没有应用。",
+    "description": "The empty state of the list of OAuth apps while there is none and no filter is chosen. Read by administrators."
+  },
+  "staff_settings.apps.filtered": {
+    "defaultMessage": "没有匹配的应用。清除筛选条件即可查看所有应用。",
+    "description": "In place of the list of OAuth apps while the chosen way of registration (staff_settings.apps.filter.registration) shows none. Read by administrators."
+  },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {所有方式} first_party {此服务器自有} user {由用户注册} metadata_document {通过其元数据文档} other {自行注册}}",
     "description": "How an OAuth app was registered, in its row and in the filter. Read by administrators."
@@ -1674,6 +1694,10 @@
   "staff_settings.hosts.read_failed": {
     "defaultMessage": "无法加载已拒绝的主机。",
     "description": "When the denied hosts could not be read. Read by administrators."
+  },
+  "staff_settings.hosts.empty": {
+    "defaultMessage": "没有被拒绝的主机。",
+    "description": "The empty state of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "拒绝于 {date}",

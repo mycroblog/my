@@ -171,6 +171,10 @@
     "defaultMessage": "Keine Jobs sind eingereiht oder laufen.",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
+  "staff_operations.jobs.empty.filtered": {
+    "defaultMessage": "Kein Job passt. Entferne die Filter, um alle Jobs zu sehen.",
+    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
+  },
   "staff_operations.job.loading": {
     "defaultMessage": "Job wird geladen …",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -334,6 +338,10 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "Keine Fehler sind offen.",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
+  },
+  "staff_operations.error_groups.empty.filtered": {
+    "defaultMessage": "Kein Fehler passt. Entferne die Filter, um alle offenen Fehler zu sehen.",
+    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "Fehler wird geladen …",
@@ -546,6 +554,10 @@
   "staff_operations.link_cards.add": {
     "defaultMessage": "Regel hinzufügen",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
+  },
+  "staff_operations.link_cards.empty": {
+    "defaultMessage": "Noch keine Domain-Regeln.",
+    "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {Nicht mehr abrufen} other {Nur Bilder stoppen}}",

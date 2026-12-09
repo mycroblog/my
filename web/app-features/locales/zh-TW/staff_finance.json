@@ -47,6 +47,10 @@
     "defaultMessage": "正在載入成本…",
     "description": "On the list of cost items while it loads."
   },
+  "staff_finance.costs.failed": {
+    "defaultMessage": "無法載入成本。",
+    "description": "On the list of cost items when it could not be loaded, before Try again."
+  },
   "staff_finance.costs.empty": {
     "defaultMessage": "尚未記錄任何成本。",
     "description": "In the place of the list of cost items while there is none; Record a cost stands over it."
@@ -163,6 +167,10 @@
     "defaultMessage": "正在載入款項異動…",
     "description": "In the place of the money movements while they load."
   },
+  "staff_finance.income.movements.failed": {
+    "defaultMessage": "無法載入資金流動。",
+    "description": "In the place of the money movements when they could not be loaded, before Try again."
+  },
   "staff_finance.income.movements.empty": {
     "defaultMessage": "尚無任何款項異動。",
     "description": "In the place of the money movements while there is none."
@@ -178,6 +186,10 @@
   "staff_finance.imports.loading": {
     "defaultMessage": "正在載入帳單匯入…",
     "description": "On the billing imports' screen while it loads."
+  },
+  "staff_finance.imports.failed": {
+    "defaultMessage": "無法載入帳單匯入。",
+    "description": "On the billing imports' screen when it could not be loaded, before Try again."
   },
   "staff_finance.imports.facts": {
     "defaultMessage": "{provider} 的匯入",
@@ -278,6 +290,10 @@
   "staff_finance.publication.loading": {
     "defaultMessage": "正在載入公開的內容…",
     "description": "On the publication screen while the settings load."
+  },
+  "staff_finance.publication.failed": {
+    "defaultMessage": "無法載入公開的內容。",
+    "description": "On the publication screen when the settings could not be loaded, before Try again."
   },
   "staff_finance.publication.costs": {
     "defaultMessage": "成本",
@@ -478,6 +494,10 @@
   "staff_finance.cost.loading": {
     "defaultMessage": "正在載入成本…",
     "description": "On a cost item's screen while it loads."
+  },
+  "staff_finance.cost.failed": {
+    "defaultMessage": "無法載入成本。",
+    "description": "On a cost item's screen when it could not be loaded, before Try again."
   },
   "staff_finance.cost.missing": {
     "defaultMessage": "沒有這筆成本的記錄。它可能已被刪除。",

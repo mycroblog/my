@@ -15,6 +15,10 @@
     "defaultMessage": "無法載入推薦。",
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
+  "people.empty": {
+    "defaultMessage": "目前沒有可推薦的人。",
+    "description": "In place of the suggested accounts when there are none."
+  },
   "people.more": {
     "defaultMessage": "尋找更多使用者",
     "description": "The link under a few suggested accounts that opens the screen of all of them."

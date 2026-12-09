@@ -119,6 +119,10 @@
     "defaultMessage": "只有它的关注者能看到它的其他帖子。",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
+  "profile.posts_empty": {
+    "defaultMessage": "{tab, select, replies {还没有帖子或回复。} media {还没有带媒体的帖子。} articles {还没有文章。} other {还没有帖子。}}",
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+  },
   "profile.loading": {
     "defaultMessage": "正在加载个人资料…",
     "description": "What a profile says while the account loads."

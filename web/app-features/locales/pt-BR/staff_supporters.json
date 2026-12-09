@@ -39,9 +39,17 @@
     "defaultMessage": "Carregando os planos…",
     "description": "While the supporter plans are read."
   },
+  "staff_supporters.plans.failed": {
+    "defaultMessage": "Não foi possível carregar os planos.",
+    "description": "When the supporter plans could not be read; Try again follows."
+  },
   "staff_supporters.plans.create": {
     "defaultMessage": "Criar um plano",
     "description": "Button that opens the form of a new supporter plan, and that form's title."
+  },
+  "staff_supporters.plans.empty": {
+    "defaultMessage": "Ainda não há planos.",
+    "description": "In the place of the list of plans while there is none."
   },
   "staff_supporters.plans.column.plan": {
     "defaultMessage": "Plano",
@@ -75,6 +83,10 @@
     "defaultMessage": "Carregando as assinaturas…",
     "description": "While the subscriptions are read."
   },
+  "staff_supporters.subscriptions.failed": {
+    "defaultMessage": "Não foi possível carregar as assinaturas.",
+    "description": "When the subscriptions could not be read; Try again follows."
+  },
   "staff_supporters.subscriptions.filters": {
     "defaultMessage": "Filtros",
     "description": "Name of the filters over the subscriptions."
@@ -99,6 +111,10 @@
     "defaultMessage": "Nenhuma assinatura ainda.",
     "description": "In the place of the subscriptions while there is none."
   },
+  "staff_supporters.subscriptions.empty.filtered": {
+    "defaultMessage": "Nenhuma assinatura corresponde. Limpe os filtros para ver todas as assinaturas.",
+    "description": "In the place of the subscriptions when the filters match none; Clear filters is above."
+  },
   "staff_supporters.subscriptions.column.subscriber": {
     "defaultMessage": "Assinante",
     "description": "Header of the column of the subscribers' handles."
@@ -122,6 +138,10 @@
   "staff_supporters.program.loading": {
     "defaultMessage": "Carregando o programa de apoio…",
     "description": "On the first page of Supporters while the program is read."
+  },
+  "staff_supporters.program.failed": {
+    "defaultMessage": "Não foi possível carregar o programa de apoio.",
+    "description": "On the first page of Supporters when the program could not be read; Try again follows."
   },
   "staff_supporters.program.state": {
     "defaultMessage": "Estado",
@@ -239,6 +259,10 @@
     "defaultMessage": "Carregando quem pode ler a lista…",
     "description": "While the setting of who may read the supporter list is read."
   },
+  "staff_supporters.list.failed": {
+    "defaultMessage": "Não foi possível carregar quem pode ler a lista.",
+    "description": "When the setting of who may read the supporter list could not be read; Try again follows."
+  },
   "staff_supporters.list.now": {
     "defaultMessage": "{audience, select, off {Ninguém pode ler a lista de apoiadores.} signed_in {Só quem entrou neste servidor pode ler a lista de apoiadores.} other {Todos podem ler a lista de apoiadores.}} Administradores com permissão para alterar as configurações do servidor mudam isso.",
     "description": "For a reader who may not change the server's settings: who may read the supporter list now, and who changes it."
@@ -266,6 +290,10 @@
   "staff_supporters.tips.loading": {
     "defaultMessage": "Carregando as gorjetas…",
     "description": "While the state of the tips is read."
+  },
+  "staff_supporters.tips.failed": {
+    "defaultMessage": "Não foi possível carregar as gorjetas.",
+    "description": "When the state of the tips could not be read; Try again follows."
   },
   "staff_supporters.tips.state": {
     "defaultMessage": "Estado",
@@ -347,6 +375,10 @@
     "defaultMessage": "Carregando o estado do provedor de pagamento…",
     "description": "While the payment provider's state is read."
   },
+  "staff_supporters.payments.failed": {
+    "defaultMessage": "Não foi possível carregar o estado do provedor de pagamento.",
+    "description": "When the payment provider's state could not be read; Try again follows."
+  },
   "staff_supporters.payments.none": {
     "defaultMessage": "Nenhum provedor de pagamento está definido na configuração.",
     "description": "In the payment provider's section when the deployment configures none."
@@ -418,6 +450,10 @@
   "staff_supporters.plan.loading": {
     "defaultMessage": "Carregando o plano…",
     "description": "While a plan is read."
+  },
+  "staff_supporters.plan.failed": {
+    "defaultMessage": "Não foi possível carregar o plano.",
+    "description": "When a plan could not be read; Try again follows."
   },
   "staff_supporters.plan.missing": {
     "defaultMessage": "Este plano não existe. O endereço pode estar errado.",
@@ -630,6 +666,10 @@
   "staff_supporters.subscription.loading": {
     "defaultMessage": "Carregando a assinatura…",
     "description": "While a subscription is read."
+  },
+  "staff_supporters.subscription.failed": {
+    "defaultMessage": "Não foi possível carregar a assinatura.",
+    "description": "When a subscription could not be read; Try again follows."
   },
   "staff_supporters.subscription.missing": {
     "defaultMessage": "Esta assinatura não existe. O endereço pode estar errado.",

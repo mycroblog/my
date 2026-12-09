@@ -103,6 +103,10 @@
     "defaultMessage": "Noch keine Benachrichtigungen.",
     "description": "What the notifications say when the reader has none."
   },
+  "notifications.mentions_empty": {
+    "defaultMessage": "Noch keine Erwähnungen.",
+    "description": "In place of the notifications under the Mentions tab when there are none."
+  },
   "notifications.untitled_event": {
     "defaultMessage": "eine Veranstaltung",
     "description": "The name of an event without a title, in the sentence of a notification about it."
@@ -386,6 +390,10 @@
   "notifications.held_loading": {
     "defaultMessage": "Zurückgehaltene Benachrichtigungen werden geladen …",
     "description": "What the screens of the held-back notifications say while the first of them load."
+  },
+  "notifications.held_failed": {
+    "defaultMessage": "Die zurückgehaltenen Benachrichtigungen konnten nicht geladen werden.",
+    "description": "What the screens of the held-back notifications say when they could not be loaded, beside a button to try again."
   },
   "notifications.held_empty": {
     "defaultMessage": "Es werden keine Benachrichtigungen zurückgehalten.",

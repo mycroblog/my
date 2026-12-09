@@ -103,6 +103,10 @@
     "defaultMessage": "還沒有通知。",
     "description": "What the notifications say when the reader has none."
   },
+  "notifications.mentions_empty": {
+    "defaultMessage": "還沒有提及。",
+    "description": "In place of the notifications under the Mentions tab when there are none."
+  },
   "notifications.untitled_event": {
     "defaultMessage": "一個活動",
     "description": "The name of an event without a title, in the sentence of a notification about it."
@@ -386,6 +390,10 @@
   "notifications.held_loading": {
     "defaultMessage": "正在載入被擋下的通知…",
     "description": "What the screens of the held-back notifications say while the first of them load."
+  },
+  "notifications.held_failed": {
+    "defaultMessage": "無法載入被擋下的通知。",
+    "description": "What the screens of the held-back notifications say when they could not be loaded, beside a button to try again."
   },
   "notifications.held_empty": {
     "defaultMessage": "沒有被擋下的通知。",

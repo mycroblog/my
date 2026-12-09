@@ -1175,6 +1175,10 @@
     "defaultMessage": "Es gelten {max} Regeln, das ist die Höchstzahl. Setze eine außer Kraft, um eine weitere hinzuzufügen.",
     "description": "Under the heading of the rules in effect while they are at the limit. Read by administrators."
   },
+  "staff_settings.rules.empty": {
+    "defaultMessage": "Noch keine Regeln.",
+    "description": "The empty state of the list of rules while there is none, over the button Add a rule. Read by administrators."
+  },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
     "description": "A rule in effect in the list: its place and its text. Read by administrators."
@@ -1262,6 +1266,10 @@
   "staff_settings.relays.add": {
     "defaultMessage": "Einem Relay beitreten",
     "description": "The button that leads to the form of a new relay. Read by administrators."
+  },
+  "staff_settings.relays.empty": {
+    "defaultMessage": "Noch keine Relays.",
+    "description": "The empty state of the list of relays while there is none, over the button Join a relay. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {Wartet auf die Antwort des Relays} accepted {Beigetreten} rejected {Vom Relay abgelehnt} left {Verlassen} other {Sein Server ist gesperrt: Nichts geht dorthin oder kommt von dort}}",
@@ -1394,6 +1402,10 @@
   "staff_settings.providers_admin.add": {
     "defaultMessage": "Anmeldeanbieter hinzufügen",
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
+  },
+  "staff_settings.providers_admin.empty": {
+    "defaultMessage": "Noch keine Anmeldeanbieter.",
+    "description": "The empty state of the list of providers while there is none, over the button Add a login provider. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {Aktiviert} other {Deaktiviert}}",
@@ -1583,6 +1595,14 @@
     "defaultMessage": "Apps",
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
+  "staff_settings.apps.empty": {
+    "defaultMessage": "Noch keine Apps.",
+    "description": "The empty state of the list of OAuth apps while there is none and no filter is chosen. Read by administrators."
+  },
+  "staff_settings.apps.filtered": {
+    "defaultMessage": "Keine App passt. Entferne den Filter, um alle Apps zu sehen.",
+    "description": "In place of the list of OAuth apps while the chosen way of registration (staff_settings.apps.filter.registration) shows none. Read by administrators."
+  },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {Jede Art} first_party {Die eigenen dieses Servers} user {Von einer Person registriert} metadata_document {Über ihr Metadatendokument} other {Von sich selbst registriert}}",
     "description": "How an OAuth app was registered, in its row and in the filter. Read by administrators."
@@ -1674,6 +1694,10 @@
   "staff_settings.hosts.read_failed": {
     "defaultMessage": "Die gesperrten Hosts konnten nicht geladen werden.",
     "description": "When the denied hosts could not be read. Read by administrators."
+  },
+  "staff_settings.hosts.empty": {
+    "defaultMessage": "Keine Hosts gesperrt.",
+    "description": "The empty state of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "Gesperrt am {date}",

@@ -119,6 +119,10 @@
     "defaultMessage": "Seuls ses abonnés voient ses autres publications.",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
+  "profile.posts_empty": {
+    "defaultMessage": "{tab, select, replies {Aucune publication ni réponse pour le moment.} media {Aucune publication avec médias pour le moment.} articles {Aucun article pour le moment.} other {Aucune publication pour le moment.}}",
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+  },
   "profile.loading": {
     "defaultMessage": "Chargement du profil…",
     "description": "What a profile says while the account loads."

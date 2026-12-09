@@ -23,6 +23,10 @@
     "defaultMessage": "Rien n’est encore enregistré.",
     "description": "On the audit log of the moderators (/moderation/audit-log), when the log holds nothing. Read by moderators."
   },
+  "staff_audit.empty.filtered": {
+    "defaultMessage": "Aucun enregistrement ne correspond. Effacez les filtres pour voir tous les enregistrements.",
+    "description": "On the audit log of the moderators (/moderation/audit-log), when the filters leave nothing; Clear filters is above. Read by moderators."
+  },
   "staff_audit.filters": {
     "defaultMessage": "Filtrer le journal d’audit",
     "description": "On the audit log of the moderators (/moderation/audit-log), the name of the filters, for assistive technology. Read by moderators."

@@ -191,6 +191,10 @@
     "defaultMessage": "Kein Konto passt. Ändere die Suche oder die Filter.",
     "description": "At /moderation/accounts when no account matches the search and the filters. Read by moderators."
   },
+  "staff_accounts.search.none": {
+    "defaultMessage": "Noch keine Konten.",
+    "description": "At /moderation/accounts in place of the table when the server has no account and no search or filter is applied. Read by moderators."
+  },
   "staff_accounts.search.empty_more": {
     "defaultMessage": "Keines auf dieser Seite. Zeige die nächste Seite an, um weiterzusuchen.",
     "description": "At /moderation/accounts when a page of the search found none but the search goes on to a next page. Read by moderators."
@@ -1051,6 +1055,10 @@
     "defaultMessage": "Hash {hash} …",
     "description": "The value of a block of one email address, of which only a hash is kept: its start. Read by moderators."
   },
+  "staff_accounts.blocks.empty": {
+    "defaultMessage": "Keine Registrierungssperre in Kraft.",
+    "description": "In place of the table of sign-up blocks when none is in effect. Read by moderators."
+  },
   "staff_accounts.blocks.empty.filtered": {
     "defaultMessage": "Keine Registrierungssperre passt. Setze die Filter zurück, um die geltenden zu sehen.",
     "description": "In place of the table of sign-up blocks when none matches the filters. Read by moderators."
@@ -1310,6 +1318,10 @@
   "staff_accounts.invites.revoked": {
     "defaultMessage": "{count, plural, one {# Einladung widerrufen.} other {# Einladungen widerrufen.}}",
     "description": "Said after invites were revoked. Read by moderators."
+  },
+  "staff_accounts.invites.empty": {
+    "defaultMessage": "Noch keine Einladungen.",
+    "description": "In place of the table of invites when there is none. Read by moderators."
   },
   "staff_accounts.invites.loading": {
     "defaultMessage": "Die Einladungen werden geladen …",

@@ -139,6 +139,10 @@
     "defaultMessage": "你的申請",
     "description": "The heading of the section of the reader's requests for custom emoji."
   },
+  "emoji_own.requests.empty": {
+    "defaultMessage": "還沒有表情符號申請。",
+    "description": "In Your requests while the reader made none."
+  },
   "emoji_own.emojis": {
     "defaultMessage": "你的表情符號",
     "description": "The heading of the section of the custom emoji the reader made."

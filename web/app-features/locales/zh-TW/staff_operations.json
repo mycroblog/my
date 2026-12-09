@@ -171,6 +171,10 @@
     "defaultMessage": "沒有排隊中或執行中的工作。",
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
+  "staff_operations.jobs.empty.filtered": {
+    "defaultMessage": "沒有符合的工作。清除篩選條件即可查看所有工作。",
+    "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
+  },
   "staff_operations.job.loading": {
     "defaultMessage": "正在載入工作…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -334,6 +338,10 @@
   "staff_operations.error_groups.empty": {
     "defaultMessage": "沒有未處理的錯誤。",
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
+  },
+  "staff_operations.error_groups.empty.filtered": {
+    "defaultMessage": "沒有符合的錯誤。清除篩選條件即可查看所有未處理的錯誤。",
+    "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
     "defaultMessage": "正在載入錯誤…",
@@ -546,6 +554,10 @@
   "staff_operations.link_cards.add": {
     "defaultMessage": "新增規則",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
+  },
+  "staff_operations.link_cards.empty": {
+    "defaultMessage": "還沒有網域規則。",
+    "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {停止擷取} other {僅停止圖片}}",

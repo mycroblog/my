@@ -187,6 +187,10 @@
     "defaultMessage": "Nenhuma denúncia aberta.",
     "description": "In the place of the queue of reports when no report is open and no filter is applied."
   },
+  "staff.reports.empty.filtered": {
+    "defaultMessage": "Nenhuma denúncia corresponde. Limpe os filtros para ver as denúncias abertas.",
+    "description": "In the place of the queue of reports when the filters match none."
+  },
   "staff.reports.loading": {
     "defaultMessage": "Carregando as denúncias…",
     "description": "In the place of the queue of reports while it loads."

@@ -119,6 +119,10 @@
     "defaultMessage": "Nur seine Follower sehen seine anderen Beiträge.",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
+  "profile.posts_empty": {
+    "defaultMessage": "{tab, select, replies {Noch keine Beiträge oder Antworten.} media {Noch keine Beiträge mit Medien.} articles {Noch keine Artikel.} other {Noch keine Beiträge.}}",
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+  },
   "profile.loading": {
     "defaultMessage": "Das Profil wird geladen …",
     "description": "What a profile says while the account loads."
