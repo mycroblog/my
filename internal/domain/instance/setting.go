@@ -754,11 +754,11 @@ var definitions = []Definition{
 	},
 	{
 		Key: SettingFundingMeterTargetAmount, Kind: KindDecimal, Default: "",
-		Doc: "The monthly target of the funding meter, greater than zero, in major units of funding_meter_target_currency, or of the currency of the month's costs while that is empty; empty measures against the month's costs, which needs them in one currency (FR-905, ADR-0067 §22).",
+		Doc: "The monthly target of the funding meter, greater than zero, in major units of funding_meter_target_currency, or of the currency of the month's costs while that is empty; empty measures against the month's costs, which needs them in one currency; with finance_base_currency set, the amount is in it and empty measures against the month's costs converted (FR-905, ADR-0067 §22, §24).",
 	},
 	{
 		Key: SettingFundingMeterTargetCurrency, Kind: KindCurrency, Default: "",
-		Doc: "The ISO 4217 currency of funding_meter_target_amount; empty uses the currency of the month's costs (FR-905, ADR-0067 §22).",
+		Doc: "The ISO 4217 currency of funding_meter_target_amount; empty uses the currency of the month's costs; not read while finance_base_currency is set (FR-905, ADR-0067 §22, §24).",
 	},
 	{
 		Key: SettingFundingMeterRail, Kind: KindBool, Default: "false",

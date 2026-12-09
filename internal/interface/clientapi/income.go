@@ -61,10 +61,12 @@ func (s *Server) incomeTotals(ctx context.Context, q costTotalsQuery, v incomeVi
 	for _, t := range totals {
 		period := IncomePeriodTotal{
 			Label: t.Period.Label, StartsOn: t.Period.Range.Start.String(), EndsOn: t.Period.Range.End.String(), Net: newMoneys(t.Net),
+			NetConverted: newConverted(t.NetConverted),
 		}
 		if v.balance {
 			b := newMoneys(t.Balance)
 			period.Balance = &b
+			period.BalanceConverted = newConverted(t.BalanceConverted)
 		}
 		out.Periods = append(out.Periods, period)
 	}
@@ -146,6 +148,7 @@ func (s *Server) GetInstanceIncomeTotals(ctx context.Context, req GetInstanceInc
 	params := req.Params
 	out, p, err := s.incomeTotals(ctx, costTotalsQuery{
 		granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis, untilToday: true,
+		base: settings.FinanceBaseCurrency(),
 	}, incomeView{balance: settings.FinanceVisibility() != instance.FinancePrivate, plans: visibility == instance.IncomePlans})
 	if err != nil {
 		return nil, err
@@ -180,7 +183,7 @@ func (s *Server) GetFinanceIncomeTotals(ctx context.Context, req GetFinanceIncom
 	plans := manage || settings.FinanceViewer().Income == instance.FinanceViewerIncomePlans || settings.IncomeVisibility() == instance.IncomePlans
 	params := req.Params
 	out, p, err := s.incomeTotals(ctx, costTotalsQuery{
-		granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis,
+		granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis, base: settings.FinanceBaseCurrency(),
 	}, incomeView{balance: true, plans: plans})
 	if err != nil {
 		return nil, err
@@ -214,8 +217,12 @@ func (s *Server) GetIncomeTotals(ctx context.Context, req GetIncomeTotalsRequest
 		}
 		return GetIncomeTotalsdefaultApplicationProblemPlusJSONResponse(*p), nil
 	}
+	settings, err := s.instanceSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
 	params := req.Params
-	q := costTotalsQuery{granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis}
+	q := costTotalsQuery{granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis, base: settings.FinanceBaseCurrency()}
 	totals, basis, p, err := s.readIncomeTotals(ctx, q, true)
 	if err != nil {
 		return nil, err
@@ -235,15 +242,25 @@ func (s *Server) GetIncomeTotals(ctx context.Context, req GetIncomeTotalsRequest
 		Granularity: params.Granularity, Basis: basis, Periods: make([]AdminIncomePeriodTotal, 0, len(totals)), Plans: plans,
 		Tips: tips, Rules: s.incomeRules(),
 	}
+	var unconverted [][]finance.Money
 	for _, t := range totals {
 		bySource := make([]IncomeSourceNet, 0, len(t.NetBySource))
 		for _, src := range t.NetBySource {
-			bySource = append(bySource, IncomeSourceNet{Source: IncomeSource(src.Source), Net: newMoneys(src.Net)})
+			bySource = append(bySource, IncomeSourceNet{Source: IncomeSource(src.Source), Net: newMoneys(src.Net), NetConverted: newConverted(src.NetConverted)})
 		}
 		out.Periods = append(out.Periods, AdminIncomePeriodTotal{
 			Label: t.Period.Label, StartsOn: t.Period.Range.Start.String(), EndsOn: t.Period.Range.End.String(),
 			Gross: newMoneys(t.Gross), Fee: newMoneys(t.Fee), Net: newMoneys(t.Net), Balance: newMoneys(t.Balance), NetBySource: bySource,
+			GrossConverted: newConverted(t.GrossConverted), FeeConverted: newConverted(t.FeeConverted), NetConverted: newConverted(t.NetConverted),
+			BalanceConverted: newConverted(t.BalanceConverted),
 		})
+		// The balance holds the currencies of the income and of the costs.
+		if t.BalanceConverted != nil {
+			unconverted = append(unconverted, t.BalanceConverted.Unconverted)
+		}
+	}
+	if q.base != "" {
+		out.MissingRates = newMissingRates(finance.Currency(q.base), unconverted...)
 	}
 	cache := cacheNoStore
 	return GetIncomeTotals200JSONResponse{Body: out, Headers: GetIncomeTotals200ResponseHeaders{CacheControl: &cache}}, nil

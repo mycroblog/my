@@ -7707,14 +7707,26 @@ type AdminHookSummary struct {
 type AdminIncomePeriodTotal struct {
 	Balance []Money `json:"balance"`
 
+	// BalanceConverted The `balance` converted to the base currency; only while one is set.
+	BalanceConverted *ConvertedMoney `json:"balance_converted,omitempty"`
+
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
-	EndsOn      CalendarDate      `json:"ends_on"`
-	Fee         []Money           `json:"fee"`
-	Gross       []Money           `json:"gross"`
-	Label       string            `json:"label"`
-	Net         []Money           `json:"net"`
-	NetBySource []IncomeSourceNet `json:"net_by_source"`
+	EndsOn CalendarDate `json:"ends_on"`
+	Fee    []Money      `json:"fee"`
+
+	// FeeConverted The `fee` converted to the base currency; only while one is set.
+	FeeConverted *ConvertedMoney `json:"fee_converted,omitempty"`
+	Gross        []Money         `json:"gross"`
+
+	// GrossConverted The `gross` converted to the base currency; only while one is set.
+	GrossConverted *ConvertedMoney   `json:"gross_converted,omitempty"`
+	Label          string            `json:"label"`
+	Net            []Money           `json:"net"`
+	NetBySource    []IncomeSourceNet `json:"net_by_source"`
+
+	// NetConverted The `net` converted to the base currency; only while one is set.
+	NetConverted *ConvertedMoney `json:"net_converted,omitempty"`
 
 	// StartsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -7734,9 +7746,14 @@ type AdminIncomeTotals struct {
 
 	// Granularity The periods of the totals: ISO 8601 weeks (Monday to Sunday), calendar months, or calendar
 	// years, cut by date.
-	Granularity CostGranularity          `json:"granularity"`
-	Periods     []AdminIncomePeriodTotal `json:"periods"`
-	Plans       []IncomePlanCount        `json:"plans"`
+	Granularity CostGranularity `json:"granularity"`
+
+	// MissingRates The pairs of a currency of the answer and the base currency that have no exchange rate,
+	// so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+	// currency is set.
+	MissingRates *[]ExchangeRatePair      `json:"missing_rates,omitempty"`
+	Periods      []AdminIncomePeriodTotal `json:"periods"`
+	Plans        []IncomePlanCount        `json:"plans"`
 
 	// Rules How the income totals cut the periods and place the payments, to show
 	// next to them: by calendar date without a time zone, weeks from `week_start` (ISO 8601),
@@ -10204,6 +10221,19 @@ type ConversationPage struct {
 	NextCursor *Cursor `json:"next_cursor,omitempty"`
 }
 
+// ConvertedMoney An amount converted to the instance's base currency (the instance setting
+// `finance_base_currency`), present only while one is set. It is an estimate: each day's
+// amount is converted at the exchange rate in effect that day, the days are summed exactly, and
+// the sum is rounded once to the minor unit of the base currency, half to even. `amount` is in
+// the base currency; `unconverted` holds the amounts of the currencies with no rate to the base
+// currency, which `amount` leaves out, sorted by currency code.
+type ConvertedMoney struct {
+	// Amount An amount of money: a decimal string in the major unit with the digits of
+	// its currency (`12.34` USD, `1650` JPY), never a JSON number, and its ISO 4217 code.
+	Amount      Money   `json:"amount"`
+	Unconverted []Money `json:"unconverted"`
+}
+
 // CopyCustomEmojiRequest The local custom emoji that a copy of a remote one becomes.
 type CopyCustomEmojiRequest struct {
 	// Shortcode The shortcode of the local emoji: 2 to 30 letters (A to Z, a to z), digits, and
@@ -10227,6 +10257,9 @@ type CostBreakdownLine struct {
 
 	// Category The fixed category of a cost; clients translate its name.
 	Category CostCategory `json:"category"`
+
+	// Converted The `amount` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
 
 	// Provider The provider as entered, one spelling for every line of the same grouped provider
 	// in the period: the provider of the cost item whose current label was revised last among the
@@ -10349,13 +10382,16 @@ type CostItemPage struct {
 }
 
 // CostPeriodTotal A week, month, or year of the totals (`label`: `2026-W17`, `2026-04`, or `2026`): the total
-// of each currency, never converted, sorted by currency code, and the breakdown
-// by provider, category, and currency. A currency appears when a cost meets the period, even
+// of each currency, sorted by currency code, and the breakdown by provider, category, and
+// currency, each also converted to the base currency while one is set (`converted`). A currency appears when a cost meets the period, even
 // with a zero amount. `estimated` reports that an imported usage charge of a billing month
 // that its provider has not closed meets the period: its amount may still
 // change.
 type CostPeriodTotal struct {
 	Breakdown []CostBreakdownLine `json:"breakdown"`
+
+	// Converted The `totals` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
 
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -10423,8 +10459,13 @@ type CostTotals struct {
 
 	// Granularity The periods of the totals: ISO 8601 weeks (Monday to Sunday), calendar months, or calendar
 	// years, cut by date.
-	Granularity CostGranularity   `json:"granularity"`
-	Periods     []CostPeriodTotal `json:"periods"`
+	Granularity CostGranularity `json:"granularity"`
+
+	// MissingRates The pairs of a currency of the answer and the base currency that have no exchange rate,
+	// so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+	// currency is set, and only in the answer of `GET /admin/cost_totals`.
+	MissingRates *[]ExchangeRatePair `json:"missing_rates,omitempty"`
+	Periods      []CostPeriodTotal   `json:"periods"`
 
 	// Rules How the totals cut the periods, to show next to them: by calendar date
 	// without a time zone, weeks from `week_start` (ISO 8601), and each imported provider's
@@ -12581,6 +12622,15 @@ type ExchangeRatePage struct {
 	NextCursor *Cursor `json:"next_cursor,omitempty"`
 }
 
+// ExchangeRatePair Two currencies of an exchange rate, one unit of `from` in units of `to`.
+type ExchangeRatePair struct {
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
 // ExchangeRateSource Where exchange rates come from: `native` (entered by the holders of the
 // `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
 // server's configuration chooses it, never an API.
@@ -12702,9 +12752,12 @@ type FinanceCostItemLine struct {
 
 	// Category The fixed category of a cost; clients translate its name.
 	Category CostCategory `json:"category"`
-	Memo     *string      `json:"memo,omitempty"`
-	Name     *string      `json:"name,omitempty"`
-	Provider string       `json:"provider"`
+
+	// Converted The `amount` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
+	Memo      *string         `json:"memo,omitempty"`
+	Name      *string         `json:"name,omitempty"`
+	Provider  string          `json:"provider"`
 }
 
 // FinanceCostPeriodTotal A week, month, or year of the totals, as in `CostPeriodTotal`, with the item lines of the
@@ -12713,6 +12766,9 @@ type FinanceCostItemLine struct {
 // category, currency, and the larger amount first.
 type FinanceCostPeriodTotal struct {
 	Breakdown []CostBreakdownLine `json:"breakdown"`
+
+	// Converted The `totals` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
 
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -12832,8 +12888,11 @@ type ForwardReportRequest struct {
 // FundingMeter How far this month's net income goes toward the instance's monthly target (the instance
 // setting `funding_meter_visibility`): the income and the target are prorated as the totals
 // under the basis `amortized` are, and the month is the calendar month that holds today in UTC.
-// Only the income in the target's currency counts; no amount is converted. The target is the
-// one the operators set, or this month's costs while they are in one currency. `percent` alone
+// Without a base currency (the instance setting `finance_base_currency`), only the income in
+// the target's currency counts, and the target is the one the operators set, or this month's
+// costs while they are in one currency. With one, the target and the income are in the base
+// currency: the income of every currency with a rate counts, converted, and the target is the
+// one the operators set, or this month's costs converted while above zero. `percent` alone
 // is published while the costs and the income are both private, so that no public amount turns
 // it into a private one; `income` and `target` are added only while both are public.
 type FundingMeter struct {
@@ -12848,7 +12907,8 @@ type FundingMeter struct {
 	// that its provider has not closed is among them: the percentage may still change.
 	Estimated bool `json:"estimated"`
 
-	// Income This month's net income in the target's currency; only with `amounts`.
+	// Income This month's net income in the target's currency, converted while a base currency is
+	// set; only with `amounts`.
 	Income *Money `json:"income,omitempty"`
 
 	// Label The month, such as `2026-11`.
@@ -13051,17 +13111,24 @@ type IncomeMovementPage struct {
 
 // IncomePeriodTotal A week, month, or year of the income totals (`label`: `2026-W17`, `2026-04`, or `2026`):
 // the net income of each currency (what the payments brought less the provider's fees and the
-// refunds), never converted, sorted by currency code. `balance` is the net less the costs of
+// refunds), sorted by currency code, also converted to the base currency while one is set. `balance` is the net less the costs of
 // each currency under the same basis, present only where the balance is shown: a currency of
 // one side alone shows that side's amount.
 type IncomePeriodTotal struct {
 	Balance *[]Money `json:"balance,omitempty"`
+
+	// BalanceConverted The `balance` converted to the base currency; only with `balance` and while a base
+	// currency is set.
+	BalanceConverted *ConvertedMoney `json:"balance_converted,omitempty"`
 
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
 	EndsOn CalendarDate `json:"ends_on"`
 	Label  string       `json:"label"`
 	Net    []Money      `json:"net"`
+
+	// NetConverted The `net` converted to the base currency; only while one is set.
+	NetConverted *ConvertedMoney `json:"net_converted,omitempty"`
 
 	// StartsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -13096,6 +13163,9 @@ type IncomeSource string
 // IncomeSourceNet The net of one source over a period, by currency.
 type IncomeSourceNet struct {
 	Net []Money `json:"net"`
+
+	// NetConverted The `net` converted to the base currency; only while one is set.
+	NetConverted *ConvertedMoney `json:"net_converted,omitempty"`
 
 	// Source Where a money movement comes from: a subscription to a supporter plan (`subscription`), a tip
 	// (`one_time`), or neither (`unknown`: a payment taken outside this server, or a fee of no

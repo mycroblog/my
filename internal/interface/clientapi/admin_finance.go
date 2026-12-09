@@ -332,9 +332,14 @@ func (s *Server) GetCostTotals(ctx context.Context, req GetCostTotalsRequestObje
 		}
 		return GetCostTotalsdefaultApplicationProblemPlusJSONResponse(*p), nil
 	}
+	settings, err := s.instanceSettings(ctx)
+	if err != nil {
+		return nil, err
+	}
 	params := req.Params
 	out, p, err := s.costTotals(ctx, costTotalsQuery{
 		granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis, breakdown: true,
+		base: settings.FinanceBaseCurrency(), missing: true,
 	})
 	if err != nil {
 		return nil, err
@@ -353,8 +358,12 @@ type costTotalsQuery struct {
 	basis       *CostBasis
 	// breakdown is whether the answer shows the breakdown by provider and category and the
 	// providers' rules; untilToday stops the periods at the one that holds today (ADR-0067 §8);
-	// items adds the item lines to the periods (ADR-0070 §5).
-	breakdown, untilToday, items bool
+	// items adds the item lines to the periods (ADR-0070 §5); missing lists the pairs with no
+	// exchange rate (ADR-0067 §24), for the administrators.
+	breakdown, untilToday, items, missing bool
+	// base is the base currency the amounts are also converted to, the instance setting
+	// finance_base_currency; "" converts nothing.
+	base string
 }
 
 // parseTotalsQuery validates the query of the cost and the income totals, or returns the
@@ -381,7 +390,7 @@ func (s *Server) parseTotalsQuery(ctx context.Context, q costTotalsQuery) (appfi
 	}
 	return appfinance.TotalsQuery{
 		Granularity: finance.Granularity(q.granularity), From: from, To: to, Basis: finance.Basis(basis), UntilToday: q.untilToday,
-		Items: q.items,
+		Items: q.items, Base: finance.Currency(q.base),
 	}, basis, nil
 }
 
@@ -414,10 +423,36 @@ func (s *Server) costTotals(ctx context.Context, q costTotalsQuery) (CostTotals,
 		rules = s.costRules()
 	}
 	out := CostTotals{Granularity: q.granularity, Basis: basis, Periods: make([]CostPeriodTotal, 0, len(totals)), Rules: rules}
+	var unconverted [][]finance.Money
 	for _, t := range totals {
 		out.Periods = append(out.Periods, newCostPeriodTotal(t, q.breakdown))
+		if t.Converted != nil {
+			unconverted = append(unconverted, t.Converted.Unconverted)
+		}
+	}
+	if q.missing && q.base != "" {
+		out.MissingRates = newMissingRates(finance.Currency(q.base), unconverted...)
 	}
 	return out, nil, nil
+}
+
+// newConverted presents an amount converted to the base currency, nil for none (ADR-0067 §24).
+func newConverted(c *finance.Converted) *ConvertedMoney {
+	if c == nil {
+		return nil
+	}
+	return &ConvertedMoney{Amount: newMoney(c.Amount), Unconverted: newMoneys(c.Unconverted)}
+}
+
+// newMissingRates presents the pairs of the currencies of unconverted and base, which have no
+// exchange rate (finance.MissingPairs).
+func newMissingRates(base finance.Currency, unconverted ...[]finance.Money) *[]ExchangeRatePair {
+	pairs := finance.MissingPairs(base, unconverted...)
+	out := make([]ExchangeRatePair, 0, len(pairs))
+	for _, p := range pairs {
+		out = append(out, ExchangeRatePair{From: string(p.From), To: string(p.To)})
+	}
+	return &out
 }
 
 // newCostPeriodTotal presents the totals of a period, with their breakdown by provider and
@@ -425,7 +460,7 @@ func (s *Server) costTotals(ctx context.Context, q costTotalsQuery) (CostTotals,
 func newCostPeriodTotal(t finance.PeriodTotal, breakdown bool) CostPeriodTotal {
 	p := CostPeriodTotal{
 		Label: t.Period.Label, StartsOn: t.Period.Range.Start.String(), EndsOn: t.Period.Range.End.String(), Estimated: t.Estimated,
-		Totals: make([]Money, 0, len(t.Totals)), Breakdown: []CostBreakdownLine{},
+		Totals: make([]Money, 0, len(t.Totals)), Breakdown: []CostBreakdownLine{}, Converted: newConverted(t.Converted),
 	}
 	for _, m := range t.Totals {
 		p.Totals = append(p.Totals, newMoney(m))
@@ -434,7 +469,8 @@ func newCostPeriodTotal(t finance.PeriodTotal, breakdown bool) CostPeriodTotal {
 		for _, line := range t.Breakdown {
 			p.Breakdown = append(p.Breakdown, CostBreakdownLine{
 				Provider: line.ProviderName, Category: CostCategory(line.Key.Category),
-				Amount: newMoney(finance.Money{Minor: line.Amount, Currency: line.Key.Currency}),
+				Amount:    newMoney(finance.Money{Minor: line.Amount, Currency: line.Key.Currency}),
+				Converted: newConverted(line.Converted),
 			})
 		}
 	}
@@ -461,7 +497,7 @@ func (s *Server) GetInstanceCostTotals(ctx context.Context, req GetInstanceCostT
 	params := req.Params
 	out, p, err := s.costTotals(ctx, costTotalsQuery{
 		granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis,
-		breakdown: visibility == instance.FinanceBreakdown, untilToday: true,
+		breakdown: visibility == instance.FinanceBreakdown, untilToday: true, base: settings.FinanceBaseCurrency(),
 	})
 	if err != nil {
 		return nil, err

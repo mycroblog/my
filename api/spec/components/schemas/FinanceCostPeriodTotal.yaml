@@ -27,3 +27,6 @@ properties:
     type: array
     items:
       $ref: ./FinanceCostItemLine.yaml
+  converted:
+    description: The `totals` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml

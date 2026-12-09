@@ -18719,6 +18719,18 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/IncomeSourceNet'
+        gross_converted:
+          description: The `gross` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
+        fee_converted:
+          description: The `fee` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
+        net_converted:
+          description: The `net` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
+        balance_converted:
+          description: The `balance` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
     AdminIncomeTotals:
       description: |
         The income totals as the administrators see them over the periods from the one that holds
@@ -18749,6 +18761,14 @@ components:
           type: boolean
         rules:
           $ref: '#/components/schemas/IncomeTotalsRules'
+        missing_rates:
+          description: |
+            The pairs of a currency of the answer and the base currency that have no exchange rate,
+            so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+            currency is set.
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeRatePair'
     AdminInstanceHealth:
       description: A remote server, whether deliveries go to it, and what it runs.
       type: object
@@ -22386,6 +22406,9 @@ components:
           $ref: '#/components/schemas/CostCategory'
         amount:
           $ref: '#/components/schemas/Money'
+        converted:
+          description: The `amount` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
     CostCategory:
       description: The fixed category of a cost; clients translate its name.
       type: string
@@ -22532,8 +22555,8 @@ components:
     CostPeriodTotal:
       description: |
         A week, month, or year of the totals (`label`: `2026-W17`, `2026-04`, or `2026`): the total
-        of each currency, never converted, sorted by currency code, and the breakdown
-        by provider, category, and currency. A currency appears when a cost meets the period, even
+        of each currency, sorted by currency code, and the breakdown by provider, category, and
+        currency, each also converted to the base currency while one is set (`converted`). A currency appears when a cost meets the period, even
         with a zero amount. `estimated` reports that an imported usage charge of a billing month
         that its provider has not closed meets the period: its amount may still
         change.
@@ -22562,6 +22585,9 @@ components:
             $ref: '#/components/schemas/CostBreakdownLine'
         estimated:
           type: boolean
+        converted:
+          description: The `totals` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
     CostPriceRevision:
       description: |
         A price of a cost item for its payments on or after `effective_on`, until a later
@@ -22641,6 +22667,14 @@ components:
             $ref: '#/components/schemas/CostPeriodTotal'
         rules:
           $ref: '#/components/schemas/CostTotalsRules'
+        missing_rates:
+          description: |
+            The pairs of a currency of the answer and the base currency that have no exchange rate,
+            so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+            currency is set, and only in the answer of `GET /admin/cost_totals`.
+          type: array
+          items:
+            $ref: '#/components/schemas/ExchangeRatePair'
     CostTotalsRules:
       description: |
         How the totals cut the periods, to show next to them: by calendar date
@@ -24867,6 +24901,9 @@ components:
           type: string
         memo:
           type: string
+        converted:
+          description: The `amount` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
     FinanceCostPeriodTotal:
       description: |
         A week, month, or year of the totals, as in `CostPeriodTotal`, with the item lines of the
@@ -24903,6 +24940,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/FinanceCostItemLine'
+        converted:
+          description: The `totals` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
     FinanceCostTotals:
       description: |
         The totals of the instance's costs as the holders of `view_finance` read them over the
@@ -25011,8 +25051,11 @@ components:
         How far this month's net income goes toward the instance's monthly target (the instance
         setting `funding_meter_visibility`): the income and the target are prorated as the totals
         under the basis `amortized` are, and the month is the calendar month that holds today in UTC.
-        Only the income in the target's currency counts; no amount is converted. The target is the
-        one the operators set, or this month's costs while they are in one currency. `percent` alone
+        Without a base currency (the instance setting `finance_base_currency`), only the income in
+        the target's currency counts, and the target is the one the operators set, or this month's
+        costs while they are in one currency. With one, the target and the income are in the base
+        currency: the income of every currency with a rate counts, converted, and the target is the
+        one the operators set, or this month's costs converted while above zero. `percent` alone
         is published while the costs and the income are both private, so that no public amount turns
         it into a private one; `income` and `target` are added only while both are public.
       type: object
@@ -25062,7 +25105,9 @@ components:
             instance setting `funding_meter_rail`).
           type: boolean
         income:
-          description: This month's net income in the target's currency; only with `amounts`.
+          description: |
+            This month's net income in the target's currency, converted while a base currency is
+            set; only with `amounts`.
           $ref: '#/components/schemas/Money'
         target:
           description: The monthly target; only with `amounts`.
@@ -25156,6 +25201,9 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Money'
+        net_converted:
+          description: The `net` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
     IncomeMovement:
       description: |
         A money movement of the payment provider as the income records keep it:
@@ -25235,7 +25283,7 @@ components:
       description: |
         A week, month, or year of the income totals (`label`: `2026-W17`, `2026-04`, or `2026`):
         the net income of each currency (what the payments brought less the provider's fees and the
-        refunds), never converted, sorted by currency code. `balance` is the net less the costs of
+        refunds), sorted by currency code, also converted to the base currency while one is set. `balance` is the net less the costs of
         each currency under the same basis, present only where the balance is shown: a currency of
         one side alone shows that side's amount.
       type: object
@@ -25259,6 +25307,14 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Money'
+        net_converted:
+          description: The `net` converted to the base currency; only while one is set.
+          $ref: '#/components/schemas/ConvertedMoney'
+        balance_converted:
+          description: |
+            The `balance` converted to the base currency; only with `balance` and while a base
+            currency is set.
+          $ref: '#/components/schemas/ConvertedMoney'
     IncomePlanCount:
       description: |
         The number of members of a supporter plan now: the subscriptions that hold
@@ -32703,10 +32759,40 @@ components:
       properties:
         endpoint_id:
           $ref: '#/components/schemas/Id'
+    ConvertedMoney:
+      description: |
+        An amount converted to the instance's base currency (the instance setting
+        `finance_base_currency`), present only while one is set. It is an estimate: each day's
+        amount is converted at the exchange rate in effect that day, the days are summed exactly, and
+        the sum is rounded once to the minor unit of the base currency, half to even. `amount` is in
+        the base currency; `unconverted` holds the amounts of the currencies with no rate to the base
+        currency, which `amount` leaves out, sorted by currency code.
+      type: object
+      required:
+        - amount
+        - unconverted
+      properties:
+        amount:
+          $ref: '#/components/schemas/Money'
+        unconverted:
+          type: array
+          items:
+            $ref: '#/components/schemas/Money'
     CurrencyCode:
       description: An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
       type: string
       pattern: ^[A-Z]{3}$
+    ExchangeRatePair:
+      description: Two currencies of an exchange rate, one unit of `from` in units of `to`.
+      type: object
+      required:
+        - from
+        - to
+      properties:
+        from:
+          $ref: '#/components/schemas/CurrencyCode'
+        to:
+          $ref: '#/components/schemas/CurrencyCode'
     ExchangeRateSource:
       description: |
         Where exchange rates come from: `native` (entered by the holders of the

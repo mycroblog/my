@@ -171,20 +171,31 @@ type IncomeTotal struct {
 	Gross       []Money
 	Fee         []Money
 	NetBySource []SourceNet
+	// NetConverted, GrossConverted, and FeeConverted are Net, Gross, and Fee converted to the base
+	// currency, filled only by Exchange.IncomeTotals (ADR-0067 §24).
+	NetConverted, GrossConverted, FeeConverted *Converted
 }
 
 // SourceNet is the net of one source over a period, by currency.
 type SourceNet struct {
 	Source IncomeSource
 	Net    []Money
+	// NetConverted is Net converted to the base currency, filled only by Exchange.IncomeTotals.
+	NetConverted *Converted
 }
 
 // IncomeTotals places ms under basis (ADR-0067 §15) and totals each period by currency, never
-// converting between currencies.
+// converting between currencies; Exchange.IncomeTotals also converts them.
 func IncomeTotals(ms []IncomeMovement, basis Basis, periods []Period) []IncomeTotal {
+	return incomeTotals(ms, basis, periods, nil)
+}
+
+// incomeTotals is IncomeTotals, converting the amounts with x unless it is nil.
+func incomeTotals(ms []IncomeMovement, basis Basis, periods []Period, x *Exchange) []IncomeTotal {
 	if len(periods) == 0 {
 		return nil
 	}
+	cv := newConverter(x, periods)
 	var net, gross []Entry
 	bySource := map[IncomeSource][]Entry{}
 	for _, m := range ms {
@@ -197,11 +208,11 @@ func IncomeTotals(ms []IncomeMovement, basis Basis, periods []Period) []IncomeTo
 		}
 		bySource[src] = append(bySource[src], e...)
 	}
-	netTotals := Summarize(net, periods)
-	grossTotals := Summarize(gross, periods)
+	netTotals := summarize(net, periods, cv)
+	grossTotals := summarize(gross, periods, cv)
 	sourceTotals := map[IncomeSource][]PeriodTotal{}
 	for src, e := range bySource {
-		sourceTotals[src] = Summarize(e, periods)
+		sourceTotals[src] = summarize(e, periods, cv)
 	}
 	out := make([]IncomeTotal, len(periods))
 	for i, p := range periods {
@@ -215,10 +226,15 @@ func IncomeTotals(ms []IncomeMovement, basis Basis, periods []Period) []IncomeTo
 			}
 			t.Fee = append(t.Fee, fee)
 		}
+		if cv != nil {
+			t.NetConverted, t.GrossConverted = netTotals[i].Converted, grossTotals[i].Converted
+			fee := t.GrossConverted.Less(*t.NetConverted)
+			t.FeeConverted = &fee
+		}
 		t.NetBySource = []SourceNet{}
 		for _, src := range IncomeSources() {
 			if st, ok := sourceTotals[src]; ok && len(st[i].Totals) > 0 {
-				t.NetBySource = append(t.NetBySource, SourceNet{Source: src, Net: st[i].Totals})
+				t.NetBySource = append(t.NetBySource, SourceNet{Source: src, Net: st[i].Totals, NetConverted: st[i].Converted})
 			}
 		}
 		out[i] = t

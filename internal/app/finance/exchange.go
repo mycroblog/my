@@ -106,6 +106,20 @@ func (s *Service) AddRate(ctx context.Context, in AddRateInput, byUserID string)
 	return r, nil
 }
 
+// exchange returns what converts the totals to base with every recorded rate, or nil when base
+// is "" or not an ISO 4217 code with minor units (CheckCurrency refuses it), which converts
+// nothing.
+func (s *Service) exchange(ctx context.Context, base finance.Currency) (*finance.Exchange, error) {
+	if base == "" || !base.Valid() {
+		return nil, nil
+	}
+	rates, err := s.d.Repository.AllExchangeRates(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("finance: read the exchange rates: %w", err)
+	}
+	return &finance.Exchange{Base: base, Rates: rates}, nil
+}
+
 // CurrentRates returns the rate of each recorded pair that is in effect today (UTC), ordered by
 // the pair's currencies (finance.CurrentRates).
 func (s *Service) CurrentRates(ctx context.Context) ([]finance.ExchangeRate, error) {

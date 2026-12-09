@@ -284,6 +284,9 @@ type IncomePeriod struct {
 	// Balance is the net less the costs of each currency (finance.Balance) over the period,
 	// under the same basis; nil unless IncomeQuery.Balance.
 	Balance []finance.Money
+	// BalanceConverted is the converted net less the converted costs (finance.Converted.Less);
+	// nil unless IncomeQuery.Balance and TotalsQuery.Base.
+	BalanceConverted *finance.Converted
 }
 
 // IncomeQuery asks for the income totals of the periods of TotalsQuery, with the balance when
@@ -295,7 +298,8 @@ type IncomeQuery struct {
 
 // IncomeTotals returns the totals of the recorded income over the periods of q under its basis
 // (ADR-0067 §15), computed on read, and the balance against the costs (Totals) when q asks for
-// it. It fails with finance.ErrInvalidBasis and the errors of finance.Granularity.Periods.
+// it. With q.Base, the amounts are also converted to it (finance.Exchange.IncomeTotals). It fails
+// with finance.ErrInvalidBasis and the errors of finance.Granularity.Periods.
 func (s *Service) IncomeTotals(ctx context.Context, q IncomeQuery) ([]IncomePeriod, error) {
 	periods, err := s.periods(q.TotalsQuery)
 	if err != nil || len(periods) == 0 {
@@ -306,7 +310,16 @@ func (s *Service) IncomeTotals(ctx context.Context, q IncomeQuery) ([]IncomePeri
 	if err != nil {
 		return nil, fmt.Errorf("finance: read the income: %w", err)
 	}
-	totals := finance.IncomeTotals(ms, q.Basis, periods)
+	x, err := s.exchange(ctx, q.Base)
+	if err != nil {
+		return nil, err
+	}
+	var totals []finance.IncomeTotal
+	if x != nil {
+		totals = x.IncomeTotals(ms, q.Basis, periods)
+	} else {
+		totals = finance.IncomeTotals(ms, q.Basis, periods)
+	}
 	out := make([]IncomePeriod, len(totals))
 	for i, t := range totals {
 		out[i] = IncomePeriod{IncomeTotal: t}
@@ -314,16 +327,24 @@ func (s *Service) IncomeTotals(ctx context.Context, q IncomeQuery) ([]IncomePeri
 	if !q.Balance {
 		return out, nil
 	}
-	costs, err := s.Totals(ctx, TotalsQuery{Granularity: q.Granularity, From: q.From, To: q.To, Basis: q.Basis, UntilToday: q.UntilToday})
+	costs, err := s.Totals(ctx, TotalsQuery{Granularity: q.Granularity, From: q.From, To: q.To, Basis: q.Basis, UntilToday: q.UntilToday, Base: q.Base})
 	if err != nil {
 		return nil, err
 	}
 	for i := range out {
 		var c []finance.Money
+		var converted finance.Converted
 		if i < len(costs) {
 			c = costs[i].Totals
+			if costs[i].Converted != nil {
+				converted = *costs[i].Converted
+			}
 		}
 		out[i].Balance = finance.Balance(out[i].Net, c)
+		if net := out[i].NetConverted; net != nil {
+			b := net.Less(converted)
+			out[i].BalanceConverted = &b
+		}
 	}
 	return out, nil
 }

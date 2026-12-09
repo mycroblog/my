@@ -5,6 +5,6 @@
 // dates and the ISO 4217 amounts they are recorded in, and the rules that expand the schedules
 // into payments, spread the payments over the dates they cover, and total them by week, month,
 // and year, and the exchange rates that pick the rate of a currency to the base currency on a
-// date. The totals are computed on read from the items; nothing here holds a projection.
+// date and convert the totals to it. The totals are computed on read from the items; nothing here holds a projection.
 // It imports only the standard library.
 package finance

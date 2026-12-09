@@ -11900,6 +11900,14 @@ export interface components {
             net: components["schemas"]["Money"][];
             balance: components["schemas"]["Money"][];
             net_by_source: components["schemas"]["IncomeSourceNet"][];
+            /** @description The `gross` converted to the base currency; only while one is set. */
+            gross_converted?: components["schemas"]["ConvertedMoney"];
+            /** @description The `fee` converted to the base currency; only while one is set. */
+            fee_converted?: components["schemas"]["ConvertedMoney"];
+            /** @description The `net` converted to the base currency; only while one is set. */
+            net_converted?: components["schemas"]["ConvertedMoney"];
+            /** @description The `balance` converted to the base currency; only while one is set. */
+            balance_converted?: components["schemas"]["ConvertedMoney"];
         };
         /**
          * @description The income totals as the administrators see them over the periods from the one that holds
@@ -11913,6 +11921,12 @@ export interface components {
             plans: components["schemas"]["IncomePlanCount"][];
             tips: boolean;
             rules: components["schemas"]["IncomeTotalsRules"];
+            /**
+             * @description The pairs of a currency of the answer and the base currency that have no exchange rate,
+             *     so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+             *     currency is set.
+             */
+            missing_rates?: components["schemas"]["ExchangeRatePair"][];
         };
         /** @description A remote server, whether deliveries go to it, and what it runs. */
         AdminInstanceHealth: {
@@ -14077,6 +14091,8 @@ export interface components {
             provider: string;
             category: components["schemas"]["CostCategory"];
             amount: components["schemas"]["Money"];
+            /** @description The `amount` converted to the base currency; only while one is set. */
+            converted?: components["schemas"]["ConvertedMoney"];
         };
         /**
          * @description The fixed category of a cost; clients translate its name.
@@ -14157,8 +14173,8 @@ export interface components {
         };
         /**
          * @description A week, month, or year of the totals (`label`: `2026-W17`, `2026-04`, or `2026`): the total
-         *     of each currency, never converted, sorted by currency code, and the breakdown
-         *     by provider, category, and currency. A currency appears when a cost meets the period, even
+         *     of each currency, sorted by currency code, and the breakdown by provider, category, and
+         *     currency, each also converted to the base currency while one is set (`converted`). A currency appears when a cost meets the period, even
          *     with a zero amount. `estimated` reports that an imported usage charge of a billing month
          *     that its provider has not closed meets the period: its amount may still
          *     change.
@@ -14170,6 +14186,8 @@ export interface components {
             totals: components["schemas"]["Money"][];
             breakdown: components["schemas"]["CostBreakdownLine"][];
             estimated: boolean;
+            /** @description The `totals` converted to the base currency; only while one is set. */
+            converted?: components["schemas"]["ConvertedMoney"];
         };
         /**
          * @description A price of a cost item for its payments on or after `effective_on`, until a later
@@ -14215,6 +14233,12 @@ export interface components {
             basis: components["schemas"]["CostBasis"];
             periods: components["schemas"]["CostPeriodTotal"][];
             rules: components["schemas"]["CostTotalsRules"];
+            /**
+             * @description The pairs of a currency of the answer and the base currency that have no exchange rate,
+             *     so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+             *     currency is set, and only in the answer of `GET /admin/cost_totals`.
+             */
+            missing_rates?: components["schemas"]["ExchangeRatePair"][];
         };
         /**
          * @description How the totals cut the periods, to show next to them: by calendar date
@@ -15571,6 +15595,8 @@ export interface components {
             amount: components["schemas"]["Money"];
             name?: string;
             memo?: string;
+            /** @description The `amount` converted to the base currency; only while one is set. */
+            converted?: components["schemas"]["ConvertedMoney"];
         };
         /**
          * @description A week, month, or year of the totals, as in `CostPeriodTotal`, with the item lines of the
@@ -15586,6 +15612,8 @@ export interface components {
             breakdown: components["schemas"]["CostBreakdownLine"][];
             estimated: boolean;
             items: components["schemas"]["FinanceCostItemLine"][];
+            /** @description The `totals` converted to the base currency; only while one is set. */
+            converted?: components["schemas"]["ConvertedMoney"];
         };
         /**
          * @description The totals of the instance's costs as the holders of `view_finance` read them over the
@@ -15662,8 +15690,11 @@ export interface components {
          * @description How far this month's net income goes toward the instance's monthly target (the instance
          *     setting `funding_meter_visibility`): the income and the target are prorated as the totals
          *     under the basis `amortized` are, and the month is the calendar month that holds today in UTC.
-         *     Only the income in the target's currency counts; no amount is converted. The target is the
-         *     one the operators set, or this month's costs while they are in one currency. `percent` alone
+         *     Without a base currency (the instance setting `finance_base_currency`), only the income in
+         *     the target's currency counts, and the target is the one the operators set, or this month's
+         *     costs while they are in one currency. With one, the target and the income are in the base
+         *     currency: the income of every currency with a rate counts, converted, and the target is the
+         *     one the operators set, or this month's costs converted while above zero. `percent` alone
          *     is published while the costs and the income are both private, so that no public amount turns
          *     it into a private one; `income` and `target` are added only while both are public.
          */
@@ -15696,7 +15727,10 @@ export interface components {
              *     instance setting `funding_meter_rail`).
              */
             rail: boolean;
-            /** @description This month's net income in the target's currency; only with `amounts`. */
+            /**
+             * @description This month's net income in the target's currency, converted while a base currency is
+             *     set; only with `amounts`.
+             */
             income?: components["schemas"]["Money"];
             /** @description The monthly target; only with `amounts`. */
             target?: components["schemas"]["Money"];
@@ -15751,6 +15785,8 @@ export interface components {
         IncomeSourceNet: {
             source: components["schemas"]["IncomeSource"];
             net: components["schemas"]["Money"][];
+            /** @description The `net` converted to the base currency; only while one is set. */
+            net_converted?: components["schemas"]["ConvertedMoney"];
         };
         /**
          * @description A money movement of the payment provider as the income records keep it:
@@ -15792,7 +15828,7 @@ export interface components {
         /**
          * @description A week, month, or year of the income totals (`label`: `2026-W17`, `2026-04`, or `2026`):
          *     the net income of each currency (what the payments brought less the provider's fees and the
-         *     refunds), never converted, sorted by currency code. `balance` is the net less the costs of
+         *     refunds), sorted by currency code, also converted to the base currency while one is set. `balance` is the net less the costs of
          *     each currency under the same basis, present only where the balance is shown: a currency of
          *     one side alone shows that side's amount.
          */
@@ -15802,6 +15838,13 @@ export interface components {
             ends_on: components["schemas"]["CalendarDate"];
             net: components["schemas"]["Money"][];
             balance?: components["schemas"]["Money"][];
+            /** @description The `net` converted to the base currency; only while one is set. */
+            net_converted?: components["schemas"]["ConvertedMoney"];
+            /**
+             * @description The `balance` converted to the base currency; only with `balance` and while a base
+             *     currency is set.
+             */
+            balance_converted?: components["schemas"]["ConvertedMoney"];
         };
         /**
          * @description The number of members of a supporter plan now: the subscriptions that hold
@@ -20521,8 +20564,25 @@ export interface components {
         WebhookTest: {
             endpoint_id: components["schemas"]["Id"];
         };
+        /**
+         * @description An amount converted to the instance's base currency (the instance setting
+         *     `finance_base_currency`), present only while one is set. It is an estimate: each day's
+         *     amount is converted at the exchange rate in effect that day, the days are summed exactly, and
+         *     the sum is rounded once to the minor unit of the base currency, half to even. `amount` is in
+         *     the base currency; `unconverted` holds the amounts of the currencies with no rate to the base
+         *     currency, which `amount` leaves out, sorted by currency code.
+         */
+        ConvertedMoney: {
+            amount: components["schemas"]["Money"];
+            unconverted: components["schemas"]["Money"][];
+        };
         /** @description An ISO 4217 alphabetic currency code, such as `JPY` or `USD`. */
         CurrencyCode: string;
+        /** @description Two currencies of an exchange rate, one unit of `from` in units of `to`. */
+        ExchangeRatePair: {
+            from: components["schemas"]["CurrencyCode"];
+            to: components["schemas"]["CurrencyCode"];
+        };
         /**
          * @description Where exchange rates come from: `native` (entered by the holders of the
          *     `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The

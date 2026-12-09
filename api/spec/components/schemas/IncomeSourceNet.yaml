@@ -9,3 +9,6 @@ properties:
     type: array
     items:
       $ref: ./Money.yaml
+  net_converted:
+    description: The `net` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml

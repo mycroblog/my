@@ -291,16 +291,24 @@ type TotalsQuery struct {
 	UntilToday bool
 	// Items adds the item lines to each period (finance.ItemizedTotals, ADR-0070 §5).
 	Items bool
+	// Base is the base currency that the amounts are also converted to (finance.Exchange,
+	// ADR-0067 §24), the instance setting finance_base_currency; "" converts nothing.
+	Base finance.Currency
 }
 
 // Totals returns the totals of the cost items that are not canceled and of the newest revision of
 // every imported cost over the periods of q, computed on read (ADR-0067 §1); a period that an
 // estimated imported cost meets is Estimated (ADR-0068 §3). It fails with finance.ErrInvalidBasis
-// and the errors of finance.Granularity.Periods.
+// and the errors of finance.Granularity.Periods. With q.Base, each period, breakdown line, and
+// item line is also converted to it (PeriodTotal.Converted).
 func (s *Service) Totals(ctx context.Context, q TotalsQuery) ([]finance.PeriodTotal, error) {
 	periods, err := s.periods(q)
 	if err != nil || len(periods) == 0 {
 		return []finance.PeriodTotal{}, err
+	}
+	x, err := s.exchange(ctx, q.Base)
+	if err != nil {
+		return nil, err
 	}
 	items, err := s.d.Repository.AllItems(ctx)
 	if err != nil {
@@ -310,7 +318,12 @@ func (s *Service) Totals(ctx context.Context, q TotalsQuery) ([]finance.PeriodTo
 	if err != nil {
 		return nil, fmt.Errorf("finance: read the imported costs: %w", err)
 	}
-	if q.Items {
+	switch {
+	case x != nil && q.Items:
+		return x.ItemizedTotals(items, imported, q.Basis, periods), nil
+	case x != nil:
+		return x.Totals(items, imported, q.Basis, periods), nil
+	case q.Items:
 		return finance.ItemizedTotals(items, imported, q.Basis, periods), nil
 	}
 	return finance.Totals(items, imported, q.Basis, periods), nil
