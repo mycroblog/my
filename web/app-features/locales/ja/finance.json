@@ -199,6 +199,14 @@
     "defaultMessage": "このページは、サーバーの会計の閲覧を許された人だけが見られます。閲覧するには、サーバーの管理者に相談してください。",
     "description": "On the finance page for a signed-in reader who may not read the server's finances."
   },
+  "finance.viewer.about": {
+    "defaultMessage": "このページは、サーバーの会計の閲覧を許された人だけが見られ、公開している内容より多くを表示します。",
+    "description": "Caption under the title of the Server finances page (/finance): who sees it and that it shows more than the public Costs and income page (item names, income even when not published)."
+  },
+  "finance.viewer.manage": {
+    "defaultMessage": "費用と収入を管理する",
+    "description": "Link after the Server finances page's caption, for an administrator who may manage the finances: opens Admin > Costs and income, where costs and income are recorded."
+  },
   "finance.plans": {
     "defaultMessage": "プランごとの加入者",
     "description": "The heading and the table name of how many members each supporter plan has now."

@@ -18,9 +18,17 @@ import {
   type CostPeriodTotal,
   type FinanceQuery,
 } from "@my/app-data";
-import { Box, FeedNotice, ScreenStack, ScreenTitle } from "@my/design-system";
+import { Box, FeedNotice, type FinanceFigures, ScreenStack, ScreenTitle } from "@my/design-system";
 import type { ReactNode } from "react";
-import { amountsLine, periodName, periodOfAnswer, Titled, TotalsPlaceholder, type T } from "../../finance-totals";
+import {
+  lineCell,
+  periodCells,
+  periodName,
+  periodOfAnswer,
+  Titled,
+  TotalsPlaceholder,
+  type T,
+} from "../../finance-totals";
 import { useMoment, useStaffStrings } from "../parts";
 import { Doors, financePaths, firstPageMonths, totalsPath, useTodayDate, type Door } from "./parts";
 import { useRateWarnings, type RateWarning } from "./rates";
@@ -79,6 +87,12 @@ function rateNeeds(t: T, locale: string, warnings: readonly RateWarning[]): Door
   );
 }
 
+/** The words of a cell of one line (`lineCell`). */
+const lineOf = (cell: FinanceFigures): string => {
+  const figure = cell.figures[0];
+  return figure === undefined ? "" : typeof figure === "string" ? figure : figure.shown;
+};
+
 /** The totals of a length of period: the costs' periods and the income's. */
 type Answered = { costs: readonly CostPeriodTotal[]; income: readonly AdminIncomePeriodTotal[] };
 
@@ -90,6 +104,7 @@ function Periods({ months, years, current }: { months: Answered; years: Answered
   const { t, locale } = useStaffStrings();
   const door = (granularity: "month" | "year", cost: CostPeriodTotal, income: Answered["income"]): Door => {
     const got = income.find((p) => p.label === cost.label);
+    const cells = periodCells(t, locale, cost, got, undefined, lineCell);
     return {
       key: cost.label,
       icon: granularity === "month" ? "schedule" : "history",
@@ -97,9 +112,10 @@ function Periods({ months, years, current }: { months: Answered; years: Answered
         period: periodName(t, locale, granularity, periodOfAnswer(cost)),
         state: periodState(cost, cost.label === current || cost.label === current.slice(0, 4)),
       }),
+      // The sums as the period's statement writes them: an income of nothing is a zero, as there.
       hint: t("staff_finance.period.figures", {
-        costs: amountsLine(t, locale, cost.totals, cost.converted),
-        income: amountsLine(t, locale, got?.net, got?.net_converted),
+        costs: lineOf(cells.costs),
+        income: lineOf(cells.income),
       }),
       href: totalsPath(cost.label),
     };

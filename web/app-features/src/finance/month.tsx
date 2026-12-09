@@ -177,10 +177,12 @@ const shortMonth = (locale: string, label: string) =>
 // ---- The screen ------------------------------------------------------------------------------------------------------
 
 /**
- * The months' screen: `data` read (or `reads` still reading), at the month of `place`, `meter` heading it where the
- * server shows one, `notices` where a side is not published, and `extra` for a month (the items of /finance).
+ * The months' screen: `head` (its title, and what the screen is) over it, `data` read (or `reads` still reading), at
+ * the month of `place`, `meter` heading it where the server shows one, `notices` where a side is not published, and
+ * `extra` for a month (the items of /finance).
  */
 export function MonthsScreen({
+  head,
   place,
   today,
   data,
@@ -189,6 +191,7 @@ export function MonthsScreen({
   notices,
   extra,
 }: {
+  head?: ReactNode;
   place: MonthPlace;
   today: string;
   data: MonthsData;
@@ -203,6 +206,7 @@ export function MonthsScreen({
   if (!read)
     return (
       <ScreenStack>
+        {head}
         {meter}
         <TotalsPlaceholder reads={reads} />
         {notices}
@@ -220,6 +224,7 @@ export function MonthsScreen({
   };
   return (
     <ScreenStack>
+      {head}
       {meter}
       <Stack gap="entry-line">
         <MonthHead

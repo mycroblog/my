@@ -26,6 +26,7 @@ function CostsPage() {
     <>
       <ScreenHeading>{t("app.finance_public")}</ScreenHeading>
       <PublicFinanceScreen
+        title={t("app.finance_public")}
         place={{
           month,
           hrefOf: (m) => `/about/costs?month=${m}`,

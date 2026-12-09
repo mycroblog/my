@@ -19,7 +19,7 @@ import {
   type FundingMeter,
   type Money,
 } from "@my/app-data";
-import { FeedNotice, Placeholder, ScreenStack } from "@my/design-system";
+import { FeedNotice, Placeholder, ScreenStack, ScreenTitle } from "@my/design-system";
 import type { ReactNode } from "react";
 import { baseOf, useFinanceStrings, useToday } from "../finance-totals";
 import { MeterPart, monthQueries, MonthsScreen, SideNotices, type MonthPlace } from "./month";
@@ -46,8 +46,8 @@ function convertedIn(periods: readonly SidePeriod[] | undefined, meter: FundingM
     });
 }
 
-/** The page of the server's published costs and income, at the month of `place`. */
-export function PublicFinanceScreen({ place }: { place: MonthPlace }): ReactNode {
+/** The page of the server's published costs and income, at the month of `place`, under `title`, where it is given. */
+export function PublicFinanceScreen({ place, title }: { place: MonthPlace; title?: string | undefined }): ReactNode {
   const { t } = useFinanceStrings();
   const published = useFinancePublished();
   const meter = useFundingMeter();
@@ -79,8 +79,14 @@ export function PublicFinanceScreen({ place }: { place: MonthPlace }): ReactNode
             base,
           ),
         };
+  const head = title === undefined ? null : <ScreenTitle>{title}</ScreenTitle>;
   if (published === undefined)
-    return <Placeholder place="section" state="loading" shape="row" label={t("finance.loading")} />;
+    return (
+      <ScreenStack>
+        {head}
+        <Placeholder place="section" state="loading" shape="row" label={t("finance.loading")} />
+      </ScreenStack>
+    );
   const meterPart = meter === undefined ? null : <MeterPart meter={meter} base={base} converted={converted} />;
   // A side is shown while the instance says it is published and the server has not said since that it is not.
   const costsShown = costsOn && !costs.unpublished && !yearCosts.unpublished;
@@ -88,12 +94,14 @@ export function PublicFinanceScreen({ place }: { place: MonthPlace }): ReactNode
   if (!costsShown && !incomeShown)
     return (
       <ScreenStack>
+        {head}
         {meterPart}
         <FeedNotice lead>{t(meter === undefined ? "finance.unpublished" : "finance.unpublished_totals")}</FeedNotice>
       </ScreenStack>
     );
   return (
     <MonthsScreen
+      head={head}
       place={place}
       today={today}
       reads={[...(costsShown ? [costs, yearCosts] : []), ...(incomeShown ? [income, yearIncome] : [])]}
