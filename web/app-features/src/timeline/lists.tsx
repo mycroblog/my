@@ -38,6 +38,7 @@ import {
   MenuItem,
   ModalPresence,
   OpenRow,
+  Placeholder,
   RowItem,
   RowList,
   ScreenStack,
@@ -290,17 +291,16 @@ function ListRows() {
   );
 }
 
-/** What a list's screen says until the list is read: that it loads, that it failed with Try again, or that it is gone. */
+/**
+ * What a list's screen says until the list is read, in its column's place: that it loads, as skeletons of its posts,
+ * that it failed with Try again, or, its one sentence, that it is gone.
+ */
 function ListNotice({ status, refetch }: { status: OneList["status"]; refetch: () => void }) {
   const { t } = stringsIn(useLocale().locale);
-  if (status === "gone") return <FeedNotice>{t("timeline.list_gone")}</FeedNotice>;
+  if (status === "gone") return <FeedNotice lead>{t("timeline.list_gone")}</FeedNotice>;
   if (status === "error")
-    return (
-      <FeedNotice alert action={<TextButton onPress={refetch}>{t("timeline.retry")}</TextButton>}>
-        {t("timeline.list_failed")}
-      </FeedNotice>
-    );
-  return <FeedNotice>{t("timeline.list_loading")}</FeedNotice>;
+    return <Placeholder place="column" state="failed" text={t("timeline.list_failed")} onRetry={refetch} />;
+  return <Placeholder place="column" state="loading" shape="post" label={t("timeline.list_loading")} />;
 }
 
 /** The path of the members of the list of `id`. */
@@ -437,7 +437,14 @@ export function ListTimeline({ id, onBack }: { id: string; onBack: () => void })
         onAction={onAction}
         postProps={(s) => ({ voting: votingOf(s), own: ownOf(s), picker })}
         postAs={TranslatablePost}
-        empty={<FeedNotice>{t("timeline.list_empty")}</FeedNotice>}
+        states={{
+          empty: {
+            icon: "list",
+            text: t("timeline.list_empty"),
+            // Its posts are its members': who is in it is the way to fill it.
+            action: { label: t("timeline.list_members_open"), href: listMembersPath(id) },
+          },
+        }}
       />
       <ModalPresence>
         {asking && (

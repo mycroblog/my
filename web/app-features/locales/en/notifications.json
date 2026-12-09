@@ -32,7 +32,7 @@
     "description": "What the screen of what waits for the reader's approval (notifications.waiting) says under its list while more load."
   },
   "notifications.waiting_failed": {
-    "defaultMessage": "Replies, boosts and quotes to approve could not be loaded.",
+    "defaultMessage": "The replies, boosts and quotes to approve could not be loaded.",
     "description": "What the screen of what waits for the reader's approval (notifications.waiting) says when the first of them could not be loaded, beside a button to try again."
   },
   "notifications.waiting_failed_more": {
@@ -106,6 +106,10 @@
   "notifications.empty": {
     "defaultMessage": "No notifications yet.",
     "description": "What the notifications say when the reader has none."
+  },
+  "notifications.mentions_empty": {
+    "defaultMessage": "No mentions yet.",
+    "description": "In place of the notifications under the Mentions tab when there are none."
   },
   "notifications.untitled_event": {
     "defaultMessage": "an event",
@@ -392,7 +396,7 @@
     "description": "What the screens of the held-back notifications say while the first of them load."
   },
   "notifications.held_failed": {
-    "defaultMessage": "Held-back notifications could not be loaded.",
+    "defaultMessage": "The held-back notifications could not be loaded.",
     "description": "What the screens of the held-back notifications say when they could not be loaded, beside a button to try again."
   },
   "notifications.held_empty": {

@@ -119,6 +119,10 @@
     "defaultMessage": "Only its followers see its other posts.",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
+  "profile.posts_empty": {
+    "defaultMessage": "{tab, select, replies {No posts or replies yet.} media {No posts with media yet.} articles {No articles yet.} other {No posts yet.}}",
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+  },
   "profile.loading": {
     "defaultMessage": "Loading the profile…",
     "description": "What a profile says while the account loads."

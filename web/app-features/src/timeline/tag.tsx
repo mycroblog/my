@@ -20,7 +20,6 @@ import {
 import {
   BackButton,
   Button,
-  FeedNotice,
   GroupHeading,
   RowItem,
   RowList,
@@ -155,7 +154,7 @@ export function TagTimeline({
           visitor === undefined ? { voting: votingOf(s), own: ownOf(s), picker } : { signIn: visitor }
         }
         postAs={TranslatablePost}
-        empty={<FeedNotice>{t("timeline.tag_empty", { name: shown })}</FeedNotice>}
+        states={{ empty: { icon: "hashtag", text: t("timeline.tag_empty", { name: shown }) } }}
       />
     </ScreenStack>
   );

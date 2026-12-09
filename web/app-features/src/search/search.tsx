@@ -68,8 +68,11 @@ function Hashtags({ results, t }: { results: SearchResults; t: T }) {
   );
 }
 
-/** The posts found, a page at a time in the column every timeline has. */
-function Posts({ results, t }: { results: SearchResults; t: T }) {
+/**
+ * The posts found, a page at a time in the column every timeline has; shown only once some are, so that its empty
+ * state is the search's, which says to change the words.
+ */
+function Posts({ q, results, t }: { q: string; results: SearchResults; t: T }) {
   const onAction = usePostActions();
   const votingOf = usePostVoting();
   const ownOf = usePostOwn();
@@ -84,6 +87,7 @@ function Posts({ results, t }: { results: SearchResults; t: T }) {
       onAction={onAction}
       postProps={(s) => ({ voting: votingOf(s), own: ownOf(s), picker })}
       postAs={TranslatablePost}
+      states={{ empty: { icon: "search", text: t("search.none", { q }) }, filtered: t("search.none", { q }) }}
     />
   );
 }
@@ -136,7 +140,7 @@ function Results({ q, results, t }: { q: string; results: SearchResults; t: T })
     ) : kind === "hashtags" ? (
       <Hashtags results={results} t={t} />
     ) : (
-      <Posts results={results} t={t} />
+      <Posts q={q} results={results} t={t} />
     );
   return (
     <>

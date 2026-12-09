@@ -106,13 +106,14 @@ export function AnnouncementList() {
       label={t("announcements.label")}
       items={items}
       keyOf={(a) => a.id}
-      words={{
+      states={{
         loading: t("announcements.loading"),
         loadingMore: t("announcements.loading_more"),
         failed: t("announcements.failed"),
         failedMore: t("announcements.failed_more"),
-        empty: t("announcements.empty"),
+        empty: { icon: "announcements", text: t("announcements.empty") },
       }}
+      shape="post"
     >
       {(a) => <Row a={a} t={t} />}
     </ListColumn>

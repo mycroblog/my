@@ -12,7 +12,7 @@
     "description": "What the list of direct messages says under its conversations while more load."
   },
   "conversations.failed": {
-    "defaultMessage": "Direct messages could not be loaded.",
+    "defaultMessage": "The direct messages could not be loaded.",
     "description": "In place of the reader's conversations of direct messages when fetching them failed; Try again follows it."
   },
   "conversations.failed_more": {

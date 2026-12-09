@@ -6,7 +6,7 @@
 
 import { Column } from "@my/app-components";
 import { bookmarksQuery, useBookmarks, type AppData } from "@my/app-data";
-import { FeedNotice, useLocale } from "@my/design-system";
+import { useLocale } from "@my/design-system";
 import { stringsIn } from "../locale";
 import { usePostActions, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
@@ -30,7 +30,7 @@ export function Bookmarks() {
       onAction={onAction}
       postProps={(s) => ({ voting: votingOf(s), own: ownOf(s), picker })}
       postAs={TranslatablePost}
-      empty={<FeedNotice>{t("timeline.bookmarks_empty")}</FeedNotice>}
+      states={{ empty: { icon: "bookmark", text: t("timeline.bookmarks_empty") } }}
     />
   );
 }

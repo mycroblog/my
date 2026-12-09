@@ -61,6 +61,7 @@ export function HomeTimeline() {
       onAction={onAction}
       postProps={(s) => ({ voting: votingOf(s), own: ownOf(s), picker })}
       postAs={TranslatablePost}
+      states={{ empty: { icon: "home", text: t("timeline.home_empty") } }}
     />
   );
   if (offered === "none") return column;

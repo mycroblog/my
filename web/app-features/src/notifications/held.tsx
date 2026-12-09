@@ -37,6 +37,7 @@ import {
   Button,
   FeedNotice,
   FormText,
+  Placeholder,
   ScreenHead,
   ScreenStack,
   ScreenTitle,
@@ -204,16 +205,14 @@ export function HeldOf({ id, instance, onBack }: { id: string; instance: string;
     return (
       <ScreenStack>
         <ScreenTitle back={back}>{t("notifications.held")}</ScreenTitle>
-        <FeedNotice start>{t("notifications.held_gone")}</FeedNotice>
+        <FeedNotice lead>{t("notifications.held_gone")}</FeedNotice>
       </ScreenStack>
     );
   if (status === "error" && answered === undefined)
     return (
       <ScreenStack>
         <ScreenTitle back={back}>{t("notifications.held")}</ScreenTitle>
-        <FeedNotice start alert action={<TextButton onPress={refetch}>{t("notifications.retry")}</TextButton>}>
-          {t("notifications.held_failed")}
-        </FeedNotice>
+        <Placeholder place="column" state="failed" text={t("notifications.held_failed")} onRetry={refetch} />
       </ScreenStack>
     );
   return (
@@ -226,13 +225,14 @@ export function HeldOf({ id, instance, onBack }: { id: string; instance: string;
         {...list}
         label={t("notifications.held")}
         keyOf={(n) => n.id}
-        words={{
+        states={{
           loading: t("notifications.held_loading"),
           loadingMore: t("notifications.loading_more"),
           failed: t("notifications.held_failed"),
           failedMore: t("notifications.failed_more"),
-          empty: t("notifications.held_none"),
+          empty: { icon: "followers", text: t("notifications.held_none") },
         }}
+        shape="notice"
       >
         {(n) => <NotificationRow n={n} unread={false} t={t} instance={instance} held />}
       </ListColumn>

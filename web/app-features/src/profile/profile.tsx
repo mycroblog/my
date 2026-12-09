@@ -37,6 +37,7 @@ import {
   statusPath,
   TagList,
   useMuteForTitle,
+  usePostStates,
   VoiceRoomEntryLine,
 } from "@my/app-components";
 import { formatParts } from "../slots";
@@ -784,6 +785,7 @@ function Posts({
   const votingOf = usePostVoting();
   const ownOf = usePostOwn();
   const picker = usePostPicker();
+  const words = usePostStates();
   const pinnedIds = new Set(withPinned ? pinned.items.map((status) => status.id) : []);
   const items: Item[] = [
     ...(withPinned ? pinned.items.map((status) => ({ status, pinned: true })) : []),
@@ -795,7 +797,13 @@ function Posts({
       label={t("profile.tabs")}
       items={items}
       keyOf={(item) => `${item.pinned ? "pinned:" : ""}${item.status.id}`}
-      empty={closed ? <FeedNotice>{t("profile.locked_posts")}</FeedNotice> : undefined}
+      states={{
+        ...words,
+        empty: closed
+          ? { icon: "followers", text: t("profile.locked_posts") }
+          : { icon: "profile", text: t("profile.posts_empty", { tab }) },
+      }}
+      shape="post"
     >
       {(item) => (
         <Post

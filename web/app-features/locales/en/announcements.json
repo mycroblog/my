@@ -12,7 +12,7 @@
     "description": "What the list of announcements says under them while more load."
   },
   "announcements.failed": {
-    "defaultMessage": "Announcements could not be loaded.",
+    "defaultMessage": "The announcements could not be loaded.",
     "description": "What the list of announcements says when they could not be loaded, beside a button to try again."
   },
   "announcements.failed_more": {

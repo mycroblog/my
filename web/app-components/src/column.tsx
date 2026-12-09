@@ -87,25 +87,12 @@ export type ColumnProps = ColumnTimeline & {
   onReaderChange?: ((inside: boolean) => void) | undefined;
   /** The new posts' button over the column's top, which the feature words; left out while it has nothing to tell. */
   newPosts?: NewItems | undefined;
-} & (
-    | {
-        /**
-         * What the column says in each of its states, through the placeholder slot, its skeletons posts': the
-         * timeline's empty state, and its filtered sentence while a filter is applied; the posts' words for the rest
-         * unless given.
-         */
-        states: ColumnPostStates;
-        empty?: undefined;
-      }
-    | {
-        states?: undefined;
-        /**
-         * Deprecated: what the column says when the timeline has no posts, a notice the screen drew; a plain line by
-         * default. Pass `states` instead; this goes once no screen passes it.
-         */
-        empty?: ReactNode;
-      }
-  );
+  /**
+   * What the column says in each of its states, through the placeholder slot, its skeletons posts': the timeline's
+   * empty state, and its filtered sentence while a filter is applied; the posts' words for the rest unless given.
+   */
+  states: ColumnPostStates;
+};
 
 /** A timeline's states: its own empty state and filtered sentence, and the posts' words where it gives none. */
 export type ColumnPostStates = Partial<Omit<ColumnStates, "empty">> & Pick<ColumnStates, "empty">;
@@ -163,39 +150,19 @@ export type ColumnStates = {
   readonly filtered?: string | undefined;
 };
 
-/** Deprecated: what a list's column said as lines of its own; pass `ColumnStates` instead. */
-export type ListWords = {
-  readonly loading: string;
-  readonly loadingMore: string;
-  readonly failed: string;
-  readonly failedMore: string;
-  readonly empty: string;
-};
-
-/** How a list's column is told what to say: its states, or, deprecated, the words and the notice of old. */
-type ListSaying =
-  | {
-      /** What the column says in each of its states, through the placeholder slot. */
-      states: ColumnStates;
-      /** The shape of the list's entries, which the skeletons of its loading take. */
-      shape: PlaceholderShape;
-      words?: undefined;
-      empty?: undefined;
-    }
-  | {
-      states?: undefined;
-      shape?: undefined;
-      /**
-       * Deprecated: what the column says while it loads, fails, or has nothing, as lines; the posts' words by default.
-       * Pass `states` and `shape` instead; this goes once no screen passes it.
-       */
-      words?: ListWords | undefined;
-      /**
-       * Deprecated: what the column says when the list is empty, a notice the screen drew; a plain line of `words` by
-       * default. Pass `states` instead; this goes once no screen passes it.
-       */
-      empty?: ReactNode;
-    };
+/**
+ * The posts' words of a column's states but the empty one, which a list of posts that is not a timeline's `Column`
+ * (a profile's posts) says too.
+ */
+export function usePostStates(): Omit<ColumnStates, "empty" | "filtered"> {
+  const { t } = stringsIn(useLocale().locale);
+  return {
+    loading: t("column.loading"),
+    loadingMore: t("column.loading_more"),
+    failed: t("column.failed"),
+    failedMore: t("column.failed_more"),
+  };
+}
 
 export type ListColumnProps<T> = Omit<ColumnTimeline, "statuses"> & {
   /** The list's name, for assistive technology. */
@@ -206,8 +173,11 @@ export type ListColumnProps<T> = Omit<ColumnTimeline, "statuses"> & {
   keyOf: (item: T) => string;
   /** An item's entry. */
   children: (item: T) => ReactNode;
-} & ListSaying &
-  Pick<FeedProps, "onTopChange" | "onReaderChange" | "newItems" | "onEntryClick">;
+  /** What the column says in each of its states, through the placeholder slot. */
+  states: ColumnStates;
+  /** The shape of the list's entries, which the skeletons of its loading take. */
+  shape: PlaceholderShape;
+} & Pick<FeedProps, "onTopChange" | "onReaderChange" | "newItems" | "onEntryClick">;
 
 /**
  * What stands at the end of a list's column, from its state, through the placeholder slot: the first items' loading
@@ -276,11 +246,8 @@ export function ListColumn<T>({
   refreshing,
   states,
   shape,
-  words,
-  empty,
   ...feed
 }: ListColumnProps<T>) {
-  const { t } = stringsIn(useLocale().locale);
   // The first screen's entries when the column shows, then all of them from a render of their own behind what is shown;
   // from then on every change draws at once.
   const restoring = useRestoringPosition();
@@ -293,44 +260,20 @@ export function ListColumn<T>({
   }, [whole]);
   const drawn = whole ? items : items.slice(0, firstScreen());
   const all = drawn.length === items.length;
-  const say = words ?? {
-    loading: t("column.loading"),
-    loadingMore: t("column.loading_more"),
-    failed: t("column.failed"),
-    failedMore: t("column.failed_more"),
-    empty: t("column.empty"),
-  };
-  const failedMore = failedNextPage && !isFetchingNextPage;
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("column.retry")}</TextButton>;
-  const end =
-    states !== undefined ? (
-      <ListEnd
-        states={states}
-        shape={shape}
-        count={items.length}
-        status={status}
-        hasNextPage={hasNextPage}
-        isFetchingNextPage={isFetchingNextPage}
-        failedNextPage={failedNextPage}
-        fetchNextPage={fetchNextPage}
-        refetch={refetch}
-        refreshing={refreshing}
-      />
-    ) : status === "pending" ? (
-      <FeedNotice>{say.loading}</FeedNotice>
-    ) : status === "error" && !failedNextPage ? (
-      <FeedNotice alert action={retry(refetch)}>
-        {say.failed}
-      </FeedNotice>
-    ) : isFetchingNextPage ? (
-      <FeedNotice>{say.loadingMore}</FeedNotice>
-    ) : failedMore && hasNextPage ? (
-      <FeedNotice alert action={retry(fetchNextPage)}>
-        {say.failedMore}
-      </FeedNotice>
-    ) : items.length === 0 ? (
-      (empty ?? <FeedNotice>{say.empty}</FeedNotice>)
-    ) : undefined;
+  const end = (
+    <ListEnd
+      states={states}
+      shape={shape}
+      count={items.length}
+      status={status}
+      hasNextPage={hasNextPage}
+      isFetchingNextPage={isFetchingNextPage}
+      failedNextPage={failedNextPage}
+      fetchNextPage={fetchNextPage}
+      refetch={refetch}
+      refreshing={refreshing}
+    />
+  );
   // After a failure it asks again only when the reader tries again, never by itself.
   const asks = status === "success" && hasNextPage && !failedNextPage && all;
   return (
@@ -366,26 +309,19 @@ export function Column({
   postAs: Shown = Post,
   newPosts,
   states,
-  empty,
   ...rest
 }: ColumnProps) {
-  const { t } = stringsIn(useLocale().locale);
   // Its states in the posts' words but for what the timeline says of its own (its empty state, a filter).
-  const saying =
-    states === undefined
-      ? { empty }
-      : {
-          states: {
-            loading: t("column.loading"),
-            loadingMore: t("column.loading_more"),
-            failed: t("column.failed"),
-            failedMore: t("column.failed_more"),
-            ...states,
-          },
-          shape: "post" as const,
-        };
+  const posts = usePostStates();
   return (
-    <ListColumn {...rest} {...saying} items={statuses} keyOf={(s) => s.id} newItems={newPosts}>
+    <ListColumn
+      {...rest}
+      states={{ ...posts, ...states }}
+      shape="post"
+      items={statuses}
+      keyOf={(s) => s.id}
+      newItems={newPosts}
+    >
       {(s) => <Shown {...postProps?.(s)} status={s} onAction={onAction} />}
     </ListColumn>
   );

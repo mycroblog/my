@@ -12,7 +12,7 @@
 
 import { Column, nameOf, type PostStatus } from "@my/app-components";
 import { useEventBoard, useViewer, writesOnEventBoard, type ServerEvent } from "@my/app-data";
-import { Avatar, Box, FeedNotice, PromptBar, Stack } from "@my/design-system";
+import { Avatar, Box, PromptBar, Stack } from "@my/design-system";
 import { useId, useLayoutEffect, useRef } from "react";
 import { useCompose, usePostActions, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
@@ -126,7 +126,7 @@ export function Board({ event, now, t }: { event: ServerEvent; now: number; t: T
         onAction={onAction}
         postProps={(s: PostStatus) => ({ voting: votingOf(s), own: ownOf(s), picker })}
         postAs={TranslatablePost}
-        empty={<FeedNotice>{t("events.board.empty")}</FeedNotice>}
+        states={{ empty: { icon: "board", text: t("events.board.empty") } }}
       />
     </Stack>
   );

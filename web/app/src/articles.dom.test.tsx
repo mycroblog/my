@@ -101,8 +101,8 @@ test("a profile's pinned posts do not lead its Articles tab", async () => {
 
   const panel = within(await within(screen.getByRole("main")).findByRole("tabpanel", { name: "Articles" }));
   await waitFor(() => {
-    if (!texts(panel.queryAllByRole("status")).includes("No posts yet."))
-      throw new Error("test: the Articles tab does not say that it holds no posts");
+    if (!texts(panel.queryAllByRole("status")).includes("No articles yet."))
+      throw new Error("test: the Articles tab does not say that it holds no articles");
   });
   expect(panel.queryAllByRole("article")).toHaveLength(0);
 });

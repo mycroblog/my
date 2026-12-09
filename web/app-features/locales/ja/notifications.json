@@ -107,6 +107,10 @@
     "defaultMessage": "まだ通知はありません。",
     "description": "What the notifications say when the reader has none."
   },
+  "notifications.mentions_empty": {
+    "defaultMessage": "まだメンションはありません。",
+    "description": "In place of the notifications under the Mentions tab when there are none."
+  },
   "notifications.untitled_event": {
     "defaultMessage": "イベント",
     "description": "The name of an event without a title, in the sentence of a notification about it."

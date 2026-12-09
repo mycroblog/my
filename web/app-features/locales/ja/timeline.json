@@ -3,6 +3,10 @@
     "defaultMessage": "ホームタイムライン",
     "description": "The name of the home timeline (the posts of the accounts the reader follows), for assistive technology."
   },
+  "timeline.home_empty": {
+    "defaultMessage": "まだホームタイムラインの投稿はありません。",
+    "description": "In place of the home timeline's posts when it has none, under its glyph."
+  },
   "timeline.new_posts": {
     "defaultMessage": "{count, number} 件の新しい投稿",
     "description": "The button over the top of the home timeline or a list's timeline while new posts wait or went in above the reader; pressing it shows them at the top. count is how many."
@@ -15,9 +19,17 @@
     "defaultMessage": "ローカルタイムライン",
     "description": "The name of the local timeline (the public posts of this server's people), for assistive technology."
   },
+  "timeline.local_empty": {
+    "defaultMessage": "まだローカルタイムラインの投稿はありません。",
+    "description": "In place of the local timeline's posts (the public posts of this server's people) when it has none, under its glyph."
+  },
   "timeline.federated": {
     "defaultMessage": "連合タイムライン",
     "description": "The name of the federated timeline (the public posts this server knows from every server), for assistive technology."
+  },
+  "timeline.federated_empty": {
+    "defaultMessage": "まだ連合タイムラインの投稿はありません。",
+    "description": "In place of the federated timeline's posts (the public posts this server knows from every server) when it has none, under its glyph."
   },
   "timeline.tag": {
     "defaultMessage": "#{name} の投稿",

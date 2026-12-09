@@ -215,13 +215,15 @@ export function ConversationList({ onOpen }: { onOpen: (path: string) => void })
         label={t("conversations.label")}
         items={items}
         keyOf={(c) => c.id}
-        words={{
+        // The row over the list starts a direct message: the empty list says only that it is empty.
+        states={{
           loading: t("conversations.loading"),
           loadingMore: t("conversations.loading_more"),
           failed: t("conversations.failed"),
           failedMore: t("conversations.failed_more"),
-          empty: t("conversations.empty"),
+          empty: { icon: "directMessages", text: t("conversations.empty") },
         }}
+        shape="notice"
         onEntryClick={(id) => {
           onOpen(conversationPath(id));
         }}

@@ -60,7 +60,7 @@ test("a failed first page does not fail the loader: the column fetches it again 
   renderFeature(data, <HomeTimeline />);
 
   expect(screen.queryAllByRole("feed")).toHaveLength(0);
-  expect(screen.getByText("Loading posts…").getAttribute("role")).toBe("status");
+  expect(screen.getByText("Loading posts…").closest("[role=status]")).not.toBeNull();
   await waitFor(() => {
     if (post("Bread at ten on Saturday") === undefined) throw new Error("the column shows no post yet");
   });
@@ -301,7 +301,7 @@ test("for a reader who follows no one, no post shows while the suggestions are o
   await suggestions.served();
   await timelineRead(data);
   // The timeline is read and the suggestions are not: the column is loading, and nothing of the feed is drawn.
-  expect(screen.getByText("Loading posts…").getAttribute("role")).toBe("status");
+  expect(screen.getByText("Loading posts…").closest("[role=status]")).not.toBeNull();
   expect(feed()).toBeNull();
   expect(screen.queryAllByRole("article")).toHaveLength(0);
   expect(suggested()).toBeNull();

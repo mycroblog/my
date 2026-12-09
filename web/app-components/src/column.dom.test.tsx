@@ -9,17 +9,19 @@ import { describe, expect, onTestFinished, test } from "bun:test";
 import { I18nProvider, RestoringPosition } from "@my/design-system";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Column, type ColumnTimeline } from "./column";
+import { Column, type ColumnPostStates, type ColumnTimeline } from "./column";
 import { inLocale, lena, status as post } from "./test/post";
 
 const status = (id: string) =>
   post({ id, account: { ...lena, display_name: `Author of ${id}` }, content: `<p>Post ${id}</p>` });
 
+/** The states a test's column says: an empty state of its own, the posts' words for the rest. */
+const states: ColumnPostStates = { empty: { icon: "home", text: "Nobody posted here yet." } };
+
 /** The column of a timeline with `over`, alone in the document, and what it asked of the timeline, in order. */
-function column(over: Partial<ColumnTimeline> = {}, locale = "en", empty?: ReactNode) {
+function column(over: Partial<ColumnTimeline> = {}, locale = "en") {
   cleanup();
   const asked: string[] = [];
   inLocale(
@@ -34,7 +36,7 @@ function column(over: Partial<ColumnTimeline> = {}, locale = "en", empty?: React
       fetchNextPage={() => asked.push("next")}
       refetch={() => asked.push("again")}
       {...over}
-      empty={empty}
+      states={states}
     />,
     locale,
   );
@@ -88,6 +90,7 @@ describe("the feed", () => {
         refetch={() => undefined}
         onAction={(action) => actions.push(action)}
         postProps={(shown) => ({ context: <p>{`Context of ${shown.id}`}</p> })}
+        states={states}
       />,
     );
     const second = within(screen.getByRole("article", { name: "Author of b" }));
@@ -117,17 +120,10 @@ describe("its states", () => {
     expect(asked).toEqual(["again"]);
   });
 
-  test("with no posts, it shows the feature's own empty state when given one", () => {
-    column({}, "en", <p>Follow someone to fill your home.</p>);
-
-    expect(screen.getByText("Follow someone to fill your home.")).not.toBeNull();
-    expect(screen.queryAllByText("No posts yet.")).toHaveLength(0);
-  });
-
-  test("with no posts, it says there are none", () => {
+  test("with no posts, it says the timeline's own empty sentence", () => {
     column();
 
-    expect(notice("status")).toEqual({ said: "No posts yet.", buttons: [] });
+    expect(notice("status")).toEqual({ said: "Nobody posted here yet.", buttons: [] });
   });
 
   test("loading more, it is busy and says so under its posts", () => {
@@ -297,6 +293,7 @@ describe("a timeline longer than its first screen (#3723)", () => {
           fetchNextPage={() => asked.push("next")}
           refetch={() => asked.push("again")}
           {...over}
+          states={states}
         />
       );
       flushSync(() => {
