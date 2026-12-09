@@ -283,6 +283,17 @@ export {
   type TotalsRead,
 } from "./finance";
 export {
+  financeExchangeRatesQuery,
+  publicExchangeRatesQuery,
+  rateToBase,
+  useExchangeRates,
+  usePublicBaseCurrency,
+  type ConvertedMoney,
+  type ExchangeRateInUse,
+  type ExchangeRatesInUse,
+  type ExchangeRatesRead,
+} from "./exchange-rates";
+export {
   amountFits,
   currencies,
   currencyDigits,

@@ -436,15 +436,18 @@ export function usePreviewedLink(): LinkRender {
 /**
  * A link inside a line of text that leads to another screen (a notice's Sign in), drawn as the text button is, so that
  * an action and a link in a line read alike. `onPress` hears the press before the screen changes (a layer over the
- * page that leaves as the reader follows the link).
+ * page that leaves as the reader follows the link). `external`, a page of another site (a provider's), which opens in a
+ * tab of its own and learns nothing of the page it came from.
  */
 export function TextLink({
   href,
   onPress,
+  external = false,
   children,
 }: {
   href: string;
   onPress?: (() => void) | undefined;
+  external?: boolean | undefined;
   children: ReactNode;
 }) {
   const previewed = usePreviewedLink();
@@ -454,6 +457,7 @@ export function TextLink({
       as={
         <AriaLink
           href={href}
+          {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
           {...(onPress === undefined ? {} : { onPress })}
           className={`${textButton()} ${wordPress}`}
           render={previewed}

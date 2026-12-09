@@ -2,10 +2,11 @@
 
 // The finance of the server as a holder of `view_finance` reads it, at /finance (ADR-0070 §1, §5; ADR-0067 §16;
 // FR-916), a place of the menu for them: the totals of the costs and of the income per week, month or year and the
-// balance, a figure a currency, never converted; the rules that cut the periods; the latest period's costs by
-// provider; its cost items, with their names and their notes only where the server's settings show them; and the
-// members of each plan only where they are set to show. Never who paid what. A reader the server does not let read it
-// is told so, and nothing else.
+// balance, a figure a currency, led by its amount converted to the base currency where the server has one (with the
+// way to the rates in use, /about/costs/rates); the rules that cut the periods; the latest period's costs by provider;
+// its cost items, with their names and their notes only where the server's settings show them; and the members of
+// each plan only where they are set to show. Never who paid what. A reader the server does not let read it is told so,
+// and nothing else.
 
 import {
   financeRefusal,
@@ -18,10 +19,12 @@ import {
 import { FeedNotice, FinanceRow, FinanceTable, ScreenStack, type FinanceColumn } from "@my/design-system";
 import type { ReactNode } from "react";
 import {
+  amountsCell,
+  baseOf,
+  convertedWords,
   CostBreakdown,
   FinanceChoices,
   FinancePages,
-  moneyText,
   periodName,
   periodOfAnswer,
   importedProvider,
@@ -103,7 +106,7 @@ function CostItems({
     ...(named ? [item.provider] : []),
     t("finance.category", { category: item.category }),
     {
-      figures: [moneyText(locale, item.amount)],
+      ...amountsCell(t, locale, [item.amount], item.converted),
       estimated: period.estimated && importedProvider(sources, item.provider),
     },
   ];
@@ -124,6 +127,7 @@ function CostItems({
         head={t(named ? "finance.column.item" : "finance.column.provider")}
         columns={columns}
         estimated={period.estimated ? t("finance.estimate") : undefined}
+        converted={convertedWords(t, baseOf(period.items.map((item) => item.converted)))}
       >
         {period.items.map((item, i) => (
           <FinanceRow key={keys[i]} head={item.name ?? item.provider} caption={item.memo} cells={cellsOf(item)} />

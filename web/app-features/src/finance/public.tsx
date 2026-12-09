@@ -3,9 +3,10 @@
 // The server's costs and income as it publishes them to everyone, at /about/costs (ADR-0067 §8, §17, §22; FR-902,
 // FR-903, FR-905, FR-917), signed in or not: this month's funding meter where the server shows it; the totals of the
 // costs and of the income per week, month or year, beside each other, and the balance where both are published, a
-// figure a currency, never converted; the rules that cut the periods; the latest period's costs by provider where the
-// breakdown is published; the members of each plan where they are. Never who paid what; and where a side is not
-// published, the page says so and reads nothing of it. A side the server stops publishing while the page is open (its
+// figure a currency, led by its amount converted where the server has a base currency (with the way to the rates in
+// use); the rules that cut the periods; the latest period's costs by provider where the breakdown is published; the
+// members of each plan where they are. Never who paid what; and where a side is not published, the page says so and
+// reads nothing of it. A side the server stops publishing while the page is open (its
 // totals answered 404) is not published from then on: nothing of what was read stays, and the instance is read again.
 
 import {

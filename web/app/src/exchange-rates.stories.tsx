@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The exchange rates of the finance screens (ADR-0067 §24; #4000, #4001), as the decider picked them, in grays until
-// the screens are built: the page everyone reads at /about/costs/rates (`rates-page` rows), and the rates under
-// /admin/finance (`rates-admin` screen). The page: a row a currency, "1 USD = ¥152.30" over the date it is in effect
-// from and its source (the operator, or the plugin's provider linked to its address), no history; entered by the
-// operator, from a plugin, with a currency of the totals that has no rate (the page says nothing of it: the totals
-// show its amounts unconverted), none yet, loading and failing. The administration: a door of its own among Finance's,
-// with how many warnings wait there, and each warning said once over the totals of the first page, its door to the
-// rates; the rates' screen, its warnings over the rates in use (a currency with no rate; from a plugin, rates older
+// The exchange rates of the administrators' finance screens (ADR-0067 §24; #4001), as the decider picked them, in
+// grays until the screens are built: the rates under /admin/finance (`rates-admin` screen); the page everyone reads at
+// /about/costs/rates is built (the Finance screens' Rates stories). The administration: a door of its own among
+// Finance's, with how many warnings wait there, and each warning said once over the totals of the first page, its door
+// to the rates; the rates' screen, its warnings over the rates in use (a currency with no rate; from a plugin, rates older
 // than 3 days), each rate opening its pair's history, and in `native` mode the form of a new rate from a date (today
 // by default), in `plugin` mode the rates read only with their provider; a pair's history, the latest first. The
 // converted totals are the design system's (FinanceTable, `converted`). The page around is the app's frame drawn from
@@ -34,8 +31,6 @@ import {
   NavList,
   Placeholder,
   Row,
-  RowItem,
-  RowList,
   ScreenStack,
   ScreenTitle,
   SectionLine,
@@ -112,11 +107,6 @@ const usdHistory = [
 const oneUnit = (r: Rate) => `1 ${r.from} = ${r.shown}`;
 
 // --- The parts the options share ------------------------------------------------------------------------------------
-
-/** Where a rate comes from, in words: the operator, or the provider linked to its address. */
-function SourceWords({ source }: { source: Rate["source"] }) {
-  return source === "native" ? <>Entered by the operator</> : <TextLink href={provider.url}>{provider.name}</TextLink>;
-}
 
 /**
  * The warnings of the rates, each a summary on its own surface, said once: a pair with no rate; old rates from a
@@ -326,44 +316,6 @@ function Doors({ warnings }: { warnings: number }) {
 
 const warningCount = (c: Case) => (c === "missing" || c === "stale" ? 1 : 0);
 
-// --- /about/costs/rates ---------------------------------------------------------------------------------------------
-
-/** The head of the page everyone reads: back to the costs, its title, and what the rates do. */
-function PageHead() {
-  return (
-    <Stack gap="entry-line">
-      <ScreenTitle back={<BackButton onPress={noop}>Costs and income</BackButton>}>Exchange rates</ScreenTitle>
-      <FeedNotice start>The costs and the income are converted to JPY at these rates, an estimate.</FeedNotice>
-    </Stack>
-  );
-}
-
-function PageRows({ c }: { c: Case }) {
-  return (
-    <RowList label="Exchange rates in use">
-      {ratesOf(c).map((r) => (
-        <RowItem key={r.from}>
-          <Stack gap="hair">
-            <span className="text-body tabular-nums">{oneUnit(r)}</span>
-            <span className="text-caption text-muted-text">
-              From {r.on} · <SourceWords source={r.source} />
-            </span>
-          </Stack>
-        </RowItem>
-      ))}
-    </RowList>
-  );
-}
-
-function RatesPage({ c }: { c: Case }) {
-  return (
-    <ScreenStack>
-      <PageHead />
-      {hasRates(c) ? <PageRows c={c} /> : <RatesState c={c} />}
-    </ScreenStack>
-  );
-}
-
 // --- /admin/finance ------------------------------------------------------------------------------------------------
 
 /** The screen under Finance, which of the three: the first page, the rates, a pair's history. */
@@ -465,11 +417,15 @@ function useGrays() {
   }, []);
 }
 
-type Params = { rates?: { at: "page" | Place; c: Case } };
+type Params = { rates?: { at: Place; c: Case } };
 
-function Drawn({ at, c }: { at: "page" | Place; c: Case }) {
+function Drawn({ at, c }: { at: Place; c: Case }) {
   useGrays();
-  return <AppFrame>{at === "page" ? <RatesPage c={c} /> : <AdminScreen c={c} place={at} />}</AppFrame>;
+  return (
+    <AppFrame>
+      <AdminScreen c={c} place={at} />
+    </AppFrame>
+  );
 }
 
 const meta = {
@@ -477,7 +433,7 @@ const meta = {
   tags: ["themes"],
   parameters: { screen: true, layout: "fullscreen" },
   render: (_, { parameters }: StoryContext) => {
-    const { at = "page", c = "native" } = (parameters as Params).rates ?? {};
+    const { at = "first", c = "native" } = (parameters as Params).rates ?? {};
     return <Drawn at={at} c={c} />;
   },
 } satisfies Meta;
@@ -485,18 +441,7 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-const at = (where: "page" | Place, c: Case): Story => ({ parameters: { rates: { at: where, c } } });
-
-/** /about/costs/rates: the rates the operator entered, each its date. */
-export const Page: Story = at("page", "native");
-/** /about/costs/rates: the rates from a plugin, its provider linked. */
-export const PagePlugin: Story = at("page", "plugin");
-/** /about/costs/rates: the costs hold GBP, which has no rate. */
-export const PageMissingPair: Story = at("page", "missing");
-/** /about/costs/rates: a base currency, and no rate yet. */
-export const PageEmpty: Story = at("page", "none");
-export const PageLoading: Story = at("page", "loading");
-export const PageFailed: Story = at("page", "failed");
+const at = (where: Place, c: Case): Story => ({ parameters: { rates: { at: where, c } } });
 
 /** /admin/finance, the operator entering the rates. */
 export const Admin: Story = at("first", "native");

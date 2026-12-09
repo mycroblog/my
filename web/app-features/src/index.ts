@@ -22,6 +22,7 @@ export { AboutBack, CrawlerView, DocumentView, useAboutTitle, type DocumentRead 
 export { AboutView, AboutWaiting, type AboutDomains, type AboutViewProps } from "./about/page";
 export { FundingMeterView } from "./finance/meter";
 export { PublicFinanceScreen } from "./finance/public";
+export { ExchangeRatesScreen, rateText } from "./finance/rates";
 export { FinanceScreen } from "./finance/viewer";
 export {
   CallUnavailableError,
