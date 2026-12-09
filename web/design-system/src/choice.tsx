@@ -351,7 +351,7 @@ const SEGMENT_TRACKS = {
 } as const;
 
 /**
- * The tracks of segments of a few words each (Spread over their cycle | In the period paid): alike on a phone, and
+ * The tracks of segments of a few words each (Spread over time | As paid): alike on a phone, and
  * from a tablet's column each as wide as its words, so that they stand on one line where there is room.
  */
 const SEGMENT_FIT = {

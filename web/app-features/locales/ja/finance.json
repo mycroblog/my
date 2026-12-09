@@ -29,10 +29,10 @@
   },
   "finance.basis.amortized": {
     "defaultMessage": "周期で按分",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
+    "description": "An option of how the administrators' totals of a period count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with As paid at mobile width: keep it no longer than that option."
   },
   "finance.basis.cash": {
-    "defaultMessage": "支払った日で",
+    "defaultMessage": "支払った日に計上",
     "description": "An option of how the administrators' totals of a period count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
@@ -41,11 +41,7 @@
   },
   "finance.basis.cash_about": {
     "defaultMessage": "支払いをそれぞれ支払った日に数えます。明細と照らし合わせられます。",
-    "description": "Under the choice of how payments count, while In the period paid is chosen: what it means."
-  },
-  "finance.totals": {
-    "defaultMessage": "{granularity, select, week {週ごとの集計} month {月ごとの集計} other {年ごとの集計}}",
-    "description": "The name of the table of the finance totals, for assistive technology, by the period chosen ({granularity}: week, month or year)."
+    "description": "Under the choice of how payments count, while As paid is chosen: what it means."
   },
   "finance.column.costs": {
     "defaultMessage": "費用",
@@ -151,18 +147,6 @@
     "defaultMessage": "{year}年 第{week}週",
     "description": "The head of a week's row in the finance totals: its ISO 8601 week number ({week}) and the year that week belongs to ({year})."
   },
-  "finance.week_dates_so_far": {
-    "defaultMessage": "{dates} (今日まで)",
-    "description": "Under this week in the finance totals' table: its dates ({dates}, a range such as Nov 16 – 22) and that its figures are up to today."
-  },
-  "finance.showing": {
-    "defaultMessage": "{from}から{to}までを表示しています。",
-    "description": "After Earlier and Later under the finance totals, muted, and said to assistive technology again after the reader changed the period, how payments count, or moved to earlier or later periods: the first and last periods shown ({from}, {to}: a week, a month or a year as the table heads them)."
-  },
-  "finance.breakdown": {
-    "defaultMessage": "{period}の事業者ごとの内訳",
-    "description": "The heading and the table name of a period's costs by provider, category and currency ({period}: a week, a month or a year as the totals' table heads it)."
-  },
   "finance.items": {
     "defaultMessage": "{period}の項目ごとの内訳",
     "description": "The heading and the table name of a period's cost items, with their names or notes where the server shows them ({period}: a week, a month or a year as the totals' table heads it)."
@@ -176,7 +160,7 @@
     "description": "Under the finance totals: how their periods are cut."
   },
   "finance.rules.months": {
-    "defaultMessage": "月は暦の月で、日付にタイムゾーンはありません。",
+    "defaultMessage": "月はタイムゾーンによらない暦の月で区切ります。",
     "description": "Under the month's figures, the first of How these numbers are counted: how the months are cut."
   },
   "finance.rules.currencies": {
@@ -245,7 +229,7 @@
   },
   "finance.meter.target_costs": {
     "defaultMessage": "目標は今月の費用です。",
-    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the operators set."
+    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the administrators set."
   },
   "finance.meter.target_goal": {
     "defaultMessage": "目標は管理者が決めた額で、今月の費用ではありません。",
@@ -260,7 +244,7 @@
     "description": "Under the share of the funding meter (28%) where the server publishes its amounts and the target is an amount the administrators set ({target}, such as ¥20,000), not the month's costs: what the share is of, or that the goal is reached ({covered}: yes or no). Shown on /about, /about/costs and in the column beside the timeline."
   },
   "finance.meter.caption_target": {
-    "defaultMessage": "{covered, select, yes {{month}の目標に届きました} other {{month}の目標に対する割合}}",
+    "defaultMessage": "{covered, select, yes {{month}の運営資金の目標に届きました} other {{month}の運営資金の目標に対する割合}}",
     "description": "Under the share of the funding meter (28%) where the server publishes the share alone, which does not say whether the target is the month's costs or a goal the administrators set: the month it is about ({month}, a month name in the reader's language) and whether its target is reached ({covered}: yes or no)."
   },
   "finance.plans_none": {
@@ -272,11 +256,11 @@
     "description": "On the page of the server's costs and income, under the funding meter, when the server publishes the meter but neither its costs nor its income."
   },
   "finance.month.previous": {
-    "defaultMessage": "前の月",
+    "defaultMessage": "前月",
     "description": "The button that opens the month before the one shown, on the page of the server's costs and income."
   },
   "finance.month.next": {
-    "defaultMessage": "次の月",
+    "defaultMessage": "翌月",
     "description": "The button that opens the month after the one shown, on the page of the server's costs and income; disabled at the current month."
   },
   "finance.month.choose": {
@@ -300,7 +284,7 @@
     "description": "The heading of the rules under a month's figures: how months, spreading, conversion and the providers' billing time zones are counted."
   },
   "finance.month.all": {
-    "defaultMessage": "月ごとの推移",
+    "defaultMessage": "すべての月",
     "description": "The heading of the list of every month with its costs, income and balance, each month opening its figures, with each year's total."
   },
   "finance.month.year": {

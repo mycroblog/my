@@ -29,7 +29,7 @@
   },
   "finance.basis.amortized": {
     "defaultMessage": "按期間分攤",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
+    "description": "An option of how the administrators' totals of a period count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with As paid at mobile width: keep it no longer than that option."
   },
   "finance.basis.cash": {
     "defaultMessage": "計入付款期間",
@@ -41,11 +41,7 @@
   },
   "finance.basis.cash_about": {
     "defaultMessage": "每筆付款計入付款當天，如同對帳單。",
-    "description": "Under the choice of how payments count, while In the period paid is chosen: what it means."
-  },
-  "finance.totals": {
-    "defaultMessage": "{granularity, select, week {每週總計} month {每月總計} other {每年總計}}",
-    "description": "The name of the table of the finance totals, for assistive technology, by the period chosen ({granularity}: week, month or year)."
+    "description": "Under the choice of how payments count, while As paid is chosen: what it means."
   },
   "finance.column.costs": {
     "defaultMessage": "成本",
@@ -102,18 +98,6 @@
   "finance.week_label": {
     "defaultMessage": "{year} 年第 {week} 週",
     "description": "The head of a week's row in the finance totals: its ISO 8601 week number ({week}) and the year that week belongs to ({year})."
-  },
-  "finance.week_dates_so_far": {
-    "defaultMessage": "{dates}，目前為止",
-    "description": "Under this week in the finance totals' table: its dates ({dates}, a range such as Nov 16 – 22) and that its figures are up to today."
-  },
-  "finance.showing": {
-    "defaultMessage": "顯示 {from} 至 {to}。",
-    "description": "After Earlier and Later under the finance totals, muted, and said to assistive technology again after the reader changed the period, how payments count, or moved to earlier or later periods: the first and last periods shown ({from}, {to}: a week, a month or a year as the table heads them)."
-  },
-  "finance.breakdown": {
-    "defaultMessage": "{period}依供應商",
-    "description": "The heading and the table name of a period's costs by provider, category and currency ({period}: a week, a month or a year as the totals' table heads it)."
   },
   "finance.items": {
     "defaultMessage": "{period}依項目",
@@ -189,7 +173,7 @@
   },
   "finance.meter.target_costs": {
     "defaultMessage": "目標為本月的成本。",
-    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the operators set."
+    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the administrators set."
   },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month}已涵蓋，以 {currency} 計算} other {{month}成本已涵蓋的比例，以 {currency} 計算}}",

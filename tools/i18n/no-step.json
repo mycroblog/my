@@ -147,5 +147,8 @@
     "appfeatures:staff_domains.fetch.failed#too_many_entries",
     "appfeatures:staff_domains.fetch.failed#malformed",
     "appfeatures:staff_domains.fetch.failed#other"
+  ],
+  "A row of what needs attention, which opens the screen whose detail of the error says what to fix (staff_finance.imports.error).": [
+    "appfeatures:staff_finance.attention.import_failed"
   ]
 }

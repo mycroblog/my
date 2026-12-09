@@ -65,7 +65,7 @@ function Movements({ search, onSearch }: { search: StaffSearch; onSearch: (searc
     );
   else if (list.items.length === 0)
     shown =
-      kind === undefined ? (
+      kind === undefined && period === undefined ? (
         <Placeholder place="section" state="empty" icon="finance" text={t("staff_finance.income.movements.empty")} />
       ) : (
         <Placeholder place="section" state="filtered" text={t("staff_finance.income.movements.none")} />

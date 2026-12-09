@@ -23,10 +23,6 @@
     "defaultMessage": "你的账号可能已无权管理服务器的财务。",
     "description": "On a Finance screen, when the server refuses the reader because their roles no longer allow it."
   },
-  "staff_finance.doors": {
-    "defaultMessage": "财务页面",
-    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, exchange rates, publication) on /admin/finance."
-  },
   "staff_finance.costs": {
     "defaultMessage": "成本",
     "description": "Name of the screen of the cost items, at /admin/finance/costs, and its title."
@@ -91,10 +87,6 @@
     "defaultMessage": "收入",
     "description": "Name of the screen of the income and its money movements, at /admin/finance/income, and its title."
   },
-  "staff_finance.income.totals": {
-    "defaultMessage": "各期收入",
-    "description": "Name, for assistive technology, of the table of the income per period."
-  },
   "staff_finance.income.column.gross": {
     "defaultMessage": "总额",
     "description": "Column of the income: the amount paid, before fees."
@@ -107,10 +99,6 @@
     "defaultMessage": "净额",
     "description": "Column of the income: what remains after the fees."
   },
-  "staff_finance.income.column.balance": {
-    "defaultMessage": "结余",
-    "description": "Column of the income per period: the net income less the costs."
-  },
   "staff_finance.income.column.source": {
     "defaultMessage": "来源",
     "description": "Column of the net income of a period by where it came from."
@@ -122,10 +110,6 @@
   "staff_finance.income.column.payer": {
     "defaultMessage": "付款人",
     "description": "Column of the money movements: the account that paid, or none."
-  },
-  "staff_finance.income.by_source": {
-    "defaultMessage": "{period}的净收入（按来源）",
-    "description": "Heading of the net income of the latest period by where it came from. {period} is the period's name."
   },
   "staff_finance.income.source": {
     "defaultMessage": "{source, select, subscription {订阅} one_time {打赏} unknown {其他款项} other {}}",
@@ -170,14 +154,6 @@
   "staff_finance.income.movements.failed": {
     "defaultMessage": "无法加载资金流水。",
     "description": "In the place of the money movements when they could not be loaded, before Try again."
-  },
-  "staff_finance.income.movements.empty": {
-    "defaultMessage": "还没有任何资金流动。",
-    "description": "In the place of the money movements while there is none."
-  },
-  "staff_finance.income.movements.none": {
-    "defaultMessage": "没有此类型的资金流水。清除筛选即可查看所有类型。",
-    "description": "In the place of the money movements filtered by a kind that has none."
   },
   "staff_finance.imports": {
     "defaultMessage": "账单导入",

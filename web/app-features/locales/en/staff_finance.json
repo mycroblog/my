@@ -27,16 +27,12 @@
     "defaultMessage": "Your account may no longer manage the server's finance.",
     "description": "On a Finance screen, when the server refuses the reader because their roles no longer allow it."
   },
-  "staff_finance.doors": {
-    "defaultMessage": "Finance screens",
-    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, exchange rates, publication) on /admin/finance."
-  },
   "staff_finance.costs": {
     "defaultMessage": "Costs",
     "description": "Name of the screen of the cost items, at /admin/finance/costs, and its title."
   },
   "staff_finance.purpose.costs": {
-    "defaultMessage": "Every cost the server pays, with how often and its price today. The totals count from these.",
+    "defaultMessage": "Every cost the server pays, how often, and its price today.",
     "description": "Under the title of the administrators' list of cost items (/admin/finance/costs): what the screen is for."
   },
   "staff_finance.costs.record": {
@@ -52,7 +48,7 @@
     "description": "Title of the form of a new cost item, at /admin/finance/costs/new."
   },
   "staff_finance.purpose.new_cost": {
-    "defaultMessage": "Record a cost the server pays. The totals count it from its first payment.",
+    "defaultMessage": "The totals count it from its first payment.",
     "description": "Under the title of the form of a new cost item (/admin/finance/costs/new): what the screen is for."
   },
   "staff_finance.purpose.cost": {
@@ -108,12 +104,8 @@
     "description": "Name of the screen of the income and its money movements, at /admin/finance/income, and its title."
   },
   "staff_finance.purpose.income": {
-    "defaultMessage": "Each payment, refund and fee one by one, and who paid it. Only this screen shows who paid what.",
+    "defaultMessage": "Each payment, refund and fee, with who paid. Only this screen shows who paid what.",
     "description": "Under the title of the administrators' income screen (/admin/finance/income), the list of money movements: what the screen is for."
-  },
-  "staff_finance.income.totals": {
-    "defaultMessage": "Income per period",
-    "description": "Name, for assistive technology, of the table of the income per period."
   },
   "staff_finance.income.column.gross": {
     "defaultMessage": "Gross",
@@ -127,10 +119,6 @@
     "defaultMessage": "Net",
     "description": "Column of the income: what remains after the fees."
   },
-  "staff_finance.income.column.balance": {
-    "defaultMessage": "Balance",
-    "description": "Column of the income per period: the net income less the costs."
-  },
   "staff_finance.income.column.source": {
     "defaultMessage": "From",
     "description": "Column of the net income of a period by where it came from."
@@ -143,10 +131,6 @@
     "defaultMessage": "Paid by",
     "description": "Column of the money movements: the account that paid, or none."
   },
-  "staff_finance.income.by_source": {
-    "defaultMessage": "Net income of {period} by source",
-    "description": "Heading of the net income of the latest period by where it came from. {period} is the period's name."
-  },
   "staff_finance.income.source": {
     "defaultMessage": "{source, select, subscription {Subscriptions} one_time {Tips} unknown {Other money} other {}}",
     "description": "Where income came from: the supporter plans' subscriptions, the tips, or other money of the payment provider's account."
@@ -156,7 +140,7 @@
     "description": "Heading of the list of the payment provider's money movements, newest first."
   },
   "staff_finance.income.movements_in": {
-    "defaultMessage": "Money movements of {period}",
+    "defaultMessage": "Money movements in {period}",
     "description": "The heading of the money movements when the screen was opened from a period's totals and shows only that period's ({period}: its name, such as November 2026 or 2026). Clear filters shows every period again."
   },
   "staff_finance.income.filters": {
@@ -196,19 +180,19 @@
     "description": "In the place of the money movements when they could not be loaded, before Try again."
   },
   "staff_finance.income.movements.empty": {
-    "defaultMessage": "No money has moved yet.",
+    "defaultMessage": "No money movements yet.",
     "description": "In the place of the money movements while there is none."
   },
   "staff_finance.income.movements.none": {
-    "defaultMessage": "No money movement of this kind. Clear the filter to see every kind.",
-    "description": "In the place of the money movements filtered by a kind that has none."
+    "defaultMessage": "No money movement matches. Clear the filters to see every one.",
+    "description": "In the place of the money movements when the kind or the period they are filtered by has none."
   },
   "staff_finance.imports": {
     "defaultMessage": "Billing imports",
     "description": "Name of the screen of the imports of cloud providers' usage charges, at /admin/finance/imports, and its title."
   },
   "staff_finance.purpose.imports": {
-    "defaultMessage": "The costs the server reads from its providers' bills each day, and whether the last read worked.",
+    "defaultMessage": "The costs imported each day from the providers' bills, and whether the last import worked.",
     "description": "Under the title of the billing imports screen (/admin/finance/imports): what the screen is for."
   },
   "staff_finance.imports.loading": {
@@ -316,7 +300,7 @@
     "description": "Name of the screen of what the server publishes of its finance, at /admin/finance/publication, and its title. Read by administrators."
   },
   "staff_finance.purpose.publication": {
-    "defaultMessage": "What everyone sees of the costs and the income on the server's public page and in the funding meter.",
+    "defaultMessage": "What everyone sees of the costs and the income, on the Costs and income page and in the funding meter.",
     "description": "Under the title of the screen of what is published of the server's finance (/admin/finance/publication): what the screen is for."
   },
   "staff_finance.publication.loading": {
@@ -444,12 +428,8 @@
     "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
   },
   "staff_finance.purpose.rates": {
-    "defaultMessage": "The rates that convert amounts in other currencies for the totals.",
+    "defaultMessage": "The rates that convert other currencies for the totals.",
     "description": "Under the title of the exchange rates screen (/admin/finance/rates): what the screen is for."
-  },
-  "staff_finance.rates.count": {
-    "defaultMessage": "{count, plural, one {# warning} other {# warnings}}",
-    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
   },
   "staff_finance.rates.missing": {
     "defaultMessage": "{count, plural, one {No exchange rate from {currencies} to {base}} other {No exchange rates from {currencies} to {base}}}",
@@ -528,7 +508,7 @@
     "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
   },
   "staff_finance.purpose.pair": {
-    "defaultMessage": "Each rate recorded for this pair. The totals use the one in use from its date.",
+    "defaultMessage": "Every rate recorded for this pair. Each day is converted at the rate in effect that day.",
     "description": "Under the title of one pair's exchange rates (/admin/finance/rates/USD-JPY): what the screen is for."
   },
   "staff_finance.rates.pair.missing": {
@@ -796,7 +776,7 @@
     "description": "Line under the problem that the exchange rates a plugin gives are more than 3 days old."
   },
   "staff_finance.months": {
-    "defaultMessage": "Months",
+    "defaultMessage": "Months and years",
     "description": "Heading over the list of the last months and years on the first page of the administrators' finance, each opening its totals."
   },
   "staff_finance.months.counted": {
@@ -808,7 +788,7 @@
     "description": "A month or a year in the list of the administrators' finance, with whether its figures are final: so far (it is today's), not final (a provider's bill is still an estimate), or final."
   },
   "staff_finance.period.state": {
-    "defaultMessage": "{state, select, open {So far: this period is not over.} estimate {Not final: a provider's bill is still an estimate.} other {Final: every bill of it is closed.}}",
+    "defaultMessage": "{state, select, open {So far: this period is not over.} estimate {Not final: a provider's bill is still an estimate.} other {Final: this period is over and no bill is an estimate.}}",
     "description": "Line under the name of a period on its totals' screen: whether its figures are final."
   },
   "staff_finance.period.figures": {
@@ -828,7 +808,7 @@
     "description": "Line under the door to the money movements of the income."
   },
   "staff_finance.records.imports": {
-    "defaultMessage": "{state, select, none {Nothing is imported} failed {The last import failed} estimate {A month over is still an estimate} other {Imported daily}}",
+    "defaultMessage": "{state, select, none {Nothing is imported} failed {The last import failed} estimate {A past month is still an estimate} other {Imported daily}}",
     "description": "Line under the door to the billing imports: their state."
   },
   "staff_finance.records.rates": {
@@ -844,7 +824,7 @@
     "description": "What the table of a period's costs, income and balance is, for assistive technology. {period} is its name."
   },
   "staff_finance.totals.income": {
-    "defaultMessage": "{period} by source",
+    "defaultMessage": "Income of {period} by source",
     "description": "Heading over a period's income (net) by where it came from: the subscriptions, the tips. {period} is its name, such as November 2026."
   },
   "staff_finance.totals.gross_fees": {
