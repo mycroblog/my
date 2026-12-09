@@ -91,13 +91,7 @@ export const LAYOUT_PARTS = {
   "web/design-system/src/voice.tsx": ["ParticipantGrid", "ReactionPlace", "ReactionLane", "ControlsPlace"],
   "web/design-system/src/choice.tsx": ["SegmentGrid", "SegmentPlace"],
   "web/design-system/src/supporter.tsx": ["PlanList", "StateLineFrame"],
-  "web/design-system/src/finance.tsx": [
-    "FinanceFrame",
-    "FinanceLine",
-    "FinancePlace",
-    "FinanceCellLine",
-    "SummaryGrid",
-  ],
+  "web/design-system/src/finance.tsx": ["FinanceFrame", "FinanceLine", "FinancePlace", "FinanceCellLine"],
   "web/design-system/src/records.tsx": [
     "RecordRoom",
     "RecordFrame",
