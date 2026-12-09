@@ -15,6 +15,10 @@
     "defaultMessage": "Costs",
     "description": "The way back from a cost item's screen, or the form of a new one, to the list of cost items."
   },
+  "staff_finance.back.rates": {
+    "defaultMessage": "Exchange rates",
+    "description": "The way back from the history of a pair of currencies to the exchange rates screen of /admin/finance. Read by administrators."
+  },
   "staff_finance.cancel": {
     "defaultMessage": "Cancel",
     "description": "The button of a question on a Finance screen that does nothing."
@@ -25,7 +29,7 @@
   },
   "staff_finance.doors": {
     "defaultMessage": "Finance screens",
-    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, publication) on /admin/finance."
+    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, exchange rates, publication) on /admin/finance."
   },
   "staff_finance.costs": {
     "defaultMessage": "Costs",
@@ -406,6 +410,118 @@
   "staff_finance.publication.not_yours": {
     "defaultMessage": "Only an administrator who may change the server's settings changes what is published.",
     "description": "On the publication screen, to a reader who may not change the server's settings, under what is published now."
+  },
+  "staff_finance.rates": {
+    "defaultMessage": "Exchange rates",
+    "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
+  },
+  "staff_finance.rates.count": {
+    "defaultMessage": "{count, plural, one {# warning} other {# warnings}}",
+    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
+  },
+  "staff_finance.rates.open": {
+    "defaultMessage": "See the exchange rates",
+    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
+  },
+  "staff_finance.rates.missing": {
+    "defaultMessage": "{count, plural, one {No exchange rate from {currencies} to {base}} other {No exchange rates from {currencies} to {base}}}",
+    "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
+  },
+  "staff_finance.rates.missing.about": {
+    "defaultMessage": "{mode, select, native {Amounts in {currencies} are not converted and are added after the converted totals. Add a rate to convert them.} other {{provider} gave no rate for {currencies}, so their amounts are not converted. Check that {provider} offers {currencies}. To enter the rates by hand, set exchange_rates = native in the server configuration.}}",
+    "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates, plugin while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates. Read by administrators."
+  },
+  "staff_finance.rates.stale": {
+    "defaultMessage": "The exchange rates are more than 3 days old",
+    "description": "The title of a warning on /admin/finance and its exchange rates screen, while a plugin gives the rates: the latest rate it gave applies from more than 3 days ago. Read by administrators."
+  },
+  "staff_finance.rates.stale.about": {
+    "defaultMessage": "The latest rates from {provider} apply from {date}. The totals use them until the plugin gets new ones. Check the server's log for the plugin's errors.",
+    "description": "Under the title The exchange rates are more than 3 days old ({provider}: the name of the plugin's provider of rates; {date}: the date the latest rate applies from, such as Dec 4, 2026). The server asks the plugin again each day. Read by administrators."
+  },
+  "staff_finance.rates.plugin": {
+    "defaultMessage": "The rates come from {provider} each day, through the server's plugin, and cannot be entered here. To enter them by hand, set exchange_rates = native in the server configuration.",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; the app may follow it with the provider's link). Read by administrators."
+  },
+  "staff_finance.rates.currency": {
+    "defaultMessage": "Currency",
+    "description": "The label of the choice of the currency of a new exchange rate, on the exchange rates screen of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.currency.invalid": {
+    "defaultMessage": "Choose a currency other than {base}.",
+    "description": "Under the choice of the currency of a new exchange rate, when the server refused it ({base}: the base currency, such as JPY, which has no rate to itself). Read by administrators."
+  },
+  "staff_finance.rates.value": {
+    "defaultMessage": "1 {currency} in {base}",
+    "description": "The label of the field of a new exchange rate: what one unit of the chosen currency ({currency}, such as USD) is worth in the base currency ({base}, such as JPY). Read by administrators."
+  },
+  "staff_finance.rates.value.invalid": {
+    "defaultMessage": "Write the rate in digits, above 0, with at most 12 decimals (152.3, 0.0067).",
+    "description": "Under the field of a new exchange rate, when the server refused its value: a plain decimal above 0, no separators, at most 12 digits after the point. Read by administrators."
+  },
+  "staff_finance.rates.date": {
+    "defaultMessage": "Applies from",
+    "description": "The label of the date a new exchange rate applies from (today by default; a past date applies it to the days since). Read by administrators."
+  },
+  "staff_finance.rates.date.invalid": {
+    "defaultMessage": "Choose a date no later than today (UTC).",
+    "description": "Under the date a new exchange rate applies from, when the server refused it: a date after today in UTC, or not a date. Read by administrators."
+  },
+  "staff_finance.rates.add": {
+    "defaultMessage": "Add the rate",
+    "description": "The button of the form of a new exchange rate. Read by administrators."
+  },
+  "staff_finance.rates.added": {
+    "defaultMessage": "From {date}, 1 {currency} counts as {rate}.",
+    "description": "After a new exchange rate was added ({date}: the date it applies from, such as Dec 9, 2026; {currency}: the currency, such as USD; {rate}: what it is worth, formatted in the base currency, such as ¥152.30). Read by administrators."
+  },
+  "staff_finance.rates.not_added": {
+    "defaultMessage": "The rate was not added. Correct what is marked, then add it again.",
+    "description": "Over the form of a new exchange rate, when the server refused a value, which is marked under its field. Read by administrators."
+  },
+  "staff_finance.rates.add_failed": {
+    "defaultMessage": "The rate was not added. Check your connection, then try again.",
+    "description": "Over the form of a new exchange rate, when the request did not reach the server or failed for no reason it gave. Read by administrators."
+  },
+  "staff_finance.rates.pair": {
+    "defaultMessage": "{from} → {to}",
+    "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
+  },
+  "staff_finance.rates.pair.missing": {
+    "defaultMessage": "No exchange rate is recorded for {from} → {to}. The address may be wrong.",
+    "description": "In place of a pair's history of exchange rates when the server has no rate of that pair in either direction ({from}, {to}: ISO 4217 codes from the address, such as USD and JPY), over the link All exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.pair.missing.all": {
+    "defaultMessage": "All exchange rates",
+    "description": "The link under No exchange rate is recorded for …, to the exchange rates screen of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.history": {
+    "defaultMessage": "History",
+    "description": "For assistive technology, the name of the table of every rate of a pair of currencies, the latest first, on its screen under the exchange rates of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.column.date": {
+    "defaultMessage": "Applies from",
+    "description": "The name of the column of the dates the rates apply from, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.column.recorded": {
+    "defaultMessage": "Recorded",
+    "description": "The name of the column of when each rate was recorded, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.column.rate": {
+    "defaultMessage": "Rate",
+    "description": "The name of the column of the rates, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.in_use": {
+    "defaultMessage": "In use",
+    "description": "Under the date of the rate of a pair's history that applies today. Read by administrators."
+  },
+  "staff_finance.rates.history.loading": {
+    "defaultMessage": "Loading the history…",
+    "description": "In place of a pair's history of exchange rates while it loads. Read by administrators."
+  },
+  "staff_finance.rates.history.failed": {
+    "defaultMessage": "The history could not be loaded.",
+    "description": "In place of a pair's history of exchange rates when it could not be loaded, beside a button to try again. Read by administrators."
   },
   "staff_finance.schedule": {
     "defaultMessage": "{schedule, select, once {Once} weeks {{count, plural, one {Every week} other {Every # weeks}}} months {{count, plural, one {Every month} other {Every # months}}} years {{count, plural, one {Every year} other {Every # years}}} other {}}",

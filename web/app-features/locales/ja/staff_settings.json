@@ -187,6 +187,10 @@
     "defaultMessage": "連絡先",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
   },
+  "staff_settings.section.finance": {
+    "defaultMessage": "会計",
+    "description": "The heading of a section of a page of Server settings or of Translation: the base currency the finance totals are converted to. Read by administrators."
+  },
   "staff_settings.section.images": {
     "defaultMessage": "画像",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
@@ -422,6 +426,18 @@
   "staff_settings.setting.default_locale": {
     "defaultMessage": "既定の言語",
     "description": "The name of an instance setting on its page of Server settings or of Translation. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency": {
+    "defaultMessage": "基軸通貨",
+    "description": "The name of an instance setting on its page of Server settings or of Translation: the currency the finance totals (costs, income, balance, the funding meter) are also shown converted to. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency.about": {
+    "defaultMessage": "会計の集計を、通貨ごとの額に加えて、この通貨に換算した概算でも表示します。なしにすると、通貨ごとに集計し、換算しません。レートは、サーバーの構成 (exchange_rates) で選んだ出どころから取得します。",
+    "description": "The line about the setting Base currency: what it does where that is not plain. exchange_rates is the configuration key that chooses whether the administrators enter the rates or a plugin gives them. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency.none": {
+    "defaultMessage": "なし (換算しない)",
+    "description": "The first option of the select of the setting Base currency (the default): no base currency, so the finance totals stay a figure a currency. The other options are currencies, named by the app. Read by administrators."
   },
   "staff_settings.setting.contact_account": {
     "defaultMessage": "連絡先のアカウント",

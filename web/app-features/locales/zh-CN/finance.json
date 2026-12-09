@@ -129,7 +129,7 @@
   },
   "finance.rules.currencies": {
     "defaultMessage": "每种货币单独计算，从不换算。",
-    "description": "Under the finance totals: amounts in different currencies are never added together."
+    "description": "Under the finance totals of a server with no base currency: amounts in different currencies are never added together. Where the server has a base currency, the line under the table is Converted to … at each day's exchange rate, an estimate, instead."
   },
   "finance.rules.billing": {
     "defaultMessage": "{provider} 按 {zone} 的日历月计费，其账单按开单金额计入。",
@@ -201,7 +201,7 @@
   },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month}的成本已覆盖，以 {currency} 计算} other {已覆盖{month}成本的比例，以 {currency} 计算}}",
-    "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY), since income in other currencies does not count."
+    "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY): the base currency, into which income in other currencies is converted where it has a rate, or else the target's currency, since income in other currencies does not count."
   },
   "finance.plans_none": {
     "defaultMessage": "还没有计划有成员。",
