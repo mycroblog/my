@@ -48,7 +48,7 @@ export const LAYOUT_PARTS = {
     "StreamPlace",
   ],
   "web/design-system/src/form-page.tsx": ["FormPage", "GlyphLine"],
-  "web/design-system/src/landing.tsx": ["Place", "PicturePlace"],
+  "web/design-system/src/landing.tsx": ["Place", "MovingPlace", "PicturePlace"],
   "web/design-system/src/banner-head.tsx": ["BannerHead"],
   "web/design-system/src/list.tsx": ["GroupPlace", "ResultPlace", "CoverLink"],
   "web/design-system/src/modal.tsx": ["ModalFrame", "ModalPanel"],

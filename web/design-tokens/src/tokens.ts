@@ -581,6 +581,23 @@ export const formPage = {
 } as const;
 
 /**
+ * The motion of the landing page's figure of the fediverse, without end, in ms: its two posts (one sent out, an answer
+ * coming back) leave one after the other, one `every` so long. Each rests where it stands, `wait`s into its turn,
+ * travels its road for `travel` with `ease`, starting and stopping gently as a thing sent from one place to another,
+ * goes into the place it reaches in `fade`, and after `pause` a new one comes where it stood in `fade`; the rest of
+ * the time nothing moves, so that the figure is still most of the time and the way to an account keeps the eye. With
+ * reduced motion each rests where it stands.
+ */
+export const figureMotion = {
+  every: 4500,
+  wait: 1500,
+  travel: 1800,
+  fade: 300,
+  pause: 450,
+  ease: "cubic-bezier(0.4, 0, 0.2, 1)",
+} as const;
+
+/**
  * A server's landing page, in rem: the most width of its column, and the column's inline padding on a phone and from
  * `tablet`; the height of its bar; the radius of a raised band (a scene's stage, the hero without a picture, the band
  * that asks to join), of a panel (the server's picture, a tile, the place of the fediverse's figure), of a card on a

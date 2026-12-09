@@ -15,6 +15,8 @@
 // Like the app's frame (shell.tsx), the page reads the viewport, and it carries its surface onto <html>. The app
 // gives every word and every picture.
 
+import { figureMotion } from "@my/design-tokens";
+import { domAnimation, LazyMotion, m, type TargetAndTransition, type Transition } from "motion/react";
 import { Fragment, type HTMLAttributes, type ReactNode } from "react";
 import { Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
@@ -22,6 +24,8 @@ import { Avatar } from "./avatar";
 import { usePreviewedLink, wordPress } from "./button";
 import { Faces } from "./faces";
 import { Icon, type IconName } from "./icons";
+import { curve } from "./modal";
+import { useMotionReduced } from "./reduced-motion";
 
 // Where each part of the page stands, and what of its look changes with the viewport.
 const lay = tv({
@@ -137,10 +141,6 @@ const lay = tv({
     neighborsHead: "flex items-center gap-[0.375rem]",
     roads: "relative my-[-0.5rem] grid h-[12.5rem] grid-cols-3",
     road: "w-[1rem] justify-self-center",
-    sent: "absolute start-0 top-[1.75rem] flex max-w-full items-center gap-[0.5rem] py-[0.5rem] ps-[0.5rem] pe-[0.75rem]",
-    answered:
-      "absolute end-0 top-[5.25rem] flex max-w-full items-center gap-[0.5rem] py-[0.5rem] ps-[0.5rem] pe-[0.75rem]",
-    follow: "absolute start-[18%] bottom-[1.5rem] flex items-center gap-[0.375rem] px-[0.5rem] py-[0.375rem]",
     travelling: "truncate",
     others: "relative z-1 grid grid-cols-3 gap-[0.5rem]",
     other: "grid min-w-0 justify-items-center gap-[0.5rem] px-[0.5rem] py-[0.75rem]",
@@ -218,6 +218,40 @@ function Place({
 } & HTMLAttributes<HTMLElement>) {
   const s = lay();
   return <As {...rest} className={`box-border ${s[of]()}${className === undefined ? "" : ` ${className}`}`} />;
+}
+
+// Where what is on the fediverse's roads rests: the post sent out by its author's place, the answer on its way up, and
+// the follow out of the way of both.
+const resting = tv({
+  slots: {
+    sent: "absolute start-0 top-[1.75rem] flex max-w-full items-center gap-[0.5rem] py-[0.5rem] ps-[0.5rem] pe-[0.75rem]",
+    answered:
+      "absolute end-0 top-[5.25rem] flex max-w-full items-center gap-[0.5rem] py-[0.5rem] ps-[0.5rem] pe-[0.75rem]",
+    follow: "absolute end-[6%] bottom-[1.5rem] flex items-center gap-[0.375rem] px-[0.5rem] py-[0.375rem]",
+  },
+});
+
+/** How a place moves: Motion's target and its timing, or nothing where it stands still. */
+type Move = { animate: TargetAndTransition; transition: Transition } | undefined;
+
+/** What rests at `of` on a road and moves as `move` says, a span. The classes of `className` are its paint. */
+function MovingPlace({
+  of,
+  move,
+  className,
+  children,
+}: {
+  of: keyof ReturnType<typeof resting>;
+  move: Move;
+  className: string;
+  children: ReactNode;
+}) {
+  const s = resting();
+  return (
+    <m.span className={`box-border ${s[of]()} ${className}`} {...move}>
+      {children}
+    </m.span>
+  );
 }
 
 // Where a picture stands: the server's own as wide as what holds it, at its own shape, and a reaction's on the corner
@@ -782,6 +816,37 @@ export function SceneFace({
 }
 
 /**
+ * The trip of what travels on a road, without end (figureMotion): it rests where it stands; at its `turn` of the
+ * `turns` it goes `by` rem along the road, into the place it reaches, and a new one comes where it stood.
+ */
+function trip(by: number, turn: number, turns: number): Move {
+  const { every, wait, travel, fade, pause, ease } = figureMotion;
+  const cycle = every * turns;
+  const leave = (every * turn + wait) / cycle;
+  const reach = leave + travel / cycle;
+  const gone = reach + fade / cycle;
+  const back = gone + pause / cycle;
+  const here = back + fade / cycle;
+  const there = `${by}rem`;
+  return {
+    animate: {
+      y: ["0rem", "0rem", there, there, "0rem", "0rem", "0rem"],
+      opacity: [1, 1, 1, 0, 0, 1, 1],
+    },
+    transition: {
+      duration: cycle / 1000,
+      times: [0, leave, reach, gone, back, here, 1],
+      ease: ["linear", curve(ease), "linear", "linear", "linear", "linear"],
+      repeat: Infinity,
+    },
+  };
+}
+
+// How far along its road each post goes, in rem: the one sent out down to the place it reaches, the answer up into
+// this one. The follow stands where neither passes.
+const trips = { sent: 7.5, answered: -5 };
+
+/**
  * The figure of the fediverse: this server's place (its `name`, its people, the last of whom shows with room, and a
  * post that keeps to the neighbors), the roads that leave it, with what travels on them (a post `sent` out, one
  * `answered` back, and a `follow` from someone elsewhere to someone here), and the other places they lead to, each
@@ -806,6 +871,7 @@ export function FediverseFigure({
   others: readonly { name: string; faces: readonly ReactNode[] }[];
 }) {
   const s = look();
+  const still = useMotionReduced();
   return (
     <Place of="figure">
       <Place of="place" className={s.place()}>
@@ -841,23 +907,25 @@ export function FediverseFigure({
         <Place of="road" as="span" className={s.road()} />
         <Place of="road" as="span" className={s.road()} />
         <Place of="road" as="span" className={s.road()} />
-        <Place of="sent" as="span" className={s.travelling()}>
-          {sent.face}
-          <Place of="travelling" as="span">
-            {sent.text}
-          </Place>
-        </Place>
-        <Place of="answered" as="span" className={s.travelling()}>
-          {answered.face}
-          <Place of="travelling" as="span">
-            {answered.text}
-          </Place>
-        </Place>
-        <Place of="follow" as="span" className={s.follow()}>
-          {follow.from}
-          <Icon name="follow" place="action" />
-          {follow.to}
-        </Place>
+        <LazyMotion features={domAnimation} strict>
+          <MovingPlace of="sent" move={still ? undefined : trip(trips.sent, 0, 2)} className={s.travelling()}>
+            {sent.face}
+            <Place of="travelling" as="span">
+              {sent.text}
+            </Place>
+          </MovingPlace>
+          <MovingPlace of="follow" move={undefined} className={s.follow()}>
+            {follow.from}
+            <Icon name="follow" place="action" />
+            {follow.to}
+          </MovingPlace>
+          <MovingPlace of="answered" move={still ? undefined : trip(trips.answered, 1, 2)} className={s.travelling()}>
+            {answered.face}
+            <Place of="travelling" as="span">
+              {answered.text}
+            </Place>
+          </MovingPlace>
+        </LazyMotion>
       </Place>
       <Place of="others">
         {others.map((other) => (
