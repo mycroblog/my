@@ -33,7 +33,7 @@
   },
   "finance.basis.cash": {
     "defaultMessage": "In the period paid",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid."
+    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "A payment that covers more than a month is split by day over the time it covers, to show what a month costs.",

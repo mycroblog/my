@@ -27,9 +27,13 @@
     "defaultMessage": "Como os pagamentos são contados",
     "description": "The name of the choice of how a payment that covers more than a month counts in the finance totals: spread over what it covers, or on the day it was paid."
   },
+  "finance.basis.amortized": {
+    "defaultMessage": "Rateado no tempo",
+    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
+  },
   "finance.basis.cash": {
-    "defaultMessage": "No período do pagamento",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid."
+    "defaultMessage": "No período pago",
+    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "Um pagamento que cobre mais de um mês é dividido por dia ao longo do tempo que cobre, para mostrar quanto custa um mês.",

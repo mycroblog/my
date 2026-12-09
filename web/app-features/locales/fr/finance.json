@@ -27,9 +27,13 @@
     "defaultMessage": "Comptabilisation des paiements",
     "description": "The name of the choice of how a payment that covers more than a month counts in the finance totals: spread over what it covers, or on the day it was paid."
   },
+  "finance.basis.amortized": {
+    "defaultMessage": "Étalé sur la durée",
+    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
+  },
   "finance.basis.cash": {
-    "defaultMessage": "Dans la période de paiement",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid."
+    "defaultMessage": "Période payée",
+    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "Un paiement qui couvre plus d’un mois est réparti par jour sur la durée qu’il couvre, pour montrer ce que coûte un mois.",
