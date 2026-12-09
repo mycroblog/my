@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The notifications screen: a fresh person opens what a follow, a favourite and a mention tell of, and a notification
-// they dismiss stays gone. Where the link of one notification leads, as an email or a push gives it, is the app's
+// The notifications screen: a fresh person opens what a follow, a favourite and a mention tell of (a favourite's
+// sentence the account that favourited, the rest of its line the post), and a notification they dismiss stays gone. Where the link of one notification leads, as an email or a push gives it, is the app's
 // (web/app/src/notifications.dom.test.tsx) and, from a push, web-push.spec.ts.
 
 import { Frame, Notifications } from "./screens";
@@ -29,6 +29,10 @@ test("a person opens a follow, a favourite and a mention from their notification
 
   await frame.goTo("Notifications");
   await notifications.open(`${fan.displayName} favourited your post`);
+  await expect(page).toHaveURL(new RegExp(`/@${fan.username}$`));
+
+  await frame.goTo("Notifications");
+  await notifications.openPost(`${fan.displayName} favourited your post`, "The first loaf from the new oven.");
   await expect(page).toHaveURL(new RegExp(`/@${reader.username}/status/${post.id}$`));
 
   await frame.goTo("Notifications");

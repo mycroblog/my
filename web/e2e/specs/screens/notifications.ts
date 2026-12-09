@@ -35,6 +35,17 @@ export class Notifications {
     await this.notification(what).getByRole("link", { name: what, exact: true }).click();
   }
 
+  /**
+   * Opens what the line of the notification named `what` is about by a press on `text`, the start of the post under
+   * its sentence: its sentence leads elsewhere where it names an account that acted on the post (a favourite).
+   */
+  async openPost(what: string, text: string): Promise<void> {
+    // The line's link reaches over the post's words from under them, so the press lands where they are.
+    const box = await this.notification(what).getByText(text).boundingBox();
+    if (box === null) throw new Error(`the notification "${what}" shows no "${text}"`);
+    await this.page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  }
+
   /** Opens the post by `author` that mentions the reader and holds `text`, by its time ("2m ago"), a link to it. */
   async openMention(author: string, text: string): Promise<void> {
     await this.mention(author, text)

@@ -149,6 +149,13 @@ export const adminPath = "/admin";
 /** The moderators' queue of reports. */
 export const reportQueuePath = "/moderation/reports";
 
+/** The moderators' queue of appeals of their actions, and that of appeals of posts the automated review refused. */
+const appealQueuePath = "/moderation/appeals";
+const hookAppealsPath = "/moderation/hook-decisions/appeals";
+
+/** The administrators' list of error groups. */
+const errorGroupsPath = "/admin/errors";
+
 /** The address of a report as a moderator opens it. */
 export const reportPath = (id: string) => `${reportQueuePath}/${encodeURIComponent(id)}`;
 
@@ -165,29 +172,83 @@ export type NotificationTarget = {
   readonly voice_room_id?: string | undefined;
   readonly event_id?: string | undefined;
   readonly report_id?: string | undefined;
+  readonly appeal_id?: string | undefined;
+  readonly hook_appeal_id?: string | undefined;
+  readonly error_group?: { readonly group_id?: string | undefined } | undefined;
+  readonly moderation_action?: { readonly id: string } | undefined;
 };
 
 const requests: ReadonlySet<string> = new Set(["reply_request", "boost_request", "quote_request"]);
 
+/** The screens that a notice of the server leads to, where it names no one thing there. */
+const noticeScreens: Readonly<Record<string, string>> = {
+  admin_sign_up: "/moderation/registrations",
+  admin_hook_failing: "/moderation/hook-decisions",
+  admin_domain_list_failing: "/moderation/domain-actions/subscriptions",
+  admin_webhook_disabled: "/admin/webhooks",
+  admin_custom_emoji_request: "/admin/custom-emojis/requests",
+  admin_service_closure_due: "/admin/closure",
+  custom_emoji_request_decided: "/settings/custom-emojis",
+  supporter_payment_failed: supporterSettingsPath,
+  supporter_subscription_ended: supporterSettingsPath,
+  supporter_plan_retired: supporterSettingsPath,
+  supporter_service_closure: supporterSettingsPath,
+};
+
+/** `base`, or the address of the one thing of `id` under it. */
+const under = (base: string, id: string | undefined) => (id === undefined ? base : `${base}/${encodeURIComponent(id)}`);
+
 /**
  * Where a notification leads, the one place that decides it for every list of them: what waits for the reader's
- * approval for a request to reply, boost or quote; the follow requests for one; the post it is about; the account an
- * account moved to; the announcement; the automatic deletion's settings for the server's maximum that will apply to
- * the reader's posts; the voice chat room a room's start or invitation is about; the event an event's notification is
- * about, on its Board tab for a new post on its board; the account that acted; else the notifications.
+ * approval for a request to reply, boost or quote; the follow requests for one; the staff's screen where what a
+ * notice to a moderator or an administrator tells of is answered (the report, the appeal, the error group, else its
+ * queue); the moderators' action on the reader's account, under Account status; the settings' screen of what a notice
+ * of the server tells of (the reader's custom emoji, their support); the automatic deletion's settings for the
+ * server's maximum that will apply to the reader's posts; the voice chat room a room's start or invitation is about;
+ * the event an event's notification is about, on its Board tab for a new post on its board; the post it is about; the
+ * account an account moved to; the announcement; the account that acted; else the notifications.
  */
 export function notificationPath(n: NotificationTarget): string {
   if (requests.has(n.type)) return waitingPath;
-  if (n.type === "admin_report") return n.report_id === undefined ? reportQueuePath : reportPath(n.report_id);
-  if (n.type === "auto_delete_limit") return autoDeletePath;
+  const screen = noticeScreens[n.type];
+  if (screen !== undefined) return screen;
+  switch (n.type) {
+    case "admin_report":
+      return n.report_id === undefined ? reportQueuePath : reportPath(n.report_id);
+    case "admin_appeal":
+      return under(appealQueuePath, n.appeal_id);
+    case "admin_hook_appeal":
+      return under(hookAppealsPath, n.hook_appeal_id);
+    case "admin_error_group":
+      return under(errorGroupsPath, n.error_group?.group_id);
+    case "moderation_notice":
+    case "appeal_decided":
+      return under(accountStatusPath, n.moderation_action?.id);
+    case "auto_delete_limit":
+      return autoDeletePath;
+    case "follow_request":
+      return followRequestsPath;
+  }
   if (n.type.startsWith("voice_room_"))
     return n.voice_room_id === undefined ? "/notifications" : voiceRoomPath(n.voice_room_id);
   if (n.type === "event_board_posted") return n.event_id === undefined ? "/notifications" : eventBoardPath(n.event_id);
   if (n.type.startsWith("event_")) return n.event_id === undefined ? "/notifications" : eventPath(n.event_id);
-  if (n.type === "follow_request") return followRequestsPath;
   if (n.status !== undefined) return statusPath(n.status);
   if (n.type === "account_moved" && n.account_move?.target !== undefined) return accountPath(n.account_move.target);
   if (n.announcement !== undefined) return `/announcements/${n.announcement.id}`;
   if (n.account !== undefined) return accountPath(n.account);
   return "/notifications";
+}
+
+/** The kinds that tell of an account that acted on one of the reader's posts. */
+const actedOnPost: ReadonlySet<string> = new Set(["favourite", "boost", "reaction"]);
+
+/**
+ * Where the sentence of a notification leads apart from its line, when it names an account that acted on one of the
+ * reader's posts (favourited, boosted, or reacted to it): the account's profile, while the rest of the line leads to
+ * the post. Undefined where the whole line leads to one place.
+ */
+export function notificationActorPath(n: NotificationTarget): string | undefined {
+  if (!actedOnPost.has(n.type) || n.account === undefined || n.status === undefined) return undefined;
+  return accountPath(n.account);
 }

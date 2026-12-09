@@ -212,6 +212,8 @@ const notice = tv({
       "rounded-control text-current no-underline outline-hidden data-hovered:underline",
       "data-hovered:underline-offset-[0.15em] data-focus-visible:shadow-focus",
     ],
+    // The line's link under a sentence that leads elsewhere: it holds no words, and its focus rings the whole line.
+    cover: "outline-hidden after:rounded-control data-focus-visible:after:shadow-focus",
   },
   variants: {
     // Unread, the line is in the text's color with the mark at its end; read, it is muted.
@@ -240,13 +242,19 @@ export type NoticeLineProps = {
   action?: ReactNode;
   /** Where it leads: what it tells of (the post, the account, the follow requests). */
   href?: string | undefined;
+  /**
+   * Where the sentence alone leads, beside `href` and `excerpt`: the account that acted, while a press anywhere else on
+   * the line follows `href`, which `excerpt` names then.
+   */
+  sentenceHref?: string | undefined;
   /** What runs as its link is followed (it is read). */
   onFollow?: (() => void) | undefined;
 };
 
 /**
  * The line of a notice's kind: its glyph, the account's avatar, the sentence, which wraps, the unread mark and the time
- * at its end, and what it is about under the sentence. With `href`, the whole line leads to what it tells of.
+ * at its end, and what it is about under the sentence. With `href`, the whole line leads to what it tells of; with
+ * `sentenceHref` too, the sentence leads there instead, over the line's link.
  */
 export function NoticeLine({
   icon,
@@ -259,9 +267,13 @@ export function NoticeLine({
   excerpt,
   action,
   href,
+  sentenceHref,
   onFollow,
 }: NoticeLineProps) {
   const s = notice({ read: mark === undefined });
+  const excerptId = useId();
+  const follow = onFollow === undefined ? {} : { onPress: onFollow };
+  const apart = href !== undefined && sentenceHref !== undefined && excerpt !== undefined;
   return (
     // The glyph, the avatar's place and the body, which holds the sentence and what it is about under it. Its parts
     // stand close, so that a short sentence keeps to one line beside the time at 320 px. The glyph and the avatar
@@ -287,24 +299,28 @@ export function NoticeLine({
               </Row>
             )}
           </Row>
+          {apart && (
+            // The line's link reaches over the whole line, named by what the line is about; the sentence's own link
+            // stands over it.
+            <Box reach as={<Link href={href} aria-labelledby={excerptId} className={s.cover()} {...follow} />} />
+          )}
           {/* The sentence alone names the entry, not the time before it. */}
           <span id={id}>
             {href === undefined ? (
               children
+            ) : apart ? (
+              <Box anchor layer={1} as={<Link href={sentenceHref} className={s.link()} {...follow} />}>
+                {children}
+              </Box>
             ) : (
               // The link reaches over the whole line, so that a press anywhere on it follows it.
-              <Box
-                reach
-                as={
-                  <Link href={href} className={s.link()} {...(onFollow === undefined ? {} : { onPress: onFollow })} />
-                }
-              >
+              <Box reach as={<Link href={href} className={s.link()} {...follow} />}>
                 {children}
               </Box>
             )}
           </span>
         </p>
-        {excerpt}
+        {apart ? <Box id={excerptId}>{excerpt}</Box> : excerpt}
       </Stack>
     </Row>
   );

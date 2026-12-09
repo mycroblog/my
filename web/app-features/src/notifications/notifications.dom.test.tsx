@@ -337,6 +337,27 @@ test("each kind says who did what to which post, and the scenario's notification
   );
 });
 
+test("a boost's sentence leads to the account that boosted, and the rest of its line, named by the post, to the post", async () => {
+  await inbox(everything);
+
+  const sentence = within(boostRow()).getByRole("link", { name: "Hana 花 boosted your post" });
+  expect(sentence.getAttribute("href")).toMatch(/^\/@hana(@[^/]+)?$/);
+  const line = within(boostRow()).getByRole("link", { name: /Day 3 of the sourdough/ });
+  expect(line.getAttribute("href")).toMatch(/^\/@sam(@[^/]+)?\/status\/[^/]+$/);
+  expect(line.textContent).toBe("");
+});
+
+test("a follow's line is one link, to the account that followed", async () => {
+  await inbox(everything);
+
+  const row = within(feed()).getByRole("article", { name: "Yuki 雪 followed you" });
+  const links = within(row)
+    .getAllByRole("link")
+    .filter((link) => link.textContent === "Yuki 雪 followed you");
+  expect(links).toHaveLength(1);
+  expect(links[0]?.getAttribute("href")).toMatch(/^\/@yuki(@[^/]+)?$/);
+});
+
 // A button of the row, pressed by a pointer, by Enter and by Space.
 
 type Press = (user: Awaited<ReturnType<typeof inbox>>["user"]) => Promise<void>;
