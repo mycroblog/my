@@ -19,6 +19,7 @@ import {
   IconArrowLeft,
   IconArrowMoveRight,
   IconArrowUp,
+  IconArrowsExchange,
   IconArrowsSort,
   IconArticle,
   IconAt,
@@ -232,6 +233,8 @@ export const icons = {
   // The places only some readers have: the administrators' screens and the server's money (moderation, below).
   admin: { off: IconServer2, on: "tile" },
   finance: { off: IconCoin, on: IconCoinFilled },
+  // The rates the finance converts its currencies by: one currency for another, apart from the coin of finance.
+  exchangeRates: { off: IconArrowsExchange },
   // The tab bar's entry to the sheet of the places it does not hold.
   menu: { off: IconMenu2 },
   // The readers' support of the server (its funding meter), apart from the staff's finance.

@@ -11,6 +11,12 @@
 // one currency), a bar under each figure draws its share of the table's largest: a chart that adds nothing the figures
 // do not say, hidden from assistive technology. The app gives `share` only there.
 //
+// Where the server has a base currency (ADR-0067 §24), a cell leads with its amount converted to it, an estimate
+// marked by "≈" and read as the app's word for it, a remainder in a currency with no rate added after it ("≈ ¥18,000 +
+// €12.00"); the amounts in their own currencies stand under it, muted, joined by "+", read after the app's word for
+// where the amount comes from. A line under the table says once what "≈" means and links to the rates in use. A
+// converted cell compares with the others in one currency, so it may draw a bar.
+//
 // The app formats every amount (`Intl.NumberFormat` in its currency) and every period (`Intl.DateTimeFormat`,
 // `formatRange`), and gives every word: these parts lay them out. A provider's name is the operator's (`dir="auto"`).
 // A choice of the period's length, or of how a cost longer than a month is counted, is a `SegmentChoice` (choice.tsx).
@@ -35,6 +41,12 @@ export type FinanceFigure = string | { shown: string; estimated?: boolean | unde
  */
 export type FinanceFigures = {
   figures: readonly FinanceFigure[];
+  /**
+   * The amount converted to the base currency, as the app formats it ("¥19,150"), and the amounts of currencies with
+   * no rate it leaves out ("€12.00"): the cell leads with them, `figures` under them, muted. Only where the server has
+   * a base currency.
+   */
+  converted?: { shown: string; unconverted?: readonly string[] | undefined } | undefined;
   estimated?: boolean | undefined;
   share?: number | undefined;
 };
@@ -149,6 +161,9 @@ function FinancePlace({
 const table = tv({
   slots: {
     root: "text-body text-text",
+    // The amounts in their own currencies under a converted one: muted, a step down, breaking only at a "+"; as wide
+    // as its column, which its figure above sets, never widening it.
+    from: "text-caption text-muted-text [contain:inline-size]",
     column: "text-caption text-muted-text [word-break:auto-phrase]",
     head: "[word-break:auto-phrase]",
     caption: "text-caption text-muted-text [word-break:auto-phrase]",
@@ -170,10 +185,54 @@ const table = tv({
 const TableContext = createContext<{
   readonly columns: readonly FinanceColumn[];
   readonly estimated: string;
+  readonly converted: FinanceConverted | undefined;
 }>({
   columns: [],
   estimated: "",
+  converted: undefined,
 });
+
+/** The words of a table whose cells lead with an amount converted to the base currency. */
+export type FinanceConverted = {
+  /** The word read for "≈" ("About"). */
+  about: string;
+  /** The word read before the amounts in their own currencies ("From"). */
+  from: string;
+  /**
+   * The line under the table after "≈", which says what it means and leads to the rates in use ("Converted to JPY at
+   * the rates in use. Rates"): the app gives its link.
+   */
+  note: ReactNode;
+};
+
+/** The mark of an amount converted to the base currency, for the eye: a screen reader hears the table's word. */
+function AboutMark() {
+  return <span aria-hidden="true">≈{"\u00a0"}</span>;
+}
+
+/** A sign of a negative amount as the app formats it, which a "−" between amounts stands for. */
+const negative = /^[−-]/u;
+
+/**
+ * Amounts added up, each held together with its sign, the line breaking only between them: "+" before a positive one, "−" before
+ * a negative one, its own sign taken off ("¥7,950 − US$44.10").
+ */
+function Added({ amounts }: { amounts: readonly string[] }) {
+  const s = table();
+  return amounts.map((amount, i) => {
+    const subtracted = i > 0 && negative.test(amount);
+    // The sign with the amount after it, so that a line that breaks starts with it.
+    return (
+      <span key={amount}>
+        {i > 0 && " "}
+        <span className={s.figure()}>
+          {i > 0 && (subtracted ? "− " : "+ ")}
+          {subtracted ? amount.replace(negative, "") : amount}
+        </span>
+      </span>
+    );
+  });
+}
 
 /** The glyph that marks a figure from an estimate. */
 function EstimateMark() {
@@ -209,6 +268,8 @@ export type FinanceTableProps = {
   children: ReactNode;
   /** The row that sums the others (a `FinanceRow`), last, under a rule. */
   total?: ReactNode;
+  /** Its cells lead with an amount converted to the base currency: the words for it, and the line under the table. */
+  converted?: FinanceConverted | undefined;
   /**
    * Its rows keep within its own width, for a place with no room past its edges (the
    * column beside the main one); by default they reach past it by a row's inset, so that their words line up with what
@@ -230,6 +291,7 @@ export function FinanceTable({
   about,
   children,
   total,
+  converted,
   contained = false,
 }: FinanceTableProps) {
   const s = table();
@@ -244,7 +306,7 @@ export function FinanceTable({
         contained={contained}
         className={s.root()}
       >
-        <TableContext value={{ columns, estimated: estimated ?? "" }}>
+        <TableContext value={{ columns, estimated: estimated ?? "", converted }}>
           <FinanceLine role="row" head className={s.line()}>
             <FinancePlace at="corner" role="columnheader" className={s.column()}>
               {head}
@@ -264,8 +326,14 @@ export function FinanceTable({
           {total !== undefined && <TotalContext value>{total}</TotalContext>}
         </TableContext>
       </FinanceFrame>
-      {(estimated !== undefined || about !== undefined) && (
+      {(estimated !== undefined || about !== undefined || converted !== undefined) && (
         <Stack gap="hair">
+          {converted !== undefined && (
+            <p className={s.note()}>
+              <AboutMark />
+              {converted.note}
+            </p>
+          )}
           {estimated !== undefined && (
             // What the glyph means, for the eye: a screen reader hears the word with each figure.
             <Row align="center" gap="hair" className={s.note()} aria-hidden="true">
@@ -307,7 +375,7 @@ export type FinanceRowProps = {
  * a figure from an estimate with the estimate's glyph before it on its line, and their bar right under them.
  */
 export function FinanceRow({ head, caption, cells, continued = false, code = false, itemRef }: FinanceRowProps) {
-  const { columns, estimated } = use(TableContext);
+  const { columns, estimated, converted } = use(TableContext);
   const s = table();
   const total = use(TotalContext);
   const held = (
@@ -329,6 +397,23 @@ export function FinanceRow({ head, caption, cells, continued = false, code = fal
           <FinancePlace key={columns[i]?.label ?? i} at={figures ? "figures" : "words"} role="cell" className="">
             {typeof cell === "string" ? (
               <span dir="auto">{cell}</span>
+            ) : cell.converted !== undefined ? (
+              <Stack as="span" gap="hair">
+                <Row as="span" justify="end" align="center" gap="hair">
+                  {cell.estimated === true && <EstimateMark />}
+                  <span>
+                    <AboutMark />
+                    <Spoken>{`${converted?.about ?? ""} `}</Spoken>
+                    <Added amounts={[cell.converted.shown, ...(cell.converted.unconverted ?? [])]} />
+                    {cell.estimated === true && <Spoken>{` ${estimated}`}</Spoken>}
+                  </span>
+                </Row>
+                <span className={s.from()}>
+                  <Spoken>{`${converted?.from ?? ""} `}</Spoken>
+                  <Added amounts={cell.figures.map((figure) => (typeof figure === "string" ? figure : figure.shown))} />
+                </span>
+                {cell.share !== undefined && <ShareBar share={Math.min(1, Math.max(0, cell.share))} />}
+              </Stack>
             ) : (
               <Stack as="span" gap="hair">
                 {cell.figures.map((figure) => {
