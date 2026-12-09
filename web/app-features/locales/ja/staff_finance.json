@@ -187,6 +187,10 @@
     "defaultMessage": "一致するお金の動きはありません。絞り込みを外すと、すべて表示します。",
     "description": "In the place of the money movements when the kind or the period they are filtered by has none."
   },
+  "staff_finance.income.movements.none_in": {
+    "defaultMessage": "{period}のお金の動きはありません。",
+    "description": "Empty state of the money movements of one period (opened from that period's totals), where no movement falls in it. period is the period's name (November 2026)."
+  },
   "staff_finance.imports": {
     "defaultMessage": "請求の取り込み",
     "description": "Name of the screen of the imports of cloud providers' usage charges, at /admin/finance/imports, and its title."
@@ -759,14 +763,6 @@
     "defaultMessage": "{provider} の取り込みが止まっています",
     "description": "A problem of the finance: a cloud provider's bill, imported daily, has not been imported for more than two days. {provider} is its name."
   },
-  "staff_finance.attention.estimate": {
-    "defaultMessage": "{provider} の{month}はまだ見込み",
-    "description": "A state of the finance, not an error: a month that is over still counts the cloud provider's estimate until it closes the bill. {provider} is its name; {month} a month's name, such as November 2026."
-  },
-  "staff_finance.attention.estimate.about": {
-    "defaultMessage": "{provider} が月を締めると確定します。操作は要りません。",
-    "description": "Line under the state that a month over is still a cloud provider's estimate. {provider} is its name."
-  },
   "staff_finance.attention.rates_missing.about": {
     "defaultMessage": "レートを追加するまで、その額は換算されません。",
     "description": "Line under the problem that a currency of the totals has no exchange rate to the base currency."
@@ -822,6 +818,10 @@
   "staff_finance.totals.sum": {
     "defaultMessage": "{period}の合計",
     "description": "What the table of a period's costs, income and balance is, for assistive technology. {period} is its name."
+  },
+  "staff_finance.totals": {
+    "defaultMessage": "集計",
+    "description": "Title of the administrators' screen of one period's totals (a week, a month or a year), whose period a choice under the title names."
   },
   "staff_finance.totals.income": {
     "defaultMessage": "{period}の出どころごとの収入",

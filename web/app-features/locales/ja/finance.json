@@ -224,16 +224,12 @@
     "description": "Under the funding meter while this month's costs include a bill the provider has not closed yet."
   },
   "finance.meter.amounts": {
-    "defaultMessage": "{target}のうち{income}",
-    "description": "Under the funding meter where the server publishes its amounts: this month's income ({income}) and the target ({target}), each an amount in its currency."
-  },
-  "finance.meter.target_costs": {
-    "defaultMessage": "目標は今月の費用です。",
-    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the administrators set."
+    "defaultMessage": "{target_is, select, costs {{month}の費用 {target} のうち {income}} other {毎月の目標 {target} のうち {income}}}",
+    "description": "Caption under the funding meter on the costs and income page, where the amounts are public: this month's income, then what the share is of: this month's costs (target_is=costs) or the monthly goal the administrators set. income and target are amounts, maybe marked ≈; month is the month's name."
   },
   "finance.meter.target_goal": {
     "defaultMessage": "目標は管理者が決めた額で、今月の費用ではありません。",
-    "description": "Under the funding meter's amounts when the target is an amount the administrators set rather than this month's costs, which the page's figures show apart."
+    "description": "Under the funding meter's caption when the target is an amount the administrators set rather than this month's costs."
   },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month}の費用はまかなえています ({currency}で計算)} other {{month}の費用をまかなえた割合 ({currency}で計算)}}",

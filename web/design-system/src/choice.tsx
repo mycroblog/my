@@ -254,8 +254,8 @@ export function ChoiceField({
 /**
  * A segment of a single choice (an answer to an event, a period, an amount), as a secondary button, on the raised
  * surface, and on the page's where it stands on a raised one; chosen, knocked out of the text's color, which no hover
- * changes; or (`quiet`) on the page's surface inside a line of the text's color, its words strong, for a choice of
- * how figures are shown, which weighs less than the figures under it. Its size: `form`, a form control's height;
+ * changes; or (`quiet`) the chosen one alone on the raised surface, its words strong, the others on the page's with
+ * none, for a choice of how figures are shown, which weighs less than the figures under it. Its size: `form`, a form control's height;
  * `target`, a finger's target at every pointer; `compact`, a caption's type, its size its place's.
  */
 export const segmentClassName = tv({
@@ -285,10 +285,8 @@ export const segmentClassName = tv({
         "[[data-surface-raised]_&]:has-[input:checked:disabled]:bg-muted-text",
       ],
       true: [
-        "has-[input:checked]:bg-surface [[data-surface-raised]_&]:has-[input:checked]:bg-surface-raised",
-        "has-[input:checked]:font-strong has-[input:checked]:outline-1 has-[input:checked]:-outline-offset-1",
-        "has-[input:checked]:outline-solid has-[input:checked]:outline-text",
-        "has-[input:checked:disabled]:text-muted-text has-[input:checked:disabled]:outline-muted-text",
+        "has-[input:not(:checked)]:bg-transparent [[data-surface-raised]_&]:has-[input:not(:checked)]:bg-transparent",
+        "has-[input:checked]:font-strong has-[input:checked:disabled]:text-muted-text",
       ],
     },
   },
@@ -361,7 +359,19 @@ const SEGMENT_FIT = {
 } as const;
 
 /** The segments, `count` of them, in the tracks of their count; `fit`, each as wide as its words where there is room. */
-function SegmentGrid({ count, fit, children }: { count: number; fit: boolean; children: ReactNode }) {
+function SegmentGrid({
+  count,
+  fit,
+  quiet,
+  children,
+}: {
+  count: number;
+  fit: boolean;
+  quiet: boolean;
+  children: ReactNode;
+}) {
+  // Quiet, each as wide as its words at every width, from the start of the line.
+  if (quiet) return <div className="flex flex-wrap gap-hair">{children}</div>;
   const tracks =
     fit && count <= 3
       ? SEGMENT_FIT[Math.max(1, count) as keyof typeof SEGMENT_FIT]
@@ -397,8 +407,8 @@ const segments = tv({
  * target tall; each its words, and a short note under them; the chosen one knocked out. `about`, under them, says what
  * the choice means and describes it. `shown`, its name stands over it, muted, where the segments alone do not say what
  * is chosen (the period's length beside how payments count); `fit`, each segment is as wide as its words where there
- * is room (three at most), for options of a few words; `quiet`, the chosen one outlined rather than knocked out, the
- * segments a form control's height and close under their name, for a choice of how the figures under it are shown (a
+ * is room (three at most), for options of a few words; `quiet`, the chosen one alone on the raised surface rather than
+ * knocked out, the others plain, each a form control's height and as wide as its words, close under their name, for a choice of how the figures under it are shown (a
  * period, how payments count), which should not outweigh them.
  */
 export function SegmentChoice<T extends string>({
@@ -440,7 +450,7 @@ export function SegmentChoice<T extends string>({
           {label}
         </span>
       )}
-      <SegmentGrid count={options.length} fit={fit}>
+      <SegmentGrid count={options.length} fit={fit} quiet={quiet}>
         {options.map((option) => (
           <SegmentPlace
             key={option.value}

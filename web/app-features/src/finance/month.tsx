@@ -24,24 +24,26 @@ import {
 } from "@my/app-data";
 import {
   Box,
-  Button,
   dateFormat,
   FeedNotice,
   FinanceRow,
   FinanceTable,
-  Icon,
-  LinkButton,
+  IconButton,
+  IconLink,
   Placeholder,
   Row,
   ScreenStack,
   Select,
+  Spoken,
   Stack,
   type FinanceCell,
   type FinanceColumn,
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import {
+  amountsCell,
   baseOf,
+  besideOf,
   convertedWords,
   PageSection,
   periodCells,
@@ -146,13 +148,16 @@ function rowCells(
   cost: CostPeriodTotal | undefined,
   got: IncomePeriodTotal | undefined,
 ): FinanceCell[] {
-  const cells = periodCells(t, locale, cost, got, data.sources);
+  const cells = periodCells(t, locale, cost, got, data.sources, amountsCell, besideOfData(data));
   return [
     ...(data.costs === undefined ? [] : [cells.costs]),
     ...(data.income === undefined ? [] : [cells.income]),
     ...(data.balance ? [cells.balance] : []),
   ].map(sumOnly);
 }
+
+/** The currency every unconverted amount of `data` is written beside (`besideOf`). */
+const besideOfData = (data: MonthsData) => besideOf([...(data.costs ?? []), ...(data.yearCosts ?? [])]);
 
 /** The base currency the amounts of `data` are converted to, if any. */
 const baseOfData = (data: MonthsData) =>
@@ -281,40 +286,29 @@ export function SideNotices({ costs, income }: { costs: boolean; income: boolean
   );
 }
 
-/** A step to a neighbour month, in words: a link where there is one, disabled where there is none. */
+/** A step to a neighbour month, its glyph named by `label`: a link where there is one, disabled where there is none. */
 function Step({
   to,
   place,
   icon,
-  children,
+  label,
 }: {
   to: string | undefined;
   place: MonthPlace;
   icon: "previous" | "onward";
-  children: string;
+  label: string;
 }) {
-  const end = icon === "onward";
-  const label = (
-    <Row as="span" inline align="center" gap="entry-caption">
-      {!end && <Icon name={icon} place="caption" />}
-      <span>{children}</span>
-      {end && <Icon name={icon} place="caption" />}
-    </Row>
-  );
   return to === undefined ? (
-    <Button size="target" isDisabled>
-      {label}
-    </Button>
+    <IconButton icon={icon} label={label} isDisabled />
   ) : (
-    <LinkButton href={place.hrefOf(to)} size="target">
-      {label}
-    </LinkButton>
+    <IconLink href={place.hrefOf(to)} icon={icon} label={label} />
   );
 }
 
 /**
- * The month's head: its name at a title's size, "So far" under it while it is this month; then Previous month and
- * Next month in words, and the choice of every month, on a line of their own.
+ * The month's head on one line as wide as it needs: Previous month, the choice of every month, which shows the
+ * month's name and so is its heading (the heading itself is spoken alone), Next month; "So far" after them while it is
+ * this month.
  */
 function MonthHead({
   month,
@@ -331,25 +325,11 @@ function MonthHead({
 }) {
   const { t, locale } = useFinanceStrings();
   return (
-    <Stack gap="entry-line">
-      <Stack gap="hair">
-        <Box as="h2" text="title" weight="strong">
-          {month.name}
-        </Box>
-        {month.current && (
-          <Box as="p" text="caption" tone="muted">
-            {t("finance.so_far")}
-          </Box>
-        )}
-      </Stack>
-      <Row as="nav" wrap align="center" gap="entry-caption" aria-label={t("finance.month.choose")}>
-        <Step to={previous} place={place} icon="previous">
-          {t("finance.month.previous")}
-        </Step>
-        <Step to={next} place={place} icon="onward">
-          {t("finance.month.next")}
-        </Step>
-        {/* As wide as the month it shows, beside the steps where they leave it room. */}
+    <Stack>
+      <Spoken as="h2">{month.name}</Spoken>
+      <Row as="nav" align="center" gap="entry-caption" aria-label={t("finance.month.choose")}>
+        <Step to={previous} place={place} icon="previous" label={t("finance.month.previous")} />
+        {/* As wide as the month it shows. */}
         <Box>
           <Select
             label={t("finance.month.choose")}
@@ -358,6 +338,12 @@ function MonthHead({
             onChange={place.onMonth}
           />
         </Box>
+        <Step to={next} place={place} icon="onward" label={t("finance.month.next")} />
+        {month.current && (
+          <Box as="span" text="caption" tone="muted" nowrap>
+            {t("finance.so_far")}
+          </Box>
+        )}
       </Row>
     </Stack>
   );
@@ -380,6 +366,7 @@ function Statement({ data, month }: { data: MonthsData; month: Month }) {
       income={data.income !== undefined}
       balance={data.balance}
       breakdown={data.breakdown}
+      beside={besideOfData(data)}
       converted={convertedWords(t, baseOfData(data))}
     />
   );
@@ -427,6 +414,7 @@ function Years({
               columns={columns}
               converted={converted}
               inlineHeads
+              dense
             >
               <FinanceRow
                 head={t("finance.total")}

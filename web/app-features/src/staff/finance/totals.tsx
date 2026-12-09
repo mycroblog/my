@@ -3,8 +3,9 @@
 // One period of the server's finance as a holder of `manage_finance` reads it, at /admin/finance/totals (ADR-0067 §4,
 // §15, §25): the week, month or year the address names (`?period=2026-11`, `2026-W47`, `2026`), this month where it
 // names none, counted spread over the time a payment covers or as paid (`?basis=cash`), the tools the administrators
-// reconcile with. Its name and whether it is final (so far, an estimate, final); the previous period, a choice of
-// every period, the next one, each a step the address keeps; the period's length and how payments count, quiet
+// reconcile with. Under the screen's title, the previous period, the choice of every period, which shows its
+// name, and the next one, on a line as wide as it needs, each a step the address keeps, and whether it is final (so
+// far, an estimate, final); the period's length and how payments count, quiet
 // choices that weigh less than the figures; the period as the statement /about/costs shows a month (its income, its
 // costs by category over their providers, their total, the balance), each sum on one line; its income by source, the
 // gross and the fees beside the net; how these numbers are counted; and the ways to its records, which keep the
@@ -204,7 +205,7 @@ function addressed(search: StaffSearch, today: string) {
   return { granularity, list, period, basis };
 }
 
-/** The bar of the period: the previous one, the choice of every one, the next one. */
+/** The bar of the period, as wide as it needs: the previous one, the choice of every one, the next one. */
 function PeriodBar({
   granularity,
   list,
@@ -223,7 +224,7 @@ function PeriodBar({
   const older = list[at + 1];
   const newer = at > 0 ? list[at - 1] : undefined;
   return (
-    <Row align="center" gap="screen-row-gap">
+    <Row align="center" gap="entry-caption">
       <IconButton
         icon="previous"
         label={t("staff_finance.totals.previous", { granularity })}
@@ -232,14 +233,15 @@ function PeriodBar({
           if (older !== undefined) choose(older.label);
         }}
       />
-      <Stack grow>
+      {/* As wide as the period it shows. */}
+      <Box>
         <Select
           label={t("finance.period")}
           value={period.label}
           options={list.map((p) => ({ value: p.label, label: name(p) }))}
           onChange={choose}
         />
-      </Stack>
+      </Box>
       <IconButton
         icon="onward"
         label={t("staff_finance.totals.next", { granularity })}
@@ -287,23 +289,23 @@ export function FinanceTotalsScreen({ search, onSearch, go }: StaffUnderProps): 
   const state = periodState(cost, current);
   return (
     <ScreenStack>
-      <Stack gap="hair">
-        <ScreenTitle back={back}>{shown}</ScreenTitle>
-        <Box as="p" text="caption" tone="muted">
-          {t("staff_finance.period.state", { state })}
-        </Box>
-      </Stack>
-      <Stack gap="entry-line">
+      <ScreenTitle back={back}>{t("staff_finance.totals")}</ScreenTitle>
+      <Stack gap="screen-head-room">
         {period !== undefined && (
-          <PeriodBar
-            granularity={granularity}
-            list={list}
-            period={period}
-            name={name}
-            choose={(label) => {
-              set({ period: label });
-            }}
-          />
+          <Stack gap="hair">
+            <PeriodBar
+              granularity={granularity}
+              list={list}
+              period={period}
+              name={name}
+              choose={(label) => {
+                set({ period: label });
+              }}
+            />
+            <Box as="p" text="caption" tone="muted">
+              {t("staff_finance.period.state", { state })}
+            </Box>
+          </Stack>
         )}
         <SegmentChoice
           label={t("finance.period")}

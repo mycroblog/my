@@ -3,8 +3,8 @@
 // The finance of the server as a holder of `manage_finance` keeps it, at /admin/finance (ADR-0067 §7, §16, §24, §25;
 // ADR-0068 §9; FR-902, FR-903, FR-917): a glance at the close of a month. This month's income, costs and balance so
 // far, each sum on one line; what needs attention, one problem a row, each leading where it is settled (an import
-// that failed, or none for days; a provider's month that is still an estimate once it is over; a currency with no
-// rate; rates a plugin has not renewed), only while there is one; the months, each with whether it is final and its
+// that failed, or none for days; a currency with no rate; rates a plugin has not renewed), only while there is one: a
+// month still an estimate needs nothing, and the months say it; the months, each with whether it is final and its
 // figures, and the years, each opening its totals; then the records, each with a line of its state.
 
 import {
@@ -18,7 +18,7 @@ import {
   type CostPeriodTotal,
   type FinanceQuery,
 } from "@my/app-data";
-import { Box, dateFormat, FeedNotice, ScreenStack, ScreenTitle } from "@my/design-system";
+import { Box, FeedNotice, ScreenStack, ScreenTitle } from "@my/design-system";
 import type { ReactNode } from "react";
 import { amountsLine, periodName, periodOfAnswer, Titled, TotalsPlaceholder, type T } from "../../finance-totals";
 import { useMoment, useStaffStrings } from "../parts";
@@ -29,17 +29,8 @@ import { PeriodSum, periodState } from "./totals";
 /** How long the daily import may go without a success before it is late: a missed day and some. */
 const lateAfter = 2 * 24 * 60 * 60 * 1000;
 
-/** The problems of the billing imports: one failed, one late, a month over that is still an estimate. */
-function importNeeds(
-  t: T,
-  locale: string,
-  moment: (iso: string) => string,
-  sources: readonly BillingImport[],
-  thisMonth: string,
-  now: number,
-): Door[] {
-  const month = (label: string) =>
-    dateFormat(locale, "UTC", { year: "numeric", month: "long" }).format(new Date(`${label}-01T00:00:00Z`));
+/** The problems of the billing imports: one failed, one late. */
+function importNeeds(t: T, moment: (iso: string) => string, sources: readonly BillingImport[], now: number): Door[] {
   return sources.flatMap((s) => {
     const needs: Door[] = [];
     if (s.last_run?.outcome === "failed")
@@ -58,15 +49,6 @@ function importNeeds(
         hint: t("staff_finance.imports.last_success", { at: moment(s.last_success_at) }),
         href: financePaths.imports,
       });
-    for (const m of s.months)
-      if (m.kind === "estimate" && m.month < thisMonth)
-        needs.push({
-          key: `${s.source}-${m.month}`,
-          icon: "estimate",
-          title: t("staff_finance.attention.estimate", { provider: s.provider, month: month(m.month) }),
-          hint: t("staff_finance.attention.estimate.about", { provider: s.provider }),
-          href: financePaths.imports,
-        });
     return needs;
   });
 }
@@ -171,9 +153,9 @@ export function FinanceAdminScreen(): ReactNode {
   const monthLabel = thisMonth?.label ?? "";
   const monthName = thisMonth === undefined ? "" : periodName(t, locale, "month", thisMonth);
   const sources = imports.value ?? [];
-  const needs = [...importNeeds(t, locale, moment, sources, monthLabel, Date.now()), ...rateNeeds(t, locale, warnings)];
+  const needs = [...importNeeds(t, moment, sources, Date.now()), ...rateNeeds(t, locale, warnings)];
   const failed = sources.some((s) => s.last_run?.outcome === "failed");
-  const waiting = needs.some((n) => n.icon === "estimate");
+  const waiting = sources.some((s) => s.months.some((m) => m.kind === "estimate" && m.month < monthLabel));
   const records: Door[] = [
     {
       key: "costs",

@@ -193,13 +193,15 @@ function FinanceLine({
   tight?: boolean;
   className: string;
 }) {
-  const { columns, inline } = use(TableContext);
+  const { columns, inline, dense } = use(TableContext);
   const wide = inline ? "gap-y-0" : WIDE.line[countOf(columns.length)];
   const shown = head
     ? "pb-screen-air"
     : continued || tight
       ? `pb-screen-row-block ${wide}`
-      : `gap-y-entry-line py-screen-row-block ${wide}`;
+      : dense
+        ? `gap-y-hair pt-hair pb-screen-row-block ${wide}`
+        : `gap-y-entry-line py-screen-row-block ${wide}`;
   return (
     <div
       {...rest}
@@ -310,11 +312,14 @@ const TableContext = createContext<{
   readonly converted: FinanceConverted | undefined;
   /** The heads stand beside the columns at every width (`inlineHeads`). */
   readonly inline: boolean;
+  /** Its rows stand close, as a statement's rows within a group do (`dense`). */
+  readonly dense: boolean;
 }>({
   columns: [],
   estimated: "",
   converted: undefined,
   inline: false,
+  dense: false,
 });
 
 /** The words of a table whose cells lead with an amount converted to the base currency. */
@@ -410,6 +415,11 @@ export type FinanceTableProps = {
    * a caption under its head.
    */
   inlineHeads?: boolean | undefined;
+  /**
+   * Its rows stand as close as a statement's rows within a group, for a list of periods whose cells are a line each
+   * (a converted sum alone): a row of two lines (a caption under its head) keeps more room between rows than within it.
+   */
+  dense?: boolean | undefined;
 };
 
 /**
@@ -429,6 +439,7 @@ export function FinanceTable({
   contained = false,
   shortHeads = false,
   inlineHeads = false,
+  dense = false,
 }: FinanceTableProps) {
   const s = table();
   const aboutId = useId();
@@ -445,7 +456,7 @@ export function FinanceTable({
         inlineHeads={inlineHeads}
         className={s.root()}
       >
-        <TableContext value={{ columns, estimated: estimated ?? "", converted, inline: inlineHeads }}>
+        <TableContext value={{ columns, estimated: estimated ?? "", converted, inline: inlineHeads, dense }}>
           <FinanceLine role="row" head className={s.line()}>
             <FinancePlace at="corner" role="columnheader" className={s.column()}>
               {head}
@@ -524,7 +535,7 @@ export type FinanceRowProps = {
  * converted; on the row's lines where the table's amounts are converted (`fitted`).
  */
 function CellFigures({ cell, fitted, start = false }: { cell: FinanceFigures; fitted: boolean; start?: boolean }) {
-  const { estimated, converted } = use(TableContext);
+  const { estimated, converted, dense } = use(TableContext);
   const s = table();
   const sum = cell.converted;
   // Amounts in two currencies do not compare: a cell of them draws no bar, whatever its share.
@@ -538,7 +549,8 @@ function CellFigures({ cell, fitted, start = false }: { cell: FinanceFigures; fi
     sum !== undefined ? (
       <Row as="span" justify={start ? "start" : "end"} align="center" gap="hair">
         {cell.estimated === true && <EstimateMark />}
-        <span>
+        {/* A sum alone is one line, ≈ with it. */}
+        <span className={(sum.unconverted ?? []).length === 0 ? "whitespace-nowrap" : ""}>
           {sum.exact !== true && (
             <>
               <AboutMark />
@@ -557,7 +569,8 @@ function CellFigures({ cell, fitted, start = false }: { cell: FinanceFigures; fi
           return (
             <Row key={shown} as="span" justify={start ? "start" : "end"} align="center" gap="hair">
               {marked && <EstimateMark />}
-              <span className={s.figure()}>{shown}</span>
+              {/* Dense, a figure of several amounts breaks between them where its column has no room. */}
+              <span className={dense ? "tabular-nums" : s.figure()}>{shown}</span>
               {marked && <Spoken>{` ${estimated}`}</Spoken>}
             </Row>
           );
@@ -606,9 +619,10 @@ export function FinanceRow({
   group = false,
   nested = false,
 }: FinanceRowProps) {
-  const { columns, converted, inline } = use(TableContext);
+  const { columns, converted, inline, dense } = use(TableContext);
   const s = table();
-  const fitted = converted !== undefined;
+  // Dense, a cell is its sum alone: no line of its own for a bar or the amounts it converted.
+  const fitted = converted !== undefined && !dense;
   const total = use(TotalContext) || sums;
   const named = code ? (
     <CodeText>{head}</CodeText>

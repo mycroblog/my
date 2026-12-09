@@ -20,16 +20,16 @@ people allowed to read this server's finances can see this page."
 The funding meter, "This month's funding", shows how much of this month's target the month's income reaches so far, as
 a percentage, and under it what the target is: "of the ¥20,000 monthly goal", an amount the administrators set, or
 "of November's costs covered, counted in JPY" ("November is covered, counted in JPY" once it is). A server that shows
-the percentage alone does not say which, and the meter reads "of November's funding target". Some servers show the
-amounts too ("¥12,000 of ¥20,000"). Only the income in the target's currency counts, unless the server converts its
+the percentage alone does not say which, and the meter reads "of November's funding target". Where the server shows
+the amounts, the page "Costs and income" says them in that line ("¥12,000 of the ¥20,000 monthly goal"). Only the income in the target's currency counts, unless the server converts its
 totals to one currency: then income in every currency counts, converted. "This month's costs include an estimate, so
 this may change." means part of the costs is not billed yet (see
 [Why recent figures change](#why-recent-figures-change)).
 
 ## Reading a month
 
-The page shows one month, this month at first ("So far"). "Previous month", "Next month", and the list of months open
-another, and the address keeps it, so a month can be linked. The month reads as one statement: "Income", then the
+The page shows one month, this month at first ("So far"). The arrows beside the month, the month itself (a list of
+every month), and the list "Every month" open another, and the address keeps it, so a month can be linked. The month reads as one statement: "Income", then the
 costs by category ("Servers", "Database", "Storage", "Network", "Domain", "Email", "Software", "Other") with each
 provider, the company paid, under its category where the server publishes the breakdown, then "Total costs" and
 "Balance", the income less the costs. Some servers publish only the costs or only the income, and the page says which

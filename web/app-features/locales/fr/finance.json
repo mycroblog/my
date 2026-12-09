@@ -167,14 +167,6 @@
     "defaultMessage": "Les coûts de ce mois comprennent une estimation : cela peut donc changer.",
     "description": "Under the funding meter while this month's costs include a bill the provider has not closed yet."
   },
-  "finance.meter.amounts": {
-    "defaultMessage": "{income} sur {target}",
-    "description": "Under the funding meter where the server publishes its amounts: this month's income ({income}) and the target ({target}), each an amount in its currency."
-  },
-  "finance.meter.target_costs": {
-    "defaultMessage": "L’objectif correspond aux coûts de ce mois.",
-    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the administrators set."
-  },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month} est couvert, compté en {currency}} other {des coûts de {month} couverts, comptés en {currency}}}",
     "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY): the base currency, into which income in other currencies is converted where it has a rate, or else the target's currency, since income in other currencies does not count."
