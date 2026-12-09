@@ -2,9 +2,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A section of the landing page's tour of the product: a short heading and two or three lines, with a link to a
 // document where there is one, beside its picture, which is a screenshot of the web app by name (Screenshot.astro) or
-// the children, a code block. From the width of a tablet the text and the picture sit side by side, the picture on the
-// other side from one section to the next; on a phone the picture comes under the text. A screenshot narrower than its
-// column (a phone's) keeps its own width.
+// the children, a code block. On a wide window the text and the picture sit side by side, the picture against the
+// outer edge, on the other side from one section to the next, its column as wide as itself (a screenshot's own width, a
+// code block's up to that of the screenshots of a feature) and the text taking the rest; on a phone or a tablet the
+// picture comes under the text.
 import { landingLink } from "../landing";
 import Screenshot from "./Screenshot.astro";
 
@@ -66,13 +67,14 @@ const href = link === undefined ? undefined : await landingLink(link.path, Astro
     color: var(--sl-color-text-accent);
     font-weight: 600;
   }
-  @media (min-width: 48rem) {
+  /* The width of a feature's screenshot (web/e2e/shots/shots.ts, pane), which a code block takes too. */
+  @media (min-width: 64rem) {
     .tour {
-      grid-template-columns: 2fr 3fr;
+      grid-template-columns: minmax(0, 1fr) fit-content(26.25rem);
       gap: 3rem;
     }
     .tour:nth-of-type(even) {
-      grid-template-columns: 3fr 2fr;
+      grid-template-columns: fit-content(26.25rem) minmax(0, 1fr);
     }
     .tour:nth-of-type(even) .text {
       order: 2;

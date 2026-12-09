@@ -32,6 +32,35 @@ export async function hideStreamMark(page: Page): Promise<void> {
 }
 
 /**
+ * The height, at most `height`, at which a shot of the top of `page` ends between whole parts of its main region: above
+ * every part (a line of text, a bar, a picture) that the line at `height` would cut, half-way down the gap under the
+ * last part it keeps, so that no shot ends inside a line or a row.
+ */
+export function cleanCut(page: Page, height: number): Promise<number> {
+  return page.evaluate((limit) => {
+    const parts = [...document.querySelectorAll("main *")]
+      .filter(
+        (el) =>
+          el.checkVisibility() &&
+          (el.childElementCount === 0 ||
+            [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== "")),
+      )
+      .map((el) => el.getBoundingClientRect())
+      .filter((r) => r.height > 0 && r.width > 0);
+    let cut = limit;
+    for (;;) {
+      const across = parts.filter((r) => r.top < cut && r.bottom > cut);
+      if (across.length === 0) break;
+      cut = Math.min(...across.map((r) => r.top));
+    }
+    const above = parts.filter((r) => r.bottom <= cut).map((r) => r.bottom);
+    if (above.length === 0) return limit;
+    const last = Math.max(...above);
+    return Math.round(Math.min(cut, last + (cut - last) / 2, last + 24));
+  }, height);
+}
+
+/**
  * A screenshot of `page`, or of the top `height` pixels of its viewport, once two in a row, a quarter of a second
  * apart, are the same: a picture that the page swaps for a larger one, or decodes late, has settled.
  */

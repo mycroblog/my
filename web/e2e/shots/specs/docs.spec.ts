@@ -2,9 +2,9 @@
 
 // The documentation site's screenshots (list.ts, shots.ts), one test a shot: what it shows is made (stage.ts), the
 // person who looks at it signs in through the API, and the screen is shot in the light and the dark theme at the
-// viewport of the configuration or of the shot, whole or the top the shot keeps, at the time of time.ts (or its own),
-// once its fonts and the pictures in view have loaded, without the mark of the live connection (capture.ts), and
-// written as WebP.
+// viewport of the configuration or of the shot, whole or the top the shot keeps ended between whole parts, at the time
+// of time.ts (or its own), once its fonts and the pictures in view have loaded, without the mark of the live
+// connection (capture.ts), and written as WebP.
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +14,7 @@ import { screenshotsDir, shotFile, shotNames, themes } from "../list";
 import { shots } from "../shots";
 import { Stage } from "../stage";
 import { fixTime } from "../time";
-import { hideStreamMark, picturesDrawn, stillShot, toWebP } from "../capture";
+import { cleanCut, hideStreamMark, picturesDrawn, stillShot, toWebP } from "../capture";
 
 let stage: Stage | undefined;
 
@@ -35,7 +35,7 @@ for (const name of shotNames) {
       await shot.ready(page);
       await picturesDrawn(page);
       await hideStreamMark(page);
-      const png = await stillShot(page, shot.clip);
+      const png = await stillShot(page, shot.clip === undefined ? undefined : await cleanCut(page, shot.clip));
       writeFileSync(join(screenshotsDir, shotFile(name, theme)), await toWebP(page, png));
     }
   });

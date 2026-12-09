@@ -21,7 +21,10 @@ export type Shot = {
   ready: (page: Page) => Promise<void>;
   /** The viewport, where it is not the desktop's of the configuration. */
   viewport?: { width: number; height: number };
-  /** The height of the top of the viewport that the shot keeps, where it leaves out the rest. */
+  /**
+   * The most height of the top of the viewport that the shot keeps, where it leaves out the rest: it ends above the
+   * first part that this line would cut (capture.ts, cleanCut).
+   */
   clip?: number;
   /**
    * Whether the page keeps the run's own clock instead of the time of time.ts: the server counts what the page shows
