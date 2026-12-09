@@ -13,7 +13,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "app" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/app-gcp-cloud-run?ref=v0.2.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/app-gcp-cloud-run?ref=v0.2.1&depth=1"
   # ...
 }
 ```

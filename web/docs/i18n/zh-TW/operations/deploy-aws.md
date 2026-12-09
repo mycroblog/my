@@ -76,7 +76,7 @@ aws acm wait certificate-validated --region ap-northeast-1 --certificate-arn "$C
 
 預設是 `db.t4g.micro` 和 20 GB（`instance_class`、`allocated_storage_gb`），保留 7 天的自動備份，並啟用刪除保護。變更 `instance_class`、`multi_az` 或 `engine_version` 會在做出變更的那次 apply 中生效，並讓單一可用區的實例重新啟動幾分鐘；`apply_immediately = false` 則改為等到 `maintenance_window` 才套用。儲存空間會自動增加，上限為 `max_allocated_storage_gb`，預設是 100。`parameters` 設定它自己的參數群組，`pool_max_conns` 放在 `url_parameters` 中，調高 `password_version` 會產生新密碼，`performance_insights = true` 會開啟 Performance Insights。它沒有公開位址，所以只有 task 連得到它：`pg_dump` 必須從 VPC 內部執行，而升級之前要改用快照，`aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`。它沒有集區 URL。
 
-<!-- source: 3-write-the-block 136f2cbec5b8 -->
+<!-- source: 3-write-the-block 74ff9c74fa06 -->
 ### 3. 寫出區塊
 
 `examples/aws-ecs-neon` 是一種開始的方式：`aws` provider 加上一個使用預設值的區塊，它的變數列在 `terraform.tfvars.example` 中。不論你從什麼開始，區塊都需要這些：
@@ -87,7 +87,7 @@ provider "aws" {
 }
 
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.2.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.2.1&depth=1"
 
   host       = "social.example.org"
   network    = { egress = "public-ip", availability_zones = ["ap-northeast-1a", "ap-northeast-1c"] }
