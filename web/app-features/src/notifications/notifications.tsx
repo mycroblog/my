@@ -9,7 +9,8 @@
 // row counts the follow requests and opens their screen (follow-requests.tsx), and one under it what waits for the
 // reader's approval (waiting.tsx), where those are answered: their notifications here are plain lines. A notification
 // that asks for an answer of its own (follow back) has it as the primary button; that of a scheduled post that could
-// not be published opens its draft in the composer. A line about an account that acted toward the reader has a menu at
+// not be published opens its draft in the composer. A line about an account that favourited, boosted or reacted to the
+// reader's post leads to the account from its sentence, and to the post from anywhere else on it. A line about an account that acted toward the reader has a menu at
 // its end, before Dismiss, whose Report… reports the account, with its post where the notification is about one
 // (report.tsx).
 // New notifications come in at the top as the stream receives them. The actions of a post it shows are answered as on
@@ -22,6 +23,7 @@ import {
   heldPath,
   ListColumn,
   nameOf,
+  notificationActorPath,
   notificationPath,
   PostContent,
   sentenceHandleOf,
@@ -260,6 +262,7 @@ function Line({
         id={id}
         unread={unread}
         href={targetOf(n)}
+        sentenceHref={notificationActorPath(n)}
         action={
           held ? undefined : (
             <>
