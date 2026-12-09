@@ -52,6 +52,7 @@ import { Icon, type IconName } from "./icons";
 import { Box, Grid, Layers, Row, Stack } from "./layout";
 import { BackLead, ScreenTitle } from "./list";
 import { useReader } from "./locale";
+import { Placeholder, type PlaceholderEmpty } from "./placeholder";
 import { SaveControlContext } from "./save-state";
 import { actionJoint } from "./sentence";
 import { FrameFoot, FrameHead, FramePanel } from "./shell";
@@ -1066,10 +1067,29 @@ function FieldLineFrame({ field, children }: { field: ReactNode; children: React
 }
 
 /**
- * What stands in a list's place while it is empty (ADR-0110 §5): a sentence, and the action that adds the first one,
- * which is then the one place to add from: the section's head leaves its `action` out.
+ * Deprecated: an empty list's old form, a sentence and the action the screen drew. Pass the empty state instead
+ * (`icon`, `text`, `action`); this form goes once no screen passes it.
  */
-export function SettingsEmpty({ action, children }: { action?: ReactNode; children: string }) {
+type SettingsEmptyLine = {
+  /** Deprecated: the action that adds the first one, drawn by the screen. */
+  action?: ReactNode;
+  /** Deprecated: the sentence. */
+  children: string;
+};
+
+/**
+ * What stands in a list's place while it is empty (ADR-0110 §5): the empty state of the placeholder slot in a
+ * section's place, the list's glyph, its one sentence, and the action that adds the first one, which is then the one
+ * place to add from: the section's head leaves its `action` out.
+ */
+export function SettingsEmpty(props: PlaceholderEmpty | SettingsEmptyLine) {
+  if ("text" in props)
+    return (
+      <Box data-settings-action={props.action === undefined ? undefined : ""}>
+        <Placeholder place="section" state="empty" {...props} />
+      </Box>
+    );
+  const { action, children } = props;
   return (
     <Stack gap="screen-row-gap">
       <p className={list().empty()}>{children}</p>

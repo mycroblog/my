@@ -32,13 +32,13 @@ import {
 } from "react";
 import { Button as AriaButton, Link, Tooltip, TooltipTrigger } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
-import { ButtonBase } from "./button";
-import { tooltipLook } from "./icon-button";
+import { ButtonBase, tooltipLook } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row, Stack, type Gap } from "./layout";
 import { UnreadMark } from "./list";
 import { useReader } from "./locale";
 import { MenuGroup, MenuItem, MenuSurface } from "./menu";
+import { Placeholder, type PlaceholderState } from "./placeholder";
 import { HeadcountMark, type Headcount } from "./voice";
 
 /**
@@ -652,10 +652,25 @@ const line = tv({
 });
 
 /**
- * What a section says in place of its lines, in a caption's size: they are loading, there are none, or they failed,
- * with `action` after it (a button to try again).
+ * Deprecated: a section's note in its old form, a sentence and what follows it, drawn by the screen. Pass the state
+ * instead (`state`, its words, and `onRetry`, for which the slot draws Try again); this form goes once no screen
+ * passes it.
  */
-export function SectionNote({ action, children }: { action?: ReactNode; children: string }) {
+type SectionNoteLine = {
+  /** Deprecated: the action after the sentence (a button to try again). */
+  action?: ReactNode;
+  /** Deprecated: the sentence. */
+  children: string;
+};
+
+/**
+ * What a section of the side column shows in place of its lines: that they load, that there are none, or that they
+ * failed, given as the state of the placeholder slot (`Placeholder` in the side column's place). Its old form, a
+ * sentence in a caption's size with `action` after it, stays only while a screen still passes one.
+ */
+export function SectionNote(props: PlaceholderState | SectionNoteLine) {
+  if ("state" in props) return <Placeholder place="aside" {...props} />;
+  const { action, children } = props;
   return (
     <Row as="p" wrap align="baseline" gapX="shell-edge" className={line().note()}>
       <span>{children}</span>

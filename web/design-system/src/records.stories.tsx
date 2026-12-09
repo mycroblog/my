@@ -9,9 +9,8 @@
 import { color, rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
-import { Button, TextButton } from "./button";
+import { Button } from "./button";
 import { CodeText } from "./code-text";
-import { FeedNotice } from "./feed";
 import { Box, Stack } from "./layout";
 import { BackButton, ScreenTitle } from "./list";
 import {
@@ -287,21 +286,10 @@ function Queue({
               { id: "resolve", label: "Resolve…", onPress: () => undefined },
             ],
           }}
-          empty={
-            <FeedNotice
-              action={
-                <TextButton
-                  onPress={() => {
-                    setFilters(none);
-                  }}
-                >
-                  Clear filters
-                </TextButton>
-              }
-            >
-              No reports match these filters.
-            </FeedNotice>
-          }
+          states={{
+            empty: { icon: "moderation", text: "No open reports." },
+            filtered: "No reports match these filters. Clear them to see all.",
+          }}
         />
         {pages !== "only" && (
           <Pager
@@ -800,8 +788,8 @@ export const GrowingRows: Story = {
 };
 
 /**
- * A list with nothing to show, in the table's place: nothing yet, which says what will come; nothing that matches
- * the filters, with Clear filters after it.
+ * A list with nothing to show, in the table's place, through the placeholder slot: nothing yet, the list's glyph and
+ * its sentence; nothing that matches the filters, its sentence alone, which says how to see all.
  */
 export const Empty: Story = {
   render: () => (
@@ -812,18 +800,17 @@ export const Empty: Story = {
           head={{ label: "Account" }}
           columns={reportColumns}
           rows={[]}
-          empty={<FeedNotice>No open reports.</FeedNotice>}
+          states={{ empty: { icon: "moderation", text: "No open reports." } }}
         />
         <RecordTable
           label="Accounts"
           head={{ label: "Account" }}
           columns={accountColumns}
           rows={[]}
-          empty={
-            <FeedNotice action={<TextButton onPress={() => undefined}>Clear filters</TextButton>}>
-              No accounts match these filters.
-            </FeedNotice>
-          }
+          states={{
+            empty: { icon: "profile", text: "No accounts yet." },
+            filtered: "No accounts match these filters. Clear them to see all.",
+          }}
         />
       </Stack>
     </Column>

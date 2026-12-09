@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The placeholder slot (#3985, a draft #3986 finishes): the one place where a list column, a section of a screen and a
-// section of the side column show what stands in for their content, in one alignment, size and rhythm everywhere. A
-// screen passes the state, its words and its action; it never draws a state.
+// The placeholder slot: the one place where a list column, a section of a screen and a section of the side column show
+// what stands in for their content, in one alignment, size and rhythm everywhere. A screen passes the state, its words
+// and its action; it never draws a state. The list column, the table of records, the settings' empty list and the side
+// column's section draw theirs through it.
 //
 // - Loading: skeletons in the shape of the content (a post, a notification's line, a row of a list), built from the
 //   shared parts of a skeleton (a line of text, an avatar, a control), hidden from assistive technology; the slot is a
 //   busy status that says what loads.
 // - Empty: a glyph (the area's own), one sentence that says only that it is empty (G14), and the area's main action
 //   where it has one (ADR-0110 §5); a status.
+// - Filtered: emptied by a filter or a search, its one sentence alone, which says how to see all; a status.
 // - Failed: one sentence and Try again (G18), the slot's own words; an alert.
 //
 // How it changes (the motion role's): the skeletons show only after `skeleton.delay`, the slot keeping their height
@@ -146,29 +148,40 @@ function SkeletonRow({ n = 0 }: { n?: number }) {
 // --- The slot -------------------------------------------------------------------------------------------------------
 
 /** Where the slot stands: in a list column (a timeline), in a section of a screen, in a section of the side column. */
-type PlaceholderPlace = "column" | "section" | "aside";
+export type PlaceholderPlace = "column" | "section" | "aside";
 
 /** What the reader can do from the empty area: a link to where it is done, or a press. */
-type PlaceholderAction = { label: string } & ({ href: string } | { onPress: () => void; busy?: boolean | undefined });
+export type PlaceholderAction = { label: string } & (
+  { href: string } | { onPress: () => void; busy?: boolean | undefined }
+);
 
-type Shape = "post" | "notice" | "row";
+/** The shape of the content the skeletons stand for: a post, a notification's line, a row of a list. */
+export type PlaceholderShape = "post" | "notice" | "row";
 
-export type PlaceholderProps = { place: PlaceholderPlace } & (
+/** What an empty area says: its glyph, its one sentence, and its main action where it has one. */
+export type PlaceholderEmpty = {
+  /** The area's own glyph (its place's in the navigation). */
+  icon: IconName;
+  /** The one sentence, that the area is empty. */
+  text: string;
+  /** The area's main action, where it has one; none where the area's heading holds it. */
+  action?: PlaceholderAction | undefined;
+};
+
+/** The state the slot shows, with its words and its action, wherever it stands. */
+export type PlaceholderState =
   | {
       state: "loading";
       /** What loads, for assistive technology ("Loading posts…"). */
       label: string;
       /** The shape of the content it stands for. */
-      shape: Shape;
+      shape: PlaceholderShape;
     }
+  | ({ state: "empty" } & PlaceholderEmpty)
   | {
-      state: "empty";
-      /** The area's own glyph (its place's in the navigation). */
-      icon: IconName;
-      /** The one sentence, that the area is empty. */
+      /** Emptied by a filter or a search: its one sentence alone, which says how to see all; no glyph, no action. */
+      state: "filtered";
       text: string;
-      /** The area's main action, where it has one. */
-      action?: PlaceholderAction | undefined;
     }
   | {
       state: "failed";
@@ -178,16 +191,17 @@ export type PlaceholderProps = { place: PlaceholderPlace } & (
       onRetry: () => void;
       /** Try again runs: its button is busy, and the failed state stays until the load ends. */
       retrying?: boolean | undefined;
-    }
-);
+    };
+
+export type PlaceholderProps = { place: PlaceholderPlace } & PlaceholderState;
 
 /** How many skeletons stand for the content of each place: a screen's first view, or a few lines beside it. */
 const counts: Record<PlaceholderPlace, number> = { column: 3, section: 3, aside: 2 };
 
 /** The space between the skeletons, as between the entries they stand for. */
-const rhythm: Record<Shape, Gap> = { post: "feed", notice: "feed-tight", row: "entry-room" };
+const rhythm: Record<PlaceholderShape, Gap> = { post: "feed", notice: "feed-tight", row: "entry-room" };
 
-const shapes: Record<Shape, (props: { n: number }) => ReactNode> = {
+const shapes: Record<PlaceholderShape, (props: { n: number }) => ReactNode> = {
   post: SkeletonPost,
   notice: SkeletonNotice,
   row: SkeletonRow,
@@ -228,7 +242,11 @@ function ActionButton({ action }: { action: PlaceholderAction }) {
   );
 }
 
-/** What stands in for a list's or a section's content: that it loads, is empty, or failed. */
+/**
+ * What stands in for a list's or a section's content: that it loads, is empty, is emptied by a filter, or failed. A
+ * screen renders it in "loading" from the very start of a load and keeps the same element for the whole load (no key
+ * that changes), so that the skeletons' delay runs once; Try again keeps it "failed" with `retrying`.
+ */
 export function Placeholder(props: PlaceholderProps) {
   const { place } = props;
   const { t } = stringsIn(useReader(undefined).lang);
@@ -247,6 +265,14 @@ export function Placeholder(props: PlaceholderProps) {
     );
   }
   const failed = props.state === "failed";
+  if (props.state === "filtered") {
+    const s = slot({ place, failed });
+    return (
+      <Stack role="status" justify="center" className={s.root()}>
+        <p className={s.sentence()}>{props.text}</p>
+      </Stack>
+    );
+  }
   const icon: IconName = failed ? "error" : props.icon;
   const action: PlaceholderAction | undefined = failed
     ? { label: t("placeholder.retry"), onPress: props.onRetry, busy: props.retrying }

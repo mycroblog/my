@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The placeholder slot (#3985) and its three states, loading, empty and failed, in the three places it stands: a list
-// column (a list's timeline), a section of a screen and a section of the side column, in the reader's language (the
-// toolbar's locale; ja, else en; ar-XB reads right to left). Empty and failed stand centred, as the decider picked
-// (`placeholder-slot`). And the head of an area whose content is not obvious (the events, the voice chat rooms): its
+// The placeholder slot (#3985) and its states, loading, empty, emptied by a filter and failed, in the three places it
+// stands: a list column (a list's timeline), a section of a screen and a section of the side column, in the reader's
+// language (the toolbar's locale; ja, else en; ar-XB reads right to left). Empty and failed stand centred, as the
+// decider picked (`placeholder-slot`). And the head of an area whose content is not obvious (the events, the voice chat rooms): its
 // heading with the creating action at its end, over its rows or its empty state, which then repeats no action. And
 // how the slot changes, run on the stage: a fast load that shows no skeleton, a slow one, a failure and Try again, and
 // an empty list whose first item arrives. The words are placeholders of the copy role's.
@@ -62,6 +62,10 @@ const words = {
     arrives: "Empty, a room opens in 2 s",
     roomsLoading: "Loading voice chat rooms…",
     roomsFailed: "The voice chat rooms could not be loaded.",
+    filtered: "Emptied by a filter",
+    postsFiltered: "No posts match. Clear the filter to see them all.",
+    eventsFiltered: "No events match. Clear the filter to see them all.",
+    notificationsFiltered: "No notifications match. Clear the filter to see them all.",
   },
   ja: {
     loading: "読み込み中",
@@ -104,6 +108,10 @@ const words = {
     arrives: "空から、2 秒でルームが開く",
     roomsLoading: "ルームを読み込んでいます…",
     roomsFailed: "ルームを読み込めませんでした。",
+    filtered: "絞り込みで空",
+    postsFiltered: "一致する投稿はありません。絞り込みを外すと、すべて表示します。",
+    eventsFiltered: "一致するイベントはありません。絞り込みを外すと、すべて表示します。",
+    notificationsFiltered: "一致する通知はありません。絞り込みを外すと、すべて表示します。",
   },
 } as const;
 
@@ -242,6 +250,24 @@ function States() {
         aside={
           <Aside id="empty-aside" icon="room" heading={w.rooms}>
             <Placeholder place="aside" state="empty" icon="room" text={w.asideEmpty} />
+          </Aside>
+        }
+      />
+      <Places
+        title={w.filtered}
+        column={
+          <Screen glyph="list" title={w.list}>
+            <Placeholder place="column" state="filtered" text={w.postsFiltered} />
+          </Screen>
+        }
+        section={
+          <Screen glyph="events" title={w.events} create={w.create}>
+            <Placeholder place="section" state="filtered" text={w.eventsFiltered} />
+          </Screen>
+        }
+        aside={
+          <Aside id="filtered-aside" icon="notifications" heading={w.notifications}>
+            <Placeholder place="aside" state="filtered" text={w.notificationsFiltered} />
           </Aside>
         }
       />
@@ -412,7 +438,7 @@ const meta = { title: "Placeholder", tags: ["themes"] } satisfies Meta;
 
 export default meta;
 
-/** The slot's three states in its three places. */
+/** The slot's states in its three places. */
 export const Slot: StoryObj = { render: () => <States /> };
 
 /** The head of an area whose content is not obvious, its creating action at the heading's end. */

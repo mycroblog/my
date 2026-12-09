@@ -10,6 +10,7 @@
 export { Avatar, type AvatarProps, type AvatarSize } from "./avatar";
 export {
   Button,
+  IconLink,
   LinkButton,
   markedSurface,
   raisedSurface,
@@ -21,6 +22,15 @@ export {
   type LinkButtonProps,
   type TextButtonProps,
 } from "./button";
+export {
+  Placeholder,
+  type PlaceholderAction,
+  type PlaceholderEmpty,
+  type PlaceholderPlace,
+  type PlaceholderProps,
+  type PlaceholderShape,
+  type PlaceholderState,
+} from "./placeholder";
 export { Badge, Chip, ChipLink, ChipRow, type BadgeHue, type ChipProps } from "./chip";
 export { BannerHead } from "./banner-head";
 export { QuietLink } from "./quiet-link";
@@ -401,6 +411,7 @@ export {
   type RecordSort,
   type RecordState,
   type RecordTableProps,
+  type RecordTableStates,
 } from "./records";
 export {
   Pager,
