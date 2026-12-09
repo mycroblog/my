@@ -187,13 +187,14 @@ const slot = tv({
   slots: {
     root: "",
     // The glyph on a disc of the raised surface; a failure's knocked out of a disc of the muted text's colour, a shape
-    // of its own that stays as quiet as the empty one's.
-    disc: "rounded-full bg-surface-raised text-muted-text",
+    // of its own that stays as quiet as the empty one's. Its colours are the variant's alone: the lite variants do not
+    // resolve two background classes, and the stylesheet's order, not the variant, would pick one.
+    disc: "rounded-full",
     // Muted, so that it reads as a state and not as content; centred, wrapping between phrases.
     sentence: "text-center text-muted-text [word-break:auto-phrase]",
   },
   variants: {
-    failed: { true: { disc: "bg-muted-text text-surface" } },
+    failed: { true: { disc: "bg-muted-text text-surface" }, false: { disc: "bg-surface-raised text-muted-text" } },
     place: {
       // In a list column of its own, it keeps a room above and below.
       column: { root: "py-placeholder-room", disc: "size-placeholder-disc", sentence: "text-body" },
