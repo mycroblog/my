@@ -23,8 +23,6 @@ import { CardGrid, LinkButton } from "@astrojs/starlight/components";
 import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
-import federationDark from "../../assets/federation-dark.svg";
-import federationLight from "../../assets/federation-light.svg";
 
 <Screenshot
   name="home"
@@ -75,25 +73,11 @@ import federationLight from "../../assets/federation-light.svg";
     "Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and other ActivityPub servers.",
     "Posts for neighbors stay within your server and your followers.",
   ]}
-  wide
->
-  <img
-    class="dark:sl-hidden"
-    src={federationLight.src}
-    width={federationLight.width}
-    height={federationLight.height}
-    alt="Your server, mycroblog.example, is a place where its people gather and react to each other's posts with custom emoji; Hana's post for neighbors only, that the meetup starts at ten, stays there. Roads lead to other places, Mastodon, Misskey and GoToSocial, and along them travel posts, quote posts, follows and reactions, both ways: Sam's post asking which loaf to bake goes out, and someone quotes Yuki's photo of the ridge."
-    loading="lazy"
-  />
-  <img
-    class="light:sl-hidden"
-    src={federationDark.src}
-    width={federationDark.width}
-    height={federationDark.height}
-    alt="Your server, mycroblog.example, is a place where its people gather and react to each other's posts with custom emoji; Hana's post for neighbors only, that the meetup starts at ten, stays there. Roads lead to other places, Mastodon, Misskey and GoToSocial, and along them travel posts, quote posts, follows and reactions, both ways: Sam's post asking which loaf to bake goes out, and someone quotes Yuki's photo of the ridge."
-    loading="lazy"
-  />
-</TourSection>
+  screenshot={{
+    name: "federation",
+    alt: "Your server, mycroblog.example, is a place where its people gather and react to each other's posts with custom emoji; Hana's post for neighbors only, that the meetup starts at ten, stays there. Roads lead down to other places, Mastodon, Misskey and GoToSocial, and along them travel posts, quote posts, follows and reactions, both ways: Sam's post asking which loaf to bake goes out, and someone quotes Yuki's photo of the ridge.",
+  }}
+/>
 
 <TourSection
   title="On your phone"

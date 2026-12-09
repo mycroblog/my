@@ -5,7 +5,7 @@
 // the children, a code block. On a wide window the text and the picture sit side by side, the picture against the
 // outer edge, on the other side from one section to the next, its column as wide as itself (a screenshot's own width, a
 // code block's up to that of the screenshots of a feature) and the text taking the rest; on a phone or a tablet the
-// picture comes under the text. A wide picture, such as a diagram, comes under the text at every width.
+// picture comes under the text.
 import { landingLink } from "../landing";
 import Screenshot from "./Screenshot.astro";
 
@@ -18,15 +18,13 @@ interface Props {
   link?: { path: string; label: string };
   /** The screenshot that is the picture, by its name and what it shows; without it, the children are. */
   screenshot?: { name: string; alt: string };
-  /** Whether the picture is wide (a diagram) and comes under the text at every width. */
-  wide?: boolean;
 }
 
-const { title, lines, link, screenshot, wide = false } = Astro.props;
+const { title, lines, link, screenshot } = Astro.props;
 const href = link === undefined ? undefined : await landingLink(link.path, Astro.url.pathname);
 ---
 
-<section class:list={["tour", "not-content", { wide }]}>
+<section class="tour not-content">
   <div class="text">
     <h2>{title}</h2>
     {lines.map((line) => <p>{line}</p>)}
@@ -64,13 +62,6 @@ const href = link === undefined ? undefined : await landingLink(link.path, Astro
   p {
     color: var(--sl-color-gray-2);
   }
-  /* No `display` on the picture: Starlight's light:sl-hidden and dark:sl-hidden hide the other theme's with it. */
-  .wide .picture :global(img) {
-    vertical-align: middle;
-    inline-size: 100%;
-    max-inline-size: 47.5rem;
-    block-size: auto;
-  }
   a {
     margin-block-start: 0.5rem;
     color: var(--sl-color-text-accent);
@@ -78,14 +69,14 @@ const href = link === undefined ? undefined : await landingLink(link.path, Astro
   }
   /* The width of the widest screenshot of a feature (web/e2e/shots/shots.ts, post), which a code block takes too. */
   @media (min-width: 64rem) {
-    .tour:not(.wide) {
+    .tour {
       grid-template-columns: minmax(0, 1fr) fit-content(26.25rem);
       gap: 3rem;
     }
-    .tour:not(.wide):nth-of-type(even) {
+    .tour:nth-of-type(even) {
       grid-template-columns: fit-content(26.25rem) minmax(0, 1fr);
     }
-    .tour:not(.wide):nth-of-type(even) .text {
+    .tour:nth-of-type(even) .text {
       order: 2;
     }
   }
