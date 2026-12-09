@@ -15,6 +15,10 @@
     "defaultMessage": "Custos",
     "description": "The way back from a cost item's screen, or the form of a new one, to the list of cost items."
   },
+  "staff_finance.back.rates": {
+    "defaultMessage": "Taxas de câmbio",
+    "description": "The way back from the history of a pair of currencies to the exchange rates screen of /admin/finance. Read by administrators."
+  },
   "staff_finance.cancel": {
     "defaultMessage": "Cancelar",
     "description": "The button of a question on a Finance screen that does nothing."
@@ -406,6 +410,130 @@
   "staff_finance.publication.not_yours": {
     "defaultMessage": "Só um administrador que pode alterar as configurações do servidor muda o que é publicado.",
     "description": "On the publication screen, to a reader who may not change the server's settings, under what is published now."
+  },
+  "staff_finance.rates": {
+    "defaultMessage": "Taxas de câmbio",
+    "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
+  },
+  "staff_finance.rates.count": {
+    "defaultMessage": "{count, plural, one {# aviso} many {# de avisos} other {# avisos}}",
+    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
+  },
+  "staff_finance.rates.open": {
+    "defaultMessage": "Ver as taxas de câmbio",
+    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
+  },
+  "staff_finance.rates.missing": {
+    "defaultMessage": "{count, plural, one {Falta a taxa de câmbio de {currencies} para {base}} many {Faltam as taxas de câmbio de {currencies} para {base}} other {Faltam as taxas de câmbio de {currencies} para {base}}}",
+    "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
+  },
+  "staff_finance.rates.missing.about": {
+    "defaultMessage": "{mode, select, native {Os valores em {currencies} não são convertidos e são somados depois dos totais convertidos. Adicione uma taxa para convertê-los.} unnamed {O plugin do servidor não informou taxa para {currencies}, então esses valores não são convertidos. Verifique o log do servidor para ver os erros do plugin. Para informar as taxas manualmente, defina {setting} na configuração do servidor.} other {{provider} não informou taxa para {currencies}, então esses valores não são convertidos. Verifique se {provider} oferece {currencies}. Para informar as taxas manualmente, defina {setting} na configuração do servidor.}}",
+    "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates; unnamed while a plugin gives them but has given no rate yet, so its provider is unknown; plugin (other) while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code. Read by administrators."
+  },
+  "staff_finance.rates.stale": {
+    "defaultMessage": "As taxas de câmbio têm mais de 3 dias",
+    "description": "The title of a warning on /admin/finance and its exchange rates screen, while a plugin gives the rates: the latest rate it gave applies from more than 3 days ago. Read by administrators."
+  },
+  "staff_finance.rates.stale.about": {
+    "defaultMessage": "As taxas mais recentes de {provider} valem desde {date}. Os totais as usam até o plugin obter novas. Verifique o log do servidor para ver os erros do plugin.",
+    "description": "Under the title The exchange rates are more than 3 days old ({provider}: the name of the plugin's provider of rates; {date}: the date the latest rate applies from, such as Dec 4, 2026). The server asks the plugin again each day. Read by administrators."
+  },
+  "staff_finance.rates.plugin": {
+    "defaultMessage": "As taxas vêm de {provider} todos os dias, pelo plugin do servidor, e não podem ser informadas aqui. Para informá-las manualmente, defina {setting} na configuração do servidor.",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
+  },
+  "staff_finance.rates.plugin.unnamed": {
+    "defaultMessage": "As taxas vêm todos os dias do plugin do servidor e não podem ser informadas aqui. Para informá-las manualmente, defina {setting} na configuração do servidor.",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates but has given none yet, so its provider is unknown ({setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
+  },
+  "staff_finance.rates.no_base": {
+    "defaultMessage": "Não há moeda base definida, então os totais não são convertidos. Escolha uma em Finanças, nas configurações do servidor.",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, while the instance setting Base currency is empty: nothing is converted, and where to set it; followed by the link Server settings to the page that holds it. Read by administrators."
+  },
+  "staff_finance.rates.currency": {
+    "defaultMessage": "Moeda",
+    "description": "The label of the choice of the currency of a new exchange rate, on the exchange rates screen of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.currency.invalid": {
+    "defaultMessage": "Escolha uma moeda diferente de {base}.",
+    "description": "Under the choice of the currency of a new exchange rate, when the server refused it ({base}: the base currency, such as JPY, which has no rate to itself). Read by administrators."
+  },
+  "staff_finance.rates.value": {
+    "defaultMessage": "1 {currency} em {base}",
+    "description": "The label of the field of a new exchange rate: what one unit of the chosen currency ({currency}, such as USD) is worth in the base currency ({base}, such as JPY). Read by administrators."
+  },
+  "staff_finance.rates.value.invalid": {
+    "defaultMessage": "Escreva a taxa em algarismos, maior que 0 e com no máximo 12 casas decimais (152.3, 0.0067).",
+    "description": "Under the field of a new exchange rate, when the server refused its value: a plain decimal above 0, no separators, at most 12 digits after the point. Read by administrators."
+  },
+  "staff_finance.rates.date": {
+    "defaultMessage": "Vale desde",
+    "description": "The label of the date a new exchange rate applies from (today by default; a past date applies it to the days since). Read by administrators."
+  },
+  "staff_finance.rates.date.invalid": {
+    "defaultMessage": "Escolha uma data que não seja posterior a hoje (UTC).",
+    "description": "Under the date a new exchange rate applies from, when the server refused it: a date after today in UTC, or not a date. Read by administrators."
+  },
+  "staff_finance.rates.new": {
+    "defaultMessage": "Nova taxa",
+    "description": "Heading of the form of a new exchange rate, on the exchange rates screen of /admin/finance and on a pair's history. Read by administrators."
+  },
+  "staff_finance.rates.add": {
+    "defaultMessage": "Adicionar a taxa",
+    "description": "The button of the form of a new exchange rate. Read by administrators."
+  },
+  "staff_finance.rates.added": {
+    "defaultMessage": "Desde {date}, 1 {currency} conta como {rate}.",
+    "description": "After a new exchange rate was added ({date}: the date it applies from, such as Dec 9, 2026; {currency}: the currency, such as USD; {rate}: what it is worth, formatted in the base currency, such as ¥152.30). Read by administrators."
+  },
+  "staff_finance.rates.not_added": {
+    "defaultMessage": "A taxa não foi adicionada. Corrija o que está marcado e adicione de novo.",
+    "description": "Over the form of a new exchange rate, when the server refused a value, which is marked under its field. Read by administrators."
+  },
+  "staff_finance.rates.add_failed": {
+    "defaultMessage": "A taxa não foi adicionada. Verifique sua conexão e tente de novo.",
+    "description": "Over the form of a new exchange rate, when the request did not reach the server or failed for no reason it gave. Read by administrators."
+  },
+  "staff_finance.rates.pair": {
+    "defaultMessage": "{from} → {to}",
+    "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
+  },
+  "staff_finance.rates.pair.missing": {
+    "defaultMessage": "Não há taxa de câmbio registrada para {from} → {to}. O endereço pode estar errado.",
+    "description": "In place of a pair's history of exchange rates when the server has no rate of that pair in either direction ({from}, {to}: ISO 4217 codes from the address, such as USD and JPY), over the link All exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.pair.missing.all": {
+    "defaultMessage": "Todas as taxas de câmbio",
+    "description": "The link under No exchange rate is recorded for …, to the exchange rates screen of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.history": {
+    "defaultMessage": "Histórico",
+    "description": "For assistive technology, the name of the table of every rate of a pair of currencies, the latest first, on its screen under the exchange rates of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.column.date": {
+    "defaultMessage": "Vale desde",
+    "description": "The name of the column of the dates the rates apply from, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.column.recorded": {
+    "defaultMessage": "Registrada em",
+    "description": "The name of the column of when each rate was recorded, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.column.rate": {
+    "defaultMessage": "Taxa",
+    "description": "The name of the column of the rates, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.in_use": {
+    "defaultMessage": "Em uso",
+    "description": "Under the date of the rate of a pair's history that applies today. Read by administrators."
+  },
+  "staff_finance.rates.history.loading": {
+    "defaultMessage": "Carregando o histórico…",
+    "description": "In place of a pair's history of exchange rates while it loads. Read by administrators."
+  },
+  "staff_finance.rates.history.failed": {
+    "defaultMessage": "Não foi possível carregar o histórico.",
+    "description": "In place of a pair's history of exchange rates when it could not be loaded, beside a button to try again. Read by administrators."
   },
   "staff_finance.schedule": {
     "defaultMessage": "{schedule, select, once {Uma vez} weeks {{count, plural, one {Toda semana} other {A cada # semanas}}} months {{count, plural, one {Todo mês} other {A cada # meses}}} years {{count, plural, one {Todo ano} other {A cada # anos}}} other {}}",

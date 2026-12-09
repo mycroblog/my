@@ -187,6 +187,10 @@
     "defaultMessage": "Contact",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
   },
+  "staff_settings.section.finance": {
+    "defaultMessage": "Finances",
+    "description": "The heading of a section of a page of Server settings or of Translation: the base currency the finance totals are converted to. Read by administrators."
+  },
   "staff_settings.section.images": {
     "defaultMessage": "Images",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
@@ -422,6 +426,18 @@
   "staff_settings.setting.default_locale": {
     "defaultMessage": "Langue par défaut",
     "description": "The name of an instance setting on its page of Server settings or of Translation. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency": {
+    "defaultMessage": "Devise de base",
+    "description": "The name of an instance setting on its page of Server settings or of Translation: the currency the finance totals (costs, income, balance, the funding meter) are also shown converted to. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency.about": {
+    "defaultMessage": "Les totaux financiers s’affichent aussi convertis dans cette devise, à titre d’estimation, à côté des montants de chaque devise. Sans devise de base, chaque devise est comptée à part et rien n’est converti. Les taux viennent de la source définie dans la configuration du serveur (exchange_rates).",
+    "description": "The line about the setting Base currency: what it does where that is not plain. exchange_rates is the configuration key that chooses whether the administrators enter the rates or a plugin gives them. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency.none": {
+    "defaultMessage": "Aucune : ne pas convertir",
+    "description": "The first option of the select of the setting Base currency (the default): no base currency, so the finance totals stay a figure a currency. The other options are currencies, named by the app. Read by administrators."
   },
   "staff_settings.setting.contact_account": {
     "defaultMessage": "Compte de contact",

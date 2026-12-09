@@ -15,6 +15,10 @@
     "defaultMessage": "成本",
     "description": "The way back from a cost item's screen, or the form of a new one, to the list of cost items."
   },
+  "staff_finance.back.rates": {
+    "defaultMessage": "匯率",
+    "description": "The way back from the history of a pair of currencies to the exchange rates screen of /admin/finance. Read by administrators."
+  },
   "staff_finance.cancel": {
     "defaultMessage": "取消",
     "description": "The button of a question on a Finance screen that does nothing."
@@ -406,6 +410,130 @@
   "staff_finance.publication.not_yours": {
     "defaultMessage": "只有可變更伺服器設定的管理員才能變更公開的內容。",
     "description": "On the publication screen, to a reader who may not change the server's settings, under what is published now."
+  },
+  "staff_finance.rates": {
+    "defaultMessage": "匯率",
+    "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
+  },
+  "staff_finance.rates.count": {
+    "defaultMessage": "{count, plural, other {# 則警告}}",
+    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
+  },
+  "staff_finance.rates.open": {
+    "defaultMessage": "查看匯率",
+    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
+  },
+  "staff_finance.rates.missing": {
+    "defaultMessage": "{count, plural, other {缺少從 {currencies} 到 {base} 的匯率}}",
+    "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
+  },
+  "staff_finance.rates.missing.about": {
+    "defaultMessage": "{mode, select, native {以 {currencies} 計的金額不會換算，而是排在已換算的合計之後。新增匯率即可換算。} unnamed {伺服器的外掛程式沒有提供 {currencies} 的匯率，因此這些金額未換算。請在伺服器日誌中查看外掛程式的錯誤。要手動輸入匯率，請在伺服器設定中設定 {setting}。} other {{provider} 沒有提供 {currencies} 的匯率，因此這些金額未換算。請確認 {provider} 支援 {currencies}。要手動輸入匯率，請在伺服器設定中設定 {setting}。}}",
+    "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates; unnamed while a plugin gives them but has given no rate yet, so its provider is unknown; plugin (other) while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code. Read by administrators."
+  },
+  "staff_finance.rates.stale": {
+    "defaultMessage": "匯率已超過 3 天未更新",
+    "description": "The title of a warning on /admin/finance and its exchange rates screen, while a plugin gives the rates: the latest rate it gave applies from more than 3 days ago. Read by administrators."
+  },
+  "staff_finance.rates.stale.about": {
+    "defaultMessage": "{provider} 的最新匯率自 {date} 起適用。在外掛程式取得新匯率之前，合計會使用它們。請在伺服器日誌中查看外掛程式的錯誤。",
+    "description": "Under the title The exchange rates are more than 3 days old ({provider}: the name of the plugin's provider of rates; {date}: the date the latest rate applies from, such as Dec 4, 2026). The server asks the plugin again each day. Read by administrators."
+  },
+  "staff_finance.rates.plugin": {
+    "defaultMessage": "匯率每天透過伺服器的外掛程式從 {provider} 取得，無法在這裡輸入。要手動輸入，請在伺服器設定中設定 {setting}。",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
+  },
+  "staff_finance.rates.plugin.unnamed": {
+    "defaultMessage": "匯率每天從伺服器的外掛程式取得，無法在這裡輸入。要手動輸入，請在伺服器設定中設定 {setting}。",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates but has given none yet, so its provider is unknown ({setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
+  },
+  "staff_finance.rates.no_base": {
+    "defaultMessage": "尚未設定基準幣別，因此合計不會換算。請在伺服器設定的「財務」中選擇一個。",
+    "description": "On the exchange rates screen of /admin/finance and on a pair's history, while the instance setting Base currency is empty: nothing is converted, and where to set it; followed by the link Server settings to the page that holds it. Read by administrators."
+  },
+  "staff_finance.rates.currency": {
+    "defaultMessage": "幣別",
+    "description": "The label of the choice of the currency of a new exchange rate, on the exchange rates screen of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.currency.invalid": {
+    "defaultMessage": "請選擇 {base} 以外的幣別。",
+    "description": "Under the choice of the currency of a new exchange rate, when the server refused it ({base}: the base currency, such as JPY, which has no rate to itself). Read by administrators."
+  },
+  "staff_finance.rates.value": {
+    "defaultMessage": "1 {currency} 折合 {base}",
+    "description": "The label of the field of a new exchange rate: what one unit of the chosen currency ({currency}, such as USD) is worth in the base currency ({base}, such as JPY). Read by administrators."
+  },
+  "staff_finance.rates.value.invalid": {
+    "defaultMessage": "請用數字填寫匯率，需大於 0，小數最多 12 位（152.3、0.0067）。",
+    "description": "Under the field of a new exchange rate, when the server refused its value: a plain decimal above 0, no separators, at most 12 digits after the point. Read by administrators."
+  },
+  "staff_finance.rates.date": {
+    "defaultMessage": "適用起始日",
+    "description": "The label of the date a new exchange rate applies from (today by default; a past date applies it to the days since). Read by administrators."
+  },
+  "staff_finance.rates.date.invalid": {
+    "defaultMessage": "請選擇不晚於今天（UTC）的日期。",
+    "description": "Under the date a new exchange rate applies from, when the server refused it: a date after today in UTC, or not a date. Read by administrators."
+  },
+  "staff_finance.rates.new": {
+    "defaultMessage": "新匯率",
+    "description": "Heading of the form of a new exchange rate, on the exchange rates screen of /admin/finance and on a pair's history. Read by administrators."
+  },
+  "staff_finance.rates.add": {
+    "defaultMessage": "新增匯率",
+    "description": "The button of the form of a new exchange rate. Read by administrators."
+  },
+  "staff_finance.rates.added": {
+    "defaultMessage": "自 {date} 起，1 {currency} 按 {rate} 換算。",
+    "description": "After a new exchange rate was added ({date}: the date it applies from, such as Dec 9, 2026; {currency}: the currency, such as USD; {rate}: what it is worth, formatted in the base currency, such as ¥152.30). Read by administrators."
+  },
+  "staff_finance.rates.not_added": {
+    "defaultMessage": "匯率未新增。請修正標示的地方，然後重新新增。",
+    "description": "Over the form of a new exchange rate, when the server refused a value, which is marked under its field. Read by administrators."
+  },
+  "staff_finance.rates.add_failed": {
+    "defaultMessage": "匯率未能新增。請檢查網路連線，然後再試一次。",
+    "description": "Over the form of a new exchange rate, when the request did not reach the server or failed for no reason it gave. Read by administrators."
+  },
+  "staff_finance.rates.pair": {
+    "defaultMessage": "{from} → {to}",
+    "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
+  },
+  "staff_finance.rates.pair.missing": {
+    "defaultMessage": "沒有 {from} → {to} 的匯率記錄。網址可能有誤。",
+    "description": "In place of a pair's history of exchange rates when the server has no rate of that pair in either direction ({from}, {to}: ISO 4217 codes from the address, such as USD and JPY), over the link All exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.pair.missing.all": {
+    "defaultMessage": "所有匯率",
+    "description": "The link under No exchange rate is recorded for …, to the exchange rates screen of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.history": {
+    "defaultMessage": "紀錄",
+    "description": "For assistive technology, the name of the table of every rate of a pair of currencies, the latest first, on its screen under the exchange rates of /admin/finance. Read by administrators."
+  },
+  "staff_finance.rates.column.date": {
+    "defaultMessage": "適用起始日",
+    "description": "The name of the column of the dates the rates apply from, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.column.recorded": {
+    "defaultMessage": "記錄時間",
+    "description": "The name of the column of when each rate was recorded, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.column.rate": {
+    "defaultMessage": "匯率",
+    "description": "The name of the column of the rates, in a pair's history of exchange rates. Read by administrators."
+  },
+  "staff_finance.rates.in_use": {
+    "defaultMessage": "使用中",
+    "description": "Under the date of the rate of a pair's history that applies today. Read by administrators."
+  },
+  "staff_finance.rates.history.loading": {
+    "defaultMessage": "正在載入紀錄…",
+    "description": "In place of a pair's history of exchange rates while it loads. Read by administrators."
+  },
+  "staff_finance.rates.history.failed": {
+    "defaultMessage": "無法載入紀錄。",
+    "description": "In place of a pair's history of exchange rates when it could not be loaded, beside a button to try again. Read by administrators."
   },
   "staff_finance.schedule": {
     "defaultMessage": "{schedule, select, once {一次} weeks {{count, plural, =1 {每週} other {每 # 週}}} months {{count, plural, =1 {每月} other {每 # 個月}}} years {{count, plural, =1 {每年} other {每 # 年}}} other {}}",

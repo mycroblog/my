@@ -283,6 +283,10 @@
     "defaultMessage": "Der Unterstützungsplan ist zurückgezogen.",
     "description": "API error title for HTTP 409 when an administrator changes or retires a supporter plan that is retired."
   },
+  "errors.finance.exchange_rates_from_plugin": {
+    "defaultMessage": "Die Wechselkurse kommen von einem Plugin. Um sie von Hand einzutragen, setze exchange_rates = native in der Serverkonfiguration.",
+    "description": "API error title for HTTP 409 when a holder of manage_finance enters an exchange rate while the server's configuration takes the rates from a plugin (exchange_rates = plugin)."
+  },
   "errors.supporters.subscription_ended": {
     "defaultMessage": "Das Abo ist beendet.",
     "description": "API error title for HTTP 409 when an administrator cancels a subscription to a supporter plan that has ended."

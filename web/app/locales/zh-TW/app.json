@@ -323,6 +323,14 @@
     "defaultMessage": "{count, plural, other {過去 7 天的公開貼文}}",
     "description": "On the landing page, the label under the number of public posts the server's members made in the last 7 days; the number stands above it."
   },
+  "app.landing_fediverse_heading": {
+    "defaultMessage": "追蹤其他伺服器上的朋友",
+    "description": "On the landing page, the heading of the part on following people on other servers of the fediverse."
+  },
+  "app.landing_features_heading": {
+    "defaultMessage": "在這裡還能做的事",
+    "description": "On the landing page, the heading of the tiles of what else members can do here (polls, content warnings, quotes, and what the server has on)."
+  },
   "app.landing_feature_articles": {
     "defaultMessage": "除了貼文，也可以撰寫文章：有標題和圖片的長篇內容。",
     "description": "On the landing page, the sentence of the tile named Articles, shown while every member may write articles."
@@ -390,6 +398,210 @@
   "app.landing_source": {
     "defaultMessage": "原始碼",
     "description": "On the landing page's footer, the link to the source code of the running server (AGPL-3.0 section 13)."
+  },
+  "app.landing_join": {
+    "defaultMessage": "加入",
+    "description": "On the landing page, the button of the bar at the top that opens the server's registration page, beside Sign in, while the server takes new accounts."
+  },
+  "app.landing_contact": {
+    "defaultMessage": "聯絡人",
+    "description": "On the landing page, in the picture beside Someone looks after this place, the caption over the account the server names as its contact."
+  },
+  "app.landing_talk_heading": {
+    "defaultMessage": "和這裡的大家聊天",
+    "description": "On the landing page, the heading of the part on posting and talking with the server's people."
+  },
+  "app.landing_talk_post": {
+    "defaultMessage": "{custom, select, yes {發幾句話、照片或投票，也可以用表情符號回應，包括本伺服器自己的表情符號。} other {發幾句話、照片或投票，也可以用表情符號回應別人的貼文。}}",
+    "description": "On the landing page, under Talk with everyone here: what a post can hold and how people react to it. custom is yes while the server has custom emoji of its own."
+  },
+  "app.landing_talk_home": {
+    "defaultMessage": "首頁依時間由新到舊顯示你追蹤的人的貼文。",
+    "description": "On the landing page, under Talk with everyone here: what the home timeline shows."
+  },
+  "app.landing_voice_heading": {
+    "defaultMessage": "用聲音聊天",
+    "description": "On the landing page, the heading of the part on voice chat rooms, shown while the server has them on."
+  },
+  "app.landing_voice_join": {
+    "defaultMessage": "加入語音聊天室開口聊，或是只聽不說。",
+    "description": "On the landing page, under Talk out loud: joining a voice chat room to speak or to listen."
+  },
+  "app.landing_voice_hand": {
+    "defaultMessage": "想發言時，舉手示意。",
+    "description": "On the landing page, under Talk out loud: a listener raises a hand to ask to speak."
+  },
+  "app.landing_events_heading": {
+    "defaultMessage": "相約聚會",
+    "description": "On the landing page, the heading of the part on events, shown while every member may create them."
+  },
+  "app.landing_events_plan": {
+    "defaultMessage": "規劃一場活動，一起決定日期，看看誰會參加。",
+    "description": "On the landing page, under Meet up: planning an event, voting on its date, and seeing who answered that they are going."
+  },
+  "app.landing_events_place": {
+    "defaultMessage": "主辦人可以只向他們核准的參加者顯示地點。",
+    "description": "On the landing page, under Meet up: an event's place can be shown only to the attendees its organizers approved."
+  },
+  "app.landing_fediverse_follow": {
+    "defaultMessage": "你可以追蹤 Mastodon、Misskey 等聯邦宇宙裡的人並與他們交流，他們也可以追蹤你。",
+    "description": "On the landing page, under Follow friends on other servers: following and being followed across servers. Mastodon and Misskey are the names of other software and stay as they are."
+  },
+  "app.landing_fediverse_neighbors": {
+    "defaultMessage": "發給鄰近的貼文只會送到這裡的人，以及你在其他伺服器上的追蹤者。",
+    "description": "On the landing page, under Follow friends on other servers: who a post of the visibility named Neighbors reaches."
+  },
+  "app.landing_phone_heading": {
+    "defaultMessage": "像手機上的應用程式一樣",
+    "description": "On the landing page, the heading of the part on using the site as an app on a phone."
+  },
+  "app.landing_phone_install": {
+    "defaultMessage": "在瀏覽器裡把本站加到主畫面即可，不需要應用程式商店。",
+    "description": "On the landing page, under Like an app on your phone: adding the site to the phone's home screen from the browser."
+  },
+  "app.landing_phone_push": {
+    "defaultMessage": "即使應用程式已關閉，回覆和提及也會以推播通知送達。",
+    "description": "On the landing page, under Like an app on your phone: push notifications, shown while the server sends them."
+  },
+  "app.landing_rules_heading": {
+    "defaultMessage": "有人在照看這裡",
+    "description": "On the landing page, the heading of the part on the server's rules and its moderation."
+  },
+  "app.landing_rules_moderation": {
+    "defaultMessage": "{rules, select, yes {本伺服器有自己的規則，你的檢舉由版主閱讀。} other {你的檢舉由本伺服器的版主閱讀。}}",
+    "description": "On the landing page, under Someone looks after this place: the moderators read reports. rules is yes while the server has rules of its own."
+  },
+  "app.landing_rules_safety": {
+    "defaultMessage": "你可以靜音或封鎖某些人，也可以用篩選器隱藏不想看到的詞。",
+    "description": "On the landing page, under Someone looks after this place: what a member can do alone (mute, block, filter words)."
+  },
+  "app.landing_sustain_heading": {
+    "defaultMessage": "協助伺服器持續運作",
+    "description": "On the landing page, the heading of the part on paying toward the server's costs, shown while it takes supporters or tips."
+  },
+  "app.landing_sustain_pay": {
+    "defaultMessage": "{ways, select, plans {願意的成員可以透過支持者方案分擔伺服器的成本。} tips {願意的成員可以透過贊助分擔伺服器的成本。} other {願意的成員可以透過支持者方案或贊助分擔伺服器的成本。}}",
+    "description": "On the landing page, under Help keep this server running: how members can pay. ways is plans while the server has supporter plans alone, tips while it takes tips alone, and other for both."
+  },
+  "app.landing_sustain_books": {
+    "defaultMessage": "{income, select, yes {本伺服器公開營運成本和收入。} other {本伺服器公開營運成本。}}",
+    "description": "On the landing page, under Help keep this server running, while the server publishes its costs. income is yes while it publishes its income too."
+  },
+  "app.landing_feature_polls_name": {
+    "defaultMessage": "投票",
+    "description": "On the landing page, the name of the tile on polls, under a sample post with a poll."
+  },
+  "app.landing_feature_polls": {
+    "defaultMessage": "提出一個問題，讓大家投票。",
+    "description": "On the landing page, the sentence of the tile named Polls."
+  },
+  "app.landing_feature_cw_name": {
+    "defaultMessage": "內容警告",
+    "description": "On the landing page, the name of the tile on content warnings, under a sample post folded behind one."
+  },
+  "app.landing_feature_cw": {
+    "defaultMessage": "在貼文前加上提示，讓讀者決定要不要打開。",
+    "description": "On the landing page, the sentence of the tile named Content warnings."
+  },
+  "app.landing_feature_quotes_name": {
+    "defaultMessage": "引用",
+    "description": "On the landing page, the name of the tile on quoting a post, under a sample post that quotes another."
+  },
+  "app.landing_feature_quotes": {
+    "defaultMessage": "引用一則貼文，再加上你自己的幾句話。",
+    "description": "On the landing page, the sentence of the tile named Quotes."
+  },
+  "app.landing_join_heading": {
+    "defaultMessage": "加入 {name}",
+    "description": "On the landing page, the heading of the band at its end that asks to join, while the server takes new accounts. {name} is the server's name."
+  },
+  "app.landing_join_text": {
+    "defaultMessage": "取一個使用者名稱，打聲招呼吧。",
+    "description": "On the landing page, under Join {name} in the band at its end: what a new member does first."
+  },
+  "app.landing_sample_ridge": {
+    "defaultMessage": "今早的山稜。凌晨三點起床很值得。",
+    "description": "On the landing page, in the picture beside Talk with everyone here, the text of a sample post with a photo of a ridge at dawn; made-up content, not a real post."
+  },
+  "app.landing_sample_ridge_photo": {
+    "defaultMessage": "黎明時的山稜",
+    "description": "On the landing page, in the picture beside Talk with everyone here, the description of the sample post's drawn photo."
+  },
+  "app.landing_sample_ridge_reply": {
+    "defaultMessage": "光線真美。這是哪條路線？",
+    "description": "On the landing page, in the picture beside Talk with everyone here, a sample reply to the post of the ridge (app.landing_sample_ridge); made-up content, not a real post."
+  },
+  "app.landing_sample_event_place": {
+    "defaultMessage": "河邊公園東門",
+    "description": "On the landing page, in the picture beside Meet up, the place of the sample event (app.landing_sample_event); not a real place."
+  },
+  "app.landing_sample_event_board": {
+    "defaultMessage": "我給大家帶一保溫瓶印度奶茶。",
+    "description": "On the landing page, in the picture beside Meet up, a sample post on the board of the sample event; made-up content, not a real post."
+  },
+  "app.landing_sample_question": {
+    "defaultMessage": "我該烤哪種麵包呢？",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, a sample post travelling to another server; kept short, on one line; made-up content, not a real post."
+  },
+  "app.landing_sample_answer": {
+    "defaultMessage": "黑麥麵包。永遠是黑麥。",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, the sample answer from another server to app.landing_sample_question; kept short, on one line; made-up content, not a real post."
+  },
+  "app.landing_sample_neighbors": {
+    "defaultMessage": "聚會十點開始。",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, a sample post for neighbors, which stays on this server; made-up content, not a real post."
+  },
+  "app.landing_sample_push": {
+    "defaultMessage": "週六見，我幫你留了位子。",
+    "description": "On the landing page, in the picture beside Like an app on your phone, the text of a sample notification of a mention; made-up content, not a real post."
+  },
+  "app.landing_sample_tea": {
+    "defaultMessage": "新開了一罐烏龍茶。水已經燒上了，有空的話來坐坐。",
+    "description": "On the landing page, in the picture beside Like an app on your phone, a sample post of a home timeline; made-up content, not a real post."
+  },
+  "app.landing_sample_river": {
+    "defaultMessage": "下過雨後河水漲了。週六請穿雨靴來。",
+    "description": "On the landing page, in the picture beside Like an app on your phone, a sample post of a home timeline; made-up content, not a real post."
+  },
+  "app.landing_sample_moon": {
+    "defaultMessage": "還有人沒睡嗎？今晚的月亮美得誇張。",
+    "description": "On the landing page, a sample post of a timeline, in the picture beside Like an app on your phone and in the one at the top of a server without a picture; made-up content, not a real post."
+  },
+  "app.landing_sample_loaf": {
+    "defaultMessage": "新酵種烤出的第一個麵包，內部的氣孔終於漂亮了。",
+    "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample post about baking bread; made-up content, not a real post."
+  },
+  "app.landing_sample_loaf_reply": {
+    "defaultMessage": "幫我留一片，我帶果醬過去。",
+    "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample reply to app.landing_sample_loaf; made-up content, not a real post."
+  },
+  "app.landing_sample_poll": {
+    "defaultMessage": "讀書會下一本讀什麼？",
+    "description": "On the landing page, in the tile named Polls, the question of a sample post with a poll; made-up content, not a real post."
+  },
+  "app.landing_sample_poll_first": {
+    "defaultMessage": "推理小說",
+    "description": "On the landing page, in the tile named Polls, the first option of the sample poll (app.landing_sample_poll): a kind of book."
+  },
+  "app.landing_sample_poll_second": {
+    "defaultMessage": "遊記",
+    "description": "On the landing page, in the tile named Polls, the second option of the sample poll (app.landing_sample_poll): a kind of book."
+  },
+  "app.landing_sample_cw": {
+    "defaultMessage": "結局劇透",
+    "description": "On the landing page, in the tile named Content warnings, the warning of a sample post folded behind it; made-up content, not a real post."
+  },
+  "app.landing_sample_cw_text": {
+    "defaultMessage": "那個結局我完全沒想到。",
+    "description": "On the landing page, in the tile named Content warnings, the text of the sample post behind the warning (app.landing_sample_cw); made-up content, not a real post."
+  },
+  "app.landing_sample_quoted": {
+    "defaultMessage": "路況報告：東邊的小路又能走了。",
+    "description": "On the landing page, in the tile named Quotes, the sample post that another quotes; made-up content, not a real post."
+  },
+  "app.landing_sample_quote": {
+    "defaultMessage": "那週六就照常舉行囉。",
+    "description": "On the landing page, in the tile named Quotes, the words of the sample post that quotes app.landing_sample_quoted; made-up content, not a real post."
   },
   "app.lists": {
     "defaultMessage": "清單",
@@ -486,6 +698,10 @@
   "app.finance_public": {
     "defaultMessage": "成本與收入",
     "description": "The heading of the page of the server's published costs and income, which anyone can read."
+  },
+  "app.finance_rates": {
+    "defaultMessage": "匯率",
+    "description": "The heading of the page of the exchange rates the server's finance totals are converted at (/about/costs/rates), and the document's title; its way back is Costs and income."
   },
   "app.about": {
     "defaultMessage": "關於 {name}",
