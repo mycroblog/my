@@ -22,14 +22,20 @@ export async function picturesDrawn(page: Page): Promise<void> {
 }
 
 /**
- * A screenshot of `page` once two in a row, a quarter of a second apart, are the same: a picture that the page swaps
- * for a larger one, or decodes late, has settled.
+ * A screenshot of `page`, or of the top `height` pixels of its viewport, once two in a row, a quarter of a second
+ * apart, are the same: a picture that the page swaps for a larger one, or decodes late, has settled.
  */
-export async function stillShot(page: Page): Promise<Buffer> {
-  let last = await page.screenshot({ animations: "disabled", caret: "hide" });
+export async function stillShot(page: Page, height?: number): Promise<Buffer> {
+  const width = page.viewportSize()?.width ?? 0;
+  const options = {
+    animations: "disabled",
+    caret: "hide",
+    ...(height === undefined ? {} : { clip: { x: 0, y: 0, width, height } }),
+  } as const;
+  let last = await page.screenshot(options);
   for (let attempt = 0; attempt < 20; attempt++) {
     await new Promise((resolve) => setTimeout(resolve, 250));
-    const next = await page.screenshot({ animations: "disabled", caret: "hide" });
+    const next = await page.screenshot(options);
     if (next.equals(last)) return next;
     last = next;
   }

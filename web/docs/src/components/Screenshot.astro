@@ -2,7 +2,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // A screenshot of the web app in the site's theme: the light and the dark image of src/assets/screenshots/ (taken by
 // `scripts/task.sh web:docs-screenshots`), each hidden in the other theme by Starlight's utility classes. The images are
-// served as they were taken, already WebP, without another encoding.
+// served as they were taken, already WebP, without another encoding. A screenshot of a wide window can name another, of
+// a narrow one, that a window narrower than `narrowBelow` shows instead, where the wide one would be too small to read.
 import type { ImageMetadata } from "astro";
 
 interface Props {
@@ -14,43 +15,47 @@ interface Props {
   caption?: string;
   /** Whether the image is the first thing on the page, loaded at once rather than when scrolled to. */
   eager?: boolean;
+  /** The screenshot that a narrow window shows instead, by name. */
+  narrow?: string;
 }
 
-const { name, alt, caption, eager = false } = Astro.props;
+const { name, alt, caption, eager = false, narrow } = Astro.props;
+/** The width below which `narrow` shows: where the shot of a desktop is under about half its size. */
+const narrowBelow = "(width < 64rem)";
 const images = import.meta.glob<{ default: ImageMetadata }>("../assets/screenshots/*.webp", { eager: true });
 
-function image(theme: "light" | "dark"): ImageMetadata {
-  const found = images[`../assets/screenshots/${name}-${theme}.webp`]?.default;
+function image(shot: string, theme: "light" | "dark"): ImageMetadata {
+  const found = images[`../assets/screenshots/${shot}-${theme}.webp`]?.default;
   if (found === undefined) {
-    throw new Error(`no screenshot ${name}-${theme}.webp in src/assets/screenshots/`);
+    throw new Error(`no screenshot ${shot}-${theme}.webp in src/assets/screenshots/`);
   }
   return found;
 }
 
-const light = image("light");
-const dark = image("dark");
+const themes = (["light", "dark"] as const).map((theme) => ({
+  hidden: theme === "light" ? "dark:sl-hidden" : "light:sl-hidden",
+  wide: image(name, theme),
+  narrow: narrow === undefined ? undefined : image(narrow, theme),
+}));
 const loading = eager ? "eager" : "lazy";
 ---
 
 <figure class="screenshot not-content">
-  <img
-    class="dark:sl-hidden"
-    src={light.src}
-    width={light.width}
-    height={light.height}
-    alt={alt}
-    loading={loading}
-    decoding="async"
-  />
-  <img
-    class="light:sl-hidden"
-    src={dark.src}
-    width={dark.width}
-    height={dark.height}
-    alt={alt}
-    loading={loading}
-    decoding="async"
-  />
+  {
+    themes.map(({ hidden, wide, narrow }) => (
+      <picture class={hidden}>
+        {narrow && <source media={narrowBelow} srcset={narrow.src} width={narrow.width} height={narrow.height} />}
+        <img
+          src={wide.src}
+          width={wide.width}
+          height={wide.height}
+          alt={alt}
+          loading={loading}
+          decoding="async"
+        />
+      </picture>
+    ))
+  }
   {caption && <figcaption>{caption}</figcaption>}
 </figure>
 
@@ -60,7 +65,7 @@ const loading = eager ? "eager" : "lazy";
     margin: 0;
     text-align: center;
   }
-  /* No `display` here: Starlight's light:sl-hidden and dark:sl-hidden hide the image of the other theme with it. */
+  /* No `display` on the pictures: Starlight's light:sl-hidden and dark:sl-hidden hide the other theme's with it. */
   .screenshot img {
     max-inline-size: 100%;
     block-size: auto;

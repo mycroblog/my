@@ -2,8 +2,8 @@
 
 // The documentation site's screenshots (list.ts, shots.ts), one test a shot: what it shows is made (stage.ts), the
 // person who looks at it signs in through the API, and the screen is shot in the light and the dark theme at the
-// viewport of the configuration or of the shot, at the time of time.ts (or its own), once its fonts and the pictures in view have loaded
-// (capture.ts), and written as WebP.
+// viewport of the configuration or of the shot, whole or the top the shot keeps, at the time of time.ts (or its own),
+// once its fonts and the pictures in view have loaded (capture.ts), and written as WebP.
 
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -33,7 +33,7 @@ for (const name of shotNames) {
       await page.goto(path);
       await shot.ready(page);
       await picturesDrawn(page);
-      const png = await stillShot(page);
+      const png = await stillShot(page, shot.clip);
       writeFileSync(join(screenshotsDir, shotFile(name, theme)), await toWebP(page, png));
     }
   });

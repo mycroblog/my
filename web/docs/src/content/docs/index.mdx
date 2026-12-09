@@ -26,7 +26,8 @@ import TourSection from "../../components/TourSection.astro";
 
 <Screenshot
   name="home"
-  alt="The home timeline of mycroblog: a boosted post about translating jokes, a welcome post in Japanese, and a post about sourdough with a photo of the loaf, beside the navigation, the server's announcements, its upcoming events and the latest notifications."
+  narrow="home-phone"
+  alt="The home timeline of mycroblog: a boosted post about translating jokes, a welcome post in Japanese, and a post about sourdough with a photo of the loaf; on a wide screen, beside the navigation, the server's announcements, its upcoming events and the latest notifications."
   eager
 />
 
@@ -39,20 +40,25 @@ import TourSection from "../../components/TourSection.astro";
   ]}
 >
 
-```sh
-# One machine: one process, SQLite, media on disk
+```sh wrap
+# One machine, one process:
+# SQLite, media on disk
 MY_HOST=social.example
 MY_DATABASE_URL=/var/lib/my/my.db
 MY_KEK_FILE=/etc/my/kek
-my schema apply && my db upgrade && my serve
+my schema apply && my db upgrade
+my serve
 
-# Grown: PostgreSQL, media in S3, web and worker apart
+# Grown: PostgreSQL, media in S3,
+# web and worker apart
 MY_DATABASE=postgres
 MY_DATABASE_URL=postgres://my@db.internal/my
 MY_BLOB=s3
-MY_BLOB_S3_BUCKET=social-example-media   # and the other blob_s3_ settings
+# and the other blob_s3_ settings
+MY_BLOB_S3_BUCKET=social-example-media
 MY_STREAM=postgres
-MY_ROLE=web   # or worker, one process each
+# or worker, one process each
+MY_ROLE=web
 ```
 
 </TourSection>
@@ -91,7 +97,7 @@ MY_ROLE=web   # or worker, one process each
   ]}
   screenshot={{
     name: "books",
-    alt: "The Costs and income page of a server: this month's funding meter, and a table of the last six months with their costs, income and balance.",
+    alt: "The Costs and income page of a server: this month's funding meter, the choice of period, and the latest months with their costs, income and balance.",
   }}
 />
 
@@ -115,7 +121,7 @@ MY_ROLE=web   # or worker, one process each
   ]}
   screenshot={{
     name: "events",
-    alt: "The page of an event, Fediverse meetup in Tokyo, organized by Hana: its date and time, its places, a voice chat room that opens when it starts and a community room with its address, the answers Going, Maybe and Not going, and who is going.",
+    alt: "The page of an event, Fediverse meetup in Tokyo, organized by Hana: its date and time, its places, a voice chat room that opens when it starts and a community room with its address, the answers Going, Maybe and Not going, and its organizer.",
   }}
 />
 
@@ -153,12 +159,15 @@ MY_ROLE=web   # or worker, one process each
   ]}
 >
 
-```ts
+```ts wrap
 import { Bot } from "@mycroblog/mybot";
 
 const bot = new Bot({
   server: "https://example.com",
-  oauth: { clientId: process.env.CLIENT_ID!, clientSecret: process.env.CLIENT_SECRET! },
+  oauth: {
+    clientId: process.env.CLIENT_ID!,
+    clientSecret: process.env.CLIENT_SECRET!,
+  },
   refreshToken: process.env.REFRESH_TOKEN!,
   userAgent: "echobot/1.0",
 });

@@ -1,8 +1,12 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // What each screenshot of list.ts shows: who looks, what is made for it first (stage.ts), the address it opens, what
-// shows once the screen has loaded, and the viewport of a shot that is not of the desktop. A record by the names of list.ts, so that a name without its shot does not
-// type-check.
+// shows once the screen has loaded, and the viewport and the part of a shot that is not the whole desktop. A record by
+// the names of list.ts, so that a name without its shot does not type-check.
+//
+// The shot of a feature is its screen alone, as the app lays it out on a narrow window (`pane`), so that the landing
+// page shows it near its own size and it still reads on a phone; the home timeline is also shot whole on the desktop,
+// and on a phone with its bar of places.
 
 import { expect, type Browser, type Page } from "@playwright/test";
 import type { ShotName } from "./list";
@@ -17,6 +21,8 @@ export type Shot = {
   ready: (page: Page) => Promise<void>;
   /** The viewport, where it is not the desktop's of the configuration. */
   viewport?: { width: number; height: number };
+  /** The height of the top of the viewport that the shot keeps, where it leaves out the rest. */
+  clip?: number;
   /**
    * Whether the page keeps the run's own clock instead of the time of time.ts: the server counts what the page shows
    * in calendar months of the run (the totals of the costs and the income), which moving the times would cut apart.
@@ -34,20 +40,27 @@ const homeReady = async (page: Page) => {
   await expect(page.getByRole("feed").getByRole("img", { name: loaf, exact: true })).not.toHaveCount(0);
 };
 
+/**
+ * A feature's screen alone: the app's layout of a narrow window, whose top is kept, without the bar of places and the
+ * button of a new post at its bottom.
+ */
+const pane = { viewport: { width: 420, height: 820 }, clip: 660 } as const;
+
 export const shots: Record<ShotName, Shot> = {
   home: {
     as: "yuki",
     open: () => Promise.resolve("/"),
     ready: homeReady,
   },
-  // The installed web app on a phone: the viewport of a common phone, held upright.
+  // The installed web app on a phone: the width of a common phone, held upright, and about the height of the others.
   "home-phone": {
     as: "yuki",
     open: () => Promise.resolve("/"),
     ready: homeReady,
-    viewport: { width: 390, height: 844 },
+    viewport: { width: 390, height: 700 },
   },
   post: {
+    ...pane,
     as: "hana",
     open: async (stage) => `/@yuki/status/${(await stage.post("yuki", "今朝の尾根")).id}`,
     ready: async (page) => {
@@ -55,6 +68,9 @@ export const shots: Record<ShotName, Shot> = {
     },
   },
   reports: {
+    // The four reports and no more: the queue's empty rest below them.
+    ...pane,
+    clip: 480,
     as: "marco",
     open: async (stage) => {
       await stage.reports();
@@ -66,6 +82,7 @@ export const shots: Record<ShotName, Shot> = {
     },
   },
   supporters: {
+    ...pane,
     as: "ren",
     open: async (stage, browser) => {
       await stage.supporters(browser);
@@ -76,6 +93,7 @@ export const shots: Record<ShotName, Shot> = {
     },
   },
   books: {
+    ...pane,
     as: "sam",
     open: async (stage, browser) => {
       await stage.books(browser);
@@ -88,6 +106,7 @@ export const shots: Record<ShotName, Shot> = {
     },
   },
   events: {
+    ...pane,
     as: "yuki",
     open: async (stage) => `/events/${await stage.event()}`,
     ready: async (page) => {
@@ -96,6 +115,7 @@ export const shots: Record<ShotName, Shot> = {
     },
   },
   "voice-room": {
+    ...pane,
     as: "kai",
     open: async (stage) => `/voice/${await stage.voiceRoom()}`,
     ready: async (page) => {
