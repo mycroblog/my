@@ -394,7 +394,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 健康检查（`/healthz`、`/readyz`、`/health/live`、`/health/ready`）不会被统计。任何标签都不包含远程域名、账号、URL 或客户端 IP。`my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances` 和 `my.billing.import.failing` 是整个实例的值：每个进程都从保存在键值存储中的同一份快照报告相同的值。
 
-<!-- source: system-metrics a978cfca0721 -->
+<!-- source: system-metrics 2e60fb027b30 -->
 ### 系统指标
 
 关于进程、Go 运行时以及与资源的连接的指标，通过同一个 `metrics_exporter` 导出。容器的 CPU、内存、实例数和入站请求交给平台的指标；这些指标覆盖的是平台看不到的进程内部的饱和情况。不要用它们来触发扩缩容；请把它们用于告警和估算实例数上限。
@@ -425,6 +425,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 - Go 运行时指标（`go.*`）只由 `prometheus` 和 `otlp` 导出。使用 `emf` 时，一个定期快照任务会写入进程和连接池的 Gauge 以及 Observable Counter。
 - 连接池等待和 CPU 时间是 Observable Counter：连接池和内核会保存自启动以来的总计，并在采集时读取。在 Prometheus 中它们是 `_total` 计数器（例如 `process_cpu_time_seconds_total`），在 OTLP 中是单调递增的总和，你可以用 PromQL 的 `rate()` 查看其增长。`emf` 没有总计计数器，因此它写入的是自上次写入以来的增量（用 CloudWatch 的 Sum 统计量把它们加起来）。
+- 远程媒体缓存在响应之后才把副本写入 blob 存储，所以这些 `put` 的时间不是任何人的等待：在 `my.adapter.operation.duration` 中排在前面的 `blob.s3 put` 消耗的是到存储的带宽和 goroutine，用户等待的时间在 `http.server.request.duration` 中。
 - 队列的 `claim` 只在取到任务或失败时才统计。等待中的 worker 的轮询不记录任何内容。
 - 不导出 `db.client.connection.pending_requests`：pgx 和 `database/sql` 的统计信息不报告有多少请求在等待，因此用等待的次数和时长来代替。
 - 请针对 `go.memory.used` 的总和与 `go.memory.limit` 之比，以及 `db.client.connection.wait_time` 的增长（说明达到了连接池上限）设置告警。

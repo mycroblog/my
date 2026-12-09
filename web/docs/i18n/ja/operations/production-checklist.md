@@ -183,7 +183,7 @@ my config check -instance  # also the instance settings in the database
     `my admin role` で一覧し、管理画面で見直してください。
 - **詳細**: [管理者とロール](admin-cli.md)、[モデレーション](moderation.md)（権限とログインの回復）。
 
-<!-- source: operations cdf72295a7bb -->
+<!-- source: operations a110299160c4 -->
 ## 運用
 
 - **バックアップと復旧**: データベース、blob ストア（`blob_fs_dir` またはバケット）、KEK が、定期的に、
@@ -201,6 +201,7 @@ my config check -instance  # also the instance settings in the database
   自分のソースを指すようにします。`/about` のリンクを確認してください。
   [サーバーの運用](running.md)（ソースコードの公開）を参照してください。
 - **メンテナンス**: 必要になる前に、サーバーをメンテナンスモードにする方法を知っておいてください。[メンテナンス](maintenance.md)を参照してください。
+- **メモリ**: PostgreSQL、Valkey、サーバーを同じホストで動かす場合、swap がないとメモリの急増はカーネルがどれかを強制終了して終わります。ホストに swap を用意するか、それぞれに上限を設けてください。サーバーには `GOMEMLIMIT`、Valkey には `maxmemory`、PostgreSQL には `shared_buffers` と `work_mem` です。[MyHostMemoryLow](alerts.md#myhostmemorylow) を参照してください。
 
 <!-- source: federation a5ab186ec04b -->
 ## 連合

@@ -547,6 +547,9 @@ Do not use them to trigger scaling; use them for alerts and for estimating the i
 - Go runtime metrics (`go.*`) are exported only by `prometheus` and `otlp`. With `emf`, a periodic snapshot job writes the process and connection-pool gauges and observable counters.
 - Pool waits and CPU time are Observable Counters: the pool and the kernel keep totals since start, and they are read at collection time. In Prometheus they are `_total` counters (such as `process_cpu_time_seconds_total`), in OTLP they are monotonic sums, and you see their growth with PromQL `rate()`.
   `emf` has no total counters, so it writes the increase since the previous write (add them up with the CloudWatch Sum statistic).
+- The remote media cache writes its copies to the blob store after the response, so the time of those `put`s is
+  nobody's wait: a `blob.s3 put` that leads `my.adapter.operation.duration` costs bandwidth to the store and goroutines, and
+  the time users wait is in `http.server.request.duration`.
 - Queue `claim` is measured only when it takes a job or fails. A waiting worker's polling records nothing.
 - `db.client.connection.pending_requests` is not exported: the pgx and `database/sql` statistics do not report how many are waiting, so the number and duration of waits stand in for it.
 - Alert on the ratio of the sum of `go.memory.used` to `go.memory.limit`, and on the growth of `db.client.connection.wait_time` (the pool limit is being hit).

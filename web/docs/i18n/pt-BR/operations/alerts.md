@@ -457,13 +457,14 @@ Corrija:
 - Esquema não aplicado: execute `my schema apply` da mesma versão, e os processos ficam prontos sozinhos.
 - Dados perdidos ou corrompidos: restaure a partir do seu backup e guarde a KEK com que as chaves do backup foram seladas ([Gerenciamento da KEK](key-management.md)).
 
-<!-- source: myprocessrestarting d96b041c2ff0 -->
+<!-- source: myprocessrestarting bd5fe2b3a64c -->
 ### MyProcessRestarting
 
 Um processo reiniciou 3 vezes em uma hora.
 
 Verifique:
 
+- Se foi você quem o reiniciou: uma atualização ou uma mudança da configuração reinicia o serviço. Um reinício planejado registra `shutting down` em `INFO` e depois `starting` com a nova `version`; uma falha não registra nenhum dos dois antes. Silencie o alerta durante esse trabalho, como no [modo de manutenção](#prometheus-and-alertmanager).
 - O motivo do reinício segundo a plataforma: `OOMKilled` (memória), uma sonda de liveness com falha ou o código de saída.
 - As últimas linhas de log antes de cada reinício, em busca de um panic ou de um erro fatal de configuração.
 

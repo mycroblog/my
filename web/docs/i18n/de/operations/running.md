@@ -530,7 +530,7 @@ Die Metriken sind unten aufgelistet. In Prometheus wird `.` in einem Namen zu `_
 Health Checks (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) werden nicht gemessen. Kein Label enthält eine entfernte Domain, ein Konto, eine URL oder eine Client-IP.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` und `my.billing.import.failing` sind Werte der ganzen Instanz: Jeder Prozess meldet denselben Wert aus einem Snapshot, der im Key-Value-Store aufbewahrt wird.
 
-<!-- source: system-metrics a978cfca0721 -->
+<!-- source: system-metrics 2e60fb027b30 -->
 ### Systemmetriken
 
 Metriken über den Prozess, die Go-Laufzeit und Verbindungen zu Ressourcen werden über denselben `metrics_exporter` exportiert.
@@ -564,6 +564,7 @@ Verwende sie nicht, um Skalierung auszulösen; verwende sie für Alarme und zur 
 - Go-Laufzeitmetriken (`go.*`) werden nur von `prometheus` und `otlp` exportiert. Mit `emf` schreibt ein periodischer Snapshot-Job die Gauges und Observable Counter von Prozess und Verbindungspool.
 - Pool-Wartezeiten und CPU-Zeit sind Observable Counter: Der Pool und der Kernel halten Summen seit dem Start, die zum Erfassungszeitpunkt gelesen werden. In Prometheus sind es `_total`-Zähler (etwa `process_cpu_time_seconds_total`), in OTLP monotone Summen, und ihr Wachstum siehst du mit PromQL `rate()`.
   `emf` hat keine Summenzähler, daher schreibt es den Zuwachs seit dem vorherigen Schreiben (addiere sie mit der CloudWatch-Statistik Sum).
+- Der Cache der entfernten Medien schreibt seine Kopien nach der Antwort in den Blob-Speicher, daher wartet niemand auf die Zeit dieser `put`s: Ein `blob.s3 put`, das bei `my.adapter.operation.duration` vorn liegt, kostet Bandbreite zum Speicher und Goroutinen, und die Zeit, die Nutzer warten, steht in `http.server.request.duration`.
 - Das `claim` der Queue wird nur gemessen, wenn es einen Job nimmt oder fehlschlägt. Das Polling eines wartenden Workers zeichnet nichts auf.
 - `db.client.connection.pending_requests` wird nicht exportiert: Die Statistiken von pgx und `database/sql` melden nicht, wie viele warten, daher vertreten die Zahl und die Dauer der Wartezeiten sie.
 - Alarmiere auf das Verhältnis der Summe von `go.memory.used` zu `go.memory.limit` und auf das Wachstum von `db.client.connection.wait_time` (das Pool-Limit wird erreicht).

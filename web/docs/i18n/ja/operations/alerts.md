@@ -452,13 +452,14 @@ Prometheus がプロセスをスクレイプできません。
 - スキーマが適用されていない: 同じバージョンの `my schema apply` を実行すると、プロセスは自然にレディになります。
 - データの消失や破損: バックアップから復元します。バックアップの鍵を封印した KEK は残しておいてください（[KEK の管理](key-management.md)）。
 
-<!-- source: myprocessrestarting d96b041c2ff0 -->
+<!-- source: myprocessrestarting bd5fe2b3a64c -->
 ### MyProcessRestarting
 
 1 時間にプロセスが 3 回再起動しました。
 
 確認すること:
 
+- 再起動したのが自分かどうか: アップグレードや設定の変更でもサービスは再起動します。計画的な再起動では `INFO` で `shutting down` が、続いて新しい `version` 付きの `starting` がログに出ます。クラッシュでは、その前にどちらも出ません。そうした作業の間は、[メンテナンスモード](#prometheus-and-alertmanager)と同じようにアラートをサイレンスしてください。
 - プラットフォームが示す再起動の理由: `OOMKilled`（メモリ）、失敗した liveness プローブ、または終了コード。
 - 各再起動の直前のログの行に、パニックや致命的な設定の誤りがないか。
 

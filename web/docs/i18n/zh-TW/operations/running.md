@@ -396,7 +396,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 健康檢查（`/healthz`、`/readyz`、`/health/live`、`/health/ready`）不會被量測。任何標籤都不包含遠端網域、帳號、URL 或用戶端 IP。`my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances` 和 `my.billing.import.failing` 是整個實例的值：每個程序都會從保存在鍵值儲存中的同一份快照回報相同的值。
 
-<!-- source: system-metrics a978cfca0721 -->
+<!-- source: system-metrics 2e60fb027b30 -->
 ### 系統指標
 
 關於程序、Go 執行階段以及與資源之連線的指標，會透過同一個 `metrics_exporter` 匯出。容器的 CPU、記憶體、執行個體數和輸入請求交給平台的指標；這些指標涵蓋的是平台看不到的程序內部飽和狀態。不要用它們來觸發擴展；請把它們用於警示和估算執行個體數上限。
@@ -427,6 +427,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 - Go 執行階段指標（`go.*`）只由 `prometheus` 和 `otlp` 匯出。使用 `emf` 時，定期的快照任務會寫入程序和連線池的量測計與 Observable Counter。
 - 連線池等待和 CPU 時間是 Observable Counter：連線池和核心會保存自啟動以來的總計，並在收集時讀取。在 Prometheus 中它們是 `_total` 計數器（例如 `process_cpu_time_seconds_total`），在 OTLP 中是單調遞增的總和，你可以用 PromQL 的 `rate()` 查看其增長。`emf` 沒有總計型的計數器，所以它會寫入自上次寫入以來的增加量（用 CloudWatch 的 Sum 統計值加總）。
+- 遠端媒體快取在回應之後才把副本寫入 blob 儲存，所以這些 `put` 的時間不是任何人的等待：在 `my.adapter.operation.duration` 中排在前面的 `blob.s3 put` 消耗的是到儲存的頻寬和 goroutine，使用者等待的時間在 `http.server.request.duration` 中。
 - 佇列的 `claim` 只在取得任務或失敗時才會量測。等待中的 worker 的輪詢不會記錄任何東西。
 - `db.client.connection.pending_requests` 不會匯出：pgx 和 `database/sql` 的統計資料不會回報有多少請求在等待，所以改以等待的次數和時間代替。
 - 請針對 `go.memory.used` 的總和與 `go.memory.limit` 的比率，以及 `db.client.connection.wait_time` 的增長（表示已達連線池上限）設定警示。

@@ -185,7 +185,7 @@ o con `my instance set`. `my config check -instance` avisa de los textos, contac
     Enuméralos con `my admin role` y revísalos en las pantallas de administración.
 - **Detalles**: [administradores y roles](admin-cli.md), [moderación](moderation.md) (permisos y recuperación de inicio de sesión).
 
-<!-- source: operations cdf72295a7bb -->
+<!-- source: operations a110299160c4 -->
 ## Operaciones
 
 - **Copias de seguridad y recuperación**: la base de datos, el almacén de blobs (`blob_fs_dir` o el bucket) y la KEK tienen copias de seguridad programadas,
@@ -203,6 +203,7 @@ o con `my instance set`. `my config check -instance` avisa de los textos, contac
   código fuente cuando ejecutes un fork o una versión modificada. Verifica el enlace en `/about`.
   Consulta [ejecutar el servidor](running.md) (publicación del código fuente).
 - **Mantenimiento**: aprende a poner el servidor en modo de mantenimiento antes de necesitarlo. Consulta [mantenimiento](maintenance.md).
+- **Memoria**: en un host que ejecuta PostgreSQL, Valkey y el servidor juntos, un pico de memoria sin swap termina con el kernel matando a uno de ellos. Dale swap al host o limita cada uno: `GOMEMLIMIT` para el servidor, `maxmemory` para Valkey, `shared_buffers` y `work_mem` para PostgreSQL. Consulta [MyHostMemoryLow](alerts.md#myhostmemorylow).
 
 <!-- source: federation a5ab186ec04b -->
 ## Federación
