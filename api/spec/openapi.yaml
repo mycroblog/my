@@ -1316,8 +1316,12 @@ components:
       $ref: ./components/schemas/AdminDomainListSubscriptionPage.yaml
     AdminDomainListSuspendAs:
       $ref: ./components/schemas/AdminDomainListSuspendAs.yaml
+    ConvertedMoney:
+      $ref: ./components/schemas/ConvertedMoney.yaml
     CreateDomainListSubscriptionRequest:
       $ref: ./components/schemas/CreateDomainListSubscriptionRequest.yaml
+    CurrencyCode:
+      $ref: ./components/schemas/CurrencyCode.yaml
     DomainListDraftsRequest:
       $ref: ./components/schemas/DomainListDraftsRequest.yaml
     Draft:
@@ -1338,6 +1342,24 @@ components:
       $ref: ./components/schemas/DraftScheduleOutcome.yaml
     DraftScheduleRequest:
       $ref: ./components/schemas/DraftScheduleRequest.yaml
+    ExchangeRate:
+      $ref: ./components/schemas/ExchangeRate.yaml
+    ExchangeRateCreateRequest:
+      $ref: ./components/schemas/ExchangeRateCreateRequest.yaml
+    ExchangeRateInUse:
+      $ref: ./components/schemas/ExchangeRateInUse.yaml
+    ExchangeRateList:
+      $ref: ./components/schemas/ExchangeRateList.yaml
+    ExchangeRatePage:
+      $ref: ./components/schemas/ExchangeRatePage.yaml
+    ExchangeRatePair:
+      $ref: ./components/schemas/ExchangeRatePair.yaml
+    ExchangeRateSource:
+      $ref: ./components/schemas/ExchangeRateSource.yaml
+    ExchangeRateValue:
+      $ref: ./components/schemas/ExchangeRateValue.yaml
+    ExchangeRatesInUse:
+      $ref: ./components/schemas/ExchangeRatesInUse.yaml
     NotificationScheduledStatusFailure:
       $ref: ./components/schemas/NotificationScheduledStatusFailure.yaml
     RelationshipList:
