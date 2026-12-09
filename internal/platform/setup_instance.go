@@ -34,7 +34,7 @@ func (a *App) setUpInstance(cfg *config.Config, repo instance.Repository) {
 		ClosureCounts: closureCounts{a},
 		// The one-person server counts the local accounts with the identity module (ADR-0152 §1).
 		SingleUserAccounts: singleUserAccounts{a},
-		FundingTargets:     fundingTargets{},
+		Currencies:         currencies{},
 		// The progress of the closure's Deletes is the federation module's, set up later.
 		ClosureDeliveries: closureDeliveries{a},
 		// The files of the brand images live in the blob store, which setMedia sets up later.
@@ -173,12 +173,15 @@ func (c singleUserAccounts) CountSingleUserAccountsTx(ctx context.Context, tx uo
 	return c.a.Identity.CountSingleUserAccountsTx(ctx, tx)
 }
 
-// fundingTargets checks the target of the funding meter with the finance module (ADR-0067 §22).
-type fundingTargets struct{}
+// currencies checks the target of the funding meter (ADR-0067 §22) and the base currency (§24)
+// with the finance module.
+type currencies struct{}
 
-func (fundingTargets) CheckFundingTarget(amount, currency string) error {
+func (currencies) CheckFundingTarget(amount, currency string) error {
 	return appfinance.CheckFundingTarget(amount, currency)
 }
+
+func (currencies) CheckCurrency(code string) error { return appfinance.CheckCurrency(code) }
 
 // closureCounts counts what the closure of the service ends (ADR-0088 §1) with the account,
 // supporters, moderation, and federation modules. The modules set up later are read at call time.

@@ -27,7 +27,9 @@ func (s *Server) instanceFundingMeter(ctx context.Context, settings instance.Set
 		return nil, nil
 	}
 	target := settings.FundingMeterTarget()
-	meter, ok, err := s.o.FundingMeters.FundingMeter(ctx, appfinance.FundingTarget{Amount: target.Amount, Currency: target.Currency})
+	meter, ok, err := s.o.FundingMeters.FundingMeter(ctx, appfinance.FundingTarget{
+		Amount: target.Amount, Currency: target.Currency, Base: settings.FinanceBaseCurrency(),
+	})
 	if err != nil {
 		return nil, fmt.Errorf("clientapi: the funding meter: %w", err)
 	}

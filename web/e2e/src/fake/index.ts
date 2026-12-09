@@ -26,6 +26,7 @@ export type { Failure, Script, Scripted, Seen } from "./script";
 export { UnimplementedError, type Route } from "./spec";
 export type { FakeVoice, FakeVoiceEvent } from "./voice";
 export type { FakeEventPlan, FakeEvents } from "./events";
+export type { FakeExchange } from "./exchange-rates";
 export type { FakeFinanceOptions } from "./finance";
 export type { FakeAboutOptions } from "./about";
 export type { FakeSupporterOptions, FakeSupporters } from "./supporters";

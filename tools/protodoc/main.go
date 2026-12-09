@@ -26,14 +26,15 @@ const Marker = `<!-- Code generated from api/plugin by "scripts/task.sh api:plug
 // pages names the page of each package: its file and its title. A package missing here fails the generation, so that
 // a new package gets a name before it gets a page.
 var pages = map[protoreflect.FullName]struct{ file, title string }{
-	"my.plugin.probe.v1":       {"probe.md", "Probe protocol"},
-	"my.plugin.translator.v1":  {"translator.md", "Translator protocol"},
-	"my.plugin.search.v1":      {"search.md", "Search protocol"},
-	"my.plugin.billing.v1":     {"billing.md", "Billing protocol"},
-	"my.plugin.mailer.v1":      {"mailer.md", "Mailer protocol"},
-	"my.plugin.media.v1":       {"media.md", "Media protocol"},
-	"my.plugin.key_manager.v1": {"key-manager.md", "Key manager protocol"},
-	"my.plugin.hook.v1":        {"hooks.md", "Decision hook protocol"},
+	"my.plugin.probe.v1":         {"probe.md", "Probe protocol"},
+	"my.plugin.translator.v1":    {"translator.md", "Translator protocol"},
+	"my.plugin.search.v1":        {"search.md", "Search protocol"},
+	"my.plugin.billing.v1":       {"billing.md", "Billing protocol"},
+	"my.plugin.exchange_rate.v1": {"exchange-rate.md", "Exchange rate protocol"},
+	"my.plugin.mailer.v1":        {"mailer.md", "Mailer protocol"},
+	"my.plugin.media.v1":         {"media.md", "Media protocol"},
+	"my.plugin.key_manager.v1":   {"key-manager.md", "Key manager protocol"},
+	"my.plugin.hook.v1":          {"hooks.md", "Decision hook protocol"},
 }
 
 func main() {

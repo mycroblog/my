@@ -9,6 +9,7 @@ import { financePeriodAfter } from "@my/app-data";
 import {
   answeredPeriods,
   barOf,
+  baseOf,
   importedProvider,
   incomeBeside,
   moneyText,
@@ -72,6 +73,13 @@ test("an amount is written with its currency's digits as the server keeps them, 
   expect(moneyText("en", { amount: "12.345", currency: "IQD" })).toContain("12.345");
   expect(moneyText("en", { amount: "1000.50", currency: "HUF" })).toContain("1,000.50");
   expect(moneyText("en", { amount: "1650", currency: "JPY" })).toBe("¥1,650");
+});
+
+test("the base currency of the totals is that of the first amount converted, and none where nothing is", () => {
+  const yen = { amount: { amount: "19150", currency: "JPY" }, unconverted: [] };
+  expect(baseOf([undefined, yen])).toBe("JPY");
+  expect(baseOf([undefined, undefined])).toBeUndefined();
+  expect(baseOf([])).toBeUndefined();
 });
 
 test("a negative amount is written with the minus sign, not the hyphen-minus", () => {

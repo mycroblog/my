@@ -278,6 +278,9 @@ type Config struct {
 	// permission Billing Read (ADR-0068 §11). The token is a secret.
 	BillingCloudflareAccountID string
 	BillingCloudflareAPIToken  string
+	// ExchangeRates is where the exchange rates of the finance module come from (exchange_rates,
+	// ADR-0067 §24): "native" (entered by hand) or "plugin".
+	ExchangeRates string
 	// Search is the search engine of the full-text search of statuses (ADR-0149 §3): "none" or a
 	// backend's name.
 	Search string
@@ -581,6 +584,7 @@ func (c *Config) LogValue() slog.Value {
 		slog.String("billing_gcp_budget_subscription", c.BillingGCPBudgetSubscription),
 		slog.String("billing_cloudflare_account_id", c.BillingCloudflareAccountID),
 		slog.String("billing_cloudflare_api_token", redact(c.BillingCloudflareAPIToken != "")),
+		slog.String("exchange_rates", c.ExchangeRates),
 		slog.String("plugin_billing_location", c.PluginBillingLocation),
 		slog.String("plugin_billing_provider", c.PluginBillingProvider),
 		slog.String("plugin_translator_name", c.PluginTranslatorName),

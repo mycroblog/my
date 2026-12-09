@@ -128,6 +128,9 @@ export const commercePagePath = "/about/commerce";
 /** The address of the costs page, which the funding meter's month is of (FR-905). */
 export const costsPagePath = "/about/costs";
 
+/** The address of the page of the exchange rates the finance totals are converted at (ADR-0067 §24). */
+export const ratesPagePath = "/about/costs/rates";
+
 /** The address of the supporters' page: the plans, the tip, and the supporters list (ADR-0070 §13, ADR-0072 §14). */
 export const supportersPagePath = "/about/supporters";
 

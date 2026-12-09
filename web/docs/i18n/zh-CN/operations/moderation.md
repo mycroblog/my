@@ -441,7 +441,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 
 `GET /api/v1/admin/counts` 返回待处理举报数（`open_reports`，需要 `manage_reports`）、等待批准的注册数（`pending_registrations`）和等待审核的申诉数（`pending_appeals`）（两者都需要 `manage_accounts`）、等待决定的自定义表情请求数（`pending_custom_emoji_requests`，需要 `manage_custom_emojis`），以及未处理的错误组数，即新出现的、复发的或取消静音的错误组（`open_error_groups`，需要 `manage_errors`）。你没有权限的项目不会返回。
 
-<!-- source: audit-log 6a072e747840 -->
+<!-- source: audit-log 9543174bbe86 -->
 ## 审计日志
 
 审核员和管理员的操作会在与操作相同的事务中，以每次一行的形式记录到审计日志（`audit_log_entries`）中。失败的操作和没有改变任何东西的操作不会记录：解除已解除的操作、处理已处理的举报、分配给相同的负责人、停用已停用的规则、移动到相同的位置、授予用户已有的角色，以及撤销用户没有的角色。
@@ -465,6 +465,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 | `invite` | `invite_created`、`invite_revoked`（创建和撤销邀请；目标名称为邀请码的前 4 个字符） |
 | `billing_source` | `billing_import_queued`（手动开始了账单导入；目标名称为服务商名称） |
 | `cost_item` | `cost_item_created`、`cost_item_relabeled`、`cost_item_price_revised`、`cost_item_end_changed`、`cost_item_deleted`（登记费用、更改其名称等、修改其金额、更改其结束日期，以及删除费用；目标名称为费用项名称） |
+| `exchange_rate` | `exchange_rate_added`（手动输入汇率；目标名称为货币对，例如 `USD:JPY`） |
 | `supporter_program` | `supporter_program_enabled`、`supporter_program_disabled`（启用和停用收费；目标名称为支付服务商名称），以及 `supporter_tips_enabled`、`supporter_tips_revised`、`supporter_tips_disabled`（启用打赏、更改其金额和停用打赏；目标名称是币种和以最小单位表示的金额） |
 | `supporter_plan` | `supporter_plan_created`、`supporter_plan_revised`、`supporter_plan_retired`（创建、更改和停用支持者方案；目标名称为方案名称） |
 | `supporter_subscription` | `supporter_subscription_ended`（管理员立即结束了某个订阅；目标名称为方案名称和用户的用户名） |

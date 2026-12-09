@@ -600,7 +600,7 @@ Web クライアントでは、**モデレーション → 通報**（`/moderati
 `GET /api/v1/admin/counts` は、未解決の通報の数（`open_reports`、`manage_reports` が必要）、承認待ちの登録の数（`pending_registrations`）と審査待ちの異議申し立ての数（`pending_appeals`）（どちらも `manage_accounts` が必要）、判断待ちのカスタム絵文字の申請の数（`pending_custom_emoji_requests`、`manage_custom_emojis` が必要）、新規、再発、またはミュート解除された未解決のエラーグループの数（`open_error_groups`、`manage_errors` が必要）を返します。
 権限のない項目は返されません。
 
-<!-- source: audit-log 6a072e747840 -->
+<!-- source: audit-log 9543174bbe86 -->
 ## 監査ログ
 
 モデレーターと管理者の操作は、操作と同じトランザクションの中で、1 件ずつ 1 行として監査ログ（`audit_log_entries`）に記録されます。
@@ -625,6 +625,7 @@ Web クライアントでは、**モデレーション → 通報**（`/moderati
 | `invite` | `invite_created`、`invite_revoked`（招待の作成と取り消し。対象の名前はコードの最初の 4 文字） |
 | `billing_source` | `billing_import_queued`（請求の取り込みを手動で始めた。対象の名前はプロバイダーの名前） |
 | `cost_item` | `cost_item_created`、`cost_item_relabeled`、`cost_item_price_revised`、`cost_item_end_changed`、`cost_item_deleted`（費用の登録、名前などの変更、金額の改定、終了日の変更、削除。対象の名前は項目の名前） |
+| `exchange_rate` | `exchange_rate_added`（為替レートの手入力。対象名は `USD:JPY` のような通貨の組） |
 | `supporter_program` | `supporter_program_enabled`、`supporter_program_disabled`（課金の有効化と無効化。対象の名前は決済サービスの名前）、`supporter_tips_enabled`、`supporter_tips_revised`、`supporter_tips_disabled`（チップの有効化、金額の変更、無効化。対象の名前は通貨と、最小単位での金額） |
 | `supporter_plan` | `supporter_plan_created`、`supporter_plan_revised`、`supporter_plan_retired`（サポーターのプランの作成、変更、廃止。対象の名前はプランの名前） |
 | `supporter_subscription` | `supporter_subscription_ended`（管理者が申し込みをすぐに終了した。対象の名前はプランの名前と利用者のハンドル） |

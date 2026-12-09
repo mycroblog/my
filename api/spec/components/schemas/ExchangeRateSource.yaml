@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+description: |
+  Where exchange rates come from: `native` (entered by the holders of the
+  `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+  server's configuration chooses it, never an API.
+type: string
+enum:
+  - native
+  - plugin

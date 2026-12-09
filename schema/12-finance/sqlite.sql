@@ -197,3 +197,28 @@ CREATE TABLE income_movements (
 ) STRICT;
 CREATE UNIQUE INDEX income_movements_provider_movement_id ON income_movements (provider, provider_movement_id);
 CREATE INDEX income_movements_occurred_on ON income_movements (occurred_on);
+
+-- Event: an exchange rate (ADR-0067 §24): one unit of from_currency is worth rate units of
+-- to_currency on and after effective_on, until a rate of the two currencies (in either direction)
+-- of a later date; of the rows of one effective_on, the last recorded applies, and a pair has one
+-- plugin rate per effective_on, the first recorded (exchange_rates_plugin_day). rate is a decimal
+-- above zero in its canonical form (no leading or trailing zeros). A native rate was entered by
+-- recorded_by_user_id (NULL for the CLI) and names no provider; a plugin's rate names the provider
+-- it came from and its https URL ('' for none).
+CREATE TABLE exchange_rates (
+  id TEXT NOT NULL PRIMARY KEY,
+  from_currency TEXT NOT NULL CHECK (from_currency GLOB '[A-Z][A-Z][A-Z]'),
+  to_currency TEXT NOT NULL CHECK (to_currency GLOB '[A-Z][A-Z][A-Z]'),
+  rate TEXT NOT NULL CHECK (length(rate) BETWEEN 1 AND 25 AND rate NOT GLOB '*[^0-9.]*' AND rate <> '0'),
+  effective_on TEXT NOT NULL CHECK (date(effective_on) IS effective_on),
+  source TEXT NOT NULL CHECK (source IN ('native', 'plugin')),
+  provider_name TEXT NOT NULL CHECK (length(provider_name) <= 100),
+  provider_url TEXT NOT NULL CHECK (length(provider_url) <= 2048),
+  recorded_by_user_id TEXT,
+  recorded_at INTEGER NOT NULL,
+  CHECK (from_currency <> to_currency),
+  CHECK ((source = 'native') = (provider_name = '')),
+  CHECK (source = 'plugin' OR provider_url = '')
+) STRICT;
+CREATE INDEX exchange_rates_pair_id ON exchange_rates (from_currency, to_currency, id DESC);
+CREATE UNIQUE INDEX exchange_rates_plugin_day ON exchange_rates (from_currency, to_currency, effective_on) WHERE source = 'plugin';

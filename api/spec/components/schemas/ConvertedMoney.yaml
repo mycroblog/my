@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+description: |
+  An amount converted to the instance's base currency (the instance setting
+  `finance_base_currency`), present only while one is set. It is an estimate: each day's
+  amount is converted at the exchange rate in effect that day, the days are summed exactly, and
+  the sum is rounded once to the minor unit of the base currency, half to even. `amount` is in
+  the base currency; `unconverted` holds the amounts of the currencies with no rate to the base
+  currency, which `amount` leaves out, sorted by currency code.
+type: object
+required: [amount, unconverted]
+properties:
+  amount:
+    $ref: ./Money.yaml
+  unconverted:
+    type: array
+    items:
+      $ref: ./Money.yaml

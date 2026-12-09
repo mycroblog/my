@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+description: |
+  The exchange rates that convert the totals to the base currency today (UTC): for each
+  currency that has a rate with the base currency, the one rate that applies, ordered by
+  that currency. Rates of pairs without the base currency convert nothing and are left out,
+  and a currency with no rate with the base currency has no entry. No history.
+type: object
+required: [base_currency, rates]
+properties:
+  base_currency:
+    description: The instance setting `finance_base_currency` that the totals are converted to.
+    allOf:
+      - $ref: ./CurrencyCode.yaml
+  rates:
+    type: array
+    items:
+      $ref: ./ExchangeRateInUse.yaml

@@ -1,4 +1,4 @@
-<!-- source: plugins f6f944095e31 -->
+<!-- source: plugins 7f66e51c6c33 -->
 # プラグイン
 
 プラグインは自分で動かす別のプログラムやサービスで、サーバーはネットワーク越しに限られた 1 つの仕事をそこに任せます。
@@ -7,14 +7,14 @@
 
 既定では何も任せません。プラグインのアドレスがないサーバーは、接続を開かず、プロセスも起動しません。
 
-![プラグインの位置づけ: my プロセスは 6 つのポートをプラグインに任せ、5 つの判定フックを問い合わせます。どれも、自分で動かすプラグインに接続する 1 つのプラグインクライアントを通ります。図の下部は、呼び出しが失敗したときにそれぞれがどうするかを示しています。下の一覧が各部分を説明しています。](images/plugins.svg)
+![プラグインの位置づけ: my プロセスは 7 つのポートをプラグインに任せ、5 つの判定フックを問い合わせます。どれも、自分で動かすプラグインに接続する 1 つのプラグインクライアントを通ります。図の下部は、呼び出しが失敗したときにそれぞれがどうするかを示しています。下の一覧が各部分を説明しています。](images/plugins.svg)
 
 図の上から順に説明します。
 
 - **my プロセス**は、`role` にかかわらず、プラグインに 2 種類の呼び出しをします。
   - **任せるポート**: プラグインが組み込みの部分の代わりに仕事をします。それぞれ、設定が `plugin` を指定したときだけ有効になります。
     `translator`（インスタンス設定 `translation_providers = plugin`）、`billing`（`billing_sources` に `plugin` を含める）、
-    `mailer`（`mail = plugin`）、`media_image`、`media_video`、`media_audio`（`media_image = plugin` など）、
+    `exchange_rate`（`exchange_rates = plugin`）、`mailer`（`mail = plugin`）、`media_image`、`media_video`、`media_audio`（`media_image = plugin` など）、
     `key_manager`（`key_manager = plugin`）、`search`（`search = plugin`）です。
   - **[判定フック](decision-hooks.md)**: プラグインが何かを受け入れるかどうかを答えます。フックのモード `hook_<hook>_mode` が
     `off` でない限り問い合わせます。ほかのサーバーからの投稿には `inbound.status`、ほかのサーバーからのフォローには
@@ -26,7 +26,7 @@
 - **自分のプラグイン**は、自分で動かす別のプログラムで、サイドカーとして、systemd のもとで、または別のマシンで動かします。サーバーは
   それに接続するだけです。
 - **呼び出しが失敗したとき、または時間切れになったとき**（[詳細](#when-a-call-fails)）:
-  - `billing`、`mailer`、メディアの種類: 呼び出しをしたジョブが後でもう一度実行されます。
+  - `billing`、`exchange_rate`、`mailer`、メディアの種類: 呼び出しをしたジョブが後でもう一度実行されます。
   - `translator`: サーバーは次のプロバイダーに問い合わせ、残っていなければ、読む人には翻訳が失敗したことが表示されます。
   - `key_manager` は安全側に倒れます。鍵が必要なものはすべて失敗し、プラグインがないとサーバーは起動しません。
   - `search`: 書き込みのジョブは後でもう一度実行され、検索は失敗するので、利用者には検索が使えないことが表示されます。
@@ -65,7 +65,7 @@ sudo apt install my-media-libvips
 保持しているので、サーバーに合うものを固定してください（`sudo apt install <plugin>=<version>`。バージョンは `apt list -a <plugin>` で分かります）。
 各プラグインの働きと設定方法は、mycroblog/plugin にある各プラグインの README に書かれています。
 
-<!-- source: kinds 73da92ef7563 -->
+<!-- source: kinds f5b92f51a6cf -->
 ## 種類
 
 種類ごとに、設定 `plugin_<kind>_*` のもとに独自の宛先があります。種類の名前のドットはキーでは `_` になるので、
@@ -76,6 +76,7 @@ sudo apt install my-media-libvips
 | `translator` | 読む人が翻訳を求めた投稿の本文 | **拒否** | `json` | 10 秒 |
 | `search` | `public` と `local` の投稿の本文、投稿者、公開範囲、言語と、ログインしている人のクエリ | **拒否** | `json` | 10 秒 |
 | `billing` | インスタンスのコスト | 許可 | `json` | 2 分 |
+| `exchange_rate` | 通貨コードとそのレート、およびレートの提供元の名前と URL | 許可 | `json` | 30 秒 |
 | `mailer` | アドレスと、確認用リンクなどの秘密の情報 | **拒否** | `json` | 30 秒 |
 | `media_image` | アップロードされた画像とそのメタデータ（位置情報を含むことがあります） | 許可 | `proto` | 4 分 |
 | `media_video` | アップロードされた動画とそのメタデータ（位置情報を含むことがあります） | 許可 | `proto` | 4 分 |
@@ -173,7 +174,7 @@ Bearer トークンも使えません。そのネットワークを閉じてお�
 （`key_manager`、`translator`、`search`、`signup.check`、`media.check`、`local.status`、`inbound.actor`、`local.profile`）では 30 秒未満、
 それ以外ではジョブが実行できる時間である 5 分未満にする必要があります。
 
-<!-- source: test-a-plugin f954dc9b5d3e -->
+<!-- source: test-a-plugin fe44514e4eb9 -->
 ## プラグインをテストする
 
 `my plugin test` は、動いているプラグインに対してある種類の契約を実行し、ケースごとに結果を報告します。設定は読まないので、
@@ -200,6 +201,11 @@ FAIL echo_empty: the outcome is OUTCOME_UNSPECIFIED, not OUTCOME_OK
 `--kind billing` は、課金されるリクエストが許されていないときに、プラグインが何も費用をかけることを拒否するかだけを確認します。`--billed` を付けると、
 今月と前月の分を実際に取得し、インポートと同じように応答を確認します。プラグインの背後のプロバイダーで費用がかかることがあります。
 [クラウドの利用料金のインポート](billing-import.md#a-plugin-billing_sources--plugin)に、この種類の契約があります。
+
+`--kind exchange_rate` は、EUR と JPY の USD に対するレートを求め、サーバーの取得と同じように応答を確認します。
+提供元の名前と URL、各レートの通貨、値、日付です。テスト用に予約された通貨コード XTS も求め、これには呼び出しを失敗させずにレートを返さないことが
+求められます。レートが正しいかどうかは判断できないので、いくつかを提供元と見比べてください。
+[為替レート](#exchange-rates)に、この種類の契約があります。
 
 `--kind mailer` は、`--mail-to` で受信者を指定しない限り RPC を呼び出しません。指定すると、コマンドは `--mail-from`（既定は同じアドレス）から
 そこへ実際に 1 通のメッセージを送り、受信者のないリクエストをプラグインが拒否することを確認します。
@@ -493,6 +499,59 @@ JPEG か PNG（カスタム絵文字では常に PNG）、大の動く出力は 
 小さな静止画の出力の blurhash を 1 回だけ返します。サーバーは、blurhash を申告しないリモートの画像のためにジョブからこれを呼び出し、
 `Process` の head を確認するのと同じように応答を確認します。プラグインはこれを実装しなくてもかまいません。その場合、
 サーバーは次の `Describe` まで自分で blurhash を作ります。
+
+<!-- source: exchange-rates 89e334b9ff75 -->
+## 為替レート
+
+種類 `exchange_rate` のプラグインは、費用と収入をインスタンス設定 `finance_base_currency` に換算するためのレートを提供するので、
+誰も手でレートを入力する必要がなくなります。
+
+```sh
+MY_EXCHANGE_RATES=plugin
+MY_PLUGIN_EXCHANGE_RATE_ADDRESS=unix:///run/my/exchange-rate.sock
+```
+
+`exchange_rates = plugin` と `plugin_exchange_rate_address` を設定して再起動します。そうすると、管理画面でレートを入力することは
+誰にもできなくなります。`finance_base_currency` が設定されている間、ジョブ `finance.fetch_exchange_rates` は、起動時と UTC の日付が
+変わるたびにプラグインに問い合わせます。
+
+- 費用と収入が使っている通貨のうち、基準通貨以外で、その日（UTC）のレートがまだ記録されていないものを求め、プラグインが返した各レートを、
+  その UTC の日付以降のレートとして記録します。ある日に記録したレートは置き換えられないので、同じ日の再起動では何も変わりません。
+- 呼び出しが失敗したときや、応答に有効な提供元の名前がないときは、何も記録されず、それまでに記録されたレートが使われ続けます。
+  失敗はログに記録され、ジョブは 5 分後に再実行され、その後は毎回 2 倍の間隔で、最大 1 時間まで、約 17 時間続けて待ちます。
+  いずれにせよ、次の UTC の日にもう一度問い合わせます。
+- レートが得られなかった通貨は、次の UTC の日にもう一度求められます。有効でないレートはログに記録され、読み飛ばされます。
+
+この種類は `http://` を許可し、起動時に警告を出します。プラグインが受け取るのは通貨コードで、返すのはレートです。投稿や人に関するものは何も含まれません。
+
+<!-- source: the-contract-3 105acc87a9e3 -->
+### 契約
+
+RPC は `my.plugin.exchange_rate.v1.ExchangeRateService` の `GetRates` です。
+
+```text
+POST /my.plugin.exchange_rate.v1.ExchangeRateService/GetRates
+Content-Type: application/json
+
+{"baseCurrency":"JPY","currencies":["EUR","USD"]}
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"rates":[{"currency":"EUR","rate":"162.37","asOf":"2026-12-08"},{"currency":"USD","rate":"151.2","asOf":"2026-12-08"}],
+ "providerName":"European Central Bank","providerUrl":"https://www.ecb.europa.eu/stats/exchange/eurofxref/"}
+```
+
+- `rate` は、その通貨 1 単位が基準通貨の何単位に当たるかです。0 より大きい小数で、小数点の前は最大 12 桁、後は最大 12 桁とし、符号、指数、
+  桁区切りは使いません。`asOf` は提供元のレートの日付で `YYYY-MM-DD` の形式です。直前の営業日の日付のこともあります。
+- `rates` には、求めた通貨ごとに最大 1 つのレートを入れます。提供元にレートがない通貨には何も入れず、呼び出しは成功のままです。
+- `providerName` は必須で、1 行で最大 100 文字です。これがない応答は、応答に `outcome` がないので失敗として扱われます。サーバーはこの名前を
+  レートの横に表示します。
+- `providerUrl` は省略できます。サーバーが保持するのは `https` の URL のときだけで、名前の横にリンクとして表示し、取得はしません。
+  それ以外の URL は捨て、名前は保持します。
+- 失敗するプラグインは、HTTP エラーか Connect の `{"code":"unavailable"}` を返します。ジョブは再試行します。
 
 <!-- source: a-plugin-with-no-library be054eb80e74 -->
 ## ライブラリを使わないプラグイン

@@ -9,8 +9,9 @@ import (
 
 // FundingProgress is how far a month's net income goes toward its target (ADR-0067 §22).
 type FundingProgress struct {
-	// Net is the month's net income in the target's currency; the income of other currencies
-	// does not count, since no amount is converted (ADR-0067 §6).
+	// Net is the month's net income in the target's currency: without a base currency, the income
+	// of other currencies does not count; with one, it is the income of every currency converted
+	// (ADR-0067 §22, §24).
 	Net Money
 	// Percent is Net over the target in whole percent, rounded down, so that 100 is reached only
 	// when the month is covered; 0 while the net is not positive. It goes past 100.

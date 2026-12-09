@@ -28,6 +28,7 @@
 | `translator` | `translation` の翻訳のポート（[ADR-0148](0148-post-translation.md)） | #2217 |
 | `search` | `search.Index`（[ADR-0149](0149-full-text-search.md)） | #2430 |
 | `billing` | `finance.BillingSource` | #2218 |
+| `exchange_rate` | 為替のレートの取得（[ADR-0067](0067-finance-cost-records.md) §24） | #3999 |
 | `mailer` | `kernel.Mailer` | #2219 |
 | `media_image`・`media_video`・`media_audio` | `media.Processor`（`AVProcessor` を含む）。画像・動画・音声だけのファイルの 3 つに分ける（§13） | #2220、#2406 |
 | `key_manager` | `kernel.KeyManager` | #2221 |
@@ -57,7 +58,7 @@
 ### 4. プロセスモデル
 
 - `my` は `plugin_<kind>_address` に接続する。形は `unix:///run/my/mailer.sock`・`https://mailer.internal:8443`・`http://...` の 3 つ。サブプロセスは起動も監視もしない。運営者がサイドカーや systemd で動かす
-- kind の選択は既存の設定の値を増やす: `mail = plugin`・`media_image = plugin`・`media_video = plugin`・`media_audio = plugin`・`key_manager = plugin`・`billing_sources` の `plugin`。翻訳は ADR-0148、フックは ADR-0147 の選択に従う
+- kind の選択は既存の設定の値を増やす: `mail = plugin`・`media_image = plugin`・`media_video = plugin`・`media_audio = plugin`・`key_manager = plugin`・`billing_sources` の `plugin`・`exchange_rates = plugin`。翻訳は ADR-0148、フックは ADR-0147 の選択に従う
 - 選ばれていない kind のクライアントは作らない。プラグインを使わないサーバーは接続もプロセスも増えない
 - ビルドタグ `no_plugins` で全体を外せる（既存の `no_*` と同じ）
 
@@ -90,13 +91,14 @@
 | `search` | `public`・`local` の投稿の本文・作者・公開範囲・言語、ログイン中の利用者の検索語 | 拒否 |
 | `media_image`・`media_video`・`media_audio` | メタデータの残るアップロード（位置情報を含みうる） | 許可 |
 | `billing` | 費用の集計 | 許可 |
+| `exchange_rate` | 通貨の組とレート、提供元の名前と URL | 許可 |
 | `signup.check` のフック | メールアドレスと IP | 拒否 |
 | `inbound.follow` のフック | フォローの当事者 | 許可 |
 | `media.check` のフック | 処理後の小さな版。原本は送らない | 許可 |
 | `inbound.actor`・`local.profile` のフック | 公開のプロフィール（表示名・自己紹介・項目・画像の URL か変更の有無） | 許可 |
 
 - 平文の TCP を使う kind は、起動時に kind と宛先を挙げて警告する。bearer を使えないので、相手の認証も暗号化もない。そのネットワークを守るのは運営者の責任で、運用文書にそう書く
-- 線の理由: 拒むのは、漏れると別の被害に広がる秘密（DEK、確認のリンク）と、投稿の本文（運営者が許せば `private`・`direct` も）や個人のデータ（メールアドレスと IP）を運ぶ kind である。メディアの kind は出力を `my` が確かめ（§13）、`billing`・`inbound.follow`・`media.check` が運ぶのは本文や個人の連絡先ではない。閉じたネットワークの LibreTranslate は Unix ソケットか TLS を使う。
+- 線の理由: 拒むのは、漏れると別の被害に広がる秘密（DEK、確認のリンク）と、投稿の本文（運営者が許せば `private`・`direct` も）や個人のデータ（メールアドレスと IP）を運ぶ kind である。メディアの kind は出力を `my` が確かめ（§13）、`billing`・`exchange_rate`・`inbound.follow`・`media.check` が運ぶのは本文や個人の連絡先ではない。閉じたネットワークの LibreTranslate は Unix ソケットか TLS を使う。
 
 **ループバックに例外を置かない。** `http://127.0.0.1` も平文の TCP で、上の表に従う。拒む kind はループバックでも拒む。同じホストの別のプロセスから読まれない理由にならず、例外を置くと判定が名前解決やネットワーク名前空間の話になる。これらのサイドカーは共有ボリュームの Unix ソケットで話す。許可する kind はループバックでそのまま動く。
 

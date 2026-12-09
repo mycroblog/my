@@ -141,6 +141,21 @@ describe("the public finance", () => {
   });
 });
 
+describe("the exchange rates in use", () => {
+  test("a visitor reads them where a base currency is set and the costs are public, and finds a 404 otherwise", async () => {
+    const rates = (finance: FakeFinanceOptions) =>
+      ask<Schemas["ExchangeRatesInUse"]>(fakeWith(finance, { visitor: true }), "/instance/exchange_rates");
+    const shown = await rates({ costs: "totals", exchange: {} });
+    expect([shown.status, shown.body.base_currency, shown.body.rates.map((r) => r.from)]).toEqual([
+      200,
+      "JPY",
+      ["USD"],
+    ]);
+    expect((await rates({ exchange: {} })).status).toBe(404);
+    expect((await rates({ costs: "totals" })).status).toBe(404);
+  });
+});
+
 describe("the finance for a holder of view_finance", () => {
   const query = "granularity=month&from=2026-03-01&to=2026-03-31";
   const finance = (fake: FakeApi, kind: "cost" | "income") =>

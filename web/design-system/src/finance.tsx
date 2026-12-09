@@ -11,6 +11,14 @@
 // one currency), a bar under each figure draws its share of the table's largest: a chart that adds nothing the figures
 // do not say, hidden from assistive technology. The app gives `share` only there.
 //
+// Where the server has a base currency (ADR-0067 §24), a cell leads with its amount converted to it, an estimate
+// marked by "≈" and read as the app's word for it, a remainder in a currency with no rate added after it ("≈ ¥18,000 +
+// €12.00"), on one line where there is room; its bar right under that line; the amounts it converted in their own
+// currencies under them, muted, joined by "+", read after the app's word for where the amount comes from. A sum breaks
+// only before a "+". A line under the table says once what "≈" means and links to the rates in use. Such a table sizes
+// its columns of figures by what they hold, the rows' heads taking the room left, and its bars are of one length, so
+// that they compare true across columns of different widths.
+//
 // The app formats every amount (`Intl.NumberFormat` in its currency) and every period (`Intl.DateTimeFormat`,
 // `formatRange`), and gives every word: these parts lay them out. A provider's name is the operator's (`dir="auto"`).
 // A choice of the period's length, or of how a cost longer than a month is counted, is a `SegmentChoice` (choice.tsx).
@@ -35,12 +43,24 @@ export type FinanceFigure = string | { shown: string; estimated?: boolean | unde
  */
 export type FinanceFigures = {
   figures: readonly FinanceFigure[];
+  /**
+   * The amount converted to the base currency, as the app formats it ("¥19,150"), and the amounts of currencies with
+   * no rate it leaves out ("€12.00"): the cell leads with their sum, `figures` (the amounts it converted) under it,
+   * muted. `exact`, it converted nothing (the base currency's amount and those with no rate): their sum is no estimate.
+   * Only where the server has a base currency.
+   */
+  converted?:
+    | { shown?: string | undefined; unconverted?: readonly string[] | undefined; exact?: boolean | undefined }
+    | undefined;
   estimated?: boolean | undefined;
   share?: number | undefined;
 };
 
-/** A cell: words (a category), or figures. */
-export type FinanceCell = string | FinanceFigures;
+/**
+ * A cell: words (a category); words over a muted note, which may hold a link (when a rate was recorded, over who gave
+ * it); or figures.
+ */
+export type FinanceCell = string | { words: string; note: ReactNode } | FinanceFigures;
 
 /**
  * The tracks of the table, by how many columns follow the rows' heads, which know the table's own width. Narrow (a
@@ -56,6 +76,17 @@ const TRACKS = {
 } as const;
 
 type Count = keyof typeof TRACKS;
+
+/**
+ * The tracks of a table of converted amounts, whose sums are wider than a figure: its columns of figures as wide as
+ * what they hold where there is room (narrow, sharing what is left alike), the heads taking the room left.
+ */
+const FITTED = {
+  1: "grid-cols-[minmax(0,1fr)] @min-[16rem]:grid-cols-[minmax(min-content,1fr)_auto]",
+  2: "grid-cols-[repeat(2,auto)] @min-[20rem]:grid-cols-[minmax(min-content,1fr)_repeat(2,auto)]",
+  3: "grid-cols-[repeat(3,auto)] @min-[30rem]:grid-cols-[minmax(min-content,1fr)_repeat(3,auto)]",
+  4: "grid-cols-[repeat(4,auto)] @min-[34rem]:grid-cols-[minmax(min-content,1fr)_repeat(4,auto)]",
+} as const satisfies Record<Count, string>;
 
 /**
  * Where a table of so many columns sets its rows side by side, its heads down the start: as soon as its columns fit
@@ -76,20 +107,40 @@ const WIDE = {
   },
 } as const satisfies Record<string, Record<Count, string>>;
 
+/**
+ * The tracks of a table whose heads are short (a date) and whose first column is words with a note under them (when a
+ * rate was recorded, by whom): narrow, as `TRACKS`; wide, the heads and the other columns as wide as they are, the
+ * first column taking the room left, so that its words and its note each keep to a line.
+ */
+const SHORT_HEADS = {
+  1: "grid-cols-[minmax(0,1fr)] @min-[16rem]:grid-cols-[max-content_minmax(0,1fr)]",
+  2: "grid-cols-[repeat(2,minmax(0,1fr))] @min-[20rem]:grid-cols-[max-content_minmax(0,1fr)_max-content]",
+  3: "grid-cols-[repeat(3,minmax(0,1fr))] @min-[30rem]:grid-cols-[max-content_minmax(0,1fr)_repeat(2,max-content)]",
+  4: "grid-cols-[repeat(4,minmax(0,1fr))] @min-[34rem]:grid-cols-[max-content_minmax(0,1fr)_repeat(3,max-content)]",
+} as const satisfies Record<Count, string>;
+
 const countOf = (columns: number): Count => Math.min(4, Math.max(1, columns)) as Count;
 
 /**
- * The table's frame, which knows its own width: its rows one under another, on its tracks, what they hold set in by a
- * row's inset. It reaches past its container by that inset, so that what the rows hold lines up with what stands above
- * and below the table; `contained`, it keeps within it.
+ * The table's frame, which knows its own width: its rows one under another, on its tracks (`fitted`, those of
+ * converted amounts; `shortHeads`, those of short heads), what they hold set in by a row's inset. It reaches past its container by that inset, so that
+ * what the rows hold lines up with what stands above and below the table; `contained`, it keeps within it.
  */
 function FinanceFrame({
   columns,
   contained,
+  fitted,
+  shortHeads,
   className,
   ...rest
-}: HTMLAttributes<HTMLDivElement> & { columns: number; contained: boolean; className: string }) {
-  const tracks = TRACKS[countOf(columns)];
+}: HTMLAttributes<HTMLDivElement> & {
+  columns: number;
+  contained: boolean;
+  fitted: boolean;
+  shortHeads: boolean;
+  className: string;
+}) {
+  const tracks = (fitted ? FITTED : shortHeads ? SHORT_HEADS : TRACKS)[countOf(columns)];
   return (
     <div className="@container">
       <div
@@ -136,22 +187,51 @@ const PLACE = {
   words: "min-w-0 text-start",
 } as const;
 
-/** Where a cell stands in its row. */
+/**
+ * Where a cell stands in its row; `lines`, a cell of a table of converted amounts, on its row's three lines (a sum, its
+ * bar, the amounts it converted), which every cell of the row shares, so that the bars of a row stand on one line.
+ */
 function FinancePlace({
   at,
+  lines = false,
   className,
   ...rest
-}: { at: keyof typeof PLACE; className: string } & HTMLAttributes<HTMLElement>) {
+}: { at: keyof typeof PLACE; lines?: boolean; className: string } & HTMLAttributes<HTMLElement>) {
   const wide = at === "head" || at === "corner" ? WIDE.head[countOf(use(TableContext).columns.length)] : "";
-  return <div {...rest} className={`${className} ${PLACE[at]} ${wide}`} />;
+  const shared = lines ? "row-span-3 grid grid-rows-subgrid items-start gap-y-hair" : "";
+  return <div {...rest} className={`${className} ${PLACE[at]} ${wide} ${shared}`} />;
+}
+
+/**
+ * The lines of a cell on its row's lines (`FinancePlace` with `lines`): the bar on the second, of one length at the
+ * cell's end, so that it compares true across columns of different widths, and shorter on a phone, so that a column
+ * of one amount (the income) leaves its room to the sums beside it; the amounts it converted on the third.
+ */
+const LINE = {
+  bar: "row-start-2 ms-auto block w-[4.5rem] max-w-full @min-[30rem]:w-[6.5rem]",
+  from: "row-start-3",
+} as const;
+
+/** A line of a cell, `at` its place on the row's lines where the cell is on them (`lines`). */
+function FinanceCellLine({
+  at,
+  lines,
+  className,
+  ...rest
+}: { at: keyof typeof LINE; lines: boolean; className: string } & HTMLAttributes<HTMLSpanElement>) {
+  return <span {...rest} className={`${className} ${lines ? LINE[at] : ""}`} />;
 }
 
 const table = tv({
   slots: {
     root: "text-body text-text",
+    // The amounts in their own currencies under a converted one: muted, a step down, breaking only before a "+".
+    from: "text-caption text-muted-text",
     column: "text-caption text-muted-text [word-break:auto-phrase]",
     head: "[word-break:auto-phrase]",
     caption: "text-caption text-muted-text [word-break:auto-phrase]",
+    // A note under a cell's words: wrapped to the words' width, never widening its column past them.
+    cellNote: "text-caption text-muted-text [contain:inline-size] [word-break:auto-phrase]",
     figure: "tabular-nums whitespace-nowrap",
     glyph: "text-muted-text",
     note: "text-caption text-muted-text [word-break:auto-phrase]",
@@ -170,10 +250,54 @@ const table = tv({
 const TableContext = createContext<{
   readonly columns: readonly FinanceColumn[];
   readonly estimated: string;
+  readonly converted: FinanceConverted | undefined;
 }>({
   columns: [],
   estimated: "",
+  converted: undefined,
 });
+
+/** The words of a table whose cells lead with an amount converted to the base currency. */
+export type FinanceConverted = {
+  /** The word read for "≈" ("About"). */
+  about: string;
+  /** The word read before the amounts in their own currencies ("From"). */
+  from: string;
+  /**
+   * The line under the table after "≈", which says what it means and leads to the rates in use ("Converted to JPY at
+   * the rates in use. Rates"): the app gives its link.
+   */
+  note: ReactNode;
+};
+
+/** The mark of an amount converted to the base currency, for the eye: a screen reader hears the table's word. */
+function AboutMark() {
+  return <span aria-hidden="true">≈{"\u00a0"}</span>;
+}
+
+/** A sign of a negative amount as the app formats it, which a "−" between amounts stands for. */
+const negative = /^[−-]/u;
+
+/**
+ * Amounts added up, each held together with its sign, the line breaking only between them: "+" before a positive one, "−" before
+ * a negative one, its own sign taken off ("¥7,950 − US$44.10").
+ */
+function Added({ amounts }: { amounts: readonly string[] }) {
+  const s = table();
+  return amounts.map((amount, i) => {
+    const subtracted = i > 0 && negative.test(amount);
+    // The sign with the amount after it, so that a line that breaks starts with it.
+    return (
+      <span key={amount}>
+        {i > 0 && " "}
+        <span className={s.figure()}>
+          {i > 0 && (subtracted ? "− " : "+ ")}
+          {subtracted ? amount.replace(negative, "") : amount}
+        </span>
+      </span>
+    );
+  });
+}
 
 /** The glyph that marks a figure from an estimate. */
 function EstimateMark() {
@@ -209,12 +333,18 @@ export type FinanceTableProps = {
   children: ReactNode;
   /** The row that sums the others (a `FinanceRow`), last, under a rule. */
   total?: ReactNode;
+  /** Its cells lead with an amount converted to the base currency: the words for it, and the line under the table. */
+  converted?: FinanceConverted | undefined;
   /**
    * Its rows keep within its own width, for a place with no room past its edges (the
    * column beside the main one); by default they reach past it by a row's inset, so that their words line up with what
    * stands above and below.
    */
-  contained?: boolean | undefined;
+  contained?: boolean | undefined; /**
+   * Its heads are short (a date) and its first column is words over a note (when a rate was recorded, by whom): the
+   * heads as wide as they are, the first column taking the room left.
+   */
+  shortHeads?: boolean | undefined;
 };
 
 /**
@@ -230,7 +360,9 @@ export function FinanceTable({
   about,
   children,
   total,
+  converted,
   contained = false,
+  shortHeads = false,
 }: FinanceTableProps) {
   const s = table();
   const aboutId = useId();
@@ -242,9 +374,11 @@ export function FinanceTable({
         {...(about === undefined ? {} : { "aria-describedby": aboutId })}
         columns={columns.length}
         contained={contained}
+        fitted={converted !== undefined}
+        shortHeads={shortHeads}
         className={s.root()}
       >
-        <TableContext value={{ columns, estimated: estimated ?? "" }}>
+        <TableContext value={{ columns, estimated: estimated ?? "", converted }}>
           <FinanceLine role="row" head className={s.line()}>
             <FinancePlace at="corner" role="columnheader" className={s.column()}>
               {head}
@@ -264,8 +398,14 @@ export function FinanceTable({
           {total !== undefined && <TotalContext value>{total}</TotalContext>}
         </TableContext>
       </FinanceFrame>
-      {(estimated !== undefined || about !== undefined) && (
+      {(estimated !== undefined || about !== undefined || converted !== undefined) && (
         <Stack gap="hair">
+          {converted !== undefined && (
+            <p className={s.note()}>
+              <AboutMark />
+              {converted.note}
+            </p>
+          )}
           {estimated !== undefined && (
             // What the glyph means, for the eye: a screen reader hears the word with each figure.
             <Row align="center" gap="hair" className={s.note()} aria-hidden="true">
@@ -304,11 +444,13 @@ export type FinanceRowProps = {
 
 /**
  * A row of a `FinanceTable`: its head, with a line under it; then its cells, a figure a currency, one under another,
- * a figure from an estimate with the estimate's glyph before it on its line, and their bar right under them.
+ * a figure from an estimate with the estimate's glyph before it on its line, and their bar right under them; a cell of
+ * converted amounts, their sum, its bar, then the amounts it converted.
  */
 export function FinanceRow({ head, caption, cells, continued = false, code = false, itemRef }: FinanceRowProps) {
-  const { columns, estimated } = use(TableContext);
+  const { columns, estimated, converted } = use(TableContext);
   const s = table();
+  const fitted = converted !== undefined;
   const total = use(TotalContext);
   const held = (
     <>
@@ -325,27 +467,81 @@ export function FinanceRow({ head, caption, cells, continued = false, code = fal
       </FinancePlace>
       {cells.map((cell, i) => {
         const figures = columns[i]?.figures === true;
-        return (
-          <FinancePlace key={columns[i]?.label ?? i} at={figures ? "figures" : "words"} role="cell" className="">
-            {typeof cell === "string" ? (
+        const key = columns[i]?.label ?? i;
+        if (typeof cell === "string")
+          return (
+            <FinancePlace key={key} at={figures ? "figures" : "words"} role="cell" lines={fitted} className="">
               <span dir="auto">{cell}</span>
+            </FinancePlace>
+          );
+        if ("words" in cell)
+          return (
+            <FinancePlace key={key} at={figures ? "figures" : "words"} role="cell" lines={fitted} className="">
+              <Stack as="span" gap="hair">
+                <span dir="auto">{cell.words}</span>
+                <span className={s.cellNote()}>{cell.note}</span>
+              </Stack>
+            </FinancePlace>
+          );
+        const sum = cell.converted;
+        // Amounts in two currencies do not compare: a cell of them draws no bar, whatever its share.
+        const barred = cell.share !== undefined && (sum !== undefined || cell.figures.length === 1);
+        const bar = barred && (
+          <FinanceCellLine at="bar" lines={fitted} className="">
+            <ShareBar share={Math.min(1, Math.max(0, cell.share ?? 0))} />
+          </FinanceCellLine>
+        );
+        const lead =
+          sum !== undefined ? (
+            <Row as="span" justify="end" align="center" gap="hair">
+              {cell.estimated === true && <EstimateMark />}
+              <span>
+                {sum.exact !== true && (
+                  <>
+                    <AboutMark />
+                    <Spoken>{`${converted?.about ?? ""} `}</Spoken>
+                  </>
+                )}
+                <Added amounts={[...(sum.shown === undefined ? [] : [sum.shown]), ...(sum.unconverted ?? [])]} />
+                {cell.estimated === true && <Spoken>{` ${estimated}`}</Spoken>}
+              </span>
+            </Row>
+          ) : (
+            <Stack as="span" gap="hair">
+              {cell.figures.map((figure) => {
+                const shown = typeof figure === "string" ? figure : figure.shown;
+                const marked = cell.estimated === true || (typeof figure !== "string" && figure.estimated === true);
+                return (
+                  <Row key={shown} as="span" justify="end" align="center" gap="hair">
+                    {marked && <EstimateMark />}
+                    <span className={s.figure()}>{shown}</span>
+                    {marked && <Spoken>{` ${estimated}`}</Spoken>}
+                  </Row>
+                );
+              })}
+            </Stack>
+          );
+        // The amounts it converted, in their own currencies.
+        const from = sum !== undefined && cell.figures.length > 0 && (
+          <FinanceCellLine at="from" lines={fitted} className={s.from()}>
+            <Spoken>{`${converted?.from ?? ""} `}</Spoken>
+            <Added amounts={cell.figures.map((figure) => (typeof figure === "string" ? figure : figure.shown))} />
+          </FinanceCellLine>
+        );
+        return (
+          <FinancePlace key={key} at={figures ? "figures" : "words"} role="cell" lines={fitted} className="">
+            {fitted ? (
+              // On the row's lines: the bars of a row on one line, under the longest of its sums.
+              <>
+                {lead}
+                {bar}
+                {from}
+              </>
             ) : (
               <Stack as="span" gap="hair">
-                {cell.figures.map((figure) => {
-                  const shown = typeof figure === "string" ? figure : figure.shown;
-                  const marked = cell.estimated === true || (typeof figure !== "string" && figure.estimated === true);
-                  return (
-                    <Row key={shown} as="span" justify="end" align="center" gap="hair">
-                      {marked && <EstimateMark />}
-                      <span className={s.figure()}>{shown}</span>
-                      {marked && <Spoken>{` ${estimated}`}</Spoken>}
-                    </Row>
-                  );
-                })}
-                {/* Amounts in two currencies do not compare: their cell draws no bar, whatever its share. */}
-                {cell.share !== undefined && cell.figures.length === 1 && (
-                  <ShareBar share={Math.min(1, Math.max(0, cell.share))} />
-                )}
+                {lead}
+                {bar}
+                {from}
               </Stack>
             )}
           </FinancePlace>

@@ -537,7 +537,7 @@ Les nouveaux signalements, les inscriptions en attente d’approbation et les co
 `GET /api/v1/admin/counts` renvoie le nombre de signalements ouverts (`open_reports`, exige `manage_reports`), le nombre d’inscriptions en attente d’approbation (`pending_registrations`) et le nombre de contestations en attente d’examen (`pending_appeals`) (les deux exigent `manage_accounts`), le nombre de demandes d’émojis personnalisés en attente d’une décision (`pending_custom_emoji_requests`, exige `manage_custom_emojis`), et le nombre de groupes d’erreurs ouverts, nouveaux, régressés ou réactivés (`open_error_groups`, exige `manage_errors`).
 Les éléments pour lesquels vous n’avez pas la permission ne sont pas renvoyés.
 
-<!-- source: audit-log 6a072e747840 -->
+<!-- source: audit-log 9543174bbe86 -->
 ## Journal d’audit
 
 Les opérations des modérateurs et des administrateurs sont enregistrées à raison d’une ligne chacune dans le journal d’audit (`audit_log_entries`) dans la même transaction que l’opération.
@@ -562,6 +562,7 @@ Les opérations en échec et celles qui n’ont rien changé ne sont pas enregis
 | `invite` | `invite_created`, `invite_revoked` (créer et révoquer une invitation ; le nom de la cible est constitué des 4 premiers caractères du code) |
 | `billing_source` | `billing_import_queued` (une importation de facturation a été lancée à la main ; le nom de la cible est le nom du fournisseur) |
 | `cost_item` | `cost_item_created`, `cost_item_relabeled`, `cost_item_price_revised`, `cost_item_end_changed`, `cost_item_deleted` (enregistrer un coût, changer son nom et autres, réviser son montant, changer sa date de fin et le supprimer ; le nom de la cible est le nom de l’élément) |
+| `exchange_rate` | `exchange_rate_added` (saisir un taux de change à la main ; le nom de la cible est la paire, comme `USD:JPY`) |
 | `supporter_program` | `supporter_program_enabled`, `supporter_program_disabled` (activer et désactiver la facturation ; le nom de la cible est le nom du fournisseur de paiement), et `supporter_tips_enabled`, `supporter_tips_revised`, `supporter_tips_disabled` (activer les pourboires, changer leurs montants et les désactiver ; le nom de la cible est la devise et les montants en unités mineures) |
 | `supporter_plan` | `supporter_plan_created`, `supporter_plan_revised`, `supporter_plan_retired` (créer, modifier et retirer une offre de soutien ; le nom de la cible est le nom de l’offre) |
 | `supporter_subscription` | `supporter_subscription_ended` (un administrateur a mis fin immédiatement à un abonnement ; le nom de la cible est le nom de l’offre et l’identifiant de l’utilisateur) |

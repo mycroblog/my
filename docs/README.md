@@ -116,6 +116,7 @@ The protocol between the server and the plugins that do a job in its place, gene
 - [Translator](plugins/translator.md)
 - [Search](plugins/search.md)
 - [Billing](plugins/billing.md)
+- [Exchange rate](plugins/exchange-rate.md)
 - [Mailer](plugins/mailer.md)
 - [Media](plugins/media.md)
 - [Key manager](plugins/key-manager.md)

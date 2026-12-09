@@ -7,9 +7,13 @@
 // beside them with the balance, and the meter's amounts; the income alone with the members of each plan; an estimate
 // in this month's costs; a visitor; loading and failing. The page of a holder of `view_finance`, at /finance: the
 // totals alone; the items' names and notes; their notes alone; the members of each plan; an estimate; the
-// administrator, who sees every item; a reader who may not read it; a visitor; loading and failing. The funding meter
-// stands in the column beside the timeline too, wherever the server shows it; the choices of the period and of how a
-// payment counts, and the earlier periods, are the route tests' (finance.dom.test.tsx).
+// administrator, who sees every item; a reader who may not read it; a visitor; loading and failing. Where the server
+// has a base currency (ADR-0067 §24), both pages again with their amounts converted to yen, and with a currency that
+// has no rate. The page of the exchange rates in use, at /about/costs/rates: entered by the administrators, from a
+// plugin's provider, none yet, read by a holder of `view_finance` where nothing is public, not found by a visitor
+// there, loading and failing. The funding meter stands in the column beside the timeline too, wherever the server
+// shows it; the choices of the period and of how a payment counts, and the earlier periods, are the route tests'
+// (finance.dom.test.tsx).
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, screenMeta, type Fake } from "./app.samples";
@@ -103,3 +107,96 @@ export const FinanceForbidden: Story = { parameters: financeAt({ meter: "none" }
 export const FinanceVisitor: Story = { parameters: financeAt({ meter: "none" }, { signedOut: true }) };
 export const FinanceLoading: Story = { parameters: financeAt({ viewer: {}, meter: "none" }, { state: "loading" }) };
 export const FinanceError: Story = { parameters: financeAt({ viewer: {}, meter: "none" }, { state: "error" }) };
+
+// ---- Converted to a base currency ----------------------------------------------------------------------------------
+
+/** Yen, the base currency, with a rate for the dollar and the euro. */
+const toYen = { rates: { USD: "152.3", EUR: "163.1" } };
+
+/** Costs in yen, dollars and euros. */
+const threeCurrencies = ["JPY", "USD", "EUR"] as const;
+
+/**
+ * The base currency is yen: each total, balance and breakdown line led by its amount converted (≈), its own currencies
+ * under it, the yen alone as they are, the line under each table leading to the rates; the meter's amounts in yen,
+ * the income converted.
+ */
+export const PublicConverted: Story = {
+  parameters: publicAt({
+    costs: "breakdown",
+    income: "totals",
+    meter: "amounts",
+    currencies: threeCurrencies,
+    exchange: toYen,
+  }),
+};
+/**
+ * The euro has no rate: its amounts follow the converted ones, unconverted, after a "+"; the meter still shows, its
+ * target the costs converted without them.
+ */
+export const PublicMissingRate: Story = {
+  parameters: publicAt({
+    costs: "breakdown",
+    income: "totals",
+    meter: "amounts",
+    currencies: threeCurrencies,
+    exchange: { rates: { USD: "152.3" } },
+  }),
+};
+/** A holder of `view_finance` with the items' names: the totals, the breakdown and each item converted. */
+export const FinanceConverted: Story = {
+  parameters: financeAt({
+    viewer: { itemNames: true },
+    meter: "none",
+    currencies: threeCurrencies,
+    exchange: toYen,
+  }),
+};
+
+// ---- The exchange rates in use ---------------------------------------------------------------------------------------
+
+const ratesAt = (finance: Finance, more: More = {}) => screen({ at: "/about/costs/rates", ...serverOf(finance, more) });
+
+/** The rates the administrators entered, each with the date it applies from. */
+export const Rates: Story = {
+  parameters: ratesAt({ costs: "totals", meter: "none", currencies: threeCurrencies, exchange: toYen }),
+};
+/** The rates a plugin gives, from today, its provider linked to its page. */
+export const RatesPlugin: Story = {
+  parameters: ratesAt({
+    costs: "totals",
+    meter: "none",
+    currencies: threeCurrencies,
+    exchange: { ...toYen, source: "plugin" },
+  }),
+};
+/** A plugin whose provider gives no page: its name alone. */
+export const RatesPluginUnlinked: Story = {
+  parameters: ratesAt({
+    costs: "totals",
+    meter: "none",
+    exchange: { source: "plugin", provider: { name: "Example FX" } },
+  }),
+};
+/** A base currency, and no rate yet. */
+export const RatesEmpty: Story = {
+  parameters: ratesAt({ costs: "totals", meter: "none", exchange: { rates: {} } }),
+};
+/** A visitor reads them as anyone does. */
+export const RatesVisitor: Story = {
+  parameters: ratesAt({ costs: "totals", meter: "none", exchange: toYen }, { signedOut: true }),
+};
+/** Nothing is public: a holder of `view_finance` reads them still, from /finance. */
+export const RatesPrivate: Story = {
+  parameters: ratesAt({ viewer: {}, meter: "none", exchange: toYen }),
+};
+/** Nothing is public, and the visitor finds no page. */
+export const RatesNotFound: Story = {
+  parameters: ratesAt({ meter: "none", exchange: toYen }, { signedOut: true }),
+};
+export const RatesLoading: Story = {
+  parameters: ratesAt({ costs: "totals", meter: "none", exchange: toYen }, { state: "loading" }),
+};
+export const RatesError: Story = {
+  parameters: ratesAt({ costs: "totals", meter: "none", exchange: toYen }, { state: "error" }),
+};

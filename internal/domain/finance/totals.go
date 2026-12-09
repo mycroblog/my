@@ -133,6 +133,8 @@ type ItemLine struct {
 	ProviderName string
 	Category     Category
 	Amount       Money
+	// Converted is Amount converted to the base currency, filled only by Exchange.ItemizedTotals.
+	Converted *Converted
 }
 
 // Entries returns the entries of the item's payments that meet window under basis: on the
@@ -170,6 +172,8 @@ type Line struct {
 	Key          BreakdownKey
 	ProviderName string
 	Amount       int64
+	// Converted is Amount converted to the base currency, filled only by the methods of Exchange.
+	Converted *Converted
 }
 
 // PeriodTotal is what a period carries: the total of each currency, by currency code, and the
@@ -183,15 +187,28 @@ type PeriodTotal struct {
 	Estimated bool
 	// Items are the item lines of the period, which only ItemizedTotals fills (ADR-0070 §5).
 	Items []ItemLine
+	// Converted is Totals converted to the base currency, filled only by the methods of Exchange
+	// (ADR-0067 §24).
+	Converted *Converted
 }
 
 // Summarize spreads entries over periods (Spread) and totals each period by currency, never
-// converting between currencies (ADR-0067 §6).
+// converting between currencies (ADR-0067 §6); Exchange.Summarize also converts them.
 func Summarize(entries []Entry, periods []Period) []PeriodTotal {
+	return summarize(entries, periods, nil)
+}
+
+// summarize is Summarize, converting the totals and the lines with cv unless it is nil.
+func summarize(entries []Entry, periods []Period, cv *converter) []PeriodTotal {
 	out := make([]PeriodTotal, len(periods))
 	for i, p := range periods {
 		totals := map[Currency]int64{}
 		lines := map[BreakdownKey]int64{}
+		var total *runningSum
+		converted := map[BreakdownKey]*runningSum{}
+		if cv != nil {
+			total = newRunningSum()
+		}
 		estimated := false
 		for _, e := range entries {
 			if _, ok := e.Range.Intersect(p.Range); !ok {
@@ -200,7 +217,15 @@ func Summarize(entries []Entry, periods []Period) []PeriodTotal {
 			estimated = estimated || e.Estimated
 			amount := e.amountIn(p.Range)
 			totals[e.Amount.Currency] += amount
-			lines[BreakdownKey{Provider: e.Provider, Category: e.Category, Currency: e.Amount.Currency}] += amount
+			key := BreakdownKey{Provider: e.Provider, Category: e.Category, Currency: e.Amount.Currency}
+			lines[key] += amount
+			if cv != nil {
+				cv.add(total, e, p.Range)
+				if converted[key] == nil {
+					converted[key] = newRunningSum()
+				}
+				cv.add(converted[key], e, p.Range)
+			}
 		}
 		t := PeriodTotal{Period: p, Totals: make([]Money, 0, len(totals)), Breakdown: make([]Line, 0, len(lines)), Estimated: estimated}
 		for c, amount := range totals {
@@ -209,7 +234,14 @@ func Summarize(entries []Entry, periods []Period) []PeriodTotal {
 		slices.SortFunc(t.Totals, func(a, b Money) int { return cmp.Compare(a.Currency, b.Currency) })
 		names := spellings(entries, p.Range)
 		for k, amount := range lines {
-			t.Breakdown = append(t.Breakdown, Line{Key: k, ProviderName: spellingOf(names, k.Provider), Amount: amount})
+			line := Line{Key: k, ProviderName: spellingOf(names, k.Provider), Amount: amount}
+			if cv != nil {
+				line.Converted = cv.result(converted[k])
+			}
+			t.Breakdown = append(t.Breakdown, line)
+		}
+		if cv != nil {
+			t.Converted = cv.result(total)
 		}
 		slices.SortFunc(t.Breakdown, func(a, b Line) int {
 			return cmp.Or(cmp.Compare(a.Key.Provider, b.Key.Provider), cmp.Compare(a.Key.Category, b.Key.Category),
@@ -224,10 +256,7 @@ func Summarize(entries []Entry, periods []Period) []PeriodTotal {
 // that meet the periods, summarized with the entries of the imported costs, which every basis
 // spreads by day over their billing periods (ADR-0067 §5).
 func Totals(items []CostItem, imported []Entry, basis Basis, periods []Period) []PeriodTotal {
-	if len(periods) == 0 {
-		return nil
-	}
-	return Summarize(windowEntries(items, imported, basis, periods), periods)
+	return totals(items, imported, basis, periods, nil, false)
 }
 
 // ItemizedTotals returns the Totals of items, imported, basis, and periods with the item lines
@@ -235,11 +264,21 @@ func Totals(items []CostItem, imported []Entry, basis Basis, periods []Period) [
 // currency, for the items whose entries meet the period, sorted by provider, category, name, key,
 // and currency (ADR-0070 §5).
 func ItemizedTotals(items []CostItem, imported []Entry, basis Basis, periods []Period) []PeriodTotal {
+	return totals(items, imported, basis, periods, nil, true)
+}
+
+// totals is Totals, or ItemizedTotals when itemized is true, converting the amounts with x unless
+// it is nil.
+func totals(items []CostItem, imported []Entry, basis Basis, periods []Period, x *Exchange, itemized bool) []PeriodTotal {
 	if len(periods) == 0 {
 		return nil
 	}
 	entries := windowEntries(items, imported, basis, periods)
-	out := Summarize(entries, periods)
+	cv := newConverter(x, periods)
+	out := summarize(entries, periods, cv)
+	if !itemized {
+		return out
+	}
 	type key struct {
 		item     string
 		currency Currency
@@ -247,6 +286,7 @@ func ItemizedTotals(items []CostItem, imported []Entry, basis Basis, periods []P
 	for i, p := range periods {
 		names := spellings(entries, p.Range)
 		lines := map[key]*ItemLine{}
+		converted := map[key]*runningSum{}
 		for _, e := range entries {
 			if _, ok := e.Range.Intersect(p.Range); !ok {
 				continue
@@ -261,9 +301,18 @@ func ItemizedTotals(items []CostItem, imported []Entry, basis Basis, periods []P
 				lines[k] = line
 			}
 			line.Amount.Minor += e.amountIn(p.Range)
+			if cv != nil {
+				if converted[k] == nil {
+					converted[k] = newRunningSum()
+				}
+				cv.add(converted[k], e, p.Range)
+			}
 		}
 		items := make([]ItemLine, 0, len(lines))
-		for _, line := range lines {
+		for k, line := range lines {
+			if cv != nil {
+				line.Converted = cv.result(converted[k])
+			}
 			items = append(items, *line)
 		}
 		slices.SortFunc(items, func(a, b ItemLine) int {

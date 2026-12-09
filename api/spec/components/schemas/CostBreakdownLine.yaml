@@ -16,3 +16,6 @@ properties:
     $ref: ./CostCategory.yaml
   amount:
     $ref: ./Money.yaml
+  converted:
+    description: The `amount` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml

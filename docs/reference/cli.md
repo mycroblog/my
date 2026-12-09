@@ -2717,7 +2717,7 @@ side effect beyond the call runs only when a flag asks for it.
 <address> is unix:///path/to.sock, https://host[:port], or http://host[:port].
 
 Flags:
-  -kind           probe, translator, search, billing, mailer, media_image, media_video, media_audio, key_manager, inbound.status, inbound.follow, signup.check, media.check, local.status, inbound.actor, local.profile
+  -kind           probe, translator, search, billing, exchange_rate, mailer, media_image, media_video, media_audio, key_manager, inbound.status, inbound.follow, signup.check, media.check, local.status, inbound.actor, local.profile
   -protocol       json, proto, or grpc (default: the kind's; the media kinds take proto or grpc)
   -token-file     a file that holds the bearer token (https:// and unix:// only)
   -instance       the host of the calling instance, sent in the My-Instance header
@@ -2751,7 +2751,7 @@ my plugin test -kind <kind> [flags] <address>
 | `-billed` | `false` | -kind billing: also run the case that may cost money at the plugin's providers |
 | `-clear-index` | `false` | -kind search: also run the cases that remove every document of a visibility or of the whole index, against an index for testing |
 | `-instance <string>` | `my.test` | the host of the calling instance, sent in the My-Instance header |
-| `-kind <string>` |  | the kind of the plugin: probe, translator, search, billing, mailer, media_image, media_video, media_audio, key_manager, inbound.status, inbound.follow, signup.check, media.check, local.status, inbound.actor, local.profile |
+| `-kind <string>` |  | the kind of the plugin: probe, translator, search, billing, exchange_rate, mailer, media_image, media_video, media_audio, key_manager, inbound.status, inbound.follow, signup.check, media.check, local.status, inbound.actor, local.profile |
 | `-mail-from <string>` |  | -kind mailer: the sender of that mail, as mail_from (default: the -mail-to address) |
 | `-mail-to <string>` |  | -kind mailer: run the cases that send real mail, to this address |
 | `-protocol <string>` |  | json, proto, or grpc (default: the kind's) |

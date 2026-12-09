@@ -239,6 +239,10 @@
     "defaultMessage": "‮⊥ɥıs sǝɹʌǝɹ poǝs uoʇ ɐʅʅoʍ ʇɥıs ʍıʇɥ ɐɔɔonuʇs ɐup dosʇs ou oʇɥǝɹ sǝɹʌǝɹs.‬",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.finance.exchange_rates_from_plugin": {
+    "defaultMessage": "‮⊥ɥǝ ǝxɔɥɐuƃǝ ɹɐʇǝs ɔoɯǝ ɟɹoɯ ɐ dʅnƃıu. ⊥o ǝuʇǝɹ ʇɥǝɯ qʎ ɥɐup, sǝʇ ǝxɔɥɐuƃǝ_ɹɐʇǝs = uɐʇıʌǝ ıu ʇɥǝ sǝɹʌǝɹ ɔouɟıƃnɹɐʇıou.‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.first_party_only": {
     "defaultMessage": "‮Ouʅʎ ʇɥıs sǝɹʌǝɹ''s oʍu ɐdd ɔɐu po ʇɥıs. Odǝu ʇɥıs sǝɹʌǝɹ ıu ɐ qɹoʍsǝɹ ɐup po ıʇ ʇɥǝɹǝ.‬",
     "description": "Generated from en by tools/i18n; do not edit."

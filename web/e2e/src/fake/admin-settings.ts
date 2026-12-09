@@ -94,6 +94,7 @@ const definitions: readonly Definition[] = [
   ["funding_meter_target_amount", "decimal", ""],
   ["funding_meter_target_currency", "currency", ""],
   ["funding_meter_rail", "bool", "false"],
+  ["finance_base_currency", "currency", ""],
   ["federation_mode", "enum", "both", ["off", "inbound", "outbound", "both"]],
   ["federation_scope", "enum", "open", ["open", "allowlist"]],
   ["user_app_registration", "bool", "true"],

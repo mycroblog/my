@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 鍵
 
-<!-- source: settings-one-key-one-value b0b59e499633 -->
+<!-- source: settings-one-key-one-value 1504a68e7e7d -->
 ### 設定（一個鍵，一個值）
 
 | 鍵 | 型別 | 預設值 | 說明 |
@@ -91,9 +91,10 @@
 | `finance_viewer_income` | `totals` / `plans` | `totals` | 擁有 `view_finance` 的使用者，只能看到收入總額（`totals`），還是也能看到每個方案的訂閱者人數（`plans`）。每個方案的金額以及誰付了款永遠不會顯示。如果 `income_visibility` 為 `plans`，不論此值為何都會顯示公開的人數。收入可在網頁用戶端的財務畫面（`/finance`）和 `GET /api/v1/finance/income_totals` 中查看 |
 | `income_visibility` | `private` / `totals` / `plans` | `private` | 要公開多少支持者收入（扣除付款服務商手續費後的金額）。它與 `finance_visibility` 分開選擇。`private`：不公開任何東西（`GET /api/v1/instance/income_totals` 為 404）。`totals`：只公開每個期間和幣別的收入總額。`plans`：還會向所有人顯示目前每個方案的訂閱者人數。對於訂閱者很少的方案，人數可能讓人猜出是誰在訂閱。只有在此值和 `finance_visibility` 都不是 `private` 時才會顯示收支（收入減去成本）；否則收支會透露你隱藏的那一方。不論哪個層級，個別付款、訂閱者、每個方案的金額、總金額和手續費都保持不公開。公開的期間到包含今天（UTC）的期間為止 |
 | `funding_meter_visibility` | `off` / `percent` / `amounts` | `off` | 資金進度條所公開的內容：本月的收入（扣除付款服務提供者的手續費後）距離每月目標有多遠，顯示在關於頁面、支持者清單（`/about/supporters`）以及 `GET /api/v1/instance`（`funding_meter`）中。它與目標一起在 `/admin/finance/publication` 設定，該頁面會停用目前的可見範圍所排除的選項，並說明原因。`off`：什麼都不公開。`percent`：只有百分比（捨去到 1%）、該月是否已涵蓋，以及目標中是否包含估計的費用。只有在 `finance_visibility` 和 `income_visibility` 都是 `private` 時才能選擇。`amounts`：另外還有收入與目標。只有在兩者都不是 `private` 時才能選擇。當兩者之中只公開了一個時，進度條無法顯示：公開的金額與百分比會洩漏被隱藏的那一邊。變更任一可見範圍，使所選的值不再被允許時，進度條會變成 `off`，而這項變更會和其他任何變更一樣被記錄與稽核。該月是包含今天（UTC）的日曆月，而且只有目標貨幣的收入才會計入 |
-| `funding_meter_target_amount` | 大於零的小數，或空白 | 空白 | 資金進度條的每月目標，以 `funding_meter_target_currency` 的主要單位表示（`1650` 日圓、`12.50` 美元），小數位數不得超過該貨幣所具有的位數。空白：目標是本月的費用，這需要費用都是同一種貨幣；在費用有多種貨幣或為零的月份，不顯示進度條 |
-| `funding_meter_target_currency` | ISO 4217 代碼，或空白 | 空白 | `funding_meter_target_amount` 的貨幣，例如 `JPY`。空白：本月費用的貨幣 |
+| `funding_meter_target_amount` | 大於零的小數，或空白 | 空白 | 資金進度條的每月目標，以 `funding_meter_target_currency` 的主要單位表示（`1650` 日圓、`12.50` 美元），小數位數不得超過該貨幣所具有的位數。空白：目標是本月的費用，這需要費用都是同一種貨幣；在費用有多種貨幣或為零的月份，不顯示進度條。設定了 `finance_base_currency` 時，金額以基準幣別表示，空白則是與換算後的本月費用相比 |
+| `funding_meter_target_currency` | ISO 4217 代碼，或空白 | 空白 | `funding_meter_target_amount` 的貨幣，例如 `JPY`。空白：本月費用的貨幣。設定了 `finance_base_currency` 時不會讀取 |
 | `funding_meter_rail` | `true` / `false` | `false` | 當 `funding_meter_visibility` 不是 `off` 時，網頁用戶端除了關於頁面之外，是否也在寬版版面的右欄顯示資金進度條 |
+| `finance_base_currency` | ISO 4217 代碼，或空白 | 空白 | 成本與收入的總額也會換算成的幣別，採用管理畫面上保存的匯率（或在設定中使用 `exchange_rates = plugin` 時由外掛提供）。空白：不做任何換算 |
 | `supporter_list_visibility` | `off` / `signed_in` / `everyone` | `off` | 誰能看到支持者列表（`GET /api/v1/instance/supporters` 和 `/about/supporters`）。`off`：沒有人（API 回應 404，`/about` 上沒有連結）。`signed_in`：只有登入這台伺服器的人（否則 API 回應 401）。`everyone`：所有人。列表只會顯示選擇公開的有效訂閱者的帳號和方案；金額、按月或按年計費、日期和人數永遠不會顯示。不論 `search_indexing` 為何，列表頁面和 API 回應一律為 `noindex, noarchive` |
 | `user_app_registration` | `true` / `false` | `true` | 已登入的使用者是否能透過用戶端 API（`POST /api/v1/oauth_apps`）註冊自己的 OAuth 應用程式（公開或機密）。為 `false` 時，註冊會回應 403。列出、變更和刪除已註冊的應用程式、重新發行密鑰、為自己發行 token，以及其他使用者的授權仍可繼續使用 |
 | `voice_room_starters` | `everyone` / `permitted` | `permitted` | 在設定 `voice` 不是 `off` 時，誰能開設語音聊天室（[設定](../reference/configuration.md#voice)）。`everyone`：所有已登入、未被停權或限制的本站使用者。`permitted`：只有 `start_voice_rooms` 權限的持有者；預設只有內建的 `admin` 角色擁有此權限，支持者方案的角色也可以擁有 |

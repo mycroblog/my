@@ -34,3 +34,15 @@ properties:
     type: array
     items:
       $ref: ./IncomeSourceNet.yaml
+  gross_converted:
+    description: The `gross` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml
+  fee_converted:
+    description: The `fee` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml
+  net_converted:
+    description: The `net` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml
+  balance_converted:
+    description: The `balance` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml

@@ -2,7 +2,7 @@
 description: |
   A week, month, or year of the income totals (`label`: `2026-W17`, `2026-04`, or `2026`):
   the net income of each currency (what the payments brought less the provider's fees and the
-  refunds), never converted, sorted by currency code. `balance` is the net less the costs of
+  refunds), sorted by currency code, also converted to the base currency while one is set. `balance` is the net less the costs of
   each currency under the same basis, present only where the balance is shown: a currency of
   one side alone shows that side's amount.
 type: object
@@ -22,3 +22,11 @@ properties:
     type: array
     items:
       $ref: ./Money.yaml
+  net_converted:
+    description: The `net` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml
+  balance_converted:
+    description: |
+      The `balance` converted to the base currency; only with `balance` and while a base
+      currency is set.
+    $ref: ./ConvertedMoney.yaml

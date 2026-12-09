@@ -104,6 +104,7 @@ export {
   aboutPagePath,
   commercePagePath,
   costsPagePath,
+  ratesPagePath,
   crawlerPagePath,
   privacyPagePath,
   statusPath,

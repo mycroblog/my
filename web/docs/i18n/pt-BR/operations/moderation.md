@@ -610,7 +610,7 @@ Novas denúncias, cadastros aguardando aprovação e recursos chegam às pessoas
 `GET /api/v1/admin/counts` retorna o número de denúncias abertas (`open_reports`, exige `manage_reports`), o número de cadastros aguardando aprovação (`pending_registrations`) e o número de recursos aguardando análise (`pending_appeals`) (ambos exigem `manage_accounts`), o número de solicitações de emojis personalizados aguardando decisão (`pending_custom_emoji_requests`, exige `manage_custom_emojis`) e o número de grupos de erros abertos, novos, regredidos ou reativados (`open_error_groups`, exige `manage_errors`).
 Os itens para os quais você não tem permissão não são retornados.
 
-<!-- source: audit-log 6a072e747840 -->
+<!-- source: audit-log 9543174bbe86 -->
 ## Registro de auditoria
 
 As operações de moderadores e administradores são registradas, uma linha cada, no registro de auditoria (`audit_log_entries`) na mesma transação da operação.
@@ -635,6 +635,7 @@ Operações que falharam e operações que não alteraram nada não são registr
 | `invite` | `invite_created`, `invite_revoked` (criar e revogar um convite; o nome do alvo são os 4 primeiros caracteres do código) |
 | `billing_source` | `billing_import_queued` (uma importação de cobrança foi iniciada manualmente; o nome do alvo é o nome do provedor) |
 | `cost_item` | `cost_item_created`, `cost_item_relabeled`, `cost_item_price_revised`, `cost_item_end_changed`, `cost_item_deleted` (registrar um custo, alterar seu nome e afins, revisar seu valor, alterar sua data de término e excluí-lo; o nome do alvo é o nome do item) |
+| `exchange_rate` | `exchange_rate_added` (informar uma taxa de câmbio manualmente; o nome do alvo é o par, como `USD:JPY`) |
 | `supporter_program` | `supporter_program_enabled`, `supporter_program_disabled` (ativar e desativar a cobrança; o nome do alvo é o nome do provedor de pagamento), e `supporter_tips_enabled`, `supporter_tips_revised`, `supporter_tips_disabled` (ativar as gorjetas, alterar seus valores e desativá-las; o nome do alvo é a moeda e os valores em unidades menores) |
 | `supporter_plan` | `supporter_plan_created`, `supporter_plan_revised`, `supporter_plan_retired` (criar, alterar e retirar um plano de apoiador; o nome do alvo é o nome do plano) |
 | `supporter_subscription` | `supporter_subscription_ended` (um administrador encerrou uma assinatura de imediato; o nome do alvo é o nome do plano e o handle do usuário) |

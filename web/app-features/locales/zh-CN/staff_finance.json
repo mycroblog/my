@@ -25,7 +25,7 @@
   },
   "staff_finance.doors": {
     "defaultMessage": "财务页面",
-    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, publication) on /admin/finance."
+    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, exchange rates, publication) on /admin/finance."
   },
   "staff_finance.costs": {
     "defaultMessage": "成本",

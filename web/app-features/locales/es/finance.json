@@ -129,7 +129,7 @@
   },
   "finance.rules.currencies": {
     "defaultMessage": "Cada moneda se cuenta por separado y nunca se convierte.",
-    "description": "Under the finance totals: amounts in different currencies are never added together."
+    "description": "Under the finance totals of a server with no base currency: amounts in different currencies are never added together. Where the server has a base currency, the line under the table is Converted to … at each day's exchange rate, an estimate, instead."
   },
   "finance.rules.billing": {
     "defaultMessage": "{provider} factura por mes natural en {zone} y sus facturas cuentan como facturadas.",
@@ -201,7 +201,7 @@
   },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month} está cubierto, contado en {currency}} other {de los costos de {month} cubiertos, contados en {currency}}}",
-    "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY), since income in other currencies does not count."
+    "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY): the base currency, into which income in other currencies is converted where it has a rate, or else the target's currency, since income in other currencies does not count."
   },
   "finance.plans_none": {
     "defaultMessage": "Ningún plan tiene miembros todavía.",

@@ -10,6 +10,7 @@ import (
 	"github.com/mycroblog/my/internal/app/finance"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
+	domainfinance "github.com/mycroblog/my/internal/domain/finance"
 	"github.com/mycroblog/my/internal/platform/config"
 )
 
@@ -53,8 +54,43 @@ func (a *App) setUpFinance(ctx context.Context, cfg *config.Config, repo finance
 			"aws": {PerDay: cfg.BillingAWSMaxRequestsPerDay, PerMonth: cfg.BillingAWSMaxRequestsPerMonth},
 		},
 		Supporters: supporterDirectory{a},
-		Outbox:     outbox, Logger: a.Logger, Meter: a.Meter,
+		// Where the exchange rates come from (ADR-0067 §24).
+		ExchangeRates: domainfinance.RateSource(cfg.ExchangeRates),
+		Outbox:        outbox, Logger: a.Logger, Meter: a.Meter,
 	})
 	a.Finance.RegisterJobs(a.Handlers, a.Scheduler)
+	return a.setUpExchangeRates(ctx, cfg, repo, opts)
+}
+
+// setUpExchangeRates builds the fetch of the rates of exchange_rates = plugin (ADR-0067 §24):
+// its source, and the job that records the rates of each UTC day to the instance setting
+// finance_base_currency. With exchange_rates = native the job type exists and has no schedule.
+func (a *App) setUpExchangeRates(ctx context.Context, cfg *config.Config, repo finance.Repository, opts AppOptions) error {
+	var source finance.ExchangeRateSource
+	if domainfinance.RateSource(cfg.ExchangeRates) == domainfinance.RatePlugin {
+		source = opts.ExchangeRateSource
+		if source == nil {
+			src, err := newPluginExchangeRateSource(ctx, cfg, a.Meter, a.Tracer)
+			if err != nil {
+				return fmt.Errorf("exchange_rates = plugin: %w", err)
+			}
+			if c, ok := src.(io.Closer); ok {
+				a.billingClosers = append(a.billingClosers, c)
+			}
+			source = src
+		}
+	}
+	fetcher := finance.NewRateFetcher(finance.RateFetcherDeps{
+		UnitOfWork: a.UnitOfWork, Repository: repo, Clock: a.Clock, IDs: a.IDs, Source: source,
+		BaseCurrency: func(ctx context.Context) (string, error) {
+			s, err := a.Instance.Settings(ctx)
+			if err != nil {
+				return "", err
+			}
+			return s.FinanceBaseCurrency(), nil
+		},
+		Logger: a.Logger,
+	})
+	fetcher.RegisterJobs(a.Handlers, a.Scheduler)
 	return nil
 }

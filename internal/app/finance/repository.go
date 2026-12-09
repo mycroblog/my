@@ -11,6 +11,9 @@
 // the end emit the item's change, whose projector writes the item's head; a cancellation emits
 // its own event, whose projector removes the head, so an item has a head while it is not
 // canceled. The price revisions have no projection: a read takes all of an item's revisions.
+//
+// The exchange rates (exchange_rates) are events too, with no projection: the rate in effect on
+// a date is picked on read from the rates of the two currencies (ADR-0067 §24).
 package finance
 
 import (
@@ -104,6 +107,7 @@ type Repository interface {
 
 	ImportRepository
 	IncomeRepository
+	ExchangeRateRepository
 	ProjectionRepository
 }
 

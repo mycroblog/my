@@ -188,6 +188,7 @@ const kinds: Record<Action, readonly [says: string, leads: Leads | null]> = {
     { under: "/moderation/domain-actions/subscriptions/" },
   ],
   event_canceled: ["cancelled the event Book swap", { under: "/events/" }],
+  exchange_rate_added: ["added an exchange rate for USD:JPY", null],
 };
 
 /** Who an entry says did it: the person's handle, the command line, the server, or another server. */

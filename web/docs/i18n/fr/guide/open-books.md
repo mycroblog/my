@@ -10,10 +10,10 @@ Un serveur peut publier ce que coûte son fonctionnement et ce que ses soutiens 
 
 Certaines personnes peuvent lire davantage : celles dont le rôle a la permission de lire les finances du serveur, qu’une formule de soutien peut donner (voir [Soutenir votre serveur](supporters.md#what-a-plan-gives)). Pour elles, « Finances » dans la navigation ouvre les totaux quoi que le serveur publie. Toute autre personne connectée qui l’ouvre lit « Seules les personnes autorisées à consulter les finances de ce serveur peuvent voir cette page. »
 
-<!-- source: this-months-funding ac77a2c8b414 -->
+<!-- source: this-months-funding 57b38afa4ffd -->
 ## Le financement de ce mois
 
-La jauge de financement, « Financement de ce mois », montre quelle part de l’objectif du mois les revenus du mois couvrent jusqu’ici, sous la forme d’un pourcentage au-dessus de « des coûts de novembre couverts », ou « novembre est couvert ». L’objectif est un montant que fixent les administrateurs, ou « L’objectif correspond aux coûts de ce mois. » Certains serveurs affichent aussi les montants (« 12 000 ¥ sur 20 000 ¥ ») ; la part ne compte alors que les revenus dans la devise de l’objectif, que la jauge nomme. « Les coûts de ce mois comprennent une estimation : cela peut donc changer. » signifie qu’une partie des coûts n’est pas encore facturée (voir [Pourquoi les chiffres récents changent](#why-recent-figures-change)).
+La jauge de financement, « Financement de ce mois », montre quelle part de l’objectif du mois les revenus du mois couvrent jusqu’ici, sous la forme d’un pourcentage au-dessus de « des coûts de novembre couverts », ou « novembre est couvert ». L’objectif est un montant que fixent les administrateurs, ou « L’objectif correspond aux coûts de ce mois. » Certains serveurs affichent aussi les montants (« 12 000 ¥ sur 20 000 ¥ ») ; la part ne compte alors que les revenus dans la devise de l’objectif, que la jauge nomme, sauf si le serveur convertit ses totaux dans une seule devise : les revenus de toutes les devises comptent alors, convertis. « Les coûts de ce mois comprennent une estimation : cela peut donc changer. » signifie qu’une partie des coûts n’est pas encore facturée (voir [Pourquoi les chiffres récents changent](#why-recent-figures-change)).
 
 <!-- source: reading-the-totals d4cd99d84bce -->
 ## Lire les totaux
@@ -45,7 +45,7 @@ Certains serveurs publient aussi « Membres par formule », combien de perso
 
 Les coûts qu’un serveur importe de son fournisseur de cloud sont des estimations tant que le fournisseur n’a pas clos la facture du mois, de sorte que les chiffres de ce mois et du mois dernier peuvent encore changer. « Estimation » les marque dans les tableaux. Une facture close peut encore être corrigée plus tard. Les revenus apparaissent une fois que le serveur a relu le paiement auprès du prestataire de paiement, et un remboursement ultérieur diminue les revenus de la période où il a été effectué.
 
-<!-- source: currencies 87720ce0d208 -->
+<!-- source: currencies c5e8f6308bd5 -->
 ## Devises
 
-Chaque devise est comptée séparément et jamais convertie : une période avec des coûts en dollars américains et en yens affiche les deux, l’un sous l’autre, et le solde est calculé dans chaque devise à part.
+Chaque devise est comptée séparément : une période avec des coûts en dollars américains et en yens affiche les deux, l’un sous l’autre, et le solde est calculé dans chaque devise à part. Quand le serveur a une devise de base, les totaux sont aussi affichés convertis dans cette devise, à titre d’estimation, avec les montants d’origine à côté ; les taux utilisés figurent sur la page `/about/costs/rates`.

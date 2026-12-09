@@ -151,6 +151,8 @@ description: |
     the plan (`PATCH /admin/supporter_plans/{id}`). Its badge changes as any role's.
   - `/api/v1/problems/breaks-supporter-roles` (409): the change would put a staff role (one
     with a moderation or server permission) at or below the role of a supporter plan.
+  - `/api/v1/problems/exchange-rates-from-plugin` (409): the exchange rates come from a
+    plugin in the deployment's configuration, so none is entered by hand.
   - `/api/v1/problems/supporters-unavailable` (409): the supporter program needs a payment
     provider in the deployment's configuration and a server that sends email.
   - `/api/v1/problems/live-subscriptions` (409): subscriptions to the supporter plans go on;

@@ -610,7 +610,7 @@ Las denuncias nuevas, los registros pendientes de aprobación y las apelaciones 
 `GET /api/v1/admin/counts` devuelve el número de denuncias abiertas (`open_reports`, necesita `manage_reports`), el número de registros pendientes de aprobación (`pending_registrations`) y el número de apelaciones pendientes de revisión (`pending_appeals`) (ambos necesitan `manage_accounts`), el número de solicitudes de emoji personalizados pendientes de decisión (`pending_custom_emoji_requests`, necesita `manage_custom_emojis`) y el número de grupos de errores abiertos, nuevos, regresados o que dejaron de silenciarse (`open_error_groups`, necesita `manage_errors`).
 Los elementos para los que no tienes el permiso no se devuelven.
 
-<!-- source: audit-log 6a072e747840 -->
+<!-- source: audit-log 9543174bbe86 -->
 ## Registro de auditoría
 
 Las operaciones de moderadores y administradores se anotan, una fila cada una, en el registro de auditoría (`audit_log_entries`) en la misma transacción que la operación.
@@ -635,6 +635,7 @@ Las operaciones fallidas y las que no cambiaron nada no se anotan: levantar una 
 | `invite` | `invite_created`, `invite_revoked` (crear y revocar una invitación; el nombre del destino son los 4 primeros caracteres del código) |
 | `billing_source` | `billing_import_queued` (una importación de facturación se inició a mano; el nombre del destino es el nombre del proveedor) |
 | `cost_item` | `cost_item_created`, `cost_item_relabeled`, `cost_item_price_revised`, `cost_item_end_changed`, `cost_item_deleted` (registrar un coste, cambiar su nombre y similares, revisar su importe, cambiar su fecha de fin y eliminarlo; el nombre del destino es el nombre del concepto) |
+| `exchange_rate` | `exchange_rate_added` (introducir un tipo de cambio a mano; el nombre del destino es el par, como `USD:JPY`) |
 | `supporter_program` | `supporter_program_enabled`, `supporter_program_disabled` (activar y desactivar la facturación; el nombre del destino es el nombre del proveedor de pagos), y `supporter_tips_enabled`, `supporter_tips_revised`, `supporter_tips_disabled` (activar las propinas, cambiar sus importes y desactivarlas; el nombre del destino es la moneda y los importes en unidades menores) |
 | `supporter_plan` | `supporter_plan_created`, `supporter_plan_revised`, `supporter_plan_retired` (crear, cambiar y retirar un plan de colaborador; el nombre del destino es el nombre del plan) |
 | `supporter_subscription` | `supporter_subscription_ended` (un administrador terminó una suscripción de inmediato; el nombre del destino es el nombre del plan y el identificador del usuario) |

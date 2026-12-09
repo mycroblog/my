@@ -4,13 +4,20 @@
 // /admin/finance of the staff's (ADR-0067 §4, §5, §10, §17, §20; FR-902, FR-917): the reader's window over the
 // periods (its length, how a payment longer than a month counts, and how far back it is), the choices and the way to
 // earlier and later periods, the table of the totals (costs, income and the balance, each a figure a currency on its
-// own line, never converted, an estimate marked on its currency's figure, the rules that cut the periods as its note),
-// a period's costs by provider, and the members of each plan. Amounts and periods are written here with `Intl` in the
-// reader's locale; a calendar date is no moment, so it is read where it is written, in UTC.
+// own line, an estimate marked on its currency's figure, the rules that cut the periods as its note), a period's costs
+// by provider, and the members of each plan. Where the server has a base currency (ADR-0067 §24) it gives each amount
+// converted too: a cell leads with that estimate (≈) and the amounts of a currency with no rate after it, on one line
+// where there is room, the amounts it converted under it, the base currency's first, and the table's note says what ≈
+// means and leads to the rates in use; an amount in the base currency alone shows as it is, and amounts of currencies
+// with no rate (with the base currency's) add up on one line, with no ≈. Next to a base currency, a currency whose
+// symbol several write ("$", "¥") is written with its country's letters ("US$"). Amounts and periods are written here
+// with `Intl` in the reader's locale; a calendar date is no moment, so it is read where it is written, in UTC.
 
+import { ratesPagePath } from "@my/app-components";
 import {
   costBases,
   costGranularities,
+  currencies,
   digitsOf,
   financePeriodAfter,
   type CostBasis,
@@ -18,6 +25,7 @@ import {
   type CostGranularity,
   type CostPeriodTotal,
   type CostTotalsRules,
+  type ConvertedMoney,
   type FinancePeriod,
   type FinanceQuery,
   type IncomePeriodTotal,
@@ -38,9 +46,12 @@ import {
   useLocale,
   useTimeZone,
   wallTime,
+  TextLink,
   type FinanceCell,
   type FinanceColumn,
+  type FinanceConverted,
   type FinanceFigure,
+  type FinanceFigures,
 } from "@my/design-system";
 import { useEffect, useState, type ReactNode } from "react";
 import { stringsIn } from "./locale";
@@ -162,16 +173,59 @@ export function useFinanceView(): FinanceView {
 /** A date of the calendar as an instant at its UTC midnight, to format in UTC. */
 const instantOf = (date: string) => new Date(`${date}T00:00:00Z`);
 
-/** `money` as `format` writes it, with the typeset minus sign (U+2212) where Intl writes a hyphen-minus (en, ja). */
-function typeset(format: Intl.NumberFormat, money: Money): string {
+/**
+ * `money` as `format` writes it, with the typeset minus sign (U+2212) where Intl writes a hyphen-minus (en, ja), and
+ * `symbol` for the currency's where it is given.
+ */
+function typeset(format: Intl.NumberFormat, money: Money, symbol?: string): string {
   return format
     .formatToParts(money.amount as `${number}`)
-    .map((part) => (part.type === "minusSign" ? "\u2212" : part.value))
+    .map((part) =>
+      part.type === "minusSign" ? "\u2212" : part.type === "currency" && symbol !== undefined ? symbol : part.value,
+    )
     .join("");
 }
 
-/** An amount in its currency, as the reader's language writes it. */
-export function moneyText(locale: string, money: Money): string {
+/** The symbol `locale` writes `currency` with, as `display` asks. */
+const symbolIn = (locale: string, currency: string, display: "symbol" | "narrowSymbol") =>
+  new Intl.NumberFormat(locale, { style: "currency", currency, currencyDisplay: display })
+    .formatToParts(0)
+    .find((part) => part.type === "currency")?.value ?? currency;
+
+/** Of each locale, the narrow symbols that more than one currency writes ("$", "¥"). */
+const sharedSymbols = new Map<string, ReadonlySet<string>>();
+
+function sharedIn(locale: string): ReadonlySet<string> {
+  const known = sharedSymbols.get(locale);
+  if (known !== undefined) return known;
+  const seen = new Set<string>();
+  const shared = new Set<string>();
+  for (const currency of currencies) {
+    const symbol = symbolIn(locale, currency, "narrowSymbol");
+    if (seen.has(symbol)) shared.add(symbol);
+    seen.add(symbol);
+  }
+  sharedSymbols.set(locale, shared);
+  return shared;
+}
+
+/**
+ * The symbol of `currency` beside amounts of another: where the reader's language writes it with a symbol several
+ * currencies write ("$"), that symbol after its country's letters ("US$"); undefined where its own says which it is
+ * ("€", "CA$", "$US").
+ */
+function symbolBeside(locale: string, currency: string): string | undefined {
+  const symbol = symbolIn(locale, currency, "symbol");
+  return symbol === symbolIn(locale, currency, "narrowSymbol") && sharedIn(locale).has(symbol)
+    ? `${currency.slice(0, 2)}${symbol}`
+    : undefined;
+}
+
+/**
+ * An amount in its currency, as the reader's language writes it; beside amounts in the base currency `base`, an
+ * amount of another currency with a symbol that says which it is ("US$32.40" beside yen).
+ */
+export function moneyText(locale: string, money: Money, base?: string): string {
   // The digits the server keeps for the currency (ISO 4217), which Intl's own (CLDR) do not always match.
   const digits = digitsOf(money.currency);
   const format = new Intl.NumberFormat(locale, {
@@ -180,7 +234,8 @@ export function moneyText(locale: string, money: Money): string {
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
   });
-  return typeset(format, money);
+  const symbol = base === undefined || base === money.currency ? undefined : symbolBeside(locale, money.currency);
+  return typeset(format, money, symbol);
 }
 
 /** The period of a period of the totals as the API gives it. */
@@ -256,6 +311,72 @@ function figuresOf(
   return amounts === undefined || amounts.length === 0
     ? [t("finance.none")]
     : amounts.map((m) => ({ shown: moneyText(locale, m), estimated: estimated(m.currency) }));
+}
+
+/**
+ * A cell of `amounts` that the server also converted to the base currency (`converted`, while it has one): led by the
+ * converted amount, an estimate, with the amounts of a currency with no rate after it, then the amounts it converted
+ * in their own currencies under it, the base currency's first; marked an estimate where one of them is. Amounts of no
+ * other currency than the base one show as they are, or None; amounts of currencies with no rate (with the base
+ * currency's, or alone) as their sum on one line, with no ≈ and nothing under it.
+ */
+export function amountsCell(
+  t: T,
+  locale: string,
+  amounts: readonly Money[] | undefined,
+  converted: ConvertedMoney | undefined,
+  estimated: Estimated = notEstimated,
+): FinanceFigures {
+  const list = amounts ?? [];
+  if (converted === undefined || list.every((m) => m.currency === converted.amount.currency))
+    return { figures: figuresOf(t, locale, list, estimated) };
+  const base = converted.amount.currency;
+  // The amounts it converted, the base currency's among them: those of a currency with no rate stand in the sum.
+  const rated = list
+    .filter((m) => !converted.unconverted.some((u) => u.currency === m.currency))
+    .toSorted((a, b) => Number(b.currency === base) - Number(a.currency === base));
+  const exact = rated.every((m) => m.currency === base);
+  return {
+    figures: exact ? [] : rated.map((m) => moneyText(locale, m, base)),
+    converted: {
+      ...(rated.length === 0 ? {} : { shown: moneyText(locale, converted.amount) }),
+      unconverted: converted.unconverted.map((m) => moneyText(locale, m, base)),
+      ...(exact ? { exact } : {}),
+    },
+    estimated: list.some((m) => estimated(m.currency)),
+  };
+}
+
+/**
+ * The amounts a bar of a cell compares: the converted one where the server has a base currency (what it leaves
+ * unconverted left out), else the cell's own, which draw a bar where they are one.
+ */
+const barred = (amounts: readonly Money[], converted: ConvertedMoney | undefined): readonly Money[] =>
+  converted === undefined ? amounts : [converted.amount];
+
+/**
+ * The base currency of the first of `converted` that the server gave; undefined where it gave none. A list, never
+ * spread arguments, which the production build's React Compiler stops on in a component.
+ */
+export const baseOf = (converted: readonly (ConvertedMoney | undefined)[]): string | undefined =>
+  converted.find((c) => c !== undefined)?.amount.currency;
+
+/**
+ * The words of a table whose amounts are converted to `base`: what ≈ is read as, what leads the amounts in their own
+ * currencies, and the line under the table, which leads to the rates in use; none where nothing is converted.
+ */
+export function convertedWords(t: T, base: string | undefined): FinanceConverted | undefined {
+  if (base === undefined) return undefined;
+  return {
+    about: t("finance.converted.about"),
+    from: t("finance.converted.from"),
+    note: (
+      <>
+        {t("finance.converted.note", { currency: base })}{" "}
+        <TextLink href={ratesPagePath}>{t("finance.converted.rates")}</TextLink>
+      </>
+    ),
+  };
 }
 
 /**
@@ -388,9 +509,10 @@ export function answeredPeriods(
 
 /**
  * The totals of the window, the latest period first: its costs, its income and its balance, as far as each is given
- * (undefined: not shown), a figure a currency on its own line, never converted, an estimate marked on its currency's
- * figure; the rules that cut its periods as its note. A bar draws a figure's share of the largest where costs and
- * income stand side by side in one currency alone, and none for an amount at or below zero.
+ * (undefined: not shown), a figure a currency on its own line, an estimate marked on its currency's figure, each led by
+ * its amount converted to the base currency where the server gives one; the rules that cut its periods as its note. A
+ * bar draws a figure's share of the largest where costs and income stand side by side in one currency alone (the base
+ * currency, where they are converted), and none for an amount at or below zero.
  */
 export function TotalsTable({
   view,
@@ -418,7 +540,14 @@ export function TotalsTable({
     ...(income === undefined ? [] : [{ label: t("finance.column.income"), figures: true }]),
     ...(balance ? [{ label: t("finance.column.balance"), figures: true }] : []),
   ];
-  const compared = [...(costs ?? []).flatMap((p) => p.totals), ...(income ?? []).flatMap((p) => p.net)];
+  const base = baseOf([
+    ...(costs ?? []).map((p) => p.converted),
+    ...(income ?? []).flatMap((p) => [p.net_converted, p.balance_converted]),
+  ]);
+  const compared = [
+    ...(costs ?? []).flatMap((p) => barred(p.totals, p.converted)),
+    ...(income ?? []).flatMap((p) => barred(p.net, p.net_converted)),
+  ];
   const currencies = new Set(compared.map((m) => m.currency));
   const largest = largestOf(compared);
   const bars = costs !== undefined && income !== undefined && currencies.size === 1 && largest > 0;
@@ -435,19 +564,34 @@ export function TotalsTable({
       head={t(`finance.period.${view.granularity}`)}
       columns={columns}
       estimated={estimated ? t("finance.estimate") : undefined}
-      about={rules ? rulesOf(t, sources, incomeRules) : undefined}
+      about={rules ? rulesOf(t, sources, incomeRules, base !== undefined) : undefined}
+      converted={convertedWords(t, base)}
     >
       {rows.map((period) => {
         const cost = costs?.find((p) => p.label === period.label);
         const got = income?.find((p) => p.label === period.label);
         const marked = estimatedIn(cost, sources);
-        const net = incomeBeside(got?.net ?? [], cost?.totals ?? []);
+        const netConverted = got?.net_converted;
+        // Converted, an income of none is a zero of the base currency, which stands beside a balance below zero.
+        const net =
+          netConverted === undefined
+            ? incomeBeside(got?.net ?? [], cost?.totals ?? [])
+            : got !== undefined && got.net.length > 0
+              ? got.net
+              : [netConverted.amount];
         const cells: FinanceCell[] = [
           ...(costs === undefined
             ? []
-            : [{ figures: figuresOf(t, locale, cost?.totals, marked), ...share(cost?.totals ?? []) }]),
-          ...(income === undefined ? [] : [{ figures: figuresOf(t, locale, net, notEstimated), ...share(net) }]),
-          ...(balance ? [{ figures: figuresOf(t, locale, got?.balance, marked) }] : []),
+            : [
+                {
+                  ...amountsCell(t, locale, cost?.totals, cost?.converted, marked),
+                  ...share(barred(cost?.totals ?? [], cost?.converted)),
+                },
+              ]),
+          ...(income === undefined
+            ? []
+            : [{ ...amountsCell(t, locale, net, netConverted), ...share(barred(net, netConverted)) }]),
+          ...(balance ? [amountsCell(t, locale, got?.balance, got?.balance_converted, marked)] : []),
         ];
         return (
           <FinanceRow
@@ -464,14 +608,20 @@ export function TotalsTable({
 
 /**
  * The rules that cut the periods, short, as the totals' note (FR-902): calendar dates with no time zone, the week from
- * Monday, each currency apart; each imported provider's billing months; and where income is shown, each payment
- * provider's zone, what the income is, and that nobody's payments show. How a payment longer than a month counts is
- * said by its choice, and what an estimate is by the table's legend and the meter.
+ * Monday, each currency apart (not where the amounts are `converted`, which the table's line about ≈ says instead);
+ * each imported provider's billing months; and where income is shown, each payment provider's zone, what the income
+ * is, and that nobody's payments show. How a payment longer than a month counts is said by its choice, and what an
+ * estimate is by the table's legend and the meter.
  */
-function rulesOf(t: T, sources: CostTotalsRules["sources"] | undefined, income: IncomeTotalsRules | undefined): string {
+function rulesOf(
+  t: T,
+  sources: CostTotalsRules["sources"] | undefined,
+  income: IncomeTotalsRules | undefined,
+  converted: boolean,
+): string {
   return [
     t("finance.rules.dates"),
-    t("finance.rules.currencies"),
+    ...(converted ? [] : [t("finance.rules.currencies")]),
     ...(sources ?? []).map((s) => t("finance.rules.billing", { provider: s.provider, zone: s.time_zone })),
     ...(income === undefined
       ? []
@@ -497,7 +647,7 @@ export function Titled({ title, children }: { title: string; children: ReactNode
 
 /**
  * The costs of `period`, the newest the server answered, by provider, category and currency, a provider named once
- * over its categories, and their total, a figure a currency; a line of an imported provider, and its currency in the
+ * over its categories, and their total, a figure a currency, each converted as the totals are; a line of an imported provider, and its currency in the
  * total, are an estimate where the period is. Nothing for a period without costs.
  */
 export function CostBreakdown({
@@ -522,10 +672,11 @@ export function CostBreakdown({
         head={t("finance.column.provider")}
         columns={[{ label: t("finance.column.category") }, { label: t("finance.column.amount"), figures: true }]}
         estimated={period.estimated ? t("finance.estimate") : undefined}
+        converted={convertedWords(t, baseOf([period.converted, ...period.breakdown.map((line) => line.converted)]))}
         total={
           <FinanceRow
             head={t("finance.total")}
-            cells={["", { figures: figuresOf(t, locale, period.totals, marked) }]}
+            cells={["", amountsCell(t, locale, period.totals, period.converted, marked)]}
           />
         }
       >
@@ -536,7 +687,7 @@ export function CostBreakdown({
             continued={period.breakdown[i - 1]?.provider === line.provider}
             cells={[
               t("finance.category", { category: line.category }),
-              { figures: [moneyText(locale, line.amount)], estimated: imported(line) },
+              { ...amountsCell(t, locale, [line.amount], line.converted), estimated: imported(line) },
             ]}
           />
         ))}

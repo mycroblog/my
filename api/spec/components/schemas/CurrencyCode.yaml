@@ -1,0 +1,4 @@
+# SPDX-License-Identifier: MIT
+description: An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+type: string
+pattern: "^[A-Z]{3}$"

@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 description: |
   A week, month, or year of the totals (`label`: `2026-W17`, `2026-04`, or `2026`): the total
-  of each currency, never converted, sorted by currency code, and the breakdown
-  by provider, category, and currency. A currency appears when a cost meets the period, even
+  of each currency, sorted by currency code, and the breakdown by provider, category, and
+  currency, each also converted to the base currency while one is set (`converted`). A currency appears when a cost meets the period, even
   with a zero amount. `estimated` reports that an imported usage charge of a billing month
   that its provider has not closed meets the period: its amount may still
   change.
@@ -25,3 +25,6 @@ properties:
       $ref: ./CostBreakdownLine.yaml
   estimated:
     type: boolean
+  converted:
+    description: The `totals` converted to the base currency; only while one is set.
+    $ref: ./ConvertedMoney.yaml

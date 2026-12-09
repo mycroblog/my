@@ -340,7 +340,8 @@ type App struct {
 	dbSize metrics.DatabaseSizer
 	// closeBlobs releases the blob store.
 	closeBlobs func() error
-	// billingClosers release the clients of the billing sources that hold one (ADR-0068).
+	// billingClosers release the clients of the billing sources that hold one (ADR-0068), and of
+	// the exchange rate plugin (ADR-0067 §24).
 	billingClosers []io.Closer
 	// keyManagerClosers release the clients of the KMS key managers.
 	keyManagerClosers []io.Closer
@@ -434,6 +435,9 @@ type AppOptions struct {
 	// BillingSources, by name, stand in for the adapters of the names of cfg.BillingSources.
 	// Tests only, to import from financetest.FakeBillingSource.
 	BillingSources map[string]finance.BillingSource
+	// ExchangeRateSource, when set, stands in for the adapter of exchange_rates = plugin. Tests
+	// only, to fetch from financetest.FakeRateSource.
+	ExchangeRateSource finance.ExchangeRateSource
 	// PaymentProvider stands in for the adapter of payments, and SupporterSync, when
 	// set, for the subscriptions of the supporters module that apply its facts. Tests only, with
 	// the fake adapter of internal/adapter/payment/fake.

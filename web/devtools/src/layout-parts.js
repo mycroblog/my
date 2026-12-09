@@ -50,7 +50,7 @@ export const LAYOUT_PARTS = {
   "web/design-system/src/form-page.tsx": ["FormPage", "GlyphLine"],
   "web/design-system/src/landing.tsx": ["LandingFrame", "SampleGrid", "SampleCell"],
   "web/design-system/src/banner-head.tsx": ["BannerHead"],
-  "web/design-system/src/list.tsx": ["GroupPlace", "ResultPlace"],
+  "web/design-system/src/list.tsx": ["GroupPlace", "ResultPlace", "CoverLink"],
   "web/design-system/src/modal.tsx": ["ModalFrame", "ModalPanel"],
   "web/design-system/src/dialog.tsx": ["PanelFrame"],
   "web/design-system/src/article.tsx": ["ArticleFlow"],
@@ -91,7 +91,7 @@ export const LAYOUT_PARTS = {
   "web/design-system/src/voice.tsx": ["ParticipantGrid", "ReactionPlace", "ReactionLane", "ControlsPlace"],
   "web/design-system/src/choice.tsx": ["SegmentGrid", "SegmentPlace"],
   "web/design-system/src/supporter.tsx": ["PlanList", "StateLineFrame"],
-  "web/design-system/src/finance.tsx": ["FinanceFrame", "FinanceLine", "FinancePlace"],
+  "web/design-system/src/finance.tsx": ["FinanceFrame", "FinanceLine", "FinancePlace", "FinanceCellLine"],
   "web/design-system/src/records.tsx": [
     "RecordRoom",
     "RecordFrame",

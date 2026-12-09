@@ -5,9 +5,13 @@
 // as the server computes them from the fake's own cost items and income: a period is a range of calendar dates with no
 // time zone (ISO weeks from Monday), a cost paid less often than monthly spreads by day over what it covers under
 // `amortized` with the cumulative rounding, an imported usage charge spreads over its billing month under both bases,
-// and the current month's charge is an estimate where the options say so. Amounts are never converted.
+// and the current month's charge is an estimate where the options say so. With a base currency (ADR-0067 §24, the
+// fake's exchange rates of exchange-rates.ts), every amount is converted to it too, at the rates of each period's last
+// day up to today (the server's rate of each day, held still over a period), and the rates in use are read as the
+// server answers them.
 
 import { day, idAt, page } from "./common";
+import type { FakeExchange, FakeExchangeRates } from "./exchange-rates";
 import type { Answer, Handlers, Refusal, Schema } from "./spec";
 
 type Money = Schema<"Money">;
@@ -39,8 +43,16 @@ export type FakeFinanceOptions = {
    * target only while they are in one currency.
    */
   meterTarget?: Money | "costs";
-  /** The currencies the costs are paid in, both of JPY and USD by default: one alone leaves out the other's costs. */
+  /**
+   * The currencies the costs are paid in, both of JPY and USD by default: one alone leaves out the other's costs, and
+   * EUR adds a cost paid in euros.
+   */
   currencies?: readonly string[];
+  /**
+   * The base currency the totals are converted to (`finance_base_currency`) and its rates; none by default, and nothing
+   * is converted unless the administrators' rates are a preset (`financeAdmin.rates`), whose base and rates these share.
+   */
+  exchange?: FakeExchange;
 };
 
 /** What the finance handlers take from the fake. */
@@ -57,6 +69,8 @@ export type FinanceContext = {
   readonly notFound: () => Refusal;
   /** The account ID of the seed's person of `username`, who paid a movement of the income. */
   readonly accountId: (username: string) => string;
+  /** The base currency and the exchange rates, which the administrators' fake records too. */
+  readonly exchange: FakeExchangeRates;
 };
 
 // ---- Dates as day numbers (days from 1970-01-01, UTC) -----------------------------------------------------------------
@@ -88,7 +102,7 @@ function periodOf(g: Granularity, n: number): { start: number; end: number; labe
 // ---- The costs -------------------------------------------------------------------------------------------------------
 
 /** The digits of a currency's minor unit: the fake's two. */
-const digits: Readonly<Record<string, number>> = { JPY: 0, USD: 2 };
+const digits: Readonly<Record<string, number>> = { JPY: 0, USD: 2, EUR: 2, GBP: 2 };
 const money = (minor: number, currency: string): Money => {
   const scale = digits[currency] ?? 2;
   const sign = minor < 0 ? "-" : "";
@@ -163,6 +177,15 @@ const items: readonly Item[] = [
     startsOn: "2025-04-10",
     minor: 1650,
     currency: "JPY",
+  },
+  {
+    name: "Object storage",
+    provider: "Hetzner",
+    category: "storage",
+    every: { unit: "months", n: 1 },
+    startsOn: "2025-05-01",
+    minor: 499,
+    currency: "EUR",
   },
 ];
 
@@ -336,6 +359,79 @@ export function financeHandlers(c: FinanceContext): {
   const invalid = (field: string) =>
     c.problem(422, "This could not be done.", { detail: "This value is not valid. Check what you entered.", field });
 
+  // ---- The base currency and its rates (ADR-0067 §24) ----
+
+  const exchange = c.exchange;
+  const scaleOf = (currency: string) => 10 ** (digits[currency] ?? 2);
+  const minorOf = (m: Money) => Math.round(Number(m.amount) * scaleOf(m.currency));
+  /** The day whose rates convert the amounts of a period that ends on `end`: its last, today at the latest. */
+  const rateDay = (end: number) => dateOf(Math.min(end, today));
+
+  /**
+   * `amounts` of a period that ends on `end` converted to the base currency, summed and rounded once, those of a
+   * currency with no rate left out; none without a base.
+   */
+  function convertedOf(amounts: readonly Money[], end: number): Schema<"ConvertedMoney"> | undefined {
+    const base = exchange.base();
+    if (base === undefined) return undefined;
+    let total = 0;
+    const unconverted: Money[] = [];
+    for (const m of amounts) {
+      const rate = m.currency === base ? 1 : exchange.rateOn(m.currency, base, rateDay(end));
+      if (rate === undefined) unconverted.push(m);
+      else total += (minorOf(m) / scaleOf(m.currency)) * rate * scaleOf(base);
+    }
+    return {
+      amount: money(Math.round(total), base),
+      unconverted: unconverted.toSorted((a, b) => a.currency.localeCompare(b.currency)),
+    };
+  }
+
+  /** `amounts` of a period that ends on `end` converted, as the field `key` of an answer: nothing without a base. */
+  function convertedField<K extends string>(
+    key: K,
+    amounts: readonly Money[],
+    end: number,
+  ): Partial<Record<K, Schema<"ConvertedMoney">>> {
+    const converted = convertedOf(amounts, end);
+    return converted === undefined ? {} : ({ [key]: converted } as Record<K, Schema<"ConvertedMoney">>);
+  }
+
+  /** The breakdown of `lines` of a period that ends on `end`, each line converted. */
+  const breakdownIn = (lines: readonly Line[], end: number) =>
+    breakdownOf(lines).map((line) => ({ ...line, ...convertedField("converted", [line.amount], end) }));
+
+  /** The pairs of the currencies of `amounts` with the base currency that have no rate (the administrators' answers). */
+  const missingOf = (amounts: readonly Money[]): { missing_rates?: Schema<"ExchangeRatePair">[] } => {
+    const base = exchange.base();
+    return base === undefined
+      ? {}
+      : {
+          missing_rates: [...new Set(amounts.map((m) => m.currency))]
+            .filter((currency) => currency !== base && !exchange.rated(currency, base))
+            .toSorted()
+            .map((currency) => ({ from: currency, to: base })),
+        };
+  };
+
+  /** The rates in use today, those of a pair with the base currency, as the server answers them. */
+  const ratesInUse = (base: string): Schema<"ExchangeRatesInUse"> => ({
+    base_currency: base,
+    rates: exchange
+      .inEffect()
+      .filter((r) => r.to === base || r.from === base)
+      .map((r) => ({
+        from: r.from,
+        to: r.to,
+        rate: r.rate,
+        effective_on: r.effective_on,
+        source: r.source,
+        ...(r.provider_name === undefined ? {} : { provider_name: r.provider_name }),
+        ...(r.provider_url === undefined ? {} : { provider_url: r.provider_url }),
+      }))
+      .toSorted((a, b) => (a.from === base ? a.to : a.from).localeCompare(b.from === base ? b.to : b.from)),
+  });
+
   /** The periods a query asks for, or the 422 of what it names wrongly; public ones stop at today's. */
   function periods(query: TotalsQuery, upToToday: boolean) {
     const asked = query.get("granularity");
@@ -383,19 +479,21 @@ export function financeHandlers(c: FinanceContext): {
     return q.periods.map((p) => {
       const minor = incomeIn(moves, q.basis, p.start, p.end);
       const net = minor === undefined ? [] : [money(minor, "JPY")];
-      if (!balance) return { label: p.label, starts_on: dateOf(p.start), ends_on: dateOf(p.end), net };
+      const shown = {
+        label: p.label,
+        starts_on: dateOf(p.start),
+        ends_on: dateOf(p.end),
+        net,
+        ...convertedField("net_converted", net, p.end),
+      };
+      if (!balance) return shown;
       const { lines } = linesIn(q.basis, p.start, p.end, today, estimated, currencies);
       const sides = [
         ...(minor === undefined ? [] : [{ minor, currency: "JPY" }]),
         ...lines.map((l) => ({ minor: -l.minor, currency: l.currency })),
       ];
-      return {
-        label: p.label,
-        starts_on: dateOf(p.start),
-        ends_on: dateOf(p.end),
-        net,
-        balance: sumByCurrency(sides),
-      };
+      const balanced = sumByCurrency(sides);
+      return { ...shown, balance: balanced, ...convertedField("balance_converted", balanced, p.end) };
     });
   }
 
@@ -415,7 +513,8 @@ export function financeHandlers(c: FinanceContext): {
             starts_on: dateOf(p.start),
             ends_on: dateOf(p.end),
             totals: sumByCurrency(lines),
-            breakdown: breakdown ? breakdownOf(lines) : [],
+            ...convertedField("converted", sumByCurrency(lines), p.end),
+            breakdown: breakdown ? breakdownIn(lines, p.end) : [],
             estimated: estimate,
           })),
           rules: { week_start: "monday", sources: breakdown ? sources : [] },
@@ -456,7 +555,8 @@ export function financeHandlers(c: FinanceContext): {
             starts_on: dateOf(p.start),
             ends_on: dateOf(p.end),
             totals: sumByCurrency(lines),
-            breakdown: breakdownOf(lines),
+            ...convertedField("converted", sumByCurrency(lines), p.end),
+            breakdown: breakdownIn(lines, p.end),
             estimated: estimate,
             items:
               names || memos
@@ -464,6 +564,7 @@ export function financeHandlers(c: FinanceContext): {
                     provider: l.provider,
                     category: l.category,
                     amount: money(l.minor, l.currency),
+                    ...convertedField("converted", [money(l.minor, l.currency)], p.end),
                     ...(names ? { name: l.name } : {}),
                     ...(memos && l.memo !== undefined ? { memo: l.memo } : {}),
                   }))
@@ -495,6 +596,19 @@ export function financeHandlers(c: FinanceContext): {
         },
       };
     },
+
+    "GET /instance/exchange_rates": (): Answer<"GET /instance/exchange_rates"> => {
+      const base = exchange.base();
+      if (base === undefined || (costsShown === "private" && incomeShown === "private")) return c.notFound();
+      return { status: 200, body: ratesInUse(base) };
+    },
+
+    "GET /finance/exchange_rates": (): Answer<"GET /finance/exchange_rates"> => {
+      if (!may("view_finance", "manage_finance")) return missingPermission();
+      const base = exchange.base();
+      if (base === undefined) return c.notFound();
+      return { status: 200, body: ratesInUse(base) };
+    },
   };
 
   // ---- What a holder of `manage_finance` reads: the gross and the fees of the income, and its movements one by one ----
@@ -520,10 +634,12 @@ export function financeHandlers(c: FinanceContext): {
             starts_on: dateOf(p.start),
             ends_on: dateOf(p.end),
             totals: sumByCurrency(lines),
-            breakdown: breakdownOf(lines),
+            ...convertedField("converted", sumByCurrency(lines), p.end),
+            breakdown: breakdownIn(lines, p.end),
             estimated: estimate,
           })),
           rules: { week_start: "monday", sources },
+          ...missingOf(costPeriods(q).flatMap(({ lines }) => sumByCurrency(lines))),
         },
       };
     },
@@ -551,26 +667,38 @@ export function financeHandlers(c: FinanceContext): {
             const yen = (minor: number | undefined) => (minor === undefined ? [] : [money(minor, "JPY")]);
             const of = (list: readonly Movement[]) => incomeIn(list, q.basis, p.start, p.end);
             const tips = of(moves.filter(tipOf));
+            const gross = yen(netMinor === undefined ? undefined : netMinor + (fee ?? 0));
+            const fees = yen(netMinor === undefined ? undefined : (fee ?? 0));
+            const bySource = (source: "subscription" | "one_time", minor: number) => ({
+              source,
+              net: yen(minor),
+              ...convertedField("net_converted", yen(minor), p.end),
+            });
             return {
               label: p.label,
               starts_on: dateOf(p.start),
               ends_on: dateOf(p.end),
-              gross: yen(netMinor === undefined ? undefined : netMinor + (fee ?? 0)),
-              fee: yen(netMinor === undefined ? undefined : (fee ?? 0)),
+              gross,
+              fee: fees,
               net: net?.net ?? [],
               balance: net?.balance ?? [],
+              ...convertedField("gross_converted", gross, p.end),
+              ...convertedField("fee_converted", fees, p.end),
+              ...convertedField("net_converted", net?.net ?? [], p.end),
+              ...convertedField("balance_converted", net?.balance ?? [], p.end),
               net_by_source:
                 netMinor === undefined
                   ? []
                   : [
-                      { source: "subscription" as const, net: yen(of(moves.filter((mv) => !tipOf(mv))) ?? 0) },
-                      ...(tips === undefined ? [] : [{ source: "one_time" as const, net: yen(tips) }]),
+                      bySource("subscription", of(moves.filter((mv) => !tipOf(mv))) ?? 0),
+                      ...(tips === undefined ? [] : [bySource("one_time", tips)]),
                     ],
             };
           }),
           plans: c.planCounts(),
           tips: c.tips,
           rules: incomeRules,
+          ...missingOf(nets.flatMap((p) => [...p.net, ...(p.balance ?? [])])),
         },
       };
     },
@@ -624,18 +752,25 @@ export function financeHandlers(c: FinanceContext): {
     const spentThisMonth = linesIn("amortized", start, end, today, estimated, currencies);
     const setTarget = o.meterTarget ?? { amount: "20000", currency: "JPY" };
     let target: { minor: number; currency: string };
+    const spent = sumByCurrency(spentThisMonth.lines);
+    // With a base currency, the target is in it: the month's costs converted, or the operators' amount.
+    const inBase = (amounts: readonly Money[]) => convertedOf(amounts, end)?.amount;
+    const base = exchange.base();
     if (setTarget === "costs") {
-      const spent = sumByCurrency(spentThisMonth.lines);
       const [only] = spent;
-      if (spent.length !== 1 || only === undefined) return undefined;
-      target = { minor: Number(only.amount.replace(".", "")), currency: only.currency };
+      const costs = base === undefined ? (spent.length === 1 ? only : undefined) : inBase(spent);
+      if (costs === undefined) return undefined;
+      target = { minor: minorOf(costs), currency: costs.currency };
       if (target.minor <= 0) return undefined;
     } else {
-      const scale = digits[setTarget.currency] ?? 2;
-      target = { minor: Math.round(Number(setTarget.amount) * 10 ** scale), currency: setTarget.currency };
+      const set = (base === undefined ? undefined : inBase([setTarget])) ?? setTarget;
+      target = { minor: minorOf(set), currency: set.currency };
     }
-    // The income in the target's currency alone, the fake's being in yen; none after today.
-    const income = target.currency === "JPY" ? (incomeIn(movements(today, c.tips), "amortized", start, end) ?? 0) : 0;
+    // The income in the target's currency alone, the fake's being in yen, converted where there is a base currency;
+    // none after today.
+    const yen = incomeIn(movements(today, c.tips), "amortized", start, end) ?? 0;
+    const converted = base === undefined ? undefined : inBase([money(yen, "JPY")]);
+    const income = converted !== undefined ? minorOf(converted) : target.currency === "JPY" ? yen : 0;
     const percent = income <= 0 ? 0 : Math.floor((income * 100) / target.minor);
     return {
       visibility: asked,

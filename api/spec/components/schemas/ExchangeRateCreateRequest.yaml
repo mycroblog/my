@@ -1,0 +1,16 @@
+# SPDX-License-Identifier: MIT
+description: |
+  An exchange rate to record: one unit of `from` is worth `rate` units of `to` from
+  `effective_on` on, today (UTC) when it is omitted. An earlier date revises the rate of the
+  past from that date; a later one is refused.
+type: object
+required: [from, to, rate]
+properties:
+  from:
+    $ref: ./CurrencyCode.yaml
+  to:
+    $ref: ./CurrencyCode.yaml
+  rate:
+    $ref: ./ExchangeRateValue.yaml
+  effective_on:
+    $ref: ./CalendarDate.yaml

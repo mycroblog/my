@@ -20,8 +20,8 @@ server's finances can see this page."
 The funding meter, "This month's funding", shows how much of this month's target the month's income covers so far, as a
 percentage over "of November's costs covered", or "November is covered". The target is an amount the administrators set,
 or "The target is this month's costs." Some servers show the amounts too ("¥12,000 of ¥20,000"); the share then counts
-only the income in the target's currency, which the meter names. "This month's costs include an estimate, so this may
-change." means part of the costs is not billed yet (see [Why recent figures change](#why-recent-figures-change)).
+only the income in the target's currency, which the meter names, unless the server converts its totals to one currency:
+then income in every currency counts, converted. "This month's costs include an estimate, so this may change." means part of the costs is not billed yet (see [Why recent figures change](#why-recent-figures-change)).
 
 ## Reading the totals
 
@@ -65,5 +65,6 @@ income of the period it was made in.
 
 ## Currencies
 
-Each currency is counted on its own and never converted: a period with costs in US dollars and in yen shows both, one
-under the other, and the balance is figured in each currency apart.
+Each currency is counted on its own: a period with costs in US dollars and in yen shows both, one under the other, and
+the balance is figured in each currency apart. When the server has a base currency, the totals are also shown converted
+to it, as an estimate, with the original amounts beside them; the rates used are on the page `/about/costs/rates`.

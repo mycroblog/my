@@ -34,8 +34,8 @@ patch:
     while neither is, judged after the whole change, so another value is a 422; a change of
     either visibility that leaves the stored value invalid turns it `off` with a revision of its
     own. `funding_meter_target_amount` is above zero, with no more digits than
-    `funding_meter_target_currency` has, which is an ISO 4217 code. Needs the `manage_settings`
-    permission.
+    `funding_meter_target_currency` has, which is an ISO 4217 code, and so is
+    `finance_base_currency`. Needs the `manage_settings` permission.
   tags: [admin-server]
   security:
     - oauth2: ["admin:write"]

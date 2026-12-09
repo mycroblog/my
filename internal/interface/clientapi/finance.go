@@ -70,6 +70,7 @@ func (s *Server) GetFinanceCostTotals(ctx context.Context, req GetFinanceCostTot
 	params := req.Params
 	totals, basis, p, err := s.readCostTotals(ctx, costTotalsQuery{
 		granularity: params.Granularity, from: params.From, to: params.To, basis: params.Basis, breakdown: true, items: names || memos,
+		base: settings.FinanceBaseCurrency(),
 	})
 	if err != nil {
 		return nil, err
@@ -85,7 +86,7 @@ func (s *Server) GetFinanceCostTotals(ctx context.Context, req GetFinanceCostTot
 		c := newCostPeriodTotal(t, true)
 		period := FinanceCostPeriodTotal{
 			Label: c.Label, StartsOn: c.StartsOn, EndsOn: c.EndsOn, Estimated: c.Estimated, Totals: c.Totals, Breakdown: c.Breakdown,
-			Items: make([]FinanceCostItemLine, 0, len(t.Items)),
+			Items: make([]FinanceCostItemLine, 0, len(t.Items)), Converted: c.Converted,
 		}
 		lines := t.Items
 		if !names {
@@ -108,7 +109,9 @@ func (s *Server) GetFinanceCostTotals(ctx context.Context, req GetFinanceCostTot
 // newFinanceCostItemLine presents an item line, with its name when names is true and its memo
 // when memos is true and it has one.
 func newFinanceCostItemLine(line finance.ItemLine, names, memos bool) FinanceCostItemLine {
-	out := FinanceCostItemLine{Provider: line.ProviderName, Category: CostCategory(line.Category), Amount: newMoney(line.Amount)}
+	out := FinanceCostItemLine{
+		Provider: line.ProviderName, Category: CostCategory(line.Category), Amount: newMoney(line.Amount), Converted: newConverted(line.Converted),
+	}
 	if names {
 		name := line.Item.Name
 		out.Name = &name

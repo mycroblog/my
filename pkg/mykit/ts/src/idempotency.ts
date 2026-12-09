@@ -223,6 +223,7 @@ export const idempotencyKeyOperations: readonly { readonly method: string; reado
   { method: "PATCH", path: "/admin/cost_items/{id}" },
   { method: "POST", path: "/admin/cost_items/{id}/price_revisions" },
   { method: "PUT", path: "/admin/cost_items/{id}/end" },
+  { method: "POST", path: "/admin/exchange_rates" },
   { method: "POST", path: "/admin/domain_actions" },
   { method: "POST", path: "/admin/hook_decisions/{id}/override" },
   { method: "POST", path: "/admin/hook_appeals/{id}/uphold" },

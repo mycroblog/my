@@ -18,6 +18,7 @@ import (
 
 	"github.com/mycroblog/my/internal/adapter/plugin/client"
 	"github.com/mycroblog/my/internal/adapter/plugin/gen/my/plugin/billing/v1/billingv1connect"
+	"github.com/mycroblog/my/internal/adapter/plugin/gen/my/plugin/exchange_rate/v1/exchange_ratev1connect"
 	hookv1 "github.com/mycroblog/my/internal/adapter/plugin/gen/my/plugin/hook/v1"
 	"github.com/mycroblog/my/internal/adapter/plugin/gen/my/plugin/hook/v1/hookv1connect"
 	keymanagerv1connect "github.com/mycroblog/my/internal/adapter/plugin/gen/my/plugin/key_manager/v1/key_managerv1connect"
@@ -45,6 +46,9 @@ type Options struct {
 	// Billing is what the fake's billing kind reports, under the source's own rules of requests and failures. Without it
 	// the fake does not serve the kind.
 	Billing appfinance.BillingSource
+	// ExchangeRates is the provider behind the fake's exchange_rate kind, whose answers it hands on as they are, so that a
+	// test can make the fake break the contract; its failures are unavailable. Without it the fake does not serve the kind.
+	ExchangeRates appfinance.ExchangeRateSource
 	// Mailbox is the mail service of the fake's mailer kind. Without it the fake does not serve the kind.
 	Mailbox *Mailbox
 	// Translator is the service behind the fake's translator kind, whose answers it hands on as they are. Without it the fake
@@ -117,6 +121,7 @@ func Connect(o Options) (http.Handler, *Recorder) {
 	server := connect.NewServer()
 	probev1connect.RegisterProbeServiceHandler(server, &probeServer{o: o})
 	billingv1connect.RegisterBillingServiceHandler(server, &billingServer{o: o})
+	exchange_ratev1connect.RegisterExchangeRateServiceHandler(server, &exchangeRateServer{o: o})
 	mailerv1connect.RegisterMailerServiceHandler(server, &mailerServer{o: o})
 	translatorv1connect.RegisterTranslatorServiceHandler(server, &translatorServer{o: o})
 	searchv1connect.RegisterSearchServiceHandler(server, &searchServer{o: o})
@@ -211,6 +216,7 @@ func JSON(o Options) (http.Handler, *Recorder) {
 		})
 	})
 	serveBillingJSON(mux, o)
+	serveExchangeRateJSON(mux, o)
 	serveMailerJSON(mux, o)
 	serveTranslatorJSON(mux, o)
 	serveKeyManagerJSON(mux, o)

@@ -120,6 +120,9 @@ const (
 	// gatherings.id: the title goes with the erasure of the account that wrote it, and the
 	// moderators read it from the report.
 	AuditTargetEvent AuditTargetKind = "event"
+	// AuditTargetExchangeRate is an exchange rate of the finance module (ADR-0067 §24); its ID is
+	// the rate's and its label the pair, such as USD:JPY.
+	AuditTargetExchangeRate AuditTargetKind = "exchange_rate"
 )
 
 var auditTargetKinds = []AuditTargetKind{
@@ -133,6 +136,7 @@ var auditTargetKinds = []AuditTargetKind{
 	AuditTargetDomainAllow,
 	AuditTargetDomainListSubscription,
 	AuditTargetEvent,
+	AuditTargetExchangeRate,
 }
 
 // AuditTargetKinds returns every kind of target, in the order of the schema's CHECK.
@@ -423,6 +427,9 @@ const (
 	// with the reason moderator, ADR-0161 §14); the source event is the cancellation, whose ID is
 	// the event's.
 	AuditEventCanceled AuditAction = "event_canceled"
+	// AuditExchangeRateAdded: a holder of manage_finance entered an exchange rate effective from a
+	// date (exchange_rates with the source native, ADR-0067 §24).
+	AuditExchangeRateAdded AuditAction = "exchange_rate_added"
 )
 
 // auditActions maps each action to the kind of its target, in the order of the schema's CHECK.
@@ -545,6 +552,7 @@ var auditActions = []struct {
 	{AuditDomainListDraftRejected, AuditTargetDomainListSubscription},
 	{AuditDomainListFetchQueued, AuditTargetDomainListSubscription},
 	{AuditEventCanceled, AuditTargetEvent},
+	{AuditExchangeRateAdded, AuditTargetExchangeRate},
 }
 
 // AuditActions returns every audited operation, in the order of the schema's CHECK.

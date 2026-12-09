@@ -54,6 +54,7 @@ type Case struct {
 var table = map[string][]Case{
 	kind.Probe:         probeCases,
 	kind.Billing:       billingCases,
+	kind.ExchangeRate:  exchangeRateCases,
 	kind.Mailer:        mailerCases,
 	kind.Translator:    translatorCases,
 	kind.Search:        searchCases,

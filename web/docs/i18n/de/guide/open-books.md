@@ -10,10 +10,10 @@ Ein Server kann veröffentlichen, was sein Betrieb kostet und was seine Unterst�
 
 Manche Personen dürfen mehr lesen: Personen, deren Rolle die Berechtigung hat, die Finanzen des Servers zu lesen, die ein Unterstützungsplan geben kann (siehe [Deinen Server unterstützen](supporters.md#what-a-plan-gives)). Für sie öffnet „Finanzen“ in der Navigation die Summen, was auch immer der Server veröffentlicht. Alle anderen Angemeldeten, die sie öffnen, lesen „Nur Personen, die die Finanzen dieses Servers lesen dürfen, sehen diese Seite.“
 
-<!-- source: this-months-funding ac77a2c8b414 -->
+<!-- source: this-months-funding 57b38afa4ffd -->
 ## Die Finanzierung dieses Monats
 
-Das Finanzierungsbarometer, „Finanzierung dieses Monats“, zeigt, wie viel des Ziels dieses Monats die Einnahmen des Monats bisher decken, als Prozentzahl über „der Kosten von November gedeckt“ oder „November ist gedeckt“. Das Ziel ist ein Betrag, den die Administratoren festlegen, oder „Das Ziel sind die Kosten dieses Monats.“ Manche Server zeigen auch die Beträge („12.000 ¥ von 20.000 ¥“); der Anteil zählt dann nur die Einnahmen in der Währung des Ziels, die das Barometer nennt. „Die Kosten dieses Monats enthalten eine Schätzung, daher kann sich das noch ändern.“ bedeutet, dass ein Teil der Kosten noch nicht abgerechnet ist (siehe [Warum sich aktuelle Zahlen ändern](#why-recent-figures-change)).
+Das Finanzierungsbarometer, „Finanzierung dieses Monats“, zeigt, wie viel des Ziels dieses Monats die Einnahmen des Monats bisher decken, als Prozentzahl über „der Kosten von November gedeckt“ oder „November ist gedeckt“. Das Ziel ist ein Betrag, den die Administratoren festlegen, oder „Das Ziel sind die Kosten dieses Monats.“ Manche Server zeigen auch die Beträge („12.000 ¥ von 20.000 ¥“); der Anteil zählt dann nur die Einnahmen in der Währung des Ziels, die das Barometer nennt, es sei denn, der Server rechnet seine Summen in eine Währung um: Dann zählen die Einnahmen in jeder Währung, umgerechnet. „Die Kosten dieses Monats enthalten eine Schätzung, daher kann sich das noch ändern.“ bedeutet, dass ein Teil der Kosten noch nicht abgerechnet ist (siehe [Warum sich aktuelle Zahlen ändern](#why-recent-figures-change)).
 
 <!-- source: reading-the-totals d4cd99d84bce -->
 ## Die Summen lesen
@@ -45,7 +45,7 @@ Manche Server veröffentlichen auch „Mitglieder nach Plan“, wie viele Person
 
 Kosten, die ein Server von seinem Cloud-Anbieter importiert, sind Schätzungen, bis der Anbieter die Rechnung des Monats abschließt, sodass sich die Zahlen dieses und des letzten Monats noch ändern können. „Schätzung“ kennzeichnet sie in den Tabellen. Eine abgeschlossene Rechnung kann später noch korrigiert werden. Einnahmen erscheinen, sobald der Server die Zahlung vom Zahlungsanbieter zurückgelesen hat, und eine spätere Erstattung senkt die Einnahmen des Zeitraums, in dem sie erfolgte.
 
-<!-- source: currencies 87720ce0d208 -->
+<!-- source: currencies c5e8f6308bd5 -->
 ## Währungen
 
-Jede Währung wird für sich gezählt und nie umgerechnet: Ein Zeitraum mit Kosten in US-Dollar und in Yen zeigt beides, untereinander, und der Saldo wird für jede Währung getrennt berechnet.
+Jede Währung wird für sich gezählt: Ein Zeitraum mit Kosten in US-Dollar und in Yen zeigt beides, untereinander, und der Saldo wird für jede Währung getrennt berechnet. Hat der Server eine Basiswährung, werden die Summen zusätzlich als Schätzung in diese umgerechnet gezeigt, mit den ursprünglichen Beträgen daneben; die verwendeten Kurse stehen auf der Seite `/about/costs/rates`.

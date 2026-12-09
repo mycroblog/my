@@ -3,22 +3,32 @@
 // The server's costs and income as it publishes them to everyone, at /about/costs (ADR-0067 §8, §17, §22; FR-902,
 // FR-903, FR-905, FR-917), signed in or not: this month's funding meter where the server shows it; the totals of the
 // costs and of the income per week, month or year, beside each other, and the balance where both are published, a
-// figure a currency, never converted; the rules that cut the periods; the latest period's costs by provider where the
-// breakdown is published; the members of each plan where they are. Never who paid what; and where a side is not
-// published, the page says so and reads nothing of it. A side the server stops publishing while the page is open (its
+// figure a currency, led by its amount converted where the server has a base currency (with the way to the rates in
+// use); the rules that cut the periods; the latest period's costs by provider where the breakdown is published; the
+// members of each plan where they are. Never who paid what; and where a side is not published, the page says so and
+// reads nothing of it. A side the server stops publishing while the page is open (its
 // totals answered 404) is not published from then on: nothing of what was read stays, and the instance is read again.
+// The meter's amounts are in the base currency the totals are converted to, which they name: the page asks nothing more
+// for it.
 
 import {
   useFinancePublished,
   useFundingMeter,
   usePublicCostTotals,
   usePublicIncomeTotals,
+  type ConvertedMoney,
+  type CostTotals,
   type FinancePublished,
+  type FundingMeter,
+  type Money,
+  type IncomeTotals,
+  type PublicTotalsRead,
 } from "@my/app-data";
 import { FeedNotice, Placeholder, ScreenStack, Stack } from "@my/design-system";
 import type { ReactNode } from "react";
 import { FundingMeterView } from "./meter";
 import {
+  baseOf,
   CostBreakdown,
   FinanceChoices,
   FinancePages,
@@ -28,24 +38,70 @@ import {
   TotalsTable,
   useFinanceStrings,
   useFinanceView,
+  type FinanceView,
 } from "../finance-totals";
+
+/** A period of the totals, by its dates, with the amounts of one side and what the server converted of them. */
+type SidePeriod = {
+  starts_on: string;
+  ends_on: string;
+  amounts: readonly Money[];
+  converted?: ConvertedMoney | undefined;
+};
+
+/**
+ * Whether the periods of the totals that overlap the meter's month hold an amount in another currency than `base`
+ * that the server converted; true where the totals are not read, so that the meter says no less than it knows.
+ */
+function convertedIn(periods: readonly SidePeriod[] | undefined, meter: FundingMeter, base: string): boolean {
+  if (periods === undefined) return true;
+  return periods
+    .filter((p) => p.starts_on <= meter.ends_on && p.ends_on >= meter.starts_on)
+    .some((p) => {
+      const unconverted = new Set((p.converted?.unconverted ?? []).map((m) => m.currency));
+      return p.amounts.some((m) => m.currency !== base && !unconverted.has(m.currency));
+    });
+}
 
 /** The page of the server's published costs and income. */
 export function PublicFinanceScreen(): ReactNode {
   const { t } = useFinanceStrings();
   const published = useFinancePublished();
   const meter = useFundingMeter();
+  const view = useFinanceView();
+  const costs = usePublicCostTotals(view.query, published !== undefined && published.costs !== null);
+  const income = usePublicIncomeTotals(view.query, published !== undefined && published.income !== null);
+  // The base currency the totals are converted to, which the meter's amounts are in: none where they carry none.
+  const base = baseOf([
+    ...(costs.totals?.periods ?? []).map((p) => p.converted),
+    ...(income.totals?.periods ?? []).map((p) => p.net_converted),
+  ]);
+  const converted =
+    meter === undefined || base === undefined
+      ? undefined
+      : {
+          income: convertedIn(
+            income.totals?.periods.map((p) => ({ ...p, amounts: p.net, converted: p.net_converted })),
+            meter,
+            base,
+          ),
+          costs: convertedIn(
+            costs.totals?.periods.map((p) => ({ ...p, amounts: p.totals, converted: p.converted })),
+            meter,
+            base,
+          ),
+        };
   if (published === undefined)
     return <Placeholder place="section" state="loading" shape="row" label={t("finance.loading")} />;
   return (
     <ScreenStack>
       {meter !== undefined && (
         <Titled title={t("finance.meter")}>
-          <FundingMeterView meter={meter} detail />
+          <FundingMeterView meter={meter} detail base={base} converted={converted} />
         </Titled>
       )}
       {published.any ? (
-        <PublishedTotals published={published} meter={meter !== undefined} />
+        <PublishedTotals published={published} meter={meter !== undefined} view={view} costs={costs} income={income} />
       ) : (
         <Unpublished meter={meter !== undefined} />
       )}
@@ -59,12 +115,21 @@ function Unpublished({ meter }: { meter: boolean }) {
   return <FeedNotice lead>{t(meter ? "finance.unpublished_totals" : "finance.unpublished")}</FeedNotice>;
 }
 
-/** The totals of what the server publishes, in the reader's window. */
-function PublishedTotals({ published, meter }: { published: FinancePublished; meter: boolean }) {
+/** The totals of what the server publishes, in the reader's window `view`, as `costs` and `income` read them. */
+function PublishedTotals({
+  published,
+  meter,
+  view,
+  costs,
+  income,
+}: {
+  published: FinancePublished;
+  meter: boolean;
+  view: FinanceView;
+  costs: PublicTotalsRead<CostTotals>;
+  income: PublicTotalsRead<IncomeTotals>;
+}) {
   const { t } = useFinanceStrings();
-  const view = useFinanceView();
-  const costs = usePublicCostTotals(view.query, published.costs !== null);
-  const income = usePublicIncomeTotals(view.query, published.income !== null);
   // A side is shown while the instance says it is published and the server has not said since that it is not.
   const costsShown = published.costs !== null && !costs.unpublished;
   const incomeShown = published.income !== null && !income.unpublished;

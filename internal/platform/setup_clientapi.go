@@ -131,6 +131,8 @@ func (a *App) setUpClientAPI(cfg *config.Config, version string, accountLimit ke
 		BillingImports: a.Finance,
 		// The instance's costs (ADR-0067).
 		Costs: a.Finance, Income: a.Finance, FundingMeters: a.Finance,
+		// The exchange rates (ADR-0067 §24).
+		ExchangeRates: a.Finance,
 		// The supporter program (ADR-0072) and the page of its commerce disclosures (§13).
 		Supporters: a.Supporters, OwnSupporters: a.Supporters, CommerceDisclosurePath: web.PathAboutCommerceDisclosure,
 		// The tips (ADR-0162).

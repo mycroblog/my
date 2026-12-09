@@ -6,14 +6,14 @@ or on another machine.
 
 Nothing is delegated by default. A server without a plugin address opens no connection and starts no process.
 
-![Where plugins sit: the my process hands six ports to a plugin and asks five decision hooks, all through one plugin client that connects to the plugins you run; the bottom of the diagram shows what each does when a call fails. The list below describes each part.](images/plugins.svg)
+![Where plugins sit: the my process hands seven ports to a plugin and asks five decision hooks, all through one plugin client that connects to the plugins you run; the bottom of the diagram shows what each does when a call fails. The list below describes each part.](images/plugins.svg)
 
 From the top of the diagram down:
 
 - **The my process**, with any `role`, makes two kinds of calls to a plugin.
   - **Ports it hands over**: a plugin does a job in place of a built-in part, and each is on only when a setting names
     `plugin`: `translator` (the instance setting `translation_providers = plugin`), `billing` (`billing_sources` includes
-    `plugin`), `mailer` (`mail = plugin`), `media_image`, `media_video`, and `media_audio` (`media_image = plugin` and so
+    `plugin`), `exchange_rate` (`exchange_rates = plugin`), `mailer` (`mail = plugin`), `media_image`, `media_video`, and `media_audio` (`media_image = plugin` and so
     on), `key_manager` (`key_manager = plugin`), and `search` (`search = plugin`).
   - **[Decision hooks](decision-hooks.md)**: a plugin answers whether to accept something, and is asked unless the hook's
     mode `hook_<hook>_mode` is `off`: `inbound.status` for posts from other servers, `inbound.follow` for follows from
@@ -26,7 +26,7 @@ From the top of the diagram down:
 - **Your plugins** are separate programs that you run, as a sidecar, under systemd, or on another machine. The server only
   connects to them.
 - **When a call fails or times out** ([details](#when-a-call-fails)):
-  - `billing`, `mailer`, and the media kinds: the job that made the call runs again later.
+  - `billing`, `exchange_rate`, `mailer`, and the media kinds: the job that made the call runs again later.
   - `translator`: the server asks the next provider, and when none is left the reader sees that the translation failed.
   - `key_manager` fails closed: whatever needs a key fails, and the server does not start without the plugin.
   - `search`: the job of a write runs again later, and a search fails, so the person sees that the search is unavailable.
@@ -75,6 +75,7 @@ key, so `inbound.status` has `plugin_inbound_status_address`.
 | `translator` | The text of a post that a reader asked to translate | **Refused** | `json` | 10 s |
 | `search` | The text, author, visibility, and language of `public` and `local` posts, and the queries of signed-in people | **Refused** | `json` | 10 s |
 | `billing` | The costs of the instance | Allowed | `json` | 2 min |
+| `exchange_rate` | Currency codes and their rates, and the name and URL of the rates' provider | Allowed | `json` | 30 s |
 | `mailer` | Addresses and secrets such as confirmation links | **Refused** | `json` | 30 s |
 | `media_image` | Uploaded images, with their metadata, which may hold a location | Allowed | `proto` | 4 min |
 | `media_video` | Uploaded videos, with their metadata, which may hold a location | Allowed | `proto` | 4 min |
@@ -197,6 +198,11 @@ a flag asks for it. A kind whose contract the version does not have yet reports 
 makes a real fetch of the current and the previous month, and checks the answer as an import does; it may cost money at
 the providers behind the plugin. [Importing cloud usage costs](billing-import.md#a-plugin-billing_sources--plugin) has the
 contract of the kind.
+
+`--kind exchange_rate` asks for the rates of EUR and JPY to USD, and checks the answer as the server's fetch does: the
+provider's name and URL, and the currency, value, and date of each rate. It also asks for XTS, the currency code reserved
+for testing, which must get no rate without failing the call. It cannot tell whether the rates are right, so compare a
+few with the provider. [Exchange rates](#exchange-rates) has the contract of the kind.
 
 `--kind mailer` makes no call of the RPC unless `--mail-to` names a recipient. With it, the command sends one real message there,
 from `--mail-from` (default: the same address), and checks that the plugin refuses a request with no recipient.
@@ -502,6 +508,61 @@ A missing or unknown `outcome` and a failed call count as `OUTCOME_TEMPORARY`.
 EXIF orientation, and the blurhash of the small still output, without making any output. The server calls it from a job for
 a remote image that declares no blurhash, and checks the answer as it checks the head of `Process`. A plugin may leave it
 unimplemented: the server then makes the blurhash itself until the next `Describe`.
+
+## Exchange rates
+
+A plugin of the kind `exchange_rate` supplies the rates that convert the costs and the income to the instance setting
+`finance_base_currency`, so that nobody enters them by hand.
+
+```sh
+MY_EXCHANGE_RATES=plugin
+MY_PLUGIN_EXCHANGE_RATE_ADDRESS=unix:///run/my/exchange-rate.sock
+```
+
+Set `exchange_rates = plugin` and `plugin_exchange_rate_address`, and restart. Nobody can then enter a rate on the admin
+screen. While `finance_base_currency` is set, the job `finance.fetch_exchange_rates` asks the plugin at start and after
+each change of the UTC date:
+
+- It asks for the currencies that the costs and the income use, other than the base currency, whose rate of the day
+  (UTC) is not recorded yet, and records each rate the plugin returns as the rate from that UTC date on. A rate recorded
+  for a day is never replaced, so a restart on the same day changes nothing.
+- When the call fails, or the answer has no valid provider name, nothing is recorded and the rates recorded before stay
+  in use. The failure is logged, and the job runs again after 5 minutes, then waits twice as long each time, up to an
+  hour, for about 17 hours; the next UTC day asks again in any case.
+- A currency that gets no rate is asked for again the next UTC day. A rate that is not valid is logged and skipped.
+
+The kind allows `http://`, with a warning at start: the plugin receives currency codes and returns rates, and nothing of
+the posts or the people.
+
+### The contract
+
+The RPC is `GetRates` of `my.plugin.exchange_rate.v1.ExchangeRateService`:
+
+```text
+POST /my.plugin.exchange_rate.v1.ExchangeRateService/GetRates
+Content-Type: application/json
+
+{"baseCurrency":"JPY","currencies":["EUR","USD"]}
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"rates":[{"currency":"EUR","rate":"162.37","asOf":"2026-12-08"},{"currency":"USD","rate":"151.2","asOf":"2026-12-08"}],
+ "providerName":"European Central Bank","providerUrl":"https://www.ecb.europa.eu/stats/exchange/eurofxref/"}
+```
+
+- `rate` is how many units of the base currency one unit of the currency is worth: a decimal above zero, with at most 12
+  digits before the point and 12 after it, and no sign, exponent, or grouping. `asOf` is the date of the provider's rate,
+  `YYYY-MM-DD`, which may be an earlier business day.
+- `rates` has at most one rate per currency asked for. A currency that the provider has no rate of gets none; the call
+  still succeeds.
+- `providerName` is required, at most 100 characters on one line: a response without it is a failure, as the response has
+  no `outcome`. The server shows the name next to the rates.
+- `providerUrl` is optional. The server keeps it only when it is an `https` URL, which it links next to the name and never
+  fetches; it drops any other URL and keeps the name.
+- A plugin that fails answers an HTTP error, or Connect's `{"code":"unavailable"}`. The job retries.
 
 ## A plugin with no library
 

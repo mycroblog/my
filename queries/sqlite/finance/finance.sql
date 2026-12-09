@@ -194,3 +194,33 @@ WHERE id IN (
   SELECT c.id FROM income_movements c JOIN income_movements p ON p.id = c.parent_movement_id
   WHERE c.source <> p.source ORDER BY c.id LIMIT sqlc.arg(lim)
 );
+
+-- The exchange rates (ADR-0067, section 24): written once, read whole or by pair.
+
+-- name: InsertExchangeRate :exec
+INSERT INTO exchange_rates (
+  id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?);
+
+-- InsertPluginExchangeRate records a plugin's rate unless the pair has one of its effective_on:
+-- the first recorded of a day stays, whatever runs overlap (ADR-0067, section 24).
+-- name: InsertPluginExchangeRate :exec
+INSERT INTO exchange_rates (
+  id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+ON CONFLICT (from_currency, to_currency, effective_on) WHERE source = 'plugin' DO NOTHING;
+
+-- name: ListAllExchangeRates :many
+SELECT id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+FROM exchange_rates
+ORDER BY id;
+
+-- ListExchangeRatesOfPair returns up to lim rates of one pair, the last recorded first, before
+-- the rate before (empty for the first page).
+-- name: ListExchangeRatesOfPair :many
+SELECT id, from_currency, to_currency, rate, effective_on, source, provider_name, provider_url, recorded_by_user_id, recorded_at
+FROM exchange_rates
+WHERE from_currency = sqlc.arg(from_currency) AND to_currency = sqlc.arg(to_currency)
+  AND (CAST(sqlc.arg(before) AS TEXT) = '' OR id < sqlc.arg(before))
+ORDER BY id DESC
+LIMIT sqlc.arg(lim);

@@ -3,7 +3,8 @@
 // The words of the settings' pages by what they name, each a message id written out, so that the catalog's check finds
 // every key a page reads: the name of each setting and the line about it where it has one, the headings of the
 // sections and their lines, the options of a choice and what each does, the options of a select by the family of
-// settings that share them, the labels of the instance's texts, and the headings of the groups of pages.
+// settings that share them, the option of a currency's select that sets none, the labels of the instance's texts, and
+// the headings of the groups of pages.
 
 import type { MessageId } from "../../messages.gen";
 
@@ -50,6 +51,7 @@ export const settingNames = {
   event_records_retention_days: "staff_settings.setting.event_records_retention_days",
   featured_accounts: "staff_settings.setting.featured_accounts",
   federated_timeline_visibility: "staff_settings.setting.federated_timeline_visibility",
+  finance_base_currency: "staff_settings.setting.finance_base_currency",
   federation_mode: "staff_settings.setting.federation_mode",
   federation_scope: "staff_settings.setting.federation_scope",
   hook_decisions_retention_days: "staff_settings.setting.hook_decisions_retention_days",
@@ -131,6 +133,7 @@ export const settingAbouts = {
   auto_delete_max_kept_pins: "staff_settings.setting.auto_delete_max_kept_pins.about",
   contact_email: "staff_settings.setting.contact_email.about",
   domain_actions_rationale_visibility: "staff_settings.setting.domain_actions_rationale_visibility.about",
+  finance_base_currency: "staff_settings.setting.finance_base_currency.about",
   hook_local_profile_account_age_days: "staff_settings.setting.hook_local_profile_account_age_days.about",
   hook_local_status_account_age_days: "staff_settings.setting.hook_local_status_account_age_days.about",
   hook_signup_check_reject: "staff_settings.setting.hook_signup_check_reject.about",
@@ -177,6 +180,7 @@ export const sectionHeadings = {
   events: "staff_settings.section.events",
   federation_mode: "staff_settings.section.federation_mode",
   federation_scope: "staff_settings.section.federation_scope",
+  finance: "staff_settings.section.finance",
   full_text_search: "staff_settings.section.full_text_search",
   hook_inbound_actor: "staff_settings.section.hook_inbound_actor",
   hook_inbound_follow: "staff_settings.section.hook_inbound_follow",
@@ -249,6 +253,11 @@ export const optionWords = {
   hook_mode: "staff_settings.option.hook_mode",
   remote_media: "staff_settings.option.remote_media",
   search_visibilities: "staff_settings.option.search_visibilities",
+} as const satisfies Readonly<Record<string, MessageId>>;
+
+/** The first option of the select of a currency, which sets none, by the setting. */
+export const noCurrencyWords = {
+  finance_base_currency: "staff_settings.setting.finance_base_currency.none",
 } as const satisfies Readonly<Record<string, MessageId>>;
 
 /** The label of each text of the instance. */

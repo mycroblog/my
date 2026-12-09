@@ -1,0 +1,23 @@
+# SPDX-License-Identifier: MIT
+get:
+  operationId: getInstanceExchangeRates
+  summary: List the exchange rates the public totals use
+  description: |
+    The exchange rates that convert the public totals to the base currency today (UTC), with
+    their effective dates and where they came from. It answers while the instance setting
+    `finance_base_currency` is set and `finance_visibility` or `income_visibility` is not
+    `private`; otherwise it is a 404.
+  tags: [instance]
+  security: []
+  responses:
+    "200":
+      description: The exchange rates in use.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/ExchangeRatesInUse.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

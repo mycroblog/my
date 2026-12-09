@@ -252,6 +252,7 @@ export {
   FinanceTable,
   type FinanceCell,
   type FinanceColumn,
+  type FinanceConverted,
   type FinanceFigure,
   type FinanceFigures,
   type FinanceRowProps,

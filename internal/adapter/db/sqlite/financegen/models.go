@@ -6,6 +6,10 @@
 
 package financegen
 
+import (
+	"database/sql"
+)
+
 type BillingImportRun struct {
 	ID          string
 	Source      string
@@ -15,4 +19,17 @@ type BillingImportRun struct {
 	Requests    int64
 	BytesBilled int64
 	OccurredAt  int64
+}
+
+type ExchangeRate struct {
+	ID               string
+	FromCurrency     string
+	ToCurrency       string
+	Rate             string
+	EffectiveOn      string
+	Source           string
+	ProviderName     string
+	ProviderUrl      string
+	RecordedByUserID sql.NullString
+	RecordedAt       int64
 }

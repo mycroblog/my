@@ -22,3 +22,11 @@ properties:
     type: boolean
   rules:
     $ref: ./IncomeTotalsRules.yaml
+  missing_rates:
+    description: |
+      The pairs of a currency of the answer and the base currency that have no exchange rate,
+      so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+      currency is set.
+    type: array
+    items:
+      $ref: ./ExchangeRatePair.yaml

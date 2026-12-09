@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 760 1150" width="760" height="1150" role="img" aria-labelledby="title desc">
 <!-- SPDX-License-Identifier: AGPL-3.0-only -->
   <title id="title">Where plugins sit</title>
-  <desc id="desc">The my process, with role web, worker, or all, holds two kinds of plugin calls. Ports it hands over, each on when a setting names plugin: translator (translation_providers = plugin), billing (billing_sources includes plugin), mailer (mail = plugin), media_image, media_video, and media_audio (media_&lt;kind&gt; = plugin), key_manager (key_manager = plugin), and search (search = plugin). Decision hooks, asked unless hook_&lt;hook&gt;_mode is off: inbound.status for posts from other servers, inbound.follow for follows from other servers, signup.check for sign-ups, media.check for uploads, local.status for posts of local accounts, and inbound.actor for the profiles of accounts on other servers. Every call goes through the plugin client, which has one destination per kind (plugin_&lt;kind&gt;_address), a deadline (plugin_&lt;kind&gt;_timeout), and 8 calls at once (2 for media). It connects over unix://, https://, or, for some kinds only, http:// to your plugins: separate programs that you run as a sidecar, under systemd, or on another machine; the server only connects. When a call fails or times out: for billing, mailer, and media, the job that made the call runs again later; for translator, the next provider is asked, and with none left the reader sees it fail; key_manager fails closed, so what needs a key fails, and the server does not start without it; for search, the job of a write runs again later and a search fails; a decision hook does what hook_&lt;hook&gt;_on_failure says: pass, retry, or require_approval.</desc>
+  <desc id="desc">The my process, with role web, worker, or all, holds two kinds of plugin calls. Ports it hands over, each on when a setting names plugin: translator (translation_providers = plugin), billing (billing_sources includes plugin), exchange_rate (exchange_rates = plugin), mailer (mail = plugin), media_image, media_video, and media_audio (media_&lt;kind&gt; = plugin), key_manager (key_manager = plugin), and search (search = plugin). Decision hooks, asked unless hook_&lt;hook&gt;_mode is off: inbound.status for posts from other servers, inbound.follow for follows from other servers, signup.check for sign-ups, media.check for uploads, local.status for posts of local accounts, and inbound.actor for the profiles of accounts on other servers. Every call goes through the plugin client, which has one destination per kind (plugin_&lt;kind&gt;_address), a deadline (plugin_&lt;kind&gt;_timeout), and 8 calls at once (2 for media). It connects over unix://, https://, or, for some kinds only, http:// to your plugins: separate programs that you run as a sidecar, under systemd, or on another machine; the server only connects. When a call fails or times out: for billing, exchange_rate, mailer, and media, the job that made the call runs again later; for translator, the next provider is asked, and with none left the reader sees it fail; key_manager fails closed, so what needs a key fails, and the server does not start without it; for search, the job of a write runs again later and a search fails; a decision hook does what hook_&lt;hook&gt;_on_failure says: pass, retry, or require_approval.</desc>
 
   <style>
     svg { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans", Helvetica, Arial, sans-serif; }
@@ -49,8 +49,8 @@
   <text class="t b" x="205" y="136" text-anchor="middle">translator</text>
   <text class="m" x="205" y="158" text-anchor="middle">translation_providers = plugin</text>
   <rect class="port" x="40" y="180" width="330" height="56" rx="8"/>
-  <text class="t b" x="205" y="202" text-anchor="middle">billing</text>
-  <text class="m" x="205" y="224" text-anchor="middle">billing_sources includes plugin</text>
+  <text class="t b" x="205" y="202" text-anchor="middle">billing · exchange_rate</text>
+  <text class="m" x="205" y="224" text-anchor="middle">billing_sources · exchange_rates</text>
   <rect class="port" x="40" y="246" width="330" height="56" rx="8"/>
   <text class="t b" x="205" y="268" text-anchor="middle">mailer</text>
   <text class="m" x="205" y="290" text-anchor="middle">mail = plugin</text>
@@ -98,7 +98,7 @@
   <rect class="group" x="20" y="788" width="720" height="346" rx="12"/>
   <text class="h" x="40" y="816" text-anchor="start">When a call fails or times out</text>
   <rect class="danger" x="40" y="832" width="330" height="96" rx="8"/>
-  <text class="t b" x="205" y="863" text-anchor="middle">billing · mailer · media</text>
+  <text class="t b" x="205" y="863" text-anchor="middle">billing, exchange_rate, mailer, media</text>
   <text class="m" x="205" y="885" text-anchor="middle">the job that made the call</text>
   <text class="m" x="205" y="907" text-anchor="middle">runs again later</text>
   <rect class="danger" x="390" y="832" width="330" height="96" rx="8"/>

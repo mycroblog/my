@@ -71,6 +71,7 @@ import { day, idAt, minute, notFound, page, problem, variants, type PageQuery } 
 import { articleHtml, serverHtml } from "./html";
 import { createSettings, defaultSettings, type FakeSettings } from "./settings";
 import { eventHandlers, fakeEventPlans, type FakeEventPlan, type FakeEvents } from "./events";
+import { fakeExchangeRates } from "./exchange-rates";
 import { financeHandlers, type FakeFinanceOptions } from "./finance";
 import { financeAdminHandlers, type FakeFinanceAdmin, type FakeFinanceAdminOptions } from "./finance-admin";
 import { supporterHandlers, type FakeSupporterOptions, type FakeSupporters } from "./supporters";
@@ -548,7 +549,10 @@ export type FakeOptions = {
    * holds in place of the scenario's, and what each area starts with.
    */
   staffServer?: FakeStaffServerOptions;
-  /** The administrators' finance (finance-admin.ts): the cost items, the totals, the income, the billing imports. */
+  /**
+   * The administrators' finance (finance-admin.ts): the cost items, the totals, the income, the billing imports, the
+   * exchange rates.
+   */
   financeAdmin?: FakeFinanceAdminOptions;
   /** The administrators' supporter program (supporters-admin.ts): the program, the tips, the plans, the subscriptions. */
   supportersAdmin?: FakeSupportersAdminOptions;
@@ -2293,6 +2297,9 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     badgeRoleOf: personal.badgeRoleId,
   });
   holdsPlanRole = supporting.supporters.holdsRole;
+  // One base currency and one record of exchange rates (ADR-0067 §24), which every endpoint of the finance reads: the
+  // finance's options and the administrators' preset of rates make one model.
+  const exchange = fakeExchangeRates(o.finance?.exchange, o.financeAdmin?.rates, started);
   const finance = financeHandlers({
     options: o.finance,
     started,
@@ -2302,6 +2309,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     problem,
     notFound,
     accountId: idOf,
+    exchange,
   });
   const fundingMeter = o.finance === undefined ? undefined : finance.meter(month);
   // What the administrators keep of the finance and the supporter program (finance-admin.ts, supporters-admin.ts).
@@ -2311,6 +2319,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     permissions: () => (visitor ? [] : permissionsOf(viewer)),
     problem,
     notFound,
+    exchange,
   });
   const supportersAdmin = supportersAdminHandlers({
     options: o.supportersAdmin,
@@ -2799,6 +2808,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       funding_meter_target_amount: "20000",
       funding_meter_target_currency: "JPY",
       funding_meter_rail: "true",
+      // The base currency of the exchange rates (exchange-rates.ts), where the fake has one.
+      ...(exchange.initialBase === undefined ? {} : { finance_base_currency: exchange.initialBase }),
       supporter_list_visibility: supporting.instance.supporter_list_visibility,
       ...(o.thumbnail === true ? { thumbnail: idAt(started, 990_900) } : {}),
       ...(o.translation?.provider === undefined ? {} : { translation_providers: translationProvider.id }),
@@ -2836,6 +2847,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     viewer,
     host: fakeHost,
   });
+  // The base currency of the exchange rates is the setting from now on, which the administrators may change.
+  exchange.follow(() => administered.admin.setting("finance_base_currency"));
 
   // The operations (operations.ts): the job queue, the error groups, the UX measurements, the link card crawler's rules.
   const operated = operationsHandlers({
@@ -4458,7 +4471,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
    * paths read like an account's, a status's or a hashtag's.
    */
   const publicPath =
-    /^\/(?:instance(?:\/health|\/overview|\/supporter_plans|\/supporters|\/tip_amounts|\/cost_totals|\/income_totals|\/documents\/[^/]+|\/domain_actions)?|custom_emojis|accounts\/lookup|accounts\/(?!(?:verify_credentials|search|relationships|suggestions)$)[^/]+(?:\/statuses|\/featured_tags|\/followers|\/following)?|statuses\/(?!(?:search|lookup)$)[^/]+(?:\/context|\/history|\/reactions)?|timelines\/(?:local|federated|tag\/[^/]+)|tags\/(?!search$)[^/]+|voice\/rooms\/[^/]+\/summary)$/;
+    /^\/(?:instance(?:\/health|\/overview|\/supporter_plans|\/supporters|\/tip_amounts|\/cost_totals|\/income_totals|\/exchange_rates|\/documents\/[^/]+|\/domain_actions)?|custom_emojis|accounts\/lookup|accounts\/(?!(?:verify_credentials|search|relationships|suggestions)$)[^/]+(?:\/statuses|\/featured_tags|\/followers|\/following)?|statuses\/(?!(?:search|lookup)$)[^/]+(?:\/context|\/history|\/reactions)?|timelines\/(?:local|federated|tag\/[^/]+)|tags\/(?!search$)[^/]+|voice\/rooms\/[^/]+\/summary)$/;
   /** Whether `/instance` answered once, before the server stopped answering (`down`). */
   let instanceRead = false;
 

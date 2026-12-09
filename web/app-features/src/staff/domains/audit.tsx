@@ -107,6 +107,7 @@ const glyphs: Readonly<Record<AuditTargetKind, IconName>> = {
   domain_allow: "included",
   domain_list_subscription: "list",
   event: "events",
+  exchange_rate: "finance",
 };
 
 /** A screen of the staff's an entry links to: the entry of its area it is under, and its address. */
@@ -187,6 +188,8 @@ function placeOf(e: AuditEntry): Place | { readonly href: string } | undefined {
       return moderation("domain-actions", domainListPath(e.target_id));
     case "event":
       return { href: eventPath(e.target_id) };
+    case "exchange_rate":
+      return admin("finance", "/admin/finance");
   }
 }
 

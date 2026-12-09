@@ -19,6 +19,7 @@ decision hooks all share one package.
 | [Translator](translator.md) | `my.plugin.translator.v1` | `translator` |
 | [Search](search.md) | `my.plugin.search.v1` | `search` |
 | [Billing](billing.md) | `my.plugin.billing.v1` | `billing` |
+| [Exchange rate](exchange-rate.md) | `my.plugin.exchange_rate.v1` | `exchange_rate` |
 | [Mailer](mailer.md) | `my.plugin.mailer.v1` | `mailer` |
 | [Media](media.md) | `my.plugin.media.v1` | `media_image`, `media_video`, `media_audio` |
 | [Key manager](key-manager.md) | `my.plugin.key_manager.v1` | `key_manager` |

@@ -58,11 +58,12 @@ export function handleIn(t: T, account: Account | undefined): string {
 
 /**
  * A section of a screen that holds fields or what is decided on (the form of a new action, the decision of an appeal),
- * under a title of the list's size: never smaller than the labels of the fields under it.
+ * under a title of the list's size: never smaller than the labels of the fields under it. `apart`: a group's room
+ * above it, after a list whose rows it would otherwise read as one of (the form of a new rate under the rates).
  */
-export function Section({ title, children }: { title: string; children: ReactNode }) {
+export function Section({ title, apart, children }: { title: string; apart?: boolean; children: ReactNode }) {
   return (
-    <Stack gap="entry-room">
+    <Stack gap="entry-room" spaceAbove={apart === true ? "screen-group-gap" : undefined}>
       <ListTitle>{title}</ListTitle>
       {children}
     </Stack>

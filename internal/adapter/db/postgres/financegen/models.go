@@ -8,6 +8,8 @@ package financegen
 
 import (
 	"time"
+
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type BillingImportRun struct {
@@ -19,4 +21,17 @@ type BillingImportRun struct {
 	Requests    int32
 	BytesBilled int64
 	OccurredAt  time.Time
+}
+
+type ExchangeRate struct {
+	ID               string
+	FromCurrency     string
+	ToCurrency       string
+	Rate             string
+	EffectiveOn      pgtype.Date
+	Source           string
+	ProviderName     string
+	ProviderUrl      string
+	RecordedByUserID *string
+	RecordedAt       time.Time
 }

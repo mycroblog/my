@@ -1,0 +1,20 @@
+# SPDX-License-Identifier: MIT
+description: |
+  The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
+  `from` and then `to`: of each pair, the rate of the latest effective date not after today,
+  and of one date the last recorded. With the base currency and where the rates come from.
+type: object
+required: [source, rates]
+properties:
+  base_currency:
+    description: |
+      The instance setting `finance_base_currency` that the totals are converted to;
+      omitted while it is empty, which converts nothing.
+    allOf:
+      - $ref: ./CurrencyCode.yaml
+  source:
+    $ref: ./ExchangeRateSource.yaml
+  rates:
+    type: array
+    items:
+      $ref: ./ExchangeRate.yaml

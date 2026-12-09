@@ -5,14 +5,17 @@
 // costs and income, the month of today so far and from an estimate; by week, each its dates; in two currencies, a
 // figure and a balance a currency and no bars; costs alone, where income is not published, with no bars; a month's
 // breakdown, a provider named once over its categories, an estimate marked on its figure, with its total; and the
-// two ways of counting a cost longer than a month and the period's length, each a choice. The providers and the
-// amounts are samples, formatted as the app would; the rules under a table are the screen's, short.
+// two ways of counting a cost longer than a month and the period's length, each a choice; and, where the server has a
+// base currency, the totals and a breakdown converted to it, the converted amount leading, the amounts in their own
+// currencies under it, a currency with no rate added after it, and the way to the rates in use under the table. The
+// providers and the amounts are samples, formatted as the app would; the rules under a table are the screen's, short.
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useState, type ReactNode } from "react";
+import { TextLink } from "./button";
 import { SegmentChoice, type SegmentOption } from "./choice";
-import { FinanceRow, FinanceTable, type FinanceColumn } from "./finance";
+import { FinanceRow, FinanceTable, type FinanceColumn, type FinanceConverted } from "./finance";
 import { Stack } from "./layout";
 import { GroupHeading } from "./list";
 
@@ -114,6 +117,108 @@ function Breakdown() {
     >
       <FinanceRow head="AWS" cells={["Servers", { figures: ["US$38.20"], estimated: true }]} />
       <FinanceRow head="AWS" continued cells={["Storage", { figures: ["US$7.47"], estimated: true }]} />
+      <FinanceRow head="さくらインターネット" cells={["Servers", { figures: ["¥10,650"] }]} />
+      <FinanceRow head="Example Registrar" cells={["Domain", { figures: ["¥150"] }]} />
+      <FinanceRow head="Mail Relay Co." cells={["Email", { figures: ["¥1,500"] }]} />
+    </FinanceTable>
+  );
+}
+
+/** The words of a table converted to yen, and its line under the table with the way to the rates in use. */
+const toYen: FinanceConverted = {
+  about: "About",
+  from: "From",
+  note: (
+    <>
+      Converted to JPY at the rates in use, an estimate. <TextLink href="/about/costs/rates">Exchange rates</TextLink>
+    </>
+  ),
+};
+
+/**
+ * The totals by month of a server that pays in yen and dollars, converted to yen: each month's converted amount
+ * leading, an estimate, its bar under it, the amounts it converted under that, yen first; this month's dollars from
+ * AWS's estimate; in October a cost in euros, which has no rate, added after the converted amount and not again under
+ * it. A figure in yen alone is shown as it is. In one currency now, the costs and the income compare: a bar of one
+ * length under each sum, the bars of a row on one line.
+ */
+function ByMonthConverted() {
+  const share = (amount: number) => amount / 19400;
+  return (
+    <FinanceTable
+      label="Totals by month"
+      head="Month"
+      columns={flow}
+      estimated="Estimate"
+      about={rules}
+      converted={toYen}
+    >
+      <FinanceRow
+        head="November 2026"
+        caption="So far"
+        cells={[
+          {
+            converted: { shown: "¥19,150" },
+            figures: ["¥12,300", "US$45.67"],
+            estimated: true,
+            share: share(19150),
+          },
+          { figures: ["¥9,840"], share: share(9840) },
+          { converted: { shown: "−¥9,310" }, figures: ["−¥2,460", "−US$45.67"], estimated: true },
+        ]}
+      />
+      <FinanceRow
+        head="October 2026"
+        cells={[
+          {
+            converted: { shown: "¥18,000", unconverted: ["€12.00"] },
+            figures: ["¥11,450", "US$44.10"],
+            share: share(18000),
+          },
+          { figures: ["¥19,400"], share: share(19400) },
+          { converted: { shown: "¥1,400", unconverted: ["−€12.00"] }, figures: ["¥7,950", "−US$44.10"] },
+        ]}
+      />
+      <FinanceRow
+        head="September 2026"
+        cells={[
+          { converted: { shown: "¥18,880" }, figures: ["¥12,300", "US$43.85"], share: share(18880) },
+          { figures: ["¥11,200"], share: share(11200) },
+          { converted: { shown: "−¥7,680" }, figures: ["−¥1,100", "−US$43.85"] },
+        ]}
+      />
+    </FinanceTable>
+  );
+}
+
+/**
+ * A month's costs converted to yen: a line in dollars leads with its amount in yen, the dollars under it; a line in yen
+ * is as it is; the total converted, the amounts in their own currencies under it.
+ */
+function BreakdownInYen() {
+  return (
+    <FinanceTable
+      label="Costs of November 2026 by provider"
+      head="Provider"
+      columns={[{ label: "Category" }, { label: "Amount", figures: true }]}
+      estimated="Estimate"
+      converted={toYen}
+      total={
+        <FinanceRow
+          head="Total"
+          cells={["", { converted: { shown: "¥19,150" }, figures: ["¥12,300", "US$45.67"], estimated: true }]}
+        />
+      }
+    >
+      <FinanceRow
+        head="AWS"
+        cells={["Servers", { converted: { shown: "¥5,710" }, figures: ["US$38.20"], estimated: true }]}
+      />
+      <FinanceRow
+        head="AWS"
+        continued
+        cells={["Storage", { converted: { shown: "¥1,140" }, figures: ["US$7.47"], estimated: true }]}
+      />
       <FinanceRow head="さくらインターネット" cells={["Servers", { figures: ["¥10,650"] }]} />
       <FinanceRow head="Example Registrar" cells={["Domain", { figures: ["¥150"] }]} />
       <FinanceRow head="Mail Relay Co." cells={["Email", { figures: ["¥1,500"] }]} />
@@ -336,4 +441,26 @@ export const Choices: Story = {
       </Column>
     );
   },
+};
+
+/**
+ * The totals by month converted to the base currency, yen: the converted amount leads, marked "≈" and read as About,
+ * the amounts in their own currencies under it, muted; a cost in euros, with no rate, added after it; a bar under the
+ * costs and the income, which compare in yen; and under the table what "≈" means, with the way to the rates in use.
+ */
+export const TotalsConverted: Story = {
+  render: () => (
+    <Column>
+      <ByMonthConverted />
+    </Column>
+  ),
+};
+
+/** A month's breakdown converted to yen: the dollar lines and the total lead with yen; the yen lines as they are. */
+export const BreakdownConverted: Story = {
+  render: () => (
+    <Column>
+      <BreakdownInYen />
+    </Column>
+  ),
 };

@@ -3,9 +3,12 @@
 // The fake's finance as a holder of `manage_finance` keeps it (ADR-0067, ADR-0068): the cost items of the fake's
 // finance (finance.ts, whose totals they are), recorded, relabelled, revised from a date, ended and deleted as the
 // server checks them; the billing imports of AWS, an estimate for this month and final ones before it, and running
-// one now. The totals and the income are finance.ts's; the settings of what the server publishes, admin-settings.ts's.
+// one now; the exchange rates (ADR-0067 §24), entered from a date or a plugin's, and each pair's history, of the fake's
+// one record of rates (exchange-rates.ts). The totals and the income, converted at those rates, are finance.ts's; the
+// settings of what the server publishes and of the base currency, admin-settings.ts's.
 
 import { day, idAt, page } from "./common";
+import type { FakeExchangeRates, FakeRatesPreset } from "./exchange-rates";
 import type { Answer, Handlers, Refusal, Schema } from "./spec";
 
 type CostItem = Schema<"CostItem">;
@@ -22,6 +25,14 @@ export type FakeFinanceAdminOptions = {
   imports?: "failing" | "none";
   /** An import of AWS ran in the last hour, so that another is refused (429). */
   importTooSoon?: boolean;
+  /**
+   * The exchange rates recorded (ADR-0067 §24), with JPY as the base currency, which every total of the fake is
+   * converted at; none and no base currency where left out (unless the finance's `exchange` sets them). Where they come
+   * from: entered by the administrators (`native`, EUR and USD to JPY, USD with its history) or a plugin's (`plugin`,
+   * of Example FX, EUR, GBP and USD of today); `stale`, the plugin's, of 5 days ago; `missing`, entered, with no rate
+   * of USD, which the costs hold; `none`, no rate recorded yet.
+   */
+  rates?: FakeRatesPreset;
 };
 
 /** What the handlers of the administrators' finance take from the fake. */
@@ -33,6 +44,8 @@ export type FinanceAdminContext = {
   readonly permissions: () => readonly Schema<"Permission">[];
   readonly problem: (status: number, title: string, more?: Partial<Schema<"Problem">>) => Refusal;
   readonly notFound: () => Refusal;
+  /** The base currency and the exchange rates, which the totals of the finance's fake (finance.ts) are converted at. */
+  readonly exchange: FakeExchangeRates;
 };
 
 /** What a story or a test does with the administrators' finance of the fake. */
@@ -232,7 +245,62 @@ export function financeAdminHandlers(c: FinanceAdminContext): { handlers: Handle
     };
   };
 
+  // ---- The exchange rates -----------------------------------------------------------------------------------------
+
+  const today = iso(c.started).slice(0, 10);
+  const exchange = c.exchange;
+  const plugin = exchange.source === "plugin";
+  const codeValid = (code: string) => /^[A-Z]{3}$/.test(code);
+  const rateValid = (rate: string) => /^\d{1,12}(\.\d{1,12})?$/.test(rate) && /[1-9]/.test(rate);
+
   const handlers: Handlers = {
+    "GET /admin/exchange_rates": (): Answer<"GET /admin/exchange_rates"> => {
+      if (!may("manage_finance")) return missing("manage_finance");
+      const base = exchange.base();
+      return {
+        status: 200,
+        body: {
+          ...(base === undefined ? {} : { base_currency: base }),
+          source: exchange.source,
+          rates: exchange.inEffect(),
+        },
+      };
+    },
+    "POST /admin/exchange_rates": ({ body }): Answer<"POST /admin/exchange_rates"> => {
+      if (!may("manage_finance")) return missing("manage_finance");
+      if (plugin)
+        return c.problem(409, "The exchange rates come from a plugin", {
+          type: "/api/v1/problems/exchange-rates-from-plugin",
+        });
+      if (!codeValid(body.from)) return invalid("from");
+      if (!codeValid(body.to) || body.to === body.from) return invalid("to");
+      if (!rateValid(body.rate)) return invalid("rate");
+      const effective = body.effective_on ?? today;
+      if (!dateValid(effective) || effective > today) return invalid("effective_on");
+      const now = Date.now();
+      const rate: Schema<"ExchangeRate"> = {
+        id: idAt(now, 79_900 + (next += 1)),
+        from: body.from,
+        to: body.to,
+        rate: body.rate.replace(/(\.\d*?)0+$/, "$1").replace(/\.$/, ""),
+        effective_on: effective,
+        source: "native",
+        recorded_at: iso(now),
+      };
+      exchange.add(rate);
+      return { status: 201, body: rate };
+    },
+    "GET /admin/exchange_rates/{from}/{to}": ({ params, query }): Answer<"GET /admin/exchange_rates/{from}/{to}"> => {
+      if (!may("manage_finance")) return missing("manage_finance");
+      if (!codeValid(params.from) || !codeValid(params.to))
+        return c.problem(400, "Bad Request", { detail: "This parameter is not valid." });
+      const history = exchange
+        .recorded()
+        .filter((r) => r.from === params.from && r.to === params.to)
+        .toSorted((a, b) => b.recorded_at.localeCompare(a.recorded_at) || b.id.localeCompare(a.id));
+      return { status: 200, body: page(history, query).body };
+    },
+
     "GET /admin/cost_items": ({ query }): Answer<"GET /admin/cost_items"> => {
       if (!may("manage_finance")) return missing("manage_finance");
       return { status: 200, body: page(newestFirst(), query).body };

@@ -44,6 +44,7 @@ var jobTypes = []string{
 	"federation.refresh_stale_actors",
 	"federation.update_poll",
 	"federation.verify_quote",
+	"finance.fetch_exchange_rates",
 	"finance.import_billing",
 	"gathering.cancel_organized",
 	"gathering.end_rooms",

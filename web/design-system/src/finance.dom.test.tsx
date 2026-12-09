@@ -155,6 +155,73 @@ test("a cell of figures in two currencies draws no bar, whatever its share", () 
   expect(rows.map((row) => row.querySelectorAll('span[aria-hidden="true"]').length)).toEqual([0, 0, 1]);
 });
 
+/**
+ * What a screen reader hears of `element`: its text without what is hidden from assistive technology, each run of
+ * spaces as one.
+ */
+function heard(element: Element): string {
+  const parts: string[] = [];
+  const walk = (node: Node) => {
+    if (node instanceof Element && node.getAttribute("aria-hidden") === "true") return;
+    if (node.nodeType === Node.TEXT_NODE) parts.push(node.textContent ?? "");
+    for (const child of node.childNodes) walk(child);
+  };
+  walk(element);
+  return parts.join("").replace(/\s+/g, " ").trim();
+}
+
+/** The totals of October converted to yen (ADR-0067 §24): a cost in euros has no rate. */
+function ConvertedOctober() {
+  return (
+    <FinanceTable
+      label="Totals by month"
+      head="Month"
+      columns={flow}
+      estimated="Estimate"
+      converted={{
+        about: "About",
+        from: "From",
+        note: (
+          <>
+            Converted to JPY. <a href="/about/costs/rates">Exchange rates</a>
+          </>
+        ),
+      }}
+    >
+      <FinanceRow
+        head="October 2026"
+        cells={[
+          {
+            converted: { shown: "¥18,000", unconverted: ["€12.00"] },
+            figures: ["¥11,450", "US$44.10", "€12.00"],
+            estimated: true,
+          },
+          { figures: ["¥19,400"] },
+          { converted: { shown: "¥1,400", unconverted: ["−€12.00"] }, figures: ["¥7,950", "−US$44.10", "−€12.00"] },
+        ]}
+      />
+    </FinanceTable>
+  );
+}
+
+test("a converted cell leads with its converted amount as an estimate, then the amounts it was converted from, all heard", () => {
+  render(<ConvertedOctober />);
+  const [costs, income, balance] = within(screen.getByRole("table", { name: "Totals by month" })).getAllByRole("cell");
+  // The eye sees ≈; a screen reader hears "About" in its place, and every amount of the cell.
+  expect(costs?.textContent).toStartWith("≈");
+  // Whether a space parts the two lines is the CSS's, which no simulation loads.
+  const said = [costs, income, balance].map((cell) => (cell === undefined ? "" : heard(cell)));
+  expect(said[0]).toMatch(/^About ¥18,000 \+ €12\.00 Estimate\s*From ¥11,450 \+ US\$44\.10 \+ €12\.00$/);
+  expect(said[1]).toBe("¥19,400");
+  expect(said[2]).toMatch(/^About ¥1,400 − €12\.00\s*From ¥7,950 − US\$44\.10 − €12\.00$/);
+});
+
+test("a converted table leads to the rates in use from its line", () => {
+  render(<ConvertedOctober />);
+  expect(screen.getByRole("link", { name: "Exchange rates" }).getAttribute("href")).toBe("/about/costs/rates");
+  expect(document.body.textContent).toContain("Converted to JPY.");
+});
+
 test("a choice whose name is shown is named by those words, which stand over its segments", () => {
   render(
     <SegmentChoice

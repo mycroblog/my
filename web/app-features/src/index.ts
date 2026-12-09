@@ -22,6 +22,7 @@ export { AboutBack, CrawlerView, DocumentView, useAboutTitle, type DocumentRead 
 export { AboutView, AboutWaiting, type AboutDomains, type AboutViewProps } from "./about/page";
 export { FundingMeterView } from "./finance/meter";
 export { PublicFinanceScreen } from "./finance/public";
+export { ExchangeRatesScreen, rateText } from "./finance/rates";
 export { FinanceScreen } from "./finance/viewer";
 export {
   CallUnavailableError,
@@ -316,6 +317,19 @@ export { BillingImportsScreen, loadBillingImportsScreen } from "./staff/finance/
 export { IncomeAdminScreen } from "./staff/finance/income";
 export { FinanceAdminScreen } from "./staff/finance/overview";
 export { financePaths } from "./staff/finance/parts";
+export {
+  AdminExchangeRatesScreen,
+  ExchangeRatePairScreen,
+  loadExchangeRatePairScreen,
+  loadExchangeRatesScreen,
+  RateWarnings,
+  ratePairOf,
+  rateWarningsOf,
+  useExchangeRatePairTitle,
+  useExchangeRatesTitle,
+  useRateWarnings,
+  type RateWarning,
+} from "./staff/finance/rates";
 export { FinancePublicationScreen, loadFinancePublication } from "./staff/finance/publication";
 export { AdminDocumentScreen, loadAdminDocument, useAdminDocumentTitle } from "./staff/documents";
 export {

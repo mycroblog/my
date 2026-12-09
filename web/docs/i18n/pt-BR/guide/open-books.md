@@ -17,13 +17,14 @@ dar (veja [Apoiando seu servidor](supporters.md#what-a-plan-gives)). Para elas, 
 totais, seja o que for que o servidor publique. Qualquer outra pessoa que entrou na conta e a abre lê “Só quem tem permissão para ler as finanças deste
 servidor pode ver esta página.”
 
-<!-- source: this-months-funding ac77a2c8b414 -->
+<!-- source: this-months-funding 57b38afa4ffd -->
 ## O financiamento deste mês
 
 O medidor de financiamento, “Financiamento deste mês”, mostra quanto da meta deste mês a receita do mês cobre até agora, como
 uma porcentagem acima de “dos custos de novembro cobertos” ou “novembro está coberto”. A meta é um valor que os administradores definem,
 ou “A meta são os custos deste mês.” Alguns servidores mostram também os valores (“¥12,000 de ¥20,000”); a parcela então conta
-apenas a receita na moeda da meta, que o medidor nomeia. “Os custos deste mês incluem uma estimativa, então isto pode
+apenas a receita na moeda da meta, que o medidor nomeia, a menos que o servidor converta seus totais para uma só moeda:
+nesse caso, a receita em todas as moedas conta, já convertida. “Os custos deste mês incluem uma estimativa, então isto pode
 mudar.” significa que parte dos custos ainda não foi faturada (veja [Por que os números recentes mudam](#why-recent-figures-change)).
 
 <!-- source: reading-the-totals d4cd99d84bce -->
@@ -70,8 +71,9 @@ deste mês e do passado ainda podem mudar. “Estimativa” os marca nas tabelas
 depois. A receita aparece depois que o servidor leu o pagamento de volta do provedor de pagamento, e um reembolso posterior reduz a
 receita do período em que foi feito.
 
-<!-- source: currencies 87720ce0d208 -->
+<!-- source: currencies c5e8f6308bd5 -->
 ## Moedas
 
-Cada moeda é contada separadamente e nunca é convertida: um período com custos em dólares americanos e em ienes mostra os dois, um
-sob o outro, e o saldo é calculado em cada moeda à parte.
+Cada moeda é contada por si só: um período com custos em dólares americanos e em ienes mostra os dois, um sob o outro, e
+o saldo é calculado em cada moeda à parte. Quando o servidor tem uma moeda base, os totais também são mostrados convertidos
+para ela, como estimativa, com os valores originais ao lado; as taxas usadas estão na página `/about/costs/rates`.

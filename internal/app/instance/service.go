@@ -45,20 +45,22 @@ type Deps struct {
 	// SingleUserAccounts counts the local accounts that a one-person server allows only one of
 	// (ADR-0152 §1); nil refuses to turn the mode on.
 	SingleUserAccounts SingleUserAccounts
-	// FundingTargets checks the currency and the digits of the funding meter's target (ADR-0067
-	// §22); nil checks only their shapes.
-	FundingTargets FundingTargets
+	// Currencies checks the currency and the digits of the funding meter's target (ADR-0067
+	// §22) and the base currency (§24); nil checks only their shapes.
+	Currencies Currencies
 	// SettingsTTL is how long the Service keeps the settings it read (#3532): a change that another
 	// process makes shows here within it, one this Service makes at once. 0 reads them every time.
 	SettingsTTL time.Duration
 }
 
-// FundingTargets checks the monthly target of the funding meter in the currencies the finance
-// module knows. The finance module implements it, which internal/platform assembles.
-type FundingTargets interface {
+// Currencies checks the currency settings against the currencies the finance module knows. The
+// finance module implements it, which internal/platform assembles.
+type Currencies interface {
 	// CheckFundingTarget fails for a currency that is not an ISO 4217 code with minor units, or an
 	// amount with more digits than it has; an empty currency passes.
 	CheckFundingTarget(amount, currency string) error
+	// CheckCurrency fails for a code that is not an ISO 4217 code with minor units; "" passes.
+	CheckCurrency(code string) error
 }
 
 // SingleUserAccounts counts the local accounts for the setting single_user (ADR-0152 §1). The
@@ -386,6 +388,9 @@ func (s *Service) SetSettings(ctx context.Context, ins []SetSettingInput) ([]ins
 	if err := s.checkFundingMeter(after, ins); err != nil {
 		return nil, err
 	}
+	if err := s.checkBaseCurrency(after, ins); err != nil {
+		return nil, err
+	}
 	if len(ins) > 0 && after.FundingMeterTurnedOff() {
 		record(instance.SettingFundingMeterVisibility, string(instance.FundingMeterOff), ins[len(ins)-1].RevisedByUserID)
 	}
@@ -450,14 +455,27 @@ func (s *Service) checkFundingMeter(after instance.Settings, ins []SetSettingInp
 		return nil
 	}
 	err := after.CheckFundingMeterTarget()
-	if err == nil && s.d.FundingTargets != nil {
+	if err == nil && s.d.Currencies != nil {
 		t := after.FundingMeterTarget()
-		if err = s.d.FundingTargets.CheckFundingTarget(t.Amount, t.Currency); err != nil {
+		if err = s.d.Currencies.CheckFundingTarget(t.Amount, t.Currency); err != nil {
 			err = fmt.Errorf("setting %s: %w: %w", key, instance.ErrInvalidValue, err)
 		}
 	}
 	if err != nil {
 		return &SettingError{Key: key, Err: err}
+	}
+	return nil
+}
+
+// checkBaseCurrency checks the base currency that ins sets (ADR-0067 §24) against the currencies
+// the finance module knows, and returns a *SettingError otherwise.
+func (s *Service) checkBaseCurrency(after instance.Settings, ins []SetSettingInput) error {
+	if s.d.Currencies == nil || !slices.ContainsFunc(ins, func(in SetSettingInput) bool { return in.Key == instance.SettingFinanceBaseCurrency }) {
+		return nil
+	}
+	code, _ := after.Value(instance.SettingFinanceBaseCurrency)
+	if err := s.d.Currencies.CheckCurrency(code); err != nil {
+		return &SettingError{Key: instance.SettingFinanceBaseCurrency, Err: fmt.Errorf("setting %s: %w: %w", instance.SettingFinanceBaseCurrency, instance.ErrInvalidValue, err)}
 	}
 	return nil
 }

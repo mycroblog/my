@@ -5,14 +5,17 @@
 // is covered, the currency it counts in where the server publishes its amounts (income in another counts for nothing,
 // and the share is no balance of the month), and, while the month's costs hold an estimate, that it may change: the
 // one place the page says it. The page says more under it: the income and the target where the server publishes the
-// amounts, and that the target is the month's costs where it is.
+// amounts, and that the target is the month's costs where it is. Where the server has a base currency (ADR-0067 §24),
+// which the page's converted totals name, those amounts are in it, the income converted (an estimate, marked ≈, as the
+// target is where it is the month's costs), and a line under them says so and leads to the rates in use.
 
-import type { FundingMeter } from "@my/app-data";
+import type { FundingMeter, Money } from "@my/app-data";
 import { Box, dateFormat, Meter, Stack } from "@my/design-system";
-import { moneyText, useFinanceStrings } from "../finance-totals";
+import type { ReactNode } from "react";
+import { convertedWords, moneyText, useFinanceStrings } from "../finance-totals";
 
 /** A line under the meter. */
-function Line({ children }: { children: string }) {
+function Line({ children }: { children: ReactNode }) {
   return (
     <Box as="p" text="caption" tone="muted" breaks="phrase">
       {children}
@@ -20,9 +23,25 @@ function Line({ children }: { children: string }) {
   );
 }
 
-/** The funding meter of `meter`'s month; `detail`, with what the page says under it. */
-export function FundingMeterView({ meter, detail = false }: { meter: FundingMeter; detail?: boolean | undefined }) {
+/**
+ * The funding meter of `meter`'s month; `detail`, with what the page says under it, its amounts in `base`, the base
+ * currency of the page's totals, where they have one. `converted`: whether the month's income, and its costs, held an
+ * amount in another currency that was converted, as the page's totals tell; an amount is marked ≈ only where it was
+ * (the target only where it is the costs), as a cell of the totals is. Unknown, both count as converted.
+ */
+export function FundingMeterView({
+  meter,
+  detail = false,
+  base,
+  converted,
+}: {
+  meter: FundingMeter;
+  detail?: boolean | undefined;
+  base?: string | undefined;
+  converted?: { income: boolean; costs: boolean } | undefined;
+}) {
   const { t, locale } = useFinanceStrings();
+  const amounts = detail && meter.income !== undefined && meter.target !== undefined;
   // The month of a date of the calendar, which is no moment: read where it is written, in UTC.
   const month = dateFormat(locale, "UTC", { month: "long" }).format(new Date(`${meter.starts_on}T00:00:00Z`));
   const covered = meter.covered ? "yes" : "no";
@@ -49,18 +68,30 @@ export function FundingMeterView({ meter, detail = false }: { meter: FundingMete
     />
   );
   if (!detail) return shown;
+  const incomeMarked = base !== undefined && (converted?.income ?? true);
+  const targetMarked = base !== undefined && meter.target_is_costs === true && (converted?.costs ?? true);
   return (
     <Stack gap="entry-line">
       {shown}
       {meter.income !== undefined && meter.target !== undefined && (
         <Line>
           {t("finance.meter.amounts", {
-            income: moneyText(locale, meter.income),
-            target: moneyText(locale, meter.target),
+            income: estimate(locale, meter.income, incomeMarked),
+            target: estimate(locale, meter.target, targetMarked),
           })}
         </Line>
       )}
       {meter.target_is_costs === true && <Line>{t("finance.meter.target_costs")}</Line>}
+      {amounts && base !== undefined && (incomeMarked || targetMarked) && (
+        <Line>
+          <span aria-hidden="true">≈{"\u00a0"}</span>
+          {convertedWords(t, base)?.note}
+        </Line>
+      )}
     </Stack>
   );
 }
+
+/** `money` as the reader's language writes it, marked ≈ where it is `converted`, an estimate. */
+const estimate = (locale: string, money: Money, converted: boolean) =>
+  `${converted ? "≈\u00a0" : ""}${moneyText(locale, money)}`;

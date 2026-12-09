@@ -611,7 +611,7 @@ Neue Meldungen, Registrierungen, die auf Genehmigung warten, und Einsprüche err
 `GET /api/v1/admin/counts` liefert die Zahl der offenen Meldungen (`open_reports`, braucht `manage_reports`), die Zahl der Registrierungen, die auf Genehmigung warten (`pending_registrations`), und die Zahl der Einsprüche, die auf Prüfung warten (`pending_appeals`) (beide brauchen `manage_accounts`), die Zahl der Anfragen für eigene Emojis, die auf eine Entscheidung warten (`pending_custom_emoji_requests`, braucht `manage_custom_emojis`), und die Zahl der offenen Fehlergruppen, neu, wieder aufgetreten oder wieder aktiviert (`open_error_groups`, braucht `manage_errors`).
 Dinge, für die dir die Berechtigung fehlt, werden nicht geliefert.
 
-<!-- source: audit-log 6a072e747840 -->
+<!-- source: audit-log 9543174bbe86 -->
 ## Audit-Log
 
 Operationen von Moderatoren und Administratoren werden je eine Zeile im Audit-Log (`audit_log_entries`) in derselben Transaktion wie die Operation festgehalten.
@@ -636,6 +636,7 @@ Fehlgeschlagene Operationen und Operationen, die nichts geändert haben, werden 
 | `invite` | `invite_created`, `invite_revoked` (Erstellen und Widerrufen einer Einladung; der Zielname sind die ersten 4 Zeichen des Codes) |
 | `billing_source` | `billing_import_queued` (ein Billing-Import wurde von Hand gestartet; der Zielname ist der Name des Anbieters) |
 | `cost_item` | `cost_item_created`, `cost_item_relabeled`, `cost_item_price_revised`, `cost_item_end_changed`, `cost_item_deleted` (Registrieren einer Kostenposition, Ändern ihres Namens und dergleichen, Überarbeiten ihres Betrags, Ändern ihres Enddatums und Löschen; der Zielname ist der Name der Position) |
+| `exchange_rate` | `exchange_rate_added` (Eingeben eines Wechselkurses von Hand; der Zielname ist das Paar, etwa `USD:JPY`) |
 | `supporter_program` | `supporter_program_enabled`, `supporter_program_disabled` (Aktivieren und Deaktivieren der Abrechnung; der Zielname ist der Name des Zahlungsanbieters) und `supporter_tips_enabled`, `supporter_tips_revised`, `supporter_tips_disabled` (Aktivieren der Trinkgelder, Ändern ihrer Beträge und Deaktivieren; der Zielname ist die Währung und die Beträge in kleinsten Einheiten) |
 | `supporter_plan` | `supporter_plan_created`, `supporter_plan_revised`, `supporter_plan_retired` (Erstellen, Ändern und Zurückziehen eines Unterstützer-Plans; der Zielname ist der Name des Plans) |
 | `supporter_subscription` | `supporter_subscription_ended` (ein Administrator beendete ein Abonnement sofort; der Zielname ist der Name des Plans und das Handle des Nutzers) |

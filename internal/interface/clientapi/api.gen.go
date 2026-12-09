@@ -338,6 +338,7 @@ const (
 	AdminAuditActionDomainStatusesRefetchQueued     AdminAuditAction = "domain_statuses_refetch_queued"
 	AdminAuditActionEmailSuppressionLifted          AdminAuditAction = "email_suppression_lifted"
 	AdminAuditActionEventCanceled                   AdminAuditAction = "event_canceled"
+	AdminAuditActionExchangeRateAdded               AdminAuditAction = "exchange_rate_added"
 	AdminAuditActionHookAppealUpheld                AdminAuditAction = "hook_appeal_upheld"
 	AdminAuditActionHookDecisionApplied             AdminAuditAction = "hook_decision_applied"
 	AdminAuditActionHookDecisionOverridden          AdminAuditAction = "hook_decision_overridden"
@@ -501,6 +502,8 @@ func (e AdminAuditAction) Valid() bool {
 	case AdminAuditActionEmailSuppressionLifted:
 		return true
 	case AdminAuditActionEventCanceled:
+		return true
+	case AdminAuditActionExchangeRateAdded:
 		return true
 	case AdminAuditActionHookAppealUpheld:
 		return true
@@ -686,6 +689,7 @@ const (
 	AdminAuditTargetKindDomainAllow            AdminAuditTargetKind = "domain_allow"
 	AdminAuditTargetKindDomainListSubscription AdminAuditTargetKind = "domain_list_subscription"
 	AdminAuditTargetKindEvent                  AdminAuditTargetKind = "event"
+	AdminAuditTargetKindExchangeRate           AdminAuditTargetKind = "exchange_rate"
 	AdminAuditTargetKindHookDecision           AdminAuditTargetKind = "hook_decision"
 	AdminAuditTargetKindInstance               AdminAuditTargetKind = "instance"
 	AdminAuditTargetKindInvite                 AdminAuditTargetKind = "invite"
@@ -733,6 +737,8 @@ func (e AdminAuditTargetKind) Valid() bool {
 	case AdminAuditTargetKindDomainListSubscription:
 		return true
 	case AdminAuditTargetKindEvent:
+		return true
+	case AdminAuditTargetKindExchangeRate:
 		return true
 	case AdminAuditTargetKindHookDecision:
 		return true
@@ -2650,6 +2656,24 @@ func (e EventVote) Valid() bool {
 	}
 }
 
+// Defines values for ExchangeRateSource.
+const (
+	ExchangeRateSourceNative ExchangeRateSource = "native"
+	ExchangeRateSourcePlugin ExchangeRateSource = "plugin"
+)
+
+// Valid indicates whether the value is a known member of the ExchangeRateSource enum.
+func (e ExchangeRateSource) Valid() bool {
+	switch e {
+	case ExchangeRateSourceNative:
+		return true
+	case ExchangeRateSourcePlugin:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for FederationScopeImpactScope.
 const (
 	FederationScopeImpactScopeAllowlist FederationScopeImpactScope = "allowlist"
@@ -3226,6 +3250,7 @@ const (
 	InstanceSettingKeyFederatedTimelineVisibility        InstanceSettingKey = "federated_timeline_visibility"
 	InstanceSettingKeyFederationMode                     InstanceSettingKey = "federation_mode"
 	InstanceSettingKeyFederationScope                    InstanceSettingKey = "federation_scope"
+	InstanceSettingKeyFinanceBaseCurrency                InstanceSettingKey = "finance_base_currency"
 	InstanceSettingKeyFinanceViewerIncome                InstanceSettingKey = "finance_viewer_income"
 	InstanceSettingKeyFinanceViewerItemMemos             InstanceSettingKey = "finance_viewer_item_memos"
 	InstanceSettingKeyFinanceViewerItemNames             InstanceSettingKey = "finance_viewer_item_names"
@@ -3397,6 +3422,8 @@ func (e InstanceSettingKey) Valid() bool {
 	case InstanceSettingKeyFederationMode:
 		return true
 	case InstanceSettingKeyFederationScope:
+		return true
+	case InstanceSettingKeyFinanceBaseCurrency:
 		return true
 	case InstanceSettingKeyFinanceViewerIncome:
 		return true
@@ -6727,7 +6754,8 @@ type AdminAppealPage struct {
 // the ID is the source (`aws`, `gcp`, `cloudflare`, `plugin`) and the label the provider's name. On a `cost_item`:
 // `cost_item_created`, `cost_item_relabeled` (its name, provider, category, or memo),
 // `cost_item_price_revised`, `cost_item_end_changed`, and `cost_item_deleted`; the label is
-// the item's name. On the `supporter_program`: `supporter_program_enabled`,
+// the item's name. On an `exchange_rate`: `exchange_rate_added`, a rate entered by hand; the
+// label is its pair, such as `USD:JPY`. On the `supporter_program`: `supporter_program_enabled`,
 // `supporter_program_disabled`, where the label is the payment provider's name, and
 // `supporter_tips_enabled`, `supporter_tips_revised` (their amounts), and
 // `supporter_tips_disabled`, where the label is the currency and the amounts in minor units. On a
@@ -6822,7 +6850,8 @@ type AdminAuditEntry struct {
 	// the ID is the source (`aws`, `gcp`, `cloudflare`, `plugin`) and the label the provider's name. On a `cost_item`:
 	// `cost_item_created`, `cost_item_relabeled` (its name, provider, category, or memo),
 	// `cost_item_price_revised`, `cost_item_end_changed`, and `cost_item_deleted`; the label is
-	// the item's name. On the `supporter_program`: `supporter_program_enabled`,
+	// the item's name. On an `exchange_rate`: `exchange_rate_added`, a rate entered by hand; the
+	// label is its pair, such as `USD:JPY`. On the `supporter_program`: `supporter_program_enabled`,
 	// `supporter_program_disabled`, where the label is the payment provider's name, and
 	// `supporter_tips_enabled`, `supporter_tips_revised` (their amounts), and
 	// `supporter_tips_disabled`, where the label is the currency and the amounts in minor units. On a
@@ -7678,14 +7707,26 @@ type AdminHookSummary struct {
 type AdminIncomePeriodTotal struct {
 	Balance []Money `json:"balance"`
 
+	// BalanceConverted The `balance` converted to the base currency; only while one is set.
+	BalanceConverted *ConvertedMoney `json:"balance_converted,omitempty"`
+
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
-	EndsOn      CalendarDate      `json:"ends_on"`
-	Fee         []Money           `json:"fee"`
-	Gross       []Money           `json:"gross"`
-	Label       string            `json:"label"`
-	Net         []Money           `json:"net"`
-	NetBySource []IncomeSourceNet `json:"net_by_source"`
+	EndsOn CalendarDate `json:"ends_on"`
+	Fee    []Money      `json:"fee"`
+
+	// FeeConverted The `fee` converted to the base currency; only while one is set.
+	FeeConverted *ConvertedMoney `json:"fee_converted,omitempty"`
+	Gross        []Money         `json:"gross"`
+
+	// GrossConverted The `gross` converted to the base currency; only while one is set.
+	GrossConverted *ConvertedMoney   `json:"gross_converted,omitempty"`
+	Label          string            `json:"label"`
+	Net            []Money           `json:"net"`
+	NetBySource    []IncomeSourceNet `json:"net_by_source"`
+
+	// NetConverted The `net` converted to the base currency; only while one is set.
+	NetConverted *ConvertedMoney `json:"net_converted,omitempty"`
 
 	// StartsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -7705,9 +7746,14 @@ type AdminIncomeTotals struct {
 
 	// Granularity The periods of the totals: ISO 8601 weeks (Monday to Sunday), calendar months, or calendar
 	// years, cut by date.
-	Granularity CostGranularity          `json:"granularity"`
-	Periods     []AdminIncomePeriodTotal `json:"periods"`
-	Plans       []IncomePlanCount        `json:"plans"`
+	Granularity CostGranularity `json:"granularity"`
+
+	// MissingRates The pairs of a currency of the answer and the base currency that have no exchange rate,
+	// so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+	// currency is set.
+	MissingRates *[]ExchangeRatePair      `json:"missing_rates,omitempty"`
+	Periods      []AdminIncomePeriodTotal `json:"periods"`
+	Plans        []IncomePlanCount        `json:"plans"`
 
 	// Rules How the income totals cut the periods and place the payments, to show
 	// next to them: by calendar date without a time zone, weeks from `week_start` (ISO 8601),
@@ -10175,6 +10221,19 @@ type ConversationPage struct {
 	NextCursor *Cursor `json:"next_cursor,omitempty"`
 }
 
+// ConvertedMoney An amount converted to the instance's base currency (the instance setting
+// `finance_base_currency`), present only while one is set. It is an estimate: each day's
+// amount is converted at the exchange rate in effect that day, the days are summed exactly, and
+// the sum is rounded once to the minor unit of the base currency, half to even. `amount` is in
+// the base currency; `unconverted` holds the amounts of the currencies with no rate to the base
+// currency, which `amount` leaves out, sorted by currency code.
+type ConvertedMoney struct {
+	// Amount An amount of money: a decimal string in the major unit with the digits of
+	// its currency (`12.34` USD, `1650` JPY), never a JSON number, and its ISO 4217 code.
+	Amount      Money   `json:"amount"`
+	Unconverted []Money `json:"unconverted"`
+}
+
 // CopyCustomEmojiRequest The local custom emoji that a copy of a remote one becomes.
 type CopyCustomEmojiRequest struct {
 	// Shortcode The shortcode of the local emoji: 2 to 30 letters (A to Z, a to z), digits, and
@@ -10198,6 +10257,9 @@ type CostBreakdownLine struct {
 
 	// Category The fixed category of a cost; clients translate its name.
 	Category CostCategory `json:"category"`
+
+	// Converted The `amount` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
 
 	// Provider The provider as entered, one spelling for every line of the same grouped provider
 	// in the period: the provider of the cost item whose current label was revised last among the
@@ -10320,13 +10382,16 @@ type CostItemPage struct {
 }
 
 // CostPeriodTotal A week, month, or year of the totals (`label`: `2026-W17`, `2026-04`, or `2026`): the total
-// of each currency, never converted, sorted by currency code, and the breakdown
-// by provider, category, and currency. A currency appears when a cost meets the period, even
+// of each currency, sorted by currency code, and the breakdown by provider, category, and
+// currency, each also converted to the base currency while one is set (`converted`). A currency appears when a cost meets the period, even
 // with a zero amount. `estimated` reports that an imported usage charge of a billing month
 // that its provider has not closed meets the period: its amount may still
 // change.
 type CostPeriodTotal struct {
 	Breakdown []CostBreakdownLine `json:"breakdown"`
+
+	// Converted The `totals` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
 
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -10394,8 +10459,13 @@ type CostTotals struct {
 
 	// Granularity The periods of the totals: ISO 8601 weeks (Monday to Sunday), calendar months, or calendar
 	// years, cut by date.
-	Granularity CostGranularity   `json:"granularity"`
-	Periods     []CostPeriodTotal `json:"periods"`
+	Granularity CostGranularity `json:"granularity"`
+
+	// MissingRates The pairs of a currency of the answer and the base currency that have no exchange rate,
+	// so that the amounts of the currency stay unconverted, sorted by `from`; only while a base
+	// currency is set, and only in the answer of `GET /admin/cost_totals`.
+	MissingRates *[]ExchangeRatePair `json:"missing_rates,omitempty"`
+	Periods      []CostPeriodTotal   `json:"periods"`
 
 	// Rules How the totals cut the periods, to show next to them: by calendar date
 	// without a time zone, weeks from `week_start` (ISO 8601), and each imported provider's
@@ -10961,6 +11031,9 @@ type CredentialAccount struct {
 	// it. Present only on `GET /accounts/{id}`.
 	VoiceRoom *VoiceRoomEntry `json:"voice_room,omitempty"`
 }
+
+// CurrencyCode An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+type CurrencyCode = string
 
 // Cursor An opaque pagination cursor. Clients pass it back unchanged and never parse it.
 type Cursor = string
@@ -12468,6 +12541,146 @@ type EventVoteUpdate struct {
 	Vote EventVote `json:"vote"`
 }
 
+// ExchangeRate A recorded exchange rate: one unit of `from` is worth `rate` units of `to` from
+// `effective_on` on, until a rate of the two currencies (in either direction) of a later
+// date. A new rate never changes a recorded one.
+type ExchangeRate struct {
+	// EffectiveOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
+	// of a payment on a card statement or an invoice.
+	EffectiveOn CalendarDate `json:"effective_on"`
+
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// Id The ID of a resource, a UUIDv7 in its canonical string form.
+	//
+	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
+	Id Id `json:"id"`
+
+	// ProviderName The provider that the plugin named for a `plugin` rate; omitted for `native`.
+	ProviderName *string `json:"provider_name,omitempty"`
+
+	// ProviderUrl The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+	// `native`. The server never fetches it.
+	ProviderUrl *string `json:"provider_url,omitempty"`
+
+	// Rate An exchange rate as a decimal string above zero, never a JSON number: at most 12
+	// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+	// without leading or trailing zeros.
+	Rate       ExchangeRateValue `json:"rate"`
+	RecordedAt time.Time         `json:"recorded_at"`
+
+	// Source Where exchange rates come from: `native` (entered by the holders of the
+	// `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+	// server's configuration chooses it, never an API.
+	Source ExchangeRateSource `json:"source"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
+// ExchangeRateCreateRequest An exchange rate to record: one unit of `from` is worth `rate` units of `to` from
+// `effective_on` on, today (UTC) when it is omitted. An earlier date revises the rate of the
+// past from that date; a later one is refused.
+type ExchangeRateCreateRequest struct {
+	// EffectiveOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
+	// of a payment on a card statement or an invoice.
+	EffectiveOn *CalendarDate `json:"effective_on,omitempty"`
+
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// Rate An exchange rate as a decimal string above zero, never a JSON number: at most 12
+	// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+	// without leading or trailing zeros.
+	Rate ExchangeRateValue `json:"rate"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
+// ExchangeRateInUse The exchange rate that converts a currency to the base currency, in the direction it was
+// recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
+// currency. Where `to` is the other currency, the totals apply its inverse.
+type ExchangeRateInUse struct {
+	// EffectiveOn The date the rate is in effect from.
+	EffectiveOn CalendarDate `json:"effective_on"`
+
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// ProviderName The provider that the plugin named for a `plugin` rate; omitted for `native`.
+	ProviderName *string `json:"provider_name,omitempty"`
+
+	// ProviderUrl The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+	// `native`. The server never fetches it.
+	ProviderUrl *string `json:"provider_url,omitempty"`
+
+	// Rate An exchange rate as a decimal string above zero, never a JSON number: at most 12
+	// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+	// without leading or trailing zeros.
+	Rate ExchangeRateValue `json:"rate"`
+
+	// Source `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
+	// `provider_name`.
+	Source ExchangeRateSource `json:"source"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
+// ExchangeRateList The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
+// `from` and then `to`: of each pair, the rate of the latest effective date not after today,
+// and of one date the last recorded. With the base currency and where the rates come from.
+type ExchangeRateList struct {
+	// BaseCurrency The instance setting `finance_base_currency` that the totals are converted to;
+	// omitted while it is empty, which converts nothing.
+	BaseCurrency *CurrencyCode  `json:"base_currency,omitempty"`
+	Rates        []ExchangeRate `json:"rates"`
+
+	// Source Where exchange rates come from: `native` (entered by the holders of the
+	// `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+	// server's configuration chooses it, never an API.
+	Source ExchangeRateSource `json:"source"`
+}
+
+// ExchangeRatePage A page of the exchange rates of a pair, the last recorded first.
+type ExchangeRatePage struct {
+	Items []ExchangeRate `json:"items"`
+
+	// NextCursor An opaque pagination cursor. Clients pass it back unchanged and never parse it.
+	NextCursor *Cursor `json:"next_cursor,omitempty"`
+}
+
+// ExchangeRatePair Two currencies of an exchange rate, one unit of `from` in units of `to`.
+type ExchangeRatePair struct {
+	// From An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	From CurrencyCode `json:"from"`
+
+	// To An ISO 4217 alphabetic currency code, such as `JPY` or `USD`.
+	To CurrencyCode `json:"to"`
+}
+
+// ExchangeRateSource Where exchange rates come from: `native` (entered by the holders of the
+// `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+// server's configuration chooses it, never an API.
+type ExchangeRateSource string
+
+// ExchangeRateValue An exchange rate as a decimal string above zero, never a JSON number: at most 12
+// digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+// without leading or trailing zeros.
+type ExchangeRateValue = string
+
+// ExchangeRatesInUse The exchange rates that convert the totals to the base currency today (UTC): for each
+// currency that has a rate with the base currency, the one rate that applies, ordered by
+// that currency. Rates of pairs without the base currency convert nothing and are left out,
+// and a currency with no rate with the base currency has no entry. No history.
+type ExchangeRatesInUse struct {
+	// BaseCurrency The instance setting `finance_base_currency` that the totals are converted to.
+	BaseCurrency CurrencyCode        `json:"base_currency"`
+	Rates        []ExchangeRateInUse `json:"rates"`
+}
+
 // ExternalAuthorizationStart Where the browser goes to sign in at a login provider.
 type ExternalAuthorizationStart struct {
 	// ExpiresAt When `start_url` stops working.
@@ -12579,9 +12792,12 @@ type FinanceCostItemLine struct {
 
 	// Category The fixed category of a cost; clients translate its name.
 	Category CostCategory `json:"category"`
-	Memo     *string      `json:"memo,omitempty"`
-	Name     *string      `json:"name,omitempty"`
-	Provider string       `json:"provider"`
+
+	// Converted The `amount` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
+	Memo      *string         `json:"memo,omitempty"`
+	Name      *string         `json:"name,omitempty"`
+	Provider  string          `json:"provider"`
 }
 
 // FinanceCostPeriodTotal A week, month, or year of the totals, as in `CostPeriodTotal`, with the item lines of the
@@ -12590,6 +12806,9 @@ type FinanceCostItemLine struct {
 // category, currency, and the larger amount first.
 type FinanceCostPeriodTotal struct {
 	Breakdown []CostBreakdownLine `json:"breakdown"`
+
+	// Converted The `totals` converted to the base currency; only while one is set.
+	Converted *ConvertedMoney `json:"converted,omitempty"`
 
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -12709,8 +12928,11 @@ type ForwardReportRequest struct {
 // FundingMeter How far this month's net income goes toward the instance's monthly target (the instance
 // setting `funding_meter_visibility`): the income and the target are prorated as the totals
 // under the basis `amortized` are, and the month is the calendar month that holds today in UTC.
-// Only the income in the target's currency counts; no amount is converted. The target is the
-// one the operators set, or this month's costs while they are in one currency. `percent` alone
+// Without a base currency (the instance setting `finance_base_currency`), only the income in
+// the target's currency counts, and the target is the one the operators set, or this month's
+// costs while they are in one currency. With one, the target and the income are in the base
+// currency: the income of every currency with a rate counts, converted, and the target is the
+// one the operators set, or this month's costs converted while above zero. `percent` alone
 // is published while the costs and the income are both private, so that no public amount turns
 // it into a private one; `income` and `target` are added only while both are public.
 type FundingMeter struct {
@@ -12725,7 +12947,8 @@ type FundingMeter struct {
 	// that its provider has not closed is among them: the percentage may still change.
 	Estimated bool `json:"estimated"`
 
-	// Income This month's net income in the target's currency; only with `amounts`.
+	// Income This month's net income in the target's currency, converted while a base currency is
+	// set; only with `amounts`.
 	Income *Money `json:"income,omitempty"`
 
 	// Label The month, such as `2026-11`.
@@ -12928,17 +13151,24 @@ type IncomeMovementPage struct {
 
 // IncomePeriodTotal A week, month, or year of the income totals (`label`: `2026-W17`, `2026-04`, or `2026`):
 // the net income of each currency (what the payments brought less the provider's fees and the
-// refunds), never converted, sorted by currency code. `balance` is the net less the costs of
+// refunds), sorted by currency code, also converted to the base currency while one is set. `balance` is the net less the costs of
 // each currency under the same basis, present only where the balance is shown: a currency of
 // one side alone shows that side's amount.
 type IncomePeriodTotal struct {
 	Balance *[]Money `json:"balance,omitempty"`
+
+	// BalanceConverted The `balance` converted to the base currency; only with `balance` and while a base
+	// currency is set.
+	BalanceConverted *ConvertedMoney `json:"balance_converted,omitempty"`
 
 	// EndsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
 	EndsOn CalendarDate `json:"ends_on"`
 	Label  string       `json:"label"`
 	Net    []Money      `json:"net"`
+
+	// NetConverted The `net` converted to the base currency; only while one is set.
+	NetConverted *ConvertedMoney `json:"net_converted,omitempty"`
 
 	// StartsOn A calendar date `YYYY-MM-DD` without a time or a time zone, such as the day
 	// of a payment on a card statement or an invoice.
@@ -12973,6 +13203,9 @@ type IncomeSource string
 // IncomeSourceNet The net of one source over a period, by currency.
 type IncomeSourceNet struct {
 	Net []Money `json:"net"`
+
+	// NetConverted The `net` converted to the base currency; only while one is set.
+	NetConverted *ConvertedMoney `json:"net_converted,omitempty"`
 
 	// Source Where a money movement comes from: a subscription to a supporter plan (`subscription`), a tip
 	// (`one_time`), or neither (`unknown`: a payment taken outside this server, or a fee of no
@@ -16119,6 +16352,8 @@ type PreviewDomainBlockImportRequest struct {
 //     the plan (`PATCH /admin/supporter_plans/{id}`). Its badge changes as any role's.
 //   - `/api/v1/problems/breaks-supporter-roles` (409): the change would put a staff role (one
 //     with a moderation or server permission) at or below the role of a supporter plan.
+//   - `/api/v1/problems/exchange-rates-from-plugin` (409): the exchange rates come from a
+//     plugin in the deployment's configuration, so none is entered by hand.
 //   - `/api/v1/problems/supporters-unavailable` (409): the supporter program needs a payment
 //     provider in the deployment's configuration and a server that sends email.
 //   - `/api/v1/problems/live-subscriptions` (409): subscriptions to the supporter plans go on;
@@ -20561,6 +20796,29 @@ type CancelEventAsModeratorParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// CreateExchangeRateParams defines parameters for CreateExchangeRate.
+type CreateExchangeRateParams struct {
+	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
+	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
+	// anonymous client: the same address) already sent to the operation gets the first answer
+	// again instead of being carried out again. The same key with another request (another
+	// path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+	// while the first request is still being carried out is a 409
+	// `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+	// or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+	// 256 characters, or one that is not UTF-8 without U+0000, is a 422.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// ListExchangeRateHistoryParams defines parameters for ListExchangeRateHistory.
+type ListExchangeRateHistoryParams struct {
+	// Cursor The `next_cursor` of the previous page; omitted for the first page.
+	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
+
+	// Limit The maximum number of items in the page.
+	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
 // ListHookAppealsParams defines parameters for ListHookAppeals.
 type ListHookAppealsParams struct {
 	// State Keep only the appeals in this state; omitted keeps every state.
@@ -24098,6 +24356,9 @@ type RejectDomainListDraftsJSONRequestBody = DomainListDraftsRequest
 // CancelEventAsModeratorJSONRequestBody defines body for CancelEventAsModerator for application/json ContentType.
 type CancelEventAsModeratorJSONRequestBody = AdminEventCancel
 
+// CreateExchangeRateJSONRequestBody defines body for CreateExchangeRate for application/json ContentType.
+type CreateExchangeRateJSONRequestBody = ExchangeRateCreateRequest
+
 // SanitizeAdminBrandMultipartRequestBody defines body for SanitizeAdminBrand for multipart/form-data ContentType.
 type SanitizeAdminBrandMultipartRequestBody = SanitizeBrandRequest
 
@@ -25103,6 +25364,15 @@ type ServerInterface interface {
 	// CancelEventAsModerator Cancel an event as a moderator
 	// (POST /admin/events/{id}/cancel)
 	CancelEventAsModerator(w http.ResponseWriter, r *http.Request, id EventId, params CancelEventAsModeratorParams)
+	// ListExchangeRates List the exchange rates in effect
+	// (GET /admin/exchange_rates)
+	ListExchangeRates(w http.ResponseWriter, r *http.Request)
+	// CreateExchangeRate Record an exchange rate
+	// (POST /admin/exchange_rates)
+	CreateExchangeRate(w http.ResponseWriter, r *http.Request, params CreateExchangeRateParams)
+	// ListExchangeRateHistory List the exchange rates of a pair
+	// (GET /admin/exchange_rates/{from}/{to})
+	ListExchangeRateHistory(w http.ResponseWriter, r *http.Request, from CurrencyCode, to CurrencyCode, params ListExchangeRateHistoryParams)
 	// ListHookAppeals List the appeals of refused posts
 	// (GET /admin/hook_appeals)
 	ListHookAppeals(w http.ResponseWriter, r *http.Request, params ListHookAppealsParams)
@@ -25664,6 +25934,9 @@ type ServerInterface interface {
 	// GetFinanceCostTotals Total the costs by period for the finance viewers
 	// (GET /finance/cost_totals)
 	GetFinanceCostTotals(w http.ResponseWriter, r *http.Request, params GetFinanceCostTotalsParams)
+	// GetFinanceExchangeRates List the exchange rates the totals use for the finance viewers
+	// (GET /finance/exchange_rates)
+	GetFinanceExchangeRates(w http.ResponseWriter, r *http.Request)
 	// GetFinanceIncomeTotals Total the income by period for the finance viewers
 	// (GET /finance/income_totals)
 	GetFinanceIncomeTotals(w http.ResponseWriter, r *http.Request, params GetFinanceIncomeTotalsParams)
@@ -25706,6 +25979,9 @@ type ServerInterface interface {
 	// ListInstanceDomainActions List the domains that the instance moderates
 	// (GET /instance/domain_actions)
 	ListInstanceDomainActions(w http.ResponseWriter, r *http.Request, params ListInstanceDomainActionsParams)
+	// GetInstanceExchangeRates List the exchange rates the public totals use
+	// (GET /instance/exchange_rates)
+	GetInstanceExchangeRates(w http.ResponseWriter, r *http.Request)
 	// GetServerHealth Get the health of the server
 	// (GET /instance/health)
 	GetServerHealth(w http.ResponseWriter, r *http.Request)
@@ -31515,6 +31791,125 @@ func (siw *ServerInterfaceWrapper) CancelEventAsModerator(w http.ResponseWriter,
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.CancelEventAsModerator(w, r, id, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExchangeRates operation middleware
+func (siw *ServerInterfaceWrapper) ListExchangeRates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExchangeRates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// CreateExchangeRate operation middleware
+func (siw *ServerInterfaceWrapper) CreateExchangeRate(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params CreateExchangeRateParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.CreateExchangeRate(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// ListExchangeRateHistory operation middleware
+func (siw *ServerInterfaceWrapper) ListExchangeRateHistory(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "from" -------------
+	var from CurrencyCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "from", r.PathValue("from"), &from, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "from", Err: err})
+		return
+	}
+
+	// ------------- Path parameter "to" -------------
+	var to CurrencyCode
+
+	err = runtime.BindStyledParameterWithOptions("simple", "to", r.PathValue("to"), &to, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "to", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ListExchangeRateHistoryParams
+
+	// ------------- Optional query parameter "cursor" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "cursor", r.URL.Query(), &params.Cursor, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "cursor"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "cursor", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "limit" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "limit", r.URL.Query(), &params.Limit, runtime.BindQueryParameterOptions{Type: "integer", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "limit"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "limit", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ListExchangeRateHistory(w, r, from, to, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -39646,6 +40041,20 @@ func (siw *ServerInterfaceWrapper) GetFinanceCostTotals(w http.ResponseWriter, r
 	handler.ServeHTTP(w, r)
 }
 
+// GetFinanceExchangeRates operation middleware
+func (siw *ServerInterfaceWrapper) GetFinanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetFinanceExchangeRates(w, r)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // GetFinanceIncomeTotals operation middleware
 func (siw *ServerInterfaceWrapper) GetFinanceIncomeTotals(w http.ResponseWriter, r *http.Request) {
 
@@ -40199,6 +40608,20 @@ func (siw *ServerInterfaceWrapper) ListInstanceDomainActions(w http.ResponseWrit
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListInstanceDomainActions(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetInstanceExchangeRates operation middleware
+func (siw *ServerInterfaceWrapper) GetInstanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetInstanceExchangeRates(w, r)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -46644,6 +47067,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/domain_actions", wrapper.ListInstanceDomainActions)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/cost_totals", wrapper.GetInstanceCostTotals)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/income_totals", wrapper.GetInstanceIncomeTotals)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/exchange_rates", wrapper.GetInstanceExchangeRates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/supporter_plans", wrapper.ListSupporterPlans)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/supporters", wrapper.ListInstanceSupporters)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/instance/tip_amounts", wrapper.GetInstanceTipAmounts)
@@ -46841,6 +47265,7 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/announcements/history", wrapper.ListAnnouncementHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/finance/cost_totals", wrapper.GetFinanceCostTotals)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/finance/income_totals", wrapper.GetFinanceIncomeTotals)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/finance/exchange_rates", wrapper.GetFinanceExchangeRates)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/supporter/subscription", wrapper.GetOwnSupporterSubscription)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/supporter/checkout", wrapper.StartSupporterCheckout)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/supporter/subscription/sync", wrapper.SyncOwnSupporterSubscription)
@@ -46927,6 +47352,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/cost_totals", wrapper.GetCostTotals)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/income_totals", wrapper.GetIncomeTotals)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/income_movements", wrapper.ListIncomeMovements)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/exchange_rates", wrapper.ListExchangeRates)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/exchange_rates", wrapper.CreateExchangeRate)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/exchange_rates/{from}/{to}", wrapper.ListExchangeRateHistory)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/domain_actions", wrapper.ListDomainActions)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/domain_actions", wrapper.CreateDomainAction)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/domain_actions/{id}", wrapper.GetDomainAction)
@@ -54640,6 +55068,194 @@ type CancelEventAsModeratordefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response CancelEventAsModeratordefaultApplicationProblemPlusJSONResponse) VisitCancelEventAsModeratorResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExchangeRatesRequestObject struct {
+}
+
+type ListExchangeRatesResponseObject interface {
+	VisitListExchangeRatesResponse(w http.ResponseWriter) error
+}
+
+type ListExchangeRates200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type ListExchangeRates200JSONResponse struct {
+	Body    ExchangeRateList
+	Headers ListExchangeRates200ResponseHeaders
+}
+
+func (response ListExchangeRates200JSONResponse) VisitListExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExchangeRatesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response ListExchangeRatesdefaultApplicationProblemPlusJSONResponse) VisitListExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExchangeRateRequestObject struct {
+	Params CreateExchangeRateParams
+	Body   *CreateExchangeRateJSONRequestBody
+}
+
+type CreateExchangeRateResponseObject interface {
+	VisitCreateExchangeRateResponse(w http.ResponseWriter) error
+}
+
+type CreateExchangeRate201ResponseHeaders struct {
+	CacheControl *string
+}
+
+type CreateExchangeRate201JSONResponse struct {
+	Body    ExchangeRate
+	Headers CreateExchangeRate201ResponseHeaders
+}
+
+func (response CreateExchangeRate201JSONResponse) VisitCreateExchangeRateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(201)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type CreateExchangeRatedefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response CreateExchangeRatedefaultApplicationProblemPlusJSONResponse) VisitCreateExchangeRateResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExchangeRateHistoryRequestObject struct {
+	From   CurrencyCode `json:"from"`
+	To     CurrencyCode `json:"to"`
+	Params ListExchangeRateHistoryParams
+}
+
+type ListExchangeRateHistoryResponseObject interface {
+	VisitListExchangeRateHistoryResponse(w http.ResponseWriter) error
+}
+
+type ListExchangeRateHistory200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type ListExchangeRateHistory200JSONResponse struct {
+	Body    ExchangeRatePage
+	Headers ListExchangeRateHistory200ResponseHeaders
+}
+
+func (response ListExchangeRateHistory200JSONResponse) VisitListExchangeRateHistoryResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ListExchangeRateHistorydefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response ListExchangeRateHistorydefaultApplicationProblemPlusJSONResponse) VisitListExchangeRateHistoryResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -66204,6 +66820,67 @@ func (response GetFinanceCostTotalsdefaultApplicationProblemPlusJSONResponse) Vi
 	return err
 }
 
+type GetFinanceExchangeRatesRequestObject struct {
+}
+
+type GetFinanceExchangeRatesResponseObject interface {
+	VisitGetFinanceExchangeRatesResponse(w http.ResponseWriter) error
+}
+
+type GetFinanceExchangeRates200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetFinanceExchangeRates200JSONResponse struct {
+	Body    ExchangeRatesInUse
+	Headers GetFinanceExchangeRates200ResponseHeaders
+}
+
+func (response GetFinanceExchangeRates200JSONResponse) VisitGetFinanceExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetFinanceExchangeRatesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response GetFinanceExchangeRatesdefaultApplicationProblemPlusJSONResponse) VisitGetFinanceExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type GetFinanceIncomeTotalsRequestObject struct {
 	Params GetFinanceIncomeTotalsParams
 }
@@ -67026,6 +67703,67 @@ type ListInstanceDomainActionsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListInstanceDomainActionsdefaultApplicationProblemPlusJSONResponse) VisitListInstanceDomainActionsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInstanceExchangeRatesRequestObject struct {
+}
+
+type GetInstanceExchangeRatesResponseObject interface {
+	VisitGetInstanceExchangeRatesResponse(w http.ResponseWriter) error
+}
+
+type GetInstanceExchangeRates200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetInstanceExchangeRates200JSONResponse struct {
+	Body    ExchangeRatesInUse
+	Headers GetInstanceExchangeRates200ResponseHeaders
+}
+
+func (response GetInstanceExchangeRates200JSONResponse) VisitGetInstanceExchangeRatesResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetInstanceExchangeRatesdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response GetInstanceExchangeRatesdefaultApplicationProblemPlusJSONResponse) VisitGetInstanceExchangeRatesResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -76761,6 +77499,15 @@ type StrictServerInterface interface {
 	// CancelEventAsModerator Cancel an event as a moderator
 	// (POST /admin/events/{id}/cancel)
 	CancelEventAsModerator(ctx context.Context, request CancelEventAsModeratorRequestObject) (CancelEventAsModeratorResponseObject, error)
+	// ListExchangeRates List the exchange rates in effect
+	// (GET /admin/exchange_rates)
+	ListExchangeRates(ctx context.Context, request ListExchangeRatesRequestObject) (ListExchangeRatesResponseObject, error)
+	// CreateExchangeRate Record an exchange rate
+	// (POST /admin/exchange_rates)
+	CreateExchangeRate(ctx context.Context, request CreateExchangeRateRequestObject) (CreateExchangeRateResponseObject, error)
+	// ListExchangeRateHistory List the exchange rates of a pair
+	// (GET /admin/exchange_rates/{from}/{to})
+	ListExchangeRateHistory(ctx context.Context, request ListExchangeRateHistoryRequestObject) (ListExchangeRateHistoryResponseObject, error)
 	// ListHookAppeals List the appeals of refused posts
 	// (GET /admin/hook_appeals)
 	ListHookAppeals(ctx context.Context, request ListHookAppealsRequestObject) (ListHookAppealsResponseObject, error)
@@ -77322,6 +78069,9 @@ type StrictServerInterface interface {
 	// GetFinanceCostTotals Total the costs by period for the finance viewers
 	// (GET /finance/cost_totals)
 	GetFinanceCostTotals(ctx context.Context, request GetFinanceCostTotalsRequestObject) (GetFinanceCostTotalsResponseObject, error)
+	// GetFinanceExchangeRates List the exchange rates the totals use for the finance viewers
+	// (GET /finance/exchange_rates)
+	GetFinanceExchangeRates(ctx context.Context, request GetFinanceExchangeRatesRequestObject) (GetFinanceExchangeRatesResponseObject, error)
 	// GetFinanceIncomeTotals Total the income by period for the finance viewers
 	// (GET /finance/income_totals)
 	GetFinanceIncomeTotals(ctx context.Context, request GetFinanceIncomeTotalsRequestObject) (GetFinanceIncomeTotalsResponseObject, error)
@@ -77364,6 +78114,9 @@ type StrictServerInterface interface {
 	// ListInstanceDomainActions List the domains that the instance moderates
 	// (GET /instance/domain_actions)
 	ListInstanceDomainActions(ctx context.Context, request ListInstanceDomainActionsRequestObject) (ListInstanceDomainActionsResponseObject, error)
+	// GetInstanceExchangeRates List the exchange rates the public totals use
+	// (GET /instance/exchange_rates)
+	GetInstanceExchangeRates(ctx context.Context, request GetInstanceExchangeRatesRequestObject) (GetInstanceExchangeRatesResponseObject, error)
 	// GetServerHealth Get the health of the server
 	// (GET /instance/health)
 	GetServerHealth(ctx context.Context, request GetServerHealthRequestObject) (GetServerHealthResponseObject, error)
@@ -81259,6 +82012,91 @@ func (sh *strictHandler) CancelEventAsModerator(w http.ResponseWriter, r *http.R
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(CancelEventAsModeratorResponseObject); ok {
 		if err := validResponse.VisitCancelEventAsModeratorResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListExchangeRates operation middleware
+func (sh *strictHandler) ListExchangeRates(w http.ResponseWriter, r *http.Request) {
+	var request ListExchangeRatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListExchangeRates(ctx, request.(ListExchangeRatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExchangeRates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExchangeRatesResponseObject); ok {
+		if err := validResponse.VisitListExchangeRatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// CreateExchangeRate operation middleware
+func (sh *strictHandler) CreateExchangeRate(w http.ResponseWriter, r *http.Request, params CreateExchangeRateParams) {
+	var request CreateExchangeRateRequestObject
+
+	request.Params = params
+
+	var body CreateExchangeRateJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.CreateExchangeRate(ctx, request.(CreateExchangeRateRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "CreateExchangeRate")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(CreateExchangeRateResponseObject); ok {
+		if err := validResponse.VisitCreateExchangeRateResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// ListExchangeRateHistory operation middleware
+func (sh *strictHandler) ListExchangeRateHistory(w http.ResponseWriter, r *http.Request, from CurrencyCode, to CurrencyCode, params ListExchangeRateHistoryParams) {
+	var request ListExchangeRateHistoryRequestObject
+
+	request.From = from
+	request.To = to
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ListExchangeRateHistory(ctx, request.(ListExchangeRateHistoryRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ListExchangeRateHistory")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ListExchangeRateHistoryResponseObject); ok {
+		if err := validResponse.VisitListExchangeRateHistoryResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
@@ -86567,6 +87405,30 @@ func (sh *strictHandler) GetFinanceCostTotals(w http.ResponseWriter, r *http.Req
 	}
 }
 
+// GetFinanceExchangeRates operation middleware
+func (sh *strictHandler) GetFinanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+	var request GetFinanceExchangeRatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetFinanceExchangeRates(ctx, request.(GetFinanceExchangeRatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetFinanceExchangeRates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetFinanceExchangeRatesResponseObject); ok {
+		if err := validResponse.VisitGetFinanceExchangeRatesResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // GetFinanceIncomeTotals operation middleware
 func (sh *strictHandler) GetFinanceIncomeTotals(w http.ResponseWriter, r *http.Request, params GetFinanceIncomeTotalsParams) {
 	var request GetFinanceIncomeTotalsRequestObject
@@ -86942,6 +87804,30 @@ func (sh *strictHandler) ListInstanceDomainActions(w http.ResponseWriter, r *htt
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListInstanceDomainActionsResponseObject); ok {
 		if err := validResponse.VisitListInstanceDomainActionsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetInstanceExchangeRates operation middleware
+func (sh *strictHandler) GetInstanceExchangeRates(w http.ResponseWriter, r *http.Request) {
+	var request GetInstanceExchangeRatesRequestObject
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetInstanceExchangeRates(ctx, request.(GetInstanceExchangeRatesRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetInstanceExchangeRates")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetInstanceExchangeRatesResponseObject); ok {
+		if err := validResponse.VisitGetInstanceExchangeRatesResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

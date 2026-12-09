@@ -2,10 +2,10 @@
 
 // The income as a holder of `manage_finance` reads it, at /admin/finance/income (ADR-0067 §15, §16; FR-917, FR-919):
 // per week, month or year, the gross of the payment provider's money movements, its fees, the net and the balance
-// against the costs, a figure a currency, never converted; the latest period's net by where it came from (the
-// subscriptions, the tips, the rest of the provider's account); and the money movements one by one, newest first, of
-// one kind or of every kind, each with when, what, the amounts, and who paid it while the account exists. Only this
-// screen shows who paid what.
+// against the costs, a figure a currency, led by its amount converted where the server has a base currency; the latest
+// period's net by where it came from (the subscriptions, the tips, the rest of the provider's account); and the money
+// movements one by one, newest first, of one kind or of every kind, each with when, what, the amounts, and who paid it
+// while the account exists. Only this screen shows who paid what.
 
 import {
   incomeKinds,
@@ -14,7 +14,6 @@ import {
   type AdminIncomePeriodTotal,
   type IncomeKind,
   type IncomeMovement,
-  type Money,
 } from "@my/app-data";
 import {
   Pager,
@@ -26,12 +25,14 @@ import {
   ScreenStack,
   ScreenTitle,
   type FilterValue,
-  type FinanceFigure,
   Placeholder,
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import {
+  amountsCell,
   answeredPeriods,
+  baseOf,
+  convertedWords,
   FinanceChoices,
   FinancePages,
   moneyText,
@@ -44,10 +45,6 @@ import {
 import type { StaffSearch, StaffUnderProps } from "../entries";
 import { filtered, ReadPlaceholder, useAddressPages, Section, useStaffStrings, type T } from "../parts";
 import { FinanceBack, useDay } from "./parts";
-
-/** The figures of a cell: an amount a currency, or None. */
-const figuresOf = (t: T, locale: string, amounts: readonly Money[] | undefined): FinanceFigure[] =>
-  amounts === undefined || amounts.length === 0 ? [t("finance.none")] : amounts.map((m) => moneyText(locale, m));
 
 /** The totals of the window: a period a row, its gross, fees, net and balance. */
 function IncomeTable({ view, periods }: { view: FinanceView; periods: readonly AdminIncomePeriodTotal[] }) {
@@ -62,6 +59,7 @@ function IncomeTable({ view, periods }: { view: FinanceView; periods: readonly A
         { label: t("staff_finance.income.column.net"), figures: true },
         { label: t("staff_finance.income.column.balance"), figures: true },
       ]}
+      converted={convertedWords(t, baseOf(periods.flatMap((p) => [p.gross_converted, p.net_converted])))}
     >
       {answeredPeriods(view, periods).map((period) => {
         const got = periods.find((p) => p.label === period.label);
@@ -70,10 +68,10 @@ function IncomeTable({ view, periods }: { view: FinanceView; periods: readonly A
             key={period.label}
             head={periodName(t, locale, view.granularity, period)}
             cells={[
-              { figures: figuresOf(t, locale, got?.gross) },
-              { figures: figuresOf(t, locale, got?.fee) },
-              { figures: figuresOf(t, locale, got?.net) },
-              { figures: figuresOf(t, locale, got?.balance) },
+              amountsCell(t, locale, got?.gross, got?.gross_converted),
+              amountsCell(t, locale, got?.fee, got?.fee_converted),
+              amountsCell(t, locale, got?.net, got?.net_converted),
+              amountsCell(t, locale, got?.balance, got?.balance_converted),
             ]}
           />
         );
@@ -95,12 +93,13 @@ function BySource({ view, period }: { view: FinanceView; period: AdminIncomePeri
         label={title}
         head={t("staff_finance.income.column.source")}
         columns={[{ label: t("staff_finance.income.column.net"), figures: true }]}
+        converted={convertedWords(t, baseOf(period.net_by_source.map((line) => line.net_converted)))}
       >
         {period.net_by_source.map((line) => (
           <FinanceRow
             key={line.source}
             head={t("staff_finance.income.source", { source: line.source })}
-            cells={[{ figures: figuresOf(t, locale, line.net) }]}
+            cells={[amountsCell(t, locale, line.net, line.net_converted)]}
           />
         ))}
       </FinanceTable>

@@ -283,6 +283,16 @@ export {
   type TotalsRead,
 } from "./finance";
 export {
+  financeExchangeRatesQuery,
+  publicExchangeRatesQuery,
+  rateToBase,
+  useExchangeRates,
+  type ConvertedMoney,
+  type ExchangeRateInUse,
+  type ExchangeRatesInUse,
+  type ExchangeRatesRead,
+} from "./exchange-rates";
+export {
   amountFits,
   currencies,
   currencyDigits,
@@ -1650,6 +1660,23 @@ export {
   type IncomeMovementQuery,
   type OneRead,
 } from "./finance-admin";
+export {
+  addExchangeRate,
+  exchangeRateHistoryQuery,
+  exchangeRatesQuery,
+  loadExchangeRateHistory,
+  loadExchangeRates,
+  rateFits,
+  rateInUse,
+  useAddExchangeRate,
+  useAdminExchangeRates,
+  useExchangeRateHistory,
+  type ExchangeRate,
+  type ExchangeRateDraft,
+  type ExchangeRateList,
+  type ExchangeRatePair,
+  type ExchangeRateSource,
+} from "./admin-exchange-rates";
 export {
   adminPlansQuery,
   adminSubscriptionQuery,

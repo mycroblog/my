@@ -11,9 +11,10 @@ import { defineConfig, devices } from "@playwright/test";
 
 /**
  * The specs that change what every other spec's server is: they run in a project of their own, after the rest. The
- * about spec publishes terms of service, which make the sign-up ask for an agreement.
+ * about spec publishes terms of service, which make the sign-up ask for an agreement; the exchange rates' spec sets the
+ * base currency, which converts every finance total.
  */
-const serverWide = ["admin-theme.spec.ts", "admin-closure.spec.ts", "about.spec.ts"];
+const serverWide = ["admin-theme.spec.ts", "admin-closure.spec.ts", "about.spec.ts", "exchange-rates.spec.ts"];
 
 export default defineConfig({
   testDir: "specs",

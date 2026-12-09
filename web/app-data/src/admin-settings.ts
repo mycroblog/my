@@ -143,9 +143,23 @@ function instanceChanged(data: AppData): void {
   void data.queryClient.invalidateQueries({ queryKey: instanceQuery(data).queryKey });
 }
 
+/** What the base currency converts (ADR-0067 §24): every total of the costs and the income, and the exchange rates. */
+const convertedPaths = new Set([
+  "/admin/cost_totals",
+  "/admin/income_totals",
+  "/finance/cost_totals",
+  "/finance/income_totals",
+  "/instance/cost_totals",
+  "/instance/income_totals",
+  "/admin/exchange_rates",
+  "/finance/exchange_rates",
+  "/instance/exchange_rates",
+]);
+
 /**
  * Saves `values`, the settings to change by key, all of them or none; the cache then holds every setting as the server
- * answered. A value a key refuses is a 422 naming the key (`refusedField`).
+ * answered, and a change of the base currency reads again every total and the exchange rates. A value a key refuses is
+ * a 422 naming the key (`refusedField`).
  */
 async function saveAdminSettings(data: AppData, values: Readonly<Record<string, string>>): Promise<void> {
   const { data: list } = await data.api.PATCH("/admin/settings", { body: { values } });
@@ -156,6 +170,8 @@ async function saveAdminSettings(data: AppData, values: Readonly<Record<string, 
       queryKey[1] === "/admin/settings/federation_scope/impact" ||
       queryKey[1] === "/admin/settings/login_providers_only/impact",
   });
+  if ("finance_base_currency" in values)
+    void data.queryClient.invalidateQueries({ predicate: ({ queryKey }) => convertedPaths.has(String(queryKey[1])) });
   instanceChanged(data);
 }
 
