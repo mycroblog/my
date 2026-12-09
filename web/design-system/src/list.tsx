@@ -117,9 +117,11 @@ export function TabRow<T extends string>({ label, tabs: items, current, onChange
     >
       <Row align="center" gap="screen-tabs-gap" dir={direction}>
         {/* The first tab's text on the column's edge, as the heading and the back link above it, its surface reaching
-            out; the tabs that do not fit scroll sideways. */}
+            out; the tabs that do not fit scroll sideways, the hidden words of a count with them, whose box is
+            positioned and would otherwise widen the page past a tab out of sight. */}
         <Row
           grow
+          anchor
           gap="screen-tab-gap"
           bleedStart="control-timeline-inline"
           scroll="x"
