@@ -130,12 +130,15 @@ export const PublicConverted: Story = {
     exchange: toYen,
   }),
 };
-/** The euro has no rate: its amounts follow the converted ones, unconverted, after a "+". */
+/**
+ * The euro has no rate: its amounts follow the converted ones, unconverted, after a "+"; the meter still shows, its
+ * target the costs converted without them.
+ */
 export const PublicMissingRate: Story = {
   parameters: publicAt({
     costs: "breakdown",
     income: "totals",
-    meter: "none",
+    meter: "amounts",
     currencies: threeCurrencies,
     exchange: { rates: { USD: "152.3" } },
   }),

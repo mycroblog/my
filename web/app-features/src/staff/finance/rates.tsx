@@ -28,6 +28,7 @@ import {
 } from "@my/app-data";
 import {
   Button,
+  CodeText,
   DateTimeField,
   FeedNotice,
   FinanceRow,
@@ -51,11 +52,22 @@ import {
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { placeRefusal } from "../../field-errors";
+import { formatParts } from "../../slots";
 import { rateText } from "../../finance/rates";
 import { todayIn, useFinanceView } from "../../finance-totals";
 import { ReadPlaceholder } from "../../read-placeholder";
 import type { StaffSearch, StaffUnderProps } from "../entries";
-import { cursorOf, errorOf, Field, useAddressPages, useMoment, useSaid, useStaffStrings, type T } from "../parts";
+import {
+  cursorOf,
+  errorOf,
+  Field,
+  Section,
+  useAddressPages,
+  useMoment,
+  useSaid,
+  useStaffStrings,
+  type T,
+} from "../parts";
 import { FinanceBack, financePaths, useDay } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
@@ -146,6 +158,34 @@ const listOf = (locale: string, codes: readonly string[]) =>
 /** The provider's name for the sentences; the rates' name where the plugin named none. */
 const providerIn = (t: T, provider: string | undefined) => provider ?? t("staff_finance.rates");
 
+/** The setting of the server's configuration that has the administrators enter the rates, in the code's face. */
+const nativeSetting = <CodeText>exchange_rates = native</CodeText>;
+
+/** The provider's page of a rate from a plugin, where it is an https address; the server never fetches it. */
+const providerPage = (rate: ExchangeRate): string | undefined => {
+  if (rate.provider_url === undefined) return undefined;
+  try {
+    return new URL(rate.provider_url).protocol === "https:" ? rate.provider_url : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/** Who gave a rate: the administrators, or the provider by its name, linked to its page where it has one. */
+function RateSource({ rate }: { rate: ExchangeRate }): ReactNode {
+  const { t } = useStaffStrings();
+  if (rate.source === "native") return t("finance.rates.by_administrators");
+  const name = <bdi>{providerIn(t, rate.provider_name)}</bdi>;
+  const page = providerPage(rate);
+  return page === undefined ? (
+    name
+  ) : (
+    <TextLink href={page} external>
+      {name}
+    </TextLink>
+  );
+}
+
 /**
  * Each warning of the rates said once, a status summary each; `door`, on the first page of Finance, gives each the
  * way to the rates' screen.
@@ -164,11 +204,12 @@ export function RateWarnings({ warnings, door }: { warnings: readonly RateWarnin
           currencies: listOf(locale, w.currencies),
           base: w.base,
         })}
-        about={t("staff_finance.rates.missing.about", {
-          mode: w.source,
-          currencies: listOf(locale, w.currencies),
-          provider: providerIn(t, w.provider),
-        })}
+        about={formatParts(
+          t,
+          "staff_finance.rates.missing.about",
+          { mode: w.source, currencies: listOf(locale, w.currencies), provider: providerIn(t, w.provider) },
+          { setting: nativeSetting },
+        )}
         action={action}
       />
     ) : (
@@ -208,34 +249,23 @@ function NoBase() {
 }
 
 /**
- * While a plugin gives the rates: whose they are, and the provider's page after the sentence, by the provider's name,
- * where it gave an https address.
+ * While a plugin gives the rates: whose they are, and the setting that has the administrators enter them; the rows
+ * link the provider's page.
  */
 function PluginLine({ rates }: { rates: readonly ExchangeRate[] }) {
   const { t } = useStaffStrings();
-  const newest = newestPluginRate(rates);
-  const url = newest?.provider_url;
-  const provider = providerIn(t, newest?.provider_name);
+  const provider = providerIn(t, newestPluginRate(rates)?.provider_name);
   return (
-    <FeedNotice
-      start
-      action={
-        url?.startsWith("https://") === true ? (
-          <TextLink href={url} external>
-            <bdi>{provider}</bdi>
-          </TextLink>
-        ) : undefined
-      }
-    >
-      {t("staff_finance.rates.plugin", { provider })}
+    <FeedNotice start>
+      {formatParts(t, "staff_finance.rates.plugin", { provider }, { setting: nativeSetting })}
     </FeedNotice>
   );
 }
 
 /**
  * The rates in effect today, as the page of the rates in use lists them, a row each: one unit of the currency in the
- * other, over the date it applies from and who gave it (the administrators, or the provider by its name); each row
- * leads to its pair's history.
+ * other, at the text's weight, over the date it applies from and who gave it (the administrators, or the provider by
+ * its name, linked to its page); each row leads to its pair's history.
  */
 function RatesInUse({ rates }: { rates: readonly ExchangeRate[] }) {
   const { t, locale } = useStaffStrings();
@@ -248,9 +278,14 @@ function RatesInUse({ rates }: { rates: readonly ExchangeRate[] }) {
             <OpenRow
               href={financePaths.ratePair(r.from, r.to)}
               title={t("finance.rates.rate", { currency: r.from, rate: adminRateText(locale, r.rate, r.to) })}
-              hint={`${t("finance.rates.since", { date: day(r.effective_on) })} · ${
-                r.source === "native" ? t("finance.rates.by_administrators") : providerIn(t, r.provider_name)
-              }`}
+              figures
+              hint={
+                <>
+                  {t("finance.rates.since", { date: day(r.effective_on) })}
+                  {" · "}
+                  <RateSource rate={r} />
+                </>
+              }
             />
           </RowItem>
         ))}
@@ -287,8 +322,9 @@ function startCurrency(offered: readonly string[], missing: readonly string[], r
 
 /**
  * The form of a new rate of a currency in the base currency, from a date (today in UTC by default, never later): of
- * any currency other than the base one, or of `fixed` alone (a pair's screen). Added, the screen's status says what
- * it does, and the rate's field empties.
+ * any currency other than the base one, or of `fixed` alone (a pair's screen); under its heading, a group's room
+ * after the rates, its fields side by side at the start and the button under them. Added, the screen's status says
+ * what it does, and the rate's field empties.
  */
 function NewRate({
   base,
@@ -370,75 +406,75 @@ function NewRate({
     );
   };
   return (
-    <Stack
-      gap="screen-field-gap"
-      as={
-        <form
-          noValidate
-          onSubmit={(e) => {
-            e.preventDefault();
-            send();
-          }}
-        />
-      }
-    >
-      {fixed === undefined && (
-        <Field id={idOf("currency")} label={t("staff_finance.rates.currency")} error={errors.currency}>
-          <Row>
-            <Select
-              id={idOf("currency")}
-              describedBy={errorOf(idOf("currency"), errors.currency)}
-              options={offered.map((code) => ({ value: code, label: code }))}
-              value={currency}
-              onChange={(next) => {
-                setChosen(next);
-                changed();
-              }}
-            />
-          </Row>
-        </Field>
-      )}
-      <Row wrap align="start" justify="between" gap="screen-tab-gap">
-        <TextField
-          key={round}
-          id={idOf("value")}
-          name="rate"
-          label={t("staff_finance.rates.value", { currency, base })}
-          inputMode="decimal"
-          figures
-          error={errors.value}
-          onChange={(next) => {
-            setValue(next);
-            changed();
-          }}
-        />
-        <Field id={idOf("date")} label={t("staff_finance.rates.date")} error={errors.date}>
-          <DateTimeField
-            id={idOf("date")}
-            date
-            label={t("staff_finance.rates.date")}
-            value={date}
-            max={today}
-            invalid={errors.date !== undefined}
-            describedBy={errorOf(idOf("date"), errors.date)}
+    <Section title={t("staff_finance.rates.new")} apart>
+      <Stack
+        gap="screen-field-gap"
+        as={
+          <form
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              send();
+            }}
+          />
+        }
+      >
+        <Row wrap align="start" gap="screen-field-gap">
+          {fixed === undefined && (
+            <Field id={idOf("currency")} label={t("staff_finance.rates.currency")} error={errors.currency}>
+              <Select
+                id={idOf("currency")}
+                describedBy={errorOf(idOf("currency"), errors.currency)}
+                options={offered.map((code) => ({ value: code, label: code }))}
+                value={currency}
+                onChange={(next) => {
+                  setChosen(next);
+                  changed();
+                }}
+              />
+            </Field>
+          )}
+          <TextField
+            key={round}
+            id={idOf("value")}
+            name="rate"
+            label={t("staff_finance.rates.value", { currency, base })}
+            inputMode="decimal"
+            figures
+            error={errors.value}
             onChange={(next) => {
-              setDate(next);
+              setValue(next);
               changed();
             }}
           />
-        </Field>
-      </Row>
-      {failed !== undefined && (
-        <FormAlert regular>
-          {t(failed === "not_added" ? "staff_finance.rates.not_added" : "staff_finance.rates.add_failed")}
-        </FormAlert>
-      )}
-      <Row>
-        <Button type="submit" kind="primary" busy={busy}>
-          {t("staff_finance.rates.add")}
-        </Button>
-      </Row>
-    </Stack>
+          <Field id={idOf("date")} label={t("staff_finance.rates.date")} error={errors.date}>
+            <DateTimeField
+              id={idOf("date")}
+              date
+              label={t("staff_finance.rates.date")}
+              value={date}
+              max={today}
+              invalid={errors.date !== undefined}
+              describedBy={errorOf(idOf("date"), errors.date)}
+              onChange={(next) => {
+                setDate(next);
+                changed();
+              }}
+            />
+          </Field>
+        </Row>
+        {failed !== undefined && (
+          <FormAlert regular>
+            {t(failed === "not_added" ? "staff_finance.rates.not_added" : "staff_finance.rates.add_failed")}
+          </FormAlert>
+        )}
+        <Row>
+          <Button type="submit" kind="primary" busy={busy}>
+            {t("staff_finance.rates.add")}
+          </Button>
+        </Row>
+      </Stack>
+    </Section>
   );
 }
 
@@ -605,7 +641,10 @@ function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: E
               key={r.id}
               head={day(r.effective_on)}
               caption={r.id === inUse?.id ? t("staff_finance.rates.in_use") : undefined}
-              cells={[moment(r.recorded_at), { figures: [adminRateText(locale, r.rate, r.to)] }]}
+              cells={[
+                { words: moment(r.recorded_at), note: <RateSource rate={r} /> },
+                { figures: [adminRateText(locale, r.rate, r.to)] },
+              ]}
             />
           ))}
         </FinanceTable>

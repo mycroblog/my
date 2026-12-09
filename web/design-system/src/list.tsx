@@ -637,8 +637,18 @@ const row = tv({
     title: "text-body font-label",
     hint: "text-caption text-muted-text",
     chevron: "text-muted-text",
+    // A row whose hint holds a link of its own: the row is drawn as the link of its title is, whose press reaches
+    // over the whole row, the hint's link raised over it, so that the two links do not nest.
+    covered: [
+      "rounded-control px-screen-row-inline py-screen-row-block text-text",
+      "has-[[data-row-link][data-hovered]]:bg-surface-hover has-[[data-row-link][data-focus-visible]]:shadow-focus",
+      "has-[[data-row-link][data-pressed]]:translate-y-press has-[[data-row-link][data-pressed]]:bg-surface-pressed",
+    ],
+    link: "text-text no-underline outline-hidden after:rounded-control after:content-['']",
   },
   variants: {
+    // A figure (a rate), read as the screen's figures are: at the text's weight, its digits of one width.
+    figures: { true: { title: "font-normal tabular-nums" } },
     // A group of its own over a list: the raised surface, with an entry's corners.
     raised: {
       true: {
@@ -693,6 +703,18 @@ function LinkRow({
   );
 }
 
+/**
+ * The link of a row's title whose press reaches over the whole row, the nearest `anchor`: what the row raises over it
+ * (a link of its own) stays pressable.
+ */
+function CoverLink({ href, className, children }: { href: string; className: string; children: ReactNode }) {
+  return (
+    <Link href={href} data-row-link className={`${className} after:absolute after:inset-0`}>
+      {children}
+    </Link>
+  );
+}
+
 /** Where an `OpenRow` leads: a link to its address, or a press that opens what is no place (the composer). */
 export type OpenRowTarget = { href: string; onPress?: undefined } | { onPress: () => void; href?: undefined };
 
@@ -701,7 +723,8 @@ export type OpenRowTarget = { href: string; onPress?: undefined } | { onPress: (
  * has one, a title over a hint. `raised`: a group of its own over a list (New message over the direct messages), on
  * the raised surface with an entry's corners, so that it does not read as the list's first item. `lead`: the way on an
  * empty state leads with, on the accent's fill, as the area's action. It is a link to `href`, or a button that does
- * `onPress`.
+ * `onPress`. `figures`: its title is a figure (a rate), at the text's weight. A hint that is not a string holds a link
+ * of its own (a provider's page): the row is then the link of its title, pressed anywhere but on the hint.
  */
 export function OpenRow({
   icon,
@@ -709,15 +732,38 @@ export function OpenRow({
   hint,
   raised = false,
   lead = false,
+  figures = false,
   ...target
 }: OpenRowTarget & {
   icon?: IconName | undefined;
   title: string;
-  hint?: string | undefined;
+  hint?: ReactNode;
   raised?: boolean | undefined;
   lead?: boolean | undefined;
+  figures?: boolean | undefined;
 }) {
-  const s = row({ raised: raised && !lead, lead, press: target.href === undefined });
+  const s = row({ raised: raised && !lead, lead, press: target.href === undefined, figures });
+  if (target.href !== undefined && hint !== undefined && typeof hint !== "string")
+    return (
+      <Row align="center" gap="screen-row-gap" anchor bleedInline="screen-row-inline" className={s.covered()}>
+        {icon !== undefined && (
+          <Row as="span" inline rigid>
+            <Icon name={icon} place="action" />
+          </Row>
+        )}
+        <Stack as="span" grow>
+          <CoverLink href={target.href} className={`${s.title()} ${s.link()}`}>
+            {title}
+          </CoverLink>
+          <Box as="span" anchor layer={1} className={s.hint()}>
+            {hint}
+          </Box>
+        </Stack>
+        <Row as="span" inline rigid className={s.chevron()}>
+          <Icon name="onward" place="action" />
+        </Row>
+      </Row>
+    );
   const as =
     target.href === undefined ? (
       <Button onPress={target.onPress} className={s.root()} />

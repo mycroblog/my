@@ -624,7 +624,8 @@ export function StatusSummary({
   title: string;
   /** Reaches the title, which then can take the focus. */
   titleRef?: Ref<HTMLHeadingElement> | undefined;
-  about: string;
+  /** What it means: words, with a value in the code's face among them (a setting of the server's configuration). */
+  about: ReactNode;
   action?: ReactNode;
   /** What came of the action done in place; `null` while it has nothing to say. Only with an `action`. */
   result?: ReactNode | null;

@@ -56,8 +56,11 @@ export type FinanceFigures = {
   share?: number | undefined;
 };
 
-/** A cell: words (a category), or figures. */
-export type FinanceCell = string | FinanceFigures;
+/**
+ * A cell: words (a category); words over a muted note, which may hold a link (when a rate was recorded, over who gave
+ * it); or figures.
+ */
+export type FinanceCell = string | { words: string; note: ReactNode } | FinanceFigures;
 
 /**
  * The tracks of the table, by how many columns follow the rows' heads, which know the table's own width. Narrow (a
@@ -182,10 +185,11 @@ function FinancePlace({
 
 /**
  * The lines of a cell on its row's lines (`FinancePlace` with `lines`): the bar on the second, of one length at the
- * cell's end, so that it compares true across columns of different widths; the amounts it converted on the third.
+ * cell's end, so that it compares true across columns of different widths, and shorter on a phone, so that a column
+ * of one amount (the income) leaves its room to the sums beside it; the amounts it converted on the third.
  */
 const LINE = {
-  bar: "row-start-2 ms-auto block w-[6.5rem] max-w-full",
+  bar: "row-start-2 ms-auto block w-[4.5rem] max-w-full @min-[30rem]:w-[6.5rem]",
   from: "row-start-3",
 } as const;
 
@@ -207,6 +211,8 @@ const table = tv({
     column: "text-caption text-muted-text [word-break:auto-phrase]",
     head: "[word-break:auto-phrase]",
     caption: "text-caption text-muted-text [word-break:auto-phrase]",
+    // A note under a cell's words: wrapped to the words' width, never widening its column past them.
+    cellNote: "text-caption text-muted-text [contain:inline-size] [word-break:auto-phrase]",
     figure: "tabular-nums whitespace-nowrap",
     glyph: "text-muted-text",
     note: "text-caption text-muted-text [word-break:auto-phrase]",
@@ -441,6 +447,15 @@ export function FinanceRow({ head, caption, cells, continued = false, code = fal
           return (
             <FinancePlace key={key} at={figures ? "figures" : "words"} role="cell" lines={fitted} className="">
               <span dir="auto">{cell}</span>
+            </FinancePlace>
+          );
+        if ("words" in cell)
+          return (
+            <FinancePlace key={key} at={figures ? "figures" : "words"} role="cell" lines={fitted} className="">
+              <Stack as="span" gap="hair">
+                <span dir="auto">{cell.words}</span>
+                <span className={s.cellNote()}>{cell.note}</span>
+              </Stack>
             </FinancePlace>
           );
         const sum = cell.converted;
