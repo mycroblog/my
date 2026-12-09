@@ -11,12 +11,12 @@ import { suggestionsQuery, useInstance, useSuggestions, type Account, type AppDa
 import {
   FeedNotice,
   Fold,
+  Placeholder,
   ResultGroup,
   RowItem,
   RowList,
   ScreenStack,
   ScreenTitle,
-  TextButton,
   TextLink,
   useLocale,
 } from "@my/design-system";
@@ -48,20 +48,18 @@ export function AccountRows({ label, accounts }: { label: string; accounts: read
 
 /** The suggestions, or what stands in their place: that they load, that they failed with Try again, or none. */
 function Suggested({ label, limit, t }: { label: string; limit?: number | undefined; t: T }) {
-  const { items, status, refetch } = useSuggestions();
+  const { items, status, refetch, retrying } = useSuggestions();
   if (status === "pending")
     return (
       <ScreenStack busy>
-        <FeedNotice start>{t("people.loading")}</FeedNotice>
+        <Placeholder place="section" state="loading" shape="row" label={t("people.loading")} />
       </ScreenStack>
     );
   if (status === "error")
     return (
-      <FeedNotice start alert action={<TextButton onPress={refetch}>{t("people.retry")}</TextButton>}>
-        {t("people.failed")}
-      </FeedNotice>
+      <Placeholder place="section" state="failed" text={t("people.failed")} onRetry={refetch} retrying={retrying} />
     );
-  if (items.length === 0) return <FeedNotice start>{t("people.empty")}</FeedNotice>;
+  if (items.length === 0) return <Placeholder place="section" state="empty" icon="follow" text={t("people.empty")} />;
   const few = limit === undefined ? items : items.slice(0, limit);
   return (
     <>
@@ -82,7 +80,11 @@ export function FindPeople() {
   return (
     <ScreenStack>
       <ScreenTitle glyph="follow">{t("people.title")}</ScreenTitle>
-      {single ? <FeedNotice start>{t("people.empty")}</FeedNotice> : <Suggested label={t("people.title")} t={t} />}
+      {single ? (
+        <Placeholder place="section" state="empty" icon="follow" text={t("people.empty")} />
+      ) : (
+        <Suggested label={t("people.title")} t={t} />
+      )}
     </ScreenStack>
   );
 }

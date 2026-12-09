@@ -59,8 +59,8 @@ test("where the server suggests no one, finding people says so in one line, and 
   await loadPeople(data);
   renderFeature(data, <FindPeople />);
 
-  const said = await screen.findByText("No one to suggest right now. Search for people by name instead.");
-  expect(said.getAttribute("role")).toBe("status");
+  const said = await screen.findByText("No one to suggest now.");
+  expect(said.closest('[role="status"]')).not.toBeNull();
   expect(accounts()).toHaveLength(0);
 });
 
@@ -70,7 +70,7 @@ test("a one-person server suggests no one to its person", async () => {
   await loadPeople(data);
   renderFeature(data, <FindPeople />);
 
-  expect(await screen.findByText("No one to suggest right now. Search for people by name instead.")).not.toBeNull();
+  expect(await screen.findByText("No one to suggest now.")).not.toBeNull();
   expect(accounts()).toHaveLength(0);
 });
 

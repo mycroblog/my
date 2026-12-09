@@ -67,6 +67,7 @@ export {
   tagSearchQuery,
   useAccountSearch,
   useTagSearch,
+  type AccountsFound,
   type Searched,
   type TagSuggestion,
 } from "./completion";

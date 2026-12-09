@@ -383,6 +383,8 @@ export type EventRead = {
   readonly gone: boolean;
   /** Reads it again (the reader's Try again). */
   readonly refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The event `id` as the reader sees it; nothing is read, and nothing given, while `enabled` is false. */
@@ -391,10 +393,10 @@ export function useEvent(id: string, enabled = true): EventRead {
   const refetch = () => {
     void query.refetch();
   };
-  if (!enabled) return { event: undefined, error: null, gone: false, refetch };
+  if (!enabled) return { event: undefined, error: null, gone: false, refetch, retrying: false };
   const error = query.error as Error | null;
   const gone = error instanceof ProblemError && error.status === 404;
-  return { event: gone ? undefined : query.data, error, gone, refetch };
+  return { event: gone ? undefined : query.data, error, gone, refetch, retrying: error !== null && query.isFetching };
 }
 
 /** The attendees of the event `id` who answer going or maybe; nothing is read while `enabled` is false. */

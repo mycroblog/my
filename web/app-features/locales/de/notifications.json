@@ -391,10 +391,6 @@
     "defaultMessage": "Zurückgehaltene Benachrichtigungen werden geladen …",
     "description": "What the screens of the held-back notifications say while the first of them load."
   },
-  "notifications.held_failed": {
-    "defaultMessage": "Zurückgehaltene Benachrichtigungen konnten nicht geladen werden.",
-    "description": "What the screens of the held-back notifications say when they could not be loaded, beside a button to try again."
-  },
   "notifications.held_empty": {
     "defaultMessage": "Es werden keine Benachrichtigungen zurückgehalten.",
     "description": "What the screen of the held-back notifications says when none is held back."

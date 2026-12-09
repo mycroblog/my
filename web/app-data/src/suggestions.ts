@@ -37,6 +37,8 @@ export type Suggestions = {
   readonly items: readonly Account[];
   readonly status: "pending" | "error" | "success";
   readonly refetch: () => void;
+  /** Whether they are read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The suggested accounts; nothing is asked while `enabled` is false. */
@@ -48,6 +50,7 @@ export function useSuggestions(enabled = true): Suggestions {
     refetch: () => {
       void query.refetch();
     },
+    retrying: query.status === "error" && query.isFetching,
   };
 }
 

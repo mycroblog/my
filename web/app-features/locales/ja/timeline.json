@@ -211,6 +211,14 @@
     "defaultMessage": "このリストにはまだ誰もいません。",
     "description": "In place of a list's members when it has none."
   },
+  "timeline.list_members_loading": {
+    "defaultMessage": "メンバーを読み込んでいます…",
+    "description": "In place of the members of a list, on its members' screen, while the first of them load; for assistive technology."
+  },
+  "timeline.list_members_failed": {
+    "defaultMessage": "メンバーを読み込めませんでした。",
+    "description": "In place of the members of a list, on its members' screen, when they could not be loaded; Try again follows it."
+  },
   "timeline.list_members_limit": {
     "defaultMessage": "リストのメンバーは 1000 人までです。先にどれかのメンバーを外してください。",
     "description": "When the server refuses to add an account to a list that has 1,000 members, the most there may be: under the field that finds accounts, as its error, while Add is dimmed."

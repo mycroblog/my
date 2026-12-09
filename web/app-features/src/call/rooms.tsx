@@ -1,21 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The open voice chat rooms the reader sees (ADR-0100 §8, FR-928), in the server's order (the rooms of whom they
-// follow first, then the fullest), each a line that leads to the room; Show more asks for the next page. Under them,
-// for a reader who may open rooms (FR-922), the way to the form that opens one, at the frame's foot. While the server has the voice chat
-// off, the screen says so and reads nothing.
+// follow first, then the fullest), each a line that leads to the room; Show more asks for the next page. Over them, the
+// list's heading, and at its end, for a reader who may open rooms (FR-922), the way to the form that opens one. While
+// the server has the voice chat off, the screen says so and reads nothing.
 
 import { VoiceRoomLine, voiceOpenPath } from "@my/app-components";
 import { useMayOpenVoiceRooms, voiceRoomsQuery, useVoiceRooms, type AppData } from "@my/app-data";
 import {
   FeedNotice,
-  FrameFoot,
-  LinkButton,
+  IconLink,
+  Placeholder,
   RowItem,
   RowList,
+  ScreenTitle,
   ShowMore,
   Stack,
-  TextButton,
   useAddedFocus,
   useLocale,
 } from "@my/design-system";
@@ -37,17 +37,14 @@ export function VoiceRooms() {
   if (off) return <FeedNotice lead>{t("voice.off")}</FeedNotice>;
   return (
     <Stack gap="entry-room">
+      {/* The list's one action, at its heading's end, so that its empty state carries none. */}
+      <ScreenTitle
+        glyph="room"
+        actions={may ? <IconLink href={voiceOpenPath} icon="add" label={t("voice.open")} /> : undefined}
+      >
+        {t("voice.rooms")}
+      </ScreenTitle>
       <Rooms />
-      {may && (
-        // The list's one action, the foot's whole width, where the thumb is.
-        <FrameFoot>
-          <Stack>
-            <LinkButton kind="primary" size="form" href={voiceOpenPath}>
-              {t("voice.open")}
-            </LinkButton>
-          </Stack>
-        </FrameFoot>
-      )}
     </Stack>
   );
 }
@@ -57,15 +54,19 @@ function Rooms(): ReactNode {
   const { t } = stringsIn(useLocale().locale);
   const list = useVoiceRooms();
   const added = useAddedFocus(list.items.length);
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("voice.retry")}</TextButton>;
-  if (list.status === "pending") return <FeedNotice>{t("voice.rooms_loading")}</FeedNotice>;
+  if (list.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("voice.rooms_loading")} />;
   if (list.items.length === 0)
     return list.status === "error" ? (
-      <FeedNotice alert action={retry(list.refetch)}>
-        {t("voice.rooms_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("voice.rooms_failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     ) : (
-      <FeedNotice>{t("voice.rooms_empty")}</FeedNotice>
+      <Placeholder place="section" state="empty" icon="room" text={t("voice.rooms_empty")} />
     );
   return (
     <Stack gap="entry-room">

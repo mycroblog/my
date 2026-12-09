@@ -159,6 +159,8 @@ export function useStatus(id: string | undefined): {
   failed: boolean;
   error: unknown;
   refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  retrying: boolean;
 } {
   const data = useAppData();
   const show = useShadow();
@@ -173,6 +175,7 @@ export function useStatus(id: string | undefined): {
     failed: query.isError,
     error: query.error,
     refetch: () => void query.refetch(),
+    retrying: query.isError && query.isFetching,
   };
 }
 

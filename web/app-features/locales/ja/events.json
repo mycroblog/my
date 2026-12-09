@@ -1,7 +1,7 @@
 {
   "events.list": {
     "defaultMessage": "これからのイベント",
-    "description": "The name of the list of upcoming events on the events' screen, for assistive technology."
+    "description": "The heading of the events' screen, over the list of upcoming events, and the name of that list for assistive technology."
   },
   "events.loading": {
     "defaultMessage": "イベントを読み込んでいます…",
@@ -21,7 +21,7 @@
   },
   "events.create": {
     "defaultMessage": "イベントを作成",
-    "description": "The button under the list of events, for a reader who may create events, that leads to the form that creates one; and the title of that form."
+    "description": "The name of the icon-only link at the end of the events' heading, for a reader who may create events, said by assistive technology and shown as its tooltip, that leads to the form that creates one; and the title of that form."
   },
   "events.back": {
     "defaultMessage": "イベント",
@@ -728,11 +728,11 @@
     "description": "In place of the people found for an event while the search runs."
   },
   "events.people.search_failed": {
-    "defaultMessage": "検索できませんでした。もう一度試してください。",
+    "defaultMessage": "検索を完了できませんでした。",
     "description": "In place of the people found when the search failed: for an event, or under the To field of the Send a direct message screen."
   },
   "events.people.none_found": {
-    "defaultMessage": "このサーバーに当てはまる人はいません。",
+    "defaultMessage": "このサーバーに一致する人はいません。別の言葉で試してください。",
     "description": "In place of the people found for an event when the search found none."
   },
   "events.people.found": {
@@ -760,7 +760,7 @@
     "description": "In place of the invitations of an event when they could not be loaded, beside a button to try again."
   },
   "events.invitations.none": {
-    "defaultMessage": "まだ誰も招待していません。招待した人にはいつでもイベントが見えます。",
+    "defaultMessage": "まだ誰も招待していません。",
     "description": "In place of the invitations of an event while there are none."
   },
   "events.invitations.revoke": {
@@ -828,7 +828,7 @@
     "description": "The heading of an event's co-organizers on their screen: count is how many, max the most an event has (3)."
   },
   "events.coorganizers.none": {
-    "defaultMessage": "まだ共同主催者はいません。共同主催者は、あなたと一緒にイベントの変更・招待・参加者の承認ができます。",
+    "defaultMessage": "まだ共同主催者はいません。",
     "description": "In place of an event's co-organizers while there are none."
   },
   "events.coorganizers.remove": {

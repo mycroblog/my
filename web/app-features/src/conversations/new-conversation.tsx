@@ -16,8 +16,8 @@ import { AccountChip, AccountPick, handleOf, nameOf } from "@my/app-components";
 import { useAccountSearch, useConversationOfPost, type Account, type Status } from "@my/app-data";
 import {
   BackButton,
-  FeedNotice,
   FoundRows,
+  Placeholder,
   RecipientField,
   ScreenStack,
   ScreenTitle,
@@ -57,6 +57,8 @@ function Found({
   query,
   items,
   failed,
+  retrying,
+  onRetry,
   picked,
   sending,
   onAdd,
@@ -65,16 +67,31 @@ function Found({
   query: string;
   items: readonly Account[] | undefined;
   failed: boolean;
+  /** Whether the search is asked again after it failed. */
+  retrying: boolean;
+  /** Asks the search again: the slot's Try again after it failed. */
+  onRetry: () => void;
   picked: ReadonlySet<string>;
   sending: boolean;
   onAdd: (account: Account) => void;
   t: T;
 }) {
-  if (failed) return <FeedNotice alert>{t("events.people.search_failed")}</FeedNotice>;
-  if (items === undefined) return <FeedNotice>{t("events.people.searching")}</FeedNotice>;
+  if (failed)
+    return (
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("events.people.search_failed")}
+        onRetry={onRetry}
+        retrying={retrying}
+      />
+    );
+  if (items === undefined)
+    return <Placeholder place="section" state="loading" shape="row" label={t("events.people.searching")} />;
   // An account with no confirmed handle (an empty username) cannot be mentioned, so a message to it would reach no one.
   const reachable = items.filter((a) => a.username !== "");
-  if (reachable.length === 0) return <FeedNotice>{t("conversations.new.none", { query })}</FeedNotice>;
+  if (reachable.length === 0)
+    return <Placeholder place="section" state="filtered" text={t("conversations.new.none", { query })} />;
   return (
     <FoundRows label={t("events.people.found")}>
       {reachable.map((a) => (
@@ -181,6 +198,8 @@ export function NewConversation({
             query={typed.trim()}
             items={items}
             failed={found.failed}
+            retrying={found.retrying}
+            onRetry={found.retry}
             picked={ids}
             sending={sending}
             onAdd={add}

@@ -65,6 +65,8 @@ export type Thread = {
   readonly error: Error | null;
   /** Reads the status and its thread again, after they failed. */
   readonly refetch: () => void;
+  /** Whether the status is read again after it failed: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /**
@@ -85,5 +87,6 @@ export function useThread(id: string): Thread {
       void status.refetch();
       void context.refetch();
     },
+    retrying: status.isError && status.isFetching,
   };
 }

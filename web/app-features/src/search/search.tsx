@@ -6,21 +6,20 @@
 // address, looked up on its server and put first, the field busy while it is fetched; hashtags by their start, each a
 // row that opens its timeline with how many posts carry it; and posts by their words, only where the server has a
 // search engine, nothing of them shown elsewhere. The kinds that found something stand in sections one under another,
-// each under its caption. One line says that the search runs, that it failed (Try again asks again what failed), that
-// the account named is not there, or that nothing was found. Before anything is written, the suggested people show
+// each under its caption. The placeholder slot says that the search runs, that it failed (Try again asks again what
+// failed), that the account named is not there, or that nothing was found. Before anything is written, the suggested people show
 // under the field, finding people's one place, where the server suggests anyone.
 
 import { Column } from "@my/app-components";
 import { useSearch, usePostSearchOffered, type SearchResults } from "@my/app-data";
 import {
-  FeedNotice,
   OpenRow,
+  Placeholder,
   ResultGroup,
   RowItem,
   RowList,
   ScreenStack,
   SearchField,
-  TextButton,
   useLocale,
 } from "@my/design-system";
 import { useEffect, useId, useState } from "react";
@@ -93,30 +92,42 @@ function Posts({ q, results, t }: { q: string; results: SearchResults; t: T }) {
 }
 
 /**
- * One line that stands for the whole search: that it runs, failed, found no account at the address, that this server
- * looks up no account of other servers, or nothing.
+ * What stands for the whole search in the placeholder slot: that it runs, failed, found no account at the address,
+ * that this server looks up no account of other servers, or nothing.
  */
 function SearchLine({ q, results, t }: { q: string; results: SearchResults; t: T }) {
   const { status, remote } = results;
   if (status === "pending")
     return (
       <ScreenStack busy>
-        <FeedNotice start>
-          {remote === undefined ? t("search.searching") : t("search.looking_up", { handle: written(remote.acct) })}
-        </FeedNotice>
+        <Placeholder
+          place="section"
+          state="loading"
+          shape="row"
+          label={
+            remote === undefined ? t("search.searching") : t("search.looking_up", { handle: written(remote.acct) })
+          }
+        />
       </ScreenStack>
     );
   if (status === "error")
     return (
-      <FeedNotice start alert action={<TextButton onPress={results.retry}>{t("search.retry")}</TextButton>}>
-        {t("search.failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("search.failed")}
+        onRetry={results.retry}
+        retrying={results.retrying}
+      />
     );
-  if (remote?.restricted === true && results.accounts.items.length === 0)
-    return <FeedNotice start>{t("search.remote_restricted", { handle: written(remote.acct) })}</FeedNotice>;
-  if (remote !== undefined && !remote.found && results.accounts.items.length === 0)
-    return <FeedNotice start>{t("search.remote_none", { handle: written(remote.acct) })}</FeedNotice>;
-  return <FeedNotice start>{t("search.none", { q })}</FeedNotice>;
+  // Emptied by the words: the sentence says what to change, as a filter's does.
+  const text =
+    remote?.restricted === true && results.accounts.items.length === 0
+      ? t("search.remote_restricted", { handle: written(remote.acct) })
+      : remote !== undefined && !remote.found && results.accounts.items.length === 0
+        ? t("search.remote_none", { handle: written(remote.acct) })
+        : t("search.none", { q });
+  return <Placeholder place="section" state="filtered" text={text} />;
 }
 
 /** A remote account as people write it: `@user@host` for a handle, an address as it is. */

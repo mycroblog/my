@@ -215,21 +215,20 @@ export function ListIndex({ create = false, add }: { create?: boolean; add?: str
   const { account } = useAccount(add);
   const relationship = useRelationship(account?.id);
   const offered = account !== undefined && relationship?.following === true ? account : undefined;
-  const { status } = useLists();
+  const { lists, status } = useLists();
+  const openNew = () => {
+    setCreating(true);
+  };
   return (
     <ScreenStack>
       <ScreenTitle
         glyph="list"
         actions={
+          // With no list yet, the empty state holds New list.
           !creating &&
-          status === "success" && (
-            <Button
-              size="timeline"
-              kind="primary"
-              onPress={() => {
-                setCreating(true);
-              }}
-            >
+          status === "success" &&
+          lists.length > 0 && (
+            <Button size="timeline" kind="primary" onPress={openNew}>
               {t("timeline.list_new")}
             </Button>
           )
@@ -246,7 +245,7 @@ export function ListIndex({ create = false, add }: { create?: boolean; add?: str
           t={t}
         />
       )}
-      <ListRows />
+      <ListRows onCreate={creating ? undefined : openNew} />
       <ModalPresence>
         {made !== undefined && offered !== undefined && (
           <AskToAdd
@@ -263,18 +262,35 @@ export function ListIndex({ create = false, add }: { create?: boolean; add?: str
   );
 }
 
-/** The rows of the reader's lists, or what stands in their place: that they load, failed with Try again, or are none. */
-function ListRows() {
+/**
+ * The rows of the reader's lists, or what stands in their place: that they load, failed, or are none, with New list
+ * (`onCreate`, while the name of a new list is not open).
+ */
+function ListRows({ onCreate }: { onCreate: (() => void) | undefined }) {
   const { t } = stringsIn(useLocale().locale);
-  const { lists, status, refetch } = useLists();
-  if (status === "pending") return <FeedNotice>{t("timeline.lists_loading")}</FeedNotice>;
+  const { lists, status, refetch, retrying } = useLists();
+  if (status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("timeline.lists_loading")} />;
   if (status === "error")
     return (
-      <FeedNotice alert action={<TextButton onPress={refetch}>{t("timeline.retry")}</TextButton>}>
-        {t("timeline.lists_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("timeline.lists_failed")}
+        onRetry={refetch}
+        retrying={retrying}
+      />
     );
-  if (lists.length === 0) return <FeedNotice>{t("timeline.lists_empty")}</FeedNotice>;
+  if (lists.length === 0)
+    return (
+      <Placeholder
+        place="section"
+        state="empty"
+        icon="list"
+        text={t("timeline.lists_empty")}
+        action={onCreate === undefined ? undefined : { label: t("timeline.list_new"), onPress: onCreate }}
+      />
+    );
   return (
     <RowList label={t("timeline.lists")}>
       {lists.map((list) => (

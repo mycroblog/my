@@ -18,7 +18,15 @@ import {
   type AppData,
   type Status,
 } from "@my/app-data";
-import { BackButton, FeedNotice, ScreenStack, ShowMore, TextButton, useAddedFocus, useLocale } from "@my/design-system";
+import {
+  BackButton,
+  FeedNotice,
+  Placeholder,
+  ScreenStack,
+  ShowMore,
+  useAddedFocus,
+  useLocale,
+} from "@my/design-system";
 import { useEffect, useRef } from "react";
 import { stringsIn } from "../locale";
 
@@ -55,7 +63,7 @@ export function PostReactors({ status }: { status: Status }) {
  */
 export function ReactorList({ id, emoji, onBack }: { id: string; emoji: string; onBack: () => void }) {
   const { t } = stringsIn(useLocale().locale);
-  const { status, error, refetch } = useStatus(id);
+  const { status, error, refetch, retrying } = useStatus(id);
   const list = useStatusReactors(id, emoji);
   const added = useAddedFocus(list.items.length);
   const gone = useStatusGone(id);
@@ -67,33 +75,34 @@ export function ReactorList({ id, emoji, onBack }: { id: string; emoji: string; 
     onBack();
   }, [gone, onBack]);
   const back = <BackButton onPress={onBack}>{t("thread.reactors_back")}</BackButton>;
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("thread.retry")}</TextButton>;
   const missing = error instanceof ProblemError && (error.status === 404 || error.status === 410);
   if (status === undefined)
     return (
       <ScreenStack>
         {back}
         {error === null ? (
-          <FeedNotice>{t("thread.loading")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="post" label={t("thread.loading")} />
         ) : missing ? (
           <FeedNotice>{t("thread.not_found")}</FeedNotice>
         ) : (
-          <FeedNotice alert action={retry(refetch)}>
-            {t("thread.failed")}
-          </FeedNotice>
+          <Placeholder place="section" state="failed" text={t("thread.failed")} onRetry={refetch} retrying={retrying} />
         )}
       </ScreenStack>
     );
   const reaction = status.reactions.find((r) => r.name === emoji) ?? { name: emoji, count: list.items.length };
   const end =
     list.status === "pending" ? (
-      <FeedNotice>{t("thread.reactors_loading")}</FeedNotice>
+      <Placeholder place="section" state="loading" shape="row" label={t("thread.reactors_loading")} />
     ) : list.status === "error" && !list.failedNextPage ? (
-      <FeedNotice alert action={retry(list.refetch)}>
-        {t("thread.reactors_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("thread.reactors_failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     ) : list.items.length === 0 ? (
-      <FeedNotice>{t("thread.reactors_empty")}</FeedNotice>
+      <Placeholder place="section" state="empty" icon="react" text={t("thread.reactors_empty")} />
     ) : (
       <ShowMore
         more={list.hasNextPage}

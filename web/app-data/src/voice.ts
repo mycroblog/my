@@ -103,12 +103,12 @@ export function useVoiceRooms(tag?: string, enabled = true): PagedList<VoiceRoom
 
 /**
  * The room of `id`; undefined until the server answered and once it answered 404 (a room that ended), its failure,
- * and what reads it again (the reader's Try again).
+ * what reads it again (the reader's Try again), and whether that read runs after a failure.
  */
 export function useVoiceRoom(
   id: string,
   enabled = true,
-): { room: VoiceRoom | undefined; error: Error | null; refetch: () => void } {
+): { room: VoiceRoom | undefined; error: Error | null; refetch: () => void; retrying: boolean } {
   const query = useQuery({ ...voiceRoomQuery(useAppData(), id), enabled });
   const refetch = () => {
     void query.refetch();
@@ -116,7 +116,10 @@ export function useVoiceRoom(
   const error = query.error as Error | null;
   // A room the server holds no more (it ended, or the reader sees it no more) is gone, whatever the cache held of it.
   const gone = error instanceof ProblemError && error.status === 404;
-  return enabled ? { room: gone ? undefined : query.data, error, refetch } : { room: undefined, error: null, refetch };
+  const retrying = error !== null && query.isFetching;
+  return enabled
+    ? { room: gone ? undefined : query.data, error, refetch, retrying }
+    : { room: undefined, error: null, refetch, retrying: false };
 }
 
 /**

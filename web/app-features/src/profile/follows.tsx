@@ -22,10 +22,10 @@ import {
 import {
   BackButton,
   FeedNotice,
+  Placeholder,
   ScreenStack,
   ShowMore,
   TabRow,
-  TextButton,
   useAddedFocus,
   useLocale,
 } from "@my/design-system";
@@ -82,7 +82,6 @@ function Rows({
         }}
       />
     );
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("profile.retry")}</TextButton>;
   const failed = list === "followers" ? "profile.followers_failed" : "profile.following_failed";
   const loading = list === "followers" ? "profile.followers_loading" : "profile.following_loading";
   const end = follows.hidden ? (
@@ -90,13 +89,22 @@ function Rows({
     // both for a reader it keeps the list from.
     <FeedNotice start>{t("profile.follows_hidden_private", { name: nameOf(account) })}</FeedNotice>
   ) : follows.status === "pending" ? (
-    <FeedNotice start>{t(loading)}</FeedNotice>
+    <Placeholder place="section" state="loading" shape="row" label={t(loading)} />
   ) : follows.status === "error" && !follows.failedNextPage ? (
-    <FeedNotice start alert action={retry(follows.refetch)}>
-      {t(failed)}
-    </FeedNotice>
+    <Placeholder
+      place="section"
+      state="failed"
+      text={t(failed)}
+      onRetry={follows.refetch}
+      retrying={follows.refreshing === true}
+    />
   ) : follows.items.length === 0 ? (
-    <FeedNotice start>{t(list === "followers" ? "profile.followers_empty" : "profile.following_empty")}</FeedNotice>
+    <Placeholder
+      place="section"
+      state="empty"
+      icon={list === "followers" ? "followers" : "follow"}
+      text={t(list === "followers" ? "profile.followers_empty" : "profile.following_empty")}
+    />
   ) : (
     <ShowMore
       more={follows.hasNextPage}
@@ -133,7 +141,7 @@ export function Follows({
   signIn?: ((returnTo: string) => void) | undefined;
 }) {
   const { t, lang } = stringsIn(useLocale().locale);
-  const { account, error, missing } = useAccount(acct, signIn === undefined);
+  const { account, error, missing, refetch, retrying } = useAccount(acct, signIn === undefined);
   const back = <BackButton onPress={onBack}>{t("profile.follows_back")}</BackButton>;
   // An account that is not there has no lists either.
   if (missing)
@@ -148,11 +156,15 @@ export function Follows({
       <ScreenStack busy={error === null}>
         {back}
         {error === null ? (
-          <FeedNotice start>{t("profile.loading")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="row" label={t("profile.loading")} />
         ) : (
-          <FeedNotice start alert>
-            {t("profile.failed")}
-          </FeedNotice>
+          <Placeholder
+            place="section"
+            state="failed"
+            text={t("profile.failed")}
+            onRetry={refetch}
+            retrying={retrying}
+          />
         )}
       </ScreenStack>
     );

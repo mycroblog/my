@@ -19,16 +19,8 @@
     "defaultMessage": "Die Vorschläge konnten nicht geladen werden.",
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
-  "people.empty": {
-    "defaultMessage": "Derzeit gibt es niemanden zum Vorschlagen. Suche stattdessen nach Personen anhand ihres Namens.",
-    "description": "In place of the suggested accounts when there are none."
-  },
   "people.more": {
     "defaultMessage": "Weitere Personen finden",
     "description": "The link under a few suggested accounts that opens the screen of all of them."
-  },
-  "people.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The action that reads the suggestions again after they failed."
   }
 }

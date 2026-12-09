@@ -85,6 +85,8 @@ export type OneRequest = {
   /** `gone` once the server says it lists no request of the account (404); `error` for any other failure. */
   readonly status: "pending" | "success" | "error" | "gone";
   readonly refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The request of the account of `id`; undefined until the server answered. */
@@ -102,6 +104,7 @@ export function useNotificationRequest(id: string): OneRequest {
     refetch: () => {
       void query.refetch();
     },
+    retrying: query.status === "error" && query.isFetching,
   };
 }
 

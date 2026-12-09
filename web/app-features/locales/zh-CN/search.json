@@ -31,10 +31,6 @@
     "defaultMessage": "无法完成搜索。",
     "description": "When a search failed; Try again follows it."
   },
-  "search.retry": {
-    "defaultMessage": "重试",
-    "description": "The action that asks a failed search again."
-  },
   "search.none": {
     "defaultMessage": "没有找到与“{q}”相关的内容。请换个关键词试试。",
     "description": "When a search found nothing of any kind. q is what the reader wrote."

@@ -30,6 +30,7 @@ import {
   FactList,
   FeedNotice,
   OpenRow,
+  Placeholder,
   Row,
   ScreenStack,
   ShowMore,
@@ -269,14 +270,20 @@ function ModeratedDomains({ domains, t }: { domains: NonNullable<AboutDomains>; 
 /** The list of the moderated domains, a page at a time. */
 function DomainList({ list, t }: { list: PagedList<InstanceDomainAction>; t: T }) {
   const added = useAddedFocus(list.items.length);
-  if (list.status === "pending") return <FeedNotice start>{t("about.domains.loading")}</FeedNotice>;
-  if (list.status === "error")
+  if (list.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("about.domains.loading")} />;
+  if (list.status === "error" && list.items.length === 0)
     return (
-      <FeedNotice start alert action={<TextButton onPress={list.refetch}>{t("about.retry")}</TextButton>}>
-        {t("about.domains.failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("about.domains.failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     );
-  if (list.items.length === 0) return <FeedNotice start>{t("about.domains.none")}</FeedNotice>;
+  if (list.items.length === 0)
+    return <Placeholder place="section" state="empty" icon="moderation" text={t("about.domains.none")} />;
   return (
     <Stack gap="screen-row-gap">
       <Stack as="ul" plain gap="screen-row-gap" aria-label={t("about.domains")}>

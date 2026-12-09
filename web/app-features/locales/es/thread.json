@@ -35,10 +35,6 @@
     "defaultMessage": "No se encontró esta publicación. Puede que se haya eliminado o que el enlace sea incorrecto. Comprueba el enlace o vuelve atrás.",
     "description": "In place of a post's screen, or of the list of who reacted to it, when the server answers that the post is not there: it never was, was deleted, or the reader may not see it (never say which), under a button back."
   },
-  "thread.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "The button that loads the post again after it failed."
-  },
   "thread.reactors_loading": {
     "defaultMessage": "Cargando reacciones…",
     "description": "What the list of who reacted to a post with one emoji says while the first of them load."

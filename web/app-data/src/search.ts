@@ -158,6 +158,8 @@ export type SearchResults = {
   readonly status: "pending" | "error" | "success";
   /** Asks again every kind that failed. */
   readonly retry: () => void;
+  /** Whether a kind that failed is asked again: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 const found = <T>(query: {
@@ -217,5 +219,10 @@ export function useSearch(q: string): SearchResults {
       if (remote.isError) void remote.refetch();
       if (shownPosts?.status === "error") shownPosts.refetch();
     },
+    retrying:
+      (accounts.isError && accounts.isFetching) ||
+      (tags.isError && tags.isFetching) ||
+      (remote.isError && remote.isFetching) ||
+      shownPosts?.refreshing === true,
   };
 }

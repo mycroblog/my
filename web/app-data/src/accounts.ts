@@ -157,6 +157,10 @@ export function useAccount(
   account: Account | undefined;
   error: Error | null;
   missing: boolean;
+  /** Reads it again (the reader's Try again after a failure). */
+  refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  retrying: boolean;
 } {
   const data = useAppData();
   const id = acct === undefined ? undefined : cachedAccount(data, acct)?.id;
@@ -169,7 +173,10 @@ export function useAccount(
   // The client rejects with a ProblemError or a NetworkError, which openapi-react-query types as the problem's body.
   const error = query.error as Error | null;
   const missing = error instanceof ProblemError && (error.status === 404 || error.status === 410);
-  return { account: query.data, error, missing };
+  const refetch = () => {
+    void query.refetch();
+  };
+  return { account: query.data, error, missing, refetch, retrying: error !== null && query.isFetching };
 }
 
 /** The viewer's own account, undefined until the server answered; not read while `enabled` is false (no session). */

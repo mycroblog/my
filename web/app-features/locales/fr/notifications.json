@@ -391,10 +391,6 @@
     "defaultMessage": "Chargement des notifications retenues…",
     "description": "What the screens of the held-back notifications say while the first of them load."
   },
-  "notifications.held_failed": {
-    "defaultMessage": "Les notifications retenues n’ont pas pu être chargées.",
-    "description": "What the screens of the held-back notifications say when they could not be loaded, beside a button to try again."
-  },
   "notifications.held_empty": {
     "defaultMessage": "Aucune notification n’est retenue.",
     "description": "What the screen of the held-back notifications says when none is held back."

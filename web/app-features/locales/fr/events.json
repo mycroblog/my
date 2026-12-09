@@ -1,7 +1,7 @@
 {
   "events.list": {
     "defaultMessage": "Événements à venir",
-    "description": "The name of the list of upcoming events on the events' screen, for assistive technology."
+    "description": "The heading of the events' screen, over the list of upcoming events, and the name of that list for assistive technology."
   },
   "events.loading": {
     "defaultMessage": "Chargement des événements…",
@@ -21,7 +21,7 @@
   },
   "events.create": {
     "defaultMessage": "Créer un événement",
-    "description": "The button under the list of events, for a reader who may create events, that leads to the form that creates one; and the title of that form."
+    "description": "The name of the icon-only link at the end of the events' heading, for a reader who may create events, said by assistive technology and shown as its tooltip, that leads to the form that creates one; and the title of that form."
   },
   "events.back": {
     "defaultMessage": "Événements",
@@ -727,14 +727,6 @@
     "defaultMessage": "Recherche…",
     "description": "In place of the people found for an event while the search runs."
   },
-  "events.people.search_failed": {
-    "defaultMessage": "La recherche n’a pas abouti. Réessayez.",
-    "description": "In place of the people found when the search failed: for an event, or under the To field of the Send a direct message screen."
-  },
-  "events.people.none_found": {
-    "defaultMessage": "Personne sur ce serveur ne correspond.",
-    "description": "In place of the people found for an event when the search found none."
-  },
   "events.people.found": {
     "defaultMessage": "Personnes trouvées",
     "description": "The name of the list of people found, for assistive technology: to invite to an event or name its co-organizers, or to send a new direct message to."
@@ -758,10 +750,6 @@
   "events.invitations.failed": {
     "defaultMessage": "Les invitations n’ont pas pu être chargées.",
     "description": "In place of the invitations of an event when they could not be loaded, beside a button to try again."
-  },
-  "events.invitations.none": {
-    "defaultMessage": "Personne n’est encore invité. Les personnes invitées voient toujours l’événement.",
-    "description": "In place of the invitations of an event while there are none."
   },
   "events.invitations.revoke": {
     "defaultMessage": "Révoquer l’invitation…",
@@ -826,10 +814,6 @@
   "events.coorganizers.count": {
     "defaultMessage": "{count, plural, =0 {Co-organisateurs} other {Co-organisateurs ({count} sur {max})}}",
     "description": "The heading of an event's co-organizers on their screen: count is how many, max the most an event has (3)."
-  },
-  "events.coorganizers.none": {
-    "defaultMessage": "Aucun co-organisateur pour le moment. Ils modifient l’événement, invitent des personnes et approuvent les participants avec vous.",
-    "description": "In place of an event's co-organizers while there are none."
   },
   "events.coorganizers.remove": {
     "defaultMessage": "Retirer comme co-organisateur…",

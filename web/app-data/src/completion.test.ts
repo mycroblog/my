@@ -51,7 +51,7 @@ describe("useAccountSearch", () => {
 
   test("with no word, asks nothing and has nothing", () => {
     const { data, requests } = fakeData();
-    expect(probe(data, () => useAccountSearch(undefined))).toEqual({ items: undefined, failed: false });
+    expect(probe(data, () => useAccountSearch(undefined))).toMatchObject({ items: undefined, failed: false });
     expect(requests).toEqual([]);
   });
 
@@ -78,7 +78,7 @@ describe("useAccountSearch", () => {
     fake.script("GET /accounts/search", { fail: 503 });
     mounted(data);
     await data.queryClient.query(accountSearchQuery(data, "m")).catch(() => undefined);
-    expect(probe(data, () => useAccountSearch("m"))).toEqual({ items: undefined, failed: true });
+    expect(probe(data, () => useAccountSearch("m"))).toMatchObject({ items: undefined, failed: true });
   });
 });
 

@@ -20,15 +20,11 @@
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
   "people.empty": {
-    "defaultMessage": "今はおすすめできる人がいません。名前で人を検索してください。",
+    "defaultMessage": "いまはおすすめできる人がいません。",
     "description": "In place of the suggested accounts when there are none."
   },
   "people.more": {
     "defaultMessage": "ほかの人を探す",
     "description": "The link under a few suggested accounts that opens the screen of all of them."
-  },
-  "people.retry": {
-    "defaultMessage": "もう一度試す",
-    "description": "The action that reads the suggestions again after they failed."
   }
 }

@@ -211,6 +211,14 @@
     "defaultMessage": "No one in this list yet.",
     "description": "In place of a list's members when it has none."
   },
+  "timeline.list_members_loading": {
+    "defaultMessage": "Loading the members…",
+    "description": "In place of the members of a list, on its members' screen, while the first of them load; for assistive technology."
+  },
+  "timeline.list_members_failed": {
+    "defaultMessage": "The members could not be loaded.",
+    "description": "In place of the members of a list, on its members' screen, when they could not be loaded; Try again follows it."
+  },
   "timeline.list_members_limit": {
     "defaultMessage": "A list can have at most 1,000 members. Remove one first.",
     "description": "When the server refuses to add an account to a list that has 1,000 members, the most there may be: under the field that finds accounts, as its error, while Add is dimmed."

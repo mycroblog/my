@@ -167,10 +167,6 @@
     "defaultMessage": "無法載入追蹤中的帳號。",
     "description": "When the list of the accounts an account follows failed to load; Try again follows it."
   },
-  "profile.retry": {
-    "defaultMessage": "重試",
-    "description": "The action after the line that an account's list of follows or followers failed to load, which loads it again."
-  },
   "profile.action_failed": {
     "defaultMessage": "{action, select, follow {追蹤} unfollow {取消追蹤} mute {靜音} unmute {取消靜音} block {封鎖} unblock {解除封鎖} remove_follower {移除追蹤者} notify {通知設定} note {儲存備註} mute_server {將伺服器靜音} list_add {加入清單} list_remove {從清單移除} other {取消伺服器靜音}}未完成。",
     "description": "The notice at the bottom of the page when the reader's action on an account, from its profile, a row of a list of accounts or a post's menu, got no answer from the server (the network), beside Try again: following it (or asking to) or unfollowing it (or taking the request back), muting or unmuting it, blocking or unblocking it, removing it from their followers, being notified of its new posts or not, saving their private note on it, muting or unmuting its server, putting it in one of their lists or taking it out. action is which of them."

@@ -20,15 +20,11 @@
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
   "people.empty": {
-    "defaultMessage": "No one to suggest right now. Search for people by name instead.",
+    "defaultMessage": "No one to suggest now.",
     "description": "In place of the suggested accounts when there are none."
   },
   "people.more": {
     "defaultMessage": "Find more people",
     "description": "The link under a few suggested accounts that opens the screen of all of them."
-  },
-  "people.retry": {
-    "defaultMessage": "Try again",
-    "description": "The action that reads the suggestions again after they failed."
   }
 }

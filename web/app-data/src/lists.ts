@@ -30,6 +30,8 @@ export type Lists = {
   readonly lists: readonly List[];
   readonly status: "pending" | "error" | "success";
   readonly refetch: () => void;
+  /** Whether they are read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The reader's lists, empty until the server answered; nothing is asked while `enabled` is false. */
@@ -41,6 +43,7 @@ export function useLists(enabled = true): Lists {
     refetch: () => {
       void query.refetch();
     },
+    retrying: query.status === "error" && query.isFetching,
   };
 }
 
@@ -234,6 +237,8 @@ export type OneList = {
   readonly status: "pending" | "gone" | "error" | "success";
   /** Reads the list again: the reader's try again after it failed. */
   readonly refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The reader's list of `id`. */
@@ -251,5 +256,6 @@ export function useList(id: string): OneList {
     refetch: () => {
       void query.refetch();
     },
+    retrying: query.status === "error" && query.isFetching,
   };
 }

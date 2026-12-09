@@ -19,16 +19,8 @@
     "defaultMessage": "No se pudieron cargar las sugerencias.",
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
-  "people.empty": {
-    "defaultMessage": "No hay sugerencias por ahora. Busca personas por nombre.",
-    "description": "In place of the suggested accounts when there are none."
-  },
   "people.more": {
     "defaultMessage": "Buscar más personas",
     "description": "The link under a few suggested accounts that opens the screen of all of them."
-  },
-  "people.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "The action that reads the suggestions again after they failed."
   }
 }

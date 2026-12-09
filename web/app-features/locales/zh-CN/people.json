@@ -19,16 +19,8 @@
     "defaultMessage": "无法加载推荐。",
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
-  "people.empty": {
-    "defaultMessage": "目前没有可推荐的人。你可以改为按名称搜索。",
-    "description": "In place of the suggested accounts when there are none."
-  },
   "people.more": {
     "defaultMessage": "发现更多用户",
     "description": "The link under a few suggested accounts that opens the screen of all of them."
-  },
-  "people.retry": {
-    "defaultMessage": "重试",
-    "description": "The action that reads the suggestions again after they failed."
   }
 }
