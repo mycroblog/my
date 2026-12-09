@@ -17,6 +17,7 @@ import {
   formPage,
   landing,
   motion,
+  placeholder,
   properties,
   radius,
   screen,
@@ -116,6 +117,14 @@ const theme = {
         .map((name) => [`voice-${kebab(name)}`, ref(`--voice-${kebab(name)}`)]),
     ),
     ...Object.fromEntries(names(event).map((name) => [`event-${kebab(name)}`, ref(`--event-${kebab(name)}`)])),
+    ...Object.fromEntries(
+      names(placeholder)
+        .filter((name) => name !== "bar")
+        .map((name) => [`placeholder-${kebab(name)}`, ref(`--placeholder-${kebab(name)}`)]),
+    ),
+    // A skeleton's line of text: as tall as a line of its text, and its bar a share of the text's size.
+    "placeholder-line": "1lh",
+    "placeholder-bar": "calc(var(--placeholder-bar) * 1em)",
     // The room above an entry of a feed from what stands before it outside the feed (a heading, the tabs): the
     // entry's surface reaches past its content and its focus ring past the surface, neither touching what is above.
     "entry-room":

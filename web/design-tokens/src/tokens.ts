@@ -727,6 +727,13 @@ export const event = {
   answers: 8.5,
 } as const;
 
+/**
+ * What stands in for a list's or a section's content while it loads, is empty or failed (placeholder.tsx, a draft of
+ * #3985), in rem: the room above it in a list column; the disc of the glyph of an empty or a failed state; the box
+ * of that glyph at the start of its line; and the height of a skeleton's bar of text, a share of its text's size.
+ */
+export const placeholder = { room: 2, disc: 3, box: 2.5, bar: 0.75 } as const;
+
 const channels = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 
 /** The WCAG 2 relative luminance of a #rrggbb color. */
@@ -770,7 +777,7 @@ const kebab = (name: string) => name.replace(/[A-Z]/g, (c) => `-${c.toLowerCase(
  * region's family), `--text-*` (with Tailwind's
  * `--line-height`, `--font-weight` and `--letter-spacing` suffixes), `--color-*` as `light-dark()`, which follows the
  * color scheme of the system or of `<html data-theme>`, and `--font-weight-*`, `--radius-*`, `--control-*`, `--icon-button-*`, `--focus-ring-*`,
- * `--press-*`, `--duration-*`, `--ease-*`, `--transition-*`, `--spinner-*`, `--diff-*`, `--icon-*`, `--avatar-*`, `--shadow-overlay`, `--shadow-bar`, `--menu-*`, `--disclosure-*`, `--content-*`, `--article-*`, `--entry-*`, `--feed-*`, `--embed-*`, `--media-*`, `--viewer-*`, `--chip-*`, `--toggle-*`, `--emoji-picker-*`, `--dialog-*`, `--composer-*`, `--kbd-*`, `--shell-*`, `--screen-*`, `--voice-*`, `--event-*`, `--form-page-*` and `--landing-*`. The design system's stylesheet declares them on
+ * `--press-*`, `--duration-*`, `--ease-*`, `--transition-*`, `--spinner-*`, `--diff-*`, `--icon-*`, `--avatar-*`, `--shadow-overlay`, `--shadow-bar`, `--menu-*`, `--disclosure-*`, `--content-*`, `--article-*`, `--entry-*`, `--feed-*`, `--embed-*`, `--media-*`, `--viewer-*`, `--chip-*`, `--toggle-*`, `--emoji-picker-*`, `--dialog-*`, `--composer-*`, `--kbd-*`, `--shell-*`, `--screen-*`, `--voice-*`, `--event-*`, `--placeholder-*`, `--form-page-*` and `--landing-*`. The design system's stylesheet declares them on
  * :root.
  */
 export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Object.fromEntries<string>([
@@ -951,6 +958,10 @@ export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Obje
   ]),
   ...Object.entries(voice.ease).map(([kind, ease]): [string, string] => [`--voice-${kebab(kind)}-ease`, ease]),
   ...Object.entries(event).map(([name, value]): [string, string] => [`--event-${kebab(name)}`, `${value}rem`]),
+  ...Object.entries(placeholder).map(([name, value]): [string, string] => [
+    `--placeholder-${kebab(name)}`,
+    name === "bar" ? `${value}` : `${value}rem`,
+  ]),
   ...Object.entries(formPage).map(([name, value]): [string, string] => [
     `--form-page-${kebab(name)}`,
     name === "bannerRatio" ? `${value}` : `${value}rem`,
