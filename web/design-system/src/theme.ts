@@ -292,6 +292,9 @@ const theme = {
     reaction: "my-reaction var(--voice-reaction-duration) var(--voice-reaction-ease) both",
     "reaction-still": "my-reaction-still var(--voice-reaction-duration) var(--voice-reaction-still-ease) both",
     speaking: "my-speaking var(--voice-speaking-duration) var(--voice-speaking-ease) infinite alternate",
+    // A loading placeholder's skeletons: hidden while it runs, for the delay, and there at once when it ends (no
+    // motion, so the same with reduced motion).
+    reveal: "my-reveal var(--skeleton-delay)",
   },
 };
 
@@ -335,6 +338,7 @@ export default plugin(
         to: { opacity: "0" },
       },
       "@keyframes my-speaking": { to: { boxShadow: speaking("var(--voice-halo)") } },
+      "@keyframes my-reveal": { "from, to": { visibility: "hidden" } },
     });
     api.addBase(transitionRules);
   },

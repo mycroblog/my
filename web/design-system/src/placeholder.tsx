@@ -11,6 +11,12 @@
 //   where it has one (ADR-0110 §5); a status.
 // - Failed: one sentence and Try again (G18), the slot's own words; an alert.
 //
+// How it changes (the motion role's): the skeletons show only after `skeleton.delay`, the slot keeping their height
+// and drawing nothing until then, so that a fast load does not flash them; they stand still, with no pulse or
+// shimmer. The content, the empty state and the failed state take the slot at once, with no fade, and a list's first
+// item replaces its empty state at once. Try again does not bring the skeletons back: the failed state stays, its
+// button busy, until the content takes the slot or the button comes back to rest.
+//
 // Empty and failed stand centred in their area, as the decider picked (`placeholder-slot`): the glyph on its disc
 // close over the sentence, the action under them.
 
@@ -143,7 +149,7 @@ function SkeletonRow({ n = 0 }: { n?: number }) {
 type PlaceholderPlace = "column" | "section" | "aside";
 
 /** What the reader can do from the empty area: a link to where it is done, or a press. */
-type PlaceholderAction = { label: string } & ({ href: string } | { onPress: () => void });
+type PlaceholderAction = { label: string } & ({ href: string } | { onPress: () => void; busy?: boolean | undefined });
 
 type Shape = "post" | "notice" | "row";
 
@@ -170,6 +176,8 @@ export type PlaceholderProps = { place: PlaceholderPlace } & (
       text: string;
       /** Loads the content again: Try again, a button in the slot's own words. */
       onRetry: () => void;
+      /** Try again runs: its button is busy, and the failed state stays until the load ends. */
+      retrying?: boolean | undefined;
     }
 );
 
@@ -214,7 +222,7 @@ function ActionButton({ action }: { action: PlaceholderAction }) {
       {action.label}
     </LinkButton>
   ) : (
-    <Button size="target" onPress={action.onPress}>
+    <Button size="target" onPress={action.onPress} busy={action.busy ?? false}>
       {action.label}
     </Button>
   );
@@ -227,7 +235,8 @@ export function Placeholder(props: PlaceholderProps) {
   if (props.state === "loading") {
     const Shown = shapes[props.shape];
     return (
-      <Stack role="status" aria-busy="true" gap={rhythm[props.shape]}>
+      // Hidden, also from assistive technology, for the delay, its height kept.
+      <Stack role="status" aria-busy="true" gap={rhythm[props.shape]} className="animate-reveal">
         <Spoken>{props.label}</Spoken>
         {Array.from({ length: counts[place] }, (_, n) => (
           <Box key={n} aria-hidden="true">
@@ -240,7 +249,7 @@ export function Placeholder(props: PlaceholderProps) {
   const failed = props.state === "failed";
   const icon: IconName = failed ? "error" : props.icon;
   const action: PlaceholderAction | undefined = failed
-    ? { label: t("placeholder.retry"), onPress: props.onRetry }
+    ? { label: t("placeholder.retry"), onPress: props.onRetry, busy: props.retrying }
     : props.action;
   const s = slot({ place, failed });
   return (

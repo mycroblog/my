@@ -4,16 +4,17 @@
 // column (a list's timeline), a section of a screen and a section of the side column, in the reader's language (the
 // toolbar's locale; ja, else en; ar-XB reads right to left). Empty and failed stand centred, as the decider picked
 // (`placeholder-slot`). And the head of an area whose content is not obvious (the events, the voice chat rooms): its
-// heading with the creating action at its end, over its rows or its empty state, which then repeats no action. The
-// words are placeholders of the copy role's.
+// heading with the creating action at its end, over its rows or its empty state, which then repeats no action. And
+// how the slot changes, run on the stage: a fast load that shows no skeleton, a slow one, a failure and Try again, and
+// an empty list whose first item arrives. The words are placeholders of the copy role's.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
-import type { ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocale } from "react-aria-components";
-import { IconLink } from "./button";
+import { Button, IconLink } from "./button";
 import { EventLine, EventTime } from "./event";
 import type { IconName } from "./icons";
-import { Stack } from "./layout";
+import { Row, Stack } from "./layout";
 import { RowItem, RowList, ScreenTitle } from "./list";
 import { Placeholder } from "./placeholder";
 import { FrameSection } from "./shell";
@@ -54,6 +55,13 @@ const words = {
     room: "Morning coffee",
     host: "Hosted by Mika",
     inRoom: "4 in the room",
+    changes: "Run a change",
+    fast: "Load in 0.2 s",
+    slow: "Load in 2 s",
+    failing: "Fail in 2 s",
+    arrives: "Empty, a room opens in 2 s",
+    roomsLoading: "Loading voice chat rooms…",
+    roomsFailed: "The voice chat rooms could not be loaded.",
   },
   ja: {
     loading: "読み込み中",
@@ -89,6 +97,13 @@ const words = {
     room: "朝のコーヒー",
     host: "ホスト: Mika",
     inRoom: "4 人が参加中",
+    changes: "変化を動かす",
+    fast: "0.2 秒で読み込む",
+    slow: "2 秒で読み込む",
+    failing: "2 秒で失敗する",
+    arrives: "空から、2 秒でルームが開く",
+    roomsLoading: "ルームを読み込んでいます…",
+    roomsFailed: "ルームを読み込めませんでした。",
   },
 } as const;
 
@@ -299,6 +314,100 @@ function Heads() {
   );
 }
 
+type Shown = "rooms" | "loading" | "empty" | "failed";
+
+/**
+ * The slot's changes, run: a load of `ms` that ends in the rooms, in nothing, or in a failure, which Try again loads
+ * again for 2 s, then the rooms.
+ */
+function Changes() {
+  const w = useWords();
+  const [shown, setShown] = useState<Shown>("rooms");
+  const [retrying, setRetrying] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
+  useEffect(
+    () => () => {
+      clearTimeout(timer.current);
+    },
+    [],
+  );
+  const after = (ms: number, then: () => void) => {
+    clearTimeout(timer.current);
+    timer.current = setTimeout(then, ms);
+  };
+  const load = (ms: number, end: Shown) => {
+    setRetrying(false);
+    setShown("loading");
+    after(ms, () => {
+      setShown(end);
+    });
+  };
+  const retry = () => {
+    setRetrying(true);
+    after(2000, () => {
+      setRetrying(false);
+      setShown("rooms");
+    });
+  };
+  const arrive = () => {
+    setRetrying(false);
+    setShown("empty");
+    after(2000, () => {
+      setShown("rooms");
+    });
+  };
+  return (
+    <Stack gap="feed" as={<div style={{ maxInlineSize: "var(--shell-column)" }} />}>
+      <Stack gap="screen-row-gap">
+        <Label>{w.changes}</Label>
+        <Row gap="feed-tight" wrap>
+          <Button
+            kind="secondary"
+            onPress={() => {
+              load(200, "rooms");
+            }}
+          >
+            {w.fast}
+          </Button>
+          <Button
+            kind="secondary"
+            onPress={() => {
+              load(2000, "rooms");
+            }}
+          >
+            {w.slow}
+          </Button>
+          <Button
+            kind="secondary"
+            onPress={() => {
+              load(2000, "failed");
+            }}
+          >
+            {w.failing}
+          </Button>
+          <Button kind="secondary" onPress={arrive}>
+            {w.arrives}
+          </Button>
+        </Row>
+      </Stack>
+      <Screen glyph="room" title={w.rooms} create={w.open}>
+        {shown === "rooms" && (
+          <RowList label={w.rooms}>
+            <RowItem>
+              <RoomLine href="#" name={w.room} caption={w.host} count={{ shown: "4", label: w.inRoom }} />
+            </RowItem>
+          </RowList>
+        )}
+        {shown === "loading" && <Placeholder place="section" state="loading" shape="row" label={w.roomsLoading} />}
+        {shown === "empty" && <Placeholder place="section" state="empty" icon="room" text={w.roomsEmpty} />}
+        {shown === "failed" && (
+          <Placeholder place="section" state="failed" text={w.roomsFailed} onRetry={retry} retrying={retrying} />
+        )}
+      </Screen>
+    </Stack>
+  );
+}
+
 const meta = { title: "Placeholder", tags: ["themes"] } satisfies Meta;
 
 export default meta;
@@ -308,3 +417,6 @@ export const Slot: StoryObj = { render: () => <States /> };
 
 /** The head of an area whose content is not obvious, its creating action at the heading's end. */
 export const AreaHead: StoryObj = { render: () => <Heads /> };
+
+/** How the slot changes, run on the stage: no skeleton for a fast load, at once from one state to the next. */
+export const Change: StoryObj = { render: () => <Changes /> };
