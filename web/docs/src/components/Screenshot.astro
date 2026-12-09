@@ -1,12 +1,14 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-only
 // A screenshot of the web app in the site's theme: the light and the dark image of src/assets/screenshots/ (taken by
-// `scripts/task.sh web:docs-screenshots`), each hidden in the other theme by Starlight's utility classes. The images are
-// served as they were taken, already WebP, without another encoding.
+// `scripts/task.sh web:docs-screenshots`), each hidden in the other theme by Starlight's utility classes. A picture
+// drawn for the site (src/assets/<name>-<theme>.webp, rendered from the SVG beside it at twice its size) takes the same
+// frame, shown at half its size. The images are served as they were taken, already WebP, without another encoding. A screenshot of a wide window can name another, of
+// a narrow one, that a window narrower than `narrowBelow` shows instead, where the wide one would be too small to read.
 import type { ImageMetadata } from "astro";
 
 interface Props {
-  /** The name of the screenshot: src/assets/screenshots/<name>-light.webp and <name>-dark.webp. */
+  /** The name of the screenshot, src/assets/screenshots/<name>-<theme>.webp, or of a drawn picture, src/assets/<name>-<theme>.webp. */
   name: string;
   /** What the screenshot shows, for people who cannot see it. */
   alt: string;
@@ -14,53 +16,62 @@ interface Props {
   caption?: string;
   /** Whether the image is the first thing on the page, loaded at once rather than when scrolled to. */
   eager?: boolean;
+  /** The screenshot that a narrow window shows instead, by name. */
+  narrow?: string;
 }
 
-const { name, alt, caption, eager = false } = Astro.props;
-const images = import.meta.glob<{ default: ImageMetadata }>("../assets/screenshots/*.webp", { eager: true });
+const { name, alt, caption, eager = false, narrow } = Astro.props;
+/** The width below which `narrow` shows: where the shot of a desktop is under about half its size. */
+const narrowBelow = "(width < 64rem)";
+const images = import.meta.glob<{ default: ImageMetadata }>(["../assets/screenshots/*.webp", "../assets/*.webp"], {
+  eager: true,
+});
 
-function image(theme: "light" | "dark"): ImageMetadata {
-  const found = images[`../assets/screenshots/${name}-${theme}.webp`]?.default;
-  if (found === undefined) {
-    throw new Error(`no screenshot ${name}-${theme}.webp in src/assets/screenshots/`);
-  }
-  return found;
+/** The image of a screenshot or a drawn picture, with the size it is shown at: a drawn picture is rendered at 2x. */
+function image(shot: string, theme: "light" | "dark"): { src: string; width: number; height: number } {
+  const taken = images[`../assets/screenshots/${shot}-${theme}.webp`]?.default;
+  if (taken !== undefined) return taken;
+  const drawn = images[`../assets/${shot}-${theme}.webp`]?.default;
+  if (drawn !== undefined) return { src: drawn.src, width: drawn.width / 2, height: drawn.height / 2 };
+  throw new Error(`no screenshot ${shot}-${theme}.webp in src/assets/screenshots/ or src/assets/`);
 }
 
-const light = image("light");
-const dark = image("dark");
+const themes = (["light", "dark"] as const).map((theme) => ({
+  hidden: theme === "light" ? "dark:sl-hidden" : "light:sl-hidden",
+  wide: image(name, theme),
+  narrow: narrow === undefined ? undefined : image(narrow, theme),
+}));
 const loading = eager ? "eager" : "lazy";
 ---
 
 <figure class="screenshot not-content">
-  <img
-    class="dark:sl-hidden"
-    src={light.src}
-    width={light.width}
-    height={light.height}
-    alt={alt}
-    loading={loading}
-    decoding="async"
-  />
-  <img
-    class="light:sl-hidden"
-    src={dark.src}
-    width={dark.width}
-    height={dark.height}
-    alt={alt}
-    loading={loading}
-    decoding="async"
-  />
+  {
+    themes.map(({ hidden, wide, narrow }) => (
+      <picture class={hidden}>
+        {narrow && <source media={narrowBelow} srcset={narrow.src} width={narrow.width} height={narrow.height} />}
+        <img
+          src={wide.src}
+          width={wide.width}
+          height={wide.height}
+          alt={alt}
+          loading={loading}
+          decoding="async"
+        />
+      </picture>
+    ))
+  }
   {caption && <figcaption>{caption}</figcaption>}
 </figure>
 
 <style>
+  /* A screenshot narrower than its place (a phone's) keeps its own width, in the middle; a wider one shrinks to fit. */
   .screenshot {
     margin: 0;
+    text-align: center;
   }
-  /* No `display` here: Starlight's light:sl-hidden and dark:sl-hidden hide the image of the other theme with it. */
+  /* No `display` on the pictures: Starlight's light:sl-hidden and dark:sl-hidden hide the other theme's with it. */
   .screenshot img {
-    inline-size: 100%;
+    max-inline-size: 100%;
     block-size: auto;
     vertical-align: middle;
     border: 1px solid var(--sl-color-gray-5);

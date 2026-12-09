@@ -1,7 +1,12 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
 /* The site's styles on top of Starlight's (astro.config.ts, customCss). */
 
-/* The landing page's hero tagline is two paragraphs (src/content/docs/index.mdx). */
+/* The tagline of a translated landing page that is not translated again yet is two paragraphs (web/docs/i18n). */
 .hero .tagline p + p {
   margin-block-start: 0.75rem;
+}
+
+/* A hero without an image takes the whole width: the landing page's picture, a screenshot, comes under it. */
+.hero:not(:has(> img)) {
+  grid-template-columns: 100%;
 }

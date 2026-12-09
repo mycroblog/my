@@ -2,8 +2,9 @@
 
 // What a screenshot shows beyond the seed's scenario, made on the demo server by the scenario's people through the
 // client and admin APIs, as the seed makes the scenario (src/seed/seed.ts): the reports in the moderators' queue, the
-// supporter plans and their listed members, and a live voice room. Every name is fixed, so that each run shows the
-// same; the demo server is new on every run, so nothing is made twice.
+// supporter plans and their listed members, the published costs and income, the answers and the board of an event, and
+// a live voice room. Every name is fixed, so that each run shows the same; the demo server is new on every run, so
+// nothing is made twice, and what two shots both need (the supporters) is made once.
 
 import type { Browser } from "@playwright/test";
 import type { Api, components } from "@mycroblog/mykit";
@@ -22,6 +23,7 @@ export class Stage {
   readonly #server: string;
   readonly #runMy: (args: readonly string[], input?: string) => string;
   readonly #apis = new Map<string, Promise<Api>>();
+  #supporters: Promise<void> | undefined;
 
   /** The demo server at `server`, and `bin/my` against its database. */
   constructor(server: string, runMy: (args: readonly string[], input?: string) => string) {
@@ -111,7 +113,12 @@ export class Stage {
    * and Layla subscribed through the fake provider's checkout in `browser` and listed: people of English, since the
    * checkout speaks the member's language and its Pay is pressed by its English name.
    */
-  async supporters(browser: Browser): Promise<void> {
+  supporters(browser: Browser): Promise<void> {
+    this.#supporters ??= this.#subscribe(browser);
+    return this.#supporters;
+  }
+
+  async #subscribe(browser: Browser): Promise<void> {
     const admin = await this.api("hana");
     const plans = [
       {
@@ -182,6 +189,99 @@ export class Stage {
       if ((await api.PUT("/preferences/supporter_listing", { body: { listed: true } })).error !== undefined)
         throw new Error(`shots: ${m.by} could not be listed`);
     }
+  }
+
+  /**
+   * The server's costs and income published to everyone, with the funding meter: the supporters (`supporters`) for the
+   * income, read back from the payment provider at once, and four cost items of a small server in yen from five months
+   * before the run, recorded by Hana.
+   */
+  async books(browser: Browser): Promise<void> {
+    await this.supporters(browser);
+    const admin = await this.api("hana");
+    const now = new Date();
+    const start = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 5, 1)).toISOString().slice(0, 10);
+    const items = [
+      { name: "Server", provider: "Hetzner", category: "compute", schedule: "months", amount: "1650" },
+      { name: "Media storage", provider: "Cloudflare R2", category: "storage", schedule: "months", amount: "320" },
+      { name: "Email delivery", provider: "Amazon SES", category: "email", schedule: "months", amount: "150" },
+      { name: "Domain", provider: "Gandi", category: "domain", schedule: "years", amount: "2400" },
+    ] as const;
+    for (const item of items) {
+      const { error } = await admin.POST("/admin/cost_items", {
+        body: {
+          schedule: item.schedule,
+          interval: 1,
+          starts_on: start,
+          name: item.name,
+          provider: item.provider,
+          category: item.category,
+          price: { amount: item.amount, currency: "JPY" },
+        },
+      });
+      if (error !== undefined) throw new Error(`shots: the cost ${item.name} was refused`);
+    }
+    for (const [key, value] of [
+      ["finance_visibility", "breakdown"],
+      ["income_visibility", "plans"],
+      ["funding_meter_visibility", "amounts"],
+    ] as const)
+      this.#runMy(["instance", "set", key, "-"], value);
+    // The supporters' payments count as income once the server reads them back from the provider.
+    const { error } = await admin.POST("/admin/payment_reconciliation/runs");
+    if (error !== undefined) throw new Error("shots: the payments were not reconciled");
+  }
+
+  /**
+   * Hana's meetup of the scenario with a room to meet in and a voice room, the room shown to the attendees it approves, which
+   * it does on their answer; Yuki, Sam and Mio going, Layla and Ren maybe; and two posts on its board, which they all
+   * write on. Its ID.
+   */
+  async event(): Promise<string> {
+    const host = await this.api("hana");
+    const { data } = await host.GET("/events", {
+      params: { query: { organizer_id: await this.accountId("hana") } },
+    });
+    const found = body(data, "the events of Hana").items.find((e) => e.title === "Fediverse meetup in Tokyo");
+    if (found === undefined) throw new Error("shots: no meetup of Hana");
+    const path = { id: found.id };
+    const placed = await host.PATCH("/events/{id}", {
+      params: { path },
+      body: {
+        attendee_approval: "automatic",
+        board_writers: "readers",
+        place_disclosure: "approved",
+        places: [
+          { kind: "physical", name: "Community room, 3rd floor", address: "2-1 Ekimae, Shibuya, Tokyo" },
+          { kind: "voice", speakers: "manual" },
+        ],
+      },
+    });
+    if (placed.error !== undefined) throw new Error("shots: the places of the meetup were refused");
+    const answers = [
+      { by: "yuki", answer: "going" },
+      { by: "sam", answer: "going" },
+      { by: "layla", answer: "maybe" },
+      { by: "mio", answer: "going" },
+      { by: "ren", answer: "maybe" },
+    ] as const;
+    for (const a of answers) {
+      const { error } = await (
+        await this.api(a.by)
+      ).PUT("/events/{id}/rsvp", { params: { path }, body: { answer: a.answer } });
+      if (error !== undefined) throw new Error(`shots: ${a.by} could not answer the meetup`);
+    }
+    const posts = [
+      { by: "hana", text: "We have the room on the third floor. Tea and snacks are on the server's supporters." },
+      { by: "sam", text: "I will bring a loaf to share." },
+    ] as const;
+    for (const p of posts) {
+      const { error } = await (
+        await this.api(p.by)
+      ).POST("/events/{id}/board", { params: { path }, body: { text: p.text } });
+      if (error !== undefined) throw new Error(`shots: ${p.by} could not post on the board`);
+    }
+    return found.id;
   }
 
   /**

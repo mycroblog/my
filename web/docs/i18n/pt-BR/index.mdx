@@ -1,16 +1,11 @@
 ---
-# source: 5180c9878de1
+# source: d31f623b0ac0
 title: mycroblog
 description: Um microblog para o fediverso que começa pequeno e cresce com a sua comunidade.
 template: splash
 hero:
-  tagline: |
-    <p><strong>mycroblog</strong>: um microblog para o fediverso que começa pequeno e cresce com a sua comunidade.</p>
-    <p><code>my</code>, o servidor do mycroblog, fala ActivityPub e é escrito em Go. Comece em uma máquina pequena ou em um contêiner que escala até zero, com SQLite. Quando a sua comunidade crescer, passe para PostgreSQL, uma fila de jobs, um broker de streams e processos web e worker separados: o mesmo código, os mesmos dados.</p>
-  image:
-    light: ../../assets/wordmark-light.svg
-    dark: ../../assets/wordmark-dark.svg
-    alt: mycroblog
+  title: Um microblog para o fediverso.
+  tagline: Comece com um único binário e SQLite em uma máquina. À medida que a sua comunidade crescer, passe para PostgreSQL e para processos web e worker separados, com o mesmo binário.
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: Coloque um servidor no ar
@@ -25,77 +20,180 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { CardGrid, LinkButton } from "@astrojs/starlight/components";
 import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
+import TourSection from "../../components/TourSection.astro";
 
 <Screenshot
   name="home"
-  alt="A linha do tempo Início do mycroblog: uma publicação impulsionada sobre traduzir piadas, uma publicação de boas-vindas em japonês e uma publicação sobre pão de fermentação natural com a foto do pão, ao lado da navegação, dos anúncios do servidor, dos próximos eventos dele e das últimas notificações."
+  narrow="home-phone"
+  alt="A linha do tempo Início do mycroblog: uma publicação impulsionada sobre traduzir piadas, uma publicação de boas-vindas em japonês e o começo de uma publicação sobre pão de fermentação natural; em uma tela larga, ao lado da navegação, os anúncios do servidor, os próximos eventos dele e as últimas notificações."
   eager
 />
 
-## O que ele faz
+<TourSection
+  title="Converse com todos"
+  lines={[
+    "Publique texto e fotos. Responda, impulsione, cite, favorite ou reaja com emojis, inclusive os do seu próprio servidor.",
+    "Cada publicação diz quem pode vê-la, de qualquer pessoa até somente as pessoas que você menciona, e quem pode respondê-la, impulsioná-la ou citá-la.",
+  ]}
+  screenshot={{
+    name: "post",
+    alt: "Uma publicação em japonês de Yuki com a foto de cristas de montanhas ao amanhecer e duas hashtags; abaixo, duas reações de emoji, as contagens de respostas, impulsos e favoritos, e quem reagiu com cada emoji.",
+  }}
+/>
 
-<CardGrid>
-  <Card title="Comece pequeno, cresça depois" icon="rocket">
-    Um único binário e SQLite em uma VM de US$ 5, ou um contêiner que escala até zero. Cresça para PostgreSQL, Cloud
-    Tasks, Valkey, Pub/Sub ou SNS, S3 ou GCS atrás de uma CDN, e quantos processos web e worker você precisar.
-  </Card>
-  <Card title="Federa" icon="random">
-    Seguidores, publicações, citações e reações de emojis personalizados viajam de e para Mastodon, Misskey,
-    GoToSocial e outros. As publicações para vizinhos ficam dentro do seu servidor e dos seus seguidores.
-  </Card>
-  <Card title="Apoiadores e contas abertas" icon="heart">
-    Planos pagos pelo Stripe ou pelo PAY.JP que concedem funções, selos e o direito de adicionar emojis personalizados.
-    Registre quanto o servidor custa, importe automaticamente as cobranças da AWS, do Google Cloud e da Cloudflare e publique custos e
-    receitas para a sua comunidade.
-  </Card>
-  <Card title="Salas de voz" icon="comment">
-    Salas de áudio ao vivo para as pessoas do seu servidor, com anfitriões, palestrantes, convites e reações. Ponto a
-    ponto para salas pequenas, o SFU próprio do servidor para as grandes.
-  </Card>
-  <Card title="Eventos" icon="clock">
-    Encontros para as pessoas do seu servidor: escolher a data em conjunto, responder “Vou” ou “Talvez”, mostrar o lugar só aos
-    participantes que você aprovar e conversar no mural do evento. Um evento pode abrir uma sala de voz quando começa.
-  </Card>
-  <Card title="Um app web para todos" icon="laptop">
-    Um app web instalável com notificações push e passkeys, traduzido desde o primeiro dia.
-  </Card>
-  <Card title="Moderação integrada" icon="approve-check-circle">
-    Denúncias com recursos, bloqueios de domínios, um registro de auditoria e ganchos de decisão que permitem que o seu
-    próprio programa analise publicações e cadastros antes de aceitá-los.
-  </Card>
-  <Card title="Amplie-o" icon="puzzle">
-    Plugins sobre um protocolo versionado, webhooks do servidor, apps OAuth e bibliotecas de cliente e de bots para Go
-    e TypeScript. A tradução de publicações funciona por meio de um plugin de sua escolha.
-  </Card>
-</CardGrid>
+<TourSection
+  title="Salas de voz"
+  lines={[
+    "Salas de áudio ao vivo para as pessoas do seu servidor, com anfitriões, palestrantes, ouvintes e mãos levantadas.",
+    "As salas pequenas funcionam ponto a ponto; as grandes passam pelos nós de mídia do próprio servidor.",
+  ]}
+  screenshot={{
+    name: "voice-room",
+    alt: "Uma sala de voz ao vivo, Saturday meetup: bread and tea: o anfitrião, um coanfitrião e mais dois palestrantes, e três ouvintes, um deles com a mão levantada.",
+  }}
+/>
 
-## Veja em ação
+<TourSection
+  title="Eventos"
+  lines={[
+    "Escolha uma data junto com os outros, responda “Vou” ou “Talvez” e converse no mural do evento.",
+    "O lugar só é mostrado aos participantes que os organizadores aprovam, e uma sala de voz pode abrir quando o evento começa.",
+  ]}
+  screenshot={{
+    name: "events",
+    alt: "A página de um evento, Fediverse meetup in Tokyo, organizado por Hana: data e hora, os lugares, uma sala de chat de voz que abre quando ele começa e uma sala da comunidade com o seu endereço, as respostas “Vou”, “Talvez” e “Não vou”, e quem o organiza.",
+  }}
+/>
 
-<CardGrid>
-  <Screenshot
-    name="post"
-    caption="Federa"
-    alt="Uma publicação em japonês com a foto de cristas de montanhas ao amanhecer, com suas respostas, impulsos, favoritos e reações de emojis personalizados, e quem reagiu."
-  />
-  <Screenshot
-    name="supporters"
-    caption="Apoiadores e contas abertas"
-    alt="A página de apoiadores de um servidor: dois planos mensais, Coffee e A whole loaf, com seus preços anuais, e os apoiadores que escolheram ser listados em cada plano, com seus avatares."
-  />
-  <Screenshot
-    name="voice-room"
-    caption="Salas de voz"
-    alt="Uma sala de voz ao vivo, Saturday meetup: bread and tea: o anfitrião, um coanfitrião e mais dois palestrantes, e três ouvintes, um deles com a mão levantada."
-  />
-  <Screenshot
-    name="reports"
-    caption="Moderação integrada"
-    alt="A fila de denúncias dos moderadores: quatro denúncias abertas de uma conta, com a categoria, quem as fez e quando, e uma delas atribuída ao moderador."
-  />
-</CardGrid>
+<TourSection
+  title="Federação"
+  lines={[
+    "Seguidores, publicações, citações e reações de emojis personalizados viajam de e para Mastodon, Misskey, GoToSocial e outros servidores ActivityPub.",
+    "As publicações para vizinhos ficam dentro do seu servidor e dos seus seguidores.",
+  ]}
+  screenshot={{
+    name: "federation",
+    alt: "O seu servidor, mycroblog.example, é um lugar onde as pessoas se reúnem e reagem às publicações umas das outras com emojis personalizados; a publicação de Hana só para vizinhos, dizendo que o encontro começa às dez, fica ali. Estradas descem para outros lugares, Mastodon, Misskey e GoToSocial, e por elas viajam publicações, citações, seguidores e reações, nos dois sentidos: a publicação de Sam perguntando que pão assar sai para fora, e alguém cita a foto da crista de Yuki.",
+  }}
+/>
+
+<TourSection
+  title="No seu celular"
+  lines={[
+    "Instale o app web a partir do navegador na tela inicial.",
+    "Ele envia notificações push, permite entrar com uma passkey e está disponível em vários idiomas.",
+  ]}
+  screenshot={{
+    name: "notifications-phone",
+    alt: "As notificações do mycroblog em um celular: três anúncios do servidor, reações e um impulso de uma publicação em japonês, acima da barra dos lugares do app.",
+  }}
+/>
+
+<TourSection
+  title="Moderação"
+  lines={[
+    "As denúncias chegam a uma fila que os moderadores compartilham, e uma pessoa pode recorrer de uma medida tomada contra a sua conta.",
+    "Bloqueios de domínios e um registro de auditoria já vêm integrados.",
+    "Ganchos de decisão permitem que o seu próprio programa analise publicações e cadastros antes de aceitá-los.",
+  ]}
+  screenshot={{
+    name: "reports",
+    alt: "A fila de denúncias dos moderadores: quatro denúncias abertas de uma conta, com a categoria, quem as fez e quando, e uma delas atribuída ao moderador.",
+  }}
+/>
+
+<TourSection
+  title="Apoiadores"
+  lines={[
+    "Os apoiadores escolhem um plano, mensal ou anual, ou enviam uma gorjeta.",
+    "Um plano pode conceder funções, selos e o direito de adicionar emojis personalizados.",
+    "Os apoiadores escolhem se aparecem na lista.",
+  ]}
+  screenshot={{
+    name: "supporters",
+    alt: "A página de apoiadores de um servidor: dois planos mensais, Coffee e A whole loaf, com seus preços anuais, e os apoiadores que escolheram ser listados em cada plano, com seus avatares.",
+  }}
+/>
+
+<TourSection
+  title="Contas abertas"
+  lines={[
+    "Registre quanto o servidor custa, à mão ou importado das faturas dos seus provedores.",
+    "Publique os custos, as receitas dos apoiadores e o financiamento deste mês, o quanto você escolher.",
+    "Só os totais são mostrados, nunca o que uma pessoa pagou.",
+  ]}
+  screenshot={{
+    name: "books",
+    alt: "A página “Custos e receitas” de um servidor: o medidor de financiamento deste mês, a escolha do período e os últimos meses com seus custos, receitas e saldo.",
+  }}
+/>
+
+<TourSection
+  title="Comece pequeno, cresça depois"
+  lines={[
+    "Um único binário contém o servidor, o worker de jobs e o app web. Ele começa com SQLite e com a mídia no disco.",
+    "À medida que a comunidade cresce, as configurações o levam para PostgreSQL, a mídia em um bucket e processos web e worker separados.",
+    "Escolha o banco de dados antes da primeira inicialização: os dados não se movem sozinhos.",
+  ]}
+>
+
+```sh
+# One machine, one process:
+# SQLite, media on disk
+MY_HOST=mycroblog.example
+MY_DATABASE_URL=/var/lib/my/my.db
+MY_KEK_FILE=/etc/my/kek
+my schema apply && my db upgrade
+my serve
+
+# Grown: PostgreSQL, media in S3,
+# web and worker apart
+MY_DATABASE=postgres
+MY_DATABASE_URL=postgres://my@db/my
+MY_BLOB=s3
+# and the other blob_s3_ settings
+MY_BLOB_S3_BUCKET=mycroblog-media
+MY_STREAM=postgres
+# or worker, one process each
+MY_ROLE=web
+```
+
+</TourSection>
+
+<TourSection
+  title="Amplie-o"
+  lines={[
+    "Plugins assumem tarefas específicas, como tradução, busca e conversão de mídia, e ganchos de decisão decidem o que é aceito.",
+    "Webhooks enviam denúncias, cadastros e medidas de moderação a ferramentas como Slack ou n8n.",
+    "Apps e bots usam OAuth e as bibliotecas de cliente para Go e TypeScript.",
+  ]}
+>
+
+```ts
+import {
+  Bot,
+} from "@mycroblog/mybot";
+
+const env = process.env;
+const bot = new Bot({
+  server: env.SERVER_URL!,
+  oauth: {
+    clientId: env.APP_ID!,
+    clientSecret: env.APP_SECRET!,
+  },
+  refreshToken: env.REFRESH_TOKEN!,
+  userAgent: "echobot/1.0",
+});
+bot.onMention(async (ctx) => {
+  await ctx.reply(ctx.text);
+});
+await bot.run();
+```
+
+</TourSection>
 
 ## Documentação
 
@@ -146,13 +244,12 @@ import Screenshot from "../../components/Screenshot.astro";
 
 ## Patrocinadores
 
-O mycroblog é apoiado por seus patrocinadores. Para se juntar a eles, veja [GitHub Sponsors](https://github.com/sponsors/mycroblog).
+Os patrocinadores do GitHub Sponsors financiam o desenvolvimento do mycroblog.
 
-<a href="https://github.com/sponsors/mycroblog">
-  <img src="https://sponsors.mycroblog.dev/canopy.svg" alt="Os patrocinadores Canopy do mycroblog" width="800" height="160" />
-</a>
+<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
+  Torne-se um patrocinador
+</LinkButton>
 
 ## Licença
 
-`my` é software livre sob a GNU Affero General Public License, versão 3 apenas (AGPL-3.0-only). As bibliotecas de
-cliente da sua API estão sob a Licença MIT.
+`my` é software livre sob a GNU Affero General Public License, versão 3 apenas (AGPL-3.0-only). As bibliotecas de cliente da sua API estão sob a Licença MIT.

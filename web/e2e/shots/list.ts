@@ -8,7 +8,17 @@
 import { join } from "node:path";
 
 /** The screenshots, by the name of their files. */
-export const shotNames = ["home", "post", "reports", "supporters", "voice-room"] as const;
+export const shotNames = [
+  "home",
+  "home-phone",
+  "notifications-phone",
+  "post",
+  "reports",
+  "supporters",
+  "books",
+  "events",
+  "voice-room",
+] as const;
 
 export type ShotName = (typeof shotNames)[number];
 

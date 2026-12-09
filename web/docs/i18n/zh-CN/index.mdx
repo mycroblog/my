@@ -1,16 +1,11 @@
 ---
-# source: 5180c9878de1
+# source: d31f623b0ac0
 title: mycroblog
 description: 从小规模起步、随社区一同成长的联邦宇宙微博客。
 template: splash
 hero:
-  tagline: |
-    <p><strong>mycroblog</strong> — 从小规模起步、随社区一同成长的联邦宇宙微博客。</p>
-    <p>mycroblog 的服务器 <code>my</code> 使用 ActivityPub 进行联邦，用 Go 编写。你可以从一台小机器，或者一个可缩容到零的容器加 SQLite 起步。社区壮大后，可以迁移到 PostgreSQL、任务队列、流消息代理，以及分开的 Web 进程和 worker 进程：代码相同，数据也相同。</p>
-  image:
-    light: ../../assets/wordmark-light.svg
-    dark: ../../assets/wordmark-dark.svg
-    alt: mycroblog
+  title: 联邦宇宙的微博客。
+  tagline: 从一台机器上的一个二进制文件和 SQLite 起步。随着社区壮大，用同一个二进制文件迁移到 PostgreSQL，以及分开的 Web 进程和 worker 进程。
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: 运行服务器
@@ -25,75 +20,180 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { CardGrid, LinkButton } from "@astrojs/starlight/components";
 import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
+import TourSection from "../../components/TourSection.astro";
 
 <Screenshot
   name="home"
-  alt="mycroblog 的主页时间线：一条关于翻译笑话的转发帖子、一条日语的欢迎帖子，以及一条带有面包照片的酸面包帖子；旁边是导航、服务器的公告、即将举行的活动和最新通知。"
+  narrow="home-phone"
+  alt="mycroblog 的主页时间线：一条关于翻译笑话的转发帖子、一条日语的欢迎帖子，以及一条关于酸面包的帖子的开头；在宽屏上，导航旁边是服务器的公告、即将举行的活动和最新通知。"
   eager
 />
 
-## 功能
+<TourSection
+  title="与所有人交流"
+  lines={[
+    "发布文字和照片。回复、转发、引用、喜欢，或用表情回应，包括你服务器自己的表情。",
+    "每条帖子都会说明谁能看到它，从所有人到只有你提及的人，以及谁能回复、转发或引用它。",
+  ]}
+  screenshot={{
+    name: "post",
+    alt: "Yuki 发的一条日语帖子，配有黎明时分山脊的照片和两个话题标签；下面是两个表情回应、回复数、转发数和喜欢数，以及谁用哪个表情做出了回应。",
+  }}
+/>
 
-<CardGrid>
-  <Card title="从小规模起步，按需扩展" icon="rocket">
-    在一台 5 美元的 VM 上运行一个二进制文件和 SQLite，或者使用可缩容到零的容器。之后可以扩展到 PostgreSQL、Cloud Tasks、Valkey、
-    Pub/Sub 或 SNS、CDN 后面的 S3 或 GCS，以及任意数量的 Web 进程和 worker 进程。
-  </Card>
-  <Card title="联邦互通" icon="random">
-    关注、帖子、引用帖子和自定义表情回应可以与 Mastodon、Misskey、GoToSocial 等互通。
-    面向邻里的帖子只留在你的服务器和你的关注者之间。
-  </Card>
-  <Card title="支持者与公开账目" icon="heart">
-    通过 Stripe 或 PAY.JP 提供付费方案，授予角色、徽章和添加自定义表情的权利。记录服务器的开销，自动导入
-    AWS、Google Cloud 和 Cloudflare 的费用，并向社区公开支出和收入。
-  </Card>
-  <Card title="语音房间" icon="comment">
-    为服务器上的人准备的实时语音房间，支持主持人、发言人、邀请和回应。小房间使用点对点连接，
-    大房间使用服务器自己的 SFU。
-  </Card>
-  <Card title="活动" icon="clock">
-    为你服务器上的人组织聚会：一起选定日期，回复“参加”或“可能参加”，只向你批准的参加者显示地点，并在活动的留言板上交流。
-    活动开始时还可以打开语音房间。
-  </Card>
-  <Card title="人人可用的 Web 应用" icon="laptop">
-    可安装的 Web 应用，支持推送通知和通行密钥，从第一天起就提供多语言版本。
-  </Card>
-  <Card title="内置审核" icon="approve-check-circle">
-    可申诉的举报、域名屏蔽、审计日志，以及决策钩子：在接受帖子和注册之前，让你自己的程序先进行审查。
-  </Card>
-  <Card title="扩展它" icon="puzzle">
-    基于版本化协议的插件、服务器 Webhook、OAuth 应用，以及 Go 和 TypeScript 的客户端库与机器人库。
-    帖子翻译通过你选择的插件进行。
-  </Card>
-</CardGrid>
+<TourSection
+  title="语音房间"
+  lines={[
+    "为服务器上的人准备的实时语音房间，有主持人、发言人、听众和举手。",
+    "小房间使用点对点连接，大房间通过服务器自己的媒体节点运行。",
+  ]}
+  screenshot={{
+    name: "voice-room",
+    alt: "一个正在进行的语音房间 Saturday meetup: bread and tea：主持人、一位联合主持人和另外两位发言人，以及三位听众，其中一位举起了手。",
+  }}
+/>
 
-## 实际效果
+<TourSection
+  title="活动"
+  lines={[
+    "一起选定日期，回复“参加”或“可能参加”，并在活动的留言板上交流。",
+    "地点只向主办者批准的参加者显示，活动开始时可以打开一个语音房间。",
+  ]}
+  screenshot={{
+    name: "events",
+    alt: "活动 Fediverse meetup in Tokyo 的页面，由 Hana 主办：日期和时间、地点、活动开始时打开的语音聊天房间，以及带有地址的社区房间，“参加”“可能参加”和“不参加”的回复，还有主办者。",
+  }}
+/>
 
-<CardGrid>
-  <Screenshot
-    name="post"
-    caption="联邦互通"
-    alt="一条日语帖子，配有黎明时分山脊的照片，下面是它的回复、转发、喜欢和自定义表情回应，以及谁做出了回应。"
-  />
-  <Screenshot
-    name="supporters"
-    caption="支持者与公开账目"
-    alt="服务器的支持者页面：Coffee 和 A whole loaf 两个月度方案及其年度价格，以及每个方案下选择公开列出的支持者及其头像。"
-  />
-  <Screenshot
-    name="voice-room"
-    caption="语音房间"
-    alt="一个正在进行的语音房间 Saturday meetup: bread and tea：主持人、一位联合主持人和另外两位发言人，以及三位听众，其中一位举起了手。"
-  />
-  <Screenshot
-    name="reports"
-    caption="内置审核"
-    alt="审核员的举报队列：同一个账号的四条未处理举报，列出了类别、举报人和举报时间，其中一条已分配给该审核员。"
-  />
-</CardGrid>
+<TourSection
+  title="联邦互通"
+  lines={[
+    "关注、帖子、引用帖子和自定义表情回应可以与 Mastodon、Misskey、GoToSocial 及其他 ActivityPub 服务器互通。",
+    "面向邻里的帖子只留在你的服务器和你的关注者之间。",
+  ]}
+  screenshot={{
+    name: "federation",
+    alt: "你的服务器 mycroblog.example 是人们聚集的地方，大家用自定义表情回应彼此的帖子；Hana 那条只面向邻里、说聚会十点开始的帖子留在这里。道路向下通往其他地方，Mastodon、Misskey 和 GoToSocial，帖子、引用帖子、关注和回应沿着这些道路双向往来：Sam 询问该烤哪种面包的帖子传了出去，有人引用了 Yuki 的山脊照片。",
+  }}
+/>
+
+<TourSection
+  title="在手机上"
+  lines={[
+    "从浏览器把 Web 应用安装到主屏幕。",
+    "它会发送推送通知，可用通行密钥登录，并提供多种语言。",
+  ]}
+  screenshot={{
+    name: "notifications-phone",
+    alt: "手机上的 mycroblog 通知：来自服务器的三条公告、对一条日语帖子的回应和转发，位于应用各页面的栏之上。",
+  }}
+/>
+
+<TourSection
+  title="审核"
+  lines={[
+    "举报进入审核员共用的队列，对账号采取的处理，当事人可以申诉。",
+    "内置域名屏蔽和审计日志。",
+    "决策钩子让你自己的程序在接受帖子和注册之前先进行审查。",
+  ]}
+  screenshot={{
+    name: "reports",
+    alt: "审核员的举报队列：同一个账号的四条未处理举报，列出了类别、举报人和举报时间，其中一条已分配给该审核员。",
+  }}
+/>
+
+<TourSection
+  title="支持者"
+  lines={[
+    "支持者选择按月或按年的方案，或者赠送小费。",
+    "方案可以授予角色、徽章和添加自定义表情的权利。",
+    "支持者自己选择是否被列出。",
+  ]}
+  screenshot={{
+    name: "supporters",
+    alt: "服务器的支持者页面：Coffee 和 A whole loaf 两个月度方案及其年度价格，以及每个方案下选择公开列出的支持者及其头像。",
+  }}
+/>
+
+<TourSection
+  title="公开账目"
+  lines={[
+    "记录服务器的开销，可以手动录入，也可以从你的服务商账单导入。",
+    "公开开销、来自支持者的收入和本月的筹资情况，公开多少由你决定。",
+    "只显示合计，绝不显示某个人付了多少。",
+  ]}
+  screenshot={{
+    name: "books",
+    alt: "服务器的“开销与收入”页面：本月的筹资进度、期间的选择，以及最近几个月的开销、收入和结余。",
+  }}
+/>
+
+<TourSection
+  title="从小规模起步，按需扩展"
+  lines={[
+    "一个二进制文件包含服务器、任务 worker 和 Web 应用。它从 SQLite 起步，媒体存放在磁盘上。",
+    "随着社区壮大，通过设置即可迁移到 PostgreSQL、存放在存储桶里的媒体，以及分开的 Web 进程和 worker 进程。",
+    "请在第一次启动之前选好数据库：数据不会自动迁移。",
+  ]}
+>
+
+```sh
+# One machine, one process:
+# SQLite, media on disk
+MY_HOST=mycroblog.example
+MY_DATABASE_URL=/var/lib/my/my.db
+MY_KEK_FILE=/etc/my/kek
+my schema apply && my db upgrade
+my serve
+
+# Grown: PostgreSQL, media in S3,
+# web and worker apart
+MY_DATABASE=postgres
+MY_DATABASE_URL=postgres://my@db/my
+MY_BLOB=s3
+# and the other blob_s3_ settings
+MY_BLOB_S3_BUCKET=mycroblog-media
+MY_STREAM=postgres
+# or worker, one process each
+MY_ROLE=web
+```
+
+</TourSection>
+
+<TourSection
+  title="扩展它"
+  lines={[
+    "插件接手翻译、搜索和媒体转换等专门的工作，决策钩子决定接受什么。",
+    "Webhook 把举报、注册和审核处理发送到 Slack 或 n8n 等工具。",
+    "应用和机器人使用 OAuth 以及 Go 和 TypeScript 的客户端库。",
+  ]}
+>
+
+```ts
+import {
+  Bot,
+} from "@mycroblog/mybot";
+
+const env = process.env;
+const bot = new Bot({
+  server: env.SERVER_URL!,
+  oauth: {
+    clientId: env.APP_ID!,
+    clientSecret: env.APP_SECRET!,
+  },
+  refreshToken: env.REFRESH_TOKEN!,
+  userAgent: "echobot/1.0",
+});
+bot.onMention(async (ctx) => {
+  await ctx.reply(ctx.text);
+});
+await bot.run();
+```
+
+</TourSection>
 
 ## 文档
 
@@ -144,11 +244,11 @@ import Screenshot from "../../components/Screenshot.astro";
 
 ## 赞助者
 
-mycroblog 得到了赞助者的支持。若想加入他们，请参阅 [GitHub Sponsors](https://github.com/sponsors/mycroblog)。
+GitHub Sponsors 上的赞助者资助 mycroblog 的开发。
 
-<a href="https://github.com/sponsors/mycroblog">
-  <img src="https://sponsors.mycroblog.dev/canopy.svg" alt="mycroblog 的 Canopy 赞助者" width="800" height="160" />
-</a>
+<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
+  成为赞助者
+</LinkButton>
 
 ## 许可证
 

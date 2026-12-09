@@ -1,14 +1,10 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-only
 // A card of the landing page that lists documents: each link names the repository path of a published document (or a
-// file of sitePages), and siteLink turns it into the page's URL under the base path. starlight-links-validator does not
-// see the links of a component, so a document without a page fails the build here. On the landing page of a locale, the
-// links lead to the pages of that locale, which are the English pages where the locale has no translation.
+// file of sitePages), which landingLink turns into the page's URL under the base path, in the landing page's locale.
 import { Card } from "@astrojs/starlight/components";
 import type { ComponentProps } from "astro/types";
-import { getEntry } from "astro:content";
-import { isPublished, siteLink, slugOf } from "../published";
-import { localeOf, localeSegment } from "../translations";
+import { landingLink } from "../landing";
 
 interface Props {
   title: string;
@@ -18,23 +14,16 @@ interface Props {
 }
 
 const { title, icon, links } = Astro.props;
-// From the URL, not Starlight's route: the llms-full.txt of the site renders the landing page outside a route.
-const translation = localeOf(Astro.url.pathname);
-const locale = translation === undefined ? undefined : localeSegment(translation);
-for (const { path } of links) {
-  if (isPublished(path) && (await getEntry("docs", slugOf(path))) === undefined) {
-    throw new Error(`the landing page links ${path}, which has no page`);
-  }
-}
+const hrefs = await Promise.all(links.map(({ path }) => landingLink(path, Astro.url.pathname)));
 ---
 
 <Card title={title} icon={icon}>
   <slot />
   <ul>
     {
-      links.map(({ path, label }) => (
+      links.map(({ label }, i) => (
         <li>
-          <a href={siteLink(path, locale)}>{label}</a>
+          <a href={hrefs[i]}>{label}</a>
         </li>
       ))
     }

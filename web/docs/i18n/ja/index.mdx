@@ -1,16 +1,11 @@
 ---
-# source: 5180c9878de1
+# source: d31f623b0ac0
 title: mycroblog
-description: 小さく始めて、コミュニティとともに育つ、Fediverse のマイクロブログ。
+description: 小さく始めて、コミュニティとともに育つ、フェディバースのマイクロブログ。
 template: splash
 hero:
-  tagline: |
-    <p><strong>mycroblog</strong> — 小さく始めて、コミュニティとともに育つ、Fediverse のマイクロブログ。</p>
-    <p>mycroblog のサーバーである <code>my</code> は、ActivityPub で連合し、Go で書かれています。小さなマシン 1 台か、ゼロまでスケールするコンテナと SQLite で始められます。コミュニティが育ったら、PostgreSQL、ジョブキュー、ストリームのブローカー、分けた Web とワーカーのプロセスへ移れます。コードもデータも同じままです。</p>
-  image:
-    light: ../../assets/wordmark-light.svg
-    dark: ../../assets/wordmark-dark.svg
-    alt: mycroblog
+  title: フェディバースのマイクロブログ。
+  tagline: 1 つのバイナリと SQLite で、1 台のマシンから始められます。コミュニティが育ったら、同じバイナリのまま、PostgreSQL と、分けた Web とワーカーのプロセスへ移れます。
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: サーバーを動かす
@@ -25,76 +20,180 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { Card, CardGrid } from "@astrojs/starlight/components";
+import { CardGrid, LinkButton } from "@astrojs/starlight/components";
 import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
+import TourSection from "../../components/TourSection.astro";
 
 <Screenshot
   name="home"
-  alt="mycroblog のホームタイムライン。翻訳のジョークについてのブーストされた投稿、日本語のウェルカム投稿、パンの写真付きのサワードウについての投稿が並び、横にはナビゲーション、サーバーのお知らせ、近日開催のイベント、最新の通知があります。"
+  narrow="home-phone"
+  alt="mycroblog のホームタイムライン。翻訳のジョークについてのブーストされた投稿、日本語のウェルカム投稿、サワードウについての投稿の書き出しが並びます。広い画面では、ナビゲーションの横に、サーバーのお知らせ、近日開催のイベント、最新の通知があります。"
   eager
 />
 
-## できること
+<TourSection
+  title="みんなと話す"
+  lines={[
+    "文章と写真を投稿できます。返信、ブースト、引用、お気に入り、そしてサーバー独自の絵文字を含む絵文字でのリアクションができます。",
+    "投稿ごとに、見られる人を、だれでもからメンションした人だけまで選べ、返信、ブースト、引用できる人も選べます。",
+  ]}
+  screenshot={{
+    name: "post",
+    alt: "Yuki による日本語の投稿。夜明けの山の稜線の写真と 2 つのハッシュタグが付き、その下に 2 つの絵文字リアクション、返信・ブースト・お気に入りの数、それぞれの絵文字でリアクションした人が表示されています。",
+  }}
+/>
 
-<CardGrid>
-  <Card title="小さく始めて、スケールアウト" icon="rocket">
-    5 ドルの VM で 1 つのバイナリと SQLite、またはゼロまでスケールするコンテナで始められます。PostgreSQL、Cloud Tasks、Valkey、
-    Pub/Sub や SNS、CDN の背後の S3 や GCS へ、必要なだけの Web とワーカーのプロセスへと育てられます。
-  </Card>
-  <Card title="連合する" icon="random">
-    フォロー、投稿、引用、カスタム絵文字のリアクションが、Mastodon、Misskey、GoToSocial などとやりとりされます。
-    「ご近所」の投稿は、あなたのサーバーとフォロワーの中にとどまります。
-  </Card>
-  <Card title="サポーターと開かれた会計" icon="heart">
-    Stripe や PAY.JP による有料プランで、ロール、バッジ、カスタム絵文字を追加する権利を付与できます。サーバーにかかる費用を記録し、
-    AWS、Google Cloud、Cloudflare の請求を自動で取り込み、費用と収入をコミュニティに公開できます。
-  </Card>
-  <Card title="通話のルーム" icon="comment">
-    サーバーの人たちのための、ホスト、スピーカー、招待、リアクションのある音声のルームです。小さなルームは P2P で、
-    大きなルームは、サーバー自身の SFU で動きます。
-  </Card>
-  <Card title="イベント" icon="clock">
-    サーバーの人たちのための集まりです。日時をみんなで決め、「行く」か「たぶん」で答え、場所は承認した参加者にだけ見せて、イベントの掲示板で話せます。
-    始まるときに通話のルームを開くこともできます。
-  </Card>
-  <Card title="誰でも使える Web アプリ" icon="laptop">
-    プッシュ通知とパスキーに対応した、インストールできる Web アプリです。最初から多言語に対応しています。
-  </Card>
-  <Card title="モデレーションを内蔵" icon="approve-check-circle">
-    異議申し立てのできる通報、ドメインのブロック、監査ログ、そして投稿や登録を受け付ける前にあなた自身のプログラムで審査できる
-    判定フックがあります。
-  </Card>
-  <Card title="拡張する" icon="puzzle">
-    バージョン付きのプロトコルで動くプラグイン、サーバーの Webhook、OAuth アプリ、Go と TypeScript のクライアントとボットのライブラリがあります。
-    投稿の翻訳は、選んだプラグインを通して行います。
-  </Card>
-</CardGrid>
+<TourSection
+  title="通話のルーム"
+  lines={[
+    "サーバーの人たちのための、ホスト、スピーカー、リスナー、挙手のあるライブ音声のルームです。",
+    "小さなルームは P2P で、大きなルームは、サーバー自身のメディアノードを通して動きます。",
+  ]}
+  screenshot={{
+    name: "voice-room",
+    alt: "開催中の通話のルーム「Saturday meetup: bread and tea」。ホスト、共同ホスト、さらに 2 人のスピーカーと、3 人のリスナーがいて、うち 1 人が手を挙げています。",
+  }}
+/>
 
-## 動いているところ
+<TourSection
+  title="イベント"
+  lines={[
+    "日時をみんなで決め、「行く」か「たぶん」で答え、イベントの掲示板で話せます。",
+    "場所は主催者が承認した参加者にだけ表示され、イベントが始まるときに通話のルームを開くこともできます。",
+  ]}
+  screenshot={{
+    name: "events",
+    alt: "イベント「Fediverse meetup in Tokyo」のページ。主催は Hana で、日時、場所、始まるときに開く通話のルーム、住所つきのコミュニティのルーム、「行く」「たぶん」「行かない」の答え、主催者が表示されています。",
+  }}
+/>
 
-<CardGrid>
-  <Screenshot
-    name="post"
-    caption="連合する"
-    alt="夜明けの山の稜線の写真付きの日本語の投稿と、その返信、ブースト、お気に入り、カスタム絵文字のリアクション、リアクションした人。"
-  />
-  <Screenshot
-    name="supporters"
-    caption="サポーターと開かれた会計"
-    alt="サーバーのサポーターのページ。月額の 2 つのプラン「Coffee」と「A whole loaf」が年額の料金とともに並び、それぞれのプランの下に、一覧に載ることを選んだサポーターがアバターとともに表示されています。"
-  />
-  <Screenshot
-    name="voice-room"
-    caption="通話のルーム"
-    alt="開催中の通話のルーム「Saturday meetup: bread and tea」。ホスト、共同ホスト、さらに 2 人のスピーカーと、3 人のリスナーがいて、うち 1 人が手を挙げています。"
-  />
-  <Screenshot
-    name="reports"
-    caption="モデレーションを内蔵"
-    alt="モデレーターの通報キュー。1 つのアカウントについての未対応の 4 件の通報が、分類、通報した人、日時とともに並び、うち 1 件はモデレーターに割り当てられています。"
-  />
-</CardGrid>
+<TourSection
+  title="連合"
+  lines={[
+    "フォロー、投稿、引用、カスタム絵文字のリアクションが、Mastodon、Misskey、GoToSocial などの ActivityPub サーバーとやりとりされます。",
+    "ご近所向けの投稿は、あなたのサーバーとフォロワーの中にとどまります。",
+  ]}
+  screenshot={{
+    name: "federation",
+    alt: "あなたのサーバー mycroblog.example は、人々が集まり、互いの投稿にカスタム絵文字でリアクションする場所です。Hana の「集まりは 10 時に始まります」というご近所向けの投稿は、そこにとどまります。道が Mastodon、Misskey、GoToSocial という別の場所へ下りていて、その道を投稿、引用、フォロー、リアクションが双方向に行き交います。どのパンを焼こうかと尋ねる Sam の投稿は外へ出て、だれかが Yuki の稜線の写真を引用します。",
+  }}
+/>
+
+<TourSection
+  title="モバイルで"
+  lines={[
+    "ブラウザーから Web アプリをホーム画面にインストールできます。",
+    "プッシュ通知を受け取れ、パスキーでログインでき、複数の言語で使えます。",
+  ]}
+  screenshot={{
+    name: "notifications-phone",
+    alt: "モバイルでの mycroblog の通知。サーバーからのお知らせ 3 件と、日本語の投稿へのリアクションとブーストが、アプリの各場所のバーの上に並んでいます。",
+  }}
+/>
+
+<TourSection
+  title="モデレーション"
+  lines={[
+    "通報はモデレーターが共有するキューに入り、アカウントへの処分に異議を申し立てられます。",
+    "ドメインのブロックと監査ログが内蔵されています。",
+    "判定フックで、投稿や登録を受け付ける前に、あなた自身のプログラムで審査できます。",
+  ]}
+  screenshot={{
+    name: "reports",
+    alt: "モデレーターの通報キュー。1 つのアカウントについての未対応の通報 4 件が、分類、通報した人、日時とともに並び、うち 1 件はモデレーターに割り当てられています。",
+  }}
+/>
+
+<TourSection
+  title="サポーター"
+  lines={[
+    "サポーターは、月払いか年払いのプランを選ぶか、チップを贈ります。",
+    "プランでは、ロール、バッジ、カスタム絵文字を追加する権利を付与できます。",
+    "一覧に載るかどうかは、サポーターが選びます。",
+  ]}
+  screenshot={{
+    name: "supporters",
+    alt: "サーバーのサポーターのページ。月額の 2 つのプラン「Coffee」と「A whole loaf」が年額の料金とともに並び、それぞれのプランの下に、一覧に載ることを選んだサポーターがアバターとともに表示されています。",
+  }}
+/>
+
+<TourSection
+  title="開かれた会計"
+  lines={[
+    "サーバーにかかる費用を、手で、またはプロバイダーの請求から取り込んで記録できます。",
+    "費用、サポーターからの収入、今月の資金の状況を、選んだ範囲で公開できます。",
+    "表示するのは合計だけで、一人ひとりの支払いは見せません。",
+  ]}
+  screenshot={{
+    name: "books",
+    alt: "サーバーの「費用と収入」のページ。今月の資金のメーター、期間の選択、直近の月ごとの費用、収入、収支が表示されています。",
+  }}
+/>
+
+<TourSection
+  title="小さく始めて、スケールアウト"
+  lines={[
+    "1 つのバイナリが、サーバー、ジョブのワーカー、Web アプリを担います。SQLite で始まり、メディアはディスクに置きます。",
+    "コミュニティが育ったら、設定を変えて、PostgreSQL、バケットに置くメディア、分けた Web とワーカーのプロセスへ移れます。",
+    "データベースは最初の起動の前に選んでください。データは自動では移りません。",
+  ]}
+>
+
+```sh
+# One machine, one process:
+# SQLite, media on disk
+MY_HOST=mycroblog.example
+MY_DATABASE_URL=/var/lib/my/my.db
+MY_KEK_FILE=/etc/my/kek
+my schema apply && my db upgrade
+my serve
+
+# Grown: PostgreSQL, media in S3,
+# web and worker apart
+MY_DATABASE=postgres
+MY_DATABASE_URL=postgres://my@db/my
+MY_BLOB=s3
+# and the other blob_s3_ settings
+MY_BLOB_S3_BUCKET=mycroblog-media
+MY_STREAM=postgres
+# or worker, one process each
+MY_ROLE=web
+```
+
+</TourSection>
+
+<TourSection
+  title="拡張する"
+  lines={[
+    "プラグインが翻訳、検索、メディア変換などの限られた仕事を引き受け、判定フックが受け付けるものを決めます。",
+    "Webhook で、通報、登録、モデレーションの処分を Slack や n8n などのツールへ送れます。",
+    "アプリやボットは、OAuth と、Go と TypeScript のクライアントライブラリを使います。",
+  ]}
+>
+
+```ts
+import {
+  Bot,
+} from "@mycroblog/mybot";
+
+const env = process.env;
+const bot = new Bot({
+  server: env.SERVER_URL!,
+  oauth: {
+    clientId: env.APP_ID!,
+    clientSecret: env.APP_SECRET!,
+  },
+  refreshToken: env.REFRESH_TOKEN!,
+  userAgent: "echobot/1.0",
+});
+bot.onMention(async (ctx) => {
+  await ctx.reply(ctx.text);
+});
+await bot.run();
+```
+
+</TourSection>
 
 ## ドキュメント
 
@@ -145,13 +244,12 @@ import Screenshot from "../../components/Screenshot.astro";
 
 ## スポンサー
 
-mycroblog はスポンサーの皆さまに支えられています。スポンサーになるには、[GitHub Sponsors](https://github.com/sponsors/mycroblog) をご覧ください。
+GitHub Sponsors のスポンサーが、mycroblog の開発を支えています。
 
-<a href="https://github.com/sponsors/mycroblog">
-  <img src="https://sponsors.mycroblog.dev/canopy.svg" alt="mycroblog の Canopy スポンサー" width="800" height="160" />
-</a>
+<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
+  スポンサーになる
+</LinkButton>
 
 ## ライセンス
 
-`my` は、GNU Affero General Public License バージョン 3 のみ（AGPL-3.0-only）のもとで配布されるフリーソフトウェアです。その API の
-クライアントライブラリは MIT License です。
+`my` は、GNU Affero General Public License バージョン 3 のみ（AGPL-3.0-only）のもとで配布されるフリーソフトウェアです。その API のクライアントライブラリは MIT License です。

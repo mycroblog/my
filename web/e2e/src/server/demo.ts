@@ -33,6 +33,8 @@ export type DemoOptions = {
   dir: string;
   /** The port; a free one by default. */
   port?: number;
+  /** The domain of the handles (`account_domain`), where it is not the server's host and port. */
+  accountDomain?: string;
   /** Where the server and the seed write: this process's output, or the file server.log in `dir`. */
   output: "inherit" | "file";
 };
@@ -223,6 +225,7 @@ export async function startDemo(o: DemoOptions): Promise<Demo> {
   const port = freePort(o.port ?? 0);
   const url = `http://localhost:${port}`;
   const env = serverEnv(o.dir, port);
+  if (o.accountDomain !== undefined) env["MY_ACCOUNT_DOMAIN"] = o.accountDomain;
   writeFileSync(env["MY_KEK_FILE"] ?? "", randomBytes(32).toString("base64"), { mode: 0o600 });
   // `my config vapid-key` prints the line `vapid_private_key = <key>`.
   const vapid = /^vapid_private_key\s*=\s*(\S+)$/m.exec(
