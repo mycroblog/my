@@ -142,7 +142,9 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | Host | [`MyHostDiskAlmostFull`](#myhostdiskalmostfull) | `node_filesystem_avail_bytes` / `node_filesystem_size_bytes` | under 10% for 15 min | page | Growth of the database, the media, the logs, or the backups of upgrades |
 | Host | [`MyHostDiskFillingUp`](#myhostdiskfillingup) | `predict_linear` of `node_filesystem_avail_bytes` over 6 h | full within 24 h, under 40% free, for 1 h | ticket | Same; a burst of remote media, a log that floods |
 | Host | [`MyHostMemoryLow`](#myhostmemorylow) | `node_memory_MemAvailable_bytes` / `node_memory_MemTotal_bytes` | under 10% for 15 min | ticket | A host too small for its services, a leak, Valkey without `maxmemory` |
+| Host | [`MyHostOOMKill`](#myhostoomkill) | `node_vmstat_oom_kill` | any increase in 15 min | ticket | Same; a burst of memory on a host without swap |
 | Host | [`MyHostSystemdUnitFailed`](#myhostsystemdunitfailed) | `node_systemd_unit_state{state="failed"}` | 1 for 15 min | ticket | A service that crashed and stopped restarting, a timer whose job fails |
+| Host | [`MyHostTCPRetransmissionsHigh`](#myhosttcpretransmissionshigh) | `node_netstat_Tcp_RetransSegs` / `node_netstat_Tcp_OutSegs` over 10 min | over 15% for 5 min | ticket | An uplink saturated by a burst of federation or media traffic, a lossy network path |
 | PostgreSQL | [`MyPostgresExporterDown`](#mypostgresexporterdown) | `up{job="postgres"}`, `pg_up` | 0 for 5 min | ticket | The exporter stopped, PostgreSQL is down, the exporter's role lost its access |
 | PostgreSQL | [`MyPostgresConnectionsHigh`](#mypostgresconnectionshigh) | `pg_stat_database_numbackends` / `pg_settings_max_connections` | over 80% for 15 min | ticket | Pools of many processes over `max_connections`, connections left open |
 | PostgreSQL | [`MyPostgresDeadlocks`](#mypostgresdeadlocks) | `increase(pg_stat_database_deadlocks[1h])` | over 5 in an hour | ticket | Transactions that take the same rows in different orders |
@@ -631,6 +633,16 @@ Less than 10% of the host's memory is available. Further down, the kernel kills 
 **Fix** give the host more memory, set Valkey's `maxmemory` ([MyValkeyMemoryNearMax](#myvalkeymemorynearmax)), or lower PostgreSQL's
 `shared_buffers` and `work_mem`. Report a server process that keeps growing.
 
+### MyHostOOMKill
+
+The kernel killed a process because the host ran out of memory. On a host without swap, a burst of memory gets there in seconds, before
+`MyHostMemoryLow` has held for 15 minutes. systemd restarts the services it killed; the alert clears 15 minutes after the kill.
+
+**Check** `sudo journalctl -k -g 'Killed process'`: which process the kernel killed and how much memory it held. `systemctl --failed`
+shows a service that did not come back.
+
+**Fix** as for [MyHostMemoryLow](#myhostmemorylow). A swap file lets a burst slow the host down instead of killing a process.
+
 ### MyHostSystemdUnitFailed
 
 A systemd unit is in the failed state: it crashed and stopped restarting, or a oneshot service, such as the job of a timer, failed.
@@ -638,6 +650,25 @@ A systemd unit is in the failed state: it crashed and stopped restarting, or a o
 **Check** `systemctl --failed` and `journalctl -u <unit>`.
 
 **Fix** the cause in the log, then `sudo systemctl restart <unit>`, or `sudo systemctl reset-failed <unit>` for a unit you no longer need.
+
+### MyHostTCPRetransmissionsHigh
+
+The host sent more than 15% of its TCP segments again over 10 minutes; a normal day stays around 2%. Segments are lost on the way: the
+uplink is saturated, or a network on the path drops them. Fetches of remote content, deliveries, and blob writes slow down or time out.
+No published standard gives a threshold: 15% is about ten times a normal day, whose short spikes stay over it for a minute or two.
+
+Check:
+
+- The host's traffic (`node_network_transmit_bytes_total`, `node_network_receive_bytes_total`) against the bandwidth of your plan.
+- What ran at the same time: the federation jobs in the queue (a burst of new remote servers, a relay), the outbound fetches
+  (`http_client_request_duration_seconds_count` by `error_type`), and the blob writes (`my_adapter_operation_duration_seconds` of a `blob.*` adapter).
+- `ss -ti`: the retransmissions of each connection, to see whether they go to one peer.
+
+Fix:
+
+- A burst that ends by itself needs nothing. One that repeats needs more bandwidth, or fewer jobs at once
+  ([`worker_job_concurrency`](../reference/configuration.md#worker_job_concurrency)).
+- Losses to one peer are on its network or on the path to it, not on this host.
 
 ### MyPostgresExporterDown
 

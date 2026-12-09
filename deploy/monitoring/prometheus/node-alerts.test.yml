@@ -128,6 +128,59 @@ tests:
               description: a has 8% of its memory available.
               runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostmemorylow
 
+  - name: OOM kill
+    interval: 1m
+    input_series:
+      # The host reboots at 10m, which resets the counter without a kill; the kernel kills a process at 21m.
+      - series: node_vmstat_oom_kill{job="node", instance="a"}
+        values: 3x9 0x10 1x30
+    alert_rule_test:
+      - eval_time: 15m
+        alertname: MyHostOOMKill
+        exp_alerts: []
+      - eval_time: 25m
+        alertname: MyHostOOMKill
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: node
+              instance: a
+            exp_annotations:
+              summary: The kernel killed a process on a for lack of memory
+              description: The OOM killer of a killed a process in the last 15 minutes.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhostoomkill
+      - eval_time: 40m
+        alertname: MyHostOOMKill
+        exp_alerts: []
+
+  - name: TCP retransmissions
+    interval: 1m
+    input_series:
+      # 100 segments a second, 2% of them retransmitted (a normal day has 1.8%), then 25% for 12 minutes from 32m
+      # (the burst that the alert is for reached 23%), then 2% again.
+      - series: node_netstat_Tcp_OutSegs{job="node", instance="a"}
+        values: 0+6000x80
+      - series: node_netstat_Tcp_RetransSegs{job="node", instance="a"}
+        values: 0+120x30 3600+1500x12 21600+120x38
+    alert_rule_test:
+      - eval_time: 30m
+        alertname: MyHostTCPRetransmissionsHigh
+        exp_alerts: []
+      - eval_time: 43m
+        alertname: MyHostTCPRetransmissionsHigh
+        exp_alerts:
+          - exp_labels:
+              severity: ticket
+              job: node
+              instance: a
+            exp_annotations:
+              summary: a retransmits more than 15% of its TCP segments
+              description: a retransmitted 25% of the TCP segments it sent in the last 10 minutes.
+              runbook_url: https://mycroblog.dev/latest/operations/alerts/#myhosttcpretransmissionshigh
+      - eval_time: 70m
+        alertname: MyHostTCPRetransmissionsHigh
+        exp_alerts: []
+
   - name: systemd unit failed
     interval: 1m
     input_series:
