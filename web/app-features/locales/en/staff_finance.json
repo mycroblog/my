@@ -734,5 +734,109 @@
   "staff_finance.cost.amount.invalid": {
     "defaultMessage": "Write the amount in digits, with no more decimals than the currency has (1650, 12.50).",
     "description": "Under an amount of a cost item when it is not a number, or has more decimals than its currency."
+  },
+  "staff_finance.open_period": {
+    "defaultMessage": "Open {period}",
+    "description": "Button under this month's figures on the first page of the administrators' finance: opens the month's totals, with the tools to reconcile. {period} is a period's name, such as November 2026."
+  },
+  "staff_finance.attention": {
+    "defaultMessage": "Needs attention",
+    "description": "Heading over the problems of the server's finance on its first page (a failed import, a missing exchange rate), shown only while there is one."
+  },
+  "staff_finance.attention.import_failed": {
+    "defaultMessage": "{provider}'s import failed",
+    "description": "A problem of the finance: the last import of a cloud provider's bill failed. {provider} is its name, such as AWS. Kept short to share a line with its glyph on a phone."
+  },
+  "staff_finance.attention.import_late": {
+    "defaultMessage": "No import from {provider} lately",
+    "description": "A problem of the finance: a cloud provider's bill, imported daily, has not been imported for more than two days. {provider} is its name."
+  },
+  "staff_finance.attention.estimate": {
+    "defaultMessage": "{provider}'s {month} is still an estimate",
+    "description": "A state of the finance, not an error: a month that is over still counts the cloud provider's estimate until it closes the bill. {provider} is its name; {month} a month's name, such as November 2026."
+  },
+  "staff_finance.attention.estimate.about": {
+    "defaultMessage": "It becomes final once {provider} closes the month; nothing to do.",
+    "description": "Line under the state that a month over is still a cloud provider's estimate. {provider} is its name."
+  },
+  "staff_finance.attention.rates_missing.about": {
+    "defaultMessage": "Their amounts stay unconverted until a rate is added.",
+    "description": "Line under the problem that a currency of the totals has no exchange rate to the base currency."
+  },
+  "staff_finance.attention.rates_stale.about": {
+    "defaultMessage": "The totals use the old rates until the plugin gets new ones.",
+    "description": "Line under the problem that the exchange rates a plugin gives are more than 3 days old."
+  },
+  "staff_finance.months": {
+    "defaultMessage": "Months",
+    "description": "Heading over the list of the last months and years on the first page of the administrators' finance, each opening its totals."
+  },
+  "staff_finance.months.counted": {
+    "defaultMessage": "Payments spread over the time they cover.",
+    "description": "Line under the heading Months: how the figures of the list are counted, so that they match a month's totals counted the same way."
+  },
+  "staff_finance.period.named": {
+    "defaultMessage": "{period} · {state, select, open {So far} estimate {Not final} other {Final}}",
+    "description": "A month or a year in the list of the administrators' finance, with whether its figures are final: so far (it is today's), not final (a provider's bill is still an estimate), or final."
+  },
+  "staff_finance.period.state": {
+    "defaultMessage": "{state, select, open {So far: this period is not over.} estimate {Not final: a provider's bill is still an estimate.} other {Final: every bill of it is closed.}}",
+    "description": "Line under the name of a period on its totals' screen: whether its figures are final."
+  },
+  "staff_finance.period.figures": {
+    "defaultMessage": "Costs {costs} · Income {income}",
+    "description": "Line under a month or a year in the list of the administrators' finance: its costs and its income (net), as amounts."
+  },
+  "staff_finance.records": {
+    "defaultMessage": "Records",
+    "description": "Heading over the doors to the cost items, the money movements, the billing imports, the exchange rates and what is published, each with a line on its state."
+  },
+  "staff_finance.records.costs": {
+    "defaultMessage": "What each cost is, how often it is paid, its price",
+    "description": "Line under the door to the cost items."
+  },
+  "staff_finance.records.income": {
+    "defaultMessage": "Each payment, refund and fee, and who paid",
+    "description": "Line under the door to the money movements of the income."
+  },
+  "staff_finance.records.imports": {
+    "defaultMessage": "{state, select, none {Nothing is imported} failed {The last import failed} estimate {A month over is still an estimate} other {Imported daily}}",
+    "description": "Line under the door to the billing imports: their state."
+  },
+  "staff_finance.records.rates": {
+    "defaultMessage": "{count, plural, =0 {Nothing needs attention} one {# needs attention} other {# need attention}}",
+    "description": "Line under the door to the exchange rates: how many of their problems need attention."
+  },
+  "staff_finance.records.publication": {
+    "defaultMessage": "Costs: {costs} · Income: {income}",
+    "description": "Line under the door to what is published: what the public page shows of the costs and of the income, such as Totals, or Not published."
+  },
+  "staff_finance.totals.sum": {
+    "defaultMessage": "Totals of {period}",
+    "description": "What the table of a period's costs, income and balance is, for assistive technology. {period} is its name."
+  },
+  "staff_finance.totals.income": {
+    "defaultMessage": "{period} by source",
+    "description": "Heading over a period's income (net) by where it came from: the subscriptions, the tips. {period} is its name, such as November 2026."
+  },
+  "staff_finance.totals.gross_fees": {
+    "defaultMessage": "Gross {gross} · fees {fees}",
+    "description": "Muted line under the total of a period's income by source: the gross and the payment provider's fees the net is of, as amounts."
+  },
+  "staff_finance.totals.counting": {
+    "defaultMessage": "How these numbers are counted",
+    "description": "Heading over the rules of a period's totals (how payments count, how periods are cut), under its figures."
+  },
+  "staff_finance.totals.previous": {
+    "defaultMessage": "{granularity, select, week {Previous week} month {Previous month} other {Previous year}}",
+    "description": "Name of the icon button that opens the period before the one shown on a period's totals."
+  },
+  "staff_finance.totals.next": {
+    "defaultMessage": "{granularity, select, week {Next week} month {Next month} other {Next year}}",
+    "description": "Name of the icon button that opens the period after the one shown on a period's totals."
+  },
+  "staff_finance.this_month": {
+    "defaultMessage": "{month} so far",
+    "description": "Heading over this month's costs, income and balance on the first page of the administrators' finance. {month} is the month's name, such as November 2026."
   }
 }

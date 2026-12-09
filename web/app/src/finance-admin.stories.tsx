@@ -3,8 +3,10 @@
 // Finance in the server's administration (ADR-0067, ADR-0068; FR-901–FR-905, FR-917), on the fake server
 // (app.samples.tsx) as its administrator (hana) reads it: five cost items in yen and dollars, among them a VPS whose
 // price went up in April and a domain that ends, the monthly subscriptions and yearly ones, tips and a refund as the
-// income, and AWS as the billing import. The root of the administration with Finance; the first page, its totals by
-// month, loading, failing, and for a reader without the permission. The costs: the list, none, loading, failing; a new
+// income, and AWS as the billing import. The root of the administration with Finance; the first page, a glance at the
+// close of a month (ADR-0067 §25): this month, the months and the records with nothing to attend to, then with an
+// import that failed and a currency with no rate; loading, failing, and for a reader without the permission. One
+// period's totals: this month; last month counted in the period paid; a week; a year. The costs: the list, none, loading, failing; a new
 // cost; a cost with its two prices, each with the date it applies from; one that ends; an address that names none.
 // The income: its totals and its money movements, the refunds alone. The billing imports: as they are, one that failed
 // and why, none set up. What is published: nothing, everything with the meter's amounts, one side alone (which leaves
@@ -34,8 +36,29 @@ const at = (path: string, server: Server = {}, more: Omit<Fake, "at" | "server">
 /** The administration's root, with Finance and Supporters under Funding. */
 export const AdminRoot: Story = { parameters: at("/admin") };
 
-/** The first page: the doors, then the totals of the last six months, the latest month's costs, the plans' members. */
+/** The first page with nothing to attend to: this month, the months and years with their state, the records. */
 export const Finance: Story = { parameters: at("/admin/finance") };
+/** The first page while AWS's last import failed and the dollar has no rate: one row each, over the months. */
+export const FinanceAttention: Story = {
+  parameters: at("/admin/finance", { financeAdmin: { imports: "failing", rates: "missing" } }),
+};
+
+/** The month before today's as a calendar month, `2026-11`. */
+const lastMonth = (() => {
+  const d = new Date();
+  const m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
+  return m.toISOString().slice(0, 7);
+})();
+
+/** This month's totals: so far, spread, its costs by provider, its income by source, how they are counted. */
+export const Totals: Story = { parameters: at("/admin/finance/totals") };
+/** Last month counted in the period paid, to reconcile with the bills and the statement. */
+export const TotalsLastMonthAsPaid: Story = {
+  parameters: at(`/admin/finance/totals?period=${lastMonth}&basis=cash`),
+};
+/** This year's totals. */
+export const TotalsYear: Story = { parameters: at(`/admin/finance/totals?period=${lastMonth.slice(0, 4)}`) };
+export const TotalsLoading: Story = { parameters: at("/admin/finance/totals", {}, { state: "loading" }) };
 export const FinanceLoading: Story = { parameters: at("/admin/finance", {}, { state: "loading" }) };
 export const FinanceError: Story = { parameters: at("/admin/finance", {}, { state: "error" }) };
 /** Finance's address, for a moderator, whose permissions do not open it. */
