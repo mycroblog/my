@@ -102,6 +102,8 @@ const financeAt = (finance: Finance, more: More = {}) => screen({ at: "/finance"
 
 /** A holder of `view_finance` with the settings' defaults: the totals, the balance, the breakdown; no items. */
 export const Finance: Story = { parameters: financeAt({ viewer: {}, meter: "none" }) };
+/** An administrator who may manage the finances reads it: the way to Admin > Costs and income ends its line. */
+export const FinanceManager: Story = { parameters: financeAt({ viewer: {}, meter: "none" }, { viewer: "hana" }) };
 /** The settings show the items' names and notes: the month's items, each its name, its provider, its note. */
 export const FinanceNamesNotes: Story = {
   parameters: financeAt({ viewer: { itemNames: true, itemMemos: true }, meter: "none" }),

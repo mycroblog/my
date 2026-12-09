@@ -324,7 +324,7 @@
     "description": "An option of what the server publishes of its costs, and the fact of what it publishes now."
   },
   "staff_finance.publication.costs.about": {
-    "defaultMessage": "{value, select, private {Nobody outside the administrators sees the costs.} totals {Everyone sees the total of each period, in each currency, on the About page.} breakdown {Everyone also sees the costs by provider and category, which tells which cloud the server runs on.} other {}}",
+    "defaultMessage": "{value, select, private {Nobody outside the administrators sees the costs.} totals {Everyone sees the total of each period, in each currency, on the Costs and income page.} breakdown {Everyone also sees the costs by provider and category there, which tells which cloud the server runs on.} other {}}",
     "description": "Under an option of what the server publishes of its costs: what it publishes. Item names, memos and payments are never published."
   },
   "staff_finance.publication.income": {
@@ -336,7 +336,7 @@
     "description": "An option of what the server publishes of its income, and the fact of what it publishes now."
   },
   "staff_finance.publication.income.about": {
-    "defaultMessage": "{value, select, private {Nobody outside the administrators sees the income.} totals {Everyone sees the net income of each period. With the costs published too, the balance shows.} plans {Everyone also sees how many members each plan has. With few members, people may guess who they are.} other {}}",
+    "defaultMessage": "{value, select, private {Nobody outside the administrators sees the income.} totals {Everyone sees the net income of each period on the Costs and income page. With the costs published too, the balance shows.} plans {Everyone also sees there how many members each plan has. With few members, people may guess who they are.} other {}}",
     "description": "Under an option of what the server publishes of its income: what it publishes. Payments and who paid are never published."
   },
   "staff_finance.publication.meter": {
@@ -384,8 +384,8 @@
     "description": "Checkbox of the funding meter: whether the wide layout's side column shows it too."
   },
   "staff_finance.publication.viewer": {
-    "defaultMessage": "Finance screen",
-    "description": "Heading of what people with the permission to read the finance see on /finance."
+    "defaultMessage": "Server finances page",
+    "description": "Heading of the settings of the Server finances page (/finance, the menu's Server finances), which only people allowed to read the server's finances see, whatever is published."
   },
   "staff_finance.publication.viewer.names": {
     "defaultMessage": "Show the names of the cost items",
@@ -396,8 +396,8 @@
     "description": "Checkbox: whether people who read the finance see the cost items' memos."
   },
   "staff_finance.publication.viewer.income": {
-    "defaultMessage": "Their income",
-    "description": "Name of the choice of what people who read the finance see of the income."
+    "defaultMessage": "Income on Server finances",
+    "description": "Name of the choice of what the Server finances page shows of the income: the totals, or also the members of each plan."
   },
   "staff_finance.publication.viewer_income.option": {
     "defaultMessage": "{value, select, totals {Totals} plans {Totals and members of each plan} other {}}",

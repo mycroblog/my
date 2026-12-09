@@ -12,15 +12,27 @@ import {
   financeRefusal,
   useFinanceCostTotals,
   useFinanceIncomeTotals,
+  usePermissions,
   type CostTotalsRules,
   type FinanceCostItemLine,
   type FinanceCostPeriodTotal,
 } from "@my/app-data";
-import { FeedNotice, FinanceRow, FinanceTable, type FinanceColumn } from "@my/design-system";
+import {
+  Box,
+  FeedNotice,
+  FinanceRow,
+  FinanceTable,
+  ScreenStack,
+  ScreenTitle,
+  Stack,
+  TextLink,
+  type FinanceColumn,
+} from "@my/design-system";
 import type { ReactNode } from "react";
 import {
   amountsCell,
   baseOf,
+  besideOf,
   convertedWords,
   periodName,
   periodOfAnswer,
@@ -31,8 +43,31 @@ import {
 } from "../finance-totals";
 import { monthQueries, MonthsScreen, type MonthPlace } from "./month";
 
-/** The finance page of a holder of `view_finance`, at the month of `place`. */
-export function FinanceScreen({ place }: { place: MonthPlace }): ReactNode {
+/**
+ * The head of /finance: its title, where it is given, and what it is, the server's finances for those allowed to read
+ * them beyond what is published; for an administrator of the finances, the way to where they are kept.
+ */
+function ViewerHead({ title }: { title: string | undefined }) {
+  const { t } = useFinanceStrings();
+  const manages = usePermissions().includes("manage_finance");
+  return (
+    <Stack gap="hair">
+      {title !== undefined && <ScreenTitle>{title}</ScreenTitle>}
+      <Box as="p" text="caption" tone="muted" breaks="phrase">
+        {t("finance.viewer.about")}
+        {manages && (
+          <>
+            {" "}
+            <TextLink href="/admin/finance">{t("finance.viewer.manage")}</TextLink>
+          </>
+        )}
+      </Box>
+    </Stack>
+  );
+}
+
+/** The finance page of a holder of `view_finance`, at the month of `place`, under `title`, where it is given. */
+export function FinanceScreen({ place, title }: { place: MonthPlace; title?: string | undefined }): ReactNode {
   const { t } = useFinanceStrings();
   const today = useToday();
   const { months, years } = monthQueries(today);
@@ -41,10 +76,16 @@ export function FinanceScreen({ place }: { place: MonthPlace }): ReactNode {
   const yearCosts = useFinanceCostTotals(years);
   const yearIncome = useFinanceIncomeTotals(years);
   if (financeRefusal(costs.error) === "forbidden" || financeRefusal(income.error) === "forbidden")
-    return <FeedNotice lead>{t("finance.forbidden")}</FeedNotice>;
+    return (
+      <ScreenStack>
+        {title !== undefined && <ScreenTitle>{title}</ScreenTitle>}
+        <FeedNotice lead>{t("finance.forbidden")}</FeedNotice>
+      </ScreenStack>
+    );
   const spent = costs.totals;
   return (
     <MonthsScreen
+      head={<ViewerHead title={title} />}
       place={place}
       today={today}
       reads={[costs, income, yearCosts, yearIncome]}
@@ -95,7 +136,7 @@ function CostItems({
     ...(named ? [item.provider] : []),
     t("finance.category", { category: item.category }),
     {
-      ...amountsCell(t, locale, [item.amount], item.converted),
+      ...amountsCell(t, locale, [item.amount], item.converted, undefined, besideOf([period])),
       estimated: period.estimated && importedProvider(sources, item.provider),
     },
   ];
