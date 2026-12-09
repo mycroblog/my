@@ -283,6 +283,10 @@
     "defaultMessage": "這個支持者方案已停止提供。",
     "description": "API error title for HTTP 409 when an administrator changes or retires a supporter plan that is retired."
   },
+  "errors.finance.exchange_rates_from_plugin": {
+    "defaultMessage": "匯率來自外掛程式。要手動輸入，請在伺服器設定中設定 exchange_rates = native。",
+    "description": "API error title for HTTP 409 when a holder of manage_finance enters an exchange rate while the server's configuration takes the rates from a plugin (exchange_rates = plugin)."
+  },
   "errors.supporters.subscription_ended": {
     "defaultMessage": "這個訂閱已結束。",
     "description": "API error title for HTTP 409 when an administrator cancels a subscription to a supporter plan that has ended."
