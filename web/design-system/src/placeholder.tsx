@@ -330,7 +330,7 @@ export function Placeholder(props: PlaceholderProps) {
         <p className={s.sentence()}>{props.text}</p>
       </Stack>
       {doors !== undefined ? (
-        <Stack as="ul" full max="placeholder-doors" gap="placeholder-door-gap" aria-label={doors.doorsLabel}>
+        <Stack as="ul" plain full max="placeholder-doors" gap="placeholder-door-gap" aria-label={doors.doorsLabel}>
           {doors.doors.map((d, n) => (
             <li key={d.href}>
               <OpenRow href={d.href} icon={d.icon} title={d.title} hint={d.hint} raised lead={n === 0} />
