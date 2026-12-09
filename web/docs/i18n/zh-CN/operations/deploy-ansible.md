@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables 444a446a69c9 -->
+<!-- source: variables 0afb5c1ccb90 -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -92,6 +92,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_backup_dir` | `/var/backups/my` | 升级时先为 `my_data_dir` 制作的归档的存放位置 |
 | `my_upgrade_dry_run` | `false` | `true` 会打印升级到 `my_version` 将会做的事，不做其他任何更改（[升级](#upgrade)） |
 | `my_upgrade_maintenance` | `false` | `true` 会让不需要维护模式的升级也进入维护模式（[升级](#upgrade)） |
+| `my_upgrade_allow_destructive` | `false` | 设为 `true` 时运行 `my upgrade -allow-destructive`，用于计划有意删除表或列的升级（[升级](#upgrade)） |
 | `my_readyz_retries` | `60` | 运行在失败之前请求 `/readyz` 的次数，每次间隔 5 秒 |
 
 playbook 会根据 `my_host` 设置 `host`，还会设置 `tls = acme`、`blob_fs_dir`，以及机密 `kek` 和 `database_url`（SQLite 文件）；`my_config` 和 `my_secrets` 会覆盖它们。`tls = acme` 需要 `tls_acme_agree_terms: true`，这表示你同意证书颁发机构的条款；没有它时，`my config check` 会让运行停止。
@@ -228,7 +229,7 @@ Google Cloud Storage 也可以通过 HMAC 密钥应答 S3 API：`blob: s3`、`bl
 
 服务器把日志写入 journal：`journalctl -u my`（配合 `my_sfu` 时还有 `-u my-worker` 和 `-u my-sfu`）。
 
-<!-- source: upgrade 98130ccbed52 -->
+<!-- source: upgrade 273d01303d47 -->
 ## 升级
 
 请阅读发布说明，然后把 `my_version` 改为新版本（[跳过版本](database.md#skipping-releases)说明哪些版本可以跳过），并检查升级会做什么。下面的命令会用已安装的配置运行新版本的 `my upgrade -dry-run`，打印它将应用的 SQL 和将运行的数据升级步骤，不做其他任何更改：
@@ -252,6 +253,8 @@ ansible-playbook site.yml --ask-vault-pass -e my_upgrade_dry_run=true
 4. 让 `/opt/my/current` 指向新版本，移除 drop-in，重启一次，并等到 `/readyz` 返回 `200`。
 
 无论 `tls` 如何设置，维护模式都会在 `listen`（未设置 `listen` 时为 `:8080`）上提供纯 HTTP，所以在 `tls = acme` 时，升级期间 443 端口上没有任何应答（[由服务器提供 HTTPS](running.md#serving-https-from-the-server)）；使用 [Caddy](#caddy) 时，则由维护页面应答。
+
+计划有意删除表或列的版本会在其发布说明中写明。除非给出 `-allow-destructive`，`my upgrade` 会拒绝这样的计划：先用 `my_upgrade_dry_run` 阅读计划，然后只对这一次升级使用 `-e my_upgrade_allow_destructive=true` 运行，而不要在清单中设置它。该升级会像上面一样进入维护模式，并先进行备份。
 
 如果 `my upgrade` 失败，运行会连同它的输出和备份的名称一起停止，服务器仍运行着之前的版本：升级进入了维护模式时，它仍处于维护模式，否则照常运行。请排除原因后再次运行 playbook：已经完成的步骤会发现没有事情可做。如果 `my_version` 已经在运行，这次运行不会触碰服务器。
 
