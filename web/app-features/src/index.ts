@@ -317,6 +317,7 @@ export { CostItemCreateScreen, CostItemsScreen, loadCostItemsScreen } from "./st
 export { BillingImportsScreen, loadBillingImportsScreen } from "./staff/finance/imports";
 export { IncomeAdminScreen } from "./staff/finance/income";
 export { FinanceAdminScreen } from "./staff/finance/overview";
+export { FinanceTotalsScreen } from "./staff/finance/totals";
 export { financePaths } from "./staff/finance/parts";
 export {
   AdminExchangeRatesScreen,

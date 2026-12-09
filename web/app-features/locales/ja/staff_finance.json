@@ -734,5 +734,109 @@
   "staff_finance.cost.amount.invalid": {
     "defaultMessage": "金額を数字で書いてください。小数は通貨の桁まで (1650、12.50)。",
     "description": "Under an amount of a cost item when it is not a number, or has more decimals than its currency."
+  },
+  "staff_finance.open_period": {
+    "defaultMessage": "{period}を開く",
+    "description": "Button under this month's figures on the first page of the administrators' finance: opens the month's totals, with the tools to reconcile. {period} is a period's name, such as November 2026."
+  },
+  "staff_finance.attention": {
+    "defaultMessage": "確認が必要",
+    "description": "Heading over the problems of the server's finance on its first page (a failed import, a missing exchange rate), shown only while there is one."
+  },
+  "staff_finance.attention.import_failed": {
+    "defaultMessage": "{provider} の取り込みに失敗",
+    "description": "A problem of the finance: the last import of a cloud provider's bill failed. {provider} is its name, such as AWS. Kept short to share a line with its glyph on a phone."
+  },
+  "staff_finance.attention.import_late": {
+    "defaultMessage": "{provider} の取り込みが止まっています",
+    "description": "A problem of the finance: a cloud provider's bill, imported daily, has not been imported for more than two days. {provider} is its name."
+  },
+  "staff_finance.attention.estimate": {
+    "defaultMessage": "{provider} の{month}はまだ見込み",
+    "description": "A state of the finance, not an error: a month that is over still counts the cloud provider's estimate until it closes the bill. {provider} is its name; {month} a month's name, such as November 2026."
+  },
+  "staff_finance.attention.estimate.about": {
+    "defaultMessage": "{provider} が月を締めると確定します。操作は要りません。",
+    "description": "Line under the state that a month over is still a cloud provider's estimate. {provider} is its name."
+  },
+  "staff_finance.attention.rates_missing.about": {
+    "defaultMessage": "レートを追加するまで、その額は換算されません。",
+    "description": "Line under the problem that a currency of the totals has no exchange rate to the base currency."
+  },
+  "staff_finance.attention.rates_stale.about": {
+    "defaultMessage": "プラグインが新しいレートを得るまで、集計は古いレートを使います。",
+    "description": "Line under the problem that the exchange rates a plugin gives are more than 3 days old."
+  },
+  "staff_finance.months": {
+    "defaultMessage": "月ごと",
+    "description": "Heading over the list of the last months and years on the first page of the administrators' finance, each opening its totals."
+  },
+  "staff_finance.months.counted": {
+    "defaultMessage": "支払いは覆う期間に按分しています。",
+    "description": "Line under the heading Months: how the figures of the list are counted, so that they match a month's totals counted the same way."
+  },
+  "staff_finance.period.named": {
+    "defaultMessage": "{period} · {state, select, open {途中} estimate {未確定} other {確定}}",
+    "description": "A month or a year in the list of the administrators' finance, with whether its figures are final: so far (it is today's), not final (a provider's bill is still an estimate), or final."
+  },
+  "staff_finance.period.state": {
+    "defaultMessage": "{state, select, open {途中: この期間はまだ終わっていません。} estimate {未確定: 事業者の請求がまだ見込みです。} other {確定: どの請求も締められています。}}",
+    "description": "Line under the name of a period on its totals' screen: whether its figures are final."
+  },
+  "staff_finance.period.figures": {
+    "defaultMessage": "費用 {costs} · 収入 {income}",
+    "description": "Line under a month or a year in the list of the administrators' finance: its costs and its income (net), as amounts."
+  },
+  "staff_finance.records": {
+    "defaultMessage": "記録",
+    "description": "Heading over the doors to the cost items, the money movements, the billing imports, the exchange rates and what is published, each with a line on its state."
+  },
+  "staff_finance.records.costs": {
+    "defaultMessage": "費用ごとの内容・周期・金額",
+    "description": "Line under the door to the cost items."
+  },
+  "staff_finance.records.income": {
+    "defaultMessage": "支払い・返金・手数料と、払った人",
+    "description": "Line under the door to the money movements of the income."
+  },
+  "staff_finance.records.imports": {
+    "defaultMessage": "{state, select, none {取り込みはありません} failed {最後の取り込みに失敗} estimate {終わった月がまだ見込み} other {毎日取り込んでいます}}",
+    "description": "Line under the door to the billing imports: their state."
+  },
+  "staff_finance.records.rates": {
+    "defaultMessage": "{count, plural, =0 {確認が必要なものはありません} other {# 件の確認が必要}}",
+    "description": "Line under the door to the exchange rates: how many of their problems need attention."
+  },
+  "staff_finance.records.publication": {
+    "defaultMessage": "費用: {costs} · 収入: {income}",
+    "description": "Line under the door to what is published: what the public page shows of the costs and of the income, such as Totals, or Not published."
+  },
+  "staff_finance.totals.sum": {
+    "defaultMessage": "{period}の合計",
+    "description": "What the table of a period's costs, income and balance is, for assistive technology. {period} is its name."
+  },
+  "staff_finance.totals.income": {
+    "defaultMessage": "{period}の経路ごとの収入",
+    "description": "Heading over a period's income (net) by where it came from: the subscriptions, the tips. {period} is its name, such as November 2026."
+  },
+  "staff_finance.totals.gross_fees": {
+    "defaultMessage": "総額 {gross} · 手数料 {fees}",
+    "description": "Muted line under the total of a period's income by source: the gross and the payment provider's fees the net is of, as amounts."
+  },
+  "staff_finance.totals.counting": {
+    "defaultMessage": "この数字の数え方",
+    "description": "Heading over the rules of a period's totals (how payments count, how periods are cut), under its figures."
+  },
+  "staff_finance.totals.previous": {
+    "defaultMessage": "{granularity, select, week {前の週} month {前の月} other {前の年}}",
+    "description": "Name of the icon button that opens the period before the one shown on a period's totals."
+  },
+  "staff_finance.totals.next": {
+    "defaultMessage": "{granularity, select, week {次の週} month {次の月} other {次の年}}",
+    "description": "Name of the icon button that opens the period after the one shown on a period's totals."
+  },
+  "staff_finance.this_month": {
+    "defaultMessage": "{month} (途中)",
+    "description": "Heading over this month's costs, income and balance on the first page of the administrators' finance. {month} is the month's name, such as November 2026."
   }
 }
