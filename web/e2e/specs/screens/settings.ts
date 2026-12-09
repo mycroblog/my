@@ -137,10 +137,7 @@ export class Landing {
     await this.page.goto("/");
   }
 
-  /**
-   * The way to the sign-in, which only a reader without a session is offered: at the page's head while the server
-   * takes new accounts, in the account's part while it takes none.
-   */
+  /** The way to the sign-in, which only a reader without a session is offered, in the page's bar. */
   get signIn(): Locator {
     return this.page.getByRole("link", { name: "Sign in", exact: true });
   }

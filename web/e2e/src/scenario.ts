@@ -13,7 +13,7 @@
 // seed sends as `Idempotency-Key: demo:<key>`. The passwords are fixed, which a server takes from the seed only in
 // the `development` profile of a test build (ADR-0015 §6). Links use the reserved `.test` and `.invalid` hosts.
 
-import type { Drawing, RGB } from "./drawing";
+import { dawn, landscape, portrait, sparkle, type Drawing } from "@my/platform/drawing";
 
 /** A person of the scenario, who signs in with `email` and `password`. */
 export type Person = {
@@ -138,48 +138,6 @@ export type App = {
   scope: string;
 };
 
-const light = (c: RGB): RGB => [
-  Math.round(c[0] + (255 - c[0]) * 0.6),
-  Math.round(c[1] + (255 - c[1]) * 0.6),
-  Math.round(c[2] + (255 - c[2]) * 0.6),
-];
-
-/** A person's avatar: a figure in white on a gradient of their color. */
-export const portrait = (color: RGB): Drawing => ({
-  width: 256,
-  height: 256,
-  top: light(color),
-  bottom: color,
-  shapes: [
-    { kind: "circle", x: 128, y: 104, r: 52, color: [255, 255, 255] },
-    { kind: "circle", x: 128, y: 250, r: 96, color: [255, 255, 255] },
-  ],
-});
-
-/** A landscape: a sky from `top` to `bottom`, a sun, and three ridges darkening toward the front. */
-const landscape = (top: RGB, bottom: RGB, sun: RGB, ridges: readonly [RGB, RGB, RGB]): Drawing => ({
-  width: 640,
-  height: 400,
-  top,
-  bottom,
-  shapes: [
-    { kind: "circle", x: 448, y: 150, r: 48, color: sun },
-    { kind: "wave", y: 230, amplitude: 34, period: 420, phase: 0.6, color: ridges[0] },
-    { kind: "wave", y: 290, amplitude: 22, period: 300, phase: 2.1, color: ridges[1] },
-    { kind: "wave", y: 345, amplitude: 14, period: 520, phase: 4, color: ridges[2] },
-  ],
-});
-
-const dawn = landscape(
-  [246, 199, 161],
-  [251, 230, 207],
-  [255, 244, 224],
-  [
-    [201, 143, 123],
-    [154, 106, 99],
-    [93, 68, 72],
-  ],
-);
 const sea = landscape(
   [127, 179, 213],
   [214, 236, 245],
@@ -359,17 +317,7 @@ export const emojis: readonly CustomEmoji[] = [
   },
   {
     shortcode: "sparkle",
-    drawing: {
-      width: 64,
-      height: 64,
-      top: [122, 92, 255],
-      bottom: [76, 195, 138],
-      shapes: [
-        { kind: "circle", x: 32, y: 32, r: 14, color: [255, 211, 77] },
-        { kind: "circle", x: 50, y: 14, r: 5, color: [255, 236, 170] },
-        { kind: "circle", x: 14, y: 50, r: 4, color: [255, 236, 170] },
-      ],
-    },
+    drawing: sparkle,
   },
   {
     shortcode: "teacup",

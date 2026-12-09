@@ -2,7 +2,7 @@
 
 import { expect, test } from "bun:test";
 import { instanceOf } from "../test/server";
-import { accountOffer, landingFeatures, visitorPlaces } from "./landing";
+import { accountOffer, landingFeatures } from "./landing";
 
 test("a server that takes new accounts offers to ask for one, with what an account takes but in open mode", () => {
   expect(accountOffer("open")).toEqual({ signUp: "app.landing_sign_up" });
@@ -14,20 +14,16 @@ test("a server closed to new accounts offers no account, and says it takes none"
   expect(accountOffer("closed")).toEqual({ note: "app.landing_closed" });
 });
 
-test("the landing page names what a member can do of what is on here", async () => {
+test("the landing page's tiles name what every server has, then what is on here", async () => {
   const keys = async (server: Parameters<typeof instanceOf>[0]) =>
     landingFeatures(await instanceOf(server)).map((f) => f.key);
-  expect(await keys({})).toEqual(["articles", "events", "voice"]);
-  expect(await keys({ voiceOff: true, eventCreators: "permitted", search: { posts: true } })).toEqual([
+  expect(await keys({})).toEqual(["polls", "cw", "quotes", "articles"]);
+  expect(await keys({ search: { posts: true }, translation: { provider: "answers" } })).toEqual([
+    "polls",
+    "cw",
+    "quotes",
     "articles",
     "search",
+    "translation",
   ]);
-});
-
-test("a visitor goes on to the timelines shown to everyone, and to search", async () => {
-  const hrefs = async (local: "off" | "signed_in" | "everyone", federated: "off" | "signed_in" | "everyone") =>
-    visitorPlaces(await instanceOf({ timelines: { local, federated } })).map((p) => p.href);
-  expect(await hrefs("everyone", "everyone")).toEqual(["/local", "/public", "/search"]);
-  expect(await hrefs("everyone", "signed_in")).toEqual(["/local", "/search"]);
-  expect(await hrefs("signed_in", "off")).toEqual(["/search"]);
 });

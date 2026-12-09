@@ -305,19 +305,15 @@
   },
   "app.landing_approval": {
     "defaultMessage": "A moderator reviews each new account before it can be used.",
-    "description": "On the landing page, under Create an account and Sign in, when the registration mode is approval."
+    "description": "On the landing page, under Create an account, when the registration mode is approval."
   },
   "app.landing_invite": {
     "defaultMessage": "Creating an account takes an invite from someone on this server.",
-    "description": "On the landing page, under Create an account and Sign in, when the registration mode is invite."
+    "description": "On the landing page, under Create an account with an invite, when the registration mode is invite."
   },
   "app.landing_closed": {
     "defaultMessage": "This server is not accepting new accounts.",
-    "description": "On the landing page, under Sign in, when the server takes no new accounts (registration closed, a one-person server, a closure)."
-  },
-  "app.landing_counts": {
-    "defaultMessage": "This server in numbers",
-    "description": "On the landing page, the name for assistive technology of the server's counts (members, public posts this week)."
+    "description": "On the landing page, in place of the way to a new account, at the top and in the band at its end, when the server takes no new accounts (registration closed, a one-person server, a closure)."
   },
   "app.landing_members": {
     "defaultMessage": "{count, plural, one {member} other {members}}",
@@ -328,60 +324,44 @@
     "description": "On the landing page, the label under the number of public posts the server's members made in the last 7 days; the number stands above it."
   },
   "app.landing_fediverse_heading": {
-    "defaultMessage": "Part of the fediverse",
-    "description": "On the landing page, the heading of the software's explanation of the fediverse (independent servers that follow one another)."
-  },
-  "app.landing_fediverse": {
-    "defaultMessage": "An account here has an address like @you@{domain}. With it you can follow people on Mastodon and the other servers of the fediverse, and they can follow you.",
-    "description": "On the landing page, under Part of the fediverse: how an account of this server follows and is followed by people on other servers. {domain} is this server's domain; @you is a sample name."
+    "defaultMessage": "Follow friends on other servers",
+    "description": "On the landing page, the heading of the part on following people on other servers of the fediverse."
   },
   "app.landing_features_heading": {
-    "defaultMessage": "What you can do here",
-    "description": "On the landing page, the heading of the list of what members of this server can do besides posting (articles, events, voice rooms…), of what the server has on."
+    "defaultMessage": "More you can do here",
+    "description": "On the landing page, the heading of the tiles of what else members can do here (polls, content warnings, quotes, and what the server has on)."
   },
   "app.landing_feature_articles": {
     "defaultMessage": "Besides posts, write articles: long pieces with headings and images.",
-    "description": "On the landing page, an item of What you can do here, shown while every member may write articles."
-  },
-  "app.landing_feature_events": {
-    "defaultMessage": "Plan events and see who is coming.",
-    "description": "On the landing page, an item of What you can do here, shown while every member may create events."
-  },
-  "app.landing_feature_voice": {
-    "defaultMessage": "Talk live with others in voice chat rooms.",
-    "description": "On the landing page, an item of What you can do here, shown while the server's voice rooms are on."
+    "description": "On the landing page, the sentence of the tile named Articles, shown while every member may write articles."
   },
   "app.landing_feature_search": {
     "defaultMessage": "Search posts by their words, not only by hashtags.",
-    "description": "On the landing page, an item of What you can do here, shown while the server has full-text search."
+    "description": "On the landing page, the sentence of the tile named Search, shown while the server has full-text search."
   },
   "app.landing_feature_translation": {
     "defaultMessage": "Read posts from anywhere translated into your language.",
-    "description": "On the landing page, an item of What you can do here, shown while the server has a translation provider."
-  },
-  "app.landing_feature_supporters": {
-    "defaultMessage": "Help pay the costs of running this server.",
-    "description": "On the landing page, an item of What you can do here, shown while the server takes supporters or tips."
+    "description": "On the landing page, the sentence of the tile named Translation, shown while the server has a translation provider."
   },
   "app.landing_feature_articles_name": {
     "defaultMessage": "Articles",
-    "description": "On the landing page, the name of a sample of the articles' screens, over the sentence of What you can do here on articles."
+    "description": "On the landing page, the name of the tile on articles, under a sample of an article in a timeline."
   },
   "app.landing_feature_translation_name": {
     "defaultMessage": "Translation",
-    "description": "On the landing page, the name of a sample of a translated post, over the sentence of What you can do here on translation."
+    "description": "On the landing page, the name of the tile on translation, under a sample of a translated post."
   },
   "app.landing_sample_room": {
     "defaultMessage": "Saturday night radio",
-    "description": "On the landing page, the name of a sample voice room in a miniature of the rooms' list; not a real room."
+    "description": "On the landing page, the name of a sample voice chat room, in the picture beside Talk out loud; not a real room."
   },
   "app.landing_sample_event": {
     "defaultMessage": "Morning walk by the river",
-    "description": "On the landing page, the title of a sample event in a miniature of the events' list; not a real event."
+    "description": "On the landing page, the title of a sample event, in the picture beside Meet up; not a real event."
   },
   "app.landing_sample_article_title": {
     "defaultMessage": "Ten years of a small garden",
-    "description": "On the landing page, the title of a sample article in a miniature of a timeline; not a real article."
+    "description": "On the landing page, the title of a sample article in the tile named Articles; not a real article."
   },
   "app.landing_sample_article_summary": {
     "defaultMessage": "What grew, what did not, and what I would plant again.",
@@ -389,47 +369,239 @@
   },
   "app.landing_sample_post": {
     "defaultMessage": "Baked bread this morning. The kitchen still smells of it.",
-    "description": "On the landing page, the text of a sample post, shown translated in a miniature and found by a sample search; it must hold the word of app.landing_sample_search."
+    "description": "On the landing page, the text of a sample post, shown translated in the tile named Translation and found by a sample search in the tile named Search; it must hold the word of app.landing_sample_search."
   },
   "app.landing_sample_search": {
     "defaultMessage": "bread",
-    "description": "On the landing page, the words in a sample search field, which the sample post (app.landing_sample_post) holds."
-  },
-  "app.landing_sample_plan": {
-    "defaultMessage": "Supporter",
-    "description": "On the landing page, the name of a sample supporters' plan in a miniature of the plans; not a real plan."
+    "description": "On the landing page, the words in the sample search field of the tile named Search, which the sample post (app.landing_sample_post) holds."
   },
   "app.landing_sample_month": {
     "defaultMessage": "/ month",
-    "description": "On the landing page, after the price of the sample supporters' plan: the period it is paid for."
+    "description": "On the landing page, after the price of a supporter plan in the picture beside Help keep this server running: the period it is paid for."
   },
   "app.landing_sample_translated": {
     "defaultMessage": "Post translated from {language}",
-    "description": "On the landing page, under a sample post shown translated in a miniature of a timeline: the language it was written in ({language}, a language's name)."
+    "description": "On the landing page, under a sample post shown translated in the tile named Translation: the language it was written in ({language}, a language's name)."
   },
   "app.landing_without_account": {
     "defaultMessage": "Without an account",
-    "description": "On the landing page, the small heading over the buttons to what a visitor can read without an account (the public timelines, search)."
+    "description": "On the landing page, in the band at its end, the label over the links to what a visitor can read without an account (the local timeline)."
   },
   "app.landing_local": {
     "defaultMessage": "Read the local timeline",
-    "description": "On the landing page, a button under Without an account that opens the local timeline (the public posts of this server's people)."
-  },
-  "app.landing_federated": {
-    "defaultMessage": "Read the federated timeline",
-    "description": "On the landing page, a button under Without an account that opens the federated timeline (public posts from across the fediverse)."
-  },
-  "app.landing_search": {
-    "defaultMessage": "Search",
-    "description": "On the landing page, a button under Without an account that opens search."
+    "description": "On the landing page, a link that opens the local timeline (the public posts of this server's people): under Talk with everyone here, and under Without an account in the band at its end."
   },
   "app.landing_about": {
     "defaultMessage": "More about this server",
-    "description": "On the landing page, the link after the server's summary to its about page (description, rules, moderation)."
+    "description": "On the landing page, the link under Someone looks after this place to the server's about page (description, rules, moderation)."
   },
   "app.landing_source": {
     "defaultMessage": "Source code",
     "description": "On the landing page's footer, the link to the source code of the running server (AGPL-3.0 section 13)."
+  },
+  "app.landing_join": {
+    "defaultMessage": "Join",
+    "description": "On the landing page, the button of the bar at the top that opens the server's registration page, beside Sign in, while the server takes new accounts."
+  },
+  "app.landing_contact": {
+    "defaultMessage": "Contact",
+    "description": "On the landing page, in the picture beside Someone looks after this place, the caption over the account the server names as its contact."
+  },
+  "app.landing_talk_heading": {
+    "defaultMessage": "Talk with everyone here",
+    "description": "On the landing page, the heading of the part on posting and talking with the server's people."
+  },
+  "app.landing_talk_post": {
+    "defaultMessage": "{custom, select, yes {Post a few words, photos or a poll, and react with emoji, including this server's own.} other {Post a few words, photos or a poll, and react to others' posts with emoji.}}",
+    "description": "On the landing page, under Talk with everyone here: what a post can hold and how people react to it. custom is yes while the server has custom emoji of its own."
+  },
+  "app.landing_talk_home": {
+    "defaultMessage": "Your home shows the posts of the people you follow, newest first.",
+    "description": "On the landing page, under Talk with everyone here: what the home timeline shows."
+  },
+  "app.landing_voice_heading": {
+    "defaultMessage": "Talk out loud",
+    "description": "On the landing page, the heading of the part on voice chat rooms, shown while the server has them on."
+  },
+  "app.landing_voice_join": {
+    "defaultMessage": "Join a voice chat room to talk, or just listen.",
+    "description": "On the landing page, under Talk out loud: joining a voice chat room to speak or to listen."
+  },
+  "app.landing_voice_hand": {
+    "defaultMessage": "Raise your hand to ask to speak.",
+    "description": "On the landing page, under Talk out loud: a listener raises a hand to ask to speak."
+  },
+  "app.landing_events_heading": {
+    "defaultMessage": "Meet up",
+    "description": "On the landing page, the heading of the part on events, shown while every member may create them."
+  },
+  "app.landing_events_plan": {
+    "defaultMessage": "Plan an event, choose the date together, and see who is going.",
+    "description": "On the landing page, under Meet up: planning an event, voting on its date, and seeing who answered that they are going."
+  },
+  "app.landing_events_place": {
+    "defaultMessage": "The organizers can show the place only to the attendees they approve.",
+    "description": "On the landing page, under Meet up: an event's place can be shown only to the attendees its organizers approved."
+  },
+  "app.landing_fediverse_follow": {
+    "defaultMessage": "Follow and talk with people on Mastodon, Misskey and the rest of the fediverse, and they can follow you.",
+    "description": "On the landing page, under Follow friends on other servers: following and being followed across servers. Mastodon and Misskey are the names of other software and stay as they are."
+  },
+  "app.landing_fediverse_neighbors": {
+    "defaultMessage": "A post for neighbors reaches only the people here and your followers on other servers.",
+    "description": "On the landing page, under Follow friends on other servers: who a post of the visibility named Neighbors reaches."
+  },
+  "app.landing_phone_heading": {
+    "defaultMessage": "Like an app on your phone",
+    "description": "On the landing page, the heading of the part on using the site as an app on a phone."
+  },
+  "app.landing_phone_install": {
+    "defaultMessage": "Add this site to your home screen from the browser. No app store is needed.",
+    "description": "On the landing page, under Like an app on your phone: adding the site to the phone's home screen from the browser."
+  },
+  "app.landing_phone_push": {
+    "defaultMessage": "Replies and mentions reach you as push notifications, even while the app is closed.",
+    "description": "On the landing page, under Like an app on your phone: push notifications, shown while the server sends them."
+  },
+  "app.landing_rules_heading": {
+    "defaultMessage": "Someone looks after this place",
+    "description": "On the landing page, the heading of the part on the server's rules and its moderation."
+  },
+  "app.landing_rules_moderation": {
+    "defaultMessage": "{rules, select, yes {This server has rules of its own, and its moderators read what you report.} other {The moderators of this server read what you report.}}",
+    "description": "On the landing page, under Someone looks after this place: the moderators read reports. rules is yes while the server has rules of its own."
+  },
+  "app.landing_rules_safety": {
+    "defaultMessage": "Mute or block people, and filter out the words you would rather not see.",
+    "description": "On the landing page, under Someone looks after this place: what a member can do alone (mute, block, filter words)."
+  },
+  "app.landing_sustain_heading": {
+    "defaultMessage": "Help keep this server running",
+    "description": "On the landing page, the heading of the part on paying toward the server's costs, shown while it takes supporters or tips."
+  },
+  "app.landing_sustain_pay": {
+    "defaultMessage": "{ways, select, plans {Members who want to can pay toward the server's costs with a supporter plan.} tips {Members who want to can pay toward the server's costs with a tip.} other {Members who want to can pay toward the server's costs with a supporter plan or a tip.}}",
+    "description": "On the landing page, under Help keep this server running: how members can pay. ways is plans while the server has supporter plans alone, tips while it takes tips alone, and other for both."
+  },
+  "app.landing_sustain_books": {
+    "defaultMessage": "{income, select, yes {This server publishes its costs and its income.} other {This server publishes its costs.}}",
+    "description": "On the landing page, under Help keep this server running, while the server publishes its costs. income is yes while it publishes its income too."
+  },
+  "app.landing_feature_polls_name": {
+    "defaultMessage": "Polls",
+    "description": "On the landing page, the name of the tile on polls, under a sample post with a poll."
+  },
+  "app.landing_feature_polls": {
+    "defaultMessage": "Ask a question and let people vote.",
+    "description": "On the landing page, the sentence of the tile named Polls."
+  },
+  "app.landing_feature_cw_name": {
+    "defaultMessage": "Content warnings",
+    "description": "On the landing page, the name of the tile on content warnings, under a sample post folded behind one."
+  },
+  "app.landing_feature_cw": {
+    "defaultMessage": "Put a warning before a post, and let readers choose whether to open it.",
+    "description": "On the landing page, the sentence of the tile named Content warnings."
+  },
+  "app.landing_feature_quotes_name": {
+    "defaultMessage": "Quotes",
+    "description": "On the landing page, the name of the tile on quoting a post, under a sample post that quotes another."
+  },
+  "app.landing_feature_quotes": {
+    "defaultMessage": "Share a post with a few words of your own.",
+    "description": "On the landing page, the sentence of the tile named Quotes."
+  },
+  "app.landing_join_heading": {
+    "defaultMessage": "Join {name}",
+    "description": "On the landing page, the heading of the band at its end that asks to join, while the server takes new accounts. {name} is the server's name."
+  },
+  "app.landing_join_text": {
+    "defaultMessage": "Choose a username and say hello.",
+    "description": "On the landing page, under Join {name} in the band at its end: what a new member does first."
+  },
+  "app.landing_sample_ridge": {
+    "defaultMessage": "The ridge this morning. Worth getting up at three for.",
+    "description": "On the landing page, in the picture beside Talk with everyone here, the text of a sample post with a photo of a ridge at dawn; made-up content, not a real post."
+  },
+  "app.landing_sample_ridge_photo": {
+    "defaultMessage": "A ridge at dawn",
+    "description": "On the landing page, in the picture beside Talk with everyone here, the description of the sample post's drawn photo."
+  },
+  "app.landing_sample_ridge_reply": {
+    "defaultMessage": "Beautiful light. Which trail is this?",
+    "description": "On the landing page, in the picture beside Talk with everyone here, a sample reply to the post of the ridge (app.landing_sample_ridge); made-up content, not a real post."
+  },
+  "app.landing_sample_event_place": {
+    "defaultMessage": "Riverside park, east gate",
+    "description": "On the landing page, in the picture beside Meet up, the place of the sample event (app.landing_sample_event); not a real place."
+  },
+  "app.landing_sample_event_board": {
+    "defaultMessage": "I'll bring a thermos of chai for everyone.",
+    "description": "On the landing page, in the picture beside Meet up, a sample post on the board of the sample event; made-up content, not a real post."
+  },
+  "app.landing_sample_question": {
+    "defaultMessage": "Which loaf should I bake?",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, a sample post travelling to another server; kept short, on one line; made-up content, not a real post."
+  },
+  "app.landing_sample_answer": {
+    "defaultMessage": "Rye. Always rye.",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, the sample answer from another server to app.landing_sample_question; kept short, on one line; made-up content, not a real post."
+  },
+  "app.landing_sample_neighbors": {
+    "defaultMessage": "The meetup starts at ten.",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, a sample post for neighbors, which stays on this server; made-up content, not a real post."
+  },
+  "app.landing_sample_push": {
+    "defaultMessage": "See you on Saturday. I saved you a seat.",
+    "description": "On the landing page, in the picture beside Like an app on your phone, the text of a sample notification of a mention; made-up content, not a real post."
+  },
+  "app.landing_sample_tea": {
+    "defaultMessage": "New tin of oolong. The kettle is on if anyone is around.",
+    "description": "On the landing page, in the picture beside Like an app on your phone, a sample post of a home timeline; made-up content, not a real post."
+  },
+  "app.landing_sample_river": {
+    "defaultMessage": "The river is high after the rain. Bring boots on Saturday.",
+    "description": "On the landing page, in the picture beside Like an app on your phone, a sample post of a home timeline; made-up content, not a real post."
+  },
+  "app.landing_sample_moon": {
+    "defaultMessage": "Anyone else still up? The moon is ridiculous tonight.",
+    "description": "On the landing page, a sample post of a timeline, in the picture beside Like an app on your phone and in the one at the top of a server without a picture; made-up content, not a real post."
+  },
+  "app.landing_sample_loaf": {
+    "defaultMessage": "First loaf from the new starter. The crumb is open at last.",
+    "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample post about baking bread; made-up content, not a real post."
+  },
+  "app.landing_sample_loaf_reply": {
+    "defaultMessage": "Save me a slice. I'll bring the jam.",
+    "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample reply to app.landing_sample_loaf; made-up content, not a real post."
+  },
+  "app.landing_sample_poll": {
+    "defaultMessage": "Which book should the club read next?",
+    "description": "On the landing page, in the tile named Polls, the question of a sample post with a poll; made-up content, not a real post."
+  },
+  "app.landing_sample_poll_first": {
+    "defaultMessage": "A mystery",
+    "description": "On the landing page, in the tile named Polls, the first option of the sample poll (app.landing_sample_poll): a kind of book."
+  },
+  "app.landing_sample_poll_second": {
+    "defaultMessage": "A travel book",
+    "description": "On the landing page, in the tile named Polls, the second option of the sample poll (app.landing_sample_poll): a kind of book."
+  },
+  "app.landing_sample_cw": {
+    "defaultMessage": "Spoilers for the finale",
+    "description": "On the landing page, in the tile named Content warnings, the warning of a sample post folded behind it; made-up content, not a real post."
+  },
+  "app.landing_sample_cw_text": {
+    "defaultMessage": "I did not see that ending coming.",
+    "description": "On the landing page, in the tile named Content warnings, the text of the sample post behind the warning (app.landing_sample_cw); made-up content, not a real post."
+  },
+  "app.landing_sample_quoted": {
+    "defaultMessage": "Trail report: the east path is open again.",
+    "description": "On the landing page, in the tile named Quotes, the sample post that another quotes; made-up content, not a real post."
+  },
+  "app.landing_sample_quote": {
+    "defaultMessage": "Saturday is on, then.",
+    "description": "On the landing page, in the tile named Quotes, the words of the sample post that quotes app.landing_sample_quoted; made-up content, not a real post."
   },
   "app.lists": {
     "defaultMessage": "Lists",

@@ -20,6 +20,8 @@ export type FakeAboutOptions = {
    * status page nor document).
    */
   says?: "full" | "bare";
+  /** The instance has no rules, whatever else it says. */
+  rules?: false;
   /** Who may read the moderated domains: nobody by default. */
   domains?: Audience;
   /** Who of those reads each domain's public comment (`domain_actions_rationale_visibility`): nobody by default. */
@@ -134,7 +136,7 @@ export function aboutHandlers(c: AboutContext): { handlers: Handlers; instance: 
     ...(published.terms ? { terms_url: `${c.origin}/about/terms` } : {}),
     ...(published.privacy_policy ? { privacy_policy_url: `${c.origin}/about/privacy` } : {}),
     ...(published.commerce_disclosure ? { commerce_disclosure_url: `${c.origin}/about/commerce` } : {}),
-    rules: bare ? [] : c.rules,
+    rules: bare || c.options?.rules === false ? [] : c.rules,
     ...(full
       ? {
           description,

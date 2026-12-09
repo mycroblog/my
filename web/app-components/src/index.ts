@@ -135,6 +135,7 @@ export {
 } from "./profile";
 export {
   Post,
+  useNeighborsName,
   type PostAction,
   type PostPicker,
   type PostProps,

@@ -149,12 +149,29 @@ export {
 } from "./form-page";
 export {
   FediverseFigure,
+  LandingActions,
+  LandingFacts,
+  LandingFooter,
   LandingFrame,
-  LandingHead,
-  LandingPlaces,
-  LandingSamples,
+  LandingHero,
+  LandingIntro,
+  LandingJoin,
   LandingSection,
-  LandingSummary,
+  LandingTiles,
+  SceneBubbles,
+  SceneCard,
+  SceneDate,
+  SceneFace,
+  SceneFloat,
+  SceneHead,
+  SceneLine,
+  SceneMenu,
+  ScenePhone,
+  ScenePlans,
+  SceneRules,
+  SceneStack,
+  type LandingPicture,
+  type SceneReaction,
 } from "./landing";
 export { IconButton, type IconButtonProps } from "./icon-button";
 export { PairField, PairList, type PairFieldProps } from "./pair-field";
