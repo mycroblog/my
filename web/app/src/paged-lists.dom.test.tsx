@@ -6,9 +6,8 @@
 // date of its poll; the reader's own custom emoji and their requests; the moderators' past actions on the account; the
 // blocked accounts; a list's members; and who reacted to a post (forty a page). Each shows a page of twenty, a press of
 // Show more adds the rest under it with the focus on the first it added, and Show more goes once the list is read to
-// its end; who answered a date is read only once the date is opened, and its name counts them all. Then
-// the windows of periods: the public finance's Later and Earlier, and the administrators' income, whose window and
-// list of movements page apart. The invites, follows, follow requests and the report panel's posts are
+// its end; who answered a date is read only once the date is opened, and its name counts them all. Then the
+// administrators' money movements of a period, which page with Next and keep their page over a reload. The invites, follows, follow requests and the report panel's posts are
 // show-more-routes.dom.test.tsx's, the staff's lists staff-pages.dom.test.tsx's.
 
 import { createAppData, watchServer } from "@my/app-data";
@@ -313,43 +312,6 @@ test("who reacted to a post: Show more adds the next twenty under the first, the
   expect(main().queryAllByRole("button", { name: "Show more" })).toHaveLength(0);
 });
 
-/** The pager of the window of periods: the first navigation named Pages. */
-const periods = () => {
-  const [first] = main().getAllByRole("navigation", { name: "Pages" });
-  if (first === undefined) throw new Error("test: no window of periods");
-  return within(first);
-};
-
-/** What the window of periods says it shows. */
-const windowSaid = () => periods().getByRole("status").textContent;
-
-test("the public finance: Later is disabled on the window ending this month, Earlier and Later step a window and say it", async () => {
-  const app = await renderApp("/about/costs", { finance: { costs: "breakdown", income: "totals" } });
-  await main().findByRole("navigation", { name: "Pages" });
-  const later = () => periods().getByRole<HTMLButtonElement>("button", { name: "Later months" });
-  const earlier = () => periods().getByRole<HTMLButtonElement>("button", { name: "Earlier months" });
-  expect(later().disabled).toBe(true);
-  const current = windowSaid();
-  expect(current).toMatch(/^Showing \w+ \d{4} to \w+ \d{4}\.$/);
-
-  await app.user.click(earlier());
-  await waitFor(() => {
-    if (windowSaid() === current) throw new Error("test: the window did not move");
-  });
-  expect(later().disabled).toBe(false);
-
-  await app.user.click(later());
-  await waitFor(() => {
-    if (windowSaid() !== current) throw new Error(`test: the window says ${windowSaid()}`);
-  });
-  expect(later().disabled).toBe(true);
-  // Later disabled under the press, the focus goes to the other way, not the page.
-  await waitFor(() => {
-    if (app.focused() !== earlier())
-      throw new Error(`test: the focus is on ${app.focused()?.outerHTML.slice(0, 80) ?? "the page"}`);
-  });
-});
-
 /**
  * The app loaded anew at the address it is at, on the same server: new data, nothing of the first app's cache kept,
  * as a reload of the page.
@@ -372,46 +334,28 @@ async function reloaded(app: TestApp): Promise<TestApp> {
   return renderApp(at, { on });
 }
 
-/** The page the movements' pager says, the last navigation named Pages. */
-const movementsPage = () => {
-  const last = main().getAllByRole("navigation", { name: "Pages" }).at(-1);
-  if (last === undefined) throw new Error("test: no pager of the movements");
-  return within(last);
-};
+/** The page the movements' pager says, the navigation named Pages. */
+const movementsPage = () => within(main().getByRole("navigation", { name: "Pages" }));
 
-/** The rows of the movements, the last table of the screen. */
-const movements = () => {
-  const table = main().getAllByRole("table").at(-1);
-  if (table === undefined) throw new Error("test: no table of the movements");
-  return words(table);
-};
+/** The rows of the movements. */
+const movements = () => words(main().getByRole("table", { name: "Money movements" }));
 
-test("the administrators' income: its window of months and its movements page apart, a reload keeping the movements' page", async () => {
-  const app = await renderApp("/admin/finance/income", { viewer: "hana", staffPage: 2 });
+test("the administrators' money movements of a period page with Next, the period kept, and a reload keeps the page", async () => {
+  const app = await renderApp("/admin/finance/income?period=2026", { viewer: "hana", staffPage: 2 });
   await waitFor(() => {
     if (movementsPage().getByRole("status").textContent !== "Page 1") throw new Error("test: no first page");
   });
-  const window = windowSaid();
   const firstMovements = movements();
 
-  // Earlier moves the window and leaves the movements where they are.
-  await app.user.click(periods().getByRole("button", { name: "Earlier months" }));
-  await waitFor(() => {
-    if (windowSaid() === window) throw new Error("test: the window did not move");
-  });
-  const earlierWindow = windowSaid();
-  expect(movementsPage().getByRole("status").textContent).toBe("Page 1");
-  expect(movements()).toBe(firstMovements);
-
-  // Next moves the movements and leaves the window where it is.
   await app.user.click(movementsPage().getByRole("button", { name: "Next" }));
   await waitFor(() => {
     if (movementsPage().getByRole("status").textContent !== "Page 2") throw new Error("test: no second page");
   });
   expect(app.path()).toContain("cursor=");
+  expect(app.path()).toContain("period=2026");
   const secondMovements = movements();
   expect(secondMovements).not.toBe(firstMovements);
-  expect(windowSaid()).toBe(earlierWindow);
+  expect(main().getByRole("heading", { level: 2, name: "Money movements in 2026" })).toBeDefined();
 
   // A reload of the address shows the movements' second page again.
   await reloaded(app);
