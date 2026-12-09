@@ -636,8 +636,9 @@ const row = tv({
       "text-text no-underline outline-hidden data-hovered:bg-surface-hover data-focus-visible:shadow-focus",
       "data-pressed:translate-y-press data-pressed:bg-surface-pressed",
     ],
-    title: "text-body font-label",
-    hint: "text-caption text-muted-text",
+    // Broken between phrases, so that a line of Japanese never ends on a lone kana.
+    title: "text-body font-label [word-break:auto-phrase]",
+    hint: "text-caption text-muted-text [word-break:auto-phrase]",
     chevron: "text-muted-text",
     // A row whose hint holds a link of its own: the row is drawn as the link of its title is, whose press reaches
     // over the whole row, the hint's link raised over it, so that the two links do not nest.

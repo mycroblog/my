@@ -167,14 +167,6 @@
     "defaultMessage": "本月的成本包含估計值，所以可能會變動。",
     "description": "Under the funding meter while this month's costs include a bill the provider has not closed yet."
   },
-  "finance.meter.amounts": {
-    "defaultMessage": "{income} / {target}",
-    "description": "Under the funding meter where the server publishes its amounts: this month's income ({income}) and the target ({target}), each an amount in its currency."
-  },
-  "finance.meter.target_costs": {
-    "defaultMessage": "目標為本月的成本。",
-    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the administrators set."
-  },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month}已涵蓋，以 {currency} 計算} other {{month}成本已涵蓋的比例，以 {currency} 計算}}",
     "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY): the base currency, into which income in other currencies is converted where it has a rate, or else the target's currency, since income in other currencies does not count."

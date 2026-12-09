@@ -444,8 +444,8 @@ export const Choices: Story = {
 };
 
 /**
- * The same choices as an administrator's tool over a period's figures: the chosen segment outlined, not knocked out,
- * a form control's height, close under its name, so that the figures under them weigh more.
+ * The same choices as an administrator's tool over a period's figures: the chosen segment alone on a surface, not
+ * knocked out, each a form control's height and as wide as its words, so that the figures under them weigh more.
  */
 export const ChoicesQuiet: Story = {
   render: () => {

@@ -41,7 +41,6 @@ import {
   wallTime,
   TextLink,
   type FinanceConverted,
-  type FinanceFigure,
   type FinanceFigures,
 } from "@my/design-system";
 import { useEffect, useState, type ReactNode } from "react";
@@ -200,25 +199,24 @@ function estimatedIn(period: CostPeriodTotal | undefined, sources: CostTotalsRul
 }
 
 /**
- * The figures of a cell: an amount a currency, each marked where it comes from an estimate, or None.
+ * The currency a page's unconverted amounts are written beside (`moneyText`'s `base`), so that "US$" reads the same in
+ * every table of it: the first held currency of the first of `periods` that holds several and was not converted;
+ * undefined where none does.
  */
-function figuresOf(
-  t: T,
-  locale: string,
-  amounts: readonly Money[] | undefined,
-  estimated: Estimated = notEstimated,
-): FinanceFigure[] {
-  return amounts === undefined || amounts.length === 0
-    ? [t("finance.none")]
-    : amounts.map((m) => ({ shown: moneyText(locale, m), estimated: estimated(m.currency) }));
+export function besideOf(periods: readonly (Pick<CostPeriodTotal, "totals" | "converted"> | undefined)[]) {
+  for (const p of periods) {
+    const held = heldAmounts(p?.totals ?? []);
+    if (p?.converted === undefined && held.length > 1) return held[0]?.currency;
+  }
+  return undefined;
 }
 
 /**
  * A cell of `amounts` that the server also converted to the base currency (`converted`, while it has one): led by the
  * converted amount, an estimate, with the amounts of a currency with no rate after it, then the amounts it converted
  * in their own currencies under it, the base currency's first; marked an estimate where one of them is. Amounts of no
- * other currency than the base one show as they are, or None; amounts of currencies with no rate (with the base
- * currency's, or alone) as their sum on one line, with no ≈ and nothing under it.
+ * other currency than the base one show as they are, or None; amounts of several currencies, none converted, on one
+ * line (`lineCell`), each written beside `beside` where it is given.
  */
 export function amountsCell(
   t: T,
@@ -226,10 +224,11 @@ export function amountsCell(
   amounts: readonly Money[] | undefined,
   converted: ConvertedMoney | undefined,
   estimated: Estimated = notEstimated,
+  beside?: string,
 ): FinanceFigures {
   const list = heldAmounts(amounts ?? []);
   if (converted === undefined || list.every((m) => m.currency === converted.amount.currency))
-    return { figures: figuresOf(t, locale, list, estimated) };
+    return lineCell(t, locale, list, undefined, estimated, beside);
   const base = converted.amount.currency;
   // The amounts it converted, the base currency's among them: those of a currency with no rate stand in the sum.
   const rated = list
@@ -285,13 +284,15 @@ const negative = /^[−-]/u;
 /**
  * Amounts in one line, as an administrator's sum reads: the converted sum where the server converted any of them,
  * marked ≈ ("≈ ¥9,264"), with those of a currency with no rate after it; else each, the first's currency leading; a
- * currency with nothing in it left out; "+" before a positive amount and "−" before a negative one ("¥1,996 − US$32.40").
+ * currency with nothing in it left out; "+" before a positive amount and "−" before a negative one ("¥1,996 − US$32.40");
+ * an amount alone written beside `beside`, where it is given, as its page's others are.
  */
 export function amountsLine(
   t: T,
   locale: string,
   amounts: readonly Money[] | undefined,
   converted: ConvertedMoney | undefined,
+  beside?: string,
 ): string {
   const list = heldAmounts(amounts ?? []);
   if (list.length === 0) return t("finance.none");
@@ -305,9 +306,10 @@ export function amountsLine(
             .filter((m) => !isZero(m))
             .map((m) => moneyText(locale, m, converted.amount.currency)),
         ]
-      : list.map((m) => moneyText(locale, m, list.length > 1 ? list[0]?.currency : undefined));
+      : list.map((m) => moneyText(locale, m, list.length > 1 ? list[0]?.currency : beside));
+  // A sign stays with its amount: where the line has no room, it breaks before a sign alone.
   const line = parts
-    .map((part, i) => (i === 0 ? part : negative.test(part) ? `− ${part.replace(negative, "")}` : `+ ${part}`))
+    .map((part, i) => (i === 0 ? part : negative.test(part) ? `− ${part.replace(negative, "")}` : `+ ${part}`))
     .join(" ");
   return convertedAny(list, converted) ? `≈ ${line}` : line;
 }
@@ -319,11 +321,12 @@ export function lineCell(
   amounts: readonly Money[] | undefined,
   converted: ConvertedMoney | undefined,
   estimated: Estimated = notEstimated,
+  beside?: string,
 ): FinanceFigures {
   return {
     figures: [
       {
-        shown: amountsLine(t, locale, amounts, converted),
+        shown: amountsLine(t, locale, amounts, converted, beside),
         estimated: heldAmounts(amounts ?? []).some((m) => estimated(m.currency)),
       },
     ],
@@ -550,12 +553,16 @@ export type CellOf = (
   amounts: readonly Money[] | undefined,
   converted: ConvertedMoney | undefined,
   estimated?: Estimated,
+  beside?: string,
 ) => FinanceFigures;
 
 /** A period's income, as a statement reads it: the net and the balance against the costs, each maybe converted. */
 export type IncomeSide = Pick<IncomePeriodTotal, "net" | "net_converted" | "balance" | "balance_converted">;
 
-/** The cells of a period's costs, income and balance, written by `cell`: income in a currency of none left out. */
+/**
+ * The cells of a period's costs, income and balance, written by `cell`, unconverted amounts beside `beside`: income in
+ * a currency of none left out.
+ */
 export function periodCells(
   t: T,
   locale: string,
@@ -563,6 +570,7 @@ export function periodCells(
   got: IncomeSide | undefined,
   sources: CostTotalsRules["sources"] | undefined,
   cell: CellOf = amountsCell,
+  beside = besideOf([cost]),
 ) {
   const marked = estimatedIn(cost, sources);
   const netConverted = got?.net_converted;
@@ -574,9 +582,9 @@ export function periodCells(
         ? (got?.net ?? [])
         : [netConverted.amount];
   return {
-    costs: cell(t, locale, cost?.totals, cost?.converted, marked),
-    income: cell(t, locale, net, netConverted),
-    balance: cell(t, locale, got?.balance, got?.balance_converted, marked),
+    costs: cell(t, locale, cost?.totals, cost?.converted, marked, beside),
+    income: cell(t, locale, net, netConverted, notEstimated, beside),
+    balance: cell(t, locale, got?.balance, got?.balance_converted, marked, beside),
   };
 }
 
@@ -596,6 +604,7 @@ export function PeriodStatement({
   balance = true,
   breakdown = true,
   cell = amountsCell,
+  beside = besideOf([cost]),
   converted,
 }: {
   label: string;
@@ -607,10 +616,12 @@ export function PeriodStatement({
   balance?: boolean;
   breakdown?: boolean;
   cell?: CellOf;
+  /** The currency its unconverted amounts are written beside, where its page's are (`besideOf`). */
+  beside?: string | undefined;
   converted: FinanceConverted | undefined;
 }) {
   const { t, locale } = useFinanceStrings();
-  const cells = periodCells(t, locale, cost, got, sources, cell);
+  const cells = periodCells(t, locale, cost, got, sources, cell, beside);
   const lines = breakdown && costs && cost !== undefined ? cost.breakdown : [];
   const imported = (line: CostBreakdownLine) => cost?.estimated === true && importedBy(sources, line.provider);
   return (
@@ -630,7 +641,14 @@ export function PeriodStatement({
           group
           cells={[
             {
-              ...cell(t, locale, summed(group.map((line) => line.amount)), summedConverted(group)),
+              ...cell(
+                t,
+                locale,
+                summed(group.map((line) => line.amount)),
+                summedConverted(group),
+                notEstimated,
+                beside,
+              ),
               estimated: group.some(imported),
             },
           ]}
@@ -641,7 +659,9 @@ export function PeriodStatement({
             head={line.provider}
             nested
             continued={group[i - 1]?.provider === line.provider}
-            cells={[{ ...cell(t, locale, [line.amount], line.converted), estimated: imported(line) }]}
+            cells={[
+              { ...cell(t, locale, [line.amount], line.converted, notEstimated, beside), estimated: imported(line) },
+            ]}
           />
         )),
       ])}

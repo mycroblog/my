@@ -514,9 +514,9 @@ function paintOf(props: Paint): string {
 
 /**
  * Words for assistive technology alone, where what is shown says them by a shape or a place; as the `legend` of a
- * group whose name is shown beside it.
+ * group whose name is shown beside it; as a heading (`h2`) whose words a control under it shows (a month's picker).
  */
-export function Spoken({ as: Tag = "span", children }: { as?: "span" | "legend"; children: ReactNode }) {
+export function Spoken({ as: Tag = "span", children }: { as?: "span" | "legend" | "h2"; children: ReactNode }) {
   return <Tag className="sr-only">{children}</Tag>;
 }
 
