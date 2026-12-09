@@ -648,6 +648,15 @@ const row = tv({
         ],
       },
     },
+    // The way on an empty state leads with (the doors of Home's first run): the accent's fill, as the area's action,
+    // its quiet parts in the accent's text colour.
+    lead: {
+      true: {
+        root: ["rounded-entry bg-accent text-on-accent", "data-hovered:bg-accent-hover data-pressed:bg-accent-pressed"],
+        hint: "text-on-accent",
+        chevron: "text-on-accent",
+      },
+    },
   },
 });
 
@@ -675,7 +684,8 @@ function LinkRow({
 /**
  * A row that opens what waits elsewhere (the requests the notification policy holds back): its glyph, a title over a
  * hint. `raised`: a group of its own over a list (New message over the direct messages), on the raised surface with an
- * entry's corners, so that it does not read as the list's first item.
+ * entry's corners, so that it does not read as the list's first item. `lead`: the way on an empty state leads with,
+ * on the accent's fill, as the area's action.
  */
 export function OpenRow({
   href,
@@ -683,16 +693,18 @@ export function OpenRow({
   title,
   hint,
   raised = false,
+  lead = false,
 }: {
   href: string;
   icon: IconName;
   title: string;
   hint?: string | undefined;
   raised?: boolean | undefined;
+  lead?: boolean | undefined;
 }) {
-  const s = row({ raised });
+  const s = row({ raised: raised && !lead, lead });
   return (
-    <LinkRow contained={raised} as={<Link href={href} className={s.root()} />}>
+    <LinkRow contained={raised || lead} as={<Link href={href} className={s.root()} />}>
       <Row as="span" inline rigid>
         <Icon name={icon} place="action" />
       </Row>

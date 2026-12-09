@@ -25,6 +25,7 @@ export {
 export {
   Placeholder,
   type PlaceholderAction,
+  type PlaceholderDoor,
   type PlaceholderEmpty,
   type PlaceholderPlace,
   type PlaceholderProps,

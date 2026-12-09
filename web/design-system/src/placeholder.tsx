@@ -9,7 +9,11 @@
 //   shared parts of a skeleton (a line of text, an avatar, a control), hidden from assistive technology; the slot is a
 //   busy status that says what loads.
 // - Empty: a glyph (the area's own), one sentence that says only that it is empty (G14), and the area's main action
-//   where it has one (ADR-0110 §5); a status.
+//   where it has one (ADR-0110 §5); a status. Where the reader has nothing to read yet (Home's first run), the ways on
+//   in its place: a group of doors under the sentence, close to one another and apart from it, no wider than a reading
+//   column and centred under the glyph; the first, the one to take first, on the accent's fill, as the area's action,
+//   the rest on the raised surface; each a title over a line that says where it leads (the decider's pick
+//   `home-first-run`).
 // - Filtered: emptied by a filter or a search, its one sentence alone, which says how to see all; a status.
 // - Failed: one sentence and Try again (G18), the slot's own words; an alert.
 //
@@ -28,6 +32,7 @@ import type { AvatarSize } from "./avatar";
 import { Button, LinkButton } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Row, Spoken, Stack, type Gap } from "./layout";
+import { OpenRow } from "./list";
 import { stringsIn, useReader } from "./locale";
 
 // --- The shared parts of a skeleton ---------------------------------------------------------------------------------
@@ -169,6 +174,9 @@ export type PlaceholderAction = { label: string } & (
 /** The shape of the content the skeletons stand for: a post, a notification's line, a row of a list. */
 export type PlaceholderShape = "post" | "notice" | "row";
 
+/** A way on from an empty area: where it leads, its glyph, its title, and a line that says where it leads. */
+export type PlaceholderDoor = { href: string; icon: IconName; title: string; hint: string };
+
 /** What an empty area says: its glyph, its one sentence, and its main action where it has one. */
 export type PlaceholderEmpty = {
   /** The area's own glyph (its place's in the navigation). */
@@ -177,7 +185,18 @@ export type PlaceholderEmpty = {
   text: string;
   /** The area's main action, where it has one; none where the area's heading holds it. */
   action?: PlaceholderAction | undefined;
-};
+} & (
+  | { doors?: undefined; doorsLabel?: undefined }
+  | {
+      /**
+       * In place of the action, the ways on from an area with nothing to read yet, the one to take first first; only
+       * those the server offers.
+       */
+      doors: readonly PlaceholderDoor[];
+      /** What the doors are, for assistive technology ("Ways to start"). */
+      doorsLabel: string;
+    }
+);
 
 /** The state the slot shows, with its words and its action, wherever it stands. */
 export type PlaceholderState =
@@ -296,15 +315,31 @@ export function Placeholder(props: PlaceholderProps) {
     ? { label: t("placeholder.retry"), onPress: props.onRetry, busy: props.retrying }
     : props.action;
   const s = slot({ place, failed });
+  const doors = props.state === "empty" && props.doors !== undefined ? props : undefined;
   return (
-    <Stack role={failed ? "alert" : "status"} justify="center" gap="screen-row-gap" className={s.root()}>
+    <Stack
+      role={failed ? "alert" : "status"}
+      justify="center"
+      gap={doors === undefined ? "screen-row-gap" : "placeholder-doors-room"}
+      className={s.root()}
+    >
       <Stack justify="center" gap="entry">
         <Row rigid align="center" justify="center" className={s.disc()}>
           <Icon name={icon} place={place === "aside" ? "action" : "navigation"} />
         </Row>
         <p className={s.sentence()}>{props.text}</p>
       </Stack>
-      {action !== undefined && <ActionButton action={action} />}
+      {doors !== undefined ? (
+        <Stack as="ul" full max="placeholder-doors" gap="placeholder-door-gap" aria-label={doors.doorsLabel}>
+          {doors.doors.map((d, n) => (
+            <li key={d.href}>
+              <OpenRow href={d.href} icon={d.icon} title={d.title} hint={d.hint} raised lead={n === 0} />
+            </li>
+          ))}
+        </Stack>
+      ) : (
+        action !== undefined && <ActionButton action={action} />
+      )}
     </Stack>
   );
 }

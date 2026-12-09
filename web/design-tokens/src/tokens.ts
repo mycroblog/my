@@ -730,9 +730,11 @@ export const event = {
 /**
  * What stands in for a list's or a section's content while it loads, is empty or failed (placeholder.tsx, a draft of
  * #3985), in rem: the room above it in a list column; the disc of the glyph of an empty or a failed state; the box
- * of that glyph at the start of its line; and the height of a skeleton's bar of text, a share of its text's size.
+ * of that glyph at the start of its line; the height of a skeleton's bar of text, a share of its text's size; and the
+ * doors of an empty state that leads on (Home's first run): the space between them, the room above their group, and
+ * the most their group is wide.
  */
-export const placeholder = { room: 2, disc: 3, box: 2.5, bar: 0.75 } as const;
+export const placeholder = { room: 2, disc: 3, box: 2.5, bar: 0.75, doorGap: 0.5, doorsRoom: 1.5, doors: 30 } as const;
 
 /**
  * How long a loading placeholder waits, in ms, before its skeletons show: a load that ends sooner shows no skeleton
