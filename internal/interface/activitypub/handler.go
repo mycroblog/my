@@ -33,7 +33,15 @@ type Accounts interface {
 // collections made of them; *appfederation.Objects implements it.
 type Objects interface {
 	AuthorizedFetch(ctx context.Context) (bool, error)
+	// Authenticate verifies a GET's signature, fetching an unknown key within the inbox's bound;
+	// it serves authorized fetch.
 	Authenticate(ctx context.Context, r *appfederation.SignedRequest) (appfederation.Requester, error)
+	// AuthenticateStored verifies against the stored keys alone and leaves an unknown key
+	// pending; AwaitKey waits for it within the GET's bound, and ResolveKeyLater has it fetched
+	// after the answer.
+	AuthenticateStored(ctx context.Context, r *appfederation.SignedRequest) (appfederation.Authentication, error)
+	AwaitKey(ctx context.Context, r *appfederation.SignedRequest) (appfederation.Requester, error)
+	ResolveKeyLater(ctx context.Context, keyID string)
 	Status(ctx context.Context, req appfederation.Requester, statusID string) (appfederation.Object, error)
 	StatusActivity(ctx context.Context, req appfederation.Requester, statusID string) (appfederation.Object, error)
 	Authorization(ctx context.Context, kind appcontent.InteractionKind, id string) (appfederation.Object, error)

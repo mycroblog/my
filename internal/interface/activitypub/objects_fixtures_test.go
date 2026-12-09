@@ -60,6 +60,18 @@ func (f *fakeObjects) Authenticate(_ context.Context, r *appfederation.SignedReq
 	return appfederation.Requester{Domain: r.Header.Get("Signature")}, f.err
 }
 
+// AuthenticateStored decides as Authenticate: the fake keeps no key pending.
+func (f *fakeObjects) AuthenticateStored(ctx context.Context, r *appfederation.SignedRequest) (appfederation.Authentication, error) {
+	req, err := f.Authenticate(ctx, r)
+	return appfederation.Authentication{Requester: req}, err
+}
+
+func (f *fakeObjects) AwaitKey(ctx context.Context, r *appfederation.SignedRequest) (appfederation.Requester, error) {
+	return f.Authenticate(ctx, r)
+}
+
+func (f *fakeObjects) ResolveKeyLater(context.Context, string) {}
+
 func (f *fakeObjects) find(req appfederation.Requester, id, suffix string) (appfederation.Object, error) {
 	if f.err != nil {
 		return appfederation.Object{}, f.err

@@ -195,33 +195,105 @@ func (o *Objects) AuthorizedFetch(ctx context.Context) (bool, error) {
 	return o.d.Settings.AuthorizedFetch(ctx)
 }
 
+// Authentication is the requester of a GET as the keys this server has stored tell it
+// (AuthenticateStored).
+type Authentication struct {
+	// Requester is the signer's server, anonymous while a key is pending.
+	Requester Requester
+	// PendingKeyID is the key ID of a signature that passed the policy and names a key that is
+	// not stored, "" when there is none. The requester is anonymous until AwaitKey resolves the
+	// key, or ResolveKeyLater has its owner fetched after the answer.
+	PendingKeyID string
+}
+
+// KeyPending reports a signature whose key is not stored (PendingKeyID).
+func (a Authentication) KeyPending() bool { return a.PendingKeyID != "" }
+
 // Authenticate returns the requester of a GET. A request without a signature, or with one that
 // does not verify, is anonymous: such a request may still read what anyone may read, unless
 // AuthorizedFetch is on and the caller refuses it. A signer on a suspended domain
-// (federation.md §1) or on this server is anonymous too. Only an unexpected failure is an
+// (federation.md §1) or on this server is anonymous too. The owner of a key that is not stored
+// is fetched within KeyResolveTimeout, as for the inbox. Only an unexpected failure is an
 // error.
 func (o *Objects) Authenticate(ctx context.Context, r *SignedRequest) (Requester, error) {
+	a, err := o.authenticate(ctx, r, KeyWaitInbox)
+	return a.Requester, err
+}
+
+// AuthenticateStored is Authenticate without fetching the owner of a key that is not stored:
+// the request is then anonymous and KeyPending holds (ADR-0006 §4). The caller decides whether
+// the answer waits for the key (AwaitKey) or not (ResolveKeyLater).
+func (o *Objects) AuthenticateStored(ctx context.Context, r *SignedRequest) (Authentication, error) {
+	return o.authenticate(ctx, r, KeyWaitNone)
+}
+
+// AwaitKey is Authenticate with the owner of a key that is not stored fetched within
+// GETKeyResolveTimeout, for a GET whose answer depends on the signer. An owner that does not
+// answer in time leaves the request anonymous and is fetched later by a job.
+func (o *Objects) AwaitKey(ctx context.Context, r *SignedRequest) (Requester, error) {
+	a, err := o.authenticate(ctx, r, KeyWaitGET)
+	return a.Requester, err
+}
+
+// ResolveKeyLater has the owner of keyID, a pending key (Authentication.PendingKeyID), fetched
+// after the answer, so that a later request signed with it is verified. A failure to enqueue is
+// logged: the answer stands.
+func (o *Objects) ResolveKeyLater(ctx context.Context, keyID string) {
+	if keyID == "" || o.d.Signatures == nil {
+		return
+	}
+	if err := o.d.Signatures.ResolveLater(ctx, keyID); err != nil {
+		o.d.Logger.WarnContext(ctx, "enqueue the resolution of a GET signature's key", slog.Any("error", err))
+	}
+}
+
+func (o *Objects) authenticate(ctx context.Context, r *SignedRequest, w KeyWait) (Authentication, error) {
 	if o.d.Signatures == nil {
-		return Requester{}, nil
+		return Authentication{}, nil
 	}
 	// Parse and Check fail only with a *SignatureError: a refusal, never an unexpected error.
 	sig, perr := o.d.Signatures.Parse(r)
 	if perr != nil {
 		o.notAccepted(ctx, r, perr)
-		return Requester{}, nil
+		return Authentication{}, nil
 	}
 	if cerr := o.d.Signatures.Check(r, sig); cerr != nil {
 		o.notAccepted(ctx, r, cerr)
-		return Requester{}, nil
+		return Authentication{}, nil
 	}
-	v, rejected, err := o.d.Signatures.Verify(ctx, r, sig)
+	return o.verify(ctx, r, sig, w)
+}
+
+// verify verifies sig, which passed the policy, waiting for its key as w says.
+func (o *Objects) verify(ctx context.Context, r *SignedRequest, sig *Signature, w KeyWait) (Authentication, error) {
+	v, rejected, err := o.d.Signatures.VerifyWaiting(ctx, r, sig, w)
 	if err != nil {
-		return Requester{}, err
+		return Authentication{}, err
 	}
 	if rejected != nil {
+		if errors.Is(rejected, ErrPublicKeyNotStored) && !o.ownKey(sig.KeyID) {
+			return Authentication{PendingKeyID: sig.KeyID}, nil
+		}
 		o.notAccepted(ctx, r, rejected)
-		return Requester{}, nil
+		return Authentication{}, nil
 	}
+	req, err := o.requester(ctx, v)
+	return Authentication{Requester: req}, err
+}
+
+// ownKey reports a key ID on this server, whose keys are all stored: one that is not is never
+// fetched.
+func (o *Objects) ownKey(keyID string) bool {
+	u, err := url.Parse(keyID)
+	if err != nil {
+		return false
+	}
+	host, err := CanonicalHost(u.Hostname())
+	return err == nil && strings.EqualFold(host, o.d.Host)
+}
+
+// requester returns the requester of a verified signature.
+func (o *Objects) requester(ctx context.Context, v *VerifiedSignature) (Requester, error) {
 	owner, ok := signer(v)
 	domain := owner.Host()
 	if !ok || strings.EqualFold(domain, o.d.Host) {

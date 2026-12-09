@@ -57,6 +57,7 @@ Mastodon 4.x、Misskey、GoToSocial、Akkoma（Pleroma 系）。余力があれ�
 - 鍵の解決: `keyid` / `keyId` の値そのもので `account_keys` を引く（Mastodon は `{actor}#main-key`、GoToSocial は `{actor}/main-key`）。無い・取得から 24 時間を過ぎている場合は、フラグメントを除いた URL を取得する。
   取得した文書が `Key` なら `owner`（または `controller`）の Actor をたどり、`publicKey`（オブジェクト・配列・ID のどれでもよい）から `id == keyId` のものを使う。
   FEP-521a の `assertionMethod`（`Multikey`）があれば、Ed25519 の鍵もそこから読む。
+- Authorized Fetch が無効な GET では、未知の鍵の Actor を、匿名に返せる応答なら待たずに応答の後で取得し、そうでなければ 2 秒まで待つ（過ぎたら匿名として扱い、後で取得する）。
 - 検証に失敗したら、`keyId` ごとに 5 分に 1 回まで Actor を取り直して 1 回だけ再検証する（鍵のローテーション。ADR-0019 §7）。同じ `keyId` で公開鍵が変わったら、古い鍵を失効させて新しい鍵を記録する。
 - `Accept-Signature`（[RFC 9421 §5](https://www.rfc-editor.org/rfc/rfc9421#section-5)）は、401 の応答に RFC 9421 の必須の対象を載せて返す。
 

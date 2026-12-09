@@ -47,6 +47,10 @@ func (h *Handler) conversation(w http.ResponseWriter, r *http.Request) {
 		h.unauthorized(w, r)
 		return
 	}
+	// The statuses listed depend on the signer: a key that is not stored is waited for.
+	if !h.awaitKey(w, r, &acc) {
+		return
+	}
 	paged := q.Get(paramPage) != ""
 	c, err := h.o.Objects.Conversation(r.Context(), acc.requester, id, paged, after)
 	if err != nil {

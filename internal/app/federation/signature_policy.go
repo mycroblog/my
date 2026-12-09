@@ -123,7 +123,40 @@ var (
 	ErrPublicKeyNotFound = errors.New("public key not found")
 	// ErrPublicKeyUnavailable reports a key whose origin is temporarily not reachable.
 	ErrPublicKeyUnavailable = errors.New("public key unavailable")
+	// ErrPublicKeyNotStored reports a key ID with no stored key under KeyWaitNone, which
+	// fetches nothing. It wraps ErrPublicKeyNotFound.
+	ErrPublicKeyNotStored = fmt.Errorf("%w: not stored", ErrPublicKeyNotFound)
 )
+
+// KeyWait is how long resolving a key waits for the owner of a key ID that is not stored
+// (ADR-0006 §4).
+type KeyWait int
+
+const (
+	// KeyWaitInbox fetches the owner within KeyResolveTimeout; one that does not answer in
+	// time makes the key unavailable (503, which the sender retries).
+	KeyWaitInbox KeyWait = iota
+	// KeyWaitGET fetches the owner within GETKeyResolveTimeout; one that does not answer in
+	// time makes the key unavailable, and its owner is fetched later by a job.
+	KeyWaitGET
+	// KeyWaitNone fetches nothing for a key ID that is not stored and fails with
+	// ErrPublicKeyNotStored; ResolvePublicKeyLater fetches its owner after the answer. A stored
+	// key that does not verify is still fetched again, as under KeyWaitGET.
+	KeyWaitNone
+)
+
+// WaitingKeyResolver is a PublicKeyResolver that bounds how long it waits for a key that is not
+// stored, and can fetch its owner later; RemoteActors implements it. SignatureVerifier calls
+// ResolvePublicKey of any other resolver whatever the wait.
+type WaitingKeyResolver interface {
+	PublicKeyResolver
+	// ResolvePublicKeyWaiting is ResolvePublicKey with the wait w for a key ID that is not
+	// stored.
+	ResolvePublicKeyWaiting(ctx context.Context, keyID string, refresh bool, w KeyWait) (PublicKey, error)
+	// ResolvePublicKeyLater enqueues the fetch of the owner of keyID, so that a later request
+	// signed with it verifies against the stored key.
+	ResolvePublicKeyLater(ctx context.Context, keyID string) error
+}
 
 // UnknownPublicKeys is the PublicKeyResolver that knows no key: every signature fails to
 // verify, and object fetches see every requester as anonymous. Tests use it where no key
@@ -202,7 +235,13 @@ func (v *SignatureVerifier) Check(r *SignedRequest, sig *Signature) error {
 // They are separate results so that a caller can log an unexpected failure without the
 // signature header values that a refusal quotes.
 func (v *SignatureVerifier) Verify(ctx context.Context, r *SignedRequest, sig *Signature) (*VerifiedSignature, *SignatureError, error) {
-	key, rejected, err := v.resolve(ctx, r, sig.KeyID, false)
+	return v.VerifyWaiting(ctx, r, sig, KeyWaitInbox)
+}
+
+// VerifyWaiting is Verify with the wait w for a key ID that is not stored. Under KeyWaitNone
+// such a key comes back as a refusal (401) whose error wraps ErrPublicKeyNotStored.
+func (v *SignatureVerifier) VerifyWaiting(ctx context.Context, r *SignedRequest, sig *Signature, w KeyWait) (*VerifiedSignature, *SignatureError, error) {
+	key, rejected, err := v.resolve(ctx, r, sig.KeyID, false, w)
 	if rejected != nil || err != nil {
 		return nil, rejected, err
 	}
@@ -213,7 +252,7 @@ func (v *SignatureVerifier) Verify(ctx context.Context, r *SignedRequest, sig *S
 			return nil, nil, fmt.Errorf("throttle key refresh: %w", err)
 		}
 		if n == 1 {
-			fresh, rejected, err := v.resolve(ctx, r, sig.KeyID, true)
+			fresh, rejected, err := v.resolve(ctx, r, sig.KeyID, true, w)
 			if rejected != nil || err != nil {
 				return nil, rejected, err
 			}
@@ -226,10 +265,24 @@ func (v *SignatureVerifier) Verify(ctx context.Context, r *SignedRequest, sig *S
 	return &VerifiedSignature{Scheme: sig.Scheme, KeyID: sig.KeyID, Owner: key.Owner}, nil, nil
 }
 
+// ResolveLater enqueues the fetch of the owner of keyID, when the resolver fetches at all.
+func (v *SignatureVerifier) ResolveLater(ctx context.Context, keyID string) error {
+	if wk, ok := v.keys.(WaitingKeyResolver); ok {
+		return wk.ResolvePublicKeyLater(ctx, keyID)
+	}
+	return nil
+}
+
 // resolve returns the key of keyID, the *SignatureError of a key that cannot be obtained, or
 // an unexpected error.
-func (v *SignatureVerifier) resolve(ctx context.Context, r *SignedRequest, keyID string, refresh bool) (PublicKey, *SignatureError, error) {
-	key, err := v.keys.ResolvePublicKey(ctx, keyID, refresh)
+func (v *SignatureVerifier) resolve(ctx context.Context, r *SignedRequest, keyID string, refresh bool, w KeyWait) (PublicKey, *SignatureError, error) {
+	var key PublicKey
+	var err error
+	if wk, ok := v.keys.(WaitingKeyResolver); ok {
+		key, err = wk.ResolvePublicKeyWaiting(ctx, keyID, refresh, w)
+	} else {
+		key, err = v.keys.ResolvePublicKey(ctx, keyID, refresh)
+	}
 	switch {
 	case errors.Is(err, ErrPublicKeyUnavailable):
 		return PublicKey{}, &SignatureError{Status: http.StatusServiceUnavailable, Err: err}, nil
