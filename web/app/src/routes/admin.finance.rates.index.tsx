@@ -3,7 +3,12 @@
 // The exchange rates, at /admin/finance/rates, a screen under Finance (ADR-0067 §24): their warnings, the rates in
 // effect today, and the form of a new rate or whose they are. Without a session it asks the reader to sign in.
 
-import { ExchangeRatesScreen, loadExchangeRatesScreen, loadStaffEntry, useExchangeRatesTitle } from "@my/app-features";
+import {
+  AdminExchangeRatesScreen,
+  loadExchangeRatesScreen,
+  loadStaffEntry,
+  useExchangeRatesTitle,
+} from "@my/app-features";
 import { createFileRoute } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
@@ -25,7 +30,7 @@ function Titled() {
       entry="finance"
       signedIn
       title={useExchangeRatesTitle()}
-      screen={(address) => <ExchangeRatesScreen {...address} />}
+      screen={(address) => <AdminExchangeRatesScreen {...address} />}
     />
   );
 }

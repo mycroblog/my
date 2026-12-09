@@ -20,7 +20,7 @@ import {
   useAdminCostTotals,
   useAdminIncomeTotals,
   useExchangeRateHistory,
-  useExchangeRates,
+  useAdminExchangeRates,
   type AppData,
   type ExchangeRate,
   type ExchangeRateList,
@@ -76,7 +76,7 @@ const daysBetween = (from: string, to: string): number =>
  * A rate in the currency it is worth (`1 USD = ¥152.30`): the digits it was recorded with, at least two after the
  * point and at least the currency's own, never rounded to the currency's minor unit.
  */
-export function rateText(locale: string, rate: string, currency: string): string {
+export function adminRateText(locale: string, rate: string, currency: string): string {
   const least = Math.max(2, digitsOf(currency));
   const written = rate.split(".")[1]?.length ?? 0;
   return new Intl.NumberFormat(locale, {
@@ -146,7 +146,7 @@ export function rateWarningsOf(
 
 /** The warnings of the rates with the pairs of the totals that have no rate, for a screen. */
 export function useRateWarnings(missing: readonly ExchangeRatePair[]): readonly RateWarning[] {
-  return rateWarningsOf(useExchangeRates().value, missing, todayUtc());
+  return rateWarningsOf(useAdminExchangeRates().value, missing, todayUtc());
 }
 
 /** The currencies of `codes` as the reader's language lists them ("GBP and CHF"). */
@@ -243,7 +243,7 @@ function RatesInUse({ rates }: { rates: readonly ExchangeRate[] }) {
           <SectionLine
             key={`${r.from}-${r.to}`}
             href={financePaths.ratePair(r.from, r.to)}
-            title={t("finance.rates.rate", { currency: r.from, rate: rateText(locale, r.rate, r.to) })}
+            title={t("finance.rates.rate", { currency: r.from, rate: adminRateText(locale, r.rate, r.to) })}
             caption={t("finance.rates.since", { date: day(r.effective_on) })}
           />
         ))}
@@ -346,7 +346,7 @@ function NewRate({
         setBusy(false);
         setValue("");
         setRound((n) => n + 1);
-        say(t("staff_finance.rates.added", { date: day(date), currency, rate: rateText(locale, rate, base) }));
+        say(t("staff_finance.rates.added", { date: day(date), currency, rate: adminRateText(locale, rate, base) }));
       },
       (e: unknown) => {
         setBusy(false);
@@ -452,10 +452,10 @@ export const loadExchangeRatesScreen = (data: AppData): Promise<void> => loadExc
  * The rates' screen: its warnings over the rates in effect, then the form of a new rate, or whose they are where a
  * plugin gives them; without a base currency, that nothing is converted.
  */
-export function ExchangeRatesScreen({ go }: StaffUnderProps): ReactNode {
+export function AdminExchangeRatesScreen({ go }: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const { say, status } = useSaid();
-  const read = useExchangeRates();
+  const read = useAdminExchangeRates();
   const missing = useMissingPairs();
   const warnings = rateWarningsOf(read.value, missing, todayUtc());
   const head = (
@@ -554,7 +554,7 @@ function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: E
   const { say, status } = useSaid();
   const pages = useAddressPages({ search, onSearch });
   const history = useExchangeRateHistory(pair, pages.cursor);
-  const read = useExchangeRates();
+  const read = useAdminExchangeRates();
   const list = read.value;
   const inUse = list === undefined ? undefined : rateInUse(list.rates, pair);
   const head = (
@@ -598,7 +598,7 @@ function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: E
               key={r.id}
               head={day(r.effective_on)}
               caption={r.id === inUse?.id ? t("staff_finance.rates.in_use") : undefined}
-              cells={[moment(r.recorded_at), { figures: [rateText(locale, r.rate, r.to)] }]}
+              cells={[moment(r.recorded_at), { figures: [adminRateText(locale, r.rate, r.to)] }]}
             />
           ))}
         </FinanceTable>

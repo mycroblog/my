@@ -42,7 +42,7 @@ export function exchangeRateHistoryQuery({ queries }: AppData, pair: ExchangeRat
 }
 
 /** The rates in effect today, the base currency, and where the rates come from. */
-export function useExchangeRates(): OneRead<ExchangeRateList> {
+export function useAdminExchangeRates(): OneRead<ExchangeRateList> {
   return oneRead(useQuery(exchangeRatesQuery(useAppData())));
 }
 

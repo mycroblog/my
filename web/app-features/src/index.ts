@@ -318,13 +318,13 @@ export { IncomeAdminScreen } from "./staff/finance/income";
 export { FinanceAdminScreen } from "./staff/finance/overview";
 export { financePaths } from "./staff/finance/parts";
 export {
+  AdminExchangeRatesScreen,
+  adminRateText,
   ExchangeRatePairScreen,
-  ExchangeRatesScreen,
   loadExchangeRatePairScreen,
   loadExchangeRatesScreen,
   RateWarnings,
   ratePairOf,
-  rateText,
   rateWarningsOf,
   useExchangeRatePairTitle,
   useExchangeRatesTitle,
