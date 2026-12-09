@@ -12,6 +12,7 @@ import { useStaffStrings, type T } from "../parts";
 /** The addresses of the screens of Finance. */
 export const financePaths = {
   root: "/admin/finance",
+  totals: "/admin/finance/totals",
   costs: "/admin/finance/costs",
   newCost: "/admin/finance/costs/new",
   cost: (id: string) => `/admin/finance/costs/${encodeURIComponent(id)}`,
