@@ -92,14 +92,21 @@ export function AdminRelaysScreen(): ReactNode {
         heading={t("staff_settings.relays.list")}
         count={String(read.relays.length)}
         about={t("staff_settings.relays.about")}
+        // The empty list's place is the one that adds while there is none.
         action={
-          <LinkButton size="timeline" href={newRelayPath}>
-            {t("staff_settings.relays.add")}
-          </LinkButton>
+          read.relays.length === 0 ? undefined : (
+            <LinkButton size="timeline" href={newRelayPath}>
+              {t("staff_settings.relays.add")}
+            </LinkButton>
+          )
         }
       >
         {read.relays.length === 0 ? (
-          <SettingsEmpty>{t("staff_settings.relays.empty")}</SettingsEmpty>
+          <SettingsEmpty
+            icon="federated"
+            text={t("staff_settings.relays.empty")}
+            action={{ label: t("staff_settings.relays.add"), href: newRelayPath }}
+          />
         ) : (
           <SettingsList label={t("staff_settings.relays.list")}>
             {read.relays.map((relay) => (

@@ -547,10 +547,6 @@
     "defaultMessage": "Regel hinzufügen",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
   },
-  "staff_operations.link_cards.empty": {
-    "defaultMessage": "Keine Domain hat eine Regel: Der Crawler ruft die Karten jeder Domain ab.",
-    "description": "In the place of the list of rules when there is none. Read by administrators."
-  },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {Nicht mehr abrufen} other {Nur Bilder stoppen}}",
     "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."

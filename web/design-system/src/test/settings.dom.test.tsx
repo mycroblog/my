@@ -52,7 +52,7 @@ test("a menu and screens that keep the rules have no finding", () => {
           </SettingsList>
         </SettingsSection>
         <SettingsSection heading="Empty">
-          <SettingsEmpty action={<Button>Add</Button>}>Nothing yet.</SettingsEmpty>
+          <SettingsEmpty icon="add" text="Nothing yet." action={{ label: "Add", onPress: () => undefined }} />
         </SettingsSection>
       </SettingsScreen>
       <form>
@@ -159,7 +159,11 @@ test("a switch in a form that has a submit button is found, in a form and in a s
 test("a section that adds from its head and from its empty list is found", () => {
   const { container } = render(
     <SettingsSection heading="Passkeys" action={<Button>Add a passkey</Button>}>
-      <SettingsEmpty action={<Button>Add a passkey</Button>}>No passkeys yet.</SettingsEmpty>
+      <SettingsEmpty
+        icon="passkey"
+        text="No passkeys yet."
+        action={{ label: "Add a passkey", onPress: () => undefined }}
+      />
     </SettingsSection>,
   );
 

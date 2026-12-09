@@ -155,10 +155,6 @@
     "defaultMessage": "佈景主題草稿",
     "description": "The title of the theme editor of the administration (/admin/theme/draft). Read by administrators."
   },
-  "staff_theme.draft.none": {
-    "defaultMessage": "尚未儲存草稿。請從目前生效的佈景主題開始。",
-    "description": "On the theme's screen of the administration (/admin/theme), in the draft's section while no draft was saved. Read by administrators."
-  },
   "staff_theme.draft.same": {
     "defaultMessage": "與已發布的佈景主題相同",
     "description": "On the theme's screen of the administration (/admin/theme), the draft's state: it overrides what the published theme does. Read by administrators."

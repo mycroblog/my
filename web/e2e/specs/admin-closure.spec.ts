@@ -34,7 +34,7 @@ test("an administrator announces the closure of the service, sees its notice, an
     await expect(closure.banner).toBeVisible();
 
     await closure.withdraw();
-    await expect(page.getByRole("main").getByText("No closure is announced.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("main").getByText("No closure announced.", { exact: true })).toBeVisible();
     await expect(closure.banner).toBeHidden();
   } finally {
     await fresh.closureWithdrawn(admin);

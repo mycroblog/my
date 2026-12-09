@@ -254,7 +254,11 @@ test("a row of a list that has an address is a link, which says its title, its c
 test("an empty list's place says so, then leads to adding", () => {
   render(
     <SettingsSection heading="Passkeys">
-      <SettingsEmpty action={<Button>Add a passkey</Button>}>No passkeys yet.</SettingsEmpty>
+      <SettingsEmpty
+        icon="passkey"
+        text="No passkeys yet."
+        action={{ label: "Add a passkey", onPress: () => undefined }}
+      />
     </SettingsSection>,
   );
 

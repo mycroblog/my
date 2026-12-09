@@ -547,10 +547,6 @@
     "defaultMessage": "Adicionar uma regra",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
   },
-  "staff_operations.link_cards.empty": {
-    "defaultMessage": "Nenhum domínio tem regra: o crawler busca os cartões de todos os domínios.",
-    "description": "In the place of the list of rules when there is none. Read by administrators."
-  },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {Parar de buscar} other {Parar só as imagens}}",
     "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."

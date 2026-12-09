@@ -82,8 +82,9 @@ export function AdminRulesScreen(): ReactNode {
         heading={t("staff_settings.rules.in_effect")}
         count={String(read.inEffect.length)}
         about={full ? t("staff_settings.rules.full", { max: ruleLimits.inEffect }) : undefined}
+        // The empty list's place is the one that adds while there is none.
         action={
-          full ? undefined : (
+          full || read.inEffect.length === 0 ? undefined : (
             <LinkButton size="timeline" href={newRulePath}>
               {t("staff_settings.rules.add")}
             </LinkButton>
@@ -91,7 +92,11 @@ export function AdminRulesScreen(): ReactNode {
         }
       >
         {read.inEffect.length === 0 ? (
-          <SettingsEmpty>{t("staff_settings.rules.empty")}</SettingsEmpty>
+          <SettingsEmpty
+            icon="list"
+            text={t("staff_settings.rules.empty")}
+            action={{ label: t("staff_settings.rules.add"), href: newRulePath }}
+          />
         ) : (
           <SettingsList label={t("staff_settings.rules.in_effect")}>
             {read.inEffect.map((rule, i) => (

@@ -11,10 +11,6 @@
     "defaultMessage": "Comunicado",
     "description": "On the closure's screen of the administration (/admin/closure), the heading of the section of the announcement of the closure. Read by administrators."
   },
-  "staff_closure.none": {
-    "defaultMessage": "Nenhum encerramento foi anunciado.",
-    "description": "On the closure's screen of the administration (/admin/closure), while no closure is announced. Read by administrators."
-  },
   "staff_closure.announce": {
     "defaultMessage": "Anunciar o encerramento",
     "description": "On the closure's screen of the administration (/admin/closure), the button to the form that announces the closure, and that form's title. Read by administrators."

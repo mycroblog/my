@@ -556,8 +556,8 @@
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
   },
   "staff_operations.link_cards.empty": {
-    "defaultMessage": "No domain has a rule: the crawler fetches the cards of every domain.",
-    "description": "In the place of the list of rules when there is none. Read by administrators."
+    "defaultMessage": "No domain rules yet.",
+    "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {Stop fetching} other {Stop images only}}",

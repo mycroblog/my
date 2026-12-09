@@ -155,10 +155,6 @@
     "defaultMessage": "Borrador del tema",
     "description": "The title of the theme editor of the administration (/admin/theme/draft). Read by administrators."
   },
-  "staff_theme.draft.none": {
-    "defaultMessage": "No hay ningún borrador guardado. Empieza uno a partir del tema en vigor.",
-    "description": "On the theme's screen of the administration (/admin/theme), in the draft's section while no draft was saved. Read by administrators."
-  },
   "staff_theme.draft.same": {
     "defaultMessage": "Igual que el tema publicado",
     "description": "On the theme's screen of the administration (/admin/theme), the draft's state: it overrides what the published theme does. Read by administrators."

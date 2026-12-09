@@ -1175,10 +1175,6 @@
     "defaultMessage": "{max} règles sont en vigueur, le maximum possible. Retirez-en une pour en ajouter une autre.",
     "description": "Under the heading of the rules in effect while they are at the limit. Read by administrators."
   },
-  "staff_settings.rules.empty": {
-    "defaultMessage": "Aucune règle pour l’instant.",
-    "description": "In place of the list of rules while there is none. Read by administrators."
-  },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
     "description": "A rule in effect in the list: its place and its text. Read by administrators."
@@ -1266,10 +1262,6 @@
   "staff_settings.relays.add": {
     "defaultMessage": "Rejoindre un relais",
     "description": "The button that leads to the form of a new relay. Read by administrators."
-  },
-  "staff_settings.relays.empty": {
-    "defaultMessage": "Aucun relais pour l’instant. Rejoignez-en un pour partager les publications publiques avec les autres serveurs qui le rejoignent.",
-    "description": "In place of the list of relays while there is none. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {En attente de la réponse du relais} accepted {Rejoint} rejected {Refusé par le relais} left {Quitté} other {Son serveur est suspendu : rien n’y va et rien n’en vient}}",
@@ -1402,10 +1394,6 @@
   "staff_settings.providers_admin.add": {
     "defaultMessage": "Ajouter un fournisseur de connexion",
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
-  },
-  "staff_settings.providers_admin.empty": {
-    "defaultMessage": "Aucun fournisseur de connexion pour l’instant. Ajoutez-en un pour permettre de se connecter avec un autre service.",
-    "description": "In place of the list of providers while there is none. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {Activé} other {Désactivé}}",
@@ -1595,10 +1583,6 @@
     "defaultMessage": "Applications",
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
-  "staff_settings.apps.empty": {
-    "defaultMessage": "Aucune application.",
-    "description": "In place of the list of OAuth apps while it shows none. Read by administrators."
-  },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {Tous les modes} first_party {Celles de ce serveur} user {Enregistrées par une personne} metadata_document {Par son document de métadonnées} other {Enregistrées par elles-mêmes}}",
     "description": "How an OAuth app was registered, in its row and in the filter. Read by administrators."
@@ -1690,10 +1674,6 @@
   "staff_settings.hosts.read_failed": {
     "defaultMessage": "Les hôtes refusés n’ont pas pu être chargés.",
     "description": "When the denied hosts could not be read. Read by administrators."
-  },
-  "staff_settings.hosts.empty": {
-    "defaultMessage": "Aucun hôte n’est refusé.",
-    "description": "In place of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "Refusé le {date}",

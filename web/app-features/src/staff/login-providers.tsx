@@ -226,14 +226,21 @@ export function AdminLoginProvidersScreen(): ReactNode {
       <SettingsSection
         heading={t("staff_settings.providers_admin.list")}
         count={String(read.providers.length)}
+        // The empty list's place is the one that adds while there is none.
         action={
-          <LinkButton size="timeline" href={newLoginProviderPath}>
-            {t("staff_settings.providers_admin.add")}
-          </LinkButton>
+          read.providers.length === 0 ? undefined : (
+            <LinkButton size="timeline" href={newLoginProviderPath}>
+              {t("staff_settings.providers_admin.add")}
+            </LinkButton>
+          )
         }
       >
         {read.providers.length === 0 ? (
-          <SettingsEmpty>{t("staff_settings.providers_admin.empty")}</SettingsEmpty>
+          <SettingsEmpty
+            icon="signIn"
+            text={t("staff_settings.providers_admin.empty")}
+            action={{ label: t("staff_settings.providers_admin.add"), href: newLoginProviderPath }}
+          />
         ) : (
           <SettingsList label={t("staff_settings.providers_admin.list")}>
             {read.providers.map((p) => (

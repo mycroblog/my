@@ -547,10 +547,6 @@
     "defaultMessage": "新增規則",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
   },
-  "staff_operations.link_cards.empty": {
-    "defaultMessage": "沒有網域設有規則：爬蟲會擷取所有網域的卡片。",
-    "description": "In the place of the list of rules when there is none. Read by administrators."
-  },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {停止擷取} other {僅停止圖片}}",
     "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."

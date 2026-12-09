@@ -155,10 +155,6 @@
     "defaultMessage": "Rascunho do tema",
     "description": "The title of the theme editor of the administration (/admin/theme/draft). Read by administrators."
   },
-  "staff_theme.draft.none": {
-    "defaultMessage": "Nenhum rascunho está salvo. Comece um a partir do tema em vigor.",
-    "description": "On the theme's screen of the administration (/admin/theme), in the draft's section while no draft was saved. Read by administrators."
-  },
   "staff_theme.draft.same": {
     "defaultMessage": "Igual ao tema publicado",
     "description": "On the theme's screen of the administration (/admin/theme), the draft's state: it overrides what the published theme does. Read by administrators."

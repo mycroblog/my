@@ -1176,8 +1176,8 @@
     "description": "Under the heading of the rules in effect while they are at the limit. Read by administrators."
   },
   "staff_settings.rules.empty": {
-    "defaultMessage": "No rule yet.",
-    "description": "In place of the list of rules while there is none. Read by administrators."
+    "defaultMessage": "No rules yet.",
+    "description": "The empty state of the list of rules while there is none, over the button Add a rule. Read by administrators."
   },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
@@ -1268,8 +1268,8 @@
     "description": "The button that leads to the form of a new relay. Read by administrators."
   },
   "staff_settings.relays.empty": {
-    "defaultMessage": "No relay yet. Join one to share public posts with the other servers that join it.",
-    "description": "In place of the list of relays while there is none. Read by administrators."
+    "defaultMessage": "No relays yet.",
+    "description": "The empty state of the list of relays while there is none, over the button Join a relay. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {Awaiting the relay's answer} accepted {Joined} rejected {Rejected by the relay} left {Left} other {Its server is suspended: nothing goes to it or comes from it}}",
@@ -1404,8 +1404,8 @@
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
   },
   "staff_settings.providers_admin.empty": {
-    "defaultMessage": "No login provider yet. Add one to let people sign in with another service.",
-    "description": "In place of the list of providers while there is none. Read by administrators."
+    "defaultMessage": "No login providers yet.",
+    "description": "The empty state of the list of providers while there is none, over the button Add a login provider. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {Enabled} other {Disabled}}",
@@ -1596,8 +1596,12 @@
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
   "staff_settings.apps.empty": {
-    "defaultMessage": "No apps.",
-    "description": "In place of the list of OAuth apps while it shows none. Read by administrators."
+    "defaultMessage": "No apps yet.",
+    "description": "The empty state of the list of OAuth apps while there is none and no filter is chosen. Read by administrators."
+  },
+  "staff_settings.apps.filtered": {
+    "defaultMessage": "No app matches. Clear the filter to see every app.",
+    "description": "In place of the list of OAuth apps while the chosen way of registration (staff_settings.apps.filter.registration) shows none. Read by administrators."
   },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {Every way} first_party {This server's own} user {Registered by a person} metadata_document {By its metadata document} other {Registered by itself}}",
@@ -1692,8 +1696,8 @@
     "description": "When the denied hosts could not be read. Read by administrators."
   },
   "staff_settings.hosts.empty": {
-    "defaultMessage": "No host is denied.",
-    "description": "In place of the list of denied hosts while there is none. Read by administrators."
+    "defaultMessage": "No hosts denied.",
+    "description": "The empty state of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "Denied on {date}",

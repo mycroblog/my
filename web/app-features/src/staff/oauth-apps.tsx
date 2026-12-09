@@ -30,6 +30,7 @@ import {
   focusRefusedField,
   ModalPresence,
   Select,
+  Placeholder,
   SettingRow,
   SettingsEmpty,
   SettingsList,
@@ -183,7 +184,11 @@ export function AdminOAuthAppsScreen({ search, onSearch }: StaffAddress): ReactN
         {filter}
         <SettingsSection heading={t("staff_settings.apps.list")}>
           {page.items.length === 0 ? (
-            <SettingsEmpty>{t("staff_settings.apps.empty")}</SettingsEmpty>
+            registration === undefined ? (
+              <SettingsEmpty icon="apps" text={t("staff_settings.apps.empty")} />
+            ) : (
+              <Placeholder place="section" state="filtered" text={t("staff_settings.apps.filtered")} />
+            )
           ) : (
             <SettingsList label={t("staff_settings.apps.list")}>
               {page.items.map((app) => (
@@ -309,7 +314,7 @@ export function OAuthHostsScreen({
               words={{ loading: t("staff_settings.hosts.loading"), failed: t("staff_settings.hosts.read_failed") }}
             />
           ) : page.items.length === 0 ? (
-            <SettingsEmpty>{t("staff_settings.hosts.empty")}</SettingsEmpty>
+            <SettingsEmpty icon="block" text={t("staff_settings.hosts.empty")} />
           ) : (
             <SettingsList label={t("staff_settings.hosts.list")}>
               {page.items.map((d) => (

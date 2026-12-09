@@ -1175,10 +1175,6 @@
     "defaultMessage": "已有 {max} 條規則生效，已達上限。請先停用一條才能新增。",
     "description": "Under the heading of the rules in effect while they are at the limit. Read by administrators."
   },
-  "staff_settings.rules.empty": {
-    "defaultMessage": "還沒有規則。",
-    "description": "In place of the list of rules while there is none. Read by administrators."
-  },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
     "description": "A rule in effect in the list: its place and its text. Read by administrators."
@@ -1266,10 +1262,6 @@
   "staff_settings.relays.add": {
     "defaultMessage": "加入中繼站",
     "description": "The button that leads to the form of a new relay. Read by administrators."
-  },
-  "staff_settings.relays.empty": {
-    "defaultMessage": "還沒有中繼站。加入一個，即可與其他加入的伺服器分享公開貼文。",
-    "description": "In place of the list of relays while there is none. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {等待中繼站回應} accepted {已加入} rejected {中繼站已拒絕} left {已離開} other {其伺服器已停權：不會傳送或接收任何內容}}",
@@ -1402,10 +1394,6 @@
   "staff_settings.providers_admin.add": {
     "defaultMessage": "新增登入提供者",
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
-  },
-  "staff_settings.providers_admin.empty": {
-    "defaultMessage": "還沒有登入提供者。新增一個，讓大家用其他服務登入。",
-    "description": "In place of the list of providers while there is none. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {已啟用} other {已停用}}",
@@ -1595,10 +1583,6 @@
     "defaultMessage": "應用程式",
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
-  "staff_settings.apps.empty": {
-    "defaultMessage": "沒有應用程式。",
-    "description": "In place of the list of OAuth apps while it shows none. Read by administrators."
-  },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {所有方式} first_party {此伺服器自有的} user {由使用者註冊} metadata_document {依中繼資料文件} other {自行註冊}}",
     "description": "How an OAuth app was registered, in its row and in the filter. Read by administrators."
@@ -1690,10 +1674,6 @@
   "staff_settings.hosts.read_failed": {
     "defaultMessage": "無法載入已拒絕的主機。",
     "description": "When the denied hosts could not be read. Read by administrators."
-  },
-  "staff_settings.hosts.empty": {
-    "defaultMessage": "沒有被拒絕的主機。",
-    "description": "In place of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "於 {date} 拒絕",

@@ -25,6 +25,7 @@ import {
   Meter,
   ModalPresence,
   Row,
+  SettingsEmpty,
   SettingsNote,
   SettingsResult,
   SettingsScreen,
@@ -246,12 +247,11 @@ export function AdminClosureScreen(): ReactNode {
     <SettingsScreen sub icon="closure" title={title}>
       {closure.state === "none" ? (
         <SettingsSection heading={t("staff_closure.announcement")}>
-          <SettingsNote instead>{t("staff_closure.none")}</SettingsNote>
-          <Box>
-            <LinkButton kind="primary" size="timeline" href={announcementPath}>
-              {t("staff_closure.announce")}
-            </LinkButton>
-          </Box>
+          <SettingsEmpty
+            icon="closure"
+            text={t("staff_closure.none")}
+            action={{ label: t("staff_closure.announce"), href: announcementPath }}
+          />
         </SettingsSection>
       ) : closure.state === "announced" ? (
         <Announced closure={closure} />

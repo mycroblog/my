@@ -547,10 +547,6 @@
     "defaultMessage": "添加规则",
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
   },
-  "staff_operations.link_cards.empty": {
-    "defaultMessage": "没有域名设有规则：爬虫会获取所有域名的卡片。",
-    "description": "In the place of the list of rules when there is none. Read by administrators."
-  },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {停止获取} other {仅停止获取图片}}",
     "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."
