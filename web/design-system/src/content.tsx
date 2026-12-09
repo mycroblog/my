@@ -127,11 +127,22 @@ export type ContentLinkKind = "link" | "mention" | "hashtag";
 // A link takes the accent and is underlined as the design system's text links are, so that it tells from the text
 // around it without its color (WCAG 1.4.1); its target reaches the minimum around its text without moving the line
 // (WCAG 2.5.8); a mention or a hashtag breaks only around it, and inside only when it is longer than its line, as a
-// long word does.
+// long word does: its text is a box in the line as wide as its line at most (`word-break: keep-all` still lets a
+// browser break between "#" and an ideograph), which carries the underline, since a box takes none from its link.
 const link = tv({
-  base: "text-accent-text underline underline-offset-[0.15em] py-content-link-reach",
-  variants: { kind: { link: "", mention: "[word-break:keep-all]", hashtag: "[word-break:keep-all]" } },
+  base: "text-accent-text py-content-link-reach",
+  variants: { kind: { link: "underline underline-offset-[0.15em]", mention: "", hashtag: "" } },
 });
+
+/** The text of a link: a mention's or a hashtag's kept whole. */
+function linkText(kind: ContentLinkKind, children: ReactNode): ReactNode {
+  if (kind === "link") return children;
+  return (
+    <Box as="span" display="inline-block" max="full" className="underline underline-offset-[0.15em]">
+      {children}
+    </Box>
+  );
+}
 
 export type ContentLinkProps = {
   href: string;
@@ -153,7 +164,7 @@ export function ContentLink({ href, kind, children, lang, translate, inApp = fal
   if (inApp)
     return (
       <Link className={link({ kind })} href={href} lang={lang} translate={translate}>
-        {children}
+        {linkText(kind, children)}
       </Link>
     );
   return (
@@ -165,7 +176,7 @@ export function ContentLink({ href, kind, children, lang, translate, inApp = fal
       lang={lang}
       translate={translate}
     >
-      {children}
+      {linkText(kind, children)}
     </a>
   );
 }
