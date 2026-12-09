@@ -29,7 +29,7 @@
   },
   "finance.basis.amortized": {
     "defaultMessage": "Spread over time",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
+    "description": "An option of how the administrators' totals of a period count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with As paid at mobile width: keep it no longer than that option."
   },
   "finance.basis.cash": {
     "defaultMessage": "As paid",
@@ -41,11 +41,7 @@
   },
   "finance.basis.cash_about": {
     "defaultMessage": "Each payment counts on the day it was paid, as on a statement.",
-    "description": "Under the choice of how payments count, while In the period paid is chosen: what it means."
-  },
-  "finance.totals": {
-    "defaultMessage": "{granularity, select, week {Totals by week} month {Totals by month} other {Totals by year}}",
-    "description": "The name of the table of the finance totals, for assistive technology, by the period chosen ({granularity}: week, month or year)."
+    "description": "Under the choice of how payments count, while As paid is chosen: what it means."
   },
   "finance.column.costs": {
     "defaultMessage": "Costs",
@@ -151,18 +147,6 @@
     "defaultMessage": "Week {week}, {year}",
     "description": "The head of a week's row in the finance totals: its ISO 8601 week number ({week}) and the year that week belongs to ({year})."
   },
-  "finance.week_dates_so_far": {
-    "defaultMessage": "{dates}, so far",
-    "description": "Under this week in the finance totals' table: its dates ({dates}, a range such as Nov 16 – 22) and that its figures are up to today."
-  },
-  "finance.showing": {
-    "defaultMessage": "Showing {from} to {to}.",
-    "description": "After Earlier and Later under the finance totals, muted, and said to assistive technology again after the reader changed the period, how payments count, or moved to earlier or later periods: the first and last periods shown ({from}, {to}: a week, a month or a year as the table heads them)."
-  },
-  "finance.breakdown": {
-    "defaultMessage": "{period} by provider",
-    "description": "The heading and the table name of a period's costs by provider, category and currency ({period}: a week, a month or a year as the totals' table heads it)."
-  },
   "finance.items": {
     "defaultMessage": "{period} by item",
     "description": "The heading and the table name of a period's cost items, with their names or notes where the server shows them ({period}: a week, a month or a year as the totals' table heads it)."
@@ -176,7 +160,7 @@
     "description": "Under the finance totals: how their periods are cut."
   },
   "finance.rules.months": {
-    "defaultMessage": "Months are calendar months of dates with no time zone.",
+    "defaultMessage": "Months are calendar months, with no time zone.",
     "description": "Under the month's figures, the first of How these numbers are counted: how the months are cut."
   },
   "finance.rules.currencies": {
@@ -245,7 +229,7 @@
   },
   "finance.meter.target_costs": {
     "defaultMessage": "The target is this month's costs.",
-    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the operators set."
+    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the administrators set."
   },
   "finance.meter.target_goal": {
     "defaultMessage": "The goal is an amount the administrators set, not this month's costs.",
@@ -260,7 +244,7 @@
     "description": "Under the share of the funding meter (28%) where the server publishes its amounts and the target is an amount the administrators set ({target}, such as ¥20,000), not the month's costs: what the share is of, or that the goal is reached ({covered}: yes or no). Shown on /about, /about/costs and in the column beside the timeline."
   },
   "finance.meter.caption_target": {
-    "defaultMessage": "{covered, select, yes {{month}'s target is reached} other {of {month}'s target reached}}",
+    "defaultMessage": "{covered, select, yes {{month}'s funding target is reached} other {of {month}'s funding target}}",
     "description": "Under the share of the funding meter (28%) where the server publishes the share alone, which does not say whether the target is the month's costs or a goal the administrators set: the month it is about ({month}, a month name in the reader's language) and whether its target is reached ({covered}: yes or no)."
   },
   "finance.plans_none": {

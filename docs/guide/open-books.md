@@ -12,17 +12,19 @@ wide screens.
 
 Some people may read more: those whose role has the permission to read the server's finances, which a supporter plan can
 give (see [Supporting your server](supporters.md#what-a-plan-gives)). For them, "Finance" in the navigation opens the
-totals whatever the server publishes. Anyone else signed in who opens it reads "Only people allowed to read this
-server's finances can see this page."
+same month page with everything on it, whatever the server publishes. Anyone else signed in who opens it reads "Only
+people allowed to read this server's finances can see this page."
 
 ## This month's funding
 
 The funding meter, "This month's funding", shows how much of this month's target the month's income reaches so far, as
 a percentage, and under it what the target is: "of the ¥20,000 monthly goal", an amount the administrators set, or
-"of November's costs covered" ("November is covered" once it is). Some servers show the amounts too ("¥12,000 of
-¥20,000"); the share then counts only the income in the target's currency, unless the server converts its totals to
-one currency: then income in every currency counts, converted. "This month's costs include an estimate, so this may
-change." means part of the costs is not billed yet (see [Why recent figures change](#why-recent-figures-change)).
+"of November's costs covered, counted in JPY" ("November is covered, counted in JPY" once it is). A server that shows
+the percentage alone does not say which, and the meter reads "of November's funding target". Some servers show the
+amounts too ("¥12,000 of ¥20,000"). Only the income in the target's currency counts, unless the server converts its
+totals to one currency: then income in every currency counts, converted. "This month's costs include an estimate, so
+this may change." means part of the costs is not billed yet (see
+[Why recent figures change](#why-recent-figures-change)).
 
 ## Reading a month
 
@@ -58,6 +60,6 @@ income of the period it was made in.
 ## Currencies
 
 Each currency is counted on its own: a month with costs in US dollars and in yen shows both, one under the other, and
-the balance is figured in each currency apart. When the server has a base currency, the amounts are also shown converted
-to it, marked "≈" as an estimate, with the original amounts under them in the month's statement; the rates used are on
-the page `/about/costs/rates`.
+each currency has its own balance. When the server has a base currency, the amounts are also shown converted to it,
+marked "≈" as an estimate, with the original amounts under them in the month's statement; the rates used are on the
+page `/about/costs/rates`.

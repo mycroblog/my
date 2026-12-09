@@ -23,10 +23,6 @@
     "defaultMessage": "Dein Konto darf die Finanzen des Servers möglicherweise nicht mehr verwalten.",
     "description": "On a Finance screen, when the server refuses the reader because their roles no longer allow it."
   },
-  "staff_finance.doors": {
-    "defaultMessage": "Finanzbereiche",
-    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, exchange rates, publication) on /admin/finance."
-  },
   "staff_finance.costs": {
     "defaultMessage": "Kosten",
     "description": "Name of the screen of the cost items, at /admin/finance/costs, and its title."
@@ -91,10 +87,6 @@
     "defaultMessage": "Einnahmen",
     "description": "Name of the screen of the income and its money movements, at /admin/finance/income, and its title."
   },
-  "staff_finance.income.totals": {
-    "defaultMessage": "Einnahmen je Zeitraum",
-    "description": "Name, for assistive technology, of the table of the income per period."
-  },
   "staff_finance.income.column.gross": {
     "defaultMessage": "Brutto",
     "description": "Column of the income: the amount paid, before fees."
@@ -107,10 +99,6 @@
     "defaultMessage": "Netto",
     "description": "Column of the income: what remains after the fees."
   },
-  "staff_finance.income.column.balance": {
-    "defaultMessage": "Saldo",
-    "description": "Column of the income per period: the net income less the costs."
-  },
   "staff_finance.income.column.source": {
     "defaultMessage": "Von",
     "description": "Column of the net income of a period by where it came from."
@@ -122,10 +110,6 @@
   "staff_finance.income.column.payer": {
     "defaultMessage": "Bezahlt von",
     "description": "Column of the money movements: the account that paid, or none."
-  },
-  "staff_finance.income.by_source": {
-    "defaultMessage": "Nettoeinnahmen von {period} nach Quelle",
-    "description": "Heading of the net income of the latest period by where it came from. {period} is the period's name."
   },
   "staff_finance.income.source": {
     "defaultMessage": "{source, select, subscription {Abos} one_time {Trinkgelder} unknown {Sonstiges Geld} other {}}",
@@ -170,14 +154,6 @@
   "staff_finance.income.movements.failed": {
     "defaultMessage": "Die Geldbewegungen konnten nicht geladen werden.",
     "description": "In the place of the money movements when they could not be loaded, before Try again."
-  },
-  "staff_finance.income.movements.empty": {
-    "defaultMessage": "Es wurde noch kein Geld bewegt.",
-    "description": "In the place of the money movements while there is none."
-  },
-  "staff_finance.income.movements.none": {
-    "defaultMessage": "Keine Geldbewegung dieser Art. Entferne den Filter, um alle Arten zu sehen.",
-    "description": "In the place of the money movements filtered by a kind that has none."
   },
   "staff_finance.imports": {
     "defaultMessage": "Abrechnungsimporte",
