@@ -205,3 +205,18 @@ func TestAPluginWithoutTheKind(t *testing.T) {
 		t.Errorf("err = %v, want ErrRatesUnavailable", err)
 	}
 }
+
+// The adapter passes the contract of the port against both fakes, over each protocol they speak.
+func TestContract(t *testing.T) {
+	t.Parallel()
+	for _, tc := range transports {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			financetest.ExchangeRateSourceContract(t, func(t *testing.T, s financetest.RateScenario) appfinance.ExchangeRateSource {
+				t.Helper()
+				h, _ := tc.fake(fakeplugin.Options{ExchangeRates: financetest.RateSourceOf(s)})
+				return newSource(t, kind.Destination{Address: fakeplugin.ServeUnix(t, h), Protocol: tc.protocol})
+			})
+		})
+	}
+}
