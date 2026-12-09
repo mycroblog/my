@@ -10698,6 +10698,18 @@ export interface components {
          */
         AdminDomainListSuspendAs: "suspend" | "limit" | "ignore";
         /**
+         * @description An amount converted to the instance's base currency (the instance setting
+         *     `finance_base_currency`), present only while one is set. It is an estimate: each day's
+         *     amount is converted at the exchange rate in effect that day, the days are summed exactly, and
+         *     the sum is rounded once to the minor unit of the base currency, half to even. `amount` is in
+         *     the base currency; `unconverted` holds the amounts of the currencies with no rate to the base
+         *     currency, which `amount` leaves out, sorted by currency code.
+         */
+        ConvertedMoney: {
+            amount: components["schemas"]["Money"];
+            unconverted: components["schemas"]["Money"][];
+        };
+        /**
          * @description A new subscription to a domain block list. The settings that are omitted take their
          *     defaults: `draft`, `suspend` as `suspend`, `silence` as `limit`, the rejections applied, and
          *     no public comment copied.
@@ -10714,6 +10726,8 @@ export interface components {
             apply_reject_reports?: boolean;
             public_comment_from_list?: boolean;
         };
+        /** @description An ISO 4217 alphabetic currency code, such as `JPY` or `USD`. */
+        CurrencyCode: string;
         /** @description The drafts to accept or reject, by key; omitted or empty for every draft. */
         DomainListDraftsRequest: {
             keys?: string[];
@@ -10882,6 +10896,112 @@ export interface components {
              *     published at that time or soon after.
              */
             publish_at: string;
+        };
+        /**
+         * @description A recorded exchange rate: one unit of `from` is worth `rate` units of `to` from
+         *     `effective_on` on, until a rate of the two currencies (in either direction) of a later
+         *     date. A new rate never changes a recorded one.
+         */
+        ExchangeRate: {
+            id: components["schemas"]["Id"];
+            from: components["schemas"]["CurrencyCode"];
+            to: components["schemas"]["CurrencyCode"];
+            rate: components["schemas"]["ExchangeRateValue"];
+            effective_on: components["schemas"]["CalendarDate"];
+            source: components["schemas"]["ExchangeRateSource"];
+            /** @description The provider that the plugin named for a `plugin` rate; omitted for `native`. */
+            provider_name?: string;
+            /**
+             * Format: uri
+             * @description The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+             *     `native`. The server never fetches it.
+             */
+            provider_url?: string;
+            /** Format: date-time */
+            recorded_at: string;
+        };
+        /**
+         * @description An exchange rate to record: one unit of `from` is worth `rate` units of `to` from
+         *     `effective_on` on, today (UTC) when it is omitted. An earlier date revises the rate of the
+         *     past from that date; a later one is refused.
+         */
+        ExchangeRateCreateRequest: {
+            from: components["schemas"]["CurrencyCode"];
+            to: components["schemas"]["CurrencyCode"];
+            rate: components["schemas"]["ExchangeRateValue"];
+            effective_on?: components["schemas"]["CalendarDate"];
+        };
+        /**
+         * @description The exchange rate that converts a currency to the base currency, in the direction it was
+         *     recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
+         *     currency. Where `to` is the other currency, the totals apply its inverse.
+         */
+        ExchangeRateInUse: {
+            from: components["schemas"]["CurrencyCode"];
+            to: components["schemas"]["CurrencyCode"];
+            rate: components["schemas"]["ExchangeRateValue"];
+            /** @description The date the rate is in effect from. */
+            effective_on: components["schemas"]["CalendarDate"];
+            /**
+             * @description `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
+             *     `provider_name`.
+             */
+            source: components["schemas"]["ExchangeRateSource"];
+            /** @description The provider that the plugin named for a `plugin` rate; omitted for `native`. */
+            provider_name?: string;
+            /**
+             * Format: uri
+             * @description The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
+             *     `native`. The server never fetches it.
+             */
+            provider_url?: string;
+        };
+        /**
+         * @description The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
+         *     `from` and then `to`: of each pair, the rate of the latest effective date not after today,
+         *     and of one date the last recorded. With the base currency and where the rates come from.
+         */
+        ExchangeRateList: {
+            /**
+             * @description The instance setting `finance_base_currency` that the totals are converted to;
+             *     omitted while it is empty, which converts nothing.
+             */
+            base_currency?: components["schemas"]["CurrencyCode"];
+            source: components["schemas"]["ExchangeRateSource"];
+            rates: components["schemas"]["ExchangeRate"][];
+        };
+        /** @description A page of the exchange rates of a pair, the last recorded first. */
+        ExchangeRatePage: components["schemas"]["PageInfo"] & {
+            items: components["schemas"]["ExchangeRate"][];
+        };
+        /** @description Two currencies of an exchange rate, one unit of `from` in units of `to`. */
+        ExchangeRatePair: {
+            from: components["schemas"]["CurrencyCode"];
+            to: components["schemas"]["CurrencyCode"];
+        };
+        /**
+         * @description Where exchange rates come from: `native` (entered by the holders of the
+         *     `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
+         *     server's configuration chooses it, never an API.
+         * @enum {string}
+         */
+        ExchangeRateSource: "native" | "plugin";
+        /**
+         * @description An exchange rate as a decimal string above zero, never a JSON number: at most 12
+         *     digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
+         *     without leading or trailing zeros.
+         */
+        ExchangeRateValue: string;
+        /**
+         * @description The exchange rates that convert the totals to the base currency today (UTC): for each
+         *     currency that has a rate with the base currency, the one rate that applies, ordered by
+         *     that currency. Rates of pairs without the base currency convert nothing and are left out,
+         *     and a currency with no rate with the base currency has no entry. No history.
+         */
+        ExchangeRatesInUse: {
+            /** @description The instance setting `finance_base_currency` that the totals are converted to. */
+            base_currency: components["schemas"]["CurrencyCode"];
+            rates: components["schemas"]["ExchangeRateInUse"][];
         };
         /**
          * @description The scheduled post that a `scheduled_status_failed` tells of: its draft, why it was not
@@ -20609,126 +20729,6 @@ export interface components {
         /** @description The data of a `webhook.test` message. */
         WebhookTest: {
             endpoint_id: components["schemas"]["Id"];
-        };
-        /**
-         * @description An amount converted to the instance's base currency (the instance setting
-         *     `finance_base_currency`), present only while one is set. It is an estimate: each day's
-         *     amount is converted at the exchange rate in effect that day, the days are summed exactly, and
-         *     the sum is rounded once to the minor unit of the base currency, half to even. `amount` is in
-         *     the base currency; `unconverted` holds the amounts of the currencies with no rate to the base
-         *     currency, which `amount` leaves out, sorted by currency code.
-         */
-        ConvertedMoney: {
-            amount: components["schemas"]["Money"];
-            unconverted: components["schemas"]["Money"][];
-        };
-        /** @description An ISO 4217 alphabetic currency code, such as `JPY` or `USD`. */
-        CurrencyCode: string;
-        /** @description Two currencies of an exchange rate, one unit of `from` in units of `to`. */
-        ExchangeRatePair: {
-            from: components["schemas"]["CurrencyCode"];
-            to: components["schemas"]["CurrencyCode"];
-        };
-        /**
-         * @description An exchange rate as a decimal string above zero, never a JSON number: at most 12
-         *     digits before the point and 12 after it, such as `150` or `0.0067`. The server answers it
-         *     without leading or trailing zeros.
-         */
-        ExchangeRateValue: string;
-        /**
-         * @description Where exchange rates come from: `native` (entered by the holders of the
-         *     `manage_finance` permission) or `plugin` (given by a plugin of the operator's). The
-         *     server's configuration chooses it, never an API.
-         * @enum {string}
-         */
-        ExchangeRateSource: "native" | "plugin";
-        /**
-         * @description The exchange rate that converts a currency to the base currency, in the direction it was
-         *     recorded: one unit of `from` is worth `rate` units of `to`, and one of the two is the base
-         *     currency. Where `to` is the other currency, the totals apply its inverse.
-         */
-        ExchangeRateInUse: {
-            from: components["schemas"]["CurrencyCode"];
-            to: components["schemas"]["CurrencyCode"];
-            rate: components["schemas"]["ExchangeRateValue"];
-            /** @description The date the rate is in effect from. */
-            effective_on: components["schemas"]["CalendarDate"];
-            /**
-             * @description `native` for a rate the operator entered; `plugin` for one that a plugin gave, from
-             *     `provider_name`.
-             */
-            source: components["schemas"]["ExchangeRateSource"];
-            /** @description The provider that the plugin named for a `plugin` rate; omitted for `native`. */
-            provider_name?: string;
-            /**
-             * Format: uri
-             * @description The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
-             *     `native`. The server never fetches it.
-             */
-            provider_url?: string;
-        };
-        /**
-         * @description The exchange rates that convert the totals to the base currency today (UTC): for each
-         *     currency that has a rate with the base currency, the one rate that applies, ordered by
-         *     that currency. Rates of pairs without the base currency convert nothing and are left out,
-         *     and a currency with no rate with the base currency has no entry. No history.
-         */
-        ExchangeRatesInUse: {
-            /** @description The instance setting `finance_base_currency` that the totals are converted to. */
-            base_currency: components["schemas"]["CurrencyCode"];
-            rates: components["schemas"]["ExchangeRateInUse"][];
-        };
-        /**
-         * @description A recorded exchange rate: one unit of `from` is worth `rate` units of `to` from
-         *     `effective_on` on, until a rate of the two currencies (in either direction) of a later
-         *     date. A new rate never changes a recorded one.
-         */
-        ExchangeRate: {
-            id: components["schemas"]["Id"];
-            from: components["schemas"]["CurrencyCode"];
-            to: components["schemas"]["CurrencyCode"];
-            rate: components["schemas"]["ExchangeRateValue"];
-            effective_on: components["schemas"]["CalendarDate"];
-            source: components["schemas"]["ExchangeRateSource"];
-            /** @description The provider that the plugin named for a `plugin` rate; omitted for `native`. */
-            provider_name?: string;
-            /**
-             * Format: uri
-             * @description The `https` URL of the provider of a `plugin` rate; omitted when it gave none and for
-             *     `native`. The server never fetches it.
-             */
-            provider_url?: string;
-            /** Format: date-time */
-            recorded_at: string;
-        };
-        /**
-         * @description The exchange rates in effect today (UTC), one for each pair that has a rate, ordered by
-         *     `from` and then `to`: of each pair, the rate of the latest effective date not after today,
-         *     and of one date the last recorded. With the base currency and where the rates come from.
-         */
-        ExchangeRateList: {
-            /**
-             * @description The instance setting `finance_base_currency` that the totals are converted to;
-             *     omitted while it is empty, which converts nothing.
-             */
-            base_currency?: components["schemas"]["CurrencyCode"];
-            source: components["schemas"]["ExchangeRateSource"];
-            rates: components["schemas"]["ExchangeRate"][];
-        };
-        /**
-         * @description An exchange rate to record: one unit of `from` is worth `rate` units of `to` from
-         *     `effective_on` on, today (UTC) when it is omitted. An earlier date revises the rate of the
-         *     past from that date; a later one is refused.
-         */
-        ExchangeRateCreateRequest: {
-            from: components["schemas"]["CurrencyCode"];
-            to: components["schemas"]["CurrencyCode"];
-            rate: components["schemas"]["ExchangeRateValue"];
-            effective_on?: components["schemas"]["CalendarDate"];
-        };
-        /** @description A page of the exchange rates of a pair, the last recorded first. */
-        ExchangeRatePage: components["schemas"]["PageInfo"] & {
-            items: components["schemas"]["ExchangeRate"][];
         };
     };
     responses: {
