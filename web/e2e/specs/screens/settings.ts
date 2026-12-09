@@ -151,4 +151,17 @@ export class Landing {
   get signUp(): Locator {
     return this.account.getByRole("link", { name: "Create an account", exact: true });
   }
+
+  /** The headings of the page's sections under the introduction, in the page's order. */
+  get sections(): Locator {
+    return this.page.getByRole("main").getByRole("heading", { level: 2 });
+  }
+
+  /**
+   * What a picture of the page is drawn with (a rule of the server, a plan's name), by its words: a picture is for the
+   * eye alone, with no role and no name to find its parts by.
+   */
+  drawn(words: string): Locator {
+    return this.page.getByRole("main").getByText(words, { exact: true });
+  }
 }
