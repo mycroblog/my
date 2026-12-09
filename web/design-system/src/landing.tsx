@@ -120,7 +120,7 @@ const lay = tv({
       "min-[60rem]:absolute min-[60rem]:end-[-3rem] min-[60rem]:top-[-1.25rem] min-[60rem]:z-2 min-[60rem]:m-0",
       "min-[60rem]:grid",
     ],
-    menuItem: "flex items-center gap-[0.5rem] py-[0.375rem] ps-[0.5rem] pe-[0.75rem]",
+    menuItem: "flex items-center gap-[0.375rem] py-[0.375rem] ps-[0.375rem] pe-[0.5rem] min-[60rem]:pe-[0.75rem]",
     rules: "m-0 grid list-none gap-[0.875rem] p-0 min-[60rem]:pe-[4.5rem]",
     rule: "grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-[0.625rem] pt-[0.125rem]",
     ruleNumber: "mt-[-0.125rem] grid size-[1.75rem] place-items-center",
@@ -156,7 +156,7 @@ const lay = tv({
       "tablet:grid tablet:h-[27rem] tablet:grid-rows-[minmax(0,1fr)_auto] tablet:rounded-[1.75rem] tablet:shadow-none",
     ],
     phoneFeed: [
-      "grid gap-[1rem] p-[1rem] tablet:content-start tablet:overflow-hidden tablet:px-[0.875rem] tablet:pt-[6.25rem]",
+      "grid gap-[1rem] p-[1rem] tablet:content-start tablet:overflow-hidden tablet:px-[0.875rem] tablet:pt-[7.25rem]",
       "tablet:pb-0 tablet:[zoom:var(--landing-phone-scale)]",
     ],
     phonePost: "min-w-0",
@@ -165,9 +165,9 @@ const lay = tv({
     toast: [
       "-order-1 grid grid-cols-[auto_minmax(0,1fr)] items-center gap-[0.625rem] px-[0.75rem] py-[0.625rem]",
       "shadow-[0_0_0_var(--landing-ring)_var(--color-surface-raised),var(--shadow-overlay)]",
-      "tablet:absolute tablet:inset-x-[-1.5rem] tablet:top-[1.25rem] tablet:z-2 tablet:shadow-overlay",
+      "tablet:absolute tablet:inset-x-[-2.5rem] tablet:top-[1.25rem] tablet:z-2 tablet:shadow-overlay",
     ],
-    toastTitle: "block",
+    toastTitle: "block text-balance",
 
     more: "grid gap-[1.5rem] py-[2.25rem] min-[60rem]:py-[3rem]",
     tiles: "m-0 flex list-none flex-wrap gap-[1rem] p-0",
@@ -288,7 +288,7 @@ const look = tv({
     dateMonth: "bg-accent text-[0.6875rem] font-strong tracking-[0.06em] text-on-accent uppercase",
     dateDay: "text-[1.375rem] leading-[1.5] font-[800]",
     bubble: `rounded-full bg-surface text-[1.125rem] leading-[1] ${ring}`,
-    menu: `rounded-[var(--landing-piece)] bg-surface font-label ${ring}`,
+    menu: `rounded-[var(--landing-piece)] bg-surface text-[0.8125rem] font-label ${ring}`,
     rule: "text-[0.9375rem] leading-[1.5]",
     ruleNumber: "rounded-full bg-surface-raised text-caption font-strong",
     plan: "[&+&]:shadow-[0_-1px_0_var(--color-surface-raised)]",
