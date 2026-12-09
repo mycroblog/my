@@ -398,13 +398,14 @@ Prometheus 无法抓取某个进程。
 - 未应用 schema：运行同一版本的 `my schema apply`，之后进程会自行变为就绪。
 - 数据丢失或损坏：从备份恢复，并保留封装备份中密钥时使用的 KEK（[KEK 管理](key-management.md)）。
 
-<!-- source: myprocessrestarting d96b041c2ff0 -->
+<!-- source: myprocessrestarting bd5fe2b3a64c -->
 ### MyProcessRestarting
 
 某个进程在一小时内重启了 3 次。
 
 检查：
 
+- 是否是你自己重启的：升级或更改配置都会重启服务。计划内的重启会在 `INFO` 级别记录 `shutting down`，随后记录带有新 `version` 的 `starting`；崩溃在此之前两者都不会记录。在这类操作期间，请像[维护模式](#prometheus-and-alertmanager)那样将告警静默。
 - 平台给出的重启原因：`OOMKilled`（内存）、存活探针失败，或退出码。
 - 每次重启前的最后几行日志，查看是否有 panic 或致命的配置错误。
 

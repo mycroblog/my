@@ -445,7 +445,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 ヘルスチェック (`/healthz`、`/readyz`、`/health/live`、`/health/ready`) は計測しません。リモートのドメイン、アカウント、URL、クライアントの IP を含むラベルはありません。
 `my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances`、`my.billing.import.failing` はインスタンス全体の値です。どのプロセスも、キーバリューストアに保存された 1 つのスナップショットから同じ値を報告します。
 
-<!-- source: system-metrics a978cfca0721 -->
+<!-- source: system-metrics 2e60fb027b30 -->
 ### システムのメトリクス
 
 プロセス、Go のランタイム、リソースへの接続についてのメトリクスも、同じ `metrics_exporter` で出力します。
@@ -479,6 +479,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 - Go のランタイムのメトリクス (`go.*`) を出力するのは `prometheus` と `otlp` だけです。`emf` では、定期的なスナップショットのジョブが、プロセスと接続プールのゲージと Observable Counter を書きます。
 - プールの待ちと CPU 時間は Observable Counter です。プールとカーネルが起動からの合計を持ち、収集のときに読み取ります。Prometheus では `_total` のカウンター (`process_cpu_time_seconds_total` など)、OTLP では単調な合計になり、増え方は PromQL の `rate()` で見ます。
   `emf` には合計のカウンターがないので、前回書いてからの増分を書きます (CloudWatch の Sum 統計で足し合わせてください)。
+- リモートメディアのキャッシュは、応答の後でコピーを blob ストアに書くので、その `put` の時間は誰の待ち時間でもありません。`my.adapter.operation.duration` の上位を `blob.s3 put` が占めていても、それはストアまでの帯域と goroutine を使っているということで、利用者が待つ時間は `http.server.request.duration` にあります。
 - キューの `claim` は、ジョブを取ったときか失敗したときだけ計測します。待っているワーカーのポーリングは何も記録しません。
 - `db.client.connection.pending_requests` は出力しません。pgx と `database/sql` の統計は待っている数を報告しないので、待ちの回数と時間で代わりにします。
 - `go.memory.used` の合計と `go.memory.limit` の比、そして `db.client.connection.wait_time` の増加 (プールの上限に達している) にアラートを設定してください。

@@ -454,13 +454,14 @@ Soluciona:
 - Esquema sin aplicar: ejecuta `my schema apply` de la misma versión, y los procesos pasan a estar listos por sí solos.
 - Datos perdidos o dañados: restaura desde tu copia de seguridad y conserva la KEK con la que se sellaron las claves de la copia ([Gestión de la KEK](key-management.md)).
 
-<!-- source: myprocessrestarting d96b041c2ff0 -->
+<!-- source: myprocessrestarting bd5fe2b3a64c -->
 ### MyProcessRestarting
 
 Un proceso se reinició 3 veces en una hora.
 
 Comprueba:
 
+- Si lo reiniciaste tú: una actualización o un cambio de la configuración reinicia el servicio. Un reinicio planificado registra `shutting down` en `INFO` y luego `starting` con la nueva `version`; una caída no registra ninguno de los dos antes. Silencia la alerta durante ese trabajo, como en [el modo de mantenimiento](#prometheus-and-alertmanager).
 - El motivo del reinicio según la plataforma: `OOMKilled` (memoria), una sonda de actividad fallida o el código de salida.
 - Las últimas líneas de registro antes de cada reinicio, en busca de un panic o de un error fatal de configuración.
 

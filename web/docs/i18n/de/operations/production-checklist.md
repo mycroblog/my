@@ -185,7 +185,7 @@ oder mit `my instance set`. `my config check -instance` warnt vor den Texten, Ko
     Liste sie mit `my admin role` auf und überprüfe sie in den Administrations-Screens.
 - **Details**: [Administratoren und Rollen](admin-cli.md), [Moderation](moderation.md) (Berechtigungen und Anmelde-Wiederherstellung).
 
-<!-- source: operations cdf72295a7bb -->
+<!-- source: operations a110299160c4 -->
 ## Betrieb
 
 - **Backups und Wiederherstellung**: Die Datenbank, der Blob-Store (`blob_fs_dir` oder der Bucket) und der KEK werden nach einem Zeitplan gesichert,
@@ -203,6 +203,7 @@ oder mit `my instance set`. `my config check -instance` warnt vor den Texten, Ko
   Quellcode, wenn du einen Fork oder eine veränderte Version betreibst. Prüfe den Link auf `/about`.
   Siehe [den Server betreiben](running.md) (den Quellcode veröffentlichen).
 - **Wartung**: Wisse, wie du den Server in den Wartungsmodus versetzt, bevor du es brauchst. Siehe [Wartung](maintenance.md).
+- **Speicher**: Auf einem Host, der PostgreSQL, Valkey und den Server zusammen betreibt, endet ein Speicheranstieg ohne Swap damit, dass der Kernel einen von ihnen beendet. Gib dem Host Swap, oder begrenze jeden: `GOMEMLIMIT` für den Server, `maxmemory` für Valkey, `shared_buffers` und `work_mem` für PostgreSQL. Siehe [MyHostMemoryLow](alerts.md#myhostmemorylow).
 
 <!-- source: federation a5ab186ec04b -->
 ## Föderation

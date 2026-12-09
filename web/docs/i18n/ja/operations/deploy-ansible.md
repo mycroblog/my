@@ -118,10 +118,10 @@ my_config:
 
 これは最初の実行の前に選んでください。メディアはディレクトリからバケットへひとりでには移りません。ほかの場所のストア（Amazon S3、Cloudflare R2、MinIO など）を使うには、`my_garage` を false のままにして、`my_config` に `blob: s3` と `blob_s3_*` の設定を、`my_secrets` に `blob_s3_secret_access_key` を設定してください（[`blob`](../reference/configuration.md#blob)）。
 
-<!-- source: valkey-and-meilisearch f37d58aa45b4 -->
+<!-- source: valkey-and-meilisearch f0e21e786f15 -->
 ## Valkey と Meilisearch
 
-`my_valkey: true` にすると、実行は Valkey をディストリビューションからインストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。
+`my_valkey: true` にすると、実行は Valkey をディストリビューションからインストールし、TCP のポートを閉じて Unix ソケット `/run/valkey/valkey-server.sock` だけで待ち受けるようにし、ユーザー `my` をソケットを使えるグループに加え、`kv = valkey`、`stream = valkey`、`valkey_url` を設定します。パスワードはありません。実行は `maxmemory` を設定しないので、Valkey はホストのメモリいっぱいまで大きくなり、[MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) は発火できません。`/etc/valkey/valkey.conf` に `maxmemory` と `maxmemory-policy` を設定してください。実行はこのファイルのほかの行には手を触れません。
 
 `my_meilisearch: true` にすると、実行は `my_meilisearch_version` のバイナリを `my_meilisearch_sha256` と照合してインストールし、サービス `meilisearch` として `127.0.0.1:7700` で、マスターキー付きの本番モードで動かします。サーバーのインデックスだけを使えるキーを作り（[Meilisearch](search-engines.md#meilisearch)）、そのキーで `search = meilisearch` を設定します。インデックスはデータベースから作り直せる（`sudo my search rebuild`、[全文検索](search.md)）ので、アップグレードはこれをバックアップしません。Meilisearch のデータベースは、別のバージョンではそのままでは開けません。`my_meilisearch_version` を変える前に、Meilisearch の更新についての説明を読むか、`my_meilisearch_dir` を空にしてインデックスを作り直してください。
 

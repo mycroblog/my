@@ -136,7 +136,7 @@ Les paramètres d’instance résident dans la base de données et peuvent être
   - Seules les personnes qui en ont besoin détiennent le rôle `admin` ; les modérateurs détiennent `moderator` ou un rôle avec uniquement les permissions qu’ils utilisent. Listez-les avec `my admin role` et passez-les en revue dans les écrans d’administration.
 - **Détails** : [administrateurs et rôles](admin-cli.md), [modération](moderation.md) (permissions et récupération de connexion).
 
-<!-- source: operations cdf72295a7bb -->
+<!-- source: operations a110299160c4 -->
 ## Exploitation
 
 - **Sauvegardes et reprise** : la base de données, le magasin de blobs (`blob_fs_dir` ou le bucket) et la KEK sont sauvegardés selon un calendrier,
@@ -154,6 +154,7 @@ Les paramètres d’instance résident dans la base de données et peuvent être
   source lorsque vous exécutez un fork ou une version modifiée. Vérifiez le lien sur `/about`.
   Voir [exécuter le serveur](running.md) (publier le code source).
 - **Maintenance** : sachez comment mettre le serveur en mode maintenance avant d’en avoir besoin. Voir [maintenance](maintenance.md).
+- **Mémoire** : sur un hôte qui exécute ensemble PostgreSQL, Valkey et le serveur, un pic de mémoire sans swap se termine par le noyau qui tue l'un d'eux. Donnez du swap à l'hôte, ou bornez chacun : `GOMEMLIMIT` pour le serveur, `maxmemory` pour Valkey, `shared_buffers` et `work_mem` pour PostgreSQL. Voir [MyHostMemoryLow](alerts.md#myhostmemorylow).
 
 <!-- source: federation a5ab186ec04b -->
 ## Fédération

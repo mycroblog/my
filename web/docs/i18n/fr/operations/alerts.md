@@ -454,13 +454,14 @@ Correctif :
 - Schéma non appliqué : exécutez `my schema apply` de la même version, puis les processus deviennent prêts d’eux-mêmes.
 - Données perdues ou corrompues : restaurez depuis votre sauvegarde, et gardez la KEK avec laquelle les clés de la sauvegarde ont été scellées ([gestion de la KEK](key-management.md)).
 
-<!-- source: myprocessrestarting d96b041c2ff0 -->
+<!-- source: myprocessrestarting bd5fe2b3a64c -->
 ### MyProcessRestarting
 
 Un processus a redémarré 3 fois en une heure.
 
 À vérifier :
 
+- Si c'est vous qui l'avez redémarré : une mise à niveau ou un changement de la configuration redémarre le service. Un redémarrage prévu journalise `shutting down` au niveau `INFO`, puis `starting` avec la nouvelle `version` ; un plantage ne journalise ni l'un ni l'autre avant. Mettez l'alerte en sourdine pendant ce travail, comme pour [le mode maintenance](#prometheus-and-alertmanager).
 - La raison du redémarrage indiquée par la plateforme : `OOMKilled` (mémoire), une sonde de liveness en échec, ou le code de sortie.
 - Les dernières lignes de journal avant chaque redémarrage, pour un panic ou une erreur de configuration fatale.
 

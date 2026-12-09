@@ -531,7 +531,7 @@ As métricas estão listadas abaixo. No Prometheus, `.` em um nome vira `_` e um
 As verificações de saúde (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) não são medidas. Nenhum rótulo contém um domínio remoto, uma conta, uma URL nem um IP de cliente.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` e `my.billing.import.failing` são valores da instância inteira: todo processo informa o mesmo valor a partir de um snapshot guardado no armazenamento chave-valor.
 
-<!-- source: system-metrics a978cfca0721 -->
+<!-- source: system-metrics 2e60fb027b30 -->
 ### Métricas do sistema
 
 As métricas do processo, do runtime do Go e das conexões com recursos são exportadas pelo mesmo `metrics_exporter`.
@@ -565,6 +565,7 @@ Não as use para disparar o escalonamento; use-as para alertas e para estimar o 
 - As métricas do runtime do Go (`go.*`) só são exportadas por `prometheus` e `otlp`. Com `emf`, um job periódico de snapshot grava os gauges e os observable counters do processo e do pool de conexões.
 - As esperas do pool e o tempo de CPU são Observable Counters: o pool e o kernel guardam totais desde o início, e eles são lidos na hora da coleta. No Prometheus são contadores `_total` (como `process_cpu_time_seconds_total`), no OTLP são somas monotônicas, e você vê o crescimento deles com `rate()` do PromQL.
   O `emf` não tem contadores totais, então grava o aumento desde a gravação anterior (some-os com a estatística Sum do CloudWatch).
+- O cache de mídia remota grava suas cópias no armazenamento de blobs depois da resposta, então ninguém espera pelo tempo desses `put`s: um `blob.s3 put` que lidera `my.adapter.operation.duration` consome banda até o armazenamento e goroutines, e o tempo que os usuários esperam está em `http.server.request.duration`.
 - O `claim` da fila só é medido quando pega um job ou falha. A sondagem de um worker em espera não registra nada.
 - `db.client.connection.pending_requests` não é exportado: as estatísticas do pgx e do `database/sql` não informam quantas estão esperando, então o número e a duração das esperas o substituem.
 - Alerte sobre a razão entre a soma de `go.memory.used` e `go.memory.limit`, e sobre o crescimento de `db.client.connection.wait_time` (o limite do pool está sendo atingido).

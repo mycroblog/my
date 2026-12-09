@@ -148,12 +148,12 @@ Elígelo antes de la primera ejecución: el contenido multimedia no pasa por sí
 en otro lugar (Amazon S3, Cloudflare R2, MinIO, ...), deja `my_garage` en false y establece `blob: s3` y los ajustes `blob_s3_*`
 en `my_config`, y `blob_s3_secret_access_key` en `my_secrets` ([`blob`](../reference/configuration.md#blob)).
 
-<!-- source: valkey-and-meilisearch f37d58aa45b4 -->
+<!-- source: valkey-and-meilisearch f0e21e786f15 -->
 ## Valkey y Meilisearch
 
 Con `my_valkey: true`, la ejecución instala Valkey desde la distribución, desactiva
 su puerto TCP para que escuche solo en el socket Unix `/run/valkey/valkey-server.sock`, añade al usuario `my` al
-grupo que puede usar el socket y establece `kv = valkey`, `stream = valkey` y `valkey_url`. No hay contraseña.
+grupo que puede usar el socket y establece `kv = valkey`, `stream = valkey` y `valkey_url`. No hay contraseña. La ejecución deja `maxmemory` sin definir, así que Valkey crece con la memoria del host y [MyValkeyMemoryNearMax](alerts.md#myvalkeymemorynearmax) no puede dispararse: define `maxmemory` y `maxmemory-policy` en `/etc/valkey/valkey.conf`, cuyas demás líneas la ejecución no toca.
 
 Con `my_meilisearch: true`, la ejecución instala el binario de `my_meilisearch_version`, comprobado con
 `my_meilisearch_sha256`, como el servicio `meilisearch` en `127.0.0.1:7700` en modo de producción con la clave maestra, crea
