@@ -40,7 +40,7 @@ import TourSection from "../../components/TourSection.astro";
   ]}
 >
 
-```sh wrap
+```sh
 # One machine, one process:
 # SQLite, media on disk
 MY_HOST=mycroblog.example
@@ -52,7 +52,7 @@ my serve
 # Grown: PostgreSQL, media in S3,
 # web and worker apart
 MY_DATABASE=postgres
-MY_DATABASE_URL=postgres://my@db.internal/my
+MY_DATABASE_URL=postgres://my@db/my
 MY_BLOB=s3
 # and the other blob_s3_ settings
 MY_BLOB_S3_BUCKET=mycroblog-example-media
@@ -159,16 +159,17 @@ MY_ROLE=web
   ]}
 >
 
-```ts wrap
+```ts
 import { Bot } from "@mycroblog/mybot";
 
+const env = process.env;
 const bot = new Bot({
-  server: "https://example.com",
+  server: "https://mycroblog.example",
   oauth: {
-    clientId: process.env.CLIENT_ID!,
-    clientSecret: process.env.CLIENT_SECRET!,
+    clientId: env.CLIENT_ID!,
+    clientSecret: env.CLIENT_SECRET!,
   },
-  refreshToken: process.env.REFRESH_TOKEN!,
+  refreshToken: env.REFRESH_TOKEN!,
   userAgent: "echobot/1.0",
 });
 bot.onMention(async (ctx) => {
