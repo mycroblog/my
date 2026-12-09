@@ -120,7 +120,7 @@
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when no action is in effect. Read by moderators."
   },
   "staff_domains.actions.empty.filtered": {
-    "defaultMessage": "Keine Maßnahme entspricht diesen Filtern.",
+    "defaultMessage": "Keine Maßnahme passt. Entferne die Filter, um alle geltenden Maßnahmen zu sehen.",
     "description": "On the moderators' screens of remote domains (/moderation/domain-actions and under it), when the filters leave nothing; Clear filters is above. Read by moderators."
   },
   "staff_domains.actions.back": {
@@ -944,7 +944,7 @@
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when there is no delivery. Read by moderators."
   },
   "staff_domains.deliveries.empty.filtered": {
-    "defaultMessage": "In den letzten 30 Tagen entspricht keine Zustellung diesen Filtern.",
+    "defaultMessage": "Keine Zustellung der letzten 30 Tage passt. Entferne die Filter, um alle Zustellungen zu sehen.",
     "description": "On the moderators' screen of a remote server (/moderation/instances/{domain}), when the filters leave nothing. Read by moderators."
   },
   "staff_domains.delivery": {

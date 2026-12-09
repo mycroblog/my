@@ -9,6 +9,7 @@ import type { AppData } from "./app-data";
 import { instanceQuery, type Instance } from "./instance";
 import { pagedQuery, usePagedList, type PagedList } from "./paged";
 import { useAppData } from "./provider";
+import { retryingOf } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -49,7 +50,7 @@ export function instanceDocumentQuery({ queries }: AppData, kind: InstanceDocume
  */
 export type InstanceDocumentRead =
   | { readonly status: "pending" }
-  | { readonly status: "error"; readonly retry: () => void }
+  | { readonly status: "error"; readonly retry: () => void; readonly retrying: boolean }
   | { readonly status: "unpublished" }
   | { readonly status: "success"; readonly document: InstanceDocument };
 
@@ -59,12 +60,13 @@ export function useInstanceDocument(kind: InstanceDocumentKind): InstanceDocumen
   // A 404 after an earlier answer means the instance took the document down: the page says so, not what it kept.
   if (query.error instanceof ProblemError && query.error.status === 404) return { status: "unpublished" };
   if (query.data !== undefined) return { status: "success", document: query.data };
-  if (query.status === "error")
+  if (query.status === "error" || retryingOf(query))
     return {
       status: "error",
       retry: () => {
         void query.refetch();
       },
+      retrying: retryingOf(query),
     };
   return { status: "pending" };
 }
@@ -98,13 +100,15 @@ export function useInstanceDomainActions(enabled = true): PagedList<InstanceDoma
 export function useAboutInstance(): {
   readonly instance: Instance | undefined;
   readonly retry: (() => void) | undefined;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 } {
   const query = useQuery(instanceQuery(useAppData()));
-  const retry =
-    query.data === undefined && query.status === "error"
-      ? () => {
-          void query.refetch();
-        }
-      : undefined;
-  return { instance: query.data, retry };
+  const failed = query.data === undefined && (query.status === "error" || retryingOf(query));
+  const retry = failed
+    ? () => {
+        void query.refetch();
+      }
+    : undefined;
+  return { instance: query.data, retry, retrying: query.data === undefined && retryingOf(query) };
 }

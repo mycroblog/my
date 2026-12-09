@@ -15,6 +15,7 @@ import { cachedStatus, shadowStatus, showList, useShadow } from "./shadow";
 import type { Status } from "./statuses";
 import { cacheReply } from "./thread";
 import type { HomeTimeline } from "./timeline";
+import { retryingOf } from "./reads";
 
 /** A new post on an event's board: what a new status has but a visibility and a quote. */
 export type EventBoardPost = components["schemas"]["EventBoardPostCreate"];
@@ -76,6 +77,7 @@ export function useEventBoard(id: string, enabled = true): HomeTimeline {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query) && !query.isFetchingNextPage,
   };
 }
 

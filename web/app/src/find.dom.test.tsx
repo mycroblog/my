@@ -35,10 +35,10 @@ test("the address /people suggests an account", async () => {
   await rowOf("Find people", mio);
 });
 
-test("Find more people, on the home of a reader who follows no one, opens the screen of all the suggested people", async () => {
+test("Find people, on the home of a reader who follows no one, opens the screen of all the suggested people", async () => {
   const app = await renderApp("/", { viewer: "quickdeals" });
 
-  await app.user.click(await main().findByRole("link", { name: "Find more people" }));
+  await app.user.click(await main().findByRole("link", { name: /^Find people/ }));
 
   await rowOf("Find people", mio);
   expect(app.path()).toBe("/people");

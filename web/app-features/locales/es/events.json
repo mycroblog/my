@@ -1,7 +1,7 @@
 {
   "events.list": {
     "defaultMessage": "Próximos eventos",
-    "description": "The name of the list of upcoming events on the events' screen, for assistive technology."
+    "description": "The heading of the events' screen, over the list of upcoming events, and the name of that list for assistive technology."
   },
   "events.loading": {
     "defaultMessage": "Cargando eventos…",
@@ -11,17 +11,13 @@
     "defaultMessage": "No se pudieron cargar los eventos.",
     "description": "In place of the list of events when they could not be loaded, beside a button to try again."
   },
-  "events.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "The button after a sentence that says something of an event's screens could not be loaded."
-  },
   "events.empty": {
     "defaultMessage": "No hay próximos eventos.",
     "description": "In place of the list of events when there is none the reader sees."
   },
   "events.create": {
     "defaultMessage": "Crear un evento",
-    "description": "The button under the list of events, for a reader who may create events, that leads to the form that creates one; and the title of that form."
+    "description": "The name of the icon-only link at the end of the events' heading, for a reader who may create events, said by assistive technology and shown as its tooltip, that leads to the form that creates one; and the title of that form."
   },
   "events.back": {
     "defaultMessage": "Eventos",
@@ -296,7 +292,7 @@
     "description": "In place of the form that creates an event, for a reader who may not create events (the server's setting, a role without the permission, or an account a moderator limited)."
   },
   "events.create.loading": {
-    "defaultMessage": "Cargando…",
+    "defaultMessage": "Cargando el formulario para crear un evento…",
     "description": "In place of the form that creates an event while the server's settings and the reader's account, which say whether they may create events, load."
   },
   "events.create.failed": {
@@ -728,11 +724,11 @@
     "description": "In place of the people found for an event while the search runs."
   },
   "events.people.search_failed": {
-    "defaultMessage": "No se completó la búsqueda. Inténtalo de nuevo.",
+    "defaultMessage": "La búsqueda no terminó.",
     "description": "In place of the people found when the search failed: for an event, or under the To field of the Send a direct message screen."
   },
   "events.people.none_found": {
-    "defaultMessage": "Nadie de este servidor coincide.",
+    "defaultMessage": "Nadie de este servidor coincide. Prueba con otras palabras.",
     "description": "In place of the people found for an event when the search found none."
   },
   "events.people.found": {
@@ -760,7 +756,7 @@
     "description": "In place of the invitations of an event when they could not be loaded, beside a button to try again."
   },
   "events.invitations.none": {
-    "defaultMessage": "Aún no hay nadie invitado. Las personas invitadas siempre ven el evento.",
+    "defaultMessage": "Aún no hay nadie invitado.",
     "description": "In place of the invitations of an event while there are none."
   },
   "events.invitations.revoke": {
@@ -828,7 +824,7 @@
     "description": "The heading of an event's co-organizers on their screen: count is how many, max the most an event has (3)."
   },
   "events.coorganizers.none": {
-    "defaultMessage": "Aún no hay coorganizadores. Cambian el evento, invitan a personas y aprueban asistentes contigo.",
+    "defaultMessage": "Aún no hay coorganizadores.",
     "description": "In place of an event's co-organizers while there are none."
   },
   "events.coorganizers.remove": {

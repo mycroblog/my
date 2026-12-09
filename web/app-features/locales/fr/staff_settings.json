@@ -1176,8 +1176,8 @@
     "description": "Under the heading of the rules in effect while they are at the limit. Read by administrators."
   },
   "staff_settings.rules.empty": {
-    "defaultMessage": "Aucune règle pour l’instant.",
-    "description": "In place of the list of rules while there is none. Read by administrators."
+    "defaultMessage": "Aucune règle pour le moment.",
+    "description": "The empty state of the list of rules while there is none, over the button Add a rule. Read by administrators."
   },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
@@ -1268,8 +1268,8 @@
     "description": "The button that leads to the form of a new relay. Read by administrators."
   },
   "staff_settings.relays.empty": {
-    "defaultMessage": "Aucun relais pour l’instant. Rejoignez-en un pour partager les publications publiques avec les autres serveurs qui le rejoignent.",
-    "description": "In place of the list of relays while there is none. Read by administrators."
+    "defaultMessage": "Aucun relais pour le moment.",
+    "description": "The empty state of the list of relays while there is none, over the button Join a relay. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {En attente de la réponse du relais} accepted {Rejoint} rejected {Refusé par le relais} left {Quitté} other {Son serveur est suspendu : rien n’y va et rien n’en vient}}",
@@ -1404,8 +1404,8 @@
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
   },
   "staff_settings.providers_admin.empty": {
-    "defaultMessage": "Aucun fournisseur de connexion pour l’instant. Ajoutez-en un pour permettre de se connecter avec un autre service.",
-    "description": "In place of the list of providers while there is none. Read by administrators."
+    "defaultMessage": "Aucun fournisseur de connexion pour le moment.",
+    "description": "The empty state of the list of providers while there is none, over the button Add a login provider. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {Activé} other {Désactivé}}",
@@ -1596,8 +1596,12 @@
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
   "staff_settings.apps.empty": {
-    "defaultMessage": "Aucune application.",
-    "description": "In place of the list of OAuth apps while it shows none. Read by administrators."
+    "defaultMessage": "Aucune application pour le moment.",
+    "description": "The empty state of the list of OAuth apps while there is none and no filter is chosen. Read by administrators."
+  },
+  "staff_settings.apps.filtered": {
+    "defaultMessage": "Aucune application ne correspond. Effacez le filtre pour voir toutes les applications.",
+    "description": "In place of the list of OAuth apps while the chosen way of registration (staff_settings.apps.filter.registration) shows none. Read by administrators."
   },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {Tous les modes} first_party {Celles de ce serveur} user {Enregistrées par une personne} metadata_document {Par son document de métadonnées} other {Enregistrées par elles-mêmes}}",
@@ -1692,8 +1696,8 @@
     "description": "When the denied hosts could not be read. Read by administrators."
   },
   "staff_settings.hosts.empty": {
-    "defaultMessage": "Aucun hôte n’est refusé.",
-    "description": "In place of the list of denied hosts while there is none. Read by administrators."
+    "defaultMessage": "Aucun hôte refusé.",
+    "description": "The empty state of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "Refusé le {date}",

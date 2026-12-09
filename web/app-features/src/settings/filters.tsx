@@ -102,18 +102,15 @@ export function FilterSettings({ back }: SettingsEntryProps) {
       <SettingsSection
         heading={heading}
         count={filters.length === 0 ? undefined : new Intl.NumberFormat(lang).format(filters.length)}
-        // An empty list says what a filter does in its place, once.
-        about={
-          full
-            ? t("settings.filters.full", { max: filterLimits.filters })
-            : filters.length === 0
-              ? undefined
-              : t("settings.filters.about")
-        }
+        about={full ? t("settings.filters.full", { max: filterLimits.filters }) : t("settings.filters.about")}
         action={filters.length > 0 && !full ? add : undefined}
       >
         {filters.length === 0 ? (
-          <SettingsEmpty action={add}>{t("settings.filters.empty")}</SettingsEmpty>
+          <SettingsEmpty
+            icon="filter"
+            text={t("settings.filters.empty")}
+            action={{ label: t("settings.filters.add"), href: newFilterPath }}
+          />
         ) : (
           <SettingsList label={heading}>
             {filters.map((filter) => (

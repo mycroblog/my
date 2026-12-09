@@ -61,6 +61,7 @@ import {
   ModalPresence,
   ParticipantGrid,
   ParticipantTile,
+  Placeholder,
   ReactionFlow,
   RoomControl,
   RoomControls,
@@ -233,9 +234,7 @@ function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefin
       <Stack gap="entry-line">
         <GroupHeading>{t("voice.listeners")}</GroupHeading>
         {listeners.length === 0 ? (
-          <Box as="p" tone="muted">
-            {t("voice.no_listeners")}
-          </Box>
+          <Placeholder place="section" state="empty" icon="hear" text={t("voice.no_listeners")} />
         ) : (
           <ParticipantGrid label={t("voice.listeners")} size="listener">
             {listeners.map((p) => tile(p, "listener"))}
@@ -875,6 +874,16 @@ function InRoom({
   );
 }
 
+/** In a room's place while it loads: the skeletons of its rows. */
+function RoomLoading({ t }: { t: T }) {
+  return <Placeholder place="section" state="loading" shape="row" label={t("voice.loading")} />;
+}
+
+/** In a room's place when it could not be loaded, with the slot's Try again, busy while `retrying`. */
+function RoomFailed({ refetch, retrying, t }: { refetch: () => void; retrying: boolean; t: T }) {
+  return <Placeholder place="section" state="failed" text={t("voice.failed")} onRetry={refetch} retrying={retrying} />;
+}
+
 /**
  * A room the reader does not see, or that ended: that it ended, under its name where the call or the summary knows
  * it, and why the reader left it, if they did; or that it is not open to them.
@@ -893,7 +902,7 @@ function Gone({
   t: T;
 }) {
   const endedHere = end?.end.kind === "ended";
-  const { summary, error, refetch } = useVoiceRoomSummary(id, !endedHere);
+  const { summary, error, refetch, retrying } = useVoiceRoomSummary(id, !endedHere);
   const head = useRef<HTMLDivElement>(null);
   useFocusInto(head, focus);
   const back = (
@@ -905,16 +914,14 @@ function Gone({
     return (
       <ScreenStack busy>
         {back}
-        <FeedNotice>{t("voice.loading")}</FeedNotice>
+        <RoomLoading t={t} />
       </ScreenStack>
     );
   if (!endedHere && summary === undefined && !(error instanceof ProblemError && error.status === 404))
     return (
       <ScreenStack>
         {back}
-        <FeedNotice alert action={<TextButton onPress={refetch}>{t("voice.retry")}</TextButton>}>
-          {t("voice.failed")}
-        </FeedNotice>
+        <RoomFailed refetch={refetch} retrying={retrying} t={t} />
       </ScreenStack>
     );
   const ended = endedHere || summary?.state === "ended";
@@ -985,7 +992,7 @@ export function VoiceRoomScreen({
   // A room the reader ended here is gone at once, whatever the next read says.
   const endedByReader = useVoiceRoomEndedHere(id);
   const endedHere = end?.end.kind === "ended";
-  const { room, error, refetch } = useVoiceRoom(id, !off && !inIt && !endedHere && !endedByReader);
+  const { room, error, refetch, retrying } = useVoiceRoom(id, !off && !inIt && !endedHere && !endedByReader);
   const endSaid = end === null ? null : endSentence(end, t);
   useEffect(() => {
     if (end !== null) sawRoomEnd(end.roomId);
@@ -1017,9 +1024,9 @@ export function VoiceRoomScreen({
       return <Gone id={id} end={end} focus={moved === "left"} onBack={onBack} t={t} />;
     if (error !== null)
       return (
-        <FeedNotice alert action={<TextButton onPress={refetch}>{t("voice.retry")}</TextButton>}>
-          {t("voice.failed")}
-        </FeedNotice>
+        <ScreenStack>
+          <RoomFailed refetch={refetch} retrying={retrying} t={t} />
+        </ScreenStack>
       );
     if (room !== undefined)
       return (
@@ -1038,7 +1045,7 @@ export function VoiceRoomScreen({
       );
     return (
       <ScreenStack busy>
-        <FeedNotice>{t("voice.loading")}</FeedNotice>
+        <RoomLoading t={t} />
       </ScreenStack>
     );
   })();
@@ -1058,18 +1065,14 @@ export function VoiceRoomScreen({
 export function VoiceRoomVisitor({ id, onSignIn }: { id: string; onSignIn: () => void }) {
   const { t } = stringsIn(useLocale().locale);
   const off = useVoiceOff();
-  const { summary, error, refetch } = useVoiceRoomSummary(id, !off);
+  const { summary, error, refetch, retrying } = useVoiceRoomSummary(id, !off);
   if (off || (error instanceof ProblemError && error.status === 404))
     return <FeedNotice lead>{t(off ? "voice.off" : "voice.unavailable")}</FeedNotice>;
   if (summary === undefined)
-    return error === null ? (
-      <ScreenStack busy>
-        <FeedNotice>{t("voice.loading")}</FeedNotice>
+    return (
+      <ScreenStack busy={error === null}>
+        {error === null ? <RoomLoading t={t} /> : <RoomFailed refetch={refetch} retrying={retrying} t={t} />}
       </ScreenStack>
-    ) : (
-      <FeedNotice alert action={<TextButton onPress={refetch}>{t("voice.retry")}</TextButton>}>
-        {t("voice.failed")}
-      </FeedNotice>
     );
   const ended = summary.state === "ended";
   return (

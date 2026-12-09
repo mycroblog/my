@@ -60,11 +60,13 @@ import {
   Stack,
   SubmitBar,
   TextField,
+  FeedNotice,
+  TextLink,
 } from "@my/design-system";
 import { ProblemError } from "@mycroblog/mykit";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { useStaffStrings, type T } from "../parts";
-import { Irreversible, LeaveDialog, ScreenNotice, type AdminSubProps } from "../settings/parts";
+import { ReadPlaceholder, useStaffStrings, type T } from "../parts";
+import { Irreversible, LeaveDialog, type AdminSubProps } from "../settings/parts";
 import { BackTo, useStillThere, useUnsavedReport } from "./parts";
 
 /** The address of the roles. */
@@ -120,10 +122,12 @@ export function AdminRolesScreen(): ReactNode {
         icon="members"
         title={title}
         notice={
-          <ScreenNotice
-            status={read.status === "failed" ? "failed" : "loading"}
+          <ReadPlaceholder
+            status={read.status === "failed" ? "error" : "pending"}
             retry={read.retry}
-            words={{ loading: t("staff_roles.loading"), failed: t("staff_roles.failed") }}
+            retrying={read.retrying}
+            loading={t("staff_roles.loading")}
+            failed={t("staff_roles.failed")}
           />
         }
       />
@@ -457,10 +461,12 @@ export function NewRoleScreen({ go, onUnsaved, leaving }: AdminSubProps): ReactN
         title={title}
         back={<BackToRoles go={go} />}
         notice={
-          <ScreenNotice
-            status={read.status === "failed" ? "failed" : "loading"}
+          <ReadPlaceholder
+            status={read.status === "failed" ? "error" : "pending"}
             retry={read.retry}
-            words={{ loading: t("staff_roles.loading"), failed: t("staff_roles.failed") }}
+            retrying={read.retrying}
+            loading={t("staff_roles.loading")}
+            failed={t("staff_roles.failed")}
           />
         }
       />
@@ -698,16 +704,19 @@ export function RoleScreen({ roleKey, ...sub }: AdminSubProps & { roleKey: strin
         title={read.missing ? t("staff_roles.entry") : roleKey}
         back={<BackToRoles go={sub.go} />}
         notice={
-          <ScreenNotice
-            status={read.missing ? "missing" : read.status === "failed" ? "failed" : "loading"}
-            retry={read.retry}
-            words={{
-              loading: t("staff_roles.loading"),
-              failed: t("staff_roles.failed"),
-              missing: t("staff_roles.missing"),
-            }}
-            all={{ label: t("staff_roles.all"), href: adminRolesPath }}
-          />
+          read.missing ? (
+            <FeedNotice alert lead action={<TextLink href={adminRolesPath}>{t("staff_roles.all")}</TextLink>}>
+              {t("staff_roles.missing")}
+            </FeedNotice>
+          ) : (
+            <ReadPlaceholder
+              status={read.status === "failed" ? "error" : "pending"}
+              loading={t("staff_roles.loading")}
+              failed={t("staff_roles.failed")}
+              retry={read.retry}
+              retrying={read.retrying}
+            />
+          )
         }
       />
     );

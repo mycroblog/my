@@ -40,12 +40,15 @@ const avatar = "Avatar";
 const nameRule =
   "The display name must be at most 30 characters on one line, without tabs or other control characters.";
 
-/** What the status regions of the form say. */
+/** The empty state of the fields, a status of its own while the profile has none. */
+const noFields = "No fields yet.Add a field";
+
+/** What the status regions of the form say, but the fields' empty state. */
 const said = () =>
   screen
     .queryAllByRole("status")
     .map((status) => status.textContent)
-    .filter((words) => words !== "");
+    .filter((words) => words !== "" && words !== noFields);
 
 /** The writes the form sent since `from`, each as `METHOD /path`. */
 const writes = ({ requests }: DrawnForm, from = 0) => requests.slice(from).filter((r) => !r.startsWith("GET "));

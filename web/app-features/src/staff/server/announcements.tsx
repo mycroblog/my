@@ -19,7 +19,6 @@ import {
 } from "@my/app-data";
 import {
   Pager,
-  FeedNotice,
   FilterBar,
   FilterFacet,
   LinkButton,
@@ -35,7 +34,7 @@ import {
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
 import type { StaffEntryProps, StaffSearch } from "../entries";
-import { cursorOf, filtered, useAddressPages, ReadNotice, useMoment, useStaffStrings, type T } from "../parts";
+import { cursorOf, filtered, useAddressPages, ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
 
 /** The address of the announcements. */
 export const adminAnnouncementsPath = "/admin/announcements";
@@ -127,11 +126,12 @@ export function AdminAnnouncementsScreen({ search, onSearch }: StaffEntryProps):
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status === "failed" ? "error" : "pending"}
           loading={t("staff_announcements.loading")}
           failed={t("staff_announcements.failed")}
           retry={page.retry}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -167,11 +167,10 @@ export function AdminAnnouncementsScreen({ search, onSearch }: StaffEntryProps):
           busy={page.stale}
           even
           contained
-          empty={
-            <FeedNotice>
-              {t(q.state === undefined ? "staff_announcements.empty" : "staff_announcements.empty.filtered")}
-            </FeedNotice>
-          }
+          states={{
+            empty: { icon: "announcements", text: t("staff_announcements.empty") },
+            filtered: q.state === undefined ? undefined : t("staff_announcements.empty.filtered"),
+          }}
         />
       </SettingsSection>
       <Pager {...pages.pager(page.next)} />

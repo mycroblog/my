@@ -4,7 +4,6 @@ import { expect, test } from "bun:test";
 import { isInaccessible, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { RouterProvider } from "react-aria-components";
-import { Button } from "./button";
 import { MenuGroup, MenuItem } from "./menu";
 import {
   CallBar,
@@ -57,7 +56,7 @@ test("the frame's regions are landmarks with their names, and the screen's headi
       </FrameMain>
       <FrameAside label="Server activity">
         <FrameSection id="events" icon="events" href="/events" heading="Upcoming events">
-          <SectionNote>No events yet.</SectionNote>
+          <SectionNote state="empty" icon="events" text="No events yet." />
         </FrameSection>
         <FrameFooter label="This server" links={[{ href: "/about", label: "About", icon: "about" }]} />
       </FrameAside>
@@ -523,7 +522,7 @@ test("a section is a region named by its heading alone, which links to its place
       heading="Announcements"
       all={{ text: "All", name: "All announcements" }}
     >
-      <SectionNote>No announcements yet.</SectionNote>
+      <SectionNote state="empty" icon="announcements" text="No announcements yet." />
     </FrameSection>,
   );
 
@@ -539,7 +538,7 @@ test("a section is a region named by its heading alone, which links to its place
 test("a section that shows all it has ends its heading with no link", () => {
   render(
     <FrameSection id="events" icon="events" href="/events" heading="Upcoming events">
-      <SectionNote>No events yet.</SectionNote>
+      <SectionNote state="empty" icon="events" text="No events yet." />
     </FrameSection>,
   );
 
@@ -593,17 +592,34 @@ test("a section's lines are a list, each a link by its title with its caption, m
   expect(went).toEqual(["/@ren"]);
 });
 
-test("a section's note says what it shows in place of its lines, then what the reader may do about it", async () => {
+test("a side column's section draws its state through the placeholder slot: loading busy, empty, failed with Try again", async () => {
   const user = userEvent.setup();
   let tries = 0;
-  render(
-    <SectionNote action={<Button onPress={() => tries++}>Try again</Button>}>Could not load the events.</SectionNote>,
-  );
+  const { rerender } = render(<SectionNote state="loading" shape="notice" label="Loading notifications…" />);
 
-  const note = screen.getByText("Could not load the events.");
-  const again = screen.getByRole("button", { name: "Try again" });
-  expect(follows(again, note)).toBe(true);
-  await user.click(again);
+  const loading = screen.getByRole("status", { busy: true });
+  const heard = [...loading.children].filter((child) => child.getAttribute("aria-hidden") !== "true");
+  expect(heard.map((child) => child.textContent)).toEqual(["Loading notifications…"]);
+
+  rerender(<SectionNote state="empty" icon="room" text="No room is open now." />);
+  expect(screen.getByRole("status").textContent).toBe("No room is open now.");
+  expect(screen.getByRole("status").getAttribute("aria-busy")).toBeNull();
+
+  rerender(<SectionNote state="filtered" text="No notifications match." />);
+  expect(screen.getByRole("status").textContent).toBe("No notifications match.");
+
+  rerender(
+    <SectionNote
+      state="failed"
+      text="The notifications could not be loaded."
+      onRetry={() => {
+        tries += 1;
+      }}
+    />,
+  );
+  const alert = screen.getByRole("alert");
+  expect(within(alert).getByText("The notifications could not be loaded.")).not.toBeNull();
+  await user.click(within(alert).getByRole("button", { name: "Try again" }));
   expect(tries).toBe(1);
 });
 

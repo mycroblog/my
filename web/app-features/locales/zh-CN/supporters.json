@@ -1,8 +1,4 @@
 {
-  "supporters.retry": {
-    "defaultMessage": "重试",
-    "description": "The button that reads again what the supporters' page could not read."
-  },
   "supporters.list.about": {
     "defaultMessage": "支持此服务器并选择公开姓名的人，按其计划分组。",
     "description": "Under the heading of the supporters list."

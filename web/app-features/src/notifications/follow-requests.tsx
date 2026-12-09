@@ -21,13 +21,12 @@ import {
 import {
   BackButton,
   Button,
-  FeedNotice,
   OpenRow,
+  Placeholder,
   ScreenStack,
   ScreenTitle,
   ShowMore,
   StateText,
-  TextButton,
   useAddedFocus,
   useLocale,
 } from "@my/design-system";
@@ -118,16 +117,19 @@ export function FollowRequests({ onBack }: { onBack: () => void }) {
   const added = useAddedFocus(items.length);
   // The title counts those that still wait: one answered here leaves the count, though its row stays.
   const asking = useStillAsking(items);
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("notifications.retry")}</TextButton>;
   const end =
     status === "pending" ? (
-      <FeedNotice start>{t("notifications.follow_requests_loading")}</FeedNotice>
+      <Placeholder place="section" state="loading" shape="row" label={t("notifications.follow_requests_loading")} />
     ) : status === "error" && !requests.failedNextPage ? (
-      <FeedNotice start alert action={retry(requests.refetch)}>
-        {t("notifications.follow_requests_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("notifications.follow_requests_failed")}
+        onRetry={requests.refetch}
+        retrying={requests.refreshing === true}
+      />
     ) : items.length === 0 ? (
-      <FeedNotice start>{t("notifications.follow_requests_empty")}</FeedNotice>
+      <Placeholder place="section" state="empty" icon="follow" text={t("notifications.follow_requests_empty")} />
     ) : (
       <ShowMore
         more={requests.hasNextPage}

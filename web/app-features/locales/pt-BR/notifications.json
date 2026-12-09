@@ -95,10 +95,6 @@
     "defaultMessage": "Não foi possível carregar as notificações.",
     "description": "What the notifications say when the first of them could not be loaded, beside a button to try again."
   },
-  "notifications.retry": {
-    "defaultMessage": "Tentar novamente",
-    "description": "The button after the notifications in the column beside the timeline that could not be loaded; it loads them again."
-  },
   "notifications.failed_more": {
     "defaultMessage": "Não foi possível carregar mais notificações.",
     "description": "What the notifications say under them when more could not be loaded, beside a button to try again."
@@ -106,6 +102,10 @@
   "notifications.empty": {
     "defaultMessage": "Ainda não há notificações.",
     "description": "What the notifications say when the reader has none."
+  },
+  "notifications.mentions_empty": {
+    "defaultMessage": "Ainda não há menções.",
+    "description": "In place of the notifications under the Mentions tab when there are none."
   },
   "notifications.untitled_event": {
     "defaultMessage": "um evento",

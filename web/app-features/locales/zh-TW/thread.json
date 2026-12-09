@@ -35,10 +35,6 @@
     "defaultMessage": "找不到這則貼文。它可能已被刪除，或連結有誤。請檢查連結，或返回上一頁。",
     "description": "In place of a post's screen, or of the list of who reacted to it, when the server answers that the post is not there: it never was, was deleted, or the reader may not see it (never say which), under a button back."
   },
-  "thread.retry": {
-    "defaultMessage": "重試",
-    "description": "The button that loads the post again after it failed."
-  },
   "thread.reactors_loading": {
     "defaultMessage": "正在載入回應…",
     "description": "What the list of who reacted to a post with one emoji says while the first of them load."

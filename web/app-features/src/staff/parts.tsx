@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // What the staff's screens share: their strings in the reader's locale, how a moment is written (the reader's zone, a
-// date and its time held together), a heading over what it heads, a notice that a screen's read loads or failed, the
-// pages of a list by the server's cursor, kept in the address with the way back along them (`useAddressPages`), and
+// date and its time held together), a heading over what it heads, the placeholder of a screen's read that loads or
+// failed, the pages of a list by the server's cursor, kept in the address with the way back along them (`useAddressPages`), and
 // the status a press says what it did in.
 
 import { sentenceHandleOf } from "@my/app-components";
@@ -11,7 +11,6 @@ import {
   Box,
   CaptionLine,
   dateFormat,
-  FeedNotice,
   FieldError,
   FieldLabel,
   FormAlert,
@@ -19,7 +18,6 @@ import {
   ListTitle,
   ShowMore,
   Stack,
-  TextButton,
   useLocale,
   useTimeZone,
   type AddedFocus,
@@ -81,26 +79,7 @@ export function Titled({ title, children }: { title: string; children: ReactNode
   );
 }
 
-/** That a read loads (`loading`), or could not be read (`failed`) with Try again. */
-export function ReadNotice({
-  status,
-  loading,
-  failed,
-  retry,
-}: {
-  status: "pending" | "error";
-  loading: string;
-  failed: string;
-  retry: () => void;
-}) {
-  const { t } = useStaffStrings();
-  if (status === "pending") return <FeedNotice lead>{loading}</FeedNotice>;
-  return (
-    <FeedNotice alert lead action={<TextButton onPress={retry}>{t("staff.retry")}</TextButton>}>
-      {failed}
-    </FeedNotice>
-  );
-}
+export { ReadPlaceholder } from "../read-placeholder";
 
 // The pages of a list by the server's cursor, kept in the address, and the status a press says what it did in.
 

@@ -97,6 +97,8 @@ const GAP = {
   media: "gap-media",
   "menu-group-gap": "gap-menu-group-gap",
   "menu-icon-gap": "gap-menu-icon-gap",
+  "placeholder-door-gap": "gap-placeholder-door-gap",
+  "placeholder-doors-room": "gap-placeholder-doors-room",
   "screen-air": "gap-screen-air",
   "screen-field-gap": "gap-screen-field-gap",
   "screen-focus-gap": "gap-screen-focus-gap",
@@ -207,6 +209,8 @@ const MAX = {
   "article-cover": "max-h-article-cover-max",
   // A link card's image is never taller than this, whatever its width.
   "media-card": "max-h-media-card-max",
+  // The doors of an empty state that leads on: a column no wider than this, centred under its glyph.
+  "placeholder-doors": "max-w-placeholder-doors",
 } as const;
 
 // What a text someone wrote paints is cut half a line of its own text past its box (`marks`), on every side: with the

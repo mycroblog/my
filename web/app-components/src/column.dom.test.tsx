@@ -1,25 +1,28 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // A timeline's column, from what a timeline hook gives it: its posts as the entries of a named feed, and what it says
-// and offers while the timeline loads, fails, is empty, or has more; and how it draws a timeline longer than a screen
+// and offers while the timeline loads, fails, is empty, or has more, and a list's column (ListColumn) given its
+// states, each drawn through the design system's placeholder slot; and how it draws a timeline longer than a screen
 // when it shows (#3723): the entries of its first screen first, then the rest. What a feed is to assistive technology
 // and to the keyboard is the design system's (feed.dom.test.tsx).
 
 import { describe, expect, onTestFinished, test } from "bun:test";
 import { I18nProvider, RestoringPosition } from "@my/design-system";
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import type { ReactNode } from "react";
 import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Column, type ColumnTimeline } from "./column";
+import { Column, ListColumn, type ColumnPostStates, type ColumnStates, type ColumnTimeline } from "./column";
 import { inLocale, lena, status as post } from "./test/post";
 
 const status = (id: string) =>
   post({ id, account: { ...lena, display_name: `Author of ${id}` }, content: `<p>Post ${id}</p>` });
 
+/** The states a test's column says: an empty state of its own, the posts' words for the rest. */
+const states: ColumnPostStates = { empty: { icon: "home", text: "Nobody posted here yet." } };
+
 /** The column of a timeline with `over`, alone in the document, and what it asked of the timeline, in order. */
-function column(over: Partial<ColumnTimeline> = {}, locale = "en", empty?: ReactNode) {
+function column(over: Partial<ColumnTimeline> = {}, locale = "en") {
   cleanup();
   const asked: string[] = [];
   inLocale(
@@ -34,7 +37,7 @@ function column(over: Partial<ColumnTimeline> = {}, locale = "en", empty?: React
       fetchNextPage={() => asked.push("next")}
       refetch={() => asked.push("again")}
       {...over}
-      empty={empty}
+      states={states}
     />,
     locale,
   );
@@ -52,6 +55,16 @@ function notice(role: "status" | "alert") {
   const buttons = within(one).queryAllByRole("button");
   const said = buttons.reduce((text, button) => text.replace(button.textContent, ""), one.textContent).trim();
   return { said, buttons: buttons.map((button) => button.textContent) };
+}
+
+/** The statuses of the column that say something: the column keeps an empty one in place for what it says later. */
+const saying = () => screen.queryAllByRole("status").filter((element) => element.textContent !== "");
+
+/** The one status of the column that says something. */
+function sayingOne(): HTMLElement {
+  const [one, ...more] = saying();
+  if (one === undefined || more.length > 0) throw new Error(`test: ${String(saying().length)} statuses say something`);
+  return one;
 }
 
 describe("the feed", () => {
@@ -88,6 +101,7 @@ describe("the feed", () => {
         refetch={() => undefined}
         onAction={(action) => actions.push(action)}
         postProps={(shown) => ({ context: <p>{`Context of ${shown.id}`}</p> })}
+        states={states}
       />,
     );
     const second = within(screen.getByRole("article", { name: "Author of b" }));
@@ -117,17 +131,10 @@ describe("its states", () => {
     expect(asked).toEqual(["again"]);
   });
 
-  test("with no posts, it shows the feature's own empty state when given one", () => {
-    column({}, "en", <p>Follow someone to fill your home.</p>);
-
-    expect(screen.getByText("Follow someone to fill your home.")).not.toBeNull();
-    expect(screen.queryAllByText("No posts yet.")).toHaveLength(0);
-  });
-
-  test("with no posts, it says there are none", () => {
+  test("with no posts, it says the timeline's own empty sentence", () => {
     column();
 
-    expect(notice("status")).toEqual({ said: "No posts yet.", buttons: [] });
+    expect(notice("status")).toEqual({ said: "Nobody posted here yet.", buttons: [] });
   });
 
   test("loading more, it is busy and says so under its posts", () => {
@@ -171,6 +178,192 @@ describe("its states", () => {
     column({ status: "pending" }, "ja");
 
     expect(notice("status")).toEqual({ said: "投稿を読み込んでいます…", buttons: [] });
+  });
+});
+
+describe("a timeline's column given its states, drawn through the placeholder slot (#3986)", () => {
+  const states: ColumnPostStates = {
+    empty: {
+      icon: "home",
+      text: "Follow someone to fill your home.",
+      action: { label: "Find people", href: "/explore" },
+    },
+  };
+
+  /** The column of a timeline with `over` and the states above, alone in the document. */
+  function column(over: Partial<ColumnTimeline> = {}) {
+    cleanup();
+    inLocale(
+      <Column
+        label="Home"
+        statuses={[]}
+        status="success"
+        error={null}
+        hasNextPage={false}
+        isFetchingNextPage={false}
+        failedNextPage={false}
+        fetchNextPage={() => undefined}
+        refetch={() => undefined}
+        states={states}
+        {...over}
+      />,
+    );
+  }
+
+  test("with no posts, it says the screen's own empty sentence with its action", () => {
+    column();
+
+    const empty = sayingOne();
+    expect(empty.getAttribute("aria-busy")).toBeNull();
+    expect(within(empty).getByText("Follow someone to fill your home.")).not.toBeNull();
+    expect(within(empty).getByRole("link", { name: "Find people" }).getAttribute("href")).toBe("/explore");
+    expect(screen.queryAllByText("No posts yet.")).toHaveLength(0);
+  });
+
+  test("loading and failing, it says the posts' own words, which the screen did not give", () => {
+    column({ status: "pending" });
+    expect(screen.getByRole("status", { busy: true }).textContent).toContain("Loading posts…");
+
+    column({ status: "error", error: new Error("x") });
+    expect(notice("alert")).toEqual({ said: "The posts could not be loaded.", buttons: ["Try again"] });
+  });
+});
+
+describe("a list's column, drawn through the placeholder slot (#3986)", () => {
+  type Item = { id: string; name: string };
+  type Over = Partial<Omit<ColumnTimeline, "statuses">> & { items?: readonly Item[] };
+
+  const states: ColumnStates = {
+    loading: "Loading lists…",
+    loadingMore: "Loading more lists…",
+    failed: "The lists could not be loaded.",
+    failedMore: "More lists could not be loaded.",
+    empty: { icon: "list", text: "No lists yet.", action: { label: "New list", href: "/lists/new" } },
+  };
+
+  /**
+   * The column of a list with `over` and the states above changed by `words`, alone in the document, what it asked of
+   * the list in order, and `redraw`, which draws it again with others, as a screen does on each change of its query.
+   */
+  function lists(over: Over = {}, words: Partial<ColumnStates> = {}) {
+    cleanup();
+    const asked: string[] = [];
+    const draw = (now: Over, said: Partial<ColumnStates>) => (
+      <I18nProvider locale="en">
+        <ListColumn<Item>
+          label="Lists"
+          items={[]}
+          keyOf={(item) => item.id}
+          status="success"
+          error={null}
+          hasNextPage={false}
+          isFetchingNextPage={false}
+          failedNextPage={false}
+          fetchNextPage={() => asked.push("next")}
+          refetch={() => asked.push("again")}
+          shape="row"
+          // A new object on each draw, as a screen writes its words inline.
+          states={{ ...states, ...said }}
+          {...now}
+        >
+          {(item) => <p>{item.name}</p>}
+        </ListColumn>
+      </I18nProvider>
+    );
+    const { rerender } = render(draw(over, words));
+    return {
+      asked,
+      redraw: (now: Over = {}, said: Partial<ColumnStates> = {}) => {
+        rerender(draw(now, said));
+      },
+    };
+  }
+
+  const bakers: readonly Item[] = [{ id: "1", name: "Bakers" }];
+
+  test("loading its first page, it is one busy status that says what loads, its skeletons hidden", () => {
+    lists({ status: "pending" });
+
+    const slot = sayingOne();
+    expect(slot.getAttribute("aria-busy")).toBe("true");
+    const heard = [...slot.children].filter((child) => child.getAttribute("aria-hidden") !== "true");
+    expect(heard.map((child) => child.textContent)).toEqual(["Loading lists…"]);
+    expect(screen.queryAllByRole("feed")).toHaveLength(0);
+  });
+
+  test("while the load lasts, its slot stays the same element, however often the screen draws it again", () => {
+    const { redraw } = lists({ status: "pending" });
+    const slot = screen.getByRole("status", { busy: true });
+
+    redraw({ status: "pending" });
+    redraw({ status: "pending", refreshing: true });
+    redraw({ status: "pending", hasNextPage: true });
+
+    expect(screen.getByRole("status", { busy: true }) === slot).toBe(true);
+    expect(slot.isConnected).toBe(true);
+  });
+
+  test("its first page failed, it alerts with Try again, which fetches the list again and is busy while it does", async () => {
+    const user = userEvent.setup();
+    const { asked, redraw } = lists({ status: "error", error: new Error("x") });
+
+    expect(notice("alert")).toEqual({ said: "The lists could not be loaded.", buttons: ["Try again"] });
+    const alert = screen.getByRole("alert");
+    await user.click(within(alert).getByRole("button", { name: "Try again" }));
+    expect(asked).toEqual(["again"]);
+
+    redraw({ status: "error", error: new Error("x"), refreshing: true });
+    expect(within(screen.getByRole("alert")).getByRole("button", { name: "Try again", busy: true })).not.toBeNull();
+    // The alert stays while it tries again: no second alert, no load said over it.
+    expect(screen.getByRole("alert") === alert).toBe(true);
+    expect(screen.queryAllByRole("status", { busy: true })).toHaveLength(0);
+  });
+
+  test("with no item, it says why with its action, and a filter's sentence replaces it while set", () => {
+    const { redraw } = lists();
+
+    const empty = sayingOne();
+    expect(within(empty).getByText("No lists yet.")).not.toBeNull();
+    expect(within(empty).getByRole("link", { name: "New list" }).getAttribute("href")).toBe("/lists/new");
+
+    redraw({}, { filtered: "No lists match. Clear the filter to see them all." });
+    expect(sayingOne().textContent).toBe("No lists match. Clear the filter to see them all.");
+    expect(screen.queryAllByText("No lists yet.")).toHaveLength(0);
+    expect(screen.queryAllByRole("link")).toHaveLength(0);
+
+    redraw();
+    expect(within(sayingOne()).getByText("No lists yet.")).not.toBeNull();
+  });
+
+  test("with items, it says nothing of empty or filtered, and shows them", () => {
+    lists({ items: bakers }, { filtered: "No lists match. Clear the filter to see them all." });
+
+    expect(screen.getByText("Bakers")).not.toBeNull();
+    expect(saying()).toHaveLength(0);
+    expect(screen.queryAllByRole("alert")).toHaveLength(0);
+  });
+
+  test("loading more stays a line under its items, and so does more that failed, whose Try again fetches the next page", async () => {
+    const user = userEvent.setup();
+    lists({ items: bakers, hasNextPage: true, isFetchingNextPage: true });
+    expect(notice("status")).toEqual({ said: "Loading more lists…", buttons: [] });
+    const item = screen.getByText("Bakers");
+    expect(
+      item.compareDocumentPosition(screen.getByText("Loading more lists…")) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).not.toBe(0);
+
+    const { asked } = lists({
+      items: bakers,
+      hasNextPage: true,
+      status: "error",
+      error: new Error("x"),
+      failedNextPage: true,
+    });
+    expect(notice("alert")).toEqual({ said: "More lists could not be loaded.", buttons: ["Try again"] });
+    expect(screen.getByText("Bakers")).not.toBeNull();
+    expect(screen.queryAllByText("The lists could not be loaded.")).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Try again" }));
+    expect(asked).toEqual(["next"]);
   });
 });
 
@@ -297,6 +490,7 @@ describe("a timeline longer than its first screen (#3723)", () => {
           fetchNextPage={() => asked.push("next")}
           refetch={() => asked.push("again")}
           {...over}
+          states={states}
         />
       );
       flushSync(() => {

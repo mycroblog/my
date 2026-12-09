@@ -32,6 +32,7 @@ import { useAppData } from "./provider";
 import { cachedStatus, shadowStatus, useShadow } from "./shadow";
 import { findCachedCopy, type Status } from "./statuses";
 import { cacheReply } from "./thread";
+import { retryingOf, useKeptError } from "./reads";
 
 export type { MediaAttachment };
 
@@ -159,6 +160,8 @@ export function useStatus(id: string | undefined): {
   failed: boolean;
   error: unknown;
   refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  retrying: boolean;
 } {
   const data = useAppData();
   const show = useShadow();
@@ -168,11 +171,13 @@ export function useStatus(id: string | undefined): {
     enabled: id !== undefined,
     initialData: () => (id === undefined ? undefined : findCachedCopy(data.queryClient, id)),
   });
+  const error = useKeptError(query);
   return {
     status: query.data && show(query.data),
-    failed: query.isError,
-    error: query.error,
+    failed: query.isError || retryingOf(query),
+    error,
     refetch: () => void query.refetch(),
+    retrying: retryingOf(query),
   };
 }
 

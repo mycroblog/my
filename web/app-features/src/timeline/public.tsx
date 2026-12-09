@@ -59,6 +59,12 @@ export function PublicTimeline({
       onAction={onAction}
       postProps={(s) => (visitor === undefined ? { voting: votingOf(s), own: ownOf(s), picker } : { signIn: visitor })}
       postAs={TranslatablePost}
+      states={{
+        empty:
+          kind === "local"
+            ? { icon: "local", text: t("timeline.local_empty") }
+            : { icon: "federated", text: t("timeline.federated_empty") },
+      }}
     />
   );
 }

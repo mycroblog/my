@@ -36,7 +36,7 @@
     "description": "The button that opens the form of a new webhook, at the end of the webhooks' heading or under the sentence that there is none. Read by administrators."
   },
   "staff_webhooks.empty": {
-    "defaultMessage": "Aún no hay ningún webhook. Configura uno para enviar los eventos del servidor a otro servicio.",
+    "defaultMessage": "Aún no hay webhooks.",
     "description": "In the list of webhooks while there is none, over Set up a webhook. Read by administrators."
   },
   "staff_webhooks.row.events": {

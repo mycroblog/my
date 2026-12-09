@@ -18,6 +18,7 @@ import {
   FormSection,
   FormText,
   LinkButton,
+  Placeholder,
 } from "@my/design-system";
 import { use, type ReactNode } from "react";
 import { CardForm, PayjpContext } from "./card-form";
@@ -177,7 +178,7 @@ function Portal({ page }: { page: PayPage }) {
       )}
       <FormSection id="pay-portal-history" heading={t("pay.portal.history")}>
         {portal.payments.length === 0 ? (
-          <FormText>{t("pay.portal.history_empty")}</FormText>
+          <Placeholder place="section" state="empty" icon="funding" text={t("pay.portal.history_empty")} />
         ) : (
           <FormRows
             rows={portal.payments.map((p, i) => ({

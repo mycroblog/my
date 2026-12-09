@@ -22,6 +22,7 @@ import {
   FeedNotice,
   Fold,
   GroupHeading,
+  Placeholder,
   ScreenStack,
   TextButton,
   ThreadFocus,
@@ -75,7 +76,7 @@ export function Thread({
   signIn?: ((returnTo: string) => void) | undefined;
 }) {
   const { t } = stringsIn(useLocale().locale);
-  const { status, context, error, refetch } = useThread(id);
+  const { status, context, error, refetch, retrying } = useThread(id);
   const [earlier, setEarlier] = useState(false);
   const [shown, setShown] = useState(repliesShown);
   const onAction = usePostActions();
@@ -108,13 +109,11 @@ export function Thread({
       <ScreenStack>
         {back}
         {error === null ? (
-          <FeedNotice>{t("thread.loading")}</FeedNotice>
+          <Placeholder place="column" state="loading" shape="post" label={t("thread.loading")} />
         ) : missing ? (
           <FeedNotice>{t("thread.not_found")}</FeedNotice>
         ) : (
-          <FeedNotice alert action={<TextButton onPress={refetch}>{t("thread.retry")}</TextButton>}>
-            {t("thread.failed")}
-          </FeedNotice>
+          <Placeholder place="column" state="failed" text={t("thread.failed")} onRetry={refetch} retrying={retrying} />
         )}
       </ScreenStack>
     );
@@ -173,7 +172,7 @@ export function Thread({
         busy={context === undefined}
         end={
           context !== undefined && descendants.length === 0 ? (
-            <FeedNotice>{t("thread.no_replies")}</FeedNotice>
+            <Placeholder place="column" state="empty" icon="reply" text={t("thread.no_replies")} />
           ) : undefined
         }
       >

@@ -1176,8 +1176,8 @@
     "description": "Under the heading of the rules in effect while they are at the limit. Read by administrators."
   },
   "staff_settings.rules.empty": {
-    "defaultMessage": "Nenhuma regra ainda.",
-    "description": "In place of the list of rules while there is none. Read by administrators."
+    "defaultMessage": "Ainda não há regras.",
+    "description": "The empty state of the list of rules while there is none, over the button Add a rule. Read by administrators."
   },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
@@ -1268,8 +1268,8 @@
     "description": "The button that leads to the form of a new relay. Read by administrators."
   },
   "staff_settings.relays.empty": {
-    "defaultMessage": "Nenhum relay ainda. Participe de um para compartilhar publicações públicas com os outros servidores que participam dele.",
-    "description": "In place of the list of relays while there is none. Read by administrators."
+    "defaultMessage": "Ainda não há relays.",
+    "description": "The empty state of the list of relays while there is none, over the button Join a relay. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {Aguardando a resposta do relay} accepted {Participando} rejected {Rejeitado pelo relay} left {Saiu} other {O servidor dele está suspenso: nada vai para ele nem vem dele}}",
@@ -1404,8 +1404,8 @@
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
   },
   "staff_settings.providers_admin.empty": {
-    "defaultMessage": "Nenhum provedor de login ainda. Adicione um para permitir que as pessoas entrem com outro serviço.",
-    "description": "In place of the list of providers while there is none. Read by administrators."
+    "defaultMessage": "Ainda não há provedores de login.",
+    "description": "The empty state of the list of providers while there is none, over the button Add a login provider. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {Ativado} other {Desativado}}",
@@ -1596,8 +1596,12 @@
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
   "staff_settings.apps.empty": {
-    "defaultMessage": "Nenhum app.",
-    "description": "In place of the list of OAuth apps while it shows none. Read by administrators."
+    "defaultMessage": "Ainda não há apps.",
+    "description": "The empty state of the list of OAuth apps while there is none and no filter is chosen. Read by administrators."
+  },
+  "staff_settings.apps.filtered": {
+    "defaultMessage": "Nenhum app corresponde. Limpe o filtro para ver todos os apps.",
+    "description": "In place of the list of OAuth apps while the chosen way of registration (staff_settings.apps.filter.registration) shows none. Read by administrators."
   },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {De todas as formas} first_party {Do próprio servidor} user {Registrados por uma pessoa} metadata_document {Pelo documento de metadados} other {Registrados por si mesmos}}",
@@ -1693,7 +1697,7 @@
   },
   "staff_settings.hosts.empty": {
     "defaultMessage": "Nenhum host negado.",
-    "description": "In place of the list of denied hosts while there is none. Read by administrators."
+    "description": "The empty state of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "Negado em {date}",

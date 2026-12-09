@@ -18,7 +18,6 @@ import {
 import {
   Pager,
   Box,
-  FeedNotice,
   FilterBar,
   FilterFacet,
   RecordTable,
@@ -29,7 +28,7 @@ import {
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import type { StaffEntryProps, StaffSearch } from "../entries";
-import { cursorOf, filtered, useAddressPages, ReadNotice, useStaffStrings, type T } from "../parts";
+import { cursorOf, filtered, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
 import { adminEmojiPath, coded, EmojiImage, EmojiState, EmojiTabs, EmojiTitle, originOf } from "./emoji-parts";
 
 /** What the list shows at an address's query: every emoji unless it names an origin or a shortcode, and a page. */
@@ -127,11 +126,12 @@ export function AdminEmojiScreen({ search, onSearch, go }: StaffEntryProps): Rea
             />
           </FilterBar>
           {page.items === undefined ? (
-            <ReadNotice
+            <ReadPlaceholder
               status={page.status === "failed" ? "error" : "pending"}
               loading={t("staff_emoji.loading")}
               failed={t("staff_emoji.failed")}
               retry={page.retry}
+              retrying={page.retrying}
             />
           ) : (
             <>
@@ -142,7 +142,10 @@ export function AdminEmojiScreen({ search, onSearch, go }: StaffEntryProps): Rea
                 rows={rows}
                 busy={page.stale}
                 even
-                empty={<FeedNotice>{t(narrowed ? "staff_emoji.empty.filtered" : "staff_emoji.empty")}</FeedNotice>}
+                states={{
+                  empty: { icon: "emojiCustom", text: t("staff_emoji.empty") },
+                  filtered: narrowed ? t("staff_emoji.empty.filtered") : undefined,
+                }}
               />
               <Pager {...pages.pager(page.next)} />
             </>

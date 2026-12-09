@@ -33,13 +33,13 @@ import {
   ConfirmDialog,
   Disclosure,
   EventTime,
-  FeedNotice,
   FormAlert,
   GroupHeading,
   IconButton,
   MenuGroup,
   MenuItem,
   MenuSurface,
+  Placeholder,
   Row,
   RowItem,
   RowList,
@@ -53,7 +53,7 @@ import {
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { useGone } from "./manage";
-import { DateField, Retry, type T } from "./parts";
+import { DateField, type T } from "./parts";
 import type { Say } from "./places";
 
 /** What the organizers confirm before it is done to a date: confirming it, or withdrawing it. */
@@ -344,14 +344,19 @@ function AddDate({
 function Ballots({ event, candidate, t }: { event: ServerEvent; candidate: EventCandidate; t: T }) {
   const list = useEventBallots(event.id, candidate.id);
   const added = useAddedFocus(list.items.length);
-  if (list.status === "pending") return <FeedNotice start>{t("events.ballots_loading")}</FeedNotice>;
+  if (list.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("events.ballots_loading")} />;
   if (list.items.length === 0)
     return list.status === "error" ? (
-      <FeedNotice alert start action={<Retry onPress={list.refetch} t={t} />}>
-        {t("events.ballots_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("events.ballots_failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     ) : (
-      <FeedNotice start>{t("events.ballots_none")}</FeedNotice>
+      <Placeholder place="section" state="empty" icon="members" text={t("events.ballots_none")} />
     );
   const of = (vote: EventVote): readonly EventBallot[] => list.items.filter((b) => b.vote === vote);
   // Each way is counted by the date's own counts, the server's, not by the pages read.
@@ -505,12 +510,17 @@ export function Poll({
       },
     );
   };
-  if (list.status === "pending") return <FeedNotice start>{t("events.poll_loading")}</FeedNotice>;
+  if (list.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("events.poll_loading")} />;
   if (list.status === "error" && list.items.length === 0)
     return (
-      <FeedNotice alert start action={<Retry onPress={list.refetch} t={t} />}>
-        {t("events.poll_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("events.poll_failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     );
   const dateOf = (candidate: EventCandidate) =>
     eventWhen(locale, timeZone, { ...candidate, time_zone: event.time_zone }).shown;

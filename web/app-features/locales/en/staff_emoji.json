@@ -112,7 +112,7 @@
     "description": "At /admin/custom-emojis when the server has no custom emoji at all. Read by administrators."
   },
   "staff_emoji.empty.filtered": {
-    "defaultMessage": "No custom emoji matches these filters.",
+    "defaultMessage": "No custom emoji matches. Clear the filters to see every custom emoji.",
     "description": "At /admin/custom-emojis when the filters or the search keep none, over Clear filters. Read by administrators."
   },
   "staff_emoji.new": {
@@ -444,7 +444,7 @@
     "description": "At /admin/custom-emojis/requests when no request is pending. Read by administrators."
   },
   "staff_emoji.request.empty.state": {
-    "defaultMessage": "No request is in this state.",
+    "defaultMessage": "No request matches. Clear the filter to see the requests that wait.",
     "description": "At /admin/custom-emojis/requests when no request is in the state filtered, over Clear filters. Read by administrators."
   },
   "staff_emoji.request.approve": {

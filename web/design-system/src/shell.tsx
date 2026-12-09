@@ -32,13 +32,13 @@ import {
 } from "react";
 import { Button as AriaButton, Link, Tooltip, TooltipTrigger } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
-import { ButtonBase } from "./button";
-import { tooltipLook } from "./icon-button";
+import { ButtonBase, tooltipLook } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Column, Row, Stack, type Gap } from "./layout";
 import { UnreadMark } from "./list";
 import { useReader } from "./locale";
 import { MenuGroup, MenuItem, MenuSurface } from "./menu";
+import { Placeholder, type PlaceholderState } from "./placeholder";
 import { HeadcountMark, type Headcount } from "./voice";
 
 /**
@@ -644,7 +644,6 @@ const line = tv({
     ],
     caption: "text-caption text-muted-text",
     glyph: "text-muted-text",
-    note: "text-caption text-muted-text",
   },
   variants: {
     read: { true: { title: "text-muted-text" } },
@@ -652,16 +651,11 @@ const line = tv({
 });
 
 /**
- * What a section says in place of its lines, in a caption's size: they are loading, there are none, or they failed,
- * with `action` after it (a button to try again).
+ * What a section of the side column shows in place of its lines: that they load, that there are none, or that they
+ * failed, given as the state of the placeholder slot (`Placeholder` in the side column's place).
  */
-export function SectionNote({ action, children }: { action?: ReactNode; children: string }) {
-  return (
-    <Row as="p" wrap align="baseline" gapX="shell-edge" className={line().note()}>
-      <span>{children}</span>
-      {action}
-    </Row>
-  );
+export function SectionNote(props: PlaceholderState) {
+  return <Placeholder place="aside" {...props} />;
 }
 
 /** The lines of a section: what it lists, in order. */

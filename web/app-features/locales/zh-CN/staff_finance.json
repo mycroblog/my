@@ -48,7 +48,7 @@
     "description": "On the list of cost items while it loads."
   },
   "staff_finance.costs.failed": {
-    "defaultMessage": "无法加载成本。请检查网络连接后重试。",
+    "defaultMessage": "无法加载成本。",
     "description": "On the list of cost items when it could not be loaded, before Try again."
   },
   "staff_finance.costs.empty": {
@@ -168,7 +168,7 @@
     "description": "In the place of the money movements while they load."
   },
   "staff_finance.income.movements.failed": {
-    "defaultMessage": "无法加载资金流水。请检查网络连接后重试。",
+    "defaultMessage": "无法加载资金流水。",
     "description": "In the place of the money movements when they could not be loaded, before Try again."
   },
   "staff_finance.income.movements.empty": {
@@ -188,7 +188,7 @@
     "description": "On the billing imports' screen while it loads."
   },
   "staff_finance.imports.failed": {
-    "defaultMessage": "无法加载账单导入。请检查网络连接后重试。",
+    "defaultMessage": "无法加载账单导入。",
     "description": "On the billing imports' screen when it could not be loaded, before Try again."
   },
   "staff_finance.imports.facts": {
@@ -292,7 +292,7 @@
     "description": "On the publication screen while the settings load."
   },
   "staff_finance.publication.failed": {
-    "defaultMessage": "无法加载公开内容。请检查网络连接后重试。",
+    "defaultMessage": "无法加载公开内容。",
     "description": "On the publication screen when the settings could not be loaded, before Try again."
   },
   "staff_finance.publication.costs": {
@@ -496,7 +496,7 @@
     "description": "On a cost item's screen while it loads."
   },
   "staff_finance.cost.failed": {
-    "defaultMessage": "无法加载此成本。请检查网络连接后重试。",
+    "defaultMessage": "无法加载成本。",
     "description": "On a cost item's screen when it could not be loaded, before Try again."
   },
   "staff_finance.cost.missing": {

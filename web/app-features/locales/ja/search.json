@@ -31,10 +31,6 @@
     "defaultMessage": "検索できませんでした。",
     "description": "When a search failed; Try again follows it."
   },
-  "search.retry": {
-    "defaultMessage": "もう一度試す",
-    "description": "The action that asks a failed search again."
-  },
   "search.none": {
     "defaultMessage": "「{q}」に一致するものは見つかりませんでした。別の言葉で試してください。",
     "description": "When a search found nothing of any kind. q is what the reader wrote."

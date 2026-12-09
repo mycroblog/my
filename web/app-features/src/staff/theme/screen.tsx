@@ -25,6 +25,7 @@ import {
   Row,
   SettingsList,
   SettingsListRow,
+  SettingsEmpty,
   SettingsNote,
   SettingsResult,
   SettingsScreen,
@@ -164,7 +165,11 @@ export function AdminThemeScreen(): ReactNode {
     <SettingsScreen sub icon="theme" title={title}>
       <SettingsSection heading={t("staff_theme.draft")}>
         {draft === undefined ? (
-          <SettingsNote instead>{t("staff_theme.draft.none")}</SettingsNote>
+          <SettingsEmpty
+            icon="theme"
+            text={t("staff_theme.draft.none")}
+            action={{ label: t("staff_theme.start"), href: themeDraftPath }}
+          />
         ) : (
           <FactList
             label={t("staff_theme.draft")}
@@ -177,8 +182,9 @@ export function AdminThemeScreen(): ReactNode {
             ]}
           />
         )}
-        <Row wrap gap="entry-caption">
-          {drafted && (
+        {/* Without a draft, starting one is the empty state's action, the screen's only one. */}
+        {draft !== undefined && (
+          <Row wrap gap="entry-caption">
             <Button
               // The screen's next step while the draft differs from the theme in effect; else only a publication again.
               kind={publishedSame ? "secondary" : "primary"}
@@ -192,17 +198,12 @@ export function AdminThemeScreen(): ReactNode {
             >
               {t("staff_theme.publish")}
             </Button>
-          )}
-          {drafted && (
             <Button size="timeline" touch aria-pressed={preview.on} onPress={preview.on ? preview.stop : preview.start}>
               {t("staff_theme.preview")}
             </Button>
-          )}
-          {/* Without a draft, starting one is the screen's only action, the primary as on every staff screen. */}
-          <LinkButton kind={drafted ? "secondary" : "primary"} size="timeline" href={themeDraftPath}>
-            {t(drafted ? "staff_theme.edit" : "staff_theme.start")}
-          </LinkButton>
-          {draft !== undefined && (
+            <LinkButton size="timeline" href={themeDraftPath}>
+              {t("staff_theme.edit")}
+            </LinkButton>
             <Button
               size="timeline"
               touch
@@ -213,8 +214,8 @@ export function AdminThemeScreen(): ReactNode {
             >
               {t("staff_theme.export")}
             </Button>
-          )}
-        </Row>
+          </Row>
+        )}
         <SettingsResult>
           {said?.section === "draft" ? <SaidWords said={said} /> : preview.on ? t("staff_theme.preview.on") : undefined}
         </SettingsResult>

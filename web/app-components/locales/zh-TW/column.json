@@ -17,11 +17,7 @@
   },
   "column.retry": {
     "defaultMessage": "重試",
-    "description": "The action after a failure to load a timeline's posts, its first ones or more of them, which fetches them again."
-  },
-  "column.empty": {
-    "defaultMessage": "還沒有貼文。",
-    "description": "In place of a timeline's posts when it has none."
+    "description": "The action under a timeline's posts after a failure to load more of them, which fetches them again."
   },
   "column.next": {
     "defaultMessage": "前往下一則貼文",

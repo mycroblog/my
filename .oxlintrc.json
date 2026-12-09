@@ -573,6 +573,17 @@
         "restrict/page-trail": "error"
       }
     },
+    // A screen draws no loading, empty or failed state of its own, nor its own Try again (#3986): the placeholder slot
+    // draws them. The rule leaves out the stories and the tests by their names.
+    {
+      "files": [
+        "web/app-features/**",
+        "web/app/src/**"
+      ],
+      "rules": {
+        "restrict/screen-states": "error"
+      }
+    },
     // The shell requires Trusted Types (ADR-0019 §9): no HTML sink anywhere in the web client, the tests and the
     // development tools among it, since they run under the same policy in the browser.
     {

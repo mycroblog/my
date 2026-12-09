@@ -119,13 +119,17 @@
     "defaultMessage": "只有它的关注者能看到它的其他帖子。",
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
+  "profile.posts_empty": {
+    "defaultMessage": "{tab, select, replies {还没有帖子或回复。} media {还没有带媒体的帖子。} articles {还没有文章。} other {还没有帖子。}}",
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+  },
   "profile.loading": {
     "defaultMessage": "正在加载个人资料…",
     "description": "What a profile says while the account loads."
   },
   "profile.failed": {
     "defaultMessage": "无法加载个人资料。",
-    "description": "What a profile says when the account could not be found or loaded, beside a button to try again."
+    "description": "What a profile says when the account could not be loaded; the placeholder's Try again follows it."
   },
   "profile.title": {
     "defaultMessage": "{name}（{handle}）",
@@ -166,10 +170,6 @@
   "profile.following_failed": {
     "defaultMessage": "无法加载正在关注的账号。",
     "description": "When the list of the accounts an account follows failed to load; Try again follows it."
-  },
-  "profile.retry": {
-    "defaultMessage": "重试",
-    "description": "The action after the line that an account's list of follows or followers failed to load, which loads it again."
   },
   "profile.action_failed": {
     "defaultMessage": "{action, select, follow {关注} unfollow {取消关注} mute {静音} unmute {取消静音} block {屏蔽} unblock {取消屏蔽} remove_follower {移除关注者} notify {通知设置} note {保存备注} mute_server {将服务器静音} list_add {添加到列表} list_remove {从列表移除} other {取消服务器静音}}未完成。",

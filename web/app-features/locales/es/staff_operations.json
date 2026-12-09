@@ -172,7 +172,7 @@
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
   "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "Ninguna tarea coincide con estos filtros.",
+    "defaultMessage": "Ninguna tarea coincide. Quita los filtros para ver todas las tareas.",
     "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.job.loading": {
@@ -340,7 +340,7 @@
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
   },
   "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "Ningún error coincide con estos filtros.",
+    "defaultMessage": "Ningún error coincide. Quita los filtros para ver todos los errores abiertos.",
     "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
@@ -556,8 +556,8 @@
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
   },
   "staff_operations.link_cards.empty": {
-    "defaultMessage": "Ningún dominio tiene una regla: el rastreador obtiene las tarjetas de todos los dominios.",
-    "description": "In the place of the list of rules when there is none. Read by administrators."
+    "defaultMessage": "Aún no hay reglas de dominio.",
+    "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {Dejar de obtener} other {Dejar de obtener solo las imágenes}}",

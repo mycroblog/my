@@ -648,7 +648,19 @@ const row = tv({
         ],
       },
     },
+    // The way on an empty state leads with (the doors of Home's first run): the accent's fill, as the area's action,
+    // its quiet parts in the accent's text colour.
+    lead: {
+      true: {
+        root: ["rounded-entry bg-accent text-on-accent", "data-hovered:bg-accent-hover data-pressed:bg-accent-pressed"],
+        hint: "text-on-accent",
+        chevron: "text-on-accent",
+      },
+    },
+    // A button rather than a link: its text set as the row's, at its start.
+    press: { true: { root: "cursor-pointer border-0 text-start font-sans" } },
   },
+  compoundVariants: [{ press: true, raised: false, lead: false, class: { root: "bg-transparent" } }],
 });
 
 /**
@@ -659,40 +671,60 @@ const row = tv({
 function LinkRow({
   as,
   contained = false,
+  full = false,
   children,
 }: {
   as: ReactElement<{ className?: unknown }>;
   contained?: boolean;
+  /** As wide as its container, which a button is not by itself. */
+  full?: boolean;
   children: ReactNode;
 }) {
   return (
-    <Row as={as} align="center" gap="screen-row-gap" bleedInline={contained ? undefined : "screen-row-inline"}>
+    <Row
+      as={as}
+      align="center"
+      gap="screen-row-gap"
+      full={full}
+      bleedInline={contained ? undefined : "screen-row-inline"}
+    >
       {children}
     </Row>
   );
 }
 
+/** Where an `OpenRow` leads: a link to its address, or a press that opens what is no place (the composer). */
+export type OpenRowTarget = { href: string; onPress?: undefined } | { onPress: () => void; href?: undefined };
+
 /**
  * A row that opens what waits elsewhere (the requests the notification policy holds back): its glyph, a title over a
  * hint. `raised`: a group of its own over a list (New message over the direct messages), on the raised surface with an
- * entry's corners, so that it does not read as the list's first item.
+ * entry's corners, so that it does not read as the list's first item. `lead`: the way on an empty state leads with,
+ * on the accent's fill, as the area's action. It is a link to `href`, or a button that does `onPress`.
  */
 export function OpenRow({
-  href,
   icon,
   title,
   hint,
   raised = false,
-}: {
-  href: string;
+  lead = false,
+  ...target
+}: OpenRowTarget & {
   icon: IconName;
   title: string;
   hint?: string | undefined;
   raised?: boolean | undefined;
+  lead?: boolean | undefined;
 }) {
-  const s = row({ raised });
+  const s = row({ raised: raised && !lead, lead, press: target.href === undefined });
+  const as =
+    target.href === undefined ? (
+      <Button onPress={target.onPress} className={s.root()} />
+    ) : (
+      <Link href={target.href} className={s.root()} />
+    );
   return (
-    <LinkRow contained={raised} as={<Link href={href} className={s.root()} />}>
+    <LinkRow contained={raised || lead} full={target.href === undefined} as={as}>
       <Row as="span" inline rigid>
         <Icon name={icon} place="action" />
       </Row>

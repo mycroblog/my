@@ -43,15 +43,7 @@ import {
   type ComposeWrites,
   type Status,
 } from "@my/app-data";
-import {
-  ComposerFrame,
-  FeedNotice,
-  ModalPresence,
-  TextButton,
-  UndoNotice,
-  useLocale,
-  whenIdle,
-} from "@my/design-system";
+import { ComposerFrame, ModalPresence, Placeholder, UndoNotice, useLocale, whenIdle } from "@my/design-system";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { stringsIn } from "../locale";
 import { ChunkBoundary, retryingLazy } from "./chunk";
@@ -113,9 +105,17 @@ function ChosenView(props: ComposerViewProps) {
 
 /**
  * In the view's place when its chunk could not be fetched: the composer's frame, as tall as what it holds, that it
- * could not be loaded at the start under its title, and Try again.
+ * could not be loaded, in the placeholder slot under its title, with the slot's Try again (busy while it runs).
  */
-function ViewFailed({ c, layer, phone, onClose, onDismiss, retry }: ComposerViewProps & { retry: () => void }) {
+function ViewFailed({
+  c,
+  layer,
+  phone,
+  onClose,
+  onDismiss,
+  retry,
+  retrying,
+}: ComposerViewProps & { retry: () => void; retrying: boolean }) {
   const { t } = stringsIn(useLocale().locale);
   const kind = c.draft.target.kind;
   return (
@@ -128,9 +128,7 @@ function ViewFailed({ c, layer, phone, onClose, onDismiss, retry }: ComposerView
       phone={phone}
       fit
     >
-      <FeedNotice alert start action={<TextButton onPress={retry}>{t("compose.load_retry")}</TextButton>}>
-        {t("compose.load_failed")}
-      </FeedNotice>
+      <Placeholder place="section" state="failed" text={t("compose.load_failed")} onRetry={retry} retrying={retrying} />
     </ComposerFrame>
   );
 }
@@ -140,9 +138,13 @@ function ViewFailed({ c, layer, phone, onClose, onDismiss, retry }: ComposerView
  * that opened it (a phone opens its keyboard only then), else as it comes; one that could not be fetched says so.
  */
 function ComposerView(props: ComposerViewProps) {
-  if (props.unloaded === "composer") return <ViewFailed {...props} retry={() => undefined} />;
+  if (props.unloaded === "composer") return <ViewFailed {...props} retry={() => undefined} retrying={false} />;
   return (
-    <ChunkBoundary fallback={(retry) => <ViewFailed {...props} retry={retry} />} onRetry={lazyComposerView.retry}>
+    <ChunkBoundary
+      fallback={(retry, retrying) => <ViewFailed {...props} retry={retry} retrying={retrying} />}
+      onRetry={lazyComposerView.retry}
+      load={loadView}
+    >
       <ChosenView {...props} />
     </ChunkBoundary>
   );
@@ -277,7 +279,7 @@ function Drafts({
   const state = drafts.lists
     ? { kind: "ready" as const, ...drafts.lists }
     : drafts.failed
-      ? { kind: "failed" as const }
+      ? { kind: "failed" as const, retrying: drafts.retrying }
       : { kind: "loading" as const };
   return (
     <DraftsView

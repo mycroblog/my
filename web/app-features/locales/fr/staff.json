@@ -188,8 +188,8 @@
     "description": "In the place of the queue of reports when no report is open and no filter is applied."
   },
   "staff.reports.empty.filtered": {
-    "defaultMessage": "Aucun signalement ne correspond à ces filtres.",
-    "description": "In the place of the queue of reports when the filters match none; Clear filters follows."
+    "defaultMessage": "Aucun signalement ne correspond. Effacez les filtres pour voir les signalements ouverts.",
+    "description": "In the place of the queue of reports when the filters match none."
   },
   "staff.reports.loading": {
     "defaultMessage": "Chargement des signalements…",

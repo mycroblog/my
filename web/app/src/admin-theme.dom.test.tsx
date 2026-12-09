@@ -96,7 +96,7 @@ const byName = <T extends { token: string }>(tokens: readonly T[]) =>
 // The theme's screen.
 
 test.each([
-  ["no draft", {}, "No draft is saved. Start one from the theme in effect."],
+  ["no draft", {}, "No draft yet.Start a draft"],
   ["a draft not published", { theme: { draft: true } }, "StateNot published yet"],
   ["the draft published", { theme: { published: true } }, "StateSame as the published theme"],
 ] as const)("with %s the draft's section says where it stands", async (_, options, says) => {
@@ -427,7 +427,7 @@ test("a reader in Japanese exports with エクスポートする and is told so 
 test("without a draft there is nothing to export", async () => {
   await atTheme("/admin/theme");
 
-  expect(words(section("Draft"))).toContain("No draft is saved.");
+  expect(words(section("Draft"))).toContain("No draft yet.");
   expect(main().queryAllByRole("button", { name: "Export" })).toHaveLength(0);
 });
 

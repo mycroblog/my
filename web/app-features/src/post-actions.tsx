@@ -76,7 +76,7 @@ import { ReportDialog } from "./report";
 const noticeMs = 6000;
 
 /**
- * What the composer opens for: a reply to the post, a quote of it, an edit of the reader's post, or a new post written
+ * What the composer opens for: a new post (an empty home's Write a post), a reply to the post, a quote of it, an edit of the reader's post, or a new post written
  * again from the reader's post just deleted (a redraft), the last two with what the post held; or a draft of the
  * reader's on the server (a notification of its failed schedule); or a new post on the board of an event, named by its
  * title; or a post handed from outside (the share page), filled, whose opener hears how the composer was left. A reply
@@ -84,6 +84,7 @@ const noticeMs = 6000;
  */
 export type ComposeRequest =
   | Handed
+  | { kind: "new" }
   | { kind: "reply"; id: string; board?: string | undefined }
   | { kind: "quote" | "draft"; id: string }
   | { kind: "edit"; id: string; source: PostSource }

@@ -35,13 +35,15 @@ const rules: readonly Rule[] = [
   { pattern: /^--ease-/ },
   // Fixed: the motion of a change of screen, whose kinds read as one set only with these values.
   { pattern: /^--transition-/ },
+  // Fixed: the delay before a loading placeholder's skeletons show, which keeps a fast load from flashing them.
+  { pattern: /^--skeleton-/ },
   // Fixed: the weights and letter spacing of the type scale, and the sizes and mixes of the components, whose
   // values hold a touch target, a ring around a control, or a contrast of a mix.
   { pattern: /^--text-[a-z]+--(font-weight|letter-spacing)$/ },
   { pattern: /^--font-weight-/ },
   {
     pattern:
-      /^--(control|icon-button|target|focus-ring|press|spinner|icon|avatar|menu|disclosure|content|article|entry|feed|embed|poll|media|viewer|chip|toggle|emoji-picker|dialog|composer|diff|kbd|shell|screen|voice|event|form-page|landing)-/,
+      /^--(control|icon-button|target|focus-ring|press|spinner|icon|avatar|menu|disclosure|content|article|entry|feed|embed|poll|media|viewer|chip|toggle|emoji-picker|dialog|composer|diff|kbd|shell|screen|voice|event|placeholder|form-page|landing)-/,
   },
   // Fixed: Tailwind maps a shadow to its utilities.
   { pattern: /^--shadow-/ },

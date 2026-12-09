@@ -28,13 +28,13 @@ import {
   GroupHeading,
   MenuSurface,
   PanelDialog,
+  Placeholder,
   RelativeTime,
   Row,
   ShowMore,
   Spoken,
   Stack,
   StateText,
-  TextButton,
   TextField,
   useAddedFocus,
   useLocale,
@@ -111,6 +111,8 @@ export type ReportPosts = {
   failedMore: boolean;
   onMore: () => void;
   onRetry: () => void;
+  /** Try again runs after the posts could not be read: the failed state stays, its button busy. */
+  retrying?: boolean | undefined;
 };
 
 /** Block after the report: its state, and its press. */
@@ -244,20 +246,19 @@ function Posts({
         />
       )}
       {posts.status === "pending" && posts.items.length === 0 && (
-        <Box as="p" tone="muted" role="status">
-          {t("report.posts_loading")}
-        </Box>
+        <Placeholder place="section" state="loading" shape="post" label={t("report.posts_loading")} />
       )}
       {posts.status === "success" && posts.items.length === 0 && (
-        <Box as="p" tone="muted">
-          {t("report.posts_none")}
-        </Box>
+        <Placeholder place="section" state="empty" icon="report" text={t("report.posts_none")} />
       )}
       {posts.status === "error" && !posts.failedMore && (
-        <Row wrap align="baseline" gapX="entry-caption">
-          <Box as="p">{t("report.posts_failed")}</Box>
-          <TextButton onPress={posts.onRetry}>{t("report.retry")}</TextButton>
-        </Row>
+        <Placeholder
+          place="section"
+          state="failed"
+          text={t("report.posts_failed")}
+          onRetry={posts.onRetry}
+          retrying={posts.retrying}
+        />
       )}
       {posts.status !== "pending" && (
         <ShowMore

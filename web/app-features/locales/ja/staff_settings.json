@@ -1177,7 +1177,7 @@
   },
   "staff_settings.rules.empty": {
     "defaultMessage": "まだルールはありません。",
-    "description": "In place of the list of rules while there is none. Read by administrators."
+    "description": "The empty state of the list of rules while there is none, over the button Add a rule. Read by administrators."
   },
   "staff_settings.rules.numbered": {
     "defaultMessage": "{n}. {text}",
@@ -1268,8 +1268,8 @@
     "description": "The button that leads to the form of a new relay. Read by administrators."
   },
   "staff_settings.relays.empty": {
-    "defaultMessage": "まだリレーはありません。参加すると、参加しているほかのサーバーと公開の投稿を共有します。",
-    "description": "In place of the list of relays while there is none. Read by administrators."
+    "defaultMessage": "まだリレーはありません。",
+    "description": "The empty state of the list of relays while there is none, over the button Join a relay. Read by administrators."
   },
   "staff_settings.relays.state": {
     "defaultMessage": "{state, select, pending {リレーの返事待ち} accepted {参加中} rejected {リレーに拒否されました} left {脱退しました} other {サーバーが停止されているので、送受信していません}}",
@@ -1404,8 +1404,8 @@
     "description": "The button that leads to a new provider's form, and that form's submit. Read by administrators."
   },
   "staff_settings.providers_admin.empty": {
-    "defaultMessage": "まだログインプロバイダーはありません。追加すると、ほかのサービスでログインできます。",
-    "description": "In place of the list of providers while there is none. Read by administrators."
+    "defaultMessage": "まだログインプロバイダーはありません。",
+    "description": "The empty state of the list of providers while there is none, over the button Add a login provider. Read by administrators."
   },
   "staff_settings.providers_admin.state": {
     "defaultMessage": "{state, select, enabled {有効} other {無効}}",
@@ -1596,8 +1596,12 @@
     "description": "The heading of the list of OAuth apps. Read by administrators."
   },
   "staff_settings.apps.empty": {
-    "defaultMessage": "アプリはありません。",
-    "description": "In place of the list of OAuth apps while it shows none. Read by administrators."
+    "defaultMessage": "まだアプリはありません。",
+    "description": "The empty state of the list of OAuth apps while there is none and no filter is chosen. Read by administrators."
+  },
+  "staff_settings.apps.filtered": {
+    "defaultMessage": "一致するアプリはありません。絞り込みを外すと、すべて表示します。",
+    "description": "In place of the list of OAuth apps while the chosen way of registration (staff_settings.apps.filter.registration) shows none. Read by administrators."
   },
   "staff_settings.apps.registration": {
     "defaultMessage": "{registration, select, any {すべて} first_party {このサーバーのアプリ} user {利用者が登録} metadata_document {メタデータ文書による} other {アプリ自身が登録}}",
@@ -1693,7 +1697,7 @@
   },
   "staff_settings.hosts.empty": {
     "defaultMessage": "拒否しているホストはありません。",
-    "description": "In place of the list of denied hosts while there is none. Read by administrators."
+    "description": "The empty state of the list of denied hosts while there is none. Read by administrators."
   },
   "staff_settings.hosts.since": {
     "defaultMessage": "{date} に拒否",

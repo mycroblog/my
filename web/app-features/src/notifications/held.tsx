@@ -37,12 +37,12 @@ import {
   Button,
   FeedNotice,
   FormText,
+  Placeholder,
   ScreenHead,
   ScreenStack,
   ScreenTitle,
   ShowMore,
   StateText,
-  TextButton,
   TextLink,
   useAddedFocus,
   useLocale,
@@ -148,20 +148,28 @@ export function Held({ onBack }: { onBack: () => void }) {
   const requests = useNotificationRequests();
   const { items, status } = requests;
   const added = useAddedFocus(items.length);
-  const retry = (onPress: () => void) => <TextButton onPress={onPress}>{t("notifications.retry")}</TextButton>;
   // The way to where the reader chooses what is held back: the policy, in the notification settings.
   const settings = <TextLink href={notificationSettingsPath}>{t("notifications.held_settings")}</TextLink>;
   const end =
     status === "pending" ? (
-      <FeedNotice start>{t("notifications.held_loading")}</FeedNotice>
+      <Placeholder place="section" state="loading" shape="row" label={t("notifications.held_loading")} />
     ) : status === "error" && !requests.failedNextPage ? (
-      <FeedNotice start alert action={retry(requests.refetch)}>
-        {t("notifications.held_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("notifications.held_failed")}
+        onRetry={requests.refetch}
+        retrying={requests.refreshing === true}
+      />
     ) : items.length === 0 ? (
-      <FeedNotice start action={settings}>
-        {t("notifications.held_empty")}
-      </FeedNotice>
+      // The area's main action: where the reader chooses what is held back.
+      <Placeholder
+        place="section"
+        state="empty"
+        icon="followers"
+        text={t("notifications.held_empty")}
+        action={{ label: t("notifications.held_settings"), href: notificationSettingsPath }}
+      />
     ) : (
       <ShowMore
         more={requests.hasNextPage}
@@ -194,7 +202,7 @@ export function Held({ onBack }: { onBack: () => void }) {
  */
 export function HeldOf({ id, instance, onBack }: { id: string; instance: string; onBack: () => void }) {
   const { t } = stringsIn(useLocale().locale);
-  const { request, status, refetch } = useNotificationRequest(id);
+  const { request, status, refetch, retrying } = useNotificationRequest(id);
   const list = useRequestNotifications(id);
   const answered = useRequestAnswer(id);
   const back = <BackButton onPress={onBack}>{t("notifications.held")}</BackButton>;
@@ -204,16 +212,20 @@ export function HeldOf({ id, instance, onBack }: { id: string; instance: string;
     return (
       <ScreenStack>
         <ScreenTitle back={back}>{t("notifications.held")}</ScreenTitle>
-        <FeedNotice start>{t("notifications.held_gone")}</FeedNotice>
+        <FeedNotice lead>{t("notifications.held_gone")}</FeedNotice>
       </ScreenStack>
     );
   if (status === "error" && answered === undefined)
     return (
       <ScreenStack>
         <ScreenTitle back={back}>{t("notifications.held")}</ScreenTitle>
-        <FeedNotice start alert action={<TextButton onPress={refetch}>{t("notifications.retry")}</TextButton>}>
-          {t("notifications.held_failed")}
-        </FeedNotice>
+        <Placeholder
+          place="column"
+          state="failed"
+          text={t("notifications.held_failed")}
+          onRetry={refetch}
+          retrying={retrying}
+        />
       </ScreenStack>
     );
   return (
@@ -226,12 +238,13 @@ export function HeldOf({ id, instance, onBack }: { id: string; instance: string;
         {...list}
         label={t("notifications.held")}
         keyOf={(n) => n.id}
-        words={{
+        shape="notice"
+        states={{
           loading: t("notifications.held_loading"),
           loadingMore: t("notifications.loading_more"),
           failed: t("notifications.held_failed"),
           failedMore: t("notifications.failed_more"),
-          empty: t("notifications.held_none"),
+          empty: { icon: "followers", text: t("notifications.held_none") },
         }}
       >
         {(n) => <NotificationRow n={n} unread={false} t={t} instance={instance} held />}

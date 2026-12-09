@@ -1,0 +1,6 @@
+{
+  "placeholder.retry": {
+    "defaultMessage": "Try again",
+    "description": "The button under the sentence that stands in for a list or a section whose content could not be loaded (a timeline, the events, the notifications beside the timeline): loads the same content again."
+  }
+}

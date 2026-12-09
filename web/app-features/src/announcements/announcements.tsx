@@ -24,6 +24,7 @@ import {
   Excerpt,
   FeedNotice,
   NoticeLine,
+  Placeholder,
   StateText,
   TextButton,
   TextLink,
@@ -106,13 +107,14 @@ export function AnnouncementList() {
       label={t("announcements.label")}
       items={items}
       keyOf={(a) => a.id}
-      words={{
+      states={{
         loading: t("announcements.loading"),
         loadingMore: t("announcements.loading_more"),
         failed: t("announcements.failed"),
         failedMore: t("announcements.failed_more"),
-        empty: t("announcements.empty"),
+        empty: { icon: "announcements", text: t("announcements.empty") },
       }}
+      shape="post"
     >
       {(a) => <Row a={a} t={t} />}
     </ListColumn>
@@ -166,7 +168,7 @@ export function AnnouncementPage({ id, onBack }: { id: string; onBack: () => voi
       <>
         {back}
         {error === null ? (
-          <FeedNotice>{t("announcements.loading_one")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="notice" label={t("announcements.loading_one")} />
         ) : (
           <FeedNotice alert action={<TextLink href="/announcements">{t("announcements.all")}</TextLink>}>
             {t("announcements.not_found")}

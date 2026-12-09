@@ -12,7 +12,7 @@
     "description": "What the list of direct messages says under its conversations while more load."
   },
   "conversations.failed": {
-    "defaultMessage": "Direct messages could not be loaded.",
+    "defaultMessage": "The direct messages could not be loaded.",
     "description": "In place of the reader's conversations of direct messages when fetching them failed; Try again follows it."
   },
   "conversations.failed_more": {
@@ -114,9 +114,5 @@
   "conversations.gone": {
     "defaultMessage": "These direct messages were not found. Check the link, or go back to the list.",
     "description": "In place of the direct messages with some people when the server has none of the reader's at this address (a wrong or foreign link); the back button to the list is above it."
-  },
-  "conversations.retry": {
-    "defaultMessage": "Try again",
-    "description": "The button that loads a conversation of direct messages, or the list, again after it failed."
   }
 }

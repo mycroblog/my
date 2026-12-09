@@ -13,7 +13,7 @@
   },
   "staff_closure.none": {
     "defaultMessage": "No hay ningún cierre anunciado.",
-    "description": "On the closure's screen of the administration (/admin/closure), while no closure is announced. Read by administrators."
+    "description": "The empty state of the closure's screen of the administration (/admin/closure) while no closure is announced, over the button Announce the closure. Read by administrators."
   },
   "staff_closure.announce": {
     "defaultMessage": "Anunciar el cierre",

@@ -304,7 +304,9 @@ function saidOfSearch(query: string) {
     act(() => {
       jest.advanceTimersByTime(2000);
     });
-    return screen.getByRole("status").textContent;
+    // The picker's own status, outside the grid, where the line that none match stands as the slot's own.
+    const grid = screen.getByRole("grid", { name: "Emoji" });
+    return screen.getAllByRole("status").find((s) => !grid.contains(s))?.textContent;
   } finally {
     jest.useRealTimers();
   }

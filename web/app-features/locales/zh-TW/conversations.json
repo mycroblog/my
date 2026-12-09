@@ -114,9 +114,5 @@
   "conversations.gone": {
     "defaultMessage": "找不到這些私訊。請檢查連結，或返回清單。",
     "description": "In place of the direct messages with some people when the server has none of the reader's at this address (a wrong or foreign link); the back button to the list is above it."
-  },
-  "conversations.retry": {
-    "defaultMessage": "重試",
-    "description": "The button that loads a conversation of direct messages, or the list, again after it failed."
   }
 }

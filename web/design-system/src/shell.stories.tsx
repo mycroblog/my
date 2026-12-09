@@ -279,7 +279,7 @@ function Notifications({ none = false }: { none?: boolean }) {
       all={{ text: "All", name: "All notifications" }}
     >
       {none ? (
-        <SectionNote>No notifications yet.</SectionNote>
+        <SectionNote state="empty" icon="notifications" text="No notifications yet." />
       ) : (
         <SectionList>
           <SectionLine

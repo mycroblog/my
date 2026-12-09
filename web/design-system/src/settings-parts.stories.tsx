@@ -408,9 +408,10 @@ function Lists() {
           ))}
         </SettingsList>
       </SettingsSection>
-      {/* Empty: the sentence and the add action in the rows' place; the head leaves the action out. */}
+      {/* Empty: the slot's empty state, the glyph, the sentence and the add action in the rows' place; the head leaves
+          the action out. */}
       <SettingsSection heading={w.passkeys} about={w.passkeysAbout}>
-        <SettingsEmpty action={<Button size="timeline">{w.add}</Button>}>{w.none}</SettingsEmpty>
+        <SettingsEmpty icon="passkey" text={w.none} action={{ label: w.add, onPress: () => undefined }} />
       </SettingsSection>
       {/* The values of a setting, which its control adds to: close under its row, as its own, then the next setting. */}
       <SettingsSection heading={w.arrive}>

@@ -49,7 +49,7 @@ const registers = (part: HTMLElement) => links(part).filter(([name]) => name ===
 const aboutAuthorized = "Apps you allowed to use your account. Revoke one you no longer use or do not recognize.";
 const aboutOwn = "Apps you registered for a bot, a script or a client of your own.";
 const noneAuthorized = "No app can use your account now.";
-const noneOwn = "You have not registered an app yet. Register one to get its client ID and tokens.";
+const noneOwn = "No registered apps yet.";
 
 describe("until the entry is read", () => {
   for (const route of reads)

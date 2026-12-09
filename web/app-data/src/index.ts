@@ -67,6 +67,7 @@ export {
   tagSearchQuery,
   useAccountSearch,
   useTagSearch,
+  type AccountsFound,
   type Searched,
   type TagSuggestion,
 } from "./completion";
@@ -769,11 +770,11 @@ export {
   type SearchResults,
 } from "./search";
 export {
-  loadHomeSuggestions,
+  loadHomeStart,
   suggestionsQuery,
-  useHomeSuggestions,
+  useHomeStart,
   useSuggestions,
-  type HomeSuggestions,
+  type HomeStart,
   type Suggestions,
 } from "./suggestions";
 export {

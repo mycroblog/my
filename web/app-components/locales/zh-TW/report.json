@@ -64,16 +64,12 @@
     "description": "Said in the place of the account's posts in the report panel while they load."
   },
   "report.posts_none": {
-    "defaultMessage": "沒有可附上的貼文。你仍可送出檢舉。",
+    "defaultMessage": "沒有可納入的貼文。",
     "description": "Said in the place of the account's posts in the report panel when the reader sees none of them."
   },
   "report.posts_failed": {
-    "defaultMessage": "無法載入貼文。請檢查網路連線後再試一次。",
-    "description": "Said in the place of the account's posts in the report panel when they could not be read; Try again follows it."
-  },
-  "report.retry": {
-    "defaultMessage": "重試",
-    "description": "The button that reads the account's posts again in the report panel."
+    "defaultMessage": "無法載入貼文。",
+    "description": "Said in the place of the account's posts in the report panel when they could not be read; the placeholder's Try again follows it."
   },
   "report.post_warning": {
     "defaultMessage": "內容警告：{warning}",

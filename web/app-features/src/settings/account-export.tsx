@@ -50,6 +50,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { stringsIn } from "../locale";
 import { saveFile } from "../save-file";
 import { archiveStateOf, useActionDate } from "./account";
+import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
@@ -133,19 +134,14 @@ function Archive({ t }: { t: T }) {
   if (status !== "success" || exports === undefined)
     return (
       <SettingsSection heading={heading} about={about}>
-        {status === "error" ? (
-          <SettingsEmpty
-            action={
-              <Button size="timeline" touch onPress={retry}>
-                {t("settings.retry")}
-              </Button>
-            }
-          >
-            {t("settings.account.export.archive.failed_read")}
-          </SettingsEmpty>
-        ) : (
-          <SettingsEmpty>{t("settings.account.export.archive.loading")}</SettingsEmpty>
-        )}
+        <ReadingNotice
+          words={{
+            loading: t("settings.account.export.archive.loading"),
+            failed: t("settings.account.export.archive.failed_read"),
+          }}
+          status={status === "error" ? "failed" : "loading"}
+          retry={retry}
+        />
       </SettingsSection>
     );
 
@@ -202,7 +198,11 @@ function Archive({ t }: { t: T }) {
       <Stack gap={said === undefined ? undefined : "screen-row-gap"}>
         <Status id={statusId} said={said} />
         {shown.length === 0 ? (
-          <SettingsEmpty action={ask}>{t("settings.account.export.archive.none")}</SettingsEmpty>
+          <SettingsEmpty
+            icon="file"
+            text={t("settings.account.export.archive.none")}
+            action={{ label: t("settings.account.export.archive.request"), onPress: requestArchive, busy: requesting }}
+          />
         ) : (
           <SettingsList label={heading}>
             {shown.map((e) => {

@@ -42,6 +42,7 @@ import {
   MenuItem,
   MenuSurface,
   ModalPresence,
+  Placeholder,
   RowItem,
   RowList,
   ScreenStack,
@@ -54,7 +55,7 @@ import {
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
 import { useGone } from "./manage";
-import { Retry, useEventStrings, type T } from "./parts";
+import { useEventStrings, type T } from "./parts";
 
 /** Whether `account` is of this server: only its people are invited and named. */
 const isLocal = (account: Account) => !account.acct.includes("@");
@@ -110,13 +111,23 @@ function Found({
   t: T;
 }) {
   const viewer = useViewer();
-  const { items, failed } = useAccountSearch(q === "" ? undefined : q);
+  const { items, failed, retry, retrying } = useAccountSearch(q === "" ? undefined : q);
   const [sending, setSending] = useState<string | null>(null);
   if (q === "") return null;
-  if (failed) return <FeedNotice alert>{t("events.people.search_failed")}</FeedNotice>;
-  if (items === undefined) return <FeedNotice>{t("events.people.searching")}</FeedNotice>;
+  if (failed)
+    return (
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("events.people.search_failed")}
+        onRetry={retry}
+        retrying={retrying}
+      />
+    );
+  if (items === undefined)
+    return <Placeholder place="section" state="loading" shape="row" label={t("events.people.searching")} />;
   const found = items.filter((a) => isLocal(a) && a.id !== viewer?.id);
-  if (found.length === 0) return <FeedNotice>{t("events.people.none_found")}</FeedNotice>;
+  if (found.length === 0) return <Placeholder place="section" state="filtered" text={t("events.people.none_found")} />;
   return (
     <RowList label={t("events.people.found")}>
       {found.map((account) => {
@@ -247,7 +258,7 @@ function UnderEvent({
   children: (event: ServerEvent) => ReactNode;
 }) {
   const t = useEventStrings();
-  const { event, error, gone, refetch } = useEvent(id);
+  const { event, error, gone, refetch, retrying } = useEvent(id);
   const head = (
     <ScreenTitle back={<BackButton onPress={onBack}>{t("events.back_to_event")}</BackButton>} glyph={glyph}>
       {title}
@@ -260,11 +271,15 @@ function UnderEvent({
         {gone ? (
           <FeedNotice lead>{t("events.gone")}</FeedNotice>
         ) : error === null ? (
-          <FeedNotice>{t("events.event_loading")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="row" label={t("events.event_loading")} />
         ) : (
-          <FeedNotice alert action={<Retry onPress={refetch} t={t} />}>
-            {t("events.event_failed")}
-          </FeedNotice>
+          <Placeholder
+            place="section"
+            state="failed"
+            text={t("events.event_failed")}
+            onRetry={refetch}
+            retrying={retrying}
+          />
         )}
       </ScreenStack>
     );
@@ -296,14 +311,18 @@ function Invited({
     <Stack gap="entry-line" id={listId} tabIndex={-1} role="group" aria-label={heading}>
       <GroupHeading>{heading}</GroupHeading>
       {list.status === "pending" ? (
-        <FeedNotice>{t("events.invitations.loading")}</FeedNotice>
+        <Placeholder place="section" state="loading" shape="row" label={t("events.invitations.loading")} />
       ) : list.items.length === 0 ? (
         list.status === "error" ? (
-          <FeedNotice alert action={<Retry onPress={list.refetch} t={t} />}>
-            {t("events.invitations.failed")}
-          </FeedNotice>
+          <Placeholder
+            place="section"
+            state="failed"
+            text={t("events.invitations.failed")}
+            onRetry={list.refetch}
+            retrying={list.refreshing === true}
+          />
         ) : (
-          <FeedNotice>{t("events.invitations.none")}</FeedNotice>
+          <Placeholder place="section" state="empty" icon="invite" text={t("events.invitations.none")} />
         )
       ) : (
         <Stack gap="entry-room">
@@ -467,7 +486,7 @@ function Coorganizers({ event, t }: { event: ServerEvent; t: T }) {
       <Stack gap="entry-line" id={listId} tabIndex={-1} role="group" aria-label={heading}>
         <GroupHeading>{heading}</GroupHeading>
         {event.coorganizers.length === 0 ? (
-          <FeedNotice>{t("events.coorganizers.none")}</FeedNotice>
+          <Placeholder place="section" state="empty" icon="members" text={t("events.coorganizers.none")} />
         ) : (
           <RowList label={heading}>
             {event.coorganizers.map((account) => (

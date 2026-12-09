@@ -194,7 +194,7 @@ test("Withdraw asks first: Cancel keeps the closure, and Withdraw ends it, the b
   await app.user.click(button("Withdraw"));
   await app.user.click((await asking("Withdraw the closure?")).getByRole("button", { name: "Withdraw" }));
   await withdrawn.arrived();
-  await main().findByText("No closure is announced.");
+  await main().findByText("No closure announced.");
   await waitFor(() => {
     expect(banner()).toBe("");
   });

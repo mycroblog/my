@@ -42,33 +42,49 @@ export function retryingLazy<P extends object>(load: () => Promise<ComponentType
 
 /**
  * Its children, or, when they fail to be drawn (a chunk that could not be fetched), `fallback` with what draws them
- * anew, after `onRetry`; `onFailed` hears the failure, for a caller that says so elsewhere.
+ * anew, after `onRetry`, and whether that runs; `onFailed` hears the failure, for a caller that says so elsewhere. With
+ * `load`, what draws them anew fetches their chunk first, the fallback staying, busy, until it came (then drawn at
+ * once) or failed again (pressable again).
  */
 export class ChunkBoundary extends Component<
   {
-    fallback: (retry: () => void) => ReactNode;
+    fallback: (retry: () => void, retrying: boolean) => ReactNode;
     onRetry: () => void;
+    load?: (() => Promise<unknown>) | undefined;
     onFailed?: (() => void) | undefined;
     children: ReactNode;
   },
-  { failed: boolean; attempt: number }
+  { failed: boolean; attempt: number; retrying: boolean }
 > {
-  override state = { failed: false, attempt: 0 };
+  override state = { failed: false, attempt: 0, retrying: false };
 
   static getDerivedStateFromError() {
-    return { failed: true };
+    return { failed: true, retrying: false };
   }
 
   override componentDidCatch() {
     this.props.onFailed?.();
   }
 
+  /** Draws the children anew, after their chunk came where it is fetched first. */
+  private readonly retry = () => {
+    const { onRetry, load } = this.props;
+    onRetry();
+    const draw = () => {
+      this.setState((s) => ({ failed: false, attempt: s.attempt + 1, retrying: false }));
+    };
+    if (load === undefined) {
+      draw();
+      return;
+    }
+    this.setState({ retrying: true });
+    load().then(draw, () => {
+      this.setState({ retrying: false });
+    });
+  };
+
   override render() {
-    if (this.state.failed)
-      return this.props.fallback(() => {
-        this.props.onRetry();
-        this.setState((s) => ({ failed: false, attempt: s.attempt + 1 }));
-      });
+    if (this.state.failed) return this.props.fallback(this.retry, this.state.retrying);
     // Each attempt mounts its children anew, which choose their component again.
     return <Fragment key={this.state.attempt}>{this.props.children}</Fragment>;
   }

@@ -95,10 +95,6 @@
     "defaultMessage": "无法加载通知。",
     "description": "What the notifications say when the first of them could not be loaded, beside a button to try again."
   },
-  "notifications.retry": {
-    "defaultMessage": "重试",
-    "description": "The button after the notifications in the column beside the timeline that could not be loaded; it loads them again."
-  },
   "notifications.failed_more": {
     "defaultMessage": "无法加载更多通知。",
     "description": "What the notifications say under them when more could not be loaded, beside a button to try again."
@@ -106,6 +102,10 @@
   "notifications.empty": {
     "defaultMessage": "还没有通知。",
     "description": "What the notifications say when the reader has none."
+  },
+  "notifications.mentions_empty": {
+    "defaultMessage": "还没有提及。",
+    "description": "In place of the notifications under the Mentions tab when there are none."
   },
   "notifications.untitled_event": {
     "defaultMessage": "一个活动",

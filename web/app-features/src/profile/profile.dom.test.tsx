@@ -422,7 +422,9 @@ for (const [username, name, shown] of [
       );
       const panel = within(screen.getByRole("tabpanel"));
 
-      expect((await panel.findByRole("status")).textContent.replace(/\s+/g, " ").trim()).toMatch(refusal);
+      expect((await panel.findByRole("status", { busy: false })).textContent.replace(/\s+/g, " ").trim()).toMatch(
+        refusal,
+      );
       expect(panel.queryAllByRole("link")).toEqual([]);
       await user.click(screen.getByRole("tab", { name: list === "followers" ? /^Following/ : /^Followers/ }));
     }

@@ -152,13 +152,14 @@ export function WaitingRequests({ onBack }: { onBack: () => void }) {
         label={t("notifications.waiting")}
         items={items}
         keyOf={(r) => r.id}
-        words={{
+        states={{
           loading: t("notifications.waiting_loading"),
           loadingMore: t("notifications.waiting_loading_more"),
           failed: t("notifications.waiting_failed"),
           failedMore: t("notifications.waiting_failed_more"),
-          empty: t("notifications.waiting_empty"),
+          empty: { icon: "time", text: t("notifications.waiting_empty") },
         }}
+        shape="notice"
       >
         {(r) => <Request r={r} t={t} />}
       </ListColumn>

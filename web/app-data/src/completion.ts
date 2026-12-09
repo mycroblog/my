@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { accountQuery, type Account } from "./accounts";
 import type { AppData } from "./app-data";
 import { useAppData } from "./provider";
+import { retryingOf } from "./reads";
 
 /** A hashtag the search found, with how many posts carry it. */
 export type TagSuggestion = components["schemas"]["TagSuggestion"];
@@ -67,11 +68,14 @@ const wholeHandle = /^[A-Za-z0-9_]+@(?:[A-Za-z0-9-]+\.)+[A-Za-z0-9]+$/u;
 /** What a search of suggestions answered: undefined until it did; whether it failed. */
 export type Searched<T> = { items: readonly T[] | undefined; failed: boolean };
 
+/** A search of accounts that a screen lists: with the search's Try again after it failed, and whether it runs. */
+export type AccountsFound = Searched<Account> & { retry: () => void; retrying: boolean };
+
 /**
  * The accounts for what follows `@` (undefined: nothing is asked), best first, with the account of a whole
  * `user@domain` looked up first when the search found no account with that handle.
  */
-export function useAccountSearch(q: string | undefined): Searched<Account> {
+export function useAccountSearch(q: string | undefined): AccountsFound {
   const data = useAppData();
   const search = useQuery({ ...accountSearchQuery(data, q ?? ""), enabled: q !== undefined && q !== "" });
   const found = search.data?.items;
@@ -94,8 +98,13 @@ export function useAccountSearch(q: string | undefined): Searched<Account> {
     () => (found === undefined || looked === undefined ? found : [looked, ...found]),
     [found, looked],
   );
-  if (q === undefined || search.isError) return { items: undefined, failed: search.isError };
-  return { items, failed: false };
+  const retry = () => {
+    void search.refetch();
+  };
+  const retrying = retryingOf(search);
+  if (q === undefined || search.isError || retrying)
+    return { items: undefined, failed: search.isError || retrying, retry, retrying };
+  return { items, failed: false, retry, retrying: false };
 }
 
 /** The hashtags for what follows `#` (undefined: nothing is asked), the most used first. */

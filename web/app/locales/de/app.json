@@ -19,10 +19,6 @@
     "defaultMessage": "Benachrichtigungen",
     "description": "The place of the navigation that shows the reader's notifications."
   },
-  "app.notification_retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The button beside app.notification_failed that reads the notification again."
-  },
   "app.notification_failed": {
     "defaultMessage": "Die Benachrichtigung konnte nicht geladen werden.",
     "description": "What /notifications/{id} says when the notification could not be read (the network, the server), beside a button to try again (app.notification_retry)."

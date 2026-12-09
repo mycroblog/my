@@ -1,15 +1,11 @@
 {
   "people.title": {
     "defaultMessage": "Trouver des personnes",
-    "description": "The title of the screen of the accounts the server suggests to follow, and of the place that opens it."
+    "description": "The title of the screen of the accounts the server suggests to follow, of the place that opens it, and of the way to it from an empty home timeline."
   },
   "people.suggested": {
     "defaultMessage": "Suggestions pour vous",
     "description": "The title of the accounts the server suggests to follow, where they show on another screen (the search before anything is written)."
-  },
-  "people.home": {
-    "defaultMessage": "Vous ne suivez encore personne. Suivez des personnes pour lire leurs publications dans votre chronologie d’accueil.",
-    "description": "Over the accounts the server suggests to follow, on the home timeline while the reader follows no one (a new account)."
   },
   "people.loading": {
     "defaultMessage": "Chargement des suggestions…",
@@ -20,15 +16,11 @@
     "description": "When the suggested accounts failed to load; Try again follows it."
   },
   "people.empty": {
-    "defaultMessage": "Aucune suggestion pour le moment. Recherchez plutôt des personnes par leur nom.",
+    "defaultMessage": "Personne à suggérer pour le moment.",
     "description": "In place of the suggested accounts when there are none."
   },
   "people.more": {
     "defaultMessage": "Trouver plus de personnes",
     "description": "The link under a few suggested accounts that opens the screen of all of them."
-  },
-  "people.retry": {
-    "defaultMessage": "Réessayer",
-    "description": "The action that reads the suggestions again after they failed."
   }
 }

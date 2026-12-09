@@ -103,7 +103,7 @@ export const RulesLoading: Story = { parameters: at("/admin/rules", { state: "lo
 
 /** Relays: one joined, one waiting to be accepted that only sends, one that rejected the server. */
 export const Relays: Story = { parameters: at("/admin/relays") };
-/** No relay yet. */
+/** No relays yet. */
 export const RelaysEmpty: Story = { parameters: at("/admin/relays", { server: { admin: { lists: "none" } } }) };
 /** A joined relay: where it stands, what it brought in the last day, and Leave. */
 export const Relay: Story = { parameters: at("/admin/relays/{admin:relay:0}") };

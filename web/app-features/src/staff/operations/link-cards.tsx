@@ -94,14 +94,21 @@ export function LinkCardRulesScreen(): ReactNode {
       <SettingsSection
         heading={t("staff_operations.link_cards.list")}
         count={String(rules.length)}
+        // The empty list's place is the one that adds while there is none.
         action={
-          <LinkButton size="timeline" href={newRulePath}>
-            {t("staff_operations.link_cards.add")}
-          </LinkButton>
+          rules.length === 0 ? undefined : (
+            <LinkButton size="timeline" href={newRulePath}>
+              {t("staff_operations.link_cards.add")}
+            </LinkButton>
+          )
         }
       >
         {rules.length === 0 ? (
-          <SettingsEmpty>{t("staff_operations.link_cards.empty")}</SettingsEmpty>
+          <SettingsEmpty
+            icon="linkCards"
+            text={t("staff_operations.link_cards.empty")}
+            action={{ label: t("staff_operations.link_cards.add"), href: newRulePath }}
+          />
         ) : (
           <SettingsList label={t("staff_operations.link_cards.list")}>
             {rules.slice(0, shown).map((rule, i) => (

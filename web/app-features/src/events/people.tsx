@@ -18,7 +18,7 @@ import {
 } from "@my/app-data";
 import {
   Button,
-  FeedNotice,
+  Placeholder,
   GroupHeading,
   IconButton,
   MenuGroup,
@@ -34,7 +34,7 @@ import {
   type AddedFocus,
 } from "@my/design-system";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { Retry, type T } from "./parts";
+import type { T } from "./parts";
 import type { Say } from "./places";
 
 /** The organizer, then the co-organizers. */
@@ -191,14 +191,19 @@ export function Attendees({
   const added = useAddedFocus(list.items.length);
   // The first attendee a press added takes the focus, in whichever group it stands.
   const item = (attendee: EventAttendee) => added.item(list.items.indexOf(attendee));
-  if (list.status === "pending") return <FeedNotice start>{t("events.attendees_loading")}</FeedNotice>;
+  if (list.status === "pending")
+    return <Placeholder place="section" state="loading" shape="row" label={t("events.attendees_loading")} />;
   if (list.items.length === 0)
     return list.status === "error" ? (
-      <FeedNotice alert start action={<Retry onPress={list.refetch} t={t} />}>
-        {t("events.attendees_failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("events.attendees_failed")}
+        onRetry={list.refetch}
+        retrying={list.refreshing === true}
+      />
     ) : (
-      <FeedNotice start>{t("events.attendees_none")}</FeedNotice>
+      <Placeholder place="section" state="empty" icon="members" text={t("events.attendees_none")} />
     );
   const going = list.items.filter((a) => a.answer === "going");
   const maybe = list.items.filter((a) => a.answer === "maybe");

@@ -14,7 +14,7 @@
 //
 // Over a list, a filter bar: a search, then the facets, a button each that opens the facet's values in a menu and,
 // while one is applied, is knocked out and says it, and Clear filters at their end. Under it, the pager (pager.tsx). Where a list has nothing to show, the
-// feed's notice says why (nothing yet, nothing that matches) and what to do next. A detail beside its list is the app's frame:
+// placeholder slot says why (nothing yet, nothing that matches) and what to do next. A detail beside its list is the app's frame:
 // the record in the main column, the list compact (its head and state columns alone) in the column beside it from
 // `wide`, the open record marked, and under `wide` the record alone with the way back over it (`ScreenTitle`).
 //
@@ -41,6 +41,7 @@ import { codeRuns } from "./code-text";
 import { Box, Pin, Row, Spoken, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 import { MenuGroup, MenuItem, MenuSurface } from "./menu";
+import { Placeholder, type PlaceholderEmpty } from "./placeholder";
 import { SearchField } from "./search-field";
 
 // The state of a record.
@@ -192,6 +193,17 @@ export type RecordRow<K extends string = string> = {
 /** An action on every row picked: its words, what it does, and whether it is under way. */
 export type RecordAction = { id: string; label: string; onPress: () => void; busy?: boolean | undefined };
 
+/** What a table of records says while it has no row. */
+export type RecordTableStates = {
+  /** Nothing there yet: the list's glyph, its one sentence, and its main action where it has one. */
+  empty: PlaceholderEmpty;
+  /**
+   * Set while a filter or a search is applied: the sentence said in place of `empty` when it hides every row, which
+   * says how to see all, with no glyph or action.
+   */
+  filtered?: string | undefined;
+};
+
 export type RecordTableProps<K extends string> = {
   /** What the table is, for assistive technology ("Reports"). */
   label: string;
@@ -221,8 +233,11 @@ export type RecordTableProps<K extends string> = {
     | undefined;
   /** What it shows changes (sorted anew, the next page): its rows faint, and busy for assistive technology. */
   busy?: boolean | undefined;
-  /** In place of the table, while it has no row: a `FeedNotice` of why (nothing yet, nothing matches) and what to do. */
-  empty?: ReactNode;
+  /**
+   * In place of the table, while it has no row: the state of the placeholder slot in a section's place, the empty
+   * state, or the filtered sentence while a filter or a search hides every row.
+   */
+  states?: RecordTableStates | undefined;
   /**
    * The heads' column and the columns of words share the room evenly, whatever the rows hold, so that the columns stand
    * in one place from one filter or page to the next; the heads' captions wrap only at that share.
@@ -632,7 +647,7 @@ const RowsContext = createContext<{
  * A table of records, named `label`, of the rows' heads' column and `columns`: for assistive technology a table whose
  * every cell is read with its row's head and its column's name ("@spam@bad.example, State, Open"), the column it is
  * sorted by with its direction. With `selection`, the actions on the rows picked over it, beside how many are picked
- * (said as it changes), and select all over the rows' checkboxes. With no row, `empty` in its place.
+ * (said as it changes), and select all over the rows' checkboxes. With no row, the state of `states` in its place.
  */
 export function RecordTable<K extends string>({
   label,
@@ -645,7 +660,7 @@ export function RecordTable<K extends string>({
   onOpen,
   selection,
   busy = false,
-  empty,
+  states,
   even = false,
   contained = false,
   itemRef,
@@ -653,7 +668,12 @@ export function RecordTable<K extends string>({
   const s = table();
   const { lang } = useReader(undefined);
   const { t } = stringsIn(lang);
-  if (rows.length === 0 && empty !== undefined) return <>{empty}</>;
+  if (rows.length === 0 && states !== undefined)
+    return states.filtered === undefined ? (
+      <Placeholder place="section" state="empty" {...states.empty} />
+    ) : (
+      <Placeholder place="section" state="filtered" text={states.filtered} />
+    );
   const picks = selection !== undefined;
   const picked = selection?.selected;
   // The rows that may be picked, which select all checks and counts: a row that may not is no part of it.

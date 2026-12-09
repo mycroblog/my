@@ -53,7 +53,7 @@ import {
   focusRefusedField,
   FormAlert,
   ModalPresence,
-  SettingsEmpty,
+  Placeholder,
   SettingsList,
   SettingsListRow,
   SettingsResult,
@@ -116,7 +116,7 @@ function Posts({ ids, t }: { ids: readonly string[]; t: T }) {
   return (
     <SettingsSection heading={heading} count={new Intl.NumberFormat(lang).format(ids.length)}>
       {pending ? (
-        <SettingsEmpty>{t("settings.account.action.posts.loading")}</SettingsEmpty>
+        <Placeholder place="section" state="loading" shape="row" label={t("settings.account.action.posts.loading")} />
       ) : (
         statuses.length > 0 && (
           <SettingsList label={heading}>

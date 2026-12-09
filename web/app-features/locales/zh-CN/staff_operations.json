@@ -172,7 +172,7 @@
     "description": "In the place of the list of jobs when no job is pending, with no filter. Read by administrators."
   },
   "staff_operations.jobs.empty.filtered": {
-    "defaultMessage": "没有符合这些筛选条件的任务。",
+    "defaultMessage": "没有匹配的任务。清除筛选条件即可查看所有任务。",
     "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.job.loading": {
@@ -340,7 +340,7 @@
     "description": "In the place of the list of error groups when none is open, with no filter. Read by administrators."
   },
   "staff_operations.error_groups.empty.filtered": {
-    "defaultMessage": "没有符合这些筛选条件的错误。",
+    "defaultMessage": "没有匹配的错误。清除筛选条件即可查看所有未解决的错误。",
     "description": "In the place of the list of error groups when none matches the filters; Clear filters is over it. Read by administrators."
   },
   "staff_operations.error_groups.one.loading": {
@@ -556,8 +556,8 @@
     "description": "The button that opens the form of a new rule of the link card crawler, and the form's Save. Read by administrators."
   },
   "staff_operations.link_cards.empty": {
-    "defaultMessage": "没有域名设有规则：爬虫会获取所有域名的卡片。",
-    "description": "In the place of the list of rules when there is none. Read by administrators."
+    "defaultMessage": "还没有域名规则。",
+    "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
     "defaultMessage": "{mode, select, no_fetch {停止获取} other {仅停止获取图片}}",

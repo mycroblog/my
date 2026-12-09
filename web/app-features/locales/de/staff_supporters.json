@@ -40,7 +40,7 @@
     "description": "While the supporter plans are read."
   },
   "staff_supporters.plans.failed": {
-    "defaultMessage": "Die Pläne konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Die Pläne konnten nicht geladen werden.",
     "description": "When the supporter plans could not be read; Try again follows."
   },
   "staff_supporters.plans.create": {
@@ -48,7 +48,7 @@
     "description": "Button that opens the form of a new supporter plan, and that form's title."
   },
   "staff_supporters.plans.empty": {
-    "defaultMessage": "Noch kein Plan. Erstelle einen, um Abos anzunehmen.",
+    "defaultMessage": "Noch keine Pläne.",
     "description": "In the place of the list of plans while there is none."
   },
   "staff_supporters.plans.column.plan": {
@@ -84,7 +84,7 @@
     "description": "While the subscriptions are read."
   },
   "staff_supporters.subscriptions.failed": {
-    "defaultMessage": "Die Abos konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Die Abos konnten nicht geladen werden.",
     "description": "When the subscriptions could not be read; Try again follows."
   },
   "staff_supporters.subscriptions.filters": {
@@ -112,7 +112,7 @@
     "description": "In the place of the subscriptions while there is none."
   },
   "staff_supporters.subscriptions.empty.filtered": {
-    "defaultMessage": "Kein Abo entspricht diesen Filtern.",
+    "defaultMessage": "Kein Abo passt. Entferne die Filter, um alle Abos zu sehen.",
     "description": "In the place of the subscriptions when the filters match none; Clear filters is above."
   },
   "staff_supporters.subscriptions.column.subscriber": {
@@ -140,7 +140,7 @@
     "description": "On the first page of Supporters while the program is read."
   },
   "staff_supporters.program.failed": {
-    "defaultMessage": "Das Unterstützerprogramm konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Das Unterstützerprogramm konnte nicht geladen werden.",
     "description": "On the first page of Supporters when the program could not be read; Try again follows."
   },
   "staff_supporters.program.state": {
@@ -260,7 +260,7 @@
     "description": "While the setting of who may read the supporter list is read."
   },
   "staff_supporters.list.failed": {
-    "defaultMessage": "Wer die Liste lesen darf, konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Es konnte nicht geladen werden, wer die Liste lesen darf.",
     "description": "When the setting of who may read the supporter list could not be read; Try again follows."
   },
   "staff_supporters.list.now": {
@@ -292,7 +292,7 @@
     "description": "While the state of the tips is read."
   },
   "staff_supporters.tips.failed": {
-    "defaultMessage": "Die Trinkgelder konnten nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Die Trinkgelder konnten nicht geladen werden.",
     "description": "When the state of the tips could not be read; Try again follows."
   },
   "staff_supporters.tips.state": {
@@ -376,7 +376,7 @@
     "description": "While the payment provider's state is read."
   },
   "staff_supporters.payments.failed": {
-    "defaultMessage": "Der Status des Zahlungsanbieters konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Der Status des Zahlungsanbieters konnte nicht geladen werden.",
     "description": "When the payment provider's state could not be read; Try again follows."
   },
   "staff_supporters.payments.none": {
@@ -452,7 +452,7 @@
     "description": "While a plan is read."
   },
   "staff_supporters.plan.failed": {
-    "defaultMessage": "Der Plan konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Der Plan konnte nicht geladen werden.",
     "description": "When a plan could not be read; Try again follows."
   },
   "staff_supporters.plan.missing": {
@@ -668,7 +668,7 @@
     "description": "While a subscription is read."
   },
   "staff_supporters.subscription.failed": {
-    "defaultMessage": "Das Abo konnte nicht geladen werden. Prüfe deine Verbindung und versuche es erneut.",
+    "defaultMessage": "Das Abo konnte nicht geladen werden.",
     "description": "When a subscription could not be read; Try again follows."
   },
   "staff_supporters.subscription.missing": {

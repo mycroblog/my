@@ -19,6 +19,7 @@ import { instanceQuery } from "./instance";
 import { pagedQuery, usePagedList, wholeList, type Page, type PagedList, type Pages } from "./paged";
 import { useAppData } from "./provider";
 import { answered, shownWrite } from "./shown-write";
+import { retryingOf, statusOf, useKeptError } from "./reads";
 
 type Schemas = components["schemas"];
 
@@ -383,18 +384,20 @@ export type EventRead = {
   readonly gone: boolean;
   /** Reads it again (the reader's Try again). */
   readonly refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The event `id` as the reader sees it; nothing is read, and nothing given, while `enabled` is false. */
 export function useEvent(id: string, enabled = true): EventRead {
   const query = useQuery({ ...eventQuery(useAppData(), id), enabled });
+  const error = useKeptError(query);
   const refetch = () => {
     void query.refetch();
   };
-  if (!enabled) return { event: undefined, error: null, gone: false, refetch };
-  const error = query.error as Error | null;
+  if (!enabled) return { event: undefined, error: null, gone: false, refetch, retrying: false };
   const gone = error instanceof ProblemError && error.status === 404;
-  return { event: gone ? undefined : query.data, error, gone, refetch };
+  return { event: gone ? undefined : query.data, error, gone, refetch, retrying: retryingOf(query) };
 }
 
 /** The attendees of the event `id` who answer going or maybe; nothing is read while `enabled` is false. */
@@ -430,7 +433,10 @@ export function useEventBallots(
 export type EventRemindersRead = {
   /** The reminders, as the reader chose them last; undefined until the server answered and while not enabled. */
   readonly reminders: EventReminders | undefined;
+  /** Where the read is: `error` too while the read that failed is asked again (`retrying`). */
   readonly status: "pending" | "error" | "success";
+  /** Whether the read that failed is asked again (`retryingOf`). */
+  readonly retrying: boolean;
   readonly error: Error | null;
   readonly refetch: () => void;
 };
@@ -441,8 +447,9 @@ export function useEventReminders(enabled = true): EventRemindersRead {
   const refetch = () => {
     void query.refetch();
   };
-  if (!enabled) return { reminders: undefined, status: "pending", error: null, refetch };
-  return { reminders: query.data, status: query.status, error: query.error as Error | null, refetch };
+  const error = useKeptError(query);
+  if (!enabled) return { reminders: undefined, status: "pending", retrying: false, error: null, refetch };
+  return { reminders: query.data, status: statusOf(query), retrying: retryingOf(query), error, refetch };
 }
 
 // ---- The cache --------------------------------------------------------------------------------------------------------
@@ -991,6 +998,8 @@ export type MayCreateEvents = {
   readonly may: boolean | undefined;
   /** What it is from could not be read: `retry` reads it again. */
   readonly failed: boolean;
+  /** Whether what failed is read again: the reader's Try again runs. */
+  readonly retrying: boolean;
   readonly retry: () => void;
 };
 
@@ -1003,16 +1012,16 @@ export function useMayCreateEvents(): MayCreateEvents {
     if (instance.data === undefined) void instance.refetch();
     if (viewer.data === undefined) void viewer.refetch();
   };
-  if (instance.data === undefined || viewer.data === undefined)
-    return {
-      may: undefined,
-      failed: (instance.data === undefined && instance.isError) || (viewer.data === undefined && viewer.isError),
-      retry,
-    };
+  if (instance.data === undefined || viewer.data === undefined) {
+    const failed =
+      (instance.data === undefined && (instance.isError || retryingOf(instance))) ||
+      (viewer.data === undefined && (viewer.isError || retryingOf(viewer)));
+    return { may: undefined, failed, retrying: retryingOf(instance) || retryingOf(viewer), retry };
+  }
   const may =
     viewer.data.posting.visibility_ceiling === "public" &&
     (instance.data.event_creators === "everyone" || viewer.data.permissions.includes("create_events"));
-  return { may, failed: false, retry };
+  return { may, failed: false, retrying: false, retry };
 }
 
 /** What the form that creates an event waits for: the instance and the reader's account, which say whether they may. */

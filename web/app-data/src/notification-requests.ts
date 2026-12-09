@@ -10,6 +10,7 @@ import type { AppData } from "./app-data";
 import { notificationRequestSummaryQuery, notificationsQuery, type NotificationItem } from "./notifications";
 import { pagedQuery, usePagedList, type PagedList } from "./paged";
 import { useAppData } from "./provider";
+import { retryingOf, statusOf, useKeptError } from "./reads";
 
 /** The held-back notifications of one account, named by the account's ID. */
 export type NotificationRequest = components["schemas"]["NotificationRequest"];
@@ -85,16 +86,18 @@ export type OneRequest = {
   /** `gone` once the server says it lists no request of the account (404); `error` for any other failure. */
   readonly status: "pending" | "success" | "error" | "gone";
   readonly refetch: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  readonly retrying: boolean;
 };
 
 /** The request of the account of `id`; undefined until the server answered. */
 export function useNotificationRequest(id: string): OneRequest {
   const query = useQuery(notificationRequestQuery(useAppData(), id));
-  const { error } = query;
+  const error = useKeptError(query);
   return {
     request: query.data,
     status:
-      query.status === "error"
+      statusOf(query) === "error"
         ? error instanceof ProblemError && error.status === 404
           ? "gone"
           : "error"
@@ -102,6 +105,7 @@ export function useNotificationRequest(id: string): OneRequest {
     refetch: () => {
       void query.refetch();
     },
+    retrying: retryingOf(query),
   };
 }
 

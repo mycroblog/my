@@ -61,7 +61,7 @@ import {
   filtered,
   ListMore,
   useAddressPages,
-  ReadNotice,
+  ReadPlaceholder,
   shownPayload,
   Titled,
   useMoment,
@@ -157,7 +157,7 @@ function TypeTable({ queue }: { queue: AdminQueue }): ReactNode {
       head={{ label: t("staff_operations.jobs.column.type") }}
       columns={columns}
       rows={rows}
-      empty={<FeedNotice start>{t("staff_operations.queue.empty")}</FeedNotice>}
+      states={{ empty: { icon: "jobs", text: t("staff_operations.queue.empty") } }}
     />
   );
 }
@@ -173,11 +173,12 @@ export function JobQueueScreen(): ReactNode {
     return (
       <ScreenStack>
         {title}
-        <ReadNotice
+        <ReadPlaceholder
           status={read.status === "error" ? "error" : "pending"}
           loading={t("staff_operations.queue.loading")}
           failed={t("staff_operations.queue.failed")}
           retry={read.refetch}
+          retrying={read.retrying}
         />
       </ScreenStack>
     );
@@ -320,11 +321,12 @@ export function JobListScreen({ search, onSearch, onBack }: StaffAddress & { onB
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_operations.jobs.loading")}
           failed={t("staff_operations.jobs.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -371,17 +373,16 @@ export function JobListScreen({ search, onSearch, onBack }: StaffAddress & { onB
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice start>
-            {t(
-              unlisted
-                ? "staff_operations.queue.unlisted"
-                : q.type === undefined && q.state === undefined
-                  ? "staff_operations.jobs.empty"
-                  : "staff_operations.jobs.empty.filtered",
-            )}
-          </FeedNotice>
-        }
+        states={{
+          empty: {
+            icon: "jobs",
+            text: t(unlisted ? "staff_operations.queue.unlisted" : "staff_operations.jobs.empty"),
+          },
+          filtered:
+            unlisted || (q.type === undefined && q.state === undefined)
+              ? undefined
+              : t("staff_operations.jobs.empty.filtered"),
+        }}
       />
       <Pager {...pages.pager(page.next)} />
     </ScreenStack>
@@ -447,11 +448,12 @@ function Attempts({ id }: { id: string }): ReactNode {
   if (list.status === "pending" || (list.status === "error" && list.items.length === 0))
     return (
       <Titled title={title}>
-        <ReadNotice
+        <ReadPlaceholder
           status={list.status}
           loading={t("staff_operations.attempts.loading")}
           failed={t("staff_operations.attempts.failed")}
           retry={list.refetch}
+          retrying={list.retrying}
         />
       </Titled>
     );
@@ -600,11 +602,12 @@ export function JobScreen({ id, onBack }: { id: string; onBack: () => void }): R
   if (read.forbidden) return <FeedNotice lead>{t("staff_operations.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_operations.job.loading")}
         failed={t("staff_operations.job.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <JobView job={read.value} onBack={onBack} />;

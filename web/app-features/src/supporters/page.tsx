@@ -42,6 +42,7 @@ import {
   GroupHeading,
   LinkButton,
   ModalPresence,
+  Placeholder,
   RowItem,
   RowList,
   SettingsResult,
@@ -54,7 +55,7 @@ import {
 } from "@my/design-system";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { barSaid, barSentence, sentences, useMoney } from "../supporter-words";
-import { Retry, useDay, useSupporterStrings, type T } from "./parts";
+import { useDay, useSupporterStrings, type T } from "./parts";
 import { ChargeConfirm, PlanChoice } from "./plans";
 
 /** What the page's loader reads: who may subscribe and tip, the plans, and the list's first page. */
@@ -82,16 +83,21 @@ export function SupportersScreen({ signedIn, signInHref, leave }: Props): ReactN
   const visibility = useInstance()?.supporter_list_visibility;
   if (access.program === undefined)
     return access.failed ? (
-      <FeedNotice alert lead action={<Retry onPress={access.retry} t={t} />}>
-        {t("supporters.failed")}
-      </FeedNotice>
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("supporters.failed")}
+        onRetry={access.retry}
+        retrying={access.retrying}
+      />
     ) : (
-      <FeedNotice lead>{t("supporters.loading")}</FeedNotice>
+      <Placeholder place="section" state="loading" shape="row" label={t("supporters.loading")} />
     );
   const plans = access.program;
   const tips = access.tips === true;
   const list = access.program && visibility !== undefined && visibility !== "off";
-  if (!plans && !tips && !list) return <FeedNotice lead>{t("supporters.none")}</FeedNotice>;
+  if (!plans && !tips && !list)
+    return <Placeholder place="section" state="empty" icon="funding" text={t("supporters.none")} />;
   return (
     <Stack gap="entry-room">
       {plans && <Plans signedIn={signedIn} signInHref={signInHref} leave={leave} t={t} />}
@@ -152,14 +158,18 @@ function Plans({ signedIn, signInHref, leave, t }: Props & { t: T }) {
       <Offer subscribe={access.subscribe} subscription={subscription} signInHref={signInHref} t={t} />
       {read.plans === undefined ? (
         read.status === "error" ? (
-          <FeedNotice alert start action={<Retry onPress={read.refetch} t={t} />}>
-            {t("supporters.plans.failed")}
-          </FeedNotice>
+          <Placeholder
+            place="section"
+            state="failed"
+            text={t("supporters.plans.failed")}
+            onRetry={read.refetch}
+            retrying={read.retrying}
+          />
         ) : (
-          <FeedNotice start>{t("supporters.plans.loading")}</FeedNotice>
+          <Placeholder place="section" state="loading" shape="row" label={t("supporters.plans.loading")} />
         )
       ) : read.plans.length === 0 ? (
-        <FeedNotice start>{t("supporters.plans.none")}</FeedNotice>
+        <Placeholder place="section" state="empty" icon="funding" text={t("supporters.plans.none")} />
       ) : (
         <PlanChoice
           plans={read.plans}
@@ -412,15 +422,20 @@ function Supporters({ visible, signInHref, t }: { visible: boolean; signInHref: 
         {t("supporters.list.signed_in")}
       </FeedNotice>
     );
-  else if (list.status === "pending") body = <FeedNotice start>{t("supporters.list.loading")}</FeedNotice>;
+  else if (list.status === "pending")
+    body = <Placeholder place="section" state="loading" shape="row" label={t("supporters.list.loading")} />;
   else if (list.items.length === 0)
     body =
       list.status === "error" ? (
-        <FeedNotice alert start action={<Retry onPress={list.refetch} t={t} />}>
-          {t("supporters.list.failed")}
-        </FeedNotice>
+        <Placeholder
+          place="section"
+          state="failed"
+          text={t("supporters.list.failed")}
+          onRetry={list.refetch}
+          retrying={list.refreshing === true}
+        />
       ) : (
-        <FeedNotice start>{t("supporters.list.empty")}</FeedNotice>
+        <Placeholder place="section" state="empty" icon="members" text={t("supporters.list.empty")} />
       );
   else
     body = (

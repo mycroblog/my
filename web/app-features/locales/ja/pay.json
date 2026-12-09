@@ -84,7 +84,7 @@
     "description": "Heading of the recent payments on the PAY.JP card page."
   },
   "pay.portal.history_empty": {
-    "defaultMessage": "支払いはまだありません。",
+    "defaultMessage": "まだ支払いはありません。",
     "description": "Text of the PAY.JP card page without payments."
   },
   "pay.portal.paused": {

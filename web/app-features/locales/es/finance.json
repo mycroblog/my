@@ -7,10 +7,6 @@
     "defaultMessage": "No se pudieron cargar los totales.",
     "description": "In place of the finance totals when they could not be loaded, beside a button to try again."
   },
-  "finance.retry": {
-    "defaultMessage": "Reintentar",
-    "description": "The button after the sentence that says the finance totals could not be loaded."
-  },
   "finance.period": {
     "defaultMessage": "Periodo",
     "description": "The name of the choice of how long a period of the finance totals is: a week, a month or a year."

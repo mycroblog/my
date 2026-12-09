@@ -7,7 +7,7 @@ import type { ReactNode } from "react";
 import { useStaffEntries, useStaffEntry, useStaffFacts, type StaffAddress, type StaffArea } from "./entries";
 import { useStaffStrings } from "./parts";
 import { StaffMissing } from "./root";
-import { FeedNotice } from "@my/design-system";
+import { Placeholder } from "@my/design-system";
 
 /** The name of the entry of `area` at `path`, the title of its screen; undefined for none open to the reader. */
 export function useStaffTitle(area: StaffArea, path: string): string | undefined {
@@ -22,7 +22,8 @@ export type StaffEntryScreenProps = StaffAddress & { area: StaffArea; entry: str
 export function StaffEntryScreen({ area, entry, ...address }: StaffEntryScreenProps): ReactNode {
   const { t } = useStaffStrings();
   const found = useStaffEntry(area, entry);
-  if (!useStaffFacts().known) return <FeedNotice lead>{t("staff.root.loading")}</FeedNotice>;
+  if (!useStaffFacts().known)
+    return <Placeholder place="section" state="loading" shape="row" label={t("staff.root.loading")} />;
   if (found === undefined) return <StaffMissing area={area} />;
   return <found.Screen {...address} />;
 }

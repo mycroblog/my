@@ -24,7 +24,7 @@
     "description": "On the audit log of the moderators (/moderation/audit-log), when the log holds nothing. Read by moderators."
   },
   "staff_audit.empty.filtered": {
-    "defaultMessage": "沒有符合這些篩選條件的紀錄。",
+    "defaultMessage": "沒有符合的紀錄。清除篩選條件即可查看所有紀錄。",
     "description": "On the audit log of the moderators (/moderation/audit-log), when the filters leave nothing; Clear filters is above. Read by moderators."
   },
   "staff_audit.filters": {

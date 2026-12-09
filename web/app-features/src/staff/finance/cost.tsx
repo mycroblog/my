@@ -41,7 +41,7 @@ import { useId, useState, type ReactNode } from "react";
 import { fieldError, placeRefusal, type Refused } from "../../field-errors";
 import { moneyText } from "../../finance-totals";
 import type { StaffUnderProps } from "../entries";
-import { errorOf, Field, ReadNotice, Section, useMoment, useStaffStrings, useSaid } from "../parts";
+import { errorOf, Field, ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid } from "../parts";
 import { Irreversible } from "../settings/parts";
 import { FinanceBack, financePaths, scheduleWords, useDay, useTodayDate } from "./parts";
 
@@ -72,11 +72,12 @@ export function CostItemScreen({ id, go }: StaffUnderProps & { id: string }): Re
   if (read.forbidden) return <FeedNotice lead>{t("staff_finance.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_finance.cost.loading")}
         failed={t("staff_finance.cost.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   return <CostItemView item={read.value} go={go} />;

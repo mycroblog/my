@@ -114,9 +114,5 @@
   "conversations.gone": {
     "defaultMessage": "Ces messages directs sont introuvables. Vérifiez le lien ou retournez à la liste.",
     "description": "In place of the direct messages with some people when the server has none of the reader's at this address (a wrong or foreign link); the back button to the list is above it."
-  },
-  "conversations.retry": {
-    "defaultMessage": "Réessayer",
-    "description": "The button that loads a conversation of direct messages, or the list, again after it failed."
   }
 }

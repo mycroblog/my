@@ -28,14 +28,13 @@ import {
 import {
   Box,
   dateFormat,
-  FeedNotice,
   FinanceRow,
   FinanceTable,
   GroupHeading,
   Pager,
+  Placeholder,
   SegmentChoice,
   Stack,
-  TextButton,
   useLocale,
   useTimeZone,
   wallTime,
@@ -45,6 +44,7 @@ import {
 } from "@my/design-system";
 import { useEffect, useState, type ReactNode } from "react";
 import { stringsIn } from "./locale";
+import { ReadPlaceholder } from "./read-placeholder";
 
 export type T = ReturnType<typeof stringsIn>["t"];
 
@@ -336,31 +336,29 @@ export function FinancePages({ view }: { view: FinanceView }) {
 // ---- Reads ------------------------------------------------------------------------------------------------------------
 
 /** What the screen read of one side. */
-export type SideRead = { readonly status: "pending" | "error" | "success"; readonly refetch: () => void };
+export type SideRead = {
+  readonly status: "pending" | "error" | "success";
+  readonly refetch: () => void;
+  readonly retrying: boolean;
+};
 
-/** That the totals load, or could not be read, with Try again; nothing once every side shown is read. */
-export function ReadNotice({ reads }: { reads: readonly SideRead[] }): ReactNode {
+/**
+ * In the totals' place until every side of them is read: their skeletons, or that they could not be read, Try again
+ * reading again the sides that failed.
+ */
+export function TotalsPlaceholder({ reads }: { reads: readonly SideRead[] }): ReactNode {
   const { t } = useFinanceStrings();
-  if (reads.some((r) => r.status === "error"))
-    return (
-      <FeedNotice
-        alert
-        start
-        action={
-          <TextButton
-            onPress={() => {
-              for (const r of reads) if (r.status === "error") r.refetch();
-            }}
-          >
-            {t("finance.retry")}
-          </TextButton>
-        }
-      >
-        {t("finance.failed")}
-      </FeedNotice>
-    );
-  if (reads.some((r) => r.status === "pending")) return <FeedNotice start>{t("finance.loading")}</FeedNotice>;
-  return null;
+  return (
+    <ReadPlaceholder
+      status={reads.some((r) => r.status === "error") ? "error" : "pending"}
+      loading={t("finance.loading")}
+      failed={t("finance.failed")}
+      retry={() => {
+        for (const r of reads) if (r.status === "error") r.refetch();
+      }}
+      retrying={reads.some((r) => r.retrying)}
+    />
+  );
 }
 
 // ---- The totals -------------------------------------------------------------------------------------------------------
@@ -485,15 +483,6 @@ function rulesOf(t: T, sources: CostTotalsRules["sources"] | undefined, income: 
   ].join(" ");
 }
 
-/** A line under a table. */
-function NoteLine({ children }: { children: string }) {
-  return (
-    <Box as="p" text="caption" tone="muted" breaks="phrase">
-      {children}
-    </Box>
-  );
-}
-
 // ---- A period's costs -------------------------------------------------------------------------------------------------
 
 /** A heading over what it heads, close under it. */
@@ -575,7 +564,7 @@ export function PlanMembers({
   return (
     <Titled title={t("finance.plans")}>
       {plans.length === 0 ? (
-        <NoteLine>{t("finance.plans_none")}</NoteLine>
+        <Placeholder place="section" state="empty" icon="members" text={t("finance.plans_none")} />
       ) : (
         <FinanceTable
           label={t("finance.plans")}
@@ -591,7 +580,12 @@ export function PlanMembers({
           ))}
         </FinanceTable>
       )}
-      {tips && <NoteLine>{t("finance.tips")}</NoteLine>}
+      {tips && (
+        // A line under the table: a fact of the income, not a state of the plans.
+        <Box as="p" text="caption" tone="muted" breaks="phrase">
+          {t("finance.tips")}
+        </Box>
+      )}
     </Titled>
   );
 }

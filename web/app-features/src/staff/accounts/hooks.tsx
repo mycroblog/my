@@ -51,10 +51,11 @@ import {
   type FilterValue,
   type RecordColumn,
   type RecordRow,
+  Placeholder,
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
-import { ReadNotice, Titled, useMoment, useStaffStrings, type T } from "../parts";
+import { ReadPlaceholder, Titled, useMoment, useStaffStrings, type T } from "../parts";
 import { AppealStateMark } from "./appeals";
 import { cursorOf, filtered, whoIn, useAddressPages, refusalWords, useSaid } from "./parts";
 
@@ -103,7 +104,10 @@ function Summary() {
   const { value } = useHookSummary();
   if (value === undefined) return null;
   const configured = value.hooks.filter((h) => h.configured);
-  if (configured.length === 0) return <FeedNotice start>{t("staff_accounts.decisions.no_hooks")}</FeedNotice>;
+  if (configured.length === 0)
+    return (
+      <Placeholder place="section" state="empty" icon="reviewFailing" text={t("staff_accounts.decisions.no_hooks")} />
+    );
   const number = new Intl.NumberFormat(locale);
   return (
     <FigureTiles
@@ -183,11 +187,12 @@ export function HookDecisionsScreen(address: StaffAddress): ReactNode {
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.decisions.loading")}
           failed={t("staff_accounts.decisions.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -218,15 +223,13 @@ export function HookDecisionsScreen(address: StaffAddress): ReactNode {
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice>
-            {t(
-              q.hook === undefined && q.mode === undefined && q.outcome === undefined
-                ? "staff_accounts.decisions.empty"
-                : "staff_accounts.decisions.empty.filtered",
-            )}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "reviewFailing", text: t("staff_accounts.decisions.empty") },
+          filtered:
+            q.hook === undefined && q.mode === undefined && q.outcome === undefined
+              ? undefined
+              : t("staff_accounts.decisions.empty.filtered"),
+        }}
       />
       <Pager {...pages.pager(page.next)} />
     </ScreenStack>
@@ -263,11 +266,12 @@ export function HookDecisionScreen({ id, onBack }: { id: string; onBack: () => v
   if (read.forbidden) return <FeedNotice lead>{t("staff_accounts.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_accounts.decision.loading")}
         failed={t("staff_accounts.decision.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const decision = read.value;
@@ -429,11 +433,12 @@ export function HookAppealsScreen({ onBack, ...address }: StaffAddress & { onBac
     return (
       <ScreenStack>
         {head}
-        <ReadNotice
+        <ReadPlaceholder
           status={page.status}
           loading={t("staff_accounts.hook_appeals.loading")}
           failed={t("staff_accounts.hook_appeals.failed")}
           retry={page.refetch}
+          retrying={page.retrying}
         />
       </ScreenStack>
     );
@@ -457,15 +462,10 @@ export function HookAppealsScreen({ onBack, ...address }: StaffAddress & { onBac
         columns={columns}
         rows={rows}
         busy={page.stale}
-        empty={
-          <FeedNotice>
-            {t(
-              state === "pending"
-                ? "staff_accounts.hook_appeals.empty.pending"
-                : "staff_accounts.appeals.empty.filtered",
-            )}
-          </FeedNotice>
-        }
+        states={{
+          empty: { icon: "appeal", text: t("staff_accounts.hook_appeals.empty.pending") },
+          filtered: state === "pending" ? undefined : t("staff_accounts.appeals.empty.filtered"),
+        }}
       />
       <Pager {...pages.pager(page.next)} />
     </ScreenStack>
@@ -501,11 +501,12 @@ export function HookAppealScreen({ id, onBack }: { id: string; onBack: () => voi
   if (read.forbidden) return <FeedNotice lead>{t("staff_accounts.forbidden")}</FeedNotice>;
   if (read.value === undefined)
     return (
-      <ReadNotice
+      <ReadPlaceholder
         status={read.status === "error" ? "error" : "pending"}
         loading={t("staff_accounts.appeal.loading")}
         failed={t("staff_accounts.appeal.failed")}
         retry={read.refetch}
+        retrying={read.retrying}
       />
     );
   const appeal: ModeratedHookAppeal = read.value;

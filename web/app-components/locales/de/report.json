@@ -64,16 +64,12 @@
     "description": "Said in the place of the account's posts in the report panel while they load."
   },
   "report.posts_none": {
-    "defaultMessage": "Es gibt keine Beiträge zum Einbeziehen. Du kannst die Meldung trotzdem senden.",
+    "defaultMessage": "Keine Beiträge zum Einbeziehen.",
     "description": "Said in the place of the account's posts in the report panel when the reader sees none of them."
   },
   "report.posts_failed": {
-    "defaultMessage": "Die Beiträge konnten nicht geladen werden. Prüfe deine Verbindung und versuche es dann erneut.",
-    "description": "Said in the place of the account's posts in the report panel when they could not be read; Try again follows it."
-  },
-  "report.retry": {
-    "defaultMessage": "Erneut versuchen",
-    "description": "The button that reads the account's posts again in the report panel."
+    "defaultMessage": "Die Beiträge konnten nicht geladen werden.",
+    "description": "Said in the place of the account's posts in the report panel when they could not be read; the placeholder's Try again follows it."
   },
   "report.post_warning": {
     "defaultMessage": "Inhaltswarnung: {warning}",
