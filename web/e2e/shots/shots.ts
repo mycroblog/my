@@ -44,10 +44,10 @@ const homeReady = async (page: Page) => {
 };
 
 /**
- * A feature's screen alone: the app's layout of a narrow window, whose top is kept, without the bar of places and the
- * button of a new post at its bottom.
+ * A feature's screen alone: the app's layout of a phone, whose top is kept, without the bar of places and the button of
+ * a new post at its bottom; a phone's width, so that the landing page shows it near its own size on a phone too.
  */
-const pane = { viewport: { width: 420, height: 820 }, clip: 660 } as const;
+const pane = { viewport: { width: 360, height: 820 }, clip: 660 } as const;
 
 export const shots: Record<ShotName, Shot> = {
   home: {
@@ -75,7 +75,9 @@ export const shots: Record<ShotName, Shot> = {
     viewport: { width: 390, height: 700 },
   },
   post: {
+    // A window wider than a phone's: the post and its photo as large as the landing page shows a picture.
     ...pane,
+    viewport: { width: 420, height: 820 },
     as: "hana",
     open: async (stage) => `/@yuki/status/${(await stage.post("yuki", "今朝の尾根")).id}`,
     ready: async (page) => {
@@ -97,7 +99,9 @@ export const shots: Record<ShotName, Shot> = {
     },
   },
   supporters: {
-    ...pane,
+    // Taller: on a phone the plans stand one over the other, and the first supporters listed under them stay in.
+    viewport: { width: pane.viewport.width, height: 1000 },
+    clip: 840,
     as: "ren",
     open: async (stage, browser) => {
       await stage.supporters(browser);
