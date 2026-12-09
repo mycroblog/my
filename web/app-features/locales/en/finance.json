@@ -175,6 +175,10 @@
     "defaultMessage": "Periods are calendar dates with no time zone, and a week starts on Monday.",
     "description": "Under the finance totals: how their periods are cut."
   },
+  "finance.rules.months": {
+    "defaultMessage": "Months are calendar months of dates with no time zone.",
+    "description": "Under the month's figures, the first of How these numbers are counted: how the months are cut."
+  },
   "finance.rules.currencies": {
     "defaultMessage": "Each currency is counted on its own and never converted.",
     "description": "Under the finance totals of a server with no base currency: amounts in different currencies are never added together. Where the server has a base currency, the line under the table is Converted to … at each day's exchange rate, an estimate, instead."
@@ -258,5 +262,45 @@
   "finance.unpublished_totals": {
     "defaultMessage": "This server does not publish its totals.",
     "description": "On the page of the server's costs and income, under the funding meter, when the server publishes the meter but neither its costs nor its income."
+  },
+  "finance.month.previous": {
+    "defaultMessage": "Previous month",
+    "description": "The button that opens the month before the one shown, on the page of the server's costs and income."
+  },
+  "finance.month.next": {
+    "defaultMessage": "Next month",
+    "description": "The button that opens the month after the one shown, on the page of the server's costs and income; disabled at the current month."
+  },
+  "finance.month.choose": {
+    "defaultMessage": "Month",
+    "description": "The name of the choice of which month the page of the server's costs and income shows, a list of the months it has figures for."
+  },
+  "finance.month.figures": {
+    "defaultMessage": "{month} in figures",
+    "description": "For assistive technology, the name of the list of a month's costs, income and balance ({month}: a month such as November 2026)."
+  },
+  "finance.month.statement": {
+    "defaultMessage": "{month}",
+    "description": "For assistive technology, the name of the table of a month's income, costs by provider and balance ({month}: a month such as November 2026)."
+  },
+  "finance.month.rules": {
+    "defaultMessage": "How these numbers are counted",
+    "description": "The heading of the rules under a month's figures: how months, spreading, conversion and the providers' billing time zones are counted."
+  },
+  "finance.month.all": {
+    "defaultMessage": "Every month",
+    "description": "The heading of the list of every month with its costs, income and balance, each month opening its figures, with each year's total."
+  },
+  "finance.month.year": {
+    "defaultMessage": "{year}",
+    "description": "For assistive technology, the name of the table of a year's months ({year}: a year such as 2026, as the reader's language writes it)."
+  },
+  "finance.month.year_total": {
+    "defaultMessage": "Total for {year}",
+    "description": "The head of the row of a year's total under its months ({year}: a year such as 2026, as the reader's language writes it, 2026年 in Japanese)."
+  },
+  "finance.month.empty": {
+    "defaultMessage": "Nothing was recorded for {month}.",
+    "description": "In place of a month's figures when the server recorded no costs and no income in it ({month}: a month such as November 2026)."
   }
 }

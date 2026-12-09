@@ -24,11 +24,13 @@
 // A choice of the period's length, or of how a cost longer than a month is counted, is a `SegmentChoice` (choice.tsx).
 
 import { createContext, use, useId, type HTMLAttributes, type ReactNode, type RefCallback } from "react";
+import { Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
+import { wordPress } from "./button";
 import { ShareBar } from "./choice";
 import { CodeText } from "./code-text";
 import { Icon } from "./icons";
-import { Row, Spoken, Stack } from "./layout";
+import { Box, Row, Spoken, Stack } from "./layout";
 
 /** A column of a table: its name, and whether it holds figures, which stand at its end. */
 export type FinanceColumn = { label: string; figures?: boolean | undefined };
@@ -50,7 +52,11 @@ export type FinanceFigures = {
    * Only where the server has a base currency.
    */
   converted?:
-    | { shown?: string | undefined; unconverted?: readonly string[] | undefined; exact?: boolean | undefined }
+    | {
+        shown?: string | undefined;
+        unconverted?: readonly string[] | undefined;
+        exact?: boolean | undefined;
+      }
     | undefined;
   estimated?: boolean | undefined;
   share?: number | undefined;
@@ -160,9 +166,17 @@ function FinanceLine({
   head = false,
   continued = false,
   total = false,
+  opens = false,
   className,
   ...rest
-}: HTMLAttributes<HTMLDivElement> & { head?: boolean; continued?: boolean; total?: boolean; className: string }) {
+}: HTMLAttributes<HTMLDivElement> & {
+  head?: boolean;
+  continued?: boolean;
+  total?: boolean;
+  /** The row is one link, whose press reaches over it (`Box reach`): the anchor of that reach. */
+  opens?: boolean;
+  className: string;
+}) {
   const wide = WIDE.line[countOf(use(TableContext).columns.length)];
   const shown = head
     ? "pb-screen-air"
@@ -172,7 +186,7 @@ function FinanceLine({
   return (
     <div
       {...rest}
-      className={`${className} col-span-full grid grid-cols-subgrid items-start ${shown} ${total ? "mx-screen-row-inline" : ""}`}
+      className={`${className} col-span-full grid grid-cols-subgrid items-start ${shown} ${total ? "mx-screen-row-inline" : ""} ${opens ? "relative" : ""}`}
     />
   );
 }
@@ -196,7 +210,11 @@ function FinancePlace({
   lines = false,
   className,
   ...rest
-}: { at: keyof typeof PLACE; lines?: boolean; className: string } & HTMLAttributes<HTMLElement>) {
+}: {
+  at: keyof typeof PLACE;
+  lines?: boolean;
+  className: string;
+} & HTMLAttributes<HTMLElement>) {
   const wide = at === "head" || at === "corner" ? WIDE.head[countOf(use(TableContext).columns.length)] : "";
   const shared = lines ? "row-span-3 grid grid-rows-subgrid items-start gap-y-hair" : "";
   return <div {...rest} className={`${className} ${PLACE[at]} ${wide} ${shared}`} />;
@@ -218,7 +236,11 @@ function FinanceCellLine({
   lines,
   className,
   ...rest
-}: { at: keyof typeof LINE; lines: boolean; className: string } & HTMLAttributes<HTMLSpanElement>) {
+}: {
+  at: keyof typeof LINE;
+  lines: boolean;
+  className: string;
+} & HTMLAttributes<HTMLSpanElement>) {
   return <span {...rest} className={`${className} ${lines ? LINE[at] : ""}`} />;
 }
 
@@ -236,6 +258,16 @@ const table = tv({
     glyph: "text-muted-text",
     note: "text-caption text-muted-text [word-break:auto-phrase]",
     line: "px-screen-row-inline",
+    // A row that opens what it heads (a month's detail): its head the link, whose press reaches over the row, which
+    // answers it with the page's hovered and pressed surfaces.
+    opens: [
+      "rounded-control",
+      "has-[[data-row-link][data-hovered]]:bg-surface-hover has-[[data-row-link][data-focus-visible]]:shadow-focus",
+      "has-[[data-row-link][data-pressed]]:bg-surface-pressed",
+    ],
+    rowLink: ["text-text underline decoration-1 underline-offset-[0.15em] outline-hidden", wordPress],
+    // The row of what the screen shows (the month open above the list): on the raised surface, its head strong.
+    current: "rounded-control bg-surface-raised [&_[role=rowheader]]:font-strong",
     // The row that sums the others: strong, under a rule as long as its words, which stand where the rows' do
     // (FinanceLine sets it in); no surface of its own, whose edges would differ from the screen's other surfaces. The
     // rule is the raised surface's tone, the page's where the table stands on a raised surface.
@@ -440,18 +472,112 @@ export type FinanceRowProps = {
   code?: boolean | undefined;
   /** The ref of the row's head, for a table that grows under Show more (`useAddedFocus`). */
   itemRef?: RefCallback<HTMLElement> | undefined;
+  /** Where the row leads (a month's detail): its head is the link, pressed anywhere on the row. */
+  href?: string | undefined;
+  /** The row is of what the screen shows (the month open above): marked, and no link. */
+  current?: boolean | undefined;
+  /** The row sums the rows above it, among others (a year's months in a ledger): strong, under a rule. */
+  sums?: boolean | undefined;
 };
+
+/**
+ * The lines of a cell of figures: the lead (a figure a currency, or the converted sum), the bar, the amounts it
+ * converted; on the row's lines where the table's amounts are converted (`fitted`).
+ */
+function CellFigures({ cell, fitted, start = false }: { cell: FinanceFigures; fitted: boolean; start?: boolean }) {
+  const { estimated, converted } = use(TableContext);
+  const s = table();
+  const sum = cell.converted;
+  // Amounts in two currencies do not compare: a cell of them draws no bar, whatever its share.
+  const barred = cell.share !== undefined && (sum !== undefined || cell.figures.length === 1);
+  const bar = barred && (
+    <FinanceCellLine at="bar" lines={fitted} className="">
+      <ShareBar share={Math.min(1, Math.max(0, cell.share ?? 0))} />
+    </FinanceCellLine>
+  );
+  const lead =
+    sum !== undefined ? (
+      <Row as="span" justify={start ? "start" : "end"} align="center" gap="hair">
+        {cell.estimated === true && <EstimateMark />}
+        <span>
+          {sum.exact !== true && (
+            <>
+              <AboutMark />
+              <Spoken>{`${converted?.about ?? ""} `}</Spoken>
+            </>
+          )}
+          <Added amounts={[...(sum.shown === undefined ? [] : [sum.shown]), ...(sum.unconverted ?? [])]} />
+          {cell.estimated === true && <Spoken>{` ${estimated}`}</Spoken>}
+        </span>
+      </Row>
+    ) : (
+      <Stack as="span" gap="hair">
+        {cell.figures.map((figure) => {
+          const shown = typeof figure === "string" ? figure : figure.shown;
+          const marked = cell.estimated === true || (typeof figure !== "string" && figure.estimated === true);
+          return (
+            <Row key={shown} as="span" justify={start ? "start" : "end"} align="center" gap="hair">
+              {marked && <EstimateMark />}
+              <span className={s.figure()}>{shown}</span>
+              {marked && <Spoken>{` ${estimated}`}</Spoken>}
+            </Row>
+          );
+        })}
+      </Stack>
+    );
+  // The amounts it converted, in their own currencies.
+  const from = sum !== undefined && cell.figures.length > 0 && (
+    <FinanceCellLine at="from" lines={fitted} className={s.from()}>
+      <Spoken>{`${converted?.from ?? ""} `}</Spoken>
+      <Added amounts={cell.figures.map((figure) => (typeof figure === "string" ? figure : figure.shown))} />
+    </FinanceCellLine>
+  );
+  return fitted ? (
+    // On the row's lines: the bars of a row on one line, under the longest of its sums.
+    <>
+      {lead}
+      {bar}
+      {from}
+    </>
+  ) : (
+    <Stack as="span" gap="hair">
+      {lead}
+      {bar}
+      {from}
+    </Stack>
+  );
+}
 
 /**
  * A row of a `FinanceTable`: its head, with a line under it; then its cells, a figure a currency, one under another,
  * a figure from an estimate with the estimate's glyph before it on its line, and their bar right under them; a cell of
- * converted amounts, their sum, its bar, then the amounts it converted.
+ * converted amounts, their sum, its bar, then the amounts it converted. A row that leads somewhere (`href`) is one
+ * link, its head's; the row of what the screen shows (`current`) is marked on the raised surface.
  */
-export function FinanceRow({ head, caption, cells, continued = false, code = false, itemRef }: FinanceRowProps) {
-  const { columns, estimated, converted } = use(TableContext);
+export function FinanceRow({
+  head,
+  caption,
+  cells,
+  continued = false,
+  code = false,
+  itemRef,
+  href,
+  current = false,
+  sums = false,
+}: FinanceRowProps) {
+  const { columns, converted } = use(TableContext);
   const s = table();
   const fitted = converted !== undefined;
-  const total = use(TotalContext);
+  const total = use(TotalContext) || sums;
+  const named = code ? (
+    <CodeText>{head}</CodeText>
+  ) : href !== undefined && !current ? (
+    <Box reach as={<Link href={href} data-row-link="" dir="auto" className={s.rowLink()} />}>
+      {head}
+    </Box>
+  ) : (
+    <span dir="auto">{head}</span>
+  );
   const held = (
     <>
       <FinancePlace at="head" role="rowheader" className={s.head()}>
@@ -460,7 +586,7 @@ export function FinanceRow({ head, caption, cells, continued = false, code = fal
         ) : (
           // Its line on the head's own line where it fits, never beside a figure of the row's next currency.
           <Row as={<span ref={itemRef} />} wrap align="baseline" gapX="entry-caption">
-            {code ? <CodeText>{head}</CodeText> : <span dir="auto">{head}</span>}
+            {named}
             {caption !== undefined && <span className={s.caption()}>{caption}</span>}
           </Row>
         )}
@@ -483,75 +609,109 @@ export function FinanceRow({ head, caption, cells, continued = false, code = fal
               </Stack>
             </FinancePlace>
           );
-        const sum = cell.converted;
-        // Amounts in two currencies do not compare: a cell of them draws no bar, whatever its share.
-        const barred = cell.share !== undefined && (sum !== undefined || cell.figures.length === 1);
-        const bar = barred && (
-          <FinanceCellLine at="bar" lines={fitted} className="">
-            <ShareBar share={Math.min(1, Math.max(0, cell.share ?? 0))} />
-          </FinanceCellLine>
-        );
-        const lead =
-          sum !== undefined ? (
-            <Row as="span" justify="end" align="center" gap="hair">
-              {cell.estimated === true && <EstimateMark />}
-              <span>
-                {sum.exact !== true && (
-                  <>
-                    <AboutMark />
-                    <Spoken>{`${converted?.about ?? ""} `}</Spoken>
-                  </>
-                )}
-                <Added amounts={[...(sum.shown === undefined ? [] : [sum.shown]), ...(sum.unconverted ?? [])]} />
-                {cell.estimated === true && <Spoken>{` ${estimated}`}</Spoken>}
-              </span>
-            </Row>
-          ) : (
-            <Stack as="span" gap="hair">
-              {cell.figures.map((figure) => {
-                const shown = typeof figure === "string" ? figure : figure.shown;
-                const marked = cell.estimated === true || (typeof figure !== "string" && figure.estimated === true);
-                return (
-                  <Row key={shown} as="span" justify="end" align="center" gap="hair">
-                    {marked && <EstimateMark />}
-                    <span className={s.figure()}>{shown}</span>
-                    {marked && <Spoken>{` ${estimated}`}</Spoken>}
-                  </Row>
-                );
-              })}
-            </Stack>
-          );
-        // The amounts it converted, in their own currencies.
-        const from = sum !== undefined && cell.figures.length > 0 && (
-          <FinanceCellLine at="from" lines={fitted} className={s.from()}>
-            <Spoken>{`${converted?.from ?? ""} `}</Spoken>
-            <Added amounts={cell.figures.map((figure) => (typeof figure === "string" ? figure : figure.shown))} />
-          </FinanceCellLine>
-        );
         return (
           <FinancePlace key={key} at={figures ? "figures" : "words"} role="cell" lines={fitted} className="">
-            {fitted ? (
-              // On the row's lines: the bars of a row on one line, under the longest of its sums.
-              <>
-                {lead}
-                {bar}
-                {from}
-              </>
-            ) : (
-              <Stack as="span" gap="hair">
-                {lead}
-                {bar}
-                {from}
-              </Stack>
-            )}
+            <CellFigures cell={cell} fitted={fitted} />
           </FinancePlace>
         );
       })}
     </>
   );
+  const look = total ? s.total() : `${s.line()} ${current ? s.current() : href === undefined ? "" : s.opens()}`;
   return (
-    <FinanceLine role="row" continued={continued} total={total} className={total ? s.total() : s.line()}>
+    <FinanceLine
+      role="row"
+      continued={continued}
+      total={total}
+      opens={href !== undefined && !current && !total}
+      className={look}
+      {...(current ? { "aria-current": "true" as const } : {})}
+    >
       {held}
     </FinanceLine>
+  );
+}
+
+/**
+ * The figures of a summary, which know their own width: as many columns alike as fit, each at least a sum's width;
+ * a list, its own resets.
+ */
+function SummaryGrid({ className, ...rest }: HTMLAttributes<HTMLUListElement> & { className: string }) {
+  return (
+    <ul
+      {...rest}
+      className={`${className} m-0 grid list-none grid-cols-[repeat(auto-fill,minmax(min(100%,9.5rem),1fr))] gap-entry-line p-0`}
+    />
+  );
+}
+
+const summary = tv({
+  slots: {
+    // As many figures to a line as fit, each at least a sum's width.
+    list: "",
+    label: "text-caption text-muted-text [word-break:auto-phrase]",
+    // The figure: a step up from the text, so that the period's answers read before its tables; from its start.
+    figure: "text-title font-strong",
+    caption: "text-caption text-muted-text [word-break:auto-phrase]",
+  },
+});
+
+/** A figure of a period's summary: what it is (Costs), its cell of figures as a table's, a line under it. */
+export type FinanceSummaryItem = {
+  label: string;
+  cell: FinanceFigures;
+  caption?: string | undefined;
+};
+
+/**
+ * The figures that answer a period at a glance (its costs, its income, its balance), named `label`: each its name
+ * over its amount, a step larger than the text, and, where the amounts are converted, the amounts it converted under
+ * it; the lines under them say once what ≈ and the estimate's glyph mean, as a table's do.
+ */
+export function FinanceSummary({
+  label,
+  items,
+  estimated,
+  converted,
+}: {
+  label: string;
+  items: readonly FinanceSummaryItem[];
+  estimated?: string | undefined;
+  converted?: FinanceConverted | undefined;
+}) {
+  const s = summary();
+  const t = table();
+  return (
+    <Stack gap="entry-line">
+      <TableContext value={{ columns: [], estimated: estimated ?? "", converted }}>
+        <SummaryGrid aria-label={label} className={s.list()}>
+          {items.map((item) => (
+            <Stack as="li" key={item.label} gap="hair">
+              <span className={s.label()}>{item.label}</span>
+              <span className={s.figure()}>
+                <CellFigures cell={item.cell} fitted={false} start />
+              </span>
+              {item.caption !== undefined && <span className={s.caption()}>{item.caption}</span>}
+            </Stack>
+          ))}
+        </SummaryGrid>
+      </TableContext>
+      {(estimated !== undefined || converted !== undefined) && (
+        <Stack gap="hair">
+          {converted !== undefined && (
+            <p className={t.note()}>
+              <AboutMark />
+              {converted.note}
+            </p>
+          )}
+          {estimated !== undefined && (
+            <Row align="center" gap="hair" className={t.note()} aria-hidden="true">
+              <EstimateMark />
+              <span>{estimated}</span>
+            </Row>
+          )}
+        </Stack>
+      )}
+    </Stack>
   );
 }

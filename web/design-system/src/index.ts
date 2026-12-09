@@ -249,6 +249,7 @@ export {
 } from "./choice";
 export {
   FinanceRow,
+  FinanceSummary,
   FinanceTable,
   type FinanceCell,
   type FinanceColumn,
@@ -256,6 +257,7 @@ export {
   type FinanceFigure,
   type FinanceFigures,
   type FinanceRowProps,
+  type FinanceSummaryItem,
   type FinanceTableProps,
 } from "./finance";
 export { FactList, FigureTiles, type Fact, type Figure } from "./facts";
