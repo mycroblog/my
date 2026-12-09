@@ -44,7 +44,7 @@ again by every other command. `$O --raw <command>` prints the JSON for jq.
    - The worker: `my_job_duration_seconds` by `my_job_type` and `my_outcome`, `my_queue_ready`,
      `my_queue_oldest_ready_age_seconds`, `my_queue_dead`.
    - Federation: `my_delivery_duration_seconds` and `my_delivery_attempts_total` by `my_outcome`,
-     `my_inbox_activities_total`, `my_federation_instances`.
+     `my_inbox_activities_total`, `my_federation_instances` (servers whose deliveries fail, not all servers).
    - The database pool: `db_client_connection_count` used against `db_client_connection_max`, and
      `db_client_connection_wait_time_seconds_total` / `db_client_connection_timeouts_total`. The wait counts every
      acquisition that found no idle connection (pgx's EmptyAcquire), opening a new one included: a burst of it with the
@@ -54,9 +54,12 @@ again by every other command. `$O --raw <command>` prints the JSON for jq.
      hit ratio, dead rows.
    - Valkey: `redis_commands_duration_seconds_total` by `cmd`, hit ratio, memory, evictions.
    - The process: `process_cpu_time_seconds_total`, `go_memory_used_bytes`, `go_goroutine_count`,
-     `go_memory_gc_pause_duration_seconds`. The host: CPU by mode, memory, swap, disk and network (node).
-   - `$O names REGEX` finds a metric this list misses. A gauge that is 0 where the other metrics show traffic is a
-     lead of its own (a metric that is not filled), not a quiet system.
+     `go_memory_gc_pause_duration_seconds`.
+   - The host: every resource of [host.md](host.md) (CPU, memory, disks, network, kernel limits, units, the clock), its
+     utilization, saturation and errors from node_exporter.
+   - `$O names REGEX` finds a metric this list misses. Before reading a metric, `$O meta REGEX` gives what it counts;
+     a value that still disagrees with the others after that (a gauge at 0 while they show traffic) is a lead, and
+     the code that fills it (`git grep` its name) says whether it is a bug.
 4. **Drill down** on the two or three biggest costs, at their peak's window. `$O trace-tags` lists the attributes.
    `traces` returns the first matches Tempo finds, not the slowest: put the threshold in the query, as in
    `$O traces '{ span.http.route = "<route>" && duration > 1s }' --end <peak> --since 30m`. `$O trace <id>` shows what
@@ -82,5 +85,13 @@ In the user's language:
 3. **Every area of step 3**, one line each: the numbers read and the verdict (no problem, a lead above, or not
    measured and why). An area left out reads as one not looked at.
 4. **What was not measured** (a missing metric, a gap in the window, data not read for privacy).
+5. **Feedback on the operations manual** ([docs/operations/](../../../docs/operations)), from what this host showed.
+   For each, the page and its section, what an operator would have missed or done wrong by it, and the change:
+   - an alert that fired: does its runbook in `alerts.md` lead to the cause found here;
+   - a lead or a risk no alert caught (an OOM with no swap, a slow peak): which alert or threshold would have;
+   - a metric that misled or that `running.md` describes differently from what it counts;
+   - the host itself against `deploy-ansible.md` and `production-checklist.md`: what it runs that the guide does not
+     set up, and what the guide recommends that it lacks.
 
-Offer `/new-issue` for the leads the decider picks. File nothing unasked.
+Offer `/new-issue` for the leads and the manual's changes the decider picks. File nothing, and edit no document,
+unasked.

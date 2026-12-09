@@ -7,6 +7,7 @@
 #   obs.sh check                            which of the four answer
 #   obs.sh targets                          scrape targets: job, instance, health
 #   obs.sh names [REGEX]                    metric names, filtered by REGEX
+#   obs.sh meta REGEX                       type, unit and description of the metrics REGEX matches
 #   obs.sh prom 'PROMQL'                    instant query at the window's end, sorted by value
 #   obs.sh range 'PROMQL' [--step 5m]       per series: min, mean, max and when, last, and when it was above 0
 #   obs.sh alerts                           the alerts firing now
@@ -37,7 +38,7 @@ die() {
   exit 2
 }
 usage() {
-  sed -n '4,25p' "$0" | sed 's/^# \{0,1\}//' >&2
+  sed -n '4,26p' "$0" | sed 's/^# \{0,1\}//' >&2
   exit 2
 }
 
@@ -130,6 +131,11 @@ case "$cmd" in
     ;;
   names)
     get "$prom/api/v1/label/__name__/values" | jq -r '.data[]' | grep -E -- "${query:-.}" || true
+    ;;
+  meta)
+    [ -n "$query" ] || usage
+    get "$prom/api/v1/metadata" |
+      jq -r --arg re "$query" '.data | to_entries[] | select(.key | test($re)) | "\(.key)\t\(.value[0].type)\t\(.value[0].unit)\t\(.value[0].help)"'
     ;;
   prom)
     [ -n "$query" ] || usage
