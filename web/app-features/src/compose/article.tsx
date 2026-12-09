@@ -50,7 +50,6 @@ import {
   CoverAdd,
   CoverRemove,
   CoverRow,
-  FeedNotice,
   FormAlert,
   FormText,
   IconButton,
@@ -58,6 +57,7 @@ import {
   MenuGroup,
   MenuItem,
   ModalPresence,
+  Placeholder,
   TagInput,
   TextButton,
   TextLink,
@@ -65,7 +65,7 @@ import {
   useTimeZone,
 } from "@my/design-system";
 import type { EditorHandle, PlainTextEditorProps } from "@my/design-system/editor";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { charsOf } from "../chars";
 import { fieldError } from "../field-errors";
 import { stringsIn } from "../locale";
@@ -90,25 +90,42 @@ import type { Phase } from "./use-composer";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
-/** The body's editor, a chunk of its own with Lexical, fetched as the editor first shows. */
-const lazyEditor = retryingLazy<PlainTextEditorProps>(() =>
-  import("@my/design-system/editor").then((m) => m.PlainTextEditor),
-);
+/** The body's editor, a chunk of its own with Lexical, fetched as the editor first shows; and the editor, once here. */
+let editorHere: ComponentType<PlainTextEditorProps> | undefined;
+const loadEditor = () =>
+  import("@my/design-system/editor").then((m) => {
+    editorHere = m.PlainTextEditor;
+    return m.PlainTextEditor;
+  });
+const lazyEditor = retryingLazy<PlainTextEditorProps>(loadEditor);
 
-/** The editor of the body: drawn as its chunk comes; one that could not be fetched says so, with Try again. */
+/** The body's editor chosen once, as it mounts: drawn at once where its chunk came already, else as it comes. */
+function ChosenEditor(props: PlainTextEditorProps) {
+  const [Editor] = useState(() => editorHere ?? lazyEditor.get());
+  return <Editor {...props} />;
+}
+
+/**
+ * The editor of the body: drawn as its chunk comes; one that could not be fetched says so in the placeholder slot,
+ * whose Try again fetches it again.
+ */
 function BodyEditor(props: PlainTextEditorProps & { t: T }) {
   const { t, ...rest } = props;
-  const [Editor] = useState(() => lazyEditor.get());
   return (
     <ChunkBoundary
       onRetry={lazyEditor.retry}
-      fallback={(retry) => (
-        <FeedNotice alert start action={<TextButton onPress={retry}>{t("compose.load_retry")}</TextButton>}>
-          {t("compose.editor_failed")}
-        </FeedNotice>
+      load={loadEditor}
+      fallback={(retry, retrying) => (
+        <Placeholder
+          place="section"
+          state="failed"
+          text={t("compose.editor_failed")}
+          onRetry={retry}
+          retrying={retrying}
+        />
       )}
     >
-      <Editor {...rest} />
+      <ChosenEditor {...rest} />
     </ChunkBoundary>
   );
 }
@@ -720,9 +737,12 @@ export function ArticleEditor({ opening, onLeave, onOpenDraft, specimen = {} }: 
   const allowed = useArticleAuthoring(!editing);
   const editId = opening.kind === "edit" ? opening.id : undefined;
   const source = useArticleSource(editId);
-  const { status, failed: statusFailed } = useStatus(editId);
+  const { status, failed: statusFailed, refetch: refetchStatus, retrying: statusRetrying } = useStatus(editId);
   const draftId = opening.kind === "draft" ? opening.id : undefined;
-  const [loaded, setLoaded] = useState<{ id: string; draft: ArticleDraft } | { id: string; failed: true }>();
+  // A draft read again after it failed stays failed (`retrying`) until that read ends.
+  const [loaded, setLoaded] = useState<
+    { id: string; draft: ArticleDraft } | { id: string; failed: true; retrying: boolean }
+  >();
   const [attempt, setAttempt] = useState(0);
   const session = useRef({ writes, settings });
   useEffect(() => {
@@ -736,7 +756,7 @@ export function ArticleEditor({ opening, onLeave, onOpenDraft, specimen = {} }: 
         if (!closed.signal.aborted) setLoaded({ id: draftId, draft });
       },
       () => {
-        if (!closed.signal.aborted) setLoaded({ id: draftId, failed: true });
+        if (!closed.signal.aborted) setLoaded({ id: draftId, failed: true, retrying: false });
       },
     );
     return () => {
@@ -753,12 +773,18 @@ export function ArticleEditor({ opening, onLeave, onOpenDraft, specimen = {} }: 
       {children}
     </Notice>
   );
-  const loading = notice(<FeedNotice>{t("compose.article.loading")}</FeedNotice>);
-  const failedNotice = (retry: () => void) =>
+  const loading = notice(
+    <Placeholder place="section" state="loading" shape="notice" label={t("compose.article.loading")} />,
+  );
+  const failedNotice = (retry: () => void, retrying: boolean) =>
     notice(
-      <FeedNotice alert start action={<TextButton onPress={retry}>{t("compose.load_retry")}</TextButton>}>
-        {t("compose.article.load_failed")}
-      </FeedNotice>,
+      <Placeholder
+        place="section"
+        state="failed"
+        text={t("compose.article.load_failed")}
+        onRetry={retry}
+        retrying={retrying}
+      />,
     );
 
   if (!editing && allowed === false) return notice(<FormText>{t("compose.article.not_allowed")}</FormText>);
@@ -768,15 +794,21 @@ export function ArticleEditor({ opening, onLeave, onOpenDraft, specimen = {} }: 
   if (initial === undefined && opening.kind === "new") initial = fresh;
   if (initial === undefined && opening.kind === "draft") {
     if (loaded === undefined || loaded.id !== opening.id) return loading;
-    if ("failed" in loaded)
+    if ("failed" in loaded) {
+      const { id } = loaded;
       return failedNotice(() => {
-        setLoaded(undefined);
+        setLoaded({ id, failed: true, retrying: true });
         setAttempt((n) => n + 1);
-      });
+      }, loaded.retrying);
+    }
     initial = loaded.draft;
   }
   if (initial === undefined && opening.kind === "edit") {
-    if (source.failed || statusFailed) return failedNotice(source.retry);
+    if (source.failed || statusFailed)
+      return failedNotice(() => {
+        if (source.failed) source.retry();
+        if (statusFailed) refetchStatus();
+      }, source.retrying || statusRetrying);
     if (source.source === undefined || status === undefined) return loading;
     initial = articleFromSource(status, source.source, settings, crypto.randomUUID());
   }

@@ -12,6 +12,7 @@ import { instanceQuery } from "./instance";
 import { useAppData } from "./provider";
 import { changeStatus } from "./shadow";
 import type { Status } from "./statuses";
+import { retryingOf } from "./reads";
 
 /** A new article, as the API takes it. */
 export type CreateArticle = components["schemas"]["CreateArticleRequest"];
@@ -181,14 +182,19 @@ export function articleSourceQuery(data: AppData, id: string) {
 /** What the reader wrote of their article of `id`, and whether it could not be read; nothing without an ID. */
 export function useArticleSource(id: string | undefined): {
   source: ArticleSource | undefined;
+  /** It could not be read; true too while it is read again after that (`retrying`). */
   failed: boolean;
   retry: () => void;
+  /** Whether it is read again after a failure: the reader's Try again runs. */
+  retrying: boolean;
 } {
   const data = useAppData();
   const query = useQuery({ ...articleSourceQuery(data, id ?? ""), enabled: id !== undefined });
+  const retrying = retryingOf(query);
   return {
     source: query.data,
-    failed: query.isError,
+    failed: query.isError || retrying,
+    retrying,
     retry: () => {
       void query.refetch();
     },

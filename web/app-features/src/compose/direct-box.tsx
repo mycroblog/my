@@ -20,7 +20,7 @@ import {
 import type { EditorHandle } from "@my/design-system/editor";
 import { useId, useRef, useState } from "react";
 import { stringsIn } from "../locale";
-import { EditorFailed, PostText, retryEditors } from "./editors";
+import { EditorFailed, PostText } from "./editors";
 import { ComposerEmoji } from "./emoji";
 import { descriptionRequired, maxAttachments, nearChars, pastedMedia, usedChars } from "./model";
 import { useSuggestions } from "./suggest";
@@ -128,8 +128,7 @@ export function DirectBox({
         {editorsFailed ? (
           <EditorFailed
             t={t}
-            retry={() => {
-              retryEditors();
+            onLoaded={() => {
               setEditorsFailed(false);
               setEditorsTry((n) => n + 1);
             }}

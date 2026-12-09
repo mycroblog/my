@@ -5,7 +5,7 @@
 // chunk came already, so that the text takes the focus inside the press that opened it (a phone opens its keyboard
 // only then), else as it comes; one that could not be fetched tells its place, which says so once with Try again.
 
-import { FeedNotice, TextButton } from "@my/design-system";
+import { Placeholder } from "@my/design-system";
 import { useState, type ComponentType } from "react";
 import type { stringsIn } from "../locale";
 import { ChunkBoundary, retryingLazy } from "./chunk";
@@ -42,13 +42,29 @@ const lazyWarningText = retryingLazy(() => loadText().then((m) => m.WarningText)
 
 /**
  * In the text's place when the editors' chunk could not be fetched, once for the whole form: that it could not be
- * loaded, and Try again, which fetches both editors again.
+ * loaded, in the placeholder slot, whose Try again fetches both editors again, busy until their chunk came (then
+ * `onLoaded`, which draws them anew) or failed again.
  */
-export function EditorFailed({ t, retry }: { t: T; retry: () => void }) {
+export function EditorFailed({ t, onLoaded }: { t: T; onLoaded: () => void }) {
+  const [retrying, setRetrying] = useState(false);
   return (
-    <FeedNotice alert start action={<TextButton onPress={retry}>{t("compose.load_retry")}</TextButton>}>
-      {t("compose.editor_failed")}
-    </FeedNotice>
+    <Placeholder
+      place="section"
+      state="failed"
+      text={t("compose.editor_failed")}
+      retrying={retrying}
+      onRetry={() => {
+        retryEditors();
+        setRetrying(true);
+        const ended = () => {
+          setRetrying(false);
+        };
+        loadText().then(() => {
+          ended();
+          onLoaded();
+        }, ended);
+      }}
+    />
   );
 }
 

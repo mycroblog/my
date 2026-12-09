@@ -73,7 +73,7 @@ import { fieldError } from "../field-errors";
 import { stringsIn } from "../locale";
 import { formatParts } from "../slots";
 import { AudienceTool, visibilityIcon, type AudiencePanel } from "./audience";
-import { EditorFailed, PostText, retryEditors, WarningText } from "./editors";
+import { EditorFailed, PostText, WarningText } from "./editors";
 import { ComposerEmoji } from "./emoji";
 import { postHeld, RefusedAppeal } from "./refused";
 import { useSuggestions } from "./suggest";
@@ -740,8 +740,7 @@ export function ComposerView({
           {editorsDown ? (
             <EditorFailed
               t={t}
-              retry={() => {
-                retryEditors();
+              onLoaded={() => {
                 setEditorsFailed(false);
                 setEditorsTry((n) => n + 1);
               }}
