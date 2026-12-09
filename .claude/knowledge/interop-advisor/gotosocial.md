@@ -27,3 +27,4 @@ Fixtures: `gotosocial/0.22`. Live tests run 0.22 and, for approvals only, 0.21.
 - Refetches on `Update`, so body edits arrive (internal/federation/federatingdb/update.go)
 - From 0.22.3 drops an object unless its id, every url, attributedTo, and the fetched URL share a host -> my puts `url` on the same host as `id` [ADR-0018]
 - No body size limit in its code; reverse proxy limits unchecked (unconfirmed)
+- Every actor/status/collection GET must be signed; an unknown key is fetched and its owner dereferenced before the answer, with no anonymous path (401 on failure; 500 during a mutual handshake) -> no anonymous fallback to depend on [gotosocial@v0.22.1:internal/federation/authenticate.go:110-231; processing/fedi/common.go:38-104]
