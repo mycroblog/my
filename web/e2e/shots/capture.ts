@@ -22,6 +22,16 @@ export async function picturesDrawn(page: Page): Promise<void> {
 }
 
 /**
+ * Hides the mark of the live connection at the frame's top corner ("Connected"): a state of the moment, not a part of
+ * the screen a shot is of. Set as a style of the element, which no Content Security Policy refuses.
+ */
+export async function hideStreamMark(page: Page): Promise<void> {
+  await page.getByRole("img", { name: "Connected", exact: true }).evaluateAll((marks) => {
+    for (const mark of marks) if (mark instanceof HTMLElement) mark.style.visibility = "hidden";
+  });
+}
+
+/**
  * A screenshot of `page`, or of the top `height` pixels of its viewport, once two in a row, a quarter of a second
  * apart, are the same: a picture that the page swaps for a larger one, or decodes late, has settled.
  */
