@@ -38,15 +38,14 @@ const words = {
     postsEmpty: "No posts yet.",
     listsEmpty: "No lists yet.",
     eventsEmpty: "No upcoming events.",
-    roomsEmpty: "No voice chat room is open on this server right now.",
+    roomsEmpty: "No room is open now.",
     asideEmpty: "No room is open now.",
     newList: "New list",
-    create: "Create event",
+    create: "Create an event",
     open: "Open a room",
     postsFailed: "The posts could not be loaded.",
     eventsFailed: "The events could not be loaded.",
     notificationsFailed: "The notifications could not be loaded.",
-    retry: "Try again",
     withRows: "With its rows",
     withNone: "With none",
     event: "Fediverse meetup in Tokyo",
@@ -66,7 +65,7 @@ const words = {
     list: "パン屋さん",
     lists: "リスト",
     events: "イベント",
-    rooms: "音声チャットルーム",
+    rooms: "通話のルーム",
     notifications: "通知",
     postsLoading: "投稿を読み込んでいます…",
     eventsLoading: "イベントを読み込んでいます…",
@@ -74,7 +73,7 @@ const words = {
     postsEmpty: "まだ投稿はありません。",
     listsEmpty: "まだリストはありません。",
     eventsEmpty: "これからのイベントはありません。",
-    roomsEmpty: "このサーバーでは、いま参加できる音声チャットルームはひとつも開かれていません。",
+    roomsEmpty: "いま開いているルームはありません。",
     asideEmpty: "いま開いているルームはありません。",
     newList: "新しいリスト",
     create: "イベントを作成",
@@ -82,15 +81,14 @@ const words = {
     postsFailed: "投稿を読み込めませんでした。",
     eventsFailed: "イベントを読み込めませんでした。",
     notificationsFailed: "通知を読み込めませんでした。",
-    retry: "再試行",
     withRows: "行があるとき",
     withNone: "ないとき",
-    event: "東京でフェディバースの集まり",
+    event: "東京のフェディバース交流会",
     eventTime: "12月12日(土) 19:00",
     month: "12月",
     room: "朝のコーヒー",
     host: "ホスト: Mika",
-    inRoom: "ルームに 4 人",
+    inRoom: "4 人が参加中",
   },
 } as const;
 
@@ -183,7 +181,6 @@ function Aside({
 
 function States() {
   const w = useWords();
-  const retry = { label: w.retry, onPress: noop };
   return (
     <Stack gap="feed">
       <Places
@@ -237,17 +234,17 @@ function States() {
         title={w.failed}
         column={
           <Screen glyph="list" title={w.list}>
-            <Placeholder place="column" state="failed" text={w.postsFailed} retry={retry} />
+            <Placeholder place="column" state="failed" text={w.postsFailed} onRetry={noop} />
           </Screen>
         }
         section={
           <Screen glyph="events" title={w.events} create={w.create}>
-            <Placeholder place="section" state="failed" text={w.eventsFailed} retry={retry} />
+            <Placeholder place="section" state="failed" text={w.eventsFailed} onRetry={noop} />
           </Screen>
         }
         aside={
           <Aside id="failed-aside" icon="notifications" heading={w.notifications}>
-            <Placeholder place="aside" state="failed" text={w.notificationsFailed} retry={retry} />
+            <Placeholder place="aside" state="failed" text={w.notificationsFailed} onRetry={noop} />
           </Aside>
         }
       />

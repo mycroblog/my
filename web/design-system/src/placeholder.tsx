@@ -9,7 +9,7 @@
 //   busy status that says what loads.
 // - Empty: a glyph (the area's own), one sentence that says only that it is empty (G14), and the area's main action
 //   where it has one (ADR-0110 §5); a status.
-// - Failed: one sentence and Try again (G18); an alert.
+// - Failed: one sentence and Try again (G18), the slot's own words; an alert.
 //
 // Empty and failed stand centred in their area, as the decider picked (`placeholder-slot`): the glyph on its disc
 // close over the sentence, the action under them.
@@ -20,6 +20,7 @@ import type { AvatarSize } from "./avatar";
 import { Button, LinkButton } from "./button";
 import { Icon, type IconName } from "./icons";
 import { Box, Row, Spoken, Stack, type Gap } from "./layout";
+import { stringsIn, useReader } from "./locale";
 
 // --- The shared parts of a skeleton ---------------------------------------------------------------------------------
 
@@ -165,9 +166,10 @@ export type PlaceholderProps = { place: PlaceholderPlace } & (
     }
   | {
       state: "failed";
+      /** The one sentence, what could not be loaded ("The events could not be loaded."). */
       text: string;
-      /** Try again. */
-      retry: { label: string; onPress: () => void };
+      /** Loads the content again: Try again, a button in the slot's own words. */
+      onRetry: () => void;
     }
 );
 
@@ -221,6 +223,7 @@ function ActionButton({ action }: { action: PlaceholderAction }) {
 /** What stands in for a list's or a section's content: that it loads, is empty, or failed. */
 export function Placeholder(props: PlaceholderProps) {
   const { place } = props;
+  const { t } = stringsIn(useReader(undefined).lang);
   if (props.state === "loading") {
     const Shown = shapes[props.shape];
     return (
@@ -236,7 +239,9 @@ export function Placeholder(props: PlaceholderProps) {
   }
   const failed = props.state === "failed";
   const icon: IconName = failed ? "error" : props.icon;
-  const action: PlaceholderAction | undefined = failed ? props.retry : props.action;
+  const action: PlaceholderAction | undefined = failed
+    ? { label: t("placeholder.retry"), onPress: props.onRetry }
+    : props.action;
   const s = slot({ place, failed });
   return (
     <Stack role={failed ? "alert" : "status"} justify="center" gap="screen-row-gap" className={s.root()}>
