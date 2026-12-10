@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mycroblog/my/internal/app/blob"
 	appinstance "github.com/mycroblog/my/internal/app/instance"
 	appmoderation "github.com/mycroblog/my/internal/app/moderation"
 	"github.com/mycroblog/my/internal/app/uow"
@@ -32,6 +33,100 @@ var instanceBrandCases = []struct {
 	{"KeepsBrandRevisions", instanceKeepsBrandRevisions},
 	{"RejectsInvalidBrands", instanceRejectsInvalidBrands},
 	{"BrandProjectionEqualsRebuild", instanceBrandProjectionEqualsRebuild},
+	{"FindsBrandFilesWithoutReadingThem", instanceFindsBrandFilesWithoutReading},
+}
+
+// countingBlobs is a blob.Store that counts its reads: Get and Head.
+type countingBlobs struct {
+	blob.Store
+	gets, heads int
+}
+
+func (c *countingBlobs) Get(ctx context.Context, key string) (io.ReadCloser, blob.Info, error) {
+	c.gets++
+	return c.Store.Get(ctx, key)
+}
+
+func (c *countingBlobs) Head(ctx context.Context, key string) (blob.Info, error) {
+	c.heads++
+	return c.Store.Head(ctx, key)
+}
+
+// instanceFindsBrandFilesWithoutReading checks that FindBrandFile reads the record of a file and
+// never its blob, and that OpenBrandFile reads the blob once (#4042).
+func instanceFindsBrandFilesWithoutReading(t *testing.T, e *instanceEnv) {
+	ctx := t.Context()
+	icon := e.setBrand(t, instance.BrandIcon)
+	blobs := &countingBlobs{Store: e.blobs}
+	s := appinstance.NewService(appinstance.Deps{
+		UnitOfWork: e.h.UnitOfWork, Repository: e.h.Instance, Clock: e.clock, IDs: e.ids, Blobs: blobs, Sealer: e.sealer,
+	})
+	reads := func() int { return blobs.gets + blobs.heads }
+
+	want, _ := icon.File(instance.RenditionSVG)
+	f, err := s.FindBrandFile(ctx, icon.ID, instance.RenditionSVG)
+	if err != nil || f != want || len(f.SHA256) != 64 {
+		t.Fatalf("FindBrandFile(svg) = %+v, %v; want %+v", f, err, want)
+	}
+	if reads() != 0 {
+		t.Errorf("FindBrandFile read the blob store %d times, want 0", reads())
+	}
+	for name, find := range map[string]func() error{
+		"unknown revision": func() error {
+			_, err := s.FindBrandFile(ctx, "0199f0e0-0000-7000-8000-000000000000", instance.RenditionSVG)
+			return err
+		},
+		"not an ID": func() error { _, err := s.FindBrandFile(ctx, "../../etc", instance.RenditionSVG); return err },
+		"a rendition of another kind": func() error {
+			_, err := s.FindBrandFile(ctx, icon.ID, instance.RenditionLogoMail)
+			return err
+		},
+		"no such rendition": func() error {
+			_, err := s.FindBrandFile(ctx, icon.ID, instance.BrandRendition("script"))
+			return err
+		},
+	} {
+		if err := find(); !errors.Is(err, appinstance.ErrNotFound) {
+			t.Errorf("FindBrandFile(%s) = %v, want ErrNotFound", name, err)
+		}
+	}
+	if reads() != 0 {
+		t.Errorf("FindBrandFile of missing files read the blob store %d times, want 0", reads())
+	}
+
+	rc, err := s.OpenBrandFile(ctx, f)
+	if err != nil {
+		t.Fatalf("OpenBrandFile(svg) = %v", err)
+	}
+	got, err := io.ReadAll(rc)
+	_ = rc.Close()
+	if err != nil || !bytes.Equal(got, e.blobs.Bytes(f.Key)) || int64(len(got)) != f.Size {
+		t.Errorf("OpenBrandFile(svg) read %q, %v; want the stored %d bytes", got, err, f.Size)
+	}
+	if blobs.gets != 1 || blobs.heads != 0 {
+		t.Errorf("OpenBrandFile made %d Gets and %d Heads, want 1 Get", blobs.gets, blobs.heads)
+	}
+
+	// The combined BrandFile reads the same content.
+	_, rc, err = s.BrandFile(ctx, icon.ID, instance.RenditionSVG)
+	if err != nil {
+		t.Fatalf("BrandFile(svg) = %v", err)
+	}
+	if again, err := io.ReadAll(rc); err != nil || !bytes.Equal(again, got) {
+		t.Errorf("BrandFile(svg) read %q, %v; want %q", again, err, got)
+	}
+	_ = rc.Close()
+
+	// A record whose blob is gone is not found when opened.
+	if err := e.blobs.Delete(ctx, f.Key); err != nil {
+		t.Fatal(err)
+	}
+	if rc, err := s.OpenBrandFile(ctx, f); !errors.Is(err, appinstance.ErrNotFound) {
+		if rc != nil {
+			_ = rc.Close()
+		}
+		t.Errorf("OpenBrandFile(missing blob) = %v, want ErrNotFound", err)
+	}
 }
 
 // BrandSVGFixture is a valid SVG of kind: square for the icon, 4:1 for the logos.
