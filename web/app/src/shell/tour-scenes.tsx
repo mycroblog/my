@@ -27,14 +27,18 @@ import {
 } from "@my/app-data";
 import { FundingMeterView, PeriodStatement, useMoney, useSampleWords } from "@my/app-features";
 import {
+  Badge,
   Button,
   GroupHeading,
   instantAt,
   LogEntry,
   LogList,
   Money,
+  type RecordColumn,
+  type RecordRow,
   RecordTable,
   RelativeTime,
+  Row,
   RowItem,
   RowList,
   SceneCard,
@@ -50,8 +54,6 @@ import {
   useLocale,
   useTimeZone,
   wallTime,
-  type RecordColumn,
-  type RecordRow,
 } from "@my/design-system";
 import { useStrings } from "../locale";
 import { day, hour, mentioning, minute, samplePeople, samplePost, sampleStranger } from "./landing-samples";
@@ -65,11 +67,14 @@ type ReportColumn = "category" | "filed" | "state";
  * about, with Resolve and its menu open; and the audit log's entry of a report another moderator resolved.
  */
 export function ModerationScene() {
+  const t = useStrings();
+  const { locale } = useLocale();
   const words = useSampleWords().reports;
   const people = samplePeople();
   const now = Date.now();
   // An account of another server that advertises, which members reported.
   const seller = sampleStranger("quickdeals", "Quick Deals", "far1");
+  const reported = samplePost("match", people.theo, t("app.landing_sample_match"), locale, now - 14 * minute);
   const columns: RecordColumn<ReportColumn>[] = [
     { key: "category", label: words.columns.category, bare: true },
     { key: "filed", label: words.columns.filed, kind: "fit", bare: true },
@@ -108,18 +113,15 @@ export function ModerationScene() {
         />
       </SceneCard>
       <SceneFloat>
-        {/* What the screen of the report the reader handles offers: to hand it back, and to resolve it. */}
-        <AccountLine
-          account={people.theo}
-          end={
-            <>
-              <Button size="timeline">{words.unassign}</Button>
-              <Button kind="primary" size="timeline">
-                {words.resolve}
-              </Button>
-            </>
-          }
-        />
+        {/* The post the report is about, and what the report's screen offers the reader who handles it: to hand it
+            back, and to resolve it. */}
+        <Post status={reported} review />
+        <Row justify="end" gap="chip-spacing">
+          <Button size="timeline">{words.unassign}</Button>
+          <Button kind="primary" size="timeline">
+            {words.resolve}
+          </Button>
+        </Row>
         <SceneMenu
           items={[
             { icon: "moderation", label: words.actioned },
@@ -270,15 +272,36 @@ const oneMachine = [
 const grown = ["MY_DATABASE=postgres", "MY_BLOB=s3", "MY_STREAM=postgres", "MY_ROLE=web"].join("\n");
 
 /** Running a server: the settings and commands of one machine, and the settings that change as it grows. */
+/**
+ * What runs under a block of settings, as the settings name it: each process by its `role`, then where the data is
+ * kept, by the values of `database` and `blob`. Never translated.
+ */
+const running = (roles: readonly string[], stores: readonly string[]) => (
+  <Row wrap gap="chip-spacing">
+    {roles.map((role, i) => (
+      <Badge key={`${role}-${String(i)}`} hue="teal">
+        {role}
+      </Badge>
+    ))}
+    {stores.map((store) => (
+      <Badge key={store} hue="orange">
+        {store}
+      </Badge>
+    ))}
+  </Row>
+);
+
 export function ScaleScene() {
   const t = useStrings();
   return (
     <SceneStack>
       <SceneCard label={t("app.landing_sample_scale_one")}>
         <SceneCode code={oneMachine} />
+        {running(["all"], ["sqlite", "fs"])}
       </SceneCard>
       <SceneFloat label={t("app.landing_sample_scale_grown")}>
         <SceneCode code={grown} />
+        {running(["web", "web", "worker"], ["postgres", "s3"])}
       </SceneFloat>
     </SceneStack>
   );

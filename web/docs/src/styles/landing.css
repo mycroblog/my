@@ -19,7 +19,12 @@
   --sl-content-width: var(--landing-column);
 }
 
-/* The frame's own links, under the tour, in the product's link color. */
-:root:has(.landing) footer a {
+/* The frame's own lines under the tour continue its last words: centered, in the product's link color. */
+:root:has(.landing) :is(.docs-llms, .docs-analytics) {
+  margin-block-start: 0.5rem;
+  color: var(--color-muted-text);
+  text-align: center;
+}
+:root:has(.landing) :is(.docs-llms, .docs-analytics) a {
   color: var(--color-accent-text);
 }

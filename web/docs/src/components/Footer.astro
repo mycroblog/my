@@ -2,19 +2,33 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Starlight's Footer with the plain-text forms for LLMs: this page as Markdown (src/page-markdown.ts) and this version
 // of the site (src/llms-txt.ts); and the link to the notice of the site's analytics (src/content/docs/analytics.mdx)
-// in the locale of the page.
+// in the locale of the page. A page without a sidebar (the landing page) has no menu on a narrow window, where the
+// header drops its controls: it offers them here, the version, the theme and the language.
 import Default from "@astrojs/starlight/components/Footer.astro";
+import LanguageSelect from "@astrojs/starlight/components/LanguageSelect.astro";
+import ThemeSelect from "@astrojs/starlight/components/ThemeSelect.astro";
 import { markdownURL } from "../page-markdown";
 import { base } from "../published";
 import { localeOf, localeSegment } from "../translations";
+import SocialIcons from "./SocialIcons.astro";
 
 const markdown = markdownURL(Astro.locals.starlightRoute.id);
 const locale = localeOf(Astro.url.pathname);
 const analytics = `${base}${locale === undefined ? "" : `${localeSegment(locale)}/`}analytics/`;
 const t = Astro.locals.t;
+const menuless = !Astro.locals.starlightRoute.hasSidebar;
 ---
 
 <Default />
+{
+  menuless && (
+    <div class="docs-controls" data-pagefind-ignore>
+      <SocialIcons />
+      <ThemeSelect />
+      <LanguageSelect />
+    </div>
+  )
+}
 <p class="docs-llms" data-pagefind-ignore>
   {/* The spaces are expressions: Astro drops the whitespace between an expression and an element. */}
   {t("docs.llms.lead")}{" "}
@@ -28,6 +42,20 @@ const t = Astro.locals.t;
 </p>
 
 <style>
+  .docs-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem 1rem;
+    margin-block-start: 2rem;
+  }
+  /* From the width at which the header shows them itself (Starlight's md), they are the header's alone. */
+  @media (min-width: 50rem) {
+    .docs-controls {
+      display: none;
+    }
+  }
   .docs-llms,
   .docs-analytics {
     margin-block-start: 1rem;

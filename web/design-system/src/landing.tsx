@@ -56,7 +56,8 @@ const lay = tv({
       "mt-[1rem] grid items-center gap-[2rem]",
       "min-[48rem]:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] min-[48rem]:gap-[2.5rem] min-[60rem]:gap-[3.5rem]",
     ],
-    glimpse: "relative grid w-[min(100%,23rem)] justify-self-center",
+    // On a phone the cards over the first are as wide as it, so that each keeps its words on their lines.
+    glimpse: "relative grid w-[min(100%,23rem)] justify-self-center max-tablet:[&>[data-float]]:w-full",
     intro: "min-w-0",
     name: "mt-[0.25rem] tablet:text-[length:var(--landing-name)]",
     summary:
@@ -189,7 +190,7 @@ const lay = tv({
       "tablet:grid-rows-[minmax(13.5rem,1fr)_auto]",
     ],
     tileSample: "w-full self-center p-[0.75rem]",
-    tileWords: "tablet:min-h-[4.25rem]",
+    tileWords: "tablet:min-h-[5rem]",
     tileText: "mt-[0.125rem]",
 
     join: [
