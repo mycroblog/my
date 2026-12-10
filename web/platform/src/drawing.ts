@@ -57,17 +57,22 @@ export function drawSVG(d: Drawing): string {
   ].join("");
 }
 
-/** The `blob:` URL of each drawing shown so far. */
+/** The URL of each drawing shown so far. */
 const urls = new WeakMap<Drawing, string>();
 
 /**
- * The drawing as a `blob:` URL of its SVG, for an `<img>` of a page: made once per drawing and kept while the page
- * lives, since the same few drawings stay on it.
+ * The drawing as a URL of its SVG, for an `<img>` of a page: a `blob:` URL made once per drawing and kept while the
+ * page lives, since the same few drawings stay on it. Where there is no document (a page rendered to HTML ahead of
+ * its reader), a `data:` URL, which the HTML carries with it.
  */
 export function drawingObjectURL(d: Drawing): string {
   let url = urls.get(d);
   if (url === undefined) {
-    url = URL.createObjectURL(new Blob([drawSVG(d)], { type: "image/svg+xml" }));
+    const svg = drawSVG(d);
+    url =
+      typeof document === "undefined"
+        ? `data:image/svg+xml,${encodeURIComponent(svg)}`
+        : URL.createObjectURL(new Blob([svg], { type: "image/svg+xml" }));
     urls.set(d, url);
   }
   return url;

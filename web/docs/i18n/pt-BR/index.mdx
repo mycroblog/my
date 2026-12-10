@@ -1,11 +1,11 @@
 ---
-# source: d31f623b0ac0
+# source: ce25a8e61389
 title: mycroblog
 description: Um microblog para o fediverso que começa pequeno e cresce com a sua comunidade.
 template: splash
 hero:
   title: Um microblog para o fediverso.
-  tagline: Comece com um único binário e SQLite em uma máquina. À medida que a sua comunidade crescer, passe para PostgreSQL e para processos web e worker separados, com o mesmo binário.
+  tagline: Um lugar para publicar, conversar em salas de chat de voz e se reunir em eventos, conectado ao resto do fediverso. Começa em uma máquina e cresce com a sua comunidade.
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: Coloque um servidor no ar
@@ -20,17 +20,12 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { CardGrid, LinkButton } from "@astrojs/starlight/components";
+import Closing from "../../components/Closing.astro";
+import Colophon from "../../components/Colophon.astro";
+import DocGroups from "../../components/DocGroups.astro";
 import DocLinks from "../../components/DocLinks.astro";
-import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
-
-<Screenshot
-  name="home"
-  narrow="home-phone"
-  alt="A linha do tempo Início do mycroblog: uma publicação impulsionada sobre traduzir piadas, uma publicação de boas-vindas em japonês e o começo de uma publicação sobre pão de fermentação natural; em uma tela larga, ao lado da navegação, os anúncios do servidor, os próximos eventos dele e as últimas notificações."
-  eager
-/>
+import TourTiles from "../../components/TourTiles.astro";
 
 <TourSection
   title="Converse com todos"
@@ -38,22 +33,17 @@ import TourSection from "../../components/TourSection.astro";
     "Publique texto e fotos. Responda, impulsione, cite, favorite ou reaja com emojis, inclusive os do seu próprio servidor.",
     "Cada publicação diz quem pode vê-la, de qualquer pessoa até somente as pessoas que você menciona, e quem pode respondê-la, impulsioná-la ou citá-la.",
   ]}
-  screenshot={{
-    name: "post",
-    alt: "Uma publicação em japonês de Yuki com a foto de cristas de montanhas ao amanhecer e duas hashtags; abaixo, duas reações de emoji, as contagens de respostas, impulsos e favoritos, e quem reagiu com cada emoji.",
-  }}
+  scene="talk"
 />
 
 <TourSection
-  title="Salas de voz"
+  title="Salas de chat de voz"
   lines={[
     "Salas de áudio ao vivo para as pessoas do seu servidor, com anfitriões, palestrantes, ouvintes e mãos levantadas.",
     "As salas pequenas funcionam ponto a ponto; as grandes passam pelos nós de mídia do próprio servidor.",
   ]}
-  screenshot={{
-    name: "voice-room",
-    alt: "Uma sala de voz ao vivo, Saturday meetup: bread and tea: o anfitrião, um coanfitrião e mais dois palestrantes, e três ouvintes, um deles com a mão levantada.",
-  }}
+  scene="voice"
+  flip
 />
 
 <TourSection
@@ -62,10 +52,7 @@ import TourSection from "../../components/TourSection.astro";
     "Escolha uma data junto com os outros, responda “Vou” ou “Talvez” e converse no mural do evento.",
     "O lugar só é mostrado aos participantes que os organizadores aprovam, e uma sala de voz pode abrir quando o evento começa.",
   ]}
-  screenshot={{
-    name: "events",
-    alt: "A página de um evento, Fediverse meetup in Tokyo, organizado por Hana: data e hora, os lugares, uma sala de chat de voz que abre quando ele começa e uma sala da comunidade com o seu endereço, as respostas “Vou”, “Talvez” e “Não vou”, e quem o organiza.",
-  }}
+  scene="event"
 />
 
 <TourSection
@@ -74,10 +61,8 @@ import TourSection from "../../components/TourSection.astro";
     "Seguidores, publicações, citações e reações de emojis personalizados viajam de e para Mastodon, Misskey, GoToSocial e outros servidores ActivityPub.",
     "As publicações para vizinhos ficam dentro do seu servidor e dos seus seguidores.",
   ]}
-  screenshot={{
-    name: "federation",
-    alt: "O seu servidor, mycroblog.example, é um lugar onde as pessoas se reúnem e reagem às publicações umas das outras com emojis personalizados; a publicação de Hana só para vizinhos, dizendo que o encontro começa às dez, fica ali. Estradas descem para outros lugares, Mastodon, Misskey e GoToSocial, e por elas viajam publicações, citações, seguidores e reações, nos dois sentidos: a publicação de Sam perguntando que pão assar sai para fora, e alguém cita a foto da crista de Yuki.",
-  }}
+  scene="fediverse"
+  flip
 />
 
 <TourSection
@@ -86,10 +71,7 @@ import TourSection from "../../components/TourSection.astro";
     "Instale o app web a partir do navegador na tela inicial.",
     "Ele envia notificações push, permite entrar com uma passkey e está disponível em vários idiomas.",
   ]}
-  screenshot={{
-    name: "notifications-phone",
-    alt: "As notificações do mycroblog em um celular: três anúncios do servidor, reações e um impulso de uma publicação em japonês, acima da barra dos lugares do app.",
-  }}
+  scene="phone"
 />
 
 <TourSection
@@ -99,10 +81,8 @@ import TourSection from "../../components/TourSection.astro";
     "Bloqueios de domínios e um registro de auditoria já vêm integrados.",
     "Ganchos de decisão permitem que o seu próprio programa analise publicações e cadastros antes de aceitá-los.",
   ]}
-  screenshot={{
-    name: "reports",
-    alt: "A fila de denúncias dos moderadores: quatro denúncias abertas de uma conta, com a categoria, quem as fez e quando, e uma delas atribuída ao moderador.",
-  }}
+  scene="moderation"
+  flip
 />
 
 <TourSection
@@ -112,10 +92,7 @@ import TourSection from "../../components/TourSection.astro";
     "Um plano pode conceder funções, selos e o direito de adicionar emojis personalizados.",
     "Os apoiadores escolhem se aparecem na lista.",
   ]}
-  screenshot={{
-    name: "supporters",
-    alt: "A página de apoiadores de um servidor: dois planos mensais, Coffee e A whole loaf, com seus preços anuais, e os apoiadores que escolheram ser listados em cada plano, com seus avatares.",
-  }}
+  scene="supporters"
 />
 
 <TourSection
@@ -125,10 +102,8 @@ import TourSection from "../../components/TourSection.astro";
     "Publique os custos, as receitas dos apoiadores e o financiamento deste mês, o quanto você escolher.",
     "Só os totais são mostrados, nunca o que uma pessoa pagou.",
   ]}
-  screenshot={{
-    name: "books",
-    alt: "A página “Custos e receitas” de um servidor: o medidor de financiamento deste mês, a escolha do período e os últimos meses com seus custos, receitas e saldo.",
-  }}
+  scene="books"
+  flip
 />
 
 <TourSection
@@ -138,30 +113,8 @@ import TourSection from "../../components/TourSection.astro";
     "À medida que a comunidade cresce, as configurações o levam para PostgreSQL, a mídia em um bucket e processos web e worker separados.",
     "Escolha o banco de dados antes da primeira inicialização: os dados não se movem sozinhos.",
   ]}
->
-
-```sh
-# One machine, one process:
-# SQLite, media on disk
-MY_HOST=mycroblog.example
-MY_DATABASE_URL=/var/lib/my/my.db
-MY_KEK_FILE=/etc/my/kek
-my schema apply && my db upgrade
-my serve
-
-# Grown: PostgreSQL, media in S3,
-# web and worker apart
-MY_DATABASE=postgres
-MY_DATABASE_URL=postgres://my@db/my
-MY_BLOB=s3
-# and the other blob_s3_ settings
-MY_BLOB_S3_BUCKET=mycroblog-media
-MY_STREAM=postgres
-# or worker, one process each
-MY_ROLE=web
-```
-
-</TourSection>
+  scene="scale"
+/>
 
 <TourSection
   title="Amplie-o"
@@ -170,37 +123,15 @@ MY_ROLE=web
     "Webhooks enviam denúncias, cadastros e medidas de moderação a ferramentas como Slack ou n8n.",
     "Apps e bots usam OAuth e as bibliotecas de cliente para Go e TypeScript.",
   ]}
->
+  scene="extend"
+  flip
+/>
 
-```ts
-import {
-  Bot,
-} from "@mycroblog/mybot";
+<TourTiles title="Mais o que seus membros podem fazer" />
 
-const env = process.env;
-const bot = new Bot({
-  server: env.SERVER_URL!,
-  oauth: {
-    clientId: env.APP_ID!,
-    clientSecret: env.APP_SECRET!,
-  },
-  refreshToken: env.REFRESH_TOKEN!,
-  userAgent: "echobot/1.0",
-});
-bot.onMention(async (ctx) => {
-  await ctx.reply(ctx.text);
-});
-await bot.run();
-```
-
-</TourSection>
-
-## Documentação
-
-<CardGrid>
+<DocGroups title="Documentação">
   <DocLinks
     title="Coloque um servidor no ar"
-    icon="setting"
     links={[
       { path: "docs/operations/overview.md", label: "Visão geral de um servidor mycroblog" },
       { path: "docs/operations/running.md", label: "Executando o servidor" },
@@ -213,7 +144,6 @@ await bot.run();
   />
   <DocLinks
     title="Use o mycroblog"
-    icon="open-book"
     links={[
       { path: "docs/guide/signing-in.md", label: "Cadastrando-se e entrando" },
       { path: "docs/guide/posting.md", label: "Publicando e escolhendo quem vê uma publicação" },
@@ -224,7 +154,6 @@ await bot.run();
   />
   <DocLinks
     title="Construa sobre o mycroblog"
-    icon="pencil"
     links={[
       { path: "docs/developers/client-api.md", label: "A API de cliente" },
       { path: "api/openapi.yaml", label: "Referência da API" },
@@ -233,23 +162,27 @@ await bot.run();
   />
   <DocLinks
     title="Referência"
-    icon="list-format"
     links={[
       { path: "docs/reference/configuration.md", label: "Referência de configuração" },
       { path: "docs/reference/cli.md", label: "Referência de comandos" },
       { path: "docs/reference/jobs.md", label: "Jobs" },
     ]}
   />
-</CardGrid>
+</DocGroups>
 
-## Patrocinadores
+<Closing
+  title="Comece uma comunidade só sua"
+  text="Um único binário em uma máquina basta para começar."
+  actions={[
+    { text: "Coloque um servidor no ar", link: "docs/operations/overview.md" },
+    { text: "Código-fonte no GitHub", link: "https://github.com/mycroblog/my" },
+  ]}
+/>
 
-Os patrocinadores do GitHub Sponsors financiam o desenvolvimento do mycroblog.
+<Colophon>
 
-<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
-  Torne-se um patrocinador
-</LinkButton>
-
-## Licença
+Os patrocinadores do GitHub Sponsors financiam o desenvolvimento do mycroblog. [Torne-se um patrocinador](https://github.com/sponsors/mycroblog)
 
 `my` é software livre sob a GNU Affero General Public License, versão 3 apenas (AGPL-3.0-only). As bibliotecas de cliente da sua API estão sob a Licença MIT.
+
+</Colophon>

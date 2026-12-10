@@ -50,15 +50,18 @@ export function CodeText({ children }: { children: string }) {
   );
 }
 
-/** A block of code, line by line, each wrapped line hung under its own indent. */
-export function CodeLines({ code }: { code: string }) {
+/**
+ * A block of code, line by line, each wrapped line hung under its own indent. `draw` draws a line's text after its
+ * indent: its runs, unless a part that paints what a line holds gives its own, over `codeRuns`.
+ */
+export function CodeLines({ code, draw = codeRuns }: { code: string; draw?: (text: string) => ReactNode }) {
   return code.split("\n").map((line, i) => {
     const expanded = line.replace(/\t/g, "  ");
     const text = expanded.trimStart();
     // An empty line keeps its height.
     return (
       <CodeLine key={i} indent={expanded.length - text.length}>
-        {text === "" ? " " : codeRuns(text)}
+        {text === "" ? " " : draw(text)}
       </CodeLine>
     );
   });

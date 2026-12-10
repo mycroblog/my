@@ -4,7 +4,7 @@ description: A microblog for the fediverse that starts small and grows with your
 template: splash
 hero:
   title: A microblog for the fediverse.
-  tagline: Start with one binary and SQLite on one machine. As your community grows, move to PostgreSQL and separate web and worker processes, with the same binary.
+  tagline: A place to post, talk in voice chat rooms and meet up at events, connected to the rest of the fediverse. It starts on one machine and grows with your community.
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: Run a server
@@ -19,17 +19,12 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { CardGrid, LinkButton } from "@astrojs/starlight/components";
+import Closing from "../../components/Closing.astro";
+import Colophon from "../../components/Colophon.astro";
+import DocGroups from "../../components/DocGroups.astro";
 import DocLinks from "../../components/DocLinks.astro";
-import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
-
-<Screenshot
-  name="home"
-  narrow="home-phone"
-  alt="The home timeline of mycroblog: a boosted post about translating jokes, a welcome post in Japanese, and the start of a post about sourdough; on a wide screen, beside the navigation, the server's announcements, its upcoming events and the latest notifications."
-  eager
-/>
+import TourTiles from "../../components/TourTiles.astro";
 
 <TourSection
   title="Talk with everyone"
@@ -37,22 +32,17 @@ import TourSection from "../../components/TourSection.astro";
     "Post words and photos. Reply, boost, quote, favourite, or react with emoji, including your server's own.",
     "Each post says who can see it, from anyone to only the people you mention, and who can reply, boost or quote it.",
   ]}
-  screenshot={{
-    name: "post",
-    alt: "A post in Japanese by Yuki with a picture of mountain ridges at dawn and two hashtags; below it, two emoji reactions, the counts of its replies, boosts and favourites, and who reacted with each emoji.",
-  }}
+  scene="talk"
 />
 
 <TourSection
-  title="Voice rooms"
+  title="Voice chat rooms"
   lines={[
     "Live audio rooms for the people of your server, with hosts, speakers, listeners and raised hands.",
     "Small rooms run peer to peer; large ones run through the server's own media nodes.",
   ]}
-  screenshot={{
-    name: "voice-room",
-    alt: "A live voice room, Saturday meetup: bread and tea: the host, a co-host and two more speakers, and three listeners, one with a raised hand.",
-  }}
+  scene="voice"
+  flip
 />
 
 <TourSection
@@ -61,10 +51,7 @@ import TourSection from "../../components/TourSection.astro";
     "Choose a date together, answer Going or Maybe, and talk on the event's board.",
     "The place is shown only to the attendees the organizers approve, and a voice room can open when the event starts.",
   ]}
-  screenshot={{
-    name: "events",
-    alt: "The page of an event, Fediverse meetup in Tokyo, organized by Hana: its date and time, its places, a voice chat room that opens when it starts and a community room with its address, the answers Going, Maybe and Not going, and its organizer.",
-  }}
+  scene="event"
 />
 
 <TourSection
@@ -73,10 +60,8 @@ import TourSection from "../../components/TourSection.astro";
     "Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and other ActivityPub servers.",
     "Posts for neighbors stay within your server and your followers.",
   ]}
-  screenshot={{
-    name: "federation",
-    alt: "Your server, mycroblog.example, is a place where its people gather and react to each other's posts with custom emoji; Hana's post for neighbors only, that the meetup starts at ten, stays there. Roads lead down to other places, Mastodon, Misskey and GoToSocial, and along them travel posts, quote posts, follows and reactions, both ways: Sam's post asking which loaf to bake goes out, and someone quotes Yuki's photo of the ridge.",
-  }}
+  scene="fediverse"
+  flip
 />
 
 <TourSection
@@ -85,10 +70,7 @@ import TourSection from "../../components/TourSection.astro";
     "Install the web app from the browser to the home screen.",
     "It sends push notifications, signs in with a passkey, and is available in several languages.",
   ]}
-  screenshot={{
-    name: "notifications-phone",
-    alt: "The notifications of mycroblog on a phone: three announcements from the server, reactions and a boost of a post in Japanese, above the bar of the app's places.",
-  }}
+  scene="phone"
 />
 
 <TourSection
@@ -98,10 +80,8 @@ import TourSection from "../../components/TourSection.astro";
     "Domain blocks and an audit log are built in.",
     "Decision hooks let your own program review posts and sign-ups before they are accepted.",
   ]}
-  screenshot={{
-    name: "reports",
-    alt: "The report queue of the moderators: four open reports of one account with their category, who reported them and when, one of them assigned to the moderator.",
-  }}
+  scene="moderation"
+  flip
 />
 
 <TourSection
@@ -111,10 +91,7 @@ import TourSection from "../../components/TourSection.astro";
     "A plan can grant roles, badges and the right to add custom emoji.",
     "Supporters choose whether they are listed.",
   ]}
-  screenshot={{
-    name: "supporters",
-    alt: "The supporters page of a server: two monthly plans, Coffee and A whole loaf, with their yearly prices, and the supporters who chose to be listed under each plan, with their avatars.",
-  }}
+  scene="supporters"
 />
 
 <TourSection
@@ -124,10 +101,8 @@ import TourSection from "../../components/TourSection.astro";
     "Publish the costs, the income from supporters and this month's funding, as much as you choose.",
     "Only totals are shown, never what one person paid.",
   ]}
-  screenshot={{
-    name: "books",
-    alt: "The Costs and income page of a server: this month's funding meter, the choice of period, and the latest months with their costs, income and balance.",
-  }}
+  scene="books"
+  flip
 />
 
 <TourSection
@@ -137,30 +112,8 @@ import TourSection from "../../components/TourSection.astro";
     "As the community grows, settings move it to PostgreSQL, media in a bucket, and separate web and worker processes.",
     "Choose the database before the first start: the data does not move by itself.",
   ]}
->
-
-```sh
-# One machine, one process:
-# SQLite, media on disk
-MY_HOST=mycroblog.example
-MY_DATABASE_URL=/var/lib/my/my.db
-MY_KEK_FILE=/etc/my/kek
-my schema apply && my db upgrade
-my serve
-
-# Grown: PostgreSQL, media in S3,
-# web and worker apart
-MY_DATABASE=postgres
-MY_DATABASE_URL=postgres://my@db/my
-MY_BLOB=s3
-# and the other blob_s3_ settings
-MY_BLOB_S3_BUCKET=mycroblog-media
-MY_STREAM=postgres
-# or worker, one process each
-MY_ROLE=web
-```
-
-</TourSection>
+  scene="scale"
+/>
 
 <TourSection
   title="Extend it"
@@ -169,37 +122,15 @@ MY_ROLE=web
     "Webhooks send reports, sign-ups and moderation actions to tools such as Slack or n8n.",
     "Apps and bots use OAuth and the client libraries for Go and TypeScript.",
   ]}
->
+  scene="extend"
+  flip
+/>
 
-```ts
-import {
-  Bot,
-} from "@mycroblog/mybot";
+<TourTiles title="More your members can do" />
 
-const env = process.env;
-const bot = new Bot({
-  server: env.SERVER_URL!,
-  oauth: {
-    clientId: env.APP_ID!,
-    clientSecret: env.APP_SECRET!,
-  },
-  refreshToken: env.REFRESH_TOKEN!,
-  userAgent: "echobot/1.0",
-});
-bot.onMention(async (ctx) => {
-  await ctx.reply(ctx.text);
-});
-await bot.run();
-```
-
-</TourSection>
-
-## Documentation
-
-<CardGrid>
+<DocGroups title="Documentation">
   <DocLinks
     title="Run a server"
-    icon="setting"
     links={[
       { path: "docs/operations/overview.md", label: "Overview of a mycroblog server" },
       { path: "docs/operations/running.md", label: "Running the server" },
@@ -212,7 +143,6 @@ await bot.run();
   />
   <DocLinks
     title="Use mycroblog"
-    icon="open-book"
     links={[
       { path: "docs/guide/signing-in.md", label: "Signing up and signing in" },
       { path: "docs/guide/posting.md", label: "Posting and choosing who sees a post" },
@@ -223,7 +153,6 @@ await bot.run();
   />
   <DocLinks
     title="Build on mycroblog"
-    icon="pencil"
     links={[
       { path: "docs/developers/client-api.md", label: "The client API" },
       { path: "api/openapi.yaml", label: "API reference" },
@@ -232,24 +161,28 @@ await bot.run();
   />
   <DocLinks
     title="Reference"
-    icon="list-format"
     links={[
       { path: "docs/reference/configuration.md", label: "Configuration reference" },
       { path: "docs/reference/cli.md", label: "Command reference" },
       { path: "docs/reference/jobs.md", label: "Jobs" },
     ]}
   />
-</CardGrid>
+</DocGroups>
 
-## Sponsors
+<Closing
+  title="Start a community of your own"
+  text="One binary on one machine is enough to begin."
+  actions={[
+    { text: "Run a server", link: "docs/operations/overview.md" },
+    { text: "Source on GitHub", link: "https://github.com/mycroblog/my" },
+  ]}
+/>
 
-Sponsors on GitHub Sponsors fund the development of mycroblog.
+<Colophon>
 
-<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
-  Become a sponsor
-</LinkButton>
-
-## License
+Sponsors on GitHub Sponsors fund the development of mycroblog. [Become a sponsor](https://github.com/sponsors/mycroblog)
 
 `my` is free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The client
 libraries for its API are under the MIT License.
+
+</Colophon>

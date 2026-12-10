@@ -1,11 +1,11 @@
 ---
-# source: d31f623b0ac0
+# source: ce25a8e61389
 title: mycroblog
 description: 从小规模起步、随社区一同成长的联邦宇宙微博客。
 template: splash
 hero:
   title: 联邦宇宙的微博客。
-  tagline: 从一台机器上的一个二进制文件和 SQLite 起步。随着社区壮大，用同一个二进制文件迁移到 PostgreSQL，以及分开的 Web 进程和 worker 进程。
+  tagline: 一个可以发帖、在语音聊天房间里交谈、在活动中相聚，并与联邦宇宙其他部分相连的地方。它从一台机器起步，随社区一同成长。
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: 运行服务器
@@ -20,17 +20,12 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { CardGrid, LinkButton } from "@astrojs/starlight/components";
+import Closing from "../../components/Closing.astro";
+import Colophon from "../../components/Colophon.astro";
+import DocGroups from "../../components/DocGroups.astro";
 import DocLinks from "../../components/DocLinks.astro";
-import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
-
-<Screenshot
-  name="home"
-  narrow="home-phone"
-  alt="mycroblog 的主页时间线：一条关于翻译笑话的转发帖子、一条日语的欢迎帖子，以及一条关于酸面包的帖子的开头；在宽屏上，导航旁边是服务器的公告、即将举行的活动和最新通知。"
-  eager
-/>
+import TourTiles from "../../components/TourTiles.astro";
 
 <TourSection
   title="与所有人交流"
@@ -38,22 +33,17 @@ import TourSection from "../../components/TourSection.astro";
     "发布文字和照片。回复、转发、引用、喜欢，或用表情回应，包括你服务器自己的表情。",
     "每条帖子都会说明谁能看到它，从所有人到只有你提及的人，以及谁能回复、转发或引用它。",
   ]}
-  screenshot={{
-    name: "post",
-    alt: "Yuki 发的一条日语帖子，配有黎明时分山脊的照片和两个话题标签；下面是两个表情回应、回复数、转发数和喜欢数，以及谁用哪个表情做出了回应。",
-  }}
+  scene="talk"
 />
 
 <TourSection
-  title="语音房间"
+  title="语音聊天房间"
   lines={[
     "为服务器上的人准备的实时语音房间，有主持人、发言人、听众和举手。",
     "小房间使用点对点连接，大房间通过服务器自己的媒体节点运行。",
   ]}
-  screenshot={{
-    name: "voice-room",
-    alt: "一个正在进行的语音房间 Saturday meetup: bread and tea：主持人、一位联合主持人和另外两位发言人，以及三位听众，其中一位举起了手。",
-  }}
+  scene="voice"
+  flip
 />
 
 <TourSection
@@ -62,10 +52,7 @@ import TourSection from "../../components/TourSection.astro";
     "一起选定日期，回复“参加”或“可能参加”，并在活动的留言板上交流。",
     "地点只向主办者批准的参加者显示，活动开始时可以打开一个语音房间。",
   ]}
-  screenshot={{
-    name: "events",
-    alt: "活动 Fediverse meetup in Tokyo 的页面，由 Hana 主办：日期和时间、地点、活动开始时打开的语音聊天房间，以及带有地址的社区房间，“参加”“可能参加”和“不参加”的回复，还有主办者。",
-  }}
+  scene="event"
 />
 
 <TourSection
@@ -74,10 +61,8 @@ import TourSection from "../../components/TourSection.astro";
     "关注、帖子、引用帖子和自定义表情回应可以与 Mastodon、Misskey、GoToSocial 及其他 ActivityPub 服务器互通。",
     "面向邻里的帖子只留在你的服务器和你的关注者之间。",
   ]}
-  screenshot={{
-    name: "federation",
-    alt: "你的服务器 mycroblog.example 是人们聚集的地方，大家用自定义表情回应彼此的帖子；Hana 那条只面向邻里、说聚会十点开始的帖子留在这里。道路向下通往其他地方，Mastodon、Misskey 和 GoToSocial，帖子、引用帖子、关注和回应沿着这些道路双向往来：Sam 询问该烤哪种面包的帖子传了出去，有人引用了 Yuki 的山脊照片。",
-  }}
+  scene="fediverse"
+  flip
 />
 
 <TourSection
@@ -86,10 +71,7 @@ import TourSection from "../../components/TourSection.astro";
     "从浏览器把 Web 应用安装到主屏幕。",
     "它会发送推送通知，可用通行密钥登录，并提供多种语言。",
   ]}
-  screenshot={{
-    name: "notifications-phone",
-    alt: "手机上的 mycroblog 通知：来自服务器的三条公告、对一条日语帖子的回应和转发，位于应用各页面的栏之上。",
-  }}
+  scene="phone"
 />
 
 <TourSection
@@ -99,10 +81,8 @@ import TourSection from "../../components/TourSection.astro";
     "内置域名屏蔽和审计日志。",
     "决策钩子让你自己的程序在接受帖子和注册之前先进行审查。",
   ]}
-  screenshot={{
-    name: "reports",
-    alt: "审核员的举报队列：同一个账号的四条未处理举报，列出了类别、举报人和举报时间，其中一条已分配给该审核员。",
-  }}
+  scene="moderation"
+  flip
 />
 
 <TourSection
@@ -112,10 +92,7 @@ import TourSection from "../../components/TourSection.astro";
     "方案可以授予角色、徽章和添加自定义表情的权利。",
     "支持者自己选择是否被列出。",
   ]}
-  screenshot={{
-    name: "supporters",
-    alt: "服务器的支持者页面：Coffee 和 A whole loaf 两个月度方案及其年度价格，以及每个方案下选择公开列出的支持者及其头像。",
-  }}
+  scene="supporters"
 />
 
 <TourSection
@@ -125,10 +102,8 @@ import TourSection from "../../components/TourSection.astro";
     "公开开销、来自支持者的收入和本月的筹资情况，公开多少由你决定。",
     "只显示合计，绝不显示某个人付了多少。",
   ]}
-  screenshot={{
-    name: "books",
-    alt: "服务器的“开销与收入”页面：本月的筹资进度、期间的选择，以及最近几个月的开销、收入和结余。",
-  }}
+  scene="books"
+  flip
 />
 
 <TourSection
@@ -138,30 +113,8 @@ import TourSection from "../../components/TourSection.astro";
     "随着社区壮大，通过设置即可迁移到 PostgreSQL、存放在存储桶里的媒体，以及分开的 Web 进程和 worker 进程。",
     "请在第一次启动之前选好数据库：数据不会自动迁移。",
   ]}
->
-
-```sh
-# One machine, one process:
-# SQLite, media on disk
-MY_HOST=mycroblog.example
-MY_DATABASE_URL=/var/lib/my/my.db
-MY_KEK_FILE=/etc/my/kek
-my schema apply && my db upgrade
-my serve
-
-# Grown: PostgreSQL, media in S3,
-# web and worker apart
-MY_DATABASE=postgres
-MY_DATABASE_URL=postgres://my@db/my
-MY_BLOB=s3
-# and the other blob_s3_ settings
-MY_BLOB_S3_BUCKET=mycroblog-media
-MY_STREAM=postgres
-# or worker, one process each
-MY_ROLE=web
-```
-
-</TourSection>
+  scene="scale"
+/>
 
 <TourSection
   title="扩展它"
@@ -170,37 +123,15 @@ MY_ROLE=web
     "Webhook 把举报、注册和审核处理发送到 Slack 或 n8n 等工具。",
     "应用和机器人使用 OAuth 以及 Go 和 TypeScript 的客户端库。",
   ]}
->
+  scene="extend"
+  flip
+/>
 
-```ts
-import {
-  Bot,
-} from "@mycroblog/mybot";
+<TourTiles title="成员还能做的事" />
 
-const env = process.env;
-const bot = new Bot({
-  server: env.SERVER_URL!,
-  oauth: {
-    clientId: env.APP_ID!,
-    clientSecret: env.APP_SECRET!,
-  },
-  refreshToken: env.REFRESH_TOKEN!,
-  userAgent: "echobot/1.0",
-});
-bot.onMention(async (ctx) => {
-  await ctx.reply(ctx.text);
-});
-await bot.run();
-```
-
-</TourSection>
-
-## 文档
-
-<CardGrid>
+<DocGroups title="文档">
   <DocLinks
     title="运行服务器"
-    icon="setting"
     links={[
       { path: "docs/operations/overview.md", label: "mycroblog 服务器概览" },
       { path: "docs/operations/running.md", label: "运行服务器" },
@@ -213,7 +144,6 @@ await bot.run();
   />
   <DocLinks
     title="使用 mycroblog"
-    icon="open-book"
     links={[
       { path: "docs/guide/signing-in.md", label: "注册和登录" },
       { path: "docs/guide/posting.md", label: "发帖与可见范围" },
@@ -224,7 +154,6 @@ await bot.run();
   />
   <DocLinks
     title="基于 mycroblog 构建"
-    icon="pencil"
     links={[
       { path: "docs/developers/client-api.md", label: "客户端 API（英文）" },
       { path: "api/openapi.yaml", label: "API 参考（英文）" },
@@ -233,23 +162,27 @@ await bot.run();
   />
   <DocLinks
     title="参考"
-    icon="list-format"
     links={[
       { path: "docs/reference/configuration.md", label: "配置参考（英文）" },
       { path: "docs/reference/cli.md", label: "命令参考（英文）" },
       { path: "docs/reference/jobs.md", label: "任务（英文）" },
     ]}
   />
-</CardGrid>
+</DocGroups>
 
-## 赞助者
+<Closing
+  title="开始属于你自己的社区"
+  text="一台机器上的一个二进制文件就足以起步。"
+  actions={[
+    { text: "运行服务器", link: "docs/operations/overview.md" },
+    { text: "GitHub 上的源代码", link: "https://github.com/mycroblog/my" },
+  ]}
+/>
 
-GitHub Sponsors 上的赞助者资助 mycroblog 的开发。
+<Colophon>
 
-<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
-  成为赞助者
-</LinkButton>
-
-## 许可证
+GitHub Sponsors 上的赞助者资助 mycroblog 的开发。[成为赞助者](https://github.com/sponsors/mycroblog)
 
 `my` 是依据 GNU Affero 通用公共许可证第 3 版（仅限该版本，AGPL-3.0-only）发布的自由软件。其 API 的客户端库采用 MIT 许可证。
+
+</Colophon>

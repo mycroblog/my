@@ -4,6 +4,6 @@ import { expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import { screenshotsDir, shotFiles } from "./list";
 
-test("every image of the documentation site's screenshots is a shot of scripts/task.sh web:docs-screenshots", () => {
+test("every image of the screenshots is a shot of scripts/task.sh web:docs-screenshots", () => {
   expect(readdirSync(screenshotsDir).toSorted()).toEqual(shotFiles().toSorted());
 });

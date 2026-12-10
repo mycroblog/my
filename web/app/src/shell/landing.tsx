@@ -35,7 +35,6 @@ import {
   LandingIntro,
   LandingJoin,
   LandingSection,
-  LandingTiles,
   LinkButton,
   ServerMark,
   useLocale,
@@ -44,7 +43,6 @@ import { useEffect, type ReactNode } from "react";
 import { useStrings } from "../locale";
 import type { MessageId } from "../messages.gen";
 import { signInPath, signUpPath } from "../sign-in";
-import { useLandingSamples } from "./landing-samples";
 import {
   EventScene,
   FediverseScene,
@@ -55,6 +53,7 @@ import {
   TalkScene,
   VoiceScene,
 } from "./landing-scenes";
+import { everyFeature, FeatureTiles, type Feature } from "./landing-tiles";
 import { pageServer, wordmark } from "./pages";
 import { placeOf } from "./places";
 
@@ -80,38 +79,20 @@ export function accountOffer(mode: Instance["registrations"]["mode"]): AccountOf
   }
 }
 
-/** A thing a member can do on this server, which a tile of the landing page shows: its name and its sentence. */
-export type Feature = { readonly key: string; readonly name: MessageId; readonly text: MessageId };
-
 /**
  * What else a member can do on the server, besides what the tour shows: what every server has (polls, content
  * warnings, quotes), then what not every server of the fediverse offers, of what is on here.
  */
 export function landingFeatures(instance: Instance): readonly Feature[] {
-  const all: readonly (Feature & { on: boolean })[] = [
-    { key: "polls", name: "app.landing_feature_polls_name", text: "app.landing_feature_polls", on: true },
-    { key: "cw", name: "app.landing_feature_cw_name", text: "app.landing_feature_cw", on: true },
-    { key: "quotes", name: "app.landing_feature_quotes_name", text: "app.landing_feature_quotes", on: true },
-    {
-      key: "articles",
-      name: "app.landing_feature_articles_name",
-      text: "app.landing_feature_articles",
-      on: instance.article_authoring === "everyone",
-    },
-    {
-      key: "search",
-      name: "app.search",
-      text: "app.landing_feature_search",
-      on: instance.full_text_search.available,
-    },
-    {
-      key: "translation",
-      name: "app.landing_feature_translation_name",
-      text: "app.landing_feature_translation",
-      on: instance.translation.providers.length > 0,
-    },
-  ];
-  return all.filter((f) => f.on).map(({ key, name, text }) => ({ key, name, text }));
+  const on: Readonly<Record<(typeof everyFeature)[number]["key"], boolean>> = {
+    polls: true,
+    cw: true,
+    quotes: true,
+    articles: instance.article_authoring === "everyone",
+    search: instance.full_text_search.available,
+    translation: instance.translation.providers.length > 0,
+  };
+  return everyFeature.filter((f) => on[f.key]);
 }
 
 /** The address of the local timeline, which a visitor reads where the server shows it to everyone. */
@@ -291,18 +272,7 @@ function Tour({ instance }: { instance: Instance }) {
 /** What else a member can do here, a tile each: a sample of its screen over its name and its sentence. */
 function Tiles({ instance }: { instance: Instance }) {
   const t = useStrings();
-  const samples = useLandingSamples();
-  return (
-    <LandingTiles
-      heading={t("app.landing_features_heading")}
-      items={landingFeatures(instance).map((f) => ({
-        key: f.key,
-        name: t(f.name),
-        text: t(f.text),
-        sample: samples[f.key],
-      }))}
-    />
-  );
+  return <FeatureTiles heading={t("app.landing_features_heading")} features={landingFeatures(instance)} />;
 }
 
 /**

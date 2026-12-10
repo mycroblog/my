@@ -66,7 +66,7 @@ import {
 } from "./landing-samples";
 
 /** The reactions with the sample of the server's own emoji, which a server without custom emoji does not show. */
-function sparkles(count: number, custom: boolean): PostReaction {
+export function sparkles(count: number, custom: boolean): PostReaction {
   return custom ? { name: "sparkle", shortcode: "sparkle", emoji: sampleEmoji(), count } : { name: "✨", count };
 }
 

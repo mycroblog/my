@@ -1,0 +1,21 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+// Starlight's Hero, which only the landing page has: its title, tagline and buttons from the page's frontmatter beside
+// a glimpse of the product, the web app's own parts (src/tour.tsx). The stylesheet they are drawn under is the tour's
+// to load (TourSection.astro): this component is part of every page, and a stylesheet it loaded would be every page's.
+import { renderHero } from "../tour";
+
+const { entry, lang } = Astro.locals.starlightRoute;
+const hero = entry.data.hero;
+const html = await renderHero(lang, {
+  title: hero?.title ?? entry.data.title,
+  tagline: hero?.tagline,
+  actions: (hero?.actions ?? []).map((action) => ({
+    text: action.text,
+    href: action.link,
+    primary: action.variant === "primary",
+  })),
+});
+---
+
+<div class="landing not-content" set:html={html} />

@@ -25,6 +25,7 @@ const colors = {
   ren: [70, 160, 110],
   mio: [240, 130, 90],
   theo: [96, 125, 139],
+  echo: [72, 148, 164],
   far1: [52, 140, 140],
   far2: [160, 120, 70],
   far3: [110, 130, 170],
@@ -51,7 +52,7 @@ export const sampleEmoji = () => {
   return { shortcode: "sparkle", url, static_url: url };
 };
 
-/** The made-up people of this server, whose names are data, the same in every language. */
+/** The made-up people of this server, and Echo, a made-up bot of it, whose names are data, the same in every language. */
 const locals = {
   hana: "Hana",
   marco: "Marco",
@@ -61,6 +62,7 @@ const locals = {
   ren: "Ren",
   mio: "Mio",
   theo: "Theo",
+  echo: "Echo",
 } as const satisfies Partial<Record<SampleFace, string>>;
 
 /** A made-up person of this server. */
@@ -99,12 +101,45 @@ export function samplePeople(): Record<SampleLocal, PostAccount> {
     ren: account("ren"),
     mio: account("mio"),
     theo: account("theo"),
+    echo: account("echo"),
   };
 }
 
+/** The domain of the made-up people of another server, reserved for examples too. */
+const otherDomain = "another.example";
+
+/** A made-up person of another server, named with its domain as the API names a remote account. */
+export const sampleStranger = (username: string, name: string, face: SampleFace): PostAccount => ({
+  ...person(username, name, otherDomain, face),
+  acct: `${username}@${otherDomain}`,
+});
+
+/** The characters of `text` as HTML holds them. */
+const escaped = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+
 /** A text as the server renders a post's: one paragraph, its characters escaped. */
-const paragraph = (text: string) =>
-  `<p>${text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")}</p>`;
+const paragraph = (text: string) => `<p>${escaped(text)}</p>`;
+
+/**
+ * What a post that mentions the made-up people `whom` before its `text` carries, as the server renders it: each
+ * mention a link to its account's profile, and the accounts mentioned.
+ */
+export function mentioning(whom: readonly PostAccount[], text: string): Pick<PostStatus, "content" | "mentions"> {
+  const url = (account: PostAccount) => `https://${account.domain}/@${account.username}`;
+  const links = whom.map(
+    (account) =>
+      `<span class="h-card"><a href="${url(account)}" class="u-url mention">@<span>${escaped(account.username)}</span></a></span>`,
+  );
+  return {
+    content: `<p>${[...links, escaped(text)].join(" ")}</p>`,
+    mentions: whom.map((account) => ({
+      id: account.id,
+      username: account.username,
+      acct: account.acct,
+      url: url(account),
+    })),
+  };
+}
 
 /** A public post of the samples by `account`, written in `language` at the instant `at`. */
 export function samplePost(
@@ -141,7 +176,7 @@ export function useLandingSamples(): Readonly<Record<string, ReactNode>> {
   const now = Date.now();
   const people = samplePeople();
   // Someone on another server, who writes in another language than the reader's.
-  const far = person("ines", "Ines", "another.example", "far2");
+  const far = sampleStranger("ines", "Ines", "far2");
   const theirs = locale.startsWith("ja") ? "en" : "ja";
   const post = t("app.landing_sample_post");
   const poll = samplePost("poll", people.marco, t("app.landing_sample_poll"), locale, now - 2 * hour, {

@@ -379,6 +379,34 @@
     "defaultMessage": "/ mois",
     "description": "On the landing page, after the price of a supporter plan in the picture beside Help keep this server running: the period it is paid for."
   },
+  "app.landing_sample_plan_coffee": {
+    "defaultMessage": "Café",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, the name of a sample supporter plan, the cheaper of two; not a real plan."
+  },
+  "app.landing_sample_plan_coffee_text": {
+    "defaultMessage": "Une tasse de café pour le serveur, chaque mois.",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, what the sample plan named app.landing_sample_plan_coffee says of itself; not a real plan."
+  },
+  "app.landing_sample_plan_loaf": {
+    "defaultMessage": "Un pain entier",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, the name of a sample supporter plan, the dearer of two; not a real plan."
+  },
+  "app.landing_sample_plan_loaf_text": {
+    "defaultMessage": "Du pain pour tout le serveur, chaque mois.",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, what the sample plan named app.landing_sample_plan_loaf says of itself; not a real plan."
+  },
+  "app.landing_sample_scale_one": {
+    "defaultMessage": "Une machine",
+    "description": "On the documentation site's landing page, in the picture beside the section on running a server, the caption over the settings and commands of a server that runs on one machine."
+  },
+  "app.landing_sample_scale_grown": {
+    "defaultMessage": "En grandissant",
+    "description": "On the documentation site's landing page, in the picture beside the section on running a server, the caption over the settings a server changes as its community grows; it follows app.landing_sample_scale_one."
+  },
+  "app.landing_sample_bot_question": {
+    "defaultMessage": "Y a-t-il quelqu’un d’éveillé ?",
+    "description": "On the documentation site's landing page, in the picture beside the section on extending a server, the words of a sample post that mentions a bot, which the bot answers with the same words; made-up content, not a real post."
+  },
   "app.landing_sample_translated": {
     "defaultMessage": "Publication traduite du {language}",
     "description": "On the landing page, under a sample post shown translated in the tile named Translation: the language it was written in ({language}, a language's name)."

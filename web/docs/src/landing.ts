@@ -19,3 +19,9 @@ export async function landingLink(path: string, pathname: string): Promise<strin
   const translation = localeOf(pathname);
   return siteLink(path, translation === undefined ? undefined : localeSegment(translation));
 }
+
+/**
+ * Whether the landing page is rendered as words alone, for the plain-text forms of the site (src/llms-txt.ts), which
+ * render it outside a route: a scene is a picture, and says nothing there.
+ */
+export const wordsAlone = (pathname: string): boolean => pathname.endsWith(".txt");

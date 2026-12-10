@@ -379,6 +379,34 @@
     "defaultMessage": "/ month",
     "description": "On the landing page, after the price of a supporter plan in the picture beside Help keep this server running: the period it is paid for."
   },
+  "app.landing_sample_plan_coffee": {
+    "defaultMessage": "Coffee",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, the name of a sample supporter plan, the cheaper of two; not a real plan."
+  },
+  "app.landing_sample_plan_coffee_text": {
+    "defaultMessage": "A cup of coffee for the server, every month.",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, what the sample plan named app.landing_sample_plan_coffee says of itself; not a real plan."
+  },
+  "app.landing_sample_plan_loaf": {
+    "defaultMessage": "A whole loaf",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, the name of a sample supporter plan, the dearer of two; not a real plan."
+  },
+  "app.landing_sample_plan_loaf_text": {
+    "defaultMessage": "Bread for the whole server, every month.",
+    "description": "On the documentation site's landing page, in the picture beside the section on supporters, what the sample plan named app.landing_sample_plan_loaf says of itself; not a real plan."
+  },
+  "app.landing_sample_scale_one": {
+    "defaultMessage": "One machine",
+    "description": "On the documentation site's landing page, in the picture beside the section on running a server, the caption over the settings and commands of a server that runs on one machine."
+  },
+  "app.landing_sample_scale_grown": {
+    "defaultMessage": "As it grows",
+    "description": "On the documentation site's landing page, in the picture beside the section on running a server, the caption over the settings a server changes as its community grows; it follows app.landing_sample_scale_one."
+  },
+  "app.landing_sample_bot_question": {
+    "defaultMessage": "Is anyone awake?",
+    "description": "On the documentation site's landing page, in the picture beside the section on extending a server, the words of a sample post that mentions a bot, which the bot answers with the same words; made-up content, not a real post."
+  },
   "app.landing_sample_translated": {
     "defaultMessage": "Post translated from {language}",
     "description": "On the landing page, under a sample post shown translated in the tile named Translation: the language it was written in ({language}, a language's name)."

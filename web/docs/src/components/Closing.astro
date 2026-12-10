@@ -1,0 +1,52 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+// The band that ends the landing page's tour: what to do next, with its buttons. A button names a document by its
+// repository path, as DocLinks.astro does, or an address.
+import "../styles/landing.css";
+import { landingLink, wordsAlone } from "../landing";
+import { renderClosing } from "../tour";
+
+interface Props {
+  title: string;
+  text: string;
+  /** The buttons, the first the primary one: a document's repository path, or an address. */
+  actions: { text: string; link: string }[];
+}
+
+const { title, text, actions } = Astro.props;
+const lang = Astro.currentLocale ?? "en";
+const to = await Promise.all(
+  actions.map(async ({ text, link }, i) => ({
+    text,
+    href: /^[a-z][a-z0-9+.-]*:/i.test(link) ? link : await landingLink(link, Astro.url.pathname),
+    primary: i === 0,
+  })),
+);
+const plain = wordsAlone(Astro.url.pathname);
+const html = plain ? "" : await renderClosing(lang, { heading: title, text, actions: to });
+---
+
+{
+  plain ? (
+    <section>
+      <h2>{title}</h2>
+      <p>{text}</p>
+      <ul>
+        {to.map((action) => (
+          <li>
+            <a href={action.href}>{action.text}</a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ) : (
+    <div class="landing closing not-content" set:html={html} />
+  )
+}
+
+<style>
+  /* The band closes the page, a section's room under the documentation's links. */
+  .closing {
+    margin-block-start: 7rem;
+  }
+</style>
