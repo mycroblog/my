@@ -69,10 +69,10 @@ import {
   useLocale,
 } from "@my/design-system";
 import { playSound, showAppBadge } from "@my/platform";
-import { useRouter } from "@tanstack/react-router";
+import { useRouter, useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useStrings } from "../locale";
-import { signInPath } from "../sign-in";
+import { signInReturningTo } from "../sign-in";
 import { editArticlePath, newArticlePath } from "./article";
 import { Around, ServerFooter } from "./around";
 import { useCompose } from "./compose";
@@ -349,8 +349,11 @@ export function Shell({
   const go = (href: string) => {
     void router.navigate({ href });
   };
+  // A visitor's sign-in comes back to the page it was asked from.
+  const here = useRouterState({ select: (state) => state.location.pathname + state.location.searchStr });
+  const signInHref = signInReturningTo(here);
   const signIn = () => {
-    location.assign(signInPath);
+    location.assign(signInHref);
   };
   const compose = useAction("compose.open", signedIn ? openCompose : signIn, {
     scope: "screen",
@@ -402,7 +405,7 @@ export function Shell({
   const { bar, menu, rights: staff } = navigationFor(useNavigationOrder(signedIn).order, rights);
   const tabs = bar.slice(0, phoneTabs);
   // A visitor's menu leads to the sign-in.
-  const signInPlaces = signedIn ? [] : [signInPlace(signInPath)];
+  const signInPlaces = signedIn ? [] : [signInPlace(signInHref)];
   const holdsDirect = (places: readonly Place[]) => places.some((place) => place.count === "direct");
   // The room's own page holds its controls: the bar would only repeat them, with a second Leave.
   const callBar =

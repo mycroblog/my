@@ -6,7 +6,7 @@
 // were (ADR-0090 §16). What the server keeps from a visitor reads as the server answers it, never as "sign in". The
 // app of a visitor never asks for what needs a session (renderApp fails a test that does).
 
-import { expect, test } from "bun:test";
+import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { scenario } from "@my/e2e/fake";
 import { screen, within } from "@testing-library/react";
 import { main, renderApp, type TestApp } from "./test/app";
@@ -142,4 +142,16 @@ test("the first page of a one-person server shows a visitor its operator's profi
   await app.user.click(follow);
   const back = await signedInBack(app);
   expect(back).toStartWith("/@");
+});
+
+test("the shell's Sign in comes back to the page a visitor was on (#4021)", async () => {
+  const app = await renderApp("/local?media=true", { visitor: true });
+  const assign = spyOn(location, "assign").mockImplementation(() => {});
+  onTestFinished(() => {
+    assign.mockRestore();
+  });
+  // The rail's and the floating one.
+  const buttons = await screen.findAllByRole("button", { name: "Sign in" });
+  for (const button of buttons) await app.user.click(button);
+  expect(assign.mock.calls).toEqual(buttons.map(() => ["/login?return_to=%2Flocal%3Fmedia%3Dtrue"]));
 });

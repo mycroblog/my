@@ -100,6 +100,36 @@ test("the sign-in form posts the anti-forgery token, the return target and what 
   });
 });
 
+test("the email address field says it takes the address, not the username (#4021)", () => {
+  const { main } = shown({ ...base, screen: "sign_in" });
+
+  expect(described(main.getByLabelText("Email address"))).toContain(
+    "The email address of your account, not your username.",
+  );
+});
+
+test("a sign-in screen is the history's entry of its form's address, so that Back and Reload do not send a form again (#4021)", () => {
+  const at = () => location.pathname + location.search;
+  const was = at();
+  onTestFinished(() => {
+    history.replaceState(null, "", was);
+  });
+
+  // The passkey's form answers at its own address; a failed password answers at the form's.
+  history.replaceState(null, "", "/auth/sign_in/passkey");
+  shown({ ...base, screen: "sign_in", returnTo: "/local", error: "The passkey was not accepted." });
+  expect(at()).toBe("/auth/sign_in?return_to=%2Flocal");
+
+  history.replaceState(null, "", "/auth/sign_in");
+  shown({ ...base, screen: "two_factor", returnTo: "/local", error: "The code is incorrect." });
+  expect(at()).toBe("/auth/sign_in/two_factor?return_to=%2Flocal");
+
+  // A preview leaves the history of the page it is on.
+  history.replaceState(null, "", "/preview");
+  shown({ ...base, screen: "sign_in", returnTo: "/local" }, { preview: true });
+  expect(at()).toBe("/preview");
+});
+
 test("a refusal is an alert right before the form's button, which a script can focus and the entry focuses on load", () => {
   const { main } = shown({ ...base, screen: "sign_in", error: "The email address or password is incorrect." });
   const refusal = main.getByRole("alert");
