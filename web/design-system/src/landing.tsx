@@ -108,13 +108,13 @@ const lay = tv({
     // with room.
     float: [
       // A card that holds an open menu stands over the one after it.
-      "relative z-1 ms-auto me-0 mt-[-0.75rem] w-[min(90%,19rem)] p-[0.75rem] has-[[data-menu]]:z-2",
+      "relative z-1 ms-auto me-0 mt-[-0.5rem] w-[min(90%,19rem)] p-[0.75rem] has-[[data-menu]]:z-2",
       "[[data-float]+&]:mt-[0.5rem]",
       "min-[48rem]:group-data-[scene=end]/sec:ms-[-2rem] min-[48rem]:group-data-[scene=end]/sec:me-auto",
       "min-[48rem]:group-data-[scene=start]/sec:me-[-2rem]",
       "min-[60rem]:group-data-[scene=end]/sec:ms-[-7rem] min-[60rem]:group-data-[scene=start]/sec:me-[-7rem]",
     ],
-    floatBack: "relative z-1 ms-0 me-auto mt-[-0.75rem] w-[min(90%,19rem)] p-[0.75rem] [[data-float]+&]:mt-[0.5rem]",
+    floatBack: "relative z-1 ms-0 me-auto mt-[-0.5rem] w-[min(90%,19rem)] p-[0.75rem] [[data-float]+&]:mt-[0.5rem]",
     row: "flex items-center gap-[0.5rem]",
     date: "absolute end-[1rem] top-[-0.875rem] z-2 w-[3.5rem] overflow-hidden",
     dateMonth: "block py-[0.125rem]",
@@ -129,8 +129,8 @@ const lay = tv({
     // A menu open under the post it is about, the last thing on its card: it hangs from the card's end corner, past
     // its edges and over the end of the card after it.
     menu: "relative z-2 ms-auto me-[-0.5rem] mt-[-0.25rem] mb-[-5.25rem] grid w-fit p-[0.375rem]",
-    // A menu of two items hangs as far out of its card as one of three does, by an item less.
-    menuOfTwo: "relative z-2 ms-auto me-[-0.5rem] mt-[-0.25rem] mb-[-3.25rem] grid w-fit p-[0.375rem]",
+    // A menu of two items opens under the buttons before it, clear of them, and hangs out of its card.
+    menuOfTwo: "relative z-2 ms-auto me-[-0.5rem] mt-[0.25rem] mb-[-3.5rem] grid w-fit p-[0.375rem]",
     menuItem: "flex items-center gap-[0.375rem] py-[0.375rem] ps-[0.375rem] pe-[0.5rem]",
     // Code under the caption of its card, where the card has one.
     code: "min-w-0 [span+&]:mt-[0.375rem]",
@@ -190,7 +190,7 @@ const lay = tv({
       "tablet:grid-rows-[minmax(13.5rem,1fr)_auto]",
     ],
     tileSample: "w-full self-center p-[0.75rem]",
-    tileWords: "tablet:min-h-[5rem]",
+    tileWords: "tablet:min-h-[5.5rem]",
     tileText: "mt-[0.125rem]",
 
     join: [

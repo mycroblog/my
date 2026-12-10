@@ -40,3 +40,17 @@
 :root:has(.landing) :is(.docs-llms, .docs-analytics) a {
   color: var(--color-accent-text);
 }
+
+/* The landing page has no edit link, date or next page: the frame's footer keeps no room for them. */
+:root:has(.landing) footer .meta {
+  margin-block-start: 0;
+}
+
+/* The notice of a translated page breaks between phrases, and never inside its link. */
+:root:has(.landing) .docs-translation {
+  line-break: strict;
+  word-break: auto-phrase;
+}
+:root:has(.landing) .docs-translation a {
+  white-space: nowrap;
+}

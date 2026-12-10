@@ -12,7 +12,10 @@
     font-size: 0.875rem;
     line-height: 1.6;
     text-align: center;
-    text-wrap: balance;
+    /* A line breaks between phrases, as the tour's lines do, never inside a word. */
+    line-break: strict;
+    word-break: auto-phrase;
+    text-wrap: pretty;
   }
   .colophon :global(p + p) {
     margin-block-start: 0.5rem;

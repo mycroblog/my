@@ -40,6 +40,13 @@ const html = plain ? "" : await renderClosing(lang, { heading: title, text, acti
       </ul>
     </section>
   ) : (
-    <div class="landing not-content" set:html={html} />
+    <div class="landing closing not-content" set:html={html} />
   )
 }
+
+<style>
+  /* The band closes the page, a section's room under the documentation's links. */
+  .closing {
+    margin-block-start: 4.5rem;
+  }
+</style>
