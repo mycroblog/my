@@ -558,7 +558,7 @@ Do not use them to trigger scaling; use them for alerts and for estimating the i
 
 `GOMEMLIMIT` is a Go runtime environment variable that the operator sets; the application does not choose it.
 Without it, Go runs with its default (no limit), and the heap does not collect eagerly as it approaches the container's memory limit.
-With a container memory limit, set it to about 90% of that limit (for example `GOMEMLIMIT=460MiB` for a 512 MiB container). The OpenTofu modules set it so for each service, from its size.
+With a container memory limit, set it to about 90% of that limit (for example `GOMEMLIMIT=460MiB` for a 512 MiB container). The OpenTofu modules set it so for each service, from its size, and the Ansible role sets it from `my_gomemlimit`.
 Do not set `GOMAXPROCS`: Go's default follows the container's CPU limit.
 
 ## Traces

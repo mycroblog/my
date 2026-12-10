@@ -15,6 +15,16 @@
     fail_msg: The names of my_environment are environment variables, and its values hold no single quote and no line break.
     quiet: true
 
+- name: Check my_gomemlimit
+  ansible.builtin.assert:
+    that:
+      - my_gomemlimit | length == 0 or my_gomemlimit is match('^[0-9]+(B|KiB|MiB|GiB|TiB)?$')
+      - my_gomemlimit | length == 0 or 'GOMEMLIMIT' not in my_environment
+    fail_msg: >-
+      my_gomemlimit is a size such as 512MiB or 2GiB (a number with B, KiB, MiB, GiB or TiB), and it takes the place of
+      GOMEMLIMIT in my_environment: set one of the two.
+    quiet: true
+
 - name: Check the options that Grafana needs
   ansible.builtin.assert:
     that:
