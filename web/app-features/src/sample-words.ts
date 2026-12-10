@@ -15,7 +15,11 @@ export type SampleWords = {
     readonly host: string;
     readonly speaking: string;
     readonly hand: string;
-    readonly join: string;
+    /** The controls of someone in the room who listens: their toolbar's name, and what each does. */
+    readonly controls: string;
+    readonly raiseHand: string;
+    readonly react: string;
+    readonly leave: string;
   };
   readonly event: {
     readonly where: string;
@@ -40,7 +44,10 @@ export function useSampleWords(): SampleWords {
       host: t("voice.role_host"),
       speaking: t("voice.speaking"),
       hand: t("voice.hand"),
-      join: t("voice.join"),
+      controls: t("voice.controls"),
+      raiseHand: t("voice.raise_hand"),
+      react: t("voice.react"),
+      leave: t("voice.leave"),
     },
     event: {
       where: t("events.where"),

@@ -19,7 +19,6 @@ import { FundingMeterView, useMoney, useSampleWords } from "@my/app-features";
 import {
   AnswerChoice,
   Avatar,
-  Button,
   dateFormat,
   Faces,
   FediverseFigure,
@@ -29,6 +28,8 @@ import {
   ParticipantTile,
   PlaceLine,
   PlaceList,
+  RoomControl,
+  RoomControls,
   RoomTitle,
   Row,
   SceneBubbles,
@@ -171,7 +172,10 @@ export function VoiceScene() {
           {tile("mio", "listener", {})}
           {tile("yuki", "listener", {})}
         </ParticipantGrid>
-        <Button kind="primary">{words.join}</Button>
+        <RoomControls label={words.controls} end={<RoomControl icon="leave" label={words.leave} />}>
+          <RoomControl icon="hand" label={words.raiseHand} />
+          <RoomControl icon="react" label={words.react} />
+        </RoomControls>
       </SceneCard>
       <SceneBubbles emoji={["👏", "😂", "🎉"]} />
     </SceneStack>
@@ -320,7 +324,7 @@ export function RulesScene({ instance }: { instance: Instance }) {
       )}
       {rules.length > 0 ? (
         <SceneFloat>
-          <Post status={loud} review />
+          <Post status={loud} />
           {menu}
         </SceneFloat>
       ) : (

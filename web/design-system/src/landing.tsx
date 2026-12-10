@@ -181,7 +181,7 @@ const lay = tv({
       "grid min-w-[min(100%,15rem)] flex-[1_1_40%] grid-rows-[1fr_auto] gap-[1rem] p-[1rem]",
       "tablet:grid-rows-[minmax(13.5rem,1fr)_auto]",
     ],
-    tileSample: "w-[min(100%,24rem)] self-center justify-self-center p-[0.75rem]",
+    tileSample: "w-full self-center p-[0.75rem]",
     tileWords: "tablet:min-h-[4.25rem]",
     tileText: "mt-[0.125rem]",
 
@@ -338,8 +338,8 @@ const look = tv({
     ],
     arrow: "rtl:-scale-x-100",
 
-    card: "rounded-[var(--landing-card)] bg-surface shadow-overlay",
-    float: `rounded-[var(--landing-card)] bg-surface ${ring}`,
+    card: `rounded-[var(--landing-card)] bg-surface shadow-overlay text-pretty ${phrase}`,
+    float: `rounded-[var(--landing-card)] bg-surface text-pretty ${phrase} ${ring}`,
     label: `text-caption ${lead} text-muted-text`,
     title: "text-title leading-[1.35] font-strong",
     muted: "text-muted-text",
@@ -370,14 +370,14 @@ const look = tv({
     follow: "rounded-full bg-surface shadow-overlay",
     other: "rounded-[1rem] bg-surface-raised-pressed text-[0.8125rem] font-label",
 
-    phoneScreen: "bg-surface",
+    phoneScreen: `bg-surface text-pretty ${phrase}`,
     phoneTabs: "text-muted-text shadow-bar",
     phoneTab: "text-text",
-    toast: "rounded-[1rem] bg-surface text-[0.8125rem] leading-[1.35]",
+    toast: `rounded-[1rem] bg-surface text-[0.8125rem] leading-[1.35] text-pretty ${phrase}`,
     toastTitle: `font-strong ${phrase}`,
 
     tile: "rounded-[var(--landing-panel)] bg-surface-raised",
-    tileSample: "rounded-[var(--landing-piece)] bg-surface shadow-overlay [zoom:var(--landing-sample-scale)]",
+    tileSample: `rounded-[var(--landing-piece)] bg-surface shadow-overlay text-pretty ${phrase} [zoom:var(--landing-sample-scale)]`,
     tileName: "text-[1rem] font-strong",
     tileText: `text-muted-text text-pretty ${phrase}`,
 
