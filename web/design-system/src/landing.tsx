@@ -107,13 +107,13 @@ const lay = tv({
     // with room.
     float: [
       // A card that holds an open menu stands over the one after it.
-      "relative z-1 ms-auto me-0 mt-[-0.75rem] w-[min(90%,17.5rem)] p-[0.75rem] has-[[data-menu]]:z-2",
+      "relative z-1 ms-auto me-0 mt-[-0.75rem] w-[min(90%,19rem)] p-[0.75rem] has-[[data-menu]]:z-2",
       "[[data-float]+&]:mt-[0.5rem]",
       "min-[48rem]:group-data-[scene=end]/sec:ms-[-2rem] min-[48rem]:group-data-[scene=end]/sec:me-auto",
       "min-[48rem]:group-data-[scene=start]/sec:me-[-2rem]",
       "min-[60rem]:group-data-[scene=end]/sec:ms-[-7rem] min-[60rem]:group-data-[scene=start]/sec:me-[-7rem]",
     ],
-    floatBack: "relative z-1 ms-0 me-auto mt-[-0.75rem] w-[min(90%,17.5rem)] p-[0.75rem] [[data-float]+&]:mt-[0.5rem]",
+    floatBack: "relative z-1 ms-0 me-auto mt-[-0.75rem] w-[min(90%,19rem)] p-[0.75rem] [[data-float]+&]:mt-[0.5rem]",
     row: "flex items-center gap-[0.5rem]",
     date: "absolute end-[1rem] top-[-0.875rem] z-2 w-[3.5rem] overflow-hidden",
     dateMonth: "block py-[0.125rem]",
@@ -360,7 +360,7 @@ const look = tv({
     plan: "[&+&]:shadow-[0_-1px_0_var(--color-surface-raised)]",
     planName: "text-[1rem] font-strong",
     planText: `text-caption ${lead} text-muted-text`,
-    code: "font-mono text-[0.75rem] leading-[1.6] whitespace-pre-wrap text-text",
+    code: "font-mono text-[0.8125rem] leading-[1.6] whitespace-pre-wrap text-text",
     codeValue: "text-accent-text",
     codeMark: "text-muted-text",
 

@@ -1,0 +1,19 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+// The tiles after the landing page's tour: what else a member can do, each a small scene over its name and a line,
+// which are the web app's own in the page's locale (src/tour.tsx). The plain-text forms of the site get the heading.
+import "../styles/landing.css";
+import { wordsAlone } from "../landing";
+import { renderTiles } from "../tour";
+
+interface Props {
+  /** The heading over the tiles. */
+  title: string;
+}
+
+const { title } = Astro.props;
+const plain = wordsAlone(Astro.url.pathname);
+const html = plain ? "" : await renderTiles(Astro.currentLocale ?? "en", title);
+---
+
+{plain ? <h2>{title}</h2> : <div class="landing not-content" set:html={html} />}

@@ -129,10 +129,10 @@ export function ModerationScene() {
       </SceneFloat>
       <SceneFloat back label={words.auditLog}>
         <LogList label={words.auditLog}>
-          <LogEntry icon="report" date={new Date(now - 4 * minute)}>
-            {words.resolved({
+          <LogEntry icon="report" date={new Date(now - 11 * minute)}>
+            {words.assigned({
               actor: <SentenceName>{sentenceHandleOf(people.hana)}</SentenceName>,
-              target: <SentenceName>{sentenceHandleOf(seller)}</SentenceName>,
+              target: <SentenceName>{sentenceHandleOf(people.theo)}</SentenceName>,
             })}
           </LogEntry>
         </LogList>
@@ -388,7 +388,10 @@ export function ProductGlimpse() {
   );
 }
 
-/** The tiles of everything else a member can do, under `heading`: the ones a server's own page shows of what it has on. */
+/** What a member can do on a server as it starts: the search of posts and translation wait for what the operator connects. */
+const fromTheStart = everyFeature.filter((feature) => feature.key !== "search" && feature.key !== "translation");
+
+/** The tiles of what else a member can do on every server, under the `heading`. */
 export function TourTiles({ heading }: { heading: string }) {
-  return <FeatureTiles heading={heading} features={everyFeature} />;
+  return <FeatureTiles heading={heading} features={fromTheStart} />;
 }

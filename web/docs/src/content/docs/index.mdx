@@ -4,7 +4,7 @@ description: A microblog for the fediverse that starts small and grows with your
 template: splash
 hero:
   title: A microblog for the fediverse.
-  tagline: Start with one binary and SQLite on one machine. As your community grows, move to PostgreSQL and separate web and worker processes, with the same binary.
+  tagline: A place to post, talk in voice chat rooms and meet up at events, connected to the rest of the fediverse. It starts on one machine and grows with your community.
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: Run a server
@@ -24,6 +24,7 @@ import Colophon from "../../components/Colophon.astro";
 import DocGroups from "../../components/DocGroups.astro";
 import DocLinks from "../../components/DocLinks.astro";
 import TourSection from "../../components/TourSection.astro";
+import TourTiles from "../../components/TourTiles.astro";
 
 <TourSection
   title="Talk with everyone"
@@ -35,7 +36,7 @@ import TourSection from "../../components/TourSection.astro";
 />
 
 <TourSection
-  title="Voice rooms"
+  title="Voice chat rooms"
   lines={[
     "Live audio rooms for the people of your server, with hosts, speakers, listeners and raised hands.",
     "Small rooms run peer to peer; large ones run through the server's own media nodes.",
@@ -79,10 +80,8 @@ import TourSection from "../../components/TourSection.astro";
     "Domain blocks and an audit log are built in.",
     "Decision hooks let your own program review posts and sign-ups before they are accepted.",
   ]}
-  screenshot={{
-    name: "reports",
-    alt: "The report queue of the moderators: four open reports of one account with their category, who reported them and when, one of them assigned to the moderator.",
-  }}
+  scene="moderation"
+  flip
 />
 
 <TourSection
@@ -92,10 +91,7 @@ import TourSection from "../../components/TourSection.astro";
     "A plan can grant roles, badges and the right to add custom emoji.",
     "Supporters choose whether they are listed.",
   ]}
-  screenshot={{
-    name: "supporters",
-    alt: "The supporters page of a server: two monthly plans, Coffee and A whole loaf, with their yearly prices, and the supporters who chose to be listed under each plan, with their avatars.",
-  }}
+  scene="supporters"
 />
 
 <TourSection
@@ -105,10 +101,8 @@ import TourSection from "../../components/TourSection.astro";
     "Publish the costs, the income from supporters and this month's funding, as much as you choose.",
     "Only totals are shown, never what one person paid.",
   ]}
-  screenshot={{
-    name: "books",
-    alt: "The Costs and income page of a server: this month's funding meter, the choice of period, and the latest months with their costs, income and balance.",
-  }}
+  scene="books"
+  flip
 />
 
 <TourSection
@@ -118,30 +112,8 @@ import TourSection from "../../components/TourSection.astro";
     "As the community grows, settings move it to PostgreSQL, media in a bucket, and separate web and worker processes.",
     "Choose the database before the first start: the data does not move by itself.",
   ]}
->
-
-```sh
-# One machine, one process:
-# SQLite, media on disk
-MY_HOST=mycroblog.example
-MY_DATABASE_URL=/var/lib/my/my.db
-MY_KEK_FILE=/etc/my/kek
-my schema apply && my db upgrade
-my serve
-
-# Grown: PostgreSQL, media in S3,
-# web and worker apart
-MY_DATABASE=postgres
-MY_DATABASE_URL=postgres://my@db/my
-MY_BLOB=s3
-# and the other blob_s3_ settings
-MY_BLOB_S3_BUCKET=mycroblog-media
-MY_STREAM=postgres
-# or worker, one process each
-MY_ROLE=web
-```
-
-</TourSection>
+  scene="scale"
+/>
 
 <TourSection
   title="Extend it"
@@ -150,30 +122,11 @@ MY_ROLE=web
     "Webhooks send reports, sign-ups and moderation actions to tools such as Slack or n8n.",
     "Apps and bots use OAuth and the client libraries for Go and TypeScript.",
   ]}
->
+  scene="extend"
+  flip
+/>
 
-```ts
-import {
-  Bot,
-} from "@mycroblog/mybot";
-
-const env = process.env;
-const bot = new Bot({
-  server: env.SERVER_URL!,
-  oauth: {
-    clientId: env.APP_ID!,
-    clientSecret: env.APP_SECRET!,
-  },
-  refreshToken: env.REFRESH_TOKEN!,
-  userAgent: "echobot/1.0",
-});
-bot.onMention(async (ctx) => {
-  await ctx.reply(ctx.text);
-});
-await bot.run();
-```
-
-</TourSection>
+<TourTiles title="More your members can do" />
 
 <DocGroups title="Documentation">
   <DocLinks

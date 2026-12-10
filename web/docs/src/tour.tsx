@@ -1,6 +1,19 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { EventScene, FediverseScene, Glimpse, PhoneScene, TalkScene, VoiceScene } from "@my/app/scenes";
+import {
+  BooksScene,
+  EventScene,
+  ExtendScene,
+  FediverseScene,
+  ModerationScene,
+  PhoneScene,
+  ProductGlimpse,
+  ScaleScene,
+  SupportersScene,
+  TalkScene,
+  TourTiles,
+  VoiceScene,
+} from "@my/app/scenes";
 import { loadStrings } from "@my/app/strings";
 import {
   I18nProvider,
@@ -20,6 +33,11 @@ const scenes = {
   event: () => <EventScene />,
   fediverse: () => <FediverseScene domain="mycroblog.example" custom />,
   phone: () => <PhoneScene />,
+  moderation: () => <ModerationScene />,
+  supporters: () => <SupportersScene />,
+  books: () => <BooksScene />,
+  scale: () => <ScaleScene />,
+  extend: () => <ExtendScene />,
 } satisfies Record<string, () => ReactNode>;
 
 export type SceneName = keyof typeof scenes;
@@ -49,7 +67,7 @@ export const renderHero = (
           </LandingActions>
         </LandingIntro>
       }
-      glimpse={<Glimpse custom />}
+      glimpse={<ProductGlimpse />}
     />,
   );
 
@@ -86,3 +104,6 @@ export const renderClosing = (
       </LandingActions>
     </LandingJoin>,
   );
+
+export const renderTiles = (locale: string, heading: string): Promise<string> =>
+  markup(locale, <TourTiles heading={heading} />);

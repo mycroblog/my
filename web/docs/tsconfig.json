@@ -1,9 +1,9 @@
 {
   "extends": "../../tsconfig.base.json",
-  "//": "The configuration of the documentation site (astro.config.ts, src/content.config.ts). astro/client declares the astro:* modules; scripts/ runs on Bun with the node: modules; worker/, the site's Worker, declares the part of the Workers runtime it uses (worker/workers.d.ts).",
+  "//": "The configuration of the documentation site (astro.config.ts, src/content.config.ts). astro/client declares the astro:* modules; scripts/ runs on Bun with the node: modules; worker/, the site's Worker, declares the part of the Workers runtime it uses (worker/workers.d.ts). src/tour.tsx draws the landing page's scenes with the web app's parts, read from their sources (the condition @mycroblog/source, as the app's own configuration has it), which name the DOM.",
   "compilerOptions": {
+    "customConditions": ["@mycroblog/source"],
     "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "jsx": "react-jsx",
     "types": ["astro/client", "node"]
   },
   "include": ["*.config.ts", "src/**/*.ts", "src/**/*.tsx", "scripts/**/*.ts", "worker/**/*.ts"]

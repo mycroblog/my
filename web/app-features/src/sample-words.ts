@@ -57,8 +57,8 @@ export type SampleWords = {
     readonly actioned: string;
     readonly dismissed: string;
     readonly auditLog: string;
-    /** The audit log's sentence of a report resolved, around who did it and whom the report is about. */
-    readonly resolved: (names: { readonly actor: ReactNode; readonly target: ReactNode }) => ReactNode;
+    /** The audit log's sentence of a report a moderator took, around who took it and whom the report is about. */
+    readonly assigned: (names: { readonly actor: ReactNode; readonly target: ReactNode }) => ReactNode;
   };
   /** The supporters' page: the heading of its plans, and of its list of supporters. */
   readonly supporters: { readonly plans: string; readonly list: string };
@@ -110,7 +110,7 @@ export function useSampleWords(): SampleWords {
       actioned: t("staff.report.resolve.actioned"),
       dismissed: t("staff.report.resolve.dismissed"),
       auditLog: t("staff_audit.entry.audit_log"),
-      resolved: (names) => formatParts(t, "staff_audit.action.report_resolved", {}, names),
+      assigned: (names) => formatParts(t, "staff_audit.action.report_assigned", {}, names),
     },
     supporters: { plans: t("supporters.plans"), list: t("supporters.list") },
   };
