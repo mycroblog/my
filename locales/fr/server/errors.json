@@ -283,6 +283,10 @@
     "defaultMessage": "La formule de soutien est retirée.",
     "description": "API error title for HTTP 409 when an administrator changes or retires a supporter plan that is retired."
   },
+  "errors.finance.exchange_rates_from_plugin": {
+    "defaultMessage": "Les taux de change viennent d’un plugin. Pour les saisir à la main, définissez exchange_rates = native dans la configuration du serveur.",
+    "description": "API error title for HTTP 409 when a holder of manage_finance enters an exchange rate while the server's configuration takes the rates from a plugin (exchange_rates = plugin)."
+  },
   "errors.supporters.subscription_ended": {
     "defaultMessage": "La souscription est terminée.",
     "description": "API error title for HTTP 409 when an administrator cancels a subscription to a supporter plan that has ended."

@@ -137,10 +137,7 @@ export class Landing {
     await this.page.goto("/");
   }
 
-  /**
-   * The way to the sign-in, which only a reader without a session is offered: at the page's head while the server
-   * takes new accounts, in the account's part while it takes none.
-   */
+  /** The way to the sign-in, which only a reader without a session is offered, in the page's bar. */
   get signIn(): Locator {
     return this.page.getByRole("link", { name: "Sign in", exact: true });
   }
@@ -153,5 +150,18 @@ export class Landing {
   /** The way to the registration screen, in the account's part, while the server takes new accounts from anyone. */
   get signUp(): Locator {
     return this.account.getByRole("link", { name: "Create an account", exact: true });
+  }
+
+  /** The headings of the page's sections under the introduction, in the page's order. */
+  get sections(): Locator {
+    return this.page.getByRole("main").getByRole("heading", { level: 2 });
+  }
+
+  /**
+   * What a picture of the page is drawn with (a rule of the server, a plan's name), by its words: a picture is for the
+   * eye alone, with no role and no name to find its parts by.
+   */
+  drawn(words: string): Locator {
+    return this.page.getByRole("main").getByText(words, { exact: true });
   }
 }

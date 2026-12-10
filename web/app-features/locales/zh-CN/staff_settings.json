@@ -187,6 +187,10 @@
     "defaultMessage": "联系方式",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
   },
+  "staff_settings.section.finance": {
+    "defaultMessage": "财务",
+    "description": "The heading of a section of a page of Server settings or of Translation: the base currency the finance totals are converted to. Read by administrators."
+  },
   "staff_settings.section.images": {
     "defaultMessage": "图片",
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
@@ -422,6 +426,18 @@
   "staff_settings.setting.default_locale": {
     "defaultMessage": "默认语言",
     "description": "The name of an instance setting on its page of Server settings or of Translation. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency": {
+    "defaultMessage": "基准币种",
+    "description": "The name of an instance setting on its page of Server settings or of Translation: the currency the finance totals (costs, income, balance, the funding meter) are also shown converted to. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency.about": {
+    "defaultMessage": "财务合计在各币种的金额旁，也会显示换算为它的估算值。选择“无”时，各币种分别统计，不做换算。汇率来自服务器配置（exchange_rates）中设置的来源。",
+    "description": "The line about the setting Base currency: what it does where that is not plain. exchange_rates is the configuration key that chooses whether the administrators enter the rates or a plugin gives them. Read by administrators."
+  },
+  "staff_settings.setting.finance_base_currency.none": {
+    "defaultMessage": "无（不换算）",
+    "description": "The first option of the select of the setting Base currency (the default): no base currency, so the finance totals stay a figure a currency. The other options are currencies, named by the app. Read by administrators."
   },
   "staff_settings.setting.contact_account": {
     "defaultMessage": "联系账号",

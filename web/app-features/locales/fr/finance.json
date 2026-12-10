@@ -91,6 +91,54 @@
     "defaultMessage": "Estimation",
     "description": "Read with a figure of the finance totals that comes from a bill its provider has not closed yet."
   },
+  "finance.converted.about": {
+    "defaultMessage": "Environ",
+    "description": "Read by assistive technology before an amount converted to the server's base currency, which the eye sees marked ≈ (About ¥19,150), in the finance totals and breakdowns of /about, /about/costs, /finance and /admin/finance."
+  },
+  "finance.converted.from": {
+    "defaultMessage": "Converti depuis",
+    "description": "Read by assistive technology before the amounts in their own currencies, muted under an amount converted to the server's base currency in the finance totals (Converted from ¥12,300 + US$45.67)."
+  },
+  "finance.converted.note": {
+    "defaultMessage": "Converti en {currency} au taux de change de chaque jour, à titre d’estimation.",
+    "description": "Under a table of the finance totals or of a breakdown whose amounts are converted to the server's base currency, after the mark ≈ that it explains, followed by the link Exchange rates ({currency}: the base currency's ISO 4217 code, such as JPY). Each day's amount is converted at the rate in effect that day. Shown instead of Each currency is counted on its own and never converted."
+  },
+  "finance.converted.rates": {
+    "defaultMessage": "Taux de change",
+    "description": "The link after the line under converted finance totals, to the page of the exchange rates in use (/about/costs/rates); the page's title."
+  },
+  "finance.rates.about": {
+    "defaultMessage": "Les totaux sont convertis en {currency} au taux de change de chaque jour, à titre d’estimation. Voici les taux d’aujourd’hui.",
+    "description": "Under the title of the page of the exchange rates (/about/costs/rates): what the rates are for ({currency}: the base currency's ISO 4217 code, such as JPY), and that the list holds the rates applied today, no history."
+  },
+  "finance.rates.list": {
+    "defaultMessage": "Taux de change d’aujourd’hui",
+    "description": "For assistive technology, the name of the list of the exchange rates applied today, a row a currency, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
+  "finance.rates.rate": {
+    "defaultMessage": "1 {currency} = {rate}",
+    "description": "A row of the exchange rates: one unit of a currency ({currency}: an ISO 4217 code, such as USD) and what it is worth in the other currency of its pair ({rate}: an amount formatted in that currency, such as ¥152.30)."
+  },
+  "finance.rates.since": {
+    "defaultMessage": "S’applique depuis le {date}",
+    "description": "Under a row of the exchange rates, muted: the date the rate applies from ({date}: a date such as Dec 1, 2026). On /about/costs/rates it is followed by where the rate comes from (the provider's name, or Entered by the administrators)."
+  },
+  "finance.rates.by_administrators": {
+    "defaultMessage": "Saisi par les administrateurs",
+    "description": "On /about/costs/rates, after the date of a rate, muted: the server's administrators entered the rate by hand, rather than a provider of rates giving it."
+  },
+  "finance.rates.loading": {
+    "defaultMessage": "Chargement des taux de change…",
+    "description": "In place of the exchange rates while they load, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
+  "finance.rates.failed": {
+    "defaultMessage": "Impossible de charger les taux de change.",
+    "description": "In place of the exchange rates when they could not be loaded, beside a button to try again, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
+  "finance.rates.empty": {
+    "defaultMessage": "Aucun taux de change pour le moment.",
+    "description": "In place of the exchange rates while the server has a base currency and no rate yet, on /about/costs/rates and on the exchange rates screen of /admin/finance."
+  },
   "finance.none": {
     "defaultMessage": "Aucun",
     "description": "In a cell of the finance totals' table for a period with no costs, or no income."

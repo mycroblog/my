@@ -253,7 +253,7 @@ const theme = {
     ),
     ...Object.fromEntries(
       names(landing)
-        .filter((name) => name !== "sampleScale")
+        .filter((name) => !name.endsWith("Scale"))
         .map((name) => [`landing-${kebab(name)}`, ref(`--landing-${kebab(name)}`)]),
     ),
     // Between the rows of a footer's links that wrap, so that the targets of two rows never overlap.

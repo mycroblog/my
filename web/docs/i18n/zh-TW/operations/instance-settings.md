@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 鍵
 
-<!-- source: settings-one-key-one-value 1504a68e7e7d -->
+<!-- source: settings-one-key-one-value ad7b001d20f4 -->
 ### 設定（一個鍵，一個值）
 
 | 鍵 | 型別 | 預設值 | 說明 |
@@ -33,7 +33,7 @@
 | `registration_mode` | `open` / `approval` / `invite` / `closed` | `approval` | 註冊模式（[註冊](registration.md)）。在服務終止已公告期間、關閉之後，以及在[單人伺服器](#one-person-server)上，實際生效的值為 `closed`。儲存的值不會改變，撤回公告或關閉 `single_user` 就會恢復。`GET /instance` 和 NodeInfo 會顯示實際生效的值 |
 | `max_status_length` | 整數 1-100000 | `500` | 貼文的最大長度（字元數） |
 | `default_locale` | BCP 47 語言標籤 | `en` | 預設語系。它是新使用者的初始介面語系，也是沒有任何語言目錄符合使用者偏好時的備用語系 |
-| `local_timeline_visibility` | `off` / `signed_in` / `everyone` | `everyone` | 誰能看到本站時間軸（`GET /api/v1/timelines/local`）：沒有人、已登入的使用者，或所有人。`off` 會回應 404，`signed_in` 則對未登入的訪客回應 401；兩種情況下導覽列都會隱藏它。除非值為 `everyone`，否則首頁不會顯示範例貼文。在[單人伺服器](#one-person-server)上，它會被視為 `off` |
+| `local_timeline_visibility` | `off` / `signed_in` / `everyone` | `everyone` | 誰能看到本站時間軸（`GET /api/v1/timelines/local`）：沒有人、已登入的使用者，或所有人。`off` 會回應 404，`signed_in` 則對未登入的訪客回應 401；兩種情況下導覽列都會隱藏它。除非值為 `everyone`，否則首頁不會連結到它。在[單人伺服器](#one-person-server)上，它會被視為 `off` |
 | `federated_timeline_visibility` | `off` / `signed_in` / `everyone` | `signed_in` | 誰能看到聯邦時間軸（`GET /api/v1/timelines/federated`）。各值的意義與本站時間軸相同，在單人伺服器上也會被視為 `off` |
 | `preview_image` | 媒體 ID（空白 = 未設定） | 空白 | 沒有自己圖片的頁面所使用的連結預覽圖片（`og:image`），在「設定 → 一般」的「連結預覽」之下。未設定時，會依序使用縮圖、標誌，再使用內建圖片（[連結預覽](link-previews.md)） |
 | `contact_account` | 本站帳號的使用者名稱（空白 = 未設定） | 空白 | 用來聯絡營運者的帳號。請參閱[聯絡方式與縮圖](#contact-and-thumbnail) |
@@ -101,8 +101,8 @@
 | `voice_public_summary` | `true` / `false` | `false` | 可見範圍為 `local` 的語音聊天室頁面，是否向未登入這台伺服器的訪客和遠端使用者顯示其名稱、說明、主持人以及是否仍開放中，並顯示在其連結預覽中。參與者永遠不會顯示。為 `false` 時，這些訪客只會看到這是給這台伺服器本站使用者的聊天室 |
 | `event_creators` | `everyone` / `permitted` | `everyone` | 誰能建立活動（[活動](#events)）。`everyone`：所有已登入、未被停權或限制的本站使用者。`permitted`：只有 `create_events` 權限的持有者；預設只有內建的 `admin` 角色擁有它，支持者方案的角色也可以擁有它 |
 | `public_counts` | `true` / `false` | `true` | 首頁（`/`，未登入時）和 `GET /api/v1/instance/overview` 是否顯示伺服器有多少成員、使用者在過去 7 天中每天發了多少公開貼文，以及伺服器何時開始運作。只計算這台伺服器使用者的公開貼文；數字每幾分鐘更新一次。為 `false` 時，API 會省略它們 |
-| `landing_fediverse_explanation` | `true` / `false` | `true` | 首頁（`/`，未登入時）是否說明聯邦宇宙的運作方式：這裡的帳號可以追蹤其他伺服器上的人，也可以被他們追蹤 |
-| `landing_features` | `true` / `false` | `true` | 首頁是否顯示軟體在這台伺服器上能做什麼，並為每個已開啟的功能（語音聊天室、活動、文章、搜尋、翻譯、支持者）附上範例 |
+| `landing_fediverse_explanation` | `true` / `false` | `true` | 首頁（`/`，未登入時）是否說明聯邦宇宙的運作方式：這裡的帳號可以追蹤其他伺服器上的人，也可以被他們追蹤。只有 `federation_mode` 為 `both` 時，頁面才會這樣說明 |
+| `landing_features` | `true` / `false` | `true` | 首頁是否顯示成員在這台伺服器上還能做什麼，並為每一項附上範例：投票、內容警告、引用，以及已開啟的文章、搜尋和翻譯 |
 | `featured_accounts` | 最多 20 個本站帳號的使用者名稱，以空白或逗號分隔（空白 = 無） | 空白 | 追蹤對象推薦中優先顯示的帳號，依此順序排在這台伺服器最近發文的人之前。擁有者關閉了「推薦我的帳號，並允許用部分名稱找到它」的帳號不會被推薦。請參閱[推薦](#suggestions-of-accounts) |
 | `navigation_order` | 以逗號分隔的位置，每個最多出現一次，`menu` 出現一次 | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | 導覽的順序，用於裝置上沒有自己順序的讀者和訪客；`menu` 之後的位置放進選單。位置有 `home`、`local`、`federated`、`notifications`、`direct_messages`、`search`、`profile`、`bookmarks`、`favourites`、`settings`、`lists`、`announcements`、`voice_rooms`、`events`、`supporters`、`funding`；遺漏的位置會加到選單末尾，伺服器未提供的位置不會顯示。變更絕不會取代裝置上已有的順序 |
 | `login_providers_only` | `true` / `false` | `false` | 在至少啟用一個登入提供者時，註冊和登入是否限定使用登入提供者：密碼和通行金鑰不再能登入，沒有連結提供者的使用者在其工作階段結束後就無法再登入。沒有啟用任何提供者時不適用。`my instance set` 會印出有多少活躍使用者沒有連結到已啟用的提供者。請參閱[登入限定使用登入提供者](login-providers.md#limit-sign-in-to-login-providers)。 |

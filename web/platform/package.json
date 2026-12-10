@@ -6,7 +6,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./sw-protocol": "./src/sw-protocol.ts",
-    "./measure": "./src/measure.ts"
+    "./measure": "./src/measure.ts",
+    "./drawing": "./src/drawing.ts"
   },
   "scripts": {
     "typecheck": "bun --bun tsc -p .",

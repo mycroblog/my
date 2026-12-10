@@ -39,6 +39,7 @@
 // (`revocations`), or fails it (`revocation`).
 
 import type { StreamEvent } from "@mycroblog/mykit";
+import { dawn, portrait } from "@my/platform/drawing";
 import { drawingBlurhash, drawingURL } from "../drawing";
 import {
   admin,
@@ -52,7 +53,6 @@ import {
   interactions as scenarioInteractions,
   lists as scenarioLists,
   people as scenarioPeople,
-  portrait,
   posts as scenarioPosts,
   restrictions as scenarioRestrictions,
   type CustomEmoji,
@@ -283,8 +283,13 @@ export type FakeOptions = {
   singleUser?: boolean;
   /** The instance has a logo of its own. */
   logo?: boolean;
-  /** The instance has a thumbnail, the image that represents it. */
-  thumbnail?: boolean;
+  /**
+   * The instance has a thumbnail, the image that represents it: `true`, one as wide as a banner (3:1); `landscape`,
+   * one of a photo's shape (8:5).
+   */
+  thumbnail?: boolean | "landscape";
+  /** The direction the instance federates in (the instance setting `federation_mode`); neither way by default. */
+  federation?: "off" | "inbound" | "outbound" | "both";
   /** The registration mode; open by default, closed on a one-person server. */
   registrations?: "open" | "approval" | "invite" | "closed";
   /** The instance's summary runs long. */
@@ -2362,7 +2367,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     },
     article_authoring: o.articles?.authoring ?? "everyone",
     timelines,
-    federation: { mode: "off" },
+    federation: { mode: o.federation ?? "off" },
     sends_email: o.email === true,
     ...(o.push === true ? { push_server_key: pushServerKey } : {}),
     search_indexing: o.crawlers?.search ?? "allow",
@@ -2423,6 +2428,9 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
             alt: "Green hills under a pale sun.",
           },
         }
+      : {}),
+    ...(o.thumbnail === "landscape"
+      ? { thumbnail: { url: drawingURL(dawn), width: dawn.width, height: dawn.height, alt: "A ridge at dawn." } }
       : {}),
     ...(o.closure === undefined
       ? {}
@@ -2811,7 +2819,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       // The base currency of the exchange rates (exchange-rates.ts), where the fake has one.
       ...(exchange.initialBase === undefined ? {} : { finance_base_currency: exchange.initialBase }),
       supporter_list_visibility: supporting.instance.supporter_list_visibility,
-      ...(o.thumbnail === true ? { thumbnail: idAt(started, 990_900) } : {}),
+      ...(o.thumbnail === true || o.thumbnail === "landscape" ? { thumbnail: idAt(started, 990_900) } : {}),
       ...(o.translation?.provider === undefined ? {} : { translation_providers: translationProvider.id }),
       ...(o.translation?.browser === true ? { translation_browser: "true" } : {}),
       ...(o.translation?.reports === true ? { translation_reports_to_server: "true" } : {}),
@@ -2830,6 +2838,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       privacy_policy:
         "## Privacy policy\n\nWe keep what you post and the addresses you sign in from, for as long as the settings say.",
       ...(o.thumbnail === true ? { thumbnail_alt: "Green hills under a pale sun." } : {}),
+      ...(o.thumbnail === "landscape" ? { thumbnail_alt: "A ridge at dawn." } : {}),
     },
     brands:
       o.logo === true
