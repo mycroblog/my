@@ -22,6 +22,7 @@ import { Link } from "react-aria-components";
 import { tv } from "tailwind-variants/lite";
 import { Avatar } from "./avatar";
 import { usePreviewedLink, wordPress } from "./button";
+import { CodeLines, codeRuns } from "./code-text";
 import { Faces } from "./faces";
 import { Icon, type IconName } from "./icons";
 import { curve } from "./modal";
@@ -97,6 +98,8 @@ const lay = tv({
     card: "relative grid w-full content-start gap-[1rem] p-[1rem] [&:not(:first-child)]:mt-[0.75rem]",
     // The plans, under the meter when both stand.
     plans: "relative grid w-full content-start px-[1rem] py-[0.25rem] [&:not(:first-child)]:mt-[0.75rem]",
+    // The caption over the plans, as close to the first as a card's caption is to what it holds.
+    plansLabel: "mb-[-0.5rem] block pt-[0.75rem]",
     // A plan: its name and its price on one line, what it gives under them.
     plan: "grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-[1rem] py-[0.875rem]",
     planText: "col-span-2 mt-[0.125rem]",
@@ -125,7 +128,11 @@ const lay = tv({
     // A menu open under the post it is about, the last thing on its card: it hangs from the card's end corner, past
     // its edges and over the end of the card after it.
     menu: "relative z-2 ms-auto me-[-0.5rem] mt-[-0.25rem] mb-[-5.25rem] grid w-fit p-[0.375rem]",
+    // A menu of two items hangs as far out of its card as one of three does, by an item less.
+    menuOfTwo: "relative z-2 ms-auto me-[-0.5rem] mt-[-0.25rem] mb-[-3.25rem] grid w-fit p-[0.375rem]",
     menuItem: "flex items-center gap-[0.375rem] py-[0.375rem] ps-[0.375rem] pe-[0.5rem]",
+    // Code under the caption of its card, where the card has one.
+    code: "min-w-0 [span+&]:mt-[0.375rem]",
     rules: "m-0 grid list-none gap-[0.875rem] p-0",
     rule: "grid grid-cols-[1.75rem_minmax(0,1fr)] items-start gap-[0.625rem] pt-[0.125rem]",
     ruleNumber: "mt-[-0.125rem] grid size-[1.75rem] place-items-center",
@@ -353,6 +360,9 @@ const look = tv({
     plan: "[&+&]:shadow-[0_-1px_0_var(--color-surface-raised)]",
     planName: "text-[1rem] font-strong",
     planText: `text-caption ${lead} text-muted-text`,
+    code: "font-mono text-[0.75rem] leading-[1.6] whitespace-pre-wrap text-text",
+    codeValue: "text-accent-text",
+    codeMark: "text-muted-text",
 
     place: "rounded-[var(--landing-panel)] bg-surface shadow-overlay",
     placeName: "text-[1rem] font-strong",
@@ -752,7 +762,7 @@ export function SceneBubbles({ emoji }: { emoji: readonly [string, string, strin
 export function SceneMenu({ items }: { items: readonly { icon: IconName; label: string }[] }) {
   const s = look();
   return (
-    <Place of="menu" className={s.menu()} data-menu="">
+    <Place of={items.length === 2 ? "menuOfTwo" : "menu"} className={s.menu()} data-menu="">
       {items.map((item) => (
         <Place key={item.icon} of="menuItem" as="span">
           <Icon name={item.icon} place="action" />
@@ -780,15 +790,65 @@ export function SceneRules({ rules, numbers }: { rules: readonly string[]; numbe
   );
 }
 
-/** The ways to pay toward the server, each under a line: its `name` and its `price` on one line, its `description` under them. */
+/**
+ * Code on a card, in the code's face and small, each line whole where its card has the room: a setting of the
+ * server's (`NAME=value`) with its value in the links' color, a command after a muted `$`, and in a line of source its
+ * strings in the links' color. Code is never translated, and reads left to right in every language.
+ */
+export function SceneCode({ code }: { code: string }) {
+  const s = look();
+  const draw = (line: string): ReactNode => {
+    if (line.startsWith(PROMPT))
+      return (
+        <>
+          <span className={s.codeMark()}>$</span> {codeRuns(line.slice(PROMPT.length))}
+        </>
+      );
+    const setting = SETTING.exec(line);
+    if (setting !== null)
+      return (
+        <>
+          {setting[1]}
+          <span className={s.codeValue()}>{codeRuns(setting[2] ?? "")}</span>
+        </>
+      );
+    // Every second part is a string, in its quotes.
+    return line.split(STRING).map((part, i) =>
+      i % 2 === 1 ? (
+        <span key={i} className={s.codeValue()}>
+          {part}
+        </span>
+      ) : (
+        <Fragment key={i}>{codeRuns(part)}</Fragment>
+      ),
+    );
+  };
+  return (
+    <Place of="code" className={s.code()} dir="ltr" translate="no">
+      <CodeLines code={code} draw={draw} />
+    </Place>
+  );
+}
+
+/**
+ * The ways to pay toward the server, each under a line: its `name` and its `price` on one line, its `description`
+ * under them. With a `label`, a caption over them.
+ */
 export function ScenePlans({
+  label,
   plans,
 }: {
+  label?: string | undefined;
   plans: readonly { key: string; name: string; description?: string | undefined; price: ReactNode }[];
 }) {
   const s = look();
   return (
     <Place of="plans" className={s.card()}>
+      {label !== undefined && (
+        <Place of="plansLabel" as="span" className={s.label()}>
+          {label}
+        </Place>
+      )}
       {plans.map((plan) => (
         <Place key={plan.key} of="plan" className={s.plan()}>
           <span className={s.planName()} dir="auto">
@@ -805,6 +865,15 @@ export function ScenePlans({
     </Place>
   );
 }
+
+/** What starts a line of code that is a command. */
+const PROMPT = "$ ";
+
+/** A setting of the server's as its environment names it, up to its equals sign, and its value. */
+const SETTING = /^([A-Z][A-Z0-9_]*=)(.*)$/;
+
+/** A string of a line of source, in its quotes. */
+const STRING = /("[^"]*")/;
 
 /** A reaction over a face: the server's own emoji as its picture, or an emoji. */
 export type SceneReaction = { src: string } | { emoji: string };

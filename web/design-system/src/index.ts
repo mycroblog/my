@@ -160,6 +160,7 @@ export {
   LandingTiles,
   SceneBubbles,
   SceneCard,
+  SceneCode,
   SceneDate,
   SceneFace,
   SceneFloat,
