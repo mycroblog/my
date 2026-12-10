@@ -42,9 +42,47 @@ const scenes = {
 
 export type SceneName = keyof typeof scenes;
 
+/** The elements that have no end tag. */
+const voids = new Set([
+  "area",
+  "base",
+  "br",
+  "col",
+  "embed",
+  "hr",
+  "img",
+  "input",
+  "link",
+  "meta",
+  "source",
+  "track",
+  "wbr",
+]);
+
+/**
+ * The markup without the addresses of the links inside its pictures (the `inert` parts): a sample's link leads to a
+ * page of a server, which this site does not have, and a crawler follows what a reader cannot reach.
+ */
+function withoutSampleLinks(html: string): string {
+  let depth = 0;
+  return html.replace(
+    /<(\/?)([a-zA-Z][\w:-]*)([^>]*?)(\/?)>/g,
+    (tag: string, end: string, name: string, attributes: string, closed: string) => {
+      const opens = end === "" && closed === "" && !voids.has(name);
+      if (depth === 0) {
+        if (opens && /\sinert(?:=|\s|$)/.test(attributes)) depth = 1;
+        return tag;
+      }
+      if (end !== "") depth -= 1;
+      else if (opens) depth += 1;
+      return name === "a" ? tag.replace(/\shref="[^"]*"/, "") : tag;
+    },
+  );
+}
+
 async function markup(locale: string, node: ReactNode): Promise<string> {
   await loadStrings(locale);
-  return renderToStaticMarkup(<I18nProvider locale={locale}>{node}</I18nProvider>);
+  return withoutSampleLinks(renderToStaticMarkup(<I18nProvider locale={locale}>{node}</I18nProvider>));
 }
 
 export type HeroAction = { text: string; href: string; primary: boolean };
