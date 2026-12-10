@@ -84,13 +84,16 @@ function asksFor(part: Element): string[] {
 }
 
 /** The made-up places the samples live in: this server, and a remote one. */
-const sampleDomains = new Set(["mycroblog.example", "another.example"]);
+const sampleServers = new Set(["mycroblog.example", "another.example"]);
 
-/** The handles and the `.example` names in `text` that are of neither sample place. */
+/** The made-up places of the samples: the servers, and who bills this one in its open books. */
+const sampleDomains = new Set([...sampleServers, "cloud.example", "names.example"]);
+
+/** The handles of `text` on neither sample server, and its `.example` names that are no sample place. */
 const strangers = (text: string): string[] =>
   [...text.matchAll(/@[\w.-]+@([\w.-]*\w)|\b([\w-]+\.example)\b/g)]
     .map(([whole, handled, bare]) => ({ whole, domain: handled ?? bare ?? "" }))
-    .filter(({ domain }) => !sampleDomains.has(domain))
+    .filter(({ whole, domain }) => !(whole.startsWith("@") ? sampleServers : sampleDomains).has(domain))
     .map(({ whole }) => whole);
 
 /** The ids of messages `text` shows in place of their words. */
@@ -190,7 +193,7 @@ const shows: Readonly<Record<SceneName, (picture: Element) => boolean>> = {
   phone: (picture) => elementsOf(picture, tagged("article")).length >= 1,
   moderation: (picture) => /\bReports\b.*\bAudit log\b/.test(words(picture)),
   supporters: (picture) => /\bPlans\b.*\bSupporters\b/.test(words(picture)),
-  books: (picture) => /\b77%.*\bCosts\b/.test(words(picture)),
+  books: (picture) => /\b77%.*\bTotal costs\b.*\bBalance\b/.test(words(picture)),
   scale: (picture) => /\bMY_HOST=.*\bserve\b/.test(words(picture)),
   extend: (picture) => words(picture).includes('"@mycroblog/mybot"'),
 };

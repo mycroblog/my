@@ -118,7 +118,7 @@ test("the supporters scene shows the two plans with what each costs, and a suppo
   expect(words(scene).match(/[¥$€]\s?[\d,.]+ ?\/ month/g)).toHaveLength(2);
 });
 
-test("the books scene shows this month's funding at 77 percent, and three months with their costs, income and balance", () => {
+test("the books scene shows this month's funding at 77 percent, and the month's statement: income, costs by what they are for, their total and the balance", () => {
   draw(<BooksScene />);
 
   const meter = screen.getByRole("meter");
@@ -126,18 +126,33 @@ test("the books scene shows this month's funding at 77 percent, and three months
   expect(meter.getAttribute("aria-valuetext")).toBe("77%");
   expect(screen.getByText("77%")).toBeDefined();
 
-  const [head, ...months] = within(screen.getByRole("table")).getAllByRole("row");
+  const [head, ...lines] = within(screen.getByRole("table")).getAllByRole("row");
   if (head === undefined) throw new Error("test: the books have no row");
-  expect(within(head).getAllByRole("columnheader").map(words)).toEqual(["Month", "Costs", "Income", "Balance"]);
-  expect(months).toHaveLength(3);
-  for (const month of months) {
-    expect(words(within(month).getByRole("rowheader"))).toMatch(/^[A-Z][a-z]+ \d{4}/);
-    const figures = within(month).getAllByRole("cell").map(words);
-    expect(figures).toHaveLength(3);
+  expect(within(head).getAllByRole("columnheader").map(words)).toEqual(["Item", "Amount"]);
+  const read = lines.map((line) => [
+    words(within(line).getByRole("rowheader")),
+    ...within(line).getAllByRole("cell").map(words),
+  ]);
+  // Income first, each cost under what it is for, then their total and the balance, a figure a line.
+  expect(read.map(([name]) => name)).toEqual([
+    "Income",
+    "Servers",
+    "cloud.example",
+    "Storage",
+    "cloud.example",
+    "Domain",
+    "names.example",
+    "Total costs",
+    "Balance",
+  ]);
+  for (const [, ...figures] of read) {
+    expect(figures).toHaveLength(1);
     for (const figure of figures) expect(figure).toMatch(/^[−-]?¥[\d,]+$/);
   }
-  // Three months that follow one another, the latest first, each named once.
-  expect(new Set(months.map((month) => words(within(month).getByRole("rowheader")))).size).toBe(3);
+  const amount = (name: string) => read.find(([head]) => head === name)?.[1];
+  expect(amount("Income")).toBe("¥1,796");
+  expect(amount("Total costs")).toBe("¥2,323");
+  expect(amount("Balance")).toMatch(/^[−-]¥527$/);
 });
 
 /** The settings and commands the scale scene shows, in its order. */

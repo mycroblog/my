@@ -59,7 +59,7 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     "books",
     async (page) => {
       await sections(page, ["Open books"]);
-      await draws(page, ["77%", "Costs", "Income", "Balance"]);
+      await draws(page, ["77%", "Income", "Total costs", "Balance"]);
       await expect(main(page).getByRole("meter", { includeHidden: true })).toHaveAttribute("aria-valuenow", "77");
       await expect(main(page).getByRole("row", { includeHidden: true })).toHaveCount(4);
     },
@@ -122,7 +122,7 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
         "Audit log",
         "Unassign",
         "Plans",
-        "Costs",
+        "Total costs",
         "One machine",
         "As it grows",
         ...tiles,
