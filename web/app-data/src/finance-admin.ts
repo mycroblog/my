@@ -252,14 +252,26 @@ export function useAdminIncomeTotals(q: FinanceQuery): OneRead<AdminIncomeTotals
 
 // ---- The money movements ----------------------------------------------------------------------------------------------
 
-/** Which money movements a list shows: of one kind, or of every kind. */
-export type IncomeMovementQuery = { readonly kind?: IncomeKind | undefined };
+/**
+ * Which money movements a list shows: of one kind, or of every kind; on the dates from `from` to `to` (calendar dates,
+ * both kept), or on any.
+ */
+export type IncomeMovementQuery = {
+  readonly kind?: IncomeKind | undefined;
+  readonly from?: string | undefined;
+  readonly to?: string | undefined;
+};
 
 /** The page of the money movements of `q` after `cursor`, newest first. */
 export function incomeMovementsQuery({ queries }: AppData, q: IncomeMovementQuery, cursor?: string) {
   return queries.queryOptions("get", "/admin/income_movements", {
     params: {
-      query: { ...(q.kind === undefined ? {} : { kind: q.kind }), ...(cursor === undefined ? {} : { cursor }) },
+      query: {
+        ...(q.kind === undefined ? {} : { kind: q.kind }),
+        ...(q.from === undefined ? {} : { from: q.from }),
+        ...(q.to === undefined ? {} : { to: q.to }),
+        ...(cursor === undefined ? {} : { cursor }),
+      },
     },
   });
 }

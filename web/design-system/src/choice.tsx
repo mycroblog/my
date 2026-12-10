@@ -254,8 +254,9 @@ export function ChoiceField({
 /**
  * A segment of a single choice (an answer to an event, a period, an amount), as a secondary button, on the raised
  * surface, and on the page's where it stands on a raised one; chosen, knocked out of the text's color, which no hover
- * changes. Its size: `form`, a form control's height; `target`, a finger's target at every pointer; `compact`, a
- * caption's type, its size its place's.
+ * changes; or (`quiet`) the chosen one alone on the raised surface, its words strong, the others on the page's with
+ * none, for a choice of how figures are shown, which weighs less than the figures under it. Its size: `form`, a form control's height;
+ * `target`, a finger's target at every pointer; `compact`, a caption's type, its size its place's.
  */
 export const segmentClassName = tv({
   base: [
@@ -266,12 +267,7 @@ export const segmentClassName = tv({
     "[[data-surface-raised]_&]:bg-surface",
     "[[data-surface-raised]_&]:has-[input:enabled:not(:checked)]:hover:bg-surface-hover",
     "[[data-surface-raised]_&]:has-[input:enabled:not(:checked)]:active:bg-surface-pressed",
-    "has-[input:checked:enabled]:bg-text [[data-surface-raised]_&]:has-[input:checked:enabled]:bg-text",
-    "has-[input:checked]:text-surface",
-    // Closed, the segments dim; the chosen one stays knocked out, of the muted text's color, which keeps the surface's
-    // words on it at a readable contrast where a dimmed knock-out would not.
     "has-[input:disabled]:cursor-not-allowed has-[input:disabled:not(:checked)]:opacity-disabled",
-    "has-[input:checked:disabled]:bg-muted-text [[data-surface-raised]_&]:has-[input:checked:disabled]:bg-muted-text",
   ],
   variants: {
     size: {
@@ -279,7 +275,22 @@ export const segmentClassName = tv({
       target: "min-h-icon-button-touch px-control-timeline-inline py-control-form-line text-body",
       compact: "text-caption",
     },
+    quiet: {
+      false: [
+        "has-[input:checked:enabled]:bg-text [[data-surface-raised]_&]:has-[input:checked:enabled]:bg-text",
+        "has-[input:checked]:text-surface",
+        // Closed, the segments dim; the chosen one stays knocked out, of the muted text's color, which keeps the
+        // surface's words on it at a readable contrast where a dimmed knock-out would not.
+        "has-[input:checked:disabled]:bg-muted-text",
+        "[[data-surface-raised]_&]:has-[input:checked:disabled]:bg-muted-text",
+      ],
+      true: [
+        "has-[input:not(:checked)]:bg-transparent [[data-surface-raised]_&]:has-[input:not(:checked)]:bg-transparent",
+        "has-[input:checked]:font-strong has-[input:checked:disabled]:text-muted-text",
+      ],
+    },
   },
+  defaultVariants: { quiet: false },
 });
 
 /**
@@ -338,7 +349,7 @@ const SEGMENT_TRACKS = {
 } as const;
 
 /**
- * The tracks of segments of a few words each (Spread over their cycle | In the period paid): alike on a phone, and
+ * The tracks of segments of a few words each (Spread over time | As paid): alike on a phone, and
  * from a tablet's column each as wide as its words, so that they stand on one line where there is room.
  */
 const SEGMENT_FIT = {
@@ -348,7 +359,19 @@ const SEGMENT_FIT = {
 } as const;
 
 /** The segments, `count` of them, in the tracks of their count; `fit`, each as wide as its words where there is room. */
-function SegmentGrid({ count, fit, children }: { count: number; fit: boolean; children: ReactNode }) {
+function SegmentGrid({
+  count,
+  fit,
+  quiet,
+  children,
+}: {
+  count: number;
+  fit: boolean;
+  quiet: boolean;
+  children: ReactNode;
+}) {
+  // Quiet, each as wide as its words at every width, from the start of the line.
+  if (quiet) return <div className="flex flex-wrap gap-hair">{children}</div>;
   const tracks =
     fit && count <= 3
       ? SEGMENT_FIT[Math.max(1, count) as keyof typeof SEGMENT_FIT]
@@ -384,7 +407,9 @@ const segments = tv({
  * target tall; each its words, and a short note under them; the chosen one knocked out. `about`, under them, says what
  * the choice means and describes it. `shown`, its name stands over it, muted, where the segments alone do not say what
  * is chosen (the period's length beside how payments count); `fit`, each segment is as wide as its words where there
- * is room (three at most), for options of a few words.
+ * is room (three at most), for options of a few words; `quiet`, the chosen one alone on the raised surface rather than
+ * knocked out, the others plain, each a form control's height and as wide as its words, close under their name, for a choice of how the figures under it are shown (a
+ * period, how payments count), which should not outweigh them.
  */
 export function SegmentChoice<T extends string>({
   label,
@@ -395,6 +420,7 @@ export function SegmentChoice<T extends string>({
   about,
   shown = false,
   fit = false,
+  quiet = false,
 }: {
   label: string;
   options: readonly SegmentOption<T>[];
@@ -406,6 +432,7 @@ export function SegmentChoice<T extends string>({
   about?: string | undefined;
   shown?: boolean | undefined;
   fit?: boolean | undefined;
+  quiet?: boolean | undefined;
 }) {
   const s = segments();
   const name = useId();
@@ -413,7 +440,7 @@ export function SegmentChoice<T extends string>({
   const labelId = useId();
   return (
     <Stack
-      gap="entry-line"
+      gap={quiet ? "hair" : "entry-line"}
       role="radiogroup"
       {...(shown ? { "aria-labelledby": labelId } : { "aria-label": label })}
       {...(about === undefined ? {} : { "aria-describedby": aboutId })}
@@ -423,9 +450,12 @@ export function SegmentChoice<T extends string>({
           {label}
         </span>
       )}
-      <SegmentGrid count={options.length} fit={fit}>
+      <SegmentGrid count={options.length} fit={fit} quiet={quiet}>
         {options.map((option) => (
-          <SegmentPlace key={option.value} as={<label className={segmentClassName({ size: "target" })} />}>
+          <SegmentPlace
+            key={option.value}
+            as={<label className={segmentClassName({ size: quiet ? "form" : "target", quiet })} />}
+          >
             <CoverRadio
               name={name}
               value={option.value}

@@ -1,17 +1,16 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The finance on the real server (#3246, FR-902, FR-903, FR-916, FR-917): a fresh administrator records a monthly cost
-// with a provider of its own, and the server publishes its costs' breakdown; a visitor reads at /about/costs the
-// published totals the API answers for this month and the cost's provider in the month's breakdown; the administrator
-// tips the server once on the fake payment provider's checkout, which the server records as income; and as a holder
-// of `view_finance` reads at /finance the cost and income totals the API answers them, with the item's name. What the
-// screens show in each state is the stories' and the route tests' on the fake (web/app, finance.stories.tsx,
-// finance.dom.test.tsx).
+// with a provider of its own, and the server publishes its costs' breakdown; a visitor reads at /about/costs, in the
+// table of the month the page centres on, the published total costs the API answers for that month and the cost's
+// provider among its rows; the administrator tips the server once on the fake payment provider's checkout, which the
+// server records as income; and as a holder of `view_finance` reads at /finance the month's total costs and income the
+// API answers them, with the item's name among the month's items. What the screens show in each state is the stories'
+// and the route tests' on the fake (web/app, finance.stories.tsx, finance.dom.test.tsx).
 
 import { randomUUID } from "node:crypto";
 import { ProblemError } from "@mycroblog/mykit";
 import type { Page } from "@playwright/test";
-import { readCellByCell } from "../catalog/specs/tables";
 import { signIn as apiSignIn } from "../src/seed/sign-in";
 import { runMyOn } from "../src/server/demo";
 import { expect, test } from "./test";
@@ -37,18 +36,7 @@ test.afterEach(async () => {
 const written = (amounts: readonly Money[]) =>
   amounts.map((m) => new Intl.NumberFormat("en", { style: "currency", currency: m.currency }).format(Number(m.amount)));
 
-/** The latest period of the totals the screen asked for at `url`, as the server answers it to `get`. */
-async function latestOf(
-  get: (url: string) => Promise<unknown>,
-  url: string,
-): Promise<{ label: string; totals: Money[] }> {
-  const answer = (await get(url)) as { periods: { label: string; totals: Money[] }[] };
-  const latest = answer.periods.at(-1);
-  if (latest === undefined) throw new Error(`e2e: the server answered no period to ${url}`);
-  return latest;
-}
-
-/** The name of the month labelled `label` (`2026-11`) as the table heads it ("November 2026"). */
+/** The name of the month labelled `label` (`2026-11`) as its table is named ("November 2026"). */
 function monthName(label: string): string {
   const [year = 0, month = 1] = label.split("-").map(Number);
   return new Intl.DateTimeFormat("en", { timeZone: "UTC", year: "numeric", month: "long" }).format(
@@ -56,14 +44,47 @@ function monthName(label: string): string {
   );
 }
 
-/** The row of the month labelled `label` in the totals by month, headed by its name. */
-function monthRow(page: Page, label: string) {
-  const name = monthName(label);
-  return page
-    .getByRole("main")
-    .getByRole("table", { name: "Totals by month", exact: true })
+/**
+ * Opens `path` and returns the month it centres on (`2026-12`): the latest month of the totals the page asked `api`
+ * (its path, `/api/v1/…/cost_totals`) for, as `get` answers its query, once the page's choice of month holds it.
+ */
+async function openMonth(
+  page: Page,
+  path: string,
+  api: string,
+  get: (query: Record<string, string>) => Promise<{ periods: { label: string }[] } | undefined>,
+): Promise<string> {
+  const asked = page.waitForRequest((r) => new URL(r.url()).pathname === api);
+  await page.goto(path);
+  const month = (await get(Object.fromEntries(new URL((await asked).url()).searchParams)))?.periods.at(-1)?.label;
+  if (month === undefined) throw new Error(`e2e: the server answered no period to ${api}`);
+  await expect(
+    page
+      .getByRole("main")
+      .getByRole("navigation", { name: "Month", exact: true })
+      .getByRole("combobox", { name: "Month", exact: true }),
+  ).toHaveValue(month);
+  return month;
+}
+
+/** The query of the totals of the month labelled `label` alone, as the API takes it. */
+const monthQuery = (label: string) => ({ granularity: "month" as const, from: `${label}-01`, to: `${label}-01` });
+
+/** The table of the month labelled `label`, named by the month. */
+const monthTable = (page: Page, label: string) =>
+  page.getByRole("main").getByRole("table", { name: monthName(label), exact: true });
+
+/** The row headed `head` of the table of the month labelled `label`. */
+const monthRow = (page: Page, label: string, head: string) =>
+  monthTable(page, label)
     .getByRole("row")
-    .filter({ has: page.getByRole("rowheader", { name: new RegExp(`^${name}( So far)?$`) }) });
+    .filter({ has: page.getByRole("rowheader", { name: head, exact: true }) });
+
+/** The one period of the totals `answer`, which the server answered to the query of one month. */
+function onlyPeriod<P>(answer: { periods: P[] } | undefined, label: string): P {
+  const period = answer?.periods.at(-1);
+  if (period === undefined) throw new Error(`e2e: the server answered no period for ${label}`);
+  return period;
 }
 
 test("a visitor reads the published totals, and a holder of view_finance the finance totals", async ({
@@ -104,14 +125,28 @@ test("a visitor reads the published totals, and a holder of view_finance the fin
   });
   expect(created.error).toBeUndefined();
 
-  // A visitor: the published totals of this month, as the API answers them, and the cost's provider in its breakdown.
-  const asked = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/v1/instance/cost_totals");
-  await page.goto("/about/costs");
-  const published = await latestOf(async (url) => (await page.request.get(url)).json(), (await asked).url());
+  // A visitor: the published total costs of the month the page centres on, as the API answers them for that month, and
+  // the cost's provider among the month's rows.
+  const month = await openMonth(
+    page,
+    "/about/costs",
+    "/api/v1/instance/cost_totals",
+    async (q) =>
+      (await (await page.request.get(`/api/v1/instance/cost_totals?${new URLSearchParams(q)}`)).json()) as {
+        periods: { label: string }[];
+      },
+  );
+  const query = monthQuery(month);
+  const published = onlyPeriod(
+    (await (await page.request.get(`/api/v1/instance/cost_totals?${new URLSearchParams(query)}`)).json()) as {
+      periods: { totals: Money[] }[];
+    },
+    month,
+  );
   expect(published.totals.length).toBeGreaterThan(0);
-  for (const figure of written(published.totals)) await expect(monthRow(page, published.label)).toContainText(figure);
-  const breakdown = page.getByRole("main").getByRole("table", { name: /^.+ by provider$/ });
-  await expect(breakdown.getByRole("rowheader", { name: provider, exact: true })).toBeVisible();
+  for (const figure of written(published.totals))
+    await expect(monthRow(page, month, "Total costs")).toContainText(figure);
+  await expect(monthTable(page, month).getByRole("rowheader", { name: provider, exact: true })).toBeVisible();
 
   // The administrator tips the server ¥1,000 on the fake provider's checkout, with the supporter program and the tips
   // on as the supporters' spec has them; the payment the provider books is the server's income.
@@ -139,41 +174,37 @@ test("a visitor reads the published totals, and a holder of view_finance the fin
     if (!(e instanceof ProblemError && e.status === 429)) throw e;
   }
 
-  // The administrator, who holds view_finance: the finance totals the API answers them, and the item by its name.
-  const read = page.waitForRequest((r) => new URL(r.url()).pathname === "/api/v1/finance/cost_totals");
-  await page.goto("/finance");
-  const query = Object.fromEntries(new URL((await read).url()).searchParams) as {
-    granularity: "month";
-    from: string;
-    to: string;
-  };
-  const finance = await latestOf(
-    async () => (await api.GET("/finance/cost_totals", { params: { query } })).data,
+  // The administrator, who holds view_finance: the month's total costs the API answers them, and the item by its name
+  // among the month's items.
+  const viewed = await openMonth(
+    page,
+    "/finance",
     "/api/v1/finance/cost_totals",
+    async (q) =>
+      (
+        await api.GET("/finance/cost_totals", {
+          params: { query: q as { granularity: "month"; from: string; to: string } },
+        })
+      ).data,
   );
+  const own = monthQuery(viewed);
+  const finance = onlyPeriod((await api.GET("/finance/cost_totals", { params: { query: own } })).data, viewed);
   expect(finance.totals.length).toBeGreaterThan(0);
-  for (const figure of written(finance.totals)) await expect(monthRow(page, finance.label)).toContainText(figure);
-  const items = page.getByRole("main").getByRole("table", { name: /^.+ by item$/ });
+  for (const figure of written(finance.totals))
+    await expect(monthRow(page, viewed, "Total costs")).toContainText(figure);
+  const items = page.getByRole("main").getByRole("table", { name: `${monthName(viewed)} by item`, exact: true });
   await expect(items.getByRole("rowheader", { name, exact: true })).toBeVisible();
 
-  // The income totals, once the server recorded the tip: this month's net in yen, as the API answers it, in its
-  // Income cell.
-  const incomeNow = async () => {
-    const answer = (await api.GET("/finance/income_totals", { params: { query } })).data;
-    return answer?.periods.at(-1);
-  };
+  // The income, once the server recorded the tip: the month's net in yen, as the API answers it, in its Income row.
+  const incomeNow = async () =>
+    onlyPeriod((await api.GET("/finance/income_totals", { params: { query: own } })).data, viewed);
   await expect
-    .poll(async () => Number((await incomeNow())?.net.find((m) => m.currency === "JPY")?.amount ?? 0), {
+    .poll(async () => Number((await incomeNow()).net.find((m) => m.currency === "JPY")?.amount ?? 0), {
       message: "the tip is recorded as income",
     })
     .toBeGreaterThan(0);
   await page.reload();
   const income = await incomeNow();
-  if (income === undefined) throw new Error("e2e: the server answered no period of income");
-  const incomeCell = async () =>
-    (await readCellByCell(page, "Totals by month")).find(
-      (cell) => cell.startsWith(monthName(income.label)) && cell.includes(" | Income | "),
-    ) ?? "";
   for (const figure of written(income.net))
-    await expect.poll(incomeCell, { message: `the Income cell shows ${figure}` }).toContain(figure);
+    await expect(monthRow(page, viewed, "Income"), `the Income row shows ${figure}`).toContainText(figure);
 });

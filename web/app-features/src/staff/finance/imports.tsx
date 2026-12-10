@@ -23,7 +23,6 @@ import {
   FinanceTable,
   Row,
   ScreenStack,
-  ScreenTitle,
   Stack,
   StateMark,
   type Fact,
@@ -33,7 +32,7 @@ import { useState, type ReactNode } from "react";
 import { moneyText } from "../../finance-totals";
 import type { StaffUnderProps } from "../entries";
 import { ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid, type T } from "../parts";
-import { FinanceBack } from "./parts";
+import { FinanceBack, FinanceHead } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
 
@@ -171,15 +170,14 @@ function Source({ source, say }: { source: BillingImport; say: Say }) {
 }
 
 /** The billing imports of every source, or that none is set up. */
-export function BillingImportsScreen({ go }: StaffUnderProps): ReactNode {
+export function BillingImportsScreen(_props: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const read = useBillingImports();
   const { say, status } = useSaid();
   const head = (
-    <Stack gap="entry-line">
-      <ScreenTitle back={<FinanceBack to="root" go={go} />}>{t("staff_finance.imports")}</ScreenTitle>
-      {status}
-    </Stack>
+    <FinanceHead back={<FinanceBack to="root" />} purpose={t("staff_finance.purpose.imports")} more={status}>
+      {t("staff_finance.imports")}
+    </FinanceHead>
   );
   if (read.forbidden)
     return (

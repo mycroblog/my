@@ -2325,6 +2325,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     problem,
     notFound,
     exchange,
+    lastMonthOpen: o.finance?.lastMonthOpen === true,
   });
   const supportersAdmin = supportersAdminHandlers({
     options: o.supportersAdmin,

@@ -4,14 +4,19 @@
 // a press: a cost recorded once or every N weeks, months or years, in its currency with the digits ISO 4217 gives it,
 // an amount with more refused before it is sent; a price revised from a date, which the screen says it applies from,
 // and one before the first payment refused; a cost ended, its end removed, relabelled, and deleted only once the
-// question that says it cannot be undone is answered; the totals by week, month or year and the two ways of counting a
-// payment asked of the server; the money movements of one kind from the address; a billing import run now, and the
-// hour's limit said; what is published saved through the instance settings, with the meter's target and rail; and the
-// screens closed to a reader without `manage_finance`, the publication to one without `manage_settings`. What each
+// question that says it cannot be undone is answered; the first page (ADR-0067 §25; #4016, #4017): this month's sums,
+// Needs attention only for what needs someone (an import that failed, not a month still an estimate), the months and
+// years with their state opening their totals, the records with their state; one period's totals: its state, the
+// statement, the income by source, the rules and its records, another period in one step, a week, a month or a year
+// and the two ways of counting a payment kept in the address; the money movements of a period or of one kind, Clear
+// filters only for a kind, and none said; each record's screen saying what it is for and leading back; a billing
+// import run now, and the hour's limit said; what is published saved through the instance settings, with the meter's
+// target and rail; and the screens closed to a reader without `manage_finance`, the publication to one without
+// `manage_settings`. What each
 // screen shows at rest is the stories' (finance-admin.stories.tsx); the cache's part is app-data's
 // (finance-admin.test.ts).
 
-import { expect, test } from "bun:test";
+import { expect, onTestFinished, setSystemTime, test } from "bun:test";
 import type { FakeOptions } from "@my/e2e/fake";
 import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { main, renderApp, words, type TestApp } from "./test/app";
@@ -35,6 +40,7 @@ async function open(on: ReturnType<typeof server>, at: string) {
 }
 
 const button = (name: string) => main().getByRole("button", { name });
+const link = (name: string) => main().getByRole("link", { name });
 const textbox = (name: string) => main().getByRole("textbox", { name });
 const field = (name: string) => main().getByLabelText(name, { exact: true });
 
@@ -322,62 +328,323 @@ test("a cost is deleted only once the question that says it cannot be undone is 
   expect(main().queryAllByRole("link", { name: "VPS" })).toHaveLength(0);
 });
 
-// The totals.
+// The first page (ADR-0067 §25, #4016, #4017), on 10 December 2026.
 
-test("the totals are asked by week, by year and by month again, each heading its table", async () => {
-  const on = server();
-  const totals = on.fake.script("GET /admin/cost_totals");
-  const app = await open(on, "/admin/finance");
-  await main().findByRole("table", { name: "Totals by month" });
+/** Moves today to 10 December 2026, midday in UTC, until the test ends; before the fake is made, whose today it is. */
+function onTenthOfDecember(): void {
+  setSystemTime(new Date("2026-12-10T12:00:00Z"));
+  onTestFinished(() => {
+    setSystemTime();
+  });
+}
 
-  for (const [granularity, label] of [
-    ["week", "Week"],
-    ["year", "Year"],
-    ["month", "Month"],
-  ] as const) {
-    await app.user.click(main().getByRole("radio", { name: label }));
-    expect(await main().findByRole("table", { name: `Totals by ${granularity}` })).toBeDefined();
-    const asked = totals.seen.map((request) => request.url.searchParams.get("granularity"));
-    expect(asked).toContain(granularity);
-  }
+/** The fake of hana on 10 December 2026, with `options` besides. */
+function december(options: FakeOptions = {}) {
+  onTenthOfDecember();
+  return server(options);
+}
+
+/**
+ * The links of the list `name`, each its lines (its name, then its state or figures: the words of each part, joined by
+ * " | ", as they join with no space on the page) and its address; none where the list is not there.
+ */
+const linksOf = (name: string) => {
+  const list = main().queryByRole("list", { name });
+  return list === null
+    ? []
+    : within(list)
+        .getAllByRole("link")
+        .map((link) => [lines(link).join(" | "), link.getAttribute("href")]);
+};
+
+/** The words of each element of `element` that holds words of its own, in their order. */
+const lines = (element: Element) =>
+  [...element.querySelectorAll("*")]
+    .filter((part) =>
+      [...part.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim() !== ""),
+    )
+    .map(words);
+
+/** The heads of the rows of the table `name`. */
+const headsOf = (name: string) => within(main().getByRole("table", { name })).getAllByRole("rowheader").map(words);
+
+/** The one cell of the row headed `head` in the table `name`, its words. */
+const amountIn = (name: string, head: string) =>
+  rows(name).find(([h]) => h === head)?.[1] ?? `test: no row ${head} in ${name}`;
+
+test("the first page sums this month's income, costs and balance, a sum of currencies on one line", async () => {
+  await open(december(), "/admin/finance");
+  expect(main().getByRole("heading", { level: 2, name: "December 2026 so far" })).toBeDefined();
+  expect(rows("Totals of December 2026")).toEqual([
+    ["Income", "¥5,739"],
+    ["Costs", "¥3,743 + US$32.40"],
+    ["Balance", "¥1,996 − US$32.40"],
+  ]);
 });
 
-test("a long cost is spread over its cycle at first, and counted in the period paid on asking", async () => {
-  const on = server();
-  const totals = on.fake.script("GET /admin/cost_totals");
-  const app = await open(on, "/admin/finance");
-  await main().findByRole("table", { name: "Totals by month" });
-  const spread = totals.seen.at(-1)?.url.searchParams.get("basis");
-  expect(spread === null || spread === "amortized").toBe(true);
+test("the first page with nothing to attend to has no Needs attention, and opens no period by a button", async () => {
+  await open(december(), "/admin/finance");
+  expect(main().queryAllByRole("heading", { name: "Needs attention" })).toHaveLength(0);
+  expect(linksOf("Needs attention")).toEqual([]);
+  expect(main().queryAllByRole("button", { name: /^Open\b/ })).toHaveLength(0);
+});
 
-  await app.user.click(main().getByRole("radio", { name: /^In the period paid/ }));
+test("a failed import is a row of Needs attention leading to the imports; last month still an estimate is none", async () => {
+  await open(december({ financeAdmin: { imports: "failing" }, finance: { lastMonthOpen: true } }), "/admin/finance");
+  expect(main().getByRole("heading", { level: 2, name: "Needs attention" })).toBeDefined();
+  const needs = linksOf("Needs attention");
+  expect(needs.map(([, href]) => href)).toEqual(["/admin/finance/imports"]);
+  expect(needs[0]?.[0]).toStartWith("AWS's import failed");
+  // Last month is not final, which its row says; it needs no one's attention.
+  expect(linksOf("Months and years")[1]?.[0]).toStartWith("November 2026 · Not final");
+});
+
+test("last month still an estimate alone needs no attention, and its row says it is not final", async () => {
+  await open(december({ finance: { lastMonthOpen: true } }), "/admin/finance");
+  expect(linksOf("Needs attention")).toEqual([]);
+  expect(linksOf("Months and years")[1]?.[0]).toStartWith("November 2026 · Not final");
+});
+
+test("the months and the years each say their state and figures, and open their totals", async () => {
+  const app = await open(december(), "/admin/finance");
+  const periods = linksOf("Months and years");
+  expect(periods.map(([, href]) => href)).toEqual([
+    ...["2026-12", "2026-11", "2026-10", "2026-09", "2026-08", "2026-07", "2026", "2025"].map(
+      (period) => `/admin/finance/totals?period=${period}`,
+    ),
+  ]);
+  expect(periods.map(([text]) => (text ?? "").split(" | ")[0])).toEqual([
+    "December 2026 · So far",
+    "November 2026 · Final",
+    "October 2026 · Final",
+    "September 2026 · Final",
+    "August 2026 · Final",
+    "July 2026 · Final",
+    "2026 · So far",
+    "2025 · Final",
+  ]);
+  expect(periods[1]?.[0]).toBe("November 2026 · Final | Costs ¥3,729 + US$36.45 · Income ¥5,699");
+
+  await app.user.click(
+    within(main().getByRole("list", { name: "Months and years" })).getAllByRole("link")[1] as HTMLElement,
+  );
+  await app.arrived("/admin/finance/totals?period=2026-11");
+  expect(await main().findByRole("table", { name: "Totals of November 2026" })).toBeDefined();
+});
+
+test("a month with no income writes it as a zero", async () => {
+  const on = december();
+  // October's income is empty: no movement in it.
+  on.fake.script("GET /admin/income_totals", {
+    change: (body) => ({
+      ...body,
+      periods: body.periods.map((p) =>
+        p.label === "2026-10" ? { ...p, gross: [], fee: [], net: [], net_by_source: [] } : p,
+      ),
+    }),
+  });
+  await open(on, "/admin/finance");
+  const october = linksOf("Months and years").find(([text]) => (text ?? "").startsWith("October 2026"));
+  expect(october?.[0]).toMatch(/· Income ¥0$/);
+  expect(october?.[0]).not.toContain("None");
+});
+
+test("the records each lead to their screen with a line of their state", async () => {
+  await open(december(), "/admin/finance");
+  expect(linksOf("Records")).toEqual([
+    ["Costs | What each cost is, how often it is paid, its price", "/admin/finance/costs"],
+    ["Income | Each payment, refund and fee, and who paid", "/admin/finance/income"],
+    ["Billing imports | Imported daily", "/admin/finance/imports"],
+    ["Exchange rates | Nothing needs attention", "/admin/finance/rates"],
+    ["What to publish | Costs: Not published · Income: Not published", "/admin/finance/publication"],
+  ]);
+});
+
+// One period's totals.
+
+/** The choice of period of the totals. */
+const periodChoice = () => main().getByRole<HTMLSelectElement>("combobox", { name: "Period" });
+
+/** The radio `name` of the radio group `group`. */
+const radio = (group: string, name: string) =>
+  within(main().getByRole("radiogroup", { name: group })).getByRole<HTMLInputElement>("radio", { name });
+
+/** Chooses the radio `name` of `group`, by its label as a reader presses it. */
+async function choose(app: TestApp, group: string, name: string) {
+  await app.user.click(within(main().getByRole("radiogroup", { name: group })).getByText(name, { exact: true }));
+}
+
+/** A query parameter of where the app is. */
+const param = (app: TestApp, name: string) => new URL(app.path(), "https://test.invalid").searchParams.get(name);
+
+test("a period's totals: its state, the statement with its breakdown, the income by source, the rules, its records", async () => {
+  await open(december(), "/admin/finance/totals?period=2026-11");
+  expect(main().getByRole("heading", { level: 2, name: "Totals" })).toBeDefined();
+  expect(periodChoice().value).toBe("2026-11");
+  expect(words(screen.getByRole("main"))).toContain("Final: this period is over and no bill is an estimate.");
+  expect(headsOf("Totals of November 2026")).toEqual([
+    "Income",
+    "Servers",
+    "AWS",
+    "Sakura Cloud",
+    "Storage",
+    "Backblaze",
+    "Cloudflare",
+    "Domain",
+    "Gandi",
+    "Email",
+    "Postmark",
+    "Total costs",
+    "Balance",
+  ]);
+  expect(headsOf("Income of November 2026 by source")[0]).toBe("Subscriptions");
+  expect(main().getByRole("heading", { level: 2, name: "How these numbers are counted" })).toBeDefined();
+  expect(linksOf("Records").map(([, href]) => href)).toEqual([
+    "/admin/finance/costs?period=2026-11",
+    "/admin/finance/income?period=2026-11",
+  ]);
+  expect(radio("Period", "Month").checked).toBe(true);
+  expect(radio("How payments count", "Spread over time").checked).toBe(true);
+});
+
+test.each([
+  ["this month", "2026-12", {}, "So far"],
+  ["last month while AWS's bill is open", "2026-11", { lastMonthOpen: true }, "Not final"],
+] as const)("the state of %s is %s", async (_, period, finance, state) => {
+  await open(december({ finance }), `/admin/finance/totals?period=${period}`);
+  await main().findByRole("table", { name: /^Totals of / });
+  const lines = [...main().getAllByRole("paragraph")].map(words);
+  expect(lines.some((line) => line.startsWith(state))).toBe(true);
+});
+
+test("Previous month and the choice of period open another period in one step, each in the address, and Back returns", async () => {
+  const app = await open(december(), "/admin/finance/totals?period=2026-11");
+  await app.user.click(main().getByRole("link", { name: "Previous month" }));
+  expect(await main().findByRole("table", { name: "Totals of October 2026" })).toBeDefined();
+  expect(param(app, "period")).toBe("2026-10");
+  await app.user.click(main().getByRole("link", { name: "Next month" }));
+  expect(await main().findByRole("table", { name: "Totals of November 2026" })).toBeDefined();
+  await app.user.selectOptions(periodChoice(), "2025-06");
+  expect(await main().findByRole("table", { name: "Totals of June 2025" })).toBeDefined();
+  expect(param(app, "period")).toBe("2025-06");
+  await app.back();
+  expect(await main().findByRole("table", { name: "Totals of November 2026" })).toBeDefined();
+});
+
+test("the period's length asks for the totals by year or week, kept in the address", async () => {
+  const on = december();
+  const totals = on.fake.script("GET /admin/cost_totals");
+  const app = await open(on, "/admin/finance/totals?period=2026-11");
+  await choose(app, "Period", "Year");
+  expect(await main().findByRole("table", { name: "Totals of 2026" })).toBeDefined();
+  expect(param(app, "period")).toBe("2026");
+  expect(radio("Period", "Year").checked).toBe(true);
+  await choose(app, "Period", "Week");
   await waitFor(() => {
-    if (totals.seen.at(-1)?.url.searchParams.get("basis") !== "cash") throw new Error("test: no read by payment");
+    expect(param(app, "period")).toMatch(/^2026-W\d{2}$/);
   });
   await settled(app);
-  expect(main().getByRole("radio", { name: /^In the period paid/ })).toHaveProperty("checked", true);
-  expect(main().getByRole("table", { name: "Totals by month" })).toBeDefined();
+  expect(radio("Period", "Week").checked).toBe(true);
+  const asked = totals.seen.map((request) => request.url.searchParams.get("granularity"));
+  for (const granularity of ["month", "year", "week"]) expect(asked).toContain(granularity);
+});
+
+test("As paid asks for the totals by the day each payment was made, kept in the address, and Back returns", async () => {
+  const on = december();
+  const totals = on.fake.script("GET /admin/cost_totals");
+  const app = await open(on, "/admin/finance/totals?period=2026-11");
+  expect(amountIn("Totals of November 2026", "Income")).toBe("¥5,699");
+  await choose(app, "How payments count", "As paid");
+  await waitFor(() => {
+    expect(param(app, "basis")).toBe("cash");
+  });
+  await settled(app);
+  expect(radio("How payments count", "As paid").checked).toBe(true);
+  expect(totals.seen.some((request) => request.url.searchParams.get("basis") === "cash")).toBe(true);
+  // A yearly payment of June counts whole in June: November holds the month's subscriptions alone.
+  expect(amountIn("Totals of November 2026", "Income")).toBe("¥4,520");
+  await app.back();
+  await settled(app);
+  expect(radio("How payments count", "Spread over time").checked).toBe(true);
+});
+
+test("an address counted as paid opens counted as paid", async () => {
+  await open(december(), "/admin/finance/totals?period=2026-11&basis=cash");
+  expect(radio("How payments count", "As paid").checked).toBe(true);
+  expect(amountIn("Totals of November 2026", "Income")).toBe("¥4,520");
 });
 
 // The income.
 
-test("the income's totals are a figures table by period, and the movements of one kind come from the address", async () => {
-  const on = server();
-  const movements = on.fake.script("GET /admin/income_movements");
-  await open(on, "/admin/finance/income?kind=refund");
-
-  const heads = within(main().getByRole("table", { name: "Income per period" }))
-    .getAllByRole("columnheader")
-    .map(words);
-  for (const head of ["Gross", "Fees", "Net", "Balance"]) expect(heads).toContain(head);
-  expect(movements.seen.some((request) => request.url.searchParams.get("kind") === "refund")).toBe(true);
-  const listed = await waitFor(() => {
-    const found = rows("Money movements");
-    if (found.length === 0) throw new Error("test: no movement listed");
-    return found;
-  });
-  for (const row of listed) expect(row.join(" ")).toContain("Refund");
+test("a period's money movements are that period's alone, and lead back to its totals", async () => {
+  const app = await open(december(), "/admin/finance/income?period=2026-11");
+  expect(main().getByRole("heading", { level: 2, name: "Money movements in November 2026" })).toBeDefined();
+  const dates = rows("Money movements").map(([head]) => head ?? "");
+  expect(dates.length).toBeGreaterThan(0);
+  for (const date of dates) expect(date).toMatch(/^Nov \d{1,2}, 2026/);
+  expect(main().queryAllByRole("button", { name: "Clear filters" })).toHaveLength(0);
+  await app.user.click(main().getByRole("link", { name: "November 2026" }));
+  await app.arrived("/admin/finance/totals?period=2026-11");
 });
+
+test("a period in which no money moved says so", async () => {
+  await open(december(), "/admin/finance/income?period=2024-03");
+  expect(words(screen.getByRole("main"))).toContain("No money moved in March 2024.");
+  expect(main().queryAllByRole("table", { name: "Money movements" })).toHaveLength(0);
+});
+
+test("the movements of one kind come from the address, and Clear filters, offered only then, lists them all", async () => {
+  const on = december();
+  const movements = on.fake.script("GET /admin/income_movements");
+  const app = await open(on, "/admin/finance/income?kind=refund");
+  expect(movements.seen.some((request) => request.url.searchParams.get("kind") === "refund")).toBe(true);
+  const listed = rows("Money movements");
+  expect(listed.length).toBeGreaterThan(0);
+  for (const row of listed) expect(row.join(" ")).toContain("Refund");
+  await app.user.click(button("Clear filters"));
+  await waitFor(() => {
+    expect(param(app, "kind")).toBeNull();
+  });
+  await settled(app);
+  expect(main().queryAllByRole("button", { name: "Clear filters" })).toHaveLength(0);
+  expect(rows("Money movements").some((row) => !row.join(" ").includes("Refund"))).toBe(true);
+});
+
+// The records' screens.
+
+test.each([
+  ["costs", "/admin/finance/costs", "Every cost the server pays, how often, and its price today."],
+  [
+    "income",
+    "/admin/finance/income",
+    "Each payment, refund and fee, with who paid. Only this screen shows who paid what.",
+  ],
+  [
+    "billing imports",
+    "/admin/finance/imports",
+    "The costs imported each day from the providers' bills, and whether the last import worked.",
+  ],
+  [
+    "publication",
+    "/admin/finance/publication",
+    "What everyone sees of the costs and the income, on the Costs and income page and in the funding meter.",
+  ],
+  ["exchange rates", "/admin/finance/rates", "The rates that convert other currencies for the totals."],
+] as const)("the screen of the %s says what it is for, and leads back to the first page", async (_, at, purpose) => {
+  const app = await open(december({ financeAdmin: { rates: "native" } }), at);
+  expect(main().getByText(purpose, { exact: true })).toBeDefined();
+  await app.user.click(link("Costs and income"));
+  await app.arrived("/admin/finance");
+});
+
+test.each([["costs"], ["income"]] as const)(
+  "the %s opened from a period's totals lead back to them",
+  async (record) => {
+    const app = await open(december(), `/admin/finance/${record}?period=2026-11`);
+    await app.user.click(link("November 2026"));
+    await app.arrived("/admin/finance/totals?period=2026-11");
+  },
+);
 
 // The billing imports.
 

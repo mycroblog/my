@@ -284,7 +284,7 @@
     "description": "API error title for HTTP 409 when an administrator changes or retires a supporter plan that is retired."
   },
   "errors.finance.exchange_rates_from_plugin": {
-    "defaultMessage": "Los tipos de cambio vienen de un plugin. Para introducirlos a mano, define exchange_rates = native en la configuración del servidor.",
+    "defaultMessage": "Los tipos de cambio provienen de un plugin. Para introducirlos a mano, define exchange_rates = native en la configuración del servidor.",
     "description": "API error title for HTTP 409 when a holder of manage_finance enters an exchange rate while the server's configuration takes the rates from a plugin (exchange_rates = plugin)."
   },
   "errors.supporters.subscription_ended": {

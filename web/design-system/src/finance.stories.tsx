@@ -444,6 +444,38 @@ export const Choices: Story = {
 };
 
 /**
+ * The same choices as an administrator's tool over a period's figures: the chosen segment alone on a surface, not
+ * knocked out, each a form control's height and as wide as its words, so that the figures under them weigh more.
+ */
+export const ChoicesQuiet: Story = {
+  render: () => {
+    function Held() {
+      const [granularity, setGranularity] = useState<Granularity>("month");
+      const [basis, setBasis] = useState<Basis>("cash");
+      return (
+        <Stack gap="screen-row-gap">
+          <SegmentChoice
+            label="Period"
+            shown
+            fit
+            quiet
+            options={granularities}
+            value={granularity}
+            onChange={setGranularity}
+          />
+          <SegmentChoice label="How payments count" shown fit quiet options={bases} value={basis} onChange={setBasis} />
+        </Stack>
+      );
+    }
+    return (
+      <Column>
+        <Held />
+      </Column>
+    );
+  },
+};
+
+/**
  * The totals by month converted to the base currency, yen: the converted amount leads, marked "≈" and read as About,
  * the amounts in their own currencies under it, muted; a cost in euros, with no rate, added after it; a bar under the
  * costs and the income, which compare in yen; and under the table what "≈" means, with the way to the rates in use.

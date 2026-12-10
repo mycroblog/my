@@ -30,7 +30,6 @@ import {
   FormAlert,
   Row,
   ScreenStack,
-  ScreenTitle,
   Select,
   Stack,
   TextField,
@@ -40,7 +39,7 @@ import { fieldError, placeRefusal, type Refused } from "../../field-errors";
 import { moneyText } from "../../finance-totals";
 import type { StaffUnderProps } from "../entries";
 import { errorOf, ReadPlaceholder, Section, useStaffStrings, useSaid, type T } from "../parts";
-import { FinanceBack, currencyOptions } from "./parts";
+import { currencyOptions, FinanceBack, FinanceHead } from "./parts";
 
 /** The settings of this screen. */
 const keys = [
@@ -445,11 +444,15 @@ function PublishedNow(): ReactNode {
 }
 
 /** What the server publishes of its finance: the form, or what is published now. */
-export function FinancePublicationScreen({ go }: StaffUnderProps): ReactNode {
+export function FinancePublicationScreen(_props: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const may = usePermissions().includes("manage_settings");
   const read = useFinanceSettings(keys, may);
-  const title = <ScreenTitle back={<FinanceBack to="root" go={go} />}>{t("staff_finance.publication")}</ScreenTitle>;
+  const title = (
+    <FinanceHead back={<FinanceBack to="root" />} purpose={t("staff_finance.purpose.publication")}>
+      {t("staff_finance.publication")}
+    </FinanceHead>
+  );
   if (!may)
     return (
       <ScreenStack>

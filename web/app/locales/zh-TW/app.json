@@ -132,8 +132,8 @@
     "description": "The place of the navigation, for readers with a permission of the server's administration, that leads to the admin screens (settings, rules, roles, announcements)."
   },
   "app.finance": {
-    "defaultMessage": "財務",
-    "description": "The place of the navigation, for readers allowed to read the server's finances, that shows its costs and income."
+    "defaultMessage": "伺服器財務",
+    "description": "The place of the navigation, for readers allowed to read the server's finances, that shows its costs and income beyond what is published; apart from the public Costs and income page and from Admin > Costs and income."
   },
   "app.around_all": {
     "defaultMessage": "全部",

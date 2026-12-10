@@ -29,11 +29,11 @@
   },
   "finance.basis.amortized": {
     "defaultMessage": "Rateado no tempo",
-    "description": "An option of how the finance totals count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with In the period paid at mobile width: keep it no longer than that option."
+    "description": "An option of how the administrators' totals of a period count a payment that covers more than a month: a share on each day it covers (the default). It shares a row with As paid at mobile width: keep it no longer than that option."
   },
   "finance.basis.cash": {
     "defaultMessage": "No período pago",
-    "description": "An option of how the finance totals count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
+    "description": "An option of how the administrators' totals of a period count a payment: all of it on the day it was paid. It shares a row with Spread over time at mobile width: keep it no longer than 18 characters."
   },
   "finance.basis.amortized_about": {
     "defaultMessage": "Um pagamento que cobre mais de um mês é dividido por dia ao longo do tempo que cobre, para mostrar quanto custa um mês.",
@@ -41,11 +41,7 @@
   },
   "finance.basis.cash_about": {
     "defaultMessage": "Cada pagamento conta no dia em que foi feito, como em um extrato.",
-    "description": "Under the choice of how payments count, while In the period paid is chosen: what it means."
-  },
-  "finance.totals": {
-    "defaultMessage": "{granularity, select, week {Totais por semana} month {Totais por mês} other {Totais por ano}}",
-    "description": "The name of the table of the finance totals, for assistive technology, by the period chosen ({granularity}: week, month or year)."
+    "description": "Under the choice of how payments count, while As paid is chosen: what it means."
   },
   "finance.column.costs": {
     "defaultMessage": "Custos",
@@ -100,7 +96,7 @@
     "description": "Read by assistive technology before the amounts in their own currencies, muted under an amount converted to the server's base currency in the finance totals (Converted from ¥12,300 + US$45.67)."
   },
   "finance.converted.note": {
-    "defaultMessage": "Convertido para {currency} pela taxa de câmbio de cada dia; é uma estimativa.",
+    "defaultMessage": "Convertido para {currency} pela taxa de câmbio de cada dia, uma estimativa.",
     "description": "Under a table of the finance totals or of a breakdown whose amounts are converted to the server's base currency, after the mark ≈ that it explains, followed by the link Exchange rates ({currency}: the base currency's ISO 4217 code, such as JPY). Each day's amount is converted at the rate in effect that day. Shown instead of Each currency is counted on its own and never converted."
   },
   "finance.converted.rates": {
@@ -108,7 +104,7 @@
     "description": "The link after the line under converted finance totals, to the page of the exchange rates in use (/about/costs/rates); the page's title."
   },
   "finance.rates.about": {
-    "defaultMessage": "Os totais são convertidos para {currency} pela taxa de câmbio de cada dia; é uma estimativa. Estas são as taxas de hoje.",
+    "defaultMessage": "Os totais são convertidos para {currency} pela taxa de câmbio de cada dia, uma estimativa. Estas são as taxas de hoje.",
     "description": "Under the title of the page of the exchange rates (/about/costs/rates): what the rates are for ({currency}: the base currency's ISO 4217 code, such as JPY), and that the list holds the rates applied today, no history."
   },
   "finance.rates.list": {
@@ -120,11 +116,11 @@
     "description": "A row of the exchange rates: one unit of a currency ({currency}: an ISO 4217 code, such as USD) and what it is worth in the other currency of its pair ({rate}: an amount formatted in that currency, such as ¥152.30)."
   },
   "finance.rates.since": {
-    "defaultMessage": "Vale desde {date}",
+    "defaultMessage": "Vale a partir de {date}",
     "description": "Under a row of the exchange rates, muted: the date the rate applies from ({date}: a date such as Dec 1, 2026). On /about/costs/rates it is followed by where the rate comes from (the provider's name, or Entered by the administrators)."
   },
   "finance.rates.by_administrators": {
-    "defaultMessage": "Informado pelos administradores",
+    "defaultMessage": "Informada pelos administradores",
     "description": "On /about/costs/rates, after the date of a rate, muted: the server's administrators entered the rate by hand, rather than a provider of rates giving it."
   },
   "finance.rates.loading": {
@@ -151,18 +147,6 @@
     "defaultMessage": "Semana {week}, {year}",
     "description": "The head of a week's row in the finance totals: its ISO 8601 week number ({week}) and the year that week belongs to ({year})."
   },
-  "finance.week_dates_so_far": {
-    "defaultMessage": "{dates}, até agora",
-    "description": "Under this week in the finance totals' table: its dates ({dates}, a range such as Nov 16 – 22) and that its figures are up to today."
-  },
-  "finance.showing": {
-    "defaultMessage": "Mostrando de {from} a {to}.",
-    "description": "After Earlier and Later under the finance totals, muted, and said to assistive technology again after the reader changed the period, how payments count, or moved to earlier or later periods: the first and last periods shown ({from}, {to}: a week, a month or a year as the table heads them)."
-  },
-  "finance.breakdown": {
-    "defaultMessage": "{period} por provedor",
-    "description": "The heading and the table name of a period's costs by provider, category and currency ({period}: a week, a month or a year as the totals' table heads it)."
-  },
   "finance.items": {
     "defaultMessage": "{period} por item",
     "description": "The heading and the table name of a period's cost items, with their names or notes where the server shows them ({period}: a week, a month or a year as the totals' table heads it)."
@@ -174,6 +158,10 @@
   "finance.rules.dates": {
     "defaultMessage": "Os períodos são datas de calendário sem fuso horário, e a semana começa na segunda-feira.",
     "description": "Under the finance totals: how their periods are cut."
+  },
+  "finance.rules.months": {
+    "defaultMessage": "Os meses são meses de calendário, sem fuso horário.",
+    "description": "Under the month's figures, the first of How these numbers are counted: how the months are cut."
   },
   "finance.rules.currencies": {
     "defaultMessage": "Cada moeda é contada separadamente e nunca é convertida.",
@@ -211,6 +199,14 @@
     "defaultMessage": "Só quem tem permissão para ler as finanças deste servidor pode ver esta página. Para lê-las, fale com os administradores do servidor.",
     "description": "On the finance page for a signed-in reader who may not read the server's finances."
   },
+  "finance.viewer.about": {
+    "defaultMessage": "Só quem tem permissão para ler as finanças do servidor vê esta página, com mais do que é publicado.",
+    "description": "Caption under the title of the Server finances page (/finance): who sees it and that it shows more than the public Costs and income page (item names, income even when not published)."
+  },
+  "finance.viewer.manage": {
+    "defaultMessage": "Gerenciar custos e receitas",
+    "description": "Link after the Server finances page's caption, for an administrator who may manage the finances: opens Admin > Costs and income, where costs and income are recorded."
+  },
   "finance.plans": {
     "defaultMessage": "Membros por plano",
     "description": "The heading and the table name of how many members each supporter plan has now."
@@ -228,28 +224,32 @@
     "description": "The heading of the section of the funding meter on the page of the server's costs and income."
   },
   "finance.meter.label": {
-    "defaultMessage": "Parcela dos custos deste mês coberta",
-    "description": "The name of the funding meter, for assistive technology: how much of the server's costs this month its income covers."
-  },
-  "finance.meter.caption": {
-    "defaultMessage": "{covered, select, yes {{month} está coberto} other {dos custos de {month} cobertos}}",
-    "description": "Under the share of the funding meter: the month it is about ({month}, a month name in the reader's language), and whether its costs are covered."
+    "defaultMessage": "Parcela da meta deste mês atingida",
+    "description": "The name of the funding meter, for assistive technology: how much of this month's target (the month's costs, or a goal the administrators set) the income reaches."
   },
   "finance.meter.estimated": {
     "defaultMessage": "Os custos deste mês incluem uma estimativa, então isto pode mudar.",
     "description": "Under the funding meter while this month's costs include a bill the provider has not closed yet."
   },
   "finance.meter.amounts": {
-    "defaultMessage": "{income} de {target}",
-    "description": "Under the funding meter where the server publishes its amounts: this month's income ({income}) and the target ({target}), each an amount in its currency."
+    "defaultMessage": "{target_is, select, costs {{income} dos {target} de custos de {month}} other {{income} da meta mensal de {target}}}",
+    "description": "Caption under the funding meter on the costs and income page, where the amounts are public: this month's income, then what the share is of: this month's costs (target_is=costs) or the monthly goal the administrators set. income and target are amounts, maybe marked ≈; month is the month's name."
   },
-  "finance.meter.target_costs": {
-    "defaultMessage": "A meta são os custos deste mês.",
-    "description": "Under the funding meter's amounts when the target is this month's costs rather than an amount the operators set."
+  "finance.meter.target_goal": {
+    "defaultMessage": "A meta é um valor definido pelos administradores, não os custos deste mês.",
+    "description": "Under the funding meter's caption when the target is an amount the administrators set rather than this month's costs."
   },
   "finance.meter.caption_in": {
     "defaultMessage": "{covered, select, yes {{month} está coberto, contado em {currency}} other {dos custos de {month} cobertos, contados em {currency}}}",
     "description": "Under the share of the funding meter where the server publishes its amounts: the month it is about ({month}, a month name in the reader's language), whether its costs are covered, and the currency the share is counted in ({currency}, an ISO 4217 code such as JPY): the base currency, into which income in other currencies is converted where it has a rate, or else the target's currency, since income in other currencies does not count."
+  },
+  "finance.meter.caption_goal": {
+    "defaultMessage": "{covered, select, yes {A meta mensal de {target} foi atingida} other {da meta mensal de {target}}}",
+    "description": "Under the share of the funding meter (28%) where the server publishes its amounts and the target is an amount the administrators set ({target}, such as ¥20,000), not the month's costs: what the share is of, or that the goal is reached ({covered}: yes or no). Shown on /about, /about/costs and in the column beside the timeline."
+  },
+  "finance.meter.caption_target": {
+    "defaultMessage": "{covered, select, yes {A meta de financiamento de {month} foi atingida} other {da meta de financiamento de {month}}}",
+    "description": "Under the share of the funding meter (28%) where the server publishes the share alone, which does not say whether the target is the month's costs or a goal the administrators set: the month it is about ({month}, a month name in the reader's language) and whether its target is reached ({covered}: yes or no)."
   },
   "finance.plans_none": {
     "defaultMessage": "Nenhum plano tem membros ainda.",
@@ -258,5 +258,45 @@
   "finance.unpublished_totals": {
     "defaultMessage": "Este servidor não publica seus totais.",
     "description": "On the page of the server's costs and income, under the funding meter, when the server publishes the meter but neither its costs nor its income."
+  },
+  "finance.month.previous": {
+    "defaultMessage": "Mês anterior",
+    "description": "The button that opens the month before the one shown, on the page of the server's costs and income."
+  },
+  "finance.month.next": {
+    "defaultMessage": "Mês seguinte",
+    "description": "The button that opens the month after the one shown, on the page of the server's costs and income; disabled at the current month."
+  },
+  "finance.month.choose": {
+    "defaultMessage": "Mês",
+    "description": "The name of the choice of which month the page of the server's costs and income shows, a list of the months it has figures for."
+  },
+  "finance.month.statement": {
+    "defaultMessage": "{month}",
+    "description": "For assistive technology, the name of the table of a month's income, costs by category and provider, and balance ({month}: a month such as November 2026)."
+  },
+  "finance.month.line": {
+    "defaultMessage": "Item",
+    "description": "The name of the first column of a month's statement, which holds Income, each category of costs with its providers under it, Total costs and Balance."
+  },
+  "finance.month.costs_total": {
+    "defaultMessage": "Total de custos",
+    "description": "The row of a month's statement that sums its costs, under the categories and providers of the costs."
+  },
+  "finance.month.rules": {
+    "defaultMessage": "Como estes números são contados",
+    "description": "The heading of the rules under a month's figures: how months, spreading, conversion and the providers' billing time zones are counted."
+  },
+  "finance.month.all": {
+    "defaultMessage": "Todos os meses",
+    "description": "The heading of the list of every month with its costs, income and balance, each month opening its figures, with each year's total."
+  },
+  "finance.month.year": {
+    "defaultMessage": "{year}",
+    "description": "For assistive technology, the name of the table of a year's months ({year}: a year such as 2026, as the reader's language writes it)."
+  },
+  "finance.month.empty": {
+    "defaultMessage": "Nada foi registrado para {month}.",
+    "description": "In place of a month's figures when the server recorded no costs and no income in it ({month}: a month such as November 2026)."
   }
 }

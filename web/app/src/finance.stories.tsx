@@ -1,25 +1,26 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The finance screens (ADR-0067 §8, §17, §22, ADR-0070 §5; FR-902, FR-903, FR-905, FR-916, FR-917), on the fake server
-// (app.samples.tsx), whose costs are in yen and dollars (a quarterly and a yearly cost among them, AWS imported by its
-// billing month) and whose income holds yearly payments, tips and a refund. The page everyone reads, at /about/costs:
-// where the server publishes nothing; the funding meter alone; the costs' totals alone; the breakdown and the income
-// beside them with the balance, and the meter's amounts; the income alone with the members of each plan; an estimate
-// in this month's costs; a visitor; loading and failing. The page of a holder of `view_finance`, at /finance: the
-// totals alone; the items' names and notes; their notes alone; the members of each plan; an estimate; the
-// administrator, who sees every item; a reader who may not read it; a visitor; loading and failing. Where the server
-// has a base currency (ADR-0067 §24), both pages again with their amounts converted to yen, and with a currency that
-// has no rate. The page of the exchange rates in use, at /about/costs/rates: entered by the administrators, from a
-// plugin's provider, none yet, read by a holder of `view_finance` where nothing is public, not found by a visitor
-// there, loading and failing. The funding meter stands in the column beside the timeline too, wherever the server
-// shows it; the choices of the period and of how a payment counts, and the earlier periods, are the route tests'
+// The finance screens (ADR-0067 §8, §17, §22, §25, ADR-0070 §5; FR-902, FR-903, FR-905, FR-916, FR-917), on the fake
+// server (app.samples.tsx), whose costs are in yen and dollars (a quarterly and a yearly cost among them, AWS imported
+// by its billing month) and whose income holds yearly payments, tips and a refund. Each page centres on one month, this
+// month unless the address names another, with every month under it. The page everyone reads, at /about/costs: where
+// the server publishes nothing; the funding meter alone; the costs' totals alone; their breakdown alone; the breakdown
+// and the income beside them with the balance, and the meter's amounts; the month before this one; the income alone
+// with the members of each plan; an estimate in this month's costs; nothing recorded yet; a visitor; loading and
+// failing. The page of a holder of `view_finance`, at /finance: the settings' defaults; the items' names and notes;
+// their notes alone; the members of each plan; an estimate; the administrator, who sees every item; a reader who may
+// not read it; a visitor; loading and failing. Where the server has a base currency (ADR-0067 §24), both pages again
+// with their amounts converted to yen, and with a currency that has no rate. The page of the exchange rates in use, at
+// /about/costs/rates: entered by the administrators, from a plugin's provider, none yet, read by a holder of
+// `view_finance` where nothing is public, not found by a visitor there, loading and failing. The funding meter stands
+// in the column beside the timeline too, wherever the server shows it; the steps between months are the route tests'
 // (finance.dom.test.tsx).
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, screenMeta, type Fake } from "./app.samples";
 
 type Finance = NonNullable<NonNullable<Fake["server"]>["finance"]>;
-type More = Omit<Fake, "at" | "server"> & { supporters?: boolean };
+type More = Omit<Fake, "at" | "server"> & { supporters?: boolean; at?: string };
 
 const meta = {
   title: "Finance",
@@ -31,12 +32,20 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 /** The fake's server with `finance`, and its supporter program where `supporters` (the members of its plans). */
-const serverOf = (finance: Finance, { supporters = false, ...more }: More) => ({
+const serverOf = (finance: Finance, { supporters = false, at: _at, ...more }: More) => ({
   server: { finance, ...(supporters ? { supporters: {} } : {}) },
   ...more,
 });
 
-const publicAt = (finance: Finance, more: More = {}) => screen({ at: "/about/costs", ...serverOf(finance, more) });
+const publicAt = (finance: Finance, more: More = {}) =>
+  screen({ at: `/about/costs${more.at === undefined ? "" : `?month=${more.at}`}`, ...serverOf(finance, more) });
+
+/** The month before this one, as the address names it. */
+const lastMonth = (() => {
+  const now = new Date();
+  const first = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1));
+  return `${String(first.getUTCFullYear())}-${String(first.getUTCMonth() + 1).padStart(2, "0")}`;
+})();
 
 /** The server publishes neither its costs nor its income, nor a meter: the page says so alone. */
 export const PublicPrivate: Story = { parameters: publicAt({ meter: "none" }) };
@@ -47,7 +56,7 @@ export const PublicTotals: Story = { parameters: publicAt({ costs: "totals", met
 /**
  * The costs with their breakdown and the income beside them, the balance, the month's costs by provider (a yearly and
  * a quarterly cost spread over their periods, AWS by its billing month), and the meter with its amounts against the
- * operators' target in yen, the currency it counts in named.
+ * administrators' goal of ¥20,000, which the line under the share names.
  */
 export const PublicBreakdown: Story = {
   parameters: publicAt({ costs: "breakdown", income: "totals", meter: "amounts" }),
@@ -70,6 +79,14 @@ export const PublicEstimated: Story = {
     currencies: ["USD"],
   }),
 };
+/** The costs with their breakdown alone: the month's costs by category, each over its providers; no income. */
+export const PublicCostsBreakdown: Story = { parameters: publicAt({ costs: "breakdown", meter: "none" }) };
+/** The month before this one, opened by its address (`?month=`): marked among every month, Next month leading back. */
+export const PublicLastMonth: Story = {
+  parameters: publicAt({ costs: "breakdown", income: "plans", meter: "amounts" }, { supporters: true, at: lastMonth }),
+};
+/** A server that publishes its costs and has recorded none yet: this month alone, with nothing in it. */
+export const PublicNothingYet: Story = { parameters: publicAt({ costs: "totals", meter: "none", currencies: [] }) };
 /** A visitor reads the page as anyone does. */
 export const PublicVisitor: Story = {
   parameters: publicAt({ costs: "breakdown", income: "totals", meter: "amounts" }, { signedOut: true }),
@@ -85,6 +102,8 @@ const financeAt = (finance: Finance, more: More = {}) => screen({ at: "/finance"
 
 /** A holder of `view_finance` with the settings' defaults: the totals, the balance, the breakdown; no items. */
 export const Finance: Story = { parameters: financeAt({ viewer: {}, meter: "none" }) };
+/** An administrator who may manage the finances reads it: the way to Admin > Costs and income ends its line. */
+export const FinanceManager: Story = { parameters: financeAt({ viewer: {}, meter: "none" }, { viewer: "hana" }) };
 /** The settings show the items' names and notes: the month's items, each its name, its provider, its note. */
 export const FinanceNamesNotes: Story = {
   parameters: financeAt({ viewer: { itemNames: true, itemMemos: true }, meter: "none" }),

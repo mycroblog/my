@@ -117,9 +117,11 @@ export function TabRow<T extends string>({ label, tabs: items, current, onChange
     >
       <Row align="center" gap="screen-tabs-gap" dir={direction}>
         {/* The first tab's text on the column's edge, as the heading and the back link above it, its surface reaching
-            out; the tabs that do not fit scroll sideways. */}
+            out; the tabs that do not fit scroll sideways, the hidden words of a count with them, whose box is
+            positioned and would otherwise widen the page past a tab out of sight. */}
         <Row
           grow
+          anchor
           gap="screen-tab-gap"
           bleedStart="control-timeline-inline"
           scroll="x"
@@ -634,8 +636,9 @@ const row = tv({
       "text-text no-underline outline-hidden data-hovered:bg-surface-hover data-focus-visible:shadow-focus",
       "data-pressed:translate-y-press data-pressed:bg-surface-pressed",
     ],
-    title: "text-body font-label",
-    hint: "text-caption text-muted-text",
+    // Broken between phrases, so that a line of Japanese never ends on a lone kana.
+    title: "text-body font-label [word-break:auto-phrase]",
+    hint: "text-caption text-muted-text [word-break:auto-phrase]",
     chevron: "text-muted-text",
     // A row whose hint holds a link of its own: the row is drawn as the link of its title is, whose press reaches
     // over the whole row, the hint's link raised over it, so that the two links do not nest.
@@ -1019,14 +1022,24 @@ export const BackLead = createContext(false);
 
 /**
  * Back to where the reader came from, muted and small, at the start of the screen; where it is the reader's only way
- * back (`BackLead`), in the text's size and color, a finger's target tall.
+ * back (`BackLead`), in the text's size and color, a finger's target tall. A button that does `onPress`, or, where the
+ * way back is an address (`href`), a link to it, which the browser's Back returns from.
  */
-export function BackButton({ onPress, children }: { onPress: () => void; children: string }) {
+export function BackButton({
+  children,
+  ...to
+}: ({ onPress: () => void; href?: undefined } | { href: string; onPress?: undefined }) & { children: string }) {
   const lead = use(BackLead);
   const s = back({ lead });
+  const as =
+    to.href === undefined ? (
+      <Button className={s.button()} onPress={to.onPress} />
+    ) : (
+      <Link href={to.href} className={`${s.button()} no-underline`} />
+    );
   return (
     <p className={s.root()}>
-      <Row inline align="center" gap="entry-caption" as={<Button className={s.button()} onPress={onPress} />}>
+      <Row inline align="center" gap="entry-caption" as={as}>
         <Icon name="back" place={lead ? "action" : "caption"} />
         {children}
       </Row>

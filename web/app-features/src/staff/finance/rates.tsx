@@ -35,7 +35,6 @@ import {
   FinanceTable,
   focusRefusedField,
   FormAlert,
-  LinkButton,
   OpenRow,
   Pager,
   Placeholder,
@@ -43,7 +42,6 @@ import {
   RowItem,
   RowList,
   ScreenStack,
-  ScreenTitle,
   Select,
   Stack,
   StatusSummary,
@@ -54,7 +52,7 @@ import { useId, useState, type ReactNode } from "react";
 import { placeRefusal } from "../../field-errors";
 import { formatParts } from "../../slots";
 import { rateText } from "../../finance/rates";
-import { todayIn, useFinanceView } from "../../finance-totals";
+import { todayIn } from "../../finance-totals";
 import { ReadPlaceholder } from "../../read-placeholder";
 import type { StaffSearch, StaffUnderProps } from "../entries";
 import {
@@ -68,7 +66,7 @@ import {
   useStaffStrings,
   type T,
 } from "../parts";
-import { FinanceBack, financePaths, useDay } from "./parts";
+import { FinanceBack, FinanceHead, financePaths, firstPageMonths, useDay, useTodayDate } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
 
@@ -186,14 +184,10 @@ function RateSource({ rate }: { rate: ExchangeRate }): ReactNode {
   );
 }
 
-/**
- * Each warning of the rates said once, a status summary each; `door`, on the first page of Finance, gives each the
- * way to the rates' screen.
- */
-export function RateWarnings({ warnings, door }: { warnings: readonly RateWarning[]; door: boolean }): ReactNode {
+/** Each warning of the rates said once, a status summary each. */
+function RateWarnings({ warnings }: { warnings: readonly RateWarning[] }): ReactNode {
   const { t, locale } = useStaffStrings();
   const day = useDay();
-  const action = door ? <LinkButton href={financePaths.rates}>{t("staff_finance.rates.open")}</LinkButton> : undefined;
   return warnings.map((w) =>
     w.kind === "missing" ? (
       <StatusSummary
@@ -214,7 +208,6 @@ export function RateWarnings({ warnings, door }: { warnings: readonly RateWarnin
           },
           { setting: nativeSetting },
         )}
-        action={action}
       />
     ) : (
       <StatusSummary
@@ -222,7 +215,6 @@ export function RateWarnings({ warnings, door }: { warnings: readonly RateWarnin
         icon="caution"
         title={t("staff_finance.rates.stale")}
         about={t("staff_finance.rates.stale.about", { provider: providerIn(t, w.provider), date: day(w.on) })}
-        action={action}
       />
     ),
   );
@@ -486,9 +478,9 @@ function NewRate({
 
 /** The pairs of the totals of the first page's window with no rate (its `missing_rates`), for the rates' screen. */
 function useMissingPairs(): readonly ExchangeRatePair[] {
-  const view = useFinanceView();
-  const costs = useAdminCostTotals(view.query).value?.missing_rates ?? [];
-  const income = useAdminIncomeTotals(view.query).value?.missing_rates ?? [];
+  const query = firstPageMonths(useTodayDate());
+  const costs = useAdminCostTotals(query).value?.missing_rates ?? [];
+  const income = useAdminIncomeTotals(query).value?.missing_rates ?? [];
   return [...costs, ...income];
 }
 
@@ -501,17 +493,16 @@ export const loadExchangeRatesScreen = (data: AppData): Promise<void> => loadExc
  * The rates' screen: its warnings over the rates in effect, then the form of a new rate, or whose they are where a
  * plugin gives them; without a base currency, that nothing is converted.
  */
-export function AdminExchangeRatesScreen({ go }: StaffUnderProps): ReactNode {
+export function AdminExchangeRatesScreen(_props: StaffUnderProps): ReactNode {
   const { t } = useStaffStrings();
   const { say, status } = useSaid();
   const read = useAdminExchangeRates();
   const missing = useMissingPairs();
   const warnings = rateWarningsOf(read.value, missing, todayUtc());
   const head = (
-    <Stack gap="entry-line">
-      <ScreenTitle back={<FinanceBack to="root" go={go} />}>{t("staff_finance.rates")}</ScreenTitle>
-      {status}
-    </Stack>
+    <FinanceHead back={<FinanceBack to="root" />} purpose={t("staff_finance.purpose.rates")} more={status}>
+      {t("staff_finance.rates")}
+    </FinanceHead>
   );
   if (read.forbidden)
     return (
@@ -539,7 +530,7 @@ export function AdminExchangeRatesScreen({ go }: StaffUnderProps): ReactNode {
     <ScreenStack>
       {head}
       {base === undefined && <NoBase />}
-      <RateWarnings warnings={warnings} door={false} />
+      <RateWarnings warnings={warnings} />
       {list.rates.length > 0 ? (
         <RatesInUse rates={list.rates} />
       ) : (
@@ -586,9 +577,9 @@ export function ExchangeRatePairScreen({ segment, ...address }: StaffUnderProps 
     const codes = codesOf(segment);
     return (
       <ScreenStack>
-        <ScreenTitle back={<FinanceBack to="rates" go={address.go} />}>
+        <FinanceHead back={<FinanceBack to="rates" />} purpose={t("staff_finance.purpose.pair")}>
           {t("staff_finance.rates.pair", { from: codes.from, to: codes.to })}
-        </ScreenTitle>
+        </FinanceHead>
         <PairMissing pair={codes} />
       </ScreenStack>
     );
@@ -596,7 +587,7 @@ export function ExchangeRatePairScreen({ segment, ...address }: StaffUnderProps 
   return <PairHistory key={segment} pair={pair} {...address} />;
 }
 
-function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: ExchangeRatePair }) {
+function PairHistory({ pair, search, onSearch }: StaffUnderProps & { pair: ExchangeRatePair }) {
   const { t, locale } = useStaffStrings();
   const day = useDay();
   const moment = useMoment();
@@ -607,12 +598,9 @@ function PairHistory({ pair, go, search, onSearch }: StaffUnderProps & { pair: E
   const list = read.value;
   const inUse = list === undefined ? undefined : rateInUse(list.rates, pair);
   const head = (
-    <Stack gap="entry-line">
-      <ScreenTitle back={<FinanceBack to="rates" go={go} />}>
-        {t("staff_finance.rates.pair", { from: pair.from, to: pair.to })}
-      </ScreenTitle>
-      {status}
-    </Stack>
+    <FinanceHead back={<FinanceBack to="rates" />} purpose={t("staff_finance.purpose.pair")} more={status}>
+      {t("staff_finance.rates.pair", { from: pair.from, to: pair.to })}
+    </FinanceHead>
   );
   const body = (): ReactNode => {
     if (history.forbidden) return <FeedNotice lead>{t("staff_finance.forbidden")}</FeedNotice>;

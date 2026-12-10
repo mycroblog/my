@@ -27,13 +27,13 @@
     "defaultMessage": "你的账号可能已无权管理服务器的财务。",
     "description": "On a Finance screen, when the server refuses the reader because their roles no longer allow it."
   },
-  "staff_finance.doors": {
-    "defaultMessage": "财务页面",
-    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, exchange rates, publication) on /admin/finance."
-  },
   "staff_finance.costs": {
     "defaultMessage": "成本",
     "description": "Name of the screen of the cost items, at /admin/finance/costs, and its title."
+  },
+  "staff_finance.purpose.costs": {
+    "defaultMessage": "服务器支付的所有成本、付款周期和当前价格。",
+    "description": "Under the title of the administrators' list of cost items (/admin/finance/costs): what the screen is for."
   },
   "staff_finance.costs.record": {
     "defaultMessage": "记录成本",
@@ -46,6 +46,14 @@
   "staff_finance.costs.new": {
     "defaultMessage": "记录成本",
     "description": "Title of the form of a new cost item, at /admin/finance/costs/new."
+  },
+  "staff_finance.purpose.new_cost": {
+    "defaultMessage": "合计从第一次付款起计入。",
+    "description": "Under the title of the form of a new cost item (/admin/finance/costs/new): what the screen is for."
+  },
+  "staff_finance.purpose.cost": {
+    "defaultMessage": "这项成本及其价格，按各自的生效日期列出。",
+    "description": "Under the title of one cost item (/admin/finance/costs/{id}), its name: what the screen is for."
   },
   "staff_finance.costs.loading": {
     "defaultMessage": "正在加载成本…",
@@ -95,9 +103,9 @@
     "defaultMessage": "收入",
     "description": "Name of the screen of the income and its money movements, at /admin/finance/income, and its title."
   },
-  "staff_finance.income.totals": {
-    "defaultMessage": "各期收入",
-    "description": "Name, for assistive technology, of the table of the income per period."
+  "staff_finance.purpose.income": {
+    "defaultMessage": "每一笔付款、退款和手续费，以及付款人。只有这个页面会显示谁付了多少。",
+    "description": "Under the title of the administrators' income screen (/admin/finance/income), the list of money movements: what the screen is for."
   },
   "staff_finance.income.column.gross": {
     "defaultMessage": "总额",
@@ -111,10 +119,6 @@
     "defaultMessage": "净额",
     "description": "Column of the income: what remains after the fees."
   },
-  "staff_finance.income.column.balance": {
-    "defaultMessage": "结余",
-    "description": "Column of the income per period: the net income less the costs."
-  },
   "staff_finance.income.column.source": {
     "defaultMessage": "来源",
     "description": "Column of the net income of a period by where it came from."
@@ -127,10 +131,6 @@
     "defaultMessage": "付款人",
     "description": "Column of the money movements: the account that paid, or none."
   },
-  "staff_finance.income.by_source": {
-    "defaultMessage": "{period}的净收入（按来源）",
-    "description": "Heading of the net income of the latest period by where it came from. {period} is the period's name."
-  },
   "staff_finance.income.source": {
     "defaultMessage": "{source, select, subscription {订阅} one_time {打赏} unknown {其他款项} other {}}",
     "description": "Where income came from: the supporter plans' subscriptions, the tips, or other money of the payment provider's account."
@@ -138,6 +138,10 @@
   "staff_finance.income.movements": {
     "defaultMessage": "资金流水",
     "description": "Heading of the list of the payment provider's money movements, newest first."
+  },
+  "staff_finance.income.movements_in": {
+    "defaultMessage": "{period}的资金流水",
+    "description": "The heading of the money movements when the screen was opened from a period's totals and shows only that period's ({period}: its name, such as November 2026 or 2026). Clear filters shows every period again."
   },
   "staff_finance.income.filters": {
     "defaultMessage": "筛选资金流水",
@@ -180,12 +184,20 @@
     "description": "In the place of the money movements while there is none."
   },
   "staff_finance.income.movements.none": {
-    "defaultMessage": "没有此类型的资金流水。清除筛选即可查看所有类型。",
-    "description": "In the place of the money movements filtered by a kind that has none."
+    "defaultMessage": "没有符合条件的资金流水。清除筛选即可查看全部。",
+    "description": "In the place of the money movements when the kind or the period they are filtered by has none."
+  },
+  "staff_finance.income.movements.none_in": {
+    "defaultMessage": "{period}没有资金流水。",
+    "description": "Empty state of the money movements of one period (opened from that period's totals), where no movement falls in it. period is the period's name (November 2026)."
   },
   "staff_finance.imports": {
     "defaultMessage": "账单导入",
     "description": "Name of the screen of the imports of cloud providers' usage charges, at /admin/finance/imports, and its title."
+  },
+  "staff_finance.purpose.imports": {
+    "defaultMessage": "每天从服务商账单导入的成本，以及最近一次导入是否成功。",
+    "description": "Under the title of the billing imports screen (/admin/finance/imports): what the screen is for."
   },
   "staff_finance.imports.loading": {
     "defaultMessage": "正在加载账单导入…",
@@ -291,6 +303,10 @@
     "defaultMessage": "公开内容",
     "description": "Name of the screen of what the server publishes of its finance, at /admin/finance/publication, and its title. Read by administrators."
   },
+  "staff_finance.purpose.publication": {
+    "defaultMessage": "所有人能看到的成本和收入内容，显示在“成本和收入”页面和资金进度条中。",
+    "description": "Under the title of the screen of what is published of the server's finance (/admin/finance/publication): what the screen is for."
+  },
   "staff_finance.publication.loading": {
     "defaultMessage": "正在加载公开内容…",
     "description": "On the publication screen while the settings load."
@@ -368,8 +384,8 @@
     "description": "Checkbox of the funding meter: whether the wide layout's side column shows it too."
   },
   "staff_finance.publication.viewer": {
-    "defaultMessage": "财务页面",
-    "description": "Heading of what people with the permission to read the finance see on /finance."
+    "defaultMessage": "“服务器财务”页面",
+    "description": "Heading of the settings of the Server finances page (/finance, the menu's Server finances), which only people allowed to read the server's finances see, whatever is published."
   },
   "staff_finance.publication.viewer.names": {
     "defaultMessage": "显示成本项目的名称",
@@ -380,8 +396,8 @@
     "description": "Checkbox: whether people who read the finance see the cost items' memos."
   },
   "staff_finance.publication.viewer.income": {
-    "defaultMessage": "他们的收入",
-    "description": "Name of the choice of what people who read the finance see of the income."
+    "defaultMessage": "“服务器财务”中的收入",
+    "description": "Name of the choice of what the Server finances page shows of the income: the totals, or also the members of each plan."
   },
   "staff_finance.publication.viewer_income.option": {
     "defaultMessage": "{value, select, totals {合计} plans {合计和各方案的成员数} other {}}",
@@ -415,20 +431,16 @@
     "defaultMessage": "汇率",
     "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
   },
-  "staff_finance.rates.count": {
-    "defaultMessage": "{count, plural, other {# 条警告}}",
-    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
-  },
-  "staff_finance.rates.open": {
-    "defaultMessage": "查看汇率",
-    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
+  "staff_finance.purpose.rates": {
+    "defaultMessage": "用于在合计中换算其他货币的汇率。",
+    "description": "Under the title of the exchange rates screen (/admin/finance/rates): what the screen is for."
   },
   "staff_finance.rates.missing": {
-    "defaultMessage": "{count, plural, other {缺少从 {currencies} 到 {base} 的汇率}}",
+    "defaultMessage": "{count, plural, other {没有 {currencies} 兑 {base} 的汇率}}",
     "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
   },
   "staff_finance.rates.missing.about": {
-    "defaultMessage": "{mode, select, native {以 {currencies} 计的金额不会换算，而是排在已换算的合计之后。添加汇率即可换算。} unnamed {服务器的插件没有给出 {currencies} 的汇率，因此这些金额未换算。请在服务器日志中查看插件的错误。要手动输入汇率，请在服务器配置中设置 {setting}。} other {{provider} 没有给出 {currencies} 的汇率，因此这些金额未换算。请确认 {provider} 支持 {currencies}。要手动输入汇率，请在服务器配置中设置 {setting}。}}",
+    "defaultMessage": "{mode, select, native {{currencies} 的金额不会被换算，而是列在换算后的合计之后。添加汇率即可换算。} unnamed {服务器的插件没有提供 {currencies} 的汇率，因此这些金额没有被换算。请在服务器日志中查看插件的错误。要手动输入汇率，请在服务器配置中设置 {setting}。} other {{provider} 没有提供 {currencies} 的汇率，因此这些金额没有被换算。请确认 {provider} 支持 {currencies}。要手动输入汇率，请在服务器配置中设置 {setting}。}}",
     "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates; unnamed while a plugin gives them but has given no rate yet, so its provider is unknown; plugin (other) while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code. Read by administrators."
   },
   "staff_finance.rates.stale": {
@@ -436,7 +448,7 @@
     "description": "The title of a warning on /admin/finance and its exchange rates screen, while a plugin gives the rates: the latest rate it gave applies from more than 3 days ago. Read by administrators."
   },
   "staff_finance.rates.stale.about": {
-    "defaultMessage": "{provider} 的最新汇率自 {date} 起适用。在插件获取到新汇率之前，合计会使用它们。请在服务器日志中查看插件的错误。",
+    "defaultMessage": "{provider} 提供的最新汇率自 {date} 起生效。在插件获取到新汇率之前，合计会使用这些汇率。请在服务器日志中查看插件的错误。",
     "description": "Under the title The exchange rates are more than 3 days old ({provider}: the name of the plugin's provider of rates; {date}: the date the latest rate applies from, such as Dec 4, 2026). The server asks the plugin again each day. Read by administrators."
   },
   "staff_finance.rates.plugin": {
@@ -448,15 +460,15 @@
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates but has given none yet, so its provider is unknown ({setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
   },
   "staff_finance.rates.no_base": {
-    "defaultMessage": "尚未设置基准币种，因此合计不会换算。请在服务器设置的“财务”中选择一个。",
+    "defaultMessage": "尚未设置基准货币，因此合计不会被换算。请在服务器设置的“资金”中选择一个。",
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, while the instance setting Base currency is empty: nothing is converted, and where to set it; followed by the link Server settings to the page that holds it. Read by administrators."
   },
   "staff_finance.rates.currency": {
-    "defaultMessage": "币种",
+    "defaultMessage": "货币",
     "description": "The label of the choice of the currency of a new exchange rate, on the exchange rates screen of /admin/finance. Read by administrators."
   },
   "staff_finance.rates.currency.invalid": {
-    "defaultMessage": "请选择 {base} 以外的币种。",
+    "defaultMessage": "请选择 {base} 以外的货币。",
     "description": "Under the choice of the currency of a new exchange rate, when the server refused it ({base}: the base currency, such as JPY, which has no rate to itself). Read by administrators."
   },
   "staff_finance.rates.value": {
@@ -464,15 +476,15 @@
     "description": "The label of the field of a new exchange rate: what one unit of the chosen currency ({currency}, such as USD) is worth in the base currency ({base}, such as JPY). Read by administrators."
   },
   "staff_finance.rates.value.invalid": {
-    "defaultMessage": "请用数字填写汇率，需大于 0，小数最多 12 位（152.3、0.0067）。",
+    "defaultMessage": "请用数字填写汇率，需大于 0，小数最多 12 位 (152.3、0.0067)。",
     "description": "Under the field of a new exchange rate, when the server refused its value: a plain decimal above 0, no separators, at most 12 digits after the point. Read by administrators."
   },
   "staff_finance.rates.date": {
-    "defaultMessage": "适用起始日",
+    "defaultMessage": "生效日期",
     "description": "The label of the date a new exchange rate applies from (today by default; a past date applies it to the days since). Read by administrators."
   },
   "staff_finance.rates.date.invalid": {
-    "defaultMessage": "请选择不晚于今天（UTC）的日期。",
+    "defaultMessage": "请选择不晚于今天 (UTC) 的日期。",
     "description": "Under the date a new exchange rate applies from, when the server refused it: a date after today in UTC, or not a date. Read by administrators."
   },
   "staff_finance.rates.new": {
@@ -488,19 +500,23 @@
     "description": "After a new exchange rate was added ({date}: the date it applies from, such as Dec 9, 2026; {currency}: the currency, such as USD; {rate}: what it is worth, formatted in the base currency, such as ¥152.30). Read by administrators."
   },
   "staff_finance.rates.not_added": {
-    "defaultMessage": "汇率未添加。请修正标出的地方，然后重新添加。",
+    "defaultMessage": "没有添加汇率。请修正标出的内容后重新添加。",
     "description": "Over the form of a new exchange rate, when the server refused a value, which is marked under its field. Read by administrators."
   },
   "staff_finance.rates.add_failed": {
-    "defaultMessage": "汇率未能添加。请检查网络连接，然后重试。",
+    "defaultMessage": "没有添加汇率。请检查网络连接后重试。",
     "description": "Over the form of a new exchange rate, when the request did not reach the server or failed for no reason it gave. Read by administrators."
   },
   "staff_finance.rates.pair": {
     "defaultMessage": "{from} → {to}",
     "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
   },
+  "staff_finance.purpose.pair": {
+    "defaultMessage": "这对货币记录的所有汇率。每一天按当天生效的汇率换算。",
+    "description": "Under the title of one pair's exchange rates (/admin/finance/rates/USD-JPY): what the screen is for."
+  },
   "staff_finance.rates.pair.missing": {
-    "defaultMessage": "没有 {from} → {to} 的汇率记录。地址可能有误。",
+    "defaultMessage": "没有记录 {from} → {to} 的汇率。地址可能有误。",
     "description": "In place of a pair's history of exchange rates when the server has no rate of that pair in either direction ({from}, {to}: ISO 4217 codes from the address, such as USD and JPY), over the link All exchange rates. Read by administrators."
   },
   "staff_finance.rates.pair.missing.all": {
@@ -512,7 +528,7 @@
     "description": "For assistive technology, the name of the table of every rate of a pair of currencies, the latest first, on its screen under the exchange rates of /admin/finance. Read by administrators."
   },
   "staff_finance.rates.column.date": {
-    "defaultMessage": "适用起始日",
+    "defaultMessage": "生效日期",
     "description": "The name of the column of the dates the rates apply from, in a pair's history of exchange rates. Read by administrators."
   },
   "staff_finance.rates.column.recorded": {
@@ -734,5 +750,101 @@
   "staff_finance.cost.amount.invalid": {
     "defaultMessage": "请用数字填写金额，小数位数不能超过该币种的位数（1650、12.50）。",
     "description": "Under an amount of a cost item when it is not a number, or has more decimals than its currency."
+  },
+  "staff_finance.attention": {
+    "defaultMessage": "需要关注",
+    "description": "Heading over the problems of the server's finance on its first page (a failed import, a missing exchange rate), shown only while there is one."
+  },
+  "staff_finance.attention.import_failed": {
+    "defaultMessage": "{provider} 的导入失败",
+    "description": "A problem of the finance: the last import of a cloud provider's bill failed. {provider} is its name, such as AWS. Kept short to share a line with its glyph on a phone."
+  },
+  "staff_finance.attention.import_late": {
+    "defaultMessage": "{provider} 近期没有导入",
+    "description": "A problem of the finance: a cloud provider's bill, imported daily, has not been imported for more than two days. {provider} is its name."
+  },
+  "staff_finance.attention.rates_missing.about": {
+    "defaultMessage": "在添加汇率之前，这些金额不会被换算。",
+    "description": "Line under the problem that a currency of the totals has no exchange rate to the base currency."
+  },
+  "staff_finance.attention.rates_stale.about": {
+    "defaultMessage": "在插件获取到新汇率之前，合计会沿用旧汇率。",
+    "description": "Line under the problem that the exchange rates a plugin gives are more than 3 days old."
+  },
+  "staff_finance.months": {
+    "defaultMessage": "月份与年份",
+    "description": "Heading over the list of the last months and years on the first page of the administrators' finance, each opening its totals."
+  },
+  "staff_finance.months.counted": {
+    "defaultMessage": "付款会按其覆盖的时间分摊。",
+    "description": "Line under the heading Months: how the figures of the list are counted, so that they match a month's totals counted the same way."
+  },
+  "staff_finance.period.named": {
+    "defaultMessage": "{period} · {state, select, open {截至目前} estimate {未最终确定} other {已最终确定}}",
+    "description": "A month or a year in the list of the administrators' finance, with whether its figures are final: so far (it is today's), not final (a provider's bill is still an estimate), or final."
+  },
+  "staff_finance.period.state": {
+    "defaultMessage": "{state, select, open {截至目前：这个周期尚未结束。} estimate {未最终确定：某个服务商的账单仍是估算值。} other {已最终确定：这个周期已结束，没有估算的账单。}}",
+    "description": "Line under the name of a period on its totals' screen: whether its figures are final."
+  },
+  "staff_finance.period.figures": {
+    "defaultMessage": "成本 {costs} · 收入 {income}",
+    "description": "Line under a month or a year in the list of the administrators' finance: its costs and its income (net), as amounts."
+  },
+  "staff_finance.records": {
+    "defaultMessage": "记录",
+    "description": "Heading over the doors to the cost items, the money movements, the billing imports, the exchange rates and what is published, each with a line on its state."
+  },
+  "staff_finance.records.costs": {
+    "defaultMessage": "每项成本的内容、付款周期和价格",
+    "description": "Line under the door to the cost items."
+  },
+  "staff_finance.records.income": {
+    "defaultMessage": "每一笔付款、退款和手续费，以及付款人",
+    "description": "Line under the door to the money movements of the income."
+  },
+  "staff_finance.records.imports": {
+    "defaultMessage": "{state, select, none {没有导入} failed {最近一次导入失败} estimate {有已结束的月份仍是估算值} other {每天导入}}",
+    "description": "Line under the door to the billing imports: their state."
+  },
+  "staff_finance.records.rates": {
+    "defaultMessage": "{count, plural, =0 {没有需要关注的内容} other {# 项需要关注}}",
+    "description": "Line under the door to the exchange rates: how many of their problems need attention."
+  },
+  "staff_finance.records.publication": {
+    "defaultMessage": "成本：{costs} · 收入：{income}",
+    "description": "Line under the door to what is published: what the public page shows of the costs and of the income, such as Totals, or Not published."
+  },
+  "staff_finance.totals.sum": {
+    "defaultMessage": "{period}的合计",
+    "description": "What the table of a period's costs, income and balance is, for assistive technology. {period} is its name."
+  },
+  "staff_finance.totals": {
+    "defaultMessage": "合计",
+    "description": "Title of the administrators' screen of one period's totals (a week, a month or a year), whose period a choice under the title names."
+  },
+  "staff_finance.totals.income": {
+    "defaultMessage": "{period}按来源划分的收入",
+    "description": "Heading over a period's income (net) by where it came from: the subscriptions, the tips. {period} is its name, such as November 2026."
+  },
+  "staff_finance.totals.gross_fees": {
+    "defaultMessage": "总额 {gross} · 手续费 {fees}",
+    "description": "Muted line under the total of a period's income by source: the gross and the payment provider's fees the net is of, as amounts."
+  },
+  "staff_finance.totals.counting": {
+    "defaultMessage": "这些数字的计算方式",
+    "description": "Heading over the rules of a period's totals (how payments count, how periods are cut), under its figures."
+  },
+  "staff_finance.totals.previous": {
+    "defaultMessage": "{granularity, select, week {上一周} month {上个月} other {上一年}}",
+    "description": "Name of the icon button that opens the period before the one shown on a period's totals."
+  },
+  "staff_finance.totals.next": {
+    "defaultMessage": "{granularity, select, week {下一周} month {下个月} other {下一年}}",
+    "description": "Name of the icon button that opens the period after the one shown on a period's totals."
+  },
+  "staff_finance.this_month": {
+    "defaultMessage": "{month}（截至目前）",
+    "description": "Heading over this month's costs, income and balance on the first page of the administrators' finance. {month} is the month's name, such as November 2026."
   }
 }

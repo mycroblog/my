@@ -46,6 +46,8 @@ export type FinanceAdminContext = {
   readonly notFound: () => Refusal;
   /** The base currency and the exchange rates, which the totals of the finance's fake (finance.ts) are converted at. */
   readonly exchange: FakeExchangeRates;
+  /** AWS has not closed last month's bill yet (finance.ts's `lastMonthOpen`): its import is still an estimate. */
+  readonly lastMonthOpen: boolean;
 };
 
 /** What a story or a test does with the administrators' finance of the fake. */
@@ -239,7 +241,12 @@ export function financeAdminHandlers(c: FinanceAdminContext): { handlers: Handle
       bytes_billed_this_month: 0,
       months: [0, -1, -2, -3].map((offset) => ({
         month: monthOf(offset),
-        kind: offset === 0 ? ("estimate" as const) : offset === -2 ? ("correction" as const) : ("final" as const),
+        kind:
+          offset === 0 || (offset === -1 && c.lastMonthOpen)
+            ? ("estimate" as const)
+            : offset === -2
+              ? ("correction" as const)
+              : ("final" as const),
         totals: [{ amount: (12.4 + (Number(monthOf(offset).slice(5)) % 4) * 1.35).toFixed(2), currency: "USD" }],
       })),
     };

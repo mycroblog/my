@@ -11,42 +11,36 @@ its income, or its funding meter. Anyone can read that page, signed in or not. W
 wide screens.
 
 Some people may read more: those whose role has the permission to read the server's finances, which a supporter plan can
-give (see [Supporting your server](supporters.md#what-a-plan-gives)). For them, "Finance" in the navigation opens the
-totals whatever the server publishes. Anyone else signed in who opens it reads "Only people allowed to read this
-server's finances can see this page."
+give (see [Supporting your server](supporters.md#what-a-plan-gives)). For them, "Server finances" in the navigation opens the
+same month page with everything on it, whatever the server publishes. Anyone else signed in who opens it reads "Only
+people allowed to read this server's finances can see this page."
 
 ## This month's funding
 
-The funding meter, "This month's funding", shows how much of this month's target the month's income covers so far, as a
-percentage over "of November's costs covered", or "November is covered". The target is an amount the administrators set,
-or "The target is this month's costs." Some servers show the amounts too ("¥12,000 of ¥20,000"); the share then counts
-only the income in the target's currency, which the meter names, unless the server converts its totals to one currency:
-then income in every currency counts, converted. "This month's costs include an estimate, so this may change." means part of the costs is not billed yet (see [Why recent figures change](#why-recent-figures-change)).
+The funding meter, "This month's funding", shows how much of this month's target the month's income reaches so far, as
+a percentage, and under it what the target is: "of the ¥20,000 monthly goal", an amount the administrators set, or
+"of November's costs covered, counted in JPY" ("November is covered, counted in JPY" once it is). A server that shows
+the percentage alone does not say which, and the meter reads "of November's funding target". Where the server shows
+the amounts, the page "Costs and income" says them in that line ("¥12,000 of the ¥20,000 monthly goal"). Only the income in the target's currency counts, unless the server converts its
+totals to one currency: then income in every currency counts, converted. "This month's costs include an estimate, so
+this may change." means part of the costs is not billed yet (see
+[Why recent figures change](#why-recent-figures-change)).
 
-## Reading the totals
+## Reading a month
 
-The table shows a row for each period, the latest first: "Costs", "Income", and "Balance", the income less the costs.
-Some servers publish only the costs or only the income, and the page says which they do not publish; the balance is
-shown only where both are.
+The page shows one month, this month at first ("So far"). The arrows beside the month, the month itself (a list of
+every month), and the list "Every month" open another, and the address keeps it, so a month can be linked. The month reads as one statement: "Income", then the
+costs by category ("Servers", "Database", "Storage", "Network", "Domain", "Email", "Software", "Other") with each
+provider, the company paid, under its category where the server publishes the breakdown, then "Total costs" and
+"Balance", the income less the costs. Some servers publish only the costs or only the income, and the page says which
+they do not publish; the balance is shown only where both are. People who read the server's finances also see the
+month's items, with the name or the administrators' note of each cost on some servers.
 
-- "Period" chooses "Week", "Month", or "Year". The table shows 8 weeks, 6 months, or 5 years at a time; "Earlier
-  months" and "Later months" move the window. The period of today says "So far".
-- "How payments count" chooses "Spread over time" (the default), which splits a payment that covers more than a
-  month by day over the time it covers, such as a yearly bill or a yearly subscription, to show what a month costs; or
-  "In the period paid", which counts each payment on the day it was paid, as on a statement.
-- "None" marks a period with no costs or no income.
+A payment that covers more than a month, such as a yearly bill or a yearly subscription, is split by day over the time
+it covers, to show what a month costs. "How these numbers are counted" gives the other rules: months are calendar months
+with no time zone, and each provider's bills and payments fall on their dates in its time zone.
 
-The note under the table gives its rules: periods are calendar dates with no time zone, a week starts on Monday, and the
-time zone in which each provider's bills and payments fall on their dates.
-
-## Providers and categories
-
-Where the server publishes the breakdown, the table under the totals, such as "November 2026 by provider", splits the
-costs of the latest period shown by "Provider", the company paid (a cloud, a domain registrar), and by "Category":
-"Servers", "Database", "Storage", "Network", "Domain", "Email", "Software", or "Other". "Total" sums them.
-
-People who read the server's finances see the breakdown on every server, and on some servers also a table "… by item",
-with the name or the administrators' note of each cost.
+"Every month" lists the months under each year, the year's total first; a month opens its statement.
 
 ## Income from supporters
 
@@ -65,6 +59,7 @@ income of the period it was made in.
 
 ## Currencies
 
-Each currency is counted on its own: a period with costs in US dollars and in yen shows both, one under the other, and
-the balance is figured in each currency apart. When the server has a base currency, the totals are also shown converted
-to it, as an estimate, with the original amounts beside them; the rates used are on the page `/about/costs/rates`.
+Each currency is counted on its own: a month with costs in US dollars and in yen shows both, one under the other, and
+each currency has its own balance. When the server has a base currency, the amounts are also shown converted to it,
+marked "≈" as an estimate, with the original amounts under them in the month's statement; the rates used are on the
+page `/about/costs/rates`.

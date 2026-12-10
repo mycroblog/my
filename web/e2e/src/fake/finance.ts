@@ -28,6 +28,11 @@ export type FakeFinanceOptions = {
   /** The usage charge imported for this month is not closed by its provider: the month's costs are an estimate. */
   estimated?: boolean;
   /**
+   * The usage charge imported for last month is not closed by its provider yet, though the month is over: last month's
+   * costs are still an estimate (and the billing imports of finance-admin.ts say so).
+   */
+  lastMonthOpen?: boolean;
+  /**
    * The reader holds `view_finance` (the admin holds it whatever this says), and what the settings show them: the
    * cost items' names, their notes, the income by plan (`plans`) or its totals alone (by default).
    */
@@ -232,8 +237,11 @@ function itemIn(item: Item, basis: Basis, start: number, end: number): number | 
 const awsMonth = (month: number) => 1240 + (ymd(month).m % 4) * 135;
 const awsFrom = dayOf("2025-06-01");
 
-/** What the imported charges cost in `[start, end]`, and whether the open month's estimate meets it. */
-function importedIn(start: number, end: number, today: number, estimated: boolean) {
+/** Which billing months of the imported charge are not closed: this month's, and last month's. */
+type Open = { readonly current: boolean; readonly last: boolean };
+
+/** What the imported charges cost in `[start, end]`, and whether an open month's estimate meets it. */
+function importedIn(start: number, end: number, today: number, estimated: Open) {
   let total = 0;
   let met = false;
   let estimate = false;
@@ -242,7 +250,8 @@ function importedIn(start: number, end: number, today: number, estimated: boolea
     if (last >= start && month >= awsFrom) {
       total += spread(awsMonth(month), month, last - month + 1, start, end);
       met = true;
-      if (estimated && today >= month && today <= last) estimate = true;
+      if (estimated.current && today >= month && today <= last) estimate = true;
+      if (estimated.last && today > last && today <= periodOf("month", last + 1).end) estimate = true;
     }
     month = last + 1;
   }
@@ -257,7 +266,7 @@ function linesIn(
   start: number,
   end: number,
   today: number,
-  estimated: boolean,
+  estimated: Open,
   currencies: readonly string[],
 ) {
   const lines: Line[] = items.flatMap((item) => {
@@ -353,7 +362,7 @@ export function financeHandlers(c: FinanceContext): {
   const o: FakeFinanceOptions = c.options ?? {};
   const costsShown = o.costs ?? "private";
   const incomeShown = o.income ?? "private";
-  const estimated = o.estimated === true;
+  const estimated: Open = { current: o.estimated === true, last: o.lastMonthOpen === true };
   const currencies = o.currencies ?? ["JPY", "USD"];
   const today = Math.floor(c.started / day);
   const invalid = (field: string) =>
@@ -705,6 +714,9 @@ export function financeHandlers(c: FinanceContext): {
     "GET /admin/income_movements": ({ query }): Answer<"GET /admin/income_movements"> => {
       if (!may("manage_finance")) return missingPermission();
       const kind = query.get("kind");
+      // The dates, as the server takes them: a date that is none is left out, as an invalid one is refused there.
+      const from = validDate(query.get("from")) ? query.get("from") : null;
+      const to = validDate(query.get("to")) ? query.get("to") : null;
       const all = movements(today, c.tips)
         .map((mv, i): Schema<"IncomeMovement"> => {
           const tip = tipOf(mv);
@@ -731,6 +743,7 @@ export function financeHandlers(c: FinanceContext): {
           };
         })
         .filter((m) => kind === null || m.kind === kind)
+        .filter((m) => (from === null || m.occurred_on >= from) && (to === null || m.occurred_on <= to))
         .toSorted((a, b) => b.occurred_at.localeCompare(a.occurred_at) || b.id.localeCompare(a.id));
       return { status: 200, body: page(all, query).body };
     },

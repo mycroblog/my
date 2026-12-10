@@ -188,7 +188,7 @@
     "description": "The heading of a section of a page of Server settings or of Translation. Read by administrators."
   },
   "staff_settings.section.finance": {
-    "defaultMessage": "Finanzas",
+    "defaultMessage": "Financiación",
     "description": "The heading of a section of a page of Server settings or of Translation: the base currency the finance totals are converted to. Read by administrators."
   },
   "staff_settings.section.images": {
@@ -432,7 +432,7 @@
     "description": "The name of an instance setting on its page of Server settings or of Translation: the currency the finance totals (costs, income, balance, the funding meter) are also shown converted to. Read by administrators."
   },
   "staff_settings.setting.finance_base_currency.about": {
-    "defaultMessage": "Los totales de finanzas se muestran también convertidos a ella, como estimación, junto a los importes de cada moneda. Sin ninguna, cada moneda se cuenta por separado y nada se convierte. Los tipos vienen de la fuente definida en la configuración del servidor (exchange_rates).",
+    "defaultMessage": "Los totales de finanzas se muestran también convertidos a esta moneda, como estimación, junto a los importes en cada moneda. Sin ninguna, cada moneda se cuenta por separado y nada se convierte. Los tipos vienen de la fuente definida en la configuración del servidor (exchange_rates).",
     "description": "The line about the setting Base currency: what it does where that is not plain. exchange_rates is the configuration key that chooses whether the administrators enter the rates or a plugin gives them. Read by administrators."
   },
   "staff_settings.setting.finance_base_currency.none": {

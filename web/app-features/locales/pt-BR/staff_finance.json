@@ -27,13 +27,13 @@
     "defaultMessage": "Sua conta pode não gerenciar mais as finanças do servidor.",
     "description": "On a Finance screen, when the server refuses the reader because their roles no longer allow it."
   },
-  "staff_finance.doors": {
-    "defaultMessage": "Telas de finanças",
-    "description": "Heading of the list of the screens under Finance (costs, income, billing imports, exchange rates, publication) on /admin/finance."
-  },
   "staff_finance.costs": {
     "defaultMessage": "Custos",
     "description": "Name of the screen of the cost items, at /admin/finance/costs, and its title."
+  },
+  "staff_finance.purpose.costs": {
+    "defaultMessage": "Todos os custos que o servidor paga, com que frequência e o preço atual.",
+    "description": "Under the title of the administrators' list of cost items (/admin/finance/costs): what the screen is for."
   },
   "staff_finance.costs.record": {
     "defaultMessage": "Registrar um custo",
@@ -46,6 +46,14 @@
   "staff_finance.costs.new": {
     "defaultMessage": "Registrar um custo",
     "description": "Title of the form of a new cost item, at /admin/finance/costs/new."
+  },
+  "staff_finance.purpose.new_cost": {
+    "defaultMessage": "Os totais o contam a partir do primeiro pagamento.",
+    "description": "Under the title of the form of a new cost item (/admin/finance/costs/new): what the screen is for."
+  },
+  "staff_finance.purpose.cost": {
+    "defaultMessage": "Este custo e seus preços, cada um a partir da data em que vale.",
+    "description": "Under the title of one cost item (/admin/finance/costs/{id}), its name: what the screen is for."
   },
   "staff_finance.costs.loading": {
     "defaultMessage": "Carregando os custos…",
@@ -95,9 +103,9 @@
     "defaultMessage": "Receitas",
     "description": "Name of the screen of the income and its money movements, at /admin/finance/income, and its title."
   },
-  "staff_finance.income.totals": {
-    "defaultMessage": "Receita por período",
-    "description": "Name, for assistive technology, of the table of the income per period."
+  "staff_finance.purpose.income": {
+    "defaultMessage": "Cada pagamento, reembolso e tarifa, com quem pagou. Só esta tela mostra quem pagou o quê.",
+    "description": "Under the title of the administrators' income screen (/admin/finance/income), the list of money movements: what the screen is for."
   },
   "staff_finance.income.column.gross": {
     "defaultMessage": "Bruta",
@@ -111,10 +119,6 @@
     "defaultMessage": "Líquida",
     "description": "Column of the income: what remains after the fees."
   },
-  "staff_finance.income.column.balance": {
-    "defaultMessage": "Saldo",
-    "description": "Column of the income per period: the net income less the costs."
-  },
   "staff_finance.income.column.source": {
     "defaultMessage": "De",
     "description": "Column of the net income of a period by where it came from."
@@ -127,10 +131,6 @@
     "defaultMessage": "Pago por",
     "description": "Column of the money movements: the account that paid, or none."
   },
-  "staff_finance.income.by_source": {
-    "defaultMessage": "Receita líquida de {period} por origem",
-    "description": "Heading of the net income of the latest period by where it came from. {period} is the period's name."
-  },
   "staff_finance.income.source": {
     "defaultMessage": "{source, select, subscription {Assinaturas} one_time {Gorjetas} unknown {Outros valores} other {}}",
     "description": "Where income came from: the supporter plans' subscriptions, the tips, or other money of the payment provider's account."
@@ -138,6 +138,10 @@
   "staff_finance.income.movements": {
     "defaultMessage": "Movimentações financeiras",
     "description": "Heading of the list of the payment provider's money movements, newest first."
+  },
+  "staff_finance.income.movements_in": {
+    "defaultMessage": "Movimentações financeiras em {period}",
+    "description": "The heading of the money movements when the screen was opened from a period's totals and shows only that period's ({period}: its name, such as November 2026 or 2026). Clear filters shows every period again."
   },
   "staff_finance.income.filters": {
     "defaultMessage": "Filtrar as movimentações financeiras",
@@ -180,12 +184,20 @@
     "description": "In the place of the money movements while there is none."
   },
   "staff_finance.income.movements.none": {
-    "defaultMessage": "Nenhuma movimentação deste tipo. Limpe o filtro para ver todos os tipos.",
-    "description": "In the place of the money movements filtered by a kind that has none."
+    "defaultMessage": "Nenhuma movimentação financeira corresponde. Limpe os filtros para ver todas.",
+    "description": "In the place of the money movements when the kind or the period they are filtered by has none."
+  },
+  "staff_finance.income.movements.none_in": {
+    "defaultMessage": "Não houve movimentações financeiras em {period}.",
+    "description": "Empty state of the money movements of one period (opened from that period's totals), where no movement falls in it. period is the period's name (November 2026)."
   },
   "staff_finance.imports": {
     "defaultMessage": "Importações de faturas",
     "description": "Name of the screen of the imports of cloud providers' usage charges, at /admin/finance/imports, and its title."
+  },
+  "staff_finance.purpose.imports": {
+    "defaultMessage": "Os custos importados todos os dias das faturas dos provedores e se a última importação funcionou.",
+    "description": "Under the title of the billing imports screen (/admin/finance/imports): what the screen is for."
   },
   "staff_finance.imports.loading": {
     "defaultMessage": "Carregando as importações de faturas…",
@@ -291,6 +303,10 @@
     "defaultMessage": "O que publicar",
     "description": "Name of the screen of what the server publishes of its finance, at /admin/finance/publication, and its title. Read by administrators."
   },
+  "staff_finance.purpose.publication": {
+    "defaultMessage": "O que todos veem dos custos e das receitas, na página Custos e receitas e no medidor de financiamento.",
+    "description": "Under the title of the screen of what is published of the server's finance (/admin/finance/publication): what the screen is for."
+  },
   "staff_finance.publication.loading": {
     "defaultMessage": "Carregando o que está publicado…",
     "description": "On the publication screen while the settings load."
@@ -368,8 +384,8 @@
     "description": "Checkbox of the funding meter: whether the wide layout's side column shows it too."
   },
   "staff_finance.publication.viewer": {
-    "defaultMessage": "Tela de finanças",
-    "description": "Heading of what people with the permission to read the finance see on /finance."
+    "defaultMessage": "Página Finanças do servidor",
+    "description": "Heading of the settings of the Server finances page (/finance, the menu's Server finances), which only people allowed to read the server's finances see, whatever is published."
   },
   "staff_finance.publication.viewer.names": {
     "defaultMessage": "Mostrar os nomes dos itens de custo",
@@ -380,8 +396,8 @@
     "description": "Checkbox: whether people who read the finance see the cost items' memos."
   },
   "staff_finance.publication.viewer.income": {
-    "defaultMessage": "A receita deles",
-    "description": "Name of the choice of what people who read the finance see of the income."
+    "defaultMessage": "Receitas em Finanças do servidor",
+    "description": "Name of the choice of what the Server finances page shows of the income: the totals, or also the members of each plan."
   },
   "staff_finance.publication.viewer_income.option": {
     "defaultMessage": "{value, select, totals {Totais} plans {Totais e membros de cada plano} other {}}",
@@ -415,20 +431,16 @@
     "defaultMessage": "Taxas de câmbio",
     "description": "Name of the screen of the exchange rates the totals are converted at, among the Finance screens at /admin/finance, and its title. Read by administrators."
   },
-  "staff_finance.rates.count": {
-    "defaultMessage": "{count, plural, one {# aviso} many {# de avisos} other {# avisos}}",
-    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
-  },
-  "staff_finance.rates.open": {
-    "defaultMessage": "Ver as taxas de câmbio",
-    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
+  "staff_finance.purpose.rates": {
+    "defaultMessage": "As taxas que convertem outras moedas para os totais.",
+    "description": "Under the title of the exchange rates screen (/admin/finance/rates): what the screen is for."
   },
   "staff_finance.rates.missing": {
-    "defaultMessage": "{count, plural, one {Falta a taxa de câmbio de {currencies} para {base}} many {Faltam as taxas de câmbio de {currencies} para {base}} other {Faltam as taxas de câmbio de {currencies} para {base}}}",
+    "defaultMessage": "{count, plural, one {Sem taxa de câmbio de {currencies} para {base}} other {Sem taxas de câmbio de {currencies} para {base}}}",
     "description": "The title of a warning on /admin/finance and its exchange rates screen: the totals hold amounts in currencies with no rate to the base currency ({currencies}: their ISO 4217 codes as a list, such as GBP or GBP and CHF; {count}: how many; {base}: the base currency, such as JPY). Read by administrators."
   },
   "staff_finance.rates.missing.about": {
-    "defaultMessage": "{mode, select, native {Os valores em {currencies} não são convertidos e são somados depois dos totais convertidos. Adicione uma taxa para convertê-los.} unnamed {O plugin do servidor não informou taxa para {currencies}, então esses valores não são convertidos. Verifique o log do servidor para ver os erros do plugin. Para informar as taxas manualmente, defina {setting} na configuração do servidor.} other {{provider} não informou taxa para {currencies}, então esses valores não são convertidos. Verifique se {provider} oferece {currencies}. Para informar as taxas manualmente, defina {setting} na configuração do servidor.}}",
+    "defaultMessage": "{mode, select, native {Os valores em {currencies} não são convertidos e são somados depois dos totais convertidos. Adicione uma taxa para convertê-los.} unnamed {O plugin do servidor não forneceu taxa para {currencies}, então esses valores não são convertidos. Verifique o registro do servidor para ver os erros do plugin. Para informar as taxas manualmente, defina {setting} na configuração do servidor.} other {{provider} não forneceu taxa para {currencies}, então esses valores não são convertidos. Verifique se {provider} oferece {currencies}. Para informar as taxas manualmente, defina {setting} na configuração do servidor.}}",
     "description": "Under the title No exchange rate from … to …: what happens to those amounts and what to do. {mode}: native while the administrators enter the rates; unnamed while a plugin gives them but has given no rate yet, so its provider is unknown; plugin (other) while a plugin gives them; {currencies}: the currencies with no rate, as a list; {provider}: the name of the plugin's provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code. Read by administrators."
   },
   "staff_finance.rates.stale": {
@@ -436,11 +448,11 @@
     "description": "The title of a warning on /admin/finance and its exchange rates screen, while a plugin gives the rates: the latest rate it gave applies from more than 3 days ago. Read by administrators."
   },
   "staff_finance.rates.stale.about": {
-    "defaultMessage": "As taxas mais recentes de {provider} valem desde {date}. Os totais as usam até o plugin obter novas. Verifique o log do servidor para ver os erros do plugin.",
+    "defaultMessage": "As taxas mais recentes de {provider} valem a partir de {date}. Os totais as usam até que o plugin obtenha novas. Verifique o registro do servidor para ver os erros do plugin.",
     "description": "Under the title The exchange rates are more than 3 days old ({provider}: the name of the plugin's provider of rates; {date}: the date the latest rate applies from, such as Dec 4, 2026). The server asks the plugin again each day. Read by administrators."
   },
   "staff_finance.rates.plugin": {
-    "defaultMessage": "As taxas vêm de {provider} todos os dias, pelo plugin do servidor, e não podem ser informadas aqui. Para informá-las manualmente, defina {setting} na configuração do servidor.",
+    "defaultMessage": "As taxas vêm de {provider} todos os dias, por meio do plugin do servidor, e não podem ser informadas aqui. Para informá-las manualmente, defina {setting} na configuração do servidor.",
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates ({provider}: the name of its provider of rates; {setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
   },
   "staff_finance.rates.plugin.unnamed": {
@@ -448,7 +460,7 @@
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, in place of the form of a new rate, while a plugin gives the rates but has given none yet, so its provider is unknown ({setting}: the setting of the server configuration file (not Server settings), exchange_rates = native, shown as code). Read by administrators."
   },
   "staff_finance.rates.no_base": {
-    "defaultMessage": "Não há moeda base definida, então os totais não são convertidos. Escolha uma em Finanças, nas configurações do servidor.",
+    "defaultMessage": "Nenhuma moeda base está definida, então os totais não são convertidos. Escolha uma em Financiamento, nas configurações do servidor.",
     "description": "On the exchange rates screen of /admin/finance and on a pair's history, while the instance setting Base currency is empty: nothing is converted, and where to set it; followed by the link Server settings to the page that holds it. Read by administrators."
   },
   "staff_finance.rates.currency": {
@@ -464,15 +476,15 @@
     "description": "The label of the field of a new exchange rate: what one unit of the chosen currency ({currency}, such as USD) is worth in the base currency ({base}, such as JPY). Read by administrators."
   },
   "staff_finance.rates.value.invalid": {
-    "defaultMessage": "Escreva a taxa em algarismos, maior que 0 e com no máximo 12 casas decimais (152.3, 0.0067).",
+    "defaultMessage": "Escreva a taxa em dígitos, maior que 0 e com no máximo 12 casas decimais (152.3, 0.0067).",
     "description": "Under the field of a new exchange rate, when the server refused its value: a plain decimal above 0, no separators, at most 12 digits after the point. Read by administrators."
   },
   "staff_finance.rates.date": {
-    "defaultMessage": "Vale desde",
+    "defaultMessage": "Vale a partir de",
     "description": "The label of the date a new exchange rate applies from (today by default; a past date applies it to the days since). Read by administrators."
   },
   "staff_finance.rates.date.invalid": {
-    "defaultMessage": "Escolha uma data que não seja posterior a hoje (UTC).",
+    "defaultMessage": "Escolha uma data até hoje (UTC), no máximo.",
     "description": "Under the date a new exchange rate applies from, when the server refused it: a date after today in UTC, or not a date. Read by administrators."
   },
   "staff_finance.rates.new": {
@@ -484,23 +496,27 @@
     "description": "The button of the form of a new exchange rate. Read by administrators."
   },
   "staff_finance.rates.added": {
-    "defaultMessage": "Desde {date}, 1 {currency} conta como {rate}.",
+    "defaultMessage": "A partir de {date}, 1 {currency} conta como {rate}.",
     "description": "After a new exchange rate was added ({date}: the date it applies from, such as Dec 9, 2026; {currency}: the currency, such as USD; {rate}: what it is worth, formatted in the base currency, such as ¥152.30). Read by administrators."
   },
   "staff_finance.rates.not_added": {
-    "defaultMessage": "A taxa não foi adicionada. Corrija o que está marcado e adicione de novo.",
+    "defaultMessage": "A taxa não foi adicionada. Corrija o que está marcado e adicione novamente.",
     "description": "Over the form of a new exchange rate, when the server refused a value, which is marked under its field. Read by administrators."
   },
   "staff_finance.rates.add_failed": {
-    "defaultMessage": "A taxa não foi adicionada. Verifique sua conexão e tente de novo.",
+    "defaultMessage": "A taxa não foi adicionada. Verifique sua conexão e tente novamente.",
     "description": "Over the form of a new exchange rate, when the request did not reach the server or failed for no reason it gave. Read by administrators."
   },
   "staff_finance.rates.pair": {
     "defaultMessage": "{from} → {to}",
     "description": "The title of the screen of a pair's history of exchange rates ({from}, {to}: ISO 4217 codes, such as USD and JPY: one {from} is worth so much {to}). Read by administrators."
   },
+  "staff_finance.purpose.pair": {
+    "defaultMessage": "Todas as taxas registradas para este par. Cada dia é convertido pela taxa em vigor naquele dia.",
+    "description": "Under the title of one pair's exchange rates (/admin/finance/rates/USD-JPY): what the screen is for."
+  },
   "staff_finance.rates.pair.missing": {
-    "defaultMessage": "Não há taxa de câmbio registrada para {from} → {to}. O endereço pode estar errado.",
+    "defaultMessage": "Nenhuma taxa de câmbio está registrada para {from} → {to}. O endereço pode estar errado.",
     "description": "In place of a pair's history of exchange rates when the server has no rate of that pair in either direction ({from}, {to}: ISO 4217 codes from the address, such as USD and JPY), over the link All exchange rates. Read by administrators."
   },
   "staff_finance.rates.pair.missing.all": {
@@ -512,11 +528,11 @@
     "description": "For assistive technology, the name of the table of every rate of a pair of currencies, the latest first, on its screen under the exchange rates of /admin/finance. Read by administrators."
   },
   "staff_finance.rates.column.date": {
-    "defaultMessage": "Vale desde",
+    "defaultMessage": "Vale a partir de",
     "description": "The name of the column of the dates the rates apply from, in a pair's history of exchange rates. Read by administrators."
   },
   "staff_finance.rates.column.recorded": {
-    "defaultMessage": "Registrada em",
+    "defaultMessage": "Registrado",
     "description": "The name of the column of when each rate was recorded, in a pair's history of exchange rates. Read by administrators."
   },
   "staff_finance.rates.column.rate": {
@@ -734,5 +750,101 @@
   "staff_finance.cost.amount.invalid": {
     "defaultMessage": "Escreva o valor em dígitos, com no máximo as casas decimais da moeda (1650, 12.50).",
     "description": "Under an amount of a cost item when it is not a number, or has more decimals than its currency."
+  },
+  "staff_finance.attention": {
+    "defaultMessage": "Requer atenção",
+    "description": "Heading over the problems of the server's finance on its first page (a failed import, a missing exchange rate), shown only while there is one."
+  },
+  "staff_finance.attention.import_failed": {
+    "defaultMessage": "Falha na importação de {provider}",
+    "description": "A problem of the finance: the last import of a cloud provider's bill failed. {provider} is its name, such as AWS. Kept short to share a line with its glyph on a phone."
+  },
+  "staff_finance.attention.import_late": {
+    "defaultMessage": "Sem importação de {provider} ultimamente",
+    "description": "A problem of the finance: a cloud provider's bill, imported daily, has not been imported for more than two days. {provider} is its name."
+  },
+  "staff_finance.attention.rates_missing.about": {
+    "defaultMessage": "Os valores ficam sem conversão até que uma taxa seja adicionada.",
+    "description": "Line under the problem that a currency of the totals has no exchange rate to the base currency."
+  },
+  "staff_finance.attention.rates_stale.about": {
+    "defaultMessage": "Os totais usam as taxas antigas até que o plugin obtenha novas.",
+    "description": "Line under the problem that the exchange rates a plugin gives are more than 3 days old."
+  },
+  "staff_finance.months": {
+    "defaultMessage": "Meses e anos",
+    "description": "Heading over the list of the last months and years on the first page of the administrators' finance, each opening its totals."
+  },
+  "staff_finance.months.counted": {
+    "defaultMessage": "Os pagamentos são rateados pelo período que cobrem.",
+    "description": "Line under the heading Months: how the figures of the list are counted, so that they match a month's totals counted the same way."
+  },
+  "staff_finance.period.named": {
+    "defaultMessage": "{period} · {state, select, open {Até agora} estimate {Não definitivo} other {Definitivo}}",
+    "description": "A month or a year in the list of the administrators' finance, with whether its figures are final: so far (it is today's), not final (a provider's bill is still an estimate), or final."
+  },
+  "staff_finance.period.state": {
+    "defaultMessage": "{state, select, open {Até agora: este período não terminou.} estimate {Não definitivo: a fatura de um provedor ainda é uma estimativa.} other {Definitivo: este período terminou e nenhuma fatura é uma estimativa.}}",
+    "description": "Line under the name of a period on its totals' screen: whether its figures are final."
+  },
+  "staff_finance.period.figures": {
+    "defaultMessage": "Custos {costs} · Receitas {income}",
+    "description": "Line under a month or a year in the list of the administrators' finance: its costs and its income (net), as amounts."
+  },
+  "staff_finance.records": {
+    "defaultMessage": "Registros",
+    "description": "Heading over the doors to the cost items, the money movements, the billing imports, the exchange rates and what is published, each with a line on its state."
+  },
+  "staff_finance.records.costs": {
+    "defaultMessage": "O que é cada custo, com que frequência é pago e seu preço",
+    "description": "Line under the door to the cost items."
+  },
+  "staff_finance.records.income": {
+    "defaultMessage": "Cada pagamento, reembolso e tarifa, e quem pagou",
+    "description": "Line under the door to the money movements of the income."
+  },
+  "staff_finance.records.imports": {
+    "defaultMessage": "{state, select, none {Nada é importado} failed {A última importação falhou} estimate {Um mês passado ainda é uma estimativa} other {Importado todos os dias}}",
+    "description": "Line under the door to the billing imports: their state."
+  },
+  "staff_finance.records.rates": {
+    "defaultMessage": "{count, plural, =0 {Nada requer atenção} one {# requer atenção} other {# requerem atenção}}",
+    "description": "Line under the door to the exchange rates: how many of their problems need attention."
+  },
+  "staff_finance.records.publication": {
+    "defaultMessage": "Custos: {costs} · Receitas: {income}",
+    "description": "Line under the door to what is published: what the public page shows of the costs and of the income, such as Totals, or Not published."
+  },
+  "staff_finance.totals.sum": {
+    "defaultMessage": "Totais de {period}",
+    "description": "What the table of a period's costs, income and balance is, for assistive technology. {period} is its name."
+  },
+  "staff_finance.totals": {
+    "defaultMessage": "Totais",
+    "description": "Title of the administrators' screen of one period's totals (a week, a month or a year), whose period a choice under the title names."
+  },
+  "staff_finance.totals.income": {
+    "defaultMessage": "Receitas de {period} por origem",
+    "description": "Heading over a period's income (net) by where it came from: the subscriptions, the tips. {period} is its name, such as November 2026."
+  },
+  "staff_finance.totals.gross_fees": {
+    "defaultMessage": "Bruto {gross} · tarifas {fees}",
+    "description": "Muted line under the total of a period's income by source: the gross and the payment provider's fees the net is of, as amounts."
+  },
+  "staff_finance.totals.counting": {
+    "defaultMessage": "Como estes números são contados",
+    "description": "Heading over the rules of a period's totals (how payments count, how periods are cut), under its figures."
+  },
+  "staff_finance.totals.previous": {
+    "defaultMessage": "{granularity, select, week {Semana anterior} month {Mês anterior} other {Ano anterior}}",
+    "description": "Name of the icon button that opens the period before the one shown on a period's totals."
+  },
+  "staff_finance.totals.next": {
+    "defaultMessage": "{granularity, select, week {Semana seguinte} month {Mês seguinte} other {Ano seguinte}}",
+    "description": "Name of the icon button that opens the period after the one shown on a period's totals."
+  },
+  "staff_finance.this_month": {
+    "defaultMessage": "{month} até agora",
+    "description": "Heading over this month's costs, income and balance on the first page of the administrators' finance. {month} is the month's name, such as November 2026."
   }
 }

@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// Recording a cost on the real server (#3264, FR-901): an administrator finds Costs and income through Admin in the navigation
-// and its list of screens, opens the costs, records a monthly one, and lands on its screen, which reads it back from
-// the server with its price from its first payment; then revises the price from a later date, which the list of
-// prices says it applies from, and deletes the cost, after a question, so that the run leaves nothing in the totals.
+// Recording a cost on the real server (#3264, FR-901): an administrator finds Costs and income through Admin in the
+// navigation and its list of screens, opens the costs among the records of its first page, records a monthly one, and
+// lands on its screen, which reads it back from the server with its price from its first payment; then revises the
+// price from a later date, which the list of prices says it applies from, and deletes the cost, after a question, so
+// that the run leaves nothing in the totals.
 // What each screen shows in every state is the stories' on the fake (web/app, finance-admin.stories.tsx).
 
 import { randomUUID } from "node:crypto";
@@ -19,11 +20,15 @@ test("an administrator records a monthly cost, revises its price from a date, an
   const name = `Object storage ${randomUUID().slice(0, 8)}`;
   await signIn(admin);
 
-  // Admin in the navigation's Menu, then Costs and income among the screens, then its costs.
+  // Admin in the navigation's Menu, then Costs and income among the screens, then Costs among its records, a link
+  // named by the record and the line of its state under it.
   await new Frame(page).goToStaff("Admin");
   const main = page.getByRole("main");
   await main.getByRole("link", { name: "Costs and income", exact: true }).click();
-  await main.getByRole("link", { name: "Costs", exact: true }).click();
+  await main
+    .getByRole("list", { name: "Records", exact: true })
+    .getByRole("link", { name: /^Costs(?:\s.+)?$/ })
+    .click();
   await main.getByRole("link", { name: "Record a cost", exact: true }).click();
 
   // The form: what is paid for, to whom, monthly through 2020, in euros: periods and a currency that no other spec
