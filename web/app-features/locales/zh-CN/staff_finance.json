@@ -846,13 +846,5 @@
   "staff_finance.this_month": {
     "defaultMessage": "{month}（截至目前）",
     "description": "Heading over this month's costs, income and balance on the first page of the administrators' finance. {month} is the month's name, such as November 2026."
-  },
-  "staff_finance.rates.count": {
-    "defaultMessage": "{count, plural, other {# 条警告}}",
-    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
-  },
-  "staff_finance.rates.open": {
-    "defaultMessage": "查看汇率",
-    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
   }
 }
