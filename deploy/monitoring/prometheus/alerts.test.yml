@@ -385,6 +385,12 @@ tests:
         values: 0+100x60
       - series: my_adapter_operation_duration_seconds_sum{job="my", instance="a:9464", my_adapter="kv.valkey", my_operation="incr_by", my_outcome="success"}
         values: 0+100x60
+      # A stream listened to once per process, restarted at 15m: its count stays 1, its sum drops (a reset), and no
+      # operation was counted after the restart, which is no latency at all.
+      - series: my_adapter_operation_duration_seconds_count{job="my", instance="a:9464", my_adapter="stream.valkey", my_operation="listen", my_outcome="success"}
+        values: 1x60
+      - series: my_adapter_operation_duration_seconds_sum{job="my", instance="a:9464", my_adapter="stream.valkey", my_operation="listen", my_outcome="success"}
+        values: 0.0012x15 0.0007x45
     alert_rule_test:
       - eval_time: 20m
         alertname: MyAdapterLatencyHigh
@@ -400,6 +406,11 @@ tests:
               summary: The incr_by operations of the kv.valkey adapter are slow on a:9464
               description: The incr_by operations of the kv.valkey adapter took 1s on average in the last 10 minutes.
               runbook_url: https://mycroblog.dev/latest/operations/alerts/#myadapterlatencyhigh
+      # The restart of the stream at 15m is within the window from 15m to 25m.
+      - eval_time: 23m
+        alertname: MyAdapterLatencyHigh
+        exp_alerts:
+          - *valkey-slow
       - eval_time: 35m
         alertname: MyAdapterLatencyHigh
         exp_alerts:

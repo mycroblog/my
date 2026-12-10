@@ -521,7 +521,8 @@ More than 5% of the operations of one adapter fail: `kv.valkey` (Valkey), `kv.db
 
 The operations of one adapter took longer than their scale allows, on average over 10 minutes: 30 s for a blob store (`blob.fs`, `blob.s3`,
 `blob.gcs`), which moves whole files, and 0.5 s for the others (`kv.valkey`, `kv.db`, `queue.db`, a `stream.<backend>`), which answer in
-milliseconds. On a quiet server, one operation over the threshold is enough.
+milliseconds. On a quiet server, one operation over the threshold is enough. It counts only the operations made in the
+window, so a restart alone, after which an operation run once per process has not run again, does not fire it.
 
 Check:
 
