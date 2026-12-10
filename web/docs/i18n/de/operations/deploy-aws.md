@@ -100,7 +100,7 @@ Insights ein. Es hat keine öffentliche Adresse, sodass nur die Tasks es erreich
 vor einem Upgrade tritt ein Snapshot an seine Stelle,
 `aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade`. Es hat keine gepoolte URL.
 
-<!-- source: 3-write-the-block 74ff9c74fa06 -->
+<!-- source: 3-write-the-block 5e3f17f3e18c -->
 ### 3. Den Block schreiben
 
 `examples/aws-ecs-neon` ist ein Weg zum Start: der Provider `aws` und ein Block mit den Standardwerten, dessen Variablen
@@ -112,7 +112,7 @@ provider "aws" {
 }
 
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.2.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.3.0&depth=1"
 
   host       = "social.example.org"
   network    = { egress = "public-ip", availability_zones = ["ap-northeast-1a", "ap-northeast-1c"] }

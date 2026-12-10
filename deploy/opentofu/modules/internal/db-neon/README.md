@@ -30,7 +30,7 @@ A secrets module of your platform creates the secrets and writes the URLs into t
 
 ```hcl
 module "secrets" {
-  source     = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/secrets-gcp-secret-manager?ref=v0.2.1&depth=1"
+  source     = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/secrets-gcp-secret-manager?ref=v0.3.0&depth=1"
   project_id = var.project_id
   referenced = { database_url = "my-database-url", database_url_pooled = "my-database-url-pooled" }
   write_keys = ["database_url", "database_url_pooled"]
@@ -41,7 +41,7 @@ module "secrets" {
 }
 
 module "db" {
-  source               = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/db-neon?ref=v0.2.1&depth=1"
+  source               = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/db-neon?ref=v0.3.0&depth=1"
   org_id               = var.neon_org_id
   region_id            = "aws-ap-southeast-1"
   url_secret_id        = module.secrets.ids["database_url"]
