@@ -1,11 +1,11 @@
 ---
-# source: d31f623b0ac0
+# source: ce25a8e61389
 title: mycroblog
 description: 小さく始めて、コミュニティとともに育つ、フェディバースのマイクロブログ。
 template: splash
 hero:
   title: フェディバースのマイクロブログ。
-  tagline: 1 つのバイナリと SQLite で、1 台のマシンから始められます。コミュニティが育ったら、同じバイナリのまま、PostgreSQL と、分けた Web とワーカーのプロセスへ移れます。
+  tagline: 投稿し、通話のルームで話し、イベントで集まり、フェディバースの人ともつながる場所です。1 台のマシンから始められ、コミュニティとともに育ちます。
   actions:
     # A document is named by its repository path; src/routeData.ts makes it the page's URL under the base path.
     - text: サーバーを動かす
@@ -20,17 +20,12 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { CardGrid, LinkButton } from "@astrojs/starlight/components";
+import Closing from "../../components/Closing.astro";
+import Colophon from "../../components/Colophon.astro";
+import DocGroups from "../../components/DocGroups.astro";
 import DocLinks from "../../components/DocLinks.astro";
-import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
-
-<Screenshot
-  name="home"
-  narrow="home-phone"
-  alt="mycroblog のホームタイムライン。翻訳のジョークについてのブーストされた投稿、日本語のウェルカム投稿、サワードウについての投稿の書き出しが並びます。広い画面では、ナビゲーションの横に、サーバーのお知らせ、近日開催のイベント、最新の通知があります。"
-  eager
-/>
+import TourTiles from "../../components/TourTiles.astro";
 
 <TourSection
   title="みんなと話す"
@@ -38,10 +33,7 @@ import TourSection from "../../components/TourSection.astro";
     "文章と写真を投稿できます。返信、ブースト、引用、お気に入り、そしてサーバー独自の絵文字を含む絵文字でのリアクションができます。",
     "投稿ごとに、見られる人を、だれでもからメンションした人だけまで選べ、返信、ブースト、引用できる人も選べます。",
   ]}
-  screenshot={{
-    name: "post",
-    alt: "Yuki による日本語の投稿。夜明けの山の稜線の写真と 2 つのハッシュタグが付き、その下に 2 つの絵文字リアクション、返信・ブースト・お気に入りの数、それぞれの絵文字でリアクションした人が表示されています。",
-  }}
+  scene="talk"
 />
 
 <TourSection
@@ -50,10 +42,8 @@ import TourSection from "../../components/TourSection.astro";
     "サーバーの人たちのための、ホスト、スピーカー、リスナー、挙手のあるライブ音声のルームです。",
     "小さなルームは P2P で、大きなルームは、サーバー自身のメディアノードを通して動きます。",
   ]}
-  screenshot={{
-    name: "voice-room",
-    alt: "開催中の通話のルーム「Saturday meetup: bread and tea」。ホスト、共同ホスト、さらに 2 人のスピーカーと、3 人のリスナーがいて、うち 1 人が手を挙げています。",
-  }}
+  scene="voice"
+  flip
 />
 
 <TourSection
@@ -62,10 +52,7 @@ import TourSection from "../../components/TourSection.astro";
     "日時をみんなで決め、「行く」か「たぶん」で答え、イベントの掲示板で話せます。",
     "場所は主催者が承認した参加者にだけ表示され、イベントが始まるときに通話のルームを開くこともできます。",
   ]}
-  screenshot={{
-    name: "events",
-    alt: "イベント「Fediverse meetup in Tokyo」のページ。主催は Hana で、日時、場所、始まるときに開く通話のルーム、住所つきのコミュニティのルーム、「行く」「たぶん」「行かない」の答え、主催者が表示されています。",
-  }}
+  scene="event"
 />
 
 <TourSection
@@ -74,10 +61,8 @@ import TourSection from "../../components/TourSection.astro";
     "フォロー、投稿、引用、カスタム絵文字のリアクションが、Mastodon、Misskey、GoToSocial などの ActivityPub サーバーとやりとりされます。",
     "ご近所向けの投稿は、あなたのサーバーとフォロワーの中にとどまります。",
   ]}
-  screenshot={{
-    name: "federation",
-    alt: "あなたのサーバー mycroblog.example は、人々が集まり、互いの投稿にカスタム絵文字でリアクションする場所です。Hana の「集まりは 10 時に始まります」というご近所向けの投稿は、そこにとどまります。道が Mastodon、Misskey、GoToSocial という別の場所へ下りていて、その道を投稿、引用、フォロー、リアクションが双方向に行き交います。どのパンを焼こうかと尋ねる Sam の投稿は外へ出て、だれかが Yuki の稜線の写真を引用します。",
-  }}
+  scene="fediverse"
+  flip
 />
 
 <TourSection
@@ -86,10 +71,7 @@ import TourSection from "../../components/TourSection.astro";
     "ブラウザーから Web アプリをホーム画面にインストールできます。",
     "プッシュ通知を受け取れ、パスキーでログインでき、複数の言語で使えます。",
   ]}
-  screenshot={{
-    name: "notifications-phone",
-    alt: "モバイルでの mycroblog の通知。サーバーからのお知らせ 3 件と、日本語の投稿へのリアクションとブーストが、アプリの各場所のバーの上に並んでいます。",
-  }}
+  scene="phone"
 />
 
 <TourSection
@@ -99,10 +81,8 @@ import TourSection from "../../components/TourSection.astro";
     "ドメインのブロックと監査ログが内蔵されています。",
     "判定フックで、投稿や登録を受け付ける前に、あなた自身のプログラムで審査できます。",
   ]}
-  screenshot={{
-    name: "reports",
-    alt: "モデレーターの通報キュー。1 つのアカウントについての未対応の通報 4 件が、分類、通報した人、日時とともに並び、うち 1 件はモデレーターに割り当てられています。",
-  }}
+  scene="moderation"
+  flip
 />
 
 <TourSection
@@ -112,10 +92,7 @@ import TourSection from "../../components/TourSection.astro";
     "プランでは、ロール、バッジ、カスタム絵文字を追加する権利を付与できます。",
     "一覧に載るかどうかは、サポーターが選びます。",
   ]}
-  screenshot={{
-    name: "supporters",
-    alt: "サーバーのサポーターのページ。月額の 2 つのプラン「Coffee」と「A whole loaf」が年額の料金とともに並び、それぞれのプランの下に、一覧に載ることを選んだサポーターがアバターとともに表示されています。",
-  }}
+  scene="supporters"
 />
 
 <TourSection
@@ -125,10 +102,8 @@ import TourSection from "../../components/TourSection.astro";
     "費用、サポーターからの収入、今月の資金の状況を、選んだ範囲で公開できます。",
     "表示するのは合計だけで、一人ひとりの支払いは見せません。",
   ]}
-  screenshot={{
-    name: "books",
-    alt: "サーバーの「費用と収入」のページ。今月の資金のメーター、期間の選択、直近の月ごとの費用、収入、収支が表示されています。",
-  }}
+  scene="books"
+  flip
 />
 
 <TourSection
@@ -138,30 +113,8 @@ import TourSection from "../../components/TourSection.astro";
     "コミュニティが育ったら、設定を変えて、PostgreSQL、バケットに置くメディア、分けた Web とワーカーのプロセスへ移れます。",
     "データベースは最初の起動の前に選んでください。データは自動では移りません。",
   ]}
->
-
-```sh
-# One machine, one process:
-# SQLite, media on disk
-MY_HOST=mycroblog.example
-MY_DATABASE_URL=/var/lib/my/my.db
-MY_KEK_FILE=/etc/my/kek
-my schema apply && my db upgrade
-my serve
-
-# Grown: PostgreSQL, media in S3,
-# web and worker apart
-MY_DATABASE=postgres
-MY_DATABASE_URL=postgres://my@db/my
-MY_BLOB=s3
-# and the other blob_s3_ settings
-MY_BLOB_S3_BUCKET=mycroblog-media
-MY_STREAM=postgres
-# or worker, one process each
-MY_ROLE=web
-```
-
-</TourSection>
+  scene="scale"
+/>
 
 <TourSection
   title="拡張する"
@@ -170,37 +123,15 @@ MY_ROLE=web
     "Webhook で、通報、登録、モデレーションの処分を Slack や n8n などのツールへ送れます。",
     "アプリやボットは、OAuth と、Go と TypeScript のクライアントライブラリを使います。",
   ]}
->
+  scene="extend"
+  flip
+/>
 
-```ts
-import {
-  Bot,
-} from "@mycroblog/mybot";
+<TourTiles title="ほかにも、メンバーができること" />
 
-const env = process.env;
-const bot = new Bot({
-  server: env.SERVER_URL!,
-  oauth: {
-    clientId: env.APP_ID!,
-    clientSecret: env.APP_SECRET!,
-  },
-  refreshToken: env.REFRESH_TOKEN!,
-  userAgent: "echobot/1.0",
-});
-bot.onMention(async (ctx) => {
-  await ctx.reply(ctx.text);
-});
-await bot.run();
-```
-
-</TourSection>
-
-## ドキュメント
-
-<CardGrid>
+<DocGroups title="ドキュメント">
   <DocLinks
     title="サーバーを動かす"
-    icon="setting"
     links={[
       { path: "docs/operations/overview.md", label: "mycroblog のサーバーの概要" },
       { path: "docs/operations/running.md", label: "サーバーを動かす" },
@@ -213,7 +144,6 @@ await bot.run();
   />
   <DocLinks
     title="mycroblog を使う"
-    icon="open-book"
     links={[
       { path: "docs/guide/signing-in.md", label: "新規登録とログイン" },
       { path: "docs/guide/posting.md", label: "投稿と見られる人" },
@@ -224,7 +154,6 @@ await bot.run();
   />
   <DocLinks
     title="mycroblog の上に作る"
-    icon="pencil"
     links={[
       { path: "docs/developers/client-api.md", label: "クライアント API（英語）" },
       { path: "api/openapi.yaml", label: "API リファレンス（英語）" },
@@ -233,23 +162,27 @@ await bot.run();
   />
   <DocLinks
     title="リファレンス"
-    icon="list-format"
     links={[
       { path: "docs/reference/configuration.md", label: "設定のリファレンス（英語）" },
       { path: "docs/reference/cli.md", label: "コマンドのリファレンス（英語）" },
       { path: "docs/reference/jobs.md", label: "ジョブ（英語）" },
     ]}
   />
-</CardGrid>
+</DocGroups>
 
-## スポンサー
+<Closing
+  title="自分のコミュニティを始める"
+  text="1 つのバイナリと 1 台のマシンがあれば始められます。"
+  actions={[
+    { text: "サーバーを動かす", link: "docs/operations/overview.md" },
+    { text: "GitHub のソースコード", link: "https://github.com/mycroblog/my" },
+  ]}
+/>
 
-GitHub Sponsors のスポンサーが、mycroblog の開発を支えています。
+<Colophon>
 
-<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
-  スポンサーになる
-</LinkButton>
-
-## ライセンス
+GitHub Sponsors のスポンサーが、mycroblog の開発を支えています。[スポンサーになる](https://github.com/sponsors/mycroblog)
 
 `my` は、GNU Affero General Public License バージョン 3 のみ（AGPL-3.0-only）のもとで配布されるフリーソフトウェアです。その API のクライアントライブラリは MIT License です。
+
+</Colophon>
