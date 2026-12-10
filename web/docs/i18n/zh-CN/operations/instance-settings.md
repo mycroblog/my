@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 键
 
-<!-- source: settings-one-key-one-value 1504a68e7e7d -->
+<!-- source: settings-one-key-one-value ad7b001d20f4 -->
 ### 设置（一个键对应一个值）
 
 | 键 | 类型 | 默认值 | 说明 |
@@ -33,7 +33,7 @@
 | `registration_mode` | `open` / `approval` / `invite` / `closed` | `approval` | 注册方式（[注册](registration.md)）。在已公告停止服务期间和服务关闭之后，以及在[个人服务器](#one-person-server)上，实际生效的值为 `closed`。存储的值不会改变，取消公告或关闭 `single_user` 后会恢复。`GET /instance` 和 NodeInfo 显示实际生效的值 |
 | `max_status_length` | 整数 1-100000 | `500` | 帖子的最大长度，单位为字符 |
 | `default_locale` | BCP 47 语言标签 | `en` | 默认语言区域。它是新用户界面的初始语言区域，也是没有任何语言目录符合用户偏好时的后备语言区域 |
-| `local_timeline_visibility` | `off` / `signed_in` / `everyone` | `everyone` | 谁能查看本站时间线（`GET /api/v1/timelines/local`）：无人、已登录用户或所有人。`off` 返回 404，`signed_in` 对未登录的访客返回 401；这两种情况下导航中都会隐藏它。除非值为 `everyone`，否则首页不会显示示例帖子。在[个人服务器](#one-person-server)上它按 `off` 处理 |
+| `local_timeline_visibility` | `off` / `signed_in` / `everyone` | `everyone` | 谁能查看本站时间线（`GET /api/v1/timelines/local`）：无人、已登录用户或所有人。`off` 返回 404，`signed_in` 对未登录的访客返回 401；这两种情况下导航中都会隐藏它。除非值为 `everyone`，否则首页不会链接到它。在[个人服务器](#one-person-server)上它按 `off` 处理 |
 | `federated_timeline_visibility` | `off` / `signed_in` / `everyone` | `signed_in` | 谁能查看联邦时间线（`GET /api/v1/timelines/federated`）。各个值的含义与本站时间线相同，在个人服务器上同样按 `off` 处理 |
 | `preview_image` | 媒体 ID（留空 = 未设置） | 空 | 自身没有图片的页面所用的链接预览图（`og:image`），位于设置 → 常规中的“链接预览”下。未设置时，依次使用缩略图、标志、内置图片（[链接预览](link-previews.md)） |
 | `contact_account` | 本站账号的用户名（留空 = 未设置） | 空 | 用于联系运营者的账号。参见[联系方式与缩略图](#contact-and-thumbnail) |
@@ -101,8 +101,8 @@
 | `voice_public_summary` | `true` / `false` | `false` | 对于可见范围为 `local` 的语音聊天房间，其页面是否向未登录本服务器的访客和远程用户显示房间的名称、简介、主持人以及是否仍在进行，并在链接预览中显示。参与者永远不会显示。为 `false` 时，这些访客只能看到该房间面向本服务器的本站用户 |
 | `event_creators` | `everyone` / `permitted` | `everyone` | 谁可以创建活动（[活动](#events)）。`everyone`：每位未被封禁或限制的已登录本站用户。`permitted`：只有拥有权限 `create_events` 的人，默认只有内置的 `admin` 角色拥有它，支持者方案的角色也可以拥有它 |
 | `public_counts` | `true` / `false` | `true` | 首页（`/`，未登录时）和 `GET /api/v1/instance/overview` 是否显示服务器有多少成员、其用户在最近 7 天中每天发布了多少公开帖子，以及服务器何时启动。只统计本服务器用户的公开帖子；数字每隔几分钟刷新一次。为 `false` 时，API 会省略它们 |
-| `landing_fediverse_explanation` | `true` / `false` | `true` | 首页（`/`，未登录时）是否说明联邦宇宙如何运作：这里的账号可以关注其他服务器上的人，也可以被他们关注 |
-| `landing_features` | `true` / `false` | `true` | 首页是否展示本服务器上软件的功能，并为每个已开启的功能（语音房间、活动、文章、搜索、翻译、支持者）附上示例 |
+| `landing_fediverse_explanation` | `true` / `false` | `true` | 首页（`/`，未登录时）是否说明联邦宇宙如何运作：这里的账号可以关注其他服务器上的人，也可以被他们关注。只有 `federation_mode` 为 `both` 时，页面才会这样说明 |
+| `landing_features` | `true` / `false` | `true` | 首页是否展示成员在本服务器上还能做的事，并为每一项附上示例：投票、内容警告、引用，以及已开启的文章、搜索和翻译 |
 | `featured_accounts` | 最多 20 个本站账号的用户名，以空格或逗号分隔（留空 = 无） | 空 | 关注推荐中最先显示的账号，按此顺序排列，排在本服务器最近发帖的人之前。如果账号的所有者关闭了“推荐我的账号，并允许通过部分名称找到它”，该账号不会被推荐。参见[账号推荐](#suggestions-of-accounts) |
 | `navigation_order` | 以逗号分隔的位置，每个最多出现一次，`menu` 出现一次 | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | 导航的顺序，用于设备上没有自己顺序的读者和访客；`menu` 之后的位置放进菜单。位置有 `home`、`local`、`federated`、`notifications`、`direct_messages`、`search`、`profile`、`bookmarks`、`favourites`、`settings`、`lists`、`announcements`、`voice_rooms`、`events`、`supporters`、`funding`；漏掉的位置会加到菜单末尾，服务器不提供的位置不会显示。更改绝不会替换设备上已有的顺序 |
 | `login_providers_only` | `true` / `false` | `false` | 在至少启用了一个登录服务时，是否将注册和登录限制为只能通过登录服务：密码和通行密钥不再能登录，没有关联服务商的用户在会话结束后无法再次登录。没有启用任何服务商时它不生效。`my instance set` 会输出有多少活跃用户没有关联到已启用的服务商。参见[将登录限制为登录服务](login-providers.md#limit-sign-in-to-login-providers)。 |

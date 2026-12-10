@@ -180,7 +180,7 @@
     "description": "In the place of the money movements when they could not be loaded, before Try again."
   },
   "staff_finance.income.movements.empty": {
-    "defaultMessage": "還沒有款項異動。",
+    "defaultMessage": "尚無任何款項異動。",
     "description": "In the place of the money movements while there is none."
   },
   "staff_finance.income.movements.none": {
@@ -324,7 +324,7 @@
     "description": "An option of what the server publishes of its costs, and the fact of what it publishes now."
   },
   "staff_finance.publication.costs.about": {
-    "defaultMessage": "{value, select, private {除管理員外，沒有人能看到成本。} totals {所有人都能在「成本與收入」頁面看到每個期間依各貨幣計算的合計。} breakdown {所有人還能在那裡看到依供應商和類別劃分的成本，從中可以得知伺服器運行在哪家雲端上。} other {}}",
+    "defaultMessage": "{value, select, private {管理員以外的人都看不到成本。} totals {所有人都能在「關於」頁面看到各期各幣別的合計。} breakdown {所有人也能看到依提供者與類別分列的成本，因此能得知伺服器使用哪家雲端。} other {}}",
     "description": "Under an option of what the server publishes of its costs: what it publishes. Item names, memos and payments are never published."
   },
   "staff_finance.publication.income": {
@@ -336,7 +336,7 @@
     "description": "An option of what the server publishes of its income, and the fact of what it publishes now."
   },
   "staff_finance.publication.income.about": {
-    "defaultMessage": "{value, select, private {除管理員外，沒有人能看到收入。} totals {所有人都能在「成本與收入」頁面看到每個期間的淨收入。如果也公開了成本，還會顯示結餘。} plans {所有人還能在那裡看到每個方案有多少成員。成員很少時，別人可能猜出他們是誰。} other {}}",
+    "defaultMessage": "{value, select, private {管理員以外的人都看不到收入。} totals {所有人都能看到各期的淨收入。若成本也公開，結餘就會顯示。} plans {所有人也能看到各方案有多少成員。成員很少時，別人可能猜出他們是誰。} other {}}",
     "description": "Under an option of what the server publishes of its income: what it publishes. Payments and who paid are never published."
   },
   "staff_finance.publication.meter": {
@@ -846,5 +846,13 @@
   "staff_finance.this_month": {
     "defaultMessage": "{month}（截至目前）",
     "description": "Heading over this month's costs, income and balance on the first page of the administrators' finance. {month} is the month's name, such as November 2026."
+  },
+  "staff_finance.rates.count": {
+    "defaultMessage": "{count, plural, other {# 則警告}}",
+    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
+  },
+  "staff_finance.rates.open": {
+    "defaultMessage": "查看匯率",
+    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
   }
 }

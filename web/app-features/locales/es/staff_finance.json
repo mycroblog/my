@@ -180,7 +180,7 @@
     "description": "In the place of the money movements when they could not be loaded, before Try again."
   },
   "staff_finance.income.movements.empty": {
-    "defaultMessage": "Aún no hay movimientos de dinero.",
+    "defaultMessage": "Todavía no se ha movido dinero.",
     "description": "In the place of the money movements while there is none."
   },
   "staff_finance.income.movements.none": {
@@ -324,7 +324,7 @@
     "description": "An option of what the server publishes of its costs, and the fact of what it publishes now."
   },
   "staff_finance.publication.costs.about": {
-    "defaultMessage": "{value, select, private {Nadie fuera de los administradores ve los costos.} totals {Todos ven el total de cada periodo, en cada moneda, en la página Costos e ingresos.} breakdown {Todos ven también allí los costos por proveedor y categoría, lo que revela en qué nube funciona el servidor.} other {}}",
+    "defaultMessage": "{value, select, private {Nadie fuera de los administradores ve los costos.} totals {Todos ven el total de cada periodo, en cada moneda, en la página Acerca de.} breakdown {Todos ven además los costos por proveedor y categoría, lo que revela en qué nube funciona el servidor.} other {}}",
     "description": "Under an option of what the server publishes of its costs: what it publishes. Item names, memos and payments are never published."
   },
   "staff_finance.publication.income": {
@@ -336,7 +336,7 @@
     "description": "An option of what the server publishes of its income, and the fact of what it publishes now."
   },
   "staff_finance.publication.income.about": {
-    "defaultMessage": "{value, select, private {Nadie fuera de los administradores ve los ingresos.} totals {Todos ven los ingresos netos de cada periodo en la página Costos e ingresos. Si los costos también se publican, se muestra el saldo.} plans {Todos ven también allí cuántos miembros tiene cada plan. Con pocos miembros, la gente podría adivinar quiénes son.} other {}}",
+    "defaultMessage": "{value, select, private {Nadie fuera de los administradores ve los ingresos.} totals {Todos ven los ingresos netos de cada periodo. Si también se publican los costos, se ve el saldo.} plans {Todos ven además cuántos miembros tiene cada plan. Con pocos miembros, se podría adivinar quiénes son.} other {}}",
     "description": "Under an option of what the server publishes of its income: what it publishes. Payments and who paid are never published."
   },
   "staff_finance.publication.meter": {
@@ -846,5 +846,13 @@
   "staff_finance.this_month": {
     "defaultMessage": "{month} hasta ahora",
     "description": "Heading over this month's costs, income and balance on the first page of the administrators' finance. {month} is the month's name, such as November 2026."
+  },
+  "staff_finance.rates.count": {
+    "defaultMessage": "{count, plural, one {# advertencia} other {# advertencias}}",
+    "description": "For assistive technology, what the badge at the end of Exchange rates among the Finance screens counts: the warnings of the rates (a currency with no rate, rates older than 3 days). Read by administrators."
+  },
+  "staff_finance.rates.open": {
+    "defaultMessage": "Ver los tipos de cambio",
+    "description": "The button of a warning about the exchange rates over the totals on the first page of /admin/finance, which opens the exchange rates screen. Read by administrators."
   }
 }

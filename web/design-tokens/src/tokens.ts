@@ -581,21 +581,49 @@ export const formPage = {
 } as const;
 
 /**
- * A server's landing page, in rem: the least width of a sample of a screen in the grid of what a member can do, and
- * the padding around the screen and inside it; and the share of its size a sample is drawn at, a screen a step
- * smaller than the app's, its smallest text still read.
+ * The motion of the landing page's figure of the fediverse, without end, in ms: its two posts (one sent out, an answer
+ * coming back) leave one after the other, one `every` so long. Each rests where it stands, `wait`s into its turn,
+ * travels its road for `travel` with `ease`, starting and stopping gently as a thing sent from one place to another,
+ * goes into the place it reaches in `fade`, and after `pause` a new one comes where it stood in `fade`; the rest of
+ * the time nothing moves, so that the figure is still most of the time and the way to an account keeps the eye. With
+ * reduced motion each rests where it stands.
  */
-export const landing = { sample: 15, samplePadding: 0.75, sampleScale: 0.875 } as const;
+export const figureMotion = {
+  every: 4500,
+  wait: 1500,
+  travel: 1800,
+  fade: 300,
+  pause: 450,
+  ease: "cubic-bezier(0.4, 0, 0.2, 1)",
+} as const;
 
 /**
- * The motion of the landing page's figure of the fediverse, without end: a post travels along a follow from someone
- * on this server to someone on another, and half a `cycle` (ms) later another comes back. Each comes out at its
- * author in `fade` ms, travels for `travel` ms with `ease`, starting and stopping gently as a thing sent from one place
- * to another, and goes into the follower it reaches in `fade` ms; the rest of the cycle nothing moves, so that the
- * figure is still most of the time and the way to an account keeps the eye. With reduced motion the posts stand half
- * way.
+ * A server's landing page, in rem: the most width of its column, and the column's inline padding on a phone and from
+ * `tablet`; the height of its bar; the radius of a raised band (a scene's stage, the hero without a picture, the band
+ * that asks to join), of a panel (the server's picture, a tile, the place of the fediverse's figure), of a card on a
+ * stage, and of a small piece over one (a date, a menu, a tile's sample); the width of the ring, in the stage's tone,
+ * that keeps a card apart from the one it stands over; the size of the server's name, of the heading that asks to
+ * join, and of a section's heading, with room; the size of the summary, on a phone and from `tablet`; and the share of
+ * its size a tile's sample and the phone's screen are drawn at.
  */
-export const figureMotion = { cycle: 9000, fade: 300, travel: 1800, ease: "cubic-bezier(0.4, 0, 0.2, 1)" } as const;
+export const landing = {
+  column: 70,
+  edge: 1.25,
+  edgeWide: 2,
+  bar: 3.75,
+  band: 1.5,
+  panel: 1.25,
+  card: 0.875,
+  piece: 0.75,
+  ring: 0.1875,
+  name: 2.75,
+  join: 2.25,
+  heading: 2,
+  lead: 1.0625,
+  leadWide: 1.125,
+  sampleScale: 0.9,
+  phoneScale: 0.82,
+} as const;
 
 /**
  * The parts of the app's screens over and among the entries of a feed, in rem: the space between the tabs of a row
@@ -979,6 +1007,6 @@ export const properties: Readonly<Record<string, string>> = /* @__PURE__ */ Obje
   ]),
   ...Object.entries(landing).map(([name, value]): [string, string] => [
     `--landing-${kebab(name)}`,
-    name === "sampleScale" ? `${value}` : `${value}rem`,
+    name.endsWith("Scale") ? `${value}` : `${value}rem`,
   ]),
 ]);

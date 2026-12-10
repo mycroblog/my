@@ -22,6 +22,8 @@ export { AboutBack, CrawlerView, DocumentView, useAboutTitle, type DocumentRead 
 export { AboutView, AboutWaiting, type AboutDomains, type AboutViewProps } from "./about/page";
 export { FundingMeterView } from "./finance/meter";
 export { monthParam, type MonthPlace } from "./finance/month";
+export { useSampleWords, type SampleWords } from "./sample-words";
+export { useMoney } from "./supporter-words";
 export { PublicFinanceScreen } from "./finance/public";
 export { ExchangeRatesScreen, rateText } from "./finance/rates";
 export { FinanceScreen } from "./finance/viewer";

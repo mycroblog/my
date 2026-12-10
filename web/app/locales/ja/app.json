@@ -305,19 +305,15 @@
   },
   "app.landing_approval": {
     "defaultMessage": "新しいアカウントは、モデレーターが確認してから使えるようになります。",
-    "description": "On the landing page, under Create an account and Sign in, when the registration mode is approval."
+    "description": "On the landing page, under Create an account, when the registration mode is approval."
   },
   "app.landing_invite": {
     "defaultMessage": "アカウントの作成には、このサーバーの人からの招待が必要です。",
-    "description": "On the landing page, under Create an account and Sign in, when the registration mode is invite."
+    "description": "On the landing page, under Create an account with an invite, when the registration mode is invite."
   },
   "app.landing_closed": {
     "defaultMessage": "このサーバーは新しいアカウントを受け付けていません。",
-    "description": "On the landing page, under Sign in, when the server takes no new accounts (registration closed, a one-person server, a closure)."
-  },
-  "app.landing_counts": {
-    "defaultMessage": "このサーバーの数字",
-    "description": "On the landing page, the name for assistive technology of the server's counts (members, public posts this week)."
+    "description": "On the landing page, in place of the way to a new account, at the top and in the band at its end, when the server takes no new accounts (registration closed, a one-person server, a closure)."
   },
   "app.landing_members": {
     "defaultMessage": "{count, plural, other {メンバー}}",
@@ -328,60 +324,44 @@
     "description": "On the landing page, the label under the number of public posts the server's members made in the last 7 days; the number stands above it."
   },
   "app.landing_fediverse_heading": {
-    "defaultMessage": "フェディバースの一員",
-    "description": "On the landing page, the heading of the software's explanation of the fediverse (independent servers that follow one another)."
-  },
-  "app.landing_fediverse": {
-    "defaultMessage": "ここのアカウントには @you@{domain} のようなアドレスがつきます。このアドレスで、Mastodon などフェディバースのほかのサーバーの人をフォローでき、その人たちもあなたをフォローできます。",
-    "description": "On the landing page, under Part of the fediverse: how an account of this server follows and is followed by people on other servers. {domain} is this server's domain; @you is a sample name."
+    "defaultMessage": "ほかのサーバーの友だちもフォロー",
+    "description": "On the landing page, the heading of the part on following people on other servers of the fediverse."
   },
   "app.landing_features_heading": {
-    "defaultMessage": "ここでできること",
-    "description": "On the landing page, the heading of the list of what members of this server can do besides posting (articles, events, voice rooms…), of what the server has on."
+    "defaultMessage": "ほかにもできること",
+    "description": "On the landing page, the heading of the tiles of what else members can do here (polls, content warnings, quotes, and what the server has on)."
   },
   "app.landing_feature_articles": {
     "defaultMessage": "投稿とは別に、見出しや画像のある長い記事を書けます。",
-    "description": "On the landing page, an item of What you can do here, shown while every member may write articles."
-  },
-  "app.landing_feature_events": {
-    "defaultMessage": "イベントを企画して、参加する人を確かめられます。",
-    "description": "On the landing page, an item of What you can do here, shown while every member may create events."
-  },
-  "app.landing_feature_voice": {
-    "defaultMessage": "通話のルームで、ほかの人とその場で話せます。",
-    "description": "On the landing page, an item of What you can do here, shown while the server's voice rooms are on."
+    "description": "On the landing page, the sentence of the tile named Articles, shown while every member may write articles."
   },
   "app.landing_feature_search": {
     "defaultMessage": "ハッシュタグだけでなく、言葉で投稿を検索できます。",
-    "description": "On the landing page, an item of What you can do here, shown while the server has full-text search."
+    "description": "On the landing page, the sentence of the tile named Search, shown while the server has full-text search."
   },
   "app.landing_feature_translation": {
     "defaultMessage": "どこの投稿も、自分の言語に翻訳して読めます。",
-    "description": "On the landing page, an item of What you can do here, shown while the server has a translation provider."
-  },
-  "app.landing_feature_supporters": {
-    "defaultMessage": "このサーバーの運営資金を支えられます。",
-    "description": "On the landing page, an item of What you can do here, shown while the server takes supporters or tips."
+    "description": "On the landing page, the sentence of the tile named Translation, shown while the server has a translation provider."
   },
   "app.landing_feature_articles_name": {
     "defaultMessage": "記事",
-    "description": "On the landing page, the name of a sample of the articles' screens, over the sentence of What you can do here on articles."
+    "description": "On the landing page, the name of the tile on articles, under a sample of an article in a timeline."
   },
   "app.landing_feature_translation_name": {
     "defaultMessage": "翻訳",
-    "description": "On the landing page, the name of a sample of a translated post, over the sentence of What you can do here on translation."
+    "description": "On the landing page, the name of the tile on translation, under a sample of a translated post."
   },
   "app.landing_sample_room": {
     "defaultMessage": "土曜の夜のラジオ",
-    "description": "On the landing page, the name of a sample voice room in a miniature of the rooms' list; not a real room."
+    "description": "On the landing page, the name of a sample voice chat room, in the picture beside Talk out loud; not a real room."
   },
   "app.landing_sample_event": {
     "defaultMessage": "川沿いの朝さんぽ",
-    "description": "On the landing page, the title of a sample event in a miniature of the events' list; not a real event."
+    "description": "On the landing page, the title of a sample event, in the picture beside Meet up; not a real event."
   },
   "app.landing_sample_article_title": {
     "defaultMessage": "小さな庭の十年",
-    "description": "On the landing page, the title of a sample article in a miniature of a timeline; not a real article."
+    "description": "On the landing page, the title of a sample article in the tile named Articles; not a real article."
   },
   "app.landing_sample_article_summary": {
     "defaultMessage": "育ったもの、育たなかったもの、また植えたいもの。",
@@ -389,47 +369,243 @@
   },
   "app.landing_sample_post": {
     "defaultMessage": "今朝はパンを焼きました。台所にまだいい匂いが残っています。",
-    "description": "On the landing page, the text of a sample post, shown translated in a miniature and found by a sample search; it must hold the word of app.landing_sample_search."
+    "description": "On the landing page, the text of a sample post, shown translated in the tile named Translation and found by a sample search in the tile named Search; it must hold the word of app.landing_sample_search."
   },
   "app.landing_sample_search": {
     "defaultMessage": "パン",
-    "description": "On the landing page, the words in a sample search field, which the sample post (app.landing_sample_post) holds."
-  },
-  "app.landing_sample_plan": {
-    "defaultMessage": "サポーター",
-    "description": "On the landing page, the name of a sample supporters' plan in a miniature of the plans; not a real plan."
+    "description": "On the landing page, the words in the sample search field of the tile named Search, which the sample post (app.landing_sample_post) holds."
   },
   "app.landing_sample_month": {
     "defaultMessage": "/ 月",
-    "description": "On the landing page, after the price of the sample supporters' plan: the period it is paid for."
+    "description": "On the landing page, after the price of a supporter plan in the picture beside Help keep this server running: the period it is paid for."
   },
   "app.landing_sample_translated": {
     "defaultMessage": "投稿を{language}から翻訳",
-    "description": "On the landing page, under a sample post shown translated in a miniature of a timeline: the language it was written in ({language}, a language's name)."
+    "description": "On the landing page, under a sample post shown translated in the tile named Translation: the language it was written in ({language}, a language's name)."
   },
   "app.landing_without_account": {
     "defaultMessage": "アカウントなしで",
-    "description": "On the landing page, the small heading over the buttons to what a visitor can read without an account (the public timelines, search)."
+    "description": "On the landing page, in the band at its end, the label over the links to what a visitor can read without an account (the local timeline)."
   },
   "app.landing_local": {
     "defaultMessage": "ローカルタイムラインを読む",
-    "description": "On the landing page, a button under Without an account that opens the local timeline (the public posts of this server's people)."
-  },
-  "app.landing_federated": {
-    "defaultMessage": "連合タイムラインを読む",
-    "description": "On the landing page, a button under Without an account that opens the federated timeline (public posts from across the fediverse)."
-  },
-  "app.landing_search": {
-    "defaultMessage": "検索する",
-    "description": "On the landing page, a button under Without an account that opens search."
+    "description": "On the landing page, a link that opens the local timeline (the public posts of this server's people): under Talk with everyone here, and under Without an account in the band at its end."
   },
   "app.landing_about": {
     "defaultMessage": "このサーバーについて詳しく",
-    "description": "On the landing page, the link after the server's summary to its about page (description, rules, moderation)."
+    "description": "On the landing page, the link under Someone looks after this place to the server's about page (description, rules, moderation)."
   },
   "app.landing_source": {
     "defaultMessage": "ソースコード",
     "description": "On the landing page's footer, the link to the source code of the running server (AGPL-3.0 section 13)."
+  },
+  "app.landing_join": {
+    "defaultMessage": "参加する",
+    "description": "On the landing page, the button of the bar at the top that opens the server's registration page, beside Sign in, while the server takes new accounts."
+  },
+  "app.landing_contact": {
+    "defaultMessage": "連絡先",
+    "description": "On the landing page, in the picture beside Someone looks after this place, the caption over the account the server names as its contact."
+  },
+  "app.landing_talk_heading": {
+    "defaultMessage": "ここのみんなと話す",
+    "description": "On the landing page, the heading of the part on posting and talking with the server's people."
+  },
+  "app.landing_talk_post": {
+    "defaultMessage": "{custom, select, yes {ひとことや写真、投票を投稿して、サーバー独自の絵文字でもリアクションできます。} other {ひとことや写真、投票を投稿して、みんなの投稿に絵文字でリアクションできます。}}",
+    "description": "On the landing page, under Talk with everyone here: what a post can hold and how people react to it. custom is yes while the server has custom emoji of its own."
+  },
+  "app.landing_talk_home": {
+    "defaultMessage": "ホームには、フォローした人の投稿が新しい順に並びます。",
+    "description": "On the landing page, under Talk with everyone here: what the home timeline shows."
+  },
+  "app.landing_voice_heading": {
+    "defaultMessage": "声で話す",
+    "description": "On the landing page, the heading of the part on voice chat rooms, shown while the server has them on."
+  },
+  "app.landing_voice_join": {
+    "defaultMessage": "通話のルームに参加して、話したり、聞くだけにしたりできます。",
+    "description": "On the landing page, under Talk out loud: joining a voice chat room to speak or to listen."
+  },
+  "app.landing_voice_hand": {
+    "defaultMessage": "話したいときは、手を挙げて知らせます。",
+    "description": "On the landing page, under Talk out loud: a listener raises a hand to ask to speak."
+  },
+  "app.landing_events_heading": {
+    "defaultMessage": "集まる",
+    "description": "On the landing page, the heading of the part on events, shown while every member may create them."
+  },
+  "app.landing_events_plan": {
+    "defaultMessage": "イベントを企画して、日程をみんなで決め、参加する人を確かめられます。",
+    "description": "On the landing page, under Meet up: planning an event, voting on its date, and seeing who answered that they are going."
+  },
+  "app.landing_events_place": {
+    "defaultMessage": "場所は、主催者が承認した参加者だけに見せることもできます。",
+    "description": "On the landing page, under Meet up: an event's place can be shown only to the attendees its organizers approved."
+  },
+  "app.landing_fediverse_follow": {
+    "defaultMessage": "Mastodon や Misskey など、フェディバースの人ともフォローし合って話せます。",
+    "description": "On the landing page, under Follow friends on other servers: following and being followed across servers. Mastodon and Misskey are the names of other software and stay as they are."
+  },
+  "app.landing_fediverse_neighbors": {
+    "defaultMessage": "ご近所向けの投稿は、ここの人と、ほかのサーバーのフォロワーだけに届きます。",
+    "description": "On the landing page, under Follow friends on other servers: who a post of the visibility named Neighbors reaches."
+  },
+  "app.landing_phone_heading": {
+    "defaultMessage": "ホーム画面からアプリのように",
+    "description": "On the landing page, the heading of the part on using the site as an app on a phone."
+  },
+  "app.landing_phone_install": {
+    "defaultMessage": "ブラウザからホーム画面に追加できます。アプリストアは必要ありません。",
+    "description": "On the landing page, under Like an app on your phone: adding the site to the phone's home screen from the browser."
+  },
+  "app.landing_phone_push": {
+    "defaultMessage": "アプリを閉じていても、返信やメンションがプッシュ通知で届きます。",
+    "description": "On the landing page, under Like an app on your phone: push notifications, shown while the server sends them."
+  },
+  "app.landing_rules_heading": {
+    "defaultMessage": "見守っている人がいます",
+    "description": "On the landing page, the heading of the part on the server's rules and its moderation."
+  },
+  "app.landing_rules_moderation": {
+    "defaultMessage": "{rules, select, yes {このサーバーには独自のルールがあり、通報はモデレーターが読みます。} other {通報は、このサーバーのモデレーターが読みます。}}",
+    "description": "On the landing page, under Someone looks after this place: the moderators read reports. rules is yes while the server has rules of its own."
+  },
+  "app.landing_rules_safety": {
+    "defaultMessage": "見たくない人や言葉は、ミュート、ブロック、フィルタで隠せます。",
+    "description": "On the landing page, under Someone looks after this place: what a member can do alone (mute, block, filter words)."
+  },
+  "app.landing_sustain_heading": {
+    "defaultMessage": "サーバーの運営を支える",
+    "description": "On the landing page, the heading of the part on paying toward the server's costs, shown while it takes supporters or tips."
+  },
+  "app.landing_sustain_pay": {
+    "defaultMessage": "{ways, select, plans {希望する人は、サポーターのプランで費用を支えられます。} tips {希望する人は、チップを贈って費用を支えられます。} other {希望する人は、サポーターのプランやチップで費用を支えられます。}}",
+    "description": "On the landing page, under Help keep this server running: how members can pay. ways is plans while the server has supporter plans alone, tips while it takes tips alone, and other for both."
+  },
+  "app.landing_sustain_books": {
+    "defaultMessage": "{income, select, yes {このサーバーは、運営の費用と収入を公開しています。} other {このサーバーは、運営の費用を公開しています。}}",
+    "description": "On the landing page, under Help keep this server running, while the server publishes its costs. income is yes while it publishes its income too."
+  },
+  "app.landing_feature_polls_name": {
+    "defaultMessage": "投票",
+    "description": "On the landing page, the name of the tile on polls, under a sample post with a poll."
+  },
+  "app.landing_feature_polls": {
+    "defaultMessage": "質問を投げかけて、みんなに投票してもらえます。",
+    "description": "On the landing page, the sentence of the tile named Polls."
+  },
+  "app.landing_feature_cw_name": {
+    "defaultMessage": "注意書き",
+    "description": "On the landing page, the name of the tile on content warnings, under a sample post folded behind one."
+  },
+  "app.landing_feature_cw": {
+    "defaultMessage": "投稿の前に注意書きを置いて、開くかどうかを読む人に任せられます。",
+    "description": "On the landing page, the sentence of the tile named Content warnings."
+  },
+  "app.landing_feature_quotes_name": {
+    "defaultMessage": "引用",
+    "description": "On the landing page, the name of the tile on quoting a post, under a sample post that quotes another."
+  },
+  "app.landing_feature_quotes": {
+    "defaultMessage": "だれかの投稿を、ひとこと添えて紹介できます。",
+    "description": "On the landing page, the sentence of the tile named Quotes."
+  },
+  "app.landing_join_heading": {
+    "defaultMessage": "{name} に参加する",
+    "description": "On the landing page, the heading of the band at its end that asks to join, while the server takes new accounts. {name} is the server's name."
+  },
+  "app.landing_join_text": {
+    "defaultMessage": "ユーザー名を決めて、あいさつを投稿しましょう。",
+    "description": "On the landing page, under Join {name} in the band at its end: what a new member does first."
+  },
+  "app.landing_sample_ridge": {
+    "defaultMessage": "今朝の稜線。3 時に起きたかいがありました。",
+    "description": "On the landing page, in the picture beside Talk with everyone here, the text of a sample post with a photo of a ridge at dawn; made-up content, not a real post."
+  },
+  "app.landing_sample_ridge_photo": {
+    "defaultMessage": "夜明けの稜線",
+    "description": "On the landing page, in the picture beside Talk with everyone here, the description of the sample post's drawn photo."
+  },
+  "app.landing_sample_ridge_reply": {
+    "defaultMessage": "きれいな光ですね。どこのコースですか？",
+    "description": "On the landing page, in the picture beside Talk with everyone here, a sample reply to the post of the ridge (app.landing_sample_ridge); made-up content, not a real post."
+  },
+  "app.landing_sample_event_place": {
+    "defaultMessage": "川沿いの公園の東口",
+    "description": "On the landing page, in the picture beside Meet up, the place of the sample event (app.landing_sample_event); not a real place."
+  },
+  "app.landing_sample_event_board": {
+    "defaultMessage": "みんなの分のチャイを水筒に入れて持っていきますね。",
+    "description": "On the landing page, in the picture beside Meet up, a sample post on the board of the sample event; made-up content, not a real post."
+  },
+  "app.landing_sample_question": {
+    "defaultMessage": "どのパンを焼こうかな？",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, a sample post travelling to another server; kept short, on one line; made-up content, not a real post."
+  },
+  "app.landing_sample_answer": {
+    "defaultMessage": "ライ麦。いつだってライ麦です。",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, the sample answer from another server to app.landing_sample_question; kept short, on one line; made-up content, not a real post."
+  },
+  "app.landing_sample_neighbors": {
+    "defaultMessage": "集まりは 10 時からです。",
+    "description": "On the landing page, in the figure beside Follow friends on other servers, a sample post for neighbors, which stays on this server; made-up content, not a real post."
+  },
+  "app.landing_sample_push": {
+    "defaultMessage": "土曜日に会いましょう。席は取っておきました。",
+    "description": "On the landing page, in the picture beside Like an app on your phone, the text of a sample notification of a mention; made-up content, not a real post."
+  },
+  "app.landing_sample_tea": {
+    "defaultMessage": "新しい烏龍茶を開けました。お湯を沸かしてあるので、よかったらどうぞ。",
+    "description": "On the landing page, in the picture beside Like an app on your phone, a sample post of a home timeline; made-up content, not a real post."
+  },
+  "app.landing_sample_river": {
+    "defaultMessage": "雨のあとで川の水かさが増えています。土曜日は長靴でどうぞ。",
+    "description": "On the landing page, in the picture beside Like an app on your phone, a sample post of a home timeline; made-up content, not a real post."
+  },
+  "app.landing_sample_moon": {
+    "defaultMessage": "まだ起きている人いますか？今夜は月がすごいですよ。",
+    "description": "On the landing page, a sample post of a timeline, in the picture beside Like an app on your phone and in the one at the top of a server without a picture; made-up content, not a real post."
+  },
+  "app.landing_sample_match": {
+    "defaultMessage": "今日は試合の日。ゴールが決まるたびに投稿します。",
+    "description": "On the landing page, a made-up post by Theo in the picture beside Someone looks after this place, with the menu to mute, block or report under it: a post a reader might rather not see; made-up content, not a real post."
+  },
+  "app.landing_sample_loaf": {
+    "defaultMessage": "新しい酵母で焼いた最初のパン。やっと気泡がきれいに入りました。",
+    "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample post about baking bread; made-up content, not a real post."
+  },
+  "app.landing_sample_loaf_reply": {
+    "defaultMessage": "ひと切れ取っておいてくださいね。ジャムを持っていきます。",
+    "description": "On the landing page, in the picture at the top of a server without a picture of its own, a sample reply to app.landing_sample_loaf; made-up content, not a real post."
+  },
+  "app.landing_sample_poll": {
+    "defaultMessage": "読書会の次の一冊は？",
+    "description": "On the landing page, in the tile named Polls, the question of a sample post with a poll; made-up content, not a real post."
+  },
+  "app.landing_sample_poll_first": {
+    "defaultMessage": "ミステリー",
+    "description": "On the landing page, in the tile named Polls, the first option of the sample poll (app.landing_sample_poll): a kind of book."
+  },
+  "app.landing_sample_poll_second": {
+    "defaultMessage": "旅行記",
+    "description": "On the landing page, in the tile named Polls, the second option of the sample poll (app.landing_sample_poll): a kind of book."
+  },
+  "app.landing_sample_cw": {
+    "defaultMessage": "最終回のネタバレ",
+    "description": "On the landing page, in the tile named Content warnings, the warning of a sample post folded behind it; made-up content, not a real post."
+  },
+  "app.landing_sample_cw_text": {
+    "defaultMessage": "あの結末は予想できませんでした。",
+    "description": "On the landing page, in the tile named Content warnings, the text of the sample post behind the warning (app.landing_sample_cw); made-up content, not a real post."
+  },
+  "app.landing_sample_quoted": {
+    "defaultMessage": "コースの状況: 東の道がまた通れるようになりました。",
+    "description": "On the landing page, in the tile named Quotes, the sample post that another quotes; made-up content, not a real post."
+  },
+  "app.landing_sample_quote": {
+    "defaultMessage": "それなら、土曜日は決行ですね。",
+    "description": "On the landing page, in the tile named Quotes, the words of the sample post that quotes app.landing_sample_quoted; made-up content, not a real post."
   },
   "app.lists": {
     "defaultMessage": "リスト",

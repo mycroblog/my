@@ -240,6 +240,11 @@ const visibilities: Record<PostVisibility, { icon: IconName; label: MessageId }>
   direct: { icon: "direct", label: "post.visibility.direct" },
 };
 
+/** What a post for neighbors is called, as the glyph of its visibility says it. */
+export function useNeighborsName(): string {
+  return stringsIn(useLocale().locale).t("post.visibility.local");
+}
+
 /** Whether `status` is a post of an event's board, which never leaves it. */
 const isBoardPost = (status: PostStatus) => status.event_board !== undefined;
 

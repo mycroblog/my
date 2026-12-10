@@ -18,7 +18,7 @@ test("a visitor at the server's address sees its landing page, with the way to a
   const app = await renderApp("/", server);
 
   const head = within(screen.getByRole("banner"));
-  const name = head.getByRole("heading", { level: 1 });
+  const name = within(screen.getByRole("main")).getByRole("heading", { level: 1 });
   expect(name.textContent).not.toBe("");
   expect(name.textContent).not.toBe(fakeHost);
   expect(app.title()).toBe(name.textContent);
@@ -42,12 +42,12 @@ test("a visitor goes on from the landing page to the local timeline", async () =
   expect(app.path()).toBe("/local");
 });
 
-test("a server closed to new accounts says so before Sign in, which no other part of the page repeats", async () => {
+test("a server closed to new accounts says so where it would offer one, and Sign in stands in the bar alone", async () => {
   await renderApp("/", { ...server, registrations: "closed" });
 
-  const account = screen.getByRole("region", { name: "Account" });
-  const note = within(account).getByText("This server is not accepting new accounts.");
-  const signIn = within(account).getByRole("link", { name: "Sign in" });
-  expect(note.compareDocumentPosition(signIn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  const account = within(screen.getByRole("region", { name: "Account" }));
+  expect(account.getByText("This server is not accepting new accounts.")).toBeDefined();
+  expect(account.queryByRole("link")).toBeNull();
+  expect(within(screen.getByRole("banner")).getByRole("link", { name: "Sign in" })).toBeDefined();
   expect(screen.getAllByRole("link", { name: "Sign in" })).toHaveLength(1);
 });

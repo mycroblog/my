@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## キー
 
-<!-- source: settings-one-key-one-value 1504a68e7e7d -->
+<!-- source: settings-one-key-one-value ad7b001d20f4 -->
 ### 設定（1 つのキーに 1 つの値）
 
 | キー | 型 | 既定値 | 説明 |
@@ -33,7 +33,7 @@
 | `registration_mode` | `open` / `approval` / `invite` / `closed` | `approval` | 登録の方式（[登録](registration.md)）。サービスの終了を告知している間と終了したあと、および[一人のサーバー](#one-person-server)では、実際の値は `closed` になります。保存された値は変わらず、告知を取り消すか `single_user` をオフにすると元に戻ります。`GET /instance` と NodeInfo は実際の値を示します |
 | `max_status_length` | 整数 1-100000 | `500` | 投稿の長さの上限（文字数） |
 | `default_locale` | BCP 47 の言語タグ | `en` | 既定のロケール。新しい利用者の最初の UI のロケールであり、利用者の希望に合うカタログがないときの代わりにもなります |
-| `local_timeline_visibility` | `off` / `signed_in` / `everyone` | `everyone` | ローカルタイムライン（`GET /api/v1/timelines/local`）を見られる人: 誰も見られない、ログインしている利用者、誰でも。`off` は 404 を返し、`signed_in` はログインしていない訪問者に 401 を返します。どちらの場合もナビゲーションには表示されません。値が `everyone` でなければ、ランディングページに投稿の見本は表示されません。[一人のサーバー](#one-person-server)では `off` として扱われます |
+| `local_timeline_visibility` | `off` / `signed_in` / `everyone` | `everyone` | ローカルタイムライン（`GET /api/v1/timelines/local`）を見られる人: 誰も見られない、ログインしている利用者、誰でも。`off` は 404 を返し、`signed_in` はログインしていない訪問者に 401 を返します。どちらの場合もナビゲーションには表示されません。値が `everyone` でなければ、ランディングページからはそこへのリンクを張りません。[一人のサーバー](#one-person-server)では `off` として扱われます |
 | `federated_timeline_visibility` | `off` / `signed_in` / `everyone` | `signed_in` | 連合タイムライン（`GET /api/v1/timelines/federated`）を見られる人。値の意味はローカルタイムラインと同じで、一人のサーバーではこちらも `off` として扱われます |
 | `preview_image` | メディア ID（空 = 未設定） | 空 | 独自の画像を持たないページのリンクプレビューの画像（`og:image`）。「設定」→「全般」の「リンクのプレビュー」で設定します。未設定のときは、サムネイル、ロゴ、同梱の画像の順に使います（[リンクプレビュー](link-previews.md)） |
 | `contact_account` | ローカルアカウントのユーザー名（空 = 未設定） | 空 | 運営者への連絡先のアカウント。[連絡先とサムネイル](#contact-and-thumbnail)を参照してください |
@@ -101,8 +101,8 @@
 | `voice_public_summary` | `true` / `false` | `false` | 公開範囲が `local` の通話のルームのページで、このサーバーにログインしていない訪問者とリモートの利用者に、ルームの名前、説明、ホスト、まだ開いているかどうかを表示し、リンクプレビューにも出すかどうか。参加者は表示されません。`false` のとき、そうした訪問者には、このサーバーのローカルの利用者向けのルームであることだけが表示されます |
 | `event_creators` | `everyone` / `permitted` | `everyone` | イベントを作れる人（[イベント](#events)）。`everyone`: 凍結も制限もされていない、ログインしているローカルの利用者全員。`permitted`: 権限 `create_events` を持つ人だけ。この権限は既定では組み込みの `admin` ロールだけが持ち、サポーターのプランのロールに持たせることもできます |
 | `public_counts` | `true` / `false` | `true` | ランディングページ（`/`、ログアウト時）と `GET /api/v1/instance/overview` に、サーバーのメンバー数、直近 7 日の各日にサーバーの利用者がした公開投稿の数、サーバーの開始日を表示するかどうか。数えるのはこのサーバーの利用者の公開投稿だけで、数は数分ごとに更新されます。`false` のとき、API はこれらを含めません |
-| `landing_fediverse_explanation` | `true` / `false` | `true` | ランディングページ（`/`、ログアウト時）で、フェディバースの仕組み、つまりここのアカウントが他のサーバーの人をフォローしたり、フォローされたりすることを説明するかどうか |
-| `landing_features` | `true` / `false` | `true` | ランディングページに、このサーバーでソフトウェアにできること（通話のルーム、イベント、記事、検索、翻訳、サポーターのうち、オンになっている機能ごとの見本）を表示するかどうか |
+| `landing_fediverse_explanation` | `true` / `false` | `true` | ランディングページ（`/`、ログアウト時）で、フェディバースの仕組み、つまりここのアカウントが他のサーバーの人をフォローしたり、フォローされたりすることを説明するかどうか。ページがそう説明するのは、`federation_mode` が `both` のときだけです |
+| `landing_features` | `true` / `false` | `true` | ランディングページに、このサーバーでメンバーがほかにできること（投票、注意書き、引用と、オンになっている記事、検索、翻訳）を、それぞれの見本とともに表示するかどうか |
 | `featured_accounts` | スペースかカンマで区切った、最大 20 個のローカルアカウントのユーザー名（空 = なし） | 空 | フォローする人のおすすめで、最近投稿したこのサーバーの人より先に、この順で表示するアカウント。持ち主が「おすすめに出し、名前の一部で見つかるようにする」をオフにしたアカウントはおすすめされません。[おすすめ](#suggestions-of-accounts)を参照してください |
 | `navigation_order` | カンマ区切りの場所（それぞれ最大 1 回）。`menu` は 1 回 | `home,local,federated,notifications,search,direct_messages,profile,bookmarks,favourites,settings,menu,lists,announcements,voice_rooms,events,supporters,funding` | 端末に自分の順番がない利用者と訪問者に対するナビゲーションの順番。`menu` より後の場所はメニューに入ります。場所は `home`、`local`、`federated`、`notifications`、`direct_messages`、`search`、`profile`、`bookmarks`、`favourites`、`settings`、`lists`、`announcements`、`voice_rooms`、`events`、`supporters`、`funding` です。書かれていない場所はメニューの末尾に加わり、サーバーが提供しない場所は表示されません。変更しても、端末が持っている順番は置き換わりません |
 | `login_providers_only` | `true` / `false` | `false` | 有効なログインのプロバイダーが 1 つ以上ある間、登録とログインをログインのプロバイダーに限るかどうか。パスワードとパスキーではログインできなくなり、プロバイダーを連携していない利用者は、セッションが切れると再びログインできなくなります。有効なプロバイダーがなければ適用されません。`my instance set` は、有効なプロバイダーと連携していない有効な利用者の数を表示します。[ログインをログインのプロバイダーに限る](login-providers.md#limit-sign-in-to-login-providers)を参照してください。 |
