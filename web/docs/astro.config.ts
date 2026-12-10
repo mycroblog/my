@@ -9,6 +9,7 @@
 // which docs-site-deploy.yml alone does, so local builds, the merge queue and the previews of pull requests have none.
 import { satteri } from "@astrojs/markdown-satteri";
 import starlight from "@astrojs/starlight";
+import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
 import starlightLinksValidator from "starlight-links-validator";
 import { base, site, sitePageLinks } from "./src/published";
@@ -23,6 +24,11 @@ export default defineConfig({
   base,
   // The toolbar of `astro dev` is a development aid the site does not need.
   devToolbar: { enabled: false },
+  vite: {
+    plugins: [tailwindcss()],
+    resolve: { conditions: ["@mycroblog/source"] },
+    ssr: { resolve: { conditions: ["@mycroblog/source"] } },
+  },
   // Heading attributes (`## 公開範囲 {#visibility}`) give each heading of a translated page the anchor of its English
   // heading (scripts/import-docs.ts), so that the links and #anchors of the sources lead to it in every locale.
   markdown: { processor: satteri({ features: { attributes: true } }) },
@@ -53,6 +59,7 @@ export default defineConfig({
         SocialIcons: "./src/components/SocialIcons.astro",
         Banner: "./src/components/Banner.astro",
         Footer: "./src/components/Footer.astro",
+        Hero: "./src/components/Hero.astro",
       },
       customCss: ["./src/styles/custom.css"],
       // English at the root of the URL space, and the translations of web/docs/i18n/ under /<locale>/ (ADR-0150 §9,

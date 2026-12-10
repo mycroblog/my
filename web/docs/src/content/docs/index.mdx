@@ -24,23 +24,13 @@ import DocLinks from "../../components/DocLinks.astro";
 import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
 
-<Screenshot
-  name="home"
-  narrow="home-phone"
-  alt="The home timeline of mycroblog: a boosted post about translating jokes, a welcome post in Japanese, and the start of a post about sourdough; on a wide screen, beside the navigation, the server's announcements, its upcoming events and the latest notifications."
-  eager
-/>
-
 <TourSection
   title="Talk with everyone"
   lines={[
     "Post words and photos. Reply, boost, quote, favourite, or react with emoji, including your server's own.",
     "Each post says who can see it, from anyone to only the people you mention, and who can reply, boost or quote it.",
   ]}
-  screenshot={{
-    name: "post",
-    alt: "A post in Japanese by Yuki with a picture of mountain ridges at dawn and two hashtags; below it, two emoji reactions, the counts of its replies, boosts and favourites, and who reacted with each emoji.",
-  }}
+  scene="talk"
 />
 
 <TourSection
@@ -49,10 +39,8 @@ import TourSection from "../../components/TourSection.astro";
     "Live audio rooms for the people of your server, with hosts, speakers, listeners and raised hands.",
     "Small rooms run peer to peer; large ones run through the server's own media nodes.",
   ]}
-  screenshot={{
-    name: "voice-room",
-    alt: "A live voice room, Saturday meetup: bread and tea: the host, a co-host and two more speakers, and three listeners, one with a raised hand.",
-  }}
+  scene="voice"
+  flip
 />
 
 <TourSection
@@ -61,10 +49,7 @@ import TourSection from "../../components/TourSection.astro";
     "Choose a date together, answer Going or Maybe, and talk on the event's board.",
     "The place is shown only to the attendees the organizers approve, and a voice room can open when the event starts.",
   ]}
-  screenshot={{
-    name: "events",
-    alt: "The page of an event, Fediverse meetup in Tokyo, organized by Hana: its date and time, its places, a voice chat room that opens when it starts and a community room with its address, the answers Going, Maybe and Not going, and its organizer.",
-  }}
+  scene="event"
 />
 
 <TourSection
@@ -73,10 +58,8 @@ import TourSection from "../../components/TourSection.astro";
     "Follows, posts, quote posts and custom emoji reactions travel to and from Mastodon, Misskey, GoToSocial and other ActivityPub servers.",
     "Posts for neighbors stay within your server and your followers.",
   ]}
-  screenshot={{
-    name: "federation",
-    alt: "Your server, mycroblog.example, is a place where its people gather and react to each other's posts with custom emoji; Hana's post for neighbors only, that the meetup starts at ten, stays there. Roads lead down to other places, Mastodon, Misskey and GoToSocial, and along them travel posts, quote posts, follows and reactions, both ways: Sam's post asking which loaf to bake goes out, and someone quotes Yuki's photo of the ridge.",
-  }}
+  scene="fediverse"
+  flip
 />
 
 <TourSection
@@ -85,10 +68,7 @@ import TourSection from "../../components/TourSection.astro";
     "Install the web app from the browser to the home screen.",
     "It sends push notifications, signs in with a passkey, and is available in several languages.",
   ]}
-  screenshot={{
-    name: "notifications-phone",
-    alt: "The notifications of mycroblog on a phone: three announcements from the server, reactions and a boost of a post in Japanese, above the bar of the app's places.",
-  }}
+  scene="phone"
 />
 
 <TourSection

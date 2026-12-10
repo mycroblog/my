@@ -1,0 +1,19 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+import "../styles/landing.css";
+import { renderHero } from "../tour";
+
+const { entry, lang } = Astro.locals.starlightRoute;
+const hero = entry.data.hero;
+const html = await renderHero(lang, {
+  title: hero?.title ?? entry.data.title,
+  tagline: hero?.tagline,
+  actions: (hero?.actions ?? []).map((action) => ({
+    text: action.text,
+    href: action.link,
+    primary: action.variant === "primary",
+  })),
+});
+---
+
+<div class="landing not-content" set:html={html} />

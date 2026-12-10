@@ -238,15 +238,22 @@
       "dependencies": {
         "@astrojs/markdown-satteri": "0.4.10",
         "@astrojs/starlight": "0.43.2",
+        "@my/app": "workspace:*",
+        "@my/design-system": "workspace:*",
         "astro": "7.4.14",
         "github-slugger": "2.0.0",
+        "react": "19.3.1",
+        "react-dom": "19.3.1",
         "satteri": "0.11.7",
         "starlight-links-validator": "0.27.1",
         "starlight-llms-txt": "0.12.0",
         "starlight-openapi": "0.27.1",
       },
       "devDependencies": {
+        "@tailwindcss/vite": "4.3.5",
         "@types/node": "26.6.11",
+        "@types/react": "19.3.3",
+        "@types/react-dom": "19.3.0",
       },
     },
     "web/e2e": {
