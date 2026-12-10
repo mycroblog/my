@@ -11,6 +11,7 @@ import { satteri } from "@astrojs/markdown-satteri";
 import starlight from "@astrojs/starlight";
 import tailwindcss from "@tailwindcss/vite";
 import { defineConfig } from "astro/config";
+import { defaultClientConditions, defaultServerConditions, type Plugin } from "vite";
 import starlightLinksValidator from "starlight-links-validator";
 import { base, site, sitePageLinks } from "./src/published";
 import { docsSidebar } from "./src/sidebar";
@@ -18,17 +19,25 @@ import { apiReferencePlugin, apiReferenceSidebar } from "./src/api-reference";
 import { llmsTxtPlugin } from "./src/llms-txt";
 import { analyticsHead } from "./src/analytics";
 
+/** Resolves the workspace's packages to their sources (the condition @mycroblog/source) in every environment of the build. */
+const workspaceSources: Plugin = {
+  name: "my-workspace-sources",
+  configEnvironment: (name) => ({
+    resolve: {
+      conditions: ["@mycroblog/source", ...(name === "client" ? defaultClientConditions : defaultServerConditions)],
+    },
+  }),
+};
+
 export default defineConfig({
   site: "https://mycroblog.dev",
   // The path prefix of the version being built (DOCS_SITE_BASE: /latest/, /next/, ...; ADR-0150 §6), "/" by default.
   base,
   // The toolbar of `astro dev` is a development aid the site does not need.
   devToolbar: { enabled: false },
-  vite: {
-    plugins: [tailwindcss()],
-    resolve: { conditions: ["@mycroblog/source"] },
-    ssr: { resolve: { conditions: ["@mycroblog/source"] } },
-  },
+  // The landing page draws its scenes with the web app's own parts (src/tour.tsx): Tailwind makes the design system's
+  // stylesheet, and the workspace's packages are read from their sources, as the app's own build reads them.
+  vite: { plugins: [tailwindcss(), workspaceSources] },
   // Heading attributes (`## 公開範囲 {#visibility}`) give each heading of a translated page the anchor of its English
   // heading (scripts/import-docs.ts), so that the links and #anchors of the sources lead to it in every locale.
   markdown: { processor: satteri({ features: { attributes: true } }) },
