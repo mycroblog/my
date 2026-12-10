@@ -150,8 +150,9 @@ const (
 	InboxHandled InboxOutcome = "handled"
 	// InboxUnhandled is an activity of a type that no handler takes (ADR-0006): it completes.
 	InboxUnhandled InboxOutcome = "unhandled"
-	// InboxTombstoned is a Delete or Undo of an unknown target, recorded as a tombstone. Its
-	// received document is deleted with the tombstone's record; the record of the activity stays.
+	// InboxTombstoned is a Delete or Undo of an unknown target, recorded as a tombstone. When the
+	// tombstone is its own, its received document is deleted with it; the record of the activity
+	// stays.
 	InboxTombstoned InboxOutcome = "tombstoned"
 	// InboxDropped is an activity that is not processed: a restricted actor, a tombstoned
 	// object, an activity that could not be confirmed at its origin, one whose flow the
@@ -332,8 +333,8 @@ func (p *InboxProcessor) ProcessRelayed(ctx context.Context, activityURI federat
 }
 
 // withoutDocument is the outcome of an activity whose document notFound did not find: a Delete or
-// Undo that left a tombstone gave its document up with it, so a run of its job again ends as
-// before; any other activity can never be processed.
+// Undo that left its own tombstone gave its document up with it, so a run of its job again ends
+// as before; any other activity can never be processed.
 func (p *InboxProcessor) withoutDocument(ctx context.Context, activityURI federation.IRI, notFound error) (InboxOutcome, error) {
 	ok, err := p.d.Repository.ActivityTombstoned(ctx, activityURI)
 	switch {
@@ -611,14 +612,17 @@ func (p *InboxProcessor) dispatch(ctx context.Context, in *InboxActivity) (Inbox
 
 // tombstone records the tombstone of the unknown target of a Delete or Undo, when it may have
 // one: the pair of an embedded Follow of the actor's for an Undo of one, the target's URI
-// otherwise. The activity's received document goes in the same transaction: the tombstone does
-// all that the activity can do, and the record of the activity still deduplicates a redelivery.
+// otherwise. When the tombstone is the activity's own, the activity's received document goes in
+// the same transaction: the tombstone does all that the activity can do, and the record of the
+// activity still deduplicates a redelivery. A tombstone that an earlier activity left keeps the
+// document, so that the document is gone exactly when ActivityTombstoned is true.
 func (p *InboxProcessor) tombstone(ctx context.Context, in *InboxActivity) (InboxOutcome, error) {
 	now := kernel.Normalize(p.d.Clock.Now())
 	uri := in.Received.ActivityURI
 	if ft, ok := federation.FollowTombstoneFor(in.Activity, uri, now); ok {
 		err := p.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-			if _, err := p.d.Repository.InsertRemoteFollowTombstone(ctx, tx, ft); err != nil {
+			inserted, err := p.d.Repository.InsertRemoteFollowTombstone(ctx, tx, ft)
+			if err != nil || !inserted {
 				return err
 			}
 			return p.d.Repository.DeleteReceivedDocument(ctx, tx, uri)
@@ -633,7 +637,8 @@ func (p *InboxProcessor) tombstone(ctx context.Context, in *InboxActivity) (Inbo
 		return p.dropped(ctx, in, fmt.Errorf("%w: %s may not leave a tombstone for %s", ErrDropActivity, in.Activity.Actor, in.Activity.Object().ID))
 	}
 	err := p.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-		if _, err := p.d.Repository.InsertRemoteObjectTombstone(ctx, tx, t); err != nil {
+		inserted, err := p.d.Repository.InsertRemoteObjectTombstone(ctx, tx, t)
+		if err != nil || !inserted {
 			return err
 		}
 		return p.d.Repository.DeleteReceivedDocument(ctx, tx, uri)
