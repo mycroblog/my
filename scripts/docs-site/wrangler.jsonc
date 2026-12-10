@@ -3,15 +3,16 @@
 // The Cloudflare Worker that serves the documentation site (ADR-0150 §7): the combined static build of every
 // published version (scripts/docs-site.sh build), and on each Preview pr-<number> the /next/ of one pull request
 // (scripts/docs-site.sh deploy-pr). The static assets answer every path but those of `run_worker_first`, which go to
-// the Worker's code (web/docs/worker/index.ts): the release notes page of each version, filled from GitHub Releases
-// (ADR-0150 §12).
+// the Worker's code (web/docs/worker/index.ts): the release notes page of each version, filled from GitHub Releases,
+// and the ended versions, whose packs `deploy` puts in the R2 bucket bound as ARCHIVE and adds to that list (ADR-0150
+// §12).
 // scripts/docs-site.sh copies this file and web/docs/worker/ next to the build (./site) and runs wrangler on the copy,
 // always from main's checkout (docs-site-deploy.yml, docs-site-preview-deploy.yml): a pull request's build never brings
 // a config or code of its own.
 //
 // It declares no routes, no custom domain and no secret: the binding of mycroblog.dev to the Worker (its Workers Custom
-// Domain and DNS records) and the Worker's secret GITHUB_TOKEN belong to the infrastructure repository, and the deploy
-// token can edit Workers scripts only.
+// Domain and DNS records), the Worker's secret GITHUB_TOKEN and the bucket belong to the infrastructure repository, and
+// the deploy token can edit Workers scripts and the objects of that bucket only.
 //
 //   main and releases:  https://my-docs.<subdomain>.workers.dev               (wrangler deploy), and https://mycroblog.dev once bound
 //   pull request:       https://pr-<number>-my-docs.<subdomain>.workers.dev   (wrangler preview --name pr-<number>)
@@ -33,6 +34,8 @@
     // A missing page gets the 404.html of its version (the nearest one up the path), with status 404.
     "not_found_handling": "404-page"
   },
+  // The packs of the ended versions, which the Worker reads (web/docs/worker/archive.ts) and `deploy` writes.
+  "r2_buckets": [{ "binding": "ARCHIVE", "bucket_name": "my-docs-archive" }],
   // `wrangler preview` refuses a config without this block; the Preview takes everything else from the top level.
   "previews": {}
 }

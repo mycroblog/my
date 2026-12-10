@@ -9,6 +9,12 @@
 #   /vX.Y/      each minor version of web/docs/versions.json that has a published stable release, from the tag of its
 #               newest one
 #   /latest/    the newest of those, from the same tag
+#
+# The static assets hold 20,000 files and one build about 4,400, so a version whose support ended is no asset
+# (ADR-0150 §12): `build` packs it into <out dir>.archive/vX.Y (web/docs/scripts/archive.ts), `deploy` puts each pack
+# whose build changed in the R2 bucket of the Worker's config and sends /vX.Y and /vX.Y/* to the Worker, which serves
+# them from the pack (web/docs/worker/archive.ts). Every deploy builds them as any other version, so their banner and
+# version switcher follow main.
 #   /           the landing page and the 404 page of /latest/ (of /next/ before the first release, when /latest/
 #               redirects to /next/), robots.txt, and the one sitemap of the pages search engines index: the root and
 #               the pages of that same version; the pages of every other version carry noindex
@@ -21,8 +27,10 @@
 # or a command line.
 #
 #   scripts/docs-site.sh resolve <versions.json> [<releases>]   the resolved list of versions (JSON) on stdout
-#   scripts/docs-site.sh build <out dir>                        build every version and combine them in <out dir>
-#   scripts/docs-site.sh deploy <site dir>                      publish the combined site as the Worker
+#   scripts/docs-site.sh build <out dir>                        build every version and combine them in <out dir>,
+#                                                               the packs of the ended ones in <out dir>.archive
+#   scripts/docs-site.sh deploy <site dir>                      put the packs of <site dir>.archive in R2, and publish
+#                                                               the combined site as the Worker
 #   scripts/docs-site.sh build-preview <out dir>                build /next/ of this checkout alone into <out dir>/next
 #   scripts/docs-site.sh index-site <site dir>                  write robots.txt and the root sitemap (build runs it)
 #   scripts/docs-site.sh check-site <site dir>                  check what a combined site tells search engines
@@ -47,7 +55,7 @@
 # the preview comment names; DOCS_SITE_CF_BEACON_TOKEN, the site token of Cloudflare Web Analytics, which `build` puts
 # in the head of every page (web/docs/src/analytics.ts; only docs-site-deploy.yml sets it, and `build-preview` drops
 # it, so a preview never has the beacon). DRY_RUN=1 runs `deploy` and `deploy-pr` as `wrangler deploy --dry-run`, which checks the
-# config and the assets without an account, with https://pr-<pr>-my-docs.example.workers.dev as the Preview URL, and
+# config and the assets without an account and prints the R2 commands of the packs instead of running them, with https://pr-<pr>-my-docs.example.workers.dev as the Preview URL, and
 # prints the wrangler and gh commands of deploy-pr, comment, and cleanup instead of running them (cleanup still lists
 # the Previews and reads the pull requests, both read-only):
 #
@@ -87,9 +95,7 @@ releases() {
 }
 
 # resolve VERSIONS [RELEASES] prints the versions of VERSIONS that have a published stable release, each with the tag
-# of its newest one, and the minor version /latest/ serves: {"latest": "vX.Y" | null, "versions": [...]}. An archived
-# version is listed, so its releases are known, but left out: the site neither builds nor offers it. Builds of older
-# tags read the output, so it holds supported and ended only.
+# of its newest one, and the minor version /latest/ serves: {"latest": "vX.Y" | null, "versions": [...]}.
 resolve() {
   local file="$1" list tags minors minor tag entries="[]" status
   [[ -f "$file" ]] || die "no versions file: $file"
@@ -106,9 +112,7 @@ resolve() {
     [[ -n "$minor" ]] || continue
     [[ "$minor" =~ ^v[0-9]+\.[0-9]+$ ]] || die "$file: $minor is not a minor version (vX.Y)"
     status="$(jq -r --arg m "$minor" '.versions[] | select(.minor == $m) | .status' "$file")"
-    [[ "$status" == supported || "$status" == ended || "$status" == archived ]] ||
-      die "$file: the status of $minor is neither supported, ended nor archived"
-    [[ "$status" != archived ]] || continue
+    [[ "$status" == supported || "$status" == ended ]] || die "$file: the status of $minor is neither supported nor ended"
     tag="$(grep -E "^${minor//./\\.}\.[0-9]+$" <<<"$tags" | head -n 1 || true)"
     if [[ -z "$tag" ]]; then
       echo "docs-site: $minor has no published release yet; leaving it out" >&2
@@ -179,9 +183,24 @@ build() {
   cp "$out/$home/index.html" "$out/index.html"
   [[ ! -f "$out/$home/404.html" ]] || cp "$out/$home/404.html" "$out/404.html"
   index_site "$out"
-  check_assets "$out"
   check_site "$out"
+  archive_ended "$out" "$resolved"
+  check_assets "$out"
   echo "docs-site: built next and $count released version(s) in $out" >&2
+}
+
+# archive_ended OUT RESOLVED moves each ended version of the resolved list RESOLVED out of the combined site OUT, as
+# its pack in OUT.archive/vX.Y. It runs once OUT is indexed and checked, so a pack holds the pages as search engines
+# are told about them.
+archive_ended() {
+  local out="$1" resolved="$2" archive="${1%/}.archive" minor
+  rm -rf "$archive"
+  mkdir -p "$archive"
+  while IFS= read -r minor; do
+    [[ -n "$minor" && -d "$out/$minor" ]] || continue
+    bun "$root/web/docs/scripts/archive.ts" pack "$out/$minor" "$minor" "$archive/$minor"
+    rm -rf "${out:?}/$minor"
+  done < <(jq -r '.versions[] | select(.status == "ended") | .minor' "$resolved")
 }
 
 # What search engines read (web/docs/src/indexing.ts): one version is indexed, /latest/ once a release exists and
@@ -321,18 +340,100 @@ check_preview() {
   check_pages "$build"
 }
 
-# deploy SITE publishes SITE as the Worker, from a work dir that holds only the Worker config, its code and site/.
+# deploy SITE puts the packs of SITE.archive in R2 and publishes SITE as the Worker, from a work dir that holds only
+# the Worker config, its code and site/. The Worker serves a pack from the deploy on; the parts of the pack it
+# replaces are deleted after it, when no new isolate reads them.
 deploy() {
-  local site="$1" stage="$work/deploy"
+  local site="$1" stage="$work/deploy" archive="${1%/}.archive" pack minor
+  local -a minors=() stale=()
   [[ -f "$site/index.html" && -d "$site/next" ]] || die "$site is not a combined site of scripts/docs-site.sh build"
   check_assets "$site"
   rm -rf "$stage"
   mkdir -p "$stage/site"
   cp -R "$site/." "$stage/site/"
   stage_worker "$stage"
+  if [[ -d "$archive" ]]; then
+    for pack in "$archive"/*/; do
+      [[ -d "$pack" ]] || continue
+      minor="$(basename "$pack")"
+      [[ "$minor" =~ ^v[0-9]+\.[0-9]+$ && -f "$pack/index.json" ]] || die "$pack is not a pack of scripts/archive.ts"
+      [[ ! -e "$site/$minor" ]] || die "$site has $minor, which $archive packs too"
+      minors+=("$minor")
+    done
+  fi
+  route_archives "$stage/wrangler.jsonc" "${minors[@]}"
+  for minor in "${minors[@]}"; do
+    pack="$(put_pack "$stage" "$archive/$minor")"
+    stale+=("$pack")
+  done
   local args=(deploy)
   [[ -z "$dry_run" ]] || args+=(--dry-run)
   wrangler_in "$stage" "${args[@]}"
+  for pack in "${stale[@]}"; do
+    [[ -z "$pack" ]] || delete_pack "$stage" "$pack"
+  done
+}
+
+# route_archives CONFIG MINOR... adds /vX.Y and /vX.Y/* of each MINOR to the assets.run_worker_first list of CONFIG.
+route_archives() {
+  local file="$1" routes="" minor
+  shift
+  for minor in "$@"; do
+    routes+="\"/$minor\", \"/$minor/*\", "
+  done
+  [[ -n "$routes" ]] || return 0
+  sed -i "s#\"run_worker_first\": \[#&$routes#" "$file"
+  grep -qF "\"run_worker_first\": [$routes" "$file" ||
+    die "$file has no assets.run_worker_first list to send the ended versions to the Worker"
+}
+
+# archive_bucket STAGE prints the bucket of the binding ARCHIVE of the Worker config of STAGE.
+archive_bucket() {
+  grep -v '^[[:space:]]*//' "$1/wrangler.jsonc" | jq -r '.r2_buckets[] | select(.binding == "ARCHIVE") | .bucket_name'
+}
+
+# put_pack STAGE PACK puts the pack PACK (OUT.archive/vX.Y of build) in the bucket unless the bucket holds it already:
+# its parts, then its index, which switches the Worker to them. It prints "vX.Y/<id> <parts>" of the pack it
+# replaced, whose parts are left to delete, or nothing.
+put_pack() {
+  local stage="$1" pack="$2" bucket minor id parts old n
+  bucket="$(archive_bucket "$stage")"
+  [[ -n "$bucket" ]] || die "$config binds no R2 bucket as ARCHIVE"
+  minor="$(jq -r .minor "$pack/index.json")"
+  id="$(jq -r .pack "$pack/index.json")"
+  parts="$(jq -r .parts "$pack/index.json")"
+  [[ "$minor" == "$(basename "$pack")" && "$id" =~ ^[0-9a-f]{32}$ && "$parts" =~ ^[1-9][0-9]*$ ]] ||
+    die "$pack/index.json is not an index of scripts/archive.ts"
+  if [[ -n "$dry_run" ]]; then
+    echo "dry run: wrangler r2 object put $bucket/$minor/$id/{0..$((parts - 1))} and $bucket/$minor/index.json" >&2
+    return 0
+  fi
+  # No index yet (before the first deploy of the version), or one that names another pack.
+  old="$(wrangler_in "$stage" r2 object get "$bucket/$minor/index.json" --remote --pipe 2>/dev/null |
+    jq -r '"\(.pack) \(.parts)"' 2>/dev/null)" || old=""
+  if [[ "${old%% *}" == "$id" ]]; then
+    echo "docs-site: $minor is in R2 already as $id" >&2
+    return 0
+  fi
+  for ((n = 0; n < parts; n++)); do
+    wrangler_in "$stage" r2 object put "$bucket/$minor/$id/$n" --file "$pack/$n" \
+      --content-type application/octet-stream --remote >&2
+  done
+  wrangler_in "$stage" r2 object put "$bucket/$minor/index.json" --file "$pack/index.json" \
+    --content-type application/json --remote >&2
+  echo "docs-site: put $minor in R2 as $id ($parts part(s))" >&2
+  [[ "$old" =~ ^([0-9a-f]{32})\ ([1-9][0-9]*)$ ]] && echo "$minor/${BASH_REMATCH[1]} ${BASH_REMATCH[2]}"
+  return 0
+}
+
+# delete_pack STAGE "vX.Y/<id> <parts>" deletes the parts of a pack no index names any more.
+delete_pack() {
+  local stage="$1" pack="${2% *}" parts="${2##* }" bucket n
+  bucket="$(archive_bucket "$stage")"
+  for ((n = 0; n < parts; n++)); do
+    wrangler_in "$stage" r2 object delete "$bucket/$pack/$n" --remote >&2 ||
+      echo "docs-site: could not delete $bucket/$pack/$n; it serves nothing" >&2
+  done
 }
 
 # stage_worker DIR copies the Worker config and the Worker's code (web/docs/worker/, without its tests) of this
@@ -386,6 +487,9 @@ stage_preview() {
   sed -i "s#\"run_worker_first\": \[#&$preview_worker_first#" "$dest/wrangler.jsonc"
   grep -qF "\"run_worker_first\": [$preview_worker_first" "$dest/wrangler.jsonc" ||
     die "$config has no assets.run_worker_first list to send the root and /latest/ to the Worker"
+  # Nor an ended version: the Preview binds no bucket.
+  sed -i '/^[[:space:]]*"r2_buckets":/d' "$dest/wrangler.jsonc"
+  ! grep -q '"r2_buckets"' "$dest/wrangler.jsonc" || die "$dest/wrangler.jsonc still binds a bucket"
   echo "docs-site: staged the preview ($total bytes) in $dest/site" >&2
 }
 
