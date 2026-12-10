@@ -49,6 +49,10 @@ expect "the newest patch" '[{"minor":"v0.1","status":"supported"}]' 'v0.1.2\nv0.
 expect "an ended version stays" \
   '[{"minor":"v0.2","status":"supported"},{"minor":"v0.1","status":"ended"}]' 'v0.1.3\nv0.2.0\nv0.1.4\n' \
   '{"latest":"v0.2","versions":[{"minor":"v0.2","tag":"v0.2.0","status":"supported"},{"minor":"v0.1","tag":"v0.1.4","status":"ended"}]}'
+expect "an archived version is left out, and its releases are known" \
+  '[{"minor":"v0.3","status":"supported"},{"minor":"v0.2","status":"ended"},{"minor":"v0.1","status":"archived"}]' \
+  'v0.1.1\nv0.2.1\nv0.3.0\n' \
+  '{"latest":"v0.3","versions":[{"minor":"v0.3","tag":"v0.3.0","status":"supported"},{"minor":"v0.2","tag":"v0.2.1","status":"ended"}]}'
 expect "a listed version before its release" \
   '[{"minor":"v0.2","status":"supported"},{"minor":"v0.1","status":"supported"}]' 'v0.1.4\n' \
   '{"latest":"v0.1","versions":[{"minor":"v0.1","tag":"v0.1.4","status":"supported"}]}'
