@@ -5,11 +5,13 @@ package content_test
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -17,13 +19,12 @@ import (
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/media"
 	domain "github.com/mycroblog/my/internal/domain/content"
-	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // spanProcessor is a media.Processor whose Inspect reports probe, or fails with inspectErr, and
-// whose Preview makes the preview of FakeMediaProcessor, or fails with previewErr.
+// whose Preview makes the preview of stubPreview, or fails with previewErr.
 type spanProcessor struct {
-	testkit.FakeMediaProcessor
+	stubPreview
 	probe      media.Probe
 	inspectErr error
 	previewErr error
@@ -40,7 +41,106 @@ func (p spanProcessor) Preview(ctx context.Context, data []byte, limits media.Li
 	if p.previewErr != nil {
 		return media.Variant{}, p.previewErr
 	}
-	return p.FakeMediaProcessor.Preview(ctx, data, limits, sizes, req)
+	return p.stubPreview.Preview(ctx, data, limits, sizes, req)
+}
+
+// recordedSpan is one span that a spanTracer started.
+type recordedSpan struct {
+	Name                      string
+	Kind                      kernel.SpanKind
+	Attrs                     map[string]string
+	TraceID, SpanID, ParentID string
+	Ended                     bool
+	ErrorType                 string
+	spec                      kernel.SpanSpec
+}
+
+// spanTracer is a kernel.Tracer that keeps every span it starts, as the child of the span in
+// the context. Its spans record unless quiet, and keep what is set on them either way; an
+// attribute the spec did not declare, or a span ended twice, is an error of Err.
+type spanTracer struct {
+	quiet bool
+	mu    sync.Mutex
+	spans []*recordedSpan
+	errs  []error
+}
+
+type spanKey struct{}
+
+func (t *spanTracer) Start(ctx context.Context, spec kernel.SpanSpec, attrs kernel.Attrs) (context.Context, kernel.Span) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	s := &recordedSpan{Name: spec.Name, Kind: spec.Kind, Attrs: map[string]string{}, SpanID: strconv.Itoa(len(t.spans) + 1), spec: spec}
+	if parent, ok := ctx.Value(spanKey{}).(*recordedSpan); ok {
+		s.TraceID, s.ParentID = parent.TraceID, parent.SpanID
+	} else {
+		s.TraceID = "trace-" + s.SpanID
+	}
+	for _, a := range attrs.All() {
+		t.set(s, a)
+	}
+	t.spans = append(t.spans, s)
+	return context.WithValue(ctx, spanKey{}, s), spanOf{t: t, s: s}
+}
+
+// set sets a on s; t.mu is held.
+func (t *spanTracer) set(s *recordedSpan, a kernel.Attr) {
+	if err := s.spec.CheckAttr(a); err != nil {
+		t.errs = append(t.errs, err)
+	}
+	s.Attrs[a.Key] = a.Str()
+}
+
+func (*spanTracer) Inject(context.Context) string                          { return "" }
+func (*spanTracer) Continue(ctx context.Context, _ string) context.Context { return ctx }
+func (*spanTracer) Linked(ctx context.Context, _ string) context.Context   { return ctx }
+func (*spanTracer) LogIDs(context.Context) kernel.TraceParent              { return kernel.TraceParent{} }
+
+// named returns copies of the spans named name, and the errors seen so far.
+func (t *spanTracer) named(name string) ([]recordedSpan, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	var out []recordedSpan
+	for _, s := range t.spans {
+		if s.Name == name {
+			c := *s
+			c.Attrs = make(map[string]string, len(s.Attrs))
+			for k, v := range s.Attrs {
+				c.Attrs[k] = v
+			}
+			out = append(out, c)
+		}
+	}
+	return out, errors.Join(t.errs...)
+}
+
+type spanOf struct {
+	t *spanTracer
+	s *recordedSpan
+}
+
+func (f spanOf) Set(a kernel.Attr) {
+	f.t.mu.Lock()
+	defer f.t.mu.Unlock()
+	f.t.set(f.s, a)
+}
+
+func (f spanOf) SetName(name string) {
+	f.t.mu.Lock()
+	defer f.t.mu.Unlock()
+	f.s.Name = name
+}
+
+func (f spanOf) Recording() bool { return !f.t.quiet }
+
+func (f spanOf) End(errorType string) {
+	f.t.mu.Lock()
+	defer f.t.mu.Unlock()
+	if f.s.Ended {
+		f.t.errs = append(f.t.errs, fmt.Errorf("span %s ended twice", f.s.Name))
+		return
+	}
+	f.s.Ended, f.s.ErrorType = true, errorType
 }
 
 // previewEnv is a media proxy that serves one remote PNG, which its remote declares as a GIF,
@@ -66,11 +166,12 @@ func previewEnv(t *testing.T, processor media.Processor, tracer kernel.Tracer) *
 }
 
 // requestSpan starts the span of the request on t's context, as the HTTP middleware does.
-func requestSpan(t *testing.T, tracer *testkit.Tracer) (context.Context, testkit.RecordedSpan) {
+func requestSpan(t *testing.T, tracer *spanTracer) (context.Context, recordedSpan) {
 	t.Helper()
-	ctx, span := tracer.Start(t.Context(), kernel.SpanSpec{Name: "GET /media/proxy/{media_id}/{variant}", Kind: kernel.SpanServer}, kernel.Attrs{})
+	spec := kernel.SpanSpec{Name: "GET /media/proxy/{media_id}/{variant}", Kind: kernel.SpanServer}
+	ctx, span := tracer.Start(t.Context(), spec, kernel.Attrs{})
 	t.Cleanup(func() { span.End("") })
-	spans := tracer.Spans()
+	spans, _ := tracer.named(spec.Name)
 	return ctx, spans[len(spans)-1]
 }
 
@@ -90,20 +191,20 @@ func openSmallCtx(ctx context.Context, t *testing.T, proxy *content.MediaProxy, 
 }
 
 // previewSpan returns the one preview span of tracer.
-func previewSpan(t *testing.T, tracer *testkit.Tracer) testkit.RecordedSpan {
+func previewSpan(t *testing.T, tracer *spanTracer) recordedSpan {
 	t.Helper()
-	if err := tracer.Err(); err != nil {
+	spans, err := tracer.named(content.PreviewSpan.Name)
+	if err != nil {
 		t.Errorf("tracer: %v", err)
 	}
-	spans := tracer.Named(content.PreviewSpan.Name)
 	if len(spans) != 1 {
-		t.Fatalf("%d spans named %s, want 1; all spans: %+v", len(spans), content.PreviewSpan.Name, tracer.Spans())
+		t.Fatalf("%d spans named %s, want 1", len(spans), content.PreviewSpan.Name)
 	}
 	return spans[0]
 }
 
 func TestMediaProxyPreviewRunsInASpanOfItsOwn(t *testing.T) {
-	tracer := testkit.NewTracer()
+	tracer := &spanTracer{}
 	proxy := previewEnv(t, spanProcessor{probe: media.Probe{Format: media.FormatPNG, Width: 640, Height: 480, Frames: 1}}, tracer)
 	ctx, parent := requestSpan(t, tracer)
 
@@ -133,7 +234,7 @@ func TestMediaProxyPreviewRunsInASpanOfItsOwn(t *testing.T) {
 }
 
 func TestMediaProxyPreviewSpanWithoutDimensions(t *testing.T) {
-	tracer := testkit.NewTracer()
+	tracer := &spanTracer{}
 	proxy := previewEnv(t, spanProcessor{inspectErr: fmt.Errorf("headers: %w", media.ErrDimensions)}, tracer)
 	ctx, _ := requestSpan(t, tracer)
 
@@ -152,27 +253,14 @@ func TestMediaProxyPreviewSpanWithoutDimensions(t *testing.T) {
 	}
 }
 
-// quietTracer is a testkit.Tracer whose spans say they do not record, while they keep what is
-// set on them.
-type quietTracer struct{ *testkit.Tracer }
-
-func (q quietTracer) Start(ctx context.Context, spec kernel.SpanSpec, attrs kernel.Attrs) (context.Context, kernel.Span) {
-	ctx, s := q.Tracer.Start(ctx, spec, attrs)
-	return ctx, quietSpan{s}
-}
-
-type quietSpan struct{ kernel.Span }
-
-func (quietSpan) Recording() bool { return false }
-
 func TestMediaProxyPreviewSpanNotRecordingSetsOnlyTheSize(t *testing.T) {
-	inner := testkit.NewTracer()
-	proxy := previewEnv(t, spanProcessor{probe: media.Probe{Format: media.FormatPNG, Width: 640, Height: 480, Frames: 1}}, quietTracer{inner})
+	tracer := &spanTracer{quiet: true}
+	proxy := previewEnv(t, spanProcessor{probe: media.Probe{Format: media.FormatPNG, Width: 640, Height: 480, Frames: 1}}, tracer)
 
 	if _, err := openSmallCtx(t.Context(), t, proxy, pngID); err != nil {
 		t.Fatalf("Open(small) = %v", err)
 	}
-	s := previewSpan(t, inner)
+	s := previewSpan(t, tracer)
 	want := map[string]string{"my.media.bytes": strconv.Itoa(len(pngData))}
 	if fmt.Sprint(s.Attrs) != fmt.Sprint(want) {
 		t.Errorf("attributes of a span that does not record = %v, want %v", s.Attrs, want)
@@ -192,7 +280,7 @@ func TestMediaProxyFailingPreviewEndsItsSpanWithAnErrorType(t *testing.T) {
 		{"timeout", fmt.Errorf("decode: %w", context.DeadlineExceeded), "timeout"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			tracer := testkit.NewTracer()
+			tracer := &spanTracer{}
 			proxy := previewEnv(t, spanProcessor{probe: media.Probe{Format: media.FormatPNG, Width: 4, Height: 3, Frames: 1}, previewErr: tc.err}, tracer)
 			ctx, _ := requestSpan(t, tracer)
 
