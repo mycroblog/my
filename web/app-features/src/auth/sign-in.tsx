@@ -20,7 +20,7 @@ import {
 } from "@my/design-system";
 import { oneTimeCodeField, passkeyUsernameField } from "@my/platform";
 import type { AuthPage, ExternalButton } from "./data";
-import { AuthFrame, FormState, paths, Refused, useAuthStrings, withReturnTo } from "./frame";
+import { AuthFrame, FormState, paths, Refused, useAuthStrings, useHistoryAt, withReturnTo } from "./frame";
 import { HumanCheck } from "./human-check";
 import { PasskeySignIn } from "./passkey";
 
@@ -43,6 +43,7 @@ export function SignIn({ page }: { page: AuthPage }) {
   const t = useAuthStrings();
   const title = t("auth.sign_in.title");
   const external = page.external ?? [];
+  useHistoryAt(withReturnTo(paths.signIn, page.returnTo));
   if (page.loginProvidersOnly)
     return (
       <AuthFrame page={page} title={title}>
@@ -67,6 +68,7 @@ export function SignIn({ page }: { page: AuthPage }) {
           name="email"
           type="email"
           label={t("auth.sign_in.email_label")}
+          hint={t("auth.sign_in.email_hint")}
           defaultValue={page.email}
           autoComplete={page.passkey ? passkeyUsernameField.autoComplete : "username"}
           autoCapitalize="none"
@@ -111,6 +113,7 @@ export function SignIn({ page }: { page: AuthPage }) {
 export function TwoFactor({ page }: { page: AuthPage }) {
   const t = useAuthStrings();
   const title = t("auth.two_factor.title");
+  useHistoryAt(withReturnTo(paths.twoFactor, page.returnTo));
   return (
     <AuthFrame page={page} title={title}>
       <FormHead title={title}>

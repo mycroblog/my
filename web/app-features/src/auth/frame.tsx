@@ -18,8 +18,8 @@ export type Wordmark = { light: string; dark: string };
 export const WordmarkContext = createContext<Wordmark>({ light: "", dark: "" });
 
 /**
- * Whether what the server refused takes the focus when the screen shows: on the page of a screen, not where many
- * screens show at once (a preview).
+ * Whether the screen is on a page of its own, not where many screens show at once (a preview): there what the server
+ * refused takes the focus when the screen shows, and the screen sets its entry in the browser's history.
  */
 export const FocusOnLoadContext = createContext(true);
 
@@ -45,6 +45,18 @@ export const paths = {
 /** `path` with the screen's return target, which a link back into the flow keeps. */
 export const withReturnTo = (path: string, returnTo: string | undefined) =>
   returnTo ? `${path}?${new URLSearchParams({ return_to: returnTo }).toString()}` : path;
+
+/**
+ * Makes the screen's entry in the browser's history the page `href`, the address that shows the screen anew: a screen
+ * the server answered a form with is otherwise the entry of a POST, which Back and Reload offer to send again. Not in
+ * a preview.
+ */
+export function useHistoryAt(href: string) {
+  const onPage = use(FocusOnLoadContext);
+  useEffect(() => {
+    if (onPage) history.replaceState(history.state, "", href);
+  }, [onPage, href]);
+}
 
 /** A hidden field of a form, left out without a value. */
 export function Hidden({ name, value }: { name: string; value: string | undefined }) {
