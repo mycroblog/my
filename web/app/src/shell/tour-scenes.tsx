@@ -45,7 +45,6 @@ import {
   SceneCard,
   SceneCode,
   SceneFloat,
-  SceneMenu,
   ScenePlans,
   SceneStack,
   SentenceName,
@@ -123,12 +122,6 @@ export function ModerationScene() {
             {words.resolve}
           </Button>
         </Row>
-        <SceneMenu
-          items={[
-            { icon: "moderation", label: words.actioned },
-            { icon: "stateResolved", label: words.dismissed },
-          ]}
-        />
       </SceneFloat>
       <SceneFloat back label={words.auditLog}>
         <LogList label={words.auditLog}>

@@ -36,7 +36,7 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     "moderation",
     async (page) => {
       await sections(page, ["Moderation"]);
-      await draws(page, ["Reports", "Assigned to you", "Unassign", "Resolve", "Action taken", "No action needed"]);
+      await draws(page, ["Reports", "Assigned to you", "Unassign", "Resolve"]);
       await draws(page, ["Audit log"]);
       await expect(main(page).getByRole("row", { includeHidden: true })).toHaveCount(4);
       // The scene is for the eye alone: its table and its buttons are not read.
