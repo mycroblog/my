@@ -41,7 +41,7 @@ export function archivedMinor(pathname: string): string | null {
 }
 
 /** Checks the index the bucket holds for `minor`, which `deploy` wrote. */
-export function parseArchiveIndex(text: string, minor: string): ArchiveIndex {
+function parseArchiveIndex(text: string, minor: string): ArchiveIndex {
   const index = JSON.parse(text) as Record<keyof ArchiveIndex, unknown>;
   if (
     index.format !== 1 ||
