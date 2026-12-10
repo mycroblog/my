@@ -21,7 +21,7 @@ provider "aws" {
 }
 
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.2.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.3.0&depth=1"
 
   host = var.host
   # How the tasks reach the internet has no default: both ways bill by the hour.

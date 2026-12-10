@@ -10,7 +10,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "monitoring" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/monitoring-aws?ref=v0.2.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/monitoring-aws?ref=v0.3.0&depth=1"
 
   host                     = var.host
   load_balancer_arn_suffix = module.ingress.arn_suffix
