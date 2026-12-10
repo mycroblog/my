@@ -7,6 +7,7 @@ import {
   LandingActions,
   LandingHero,
   LandingIntro,
+  LandingJoin,
   LandingSection,
   LinkButton,
 } from "@my/design-system";
@@ -67,4 +68,21 @@ export const renderSection = (
     <LandingSection heading={section.heading} lines={section.lines} link={section.link} flip={section.flip}>
       {scenes[section.scene]()}
     </LandingSection>,
+  );
+
+export const renderClosing = (
+  locale: string,
+  closing: { heading: string; text: string; actions: readonly HeroAction[] },
+): Promise<string> =>
+  markup(
+    locale,
+    <LandingJoin heading={closing.heading} text={closing.text}>
+      <LandingActions centered>
+        {closing.actions.map((action) => (
+          <LinkButton key={action.href} href={action.href} kind={action.primary ? "primary" : "secondary"}>
+            {action.text}
+          </LinkButton>
+        ))}
+      </LandingActions>
+    </LandingJoin>,
   );

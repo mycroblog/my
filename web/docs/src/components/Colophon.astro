@@ -1,0 +1,21 @@
+---
+// SPDX-License-Identifier: AGPL-3.0-only
+// The last words of the landing page, small and quiet under its tour: who funds the project, and its license.
+---
+
+<div class="colophon"><slot /></div>
+
+<style>
+  .colophon {
+    margin-block-start: 3rem;
+    color: var(--color-muted-text);
+    font-size: 0.875rem;
+    line-height: 1.6;
+    text-align: center;
+    text-wrap: balance;
+  }
+  .colophon :global(a) {
+    color: var(--color-accent-text);
+    font-weight: 600;
+  }
+</style>

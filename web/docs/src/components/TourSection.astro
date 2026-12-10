@@ -1,7 +1,10 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-only
+// A section of the landing page's tour of the product: a short heading and two or three lines, with a link to a
+// document where there is one, beside its scene, the web app's own parts drawing made-up people and posts
+// (src/tour.tsx), on the other side where it is `flip`. The plain-text forms of the site get the words alone.
 import "../styles/landing.css";
-import { landingLink } from "../landing";
+import { landingLink, wordsAlone } from "../landing";
 import { renderSection, type SceneName } from "../tour";
 
 interface Props {
@@ -13,20 +16,32 @@ interface Props {
   link?: { path: string; label: string };
   /** The scene beside the text. */
   scene: SceneName;
-  /** Whether the scene stands on the other side. */
+  /** Whether the scene stands on the other side from the one before it. */
   flip?: boolean;
 }
 
 const { title, lines, link, scene, flip = false } = Astro.props;
-const href = link === undefined ? undefined : await landingLink(link.path, Astro.url.pathname);
-const lang = Astro.currentLocale ?? "en";
-const html = scene === undefined ? "" : await renderSection(lang, {
-  heading: title,
-  lines,
-  link: link === undefined || href === undefined ? undefined : { href, label: link.label },
-  flip,
-  scene,
-});
+const to = link === undefined ? undefined : { href: await landingLink(link.path, Astro.url.pathname), label: link.label };
+const plain = wordsAlone(Astro.url.pathname);
+const html = plain
+  ? ""
+  : await renderSection(Astro.currentLocale ?? "en", { heading: title, lines, link: to, flip, scene });
 ---
 
-<div class="landing not-content" set:html={html} />
+{
+  plain ? (
+    <section>
+      <h2>{title}</h2>
+      {lines.map((line) => (
+        <p>{line}</p>
+      ))}
+      {to && (
+        <p>
+          <a href={to.href}>{to.label}</a>
+        </p>
+      )}
+    </section>
+  ) : (
+    <div class="landing not-content" set:html={html} />
+  )
+}

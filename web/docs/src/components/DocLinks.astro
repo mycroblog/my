@@ -1,24 +1,21 @@
 ---
 // SPDX-License-Identifier: AGPL-3.0-only
-// A card of the landing page that lists documents: each link names the repository path of a published document (or a
+// A group of the landing page's links to documents: each link names the repository path of a published document (or a
 // file of sitePages), which landingLink turns into the page's URL under the base path, in the landing page's locale.
-import { Card } from "@astrojs/starlight/components";
-import type { ComponentProps } from "astro/types";
 import { landingLink } from "../landing";
 
 interface Props {
   title: string;
-  icon: ComponentProps<typeof Card>["icon"];
   /** The documents, in order: their repository path and the text of the link. */
   links: { path: string; label: string }[];
 }
 
-const { title, icon, links } = Astro.props;
+const { title, links } = Astro.props;
 const hrefs = await Promise.all(links.map(({ path }) => landingLink(path, Astro.url.pathname)));
 ---
 
-<Card title={title} icon={icon}>
-  <slot />
+<section class="group">
+  <h3>{title}</h3>
   <ul>
     {
       links.map(({ label }, i) => (
@@ -28,4 +25,36 @@ const hrefs = await Promise.all(links.map(({ path }) => landingLink(path, Astro.
       ))
     }
   </ul>
-</Card>
+</section>
+
+<style>
+  .group {
+    padding: 1.5rem;
+    border-radius: var(--landing-panel);
+    background: var(--color-surface-raised);
+  }
+  h3 {
+    color: var(--color-text);
+    font-size: 1.125rem;
+    font-weight: 700;
+    line-height: 1.3;
+  }
+  ul {
+    margin-block-start: 0.75rem;
+    padding: 0;
+    list-style: none;
+  }
+  /* A link's line is a finger tall. */
+  a {
+    display: block;
+    padding-block: 0.375rem;
+    color: var(--color-accent-text);
+    font-size: 0.9375rem;
+    font-weight: 600;
+    line-height: 1.4;
+    text-decoration: none;
+  }
+  a:hover {
+    text-decoration: underline;
+  }
+</style>

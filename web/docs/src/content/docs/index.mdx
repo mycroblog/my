@@ -19,9 +19,10 @@ hero:
 
 {/* SPDX-License-Identifier: AGPL-3.0-only */}
 
-import { CardGrid, LinkButton } from "@astrojs/starlight/components";
+import Closing from "../../components/Closing.astro";
+import Colophon from "../../components/Colophon.astro";
+import DocGroups from "../../components/DocGroups.astro";
 import DocLinks from "../../components/DocLinks.astro";
-import Screenshot from "../../components/Screenshot.astro";
 import TourSection from "../../components/TourSection.astro";
 
 <TourSection
@@ -174,12 +175,9 @@ await bot.run();
 
 </TourSection>
 
-## Documentation
-
-<CardGrid>
+<DocGroups title="Documentation">
   <DocLinks
     title="Run a server"
-    icon="setting"
     links={[
       { path: "docs/operations/overview.md", label: "Overview of a mycroblog server" },
       { path: "docs/operations/running.md", label: "Running the server" },
@@ -192,7 +190,6 @@ await bot.run();
   />
   <DocLinks
     title="Use mycroblog"
-    icon="open-book"
     links={[
       { path: "docs/guide/signing-in.md", label: "Signing up and signing in" },
       { path: "docs/guide/posting.md", label: "Posting and choosing who sees a post" },
@@ -203,7 +200,6 @@ await bot.run();
   />
   <DocLinks
     title="Build on mycroblog"
-    icon="pencil"
     links={[
       { path: "docs/developers/client-api.md", label: "The client API" },
       { path: "api/openapi.yaml", label: "API reference" },
@@ -212,24 +208,28 @@ await bot.run();
   />
   <DocLinks
     title="Reference"
-    icon="list-format"
     links={[
       { path: "docs/reference/configuration.md", label: "Configuration reference" },
       { path: "docs/reference/cli.md", label: "Command reference" },
       { path: "docs/reference/jobs.md", label: "Jobs" },
     ]}
   />
-</CardGrid>
+</DocGroups>
 
-## Sponsors
+<Closing
+  title="Start a community of your own"
+  text="One binary on one machine is enough to begin."
+  actions={[
+    { text: "Run a server", link: "docs/operations/overview.md" },
+    { text: "Source on GitHub", link: "https://github.com/mycroblog/my" },
+  ]}
+/>
 
-Sponsors on GitHub Sponsors fund the development of mycroblog.
+<Colophon>
 
-<LinkButton href="https://github.com/sponsors/mycroblog" icon="heart" iconPlacement="start" variant="secondary">
-  Become a sponsor
-</LinkButton>
-
-## License
+Sponsors on GitHub Sponsors fund the development of mycroblog. [Become a sponsor](https://github.com/sponsors/mycroblog)
 
 `my` is free software under the GNU Affero General Public License, version 3 only (AGPL-3.0-only). The client
 libraries for its API are under the MIT License.
+
+</Colophon>

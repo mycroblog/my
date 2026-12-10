@@ -52,7 +52,7 @@ tasks:
   # scripts turn Astro's telemetry off, so the build needs no network beyond the package install.
   site-build:
     desc: Copy the published documents into the documentation site (web/docs) and build it into web/docs/dist as static files, with its Pagefind search index (DOCS_SITE_BASE sets the path prefix)
-    deps: [":web:install"]
+    deps: [":web:generated"]
     dir: web/docs
     cmds:
       - bun run build
@@ -69,7 +69,7 @@ tasks:
 
   site-dev:
     desc: Copy the published documents into the documentation site (web/docs) and start its Astro dev server on http://localhost:4321
-    deps: [":web:install"]
+    deps: [":web:generated"]
     dir: web/docs
     cmds:
       - bun run dev
@@ -90,7 +90,7 @@ tasks:
 
   site-typecheck:
     desc: Type-check the configuration of the documentation site (web/docs) with tsc (site:check runs it)
-    deps: [":web:install"]
+    deps: [":web:generated"]
     dir: web/docs
     cmds:
       - bun run typecheck
@@ -104,12 +104,12 @@ tasks:
 
   site-lint:
     desc: Run Oxlint on the documentation site (web/docs) with the workspace's configuration (.oxlintrc.json; site:check runs it)
-    deps: [":web:install"]
+    deps: [":web:generated"]
     cmds:
       - bun --bun oxlint web/docs
 
   site-knip:
     desc: Find unused files, exports, and dependencies of the documentation site (web/docs) with knip (its workspace of knip.json; site:check runs it)
-    deps: [":web:install"]
+    deps: [":web:generated"]
     cmds:
       - bun --bun knip --workspace web/docs

@@ -1,5 +1,20 @@
 /* SPDX-License-Identifier: AGPL-3.0-only */
+
+/*
+ * The landing page's look is the product's: the design system's stylesheet, with its tokens, and the web app's own
+ * faces, under which the page's scenes are the app's parts (src/tour.tsx). Only the landing page loads it.
+ */
 @import "@my/design-system/styles.css";
 @import "@my/design-system/emoji.css";
 @import "@my/design-system/noto-sans.css";
 @import "@my/design-system/cjk.css";
+
+/* Around the tour, Starlight's frame takes the product's surface, text and face, and the tour's column. */
+:root:has(.landing) {
+  --sl-color-bg: var(--color-surface);
+  --sl-color-bg-nav: var(--color-surface);
+  --sl-color-text: var(--color-text);
+  --sl-color-text-accent: var(--color-accent-text);
+  --sl-font: var(--font-sans);
+  --sl-content-width: var(--landing-column);
+}
