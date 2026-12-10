@@ -9,6 +9,15 @@
 @import "@my/design-system/noto-sans.css";
 @import "@my/design-system/cjk.css";
 
+/*
+ * The design system's stylesheet also says how the app's page behaves as an app (no zoom by a pinch, no pull at its
+ * top): a page of documents stays a page, which a reader zooms.
+ */
+:root {
+  touch-action: auto;
+  overscroll-behavior-y: auto;
+}
+
 /* Around the tour, Starlight's frame takes the product's surface, text and face, and the tour's column. */
 :root:has(.landing) {
   --sl-color-bg: var(--color-surface);
@@ -17,6 +26,9 @@
   --sl-color-text-accent: var(--color-accent-text);
   --sl-font: var(--font-sans);
   --sl-content-width: var(--landing-column);
+  /* The notice of a machine-translated page (Banner.astro), a quiet line on the product's raised surface. */
+  --sl-color-blue-low: var(--color-surface-raised);
+  --sl-color-blue-high: var(--color-muted-text);
 }
 
 /* The frame's own lines under the tour continue its last words: centered, in the product's link color. */
