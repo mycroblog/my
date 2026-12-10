@@ -13,6 +13,16 @@ import { join } from "node:path";
 
 type SupportStatus = "supported" | "ended";
 
+/** The statuses of versions.json: an archived version is one the site neither builds nor offers. */
+type ListedStatus = SupportStatus | "archived";
+
+/** An entry of a versions file, checked. */
+interface ListedVersion {
+  minor: string;
+  tag: unknown;
+  status: ListedStatus;
+}
+
 interface ReleasedVersion {
   /** The minor version, vX.Y: the version's path is /vX.Y/. */
   minor: string;
@@ -37,18 +47,26 @@ function parseVersions(source: string): Versions {
   if (!Array.isArray(data.versions)) {
     throw new Error("versions: `versions` is not a list");
   }
-  const versions = data.versions.map((entry: { minor?: unknown; tag?: unknown; status?: unknown }) => {
+  const listed = data.versions.map((entry: { minor?: unknown; tag?: unknown; status?: unknown }): ListedVersion => {
     if (typeof entry.minor !== "string" || !/^v\d+\.\d+$/.test(entry.minor)) {
       throw new Error(`versions: ${JSON.stringify(entry.minor)} is not a minor version (vX.Y)`);
     }
-    if (entry.status !== "supported" && entry.status !== "ended") {
-      throw new Error(`versions: the status of ${entry.minor} is neither supported nor ended`);
+    const status = entry.status;
+    if (status !== "supported" && status !== "ended" && status !== "archived") {
+      throw new Error(`versions: the status of ${entry.minor} is neither supported, ended nor archived`);
+    }
+    return { minor: entry.minor, tag: entry.tag, status };
+  });
+  // The resolved file holds no archived version (`scripts/docs-site.sh resolve`); versions.json of a local build does.
+  const versions = listed.flatMap((entry) => {
+    if (entry.status === "archived") {
+      return [];
     }
     const version: ReleasedVersion = { minor: entry.minor, status: entry.status };
     if (typeof entry.tag === "string") {
       version.tag = entry.tag;
     }
-    return version;
+    return [version];
   });
   const result: Versions = { versions };
   if (typeof data.latest === "string") {

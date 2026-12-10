@@ -87,7 +87,9 @@ releases() {
 }
 
 # resolve VERSIONS [RELEASES] prints the versions of VERSIONS that have a published stable release, each with the tag
-# of its newest one, and the minor version /latest/ serves: {"latest": "vX.Y" | null, "versions": [...]}.
+# of its newest one, and the minor version /latest/ serves: {"latest": "vX.Y" | null, "versions": [...]}. An archived
+# version is listed, so its releases are known, but left out: the site neither builds nor offers it. Builds of older
+# tags read the output, so it holds supported and ended only.
 resolve() {
   local file="$1" list tags minors minor tag entries="[]" status
   [[ -f "$file" ]] || die "no versions file: $file"
@@ -104,7 +106,9 @@ resolve() {
     [[ -n "$minor" ]] || continue
     [[ "$minor" =~ ^v[0-9]+\.[0-9]+$ ]] || die "$file: $minor is not a minor version (vX.Y)"
     status="$(jq -r --arg m "$minor" '.versions[] | select(.minor == $m) | .status' "$file")"
-    [[ "$status" == supported || "$status" == ended ]] || die "$file: the status of $minor is neither supported nor ended"
+    [[ "$status" == supported || "$status" == ended || "$status" == archived ]] ||
+      die "$file: the status of $minor is neither supported, ended nor archived"
+    [[ "$status" != archived ]] || continue
     tag="$(grep -E "^${minor//./\\.}\.[0-9]+$" <<<"$tags" | head -n 1 || true)"
     if [[ -z "$tag" ]]; then
       echo "docs-site: $minor has no published release yet; leaving it out" >&2
