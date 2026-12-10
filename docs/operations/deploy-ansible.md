@@ -90,6 +90,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_postgres` | `false` | `true` runs the database on PostgreSQL on the host instead of SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | The major version of PostgreSQL to install |
 | `my_postgres_database` | `my` | The name of the database |
+| `my_gomemlimit` | none | `GOMEMLIMIT` of each process of the server, such as `512MiB` ([Memory limit](running.md#memory-limit-gomemlimit)). On a host without swap, set it so that the processes of the server, `my_valkey_maxmemory` and PostgreSQL's memory fit with room to spare ([Memory](production-checklist.md#operations)) |
 | `my_environment` | `{}` | Environment variables of the server other than `MY_*`, such as `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION`, or `OTEL_EXPORTER_OTLP_ENDPOINT`. A value holds no single quote and no line break |
 | `my_credential_files` | `{}` | Files by name, written to `/etc/my/credentials/` and readable only by `my`, such as the JSON key of a Google service account. Keep their contents in Ansible Vault |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | Where the archives and `SHA256SUMS` are downloaded from, for a mirror |

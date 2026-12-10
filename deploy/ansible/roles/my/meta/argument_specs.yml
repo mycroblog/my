@@ -221,6 +221,11 @@ argument_specs:
       my_environment:
         type: dict
         description: Environment variables of the server other than MY_*, such as GOOGLE_APPLICATION_CREDENTIALS, AWS_REGION or OTEL_EXPORTER_OTLP_ENDPOINT. Not for secrets.
+      my_gomemlimit:
+        type: str
+        description: >-
+          GOMEMLIMIT of each process of the server, such as 512MiB: the Go runtime collects garbage harder as the heap
+          nears it, so that a burst of memory does not end with the kernel killing a process. Empty sets none.
       my_credential_files:
         type: dict
         description: Files by name, written to the directory credentials of my_config_dir, readable only by my_user, such as the JSON key of a Google service account. Keep their contents in Ansible Vault.
