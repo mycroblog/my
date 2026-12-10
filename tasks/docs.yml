@@ -97,7 +97,7 @@ tasks:
 
   site-test:
     desc: Run the unit tests of the documentation site (web/docs) with bun test (site:check runs it)
-    deps: [":web:install"]
+    deps: [":web:generated"]
     dir: web/docs
     cmds:
       - bun run test

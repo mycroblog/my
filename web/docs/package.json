@@ -8,7 +8,7 @@
     "dev": "bun run import && ASTRO_TELEMETRY_DISABLED=1 bun --bun astro dev",
     "build": "bun run import && ASTRO_TELEMETRY_DISABLED=1 bun --bun astro build",
     "typecheck": "bun --bun tsc -p tsconfig.typecheck.json",
-    "test": "bun test",
+    "test": "bun test --conditions=@mycroblog/source",
     "translations": "bun scripts/translations.ts"
   },
   "dependencies": {
