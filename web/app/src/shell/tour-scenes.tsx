@@ -29,6 +29,7 @@ import { FundingMeterView, PeriodStatement, useMoney, useSampleWords } from "@my
 import {
   Badge,
   Button,
+  dateFormat,
   GroupHeading,
   instantAt,
   LogEntry,
@@ -238,7 +239,7 @@ export function BooksScene() {
     target: yen(costs),
     target_is_costs: true,
   };
-  const month = new Intl.DateTimeFormat(locale, { year: "numeric", month: "long", timeZone: "UTC" }).format(
+  const month = dateFormat(locale, "UTC", { year: "numeric", month: "long" }).format(
     new Date(`${period.startsOn}T00:00:00Z`),
   );
   return (
