@@ -197,6 +197,9 @@ type ProxyDeps struct {
 	// Reporter reports a panic of the goroutine that writes a copy after its response; nil
 	// panics again.
 	Reporter kernel.ErrorReporter
+	// Tracer records the span of each preview that makes the small variant (PreviewSpan,
+	// ADR-0055 §13); nil records nothing.
+	Tracer kernel.Tracer
 }
 
 // MediaFederation is the port through which the media proxy asks the federation mode
@@ -257,6 +260,7 @@ func NewMediaProxy(d ProxyDeps) (*MediaProxy, error) {
 	}
 	d.BaseURL = strings.TrimSuffix(d.BaseURL, "/")
 	d.Sizes = d.Sizes.WithDefaults()
+	d.Tracer = kernel.TracerOrNop(d.Tracer)
 	p := &MediaProxy{d: d, writes: newCopyWrites()}
 	if len(d.Keys) > 0 {
 		p.keys.Store(&d.Keys)
@@ -531,7 +535,7 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 	if m.Focus != nil {
 		req.FocusX, req.FocusY = m.Focus.X, m.Focus.Y
 	}
-	v, err := p.d.Processor.Preview(ctx, data, media.Limits{}, p.d.Sizes, req)
+	v, err := p.preview(ctx, data, req)
 	if media.Rejected(err) {
 		return nil, notFound(err.Error())
 	}
@@ -542,6 +546,48 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 		p.keepAfter(ctx, m.MediaID, key, bytes.NewReader(v.Data), v.ContentType, ttl, func() {})
 	}
 	return &ProxiedMedia{ContentType: v.ContentType, Length: int64(len(v.Data)), MaxAge: ttl, Body: io.NopCloser(bytes.NewReader(v.Data))}, nil
+}
+
+// The attributes of PreviewSpan.
+const (
+	// AttrMediaBytes is the length of the input in bytes.
+	AttrMediaBytes = "my.media.bytes"
+	// AttrMediaWidth and AttrMediaHeight are the input's dimensions in pixels, as its headers
+	// store them; absent when the headers do not give them within the limits.
+	AttrMediaWidth  = "my.media.width"
+	AttrMediaHeight = "my.media.height"
+	// AttrMediaType is the input's media type as its content detects it (image/png); absent
+	// for content in none of the formats of images.
+	AttrMediaType = "my.media.type"
+)
+
+// PreviewSpan is the span of the preview that makes the small variant of a remote image
+// (ADR-0005 §10, ADR-0055 §13), within the request that asks for it: the input's size,
+// dimensions, and media type, never the file or its URL. A preview that fails ends it with
+// its error.type.
+var PreviewSpan = kernel.SpanSpec{
+	Name: "my.media.preview", Kind: kernel.SpanInternal,
+	AttrKeys: []string{AttrMediaBytes, AttrMediaWidth, AttrMediaHeight, AttrMediaType},
+}
+
+// preview makes the small variant of data with the Processor, in a span of PreviewSpan. The
+// dimensions come from the headers (Processor.Inspect), read only when the span records.
+func (p *MediaProxy) preview(ctx context.Context, data []byte, req media.Request) (media.Variant, error) {
+	ctx, span := p.d.Tracer.Start(ctx, PreviewSpan, kernel.NewAttrs(kernel.IntAttr(AttrMediaBytes, int64(len(data)))))
+	if span.Recording() {
+		format := media.Sniff(data)
+		if probe, err := p.d.Processor.Inspect(ctx, data, media.Limits{}); err == nil {
+			format = probe.Format
+			span.Set(kernel.IntAttr(AttrMediaWidth, int64(probe.Width)))
+			span.Set(kernel.IntAttr(AttrMediaHeight, int64(probe.Height)))
+		}
+		if t := format.ContentType(); t != "" {
+			span.Set(kernel.StringAttr(AttrMediaType, t))
+		}
+	}
+	v, err := p.d.Processor.Preview(ctx, data, media.Limits{}, p.d.Sizes, req)
+	span.End(kernel.ErrorType(err))
+	return v, err
 }
 
 // rejects returns the first of domains whose media are rejected (MediaFetchPolicy), or "" when
