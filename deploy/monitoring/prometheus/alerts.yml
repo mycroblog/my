@@ -283,12 +283,14 @@ groups:
         # The mean, not a quantile: a blob store sees a few operations in 10 minutes, whose quantile is the slowest one,
         # and the other adapters answer under the histogram's lowest bound (5 ms). A blob operation moves a file over
         # the network and takes seconds at worst; the queue, key-value, and stream adapters take milliseconds.
+        # The count must have grown in the window: an operation run once per process keeps a count of 1 across a
+        # restart, which is no reset, while its sum drops, which is one, and the mean would be +Inf.
         expr: >-
           sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_sum{my_adapter=~"blob[.].*"}[10m]))
-            / sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_count{my_adapter=~"blob[.].*"}[10m])) > 30
+            / (sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_count{my_adapter=~"blob[.].*"}[10m])) > 0) > 30
           or
           sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_sum{my_adapter!~"blob[.].*"}[10m]))
-            / sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_count{my_adapter!~"blob[.].*"}[10m])) > 0.5
+            / (sum by (job, instance, my_adapter, my_operation) (rate(my_adapter_operation_duration_seconds_count{my_adapter!~"blob[.].*"}[10m])) > 0) > 0.5
         for: 5m
         labels:
           severity: ticket

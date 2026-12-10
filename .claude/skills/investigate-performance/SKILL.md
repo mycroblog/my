@@ -28,7 +28,7 @@ again by every other command. `$O --raw <command>` prints the JSON for jq.
 1. **Connect.** `$O check`, then `$O targets` for the job names (`my`, and an exporter per job: postgres, valkey,
    node, ...) and `$O datasources` when Loki or Tempo fails `check`. `$O prom 'target_info'` gives the running
    `service_version`: read the code at that tag (below), not at `main`. It says nothing of the versions before:
-   `$O prom 'changes(process_start_time_seconds{job="my"}[24h])'` counts the restarts, and
+   `$O prom 'resets(process_uptime_seconds{job="my"}[24h])'` counts the restarts, and
    `$O logs '{unit="my.service"} |= "starting"'` gives the version each one started with. Say which part of the
    window each version ran.
 2. **Find the peaks.** `range` on the request rate, the latency and the CPU; note the peaks' times. Compare the busiest
