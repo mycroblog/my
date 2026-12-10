@@ -572,6 +572,7 @@ The setting `traces_exporter` (default `none`) exports distributed traces. Its r
 | Transaction | `my.db.transaction` | `db.system.name`. Each retry is a separate span |
 | Query (client) | The sqlc query name (such as `InsertJobs`; otherwise the first word of the SQL, such as `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Delivery (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
+| Small variant of a remote image (the media proxy's resize within the request) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (the input's size and dimensions), `my.media.type` (such as `image/png`) |
 | Outgoing HTTP (client) | `<method>` | `http.request.method`, `server.address` (the destination host name only), `http.response.status_code`. A 4xx or 5xx is a failure |
 | Queue, key-value, stream and blob operation (client) | `<my.adapter> <my.operation>` (such as `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Plugin call (client) | The procedure (such as `my.media.v1.MediaService/Process`) | `my.plugin.kind`. A failure has its Connect code as `error.type` |
