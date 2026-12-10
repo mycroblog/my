@@ -25,7 +25,7 @@ type fakeBrands struct {
 
 func (f *fakeBrands) brands(context.Context) (instance.Brands, error) { return f.current, nil }
 
-func (f *fakeBrands) file(_ context.Context, id string, r instance.BrandRendition) (instance.BrandFile, io.ReadCloser, bool, error) {
+func (f *fakeBrands) file(_ context.Context, id string, r instance.BrandRendition) (instance.BrandFile, web.BrandOpener, bool, error) {
 	rev, ok := f.revs[id]
 	if !ok {
 		return instance.BrandFile{}, nil, false, nil
@@ -34,7 +34,10 @@ func (f *fakeBrands) file(_ context.Context, id string, r instance.BrandRenditio
 	if !ok {
 		return instance.BrandFile{}, nil, false, nil
 	}
-	return file, io.NopCloser(bytes.NewReader(f.files[id+"/"+string(r)])), true, nil
+	open := func(context.Context) (io.ReadCloser, bool, error) {
+		return io.NopCloser(bytes.NewReader(f.files[id+"/"+string(r)])), true, nil
+	}
+	return file, open, true, nil
 }
 
 // add sets a revision of kind with every file of it.

@@ -274,23 +274,47 @@ func (s *Service) ClearBrand(ctx context.Context, kind instance.BrandKind, revis
 // (instance.BrandFilePath); close the reader when done. It fails with an error wrapping
 // ErrNotFound for an unknown revision or rendition.
 func (s *Service) BrandFile(ctx context.Context, revisionID string, rendition instance.BrandRendition) (instance.BrandFile, io.ReadCloser, error) {
-	if !kernel.ValidID(revisionID) || s.d.Blobs == nil {
-		return instance.BrandFile{}, nil, ErrNotFound
-	}
-	rev, err := s.d.Repository.FindBrandRevision(ctx, revisionID)
+	f, err := s.FindBrandFile(ctx, revisionID, rendition)
 	if err != nil {
 		return instance.BrandFile{}, nil, err
 	}
-	f, ok := rev.File(rendition)
-	if !ok {
-		return instance.BrandFile{}, nil, fmt.Errorf("brand file %s of %s: %w", rendition, revisionID, ErrNotFound)
-	}
-	r, _, err := s.d.Blobs.Get(ctx, f.Key)
-	if errors.Is(err, blob.ErrNotFound) {
-		return instance.BrandFile{}, nil, fmt.Errorf("brand file %s: %w", f.Key, ErrNotFound)
-	}
+	r, err := s.OpenBrandFile(ctx, f)
 	if err != nil {
 		return instance.BrandFile{}, nil, err
 	}
 	return f, r, nil
+}
+
+// FindBrandFile returns the record of a file of a revision, current or not, without reading the
+// file, so that a conditional request can be answered from its SHA-256. It fails with an error
+// wrapping ErrNotFound for an unknown revision or rendition.
+func (s *Service) FindBrandFile(ctx context.Context, revisionID string, rendition instance.BrandRendition) (instance.BrandFile, error) {
+	if !kernel.ValidID(revisionID) || s.d.Blobs == nil {
+		return instance.BrandFile{}, ErrNotFound
+	}
+	rev, err := s.d.Repository.FindBrandRevision(ctx, revisionID)
+	if err != nil {
+		return instance.BrandFile{}, err
+	}
+	f, ok := rev.File(rendition)
+	if !ok {
+		return instance.BrandFile{}, fmt.Errorf("brand file %s of %s: %w", rendition, revisionID, ErrNotFound)
+	}
+	return f, nil
+}
+
+// OpenBrandFile opens the stored content of f, a record from FindBrandFile; close the reader when
+// done. It fails with an error wrapping ErrNotFound when the blob store has no such file.
+func (s *Service) OpenBrandFile(ctx context.Context, f instance.BrandFile) (io.ReadCloser, error) {
+	if s.d.Blobs == nil {
+		return nil, ErrNotFound
+	}
+	r, _, err := s.d.Blobs.Get(ctx, f.Key)
+	if errors.Is(err, blob.ErrNotFound) {
+		return nil, fmt.Errorf("brand file %s: %w", f.Key, ErrNotFound)
+	}
+	if err != nil {
+		return nil, err
+	}
+	return r, nil
 }
