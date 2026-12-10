@@ -10,7 +10,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -88,9 +87,11 @@ type Options struct {
 	// It is called per request, so that a change applies without a restart; nil means the
 	// built-in images.
 	Brands func(ctx context.Context) (instance.Brands, error)
-	// BrandFile opens a file of a brand revision, current or not, for PathBrand, and false when
-	// there is none; nil serves no brand files.
-	BrandFile func(ctx context.Context, revisionID string, r instance.BrandRendition) (instance.BrandFile, io.ReadCloser, bool, error)
+	// BrandFile returns the record of a file of a brand revision, current or not, for PathBrand,
+	// and the BrandOpener that reads its content, or false when there is none; nil serves no brand
+	// files. A request whose If-None-Match matches the record's SHA-256 is answered without
+	// calling the opener.
+	BrandFile func(ctx context.Context, revisionID string, r instance.BrandRendition) (instance.BrandFile, BrandOpener, bool, error)
 
 	// Previews reads the profiles and statuses that the shells of profile pages (/@alice) and
 	// post pages (/@alice/status/{id}) describe in their link preview meta tags; nil serves the

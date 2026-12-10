@@ -77,13 +77,24 @@ func (a *App) themeRevision(ctx context.Context, id string) (domaininstance.Them
 	return rev, err == nil, err
 }
 
-// brandFile opens a file of a brand revision, and false when there is none.
-func (a *App) brandFile(ctx context.Context, revisionID string, r domaininstance.BrandRendition) (domaininstance.BrandFile, io.ReadCloser, bool, error) {
-	f, rc, err := a.Instance.BrandFile(ctx, revisionID, r)
+// brandFile returns the record of a file of a brand revision and its opener, and false when
+// there is none.
+func (a *App) brandFile(ctx context.Context, revisionID string, r domaininstance.BrandRendition) (domaininstance.BrandFile, web.BrandOpener, bool, error) {
+	f, err := a.Instance.FindBrandFile(ctx, revisionID, r)
 	if errors.Is(err, instance.ErrNotFound) {
 		return domaininstance.BrandFile{}, nil, false, nil
 	}
-	return f, rc, err == nil, err
+	if err != nil {
+		return domaininstance.BrandFile{}, nil, false, err
+	}
+	open := func(ctx context.Context) (io.ReadCloser, bool, error) {
+		rc, err := a.Instance.OpenBrandFile(ctx, f)
+		if errors.Is(err, instance.ErrNotFound) {
+			return nil, false, nil
+		}
+		return rc, err == nil, err
+	}
+	return f, open, true, nil
 }
 
 // themeStylesheet returns the path of the current theme's stylesheet for the auth screens, or ""

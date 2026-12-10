@@ -246,7 +246,7 @@ NFR-OPS-2 の「任意で有効化」は、メトリクスは §2 の `otlp`、�
 §6 のラベルの規則を span の属性にも当てはめ、トレースは時系列でないので濃度の制限だけを次のように緩める:
 
 - 許す: HTTP の `http.request.method`・`http.route`（パターン）・`http.response.status_code`・`my.surface`、ジョブの `my.job.type`・`my.job.attempt`・`my.outcome`、
-  `activity.type`、DB の `db.system.name`・`db.operation.name`（sqlc のクエリ名）、`my.adapter`・`my.operation`・`my.plugin.kind`、`error.type`（エラーの種類の有限の名前）、
+  `activity.type`、DB の `db.system.name`・`db.operation.name`（sqlc のクエリ名）、`my.adapter`・`my.operation`・`my.plugin.kind`、メディアの処理の入力の `my.media.bytes`・`my.media.width`・`my.media.height`・`my.media.type`（大きさと形式だけで内容を表さない。遅い処理の原因を大きな画像と見分けるため）、`error.type`（エラーの種類の有限の名前）、
   外向きの HTTP の `server.address`（宛先のホスト名だけ。運用者が配送の失敗を調べるため）と `http.response.status_code`
 - 入れない: アカウント・投稿・ジョブの ID、ユーザー名、URL の全体・パス・クエリ（`url.full`・`url.path`。Actor の URL はユーザー名を含む）、クライアント IP、User-Agent、
   OAuth のアプリケーション、SQL の本文とパラメーター（`db.query.text`）、エラーの文字列（URL・ユーザー名を含みうるので `error.type` だけにする）、リクエスト・応答の本文

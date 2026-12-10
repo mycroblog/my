@@ -154,9 +154,32 @@ func (h *Handler) serveBrandFile(w http.ResponseWriter, r *http.Request) {
 	h.serveBrand(w, r, r.PathValue("revision"), rendition, cacheImmutable)
 }
 
-// serveBrand serves a brand file with cacheControl.
+// BrandOpener opens the content of the brand file whose record Options.BrandFile returned; close
+// the reader when done. It reports false when the content is gone from the store.
+type BrandOpener func(ctx context.Context) (io.ReadCloser, bool, error)
+
+// serveBrand serves a brand file with cacheControl. A request whose If-None-Match matches the
+// record's SHA-256 gets 304 without the file being read, since its content never changes.
 func (h *Handler) serveBrand(w http.ResponseWriter, r *http.Request, revisionID string, rendition instance.BrandRendition, cacheControl string) {
-	f, rc, found, err := h.o.BrandFile(r.Context(), revisionID, rendition)
+	f, open, found, err := h.o.BrandFile(r.Context(), revisionID, rendition)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if !found {
+		h.o.NotFound(w, r)
+		return
+	}
+	if f.SHA256 != "" {
+		if tag := `"` + f.SHA256 + `"`; noneMatchHits(r.Header.Values("If-None-Match"), tag) {
+			setBrandHeaders(w.Header(), rendition, cacheControl, tag)
+			// As http.ServeContent answers 304: without the header that describes the content.
+			w.Header().Del("Content-Type")
+			w.WriteHeader(http.StatusNotModified)
+			return
+		}
+	}
+	rc, found, err := open(r.Context())
 	if err != nil {
 		h.fail(w, r, err)
 		return
@@ -171,19 +194,63 @@ func (h *Handler) serveBrand(w http.ResponseWriter, r *http.Request, revisionID 
 		h.fail(w, r, err)
 		return
 	}
-	hd := w.Header()
+	tag := `"` + f.SHA256 + `"`
+	if f.SHA256 == "" {
+		tag = etag(body)
+	}
+	setBrandHeaders(w.Header(), rendition, cacheControl, tag)
+	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
+}
+
+// setBrandHeaders sets the headers of a brand file's response.
+func setBrandHeaders(hd http.Header, rendition instance.BrandRendition, cacheControl, tag string) {
 	hd.Set("Content-Type", rendition.ContentType())
 	hd.Set("X-Content-Type-Options", "nosniff")
 	if rendition == instance.RenditionSVG {
 		hd.Set("Content-Security-Policy", brandContentSecurityPolicy)
 	}
 	hd.Set("Cache-Control", cacheControl)
-	tag := `"` + f.SHA256 + `"`
-	if f.SHA256 == "" {
-		tag = etag(body)
-	}
 	hd.Set("ETag", tag)
-	http.ServeContent(w, r, "", time.Time{}, bytes.NewReader(body))
+}
+
+// noneMatchHits reports whether the If-None-Match field values match tag, the current strong
+// entity tag, by the weak comparison of RFC 9110 §13.1.2: "*", or a listed tag whose opaque part
+// equals tag's, W/ or not. A malformed list matches nothing, and the file is then served in full.
+func noneMatchHits(values []string, tag string) bool {
+	for _, v := range values {
+		if strings.TrimSpace(v) == "*" {
+			return true
+		}
+		for {
+			v = strings.TrimLeft(v, " \t,")
+			if v == "" {
+				break
+			}
+			got, rest, ok := scanEntityTag(v)
+			if !ok {
+				return false
+			}
+			if got == tag {
+				return true
+			}
+			v = rest
+		}
+	}
+	return false
+}
+
+// scanEntityTag reads the entity tag at the start of s (RFC 9110 §8.8.3) and returns its opaque
+// part, quotes included and W/ left out, with the rest of s; false when s does not start with one.
+func scanEntityTag(s string) (opaque, rest string, ok bool) {
+	s = strings.TrimPrefix(s, "W/")
+	if !strings.HasPrefix(s, `"`) {
+		return "", "", false
+	}
+	end := strings.IndexByte(s[1:], '"')
+	if end < 0 {
+		return "", "", false
+	}
+	return s[:end+2], s[end+2:], true
 }
 
 // serveAppleTouchIcon serves /apple-touch-icon.png from the brand icon when it is set, which iOS
