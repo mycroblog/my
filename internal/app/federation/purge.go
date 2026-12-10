@@ -19,7 +19,8 @@ const (
 	// PurgeInterval is the period of the purge's schedule.
 	PurgeInterval = time.Hour
 	// ReceivedDocumentRetention is how long a received document is kept, for investigation and
-	// fixtures; ReceivedActivityRetention how long the record of a received activity is.
+	// fixtures, unless its Delete or Undo left a tombstone (InboxTombstoned);
+	// ReceivedActivityRetention how long the record of a received activity is.
 	ReceivedDocumentRetention = 7 * 24 * time.Hour
 	ReceivedActivityRetention = 30 * 24 * time.Hour
 	// RemoteObjectTombstoneRetention is how long a tombstone of an unknown object is kept.

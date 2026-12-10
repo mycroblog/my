@@ -390,6 +390,15 @@ WHERE t.actor_uri = @actor_uri AND t.object_uri = @object_uri
 ORDER BY t.received_at, t.activity_uri
 LIMIT 1;
 
+-- HasActivityTombstone reports whether the activity activity_uri left a tombstone: of an object,
+-- or of the pair of an Undo of an unknown Follow.
+-- name: HasActivityTombstone :one
+SELECT EXISTS (
+  SELECT 1 FROM remote_object_tombstones o WHERE o.activity_uri = sqlc.arg(activity_uri)
+  UNION ALL
+  SELECT 1 FROM remote_follow_tombstones f WHERE f.activity_uri = sqlc.arg(activity_uri)
+);
+
 -- name: DeleteRemoteFollowTombstonesBefore :execrows
 DELETE FROM remote_follow_tombstones
 WHERE activity_uri IN (

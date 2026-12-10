@@ -91,6 +91,12 @@ type InboxRepository interface {
 	// so that the activity is recorded again when it next arrives, and reports whether there was
 	// one. An activity of trust signed stays.
 	ReleaseUnconfirmedActivity(ctx context.Context, tx uow.Tx, activityURI federation.IRI) (bool, error)
+	// DeleteReceivedDocument deletes the document of a received activity, and keeps its record:
+	// the record still deduplicates a redelivery. Deleting a document that is gone does nothing.
+	DeleteReceivedDocument(ctx context.Context, tx uow.Tx, activityURI federation.IRI) error
+	// ActivityTombstoned reports whether the activity activityURI left a tombstone: of an object,
+	// or of the pair of an Undo of an unknown Follow.
+	ActivityTombstoned(ctx context.Context, activityURI federation.IRI) (bool, error)
 
 	// InsertRemoteObjectTombstone records a tombstone unless its actor has one for its URI, and
 	// reports whether it did: the first tombstone of the pair stays, and another actor's

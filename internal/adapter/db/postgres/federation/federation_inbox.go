@@ -130,6 +130,21 @@ func (r *Repository) ReleaseUnconfirmedActivity(ctx context.Context, tx uow.Tx, 
 	return true, postgres.Wrap(q.DeleteReceivedActivityDocument(ctx, string(activityURI)), "delete received activity document")
 }
 
+// DeleteReceivedDocument implements federation.InboxRepository.
+func (r *Repository) DeleteReceivedDocument(ctx context.Context, tx uow.Tx, activityURI federation.IRI) error {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return err
+	}
+	return postgres.Wrap(q.DeleteReceivedActivityDocument(ctx, string(activityURI)), "delete received activity document")
+}
+
+// ActivityTombstoned implements federation.InboxRepository.
+func (r *Repository) ActivityTombstoned(ctx context.Context, activityURI federation.IRI) (bool, error) {
+	ok, err := r.db.reader().HasActivityTombstone(ctx, string(activityURI))
+	return ok, postgres.Wrap(err, "read tombstone of activity")
+}
+
 // InsertRemoteObjectTombstone implements federation.InboxRepository.
 func (r *Repository) InsertRemoteObjectTombstone(ctx context.Context, tx uow.Tx, t federation.RemoteObjectTombstone) (bool, error) {
 	q, err := r.db.queries(tx)
