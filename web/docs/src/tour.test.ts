@@ -105,7 +105,7 @@ async function everyPart(locale: string): Promise<[string, string][]> {
   for (const scene of scenes) parts.push([scene, await renderSection(locale, { ...beside, flip: false, scene })]);
   parts.push(
     ["hero", await renderHero(locale, hero)],
-    ["tiles", await renderTiles(locale, "More your members can do")],
+    ["tiles", await renderTiles(locale, "What else your members can do")],
     ["closing", await renderClosing(locale, closing)],
   );
   return parts;
@@ -231,10 +231,7 @@ for (const locale of locales.filter((locale) => locale !== "en"))
       pictureOf(only(await renderSection(locale, { ...beside, flip: false, scene: "moderation" }), "section")),
     );
 
-    assert.doesNotMatch(
-      moderation,
-      /\b(Reports|Audit log|Unassign|Resolve|Action taken|No action needed|Assigned to you|Reported by)\b/,
-    );
+    assert.doesNotMatch(moderation, /\b(Reports|Audit log|Unassign|Resolve|Assigned to you|Reported by)\b/);
     // The people are the same made-up ones in every language.
     assert.match(moderation, /@theo\b/);
     assert.match(moderation, /@quickdeals@another\.example\b/);
@@ -268,9 +265,9 @@ async function tiles(locale: string, heading: string) {
 }
 
 void test("the tiles are polls, content warnings, quotes and articles, each a sample post for the eye alone over its name and one line", async () => {
-  const drawn = await tiles("en", "More your members can do");
+  const drawn = await tiles("en", "What else your members can do");
 
-  assert.deepEqual(drawn.headings, ["More your members can do"]);
+  assert.deepEqual(drawn.headings, ["What else your members can do"]);
   assert.deepEqual(
     drawn.tiles.map(({ names }) => names),
     [["Polls"], ["Content warnings"], ["Quotes"], ["Articles"]],

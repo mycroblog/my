@@ -129,8 +129,6 @@ const lay = tv({
     // A menu open under the post it is about, the last thing on its card: it hangs from the card's end corner, past
     // its edges and over the end of the card after it.
     menu: "relative z-2 ms-auto me-[-0.5rem] mt-[-0.25rem] mb-[-5.25rem] grid w-fit p-[0.375rem]",
-    // A menu of two items opens under the buttons before it, clear of them, and hangs out of its card.
-    menuOfTwo: "relative z-2 ms-auto me-[-0.5rem] mt-[0.25rem] mb-[-3.5rem] grid w-fit p-[0.375rem]",
     menuItem: "flex items-center gap-[0.375rem] py-[0.375rem] ps-[0.375rem] pe-[0.5rem]",
     // Code under the caption of its card, where the card has one.
     code: "min-w-0 [span+&]:mt-[0.375rem]",
@@ -763,7 +761,7 @@ export function SceneBubbles({ emoji }: { emoji: readonly [string, string, strin
 export function SceneMenu({ items }: { items: readonly { icon: IconName; label: string }[] }) {
   const s = look();
   return (
-    <Place of={items.length === 2 ? "menuOfTwo" : "menu"} className={s.menu()} data-menu="">
+    <Place of="menu" className={s.menu()} data-menu="">
       {items.map((item) => (
         <Place key={item.icon} of="menuItem" as="span">
           <Icon name={item.icon} place="action" />

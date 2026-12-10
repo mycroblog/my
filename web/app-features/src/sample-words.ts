@@ -54,8 +54,6 @@ export type SampleWords = {
     /** What the screen of a report the reader handles offers: Unassign, and Resolve with the two ways of its menu. */
     readonly unassign: string;
     readonly resolve: string;
-    readonly actioned: string;
-    readonly dismissed: string;
     readonly auditLog: string;
     /** The audit log's sentence of a report a moderator took, around who took it and whom the report is about. */
     readonly assigned: (names: { readonly actor: ReactNode; readonly target: ReactNode }) => ReactNode;
@@ -107,8 +105,6 @@ export function useSampleWords(): SampleWords {
       assignedYou: t("staff.report.state.assigned_you"),
       unassign: t("staff.report.unassign"),
       resolve: t("staff.report.resolve"),
-      actioned: t("staff.report.resolve.actioned"),
-      dismissed: t("staff.report.resolve.dismissed"),
       auditLog: t("staff_audit.entry.audit_log"),
       assigned: (names) => formatParts(t, "staff_audit.action.report_assigned", {}, names),
     },
