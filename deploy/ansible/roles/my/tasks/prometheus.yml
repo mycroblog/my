@@ -21,12 +21,48 @@
   ansible.builtin.include_tasks: exporters.yml
   when: my_exporters | length > 0
 
+# The release's files stay as they came in my-release; Prometheus loads my-<name>.yml, the same rules without the
+# alerts of my_disabled_alerts.
+- name: Create the directory of the release's alert rules
+  ansible.builtin.file:
+    path: /etc/prometheus/my-release
+    state: directory
+    mode: "0755"
+
 - name: Download the alert rules of the release
   ansible.builtin.get_url:
     url: "{{ my_monitoring_url }}/prometheus/{{ item }}.yml"
-    dest: "/etc/prometheus/my-{{ item }}.yml"
+    dest: "/etc/prometheus/my-release/{{ item }}.yml"
     mode: "0644"
   loop: "{{ my_alert_rules }}"
+
+- name: Read the alert rules of the release
+  ansible.builtin.slurp:
+    src: "/etc/prometheus/my-release/{{ item }}.yml"
+  loop: "{{ my_alert_rules }}"
+  register: my_release_rules
+
+- name: Check that every alert of my_disabled_alerts is one of the release
+  ansible.builtin.assert:
+    that: my_disabled_alerts | difference(my_release_alerts) | length == 0
+    fail_msg: >-
+      my_disabled_alerts names alerts that no rule file of this host has: {{ my_disabled_alerts |
+      difference(my_release_alerts) | join(', ') }}. An exporter's alerts need its option (my_node_exporter,
+      my_postgres_exporter, my_valkey_exporter).
+    quiet: true
+  vars:
+    my_release_alerts: >-
+      {{ my_release_rules.results | map(attribute='content') | map('b64decode') | map('from_yaml')
+         | map(attribute='groups') | flatten | map(attribute='rules') | flatten | map(attribute='alert') | list }}
+
+- name: Write the alert rules that Prometheus loads
+  ansible.builtin.template:
+    src: alert-rules.yml.j2
+    dest: "/etc/prometheus/my-{{ item.item }}.yml"
+    mode: "0644"
+  loop: "{{ my_release_rules.results }}"
+  loop_control:
+    label: "{{ item.item }}"
   register: my_prometheus_rules
 
 - name: Check the alert rules

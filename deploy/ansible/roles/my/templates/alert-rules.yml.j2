@@ -1,0 +1,19 @@
+{#
+  The rules of a file of the release (item.content, from my-release) without the alerts of my_disabled_alerts, and
+  without a group left empty. A file that loses no alert is written as it came, comments included.
+#}
+{% set release = item.content | b64decode %}
+{% set groups = (release | from_yaml).groups %}
+{% set ns = namespace(kept=[]) %}
+{% for group in groups %}
+{% set rules = group.rules | rejectattr('alert', 'in', my_disabled_alerts) | list %}
+{% if rules %}
+{% set ns.kept = ns.kept + [group | combine({'rules': rules})] %}
+{% endif %}
+{% endfor %}
+{% if ns.kept == groups %}
+{{ release }}
+{%- else %}
+# {{ ansible_managed }}: the rules of my-release/{{ item.item }}.yml without the alerts of my_disabled_alerts
+{{ {'groups': ns.kept} | to_nice_yaml(indent=2, width=1000, sort_keys=false) }}
+{%- endif %}
