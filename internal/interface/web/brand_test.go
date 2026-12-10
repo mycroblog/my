@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 
@@ -16,11 +17,13 @@ import (
 	"github.com/mycroblog/my/pkg/testkit"
 )
 
-// fakeBrands serves the current brand images and the files of every revision.
+// fakeBrands serves the current brand images and the files of every revision, and counts the
+// reads of the files' content.
 type fakeBrands struct {
 	current instance.Brands
 	files   map[string][]byte // revision/rendition -> content
 	revs    map[string]instance.BrandRevision
+	opens   int
 }
 
 func (f *fakeBrands) brands(context.Context) (instance.Brands, error) { return f.current, nil }
@@ -35,6 +38,7 @@ func (f *fakeBrands) file(_ context.Context, id string, r instance.BrandRenditio
 		return instance.BrandFile{}, nil, false, nil
 	}
 	open := func(context.Context) (io.ReadCloser, bool, error) {
+		f.opens++
 		return io.NopCloser(bytes.NewReader(f.files[id+"/"+string(r)])), true, nil
 	}
 	return file, open, true, nil
@@ -116,6 +120,157 @@ func TestBrandFiles(t *testing.T) {
 	} {
 		if rec := get(mux, p, nil); rec.Code != http.StatusNotFound {
 			t.Errorf("GET %s = %d, want 404", p, rec.Code)
+		}
+	}
+}
+
+// request sends method to target with every value of header, which may repeat a name.
+func request(mux http.Handler, method, target string, header http.Header) *httptest.ResponseRecorder {
+	req := httptest.NewRequest(method, target, nil)
+	for k, vs := range header {
+		for _, v := range vs {
+			req.Header.Add(k, v)
+		}
+	}
+	rec := httptest.NewRecorder()
+	mux.ServeHTTP(rec, req)
+	return rec
+}
+
+// checkNotModified checks that rec is a 304 with the caching headers of a brand file and its
+// ETag, and that the file's content was not read.
+func checkNotModified(t *testing.T, f *fakeBrands, what string, rec *httptest.ResponseRecorder, etag, cacheControl string, svg bool) {
+	t.Helper()
+	h := rec.Header()
+	if rec.Code != http.StatusNotModified || rec.Body.Len() != 0 {
+		t.Errorf("%s = %d %q, want 304 without a body", what, rec.Code, rec.Body)
+	}
+	if f.opens != 0 {
+		t.Errorf("%s read the file %d times, want 0", what, f.opens)
+	}
+	want := map[string]string{"ETag": etag, "Cache-Control": cacheControl, "X-Content-Type-Options": "nosniff", "Content-Security-Policy": ""}
+	if svg {
+		want["Content-Security-Policy"] = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+	}
+	for k, v := range want {
+		if got := h.Get(k); got != v {
+			t.Errorf("%s %s = %q, want %q", what, k, got, v)
+		}
+	}
+}
+
+// checkServed checks that rec is the 200 of body, read once.
+func checkServed(t *testing.T, f *fakeBrands, what string, rec *httptest.ResponseRecorder, body string) {
+	t.Helper()
+	if rec.Code != http.StatusOK || rec.Body.String() != body {
+		t.Errorf("%s = %d %q, want 200 %q", what, rec.Code, rec.Body, body)
+	}
+	if f.opens != 1 {
+		t.Errorf("%s read the file %d times, want 1", what, f.opens)
+	}
+}
+
+func TestBrandFileMatchingIfNoneMatchIsNotRead(t *testing.T) {
+	f := newBrands()
+	icon := f.add(instance.BrandIcon, "icon")
+	mux := brandHandler(t, f, web.Options{})
+	svg, _ := icon.File(instance.RenditionSVG)
+	png, _ := icon.File(instance.RenditionPWA192)
+	const immutable = "public, max-age=31536000, immutable"
+	svgPath, pngPath := "/brand/"+icon.ID+"/svg.svg", "/brand/"+icon.ID+"/pwa-192.png"
+	tag := `"` + svg.SHA256 + `"`
+
+	// The ETag of the full response is the one a 304 repeats.
+	f.opens = 0
+	full := get(mux, svgPath, nil)
+	checkServed(t, f, "GET svg", full, "svg of icon")
+	if got := full.Header().Get("ETag"); got != tag {
+		t.Errorf("GET svg ETag = %q, want %q", got, tag)
+	}
+
+	for name, values := range map[string][]string{
+		"exact":             {tag},
+		"weak":              {`W/` + tag},
+		"in a list":         {`"other", ` + tag},
+		"weak in a list":    {`"other",W/` + tag + `, "third"`},
+		"with blanks":       {` "other" ,	` + tag + ` `},
+		"empty list items":  {`, ,"other",,` + tag},
+		"on a second line":  {`"other"`, tag},
+		"any":               {`*`},
+		"any on a new line": {`"other"`, `*`},
+	} {
+		f.opens = 0
+		rec := request(mux, http.MethodGet, svgPath, http.Header{"If-None-Match": values})
+		checkNotModified(t, f, "GET svg If-None-Match "+name, rec, tag, immutable, true)
+	}
+
+	f.opens = 0
+	rec := request(mux, http.MethodHead, svgPath, http.Header{"If-None-Match": {tag}})
+	checkNotModified(t, f, "HEAD svg", rec, tag, immutable, true)
+
+	f.opens = 0
+	rec = request(mux, http.MethodGet, pngPath, http.Header{"If-None-Match": {`"` + png.SHA256 + `"`}})
+	checkNotModified(t, f, "GET png", rec, `"`+png.SHA256+`"`, immutable, false)
+
+	// iOS asks for /apple-touch-icon.png, which serves the icon's file through the same path.
+	apple, _ := icon.File(instance.RenditionAppleTouch)
+	f.opens = 0
+	rec = request(mux, http.MethodGet, "/apple-touch-icon.png", http.Header{"If-None-Match": {`"` + apple.SHA256 + `"`}})
+	checkNotModified(t, f, "GET /apple-touch-icon.png", rec, `"`+apple.SHA256+`"`, "no-cache", false)
+}
+
+func TestBrandFileWithoutAMatchingIfNoneMatchIsServed(t *testing.T) {
+	f := newBrands()
+	icon := f.add(instance.BrandIcon, "icon")
+	mux := brandHandler(t, f, web.Options{})
+	svg, _ := icon.File(instance.RenditionSVG)
+	png, _ := icon.File(instance.RenditionPWA192)
+	svgPath := "/brand/" + icon.ID + "/svg.svg"
+
+	for name, values := range map[string][]string{
+		"no header":                      nil,
+		"an empty header":                {""},
+		"another tag":                    {`"other"`},
+		"another file's tag":             {`"` + png.SHA256 + `"`},
+		"other tags":                     {`"other", W/"third"`, `"fourth"`},
+		"an unquoted tag":                {svg.SHA256},
+		"a lower-case weak prefix":       {`w/"` + svg.SHA256 + `"`},
+		"an unterminated tag":            {`"` + svg.SHA256},
+		"a malformed item before it":     {`"other", bad, "` + svg.SHA256 + `"`},
+		"the tag inside another":         {`"x` + svg.SHA256 + `"`},
+		"a prefix of the tag":            {`"` + svg.SHA256[:63] + `"`},
+		"the tag with a trailing suffix": {`"` + svg.SHA256 + `x"`},
+	} {
+		f.opens = 0
+		rec := request(mux, http.MethodGet, svgPath, http.Header{"If-None-Match": values})
+		checkServed(t, f, "GET svg with "+name, rec, "svg of icon")
+		if got := rec.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
+			t.Errorf("GET svg with %s Cache-Control = %q", name, got)
+		}
+	}
+}
+
+func TestBrandFileWithoutSHA256IsServed(t *testing.T) {
+	f := newBrands()
+	icon := f.add(instance.BrandIcon, "icon")
+	mux := brandHandler(t, f, web.Options{})
+	svg, _ := icon.File(instance.RenditionSVG)
+	for i := range icon.Files {
+		icon.Files[i].SHA256 = ""
+	}
+	svgPath := "/brand/" + icon.ID + "/svg.svg"
+
+	for name, values := range map[string][]string{
+		"no header":          nil,
+		"the former tag":     {`"` + svg.SHA256 + `"`},
+		"an empty tag":       {`""`},
+		"the weak empty tag": {`W/""`},
+	} {
+		f.opens = 0
+		rec := request(mux, http.MethodGet, svgPath, http.Header{"If-None-Match": values})
+		checkServed(t, f, "GET svg without a SHA-256 with "+name, rec, "svg of icon")
+		if got := rec.Header().Get("Content-Type"); got != "image/svg+xml" {
+			t.Errorf("GET svg without a SHA-256 with %s Content-Type = %q", name, got)
 		}
 	}
 }
