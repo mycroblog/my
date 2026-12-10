@@ -107,6 +107,12 @@ argument_specs:
       my_valkey_exporter:
         type: bool
         description: Install the Prometheus Redis exporter of the distribution for the Valkey of my_valkey, scraped under the job valkey with its alert rules and, with my_grafana, its dashboard. Needs my_prometheus and my_valkey.
+      my_disabled_alerts:
+        type: list
+        elements: str
+        description: >-
+          Alerts of the rule files to leave out, by name, such as MyAPILatencyHigh: Prometheus does not evaluate them.
+          A name that no rule file of the host has stops the run.
       my_alertmanager:
         type: bool
         description: >-

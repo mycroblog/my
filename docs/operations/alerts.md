@@ -156,6 +156,19 @@ Severity: **page** = act now, **ticket** = during working hours. "–" in the ru
 | Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | any increase in 15 min | ticket | `maxclients` reached by too many processes or leaked connections |
 | Cost | Budget exceeded | – | – | – | Traffic, storage, or a misconfiguration costing more than planned ([below](#cost-and-budget)) |
 
+### Leaving an alert out
+
+You may know the cause of an alert and be unable to remove it for now, for example `MyAPILatencyHigh` on a host too
+small for its traffic. In that case you can leave the alert out by name. The alert then no longer warns of that cause,
+and it does not warn when the cause gets worse either. Check the alert's signal on the dashboard from time to time.
+
+- Ansible: `my_disabled_alerts: [MyAPILatencyHigh]`. Prometheus does not evaluate those rules, and a name that no
+  rule file of the host has stops the run ([variables](deploy-ansible.md#variables)).
+- OpenTofu on AWS or Google Cloud: `disabled_alerts = ["MyAPILatencyHigh"]` in `monitoring` creates no alarm or
+  policy for those names. On AWS, a name leaves out every alarm of that alert, such as the alarm of each service for
+  `MyMemoryNearLimit`.
+- Your own Prometheus: delete the rule from your copy of the rule files.
+
 ## Where to look
 
 These tools come back in most of the runbook entries below.

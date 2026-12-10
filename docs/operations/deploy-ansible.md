@@ -75,6 +75,7 @@ Keep the key encryption key apart from the database backups as well as in the va
 | `my_prometheus` | `false` | `true` installs Prometheus with the alert rules ([Monitoring](#monitoring)) |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` installs the exporter of the host, of PostgreSQL, or of Valkey, with its alert rules and dashboard. Each needs `my_prometheus`, and the last two `my_postgres` or `my_valkey` ([Monitoring](#monitoring)) |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` and its checksums | The release of the PostgreSQL exporter, and the SHA-256 of its archive for `amd64` and `arm64` |
+| `my_disabled_alerts` | `[]` | Alerts to leave out, by name, such as `MyAPILatencyHigh` ([Leaving an alert out](alerts.md#leaving-an-alert-out)) |
 | `my_alertmanager` | `false` | `true` installs Alertmanager, which sends the alerts by severity. Needs `my_prometheus` ([Monitoring](#monitoring)) |
 | `my_alertmanager_receivers` | `[]` | Each `{type: email, to: [...]}` or `{type: slack, discord or webhook, url: ...}`, with `severities`, `[page, ticket]` by default. Keep the URLs in Ansible Vault |
 | `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | none, and `true` | With an `email` receiver: the SMTP server (`host:port`), the sender, the credentials if it asks for them, and whether STARTTLS is required. Keep the password in Ansible Vault |
