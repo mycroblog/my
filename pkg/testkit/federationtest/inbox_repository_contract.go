@@ -20,8 +20,9 @@ import (
 // inbox records through, by those methods alone, the port contract of ADR-0153 §1: a received
 // activity is recorded once per activity URI with every field; its document reads back with the
 // bytes it was stored with, alone or with its activity; lookups of unknown activities and
-// documents fail with ErrNotFound; and KeptReceivedActivityTx finds an activity inside a transaction only while its document is
-// kept. The inbox on top of it is InboxFlows, which internal/flowtest/federation runs once on
+// documents fail with ErrNotFound; KeptReceivedActivityTx finds an activity inside a transaction only while its document is
+// kept; DeleteReceivedDocument deletes a document alone, once; and ActivityTombstoned finds the
+// activities that left a tombstone of an object or of a follow pair. The inbox on top of it is InboxFlows, which internal/flowtest/federation runs once on
 // SQLite. Only the UnitOfWork and the Inbox of the harness are used.
 func InboxContract(t *testing.T, newHarness InboxFactory) {
 	t.Helper()
@@ -30,6 +31,8 @@ func InboxContract(t *testing.T, newHarness InboxFactory) {
 		{"KeepsTheDocumentByteExact", inboxRepoKeepsDocumentByteExact},
 		{"ReadsAKeptActivityInATransaction", inboxRepoReadsKeptActivity},
 		{"ReadsAnActivityWithItsDocument", inboxRepoReadsWithDocument},
+		{"DeletesADocumentAndKeepsItsRecord", inboxRepoDeletesDocument},
+		{"FindsTheActivitiesThatLeftATombstone", inboxRepoActivityTombstoned},
 	})
 }
 
@@ -293,5 +296,93 @@ func inboxRepoRecordsTombstonesOnce(t *testing.T, r *inboxRepo) {
 	// The tombstone holds back only what its actor owns.
 	if ok, err := r.h.Inbox.RemoteObjectTombstoned(ctx, note, "https://remote.example/users/dave"); err != nil || ok {
 		t.Errorf("RemoteObjectTombstoned(another actor) = %t, %v; want false", ok, err)
+	}
+}
+
+// inboxRepoDeletesDocument checks DeleteReceivedDocument: the document goes, the record stays and
+// still deduplicates the activity, another activity's document stays, and deleting a document
+// that is gone, or of an unknown activity, does nothing.
+func inboxRepoDeletesDocument(t *testing.T, r *inboxRepo) {
+	ctx := t.Context()
+	a, other := r.activity("dropped", federation.TrustSigned), r.activity("other", federation.TrustSigned)
+	r.record(t, a, []byte(`{"dropped":true}`))
+	r.record(t, other, []byte(`{"other":true}`))
+	del := func(uri federation.IRI) {
+		t.Helper()
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error { return r.h.Inbox.DeleteReceivedDocument(ctx, tx, uri) })
+	}
+	del(a.ActivityURI)
+	if _, err := r.h.Inbox.FindReceivedDocument(ctx, a.ActivityURI); !errors.Is(err, appfederation.ErrNotFound) {
+		t.Errorf("FindReceivedDocument(deleted) = %v, want ErrNotFound", err)
+	}
+	if _, _, err := r.h.Inbox.FindReceivedWithDocument(ctx, a.ActivityURI); !errors.Is(err, appfederation.ErrNotFound) {
+		t.Errorf("FindReceivedWithDocument(deleted) = %v, want ErrNotFound", err)
+	}
+	if got, err := r.h.Inbox.FindReceivedActivity(ctx, a.ActivityURI); err != nil || !equalReceivedActivity(got, a) {
+		t.Errorf("FindReceivedActivity(document deleted) = %+v, %v; want %+v", got, err, a)
+	}
+	if r.record(t, a, nil) {
+		t.Error("InsertReceivedActivity(document deleted) = true, want the record to deduplicate it")
+	}
+	if got, err := r.h.Inbox.FindReceivedDocument(ctx, other.ActivityURI); err != nil || string(got) != `{"other":true}` {
+		t.Errorf("FindReceivedDocument(other) = %s, %v; want it kept", got, err)
+	}
+	// Again, and of an activity never recorded: nothing changes and nothing fails.
+	unknown := federation.IRI(inboxAlice + "/activities/unknown")
+	del(a.ActivityURI)
+	del(unknown)
+	if _, err := r.h.Inbox.FindReceivedActivity(ctx, a.ActivityURI); err != nil {
+		t.Errorf("FindReceivedActivity after a second delete = %v, want the record kept", err)
+	}
+	if _, err := r.h.Inbox.FindReceivedActivity(ctx, unknown); !errors.Is(err, appfederation.ErrNotFound) {
+		t.Errorf("FindReceivedActivity(unknown) after its delete = %v, want ErrNotFound", err)
+	}
+}
+
+// inboxRepoActivityTombstoned checks ActivityTombstoned: true for the activity of a remote object
+// tombstone and for the Undo of a follow tombstone, false for any other activity, also for one
+// whose tombstone was not recorded because its actor had one for the URI.
+func inboxRepoActivityTombstoned(t *testing.T, r *inboxRepo) {
+	ctx := t.Context()
+	deleted, undone := federation.IRI(inboxAlice+"/activities/delete-1"), federation.IRI(inboxAlice+"/activities/undo-1")
+	again := federation.IRI(inboxAlice + "/activities/delete-2")
+	tombstoned := func(uri federation.IRI) bool {
+		t.Helper()
+		ok, err := r.h.Inbox.ActivityTombstoned(ctx, uri)
+		if err != nil {
+			t.Fatalf("ActivityTombstoned(%s): %v", uri, err)
+		}
+		return ok
+	}
+	for _, uri := range []federation.IRI{deleted, undone, again} {
+		if tombstoned(uri) {
+			t.Errorf("ActivityTombstoned(%s) before any tombstone = true, want false", uri)
+		}
+	}
+	note := federation.IRI(inboxAlice + "/notes/gone")
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		for _, uri := range []federation.IRI{deleted, again} {
+			if _, err := r.h.Inbox.InsertRemoteObjectTombstone(ctx, tx, federation.RemoteObjectTombstone{
+				URI: note, ActorURI: inboxAlice, ActivityURI: uri, ReceivedAt: r.clock.Now(),
+			}); err != nil {
+				return err
+			}
+		}
+		_, err := r.h.Inbox.InsertRemoteFollowTombstone(ctx, tx, federation.RemoteFollowTombstone{
+			ActivityURI: undone, ActorURI: inboxAlice, ObjectURI: "https://" + testkit.ContractHost + "/ap/actors/x", ReceivedAt: r.clock.Now(),
+		})
+		return err
+	})
+	if !tombstoned(deleted) {
+		t.Error("ActivityTombstoned(Delete with an object tombstone) = false, want true")
+	}
+	if !tombstoned(undone) {
+		t.Error("ActivityTombstoned(Undo with a follow tombstone) = false, want true")
+	}
+	if tombstoned(again) {
+		t.Error("ActivityTombstoned(a second Delete of the URI, not recorded) = true, want false")
+	}
+	if tombstoned(inboxAlice + "/activities/unknown") {
+		t.Error("ActivityTombstoned(unknown) = true, want false")
 	}
 }

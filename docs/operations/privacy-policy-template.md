@@ -58,7 +58,7 @@ These periods are fixed by the software, and no setting changes them:
 | Sign-up blocks | 30 days after the lift or the expiry; without either, as long as they are in effect |
 | Sessions, tokens, and authorization codes | 30 days after they expire |
 | Archives of data exports, and data imports | 7 days |
-| Records of activities received from other servers | 30 days, and the document itself 7 days |
+| Records of activities received from other servers | 30 days, and the document itself up to 7 days |
 | Records of activities delivered to other servers | 30 days; the delivery of a post until 30 days after the post or its author is deleted |
 | Checks of remote handles | 90 days, keeping the newest of each account |
 | Webhook messages and deliveries | 14 days |

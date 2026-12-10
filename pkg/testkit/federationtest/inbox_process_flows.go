@@ -31,7 +31,7 @@ import (
 // on every adapter): activities of unknown types complete, a
 // Delete or Undo of an unknown target leaves a tombstone (only for objects of the actor's origin)
 // that drops the Create or Follow arriving later (for an Undo of an embedded Follow, the next
-// Follow of its pair), restricted actors are dropped except for what
+// Follow of its pair) and keeps its record but not its document, restricted actors are dropped except for what
 // takes something back, activities of other signers are confirmed at their origin, activities
 // that can never be processed fail, the own-actor Update and Delete have their own route, and an
 // Undo goes to the handler of the type it undoes. The handlers of Block, Undo Block, and Flag run
@@ -61,6 +61,10 @@ func InboxProcessingFlows(t *testing.T, newHarness InboxFactory) {
 		{"RoutesTheOwnActorsUpdateAndDelete", inboxRoutesOwnActor},
 		{"RoutesUndoByTheUndoneType", inboxRoutesUndo},
 		{"HandlesBlocksAndFlags", inboxHandlesModeration},
+		{"DropsTheDocumentOfATombstonedDelete", inboxDropsDocumentOfTombstonedDelete},
+		{"DropsTheDocumentOfATombstonedUndo", inboxDropsDocumentOfTombstonedUndo},
+		{"KeepsTheDocumentOfASecondDeleteOfAURI", inboxKeepsDocumentOfSecondDelete},
+		{"KeepsTheDocumentOfEveryOtherOutcome", inboxKeepsDocumentOfOtherOutcomes},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {

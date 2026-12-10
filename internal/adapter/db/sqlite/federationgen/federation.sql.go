@@ -664,6 +664,23 @@ func (q *Queries) GetRemoteInstance(ctx context.Context, domain string) (RemoteI
 	return i, err
 }
 
+const hasActivityTombstone = `-- name: HasActivityTombstone :one
+SELECT EXISTS (
+  SELECT 1 FROM remote_object_tombstones o WHERE o.activity_uri = ?1
+  UNION ALL
+  SELECT 1 FROM remote_follow_tombstones f WHERE f.activity_uri = ?1
+)
+`
+
+// HasActivityTombstone reports whether the activity activity_uri left a tombstone: of an object,
+// or of the pair of an Undo of an unknown Follow.
+func (q *Queries) HasActivityTombstone(ctx context.Context, activityUri string) (bool, error) {
+	row := q.db.QueryRowContext(ctx, hasActivityTombstone, activityUri)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const hasRemoteObjectTombstone = `-- name: HasRemoteObjectTombstone :one
 SELECT EXISTS (
   SELECT 1 FROM remote_object_tombstones
