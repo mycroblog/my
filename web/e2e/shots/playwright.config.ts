@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The documentation site's screenshots (ADR-0015 §5): shots/specs against the demo server of the E2E tests and its
+// The README's screenshot (ADR-0015 §5): shots/specs against the demo server of the E2E tests and its
 // scenario, on a port of its own (global-setup.ts), one shot after another, at one desktop viewport, in English, in
 // UTC, without motion. Run them with `scripts/task.sh web:docs-screenshots`, which writes
 // web/docs/src/assets/screenshots/; nothing in CI runs them.
