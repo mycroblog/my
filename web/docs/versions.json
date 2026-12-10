@@ -1,5 +1,5 @@
 {
-  "//": "The released versions the documentation site publishes, newest first: one entry per minor version (vX.Y), served under /vX.Y/ and built from the newest published stable release of that minor version. supported, ended or archived; an ended version stays, with an end-of-support banner; an archived version is neither built nor offered, which keeps the site within the 20,000 files of Workers static assets until ended versions are served from R2 (ADR-0150 §12). /latest/ is the newest entry that has a release, /next/ is main. Read by scripts/docs-site.sh (the deploy) and src/versions.ts (the version switcher and the banner); the /release skill (.claude/skills/release/SKILL.md) says when to edit it.",
+  "//": "The released versions the documentation site publishes, newest first: one entry per minor version (vX.Y), served under /vX.Y/ and built from the newest published stable release of that minor version. supported or ended; an ended version stays, with an end-of-support banner, and is served from R2 rather than the static assets (ADR-0150 §12). /latest/ is the newest entry that has a release, /next/ is main. Read by scripts/docs-site.sh (the deploy) and src/versions.ts (the version switcher and the banner); the /release skill (.claude/skills/release/SKILL.md) says when to edit it.",
   "versions": [
     {
       "minor": "v0.3",
@@ -11,7 +11,7 @@
     },
     {
       "minor": "v0.1",
-      "status": "archived"
+      "status": "ended"
     }
   ]
 }

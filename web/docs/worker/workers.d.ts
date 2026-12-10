@@ -27,6 +27,17 @@ interface WorkerFetcher {
   fetch(request: Request): Promise<Response>;
 }
 
+/** An object of an R2 bucket, read whole or in the range asked. */
+interface WorkerBucketObject {
+  readonly body: ReadableStream;
+  text(): Promise<string>;
+}
+
+/** An R2 bucket bound to the Worker (env.ARCHIVE), read only. */
+interface WorkerBucket {
+  get(key: string, options?: { range?: { offset: number; length: number } }): Promise<WorkerBucketObject | null>;
+}
+
 /** A cache of the Cache API (caches.default), local to the data center. */
 interface WorkerCache {
   match(request: Request): Promise<Response | undefined>;

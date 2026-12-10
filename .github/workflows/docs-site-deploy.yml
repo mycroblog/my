@@ -75,11 +75,14 @@ jobs:
           # every page is counted twice.
           DOCS_SITE_CF_BEACON_TOKEN: ${{ vars.DOCS_SITE_CF_BEACON_TOKEN }}
         run: scripts/docs-site.sh build "$RUNNER_TEMP/docs-site/site"
+      # The site, and the packs of its ended versions (site.archive), which the deploy puts in R2.
       - name: Upload the site
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-site
-          path: ${{ runner.temp }}/docs-site/site/
+          path: |
+            ${{ runner.temp }}/docs-site/site/
+            ${{ runner.temp }}/docs-site/site.archive/
           if-no-files-found: error
           include-hidden-files: false
           retention-days: 3
@@ -101,7 +104,7 @@ jobs:
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: docs-site
-          path: ${{ runner.temp }}/site
+          path: ${{ runner.temp }}/docs
       # Wrangler runs on Bun (ADR-0025 §10). The job installs no package of the workspace, so it restores no cache.
       - name: Set up Bun
         uses: ./.github/actions/setup-bun
@@ -114,4 +117,4 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           DOCS_SITE_WORK: ${{ runner.temp }}/docs-site
-        run: scripts/docs-site.sh deploy "$RUNNER_TEMP/site"
+        run: scripts/docs-site.sh deploy "$RUNNER_TEMP/docs/site"
