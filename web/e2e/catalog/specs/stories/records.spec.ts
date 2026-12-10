@@ -138,7 +138,11 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
     async (page) => {
       await expect(page.getByRole("table")).toHaveCount(0);
       await expect(page.getByText("No open reports.", { exact: true })).toBeVisible();
-      await expect(page.getByRole("button", { name: "Clear filters", exact: true })).toBeVisible();
+      // A list emptied by the filters says so alone: Clear filters stands in the filter bar, not under the sentence.
+      await expect(
+        page.getByText("No accounts match these filters. Clear them to see all.", { exact: true }),
+      ).toBeVisible();
+      await expect(page.getByRole("button", { name: "Clear filters", exact: true })).toHaveCount(0);
     },
   ],
   [
