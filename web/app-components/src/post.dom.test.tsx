@@ -5,7 +5,7 @@
 // actions, each with its name, its state and what a press asks for. What a menu's keys and a fold's button do is the
 // design system's; the poll is in post-poll.dom.test.tsx.
 
-import { describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, setSystemTime, spyOn, test } from "bun:test";
 import { MenuGroup, MenuItem } from "@my/design-system";
 import { cleanup, isInaccessible, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -295,14 +295,23 @@ describe("the body", () => {
   });
 
   describe("the quote opens the quoted post (#3705)", () => {
-    const twoHoursAgo = new Date(Date.now() - 2 * 3_600_000).toISOString();
-    /** Kenji's post of two hours ago, with a link of its own in its text and an image. */
+    // The posts draw their times against a fixed clock, and the quoted post's is in the middle of "2h ago": a time
+    // of two hours to the millisecond reads "1h ago" once the wall clock steps back by as little.
+    const now = new Date("2026-12-10T12:00:00Z");
+    const quotedAt = new Date(now.getTime() - 2.5 * 3_600_000).toISOString();
+    beforeEach(() => {
+      setSystemTime(now);
+    });
+    afterEach(() => {
+      setSystemTime();
+    });
+    /** Kenji's post of two hours and a half ago, with a link of its own in its text and an image. */
     const quoted = () =>
       status({
         id: "30",
         account: ken,
         language: "ja",
-        created_at: twoHoursAgo,
+        created_at: quotedAt,
         content: '<p>小さなサーバー <a href="https://blog.example/posts/rye">the recipe</a></p>',
         media_attachments: [{ id: "q", type: "image", description: "森", preview_url: "https://m.example/q.webp" }],
       });
@@ -316,7 +325,7 @@ describe("the body", () => {
 
       const time = part.getByRole("link", { name: "2h ago" });
       expect(time.getAttribute("href")).toBe("/@kenji/status/30");
-      expect(within(time).getByRole<HTMLTimeElement>("time").dateTime).toBe(twoHoursAgo);
+      expect(within(time).getByRole<HTMLTimeElement>("time").dateTime).toBe(quotedAt);
       expect(linksTo(part, "/@kenji/status/30")).toEqual([time]);
     });
 
