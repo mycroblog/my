@@ -61,7 +61,8 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
       await sections(page, ["Open books"]);
       await draws(page, ["77%", "Income", "Total costs", "Balance"]);
       await expect(main(page).getByRole("meter", { includeHidden: true })).toHaveAttribute("aria-valuenow", "77");
-      await expect(main(page).getByRole("row", { includeHidden: true })).toHaveCount(4);
+      // The statement's head, its income, three costs each over who billed it, their total and the balance.
+      await expect(main(page).getByRole("row", { includeHidden: true })).toHaveCount(10);
     },
   ],
   [
