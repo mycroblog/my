@@ -43,6 +43,18 @@
     "defaultMessage": "開啟原始頁面",
     "description": "The item of a profile's menu, and the action of its line about a remote account, that opens the account's page on its own server."
   },
+  "profile.share": {
+    "defaultMessage": "分享",
+    "description": "The first item of a profile's More menu, for every reader (the account's owner, another signed-in reader, a visitor, and a visitor of a moved account): it shares the profile's page (on the account's own server for a remote account) through the device's share sheet, or copies its link on a device that cannot share."
+  },
+  "profile.link_copied": {
+    "defaultMessage": "已複製連結",
+    "description": "The notice at the bottom of the page after Share, on a device that cannot share, copied the link to the profile."
+  },
+  "profile.copy_failed": {
+    "defaultMessage": "無法複製連結。",
+    "description": "The notice at the bottom of the page when the browser refused to copy the link to the profile (Share on a device that cannot share); it offers no Try again, since a refused clipboard refuses again."
+  },
   "profile.follows_you": {
     "defaultMessage": "追蹤你",
     "description": "The badge beside the handle of an account that follows the reader."
@@ -91,6 +103,10 @@
     "defaultMessage": "媒體",
     "description": "The tab of a profile that shows the account's posts with images or other media."
   },
+  "profile.links": {
+    "defaultMessage": "連結",
+    "description": "The tab of a profile, between Media and Articles, that shows the account's posts whose text links to a web page (a mention, a hashtag or a page of this server does not count), and its boosts of such posts."
+  },
   "profile.articles": {
     "defaultMessage": "文章",
     "description": "The tab of a profile that shows only the account's articles (long posts with a title, a summary and a cover)."
@@ -120,7 +136,7 @@
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
   "profile.posts_empty": {
-    "defaultMessage": "{tab, select, replies {還沒有貼文或回覆。} media {還沒有附媒體的貼文。} articles {還沒有文章。} other {還沒有貼文。}}",
+    "defaultMessage": "{tab, select, replies {還沒有貼文或回覆。} media {還沒有附媒體的貼文。} links {還沒有附連結的貼文。} articles {還沒有文章。} other {還沒有貼文。}}",
     "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its posts with a link to a web page, its articles."
   },
   "profile.loading": {

@@ -95,6 +95,22 @@
     "defaultMessage": "Suivi",
     "description": "The button at the end of a hashtag's title while the reader follows it; pressing it stops following."
   },
+  "timeline.tag_more": {
+    "defaultMessage": "Plus",
+    "description": "The name of the button at the end of a hashtag's title, after Follow, that opens the menu of what else the reader may do with the hashtag (Share)."
+  },
+  "timeline.tag_share": {
+    "defaultMessage": "Partager",
+    "description": "The item of a hashtag's More menu: it shares the hashtag's page through the device's share sheet, or copies its link on a device that cannot share."
+  },
+  "timeline.tag_link_copied": {
+    "defaultMessage": "Lien copié",
+    "description": "The notice at the bottom of the page after Share, on a device that cannot share, copied the link to the hashtag's page."
+  },
+  "timeline.tag_copy_failed": {
+    "defaultMessage": "Le lien n’a pas pu être copié.",
+    "description": "The notice at the bottom of the page when the browser refused to copy the link to the hashtag's page (Share on a device that cannot share); it offers no Try again, since a refused clipboard refuses again."
+  },
   "timeline.tag_follow_failed": {
     "defaultMessage": "{follow, select, follow {L’abonnement à #{name}} other {Le désabonnement de #{name}}} n’a pas abouti.",
     "description": "The notice at the bottom of the page when following a hashtag, or unfollowing it, got no answer from the server (the network), beside Try again. The button stays as it was. follow is follow or unfollow; name is the hashtag without #."
