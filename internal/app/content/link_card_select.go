@@ -39,12 +39,13 @@ func FirstExternalLink(rev content.Revision, localHosts []string) string {
 }
 
 // TextLinks returns the href of each link of the text of a revision that is not a mention or a
-// hashtag, in the order of the text, as they are written. A local revision is read from the text
-// its author typed (ParseText) when the revision carries it; any other from the first of its
-// sanitized HTML bodies, where the links that the classes mention, hashtag, or u-url or rel="tag"
+// hashtag, in the order of the text, as they are written. A local revision of a post is read from
+// the text its author typed (ParseText) when the revision carries it; any other, an article's
+// included, from the first of its sanitized HTML bodies, where the images of an article's Markdown
+// are no links, and where the links that the classes mention, hashtag, or u-url or rel="tag"
 // mark, and those whose text starts with @ or #, are mentions and hashtags.
 func TextLinks(rev content.Revision) []string {
-	if rev.Source != nil {
+	if rev.Source != nil && rev.Article == nil {
 		var out []string
 		for _, s := range ParseText(rev.Source.Text).Segments {
 			if s.Kind == SegmentURL {

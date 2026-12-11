@@ -3601,11 +3601,14 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         return statusPage(judged(articles, "account"), query);
       }
       // `only_media` and `only_links` narrow by the current version: its media, and a link of its text to a page
-      // not of this server (a mention or a hashtag is never a URL in the seed's text).
-      const linksOut = (p: Post) =>
-        [...(versionsOf(p).at(-1)?.text ?? p.text).matchAll(/https?:\/\/\S+/g)].some(
-          ([link]) => URL.canParse(link) && new URL(link).host.toLowerCase() !== fakeHost,
-        );
+      // not of this server (a mention or a hashtag is never a URL in the seed's text). The images of an article's
+      // Markdown are no links.
+      const linksOut = (p: Post) => {
+        const text = versionsOf(p).at(-1)?.text ?? p.text;
+        return [...(p.article === undefined ? text : text.replace(/!\[[^\]]*\]\([^)]*\)/g, "")).matchAll(
+          /https?:\/\/\S+/g,
+        )].some(([link]) => URL.canParse(link) && new URL(link).host.toLowerCase() !== fakeHost);
+      };
       const shown = all
         .filter((p) => query.get("exclude_replies") !== "true" || p.replyTo === undefined)
         .filter((p) => query.get("only_links") !== "true" || linksOut(p))
