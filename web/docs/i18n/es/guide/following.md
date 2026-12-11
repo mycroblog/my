@@ -43,7 +43,7 @@ listas: «Cualquiera» (el valor predeterminado), «Seguidores» (personas de es
 siempre ves ambas listas, y todo el mundo sigue viendo cuántas hay. Otros servidores reciben solo las cifras, salvo que
 elijas «Cualquiera». Una lista que no puedes abrir lo indica en lugar de las cuentas.
 
-<!-- source: timelines ecf964fa1eb9 -->
+<!-- source: timelines a6cea3dc29b8 -->
 ## Cronologías
 
 | Cronología | Qué muestra |
@@ -59,7 +59,8 @@ que elijas; las publicaciones sin idioma definido se siguen mostrando.
 
 Las respuestas solo se muestran donde puedes seguir la conversación. Inicio y tus listas muestran una respuesta cuando contesta a ti, a alguien a quien sigues o a una publicación de su propio autor; las cronologías Local y Federada muestran una respuesta solo cuando continúa el propio hilo de su autor. Abre una publicación para ver todas sus respuestas; las páginas de etiquetas y los perfiles también muestran respuestas.
 
-Una página de etiqueta (por ejemplo `#cats`) muestra las publicaciones públicas y las publicaciones para vecinos con esa etiqueta.
+Una página de etiqueta (por ejemplo `#cats`) muestra las publicaciones públicas y las publicaciones para vecinos con esa etiqueta. «Compartir», en
+«Más» de su cabecera, entrega la página a otra aplicación, como en una publicación o en un perfil.
 
 <!-- source: following-hashtags aa9a2a94cb3b -->
 ## Seguir etiquetas

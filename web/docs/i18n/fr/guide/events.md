@@ -36,10 +36,10 @@ Les liens vers des cartes, des réunions en ligne et les liens d’une descripti
 
 Chaque événement a un tableau pour ce que les gens doivent savoir avant et pendant celui-ci. L’organisateur, les co-organisateurs et les personnes qui ont répondu « Je participe  » ou « Peut-être  » voient la page de l’événement sous forme de deux onglets, « Détails  » et « Tableau  » ; les autres ne voient aucun tableau. Sur le tableau, « Écrire sur le tableau  » ouvre l’éditeur, et la publication va sur le tableau seul : elle n’est jamais affichée dans une chronologie, un profil ou une recherche, jamais envoyée à d’autres serveurs, et ne peut être ni boostée ni citée. Les publications du tableau se modifient, se suppriment, reçoivent des réponses, des favoris et des réactions comme n’importe quelle publication. Qui peut écrire est au choix de l’organisateur ; lorsque vous ne le pouvez pas, le tableau indique qui le peut. Une fois l’événement annulé, ou 7 jours après sa fin, le tableau est en lecture seule. Une nouvelle publication sur le tableau notifie ses lecteurs, et la notification ouvre le tableau.
 
-<!-- source: organizing-an-event fd37c0f15077 -->
+<!-- source: organizing-an-event b95928f35baf -->
 ## Organiser un événement
 
-Choisissez « Nouvel événement » dans la liste des événements. L’éditeur demande :
+Choisissez « Créer un événement » dans la liste des événements. L’éditeur demande :
 
 - **Titre**, et une **Description** facultative (texte brut ; ses liens deviennent cliquables).
 - **Fuseau horaire de l’événement**, **Début** et **Fin**. Les heures sont celles du fuseau horaire de l’événement, qui est au départ le vôtre. Un événement dure au plus 7 jours et commence dans l’année. Pour laisser les gens choisir la date, sélectionnez « Demander aux personnes de répondre à des dates candidates » et saisissez à la place jusqu’à 20 candidates, chacune avec son début et sa fin.
@@ -48,7 +48,7 @@ Choisissez « Nouvel événement » dans la liste des événements. L’édi
 - **Qui peut écrire sur le tableau** : vous seul, vous et les co-organisateurs (par défaut), ou toutes les personnes qui lisent le tableau.
 - **Capacité**, le nombre de personnes qui peuvent répondre « Je participe » ; laissez vide pour ne pas fixer de limite.
 
-Sur la page de l’événement, l’organisateur et les co-organisateurs approuvent les participants (« Approuver » et « Retirer l’approbation »), invitent des personnes de ce serveur sous « Invitations » et modifient l’événement avec « Modifier l’événement ». L’organisateur seul change qui voit l’événement et qui peut écrire sur le tableau, nomme jusqu’à trois « Co-organisateurs » et annule l’événement avec « Annuler l’événement », éventuellement en indiquant un motif que l’événement affiche ensuite. Un événement annulé reste lisible mais n’accepte plus de réponses.
+Sur la page de l’événement, l’organisateur et les co-organisateurs approuvent les participants (« Approuver » et « Retirer l’approbation »). Le menu « Plus » de l’événement propose « Partager » à tout le monde ; pour eux, il propose aussi « Modifier l’événement » et « Invitations », pour inviter des personnes de ce serveur. L’organisateur seul change qui voit l’événement et qui peut écrire sur le tableau, nomme jusqu’à trois « Co-organisateurs » et annule l’événement avec « Annuler l’événement… », éventuellement en indiquant un motif que l’événement affiche ensuite. Un événement annulé reste lisible mais n’accepte plus de réponses.
 
 Les modérateurs du serveur peuvent aussi annuler un événement ; sa page l’indique alors, avec leur motif. Certains serveurs ne laissent que certaines personnes créer des événements : lorsque vous n’y êtes pas autorisé, la création affiche « Vous ne pouvez pas créer d’événements sur ce serveur ».
 

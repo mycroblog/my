@@ -559,6 +559,22 @@
     "defaultMessage": "{kind, select, not_eligible {你无法在此服务器上创建活动。} voice_unavailable {目前无法使用语音聊天房间作为地点：语音聊天已关闭，或你无权主持房间。取消勾选后即可继续。} rate_limited {你目前已创建了能创建的最多活动。请稍后重试。} not_organizer {只有活动的组织者可以更改它。} organizer_only {只有活动的组织者可以更改谁能看到。} closed {活动已取消，因此无法再更改。} not_found {此活动已不存在，或你无法查看。} scheduled {日期已在此期间确认。请重新打开活动后再更改。} other {无法发送。请检查网络连接后重试。}}",
     "description": "Before the button of an event's form, when the server refused it as a whole: kind is not_eligible, voice_unavailable (voice chat off or the organizer may not host rooms), rate_limited (10 events an hour), not_organizer, organizer_only (the visibility), closed (cancelled), not_found, scheduled (a date confirmed meanwhile), or other (the server could not be reached or failed)."
   },
+  "events.more": {
+    "defaultMessage": "更多",
+    "description": "The name of the button at the end of an event's title that opens its menu, for every reader: Share first; then, for its organizer and co-organizers, changing it, its invitations, its co-organizers and cancelling it (Share alone once it was cancelled); for another reader, reporting it."
+  },
+  "events.share": {
+    "defaultMessage": "分享",
+    "description": "The first item of an event's More menu, for every reader: it shares the event's page through the device's share sheet, or copies its link on a device that cannot share."
+  },
+  "events.link_copied": {
+    "defaultMessage": "链接已复制",
+    "description": "The notice at the bottom of the page after Share, on a device that cannot share, copied the link to the event."
+  },
+  "events.copy_failed": {
+    "defaultMessage": "无法复制链接。",
+    "description": "The notice at the bottom of the page when the browser refused to copy the link to the event (Share on a device that cannot share); it offers no Try again, since a refused clipboard refuses again."
+  },
   "events.invitations": {
     "defaultMessage": "邀请",
     "description": "The title of the screen of an event's invitations, the heading and name of their list, and the item of the event's menu that leads to it."

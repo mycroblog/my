@@ -24,7 +24,7 @@ e os outros servidores que conhecem a sua conta recebem a mudança. Se você sai
 Os emojis personalizados deste servidor funcionam no nome de exibição, na bio e nos campos. Se o servidor recusa uma mudança, o formulário
 diz por quê ao lado do que ele recusou, e nada é salvo.
 
-<!-- source: what-your-profile-shows 69cdde1b8259 -->
+<!-- source: what-your-profile-shows cb24353a03e8 -->
 ## O que seu perfil mostra
 
 O topo de um perfil mostra a imagem de cabeçalho, o avatar, o nome de exibição e o identificador; o cadeado que significa
@@ -33,8 +33,10 @@ campos; quando a conta entrou (“Entrou em ...”); e quantas contas ela segue 
 “Seguidores”), cada um abrindo a sua lista. Abaixo vêm a sala de chat de voz em que a conta fala, se houver uma aberta, os
 próximos três eventos que ela organiza (“Próximos eventos”) e suas “Hashtags em destaque”.
 
-As publicações dela ficam em quatro abas: “Publicações”, “Publicações e respostas”, “Mídia” e “Artigos”. As duas primeiras começam com as
-publicações fixadas no perfil, marcadas como “Fixada”.
+As publicações dela ficam em cinco abas: “Publicações”, “Publicações e respostas”, “Mídia”, “Links” e “Artigos”. “Links” lista as
+publicações que apontam para uma página da web. As duas primeiras começam com as publicações fixadas no perfil, marcadas como “Fixada”.
+
+“Mais”, no fim do cabeçalho do perfil, começa com “Compartilhar”, que entrega o perfil a outro aplicativo pela folha de compartilhamento do seu dispositivo, ou copia o link dele quando o dispositivo não tem uma.
 
 <!-- source: pinning-posts 2930b805ced4 -->
 ## Fixando publicações

@@ -32,7 +32,7 @@ Lorsque vous approuvez vos abonnés, les personnes qui souhaitent vous suivre vo
 
 « Qui peut voir vos listes d’abonnements et d’abonnés » sous « Profil et confidentialité » dans les paramètres décide qui peut ouvrir ces deux listes : « Tout le monde » (par défaut), « Abonnés » (les personnes de ce serveur dont vous avez accepté l’abonnement) ou « Vous seul ». Vous voyez toujours les deux listes, et tout le monde voit toujours combien elles comptent d’éléments. Les autres serveurs ne reçoivent que les nombres, sauf si vous choisissez « Tout le monde ». Une liste que vous ne pouvez pas ouvrir l’indique à la place des comptes.
 
-<!-- source: timelines ecf964fa1eb9 -->
+<!-- source: timelines a6cea3dc29b8 -->
 ## Chronologies
 
 | Chronologie | Ce qu’il affiche |
@@ -46,9 +46,9 @@ opérateurs d’un serveur peuvent désactiver l’un ou l’autre, ou ne l’af
 « Langues à afficher », sous « Chronologies » dans les paramètres « Affichage et publication », limite chaque chronologie aux langues
 que vous choisissez ; les publications sans langue définie s’affichent quand même.
 
-Les réponses ne s’affichent que là où vous pouvez suivre la conversation. L’accueil et vos listes affichent une réponse quand elle répond à vous, à une personne que vous suivez ou à une publication de son propre auteur ; les chronologies Local et Fédéré n’affichent une réponse que si elle poursuit le propre fil de son auteur. Ouvrez une publication pour voir toutes ses réponses ; les pages de hashtag et les profils affichent aussi les réponses.
+Les réponses ne s’affichent que là où vous pouvez suivre la conversation. L’accueil et vos listes affichent une réponse quand elle répond à vous, à une personne que vous suivez ou à une publication de son propre auteur ; les chronologies Local et Fédéré n’affichent une réponse que si elle poursuit le propre fil de son auteur. Ouvrez une publication pour voir toutes ses réponses ; les pages de hashtag et les profils affichent aussi les réponses.
 
-Une page de hashtag (par exemple `#cats`) affiche les publications publiques et les publications pour les voisins portant ce hashtag.
+Une page de hashtag (par exemple `#cats`) affiche les publications publiques et les publications pour les voisins portant ce hashtag. « Partager », sous « Plus » dans son en-tête, transmet la page à une autre application, comme sur une publication ou un profil.
 
 <!-- source: following-hashtags aa9a2a94cb3b -->
 ## Suivre des hashtags

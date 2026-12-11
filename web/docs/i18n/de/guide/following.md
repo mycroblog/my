@@ -32,7 +32,7 @@ Wenn du deine Follower genehmigst, senden Personen, die dir folgen möchten, ein
 
 „Wer deine Listen „Folge ich“ und „Follower“ sehen kann“ unter „Profil und Privatsphäre“ in den Einstellungen legt fest, wer diese beiden Listen öffnen kann: „Alle“ (der Standard), „Follower“ (Personen auf diesem Server, deren Folgen du angenommen hast) oder „Nur du“. Du siehst immer beide Listen, und alle sehen weiterhin, wie viele es sind. Andere Server erhalten nur die Zahlen, es sei denn, du wählst „Alle“. Eine Liste, die du nicht öffnen kannst, sagt das anstelle der Konten.
 
-<!-- source: timelines ecf964fa1eb9 -->
+<!-- source: timelines a6cea3dc29b8 -->
 ## Timelines
 
 | Timeline | Was sie zeigt |
@@ -46,7 +46,7 @@ Die lokale und die föderierte Timeline sind für alle da, die den Server nutzen
 
 Antworten erscheinen nur dort, wo du dem Gespräch folgen kannst. Die Startseite und deine Listen zeigen eine Antwort, wenn sie dir, jemandem, dem du folgst, oder einem eigenen Beitrag ihres Autors antwortet; die lokale und die föderierte Timeline zeigen eine Antwort nur, wenn sie den eigenen Thread ihres Autors fortsetzt. Öffne einen Beitrag, um alle seine Antworten zu sehen; Hashtag-Seiten und Profile zeigen ebenfalls Antworten.
 
-Eine Hashtag-Seite (zum Beispiel `#cats`) zeigt die öffentlichen Beiträge und die Beiträge für Nachbarn mit diesem Hashtag.
+Eine Hashtag-Seite (zum Beispiel `#cats`) zeigt die öffentlichen Beiträge und die Beiträge für Nachbarn mit diesem Hashtag. „Teilen“ unter „Mehr“ im Kopf der Seite übergibt sie an eine andere App, wie bei einem Beitrag oder einem Profil.
 
 <!-- source: following-hashtags aa9a2a94cb3b -->
 ## Hashtags folgen
