@@ -95,6 +95,7 @@ func (r *Repository) ListHomeTags(ctx context.Context, hq apptimeline.HomeQuery)
 			OriginalAuthorAccountID: row.OriginalAuthorAccountID, OriginalAuthorDomain: row.OriginalAuthorDomain,
 			Visibility: row.Visibility, IsLocal: row.IsLocal, Language: row.Language, RevisionSeq: row.RevisionSeq, IsReply: row.IsReply,
 			InReplyToStatusID: row.InReplyToStatusID, InReplyToAccountID: row.InReplyToAccountID,
+			HasMedia: row.HasMedia, HasLink: row.HasLink,
 		})
 		e.FollowedTagIDs = slices.Clone(row.TagIds)
 		slices.Sort(e.FollowedTagIDs)

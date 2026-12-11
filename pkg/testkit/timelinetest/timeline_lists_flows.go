@@ -371,7 +371,7 @@ func timelineListRebuild(t *testing.T, e *timelineEnv) {
 	if err != nil {
 		t.Fatalf("InsertListMember: %v", err)
 	}
-	if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, e.h.Timeline,
+	if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, e.h.Timeline, timelineLocalHosts,
 		apptimeline.ContentSource(e.h.Statuses, e.h.Interactions), apptimeline.GraphSource(e.h.Graph)); err != nil {
 		t.Fatalf("RebuildProjections: %v", err)
 	}

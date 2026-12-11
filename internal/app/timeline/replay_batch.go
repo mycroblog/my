@@ -188,11 +188,11 @@ func (b *replayBatch) UpsertExclusions(ctx context.Context, tx uow.Tx, xs []Excl
 	return b.Repository.UpsertExclusions(ctx, tx, xs)
 }
 
-func (b *replayBatch) UpdateRevision(ctx context.Context, tx uow.Tx, statusID, language string, seq int) error {
+func (b *replayBatch) UpdateRevision(ctx context.Context, tx uow.Tx, statusID string, rev EntryRevision) error {
 	if err := b.before(ctx, tx); err != nil {
 		return err
 	}
-	return b.Repository.UpdateRevision(ctx, tx, statusID, language, seq)
+	return b.Repository.UpdateRevision(ctx, tx, statusID, rev)
 }
 
 func (b *replayBatch) DeleteEntry(ctx context.Context, tx uow.Tx, id string) error {

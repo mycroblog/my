@@ -330,7 +330,7 @@ func timelineReplies(t *testing.T, e *timelineEnv) {
 		}
 	}
 	sources := []apptimeline.Source{apptimeline.ContentSource(e.h.Statuses, e.h.Interactions), apptimeline.GraphSource(e.h.Graph)}
-	if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, e.h.Timeline, sources...); err != nil {
+	if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, e.h.Timeline, timelineLocalHosts, sources...); err != nil {
 		t.Fatalf("RebuildProjections: %v", err)
 	}
 	if rebuilt, err := e.h.Timeline.Snapshot(ctx); err != nil || !reflect.DeepEqual(rebuilt, incremental) {

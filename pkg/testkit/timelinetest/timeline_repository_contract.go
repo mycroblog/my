@@ -218,10 +218,10 @@ func timelineRepoEntries(t *testing.T, r *timelineRepo) {
 			t.Errorf("Entry(unknown) = %v, want ErrNotFound", err)
 		}
 		// A revision moves the post and its boosts, and an older one changes nothing.
-		if err := r.repo.UpdateRevision(ctx, tx, p.StatusID, "ja", 3); err != nil {
+		if err := r.repo.UpdateRevision(ctx, tx, p.StatusID, apptimeline.EntryRevision{Language: "ja", Seq: 3}); err != nil {
 			return err
 		}
-		return r.repo.UpdateRevision(ctx, tx, p.StatusID, "fr", 2)
+		return r.repo.UpdateRevision(ctx, tx, p.StatusID, apptimeline.EntryRevision{Language: "fr", Seq: 2})
 	})
 	snap, err := r.repo.Snapshot(ctx)
 	if err != nil {

@@ -66,6 +66,8 @@ type FeedEntry struct {
 	IsReply                 bool
 	InReplyToStatusID       *string
 	InReplyToAccountID      *string
+	HasMedia                bool
+	HasLink                 bool
 }
 
 type FeedExclusion struct {

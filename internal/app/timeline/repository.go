@@ -45,11 +45,25 @@ type Entry struct {
 	// all the same); the local and federated timelines only when it is the reply's author.
 	InReplyToStatusID  string
 	InReplyToAccountID string
+	// HasMedia and HasLink say whether the status's current revision has attachments, and a link in
+	// its text (appcontent.FirstExternalLink); a boost has those of the status it boosts. The Media
+	// and Links tabs of a profile list the entries that have them (ProfileQuery).
+	HasMedia bool
+	HasLink  bool
 	// FollowedTagIDs are, for a post that the home timeline lists only for the hashtags the
 	// viewer follows (ADR-0013 §28), those of its hashtags, sorted; nil for every other entry.
 	// FollowedTags are their names, sorted, which Service fills in.
 	FollowedTagIDs []string
 	FollowedTags   []string
+}
+
+// EntryRevision is what the current revision of a status gives its entries (Entry.Language,
+// RevisionSeq, HasMedia, and HasLink).
+type EntryRevision struct {
+	Language string
+	Seq      int
+	HasMedia bool
+	HasLink  bool
 }
 
 // DirectRecipient is an account that a direct post is addressed to (feed_direct_recipients).
@@ -205,6 +219,10 @@ type ProfileQuery struct {
 	// TagID, unless "", keeps only the author's posts with that hashtag (feed_tag_entries): no
 	// boosts, so ExcludeBoosts changes nothing.
 	TagID string
+	// OnlyMedia keeps only the entries with media (Entry.HasMedia), and OnlyLinks those with a
+	// link (Entry.HasLink).
+	OnlyMedia bool
+	OnlyLinks bool
 }
 
 // FactsQuery asks for what holds between a viewer and the accounts, domains, and entries of a
@@ -245,9 +263,9 @@ type Repository interface {
 	InsertEntry(ctx context.Context, tx uow.Tx, e Entry) (bool, error)
 	// Entry returns an entry by ID.
 	Entry(ctx context.Context, tx uow.Tx, id string) (Entry, error)
-	// UpdateRevision gives the entries of a status (its post and its boosts) the language and
-	// seq of a revision, unless they already have that seq or a later one.
-	UpdateRevision(ctx context.Context, tx uow.Tx, statusID, language string, seq int) error
+	// UpdateRevision gives the entries of a status (its post and its boosts) what a revision rev
+	// gives them, unless they already have its seq or a later one.
+	UpdateRevision(ctx context.Context, tx uow.Tx, statusID string, rev EntryRevision) error
 	// DeleteEntry deletes an entry with its direct recipients and tags, taking the tags out of
 	// tag_usage.
 	DeleteEntry(ctx context.Context, tx uow.Tx, id string) error

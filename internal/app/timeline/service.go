@@ -185,6 +185,12 @@ type ProfileFilter struct {
 	PublicOnly bool
 	// TagID, unless "", keeps only the author's posts with that hashtag, and no boosts.
 	TagID string
+	// OnlyMedia keeps only the posts whose current revision has attachments, and OnlyLinks those
+	// whose current revision has a link in its text that is not a mention, a hashtag, or a URL of
+	// this instance (appcontent.FirstExternalLink), whatever their attachments or poll; a boost
+	// counts by the status it boosts. Both together keep the posts with both.
+	OnlyMedia bool
+	OnlyLinks bool
 }
 
 // Profile returns the profile timeline of an author (FR-204): the author's posts and boosts in
@@ -198,7 +204,10 @@ func (s *Service) Profile(ctx context.Context, viewer appcontent.Viewer, authorA
 	if err != nil {
 		return Page{}, err
 	}
-	pq := ProfileQuery{Window: w, AuthorAccountID: authorAccountID, ExcludeReplies: f.ExcludeReplies, ExcludeBoosts: f.ExcludeBoosts, TagID: f.TagID}
+	pq := ProfileQuery{
+		Window: w, AuthorAccountID: authorAccountID, ExcludeReplies: f.ExcludeReplies, ExcludeBoosts: f.ExcludeBoosts, TagID: f.TagID,
+		OnlyMedia: f.OnlyMedia, OnlyLinks: f.OnlyLinks,
+	}
 	// The visibilities CanView allows on the profile, judged as for a local author: a remote
 	// author has no local posts, and CanView below judges each entry by its real facts.
 	restrictions := facts.restrictions(authorAccountID, "")

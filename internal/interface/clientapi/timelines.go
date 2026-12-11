@@ -369,7 +369,8 @@ func (s *Server) GetHashtagTimeline(ctx context.Context, req GetHashtagTimelineR
 
 // ListAccountStatuses serves GET /api/v1/accounts/{id}/statuses: the account's profile
 // timeline, its pinned statuses in one page, its articles, or its posts with a hashtag
-// (tagged), in that precedence. An account that getAccount answers with a 404
+// (tagged), in that precedence; only_media and only_links narrow the profile timeline and the
+// posts with a hashtag. An account that getAccount answers with a 404
 // (unknown, not active, hidden by moderation, the instance actor, or blocking the viewer) is a
 // 404 here too. The viewer's
 // timeline languages do not apply: a profile shows the account in every language. The first
@@ -418,6 +419,8 @@ func (s *Server) ListAccountStatuses(ctx context.Context, req ListAccountStatuse
 	f := apptimeline.ProfileFilter{
 		ExcludeReplies: params.ExcludeReplies != nil && *params.ExcludeReplies,
 		ExcludeBoosts:  params.ExcludeBoosts != nil && *params.ExcludeBoosts,
+		OnlyMedia:      params.OnlyMedia != nil && *params.OnlyMedia,
+		OnlyLinks:      params.OnlyLinks != nil && *params.OnlyLinks,
 	}
 	var p apptimeline.Page
 	tagged := params.Tagged != nil

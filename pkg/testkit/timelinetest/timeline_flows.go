@@ -123,6 +123,10 @@ type timelineEnv struct {
 	featuredChanges []apptimeline.FeaturedTagsChanged
 }
 
+// timelineLocalHosts are the hosts of this instance that the flows give the projectors: a link
+// to one of them is no link of an entry (Entry.HasLink).
+var timelineLocalHosts = []string{"my.example"}
+
 func newTimelineEnv(t *testing.T, newHarness TimelineFactory) *timelineEnv {
 	t.Helper()
 	projectors := &uow.Projectors{}
@@ -130,7 +134,7 @@ func newTimelineEnv(t *testing.T, newHarness TimelineFactory) *timelineEnv {
 	appcontent.RegisterProjectors(projectors, h.Statuses)
 	appcontent.RegisterInteractionProjectors(projectors, h.Interactions)
 	appgraph.RegisterProjectors(projectors, h.Graph)
-	apptimeline.RegisterProjectors(projectors, h.Timeline, nil)
+	apptimeline.RegisterProjectors(projectors, h.Timeline, nil, timelineLocalHosts)
 	clock := testkit.NewClock(time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC))
 	ids := testkit.NewIDGenerator(clock)
 	e := &timelineEnv{
@@ -1070,7 +1074,7 @@ func timelineProjectionEqualsRebuild(t *testing.T, e *timelineEnv) {
 		// The rebuild writes the rows of the replay in batches: no row of an entry, a tag, a
 		// recipient, a follow, or an exclusion reaches the repository alone (ADR-0172 §4).
 		counted := &perRowWrites{Repository: e.h.Timeline}
-		if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, counted, sources...); err != nil {
+		if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, counted, timelineLocalHosts, sources...); err != nil {
 			t.Fatalf("RebuildProjections: %v", err)
 		}
 		if counted.n != 0 {

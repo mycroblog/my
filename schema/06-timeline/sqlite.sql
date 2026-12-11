@@ -15,7 +15,9 @@
 -- original_author_* the author of the status; a domain is '' for a local account.
 -- in_reply_to_status_id and in_reply_to_account_id are the parent of a reply and its author while
 -- content links the reply to its parent (status_reply_links: both stored and live, the reply not
--- held), NULL otherwise; a boost has none.
+-- held), NULL otherwise; a boost has none. has_media and has_link say whether the current revision
+-- of the status has attachments, and a link in its text that is not a mention, a hashtag, or a URL
+-- of this instance (appcontent.FirstExternalLink); a boost has those of the status it boosts.
 CREATE TABLE feed_entries (
   id TEXT NOT NULL PRIMARY KEY,
   kind TEXT NOT NULL CHECK (kind IN ('post', 'boost')),
@@ -30,10 +32,15 @@ CREATE TABLE feed_entries (
   revision_seq INTEGER NOT NULL CHECK (revision_seq >= 1),
   is_reply INTEGER NOT NULL CHECK (is_reply IN (0, 1)),
   in_reply_to_status_id TEXT,
-  in_reply_to_account_id TEXT
+  in_reply_to_account_id TEXT,
+  has_media INTEGER NOT NULL DEFAULT 0 CHECK (has_media IN (0, 1)),
+  has_link INTEGER NOT NULL DEFAULT 0 CHECK (has_link IN (0, 1))
 ) STRICT;
 CREATE INDEX feed_entries_author_account_id_id ON feed_entries (author_account_id, id);
 CREATE INDEX feed_entries_status_id ON feed_entries (status_id);
+-- The Media and Links tabs of a profile.
+CREATE INDEX feed_entries_author_media ON feed_entries (author_account_id, id) WHERE has_media = 1;
+CREATE INDEX feed_entries_author_link ON feed_entries (author_account_id, id) WHERE has_link = 1;
 -- The local and federated timelines list a reply only when it replies to its own author.
 CREATE INDEX feed_entries_local ON feed_entries (id) WHERE is_local = 1 AND kind = 'post' AND visibility IN ('public', 'local') AND (is_reply = 0 OR in_reply_to_account_id = author_account_id);
 CREATE INDEX feed_entries_public ON feed_entries (id) WHERE kind = 'post' AND visibility = 'public' AND (is_reply = 0 OR in_reply_to_account_id = author_account_id);

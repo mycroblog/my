@@ -35,6 +35,7 @@ func (r *Repository) InsertReplayed(ctx context.Context, tx uow.Tx, entries []ap
 			// "" stands for NULL, which the query writes for it.
 			p.InReplyToStatusIds = append(p.InReplyToStatusIds, e.InReplyToStatusID)
 			p.InReplyToAccountIds = append(p.InReplyToAccountIds, e.InReplyToAccountID)
+			p.HasMedias, p.HasLinks = append(p.HasMedias, e.HasMedia), append(p.HasLinks, e.HasLink)
 		}
 		if err := q.InsertManyFeedEntries(ctx, p); err != nil {
 			return postgres.Wrap(err, "insert feed entries")

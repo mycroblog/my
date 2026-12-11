@@ -419,7 +419,7 @@ func (q *Queries) FeedFollowEdgeExists(ctx context.Context, arg FeedFollowEdgeEx
 const getFeedEntry = `-- name: GetFeedEntry :one
 SELECT id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 FROM feed_entries WHERE id = $1
 `
 
@@ -441,6 +441,8 @@ func (q *Queries) GetFeedEntry(ctx context.Context, id string) (FeedEntry, error
 		&i.IsReply,
 		&i.InReplyToStatusID,
 		&i.InReplyToAccountID,
+		&i.HasMedia,
+		&i.HasLink,
 	)
 	return i, err
 }
@@ -516,8 +518,8 @@ const insertFeedEntry = `-- name: InsertFeedEntry :execrows
 INSERT INTO feed_entries (
   id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 ON CONFLICT (id) DO NOTHING
 `
 
@@ -536,6 +538,8 @@ type InsertFeedEntryParams struct {
 	IsReply                 bool
 	InReplyToStatusID       *string
 	InReplyToAccountID      *string
+	HasMedia                bool
+	HasLink                 bool
 }
 
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -557,6 +561,8 @@ func (q *Queries) InsertFeedEntry(ctx context.Context, arg InsertFeedEntryParams
 		arg.IsReply,
 		arg.InReplyToStatusID,
 		arg.InReplyToAccountID,
+		arg.HasMedia,
+		arg.HasLink,
 	)
 	if err != nil {
 		return 0, err
@@ -655,14 +661,15 @@ const insertManyFeedEntries = `-- name: InsertManyFeedEntries :exec
 INSERT INTO feed_entries (
   id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 )
 SELECT unnest($1::uuid[]), unnest($2::text[]), unnest($3::uuid[]),
   unnest($4::uuid[]), unnest($5::text[]),
   unnest($6::uuid[]), unnest($7::text[]),
   unnest($8::text[]), unnest($9::boolean[]), unnest($10::text[]),
   unnest($11::integer[]), unnest($12::boolean[]),
-  NULLIF(unnest($13::text[]), '')::uuid, NULLIF(unnest($14::text[]), '')::uuid
+  NULLIF(unnest($13::text[]), '')::uuid, NULLIF(unnest($14::text[]), '')::uuid,
+  unnest($15::boolean[]), unnest($16::boolean[])
 ON CONFLICT (id) DO NOTHING
 `
 
@@ -681,6 +688,8 @@ type InsertManyFeedEntriesParams struct {
 	IsReplies                []bool
 	InReplyToStatusIds       []string
 	InReplyToAccountIds      []string
+	HasMedias                []bool
+	HasLinks                 []bool
 }
 
 // The rows that a rebuild derived (InsertReplayed, ADR-0172 §4), many entries in one statement each
@@ -701,6 +710,8 @@ func (q *Queries) InsertManyFeedEntries(ctx context.Context, arg InsertManyFeedE
 		arg.IsReplies,
 		arg.InReplyToStatusIds,
 		arg.InReplyToAccountIds,
+		arg.HasMedias,
+		arg.HasLinks,
 	)
 	return err
 }
@@ -785,7 +796,7 @@ const listAllFeedEntries = `-- name: ListAllFeedEntries :many
 
 SELECT id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 FROM feed_entries ORDER BY id
 `
 
@@ -814,6 +825,8 @@ func (q *Queries) ListAllFeedEntries(ctx context.Context) ([]FeedEntry, error) {
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -1401,7 +1414,7 @@ func (q *Queries) ListFeedFollowersAmong(ctx context.Context, arg ListFeedFollow
 const listHomeEntries = `-- name: ListHomeEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.author_account_id IN (
     SELECT f.followee_account_id FROM feed_follow_edges f WHERE f.follower_account_id = $1
@@ -1483,6 +1496,8 @@ func (q *Queries) ListHomeEntries(ctx context.Context, arg ListHomeEntriesParams
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -1497,7 +1512,7 @@ func (q *Queries) ListHomeEntries(ctx context.Context, arg ListHomeEntriesParams
 const listListEntries = `-- name: ListListEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.author_account_id IN (
     SELECT m.member_account_id FROM list_members m
@@ -1586,6 +1601,8 @@ func (q *Queries) ListListEntries(ctx context.Context, arg ListListEntriesParams
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -1706,7 +1723,7 @@ func (q *Queries) ListListsOfOwner(ctx context.Context, ownerAccountID string) (
 const listLocalEntries = `-- name: ListLocalEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.is_local AND e.kind = 'post' AND e.visibility IN ('public', 'local')
   AND (NOT e.is_reply OR e.in_reply_to_account_id = e.author_account_id)
@@ -1777,6 +1794,8 @@ func (q *Queries) ListLocalEntries(ctx context.Context, arg ListLocalEntriesPara
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -1791,7 +1810,7 @@ func (q *Queries) ListLocalEntries(ctx context.Context, arg ListLocalEntriesPara
 const listProfileEntries = `-- name: ListProfileEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.author_account_id = $1
   AND ($2::uuid IS NULL OR e.id < $2::uuid)
@@ -1824,8 +1843,10 @@ WHERE e.author_account_id = $1
   AND ($10::boolean OR e.language = 'und' OR e.language = ANY($11::text[]))
   AND (NOT $12::boolean OR NOT e.is_reply)
   AND (NOT $13::boolean OR e.kind = 'post')
+  AND (NOT $14::boolean OR e.has_media)
+  AND (NOT $15::boolean OR e.has_link)
 ORDER BY e.id DESC
-LIMIT $14
+LIMIT $16
 `
 
 type ListProfileEntriesParams struct {
@@ -1842,6 +1863,8 @@ type ListProfileEntriesParams struct {
 	Languages       []string
 	ExcludeReplies  bool
 	ExcludeBoosts   bool
+	OnlyMedia       bool
+	OnlyLinks       bool
 	PageLimit       int32
 }
 
@@ -1850,7 +1873,8 @@ type ListProfileEntriesParams struct {
 // direct posts addressed to the viewer (all of them when the viewer is the author). Boosts of
 // statuses whose author the viewer excludes, or whose author or domain is hidden from
 // profiles, are left out. exclude_replies leaves out the posts that reply to a status, and
-// exclude_boosts the boosts.
+// exclude_boosts the boosts; only_media keeps the entries with media, and only_links those with a
+// link (a boost has those of the status it boosts).
 func (q *Queries) ListProfileEntries(ctx context.Context, arg ListProfileEntriesParams) ([]FeedEntry, error) {
 	rows, err := q.db.Query(ctx, listProfileEntries,
 		arg.Author,
@@ -1866,6 +1890,8 @@ func (q *Queries) ListProfileEntries(ctx context.Context, arg ListProfileEntries
 		arg.Languages,
 		arg.ExcludeReplies,
 		arg.ExcludeBoosts,
+		arg.OnlyMedia,
+		arg.OnlyLinks,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1890,6 +1916,8 @@ func (q *Queries) ListProfileEntries(ctx context.Context, arg ListProfileEntries
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -1904,7 +1932,7 @@ func (q *Queries) ListProfileEntries(ctx context.Context, arg ListProfileEntries
 const listProfileTagEntries = `-- name: ListProfileTagEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_tag_entries t
 JOIN feed_entries e ON e.id = t.entry_id
 WHERE t.author_account_id = $1 AND t.tag_id = $2
@@ -1918,8 +1946,10 @@ WHERE t.author_account_id = $1 AND t.tag_id = $2
       SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = $9::uuid AND d.entry_id = t.entry_id))))
   AND ($10::boolean OR e.language = 'und' OR e.language = ANY($11::text[]))
   AND (NOT $12::boolean OR NOT e.is_reply)
+  AND (NOT $13::boolean OR e.has_media)
+  AND (NOT $14::boolean OR e.has_link)
 ORDER BY t.entry_id DESC
-LIMIT $13
+LIMIT $15
 `
 
 type ListProfileTagEntriesParams struct {
@@ -1935,11 +1965,14 @@ type ListProfileTagEntriesParams struct {
 	AllLanguages    bool
 	Languages       []string
 	ExcludeReplies  bool
+	OnlyMedia       bool
+	OnlyLinks       bool
 	PageLimit       int32
 }
 
 // ListProfileTagEntries is ListProfileEntries narrowed to the author's posts with the hashtag
 // tag_id (the posts of a profile tagged with it): no boosts, which carry no hashtags of their own.
+// only_media and only_links narrow it as they narrow ListProfileEntries.
 func (q *Queries) ListProfileTagEntries(ctx context.Context, arg ListProfileTagEntriesParams) ([]FeedEntry, error) {
 	rows, err := q.db.Query(ctx, listProfileTagEntries,
 		arg.Author,
@@ -1954,6 +1987,8 @@ func (q *Queries) ListProfileTagEntries(ctx context.Context, arg ListProfileTagE
 		arg.AllLanguages,
 		arg.Languages,
 		arg.ExcludeReplies,
+		arg.OnlyMedia,
+		arg.OnlyLinks,
 		arg.PageLimit,
 	)
 	if err != nil {
@@ -1978,6 +2013,8 @@ func (q *Queries) ListProfileTagEntries(ctx context.Context, arg ListProfileTagE
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -1992,7 +2029,7 @@ func (q *Queries) ListProfileTagEntries(ctx context.Context, arg ListProfileTagE
 const listPublicEntries = `-- name: ListPublicEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.kind = 'post' AND e.visibility = 'public'
   AND (NOT e.is_reply OR e.in_reply_to_account_id = e.author_account_id)
@@ -2069,6 +2106,8 @@ func (q *Queries) ListPublicEntries(ctx context.Context, arg ListPublicEntriesPa
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -2083,7 +2122,7 @@ func (q *Queries) ListPublicEntries(ctx context.Context, arg ListPublicEntriesPa
 const listTagEntries = `-- name: ListTagEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_tag_entries t
 JOIN feed_entries e ON e.id = t.entry_id
 WHERE t.tag_id = $1 AND t.visibility IN ('public', 'local')
@@ -2166,6 +2205,8 @@ func (q *Queries) ListTagEntries(ctx context.Context, arg ListTagEntriesParams) 
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}
@@ -2222,20 +2263,30 @@ func (q *Queries) SetFeedReplyTargets(ctx context.Context, arg SetFeedReplyTarge
 }
 
 const updateFeedEntriesRevision = `-- name: UpdateFeedEntriesRevision :execrows
-UPDATE feed_entries SET language = $1, revision_seq = $2
-WHERE status_id = $3 AND revision_seq < $2
+UPDATE feed_entries SET language = $1, revision_seq = $2,
+  has_media = $3, has_link = $4
+WHERE status_id = $5 AND revision_seq < $2
 `
 
 type UpdateFeedEntriesRevisionParams struct {
 	Language    string
 	RevisionSeq int32
+	HasMedia    bool
+	HasLink     bool
 	StatusID    string
 }
 
 // UpdateFeedEntriesRevision moves the entries of a status (the post and its boosts) to a
-// newer revision; an older or repeated revision changes nothing.
+// newer revision, with its language and whether it has media and a link; an older or repeated
+// revision changes nothing.
 func (q *Queries) UpdateFeedEntriesRevision(ctx context.Context, arg UpdateFeedEntriesRevisionParams) (int64, error) {
-	result, err := q.db.Exec(ctx, updateFeedEntriesRevision, arg.Language, arg.RevisionSeq, arg.StatusID)
+	result, err := q.db.Exec(ctx, updateFeedEntriesRevision,
+		arg.Language,
+		arg.RevisionSeq,
+		arg.HasMedia,
+		arg.HasLink,
+		arg.StatusID,
+	)
 	if err != nil {
 		return 0, err
 	}

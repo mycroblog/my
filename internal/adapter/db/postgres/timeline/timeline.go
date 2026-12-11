@@ -45,6 +45,7 @@ func (r *Repository) InsertEntry(ctx context.Context, tx uow.Tx, e apptimeline.E
 		Visibility: string(e.Visibility), IsLocal: e.IsLocal, Language: e.Language, RevisionSeq: seq,
 		IsReply:           e.IsReply,
 		InReplyToStatusID: postgres.ToNullString(e.InReplyToStatusID), InReplyToAccountID: postgres.ToNullString(e.InReplyToAccountID),
+		HasMedia: e.HasMedia, HasLink: e.HasLink,
 	})
 	if err != nil {
 		return false, postgres.Wrap(err, "insert feed entry")
@@ -66,17 +67,17 @@ func (r *Repository) Entry(ctx context.Context, tx uow.Tx, id string) (apptimeli
 }
 
 // UpdateRevision implements timeline.Repository.
-func (r *Repository) UpdateRevision(ctx context.Context, tx uow.Tx, statusID, language string, seq int) error {
+func (r *Repository) UpdateRevision(ctx context.Context, tx uow.Tx, statusID string, rev apptimeline.EntryRevision) error {
 	q, err := r.db.queries(tx)
 	if err != nil {
 		return err
 	}
-	n, err := postgres.ToInt32(seq, "revision seq")
+	n, err := postgres.ToInt32(rev.Seq, "revision seq")
 	if err != nil {
 		return err
 	}
 	_, err = q.UpdateFeedEntriesRevision(ctx, timelinegen.UpdateFeedEntriesRevisionParams{
-		Language: language, RevisionSeq: n, StatusID: statusID,
+		Language: rev.Language, RevisionSeq: n, HasMedia: rev.HasMedia, HasLink: rev.HasLink, StatusID: statusID,
 	})
 	return postgres.Wrap(err, "update the revision of feed entries")
 }
@@ -504,7 +505,8 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 			IncludePublic: has(appcontent.VisibilityPublic), IncludeLocal: has(appcontent.VisibilityLocal),
 			IncludeUnlisted: has(appcontent.VisibilityUnlisted), IncludePrivate: has(appcontent.VisibilityPrivate),
 			IncludeDirect: pq.IncludeDirect, Viewer: postgres.ToNullString(pq.ViewerAccountID),
-			ExcludeReplies: pq.ExcludeReplies, AllLanguages: all, Languages: langs, PageLimit: limit,
+			ExcludeReplies: pq.ExcludeReplies, OnlyMedia: pq.OnlyMedia, OnlyLinks: pq.OnlyLinks,
+			AllLanguages: all, Languages: langs, PageLimit: limit,
 		})
 		return entriesFrom(rows, err, "list profile tag entries")
 	}
@@ -513,7 +515,7 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 		IncludePublic: has(appcontent.VisibilityPublic), IncludeLocal: has(appcontent.VisibilityLocal),
 		IncludeUnlisted: has(appcontent.VisibilityUnlisted), IncludePrivate: has(appcontent.VisibilityPrivate),
 		IncludeDirect: pq.IncludeDirect, Viewer: postgres.ToNullString(pq.ViewerAccountID), Now: pq.Now,
-		ExcludeReplies: pq.ExcludeReplies, ExcludeBoosts: pq.ExcludeBoosts,
+		ExcludeReplies: pq.ExcludeReplies, ExcludeBoosts: pq.ExcludeBoosts, OnlyMedia: pq.OnlyMedia, OnlyLinks: pq.OnlyLinks,
 		AllLanguages: all, Languages: langs, PageLimit: limit,
 	})
 	return entriesFrom(rows, err, "list profile entries")
@@ -647,6 +649,7 @@ func entryFrom(row timelinegen.FeedEntry) apptimeline.Entry {
 		Language: row.Language, RevisionSeq: int(row.RevisionSeq), IsReply: row.IsReply,
 		InReplyToStatusID:  postgres.FromNullString(row.InReplyToStatusID),
 		InReplyToAccountID: postgres.FromNullString(row.InReplyToAccountID),
+		HasMedia:           row.HasMedia, HasLink: row.HasLink,
 	}
 }
 
