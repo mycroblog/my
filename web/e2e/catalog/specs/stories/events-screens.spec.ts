@@ -110,7 +110,7 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
         2,
       );
       // The organizers' menu, and each attendee's approval.
-      await expect(main(page).getByRole("button", { name: "Manage the event", exact: true })).toBeVisible();
+      await expect(main(page).getByRole("button", { name: "More", exact: true })).toBeVisible();
       // Two wait for approval, each with Approve in sight; the one approved has its mark and its menu.
       await expect(main(page).getByText(/^Waiting for approval$/)).toHaveCount(2);
       await expect(main(page).getByRole("button", { name: /^Approve .+$/ })).toHaveCount(2);
@@ -320,7 +320,7 @@ const states: readonly (readonly [string, (page: Page) => Promise<void>])[] = [
           /^Could not open: you may not host voice chat rooms on this server\. The event goes on\.$/,
         ),
       ).toBeVisible();
-      await expect(main(page).getByRole("button", { name: "Manage the event", exact: true })).toBeVisible();
+      await expect(main(page).getByRole("button", { name: "More", exact: true })).toBeVisible();
     },
   ],
 ];

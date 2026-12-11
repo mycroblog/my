@@ -107,7 +107,7 @@ test("a poll whose dates could not be read says so, with Try again", async () =>
 
 test("the organizer cancels the event with a note from its menu, asked first", async () => {
   const { app, on } = await atEvent("photo-walk");
-  await app.user.click(main().getByRole("button", { name: "Manage the event" }));
+  await app.user.click(main().getByRole("button", { name: "More" }));
   await app.user.click(await screen.findByRole("menuitem", { name: "Cancel the event…" }));
   const dialog = await screen.findByRole("dialog", { name: "Cancel the event?" });
   await app.user.type(within(dialog).getByRole("textbox"), "The ridge is closed.");
@@ -123,7 +123,7 @@ test("a cancellation the server says was made already closes the dialog, says so
     fail: { type: "/api/v1/problems/event-closed", title: "The event is closed", status: 409 },
   });
   const read = app.fake.script("GET /events/{id}");
-  await app.user.click(main().getByRole("button", { name: "Manage the event" }));
+  await app.user.click(main().getByRole("button", { name: "More" }));
   await app.user.click(await screen.findByRole("menuitem", { name: "Cancel the event…" }));
   const dialog = await screen.findByRole("dialog", { name: "Cancel the event?" });
   await app.user.click(within(dialog).getByRole("button", { name: "Cancel the event" }));
@@ -140,7 +140,7 @@ test("a note the server refuses is said under the note, which takes the focus", 
     times: 1,
     fail: { type: "about:blank", title: "This value is not valid", status: 422, field: "note" },
   });
-  await app.user.click(main().getByRole("button", { name: "Manage the event" }));
+  await app.user.click(main().getByRole("button", { name: "More" }));
   await app.user.click(await screen.findByRole("menuitem", { name: "Cancel the event…" }));
   const dialog = await screen.findByRole("dialog", { name: "Cancel the event?" });
   const note = within(dialog).getByRole("textbox");
@@ -631,7 +631,7 @@ describe("a refusal of the server that names a field", () => {
 
 test("a co-organizer's menu of the event offers no Cancel: only the organizer cancels", async () => {
   const { app } = await atEvent("bread-class");
-  await app.user.click(main().getByRole("button", { name: "Manage the event" }));
+  await app.user.click(main().getByRole("button", { name: "More" }));
   await screen.findByRole("menuitem", { name: "Change the event" });
   expect(screen.queryAllByRole("menuitem", { name: /^Cancel the event/ })).toHaveLength(0);
 });

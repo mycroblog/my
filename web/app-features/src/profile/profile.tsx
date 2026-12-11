@@ -3,8 +3,8 @@
 // A profile (FR-006, the rough of #3047): the account of a handle, from useAccount() of @my/app-data, in its state
 // for the reader: their own, another local account, a remote one, a locked one, one they block or mute, one whose
 // server they mute. Its head: the banner, the avatar with the reader's actions at the other end of its row (on their
-// own, Edit profile, which leads to the form of the settings; on another's, the bell of its new posts while the
-// reader follows it, follow in its state, more: mute for a chosen time, block and remove a follower, each of the last
+// own, Edit profile, which leads to the form of the settings, and More with Share; on another's, the bell of its new
+// posts while the reader follows it, follow in its state, more: Share, mute for a chosen time, block and remove a follower, each of the last
 // two after a confirmation, report it, and mute its server), the name with a locked account's lock and a bot's badge,
 // the handle with "Follows you" and the role badges, the bio, the fields (its images moving even when the app moves
 // less), when it joined and its counts (each opening
@@ -15,7 +15,9 @@
 // it, the tabs of its posts (posts, posts and replies, media, articles), the pinned posts first under the first two, and only there. A blocked
 // account shows its head and no posts. A post's actions are answered as on every screen (post-actions.tsx). A visitor
 // reads it too, without what is the reader's own (the relationship, the note, the muted server, the rooms and the
-// events): Follow, the menu's Report and their posts' actions that need an account lead them to sign in, coming back.
+// events): Follow, the menu's Report and their posts' actions that need an account lead them to sign in, coming back;
+// Share is theirs too, and a moved account's More holds it alone. Share hands on the account's own page where it lives
+// (useShare of post-actions.tsx).
 
 import {
   AccountName,
@@ -95,7 +97,7 @@ import {
 } from "@my/design-system";
 import { useId, useState } from "react";
 import { stringsIn } from "../locale";
-import { usePostActions, usePostNotice, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
+import { usePostActions, usePostNotice, usePostOwn, usePostPicker, usePostVoting, useShare } from "../post-actions";
 import { profileEditPath } from "../profile-identity";
 import { ReportDialog } from "../report";
 import { TranslatablePost as Post } from "../post-translation";
@@ -171,6 +173,35 @@ function usePress(): [boolean, (run: () => Promise<void>) => void] {
 const openOriginal = (account: Account) => () => {
   window.open(account.url, "_blank", "noopener");
 };
+
+/** The address of a profile to hand on: the account's own page where it lives, else its page here. */
+const linkOf = (account: Account) =>
+  account.url === "" ? new URL(accountPath(account), location.href).href : account.url;
+
+/** Share of a profile's More: hands the profile's page on, named by the account's name, and says what came of it. */
+function useShareProfile(account: Account, t: T): () => void {
+  const share = useShare();
+  return () => {
+    share(linkOf(account), nameOf(account), { copied: t("profile.link_copied"), failed: t("profile.copy_failed") });
+  };
+}
+
+/**
+ * The More of a profile's head that has nothing else in it, after the head's main action: the reader's own profile,
+ * after Edit profile, and a visitor's of a moved account, after Go to new account. It holds Share alone.
+ */
+function ShareMore({ account, t }: { account: Account; t: T }) {
+  const share = useShareProfile(account, t);
+  return (
+    <MenuButton icon="more" label={t("profile.more")} tip>
+      <MenuGroup>
+        <MenuItem id="share" icon="share" onAction={share}>
+          {t("profile.share")}
+        </MenuItem>
+      </MenuGroup>
+    </MenuButton>
+  );
+}
 
 /** The main action of another account's profile: the follow in its state, or unblock. */
 function Follow({ account, relationship, t }: { account: Account; relationship: Relationship; t: T }) {
@@ -262,7 +293,7 @@ function Bell({ account, relationship, t }: { account: Account; relationship: Re
 type Asking = { readonly kind: "block" | "remove"; readonly busy: boolean };
 
 /**
- * The menu of what else the reader may do: open the original page of a remote account; mute the account for the time
+ * The menu of what else the reader may do: open the original page of a remote account and share the profile; mute the account for the time
  * chosen in a submenu (until unmuted, or a fixed time), or unmute it; block it
  * after a confirmation, remove it from their followers (while it follows them) after another, report it (report.tsx);
  * mute its server, or stop muting it (`mutedDomain`, the domain muted that the account's falls under).
@@ -286,6 +317,7 @@ function More({
   const [open, setOpen] = useState(false);
   const [panel, setPanel] = useState<"more" | "lists" | "mute">("more");
   const muteFor = useMuteForTitle();
+  const share = useShareProfile(account, t);
   const following = relationship.following ?? false;
   const lists = useLists(open && panel === "lists");
   const held = useAccountLists(account.id, open && panel === "lists");
@@ -359,13 +391,16 @@ function More({
       >
         {sub ?? (
           <>
-            {remote && (
-              <MenuGroup>
+            <MenuGroup>
+              {remote && (
                 <MenuItem id="open" icon="open" onAction={openOriginal(account)}>
                   {t("profile.open_original")}
                 </MenuItem>
-              </MenuGroup>
-            )}
+              )}
+              <MenuItem id="share" icon="share" onAction={share}>
+                {t("profile.share")}
+              </MenuItem>
+            </MenuGroup>
             <MenuGroup title={handle}>
               <MenuItem
                 id="add-to-list"
@@ -477,10 +512,11 @@ function More({
 
 /**
  * A visitor's main action and menu on another account's profile: Follow (Request to follow for a locked account), and
- * a menu of the original page of a remote account and Report, each that needs an account leading to sign in, given
- * the profile's address to come back to.
+ * a menu of the original page of a remote account, Share and Report, each that needs an account leading to sign in,
+ * given the profile's address to come back to.
  */
 function VisitorActions({ account, signIn, t }: { account: Account; signIn: (returnTo: string) => void; t: T }) {
+  const share = useShareProfile(account, t);
   const back = () => {
     signIn(accountPath(account));
   };
@@ -490,13 +526,16 @@ function VisitorActions({ account, signIn, t }: { account: Account; signIn: (ret
         {t(account.locked ? "profile.request_follow" : "profile.follow")}
       </Button>
       <MenuButton icon="more" label={t("profile.more")}>
-        {account.acct.includes("@") && (
-          <MenuGroup>
+        <MenuGroup>
+          {account.acct.includes("@") && (
             <MenuItem id="open" icon="open" onAction={openOriginal(account)}>
               {t("profile.open_original")}
             </MenuItem>
-          </MenuGroup>
-        )}
+          )}
+          <MenuItem id="share" icon="share" onAction={share}>
+            {t("profile.share")}
+          </MenuItem>
+        </MenuGroup>
         <MenuGroup title={sentenceHandleOf(account)}>
           <MenuItem id="report" icon="report" onAction={back}>
             {t("report.menu")}
@@ -629,11 +668,21 @@ function Head({
       avatar={<Avatar name={nameOf(account)} src={avatar} animatedSrc={animatedAvatar} size="preview" decorative />}
       actions={
         own ? (
-          <LinkButton href={profileEditPath} size="timeline">
-            {t("settings.profile.edit")}
-          </LinkButton>
+          <>
+            <LinkButton href={profileEditPath} size="timeline">
+              {t("settings.profile.edit")}
+            </LinkButton>
+            <ShareMore account={account} t={t} />
+          </>
         ) : signIn !== undefined ? (
-          (goToNew ?? <VisitorActions account={account} signIn={signIn} t={t} />)
+          goToNew ? (
+            <>
+              {goToNew}
+              <ShareMore account={account} t={t} />
+            </>
+          ) : (
+            <VisitorActions account={account} signIn={signIn} t={t} />
+          )
         ) : (
           relationship !== undefined && (
             <>

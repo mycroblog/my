@@ -26,7 +26,7 @@ import { usePreviewState } from "./preview";
 export type ButtonKind = "primary" | "secondary" | "quiet";
 /**
  * Compact in a timeline, roomier in a form, or a timeline's words in a finger's target at every pointer (`target`: an
- * action of a row or of a screen's head that a mouse presses too, Manage the event, a list's Revoke).
+ * action of a row or of a screen's head that a mouse presses too, an event's More, a list's Revoke).
  */
 export type ButtonSize = "timeline" | "form" | "target";
 

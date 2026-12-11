@@ -319,10 +319,10 @@ test("Unmute, in the More menu of a muted account, unmutes at once, asking no le
   expect(screen.queryAllByRole("menu", { name: muteForTitle() })).toHaveLength(0);
 });
 
-test("the reader's own profile offers no follow and no menu of what to do with the account", async () => {
+test("the reader's own profile offers no follow, and only the More that holds Share", async () => {
   const { buttons } = await shown("yuki", {}, () => screen.getByRole("feed", { name: "Posts of the account" }));
 
-  expect(buttons().filter((name) => /Follow|More|Unblock|Unmute/.test(name))).toEqual([]);
+  expect(buttons().filter((name) => /Follow|More|Unblock|Unmute/.test(name))).toEqual(["More"]);
 });
 
 test("a post and a pinned one answer their actions: a favourite reaches the server, Reply opens the composer", async () => {

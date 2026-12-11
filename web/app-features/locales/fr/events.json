@@ -559,10 +559,6 @@
     "defaultMessage": "{kind, select, not_eligible {Vous ne pouvez pas créer d’événements sur ce serveur.} voice_unavailable {Le salon vocal ne peut pas être un lieu pour le moment : le chat vocal est désactivé, ou vous ne pouvez pas héberger de salons. Décochez-le pour continuer.} rate_limited {Vous avez créé autant d’événements que possible pour le moment. Réessayez plus tard.} not_organizer {Seuls les organisateurs de l’événement peuvent le modifier.} organizer_only {Seul l’organisateur de l’événement peut changer qui peut le voir.} closed {L’événement a été annulé : il ne peut plus être modifié.} not_found {Cet événement n’existe plus, ou vous ne pouvez pas le voir.} scheduled {La date a été confirmée entre-temps. Rouvrez l’événement pour le modifier.} other {L’envoi n’a pas abouti. Vérifiez votre connexion et réessayez.}}",
     "description": "Before the button of an event's form, when the server refused it as a whole: kind is not_eligible, voice_unavailable (voice chat off or the organizer may not host rooms), rate_limited (10 events an hour), not_organizer, organizer_only (the visibility), closed (cancelled), not_found, scheduled (a date confirmed meanwhile), or other (the server could not be reached or failed)."
   },
-  "events.manage": {
-    "defaultMessage": "Gérer l’événement",
-    "description": "The name of the menu at the top of an event's page, for its organizer and co-organizers: changing it, its invitations, its co-organizers, cancelling it."
-  },
   "events.invitations": {
     "defaultMessage": "Invitations",
     "description": "The title of the screen of an event's invitations, the heading and name of their list, and the item of the event's menu that leads to it."
