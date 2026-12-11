@@ -13,7 +13,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "stream" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/stream-valkey?ref=v0.3.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/stream-valkey?ref=v0.3.1&depth=1"
 
   url_secret_id = null # module.kv names it
 }
