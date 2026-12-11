@@ -30,8 +30,8 @@ fields; when the account joined ("Joined ..."); and how many accounts it follows
 "Followers"), each opening its list. Under them come the voice chat room where the account speaks, if one is open, the
 next three events it organizes ("Upcoming events"), and its "Featured hashtags".
 
-Its posts are under four tabs: "Posts", "Posts and replies", "Media", and "Articles". The first two start with the
-posts pinned to the profile, marked "Pinned".
+Its posts are under five tabs: "Posts", "Posts and replies", "Media", "Links", and "Articles". "Links" lists the posts
+that link to a web page. The first two start with the posts pinned to the profile, marked "Pinned".
 
 "More", at the end of the profile's head, starts with "Share", which hands the profile to another app through your
 device's share sheet, or copies its link where the device has none.
