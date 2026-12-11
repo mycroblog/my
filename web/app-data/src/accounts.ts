@@ -3,7 +3,7 @@
 // at once from the copy its posts carry and fetched again by its ID in the background, its posts, its featured hashtags, the viewer's own account, and the relationship that the viewer's writes change. A
 // write puts the relationship the server answered into the cache, and marks what the change may reorder or recount:
 // the account's counts, the home timeline, and the account's posts.
-import { ProblemError, type components } from "@mycroblog/mykit";
+import { ProblemError, type components, type operations } from "@mycroblog/mykit";
 import { useQuery, type Query, type QueryClient } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
 import { pagedQuery, useFirstPageAgain, usePagedList, type PagedList } from "./paged";
@@ -116,20 +116,22 @@ export function featuredHashtagsQuery({ queries }: AppData, id: string) {
 }
 
 /**
- * Which of an account's posts a list holds: its posts without its replies, all of them, or those with media (the API
- * has no filter of media, so its pages are read without replies and the posts without media left out), its articles
+ * Which of an account's posts a list holds: its posts without its replies, all of them, those with media or with a
+ * link (each narrowed by the server, without replies; a boost counts by the post it boosts), its articles
  * (ADR-0160 §11), and its pinned posts.
  */
-export type AccountPosts = "posts" | "replies" | "media" | "articles" | "pinned";
+export type AccountPosts = "posts" | "replies" | "media" | "links" | "articles" | "pinned";
 
-const postsQuery = (kind: AccountPosts) =>
-  kind === "pinned"
-    ? { pinned: true }
-    : kind === "articles"
-      ? { articles: true }
-      : kind === "replies"
-        ? {}
-        : { exclude_replies: true };
+const postsQueries = {
+  posts: { exclude_replies: true },
+  replies: {},
+  media: { exclude_replies: true, only_media: true },
+  links: { exclude_replies: true, only_links: true },
+  articles: { articles: true },
+  pinned: { pinned: true },
+} as const satisfies Record<AccountPosts, NonNullable<operations["listAccountStatuses"]["parameters"]["query"]>>;
+
+const postsQuery = (kind: AccountPosts) => postsQueries[kind];
 
 /** The posts of the account of `id`, newest first, of the kind given. */
 export function accountStatusesQuery({ api, queries }: AppData, id: string, kind: AccountPosts) {
@@ -209,9 +211,7 @@ export function useFeaturedHashtags(id: string): readonly FeaturedHashtag[] {
 export function useAccountStatuses(id: string, kind: AccountPosts, enabled = true): PagedList<Status> {
   const options = accountStatusesQuery(useAppData(), id, kind);
   const paged = usePagedList(options, enabled);
-  const list = { ...paged, items: showList(useShadow(), paged.items), refresh: useFirstPageAgain(options.queryKey) };
-  if (kind !== "media") return list;
-  return { ...list, items: list.items.filter((s) => (s.boost ?? s).media_attachments.length > 0) };
+  return { ...paged, items: showList(useShadow(), paged.items), refresh: useFirstPageAgain(options.queryKey) };
 }
 
 /**

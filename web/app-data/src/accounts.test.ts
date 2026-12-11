@@ -157,13 +157,13 @@ test("an older copy in a timeline does not replace the account the query holds",
   expect((await loadAccount(data, "sam")).followers_count).toBe(5);
 });
 
-test("the media of an account are its posts without replies, keyed apart from them", () => {
+test("the media of an account are its posts without replies that the server narrows to media, keyed apart", () => {
   const { fake, data } = fakeData();
   const sam = fake.accountId("sam");
   const posts = accountStatusesQuery(data, sam, "posts").queryKey;
   const media = accountStatusesQuery(data, sam, "media").queryKey;
   expect(posts).not.toEqual(media);
-  expect(posts[2]).toEqual(media[2]);
+  expect(media[2]).toEqual({ params: { path: { id: sam }, query: { exclude_replies: true, only_media: true } } });
 });
 
 describe("cachedAccount", () => {
