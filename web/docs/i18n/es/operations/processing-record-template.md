@@ -109,7 +109,7 @@ Estos nombres se usan en las actividades que siguen. Enumera cada uno de los que
 | Supresión | 7 días después de que la persona la elimina o de que lo hace su política de eliminación automática, o al suprimir la cuenta. `{{IF auto_delete_max_age_days}}` Como máximo `{{auto_delete_max_age_days}}` días después de la publicación, para las cuentas sin `keep_posts_longer`. Subidas adjuntas a nada `{{24 hours}}`. Versiones antiguas de imágenes después de que una versión más reciente las sustituya `{{30 days}}`. El registro del URI de una publicación eliminada permanece. `{{IF post review}}` Una apelación se va con su decisión (`hook_decisions_retention_days`, conservada mientras puede apelarse o espera revisión) o al suprimir la cuenta |
 | Base jurídica | {{p. ej. contrato}} |
 
-<!-- source: 4-federation 795a56004c37 -->
+<!-- source: 4-federation c24450ef13aa -->
 ### 4. Federación
 
 | | |
@@ -118,7 +118,7 @@ Estos nombres se usan en las actividades que siguen. Enumera cada uno de los que
 | Interesados | Personas con una cuenta, personas de otros servidores |
 | Datos personales | Enviados: documento del actor, publicaciones, seguimientos, bloqueos, impulsos, «me gusta», reacciones, votos en encuestas, citas, migraciones, comentarios de denuncia reenviados (sin el denunciante), cambios del ciclo de vida. Conservados: copias de las actividades enviadas y recibidas, intentos de entrega |
 | Destinatarios | Servidores federados, relés, servicio de revisión de seguimientos, servicio de revisión de perfiles |
-| Supresión | Aquí: recibidas 30 días y sus documentos 7 días. Enviadas 30 días, y la entrega de una publicación hasta 30 días después de que se elimine la publicación o su autor. Allí: no está bajo tu control. Se envía `Delete`, y se espera, pero no se obliga, a que otros servidores lo sigan |
+| Supresión | Aquí: recibidas 30 días y sus documentos hasta 7 días. Enviadas 30 días, y la entrega de una publicación hasta 30 días después de que se elimine la publicación o su autor. Allí: no está bajo tu control. Se envía `Delete`, y se espera, pero no se obliga, a que otros servidores lo sigan |
 | Base jurídica | {{p. ej. contrato, intereses legítimos}} |
 
 <!-- source: 5-storing-data-of-people-on-other-servers 3708a84995bb -->

@@ -109,7 +109,7 @@ Estes nomes são usados nas atividades abaixo. Liste cada um que você usa.
 | Exclusão | 7 dias depois que a pessoa a exclui ou que a política de exclusão automática dela o faz, ou na exclusão da conta. `{{IF auto_delete_max_age_days}}` No máximo `{{auto_delete_max_age_days}}` dias depois da publicação, para as contas sem `keep_posts_longer`. Envios anexados a nada `{{24 hours}}`. Versões antigas de imagens depois que uma versão mais nova as substitui `{{30 days}}`. O registro da URI de uma publicação excluída permanece. `{{IF post review}}` Um recurso vai junto com a sua decisão (`hook_decisions_retention_days`, mantido enquanto pode ser contestado ou aguarda análise) ou na exclusão da conta |
 | Base legal | {{e.g. contract}} |
 
-<!-- source: 4-federation 795a56004c37 -->
+<!-- source: 4-federation c24450ef13aa -->
 ### 4. Federação
 
 | | |
@@ -118,7 +118,7 @@ Estes nomes são usados nas atividades abaixo. Liste cada um que você usa.
 | Titulares dos dados | Pessoas com uma conta, pessoas em outros servidores |
 | Dados pessoais | Enviados: documento do ator, publicações, pedidos de seguir, bloqueios, impulsos, curtidas, reações, votos em enquetes, citações, mudanças de conta, comentários de denúncias encaminhadas (sem o denunciante), mudanças de ciclo de vida. Mantidos: cópias das atividades enviadas e recebidas, tentativas de entrega |
 | Destinatários | Servidores federados, relays, serviço de análise de pedidos de seguir, serviço de análise de perfis |
-| Exclusão | Aqui: as recebidas 30 dias e seus documentos 7 dias. As enviadas 30 dias, e a entrega de uma publicação até 30 dias após a publicação ou o seu autor serem excluídos. Lá: fora do seu controle. `Delete` é enviado, e espera-se, mas não se força, que os outros servidores o respeitem |
+| Exclusão | Aqui: as recebidas 30 dias e seus documentos até 7 dias. As enviadas 30 dias, e a entrega de uma publicação até 30 dias após a publicação ou o seu autor serem excluídos. Lá: fora do seu controle. `Delete` é enviado, e espera-se, mas não se força, que os outros servidores o respeitem |
 | Base legal | {{e.g. contract, legitimate interests}} |
 
 <!-- source: 5-storing-data-of-people-on-other-servers 3708a84995bb -->

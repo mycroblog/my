@@ -570,15 +570,15 @@ Não as use para disparar o escalonamento; use-as para alertas e para estimar o 
 - `db.client.connection.pending_requests` não é exportado: as estatísticas do pgx e do `database/sql` não informam quantas estão esperando, então o número e a duração das esperas o substituem.
 - Alerte sobre a razão entre a soma de `go.memory.used` e `go.memory.limit`, e sobre o crescimento de `db.client.connection.wait_time` (o limite do pool está sendo atingido).
 
-<!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
+<!-- source: memory-limit-gomemlimit 315ff2e70d15 -->
 ### Limite de memória (`GOMEMLIMIT`)
 
 `GOMEMLIMIT` é uma variável de ambiente do runtime do Go que o operador define; a aplicação não a escolhe.
 Sem ela, o Go roda com o padrão (sem limite), e o heap não é coletado com antecedência ao se aproximar do limite de memória do contêiner.
-Com um limite de memória do contêiner, defina-a para cerca de 90% desse limite (por exemplo `GOMEMLIMIT=460MiB` para um contêiner de 512 MiB). Os módulos do OpenTofu a definem assim para cada serviço, a partir do tamanho dele.
+Com um limite de memória do contêiner, defina-a para cerca de 90% desse limite (por exemplo `GOMEMLIMIT=460MiB` para um contêiner de 512 MiB). Os módulos do OpenTofu a definem assim para cada serviço, a partir do tamanho dele, e o role do Ansible a define a partir de `my_gomemlimit`.
 Não defina `GOMAXPROCS`: o padrão do Go acompanha o limite de CPU do contêiner.
 
-<!-- source: traces b94f1e05fbe7 -->
+<!-- source: traces a1d0ca519994 -->
 ## Traces
 
 A configuração `traces_exporter` (padrão `none`) exporta traces distribuídos. As configurações relacionadas estão na [referência de configuração](../reference/configuration.md).
@@ -590,6 +590,7 @@ A configuração `traces_exporter` (padrão `none`) exporta traces distribuídos
 | Transação | `my.db.transaction` | `db.system.name`. Cada nova tentativa é um span separado |
 | Consulta (cliente) | O nome da consulta do sqlc (como `InsertJobs`; senão a primeira palavra do SQL, como `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Entrega (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
+| Variante pequena de uma imagem remota (o redimensionamento do proxy de mídia dentro da requisição) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (o tamanho e as dimensões da entrada), `my.media.type` (como `image/png`) |
 | HTTP de saída (cliente) | `<method>` | `http.request.method`, `server.address` (só o nome do host de destino), `http.response.status_code`. Um 4xx ou 5xx é uma falha |
 | Operação de fila, chave-valor, stream e blob (cliente) | `<my.adapter> <my.operation>` (como `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Chamada de plugin (cliente) | O procedimento (como `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Uma falha tem o código Connect dela como `error.type` |

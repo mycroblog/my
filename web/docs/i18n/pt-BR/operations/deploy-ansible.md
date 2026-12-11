@@ -45,7 +45,7 @@ inicialização; até lá, a execução continua consultando `/readyz`, por 5 mi
 Guarde a chave de criptografia de chaves separada dos backups do banco de dados, além de no vault: um banco de dados restaurado precisa dela
 ([Gerenciando a chave](key-management.md)).
 
-<!-- source: variables 0afb5c1ccb90 -->
+<!-- source: variables 5b4dae0fe0d5 -->
 ## Variáveis
 
 `my_version`, `my_host` e `my_kek` são obrigatórias; sem elas a execução para de imediato.
@@ -78,6 +78,7 @@ Guarde a chave de criptografia de chaves separada dos backups do banco de dados,
 | `my_prometheus` | `false` | `true` instala o Prometheus com as regras de alerta ([Monitoramento](#monitoring)) |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` instala o exporter do host, do PostgreSQL ou do Valkey, com as suas regras de alerta e o seu painel. Cada um precisa de `my_prometheus`, e os dois últimos de `my_postgres` ou `my_valkey` ([Monitoramento](#monitoring)) |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` e seus checksums | A versão do exporter do PostgreSQL e o SHA-256 do arquivo dela para `amd64` e `arm64` |
+| `my_disabled_alerts` | `[]` | Alertas a deixar de fora, por nome, como `MyAPILatencyHigh` ([Deixar um alerta de fora](alerts.md#leaving-an-alert-out)) |
 | `my_alertmanager` | `false` | `true` instala o Alertmanager, que envia os alertas por severidade. Precisa de `my_prometheus` ([Monitoramento](#monitoring)) |
 | `my_alertmanager_receivers` | `[]` | Cada um `{type: email, to: [...]}` ou `{type: slack, discord or webhook, url: ...}`, com `severities`, `[page, ticket]` por padrão. Guarde as URLs no Ansible Vault |
 | `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | nenhum, e `true` | Com um receptor `email`: o servidor SMTP (`host:port`), o remetente, as credenciais se ele as pedir e se o STARTTLS é exigido. Guarde a senha no Ansible Vault |
@@ -92,6 +93,7 @@ Guarde a chave de criptografia de chaves separada dos backups do banco de dados,
 | `my_postgres` | `false` | `true` executa o banco de dados no PostgreSQL do host em vez do SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | A versão maior do PostgreSQL a instalar |
 | `my_postgres_database` | `my` | O nome do banco de dados |
+| `my_gomemlimit` | nenhum | `GOMEMLIMIT` de cada processo do servidor, como `512MiB` ([Limite de memória](running.md#memory-limit-gomemlimit)). Em um host sem swap, defina-o de modo que os processos do servidor, `my_valkey_maxmemory` e a memória do PostgreSQL caibam com folga ([Memória](production-checklist.md#operations)) |
 | `my_environment` | `{}` | Variáveis de ambiente do servidor além de `MY_*`, como `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION` ou `OTEL_EXPORTER_OTLP_ENDPOINT`. Um valor não contém aspas simples nem quebras de linha |
 | `my_credential_files` | `{}` | Arquivos por nome, gravados em `/etc/my/credentials/` e legíveis só por `my`, como a chave JSON de uma conta de serviço do Google. Guarde o conteúdo deles no Ansible Vault |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | De onde os arquivos e o `SHA256SUMS` são baixados, para um espelho |
