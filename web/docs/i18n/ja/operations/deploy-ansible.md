@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 鍵暗号化鍵は、vault に入れるだけでなく、データベースのバックアップとは別の場所にも保管してください。復元したデータベースにはこの鍵が必要です（[鍵暗号化鍵の管理](key-management.md)）。
 
-<!-- source: variables 0afb5c1ccb90 -->
+<!-- source: variables 5b4dae0fe0d5 -->
 ## 変数
 
 `my_version`、`my_host`、`my_kek` は必須です。これらがないと、実行はすぐに止まります。
@@ -68,6 +68,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_prometheus` | `false` | `true` で Prometheus をアラートのルールとともにインストールします（[監視](#monitoring)） |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` でホスト、PostgreSQL、Valkey のエクスポーターを、そのアラートのルールとダッシュボードとともにインストールします。いずれも `my_prometheus` が必要で、あとの 2 つは `my_postgres` または `my_valkey` も必要です（[監視](#monitoring)） |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` とそのチェックサム | PostgreSQL エクスポーターのリリースと、`amd64` と `arm64` のアーカイブの SHA-256 |
+| `my_disabled_alerts` | `[]` | 外すアラートの名前。たとえば `MyAPILatencyHigh`（[アラートを外す](alerts.md#leaving-an-alert-out)） |
 | `my_alertmanager` | `false` | `true` で Alertmanager をインストールし、重大度ごとにアラートを送ります。`my_prometheus` が必要です（[監視](#monitoring)） |
 | `my_alertmanager_receivers` | `[]` | 受信先ごとに `{type: email, to: [...]}` または `{type: slack, discord or webhook, url: ...}`。`severities` を添えられ、既定は `[page, ticket]` です。URL は Ansible Vault に入れてください |
 | `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | なし、`true` | `email` の受信先のとき: SMTP サーバー（`host:port`）、送信者、サーバーが求める場合の認証情報、STARTTLS を必須にするか。パスワードは Ansible Vault に入れてください |
@@ -82,6 +83,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_postgres` | `false` | `true` でデータベースを SQLite ではなくホスト上の PostgreSQL で動かします（[PostgreSQL](#postgresql)） |
 | `my_postgres_version` | `18` | インストールする PostgreSQL のメジャーバージョン |
 | `my_postgres_database` | `my` | データベースの名前 |
+| `my_gomemlimit` | なし | サーバーの各プロセスの `GOMEMLIMIT`。たとえば `512MiB`（[メモリの上限](running.md#memory-limit-gomemlimit)）。スワップのないホストでは、サーバーのプロセス、`my_valkey_maxmemory`、PostgreSQL のメモリが余裕を持って収まるように設定してください（[メモリ](production-checklist.md#operations)） |
 | `my_environment` | `{}` | `MY_*` 以外のサーバーの環境変数（`GOOGLE_APPLICATION_CREDENTIALS`、`AWS_REGION`、`OTEL_EXPORTER_OTLP_ENDPOINT` など）。値にシングルクォートと改行は含められません |
 | `my_credential_files` | `{}` | 名前ごとのファイル。`/etc/my/credentials/` に書き込まれ、`my` だけが読めます（Google のサービスアカウントの JSON キーなど）。中身は Ansible Vault に入れてください |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | アーカイブと `SHA256SUMS` のダウンロード元。ミラーのためのものです |

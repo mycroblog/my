@@ -484,15 +484,15 @@ sha256sum --ignore-missing -c SHA256SUMS
 - `db.client.connection.pending_requests` は出力しません。pgx と `database/sql` の統計は待っている数を報告しないので、待ちの回数と時間で代わりにします。
 - `go.memory.used` の合計と `go.memory.limit` の比、そして `db.client.connection.wait_time` の増加 (プールの上限に達している) にアラートを設定してください。
 
-<!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
+<!-- source: memory-limit-gomemlimit 315ff2e70d15 -->
 ### メモリの上限 (`GOMEMLIMIT`)
 
 `GOMEMLIMIT` は運営者が設定する Go のランタイムの環境変数で、アプリケーションが決めるものではありません。
 設定しなければ Go は既定値 (上限なし) で動き、コンテナのメモリの上限に近づいてもヒープを積極的には回収しません。
-コンテナにメモリの上限があるときは、その上限の 90% ほどに設定してください (たとえば 512 MiB のコンテナなら `GOMEMLIMIT=460MiB`)。OpenTofu のモジュールは、サービスごとにそのサイズから設定します。
+コンテナにメモリの上限があるときは、その上限の 90% ほどに設定してください (たとえば 512 MiB のコンテナなら `GOMEMLIMIT=460MiB`)。OpenTofu のモジュールは、サービスごとにそのサイズから設定し、Ansible のロールは `my_gomemlimit` から設定します。
 `GOMAXPROCS` は設定しないでください。Go の既定値がコンテナの CPU の上限に従います。
 
-<!-- source: traces b94f1e05fbe7 -->
+<!-- source: traces a1d0ca519994 -->
 ## トレース
 
 設定 `traces_exporter` (既定値 `none`) で、分散トレースを出力します。関連する設定は[設定リファレンス](../reference/configuration.md)にあります。
@@ -504,6 +504,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | トランザクション | `my.db.transaction` | `db.system.name`。再試行はそれぞれ別のスパンです |
 | クエリ (クライアント) | sqlc のクエリ名 (`InsertJobs` など。それ以外は `BEGIN` など SQL の最初の単語) | `db.system.name`、`db.operation.name` |
 | 配送 (`my.delivery`) | `my.delivery` | `activity.type`、`my.outcome` |
+| リモートの画像の小さい版 (リクエストの中で行うメディアプロキシのリサイズ) | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height` (入力のサイズと寸法)、`my.media.type` (`image/png` など) |
 | 外向きの HTTP (クライアント) | `<method>` | `http.request.method`、`server.address` (送り先のホスト名だけ)、`http.response.status_code`。4xx と 5xx は失敗です |
 | キュー、キーバリュー、ストリーム、ブロブの操作 (クライアント) | `<my.adapter> <my.operation>` (`blob.s3 put` など) | `my.adapter`、`my.operation` |
 | プラグインの呼び出し (クライアント) | プロシージャ (`my.media.v1.MediaService/Process` など) | `my.plugin.kind`。失敗には Connect のコードが `error.type` として付きます |

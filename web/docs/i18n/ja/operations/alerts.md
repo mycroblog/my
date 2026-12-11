@@ -159,6 +159,15 @@ EMF では書き出されないため、代わりに ECS サービスの CPU と
 | Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | 15 分間に少しでも増える | ticket | 多すぎるプロセスや漏れた接続で `maxclients` に達した |
 | 費用 | 予算の超過 | – | – | – | トラフィック、ストレージ、または設定の誤りで計画より費用がかかっている（[下記](#cost-and-budget)） |
 
+<!-- source: leaving-an-alert-out b1d56e41649a -->
+### アラートを外す
+
+アラートの原因はわかっていても、当面は取り除けないことがあります。たとえば、トラフィックに対してホストが小さすぎる場合の `MyAPILatencyHigh` です。その場合は、名前を指定してアラートを外せます。外したアラートは、その原因について警告しなくなり、原因が悪化しても警告しません。そのアラートのシグナルは、ときどきダッシュボードで確認してください。
+
+- Ansible: `my_disabled_alerts: [MyAPILatencyHigh]`。Prometheus はそれらのルールを評価しません。ホストのどのルールファイルにもない名前があると、実行は止まります（[変数](deploy-ansible.md#variables)）。
+- AWS や Google Cloud 上の OpenTofu: `monitoring` の `disabled_alerts = ["MyAPILatencyHigh"]` は、それらの名前のアラームやポリシーを作りません。AWS では、名前を指定するとそのアラートのアラームがすべて外れます。たとえば `MyMemoryNearLimit` では、各サービスのアラームです。
+- 自分の Prometheus: ルールファイルの自分のコピーからルールを削除します。
+
 <!-- source: where-to-look 4b34f865825e -->
 ## 確認する場所
 
@@ -529,12 +538,12 @@ Go ランタイムが `GOMEMLIMIT` の 90% を超えて使っています。上�
 
 **対処:** そのサービスを直します。失敗したジョブの操作は再試行されます。失敗したストリームの通知は、ライブの更新を遅らせるだけです。
 
-<!-- source: myadapterlatencyhigh b1c261a18270 -->
+<!-- source: myadapterlatencyhigh e2018325538a -->
 ### MyAdapterLatencyHigh
 
 1 つのアダプターの操作に、その規模で許されるより長い時間がかかっています（10 分間の平均）。丸ごとのファイルを動かすブロブストア（`blob.fs`、`blob.s3`、
 `blob.gcs`）では 30 秒、ミリ秒で応答するそれ以外（`kv.valkey`、`kv.db`、`queue.db`、`stream.<backend>`）では 0.5 秒です。
-静かなサーバーでは、しきい値を超える操作が 1 つあれば発火します。
+静かなサーバーでは、しきい値を超える操作が 1 つあれば発火します。数えるのはその期間内に行われた操作だけなので、再起動しただけでは発火しません。プロセスごとに 1 回だけ実行される操作は、再起動のあとまだ実行されていないためです。
 
 確認すること:
 
