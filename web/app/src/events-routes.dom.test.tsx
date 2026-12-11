@@ -209,16 +209,16 @@ test("the title's row ends with Add to calendar, then the event's menu, and the 
   expect(main().getAllByRole("button", { name: "Add to calendar" })).toHaveLength(1);
 });
 
-test("for an organizer the title's row ends with Add to calendar, then Manage the event", async () => {
+test("for an organizer the title's row ends with Add to calendar, then its More", async () => {
   const { app } = await atEvent("bread-class");
-  expectTitleActions(app.fake.events.shown("bread-class")?.title ?? "", ["Add to calendar", "Manage the event"]);
+  expectTitleActions(app.fake.events.shown("bread-class")?.title ?? "", ["Add to calendar", "More"]);
   expect(main().getAllByRole("button", { name: "Add to calendar" })).toHaveLength(1);
 });
 
 test("the title's icon buttons show their names in a tooltip as the pointer rests on them", async () => {
   const { app } = await atEvent("bread-class");
   const title = app.fake.events.shown("bread-class")?.title ?? "";
-  for (const name of ["Add to calendar", "Manage the event"]) {
+  for (const name of ["Add to calendar", "More"]) {
     // React Aria opens a tooltip on hover once the pointer has moved on the page.
     await app.user.hover(main().getByRole("heading", { name: title, level: 2 }));
     await app.user.hover(main().getByRole("button", { name }));
@@ -239,7 +239,7 @@ test("an ended event offers no calendar file", async () => {
 
 test("an event whose date is polled offers no calendar file", async () => {
   const { app } = await atEvent("photo-walk");
-  expectTitleActions(app.fake.events.shown("photo-walk")?.title ?? "", ["Manage the event"]);
+  expectTitleActions(app.fake.events.shown("photo-walk")?.title ?? "", ["More"]);
   expect(main().queryAllByRole("button", { name: "Add to calendar" })).toHaveLength(0);
 });
 

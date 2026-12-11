@@ -5,13 +5,14 @@
 
 import { expect, test } from "bun:test";
 import { homeTimelineQuery, type FollowsList } from "@my/app-data";
-import { scenario, type FakeOptions } from "@my/e2e/fake";
+import { fakeOrigin, scenario, type FakeApi, type FakeOptions } from "@my/e2e/fake";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions, type ComposeRequest } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
 import { muteForTitle, muteLengths } from "../test/mute";
+import { device } from "../test/share";
 import { Follows, loadFollows } from "./follows";
-import { loadProfile, Profile } from "./profile";
+import { loadOwnProfile, loadProfile, OwnProfile, Profile } from "./profile";
 
 const sora = "sora@photos.example";
 
@@ -319,10 +320,10 @@ test("Unmute, in the More menu of a muted account, unmutes at once, asking no le
   expect(screen.queryAllByRole("menu", { name: muteForTitle() })).toHaveLength(0);
 });
 
-test("the reader's own profile offers no follow and no menu of what to do with the account", async () => {
+test("the reader's own profile offers no follow, and only the More that holds Share", async () => {
   const { buttons } = await shown("yuki", {}, () => screen.getByRole("feed", { name: "Posts of the account" }));
 
-  expect(buttons().filter((name) => /Follow|More|Unblock|Unmute/.test(name))).toEqual([]);
+  expect(buttons().filter((name) => /Follow|More|Unblock|Unmute/.test(name))).toEqual(["More"]);
 });
 
 test("a post and a pinned one answer their actions: a favourite reaches the server, Reply opens the composer", async () => {
@@ -431,3 +432,189 @@ for (const [username, name, shown] of [
 
     expect(asked).toEqual(["following", "followers"]);
   });
+
+// Share (#4055): the profile's More holds Share, which hands the account's page where it lives (`account.url`) and its
+// name to the device's share sheet, or copies the page's address where there is no sheet and says so.
+
+/** The account of `acct` as the fake's server answers a lookup of it: where its page is, and its name. */
+async function accountOf(fake: FakeApi, acct: string) {
+  const answer = await fake.serve(new Request(`${fakeOrigin}/api/v1/accounts/lookup?acct=${encodeURIComponent(acct)}`));
+  return (await answer.json()) as { url: string; display_name: string };
+}
+
+/** What the page's live regions say now, those that say something. */
+const notices = () =>
+  screen
+    .queryAllByRole("status")
+    .map((region) => region.textContent)
+    .filter((words) => words !== "");
+
+/** Waits until the page's live regions say `words`. */
+const noticeSays = (words: string) =>
+  waitFor(() => {
+    if (!notices().includes(words)) throw new Error(`test: the page says ${JSON.stringify(notices())}`);
+  });
+
+/** Waits until the share sheet was opened once. */
+const sheetOpened = (seen: { sheet: ShareData[] }) =>
+  waitFor(() => {
+    if (seen.sheet.length === 0) throw new Error("test: the share sheet did not open");
+  });
+
+/** Lets what a share sheet's answer brings come: a few turns of the page's tasks. */
+const settled = () => new Promise((resolve) => setTimeout(resolve, 100));
+
+/** The names of the items of the menu `menu`, in their order. */
+const itemsOf = (menu: HTMLElement) =>
+  within(menu)
+    .getAllByRole("menuitem")
+    .map((item) => item.textContent);
+
+/** Presses Share in the More menu of the head `head`. */
+async function share(user: Awaited<ReturnType<typeof shown>>["user"], head: Awaited<ReturnType<typeof shown>>["head"]) {
+  await user.click((await more(user, head)).getByRole("menuitem", { name: "Share" }));
+}
+
+test("Share, in the More of another account of this server, opens the share sheet with the account's page and name, and says nothing", async () => {
+  const { fake, user, head } = await shown("sam", {}, button("Following"));
+  const sam = await accountOf(fake, "sam");
+  const seen = device({ sheet: "shared" });
+
+  await share(user, head);
+
+  await sheetOpened(seen);
+  expect(seen.sheet).toEqual([{ url: sam.url, title: sam.display_name }]);
+  await settled();
+  expect(seen.copied).toEqual([]);
+  expect(notices()).toEqual([]);
+});
+
+test("Share, on an account of another server, follows Open original page in its More, and shares the page where the account lives", async () => {
+  const { fake, user, head } = await shown(sora, followingSora, button("Following"));
+  const account = await accountOf(fake, sora);
+  const seen = device({ sheet: "shared" });
+
+  await user.click(head.getByRole("button", { name: "More" }));
+  const items = itemsOf(await screen.findByRole("menu", { name: "More" }));
+  expect(items.indexOf("Open original page")).toBeGreaterThanOrEqual(0);
+  expect(items.indexOf("Share")).toBe(items.indexOf("Open original page") + 1);
+  await user.click(screen.getByRole("menuitem", { name: "Share" }));
+
+  await sheetOpened(seen);
+  expect(new URL(account.url).host).toBe("photos.example");
+  expect(seen.sheet).toEqual([{ url: account.url, title: account.display_name }]);
+});
+
+test("the reader's own profile reads Edit profile, then a More that holds Share alone, which copies the page's address where there is no share sheet and says so", async () => {
+  const { fake, data } = fakeData();
+  await loadOwnProfile(data);
+  const user = renderFeature(
+    data,
+    <PostActions onCompose={() => undefined}>
+      <OwnProfile />
+    </PostActions>,
+  );
+  const head = within(await screen.findByRole("region"));
+  const yuki = await accountOf(fake, "yuki");
+  const seen = device({ clipboard: "copies" });
+
+  const edit = await head.findByRole("link", { name: "Edit profile" });
+  const moreButton = head.getByRole("button", { name: "More" });
+  expect((edit.compareDocumentPosition(moreButton) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+  await user.click(moreButton);
+  const menu = await screen.findByRole("menu", { name: "More" });
+  expect(itemsOf(menu)).toEqual(["Share"]);
+  await user.click(within(menu).getByRole("menuitem", { name: "Share" }));
+
+  await noticeSays("Link copied");
+  expect(seen.copied).toEqual([yuki.url]);
+});
+
+/** The profile of `acct` read by a visitor, who is asked to sign in for what needs an account, once it shows `settled`. */
+async function visited(acct: string, shows: () => HTMLElement) {
+  const { fake, data } = fakeData({ visitor: true });
+  await loadProfile(data, acct);
+  const user = renderFeature(
+    data,
+    <PostActions onCompose={() => undefined}>
+      <Profile acct={acct} signIn={() => undefined} />
+    </PostActions>,
+  );
+  await waitFor(shows);
+  return { fake, user, head: within(screen.getByRole("region")) };
+}
+
+test("a visitor's profile offers Share in its More, which opens the share sheet with the account's page", async () => {
+  const { fake, user, head } = await visited("sam", () => screen.getByRole("button", { name: "More" }));
+  const sam = await accountOf(fake, "sam");
+  const seen = device({ sheet: "shared" });
+
+  await share(user, head);
+
+  await sheetOpened(seen);
+  expect(seen.sheet).toEqual([{ url: sam.url, title: sam.display_name }]);
+});
+
+test("a visitor of a moved account reads Go to new account, then a More that holds Share alone", async () => {
+  const { user, head } = await visited("sora@social.example", () =>
+    screen.getByRole("link", { name: "Go to new account" }),
+  );
+
+  const goTo = head.getByRole("link", { name: "Go to new account" });
+  const moreButton = head.getByRole("button", { name: "More" });
+  expect((goTo.compareDocumentPosition(moreButton) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0).toBe(true);
+  await user.click(moreButton);
+  expect(itemsOf(await screen.findByRole("menu", { name: "More" }))).toEqual(["Share"]);
+});
+
+test("a share sheet the reader dismissed says nothing, and copies nothing", async () => {
+  const { user, head } = await shown("sam", {}, button("Following"));
+  const seen = device({ sheet: "dismissed" });
+
+  await share(user, head);
+
+  await sheetOpened(seen);
+  await settled();
+  expect(seen.copied).toEqual([]);
+  expect(notices()).toEqual([]);
+});
+
+test("a share sheet that failed otherwise falls back to copying the address, and says it was copied", async () => {
+  const { fake, user, head } = await shown("sam", {}, button("Following"));
+  const sam = await accountOf(fake, "sam");
+  const seen = device({ sheet: "failed" });
+
+  await share(user, head);
+
+  await noticeSays("Link copied");
+  expect(seen.copied).toEqual([sam.url]);
+});
+
+for (const clipboard of ["refuses", "none"] as const)
+  test(`with no share sheet and a clipboard that ${clipboard === "none" ? "is not there" : "refuses"}, Share says the link could not be copied`, async () => {
+    const { user, head } = await shown("sam", {}, button("Following"));
+    device({ clipboard });
+
+    await share(user, head);
+
+    await noticeSays("The link could not be copied.");
+  });
+
+test("Share and what it says are in Japanese for a reader of Japanese", async () => {
+  const { data } = fakeData();
+  await loadProfile(data, "sam");
+  const user = renderFeature(
+    data,
+    <PostActions onCompose={() => undefined}>
+      <Profile acct="sam" />
+    </PostActions>,
+    "ja",
+  );
+  await waitFor(() => screen.getByRole("button", { name: "フォロー中" }));
+  device({ clipboard: "copies" });
+
+  await user.click(within(screen.getByRole("region")).getByRole("button", { name: "その他" }));
+  await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: "共有" }));
+
+  await noticeSays("リンクをコピーしました");
+});

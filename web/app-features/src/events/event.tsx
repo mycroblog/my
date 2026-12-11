@@ -16,8 +16,10 @@
 //   an icon button at the end of its title, its name in a tooltip; what came of it under the event's date.
 // - Its organizers, and who is going and maybe (people.tsx); an organizer the reader may not see (`unavailable`) is
 //   named as unavailable here and wherever the event names its organizer, with no link and nothing to do with it.
-// - For another reader, More in its head, which reports the event and its organizer (manage.tsx, report.tsx).
-// - For its organizers (manage.tsx): the menu in its head, which leads to changing it, its invitations and its
+// - More in its head (manage.tsx), whose Share hands on the event's page here, what came of it said in the notice at the
+//   bottom of the page (useShare of post-actions.tsx); for another reader it reports the event and its organizer
+//   (report.tsx).
+// - For its organizers (manage.tsx): More in its head also leads to changing it, its invitations and its
 //   co-organizers, and cancels it, asked first; the approval of each attendee going or maybe (people.tsx); the poll's
 //   dates added, withdrawn and confirmed from its table (poll.tsx); and why its voice room could not open, in the
 //   organizer's own words (places.tsx).
@@ -33,7 +35,7 @@
 // download, a join that failed) is said once, in the one polite live region the page keeps from the start, a new
 // element of it each time; the focus stays on the control pressed.
 
-import { isUnavailable, nameOf, useEventWhen, useGoingCount } from "@my/app-components";
+import { eventPath, isUnavailable, nameOf, useEventWhen, useGoingCount } from "@my/app-components";
 import {
   eventBoardClosesAt,
   eventBoardQuery,
@@ -75,6 +77,7 @@ import {
   type Answer,
 } from "@my/design-system";
 import { useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState } from "react";
+import { useShare } from "../post-actions";
 import { ReportDialog } from "../report";
 import { saveFile } from "../save-file";
 import { Board } from "./board";
@@ -384,6 +387,7 @@ function Shown({
 }) {
   const writes = useEventWrites(event.id);
   const calendar = useCalendar(writes, say, t);
+  const share = useShare();
   const now = useMoment(event);
   const phase = eventPhase(event, now);
   const room = eventRoom(event, now);
@@ -463,6 +467,12 @@ function Shown({
             {phase !== "polling" && phase !== "ended" && calendar.button}
             <EventMenu
               event={event}
+              onShare={() => {
+                share(new URL(eventPath(event.id), location.href).href, event.title, {
+                  copied: t("events.link_copied"),
+                  failed: t("events.copy_failed"),
+                });
+              }}
               onCancel={() => {
                 setCancelling(true);
               }}

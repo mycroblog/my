@@ -5,15 +5,22 @@
 // theirs, which has nothing to do yet (making and changing lists comes later); and the head of a screen of one account's
 // things, its row under the way back (its held-back notifications). A post under the first shows where the
 // column starts. The words are placeholders of the features'.
+//
+// And Share in a head that had no menu (#4055): More at the end, after the main button, holding it, as a profile's and
+// an event's head end in More and Share sits in the More of a post, a profile and an event. A hashtag's, not followed,
+// followed and long; the reader's own profile, after Edit profile; a visitor's of a moved account, after Go to new
+// account.
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import type { ReactNode } from "react";
 import { useLocale } from "react-aria-components";
 import { Avatar } from "./avatar";
+import { BannerHead } from "./banner-head";
 import { Button } from "./button";
 import { Byline, Entry, Stamp } from "./entry";
 import { AccountRow, BackButton, ScreenHead, ScreenStack, ScreenTitle } from "./list";
+import { MenuButton, MenuGroup, MenuItem } from "./menu";
 import { images } from "./samples";
 
 const rem = (px: number) => `${px / rootPx}rem`;
@@ -33,6 +40,10 @@ const words = {
     held: "Held-back notifications",
     dismiss: "Dismiss",
     accept: "Accept",
+    share: "Share",
+    more: "More",
+    editProfile: "Edit profile",
+    goToNew: "Go to new account",
   },
   ja: {
     back: "戻る",
@@ -45,6 +56,10 @@ const words = {
     held: "保留中の通知",
     dismiss: "消す",
     accept: "受け入れる",
+    share: "共有",
+    more: "その他",
+    editProfile: "プロフィールを編集",
+    goToNew: "新しいアカウントに移動",
   },
 } as const;
 
@@ -108,6 +123,67 @@ function Titles() {
   );
 }
 
+/**
+ * Heads that had no menu, with More at the end holding Share: a hashtag's, not followed, followed and long; the
+ * reader's own profile; a visitor's of a moved account.
+ */
+function WithShare() {
+  const w = words[useLang()];
+  const { direction } = useLocale();
+  const back = <BackButton onPress={() => undefined}>{w.back}</BackButton>;
+  const actions = (main: ReactNode) => (
+    <>
+      {main}
+      <MenuButton icon="more" label={w.more} tip>
+        <MenuGroup>
+          <MenuItem id="share" icon="share">
+            {w.share}
+          </MenuItem>
+        </MenuGroup>
+      </MenuButton>
+    </>
+  );
+  const follow = (on: boolean) => (
+    <Button size="timeline" kind={on ? "secondary" : "primary"}>
+      {on ? w.following : w.follow}
+    </Button>
+  );
+  const profile = (id: string, name: string, main: ReactNode) => (
+    <BannerHead
+      banner={images.dusk}
+      lead={<Avatar name={name} src={images.dusk} size="preview" decorative />}
+      end={actions(main)}
+      labelledBy={id}
+      dir={direction}
+    >
+      <h2 id={id} className="m-0">
+        {name}
+      </h2>
+    </BannerHead>
+  );
+  return (
+    <Column>
+      <ScreenTitle back={back} actions={actions(follow(false))}>
+        #baking
+      </ScreenTitle>
+      <ScreenTitle back={back} actions={actions(follow(true))}>
+        #coffee
+      </ScreenTitle>
+      <ScreenTitle back={back} actions={actions(follow(true))}>
+        #TheLongestHashtagSomebodyEverWroteAboutSlowMorningsByTheSea2026
+      </ScreenTitle>
+      {profile("share-head-own", "Yuki 雪", <Button size="timeline">{w.editProfile}</Button>)}
+      {profile(
+        "share-head-moved",
+        "Sora 空",
+        <Button size="timeline" kind="primary">
+          {w.goToNew}
+        </Button>,
+      )}
+    </Column>
+  );
+}
+
 // Tagged `themes`: the check of every story shows it in dark too.
 const meta = { title: "Screen title", tags: ["themes"] } satisfies Meta;
 export default meta;
@@ -115,3 +191,5 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Heads: Story = { render: () => <Titles /> };
+/** Share in a head that had no menu: More at its end, holding it. */
+export const ShareHeads: Story = { render: () => <WithShare /> };

@@ -20,8 +20,8 @@
 // opens the post's edit history once it was read. A read or a deletion that fails is told the same way, with Try again
 // unless the server refused it (a redraft's again deletes with what its first attempt read, since a post deleted may
 // not be read again); a copy the browser refused is told without, since it would be refused again. A screen's own write around its posts (following
-// a hashtag) tells its failure in the same notice (usePostNotice). It is shared by the features, not a feature of its
-// own.
+// a hashtag) tells its failure in the same notice (usePostNotice), and the Share of a screen's page (a profile, an
+// event, a hashtag) what came of it (useShare). It is shared by the features, not a feature of its own.
 //
 // The author's actions of another's post (FR-303, FR-304, usePostAuthor): mute its author for the time the reader
 // chose, or block it after a confirmation, and mute a remote author's server. Once done, the post shows in its place
@@ -150,6 +150,8 @@ const Context = createContext<{
   viewer: string | undefined;
   picker: PostPicker;
   failed: Failed;
+  /** Says `text` in the notice, with no action. */
+  tell: (text: string) => void;
   author: PostAuthor;
   /** How the posts' link cards show: the reader's preference. */
   cardSize: LinkCardSize;
@@ -274,6 +276,24 @@ export function usePostNotice(): Failed {
   return use(Context)?.failed ?? (() => undefined);
 }
 
+/** What a page's Share says when it copied the link in place of a share sheet, or could not. */
+export type ShareWords = { readonly copied: string; readonly failed: string };
+
+/**
+ * Hands on the link of a screen's page (`url`, named `title`: a profile, an event, a hashtag) through the system's
+ * share sheet, else copies it, and says in the notice where a post's actions tell theirs that it was copied or could
+ * not be (`words`); nothing once shared or dismissed. Outside PostActions it shares and tells nothing.
+ */
+export function useShare(): (url: string, title: string, words: ShareWords) => void {
+  const tell = use(Context)?.tell;
+  return (url, title, words) => {
+    void shareLink(url, title).then((outcome) => {
+      if (outcome === "copied") tell?.(words.copied);
+      if (outcome === "failed") tell?.(words.failed);
+    });
+  };
+}
+
 /**
  * The author's actions of the posts, and what they left in a post's place; undefined outside PostActions, where a post
  * offers none.
@@ -387,6 +407,9 @@ export function PostActions({
     const text = refusal(e) ?? what;
     if (restrictionRefused(e)) setNotice({ text, link: accountStatusPath });
     else setNotice({ text, retry: refusedForGood(e) ? undefined : again });
+  };
+  const tell = (text: string) => {
+    setNotice({ text });
   };
   const send: Send = (id, w) => {
     if (w.kind === "vote") {
@@ -582,7 +605,7 @@ export function PostActions({
     }
   };
   return (
-    <Context value={{ onCompose, send, voting, menu, viewer, picker, failed, author, cardSize }}>
+    <Context value={{ onCompose, send, voting, menu, viewer, picker, failed, tell, author, cardSize }}>
       <ServerDomain value={domain}>{children}</ServerDomain>
       <ModalPresence>
         {blocking && (

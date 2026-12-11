@@ -37,11 +37,23 @@
   },
   "profile.more": {
     "defaultMessage": "その他",
-    "description": "The button of a profile that opens the menu of what else the reader may do with the account."
+    "description": "The button of a profile that opens the menu of what else the reader may do with the account (Share first): on another's profile, on the reader's own after Edit profile, and for a visitor, also of a moved account after Go to new account."
   },
   "profile.open_original": {
     "defaultMessage": "元のページを表示",
     "description": "The item of a profile's menu, and the action of its line about a remote account, that opens the account's page on its own server."
+  },
+  "profile.share": {
+    "defaultMessage": "共有",
+    "description": "The first item of a profile's More menu, for every reader (the account's owner, another signed-in reader, a visitor, and a visitor of a moved account): it shares the profile's page (on the account's own server for a remote account) through the device's share sheet, or copies its link on a device that cannot share."
+  },
+  "profile.link_copied": {
+    "defaultMessage": "リンクをコピーしました",
+    "description": "The notice at the bottom of the page after Share, on a device that cannot share, copied the link to the profile."
+  },
+  "profile.copy_failed": {
+    "defaultMessage": "リンクをコピーできませんでした。",
+    "description": "The notice at the bottom of the page when the browser refused to copy the link to the profile (Share on a device that cannot share); it offers no Try again, since a refused clipboard refuses again."
   },
   "profile.follows_you": {
     "defaultMessage": "フォローされています",

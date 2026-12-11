@@ -159,7 +159,7 @@ export class EventPage {
 
   /** Cancels the event from its menu with `note`, asked first, once the server cancelled it. */
   async cancel(note: string): Promise<void> {
-    await this.page.getByRole("main").getByRole("button", { name: "Manage the event", exact: true }).click();
+    await this.page.getByRole("main").getByRole("button", { name: "More", exact: true }).click();
     await this.page.getByRole("menuitem", { name: "Cancel the event…", exact: true }).click();
     const dialog = this.page.getByRole("dialog", { name: "Cancel the event?", exact: true });
     await dialog.getByRole("textbox").fill(note);

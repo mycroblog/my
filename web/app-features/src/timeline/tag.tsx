@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The timeline of a hashtag (FR-203), reached from a hashtag in a post: under the back button, the hashtag as the
-// screen's title, with following it at the end of its row once the server said whether the reader does; then its
+// screen's title, with following it at the end of its row once the server said whether the reader does, then More,
+// whose Share hands on the hashtag's page here (useShare of post-actions.tsx); then its
 // posts, newest first, in the column every timeline has. The name comes from the address, so the title shows while
 // the rest loads or fails. No stream brings its new posts: it is read as it opens (ADR-0013 §3). A post's actions are
 // answered as on every screen (post-actions.tsx), and a follow that fails is told in their notice. A visitor reads it
-// too, and Follow, like their posts' actions that need an account, leads them to sign in, coming back here.
+// too, and Follow, like their posts' actions that need an account, leads them to sign in, coming back here; Share is
+// theirs as well.
 
 import { Column, statusPath, tagPath, VoiceRoomLine, type PostStatus } from "@my/app-components";
 import {
@@ -21,6 +23,9 @@ import {
   BackButton,
   Button,
   GroupHeading,
+  MenuButton,
+  MenuGroup,
+  MenuItem,
   RowItem,
   RowList,
   ScreenStack,
@@ -30,7 +35,7 @@ import {
 } from "@my/design-system";
 import { useState } from "react";
 import { stringsIn } from "../locale";
-import { usePostActions, usePostNotice, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
+import { usePostActions, usePostNotice, usePostOwn, usePostPicker, usePostVoting, useShare } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
 
 /** What the route's loader reads: the hashtag's first page, from the cache unless a write marked it stale. */
@@ -90,6 +95,33 @@ function Follow({ name, signIn }: { name: string; signIn: ((returnTo: string) =>
 }
 
 /**
+ * The More at the end of the hashtag's title, after Follow, holding Share, which hands on the page here of the hashtag
+ * of `name`, named by `#` and `shown` (its name as the server writes it).
+ */
+function TagMore({ name, shown }: { name: string; shown: string }) {
+  const { t } = stringsIn(useLocale().locale);
+  const share = useShare();
+  return (
+    <MenuButton icon="more" label={t("timeline.tag_more")} tip>
+      <MenuGroup>
+        <MenuItem
+          id="share"
+          icon="share"
+          onAction={() => {
+            share(new URL(tagPath(name), location.href).href, `#${shown}`, {
+              copied: t("timeline.tag_link_copied"),
+              failed: t("timeline.tag_copy_failed"),
+            });
+          }}
+        >
+          {t("timeline.tag_share")}
+        </MenuItem>
+      </MenuGroup>
+    </MenuButton>
+  );
+}
+
+/**
  * The open voice chat rooms of the hashtag of `name` the reader sees (ADR-0100 §8), over its posts: the first page,
  * in the server's order; nothing while there is none, for a visitor, or while the voice chat is off.
  */
@@ -143,7 +175,12 @@ export function TagTimeline({
     <ScreenStack>
       <ScreenTitle
         back={<BackButton onPress={onBack}>{t("timeline.tag_back")}</BackButton>}
-        actions={<Follow name={name} signIn={signIn} />}
+        actions={
+          <>
+            <Follow name={name} signIn={signIn} />
+            <TagMore name={name} shown={shown} />
+          </>
+        }
       >{`#${shown}`}</ScreenTitle>
       <TagRooms name={name} signedIn={signIn === undefined} />
       <Column

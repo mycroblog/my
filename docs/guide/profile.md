@@ -33,6 +33,9 @@ next three events it organizes ("Upcoming events"), and its "Featured hashtags".
 Its posts are under four tabs: "Posts", "Posts and replies", "Media", and "Articles". The first two start with the
 posts pinned to the profile, marked "Pinned".
 
+"More", at the end of the profile's head, starts with "Share", which hands the profile to another app through your
+device's share sheet, or copies its link where the device has none.
+
 ## Pinning posts
 
 To pin one of your posts to your profile, choose "Pin to profile" under "More" on it; "Unpin from profile" there takes
