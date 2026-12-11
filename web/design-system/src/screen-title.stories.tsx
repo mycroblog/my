@@ -5,15 +5,27 @@
 // theirs, which has nothing to do yet (making and changing lists comes later); and the head of a screen of one account's
 // things, its row under the way back (its held-back notifications). A post under the first shows where the
 // column starts. The words are placeholders of the features'.
+//
+// Share, where the head has no menu yet (#4055): a hashtag's, not followed, followed and long, and the reader's own
+// profile, under Edit profile, as the options `share-head`:
+//
+// - menu: More at the end, after the main button, holding Share, as a profile's and an event's head end in More and
+//   Share sits in the menu of a post, a profile and an event.
+// - icon: Share's own icon button before the main button, which stays at the end, as an event's calendar file sits
+//   before its More.
 
 import { rootPx } from "@my/design-tokens";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { Options } from "@my/devtools/options";
 import type { ReactNode } from "react";
 import { useLocale } from "react-aria-components";
 import { Avatar } from "./avatar";
+import { BannerHead } from "./banner-head";
 import { Button } from "./button";
 import { Byline, Entry, Stamp } from "./entry";
+import { IconButton } from "./icon-button";
 import { AccountRow, BackButton, ScreenHead, ScreenStack, ScreenTitle } from "./list";
+import { MenuButton, MenuGroup, MenuItem } from "./menu";
 import { images } from "./samples";
 
 const rem = (px: number) => `${px / rootPx}rem`;
@@ -33,6 +45,9 @@ const words = {
     held: "Held-back notifications",
     dismiss: "Dismiss",
     accept: "Accept",
+    share: "Share",
+    more: "More",
+    editProfile: "Edit profile",
   },
   ja: {
     back: "戻る",
@@ -45,6 +60,9 @@ const words = {
     held: "保留中の通知",
     dismiss: "消す",
     accept: "受け入れる",
+    share: "共有",
+    more: "その他",
+    editProfile: "プロフィールを編集",
   },
 } as const;
 
@@ -108,6 +126,63 @@ function Titles() {
   );
 }
 
+/**
+ * Heads that had no menu, with Share: `menu`, More at the end holding it; `icon`, its own icon button before the main
+ * button. A hashtag's, not followed, followed and long; the reader's own profile.
+ */
+function WithShare({ way }: { way: "menu" | "icon" }) {
+  const w = words[useLang()];
+  const { direction } = useLocale();
+  const back = <BackButton onPress={() => undefined}>{w.back}</BackButton>;
+  const actions = (main: ReactNode) =>
+    way === "menu" ? (
+      <>
+        {main}
+        <MenuButton icon="more" label={w.more} tip>
+          <MenuGroup>
+            <MenuItem id="share" icon="share">
+              {w.share}
+            </MenuItem>
+          </MenuGroup>
+        </MenuButton>
+      </>
+    ) : (
+      <>
+        <IconButton icon="share" label={w.share} tip />
+        {main}
+      </>
+    );
+  const follow = (on: boolean) => (
+    <Button size="timeline" kind={on ? "secondary" : "primary"}>
+      {on ? w.following : w.follow}
+    </Button>
+  );
+  return (
+    <Column>
+      <ScreenTitle back={back} actions={actions(follow(false))}>
+        #baking
+      </ScreenTitle>
+      <ScreenTitle back={back} actions={actions(follow(true))}>
+        #coffee
+      </ScreenTitle>
+      <ScreenTitle back={back} actions={actions(follow(true))}>
+        #TheLongestHashtagSomebodyEverWroteAboutSlowMorningsByTheSea2026
+      </ScreenTitle>
+      <BannerHead
+        banner={images.dusk}
+        lead={<Avatar name="Yuki" src={images.dusk} size="preview" decorative />}
+        end={actions(<Button size="timeline">{w.editProfile}</Button>)}
+        labelledBy={`share-head-${way}`}
+        dir={direction}
+      >
+        <h2 id={`share-head-${way}`} className="m-0">
+          Yuki 雪
+        </h2>
+      </BannerHead>
+    </Column>
+  );
+}
+
 // Tagged `themes`: the check of every story shows it in dark too.
 const meta = { title: "Screen title", tags: ["themes"] } satisfies Meta;
 export default meta;
@@ -115,3 +190,9 @@ export default meta;
 type Story = StoryObj<typeof meta>;
 
 export const Heads: Story = { render: () => <Titles /> };
+/** Share in a head with no menu yet, a hashtag's and the reader's own profile's: the options `share-head`. */
+export const ShareHeads: Story = {
+  render: () => (
+    <Options id="share-head" variants={{ menu: <WithShare way="menu" />, icon: <WithShare way="icon" /> }} />
+  ),
+};
