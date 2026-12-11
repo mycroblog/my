@@ -234,7 +234,7 @@ A `network-*` module is **no backend**: it returns no settings, it goes in no `b
 
 ```hcl
 module "network" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/network-gcp-vpc?ref=v0.3.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/network-gcp-vpc?ref=v0.3.2&depth=1"
   # ...
 }
 

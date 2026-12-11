@@ -10,7 +10,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "secrets" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/secrets-gcp-secret-manager?ref=v0.3.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/secrets-gcp-secret-manager?ref=v0.3.2&depth=1"
   # ...
 }
 ```
@@ -36,14 +36,14 @@ Use `referenced` when another backend names the setting, so that no setting is n
 
 ```hcl
 module "secrets" {
-  source     = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/secrets-gcp-secret-manager?ref=v0.3.1&depth=1"
+  source     = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/secrets-gcp-secret-manager?ref=v0.3.2&depth=1"
   project_id = var.project_id
   secrets    = { MY_VAPID_PRIVATE_KEY = "my-vapid-key" }
   referenced = { smtp_password = "my-smtp-password" }
 }
 
 module "mail" {
-  source             = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/mail-smtp?ref=v0.3.1&depth=1"
+  source             = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/mail-smtp?ref=v0.3.2&depth=1"
   password_secret_id = module.secrets.ids["smtp_password"]
   # ...
 }

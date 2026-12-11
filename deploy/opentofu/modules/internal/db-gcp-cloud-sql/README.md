@@ -22,7 +22,7 @@ connector needs it.
 
 ```hcl
 module "db" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/db-gcp-cloud-sql?ref=v0.3.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/db-gcp-cloud-sql?ref=v0.3.2&depth=1"
 
   project_id = var.project_id
   region     = var.region
