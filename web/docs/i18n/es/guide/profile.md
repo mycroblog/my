@@ -14,12 +14,12 @@ Tu perfil es la página de tu cuenta que ve todo el mundo, también las personas
 
 Los emojis personalizados de este servidor funcionan en el nombre visible, la biografía y los campos. Si el servidor rechaza un cambio, el formulario dice por qué junto a lo que rechazó, y no se guarda nada.
 
-<!-- source: what-your-profile-shows 1c905dd69530 -->
+<!-- source: what-your-profile-shows cb24353a03e8 -->
 ## Lo que muestra tu perfil
 
 La parte superior de un perfil muestra la imagen de cabecera, el avatar, el nombre visible y el identificador; el candado que significa «Las solicitudes de seguimiento requieren aprobación»; «Bot» para una cuenta marcada como bot; las insignias que muestra la cuenta; la biografía y los campos; cuándo se unió la cuenta («Se unió el ...»); y cuántas cuentas sigue y cuántas la siguen («Siguiendo», «Seguidores»), cada una de las cuales abre su lista. Debajo vienen la sala de chat de voz donde habla la cuenta, si hay una abierta, los próximos tres eventos que organiza («Próximos eventos») y sus «Etiquetas destacadas».
 
-Sus publicaciones están en cuatro pestañas: «Publicaciones», «Publicaciones y respuestas», «Multimedia» y «Artículos». Las dos primeras empiezan con las publicaciones fijadas en el perfil, marcadas «Fijada».
+Sus publicaciones están en cinco pestañas: «Publicaciones», «Publicaciones y respuestas», «Multimedia», «Enlaces» y «Artículos». «Enlaces» muestra las publicaciones que enlazan a una página web. Las dos primeras empiezan con las publicaciones fijadas en el perfil, marcadas «Fijada».
 
 «Más», al final de la cabecera del perfil, empieza con «Compartir», que entrega el perfil a otra aplicación mediante la hoja para compartir de tu dispositivo, o copia su enlace cuando el dispositivo no tiene una.
 
