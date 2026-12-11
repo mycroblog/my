@@ -44,7 +44,7 @@ test("a reader who chose no size gets a link card with its picture over its text
     });
 });
 
-test("a reader who chose small cards gets the picture as a square beside the text, at the card's start, at 320 px and 1440 px", async ({
+test("a reader who chose small cards gets the picture beside the text, at the card's start, at least a square and as tall as the card, at 320 px and 1440 px", async ({
   page,
   open,
 }) => {
@@ -59,7 +59,10 @@ test("a reader who chose small cards gets the picture as a square beside the tex
       expect(at.picture.right).toBeLessThanOrEqual(at.title.left + slack);
       expect(at.title.top).toBeLessThan(at.picture.bottom);
       expect(Math.abs(at.picture.left - at.card.left)).toBeLessThanOrEqual(slack);
-      expect(Math.abs(at.picture.width - at.picture.height)).toBeLessThanOrEqual(slack);
+      // At least a square, and as tall as the card: nothing is left under it.
+      expect(at.picture.height).toBeGreaterThanOrEqual(at.picture.width - slack);
+      expect(Math.abs(at.picture.top - at.card.top)).toBeLessThanOrEqual(slack);
+      expect(Math.abs(at.picture.bottom - at.card.bottom)).toBeLessThanOrEqual(slack);
       // A thumbnail, not the picture of a large card laid on its side.
       expect(at.picture.width).toBeLessThan(at.card.width / 2);
       await expectNoSidewaysScroll(page);
