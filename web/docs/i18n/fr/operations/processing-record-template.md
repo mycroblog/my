@@ -109,7 +109,7 @@ Ces noms sont utilisés dans les activités ci-dessous. Listez chacun de ceux qu
 | Effacement | 7 jours après que la personne la supprime ou que sa politique de suppression automatique le fait, ou à l’effacement du compte. `{{IF auto_delete_max_age_days}}` Au plus `{{auto_delete_max_age_days}}` jours après la publication, pour les comptes sans `keep_posts_longer`. Téléversements rattachés à rien `{{24 hours}}`. Anciennes versions d’images après qu’une version plus récente les remplace `{{30 days}}`. L’enregistrement de l’URI d’une publication supprimée reste. `{{IF post review}}` Une contestation part avec sa décision (`hook_decisions_retention_days`, conservée tant qu’elle peut être contestée ou attend un examen) ou à l’effacement du compte |
 | Base juridique | {{e.g. contract}} |
 
-<!-- source: 4-federation 795a56004c37 -->
+<!-- source: 4-federation c24450ef13aa -->
 ### 4. Fédération
 
 | | |
@@ -118,7 +118,7 @@ Ces noms sont utilisés dans les activités ci-dessous. Listez chacun de ceux qu
 | Personnes concernées | Les personnes ayant un compte, les personnes sur d’autres serveurs |
 | Données personnelles | Envoyées : document d’acteur, publications, abonnements, blocages, boosts, mentions « j’aime », réactions, votes de sondage, citations, déplacements, commentaires de signalements transmis (sans la personne qui signale), changements de cycle de vie. Conservées : copies des activités envoyées et reçues, tentatives de livraison |
 | Destinataires | Serveurs fédérés, relais, service d’examen des abonnements, service d’examen des profils |
-| Effacement | Ici : reçues 30 jours et leurs documents 7 jours. Envoyées 30 jours, et la livraison d’une publication jusqu’à 30 jours après la suppression de la publication ou de son auteur. Là-bas : hors de votre contrôle. `Delete` est envoyé, et les autres serveurs sont censés le suivre mais n’y sont pas contraints |
+| Effacement | Ici : reçues 30 jours et leurs documents jusqu’à 7 jours. Envoyées 30 jours, et la livraison d’une publication jusqu’à 30 jours après la suppression de la publication ou de son auteur. Là-bas : hors de votre contrôle. `Delete` est envoyé, et les autres serveurs sont censés le suivre mais n’y sont pas contraints |
 | Base juridique | {{e.g. contract, legitimate interests}} |
 
 <!-- source: 5-storing-data-of-people-on-other-servers 3708a84995bb -->

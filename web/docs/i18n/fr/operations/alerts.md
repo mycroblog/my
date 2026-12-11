@@ -163,6 +163,15 @@ Gravité : **page** = agir tout de suite, **ticket** = pendant les heures de t
 | Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | toute augmentation en 15 min | ticket | `maxclients` atteint à cause de trop de processus ou de connexions qui fuient |
 | Coût | Budget dépassé | – | – | – | Trafic, stockage ou une mauvaise configuration qui coûte plus que prévu ([ci-dessous](#cost-and-budget)) |
 
+<!-- source: leaving-an-alert-out b1d56e41649a -->
+### Laisser une alerte de côté
+
+Vous pouvez connaître la cause d’une alerte sans pouvoir la supprimer pour le moment, par exemple `MyAPILatencyHigh` sur un hôte trop petit pour son trafic. Dans ce cas, vous pouvez laisser l’alerte de côté par son nom. L’alerte n’avertit alors plus de cette cause, et elle n’avertit pas non plus lorsque la cause s’aggrave. Vérifiez de temps en temps le signal de l’alerte sur le tableau de bord.
+
+- Ansible : `my_disabled_alerts: [MyAPILatencyHigh]`. Prometheus n’évalue pas ces règles, et un nom qu’aucun fichier de règles de l’hôte ne contient arrête l’exécution ([variables](deploy-ansible.md#variables)).
+- OpenTofu sur AWS ou Google Cloud : `disabled_alerts = ["MyAPILatencyHigh"]` dans `monitoring` ne crée ni alarme ni politique pour ces noms. Sur AWS, un nom laisse de côté chaque alarme de cette alerte, comme l’alarme de chaque service pour `MyMemoryNearLimit`.
+- Votre propre Prometheus : supprimez la règle de votre copie des fichiers de règles.
+
 <!-- source: where-to-look 4b34f865825e -->
 ## Où regarder
 
@@ -534,12 +543,12 @@ Plus de 5 % des opérations d’un adaptateur échouent : `kv.valkey` (Valkey)
 
 **Corrigez** le service. Les opérations de tâches échouées sont réessayées ; les notifications de flux échouées ne retardent que les mises à jour en direct.
 
-<!-- source: myadapterlatencyhigh b1c261a18270 -->
+<!-- source: myadapterlatencyhigh e2018325538a -->
 ### MyAdapterLatencyHigh
 
 Les opérations d’un adaptateur ont pris plus de temps que leur échelle ne le permet, en moyenne sur 10 minutes : 30 s pour un stockage de blobs (`blob.fs`, `blob.s3`,
 `blob.gcs`), qui déplace des fichiers entiers, et 0,5 s pour les autres (`kv.valkey`, `kv.db`, `queue.db`, un `stream.<backend>`), qui répondent en
-millisecondes. Sur un serveur calme, une seule opération au-dessus du seuil suffit.
+millisecondes. Sur un serveur calme, une seule opération au-dessus du seuil suffit. Elle ne compte que les opérations effectuées dans la fenêtre ; un simple redémarrage, après lequel une opération exécutée une fois par processus ne s’est pas encore relancée, ne la déclenche donc pas.
 
 À vérifier :
 

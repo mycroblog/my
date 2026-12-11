@@ -44,31 +44,31 @@ démarrage ; en attendant, l’exécution continue d’interroger `/readyz`, p
 Conservez la clé de chiffrement de clés à part des sauvegardes de la base de données, en plus du coffre : une base restaurée en a besoin
 ([Gérer la clé](key-management.md)).
 
-<!-- source: variables 0afb5c1ccb90 -->
+<!-- source: variables 5b4dae0fe0d5 -->
 ## Variables
 
 `my_version`, `my_host` et `my_kek` sont obligatoires ; l’exécution s’arrête aussitôt sans elles.
 
 | Variable | Par défaut | Ce que c’est |
 | --- | --- | --- |
-| `my_version` | aucune | La version à exécuter, comme `v0.1.0`. Il n’y a pas de `latest` : chaque mise à niveau est un changement de cette variable |
+| `my_version` | aucune | La version à exécuter, comme `v0.1.0`. Il n’y a pas de `latest` : chaque mise à niveau est un changement de cette variable |
 | `my_host` | aucune | Le paramètre [`host`](../reference/configuration.md#host), le domaine de l’instance |
 | `my_kek` | aucune | La clé de chiffrement de clés, [`kek`](../reference/configuration.md#kek). Gardez-la dans Ansible Vault |
 | `my_config` | `{}` | Paramètres de la [référence de la configuration](../reference/configuration.md) autres que les secrets, par leurs clés, comme `tls_acme_agree_terms: true`. Ils remplacent ceux du playbook |
 | `my_secrets` | `{}` | Paramètres secrets par leurs clés, comme `mail_smtp_password` ou `vapid_private_key`. Chacun va dans un fichier que seul l’utilisateur du service lit, nommé par `MY_<KEY>_FILE`. Gardez-les dans Ansible Vault |
 | `my_caddy` | `false` | `true` place Caddy devant le serveur ([Caddy](#caddy)) |
-| `my_caddy_media` | `true` | Avec `my_caddy` : sert aussi `/media/` sur l’hôte de `media_origin`, quand ce n’est pas `my_host` ([Caddy](#caddy)). `false` laisse cet hôte à autre chose |
+| `my_caddy_media` | `true` | Avec `my_caddy` : sert aussi `/media/` sur l’hôte de `media_origin`, quand ce n’est pas `my_host` ([Caddy](#caddy)). `false` laisse cet hôte à autre chose |
 | `my_garage` | `false` | `true` garde les médias dans un bucket de Garage sur l’hôte ([Garage](#garage)) |
-| `my_garage_rpc_secret`, `my_garage_secret_key` | aucune | Avec `my_garage` : 64 chiffres hexadécimaux chacune (`openssl rand -hex 32`). Gardez-les dans Ansible Vault |
-| `my_garage_admin_token` | aucune | Avec `my_garage` : le jeton de l’API d’administration de Garage (`openssl rand -base64 32`). Gardez-le dans Ansible Vault |
-| `my_garage_key_id` | aucune | Avec `my_garage` : l’identifiant de la clé d’accès du serveur (`echo "GK$(openssl rand -hex 12)"`) |
+| `my_garage_rpc_secret`, `my_garage_secret_key` | aucune | Avec `my_garage` : 64 chiffres hexadécimaux chacune (`openssl rand -hex 32`). Gardez-les dans Ansible Vault |
+| `my_garage_admin_token` | aucune | Avec `my_garage` : le jeton de l’API d’administration de Garage (`openssl rand -base64 32`). Gardez-le dans Ansible Vault |
+| `my_garage_key_id` | aucune | Avec `my_garage` : l’identifiant de la clé d’accès du serveur (`echo "GK$(openssl rand -hex 12)"`) |
 | `my_garage_bucket` | `my-media` | Le bucket des médias |
 | `my_garage_version`, `my_garage_sha256` | `v2.1.0` et ses sommes de contrôle | La version de Garage, et le SHA-256 de son binaire pour `amd64` et `arm64` |
 | `my_garage_dir` | `/var/lib/garage` | Les métadonnées et les données de Garage |
 | `my_valkey` | `false` | `true` exécute `kv` et `stream` sur Valkey sur l’hôte ([Valkey et Meilisearch](#valkey-and-meilisearch)) |
 | `my_valkey_maxmemory`, `my_valkey_maxmemory_policy` | `256mb` et `noeviction` | Avec `my_valkey` : le `maxmemory` de Valkey, `0` pour aucune limite, et sa `maxmemory-policy` ([Valkey et Meilisearch](#valkey-and-meilisearch)) |
 | `my_meilisearch` | `false` | `true` exécute la recherche en texte intégral sur Meilisearch sur l’hôte ([Valkey et Meilisearch](#valkey-and-meilisearch)) |
-| `my_meilisearch_master_key` | aucune | Avec `my_meilisearch` : la clé maître, d’au moins 16 octets (`openssl rand -base64 32`). Gardez-la dans Ansible Vault |
+| `my_meilisearch_master_key` | aucune | Avec `my_meilisearch` : la clé maître, d’au moins 16 octets (`openssl rand -base64 32`). Gardez-la dans Ansible Vault |
 | `my_meilisearch_version`, `my_meilisearch_sha256` | `v1.56.1` et ses sommes de contrôle | La version de Meilisearch, et le SHA-256 de son binaire pour `amd64` et `arm64` |
 | `my_meilisearch_dir` | `/var/lib/meilisearch` | La base de données de Meilisearch |
 | `my_plugins` | `{}` | Les plugins officiels à installer, chacun avec les variables d’environnement de son fichier dans `/etc/default` ([Plugins](#plugins)) |
@@ -77,20 +77,22 @@ Conservez la clé de chiffrement de clés à part des sauvegardes de la base de 
 | `my_prometheus` | `false` | `true` installe Prometheus avec les règles d’alerte ([Surveillance](#monitoring)) |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` installe l’exporter de l’hôte, de PostgreSQL ou de Valkey, avec ses règles d’alerte et son tableau de bord. Chacun nécessite `my_prometheus`, et les deux derniers `my_postgres` ou `my_valkey` ([Surveillance](#monitoring)) |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` et ses sommes de contrôle | La version de l’exporter PostgreSQL, et le SHA-256 de son archive pour `amd64` et `arm64` |
+| `my_disabled_alerts` | `[]` | Alertes à laisser de côté, par nom, comme `MyAPILatencyHigh` ([Laisser une alerte de côté](alerts.md#leaving-an-alert-out)) |
 | `my_alertmanager` | `false` | `true` installe Alertmanager, qui envoie les alertes selon leur gravité. Nécessite `my_prometheus` ([Surveillance](#monitoring)) |
 | `my_alertmanager_receivers` | `[]` | Chacun `{type: email, to: [...]}` ou `{type: slack, discord or webhook, url: ...}`, avec `severities`, `[page, ticket]` par défaut. Gardez les URL dans Ansible Vault |
-| `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | aucune, et `true` | Avec un destinataire `email` : le serveur SMTP (`host:port`), l’expéditeur, les identifiants s’il en demande, et si STARTTLS est obligatoire. Gardez le mot de passe dans Ansible Vault |
+| `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | aucune, et `true` | Avec un destinataire `email` : le serveur SMTP (`host:port`), l’expéditeur, les identifiants s’il en demande, et si STARTTLS est obligatoire. Gardez le mot de passe dans Ansible Vault |
 | `my_alertmanager_config` | aucune | Le YAML de votre propre configuration d’Alertmanager, écrit à la place de celle du rôle |
 | `my_otlp` | `false` | `true` installe l’OpenTelemetry Collector et lui envoie les traces ([Surveillance](#monitoring)) |
 | `my_otlp_endpoint`, `my_otlp_headers` | aucune | Où le Collector transmet les traces en OTLP/HTTP, et les en-têtes de ces requêtes. Gardez les en-têtes dans Ansible Vault |
 | `my_grafana` | `false` | `true` installe Grafana avec le tableau de bord, et Tempo avec `my_otlp`. Nécessite `my_prometheus` ([Surveillance](#monitoring)) |
-| `my_grafana_admin_password` | aucune | Avec `my_grafana` : le mot de passe de l’utilisateur `admin`, d’au moins 12 caractères. Gardez-le dans Ansible Vault |
-| `my_grafana_path` | aucune | Avec `my_grafana` et `my_caddy` : un chemin de `host`, comme `/grafana`, sous lequel Caddy sert Grafana |
+| `my_grafana_admin_password` | aucune | Avec `my_grafana` : le mot de passe de l’utilisateur `admin`, d’au moins 12 caractères. Gardez-le dans Ansible Vault |
+| `my_grafana_path` | aucune | Avec `my_grafana` et `my_caddy` : un chemin de `host`, comme `/grafana`, sous lequel Caddy sert Grafana |
 | `my_otelcol_version`, `my_tempo_version`, et leurs `_sha256` | `0.166.0`, `3.1.1`, et leurs sommes de contrôle | Les versions du Collector et de Tempo, et le SHA-256 de leurs paquets pour `amd64` et `arm64` |
 | `my_tempo_retention` | `168h` | Combien de temps Tempo conserve les traces |
 | `my_postgres` | `false` | `true` exécute la base de données sur PostgreSQL sur l’hôte au lieu de SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | La version majeure de PostgreSQL à installer |
 | `my_postgres_database` | `my` | Le nom de la base de données |
+| `my_gomemlimit` | aucun | `GOMEMLIMIT` de chaque processus du serveur, comme `512MiB` ([Limite de mémoire](running.md#memory-limit-gomemlimit)). Sur un hôte sans swap, définissez-la pour que les processus du serveur, `my_valkey_maxmemory` et la mémoire de PostgreSQL tiennent avec de la marge ([Mémoire](production-checklist.md#operations)) |
 | `my_environment` | `{}` | Variables d’environnement du serveur autres que `MY_*`, comme `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION` ou `OTEL_EXPORTER_OTLP_ENDPOINT`. Une valeur ne contient ni apostrophe droite ni saut de ligne |
 | `my_credential_files` | `{}` | Fichiers par nom, écrits dans `/etc/my/credentials/` et lisibles seulement par `my`, comme la clé JSON d’un compte de service Google. Gardez leur contenu dans Ansible Vault |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | D’où les archives et `SHA256SUMS` sont téléchargés, pour un miroir |

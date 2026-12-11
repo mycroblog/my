@@ -162,6 +162,15 @@ Schweregrad: **page** = sofort handeln, **ticket** = während der Arbeitszeit. �
 | Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | irgendein Anstieg in 15 Min. | ticket | `maxclients` erreicht durch zu viele Prozesse oder durchgesickerte Verbindungen |
 | Kosten | Budget überschritten | – | – | – | Traffic, Speicher oder eine Fehlkonfiguration kosten mehr als geplant ([unten](#cost-and-budget)) |
 
+<!-- source: leaving-an-alert-out b1d56e41649a -->
+### Einen Alarm auslassen
+
+Du kennst vielleicht die Ursache eines Alarms und kannst sie vorerst nicht beheben, zum Beispiel `MyAPILatencyHigh` auf einem Host, der für seinen Verkehr zu klein ist. Dann kannst du den Alarm namentlich auslassen. Er warnt dann nicht mehr vor dieser Ursache und auch nicht, wenn die Ursache schlimmer wird. Prüfe das Signal des Alarms von Zeit zu Zeit im Dashboard.
+
+- Ansible: `my_disabled_alerts: [MyAPILatencyHigh]`. Prometheus wertet diese Regeln nicht aus, und ein Name, den keine Regeldatei des Hosts hat, beendet den Lauf ([Variablen](deploy-ansible.md#variables)).
+- OpenTofu auf AWS oder Google Cloud: `disabled_alerts = ["MyAPILatencyHigh"]` in `monitoring` erzeugt für diese Namen keinen Alarm und keine Policy. Auf AWS lässt ein Name alle Alarme aus, die zu diesem Alarm gehören, etwa den Alarm jedes Dienstes für `MyMemoryNearLimit`.
+- Dein eigenes Prometheus: Lösche die Regel aus deiner Kopie der Regeldateien.
+
 <!-- source: where-to-look 4b34f865825e -->
 ## Wo du nachsehen kannst
 
@@ -533,12 +542,12 @@ Mehr als 5 % der Operationen eines Adapters schlagen fehl: `kv.valkey` (Valkey),
 
 **Behebe** den Dienst. Fehlgeschlagene Job-Operationen werden wiederholt; fehlgeschlagene Stream-Benachrichtigungen verzögern nur Live-Aktualisierungen.
 
-<!-- source: myadapterlatencyhigh b1c261a18270 -->
+<!-- source: myadapterlatencyhigh e2018325538a -->
 ### MyAdapterLatencyHigh
 
 Die Operationen eines Adapters dauerten länger, als ihre Größenordnung erlaubt, im Mittel über 10 Minuten: 30 s für einen Blob-Speicher (`blob.fs`, `blob.s3`,
 `blob.gcs`), der ganze Dateien bewegt, und 0,5 s für die anderen (`kv.valkey`, `kv.db`, `queue.db`, ein `stream.<backend>`), die in
-Millisekunden antworten. Auf einem ruhigen Server genügt eine einzige Operation über dem Schwellenwert.
+Millisekunden antworten. Auf einem ruhigen Server genügt eine einzige Operation über dem Schwellenwert. Gezählt werden nur die Operationen im Zeitfenster; ein Neustart allein, nach dem eine einmal pro Prozess ausgeführte Operation noch nicht wieder gelaufen ist, löst den Alarm daher nicht aus.
 
 Prüfen:
 

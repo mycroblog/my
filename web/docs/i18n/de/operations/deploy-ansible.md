@@ -44,7 +44,7 @@ Start; bis dahin fragt der Lauf weiter `/readyz` ab, standardmäßig 5 Minuten l
 Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzlich zum Vault: Eine wiederhergestellte Datenbank braucht ihn
 ([Den Schlüssel verwalten](key-management.md)).
 
-<!-- source: variables 0afb5c1ccb90 -->
+<!-- source: variables 5b4dae0fe0d5 -->
 ## Variablen
 
 `my_version`, `my_host` und `my_kek` sind erforderlich; ohne sie bricht der Lauf sofort ab.
@@ -77,6 +77,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_prometheus` | `false` | `true` installiert Prometheus mit den Alarmregeln ([Überwachung](#monitoring)) |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` installiert den Exporter des Hosts, von PostgreSQL oder von Valkey, mit seinen Alarmregeln und seinem Dashboard. Jeder braucht `my_prometheus`, und die letzten beiden `my_postgres` bzw. `my_valkey` ([Überwachung](#monitoring)) |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` und seine Prüfsummen | Das Release des PostgreSQL-Exporters und die SHA-256 seines Archivs für `amd64` und `arm64` |
+| `my_disabled_alerts` | `[]` | Alarme, die ausgelassen werden, nach Namen, etwa `MyAPILatencyHigh` ([Einen Alarm auslassen](alerts.md#leaving-an-alert-out)) |
 | `my_alertmanager` | `false` | `true` installiert Alertmanager, der die Alarme nach Schweregrad versendet. Braucht `my_prometheus` ([Überwachung](#monitoring)) |
 | `my_alertmanager_receivers` | `[]` | Jeweils `{type: email, to: [...]}` oder `{type: slack, discord or webhook, url: ...}`, mit `severities`, standardmäßig `[page, ticket]`. Halte die URLs in Ansible Vault |
 | `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | keiner, und `true` | Mit einem `email`-Empfänger: der SMTP-Server (`host:port`), der Absender, die Zugangsdaten, falls er sie verlangt, und ob STARTTLS erforderlich ist. Halte das Passwort in Ansible Vault |
@@ -91,6 +92,7 @@ Bewahre den Key Encryption Key getrennt von den Datenbank-Backups auf, zusätzli
 | `my_postgres` | `false` | `true` betreibt die Datenbank auf PostgreSQL auf dem Host statt auf SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | Die Hauptversion von PostgreSQL, die installiert wird |
 | `my_postgres_database` | `my` | Der Name der Datenbank |
+| `my_gomemlimit` | keiner | `GOMEMLIMIT` jedes Prozesses des Servers, etwa `512MiB` ([Speicherlimit](running.md#memory-limit-gomemlimit)). Setze es auf einem Host ohne Swap so, dass die Prozesse des Servers, `my_valkey_maxmemory` und der Speicher von PostgreSQL mit Spielraum hineinpassen ([Speicher](production-checklist.md#operations)) |
 | `my_environment` | `{}` | Umgebungsvariablen des Servers außer `MY_*`, etwa `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION` oder `OTEL_EXPORTER_OTLP_ENDPOINT`. Ein Wert enthält kein einfaches Anführungszeichen und keinen Zeilenumbruch |
 | `my_credential_files` | `{}` | Dateien nach Namen, geschrieben nach `/etc/my/credentials/` und nur für `my` lesbar, etwa der JSON-Schlüssel eines Google-Dienstkontos. Bewahre ihren Inhalt in Ansible Vault auf |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | Woher die Archive und `SHA256SUMS` heruntergeladen werden, für einen Mirror |
