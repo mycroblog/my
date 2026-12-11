@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 密钥加密密钥除了放在保险库（vault）中，还要与数据库备份分开保管：恢复后的数据库需要它（[管理密钥加密密钥](key-management.md)）。
 
-<!-- source: variables 0afb5c1ccb90 -->
+<!-- source: variables 5b4dae0fe0d5 -->
 ## 变量
 
 `my_version`、`my_host` 和 `my_kek` 是必需的；缺少它们时，运行会立即停止。
@@ -68,6 +68,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_prometheus` | `false` | `true` 会安装带告警规则的 Prometheus（[监控](#monitoring)） |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` 会安装主机、PostgreSQL 或 Valkey 的 exporter，并带上它的告警规则和仪表板。每一个都需要 `my_prometheus`，后两个还分别需要 `my_postgres` 或 `my_valkey`（[监控](#monitoring)） |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` 及其校验和 | PostgreSQL exporter 的版本，以及它的归档文件在 `amd64` 和 `arm64` 上的 SHA-256 |
+| `my_disabled_alerts` | `[]` | 要忽略的告警，按名称给出，例如 `MyAPILatencyHigh`（[忽略某个告警](alerts.md#leaving-an-alert-out)） |
 | `my_alertmanager` | `false` | `true` 会安装 Alertmanager，它按严重程度发送告警。需要 `my_prometheus`（[监控](#monitoring)） |
 | `my_alertmanager_receivers` | `[]` | 每项为 `{type: email, to: [...]}` 或 `{type: slack, discord or webhook, url: ...}`，并带有 `severities`，默认为 `[page, ticket]`。请把 URL 保存在 Ansible Vault 中 |
 | `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | 无，以及 `true` | 配合 `email` 接收方：SMTP 服务器（`host:port`）、发件人、服务器要求时的凭据，以及是否要求 STARTTLS。请把密码保存在 Ansible Vault 中 |
@@ -82,6 +83,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_postgres` | `false` | `true` 会在主机上用 PostgreSQL 而不是 SQLite 运行数据库（[PostgreSQL](#postgresql)） |
 | `my_postgres_version` | `18` | 要安装的 PostgreSQL 主版本 |
 | `my_postgres_database` | `my` | 数据库名称 |
+| `my_gomemlimit` | 无 | 服务器每个进程的 `GOMEMLIMIT`，例如 `512MiB`（[内存限制](running.md#memory-limit-gomemlimit)）。在没有 swap 的主机上，请把它设得让服务器的各个进程、`my_valkey_maxmemory` 和 PostgreSQL 的内存都能容下并留有余量（[内存](production-checklist.md#operations)） |
 | `my_environment` | `{}` | 服务器的 `MY_*` 之外的环境变量，例如 `GOOGLE_APPLICATION_CREDENTIALS`、`AWS_REGION` 或 `OTEL_EXPORTER_OTLP_ENDPOINT`。值中不能含有单引号和换行 |
 | `my_credential_files` | `{}` | 按名称给出的文件，写入 `/etc/my/credentials/`，只有 `my` 能读取，例如 Google 服务账号的 JSON 密钥。请把它们的内容保存在 Ansible Vault 中 |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | 下载压缩包和 `SHA256SUMS` 的地址，可用于镜像 |

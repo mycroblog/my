@@ -137,6 +137,15 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 | Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | 15 分钟内任何增长 | ticket | 过多进程或泄漏的连接达到了 `maxclients` |
 | 费用 | 超出预算 | – | – | – | 流量、存储或配置错误导致费用超出计划（[见下文](#cost-and-budget)） |
 
+<!-- source: leaving-an-alert-out b1d56e41649a -->
+### 忽略某个告警
+
+你可能知道某个告警的原因，却暂时无法消除它，例如在一台对其流量来说过小的主机上出现 `MyAPILatencyHigh`。这时你可以按名称忽略该告警。之后，该告警不再就这一原因发出警告；当原因恶化时，它同样不会发出警告。请不时在仪表盘上查看该告警的信号。
+
+- Ansible：`my_disabled_alerts: [MyAPILatencyHigh]`。Prometheus 不会评估这些规则；如果主机的规则文件中没有某个名称，运行会中止（[变量](deploy-ansible.md#variables)）。
+- AWS 或 Google Cloud 上的 OpenTofu：在 `monitoring` 中设置 `disabled_alerts = ["MyAPILatencyHigh"]`，不会为这些名称创建告警或策略。在 AWS 上，一个名称会忽略该告警的所有警报，例如 `MyMemoryNearLimit` 对每个服务的警报。
+- 你自己的 Prometheus：从你的规则文件副本中删除该规则。
+
 <!-- source: where-to-look 4b34f865825e -->
 ## 查看哪里
 
@@ -471,11 +480,11 @@ Go 运行时使用了超过 90% 的 `GOMEMLIMIT`。接近上限时，垃圾回�
 
 **处理**：修复该服务。失败的任务操作会被重试；失败的流通知只会延迟实时更新。
 
-<!-- source: myadapterlatencyhigh b1c261a18270 -->
+<!-- source: myadapterlatencyhigh e2018325538a -->
 ### MyAdapterLatencyHigh
 
 某个适配器的操作耗时超出了其量级所允许的范围（10 分钟内的平均值）：对于搬运整个文件的 blob 存储（`blob.fs`、`blob.s3`、`blob.gcs`）为 30 秒，
-对于以毫秒响应的其他适配器（`kv.valkey`、`kv.db`、`queue.db`、某个 `stream.<backend>`）为 0.5 秒。在流量很少的服务器上，一次超过阈值的操作就足以触发。
+对于以毫秒响应的其他适配器（`kv.valkey`、`kv.db`、`queue.db`、某个 `stream.<backend>`）为 0.5 秒。在流量很少的服务器上，一次超过阈值的操作就足以触发。它只统计时间窗口内进行的操作，因此仅仅重启一次（重启后，每个进程只运行一次的操作尚未再次运行）不会触发它。
 
 检查：
 

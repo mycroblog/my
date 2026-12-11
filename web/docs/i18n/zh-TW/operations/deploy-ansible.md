@@ -35,7 +35,7 @@ ansible-playbook site.yml --ask-vault-pass
 
 金鑰加密金鑰除了放在 vault 中，也要與資料庫備份分開保存：還原後的資料庫需要它（[管理金鑰加密金鑰](key-management.md)）。
 
-<!-- source: variables 0afb5c1ccb90 -->
+<!-- source: variables 5b4dae0fe0d5 -->
 ## 變數
 
 `my_version`、`my_host` 和 `my_kek` 是必要的；缺少它們時，執行會立即停止。
@@ -68,6 +68,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_prometheus` | `false` | `true` 會安裝附有警示規則的 Prometheus（[監控](#monitoring)） |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` 會安裝主機、PostgreSQL 或 Valkey 的 exporter，並附上它的警示規則與儀表板。每個都需要 `my_prometheus`，後兩者還分別需要 `my_postgres` 或 `my_valkey`（[監控](#monitoring)） |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` 與其檢查碼 | PostgreSQL exporter 的版本，以及它的壓縮檔在 `amd64` 和 `arm64` 上的 SHA-256 |
+| `my_disabled_alerts` | `[]` | 要略過的警報，依名稱給出，例如 `MyAPILatencyHigh`（[略過某個警報](alerts.md#leaving-an-alert-out)） |
 | `my_alertmanager` | `false` | `true` 會安裝依嚴重程度送出警示的 Alertmanager。需要 `my_prometheus`（[監控](#monitoring)） |
 | `my_alertmanager_receivers` | `[]` | 每一項為 `{type: email, to: [...]}` 或 `{type: slack, discord or webhook, url: ...}`，並可附上 `severities`，預設為 `[page, ticket]`。請把網址存放在 Ansible Vault 中 |
 | `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | 無，以及 `true` | 搭配 `email` 接收者：SMTP 伺服器（`host:port`）、寄件者、伺服器要求時的認證資訊，以及是否要求 STARTTLS。請把密碼存放在 Ansible Vault 中 |
@@ -82,6 +83,7 @@ ansible-playbook site.yml --ask-vault-pass
 | `my_postgres` | `false` | `true` 會在主機上以 PostgreSQL 而不是 SQLite 執行資料庫（[PostgreSQL](#postgresql)） |
 | `my_postgres_version` | `18` | 要安裝的 PostgreSQL 主版本 |
 | `my_postgres_database` | `my` | 資料庫的名稱 |
+| `my_gomemlimit` | 無 | 伺服器每個處理程序的 `GOMEMLIMIT`，例如 `512MiB`（[記憶體限制](running.md#memory-limit-gomemlimit)）。在沒有 swap 的主機上，請把它設得讓伺服器的各個處理程序、`my_valkey_maxmemory` 和 PostgreSQL 的記憶體都能容下並留有餘裕（[記憶體](production-checklist.md#operations)） |
 | `my_environment` | `{}` | 伺服器的 `MY_*` 以外的環境變數，例如 `GOOGLE_APPLICATION_CREDENTIALS`、`AWS_REGION` 或 `OTEL_EXPORTER_OTLP_ENDPOINT`。值中不可含有單引號和換行 |
 | `my_credential_files` | `{}` | 以名稱給出的檔案，寫入 `/etc/my/credentials/`，只有 `my` 能讀取，例如 Google 服務帳戶的 JSON 金鑰。請把它們的內容存放在 Ansible Vault 中 |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | 下載壓縮檔和 `SHA256SUMS` 的位址，可用於映像站 |
