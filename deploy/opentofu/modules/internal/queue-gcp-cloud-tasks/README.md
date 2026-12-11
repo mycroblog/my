@@ -9,7 +9,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "queue" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/queue-gcp-cloud-tasks?ref=v0.3.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/queue-gcp-cloud-tasks?ref=v0.3.2&depth=1"
   # ...
 }
 ```

@@ -21,7 +21,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "kv" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/kv-gcp-memorystore?ref=v0.3.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/kv-gcp-memorystore?ref=v0.3.2&depth=1"
 
   project_id = var.project_id
   region     = var.region

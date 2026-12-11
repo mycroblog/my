@@ -76,7 +76,7 @@ Neon の Launch プランを見込んでください。コンピュートが止�
 
 既定では 20 GB の `db.t4g.micro`（`instance_class`、`allocated_storage_gb`）で、自動バックアップを 7 日間保持し、削除保護が付きます。`instance_class`、`multi_az`、`engine_version` の変更は、その変更を含む適用で反映され、シングル AZ のインスタンスは数分間再起動します。`apply_immediately = false` にすると、代わりに `maintenance_window` まで保留されます。ストレージは `max_allocated_storage_gb`（既定は 100）まで自動で増えます。`parameters` は専用のパラメータグループを設定し、`pool_max_conns` は `url_parameters` に入れ、`password_version` を上げると新しいパスワードを作り、`performance_insights = true` で Performance Insights が有効になります。公開アドレスはなく、届くのはタスクだけなので、`pg_dump` は VPC の内側から実行する必要があり、アップグレードの前には、代わりにスナップショットを取ります。`aws rds create-db-snapshot --db-instance-identifier my --db-snapshot-identifier my-before-upgrade` です。プールの URL はありません。
 
-<!-- source: 3-write-the-block 6324ef4e1fd9 -->
+<!-- source: 3-write-the-block 2a528feef7b7 -->
 ### 3. ブロックを書く
 
 `examples/aws-ecs-neon` は始め方の一例です。`aws` プロバイダーと、既定値の 1 つのブロックで、その変数は `terraform.tfvars.example` に一覧があります。どこから始めても、ブロックには次のものが必要です。
@@ -87,7 +87,7 @@ provider "aws" {
 }
 
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.3.1&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-aws?ref=v0.3.2&depth=1"
 
   host       = "social.example.org"
   network    = { egress = "public-ip", availability_zones = ["ap-northeast-1a", "ap-northeast-1c"] }
