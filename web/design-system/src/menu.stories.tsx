@@ -3,8 +3,9 @@
 // The menus of a post, open at rest under the button that opened it (pressed, as while the menu is open), a story per
 // menu: the more menu on another's post, with one item hovered and one focused from the keyboard; the more menu on
 // one's own post, bookmarked; the boost button's menu of a boosted post, its count and on state kept; and the more menu
-// of a profile of another server's account and of an event, for its organizer and for another reader, each opening
-// with what reaches the page (its original, Share) as a post's does. Their labels are samples in the reader's language
+// of a profile of another server's account and of an event, for its organizer, for its organizer once it was cancelled
+// (Share alone) and for another reader, each named More and opening with what reaches the page (its original, Share)
+// as a post's does. Their labels are samples in the reader's language
 // (`lang`); a label whose action asks for a confirmation ends in "…".
 
 import { rootPx } from "@my/design-tokens";
@@ -40,7 +41,6 @@ const labels = {
     block: "Block…",
     report: "Report…",
     muteServer: "Mute server",
-    manage: "Manage the event",
     change: "Change the event",
     invitations: "Invitations",
     coorganizers: "Co-organizers",
@@ -66,7 +66,6 @@ const labels = {
     block: "ブロック…",
     report: "通報…",
     muteServer: "サーバーをミュート",
-    manage: "イベントの管理",
     change: "イベントを変更",
     invitations: "招待",
     coorganizers: "共同主催者",
@@ -201,19 +200,20 @@ function ProfileMenu({ lang }: { lang: Lang }) {
 }
 
 /**
- * An event's menu: Share first, as a post's and a profile's; then, for its organizer, changing it, its invitations and
- * co-organizers, and cancelling it last and apart; for another reader, reporting it.
+ * An event's More: Share first, as a post's and a profile's; then, for its organizer (`organizer`), changing it, its
+ * invitations and co-organizers, and cancelling it last and apart, none of them once it was cancelled; for another
+ * reader (`reader`), reporting it.
  */
-function EventMenu({ lang, organizer }: { lang: Lang; organizer: boolean }) {
+function EventMenu({ lang, as }: { lang: Lang; as: "organizer" | "cancelled" | "reader" }) {
   const l = labels[lang];
   return (
-    <PageMenu lang={lang} label={organizer ? l.manage : l.more}>
+    <PageMenu lang={lang} label={l.more}>
       <MenuGroup>
         <MenuItem id="share" icon="share">
           {l.share}
         </MenuItem>
       </MenuGroup>
-      {organizer ? (
+      {as === "organizer" && (
         <>
           <MenuGroup>
             <MenuItem id="edit" icon="edit">
@@ -232,7 +232,8 @@ function EventMenu({ lang, organizer }: { lang: Lang; organizer: boolean }) {
             </MenuItem>
           </MenuGroup>
         </>
-      ) : (
+      )}
+      {as === "reader" && (
         <MenuGroup>
           <MenuItem id="report" icon="report">
             {l.reportEvent}
@@ -312,7 +313,9 @@ export const BoostWaitingForApprovalJapanese: Story = {
 };
 /** The more menu of a profile of another server's account: its original page and Share first, as on a post. */
 export const OnProfile: Story = { render: ({ lang }) => <ProfileMenu lang={lang} /> };
-/** An event's menu for its organizer: Share, then what they manage. */
-export const OnEventOrganizer: Story = { render: ({ lang }) => <EventMenu lang={lang} organizer /> };
-/** An event's more menu for another reader: Share, then Report the event…. */
-export const OnEvent: Story = { render: ({ lang }) => <EventMenu lang={lang} organizer={false} /> };
+/** An event's More for its organizer: Share, then what they manage. */
+export const OnEventOrganizer: Story = { render: ({ lang }) => <EventMenu lang={lang} as="organizer" /> };
+/** The same once the event was cancelled: Share alone. */
+export const OnCancelledEventOrganizer: Story = { render: ({ lang }) => <EventMenu lang={lang} as="cancelled" /> };
+/** An event's More for another reader: Share, then Report the event…. */
+export const OnEvent: Story = { render: ({ lang }) => <EventMenu lang={lang} as="reader" /> };
