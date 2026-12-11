@@ -1071,3 +1071,85 @@ describe("a status looked up by its address", () => {
     expect(answer.status).toBe(401);
   });
 });
+
+// A profile's Links and Media tabs (#4060): the fake narrows an account's posts as the server does.
+describe("the posts of an account, narrowed to links or media", () => {
+  const texts = {
+    web: "Read https://bread.example/crumb now.",
+    plain: "Read http://bread.example/plain too.",
+    own: "The rules: https://demo.test/about",
+    tags: "#bread with @sam",
+    none: "No link at all.",
+  } as const;
+  /** A server where the reader wrote a post of each kind of link. */
+  const linking: Partial<FakeSeed> = {
+    people: scenario.people,
+    posts: Object.entries(texts).map(([key, text]) => ({
+      key,
+      author: "yuki",
+      text,
+      visibility: "public",
+      language: "en",
+    })),
+  };
+
+  /** The keys of the reader's posts the fake lists for `query`, sorted. */
+  async function listed(fake: FakeApi, query: string) {
+    const yuki = fake.accountId("yuki");
+    const page = (await ask(fake, "GET", `/accounts/${yuki}/statuses?${query}`)) as Answered<StatusPage>;
+    const keys = new Map(Object.keys(texts).map((key) => [fake.idOf(key), key]));
+    return page.body.items.map((status) => keys.get(status.id) ?? status.id).sort();
+  }
+
+  test("only_links keeps the posts that link to a web page of another server, http or https; not a URL of this server, a hashtag or a mention", async () => {
+    const fake = createFakeApi({ seed: linking });
+    const keys = await listed(fake, "exclude_replies=true&only_links=true");
+    expect(keys).toEqual(["plain", "web"]);
+  });
+
+  test("an edit that adds a link moves the post in, and one that takes it out moves it out", async () => {
+    const fake = createFakeApi({ seed: linking });
+    const edit = (key: string, text: string) => ask(fake, "PUT", `/statuses/${fake.idOf(key)}`, { text });
+
+    const added = await edit("none", "Now with https://bread.example/new");
+    const removed = await edit("web", "The link is gone.");
+
+    expect([added.status, removed.status]).toEqual([200, 200]);
+    const keys = await listed(fake, "only_links=true");
+    expect(keys).toEqual(["none", "plain"]);
+  });
+
+  test("only_media keeps the posts with media: hana's slides, and none of the reader's text posts, with only_links or without", async () => {
+    const hana = createFakeApi();
+    const page = (await ask(
+      hana,
+      "GET",
+      `/accounts/${hana.accountId("hana")}/statuses?exclude_replies=true&only_media=true`,
+    )) as Answered<StatusPage>;
+    const reader = createFakeApi({ seed: linking });
+    const media = await listed(reader, "only_media=true");
+    const both = await listed(reader, "only_links=true&only_media=true");
+
+    expect(page.body.items.map((status) => status.id)).toContain(hana.idOf("hana-slides"));
+    expect(page.body.items.filter((status) => status.media_attachments.length === 0)).toEqual([]);
+    expect([media, both]).toEqual([[], []]);
+  });
+
+  test("pinned and articles ignore only_links and only_media", async () => {
+    const fake = createFakeApi();
+    const ids = async (id: string, query: string) =>
+      ((await ask(fake, "GET", `/accounts/${id}/statuses?${query}`)) as Answered<StatusPage>).body.items.map(
+        (status) => status.id,
+      );
+    const [hana, sam] = [fake.accountId("hana"), fake.accountId("sam")];
+    const pinned = await ids(hana, "pinned=true");
+    const articles = await ids(sam, "articles=true");
+    const pinnedNarrowed = await ids(hana, "pinned=true&only_links=true&only_media=true");
+    const articlesNarrowed = await ids(sam, "articles=true&only_links=true&only_media=true");
+
+    expect(pinned.length).toBeGreaterThan(0);
+    expect(articles.length).toBeGreaterThan(0);
+    expect(pinnedNarrowed).toEqual(pinned);
+    expect(articlesNarrowed).toEqual(articles);
+  });
+});
