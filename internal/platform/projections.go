@@ -203,7 +203,7 @@ func (a *App) setUpProjections(cfg *config.Config, store projection.Store, r pro
 					"list_members",
 				},
 				Rebuild: func(ctx context.Context, u uow.UnitOfWork) error {
-					return timeline.RebuildProjections(ctx, u, r.feeds,
+					return timeline.RebuildProjections(ctx, u, r.feeds, localHosts(cfg),
 						timeline.ContentSource(r.statuses, r.interactions), timeline.GraphSource(r.follows))
 				},
 			},

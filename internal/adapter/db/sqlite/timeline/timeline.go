@@ -42,6 +42,7 @@ func (r *Repository) InsertEntry(ctx context.Context, tx uow.Tx, e apptimeline.E
 		Visibility: string(e.Visibility), IsLocal: sqlite.BoolToInt(e.IsLocal), Language: e.Language, RevisionSeq: int64(e.RevisionSeq),
 		IsReply:           sqlite.BoolToInt(e.IsReply),
 		InReplyToStatusID: sqlite.ToNullString(e.InReplyToStatusID), InReplyToAccountID: sqlite.ToNullString(e.InReplyToAccountID),
+		HasMedia: sqlite.BoolToInt(e.HasMedia), HasLink: sqlite.BoolToInt(e.HasLink),
 	})
 	if err != nil {
 		return false, sqlite.Wrap(err, "insert feed entry")
@@ -63,13 +64,14 @@ func (r *Repository) Entry(ctx context.Context, tx uow.Tx, id string) (apptimeli
 }
 
 // UpdateRevision implements timeline.Repository.
-func (r *Repository) UpdateRevision(ctx context.Context, tx uow.Tx, statusID, language string, seq int) error {
+func (r *Repository) UpdateRevision(ctx context.Context, tx uow.Tx, statusID string, rev apptimeline.EntryRevision) error {
 	q, err := r.db.queries(tx)
 	if err != nil {
 		return err
 	}
 	_, err = q.UpdateFeedEntriesRevision(ctx, timelinegen.UpdateFeedEntriesRevisionParams{
-		Language: language, RevisionSeq: int64(seq), StatusID: statusID,
+		Language: rev.Language, RevisionSeq: int64(rev.Seq),
+		HasMedia: sqlite.BoolToInt(rev.HasMedia), HasLink: sqlite.BoolToInt(rev.HasLink), StatusID: statusID,
 	})
 	return sqlite.Wrap(err, "update the revision of feed entries")
 }
@@ -524,7 +526,9 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 			IncludePublic: has(appcontent.VisibilityPublic), IncludeLocal: has(appcontent.VisibilityLocal),
 			IncludeUnlisted: has(appcontent.VisibilityUnlisted), IncludePrivate: has(appcontent.VisibilityPrivate),
 			IncludeDirect: sqlite.BoolToInt(pq.IncludeDirect), Viewer: pq.ViewerAccountID,
-			ExcludeReplies: sqlite.BoolToInt(pq.ExcludeReplies), AllLanguages: all, Languages: langs, PageLimit: int64(pq.Limit),
+			ExcludeReplies: sqlite.BoolToInt(pq.ExcludeReplies),
+			OnlyMedia:      sqlite.BoolToInt(pq.OnlyMedia), OnlyLinks: sqlite.BoolToInt(pq.OnlyLinks),
+			AllLanguages: all, Languages: langs, PageLimit: int64(pq.Limit),
 		})
 		return entriesFrom(rows, err, "list profile tag entries")
 	}
@@ -534,6 +538,7 @@ func (r *Repository) ListProfile(ctx context.Context, pq apptimeline.ProfileQuer
 		IncludeUnlisted: has(appcontent.VisibilityUnlisted), IncludePrivate: has(appcontent.VisibilityPrivate),
 		IncludeDirect: sqlite.BoolToInt(pq.IncludeDirect), Viewer: pq.ViewerAccountID, Now: sqlite.ToMillis(pq.Now),
 		ExcludeReplies: sqlite.BoolToInt(pq.ExcludeReplies), ExcludeBoosts: sqlite.BoolToInt(pq.ExcludeBoosts),
+		OnlyMedia: sqlite.BoolToInt(pq.OnlyMedia), OnlyLinks: sqlite.BoolToInt(pq.OnlyLinks),
 		AllLanguages: all, Languages: langs, PageLimit: int64(pq.Limit),
 	})
 	return entriesFrom(rows, err, "list profile entries")
@@ -679,6 +684,7 @@ func entryFrom(row timelinegen.FeedEntry) apptimeline.Entry {
 		Visibility: appcontent.Visibility(row.Visibility), IsLocal: row.IsLocal == 1,
 		Language: row.Language, RevisionSeq: int(row.RevisionSeq), IsReply: row.IsReply == 1,
 		InReplyToStatusID: row.InReplyToStatusID.String, InReplyToAccountID: row.InReplyToAccountID.String,
+		HasMedia: row.HasMedia == 1, HasLink: row.HasLink == 1,
 	}
 }
 

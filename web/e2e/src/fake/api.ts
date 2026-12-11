@@ -3596,19 +3596,25 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         const pinned = all.filter((p) => pins.has(p.key)).map((p) => statusOf(p));
         return { status: 200, body: { items: judged(pinned, "account") } };
       }
-      const shown =
-        query.get("articles") === "true"
-          ? all.filter((p) => p.article !== undefined)
-          : query.get("exclude_replies") === "true"
-            ? all.filter((p) => p.replyTo === undefined)
-            : all;
-      return statusPage(
-        judged(
-          shown.map((p) => statusOf(p)),
-          "account",
-        ),
-        query,
-      );
+      if (query.get("articles") === "true") {
+        const articles = all.filter((p) => p.article !== undefined).map((p) => statusOf(p));
+        return statusPage(judged(articles, "account"), query);
+      }
+      // `only_media` and `only_links` narrow by the current version: its media, and a link of its text to a page
+      // not of this server (a mention or a hashtag is never a URL in the seed's text). The images of an article's
+      // Markdown are no links.
+      const linksOut = (p: Post) => {
+        const text = versionsOf(p).at(-1)?.text ?? p.text;
+        return [
+          ...(p.article === undefined ? text : text.replace(/!\[[^\]]*\]\([^)]*\)/g, "")).matchAll(/https?:\/\/\S+/g),
+        ].some(([link]) => URL.canParse(link) && new URL(link).host.toLowerCase() !== fakeHost);
+      };
+      const shown = all
+        .filter((p) => query.get("exclude_replies") !== "true" || p.replyTo === undefined)
+        .filter((p) => query.get("only_links") !== "true" || linksOut(p))
+        .map((p) => statusOf(p))
+        .filter((s) => query.get("only_media") !== "true" || (s.boost ?? s).media_attachments.length > 0);
+      return statusPage(judged(shown, "account"), query);
     },
     "GET /accounts/{id}/featured_tags": ({ params }) => ({
       status: 200,

@@ -595,7 +595,7 @@ func NewApp(ctx context.Context, cfg *config.Config, opts AppOptions) (_ *App, e
 	}
 	a.setUpGraph(cfg, repos.follows)
 	a.setUpContent(cfg, repos.statuses, repos.quotes, repos.interactions, repos.medias)
-	a.setUpTimeline(repos.feeds, repos.statuses)
+	a.setUpTimeline(cfg, repos.feeds, repos.statuses)
 	// The error groups' projector of their states runs before the notifications and the webhooks
 	// that read the states of the groups in the same transactions.
 	a.setUpDiagnostics(repos.diagnostics, repos.ux)

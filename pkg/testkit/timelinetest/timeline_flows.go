@@ -48,7 +48,8 @@ type TimelineFactory func(t *testing.T, opts uow.Options) TimelineHarness
 // cover the home timeline (follows, own posts and boosts, show_boosts, direct posts, the read
 // window and its widening), the local and hashtag timelines (local and anonymous viewers,
 // discovery restrictions of accounts and domains, projected from the moderation module's events),
-// the profile timeline (the visibilities each relation allows), blocks and mutes (with expiry)
+// the profile timeline (the visibilities each relation allows, and its Media and Links tabs, which
+// follow edits and rebuilds: timeline_media_links_flows.go), blocks and mutes (with expiry)
 // everywhere, domain mutes (off the timelines other than home, with the boosts of their posts off
 // home), the language filter, keyset paging, deletions of statuses and of accounts (local and
 // remote), the tag_usage projection and the prefix search of hashtags over it (ADR-0092 §1), the
@@ -74,6 +75,9 @@ func TimelineFlows(t *testing.T, newHarness TimelineFactory) {
 		{"HashtagTimeline", timelineHashtag},
 		{"ProfileTimeline", timelineProfile},
 		{"ProfileLeavesOutRepliesAndBoosts", timelineProfileFilters},
+		{"ProfileListsMediaAndLinks", timelineProfileMediaAndLinks},
+		{"ProfilePagesOfMediaAndLinksAreFull", timelineProfileMediaPages},
+		{"MediaAndLinksFollowEditsAndRebuilds", timelineMediaAndLinksFollowEdits},
 		{"FiltersLanguages", timelineLanguages},
 		{"AppliesModerationRestrictions", timelineModeration},
 		{"PagesByKeyset", timelinePaging},
@@ -123,6 +127,10 @@ type timelineEnv struct {
 	featuredChanges []apptimeline.FeaturedTagsChanged
 }
 
+// timelineLocalHosts are the hosts of this instance that the flows give the projectors: a link
+// to one of them is no link of an entry (Entry.HasLink).
+var timelineLocalHosts = []string{"my.example"}
+
 func newTimelineEnv(t *testing.T, newHarness TimelineFactory) *timelineEnv {
 	t.Helper()
 	projectors := &uow.Projectors{}
@@ -130,7 +138,7 @@ func newTimelineEnv(t *testing.T, newHarness TimelineFactory) *timelineEnv {
 	appcontent.RegisterProjectors(projectors, h.Statuses)
 	appcontent.RegisterInteractionProjectors(projectors, h.Interactions)
 	appgraph.RegisterProjectors(projectors, h.Graph)
-	apptimeline.RegisterProjectors(projectors, h.Timeline, nil)
+	apptimeline.RegisterProjectors(projectors, h.Timeline, nil, timelineLocalHosts)
 	clock := testkit.NewClock(time.Date(2026, 10, 16, 12, 0, 0, 0, time.UTC))
 	ids := testkit.NewIDGenerator(clock)
 	e := &timelineEnv{
@@ -1070,7 +1078,7 @@ func timelineProjectionEqualsRebuild(t *testing.T, e *timelineEnv) {
 		// The rebuild writes the rows of the replay in batches: no row of an entry, a tag, a
 		// recipient, a follow, or an exclusion reaches the repository alone (ADR-0172 §4).
 		counted := &perRowWrites{Repository: e.h.Timeline}
-		if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, counted, sources...); err != nil {
+		if err := apptimeline.RebuildProjections(ctx, e.h.UnitOfWork, counted, timelineLocalHosts, sources...); err != nil {
 			t.Fatalf("RebuildProjections: %v", err)
 		}
 		if counted.n != 0 {

@@ -121,7 +121,7 @@
   },
   "profile.posts_empty": {
     "defaultMessage": "{tab, select, replies {還沒有貼文或回覆。} media {還沒有附媒體的貼文。} articles {還沒有文章。} other {還沒有貼文。}}",
-    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its posts with a link to a web page, its articles."
   },
   "profile.loading": {
     "defaultMessage": "正在載入個人檔案…",

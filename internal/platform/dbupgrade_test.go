@@ -34,10 +34,11 @@ func TestReadinessRequiresTheDataUpgradeSteps(t *testing.T) {
 	}
 }
 
-// TestDataUpgradesRebuildTheReplyTargetsOfTheFeeds checks that the binary registers the step
-// that gives the existing timeline entries their reply targets (ADR-0013 §31) by rebuilding the
-// feeds, so that readiness requires it and `my db upgrade` runs it.
-func TestDataUpgradesRebuildTheReplyTargetsOfTheFeeds(t *testing.T) {
+// TestDataUpgradesRebuildTheFeeds checks that the binary registers the steps that give the
+// existing timeline entries what a rebuild of the feeds derives, their reply targets (ADR-0013
+// §31) and whether they have media and a link, so that readiness requires them and `my db
+// upgrade` runs them.
+func TestDataUpgradesRebuildTheFeeds(t *testing.T) {
 	t.Parallel()
 	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true)})
 	app, err := platform.NewApp(t.Context(), cfg, platform.AppOptions{Logger: slog.New(slog.DiscardHandler)})
@@ -46,12 +47,15 @@ func TestDataUpgradesRebuildTheReplyTargetsOfTheFeeds(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = app.Close() })
 	steps := app.DataUpgrades.Steps()
-	i := slices.IndexFunc(steps, func(s dbupgrade.Step) bool { return s.Key == "timeline.feed_reply_targets" })
-	if i < 0 {
-		t.Fatalf("steps = %+v, want timeline.feed_reply_targets", steps)
-	}
-	if s := steps[i]; s.Run != nil || !slices.Equal(s.Projections, []string{"feeds"}) || s.Description == "" {
-		t.Errorf("timeline.feed_reply_targets = %+v, want a described rebuild of feeds with nothing to rewrite", s)
+	for _, key := range []string{"timeline.feed_reply_targets", "timeline.feed_media_links"} {
+		i := slices.IndexFunc(steps, func(s dbupgrade.Step) bool { return s.Key == key })
+		if i < 0 {
+			t.Errorf("steps = %+v, want %s", steps, key)
+			continue
+		}
+		if s := steps[i]; s.Run != nil || !slices.Equal(s.Projections, []string{"feeds"}) || s.Description == "" {
+			t.Errorf("%s = %+v, want a described rebuild of feeds with nothing to rewrite", key, s)
+		}
 	}
 	if _, err := app.DataUpgrades.Upgrade(t.Context(), nil); err != nil {
 		t.Fatalf("Upgrade: %v", err)

@@ -7,20 +7,22 @@
 INSERT INTO feed_entries (
   id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
-) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
+) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16)
 ON CONFLICT (id) DO NOTHING;
 
 -- name: GetFeedEntry :one
 SELECT id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 FROM feed_entries WHERE id = $1;
 
 -- UpdateFeedEntriesRevision moves the entries of a status (the post and its boosts) to a
--- newer revision; an older or repeated revision changes nothing.
+-- newer revision, with its language and whether it has media and a link; an older or repeated
+-- revision changes nothing.
 -- name: UpdateFeedEntriesRevision :execrows
-UPDATE feed_entries SET language = sqlc.arg(language), revision_seq = sqlc.arg(revision_seq)
+UPDATE feed_entries SET language = sqlc.arg(language), revision_seq = sqlc.arg(revision_seq),
+  has_media = sqlc.arg(has_media), has_link = sqlc.arg(has_link)
 WHERE status_id = sqlc.arg(status_id) AND revision_seq < sqlc.arg(revision_seq);
 
 -- SetFeedReplyTargets gives the post entries of the replies status_ids their parent and its
@@ -111,7 +113,7 @@ DELETE FROM feed_domain_mutes;
 -- name: ListAllFeedEntries :many
 SELECT id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 FROM feed_entries ORDER BY id;
 
 -- name: ListAllFeedDirectRecipients :many
@@ -151,7 +153,7 @@ WHERE followee_account_id = sqlc.arg(followee) AND follower_account_id = ANY(sql
 -- name: ListHomeEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.author_account_id IN (
     SELECT f.followee_account_id FROM feed_follow_edges f WHERE f.follower_account_id = sqlc.arg(viewer)
@@ -199,7 +201,7 @@ LIMIT sqlc.arg(page_limit);
 -- name: ListLocalEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.is_local AND e.kind = 'post' AND e.visibility IN ('public', 'local')
   AND (NOT e.is_reply OR e.in_reply_to_account_id = e.author_account_id)
@@ -228,7 +230,7 @@ LIMIT sqlc.arg(page_limit);
 -- name: ListPublicEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.kind = 'post' AND e.visibility = 'public'
   AND (NOT e.is_reply OR e.in_reply_to_account_id = e.author_account_id)
@@ -263,7 +265,7 @@ LIMIT sqlc.arg(page_limit);
 -- name: ListTagEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_tag_entries t
 JOIN feed_entries e ON e.id = t.entry_id
 WHERE t.tag_id = sqlc.arg(tag_id) AND t.visibility IN ('public', 'local')
@@ -298,11 +300,12 @@ LIMIT sqlc.arg(page_limit);
 -- direct posts addressed to the viewer (all of them when the viewer is the author). Boosts of
 -- statuses whose author the viewer excludes, or whose author or domain is hidden from
 -- profiles, are left out. exclude_replies leaves out the posts that reply to a status, and
--- exclude_boosts the boosts.
+-- exclude_boosts the boosts; only_media keeps the entries with media, and only_links those with a
+-- link (a boost has those of the status it boosts).
 -- name: ListProfileEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.author_account_id = sqlc.arg(author)
   AND (sqlc.narg(before)::uuid IS NULL OR e.id < sqlc.narg(before)::uuid)
@@ -335,15 +338,18 @@ WHERE e.author_account_id = sqlc.arg(author)
   AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
   AND (NOT sqlc.arg(exclude_replies)::boolean OR NOT e.is_reply)
   AND (NOT sqlc.arg(exclude_boosts)::boolean OR e.kind = 'post')
+  AND (NOT sqlc.arg(only_media)::boolean OR e.has_media)
+  AND (NOT sqlc.arg(only_links)::boolean OR e.has_link)
 ORDER BY e.id DESC
 LIMIT sqlc.arg(page_limit);
 
 -- ListProfileTagEntries is ListProfileEntries narrowed to the author's posts with the hashtag
 -- tag_id (the posts of a profile tagged with it): no boosts, which carry no hashtags of their own.
+-- only_media and only_links narrow it as they narrow ListProfileEntries.
 -- name: ListProfileTagEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_tag_entries t
 JOIN feed_entries e ON e.id = t.entry_id
 WHERE t.author_account_id = sqlc.arg(author) AND t.tag_id = sqlc.arg(tag_id)
@@ -357,6 +363,8 @@ WHERE t.author_account_id = sqlc.arg(author) AND t.tag_id = sqlc.arg(tag_id)
       SELECT 1 FROM feed_direct_recipients d WHERE d.recipient_account_id = sqlc.narg(viewer)::uuid AND d.entry_id = t.entry_id))))
   AND (sqlc.arg(all_languages)::boolean OR e.language = 'und' OR e.language = ANY(sqlc.arg(languages)::text[]))
   AND (NOT sqlc.arg(exclude_replies)::boolean OR NOT e.is_reply)
+  AND (NOT sqlc.arg(only_media)::boolean OR e.has_media)
+  AND (NOT sqlc.arg(only_links)::boolean OR e.has_link)
 ORDER BY t.entry_id DESC
 LIMIT sqlc.arg(page_limit);
 
@@ -479,7 +487,7 @@ SELECT list_id, member_account_id, owner_account_id, added_at FROM list_members 
 -- name: ListListEntries :many
 SELECT e.id, e.kind, e.status_id, e.author_account_id, e.author_domain, e.original_author_account_id,
   e.original_author_domain, e.visibility, e.is_local, e.language, e.revision_seq, e.is_reply,
-  e.in_reply_to_status_id, e.in_reply_to_account_id
+  e.in_reply_to_status_id, e.in_reply_to_account_id, e.has_media, e.has_link
 FROM feed_entries e
 WHERE e.author_account_id IN (
     SELECT m.member_account_id FROM list_members m
@@ -621,14 +629,15 @@ ON CONFLICT (viewer_account_id, target_account_id, reason) DO UPDATE SET expires
 INSERT INTO feed_entries (
   id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 )
 SELECT unnest(sqlc.arg(ids)::uuid[]), unnest(sqlc.arg(kinds)::text[]), unnest(sqlc.arg(status_ids)::uuid[]),
   unnest(sqlc.arg(author_account_ids)::uuid[]), unnest(sqlc.arg(author_domains)::text[]),
   unnest(sqlc.arg(original_author_account_ids)::uuid[]), unnest(sqlc.arg(original_author_domains)::text[]),
   unnest(sqlc.arg(visibilities)::text[]), unnest(sqlc.arg(is_locals)::boolean[]), unnest(sqlc.arg(languages)::text[]),
   unnest(sqlc.arg(revision_seqs)::integer[]), unnest(sqlc.arg(is_replies)::boolean[]),
-  NULLIF(unnest(sqlc.arg(in_reply_to_status_ids)::text[]), '')::uuid, NULLIF(unnest(sqlc.arg(in_reply_to_account_ids)::text[]), '')::uuid
+  NULLIF(unnest(sqlc.arg(in_reply_to_status_ids)::text[]), '')::uuid, NULLIF(unnest(sqlc.arg(in_reply_to_account_ids)::text[]), '')::uuid,
+  unnest(sqlc.arg(has_medias)::boolean[]), unnest(sqlc.arg(has_links)::boolean[])
 ON CONFLICT (id) DO NOTHING;
 
 -- name: InsertManyFeedDirectRecipients :exec

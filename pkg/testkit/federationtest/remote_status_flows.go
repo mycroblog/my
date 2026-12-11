@@ -225,7 +225,7 @@ func newRemoteStatusEnv(t *testing.T, newHarness RemoteStatusFactory) *remoteSta
 	if h.Quotes != nil {
 		appcontent.RegisterApprovalProjectors(captured.Projectors, h.Quotes, ae.IDs, ae.Clock)
 	}
-	apptimeline.RegisterProjectors(captured.Projectors, h.Timeline, nil)
+	apptimeline.RegisterProjectors(captured.Projectors, h.Timeline, nil, nil)
 	appnotification.RegisterProjectors(captured.Projectors, appnotification.ProjectorDeps{
 		Repository: h.Notifications, Accounts: ae.Accounts, Relationships: e.graph, IDs: ae.IDs,
 	})

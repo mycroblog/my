@@ -44,6 +44,10 @@ func TimelineContract(t *testing.T, newHarness TimelineFactory) {
 		{"ListsTheHashtagTimeline", timelineRepoTag},
 		{"ListsTheProfileTimeline", timelineRepoProfile},
 		{"ListsTheTaggedPostsOfAProfile", timelineRepoProfileTagged},
+		{"NarrowsAProfileToMediaAndLinks", timelineRepoProfileMediaAndLinks},
+		{"PagesOfMediaAndLinksAreFull", timelineRepoProfileMediaPages},
+		{"RevisionsMoveEntriesInAndOutOfMediaAndLinks", timelineRepoMediaAndLinksRevisions},
+		{"ReplayedEntriesKeepMediaAndLinks", timelineRepoMediaAndLinksReplayed},
 		{"FiltersLanguagesAndPages", timelineRepoLanguagesAndPages},
 		{"AnswersFactsAndMutedDomains", timelineRepoFacts},
 		{"KeepsListsAndMembers", timelineRepoLists},
@@ -97,6 +101,8 @@ type entryOpts struct {
 	parent *apptimeline.Entry
 	tags   []string
 	direct []string
+	// media and link are what the status's current revision has (Entry.HasMedia, HasLink).
+	media, link bool
 }
 
 // post inserts the post entry of a new status by a, with its tags and direct recipients.
@@ -110,7 +116,7 @@ func (r *timelineRepo) post(t *testing.T, a timelineAuthor, v appcontent.Visibil
 	e := apptimeline.Entry{
 		ID: id, Kind: timeline.KindPost, StatusID: id, AuthorAccountID: a.id, AuthorDomain: a.domain,
 		OriginalAuthorAccountID: a.id, OriginalAuthorDomain: a.domain, Visibility: v, IsLocal: a.domain == "",
-		Language: o.language, RevisionSeq: 1, IsReply: o.reply || o.parent != nil,
+		Language: o.language, RevisionSeq: 1, IsReply: o.reply || o.parent != nil, HasMedia: o.media, HasLink: o.link,
 	}
 	if o.parent != nil {
 		e.InReplyToStatusID, e.InReplyToAccountID = o.parent.StatusID, o.parent.OriginalAuthorAccountID
@@ -218,10 +224,10 @@ func timelineRepoEntries(t *testing.T, r *timelineRepo) {
 			t.Errorf("Entry(unknown) = %v, want ErrNotFound", err)
 		}
 		// A revision moves the post and its boosts, and an older one changes nothing.
-		if err := r.repo.UpdateRevision(ctx, tx, p.StatusID, "ja", 3); err != nil {
+		if err := r.repo.UpdateRevision(ctx, tx, p.StatusID, apptimeline.EntryRevision{Language: "ja", Seq: 3}); err != nil {
 			return err
 		}
-		return r.repo.UpdateRevision(ctx, tx, p.StatusID, "fr", 2)
+		return r.repo.UpdateRevision(ctx, tx, p.StatusID, apptimeline.EntryRevision{Language: "fr", Seq: 2})
 	})
 	snap, err := r.repo.Snapshot(ctx)
 	if err != nil {

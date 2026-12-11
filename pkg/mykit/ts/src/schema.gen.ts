@@ -3764,7 +3764,9 @@ export interface paths {
          *     `tagged`, the page lists only the account's posts that carry that hashtag now, newest first,
          *     with the visibility of the profile: no boosts, so `exclude_boosts` changes nothing, while
          *     `exclude_replies` still applies. `pinned` takes precedence over `articles`, and `articles` over
-         *     `tagged`. A reply whose parent the viewer may not see has no `in_reply_to_id`.
+         *     `tagged`. `only_media` and `only_links` narrow the list and the posts with a hashtag, together
+         *     when both are given; a boost counts by the post it boosts. A reply whose parent the viewer may
+         *     not see has no `in_reply_to_id`.
          *
          *     The page lists only the posts this server has received. For a remote account, the first
          *     page (no `cursor`, no `pinned`, no `articles`, no `tagged`) of a logged-in viewer may start fetching the account's
@@ -26942,6 +26944,17 @@ export interface operations {
                 exclude_replies?: boolean;
                 /** @description Leave out the account's boosts. */
                 exclude_boosts?: boolean;
+                /**
+                 * @description List only the posts that attach media (images, video, or audio) in their current version.
+                 *     `pinned` and `articles` ignore it.
+                 */
+                only_media?: boolean;
+                /**
+                 * @description List only the posts whose text, in its current version, links to an http or https URL that
+                 *     is not a mention, a hashtag, or a URL of this server, whatever their media or poll.
+                 *     `pinned` and `articles` ignore it.
+                 */
+                only_links?: boolean;
                 /** @description List only the account's pinned posts. */
                 pinned?: boolean;
                 /** @description List only the account's articles; `pinned` takes precedence. */

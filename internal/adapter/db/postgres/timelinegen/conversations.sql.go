@@ -440,7 +440,7 @@ func (q *Queries) ListFeedConversationsAmong(ctx context.Context, arg ListFeedCo
 const listFeedEntriesByID = `-- name: ListFeedEntriesByID :many
 SELECT id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 FROM feed_entries WHERE id = ANY($1::uuid[])
 ORDER BY id
 `
@@ -469,6 +469,8 @@ func (q *Queries) ListFeedEntriesByID(ctx context.Context, ids []string) ([]Feed
 			&i.IsReply,
 			&i.InReplyToStatusID,
 			&i.InReplyToAccountID,
+			&i.HasMedia,
+			&i.HasLink,
 		); err != nil {
 			return nil, err
 		}

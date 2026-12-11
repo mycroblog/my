@@ -10,6 +10,7 @@ import (
 	"github.com/mycroblog/my/internal/app/stream"
 	"github.com/mycroblog/my/internal/app/timeline"
 	"github.com/mycroblog/my/internal/app/uow"
+	"github.com/mycroblog/my/internal/platform/config"
 )
 
 // setUpTimeline registers the timeline module's projectors and builds its service. It comes
@@ -18,9 +19,9 @@ import (
 // statuses and the tag_usage projection (ADR-0092 §1). The direct messages by conversation
 // resolve merged conversations, and the followed hashtags find and store their tags, through the
 // content service. The keyword filters judge the statuses of notifications through the status
-// reader.
-func (a *App) setUpTimeline(repo timeline.Repository, statuses appcontent.Repository) {
-	timeline.RegisterProjectors(a.Projectors, repo, moderatedEffects{a})
+// reader. The entries count a link of a URL of this instance as no link (localHosts).
+func (a *App) setUpTimeline(cfg *config.Config, repo timeline.Repository, statuses appcontent.Repository) {
+	timeline.RegisterProjectors(a.Projectors, repo, moderatedEffects{a}, localHosts(cfg))
 	timeline.RegisterModerationProjectors(a.Projectors, repo, a.Accounts)
 	a.Timeline = timeline.NewService(timeline.Deps{
 		UnitOfWork: a.UnitOfWork, Repository: repo, Clock: a.Clock, IDs: a.IDs,

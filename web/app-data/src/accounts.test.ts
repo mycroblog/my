@@ -14,9 +14,11 @@ import {
   accountNoteLimit,
   relationshipQuery,
   useAccount,
+  useAccountStatuses,
   useRelationship,
   writeAccountNote,
   type Account,
+  type AccountPosts,
   type Relationship,
 } from "./accounts";
 import type { AppData } from "./app-data";
@@ -157,13 +159,59 @@ test("an older copy in a timeline does not replace the account the query holds",
   expect((await loadAccount(data, "sam")).followers_count).toBe(5);
 });
 
-test("the media of an account are its posts without replies, keyed apart from them", () => {
-  const { fake, data } = fakeData();
-  const sam = fake.accountId("sam");
-  const posts = accountStatusesQuery(data, sam, "posts").queryKey;
-  const media = accountStatusesQuery(data, sam, "media").queryKey;
-  expect(posts).not.toEqual(media);
-  expect(posts[2]).toEqual(media[2]);
+// A profile's tabs (#4060): the server narrows each, the Media and Links tabs too, and the client keeps what it sent.
+describe("the posts of an account, by tab", () => {
+  const asked = {
+    posts: { exclude_replies: true },
+    replies: {},
+    media: { exclude_replies: true, only_media: true },
+    links: { exclude_replies: true, only_links: true },
+    articles: { articles: true },
+    pinned: { pinned: true },
+  } as const satisfies Record<AccountPosts, object>;
+
+  for (const [kind, query] of Object.entries(asked) as [AccountPosts, object][])
+    test(`${kind} asks the server for ${JSON.stringify(query)}, and keys its query by the tab`, async () => {
+      const { fake, data } = fakeData();
+      const sam = fake.accountId("sam");
+      const sent = fake.script("GET /accounts/{id}/statuses");
+      const key = accountStatusesQuery(data, sam, kind).queryKey;
+      expect(key[2]).toEqual({ params: { path: { id: sam }, query } });
+      expect(key.at(-1)).toBe(kind);
+
+      await data.queryClient.infiniteQuery(accountStatusesQuery(data, sam, kind));
+
+      expect(sent.seen).toHaveLength(1);
+      expect(Object.fromEntries(sent.seen[0]?.url.searchParams ?? [])).toEqual(
+        Object.fromEntries(Object.entries(query).map(([name, value]) => [name, String(value)])),
+      );
+    });
+
+  test("each tab is a query of its own", () => {
+    const { fake, data } = fakeData();
+    const sam = fake.accountId("sam");
+    const keys = Object.keys(asked).map((kind) =>
+      JSON.stringify(accountStatusesQuery(data, sam, kind as AccountPosts).queryKey),
+    );
+    expect(new Set(keys).size).toBe(keys.length);
+  });
+
+  for (const kind of ["media", "links"] as const)
+    test(`${kind} shows the server's page as it is, posts that hold no ${kind} too: the client filters nothing`, async () => {
+      const { fake, data } = fakeData();
+      const sam = fake.accountId("sam");
+      // A page the server answered for sam's posts, of which some attach no media and link nowhere.
+      const posts = await data.queryClient.infiniteQuery(accountStatusesQuery(data, sam, "posts"));
+      const page = posts.pages[0];
+      if (page === undefined) throw new Error("test: sam's posts have no page");
+      expect(page.items.some((status) => status.media_attachments.length === 0)).toBe(true);
+      fake.script("GET /accounts/{id}/statuses", { change: (answer) => ({ ...answer, items: [...page.items] }) });
+
+      await data.queryClient.infiniteQuery(accountStatusesQuery(data, sam, kind));
+
+      const shown = probe(data, () => useAccountStatuses(sam, kind)).items.map((status) => status.id);
+      expect(shown).toEqual(page.items.map((status) => status.id));
+    });
 });
 
 describe("cachedAccount", () => {

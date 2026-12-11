@@ -66,6 +66,8 @@ type FeedEntry struct {
 	IsReply                 int64
 	InReplyToStatusID       sql.NullString
 	InReplyToAccountID      sql.NullString
+	HasMedia                int64
+	HasLink                 int64
 }
 
 type FeedExclusion struct {

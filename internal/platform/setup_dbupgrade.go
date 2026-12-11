@@ -43,6 +43,11 @@ func (a *App) dataUpgrades(income appfinance.IncomeRepository) DataUpgrades {
 				Description: "Rebuilds the timeline entries so that each reply records the post and the account it replies to, by which the home, list, local, and federated timelines leave out the replies whose context the viewer cannot see.",
 				Projections: []string{"feeds"},
 			},
+			{
+				Key:         "timeline.feed_media_links",
+				Description: "Rebuilds the timeline entries so that each records whether its post has media and a link, by which the Media and Links tabs of a profile list them.",
+				Projections: []string{"feeds"},
+			},
 		},
 	}
 }

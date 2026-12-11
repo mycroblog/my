@@ -12,7 +12,7 @@
 // remote), and the featured hashtags. A moved account (ADR-0089 §4) says where it moved, its main action leading
 // there, with neither follow nor "Follows you"; an account that is not there (§15) shows back and a line, whatever
 // the reason. A failed action is told at the bottom of the page (usePostNotice). Under
-// it, the tabs of its posts (posts, posts and replies, media, articles), the pinned posts first under the first two, and only there. A blocked
+// it, the tabs of its posts (posts, posts and replies, media, links, articles), the pinned posts first under the first two, and only there. A blocked
 // account shows its head and no posts. A post's actions are answered as on every screen (post-actions.tsx). A visitor
 // reads it too, without what is the reader's own (the relationship, the note, the muted server, the rooms and the
 // events): Follow, the menu's Report and their posts' actions that need an account lead them to sign in, coming back;
@@ -839,7 +839,7 @@ function Posts({
   t: T;
 }) {
   const posts = useAccountStatuses(account.id, tab);
-  // The pinned posts lead the lists of all posts, not the filters of some (media, articles).
+  // The pinned posts lead the lists of all posts, not the filters of some (media, links, articles).
   const withPinned = tab === "posts" || tab === "replies";
   const pinned = useAccountStatuses(account.id, "pinned", withPinned);
   const onAction = usePostActions();
@@ -947,6 +947,7 @@ export function Profile({
             { id: "posts", name: t("profile.posts") },
             { id: "replies", name: t("profile.posts_and_replies") },
             { id: "media", name: t("profile.media") },
+            { id: "links", name: t("profile.links") },
             { id: "articles", name: t("profile.articles") },
           ]}
           current={tab}

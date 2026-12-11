@@ -19604,6 +19604,15 @@ type ListAccountStatusesParams struct {
 	// ExcludeBoosts Leave out the account's boosts.
 	ExcludeBoosts *bool `form:"exclude_boosts,omitempty" json:"exclude_boosts,omitempty"`
 
+	// OnlyMedia List only the posts that attach media (images, video, or audio) in their current version.
+	// `pinned` and `articles` ignore it.
+	OnlyMedia *bool `form:"only_media,omitempty" json:"only_media,omitempty"`
+
+	// OnlyLinks List only the posts whose text, in its current version, links to an http or https URL that
+	// is not a mention, a hashtag, or a URL of this server, whatever their media or poll.
+	// `pinned` and `articles` ignore it.
+	OnlyLinks *bool `form:"only_links,omitempty" json:"only_links,omitempty"`
+
 	// Pinned List only the account's pinned posts.
 	Pinned *bool `form:"pinned,omitempty" json:"pinned,omitempty"`
 
@@ -24268,7 +24277,9 @@ type ClientInterface interface {
 	// `tagged`, the page lists only the account's posts that carry that hashtag now, newest first,
 	// with the visibility of the profile: no boosts, so `exclude_boosts` changes nothing, while
 	// `exclude_replies` still applies. `pinned` takes precedence over `articles`, and `articles` over
-	// `tagged`. A reply whose parent the viewer may not see has no `in_reply_to_id`.
+	// `tagged`. `only_media` and `only_links` narrow the list and the posts with a hashtag, together
+	// when both are given; a boost counts by the post it boosts. A reply whose parent the viewer may
+	// not see has no `in_reply_to_id`.
 	//
 	// The page lists only the posts this server has received. For a remote account, the first
 	// page (no `cursor`, no `pinned`, no `articles`, no `tagged`) of a logged-in viewer may start fetching the account's
@@ -32454,7 +32465,9 @@ func (c *Client) SetAccountNote(ctx context.Context, id AccountId, body SetAccou
 // `tagged`, the page lists only the account's posts that carry that hashtag now, newest first,
 // with the visibility of the profile: no boosts, so `exclude_boosts` changes nothing, while
 // `exclude_replies` still applies. `pinned` takes precedence over `articles`, and `articles` over
-// `tagged`. A reply whose parent the viewer may not see has no `in_reply_to_id`.
+// `tagged`. `only_media` and `only_links` narrow the list and the posts with a hashtag, together
+// when both are given; a boost counts by the post it boosts. A reply whose parent the viewer may
+// not see has no `in_reply_to_id`.
 //
 // The page lists only the posts this server has received. For a remote account, the first
 // page (no `cursor`, no `pinned`, no `articles`, no `tagged`) of a logged-in viewer may start fetching the account's
@@ -46642,6 +46655,30 @@ func NewListAccountStatusesRequest(server string, id Id, params *ListAccountStat
 		if params.ExcludeBoosts != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "exclude_boosts", *params.ExcludeBoosts, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.OnlyMedia != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "only_media", *params.OnlyMedia, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.OnlyLinks != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "only_links", *params.OnlyLinks, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
 				return nil, err
 			} else {
 				for _, qp := range strings.Split(queryFrag, "&") {
@@ -67107,7 +67144,9 @@ type ClientWithResponsesInterface interface {
 	// `tagged`, the page lists only the account's posts that carry that hashtag now, newest first,
 	// with the visibility of the profile: no boosts, so `exclude_boosts` changes nothing, while
 	// `exclude_replies` still applies. `pinned` takes precedence over `articles`, and `articles` over
-	// `tagged`. A reply whose parent the viewer may not see has no `in_reply_to_id`.
+	// `tagged`. `only_media` and `only_links` narrow the list and the posts with a hashtag, together
+	// when both are given; a boost counts by the post it boosts. A reply whose parent the viewer may
+	// not see has no `in_reply_to_id`.
 	//
 	// The page lists only the posts this server has received. For a remote account, the first
 	// page (no `cursor`, no `pinned`, no `articles`, no `tagged`) of a logged-in viewer may start fetching the account's
@@ -106840,7 +106879,9 @@ func (c *ClientWithResponses) SetAccountNoteWithResponse(ctx context.Context, id
 // `tagged`, the page lists only the account's posts that carry that hashtag now, newest first,
 // with the visibility of the profile: no boosts, so `exclude_boosts` changes nothing, while
 // `exclude_replies` still applies. `pinned` takes precedence over `articles`, and `articles` over
-// `tagged`. A reply whose parent the viewer may not see has no `in_reply_to_id`.
+// `tagged`. `only_media` and `only_links` narrow the list and the posts with a hashtag, together
+// when both are given; a boost counts by the post it boosts. A reply whose parent the viewer may
+// not see has no `in_reply_to_id`.
 //
 // The page lists only the posts this server has received. For a remote account, the first
 // page (no `cursor`, no `pinned`, no `articles`, no `tagged`) of a logged-in viewer may start fetching the account's

@@ -121,7 +121,7 @@
   },
   "profile.posts_empty": {
     "defaultMessage": "{tab, select, replies {还没有帖子或回复。} media {还没有带媒体的帖子。} articles {还没有文章。} other {还没有帖子。}}",
-    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its posts with a link to a web page, its articles."
   },
   "profile.loading": {
     "defaultMessage": "正在加载个人资料…",

@@ -12,16 +12,23 @@ import (
 	"github.com/mycroblog/my/internal/domain/content"
 )
 
-// LinkCardURL returns the URL whose card a revision shows (ADR-0062 §1), normalized
-// (content.NormalizeLinkURL), or "" for none: the first http or https link of its text that is
-// not a mention, a hashtag, or a URL of localHosts. A revision with attachments or a poll shows
-// no card. A local revision is read from the text its author typed (ParseText); a remote one
-// from its sanitized HTML, where the links that the classes mention, hashtag, or u-url or
-// rel="tag" mark, and those whose text starts with @ or #, are mentions and hashtags.
+// LinkCardURL returns the URL whose card a revision shows (ADR-0062 §1), or "" for none: its
+// FirstExternalLink, unless the revision has attachments or a poll, which show no card.
 func LinkCardURL(rev content.Revision, localHosts []string) string {
 	if len(rev.Attachments) > 0 || rev.Poll != nil {
 		return ""
 	}
+	return FirstExternalLink(rev, localHosts)
+}
+
+// FirstExternalLink returns, normalized (content.NormalizeLinkURL), the first http or https link
+// of the text of a revision that is not a mention, a hashtag, or a URL of localHosts, or "" for
+// none, whatever the revision's attachments or poll. A post whose current revision has one has a
+// link (the timelines' Entry.HasLink). A local revision is read from the text its author typed
+// (ParseText); a remote one from its sanitized HTML, where the links that the classes mention,
+// hashtag, or u-url or rel="tag" mark, and those whose text starts with @ or #, are mentions and
+// hashtags.
+func FirstExternalLink(rev content.Revision, localHosts []string) string {
 	for _, raw := range TextLinks(rev) {
 		u, ok := content.NormalizeLinkURL(raw)
 		if ok && !slices.Contains(localHosts, content.LinkHost(u)) {
@@ -32,12 +39,13 @@ func LinkCardURL(rev content.Revision, localHosts []string) string {
 }
 
 // TextLinks returns the href of each link of the text of a revision that is not a mention or a
-// hashtag, in the order of the text, as they are written. A local revision is read from the text
-// its author typed (ParseText) when the revision carries it; any other from the first of its
-// sanitized HTML bodies, where the links that the classes mention, hashtag, or u-url or rel="tag"
+// hashtag, in the order of the text, as they are written. A local revision of a post is read from
+// the text its author typed (ParseText) when the revision carries it; any other, an article's
+// included, from the first of its sanitized HTML bodies, where the images of an article's Markdown
+// are no links, and where the links that the classes mention, hashtag, or u-url or rel="tag"
 // mark, and those whose text starts with @ or #, are mentions and hashtags.
 func TextLinks(rev content.Revision) []string {
-	if rev.Source != nil {
+	if rev.Source != nil && rev.Article == nil {
 		var out []string
 		for _, s := range ParseText(rev.Source.Text).Segments {
 			if s.Kind == SegmentURL {

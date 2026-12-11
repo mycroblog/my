@@ -4,8 +4,9 @@
 // with it, and what a press on one of its posts asks of the server or of the screen.
 
 import { expect, test } from "bun:test";
-import { homeTimelineQuery, type FollowsList } from "@my/app-data";
+import { accountStatusesQuery, homeTimelineQuery, type FollowsList } from "@my/app-data";
 import { fakeOrigin, scenario, type FakeApi, type FakeOptions } from "@my/e2e/fake";
+import type { BoundFunctions, queries } from "@testing-library/dom";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions, type ComposeRequest } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
@@ -432,6 +433,122 @@ for (const [username, name, shown] of [
 
     expect(asked).toEqual(["following", "followers"]);
   });
+
+// The Media and Links tabs (#4060): the server narrows each; the Links tab lists the posts that link to a web page.
+
+/** The profile of `acct` drawn in `locale`, once its tabs show. */
+async function tabbed(acct: string, locale?: "ja") {
+  const made = fakeData();
+  await loadProfile(made.data, acct);
+  const user = renderFeature(
+    made.data,
+    <PostActions onCompose={() => undefined}>
+      <Profile acct={acct} />
+    </PostActions>,
+    locale,
+  );
+  const tabs = within(await screen.findByRole("tablist"));
+  return { ...made, user, tabs };
+}
+
+/** The names of the profile's tabs, in their order. */
+const tabNames = (tabs: BoundFunctions<typeof queries>) => tabs.getAllByRole("tab").map((tab) => tab.textContent);
+
+/** Opens the tab `name` and waits until its panel is drawn and no longer loading. */
+async function openTab(on: Awaited<ReturnType<typeof tabbed>>, name: string) {
+  await on.user.click(on.tabs.getByRole("tab", { name }));
+  return waitFor(() => {
+    const panel = screen.getByRole("tabpanel");
+    if (panel.getAttribute("aria-labelledby") !== on.tabs.getByRole("tab", { name }).id)
+      throw new Error(`test: the panel is not ${name}'s yet`);
+    if (panel.textContent.trim() === "" || within(panel).queryAllByRole("status", { busy: true }).length > 0)
+      throw new Error(`test: ${name} is still loading`);
+    return within(panel);
+  });
+}
+
+test("the tabs of a profile are Posts, Posts and replies, Media, Links and Articles, in this order", async () => {
+  const { tabs } = await tabbed("sam");
+
+  expect(tabNames(tabs)).toEqual(["Posts", "Posts and replies", "Media", "Links", "Articles"]);
+});
+
+test("in Japanese, Links is リンク, between Media and Articles", async () => {
+  const { tabs } = await tabbed("sam", "ja");
+  const names = tabNames(tabs);
+
+  expect(names).toHaveLength(5);
+  expect(names[3]).toBe("リンク");
+});
+
+test("Links asks the server for the posts without replies that link, and lists Layla's post that links to her notes", async () => {
+  const jokes = scenario.posts.find((post) => post.key === "layla-jokes");
+  if (jokes === undefined) throw new Error("test: the scenario has no post of Layla's on jokes");
+  const on = await tabbed("layla");
+  const sent = on.fake.script("GET /accounts/{id}/statuses");
+
+  const panel = await openTab(on, "Links");
+
+  const query = Object.fromEntries((await sent.arrived()).url.searchParams);
+  expect(query).toEqual({ exclude_replies: "true", only_links: "true" });
+  const posts = within(panel.getByRole("feed", { name: "Posts of the account" })).getAllByRole("article");
+  expect(posts.some((post) => post.textContent.includes(jokes.text.split(" http")[0] ?? jokes.text))).toBe(true);
+  expect(panel.queryAllByText("Pinned")).toHaveLength(0);
+});
+
+test("Media asks the server for the posts without replies that attach media", async () => {
+  const on = await tabbed("sam");
+  const sent = on.fake.script("GET /accounts/{id}/statuses");
+
+  await openTab(on, "Media");
+
+  expect(Object.fromEntries((await sent.arrived()).url.searchParams)).toEqual({
+    exclude_replies: "true",
+    only_media: "true",
+  });
+});
+
+test("Media shows the page the server answered as it is, posts without media too, and no pinned post first", async () => {
+  const on = await tabbed("hana");
+  // A server that narrowed otherwise: its page for Media holds hana's posts, of which some attach nothing.
+  const posts = await on.data.queryClient.infiniteQuery(
+    accountStatusesQuery(on.data, on.fake.accountId("hana"), "posts"),
+  );
+  const page = posts.pages[0];
+  if (page === undefined) throw new Error("test: hana's posts have no page");
+  expect(page.items.some((status) => status.media_attachments.length === 0)).toBe(true);
+  on.fake.script("GET /accounts/{id}/statuses", { change: (answer) => ({ ...answer, items: [...page.items] }) });
+
+  const panel = await openTab(on, "Media");
+
+  expect(within(panel.getByRole("feed", { name: "Posts of the account" })).getAllByRole("article")).toHaveLength(
+    page.items.length,
+  );
+  expect(panel.queryAllByText("Pinned")).toHaveLength(0);
+});
+
+for (const [acct, why] of [
+  ["marco", "whose only link is a page of this server"],
+  ["sam", "who posted no link"],
+] as const)
+  test(`Links of ${acct}, ${why}, says that there are no posts with links yet`, async () => {
+    const on = await tabbed(acct);
+
+    const panel = await openTab(on, "Links");
+
+    expect(panel.getAllByRole("status").map((status) => status.textContent)).toContain("No posts with links yet.");
+    expect(panel.queryAllByRole("article")).toHaveLength(0);
+  });
+
+test("in Japanese, an empty Links says so in Japanese", async () => {
+  const on = await tabbed("marco", "ja");
+
+  const panel = await openTab(on, "リンク");
+
+  expect(panel.getAllByRole("status").map((status) => status.textContent)).toContain(
+    "まだリンク付きの投稿はありません。",
+  );
+});
 
 // Share (#4055): the profile's More holds Share, which hands the account's page where it lives (`account.url`) and its
 // name to the device's share sheet, or copies the page's address where there is no sheet and says so.

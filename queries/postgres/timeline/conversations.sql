@@ -147,7 +147,7 @@ ORDER BY o.conversation_id, o.account_id;
 -- name: ListFeedEntriesByID :many
 SELECT id, kind, status_id, author_account_id, author_domain, original_author_account_id,
   original_author_domain, visibility, is_local, language, revision_seq, is_reply,
-  in_reply_to_status_id, in_reply_to_account_id
+  in_reply_to_status_id, in_reply_to_account_id, has_media, has_link
 FROM feed_entries WHERE id = ANY(sqlc.arg(ids)::uuid[])
 ORDER BY id;
 

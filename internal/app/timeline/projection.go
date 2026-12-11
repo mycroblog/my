@@ -25,7 +25,9 @@ var errEntryExists = errors.New("timeline: the feed entry already exists")
 
 // RegisterProjectors registers the timeline module's synchronous projectors. They read only the events and the feed_* tables:
 //   - feed_entries holds a post entry for each status that is not deleted, with the language of
-//     its current revision, and a boost entry for each live boost of such a status; a post that
+//     its current revision and whether it has media and a link (a link of a URL of localHosts, the
+//     hosts of this instance, does not count), and a boost entry for each live boost of such a
+//     status, which has those of the status; a post that
 //     replies to a status has the parent and its author while content links them
 //     (StatusCreated.ReplyLink and LinkedReplies, StatusReleased.ReplyLink), and loses them with
 //     the deletion of the parent;
@@ -45,7 +47,7 @@ var errEntryExists = errors.New("timeline: the feed entry already exists")
 // concurrent boost of the same pair) never reaches them. RebuildProjections applies the same
 // projectors to the events that the source modules replay, so updating incrementally and
 // rebuilding agree.
-func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedEffects) {
+func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedEffects, localHosts []string) {
 	r.Register(appcontent.EventStatusCreated, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		ev := e.(appcontent.StatusCreated)
 		s, rev := ev.Status, ev.Revision
@@ -53,12 +55,13 @@ func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedE
 		if err != nil {
 			return err
 		}
+		er := entryRevision(rev.Language, rev.Seq, len(rev.Attachments), appcontent.FirstExternalLink(rev, localHosts))
 		entry := Entry{
 			ID: s.ID, Kind: timeline.KindPost, StatusID: s.ID,
 			AuthorAccountID: s.AuthorAccountID, AuthorDomain: domain,
 			OriginalAuthorAccountID: s.AuthorAccountID, OriginalAuthorDomain: domain,
-			Visibility: s.Visibility, IsLocal: s.IsLocal, Language: language(rev.Language), RevisionSeq: rev.Seq,
-			IsReply: s.InReplyToURI != "",
+			Visibility: s.Visibility, IsLocal: s.IsLocal, Language: er.Language, RevisionSeq: er.Seq,
+			IsReply: s.InReplyToURI != "", HasMedia: er.HasMedia, HasLink: er.HasLink,
 		}
 		if l := ev.ReplyLink; l != nil {
 			entry.InReplyToStatusID, entry.InReplyToAccountID = l.ParentStatusID, l.ParentAuthorAccountID
@@ -92,7 +95,7 @@ func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedE
 		if err != nil || rev.Seq <= entry.RevisionSeq {
 			return err
 		}
-		if err := repo.UpdateRevision(ctx, tx, rev.StatusID, language(rev.Language), rev.Seq); err != nil {
+		if err := repo.UpdateRevision(ctx, tx, rev.StatusID, entryRevision(rev.Language, rev.Seq, len(rev.Attachments), appcontent.FirstExternalLink(rev, localHosts))); err != nil {
 			return err
 		}
 		if err := projectRevision(ctx, tx, repo, entry, rev.MentionedAccountIDs, rev.TagIDs, rev.RevisedAt); err != nil {
@@ -166,6 +169,7 @@ func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedE
 			AuthorAccountID: b.BoosterAccountID, AuthorDomain: domain,
 			OriginalAuthorAccountID: post.OriginalAuthorAccountID, OriginalAuthorDomain: post.OriginalAuthorDomain,
 			Visibility: b.Visibility, IsLocal: b.IsLocal, Language: post.Language, RevisionSeq: post.RevisionSeq,
+			HasMedia: post.HasMedia, HasLink: post.HasLink,
 		})
 	})
 	r.Register(appcontent.EventBoostRetracted, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
@@ -364,6 +368,12 @@ func domainOf(isLocal bool, uri string) (string, error) {
 	return strings.ToLower(u.Hostname()), nil
 }
 
+// entryRevision returns what a revision gives the entries of its status, from its language, its
+// seq, its count of attachments, and its first link not of a URL of this instance ("" for none).
+func entryRevision(lang string, seq, attachments int, link string) EntryRevision {
+	return EntryRevision{Language: language(lang), Seq: seq, HasMedia: attachments > 0, HasLink: link != ""}
+}
+
 func language(lang string) string {
 	if lang == "" {
 		return timeline.UndeterminedLanguage
@@ -405,18 +415,18 @@ func GraphSource(repo appgraph.Repository) Source {
 }
 
 // RebuildProjections empties the projections of Projection and derives them again, in one
-// transaction, by applying this module's projectors to the events that sources replay, whose
-// writes a replayBatch gathers.
+// transaction, by applying this module's projectors (with localHosts, as RegisterProjectors) to
+// the events that sources replay, whose writes a replayBatch gathers.
 // The restrictions are left alone: RebuildRestrictions derives them. The lists
 // are not projections and stay, but a member whose follow the rebuilt feed_follow_edges no longer
 // holds leaves them, as the end of the follow would have taken it out; so a rebuild of the
 // projection service shadows list_members with the projection's tables.
-func RebuildProjections(ctx context.Context, u uow.UnitOfWork, repo Repository, sources ...Source) error {
+func RebuildProjections(ctx context.Context, u uow.UnitOfWork, repo Repository, localHosts []string, sources ...Source) error {
 	err := u.Tx(ctx, func(tx uow.Tx) error {
 		// The projectors write through a batch, a few statements for many rows (ADR-0172 §4).
 		batch := newReplayBatch(repo)
 		projectors := &uow.Projectors{}
-		RegisterProjectors(projectors, batch, nil)
+		RegisterProjectors(projectors, batch, nil, localHosts)
 		if err := repo.DeleteProjection(ctx, tx); err != nil {
 			return err
 		}
