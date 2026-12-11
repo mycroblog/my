@@ -106,3 +106,26 @@ func TestLinkCardURLLeavesOutMediaAndPolls(t *testing.T) {
 		t.Errorf("LinkCardURL(a link of this instance) = %q, want none", got)
 	}
 }
+
+// localArticle is a revision of a local article whose author wrote markdown, shown as html.
+func localArticle(markdown, html string) content.Revision {
+	return content.Revision{
+		Language: "en",
+		Bodies:   []content.Body{{Language: "en", ContentHTML: html}},
+		Source:   &content.Source{Text: markdown, Format: content.SourceTextPlain},
+		Article:  &content.ArticleRevision{Title: "A title"},
+	}
+}
+
+func TestFirstExternalLinkOfAnArticleReadsItsHTML(t *testing.T) {
+	image := localArticle("The shop: ![the shop on a map](https://maps.example/flour.png)",
+		`<p>The shop: <img src="https://maps.example/flour.png" alt="the shop on a map"></p>`)
+	if got := appcontent.FirstExternalLink(image, externalLinkHosts); got != "" {
+		t.Errorf("an article that only shows an image: FirstExternalLink = %q, want none", got)
+	}
+	link := localArticle("Read [the recipe](https://example.com/recipe).",
+		`<p>Read <a href="https://example.com/recipe">the recipe</a>.</p>`)
+	if got := appcontent.FirstExternalLink(link, externalLinkHosts); got != "https://example.com/recipe" {
+		t.Errorf("an article with a link: FirstExternalLink = %q, want https://example.com/recipe", got)
+	}
+}
