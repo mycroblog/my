@@ -78,7 +78,7 @@ test("an article opens from its card in the home timeline and reads in full, its
 test("a profile's Articles tab lists its articles and none of its other posts", async () => {
   const app = await renderApp("/@sam", { viewer: "marco" });
   expect(postOf(await feedOf("Posts of the account"), "Sam Rivera", "Day 3 of the sourdough")).toBeDefined();
-  expect(texts(tabs().getAllByRole("tab"))).toEqual(["Posts", "Posts and replies", "Media", "Articles"]);
+  expect(texts(tabs().getAllByRole("tab"))).toEqual(["Posts", "Posts and replies", "Media", "Links", "Articles"]);
 
   await openArticles(app);
 
