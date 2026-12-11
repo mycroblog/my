@@ -51,10 +51,10 @@ no pudo abrirse, la página explica el motivo.
 Los enlaces a mapas, a reuniones en línea y los enlaces de una descripción se abren en una pestaña nueva e indican el sitio al que llevan: salen
 de este servidor, que nunca los comprueba.
 
-<!-- source: organizing-an-event fd37c0f15077 -->
+<!-- source: organizing-an-event b95928f35baf -->
 ## Organizar un evento
 
-Elige «Nuevo evento» en la lista de eventos. El editor pide:
+Elige «Crear un evento» en la lista de eventos. El editor pide:
 
 - **Título** y, opcionalmente, una **Descripción** (texto sin formato; sus enlaces se vuelven pulsables).
 - **Zona horaria del evento**, **Comienza** y **Termina**. Las horas son las de la zona horaria del evento, que al principio es
@@ -70,10 +70,11 @@ Elige «Nuevo evento» en la lista de eventos. El editor pide:
 - **Quién puede escribir en el tablón**: solo tú, tú y los coorganizadores (lo predeterminado) o todos los que leen el tablón.
 - **Aforo**, cuántas personas pueden responder «Asistiré»; déjalo vacío para no poner límite.
 
-En la página del evento, el organizador y los coorganizadores aprueban asistentes («Aprobar» y «Revocar aprobación»), invitan
-a personas de este servidor en «Invitaciones» y modifican el evento con «Editar evento». Solo el organizador cambia quién
-ve el evento y quién puede escribir en el tablón, nombra hasta tres «Coorganizadores» y cancela el evento con «Cancelar evento», opcionalmente con un motivo
-que el evento muestra a continuación. Un evento cancelado sigue siendo legible, pero ya no acepta respuestas.
+En la página del evento, el organizador y los coorganizadores aprueban asistentes («Aprobar» y «Revocar aprobación»). El menú
+«Más» del evento tiene «Compartir» para todos; para ellos también tiene «Cambiar el evento» e «Invitaciones», para invitar
+a personas de este servidor. Solo el organizador cambia quién ve el evento y quién puede escribir en el tablón, nombra hasta tres
+«Coorganizadores» y cancela el evento con «Cancelar el evento…», opcionalmente con un motivo que el evento muestra a continuación. Un evento
+cancelado sigue siendo legible, pero ya no acepta respuestas.
 
 Los moderadores del servidor también pueden cancelar un evento; su página lo indica entonces, con el motivo. Algunos servidores permiten que solo algunas
 personas creen eventos: cuando no puedes, al intentar crear uno aparece «No puedes crear eventos en este servidor».

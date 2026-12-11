@@ -36,10 +36,10 @@ Os links para mapas, reuniões online e os links de uma descrição abrem em uma
 
 Cada evento tem um mural para o que as pessoas precisam saber antes e durante ele. O organizador, os coorganizadores e as pessoas que responderam “Vou” ou “Talvez” veem a página do evento como duas abas, “Detalhes” e “Mural”; quem não é uma delas não vê mural nenhum. No mural, “Escrever no mural” abre o editor, e a publicação vai somente para o mural: ela nunca aparece em uma linha do tempo, em um perfil nem na busca, nunca é enviada a outros servidores e não pode ser impulsionada nem citada. As publicações do mural são editadas, excluídas, respondidas, favoritadas e reagidas como qualquer publicação. Quem pode escrever é uma escolha do organizador; quando você não pode, o mural diz quem pode. Depois que o evento é cancelado, ou 7 dias depois de ele terminar, o mural passa a ser somente leitura. Uma nova publicação no mural notifica quem o lê, e a notificação abre o mural.
 
-<!-- source: organizing-an-event fd37c0f15077 -->
+<!-- source: organizing-an-event b95928f35baf -->
 ## Organizar um evento
 
-Escolha “Novo evento” na lista de eventos. O editor pede:
+Escolha “Criar um evento” na lista de eventos. O editor pede:
 
 - **Título** e, opcionalmente, uma **Descrição** (texto simples; os links dela se tornam clicáveis).
 - **Fuso horário do evento**, **Início** e **Fim**. Os horários são os do fuso horário do evento, que começa igual ao seu. Um evento dura no máximo 7 dias e começa dentro de um ano. Para deixar que as pessoas escolham a data, selecione “Pedir que as pessoas respondam a datas candidatas” e informe até 20 candidatas, cada uma com início e fim.
@@ -48,7 +48,7 @@ Escolha “Novo evento” na lista de eventos. O editor pede:
 - **Quem pode escrever no mural**: somente você, você e os coorganizadores (o padrão) ou todos que leem o mural.
 - **Capacidade**, quantas pessoas podem responder “Vou”; deixe vazio para não ter limite.
 
-Na página do evento, o organizador e os coorganizadores aprovam participantes (“Aprovar” e “Revogar aprovação”), convidam pessoas deste servidor em “Convites” e alteram o evento com “Editar evento”. Somente o organizador muda quem vê o evento e quem pode escrever no mural, indica até três “Coorganizadores” e cancela o evento com “Cancelar evento”, opcionalmente com um motivo que o evento então mostra. Um evento cancelado continua legível, mas não recebe mais respostas.
+Na página do evento, o organizador e os coorganizadores aprovam participantes (“Aprovar” e “Revogar aprovação”). O menu “Mais” do evento tem “Compartilhar” para todos; para eles também tem “Alterar o evento” e “Convites”, para convidar pessoas deste servidor. Somente o organizador muda quem vê o evento e quem pode escrever no mural, indica até três “Coorganizadores” e cancela o evento com “Cancelar o evento…”, opcionalmente com um motivo que o evento então mostra. Um evento cancelado continua legível, mas não recebe mais respostas.
 
 Os moderadores do servidor também podem cancelar um evento; a página dele então informa isso, com o motivo deles. Alguns servidores permitem que apenas algumas pessoas criem eventos: quando você não pode, ao tentar criar um aparece “Você não pode criar eventos neste servidor”.
 

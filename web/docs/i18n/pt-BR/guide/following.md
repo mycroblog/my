@@ -36,7 +36,7 @@ Quando você aprova os seus seguidores, as pessoas que querem seguir você envia
 
 “Quem pode ver suas listas de seguindo e seguidores”, em “Perfil e privacidade” nas configurações, decide quem pode abrir essas duas listas: “Qualquer pessoa” (o padrão), “Seguidores” (pessoas deste servidor cujo pedido para seguir você aceitou) ou “Só você”. Você sempre vê as duas listas, e todos continuam vendo quantas há. Outros servidores recebem apenas os números, a menos que você escolha “Qualquer pessoa”. Uma lista que você não pode abrir informa isso no lugar das contas.
 
-<!-- source: timelines ecf964fa1eb9 -->
+<!-- source: timelines a6cea3dc29b8 -->
 ## Linhas do tempo
 
 | Linha do tempo | O que mostra |
@@ -50,7 +50,7 @@ As linhas do tempo Local e Federada são para todos que usam o servidor, quer vo
 
 As respostas só aparecem onde você consegue acompanhar a conversa. O Início e as suas listas mostram uma resposta quando ela responde a você, a alguém que você segue ou a uma publicação do próprio autor; as linhas do tempo Local e Federada mostram uma resposta só quando ela continua o próprio fio do autor. Abra uma publicação para ver todas as respostas dela; as páginas de hashtag e os perfis também mostram respostas.
 
-A página de uma hashtag (por exemplo `#cats`) mostra as publicações públicas e as publicações para vizinhos com essa tag.
+A página de uma hashtag (por exemplo `#cats`) mostra as publicações públicas e as publicações para vizinhos com essa tag. “Compartilhar”, em “Mais” no cabeçalho dela, entrega a página a outro aplicativo, como em uma publicação ou em um perfil.
 
 <!-- source: following-hashtags aa9a2a94cb3b -->
 ## Seguir hashtags
