@@ -2,16 +2,17 @@
 
 // The card of a link in an entry (a post's first link, ADR-0062 §8): one link to the page on the raised surface, as
 // something embedded is, never outweighing the post. `large` puts the page's image above its text, cropped to at most
-// 16:9 and a height; `small` puts it beside the text as a square at the start. The text is the site's name, muted,
-// over the title, strong, over the description, muted, each in at most two lines (the site's in one), in the page's
-// language and their own direction; the page's author, when its server confirms them, ends it, read "by" its name. It
+// 16:9 and a height; `small` puts it beside the text at the start, at least a square and as tall as the card. The text
+// is the site's name, muted, in one line, over the title, strong, in at most two, over the description, muted, in the
+// lines the title leaves of three, so that the card keeps near the height of its square, in the page's language and
+// their own direction; the page's author, when its server confirms them, ends it, read "by" its name. It
 // opens the page in a new tab, and says so. Without an image it is its text alone. A sensitive post's card image is
 // covered as sensitive media is (media.tsx): the line above the card, outside the link, and the image's blurhash in its
 // place, nothing of it loaded until shown, a press on it showing it rather than opening the page. The
 // image has no border and blends into the surface; it is described by the page's own description of it, or is
 // decorative. The link is named by what it shows, in its order: the site, the title, the description, the author.
 
-import { useId, useState, type ReactNode } from "react";
+import { useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { tv } from "tailwind-variants/lite";
 import { Blurhash } from "./blurhash";
 import { Box, Column, Row, Stack } from "./layout";
@@ -63,7 +64,7 @@ const card = tv({
     size: {
       large: {},
       small: {
-        figure: "aspect-square w-media-card-thumb",
+        figure: "min-h-media-card-thumb w-media-card-thumb",
         text: "py-embed-gap",
       },
     },
@@ -87,6 +88,32 @@ function AuthorLine({ className, children }: { className: string; children: Reac
   );
 }
 
+/**
+ * The lines its title takes, one or two, as laid out at the card's width: the description takes the rest of three. Two
+ * until it is laid out, or where a line's height cannot be read.
+ */
+function useTitleLines() {
+  const ref = useRef<HTMLElement>(null);
+  const [lines, setLines] = useState<1 | 2>(2);
+  useLayoutEffect(() => {
+    const node = ref.current;
+    if (node === null) return undefined;
+    const measure = () => {
+      const line = Number.parseFloat(getComputedStyle(node).lineHeight);
+      const height = node.getBoundingClientRect().height;
+      setLines(Number.isFinite(line) && line > 0 && height > 0 && height < line * 1.5 ? 1 : 2);
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+  return [ref, lines] as const;
+}
+
 export function LinkCard({
   href,
   title,
@@ -103,6 +130,7 @@ export function LinkCard({
   const { t } = stringsIn(reader);
   const [shown, setShown] = useState(defaultShown);
   const id = useId();
+  const [titleRef, titleLines] = useTitleLines();
   const coverable = sensitive && image !== undefined;
   const covered = coverable && !shown;
   const s = card({ size, covered });
@@ -124,7 +152,6 @@ export function LinkCard({
           rigid
           full={size === "large"}
           max={size === "large" ? "media-card" : undefined}
-          self={size === "small" ? "start" : undefined}
           ratio={size === "large" ? ratio : undefined}
           className={s.figure()}
           // A press on the covered image shows it, as the line above does, instead of opening the page.
@@ -149,11 +176,11 @@ export function LinkCard({
         <Box as="bdi" lines={1} className={s.site()} dir="auto">
           {site}
         </Box>
-        <Box as="span" lines={2} className={s.title()} dir="auto">
+        <Box as={<span ref={titleRef} />} lines={2} className={s.title()} dir="auto">
           {title}
         </Box>
         {description !== "" && (
-          <Box as="span" lines={2} className={s.description()} dir="auto">
+          <Box as="span" lines={titleLines === 1 ? 2 : 1} className={s.description()} dir="auto">
             {description}
           </Box>
         )}
