@@ -11,7 +11,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "blob" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/blob-aws-s3?ref=v0.3.0&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/blob-aws-s3?ref=v0.3.1&depth=1"
   # ...
 }
 ```
