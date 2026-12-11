@@ -3,9 +3,10 @@
 import { expect, test } from "bun:test";
 import { followTag, tagQuery, type AppData } from "@my/app-data";
 import { scenario, type FakeOptions } from "@my/e2e/fake";
-import { cleanup, screen, within } from "@testing-library/react";
+import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
+import { device } from "../test/share";
 import { loadTagTimeline, TagTimeline } from "./tag";
 
 /**
@@ -86,6 +87,76 @@ test("a hashtag with no posts says so, in en and ja, and shows no feed", async (
   expect(screen.queryAllByRole("feed")).toHaveLength(0);
   shown(data, "ja");
   expect(screen.getByText("まだ #baking の投稿はありません。")).not.toBeNull();
+});
+
+// Share (#4055): the head's More, after Follow, holds Share, which hands the hashtag's page here and its name to the
+// device's share sheet, or copies the page's address where there is no sheet and says so.
+
+/** The hashtag's screen on `data`, alone in the document, and the reader's hands. */
+function drawn(data: AppData, signIn?: (returnTo: string) => void) {
+  cleanup();
+  return renderFeature(
+    data,
+    <PostActions onCompose={() => undefined}>
+      <TagTimeline name="baking" onBack={() => undefined} signIn={signIn} />
+    </PostActions>,
+  );
+}
+
+/** The row of the hashtag's heading, which holds its actions: each post below has a More of its own. */
+const head = () => {
+  const row = screen.getByRole("heading", { level: 2 }).parentElement;
+  if (row === null) throw new Error("test: the heading has no row");
+  return within(row);
+};
+
+/** The hashtag's page on this server, whole. */
+const tagPage = () => new URL("/tags/baking", document.URL).href;
+
+test("the head reads Follow, then a More that holds Share, which opens the share sheet with the hashtag's page and name", async () => {
+  const { data } = await opened();
+  const user = drawn(data);
+  const seen = device({ sheet: "shared" });
+  const follow = head().getByRole("button", { name: "Follow" });
+  const more = head().getByRole("button", { name: "More" });
+  expect(follows(follow, more)).toBe(true);
+  expect(follows(more, screen.getByRole("feed"))).toBe(true);
+
+  await user.click(more);
+  await user.click(within(await screen.findByRole("menu", { name: "More" })).getByRole("menuitem", { name: "Share" }));
+
+  await waitFor(() => {
+    if (seen.sheet.length === 0) throw new Error("test: the share sheet did not open");
+  });
+  expect(seen.sheet).toEqual([{ url: tagPage(), title: "#Baking" }]);
+  expect(seen.copied).toEqual([]);
+});
+
+test("a visitor's Share, with no share sheet, copies the hashtag's page and says so, in en and ja", async () => {
+  const { data } = await opened({ visitor: true });
+  for (const [locale, more, share, copied] of [
+    ["en", "More", "Share", "Link copied"],
+    ["ja", "その他", "共有", "リンクをコピーしました"],
+  ] as const) {
+    cleanup();
+    const user = renderFeature(
+      data,
+      <PostActions onCompose={() => undefined}>
+        <TagTimeline name="baking" onBack={() => undefined} signIn={() => undefined} />
+      </PostActions>,
+      locale,
+    );
+    const seen = device({ clipboard: "copies" });
+
+    await user.click(head().getByRole("button", { name: more }));
+    await user.click(within(await screen.findByRole("menu")).getByRole("menuitem", { name: share }));
+
+    await waitFor(() => {
+      if (!screen.queryAllByRole("status").some((region) => region.textContent === copied))
+        throw new Error(`test: the page does not say ${copied}`);
+    });
+    expect(seen.copied).toEqual([tagPage()]);
+  }
 });
 
 test("a visitor reads the posts, and is offered Follow", async () => {
