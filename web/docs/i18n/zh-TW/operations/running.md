@@ -432,12 +432,12 @@ sha256sum --ignore-missing -c SHA256SUMS
 - `db.client.connection.pending_requests` 不會匯出：pgx 和 `database/sql` 的統計資料不會回報有多少請求在等待，所以改以等待的次數和時間代替。
 - 請針對 `go.memory.used` 的總和與 `go.memory.limit` 的比率，以及 `db.client.connection.wait_time` 的增長（表示已達連線池上限）設定警示。
 
-<!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
+<!-- source: memory-limit-gomemlimit 315ff2e70d15 -->
 ### 記憶體上限（`GOMEMLIMIT`）
 
-`GOMEMLIMIT` 是由營運者設定的 Go 執行階段環境變數；應用程式不會自行決定。沒有設定時，Go 以其預設值（無上限）執行，堆積在接近容器記憶體上限時也不會積極回收。有容器記憶體上限時，請把它設為該上限的約 90%（例如 512 MiB 的容器設為 `GOMEMLIMIT=460MiB`）。OpenTofu 模組會依每個服務的大小，為它如此設定。不要設定 `GOMAXPROCS`：Go 的預設值會依循容器的 CPU 上限。
+`GOMEMLIMIT` 是由營運者設定的 Go 執行階段環境變數；應用程式不會自行決定。沒有設定時，Go 以其預設值（無上限）執行，堆積在接近容器記憶體上限時也不會積極回收。有容器記憶體上限時，請把它設為該上限的約 90%（例如 512 MiB 的容器設為 `GOMEMLIMIT=460MiB`）。OpenTofu 模組會依每個服務的大小，為每個服務如此設定，Ansible 角色則依 `my_gomemlimit` 設定。不要設定 `GOMAXPROCS`：Go 的預設值會依循容器的 CPU 上限。
 
-<!-- source: traces b94f1e05fbe7 -->
+<!-- source: traces a1d0ca519994 -->
 ## 追蹤
 
 設定 `traces_exporter`（預設 `none`）會匯出分散式追蹤。相關設定請參閱[設定參考](../reference/configuration.md)。
@@ -449,6 +449,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | 交易 | `my.db.transaction` | `db.system.name`。每次重試都是獨立的 span |
 | 查詢（用戶端） | sqlc 的查詢名稱（例如 `InsertJobs`；否則為 SQL 的第一個字，例如 `BEGIN`） | `db.system.name`、`db.operation.name` |
 | 傳送（`my.delivery`） | `my.delivery` | `activity.type`、`my.outcome` |
+| 遠端圖片的小尺寸版本（媒體代理在請求內的縮放） | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height`（輸入的大小與尺寸）、`my.media.type`（例如 `image/png`） |
 | 對外 HTTP（用戶端） | `<method>` | `http.request.method`、`server.address`（只有目的地的主機名稱）、`http.response.status_code`。4xx 或 5xx 視為失敗 |
 | 佇列、鍵值、串流與 blob 操作（用戶端） | `<my.adapter> <my.operation>`（例如 `blob.s3 put`） | `my.adapter`、`my.operation` |
 | 外掛呼叫（用戶端） | 程序（例如 `my.media.v1.MediaService/Process`） | `my.plugin.kind`。失敗時以其 Connect 代碼作為 `error.type` |

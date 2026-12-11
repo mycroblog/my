@@ -22,7 +22,7 @@ Le texte a une seule valeur pour toutes les langues. Si vous avez des lecteurs d
 
 Revoyez la politique quand vous changez un paramètre ci-dessous ou un service, et après chaque mise à jour dont les notes de version mentionnent des données personnelles.
 
-<!-- source: the-periods-and-their-settings eb30a5027cca -->
+<!-- source: the-periods-and-their-settings b6624f2bcac1 -->
 ## Les durées et leurs réglages
 
 `my instance list` affiche chaque paramètre d’instance et indique s’il a sa valeur par défaut. Un changement de durée prend effet à la prochaine exécution de sa tâche horaire. Les valeurs hors de la plage sont refusées.
@@ -61,7 +61,7 @@ Ces durées sont fixées par le logiciel, et aucun réglage ne les modifie :
 | Blocages d’inscription | 30 jours après la levée ou l’expiration ; sans l’une ni l’autre, aussi longtemps qu’ils sont en vigueur |
 | Sessions, jetons et codes d’autorisation | 30 jours après leur expiration |
 | Archives d’exports de données, et imports de données | 7 jours |
-| Enregistrements d’activités reçues d’autres serveurs | 30 jours, et le document lui-même 7 jours |
+| Enregistrements d’activités reçues d’autres serveurs | 30 jours, et le document lui-même jusqu’à 7 jours |
 | Enregistrements d’activités envoyées à d’autres serveurs | 30 jours ; l’envoi d’une publication jusqu’à 30 jours après la suppression de la publication ou de son auteur |
 | Vérifications d’identifiants distants | 90 jours, en conservant la plus récente de chaque compte |
 | Messages et envois de webhooks | 14 jours |

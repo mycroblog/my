@@ -163,6 +163,20 @@ Gravedad: **page** = actuar ya, **ticket** = en horario laboral. «–» en la c
 | Valkey | [`MyValkeyRejectingConnections`](#myvalkeyrejectingconnections) | `redis_rejected_connections_total` | cualquier aumento en 15 min | ticket | `maxclients` alcanzado por demasiados procesos o por conexiones filtradas |
 | Coste | Presupuesto superado | – | – | – | Tráfico, almacenamiento o una mala configuración que cuesta más de lo previsto ([abajo](#cost-and-budget)) |
 
+<!-- source: leaving-an-alert-out b1d56e41649a -->
+### Dejar fuera una alerta
+
+Puede que conozcas la causa de una alerta y no puedas eliminarla por ahora, por ejemplo `MyAPILatencyHigh` en un host demasiado
+pequeño para su tráfico. En ese caso puedes dejar fuera la alerta por su nombre. La alerta deja entonces de avisar de esa causa,
+y tampoco avisa cuando la causa empeora. Revisa de vez en cuando la señal de la alerta en el panel.
+
+- Ansible: `my_disabled_alerts: [MyAPILatencyHigh]`. Prometheus no evalúa esas reglas, y un nombre que no tiene
+  ningún archivo de reglas del host detiene la ejecución ([variables](deploy-ansible.md#variables)).
+- OpenTofu en AWS o Google Cloud: `disabled_alerts = ["MyAPILatencyHigh"]` en `monitoring` no crea ninguna alarma ni
+  política para esos nombres. En AWS, un nombre deja fuera todas las alarmas de esa alerta, como la alarma de cada servicio de
+  `MyMemoryNearLimit`.
+- Tu propio Prometheus: elimina la regla de tu copia de los archivos de reglas.
+
 <!-- source: where-to-look 4b34f865825e -->
 ## Dónde mirar
 
@@ -534,12 +548,13 @@ Falla más del 5% de las operaciones de un adaptador: `kv.valkey` (Valkey), `kv.
 
 **Soluciona** el servicio. Las operaciones de trabajos fallidas se reintentan; las notificaciones de flujo fallidas solo retrasan las actualizaciones en directo.
 
-<!-- source: myadapterlatencyhigh b1c261a18270 -->
+<!-- source: myadapterlatencyhigh e2018325538a -->
 ### MyAdapterLatencyHigh
 
 Las operaciones de un adaptador tardaron más de lo que permite su escala, en promedio durante 10 minutos: 30 s para un almacén de blobs (`blob.fs`, `blob.s3`,
 `blob.gcs`), que mueve archivos completos, y 0,5 s para los demás (`kv.valkey`, `kv.db`, `queue.db`, un `stream.<backend>`), que responden en
-milisegundos. En un servidor tranquilo, basta una operación por encima del umbral.
+milisegundos. En un servidor tranquilo, basta una operación por encima del umbral. Solo cuenta las operaciones hechas en la
+ventana, así que un reinicio por sí solo, después del cual una operación que se ejecuta una vez por proceso aún no se ha vuelto a ejecutar, no la dispara.
 
 Comprueba:
 

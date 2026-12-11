@@ -430,12 +430,12 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 - 不导出 `db.client.connection.pending_requests`：pgx 和 `database/sql` 的统计信息不报告有多少请求在等待，因此用等待的次数和时长来代替。
 - 请针对 `go.memory.used` 的总和与 `go.memory.limit` 之比，以及 `db.client.connection.wait_time` 的增长（说明达到了连接池上限）设置告警。
 
-<!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
+<!-- source: memory-limit-gomemlimit 315ff2e70d15 -->
 ### 内存上限（`GOMEMLIMIT`）
 
-`GOMEMLIMIT` 是由运营者设置的 Go 运行时环境变量；应用程序不会自行选择它。如果不设置，Go 会以默认值（无上限）运行，堆在接近容器内存上限时也不会积极回收。在有容器内存上限时，请把它设置为该上限的 90% 左右（例如 512 MiB 的容器设置 `GOMEMLIMIT=460MiB`）。OpenTofu 模块会根据每个服务的大小这样设置它。不要设置 `GOMAXPROCS`：Go 的默认值会跟随容器的 CPU 上限。
+`GOMEMLIMIT` 是由运营者设置的 Go 运行时环境变量；应用程序不会自行选择它。如果不设置，Go 会以默认值（无上限）运行，堆在接近容器内存上限时也不会积极回收。在有容器内存上限时，请把它设置为该上限的 90% 左右（例如 512 MiB 的容器设置 `GOMEMLIMIT=460MiB`）。OpenTofu 模块会根据每个服务的大小，为每个服务这样设置它，Ansible 角色则根据 `my_gomemlimit` 设置它。不要设置 `GOMAXPROCS`：Go 的默认值会跟随容器的 CPU 上限。
 
-<!-- source: traces b94f1e05fbe7 -->
+<!-- source: traces a1d0ca519994 -->
 ## 追踪
 
 设置 `traces_exporter`（默认 `none`）用于导出分布式追踪。相关设置见[配置参考](../reference/configuration.md)。
@@ -447,6 +447,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 | 事务 | `my.db.transaction` | `db.system.name`。每次重试都是单独的 span |
 | 查询（客户端） | sqlc 的查询名（例如 `InsertJobs`；否则为 SQL 的第一个词，例如 `BEGIN`） | `db.system.name`、`db.operation.name` |
 | 投递（`my.delivery`） | `my.delivery` | `activity.type`、`my.outcome` |
+| 远程图片的小尺寸版本（媒体代理在请求内的缩放） | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height`（输入的大小和尺寸）、`my.media.type`（例如 `image/png`） |
 | 出站 HTTP（客户端） | `<method>` | `http.request.method`、`server.address`（仅目标主机名）、`http.response.status_code`。4xx 或 5xx 视为失败 |
 | 队列、键值、流和 blob 操作（客户端） | `<my.adapter> <my.operation>`（例如 `blob.s3 put`） | `my.adapter`、`my.operation` |
 | 插件调用（客户端） | 过程（例如 `my.media.v1.MediaService/Process`） | `my.plugin.kind`。失败时其 Connect 代码作为 `error.type` |

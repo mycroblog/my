@@ -559,15 +559,15 @@ No las uses para activar el escalado; úsalas para las alertas y para estimar el
 - `db.client.connection.pending_requests` no se exporta: las estadísticas de pgx y de `database/sql` no informan de cuántas hay esperando, así que el número y la duración de las esperas la sustituyen.
 - Alerta sobre la proporción entre la suma de `go.memory.used` y `go.memory.limit`, y sobre el crecimiento de `db.client.connection.wait_time` (se está alcanzando el límite del pool).
 
-<!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
+<!-- source: memory-limit-gomemlimit 315ff2e70d15 -->
 ### Límite de memoria (`GOMEMLIMIT`)
 
 `GOMEMLIMIT` es una variable de entorno del runtime de Go que establece el operador; la aplicación no la elige.
 Sin ella, Go se ejecuta con su valor por defecto (sin límite), y el heap no se recolecta con antelación al acercarse al límite de memoria del contenedor.
-Con un límite de memoria del contenedor, establécela en torno al 90 % de ese límite (por ejemplo `GOMEMLIMIT=460MiB` para un contenedor de 512 MiB). Los módulos de OpenTofu la establecen así para cada servicio, según su tamaño.
+Con un límite de memoria del contenedor, establécela en torno al 90 % de ese límite (por ejemplo `GOMEMLIMIT=460MiB` para un contenedor de 512 MiB). Los módulos de OpenTofu la establecen así para cada servicio, según su tamaño, y el rol de Ansible la establece a partir de `my_gomemlimit`.
 No establezcas `GOMAXPROCS`: el valor por defecto de Go sigue el límite de CPU del contenedor.
 
-<!-- source: traces b94f1e05fbe7 -->
+<!-- source: traces a1d0ca519994 -->
 ## Trazas
 
 El ajuste `traces_exporter` (por defecto `none`) exporta trazas distribuidas. Sus ajustes relacionados están en la [referencia de configuración](../reference/configuration.md).
@@ -579,6 +579,7 @@ El ajuste `traces_exporter` (por defecto `none`) exporta trazas distribuidas. Su
 | Transacción | `my.db.transaction` | `db.system.name`. Cada reintento es un span aparte |
 | Consulta (cliente) | El nombre de la consulta de sqlc (como `InsertJobs`; si no, la primera palabra del SQL, como `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Entrega (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
+| Variante pequeña de una imagen remota (el redimensionado del proxy de multimedia dentro de la solicitud) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (el tamaño y las dimensiones de la entrada), `my.media.type` (como `image/png`) |
 | HTTP saliente (cliente) | `<method>` | `http.request.method`, `server.address` (solo el nombre de host de destino), `http.response.status_code`. Un 4xx o 5xx es un fallo |
 | Operación de cola, clave-valor, stream y blob (cliente) | `<my.adapter> <my.operation>` (como `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Llamada a un plugin (cliente) | El procedimiento (como `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Un fallo tiene su código de Connect como `error.type` |

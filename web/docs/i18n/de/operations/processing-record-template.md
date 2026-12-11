@@ -109,7 +109,7 @@ Diese Namen werden unter den Tätigkeiten unten verwendet. Liste jeden auf, den 
 | Löschung | 7 Tage, nachdem die Person ihn löscht oder ihre Richtlinie zur automatischen Löschung es tut, oder bei der Löschung des Kontos. `{{IF auto_delete_max_age_days}}` Höchstens `{{auto_delete_max_age_days}}` Tage nach der Veröffentlichung, bei den Konten ohne `keep_posts_longer`. An nichts angehängte Uploads `{{24 hours}}`. Alte Versionen von Bildern, nachdem eine neuere Version sie ersetzt hat, `{{30 days}}`. Der Datensatz der URI eines gelöschten Beitrags bleibt. `{{IF post review}}` Ein Einspruch geht mit seiner Entscheidung (`hook_decisions_retention_days`, behalten, solange er angefochten werden kann oder auf Prüfung wartet) oder bei der Löschung des Kontos |
 | Rechtsgrundlage | {{z. B. Vertrag}} |
 
-<!-- source: 4-federation 795a56004c37 -->
+<!-- source: 4-federation c24450ef13aa -->
 ### 4. Föderation
 
 | | |
@@ -118,7 +118,7 @@ Diese Namen werden unter den Tätigkeiten unten verwendet. Liste jeden auf, den 
 | Betroffene | Leute mit einem Konto, Leute auf anderen Servern |
 | Personenbezogene Daten | Gesendet: Actor-Dokument, Beiträge, Follows, Blockierungen, Boosts, Likes, Reaktionen, Umfragestimmen, Zitate, Umzüge, weitergeleitete Meldungskommentare (ohne den Melder), Änderungen des Lebenszyklus. Behalten: Kopien gesendeter und empfangener Aktivitäten, Zustellversuche |
 | Empfänger | Föderierte Server, Relays, Follow-Prüfdienst, Profil-Prüfdienst |
-| Löschung | Hier: Empfangenes 30 Tage und ihre Dokumente 7 Tage. Gesendetes 30 Tage, und die Zustellung eines Beitrags bis 30 Tage nach dem Löschen des Beitrags oder seines Autors. Dort: nicht unter deiner Kontrolle. `Delete` wird gesendet, und von anderen Servern wird erwartet, aber nicht erzwungen, dass sie ihm folgen |
+| Löschung | Hier: Empfangenes 30 Tage und ihre Dokumente bis zu 7 Tage. Gesendetes 30 Tage, und die Zustellung eines Beitrags bis 30 Tage nach dem Löschen des Beitrags oder seines Autors. Dort: nicht unter deiner Kontrolle. `Delete` wird gesendet, und von anderen Servern wird erwartet, aber nicht erzwungen, dass sie ihm folgen |
 | Rechtsgrundlage | {{z. B. Vertrag, berechtigte Interessen}} |
 
 <!-- source: 5-storing-data-of-people-on-other-servers 3708a84995bb -->

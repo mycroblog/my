@@ -569,15 +569,15 @@ Verwende sie nicht, um Skalierung auszulösen; verwende sie für Alarme und zur 
 - `db.client.connection.pending_requests` wird nicht exportiert: Die Statistiken von pgx und `database/sql` melden nicht, wie viele warten, daher vertreten die Zahl und die Dauer der Wartezeiten sie.
 - Alarmiere auf das Verhältnis der Summe von `go.memory.used` zu `go.memory.limit` und auf das Wachstum von `db.client.connection.wait_time` (das Pool-Limit wird erreicht).
 
-<!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
+<!-- source: memory-limit-gomemlimit 315ff2e70d15 -->
 ### Speicherlimit (`GOMEMLIMIT`)
 
 `GOMEMLIMIT` ist eine Umgebungsvariable der Go-Runtime, die der Betreiber setzt; die Anwendung wählt sie nicht.
 Ohne sie läuft Go mit seinem Standard (kein Limit), und der Heap sammelt nicht eifrig, wenn er sich dem Speicherlimit des Containers nähert.
-Setze sie bei einem Speicherlimit des Containers auf etwa 90 % dieses Limits (zum Beispiel `GOMEMLIMIT=460MiB` für einen Container mit 512 MiB). Die OpenTofu-Module setzen sie so für jeden Dienst, aus seiner Größe.
+Setze sie bei einem Speicherlimit des Containers auf etwa 90 % dieses Limits (zum Beispiel `GOMEMLIMIT=460MiB` für einen Container mit 512 MiB). Die OpenTofu-Module setzen sie so für jeden Dienst, aus seiner Größe, und die Ansible-Rolle setzt es aus `my_gomemlimit`.
 Setze `GOMAXPROCS` nicht: Der Standard von Go folgt dem CPU-Limit des Containers.
 
-<!-- source: traces b94f1e05fbe7 -->
+<!-- source: traces a1d0ca519994 -->
 ## Traces
 
 Die Einstellung `traces_exporter` (Standard `none`) exportiert verteilte Traces. Die zugehörigen Einstellungen stehen in der [Konfigurationsreferenz](../reference/configuration.md).
@@ -589,6 +589,7 @@ Die Einstellung `traces_exporter` (Standard `none`) exportiert verteilte Traces.
 | Transaktion | `my.db.transaction` | `db.system.name`. Jede Wiederholung ist ein eigener Span |
 | Abfrage (Client) | Der sqlc-Abfragename (etwa `InsertJobs`; sonst das erste Wort des SQL, etwa `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Zustellung (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
+| Kleine Variante eines entfernten Bildes (die Größenanpassung des Medien-Proxys innerhalb der Anfrage) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (Größe und Abmessungen der Eingabe), `my.media.type` (etwa `image/png`) |
 | Ausgehendes HTTP (Client) | `<method>` | `http.request.method`, `server.address` (nur der Hostname des Ziels), `http.response.status_code`. Ein 4xx oder 5xx ist ein Fehler |
 | Operation auf Queue, Key-Value, Stream und Blob (Client) | `<my.adapter> <my.operation>` (etwa `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Plugin-Aufruf (Client) | Die Prozedur (etwa `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Ein Fehler hat seinen Connect-Code als `error.type` |

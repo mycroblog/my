@@ -22,7 +22,7 @@ El texto tiene un único valor para todos los idiomas. Si tienes lectores en var
 
 Revisa la política cuando cambies un ajuste de los siguientes o un servicio, y después de cada actualización cuyas notas de la versión mencionen datos personales.
 
-<!-- source: the-periods-and-their-settings eb30a5027cca -->
+<!-- source: the-periods-and-their-settings b6624f2bcac1 -->
 ## Los periodos y su configuración
 
 `my instance list` muestra toda la configuración de la instancia y si cada ajuste tiene su valor por defecto. Un cambio en un periodo surte efecto en la siguiente ejecución de su trabajo horario. Los valores fuera del intervalo se rechazan.
@@ -61,7 +61,7 @@ Estos periodos los fija el software, y ningún ajuste los cambia:
 | Bloqueos de registro | 30 días después del levantamiento o de la caducidad; sin ninguno de los dos, mientras estén en vigor |
 | Sesiones, tokens y códigos de autorización | 30 días después de que caduquen |
 | Archivos de las exportaciones de datos, e importaciones de datos | 7 días |
-| Registros de las actividades recibidas de otros servidores | 30 días, y el documento en sí 7 días |
+| Registros de las actividades recibidas de otros servidores | 30 días, y el documento en sí hasta 7 días |
 | Registros de las actividades entregadas a otros servidores | 30 días; la entrega de una publicación hasta 30 días después de que se elimine la publicación o su autor |
 | Comprobaciones de identificadores remotos | 90 días, conservando la más reciente de cada cuenta |
 | Mensajes y entregas de webhooks | 14 días |

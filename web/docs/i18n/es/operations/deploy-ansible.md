@@ -45,7 +45,7 @@ inicio; hasta entonces, la ejecución sigue consultando `/readyz`, durante 5 min
 Guarda la clave de cifrado de claves aparte de las copias de seguridad de la base de datos además de en el vault: una base de datos restaurada la necesita
 ([Gestionar la clave](key-management.md)).
 
-<!-- source: variables 0afb5c1ccb90 -->
+<!-- source: variables 5b4dae0fe0d5 -->
 ## Variables
 
 `my_version`, `my_host` y `my_kek` son obligatorias; sin ellas la ejecución se detiene de inmediato.
@@ -78,6 +78,7 @@ Guarda la clave de cifrado de claves aparte de las copias de seguridad de la bas
 | `my_prometheus` | `false` | `true` instala Prometheus con las reglas de alerta ([Monitorización](#monitoring)) |
 | `my_node_exporter`, `my_postgres_exporter`, `my_valkey_exporter` | `false` | `true` instala el exporter del host, de PostgreSQL o de Valkey, con sus reglas de alerta y su panel. Cada uno necesita `my_prometheus`, y los dos últimos `my_postgres` o `my_valkey` ([Monitorización](#monitoring)) |
 | `my_postgres_exporter_version`, `my_postgres_exporter_sha256` | `0.21.1` y sus sumas de comprobación | La versión del exporter de PostgreSQL y el SHA-256 de su archivo para `amd64` y `arm64` |
+| `my_disabled_alerts` | `[]` | Alertas que se dejan fuera, por nombre, como `MyAPILatencyHigh` ([Dejar fuera una alerta](alerts.md#leaving-an-alert-out)) |
 | `my_alertmanager` | `false` | `true` instala Alertmanager, que envía las alertas según su severidad. Necesita `my_prometheus` ([Monitorización](#monitoring)) |
 | `my_alertmanager_receivers` | `[]` | Cada uno `{type: email, to: [...]}` o `{type: slack, discord or webhook, url: ...}`, con `severities`, `[page, ticket]` por defecto. Guarda las URL en Ansible Vault |
 | `my_alertmanager_smtp_smarthost`, `_from`, `_username`, `_password`, `_require_tls` | ninguno, y `true` | Con un receptor `email`: el servidor SMTP (`host:port`), el remitente, las credenciales si las pide y si se exige STARTTLS. Guarda la contraseña en Ansible Vault |
@@ -92,6 +93,7 @@ Guarda la clave de cifrado de claves aparte de las copias de seguridad de la bas
 | `my_postgres` | `false` | `true` ejecuta la base de datos sobre PostgreSQL en el host en lugar de SQLite ([PostgreSQL](#postgresql)) |
 | `my_postgres_version` | `18` | La versión mayor de PostgreSQL que se instala |
 | `my_postgres_database` | `my` | El nombre de la base de datos |
+| `my_gomemlimit` | ninguno | `GOMEMLIMIT` de cada proceso del servidor, como `512MiB` ([Límite de memoria](running.md#memory-limit-gomemlimit)). En un host sin swap, establécelo de modo que los procesos del servidor, `my_valkey_maxmemory` y la memoria de PostgreSQL quepan con margen ([Memoria](production-checklist.md#operations)) |
 | `my_environment` | `{}` | Variables de entorno del servidor distintas de `MY_*`, como `GOOGLE_APPLICATION_CREDENTIALS`, `AWS_REGION` o `OTEL_EXPORTER_OTLP_ENDPOINT`. Un valor no contiene comillas simples ni saltos de línea |
 | `my_credential_files` | `{}` | Archivos por nombre, escritos en `/etc/my/credentials/` y legibles solo por `my`, como la clave JSON de una cuenta de servicio de Google. Guarda su contenido en Ansible Vault |
 | `my_release_url` | `https://github.com/mycroblog/my/releases/download` | De dónde se descargan los archivos y `SHA256SUMS`, para un espejo |

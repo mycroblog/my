@@ -561,15 +561,15 @@ Ne les utilisez pas pour déclencher la mise à l’échelle ; utilisez-les po
 - `db.client.connection.pending_requests` n’est pas exporté : les statistiques de pgx et de `database/sql` ne signalent pas combien attendent ; le nombre et la durée des attentes en tiennent donc lieu.
 - Mettez en place une alerte sur le rapport entre la somme de `go.memory.used` et `go.memory.limit`, et sur la croissance de `db.client.connection.wait_time` (la limite du pool est atteinte).
 
-<!-- source: memory-limit-gomemlimit 66320a6c7b76 -->
+<!-- source: memory-limit-gomemlimit 315ff2e70d15 -->
 ### Limite de mémoire (`GOMEMLIMIT`)
 
 `GOMEMLIMIT` est une variable d’environnement du runtime Go que l’opérateur définit ; l’application ne la choisit pas.
 Sans elle, Go s’exécute avec sa valeur par défaut (aucune limite), et le tas ne se vide pas de façon anticipée à l’approche de la limite de mémoire du conteneur.
-Avec une limite de mémoire de conteneur, définissez-la à environ 90 % de cette limite (par exemple `GOMEMLIMIT=460MiB` pour un conteneur de 512 Mio). Les modules OpenTofu la définissent ainsi pour chaque service, d’après sa taille.
-Ne définissez pas `GOMAXPROCS` : la valeur par défaut de Go suit la limite de processeur du conteneur.
+Avec une limite de mémoire de conteneur, définissez-la à environ 90 % de cette limite (par exemple `GOMEMLIMIT=460MiB` pour un conteneur de 512 Mio). Les modules OpenTofu la définissent ainsi pour chaque service, d’après sa taille, et le rôle Ansible la définit à partir de `my_gomemlimit`.
+Ne définissez pas `GOMAXPROCS` : la valeur par défaut de Go suit la limite de processeur du conteneur.
 
-<!-- source: traces b94f1e05fbe7 -->
+<!-- source: traces a1d0ca519994 -->
 ## Traces
 
 Le réglage `traces_exporter` (`none` par défaut) exporte des traces distribuées. Ses réglages associés se trouvent dans la [référence de configuration](../reference/configuration.md).
@@ -581,6 +581,7 @@ Le réglage `traces_exporter` (`none` par défaut) exporte des traces distribué
 | Transaction | `my.db.transaction` | `db.system.name`. Chaque nouvelle tentative est un span distinct |
 | Requête (client) | Le nom de la requête sqlc (comme `InsertJobs` ; sinon le premier mot du SQL, comme `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Envoi (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
+| Petite variante d’une image distante (le redimensionnement du proxy média au sein de la requête) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (taille et dimensions de l’entrée), `my.media.type` (comme `image/png`) |
 | HTTP sortant (client) | `<method>` | `http.request.method`, `server.address` (uniquement le nom d’hôte de la destination), `http.response.status_code`. Un 4xx ou un 5xx est un échec |
 | Opération de file, de clé-valeur, de flux et de blob (client) | `<my.adapter> <my.operation>` (comme `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Appel de plugin (client) | La procédure (comme `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Un échec a son code Connect comme `error.type` |
@@ -597,7 +598,7 @@ Un span en échec a `error.type` (un nom fini tel que `timeout`, ou un code de s
 | --- | --- | --- |
 | Par défaut, petit auto-hébergement | `traces_exporter = none` | Aucun span n’est exporté. Suivez `request_id` et `job_id` dans les journaux. Si un proxy de confiance fournit un `traceparent`, son `trace_id` et son `span_id` sont ajoutés aux journaux |
 | Auto-hébergement (Jaeger, Tempo, un OpenTelemetry Collector, etc.) | `traces_exporter = otlp`, `traces_flush = batch` | Envoyé par OTLP/HTTP au récepteur à `OTEL_EXPORTER_OTLP_TRACES_ENDPOINT` (ou `OTEL_EXPORTER_OTLP_ENDPOINT`, `http://localhost:4318` par défaut). Les en-têtes d’authentification vont dans `OTEL_EXPORTER_OTLP_HEADERS`. Pour conserver de façon fiable les erreurs et les traces lentes, utilisez l’échantillonnage en queue du Collector |
-| Google Cloud | `traces_exporter = none`, ou `otlp` avec `traces_flush = unit` et `otlp_auth = google` | Cloud Trace montre la trace que Cloud Run enregistre pour chaque requête et, avec `otlp`, les spans du serveur à l’intérieur, envoyés à `https://telemetry.googleapis.com` avec le jeton du compte de service : [Déployer sur Google Cloud](deploy-google-cloud.md#traces) |
+| Google Cloud | `traces_exporter = none`, ou `otlp` avec `traces_flush = unit` et `otlp_auth = google` | Cloud Trace montre la trace que Cloud Run enregistre pour chaque requête et, avec `otlp`, les spans du serveur à l’intérieur, envoyés à `https://telemetry.googleapis.com` avec le jeton du compte de service : [Déployer sur Google Cloud](deploy-google-cloud.md#traces) |
 | AWS | `traces_exporter = otlp`, vers un collector dans chaque tâche | X-Ray : [Traces vers X-Ray](deploy-aws.md#traces-to-x-ray) |
 
 <!-- source: profiles d19dd2bf22e2 -->
