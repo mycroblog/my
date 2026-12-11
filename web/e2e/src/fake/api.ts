@@ -3605,9 +3605,9 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       // Markdown are no links.
       const linksOut = (p: Post) => {
         const text = versionsOf(p).at(-1)?.text ?? p.text;
-        return [...(p.article === undefined ? text : text.replace(/!\[[^\]]*\]\([^)]*\)/g, "")).matchAll(
-          /https?:\/\/\S+/g,
-        )].some(([link]) => URL.canParse(link) && new URL(link).host.toLowerCase() !== fakeHost);
+        return [
+          ...(p.article === undefined ? text : text.replace(/!\[[^\]]*\]\([^)]*\)/g, "")).matchAll(/https?:\/\/\S+/g),
+        ].some(([link]) => URL.canParse(link) && new URL(link).host.toLowerCase() !== fakeHost);
       };
       const shown = all
         .filter((p) => query.get("exclude_replies") !== "true" || p.replyTo === undefined)
