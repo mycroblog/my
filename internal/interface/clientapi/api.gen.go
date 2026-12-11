@@ -19854,6 +19854,15 @@ type ListAccountStatusesParams struct {
 	// ExcludeBoosts Leave out the account's boosts.
 	ExcludeBoosts *bool `form:"exclude_boosts,omitempty" json:"exclude_boosts,omitempty"`
 
+	// OnlyMedia List only the posts that attach media (images, video, or audio) in their current version.
+	// `pinned` and `articles` ignore it.
+	OnlyMedia *bool `form:"only_media,omitempty" json:"only_media,omitempty"`
+
+	// OnlyLinks List only the posts whose text, in its current version, links to an http or https URL that
+	// is not a mention, a hashtag, or a URL of this server, whatever their media or poll.
+	// `pinned` and `articles` ignore it.
+	OnlyLinks *bool `form:"only_links,omitempty" json:"only_links,omitempty"`
+
 	// Pinned List only the account's pinned posts.
 	Pinned *bool `form:"pinned,omitempty" json:"pinned,omitempty"`
 
@@ -27782,6 +27791,32 @@ func (siw *ServerInterfaceWrapper) ListAccountStatuses(w http.ResponseWriter, r 
 			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "exclude_boosts"})
 		} else {
 			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "exclude_boosts", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "only_media" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "only_media", r.URL.Query(), &params.OnlyMedia, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "only_media"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "only_media", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "only_links" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "only_links", r.URL.Query(), &params.OnlyLinks, runtime.BindQueryParameterOptions{Type: "boolean", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "only_links"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "only_links", Err: err})
 		}
 		return
 	}
