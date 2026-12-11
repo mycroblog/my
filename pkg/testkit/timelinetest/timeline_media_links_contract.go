@@ -20,7 +20,7 @@ var mediaLinksVisibilities = []appcontent.Visibility{appcontent.VisibilityPublic
 // profileOf lists a page of the profile of author for viewer, narrowed by q.
 func (r *timelineRepo) profileOf(t *testing.T, viewer, author timelineAuthor, q apptimeline.ProfileQuery) ([]apptimeline.Entry, error) {
 	t.Helper()
-	if q.Window.Limit == 0 {
+	if q.Limit == 0 {
 		q.Window = r.window(viewer)
 	}
 	q.AuthorAccountID = author.id

@@ -16,7 +16,6 @@ import (
 	"github.com/mycroblog/my/internal/app/kernel"
 	appmoderation "github.com/mycroblog/my/internal/app/moderation"
 	"github.com/mycroblog/my/internal/app/uow"
-	"github.com/mycroblog/my/internal/domain/content"
 	"github.com/mycroblog/my/internal/domain/timeline"
 )
 
@@ -56,7 +55,7 @@ func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedE
 		if err != nil {
 			return err
 		}
-		er := entryRevision(rev, localHosts)
+		er := entryRevision(rev.Language, rev.Seq, len(rev.Attachments), appcontent.FirstExternalLink(rev, localHosts))
 		entry := Entry{
 			ID: s.ID, Kind: timeline.KindPost, StatusID: s.ID,
 			AuthorAccountID: s.AuthorAccountID, AuthorDomain: domain,
@@ -96,7 +95,7 @@ func RegisterProjectors(r *uow.Projectors, repo Repository, moderated ModeratedE
 		if err != nil || rev.Seq <= entry.RevisionSeq {
 			return err
 		}
-		if err := repo.UpdateRevision(ctx, tx, rev.StatusID, entryRevision(rev, localHosts)); err != nil {
+		if err := repo.UpdateRevision(ctx, tx, rev.StatusID, entryRevision(rev.Language, rev.Seq, len(rev.Attachments), appcontent.FirstExternalLink(rev, localHosts))); err != nil {
 			return err
 		}
 		if err := projectRevision(ctx, tx, repo, entry, rev.MentionedAccountIDs, rev.TagIDs, rev.RevisedAt); err != nil {
@@ -369,13 +368,10 @@ func domainOf(isLocal bool, uri string) (string, error) {
 	return strings.ToLower(u.Hostname()), nil
 }
 
-// entryRevision returns what a revision gives the entries of its status: a link of a URL of
-// localHosts does not count.
-func entryRevision(rev content.Revision, localHosts []string) EntryRevision {
-	return EntryRevision{
-		Language: language(rev.Language), Seq: rev.Seq,
-		HasMedia: len(rev.Attachments) > 0, HasLink: appcontent.FirstExternalLink(rev, localHosts) != "",
-	}
+// entryRevision returns what a revision gives the entries of its status, from its language, its
+// seq, its count of attachments, and its first link not of a URL of this instance ("" for none).
+func entryRevision(lang string, seq, attachments int, link string) EntryRevision {
+	return EntryRevision{Language: language(lang), Seq: seq, HasMedia: attachments > 0, HasLink: link != ""}
 }
 
 func language(lang string) string {
