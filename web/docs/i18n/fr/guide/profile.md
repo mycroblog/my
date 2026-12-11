@@ -14,12 +14,14 @@ Votre profil est la page de votre compte que tout le monde voit, y compris les p
 
 Les émojis personnalisés de ce serveur fonctionnent dans le nom d’affichage, la bio et les champs. Si le serveur refuse un changement, le formulaire en donne la raison à côté de ce qu’il a refusé, et rien n’est enregistré.
 
-<!-- source: what-your-profile-shows 69cdde1b8259 -->
+<!-- source: what-your-profile-shows 1c905dd69530 -->
 ## Ce que montre votre profil
 
 Le haut d’un profil montre l’image d’en-tête, l’avatar, le nom d’affichage et l’identifiant ; le cadenas qui signifie « Les demandes d’abonnement doivent être approuvées » ; « Bot » pour un compte marqué comme un bot ; les badges que le compte affiche ; la bio et les champs ; la date d’arrivée du compte (« Inscrit le … ») ; et le nombre de comptes qu’il suit et le nombre de comptes qui le suivent (« Abonnements », « Abonnés »), chacun ouvrant sa liste. En dessous viennent le salon de discussion vocale où le compte s’exprime, s’il y en a un d’ouvert, les trois prochains événements qu’il organise (« Événements à venir ») et ses « Hashtags mis en avant ».
 
 Ses publications sont sous quatre onglets : « Publications », « Publications et réponses », « Médias » et « Articles ». Les deux premiers commencent par les publications épinglées au profil, marquées « Épinglée ».
+
+« Plus », à la fin de l’en-tête du profil, commence par « Partager », qui transmet le profil à une autre application par la feuille de partage de votre appareil, ou en copie le lien lorsque l’appareil n’en a pas.
 
 <!-- source: pinning-posts 2930b805ced4 -->
 ## Épingler des publications

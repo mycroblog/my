@@ -31,10 +31,10 @@ Eine Veranstaltung kann einen Treffpunkt vor Ort, einen Online-Link (einen Strea
 
 Links zu Karten, Online-Meetings und die Links in einer Beschreibung öffnen sich in einem neuen Tab und nennen die Website, zu der sie führen: Sie verlassen diesen Server, der sie nie überprüft.
 
-<!-- source: organizing-an-event fd37c0f15077 -->
+<!-- source: organizing-an-event b95928f35baf -->
 ## Eine Veranstaltung organisieren
 
-Wähle in der Liste der Veranstaltungen „Neue Veranstaltung“. Der Editor fragt nach:
+Wähle in der Liste der Veranstaltungen „Veranstaltung erstellen“. Der Editor fragt nach:
 
 - **Titel** und einer optionalen **Beschreibung** (reiner Text; Links darin werden anklickbar).
 - **Zeitzone der Veranstaltung**, **Beginn** und **Ende**. Die Zeiten gelten in der Zeitzone der Veranstaltung, die zunächst deine eigene ist. Eine Veranstaltung dauert höchstens 7 Tage und beginnt innerhalb eines Jahres. Damit die Leute das Datum wählen können, wähle „Terminvorschläge zur Abstimmung stellen“ und gib stattdessen bis zu 20 Vorschläge ein, jeweils mit Beginn und Ende.
@@ -43,9 +43,9 @@ Wähle in der Liste der Veranstaltungen „Neue Veranstaltung“. Der Editor fra
 - **Wer auf die Pinnwand schreiben kann**: nur du, du und die Mitveranstalter (die Voreinstellung) oder alle, die die Pinnwand lesen.
 - **Kapazität**, wie viele Leute „Ich komme“ antworten können; lass das Feld leer für keine Begrenzung.
 
-Auf der Seite der Veranstaltung genehmigen der Organisator und die Mitveranstalter Teilnehmer („Genehmigen“ und „Genehmigung widerrufen“), laden unter „Einladungen“ Leute dieses Servers ein und ändern die Veranstaltung mit „Veranstaltung bearbeiten“. Nur der Organisator ändert, wer die Veranstaltung sieht und wer auf der Pinnwand schreiben darf, benennt bis zu drei „Mitveranstalter“ und sagt die Veranstaltung mit „Veranstaltung absagen“ ab, optional mit einem Grund, den die Veranstaltung dann zeigt. Eine abgesagte Veranstaltung bleibt lesbar, nimmt aber keine Antworten mehr an.
+Auf der Seite der Veranstaltung genehmigen der Organisator und die Mitveranstalter Teilnehmer („Genehmigen“ und „Genehmigung widerrufen“). Das Menü „Mehr“ der Veranstaltung enthält „Teilen“ für alle; für sie enthält es außerdem „Veranstaltung ändern“ und „Einladungen“, um Leute dieses Servers einzuladen. Nur der Organisator ändert, wer die Veranstaltung sieht und wer auf der Pinnwand schreiben darf, benennt bis zu drei „Mitveranstalter“ und sagt die Veranstaltung mit „Veranstaltung absagen…“ ab, optional mit einem Grund, den die Veranstaltung dann zeigt. Eine abgesagte Veranstaltung bleibt lesbar, nimmt aber keine Antworten mehr an.
 
-Die Moderatoren des Servers können eine Veranstaltung ebenfalls absagen; ihre Seite sagt das dann mit ihrem Grund. Manche Server erlauben nur bestimmten Leuten, Veranstaltungen zu erstellen: Wenn du das nicht darfst, steht beim Erstellen „Du kannst auf diesem Server keine Veranstaltungen erstellen.“
+Die Moderatoren des Servers können eine Veranstaltung ebenfalls absagen; ihre Seite sagt das dann mit ihrem Grund. Manche Server erlauben nur bestimmten Leuten, Veranstaltungen zu erstellen: Wenn du das nicht darfst, steht beim Erstellen „Du kannst auf diesem Server keine Veranstaltungen erstellen“.
 
 Wenn du „Ich komme“ oder „Vielleicht“ geantwortet hast, kommen Erinnerungen einen Tag und eine Stunde vor Beginn der Veranstaltung. „Erinnerungen an Veranstaltungen“ in den Einstellungen ändert sie: bis zu drei, jeweils von 5 Minuten bis 7 Tage vor Beginn, oder „Keine“; „Standardwerte wiederherstellen“ bringt die beiden zurück. Alle Benachrichtigungen zu Veranstaltungen (Einladungen, Änderungen, Absagen, Erinnerungen und neue Beiträge auf der Pinnwand) findest du unter [Benachrichtigungen](notifications.md).
 

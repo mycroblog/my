@@ -14,12 +14,14 @@ Dein Profil ist die Seite deines Kontos, die alle sehen, auch Personen, die nich
 
 Die eigenen Emojis dieses Servers funktionieren im Anzeigenamen, in der Bio und in den Feldern. Wenn der Server eine Änderung ablehnt, sagt das Formular neben dem Abgelehnten, warum, und nichts wird gespeichert.
 
-<!-- source: what-your-profile-shows 69cdde1b8259 -->
+<!-- source: what-your-profile-shows 1c905dd69530 -->
 ## Was dein Profil zeigt
 
 Der obere Teil eines Profils zeigt das Titelbild, das Profilbild, den Anzeigenamen und das Handle; das Schloss, das „Folgeanfragen müssen genehmigt werden“ bedeutet; „Bot“ bei einem Konto, das als Bot gekennzeichnet ist; die Abzeichen, die das Konto zeigt; die Bio und die Felder; wann das Konto beigetreten ist („Beigetreten am …“); und wie vielen Konten es folgt und wie viele ihm folgen („Folge ich“, „Follower“), jeweils mit einer Liste, die sich öffnet. Darunter kommen der Sprachchat-Raum, in dem das Konto spricht, falls einer offen ist, die nächsten drei Veranstaltungen, die es organisiert („Kommende Veranstaltungen“), und seine „Vorgestellten Hashtags“.
 
 Seine Beiträge stehen unter vier Tabs: „Beiträge“, „Beiträge und Antworten“, „Medien“ und „Artikel“. Die ersten beiden beginnen mit den an das Profil angehefteten Beiträgen, die „Angeheftet“ tragen.
+
+„Mehr“ am Ende des Kopfes des Profils beginnt mit „Teilen“, das das Profil über das Share-Sheet deines Geräts an eine andere App übergibt oder, wo das Gerät keines hat, seinen Link kopiert.
 
 <!-- source: pinning-posts 2930b805ced4 -->
 ## Beiträge anheften
