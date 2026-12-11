@@ -642,6 +642,56 @@ func TestListAccountStatusesStartsFetchingRecentPosts(t *testing.T) {
 	}
 }
 
+// TestListAccountStatusesOnlyMediaAndLinks checks only_media and only_links: they narrow the
+// profile and its posts with a hashtag, together when both are given, while pinned and articles
+// ignore them.
+func TestListAccountStatusesOnlyMediaAndLinks(t *testing.T) {
+	e := newTimelineEnv(t)
+	anonymous := appcontent.Viewer{Kind: appcontent.ViewerAnonymous}
+	profile := func(f apptimeline.ProfileFilter, limit int) timelineCall {
+		return timelineCall{timeline: "profile", viewer: anonymous, arg: aliceAccountID, filter: f, query: apptimeline.Query{Limit: limit}}
+	}
+	var want []timelineCall
+	for _, tc := range []struct {
+		query string
+		call  timelineCall
+	}{
+		{"only_media=true", profile(apptimeline.ProfileFilter{OnlyMedia: true}, 0)},
+		{"only_links=true&limit=4", profile(apptimeline.ProfileFilter{OnlyLinks: true}, 4)},
+		{"only_media=true&only_links=true", profile(apptimeline.ProfileFilter{OnlyMedia: true, OnlyLinks: true}, 0)},
+		{"only_media=false&only_links=false", profile(apptimeline.ProfileFilter{}, 0)},
+		{"only_links=true&exclude_replies=true&exclude_boosts=true", profile(apptimeline.ProfileFilter{OnlyLinks: true, ExcludeReplies: true, ExcludeBoosts: true}, 0)},
+		{"only_media=true&tagged=Cats", profile(apptimeline.ProfileFilter{OnlyMedia: true, TagID: tagID}, 0)},
+	} {
+		page := decodePage(t, e.get(t, "/accounts/"+aliceAccountID+"/statuses?"+tc.query, nil))
+		want = append(want, tc.call)
+		if !slices.EqualFunc(e.timelines.calls, want, equalCall) {
+			t.Errorf("%s: calls = %+v, want %+v", tc.query, e.timelines.calls, want)
+		}
+		if len(page.Items) != 2 {
+			t.Errorf("%s: items = %+v, want the page of the timeline", tc.query, page.Items)
+		}
+	}
+
+	// pinned and articles take precedence and ignore them.
+	e.views.pinned = []string{postID}
+	page := decodePage(t, e.get(t, "/accounts/"+aliceAccountID+"/statuses?pinned=true&only_media=true&only_links=true", nil))
+	if len(page.Items) != 1 || page.Items[0].Id != postID || len(e.timelines.calls) != len(want) {
+		t.Errorf("pinned with only_media and only_links = %+v after %+v, want the pinned post", page, e.timelines.calls)
+	}
+	page = decodePage(t, e.get(t, "/accounts/"+aliceAccountID+"/statuses?articles=true&only_media=true&only_links=true", nil))
+	if len(page.Items) != 1 || page.Items[0].Id != postID || len(e.timelines.calls) != len(want) ||
+		len(e.views.articles) != 1 || e.views.articles[0].accountID != aliceAccountID {
+		t.Errorf("articles with only_media and only_links = %+v after %+v and %+v, want the articles", page, e.timelines.calls, e.views.articles)
+	}
+
+	for _, q := range []string{"only_media=yes", "only_links=2"} {
+		if res := e.get(t, "/accounts/"+aliceAccountID+"/statuses?"+q, nil); res.StatusCode != http.StatusBadRequest {
+			t.Errorf("%s = %d, want 400", q, res.StatusCode)
+		}
+	}
+}
+
 func TestTimelinesRejectLimitsOutOfRange(t *testing.T) {
 	e := newTimelineEnv(t)
 	for _, path := range []string{"/timelines/local?limit=0", "/timelines/tag/cats?limit=41", "/accounts/" + aliceAccountID + "/statuses?limit=41"} {
