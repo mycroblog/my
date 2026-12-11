@@ -563,6 +563,22 @@
     "defaultMessage": "Manage the event",
     "description": "The name of the menu at the top of an event's page, for its organizer and co-organizers: changing it, its invitations, its co-organizers, cancelling it."
   },
+  "events.more": {
+    "defaultMessage": "More",
+    "description": "The name of the button at the end of an event's title that opens its menu, for every reader: Share first; then, for its organizer and co-organizers, changing it, its invitations, its co-organizers and cancelling it (Share alone once it was cancelled); for another reader, reporting it."
+  },
+  "events.share": {
+    "defaultMessage": "Share",
+    "description": "The first item of an event's More menu, for every reader: it shares the event's page through the device's share sheet, or copies its link on a device that cannot share."
+  },
+  "events.link_copied": {
+    "defaultMessage": "Link copied",
+    "description": "The notice at the bottom of the page after Share, on a device that cannot share, copied the link to the event."
+  },
+  "events.copy_failed": {
+    "defaultMessage": "The link could not be copied.",
+    "description": "The notice at the bottom of the page when the browser refused to copy the link to the event (Share on a device that cannot share); it offers no Try again, since a refused clipboard refuses again."
+  },
   "events.invitations": {
     "defaultMessage": "Invitations",
     "description": "The title of the screen of an event's invitations, the heading and name of their list, and the item of the event's menu that leads to it."

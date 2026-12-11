@@ -60,7 +60,8 @@ Replies show only where you can follow the conversation. Home and your lists sho
 you follow, or its author's own post; the Local and Federated timelines show a reply only when it continues its
 author's own thread. Open a post to see all its replies; hashtag pages and profiles show replies too.
 
-A hashtag page (for example `#cats`) shows the public posts and the posts for neighbors with that tag.
+A hashtag page (for example `#cats`) shows the public posts and the posts for neighbors with that tag. "Share", under
+"More" in its head, hands the page to another app, as on a post or a profile.
 
 ## Following hashtags
 

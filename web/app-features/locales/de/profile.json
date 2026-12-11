@@ -37,7 +37,7 @@
   },
   "profile.more": {
     "defaultMessage": "Mehr",
-    "description": "The button of a profile that opens the menu of what else the reader may do with the account."
+    "description": "The button of a profile that opens the menu of what else the reader may do with the account (Share first): on another's profile, on the reader's own after Edit profile, and for a visitor, also of a moved account after Go to new account."
   },
   "profile.open_original": {
     "defaultMessage": "Originalseite öffnen",

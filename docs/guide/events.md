@@ -58,7 +58,7 @@ A new post on the board notifies its readers, and the notification opens the boa
 
 ## Organizing an event
 
-Choose "New event" on the list of events. The editor asks for:
+Choose "Create an event" on the list of events. The editor asks for:
 
 - **Title**, and an optional **Description** (plain text; its links become clickable).
 - **Time zone of the event**, **Starts**, and **Ends**. The times are those of the event's time zone, which starts as
@@ -74,10 +74,11 @@ Choose "New event" on the list of events. The editor asks for:
 - **Who can write on the board**: only you, you and the co-organizers (the default), or everyone who reads the board.
 - **Capacity**, how many people can answer "Going"; leave it empty for no limit.
 
-On the event's page, the organizer and the co-organizers approve attendees ("Approve" and "Revoke approval"), invite
-people of this server under "Invitations", and change the event with "Edit event". The organizer alone changes who
-sees the event and who can write on the board, names up to three "Co-organizers", and cancels the event with "Cancel event", optionally with a reason
-that the event then shows. A cancelled event stays readable but takes no more answers.
+On the event's page, the organizer and the co-organizers approve attendees ("Approve" and "Remove the approval"). The
+event's "More" menu has "Share" for everyone; for them it also has "Change the event" and "Invitations", to invite
+people of this server. The organizer alone changes who sees the event and who can write on the board, names up to three
+"Co-organizers", and cancels the event with "Cancel the event…", optionally with a reason that the event then shows. A
+cancelled event stays readable but takes no more answers.
 
 The server's moderators can cancel an event too; its page then says so, with their reason. Some servers let only some
 people create events: when you may not, creating one says "You can't create events on this server".
