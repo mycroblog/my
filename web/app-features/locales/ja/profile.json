@@ -103,6 +103,10 @@
     "defaultMessage": "メディア",
     "description": "The tab of a profile that shows the account's posts with images or other media."
   },
+  "profile.links": {
+    "defaultMessage": "リンク",
+    "description": "The tab of a profile, between Media and Articles, that shows the account's posts whose text links to a web page (a mention, a hashtag or a page of this server does not count), and its boosts of such posts."
+  },
   "profile.articles": {
     "defaultMessage": "記事",
     "description": "The tab of a profile that shows only the account's articles (long posts with a title, a summary and a cover)."
@@ -132,8 +136,8 @@
     "description": "What a profile of an account that approves its followers says under its posts, to a reader who does not follow it."
   },
   "profile.posts_empty": {
-    "defaultMessage": "{tab, select, replies {まだ投稿や返信はありません。} media {まだメディア付きの投稿はありません。} articles {まだ記事はありません。} other {まだ投稿はありません。}}",
-    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+    "defaultMessage": "{tab, select, replies {まだ投稿や返信はありません。} media {まだメディア付きの投稿はありません。} links {まだリンク付きの投稿はありません。} articles {まだ記事はありません。} other {まだ投稿はありません。}}",
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its posts with a link to a web page, its articles."
   },
   "profile.loading": {
     "defaultMessage": "プロフィールを読み込んでいます…",

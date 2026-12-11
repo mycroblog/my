@@ -121,7 +121,7 @@
   },
   "profile.posts_empty": {
     "defaultMessage": "{tab, select, replies {Ainda não há publicações nem respostas.} media {Ainda não há publicações com mídia.} articles {Ainda não há artigos.} other {Ainda não há publicações.}}",
-    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its articles."
+    "description": "In place of a profile's posts when the tab shown has none: its posts, its posts with its replies, its posts with media, its posts with a link to a web page, its articles."
   },
   "profile.loading": {
     "defaultMessage": "Carregando o perfil…",
