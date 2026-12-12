@@ -191,8 +191,8 @@ type DeadJob struct {
 func (d DeadJob) Position() DeadJobPosition { return DeadJobPosition{FailedAt: d.FailedAt, ID: d.ID} }
 
 // DeadJobPosition is a position in the order of DeadJobs.ListDeadJobs: most recently failed
-// first, and by descending ID among the jobs that failed at the same time. The zero value is
-// the position before the first dead job.
+// first, and by descending ID among the jobs that failed at the same time. It has both
+// fields, those of a dead job, or is the zero value, the position before the first dead job.
 type DeadJobPosition struct {
 	FailedAt time.Time
 	ID       string
