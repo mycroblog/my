@@ -59,10 +59,11 @@
   - 使う項目は `headline`（題名）、`description`（説明）、`author.name`（作者。配列ならカンマと空白でつなぐ）、`datePublished`（公開日時）、`publisher.name`（サイト名）。
     上の表の項目がないときだけ使う（優先順は meta の後、`<title>` / `<meta name="description">` の前）。Mastodon は JSON-LD を meta より先に読むが、ここではページの作者が明示した meta を優先する。
   - JSON として読めないもの、1 つの `<script>` が 64 KiB を超えるもの、JavaScript で後から書き込まれるもの（取得した HTML にないもの）は使わない。上限と値の扱い（プレーンテキスト化）は表と同じ。
-- **oEmbed**: ページの meta と JSON-LD から題名か画像の URL が取れないときだけ、oEmbed（[oembed.com](https://oembed.com/)）で補う。サービスごとのコードや宛先の一覧は持たない。
-  - 宛先は、ページの `<link rel="alternate" type="application/json+oembed">` か応答の `Link` ヘッダで見つけ、その URL の `url` の値を差し替えられる形で、カードの URL と最終 URL のホストごとに KV に 30 日覚える（見つけるたびに延ばす）。ページの取得・解釈に失敗したときは、覚えた宛先を使う。覚えた宛先は、そのホストの URL にだけ使う。
+- **oEmbed**: ページの meta と JSON-LD から題名か画像の URL が取れないときだけ、oEmbed（[oembed.com](https://oembed.com/)）で補う。サービスごとのコードは持たない。
+  - 宛先は、ページの `<link rel="alternate" type="application/json+oembed">` か応答の `Link` ヘッダで見つける。なければ、またはページの取得・解釈に失敗したときは、同梱した一覧の URL の形にカードの URL か最終 URL を照合する。サーバーによっては宛先も画像もないページを返すサイトがあるため（YouTube で確認、2026-12-12）、ページからの発見だけでは足りない。
+  - 一覧は [oembed.com の登録簿](https://oembed.com/providers.json)（MIT）のうち、`https` の宛先とその URL の形だけをデータとしてリポジトリに置き、スクリプトで取り直して差分をプルリクエストで確かめる。実行時には取得しない。
   - 使うのは JSON の `title`、`author_name`、`provider_name`、`thumbnail_url` だけで、meta と JSON-LD の値を優先し、`<title>` よりは oEmbed の `title` を優先する（ボットに題名のない `<title>` だけを返すサイトがあるため）。`html` は読まない。上限は本文 64 KiB、全体 10 秒、値の扱いは表と同じ。
-  - 宛先は相手のサイトが決めるので、ページと同じく ADR-0019 §1 の宛先の拒否、§7・§12・§14 の判定、ホストごとの間隔を、リダイレクトの各段まで当てる。ページがこれらで止まったときは oEmbed も使わない。§13 の指定は、ページと oEmbed の応答の `X-Robots-Tag` の両方に従う。
+  - 宛先への要求には、ページと同じく ADR-0019 §1 の宛先の拒否、§7・§12・§14 の判定、ホストごとの間隔を、リダイレクトの各段まで当てる。ページがこれらで止まったときは oEmbed も使わない。§13 の指定は、ページと oEmbed の応答の `X-Robots-Tag` の両方に従う。
 - **埋め込み**: oEmbed の `html`、`twitter:player`、`og:video` による iframe・動画の埋め込みはしない。
   埋め込みは第三者の iframe とスクリプトを Web クライアントに入れることになり、閲覧者の IP と Cookie を相手に渡し、CSP（ADR-0019 §9）に `frame-src` を足す必要がある。
   動画のページも、題名・説明・サムネイルの静的なカードとして出す。Mastodon は `video` 型の oEmbed の HTML を iframe として出し、`rich` 型（スクリプトを使うもの）は拒否している。
