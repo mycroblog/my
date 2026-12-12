@@ -9943,7 +9943,7 @@ export interface paths {
         /**
          * List the rules of the link card crawler
          * @description Every rule by which the crawler of link cards fetches nothing, or no images, from a domain
-         *     and its subdomains, by domain. The list is not paginated; a server keeps at most 1,000
+         *     and its subdomains, or ignores their `robots.txt`, by domain. The list is not paginated; a server keeps at most 1,000
          *     rules. Needs the `manage_settings` permission.
          */
         get: operations["listLinkCardDomainRules"];
@@ -12273,15 +12273,17 @@ export interface components {
             renditions: components["schemas"]["BrandFile"][];
         };
         /**
-         * @description What the crawler of link cards does not do on the domain of a rule. `no_fetch`: it fetches
-         *     neither pages nor images, and the cards of its pages are hidden. `no_images`: it fetches pages
-         *     but no images, and its cards show without their images.
+         * @description How the crawler of link cards treats the domain of a rule. `no_fetch`: it fetches neither pages
+         *     nor images, and the cards of its pages are hidden. `no_images`: it fetches pages but no images,
+         *     and its cards show without their images. `ignore_robots_txt`: it fetches pages and images
+         *     without reading or obeying the `robots.txt` of the domain.
          * @enum {string}
          */
-        LinkCardDomainMode: "no_fetch" | "no_images";
+        LinkCardDomainMode: "no_fetch" | "no_images" | "ignore_robots_txt";
         /**
          * @description The rule of the crawler of link cards for a domain and its subdomains. A rule on a subdomain
-         *     never loosens a rule on its parent: every rule that covers a host applies.
+         *     never loosens a rule on its parent: every rule that covers a host applies, so `no_fetch` and
+         *     `no_images` hold also where `ignore_robots_txt` does.
          */
         LinkCardDomainRule: {
             /** @description The domain, in canonical form (lower case, IDNA A-labels); the key of the rule. */

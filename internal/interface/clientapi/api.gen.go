@@ -3879,13 +3879,16 @@ func (e KeywordFilterContext) Valid() bool {
 
 // Defines values for LinkCardDomainMode.
 const (
-	LinkCardDomainModeNoFetch  LinkCardDomainMode = "no_fetch"
-	LinkCardDomainModeNoImages LinkCardDomainMode = "no_images"
+	LinkCardDomainModeIgnoreRobotsTxt LinkCardDomainMode = "ignore_robots_txt"
+	LinkCardDomainModeNoFetch         LinkCardDomainMode = "no_fetch"
+	LinkCardDomainModeNoImages        LinkCardDomainMode = "no_images"
 )
 
 // Valid indicates whether the value is a known member of the LinkCardDomainMode enum.
 func (e LinkCardDomainMode) Valid() bool {
 	switch e {
+	case LinkCardDomainModeIgnoreRobotsTxt:
+		return true
 	case LinkCardDomainModeNoFetch:
 		return true
 	case LinkCardDomainModeNoImages:
@@ -14274,20 +14277,23 @@ type LinkCard struct {
 	Url string `json:"url"`
 }
 
-// LinkCardDomainMode What the crawler of link cards does not do on the domain of a rule. `no_fetch`: it fetches
-// neither pages nor images, and the cards of its pages are hidden. `no_images`: it fetches pages
-// but no images, and its cards show without their images.
+// LinkCardDomainMode How the crawler of link cards treats the domain of a rule. `no_fetch`: it fetches neither pages
+// nor images, and the cards of its pages are hidden. `no_images`: it fetches pages but no images,
+// and its cards show without their images. `ignore_robots_txt`: it fetches pages and images
+// without reading or obeying the `robots.txt` of the domain.
 type LinkCardDomainMode string
 
 // LinkCardDomainRule The rule of the crawler of link cards for a domain and its subdomains. A rule on a subdomain
-// never loosens a rule on its parent: every rule that covers a host applies.
+// never loosens a rule on its parent: every rule that covers a host applies, so `no_fetch` and
+// `no_images` hold also where `ignore_robots_txt` does.
 type LinkCardDomainRule struct {
 	// Domain The domain, in canonical form (lower case, IDNA A-labels); the key of the rule.
 	Domain string `json:"domain"`
 
-	// Mode What the crawler of link cards does not do on the domain of a rule. `no_fetch`: it fetches
-	// neither pages nor images, and the cards of its pages are hidden. `no_images`: it fetches pages
-	// but no images, and its cards show without their images.
+	// Mode How the crawler of link cards treats the domain of a rule. `no_fetch`: it fetches neither pages
+	// nor images, and the cards of its pages are hidden. `no_images`: it fetches pages but no images,
+	// and its cards show without their images. `ignore_robots_txt`: it fetches pages and images
+	// without reading or obeying the `robots.txt` of the domain.
 	Mode LinkCardDomainMode `json:"mode"`
 
 	// Note What the administrators keep about the rule; empty for none.
@@ -17058,9 +17064,10 @@ type SetInstanceTextRequest struct {
 
 // SetLinkCardDomainRuleRequest The rule to set on a domain.
 type SetLinkCardDomainRuleRequest struct {
-	// Mode What the crawler of link cards does not do on the domain of a rule. `no_fetch`: it fetches
-	// neither pages nor images, and the cards of its pages are hidden. `no_images`: it fetches pages
-	// but no images, and its cards show without their images.
+	// Mode How the crawler of link cards treats the domain of a rule. `no_fetch`: it fetches neither pages
+	// nor images, and the cards of its pages are hidden. `no_images`: it fetches pages but no images,
+	// and its cards show without their images. `ignore_robots_txt`: it fetches pages and images
+	// without reading or obeying the `robots.txt` of the domain.
 	Mode LinkCardDomainMode `json:"mode"`
 
 	// Note What the administrators keep about the rule; empty when omitted.

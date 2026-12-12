@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 description: |
   The rule of the crawler of link cards for a domain and its subdomains. A rule on a subdomain
-  never loosens a rule on its parent: every rule that covers a host applies.
+  never loosens a rule on its parent: every rule that covers a host applies, so `no_fetch` and
+  `no_images` hold also where `ignore_robots_txt` does.
 type: object
 required: [domain, mode, note, updated_at]
 properties:
