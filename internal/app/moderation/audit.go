@@ -109,6 +109,7 @@ const (
 	AuditLoginProviderSecretRotated      = moderation.AuditLoginProviderSecretRotated
 	AuditLinkCardDomainFetchStopped      = moderation.AuditLinkCardDomainFetchStopped
 	AuditLinkCardDomainImagesStopped     = moderation.AuditLinkCardDomainImagesStopped
+	AuditLinkCardDomainRobotsIgnored     = moderation.AuditLinkCardDomainRobotsIgnored
 	AuditLinkCardDomainRuleRemoved       = moderation.AuditLinkCardDomainRuleRemoved
 	AuditInstanceMarkedAvailable         = moderation.AuditInstanceMarkedAvailable
 	AuditDeliveryRevealed                = moderation.AuditDeliveryRevealed

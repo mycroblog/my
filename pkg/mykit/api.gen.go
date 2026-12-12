@@ -346,6 +346,7 @@ const (
 	AdminAuditActionInviteRevoked                   AdminAuditAction = "invite_revoked"
 	AdminAuditActionLinkCardDomainFetchStopped      AdminAuditAction = "link_card_domain_fetch_stopped"
 	AdminAuditActionLinkCardDomainImagesStopped     AdminAuditAction = "link_card_domain_images_stopped"
+	AdminAuditActionLinkCardDomainRobotsIgnored     AdminAuditAction = "link_card_domain_robots_ignored"
 	AdminAuditActionLinkCardDomainRuleRemoved       AdminAuditAction = "link_card_domain_rule_removed"
 	AdminAuditActionLoginProviderCreated            AdminAuditAction = "login_provider_created"
 	AdminAuditActionLoginProviderDeleted            AdminAuditAction = "login_provider_deleted"
@@ -519,6 +520,8 @@ func (e AdminAuditAction) Valid() bool {
 	case AdminAuditActionLinkCardDomainFetchStopped:
 		return true
 	case AdminAuditActionLinkCardDomainImagesStopped:
+		return true
+	case AdminAuditActionLinkCardDomainRobotsIgnored:
 		return true
 	case AdminAuditActionLinkCardDomainRuleRemoved:
 		return true
@@ -6722,8 +6725,9 @@ type AdminAppealPage struct {
 // `registration_approved`, `registration_rejected`. On a `setting`: `setting_changed`
 // (an instance setting), `text_changed` (an instance text). On a `rule`:
 // `rule_added`, `rule_revised`, `rule_moved`, `rule_retired`. On a `link_card_domain`:
-// `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped` (the rule of the link
-// card crawler set on the domain), `link_card_domain_rule_removed`. On a `domain_allow`:
+// `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`,
+// `link_card_domain_robots_ignored` (the rule of the link card crawler set on the domain),
+// `link_card_domain_rule_removed`. On a `domain_allow`:
 // `domain_allow_added`, `domain_allow_removed` (a domain added to and removed from the allowlist
 // of federation). On a `role`: `role_granted`,
 // `role_revoked` (a role of a user; the label is the key and the handle), `role_created`,
@@ -6818,8 +6822,9 @@ type AdminAuditEntry struct {
 	// `registration_approved`, `registration_rejected`. On a `setting`: `setting_changed`
 	// (an instance setting), `text_changed` (an instance text). On a `rule`:
 	// `rule_added`, `rule_revised`, `rule_moved`, `rule_retired`. On a `link_card_domain`:
-	// `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped` (the rule of the link
-	// card crawler set on the domain), `link_card_domain_rule_removed`. On a `domain_allow`:
+	// `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`,
+	// `link_card_domain_robots_ignored` (the rule of the link card crawler set on the domain),
+	// `link_card_domain_rule_removed`. On a `domain_allow`:
 	// `domain_allow_added`, `domain_allow_removed` (a domain added to and removed from the allowlist
 	// of federation). On a `role`: `role_granted`,
 	// `role_revoked` (a role of a user; the label is the key and the handle), `role_created`,

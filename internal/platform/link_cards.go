@@ -103,6 +103,15 @@ func (d linkCardDomains) ImagesStopped(ctx context.Context, host string) (bool, 
 	return crawl.NoImages, err
 }
 
+func (d linkCardDomains) RobotsTxtIgnored(ctx context.Context, host string) (bool, error) {
+	h, err := federation.CanonicalHost(host)
+	if err != nil {
+		return false, nil
+	}
+	crawl, err := d.a.Instance.LinkCardCrawl(ctx, h)
+	return crawl.IgnoreRobotsTxt, err
+}
+
 // HostRules implements the batch read of content.LinkCardDomains: the restrictions of the hosts and
 // their parents with one query, and the crawler rules with another; a host that is not canonical
 // is refused nothing, as each read answers.

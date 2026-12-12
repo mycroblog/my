@@ -48,21 +48,32 @@ var (
 	errRobotsForbidden  = fmt.Errorf("%w: robots.txt is at a refused destination", errLinkCardUnusable)
 )
 
-// ignoresRobots returns the link_cards_ignore_robots_txt instance setting.
-func (l *LinkCards) ignoresRobots(ctx context.Context) (bool, error) {
-	if l.d.IgnoreRobotsTxt == nil {
-		return false, nil
+// robotsDisallowedError is the errRobotsDisallowed of URL, the hop whose own robots.txt refused it.
+type robotsDisallowedError struct{ URL string }
+
+func (e *robotsDisallowedError) Error() string { return errRobotsDisallowed.Error() + ": " + e.URL }
+
+func (e *robotsDisallowedError) Unwrap() error { return errRobotsDisallowed }
+
+// ignoresRobots reports whether a host is fetched from without its robots.txt: the
+// link_cards_ignore_robots_txt instance setting or a rule of the crawler says so.
+func (l *LinkCards) ignoresRobots(ctx context.Context, host string) (bool, error) {
+	if l.d.IgnoreRobotsTxt != nil {
+		if ignore, err := l.d.IgnoreRobotsTxt(ctx); err != nil || ignore {
+			return ignore, err
+		}
 	}
-	return l.d.IgnoreRobotsTxt(ctx)
+	return l.d.Domains.RobotsTxtIgnored(ctx, host)
 }
 
 // checkRobots returns nil when the robots.txt of u's origin lets the crawler fetch u, or the
-// setting ignores it, and otherwise errRobotsDisallowed or errRobotsAssumed. Any other error is a
+// setting or a rule on u's host ignores it, and otherwise a *robotsDisallowedError,
+// errRobotsAssumed, or errRobotsForbidden. Any other error is a
 // *LinkCardPostponed, a failure of the stores, or the end of ctx. A URL without an origin is left
 // to the HTTPClient, which refuses it. A file that must be requested becomes part of the fetch that
 // hold is for.
 func (l *LinkCards) checkRobots(ctx context.Context, hold *linkCardHostHold, u string) error {
-	if ignore, err := l.ignoresRobots(ctx); err != nil || ignore {
+	if ignore, err := l.ignoresRobots(ctx, content.LinkHost(u)); err != nil || ignore {
 		return err
 	}
 	origin, target, ok := content.RobotsOrigin(u)
@@ -80,7 +91,7 @@ func (l *LinkCards) checkRobots(ctx context.Context, hold *linkCardHostHold, u s
 	case rules.Assumed:
 		return fmt.Errorf("%w: %s", errRobotsAssumed, u)
 	case !rules.toRules().Allowed(target):
-		return fmt.Errorf("%w: %s", errRobotsDisallowed, u)
+		return &robotsDisallowedError{URL: u}
 	}
 	return nil
 }

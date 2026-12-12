@@ -79,7 +79,7 @@ default locale, who can see the timelines, the instance name, description, terms
 | `security_contact` | `https:` or `mailto:` URI (empty = unset) | empty | Where to report security problems of this server: how it is configured and run, and its accounts and data. When set, the server serves `/.well-known/security.txt` (RFC 9116). This is your contact, not the software's: forward a report of a vulnerability in the software itself to the project as its [security policy](../../SECURITY.md) describes |
 | `require_media_description` | `true` / `false` | `false` | Whether every media file (image, video, or audio) attached to a local post needs a description. When `true`, a post or an edit with a file whose description is missing or only whitespace is rejected with 422. It is published as `limits.require_media_description` in `GET /api/v1/instance`, and the web client makes the description field required. It is separate from the per-user setting `require_media_description`, which only checks before sending |
 | `link_cards` | `true` / `false` | `true` | Whether to show cards for links in posts. When `true`, the server fetches the linked page to build a card. When `false`, it stops fetching and also hides cards already built. To stop it only on some domains, see [link card domains](#link-card-domains) |
-| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | Whether the fetches of link cards skip `robots.txt`. When `false`, the server obeys the `robots.txt` of the linked sites, so a site that disallows `my-linkcard` or `*` gets no card ([link previews](link-previews.md#cards-of-links-in-posts)). `/about/crawler` tells linked sites which it is. When `true`, the server neither fetches nor uses `robots.txt`, and a linked site can no longer refuse these fetches with it; the server still names itself `my-linkcard`. Turn it on only when too many cards are missing. Cards built while it was on are checked at their next refetch after it is off. The directives of a page and the link card domains apply either way |
+| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | Whether the fetches of link cards skip `robots.txt`. When `false`, the server obeys the `robots.txt` of the linked sites, so a site that disallows `my-linkcard` or `*` gets no card ([link previews](link-previews.md#cards-of-links-in-posts)). `/about/crawler` tells linked sites which it is. When `true`, the server neither fetches nor uses `robots.txt`, and a linked site can no longer refuse these fetches with it; the server still names itself `my-linkcard`. Turn it on only when too many cards are missing; for a few sites, set the mode `ignore_robots_txt` on their [domains](#link-card-domains) instead. Cards built while it was on are checked at their next refetch after it is off. The directives of a page and the link card domains apply either way |
 | `ux_measurement` | `true` / `false` | `false` | Whether the web client sends samples of how fast it responds, and this server keeps them ([UX measurements](error-reporting.md#ux-measurements)). The samples carry no account, address, or URL. When `false`, the server takes none, and `ux_measurement` in `GET /api/v1/instance` tells the client not to send them |
 | `ux_measurement_share` | integer 1-100 (percent) | `10` | The share of browser sessions whose web client sends samples while `ux_measurement` is `true`. Each session is drawn once, when the web client starts; a small server can measure every session with `100` |
 | `oauth_metadata_document_clients` | `true` / `false` | `true` | Whether to accept Client ID Metadata Document clients. When `true`, for an authorization request whose `client_id` is an `https` URL, the server fetches the metadata at that URL and treats it as the client (no prior registration). The fetch follows no redirects, reads at most 5 KB, and reuses the response for at most 24 hours following its cache directives. When `false`, it stops fetching and refuses authorization requests, token exchanges, and refreshes of these clients |
@@ -538,24 +538,28 @@ my instance rule list                                  # active rules (-all incl
 ## Link card domains
 
 The link cards of posts (`link_cards`) come from a crawler: the server fetches the linked page and its image. A rule
-stops that crawler on one domain and its subdomains, and leaves everything else about the domain alone. It has one of two
-modes. A rule is the operator's choice, and it applies besides what the linked sites themselves refuse ([link previews](link-previews.md#cards-of-links-in-posts)).
+stops that crawler on one domain and its subdomains, or lets it ignore their `robots.txt`, and leaves everything else about the domain alone. It has one of three
+modes. A rule is the operator's choice, and the two that stop apply besides what the linked sites themselves refuse ([link previews](link-previews.md#cards-of-links-in-posts)).
 
 | Mode | What it fetches | Cards it already has |
 | --- | --- | --- |
 | Stop fetching (`no_fetch`) | Nothing from the domain, neither pages nor images, also when a redirect leads there | Hidden |
 | Stop images only (`no_images`) | Pages, but no images from the domain | Shown without their image |
+| Ignore `robots.txt` (`ignore_robots_txt`) | Pages and images, without fetching or using the `robots.txt` of the domain | Unchanged |
 
 - A rule bears only on link cards. The domain stays federated, and the media of its posts are fetched as usual: to cut a server off, use
   a [domain action](moderation.md), which also stops its link cards. A rule is not listed with the domain actions or exported with them.
 - A rule covers the domain and its subdomains, and an image is checked against the hosts of the page and of the image. Every rule that covers a host applies, so a rule on a subdomain does
-  not loosen the rule on its parent. A domain is written and normalized as for a domain action: a host name without a scheme or a port, in any spelling of an internationalized domain.
+  not loosen the rule on its parent, and a rule that stops fetching or images wins over one that ignores `robots.txt`. A domain is written and normalized as for a domain action: a host name without a scheme or a port, in any spelling of an internationalized domain.
 - A change takes effect at once, also on the cards the server already has, and the proxied images of those cards stop being served while images are stopped.
-- Removing a rule brings the cards the server already has back as they were. A link that was skipped gets its card the next time a post needs it; nothing is fetched again in bulk.
+- `ignore_robots_txt` is judged by the host of each request: the page, each redirect, and the image. When the page redirects to another domain or its image is on one, the `robots.txt` of that
+  domain is still obeyed unless a rule covers it too. The directives of a page and the limits per host apply as always. A link that `robots.txt` refused gets its card the next time a post needs it, and after the rule is removed the next fetch obeys `robots.txt` again.
+  Use it for a site whose cards you need; `link_cards_ignore_robots_txt` does the same for every site.
+- Removing a rule that stops fetching or images brings the cards the server already has back as they were. A link that was skipped gets its card the next time a post needs it; nothing is fetched again in bulk.
   A card fetched again while images were stopped stays without an image until its next refetch.
 - On the admin screen of the web client ("Link card domains", `/admin/link-card-domains`, `manage_settings`), "Add a rule" sets a rule with its mode and a note, and refuses a domain that has a rule already, with a link to that rule. The list shows the rules by domain, 40 at a time with "Show more"; choosing a domain opens its rule's page, where you change its mode and note, and remove it (after a confirmation dialog).
 - The admin API is `/api/v1/admin/link_card_domains` (list, set; a `DELETE` with the domain removes it) and needs the role permission `manage_settings`. A server keeps at most 1,000 rules, each with a note of up to 5,000 characters.
-- Every change is recorded in the audit log (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
+- Every change is recorded in the audit log (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed`).
 
 ## Theme
 

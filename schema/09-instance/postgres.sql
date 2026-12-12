@@ -219,11 +219,12 @@ CREATE INDEX instance_rule_heads_position ON instance_rule_heads (position);
 -- ---------------------------------------------------------------------------------------------
 
 -- Current value: the rule of the link card crawler for a domain and its subdomains, keyed by the
--- canonical host: fetch nothing (no_fetch) or fetch no images (no_images). note is what the
--- administrators keep about the rule, '' for none. The audit log keeps the history of the changes.
+-- canonical host: fetch nothing (no_fetch), fetch no images (no_images), or ignore robots.txt
+-- (ignore_robots_txt). note is what the administrators keep about the rule, '' for none. The audit
+-- log keeps the history of the changes.
 CREATE TABLE link_card_domain_rules (
   domain text NOT NULL PRIMARY KEY,
-  mode text NOT NULL CHECK (mode IN ('no_fetch', 'no_images')),
+  mode text NOT NULL CHECK (mode IN ('no_fetch', 'no_images', 'ignore_robots_txt')),
   note text NOT NULL,
   updated_at timestamptz NOT NULL
 );

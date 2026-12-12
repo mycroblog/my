@@ -11,7 +11,7 @@ import (
 	"unicode/utf8"
 )
 
-// LinkCardDomainMode is what the link card crawler does not do on a domain and its subdomains.
+// LinkCardDomainMode is how the link card crawler treats a domain and its subdomains.
 type LinkCardDomainMode string
 
 const (
@@ -19,10 +19,15 @@ const (
 	LinkCardNoFetch LinkCardDomainMode = "no_fetch"
 	// LinkCardNoImages fetches pages but no images, and shows its cards without their images.
 	LinkCardNoImages LinkCardDomainMode = "no_images"
+	// LinkCardIgnoreRobotsTxt fetches pages and images without reading or obeying the robots.txt of
+	// the domain.
+	LinkCardIgnoreRobotsTxt LinkCardDomainMode = "ignore_robots_txt"
 )
 
 // Valid reports whether m is a known mode.
-func (m LinkCardDomainMode) Valid() bool { return m == LinkCardNoFetch || m == LinkCardNoImages }
+func (m LinkCardDomainMode) Valid() bool {
+	return m == LinkCardNoFetch || m == LinkCardNoImages || m == LinkCardIgnoreRobotsTxt
+}
 
 // MaxLinkCardDomainNote is the longest note of a rule, in characters.
 const MaxLinkCardDomainNote = 5000
@@ -74,18 +79,23 @@ func (r LinkCardDomainRule) Validate() error {
 	return nil
 }
 
-// LinkCardCrawl is what the rules that cover a host stop.
+// LinkCardCrawl is what the rules that cover a host make of the crawl of it.
 type LinkCardCrawl struct {
 	// NoFetch stops fetching from the host at all.
 	NoFetch bool
 	// NoImages stops fetching images from the host; NoFetch implies it.
 	NoImages bool
+	// IgnoreRobotsTxt fetches from the host without its robots.txt. It lifts neither of the others.
+	IgnoreRobotsTxt bool
 }
 
-// LinkCardCrawlOf returns what the modes of the rules that cover a host stop: the rule of the
+// LinkCardCrawlOf returns what the modes of the rules that cover a host come to: the rule of the
 // host and those of its parents all apply, as the domain actions do, so that a rule on a
 // subdomain never loosens a rule on its parent.
 func LinkCardCrawlOf(modes []LinkCardDomainMode) LinkCardCrawl {
 	noFetch := slices.Contains(modes, LinkCardNoFetch)
-	return LinkCardCrawl{NoFetch: noFetch, NoImages: noFetch || slices.Contains(modes, LinkCardNoImages)}
+	return LinkCardCrawl{
+		NoFetch: noFetch, NoImages: noFetch || slices.Contains(modes, LinkCardNoImages),
+		IgnoreRobotsTxt: slices.Contains(modes, LinkCardIgnoreRobotsTxt),
+	}
 }
