@@ -639,10 +639,12 @@ For work on the database, key-value store or queue, restart in maintenance mode 
 The admin jobs page (Administration → Jobs, `/admin/jobs`, permission `manage_jobs`) has three pages:
 
 - **Queue state** (`/admin/jobs`): how many jobs failed, first, with a link to them; the count per state (queued, running, waiting to retry, failed), each leading to the jobs in that state; how long the oldest due job has waited; and a table of the counts per type and state with how long each type keeps a job waiting.
-- **Job list** (`/admin/jobs/list`): the jobs that are not finished (queued, running, waiting to retry), or of one state, and of one type, a page at a time, with the type, the number of attempts, the time it is due or failed, the state, and the first line of the last error.
-- **A job** (`/admin/jobs/<id>`, from the type in the list): **Run again** for a failed job, which asks first, since a run may repeat what the job did before it failed; every fact of the job, its ID and keys each with a copy button; its last error and its payload, each with a copy button; a table of the unsuccessful attempts, newest first (result, end time, worker, and the error); and a link to the jobs of its type.
+- **Job list** (`/admin/jobs/list`): the jobs that are not finished (queued, running, waiting to retry), or of one state, and of one type, a page at a time, with the type, the number of attempts, the time it is due or failed, the state, and the first line of the last error. In the list of failed jobs, an operator can delete all of them, or all those of the type it is filtered by, without running them.
+- **A job** (`/admin/jobs/<id>`, from the type in the list): **Run again** for a failed job, which asks first, since a run may repeat what the job did before it failed, and a way to delete it without running it; every fact of the job, its ID and keys each with a copy button; its last error and its payload, each with a copy button; a table of the unsuccessful attempts, newest first (result, end time, worker, and the error); and a link to the jobs of its type.
 
-The admin API is `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts` and `POST /api/v1/admin/jobs/{id}/retry`.
+The admin API is `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts`, `POST /api/v1/admin/jobs/{id}/retry`, `DELETE /api/v1/admin/jobs/{id}` and `DELETE /api/v1/admin/jobs?state=dead&type=&failed_before=`.
+The two `DELETE` requests remove failed jobs only, never a queued, running or retrying one. Clearing removes the jobs that failed before `failed_before` (the time of the request when omitted), up to 20,000 per request:
+while the answer has `more: true`, send the request again with the `failed_before` of the answer, so that jobs that fail in the meantime stay.
 A completed job is no longer in the queue, so its page is not found.
 
 - Waiting, running and retry-waiting jobs can be listed only for the queues whose jobs the server holds: `queue = db`, `queue = cloudtasks` (the jobs are in the database too), and `queue = inline`. Failed jobs and the attempt history are in the application database for every queue, so they can always be listed.
@@ -652,7 +654,7 @@ A completed job is no longer in the queue, so its page is not found.
   For a view limited to email job types, see [Sending email](email.md).
 
 A job whose handler decided it failed for good, and a job that used up its retries, becomes a dead job in the database queue (`queue = db` and `queue = cloudtasks`).
-`my job` lists, retries and deletes them. The "Failed" state of the jobs page and the admin API can also list and retry them.
+`my job` lists, retries and deletes them. The "Failed" state of the jobs page and the admin API can also list, retry and delete them.
 
 ```sh
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
@@ -666,7 +668,7 @@ my job types                 # print every job type of this release
 
 - If a job with the same idempotency key is already waiting, that job stands in for the retried one. Job handlers are idempotent, so putting the same job back any number of times is safe.
 - An unknown ID is printed and the command exits with code 1; the other IDs are still processed. Exit code 2 means a usage error.
-- A dead job that nobody retries is removed by the hourly cleanup once `dead_job_retention` (default 30 days; see the [setting](../reference/configuration.md#dead_job_retention)) has passed since the failure.
+- A dead job that nobody retries or deletes is removed by the hourly cleanup once `dead_job_retention` (default 30 days; see the [setting](../reference/configuration.md#dead_job_retention)) has passed since the failure.
 - Dead jobs of `queue = inline` live in the server process's memory, so `my job` cannot handle them (exit code 1).
 
 ### Splitting workers by job type

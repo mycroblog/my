@@ -578,21 +578,21 @@ func queueDeletesOldDeadJobs(t *testing.T, newHarness QueueFactory) {
 		slices.Sort(out)
 		return out
 	}
-	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, cutoff, 0); err != nil || n != 0 {
+	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, "", cutoff, 0); err != nil || n != 0 {
 		t.Fatalf("DeleteDeadJobsBefore(limit 0) = %d, %v; want 0", n, err)
 	}
 	// A batch takes the oldest failures first: a and b before c.
-	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, cutoff, 2); err != nil || n != 2 {
+	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, "", cutoff, 2); err != nil || n != 2 {
 		t.Fatalf("DeleteDeadJobsBefore(limit 2) = %d, %v; want 2", n, err)
 	}
 	if got := left(); !slices.Equal(got, []string{"c", "d"}) {
 		t.Fatalf("dead jobs after the first batch = %v, want [c d]", got)
 	}
-	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, cutoff, 10); err != nil || n != 1 {
+	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, "", cutoff, 10); err != nil || n != 1 {
 		t.Fatalf("DeleteDeadJobsBefore(limit 10) = %d, %v; want 1", n, err)
 	}
 	// A job that failed at the cutoff or later stays, and repeating deletes nothing.
-	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, contractStart.Add(time.Hour+time.Minute), 10); err != nil || n != 0 {
+	if n, err := f.h.DeadJobs.DeleteDeadJobsBefore(ctx, "", contractStart.Add(time.Hour+time.Minute), 10); err != nil || n != 0 {
 		t.Fatalf("DeleteDeadJobsBefore(d's failure) = %d, %v; want 0", n, err)
 	}
 	if got := left(); !slices.Equal(got, []string{"d"}) {

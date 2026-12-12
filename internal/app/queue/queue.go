@@ -170,7 +170,7 @@ type Outbox interface {
 }
 
 // DeadJob is a job that failed for good: its handler returned Fail, or it used up its
-// attempts. Dead jobs stay until an operator requeues them or the dead job purge deletes them
+// attempts. Dead jobs stay until an operator requeues or deletes them or the dead job purge deletes them
 // after their retention (DeadJobPurger, FR-803).
 type DeadJob struct {
 	ID             string
@@ -214,9 +214,10 @@ type DeadJobs interface {
 	// DeleteDeadJob deletes the dead job id without running it again. It returns
 	// ErrDeadJobNotFound when there is no such dead job.
 	DeleteDeadJob(ctx context.Context, id string) error
-	// DeleteDeadJobsBefore deletes at most limit dead jobs that failed before t, the oldest
-	// first, and returns how many it deleted; none when limit <= 0. It is safe to repeat.
-	DeleteDeadJobsBefore(ctx context.Context, t time.Time, limit int) (int64, error)
+	// DeleteDeadJobsBefore deletes at most limit dead jobs of the type jobType (every type when
+	// empty) that failed before t, the oldest first, and returns how many it deleted; none when
+	// limit <= 0. It is safe to repeat.
+	DeleteDeadJobsBefore(ctx context.Context, jobType string, t time.Time, limit int) (int64, error)
 }
 
 var (

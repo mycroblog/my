@@ -185,12 +185,13 @@ ON CONFLICT (idempotency_key) DO NOTHING;
 -- name: DeleteDeadJob :execrows
 DELETE FROM dead_jobs WHERE id = ?;
 
--- DeleteDeadJobsBefore removes at most @batch_limit dead jobs that failed before @failed_before,
--- the oldest first.
+-- DeleteDeadJobsBefore removes at most @batch_limit dead jobs of the type @job_type (every type when
+-- empty) that failed before @failed_before, the oldest first.
 -- name: DeleteDeadJobsBefore :execrows
 DELETE FROM dead_jobs
 WHERE id IN (
   SELECT d.id FROM dead_jobs AS d WHERE d.failed_at < CAST(sqlc.arg(failed_before) AS INTEGER)
+    AND (CAST(sqlc.arg(job_type) AS TEXT) = '' OR d.type = CAST(sqlc.arg(job_type) AS TEXT))
   ORDER BY d.failed_at, d.id LIMIT sqlc.arg(batch_limit)
 );
 

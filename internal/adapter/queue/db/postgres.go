@@ -273,12 +273,12 @@ func (s postgresStore) deleteDead(ctx context.Context, tx uow.Tx, id string) (in
 	return q.DeleteDeadJob(ctx, id)
 }
 
-func (s postgresStore) deleteDeadBefore(ctx context.Context, tx uow.Tx, before time.Time, limit int) (int64, error) {
+func (s postgresStore) deleteDeadBefore(ctx context.Context, tx uow.Tx, jobType string, before time.Time, limit int) (int64, error) {
 	q, err := s.queries(tx)
 	if err != nil {
 		return 0, err
 	}
-	return q.DeleteDeadJobsBefore(ctx, postgresqueue.DeleteDeadJobsBeforeParams{FailedBefore: before, BatchLimit: int32Of(limit)})
+	return q.DeleteDeadJobsBefore(ctx, postgresqueue.DeleteDeadJobsBeforeParams{JobType: jobType, FailedBefore: before, BatchLimit: int32Of(limit)})
 }
 
 func (s postgresStore) backlog(ctx context.Context, tx uow.Tx, now time.Time) (queue.Backlog, error) {

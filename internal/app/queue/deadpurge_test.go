@@ -30,7 +30,7 @@ func (f *fakeDeadJobs) RequeueDeadJob(context.Context, string) error { return ni
 
 func (f *fakeDeadJobs) DeleteDeadJob(context.Context, string) error { return nil }
 
-func (f *fakeDeadJobs) DeleteDeadJobsBefore(_ context.Context, t time.Time, limit int) (int64, error) {
+func (f *fakeDeadJobs) DeleteDeadJobsBefore(_ context.Context, _ string, t time.Time, limit int) (int64, error) {
 	f.cutoffs = append(f.cutoffs, t)
 	if f.err != nil {
 		return 0, f.err

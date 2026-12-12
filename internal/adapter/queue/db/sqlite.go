@@ -259,12 +259,12 @@ func (s sqliteStore) deleteDead(ctx context.Context, tx uow.Tx, id string) (int6
 	return q.DeleteDeadJob(ctx, id)
 }
 
-func (s sqliteStore) deleteDeadBefore(ctx context.Context, tx uow.Tx, before time.Time, limit int) (int64, error) {
+func (s sqliteStore) deleteDeadBefore(ctx context.Context, tx uow.Tx, jobType string, before time.Time, limit int) (int64, error) {
 	q, err := s.queries(tx)
 	if err != nil {
 		return 0, err
 	}
-	return q.DeleteDeadJobsBefore(ctx, sqlitequeue.DeleteDeadJobsBeforeParams{FailedBefore: millis(before), BatchLimit: int64(limit)})
+	return q.DeleteDeadJobsBefore(ctx, sqlitequeue.DeleteDeadJobsBeforeParams{JobType: jobType, FailedBefore: millis(before), BatchLimit: int64(limit)})
 }
 
 func (s sqliteStore) backlog(ctx context.Context, tx uow.Tx, now time.Time) (queue.Backlog, error) {

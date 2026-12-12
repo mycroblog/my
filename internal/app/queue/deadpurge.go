@@ -82,7 +82,7 @@ func (p *DeadJobPurger) RegisterJobs(h *JobHandlerRegistry, s *Scheduler) {
 func (p *DeadJobPurger) Run(ctx context.Context) (int64, error) {
 	now := p.d.Clock.Now()
 	total, err := purgeBatches(p.d.Batch, func(limit int) (int64, error) {
-		return p.d.DeadJobs.DeleteDeadJobsBefore(ctx, now.Add(-p.d.Retention), limit)
+		return p.d.DeadJobs.DeleteDeadJobsBefore(ctx, "", now.Add(-p.d.Retention), limit)
 	})
 	if err != nil {
 		return total, fmt.Errorf("queue: purge dead jobs: %w", err)
