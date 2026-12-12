@@ -168,8 +168,8 @@
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.state.obeys": {
-    "defaultMessage": "このサーバーでは、クローラーは動いていて、robots.txt に従います。",
-    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
+    "defaultMessage": "このサーバーでは、クローラーは動いていて、robots.txt に従います。ただし、管理者はドメインごとに、従わない設定を選べます。",
+    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. The administrators may make it ignore robots.txt for particular domains; say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.state.ignores": {
     "defaultMessage": "このサーバーでは、クローラーは動いていて、管理者の設定により robots.txt を読みません。ここでは robots.txt で断ることはできません。ページの指定は効きます。管理者はドメインごとに取得を止められます。",
@@ -282,6 +282,10 @@
   "about.crawler.opt_out.robots.timing": {
     "defaultMessage": "新しい規則には 1 日以内に従います。すでにあるカードは、投稿がその URL をもう一度取得するときに消えます。管理者に頼めば、それより早く消せます。",
     "description": "When a change of robots.txt takes effect. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.opt_out.robots.exception": {
+    "defaultMessage": "このサーバーの管理者は、ドメインとそのサブドメインについて robots.txt に従わない設定を選べます。その場合もページの指定は効き、取得を止めるよう管理者に頼めます。",
+    "description": "Under the robots.txt part, on a server that obeys robots.txt in general: its administrators may make the crawler ignore it for particular domains. Say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.opt_out.robots.ignored": {
     "defaultMessage": "このサーバーは robots.txt を読まないので、ここではこの規則は効きません。従うサーバーでは効きます。",

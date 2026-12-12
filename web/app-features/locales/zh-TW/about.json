@@ -167,10 +167,6 @@
     "defaultMessage": "當此伺服器上的貼文連結到某個網頁時，伺服器會擷取該頁面，顯示含標題、說明和圖片的卡片。本頁寫給經營這些網站的人：這些請求是什麼，以及如何拒絕。",
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.state.obeys": {
-    "defaultMessage": "在此伺服器上，爬蟲已開啟，並且遵守 robots.txt。",
-    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.state.ignores": {
     "defaultMessage": "在此伺服器上，爬蟲已開啟，且依管理員的選擇不讀取 robots.txt。網站無法在這裡用 robots.txt 拒絕它。頁面的指令仍然有效，管理員也可以停止擷取某個網域。",
     "description": "What the crawler does on a server whose setting link_cards_ignore_robots_txt is on: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."

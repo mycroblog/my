@@ -560,8 +560,12 @@
     "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
-    "defaultMessage": "{mode, select, no_fetch {取得を止める} other {画像だけ止める}}",
-    "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."
+    "defaultMessage": "{mode, select, no_fetch {取得を止める} no_images {画像だけ止める} other {robots.txt を無視する}}",
+    "description": "What the crawler does on a rule's domain: fetch nothing (no_fetch), fetch no images (no_images), or fetch without reading or obeying the domain's robots.txt (ignore_robots_txt, the other case). Read by administrators."
+  },
+  "staff_operations.link_cards.mode.ignore_robots.about": {
+    "defaultMessage": "robots.txt を読まずに、ページと画像を取得します。サイトが robots.txt で取得を断っていることもあります。",
+    "description": "The line under the choice Ignore robots.txt of a rule's mode: what it does, and that the site may have refused the fetches in its robots.txt. Read by administrators."
   },
   "staff_operations.link_cards.mode.label": {
     "defaultMessage": "取得のしかた",
@@ -596,8 +600,8 @@
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
   "staff_operations.link_cards.remove.about": {
-    "defaultMessage": "このドメインのカードが元のとおり表示されるようになります。",
-    "description": "The line under Remove the rule. Read by administrators."
+    "defaultMessage": "{mode, select, ignore_robots_txt {このドメインにも、サーバーの robots.txt の設定が使われるようになります。} other {このドメインのカードが元のとおり表示されるようになります。}}",
+    "description": "The line under Remove the rule, by the rule's mode: ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting; the others stopped its cards or their images. Read by administrators."
   },
   "staff_operations.link_cards.remove.press": {
     "defaultMessage": "削除",
@@ -608,8 +612,8 @@
     "description": "The title of the question before a rule is removed. Read by administrators."
   },
   "staff_operations.link_cards.remove.text": {
-    "defaultMessage": "{domain} のカードが元のとおり表示され、投稿に必要になったときにページを取得します。",
-    "description": "The text of the question before a rule is removed; domain is the rule's domain. Read by administrators."
+    "defaultMessage": "{mode, select, ignore_robots_txt {次の取得から、{domain} にもサーバーの robots.txt の設定が使われます。} other {{domain} のカードが元のとおり表示され、投稿に必要になったときにページを取得します。}}",
+    "description": "The text of the question before a rule is removed, by the rule's mode (ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting); domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
     "defaultMessage": "ルールを削除できませんでした。ページを再読み込みして、もう一度試してください。",

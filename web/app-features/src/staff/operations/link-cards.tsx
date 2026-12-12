@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The rules of the link card crawler as a holder of `manage_settings` keeps them (ADR-0062, ADR-0058 §1): at
-// /admin/link-card-domains, a rule a door to its page, by domain, each with what the crawler does not do there and
+// /admin/link-card-domains, a rule a door to its page, by domain, each with how the crawler treats it and
 // when the rule was set, forty at a time, with Add a rule; at /admin/link-card-domains/new, a rule set by its domain,
 // its mode and a note, a form saved as a whole; at /admin/link-card-domains/{domain}, the rule's mode and note as the
 // same form, and, last in a section of its own, Remove, which asks first. A rule covers the domain and its subdomains;
@@ -41,6 +41,7 @@ import {
   SettingsResult,
   SettingsScreen,
   SettingsSection,
+  Stack,
   SubmitBar,
   TextField,
   TextLink,
@@ -277,7 +278,17 @@ function RuleFields({
         multiple={false}
         items={linkCardModes.map((mode) => ({
           key: mode,
-          label: t("staff_operations.link_cards.mode", { mode }),
+          label:
+            mode === "ignore_robots_txt" ? (
+              <Stack gap="entry-line">
+                <Box as="span">{t("staff_operations.link_cards.mode", { mode })}</Box>
+                <Box as="span" text="caption" tone="muted" breaks="phrase">
+                  {t("staff_operations.link_cards.mode.ignore_robots.about")}
+                </Box>
+              </Stack>
+            ) : (
+              t("staff_operations.link_cards.mode", { mode })
+            ),
         }))}
         chosen={[linkCardModes.indexOf(form.mode)]}
         onChange={(chosen) => {
@@ -414,7 +425,7 @@ function RuleForm({ rule, go, onUnsaved, leaving }: AdminSubProps & { rule: Link
             <RuleBar sent={f.sent} busy={f.busy} onSave={save} label={t("staff_settings.save")} />
             <SettingsSection
               heading={t("staff_operations.link_cards.remove")}
-              about={t("staff_operations.link_cards.remove.about")}
+              about={t("staff_operations.link_cards.remove.about", { mode: rule.mode })}
             >
               <Box>
                 <Button
@@ -450,7 +461,7 @@ function RuleForm({ rule, go, onUnsaved, leaving }: AdminSubProps & { rule: Link
             }}
             onConfirm={remove}
           >
-            {t("staff_operations.link_cards.remove.text", { domain: rule.domain })}
+            {t("staff_operations.link_cards.remove.text", { mode: rule.mode, domain: rule.domain })}
           </ConfirmDialog>
         ) : (
           leaving !== undefined && <LeaveDialog key="leave" leaving={leaving} />

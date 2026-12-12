@@ -167,10 +167,6 @@
     "defaultMessage": "Wenn ein Beitrag auf diesem Server auf eine Webseite verlinkt, ruft der Server diese Seite ab, um eine Karte mit Titel, Beschreibung und Bild anzuzeigen. Diese Seite richtet sich an die Betreiber dieser Websites: was die Anfragen sind und wie man sie abweist.",
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.state.obeys": {
-    "defaultMessage": "Auf diesem Server ist der Crawler aktiv und befolgt die robots.txt.",
-    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.state.ignores": {
     "defaultMessage": "Auf diesem Server ist der Crawler aktiv und liest auf Entscheidung der Administratoren die robots.txt nicht. Eine Website kann ihn hier nicht per robots.txt abweisen. Die Direktiven einer Seite gelten weiterhin, und die Administratoren können das Abrufen von einer Domain stoppen.",
     "description": "What the crawler does on a server whose setting link_cards_ignore_robots_txt is on: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."

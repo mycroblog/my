@@ -559,10 +559,6 @@
     "defaultMessage": "Noch keine Domain-Regeln.",
     "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
-  "staff_operations.link_cards.mode": {
-    "defaultMessage": "{mode, select, no_fetch {Nicht mehr abrufen} other {Nur Bilder stoppen}}",
-    "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."
-  },
   "staff_operations.link_cards.mode.label": {
     "defaultMessage": "Was der Crawler tut",
     "description": "The name of the choice of a rule's mode. Read by administrators."
@@ -595,10 +591,6 @@
     "defaultMessage": "Regel entfernen",
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
-  "staff_operations.link_cards.remove.about": {
-    "defaultMessage": "Die Karten der Domain werden wieder wie vorher angezeigt.",
-    "description": "The line under Remove the rule. Read by administrators."
-  },
   "staff_operations.link_cards.remove.press": {
     "defaultMessage": "Entfernen",
     "description": "The button that removes a rule, and the confirming button of its question. Read by administrators."
@@ -606,10 +598,6 @@
   "staff_operations.link_cards.remove.title": {
     "defaultMessage": "Die Regel dieser Domain entfernen?",
     "description": "The title of the question before a rule is removed. Read by administrators."
-  },
-  "staff_operations.link_cards.remove.text": {
-    "defaultMessage": "Die Karten von {domain} werden wieder wie vorher angezeigt, und der Crawler ruft ihre Seiten ab, wenn ein Beitrag sie braucht.",
-    "description": "The text of the question before a rule is removed; domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
     "defaultMessage": "Die Regel konnte nicht entfernt werden. Lade die Seite neu und versuche es erneut.",

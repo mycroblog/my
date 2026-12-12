@@ -158,6 +158,7 @@ const actionTargets: Readonly<Record<AuditAction, TargetKind>> = {
   login_provider_secret_rotated: "login_provider",
   link_card_domain_fetch_stopped: "link_card_domain",
   link_card_domain_images_stopped: "link_card_domain",
+  link_card_domain_robots_ignored: "link_card_domain",
   link_card_domain_rule_removed: "link_card_domain",
   instance_marked_available: "domain",
   delivery_revealed: "domain",

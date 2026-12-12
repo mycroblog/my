@@ -167,10 +167,6 @@
     "defaultMessage": "Lorsqu’une publication de ce serveur contient un lien vers une page web, le serveur récupère cette page pour afficher un aperçu avec son titre, sa description et son image. Cette page s’adresse aux personnes qui gèrent ces sites web : ce que sont ces requêtes et comment les refuser.",
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.state.obeys": {
-    "defaultMessage": "Sur ce serveur, le robot est activé et respecte robots.txt.",
-    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.state.ignores": {
     "defaultMessage": "Sur ce serveur, le robot est activé et, par choix de ses administrateurs, ne lit pas robots.txt. Un site web ne peut donc pas le refuser ici avec robots.txt. Les directives d’une page s’appliquent toujours, et les administrateurs peuvent arrêter la récupération depuis un domaine.",
     "description": "What the crawler does on a server whose setting link_cards_ignore_robots_txt is on: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."

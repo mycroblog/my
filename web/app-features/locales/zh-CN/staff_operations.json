@@ -559,10 +559,6 @@
     "defaultMessage": "还没有域名规则。",
     "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
-  "staff_operations.link_cards.mode": {
-    "defaultMessage": "{mode, select, no_fetch {停止获取} other {仅停止获取图片}}",
-    "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."
-  },
   "staff_operations.link_cards.mode.label": {
     "defaultMessage": "爬虫的行为",
     "description": "The name of the choice of a rule's mode. Read by administrators."
@@ -595,10 +591,6 @@
     "defaultMessage": "移除规则",
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
-  "staff_operations.link_cards.remove.about": {
-    "defaultMessage": "该域名的卡片会恢复原样显示。",
-    "description": "The line under Remove the rule. Read by administrators."
-  },
   "staff_operations.link_cards.remove.press": {
     "defaultMessage": "移除",
     "description": "The button that removes a rule, and the confirming button of its question. Read by administrators."
@@ -606,10 +598,6 @@
   "staff_operations.link_cards.remove.title": {
     "defaultMessage": "移除此域名的规则？",
     "description": "The title of the question before a rule is removed. Read by administrators."
-  },
-  "staff_operations.link_cards.remove.text": {
-    "defaultMessage": "{domain} 的卡片会恢复原样显示，帖子需要时爬虫会获取其页面。",
-    "description": "The text of the question before a rule is removed; domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
     "defaultMessage": "未能移除规则。请重新加载页面后重试。",

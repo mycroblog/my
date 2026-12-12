@@ -215,7 +215,11 @@ test("the about page leads to the link card crawler's page, which leads back", a
 
 test("the crawler's page of a server that obeys robots.txt says so, names the crawler, and gives the contact", async () => {
   await renderApp("/about/crawler", { about: { says: "full", linkCards: "obeys" }, visitor: true });
-  expect(await main().findByText("On this server, the crawler is on and it obeys robots.txt.")).toBeDefined();
+  expect(
+    await main().findByText(
+      "On this server, the crawler is on and it obeys robots.txt, unless its administrators choose otherwise for a domain.",
+    ),
+  ).toBeDefined();
   expect(main().getByText(/^my-linkcard\/0\.0\.0-demo \(\+https:\/\/.+\/\)$/)).toBeDefined();
   expect(
     main().getByText("User-agent: my-linkcard Disallow: /", { normalizer: (t) => t.replace(/\s+/g, " ") }),

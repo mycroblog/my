@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // The rules of the link card crawler as a holder of `manage_settings` keeps them (ADR-0062, ADR-0058 §1): per domain
-// and its subdomains, whether the crawler fetches nothing from it or no images, with a note of the administrators';
-// setting a rule (a new one, or the domain's again) and removing one. The list is read whole (the server keeps at most
-// 1,000 rules), and every write reads it again.
+// and its subdomains, whether the crawler fetches nothing from it, fetches no images, or ignores its robots.txt, with a
+// note of the administrators'; setting a rule (a new one, or the domain's again) and removing one. The list is read
+// whole (the server keeps at most 1,000 rules), and every write reads it again.
 import type { components } from "@mycroblog/mykit";
 import { useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
@@ -12,13 +12,13 @@ import { removeCached, writeCached } from "./written";
 
 /** The rule of a domain. */
 export type LinkCardRule = components["schemas"]["LinkCardDomainRule"];
-/** What the crawler does not do on a rule's domain. */
+/** How the crawler treats a rule's domain. */
 export type LinkCardMode = components["schemas"]["LinkCardDomainMode"];
 /** The rule to set on a domain. */
 export type LinkCardRuleInput = components["schemas"]["SetLinkCardDomainRuleRequest"];
 
-/** The modes of a rule, the stronger first. */
-export const linkCardModes = ["no_fetch", "no_images"] as const satisfies readonly LinkCardMode[];
+/** The modes of a rule: those that stop the crawler, the stronger first, then the one that frees it of robots.txt. */
+export const linkCardModes = ["no_fetch", "no_images", "ignore_robots_txt"] as const satisfies readonly LinkCardMode[];
 /** The most characters of a rule's note, and of a domain. */
 export const linkCardNoteLimit = 5000;
 export const linkCardDomainLimit = 253;
