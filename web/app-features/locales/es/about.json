@@ -167,10 +167,6 @@
     "defaultMessage": "Cuando una publicación de este servidor enlaza a una página web, el servidor obtiene esa página para mostrar una tarjeta con su título, descripción e imagen. Esta página es para quienes administran esos sitios web: qué son las solicitudes y cómo rechazarlas.",
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.state.obeys": {
-    "defaultMessage": "En este servidor, el rastreador está activado y obedece robots.txt.",
-    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.state.ignores": {
     "defaultMessage": "En este servidor, el rastreador está activado y, por decisión de sus administradores, no lee robots.txt. Un sitio web no puede rechazarlo aquí con robots.txt. Las directivas de una página siguen aplicándose, y los administradores pueden dejar de obtener contenido de un dominio.",
     "description": "What the crawler does on a server whose setting link_cards_ignore_robots_txt is on: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."

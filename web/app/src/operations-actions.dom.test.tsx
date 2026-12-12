@@ -9,8 +9,8 @@
 // all or of the type filtered by (#4069), after a question, with the list and the figures read again; the open error groups and every group, each row
 // headed by its message; a group's facts copied whole, its stack as code, its hours twelve at a time; Resolve, Mute
 // and Unmute, each read again into the group and the lists; the link card crawler's rules forty at a time, a new rule
-// refused for a domain that has one and leading to it, a rule changed, and a rule removed after a question; a code
-// read left to right on a screen in a language written right to left; and each screen open only to its permission.
+// refused for a domain that has one and leading to it, a rule changed, and a rule removed after a question, the rules that
+// ignore robots.txt (#4070) among them, whose removal has words of its own; a code read left to right on a screen in a language written right to left; and each screen open only to its permission.
 // What each screen shows at rest is the stories' (operations.stories.tsx); the UX measurements are
 // operations.dom.test.tsx's, and Run again and Resolve on the real server the E2E spec's (operations.spec.ts).
 
@@ -888,6 +888,133 @@ test("a rule is removed only once its question is answered, edits and all, with 
     .getAllByRole("listitem")
     .map(words);
   expect(items.filter((item) => item.startsWith("tracker.example"))).toEqual([]);
+});
+
+// The rules that ignore robots.txt (#4070).
+
+/** The words of each mode of a rule, by what the server calls it. */
+const modeWords = {
+  no_fetch: "Stop fetching",
+  no_images: "Stop images only",
+  ignore_robots_txt: "Ignore robots.txt",
+} as const;
+
+/** The modes chosen on the rule's screen: one, for a rule. */
+const chosenModes = () =>
+  Object.values(modeWords).filter((mode) =>
+    main()
+      .getAllByRole<HTMLInputElement>("radio")
+      .some((radio) => radio.checked && words(radio.closest("label") ?? radio).startsWith(mode)),
+  );
+
+/** Opens the list of the rules, and returns the rows of `domain`, each as its words. */
+async function listedRules(app: TestApp, domain: string) {
+  await app.navigate("/admin/link-card-domains");
+  const list = within(await main().findByRole("list", { name: "Rules" }));
+  await settled(app);
+  return list
+    .getAllByRole("listitem")
+    .map(words)
+    .filter((item) => item.startsWith(domain));
+}
+
+/** Opens the screen of the rule of `domain`. */
+async function openRule(app: TestApp, domain: string) {
+  await app.navigate(`/admin/link-card-domains/${domain}`);
+  await main().findByRole("button", { name: "Save" });
+  await settled(app);
+}
+
+/** What the question of removing the open rule says. */
+async function removalQuestion(app: TestApp) {
+  await app.user.click(button("Remove"));
+  return words(screen.getByRole("alertdialog", { name: "Remove the rule of this domain?" }));
+}
+
+test("a new rule that ignores robots.txt reaches the server, and shows in the rules and on its own screen", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const set = on.fake.script("PUT /admin/link_card_domains/{domain}");
+  const app = await renderApp("/admin/link-card-domains/new", { on });
+  await main().findByRole("textbox", { name: "Domain" });
+  await settled(app);
+
+  await app.user.type(main().getByRole("textbox", { name: "Domain" }), "bakery.example");
+  await app.user.click(main().getByText("Ignore robots.txt"));
+  await app.user.type(main().getByRole("textbox", { name: "Note" }), "They agreed to it.");
+  await app.user.click(button("Add a rule"));
+
+  const sent = await set.arrived();
+  expect(sent.url.pathname).toEndWith("/admin/link_card_domains/bakery.example");
+  expect(sent.body).toEqual({ mode: "ignore_robots_txt", note: "They agreed to it." });
+  await set.served();
+
+  const listed = await listedRules(app, "bakery.example");
+  expect(listed).toHaveLength(1);
+  expect(listed[0]).toStartWith("bakery.example Ignore robots.txt");
+  await openRule(app, "bakery.example");
+  expect(chosenModes()).toEqual(["Ignore robots.txt"]);
+  expect(main().getByRole<HTMLInputElement>("textbox", { name: "Note" }).value).toBe("They agreed to it.");
+});
+
+for (const [domain, from, to] of [
+  ["tracker.example", "no_fetch", "ignore_robots_txt"],
+  ["news.example", "no_images", "ignore_robots_txt"],
+  ["recipes.example", "ignore_robots_txt", "no_fetch"],
+  ["recipes.example", "ignore_robots_txt", "no_images"],
+] as const)
+  test(`a rule changed from ${from} to ${to} is saved with its note, and shows its new mode`, async () => {
+    const on = fakeApp({ viewer: "hana" });
+    const set = on.fake.script("PUT /admin/link_card_domains/{domain}");
+    const app = await renderApp(`/admin/link-card-domains/${domain}`, { on });
+    await main().findByRole("button", { name: "Save" });
+    await settled(app);
+    expect(chosenModes()).toEqual([modeWords[from]]);
+    const note = main().getByRole<HTMLInputElement>("textbox", { name: "Note" }).value;
+
+    await app.user.click(main().getByText(modeWords[to]));
+    await app.user.click(button("Save"));
+
+    const sent = await set.arrived();
+    expect(sent.url.pathname).toEndWith(`/admin/link_card_domains/${domain}`);
+    expect(sent.body).toEqual({ mode: to, note });
+    await set.served();
+
+    const listed = await listedRules(app, domain);
+    expect(listed).toHaveLength(1);
+    expect(listed[0]).toStartWith(`${domain} ${modeWords[to]}`);
+    await openRule(app, domain);
+    expect(chosenModes()).toEqual([modeWords[to]]);
+  });
+
+test("removing a rule that ignores robots.txt says that the server's setting applies again, and removes it", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const removed = on.fake.script("DELETE /admin/link_card_domains/{domain}");
+  const app = await renderApp("/admin/link-card-domains/recipes.example", { on });
+  await main().findByRole("button", { name: "Remove" });
+  await settled(app);
+  expect(main().getByText("The server's setting for robots.txt applies to the domain again.")).toBeDefined();
+
+  const question = await removalQuestion(app);
+  expect(question).toContain(
+    "From its next fetch, the crawler follows the server's setting for robots.txt on recipes.example again.",
+  );
+  expect(question).not.toContain("show again");
+  expect(removed.seen).toHaveLength(0);
+  await app.user.click(within(screen.getByRole("alertdialog")).getByRole("button", { name: "Remove" }));
+
+  expect((await removed.arrived()).url.pathname).toEndWith("/admin/link_card_domains/recipes.example");
+  await app.arrived("/admin/link-card-domains");
+  expect(await listedRules(app, "recipes.example")).toEqual([]);
+});
+
+test("the question of removing a rule speaks of the mode the server holds, not of one chosen and not saved", async () => {
+  const app = await atAdmin(() => "/admin/link-card-domains/tracker.example");
+  await app.user.click(main().getByText("Ignore robots.txt"));
+  expect(chosenModes()).toEqual(["Ignore robots.txt"]);
+
+  const question = await removalQuestion(app);
+  expect(question).toContain("The cards of tracker.example show again as they were");
+  expect(question).not.toContain("robots.txt");
 });
 
 // A code in a language written right to left.

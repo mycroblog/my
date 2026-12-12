@@ -13,7 +13,7 @@ import (
 )
 
 // The rules of the link card crawler (FR-117): for a domain and its subdomains, the crawler
-// fetches nothing or fetches no images. The rows are current values, and the audit log entry that
+// fetches nothing, fetches no images, or ignores robots.txt. The rows are current values, and the audit log entry that
 // each change records in the same transaction (ADR-0058) keeps who changed what and when.
 
 // LinkCardDomainRepository is the persistence port of the rules. It is part of Repository.
@@ -56,6 +56,13 @@ func (s *Service) ExistingLinkCardDomains(ctx context.Context, domains []string)
 	return out, nil
 }
 
+// linkCardDomainAudits are the audit actions of setting a rule, by its mode.
+var linkCardDomainAudits = map[instance.LinkCardDomainMode]appmoderation.AuditAction{
+	instance.LinkCardNoFetch:         appmoderation.AuditLinkCardDomainFetchStopped,
+	instance.LinkCardNoImages:        appmoderation.AuditLinkCardDomainImagesStopped,
+	instance.LinkCardIgnoreRobotsTxt: appmoderation.AuditLinkCardDomainRobotsIgnored,
+}
+
 // SetLinkCardDomainRule records the rule of a canonical domain, replacing the one it had. It fails
 // with a *instance.LinkCardDomainError for a bad domain, mode, or note, and with
 // instance.ErrTooManyLinkCardDomainRules for a new rule beyond the limit. byUserID is the user
@@ -68,11 +75,7 @@ func (s *Service) SetLinkCardDomainRule(ctx context.Context, r instance.LinkCard
 		return instance.LinkCardDomainRule{}, err
 	}
 	r.UpdatedAt = s.d.Clock.Now()
-	action := appmoderation.AuditLinkCardDomainFetchStopped
-	if r.Mode == instance.LinkCardNoImages {
-		action = appmoderation.AuditLinkCardDomainImagesStopped
-	}
-	audit := s.audit(action, appmoderation.AuditTargetLinkCardDomain, r.Domain, r.Domain, "", byUserID, r.UpdatedAt)
+	audit := s.audit(linkCardDomainAudits[r.Mode], appmoderation.AuditTargetLinkCardDomain, r.Domain, r.Domain, "", byUserID, r.UpdatedAt)
 	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		has, err := s.d.Repository.HasLinkCardDomainRule(ctx, tx, r.Domain)
 		if err != nil {
@@ -116,7 +119,7 @@ func (s *Service) RemoveLinkCardDomainRule(ctx context.Context, domain, byUserID
 	return nil
 }
 
-// LinkCardCrawl returns what the rules that cover a canonical host stop: the rule of the host and
+// LinkCardCrawl returns what the rules that cover a canonical host come to: the rule of the host and
 // those of its parents, at the time of the call.
 func (s *Service) LinkCardCrawl(ctx context.Context, host string) (instance.LinkCardCrawl, error) {
 	domains := appmoderation.DomainAndParents(host)

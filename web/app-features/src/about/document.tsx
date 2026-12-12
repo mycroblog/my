@@ -153,7 +153,12 @@ export function CrawlerView({ instance }: { instance: CrawlerInstance }): ReactN
           <code>{robotsExample}</code>
         </pre>
         <p>{t("about.crawler.opt_out.robots.star")}</p>
-        {!ignores && <p>{t("about.crawler.opt_out.robots.timing")}</p>}
+        {!ignores && (
+          <>
+            <p>{t("about.crawler.opt_out.robots.timing")}</p>
+            <p>{t("about.crawler.opt_out.robots.exception")}</p>
+          </>
+        )}
         <h3>{t("about.crawler.opt_out.directives.title")}</h3>
         <p>{t("about.crawler.opt_out.directives.intro")}</p>
         <div>

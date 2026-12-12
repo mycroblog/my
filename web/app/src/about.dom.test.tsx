@@ -6,7 +6,8 @@
 // footer, the landing page and a document. What each state looks like is the stories' (about.stories.tsx).
 
 import { expect, test } from "bun:test";
-import type { FakeOptions } from "@my/e2e/fake";
+import { fakeOrigin, type FakeOptions } from "@my/e2e/fake";
+import type { components } from "@mycroblog/mykit";
 import { screen, within } from "@testing-library/react";
 import { main, renderApp } from "./test/app";
 import { fakeApp } from "./test/server";
@@ -215,7 +216,11 @@ test("the about page leads to the link card crawler's page, which leads back", a
 
 test("the crawler's page of a server that obeys robots.txt says so, names the crawler, and gives the contact", async () => {
   await renderApp("/about/crawler", { about: { says: "full", linkCards: "obeys" }, visitor: true });
-  expect(await main().findByText("On this server, the crawler is on and it obeys robots.txt.")).toBeDefined();
+  expect(
+    await main().findByText(
+      "On this server, the crawler is on and it obeys robots.txt, unless its administrators choose otherwise for a domain.",
+    ),
+  ).toBeDefined();
   expect(main().getByText(/^my-linkcard\/0\.0\.0-demo \(\+https:\/\/.+\/\)$/)).toBeDefined();
   expect(
     main().getByText("User-agent: my-linkcard Disallow: /", { normalizer: (t) => t.replace(/\s+/g, " ") }),
@@ -238,6 +243,28 @@ test("the crawler's page of a server that does not read robots.txt says a websit
   expect(main().queryByText(/^robots\.txt of the origin of the page/)).toBeNull();
   expect(main().getByText("This server publishes no contact.")).toBeDefined();
 });
+
+for (const ruled of [true, false])
+  test(`the crawler's page says the administrators may ignore robots.txt for a domain, and names none, ${ruled ? "with" : "without"} such a rule`, async () => {
+    const on = fakeApp({ viewer: "hana", about: { linkCards: "obeys" } });
+    const ask = (method: string, path: string) =>
+      on.fake.serve(new Request(`${fakeOrigin}/api/v1/admin/link_card_domains${path}`, { method }));
+    const rules = async () =>
+      ((await (await ask("GET", "")).json()) as components["schemas"]["LinkCardDomainRuleList"]).items;
+    const domains = (await rules()).map((rule) => rule.domain);
+    expect(domains).toContain("recipes.example");
+    if (!ruled) await ask("DELETE", "/recipes.example");
+    expect((await rules()).some((rule) => rule.mode === "ignore_robots_txt")).toBe(ruled);
+
+    await renderApp("/about/crawler", { on });
+    expect(
+      await main().findByText(
+        /^The administrators of this server can choose to ignore robots\.txt for a domain and its subdomains\./,
+      ),
+    ).toBeDefined();
+    const said = screen.getByRole("main").textContent;
+    expect(domains.filter((domain) => said.includes(domain))).toEqual([]);
+  });
 
 test("the crawler's page of a server with link cards off says it fetches nothing now", async () => {
   await renderApp("/about/crawler");

@@ -612,8 +612,12 @@
     "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
   "staff_operations.link_cards.mode": {
-    "defaultMessage": "{mode, select, no_fetch {Stop fetching} other {Stop images only}}",
-    "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."
+    "defaultMessage": "{mode, select, no_fetch {Stop fetching} no_images {Stop images only} other {Ignore robots.txt}}",
+    "description": "What the crawler does on a rule's domain: fetch nothing (no_fetch), fetch no images (no_images), or fetch without reading or obeying the domain's robots.txt (ignore_robots_txt, the other case). Read by administrators."
+  },
+  "staff_operations.link_cards.mode.ignore_robots.about": {
+    "defaultMessage": "The crawler fetches pages and images without reading robots.txt, even if that file refuses the crawler.",
+    "description": "The line under the choice Ignore robots.txt of a rule's mode: what it does, and that the site may have refused the fetches in its robots.txt. Read by administrators."
   },
   "staff_operations.link_cards.mode.label": {
     "defaultMessage": "What the crawler does",
@@ -648,8 +652,8 @@
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
   "staff_operations.link_cards.remove.about": {
-    "defaultMessage": "The cards of the domain show again as they were.",
-    "description": "The line under Remove the rule. Read by administrators."
+    "defaultMessage": "{mode, select, ignore_robots_txt {The server's setting for robots.txt applies to the domain again.} other {The cards of the domain show again as they were.}}",
+    "description": "The line under Remove the rule, by the rule's mode: ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting; the others stopped its cards or their images. Read by administrators."
   },
   "staff_operations.link_cards.remove.press": {
     "defaultMessage": "Remove",
@@ -660,8 +664,8 @@
     "description": "The title of the question before a rule is removed. Read by administrators."
   },
   "staff_operations.link_cards.remove.text": {
-    "defaultMessage": "The cards of {domain} show again as they were, and the crawler fetches its pages when a post needs them.",
-    "description": "The text of the question before a rule is removed; domain is the rule's domain. Read by administrators."
+    "defaultMessage": "{mode, select, ignore_robots_txt {From its next fetch, the crawler follows the server's setting for robots.txt on {domain} again.} other {The cards of {domain} show again as they were, and the crawler fetches its pages when a post needs them.}}",
+    "description": "The text of the question before a rule is removed, by the rule's mode (ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting); domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
     "defaultMessage": "The rule could not be removed. Reload the page and try again.",

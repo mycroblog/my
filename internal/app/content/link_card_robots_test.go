@@ -359,7 +359,7 @@ func TestLinkCardRobotsRedirects(t *testing.T) {
 		if _, ok := e.repo.cards[short]; ok {
 			t.Error("made a card")
 		}
-		if e.kv.value(content.LinkCardFailureNamespace, "") != "robots" {
+		if e.kv.value(content.LinkCardFailureNamespace, "") != "robots:final.example" {
 			t.Errorf("failure memory = %q", e.kv.value(content.LinkCardFailureNamespace, ""))
 		}
 	})
@@ -1061,12 +1061,16 @@ func (robotsUOW) Tx(_ context.Context, fn func(uow.Tx) error) error { return fn(
 
 func (robotsUOW) Read(_ context.Context, fn func(uow.Tx) error) error { return fn(nil) }
 
-// robotsDomains refuses fetching from the listed hosts.
-type robotsDomains struct{ refused map[string]bool }
+// robotsDomains refuses fetching from the refused hosts and ignores the robots.txt of the ignored.
+type robotsDomains struct{ refused, ignored map[string]bool }
 
 func (d *robotsDomains) FederationSuspended(context.Context, string) (bool, error) { return false, nil }
 func (d *robotsDomains) RejectsMedia(context.Context, string) (bool, error)        { return false, nil }
 func (d *robotsDomains) ImagesStopped(context.Context, string) (bool, error)       { return false, nil }
 func (d *robotsDomains) FetchStopped(_ context.Context, host string) (bool, error) {
 	return d.refused[host], nil
+}
+
+func (d *robotsDomains) RobotsTxtIgnored(_ context.Context, host string) (bool, error) {
+	return d.ignored[host], nil
 }

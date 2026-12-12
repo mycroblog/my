@@ -364,6 +364,12 @@ function rulePlans(started: number): Schema<"LinkCardDomainRule">[] {
     },
     { domain: "news.example", mode: "no_images", note: "", updated_at: at(3) },
     {
+      domain: "recipes.example",
+      mode: "ignore_robots_txt",
+      note: "Their robots.txt refuses every crawler by default. They agreed to cards of their pages.",
+      updated_at: at(5),
+    },
+    {
       domain: "tracker.example",
       mode: "no_fetch",
       note: "Every page of theirs redirects through a tracking service.",

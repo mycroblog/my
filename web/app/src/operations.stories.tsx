@@ -125,5 +125,7 @@ export const LinkCardDomainsEmpty: Story = {
 export const LinkCardDomainNew: Story = { parameters: at("/admin/link-card-domains/new") };
 /** A rule: its mode and note as a form, and Remove last. */
 export const LinkCardDomain: Story = { parameters: at("/admin/link-card-domains/tracker.example") };
+/** A rule that ignores robots.txt: what the mode does under its name, and what its removal changes. */
+export const LinkCardDomainIgnoresRobots: Story = { parameters: at("/admin/link-card-domains/recipes.example") };
 /** An address that names a domain without a rule. */
 export const LinkCardDomainMissing: Story = { parameters: at("/admin/link-card-domains/none.example") };

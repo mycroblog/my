@@ -167,10 +167,6 @@
     "defaultMessage": "当此服务器上的帖子链接到某个网页时，服务器会抓取该页面，显示带有标题、描述和图片的卡片。本页面写给运营这些网站的人：这些请求是什么，以及如何拒绝它们。",
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.state.obeys": {
-    "defaultMessage": "在此服务器上，该爬虫已启用，并遵守 robots.txt。",
-    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.state.ignores": {
     "defaultMessage": "在此服务器上，该爬虫已启用，并且按管理员的选择不读取 robots.txt。网站无法在这里用 robots.txt 拒绝它。页面中的指令仍然有效，管理员也可以停止抓取某个域名。",
     "description": "What the crawler does on a server whose setting link_cards_ignore_robots_txt is on: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."

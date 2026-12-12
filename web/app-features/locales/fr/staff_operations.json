@@ -559,10 +559,6 @@
     "defaultMessage": "Aucune règle de domaine pour le moment.",
     "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
-  "staff_operations.link_cards.mode": {
-    "defaultMessage": "{mode, select, no_fetch {Ne plus rien récupérer} other {Ne plus récupérer que les images}}",
-    "description": "What the crawler does not do on a rule's domain: fetch anything, or fetch images. Read by administrators."
-  },
   "staff_operations.link_cards.mode.label": {
     "defaultMessage": "Ce que fait le robot",
     "description": "The name of the choice of a rule's mode. Read by administrators."
@@ -595,10 +591,6 @@
     "defaultMessage": "Supprimer la règle",
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
-  "staff_operations.link_cards.remove.about": {
-    "defaultMessage": "Les cartes du domaine s’affichent de nouveau comme avant.",
-    "description": "The line under Remove the rule. Read by administrators."
-  },
   "staff_operations.link_cards.remove.press": {
     "defaultMessage": "Supprimer",
     "description": "The button that removes a rule, and the confirming button of its question. Read by administrators."
@@ -606,10 +598,6 @@
   "staff_operations.link_cards.remove.title": {
     "defaultMessage": "Supprimer la règle de ce domaine ?",
     "description": "The title of the question before a rule is removed. Read by administrators."
-  },
-  "staff_operations.link_cards.remove.text": {
-    "defaultMessage": "Les cartes de {domain} s’affichent de nouveau comme avant, et le robot récupère ses pages quand une publication en a besoin.",
-    "description": "The text of the question before a rule is removed; domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
     "defaultMessage": "Impossible de supprimer la règle. Rechargez la page et réessayez.",

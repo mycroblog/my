@@ -168,8 +168,8 @@
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.state.obeys": {
-    "defaultMessage": "On this server, the crawler is on and it obeys robots.txt.",
-    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
+    "defaultMessage": "On this server, the crawler is on and it obeys robots.txt, unless its administrators choose otherwise for a domain.",
+    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. The administrators may make it ignore robots.txt for particular domains; say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.state.ignores": {
     "defaultMessage": "On this server, the crawler is on and, by its administrators' choice, does not read robots.txt. A website cannot refuse it here with robots.txt. The directives of a page still apply, and the administrators can stop fetching from a domain.",
@@ -282,6 +282,10 @@
   "about.crawler.opt_out.robots.timing": {
     "defaultMessage": "The crawler obeys a new rule within a day. A card it already has goes when a post fetches its URL again, or sooner if you ask the administrators.",
     "description": "When a change of robots.txt takes effect. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.opt_out.robots.exception": {
+    "defaultMessage": "The administrators of this server can choose to ignore robots.txt for a domain and its subdomains. The directives of a page still apply there, and you can ask the administrators to stop the crawler.",
+    "description": "Under the robots.txt part, on a server that obeys robots.txt in general: its administrators may make the crawler ignore it for particular domains. Say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.opt_out.robots.ignored": {
     "defaultMessage": "This server does not read robots.txt, so this rule has no effect here. It applies on servers that obey it.",

@@ -382,12 +382,14 @@ const (
 	AuditLoginProviderEnabled       AuditAction = "login_provider_enabled"
 	AuditLoginProviderDisabled      AuditAction = "login_provider_disabled"
 	AuditLoginProviderSecretRotated AuditAction = "login_provider_secret_rotated"
-	// AuditLinkCardDomainFetchStopped and AuditLinkCardDomainImagesStopped: the link card crawler
-	// got a rule on a domain, or the rule of the domain changed, to fetch nothing or to fetch no
-	// images. AuditLinkCardDomainRuleRemoved: the rule of the domain was removed. The rows are
+	// AuditLinkCardDomainFetchStopped, AuditLinkCardDomainImagesStopped, and
+	// AuditLinkCardDomainRobotsIgnored: the link card crawler got a rule on a domain, or the rule of
+	// the domain changed, to fetch nothing, to fetch no images, or to ignore its robots.txt.
+	// AuditLinkCardDomainRuleRemoved: the rule of the domain was removed. The rows are
 	// current values (link_card_domain_rules), so these entries have no source event.
 	AuditLinkCardDomainFetchStopped  AuditAction = "link_card_domain_fetch_stopped"
 	AuditLinkCardDomainImagesStopped AuditAction = "link_card_domain_images_stopped"
+	AuditLinkCardDomainRobotsIgnored AuditAction = "link_card_domain_robots_ignored"
 	AuditLinkCardDomainRuleRemoved   AuditAction = "link_card_domain_rule_removed"
 	// AuditInstanceMarkedAvailable: an operator cleared the failures of a remote server, so that
 	// deliveries to it resume. The event of the health is its own record, which the entry does not
@@ -539,6 +541,7 @@ var auditActions = []struct {
 	{AuditLoginProviderSecretRotated, AuditTargetLoginProvider},
 	{AuditLinkCardDomainFetchStopped, AuditTargetLinkCardDomain},
 	{AuditLinkCardDomainImagesStopped, AuditTargetLinkCardDomain},
+	{AuditLinkCardDomainRobotsIgnored, AuditTargetLinkCardDomain},
 	{AuditLinkCardDomainRuleRemoved, AuditTargetLinkCardDomain},
 	{AuditInstanceMarkedAvailable, AuditTargetDomain},
 	{AuditDeliveryRevealed, AuditTargetDomain},

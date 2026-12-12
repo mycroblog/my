@@ -15,6 +15,7 @@ import (
 	"mime"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
@@ -42,7 +43,9 @@ const (
 	// SHA-256 of the URL.
 	LinkCardFailureNamespace = "content.link_card_failure"
 	// linkCardFailed and linkCardFailedRobots are the values of that memory: a failure of the
-	// page, and a URL that robots.txt refused, which the operator's setting can overrule.
+	// page, and a URL that robots.txt refused, which the operator's setting or a rule on the host
+	// whose file refused it can overrule. That host, the URL's own or a redirect's, follows after
+	// ":"; a value of v0.3.2 and before has none.
 	linkCardFailed       = "1"
 	linkCardFailedRobots = "robots"
 	// LinkCardLockTTL bounds the lock that keeps two jobs from fetching one URL at once.
@@ -123,9 +126,12 @@ type LinkCardDomains interface {
 	// ImagesStopped reports whether a rule of the crawler on a host, or on one of its parents,
 	// stops fetching images from it: either mode of a rule does.
 	ImagesStopped(ctx context.Context, host string) (bool, error)
+	// RobotsTxtIgnored reports whether a rule of the crawler on a host, or on one of its parents,
+	// fetches from it without its robots.txt.
+	RobotsTxtIgnored(ctx context.Context, host string) (bool, error)
 }
 
-// HostRule is what LinkCardDomains reports of one host.
+// HostRule is what LinkCardDomains reports of one host to the cards that are shown.
 type HostRule struct {
 	Suspended, RejectsMedia, FetchStopped, ImagesStopped bool
 }
@@ -133,8 +139,8 @@ type HostRule struct {
 // hostRuleBatch is a LinkCardDomains that answers about many hosts at once, as the composition
 // root's does.
 type hostRuleBatch interface {
-	// HostRules returns the rule of each of hosts, by host, as the four reads of LinkCardDomains
-	// answer for each.
+	// HostRules returns the rule of each of hosts, by host, as the reads of LinkCardDomains that
+	// HostRule holds answer for each.
 	HostRules(ctx context.Context, hosts []string) (map[string]HostRule, error)
 }
 
@@ -482,10 +488,14 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 	switch failure, err := l.d.KV.Get(ctx, LinkCardFailureNamespace, key); {
 	case err == nil:
 		// With robots.txt ignored, what it refused before is no reason to wait.
-		if string(failure) != linkCardFailedRobots {
+		kind, host, named := strings.Cut(string(failure), ":")
+		if kind != linkCardFailedRobots {
 			return false, nil
 		}
-		if ignore, err := l.ignoresRobots(ctx); err != nil || !ignore {
+		if !named {
+			host = content.LinkHost(u)
+		}
+		if ignore, err := l.ignoresRobots(ctx, host); err != nil || !ignore {
 			return false, err
 		}
 	case !errors.Is(err, kernel.ErrKeyNotFound):
@@ -525,8 +535,9 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 			return false, fmt.Errorf("%w: %s: %w", ErrLinkCardRetryLater, u, err)
 		}
 		failure := linkCardFailed
-		if errors.Is(err, errRobotsDisallowed) {
-			failure = linkCardFailedRobots
+		var disallowed *robotsDisallowedError
+		if errors.As(err, &disallowed) {
+			failure = linkCardFailedRobots + ":" + content.LinkHost(disallowed.URL)
 			if err := l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.DeleteLinkCard(ctx, tx, u) }); err != nil {
 				return false, err
 			}

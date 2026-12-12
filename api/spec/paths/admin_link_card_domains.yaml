@@ -5,7 +5,7 @@ get:
   summary: List the rules of the link card crawler
   description: |
     Every rule by which the crawler of link cards fetches nothing, or no images, from a domain
-    and its subdomains, by domain. The list is not paginated; a server keeps at most 1,000
+    and its subdomains, or ignores their `robots.txt`, by domain. The list is not paginated; a server keeps at most 1,000
     rules. Needs the `manage_settings` permission.
   tags: [admin-server]
   security:

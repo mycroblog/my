@@ -293,12 +293,14 @@ func instanceRepoLinkCards(t *testing.T, r *instanceRepo) {
 	a := put("a.example", instance.LinkCardNoFetch)
 	b := put("b.example", instance.LinkCardNoFetch)
 	c := put("c.example", instance.LinkCardNoImages)
+	put("e.example", instance.LinkCardNoImages)
+	e := put("e.example", instance.LinkCardIgnoreRobotsTxt)
 	got, err := r.i.ListLinkCardDomainRules(ctx)
 	for i := range got {
 		got[i].UpdatedAt = got[i].UpdatedAt.UTC()
 	}
-	if err != nil || !reflect.DeepEqual(got, []instance.LinkCardDomainRule{a, b, c}) {
-		t.Errorf("ListLinkCardDomainRules = %+v, %v; want the rules by domain, b.example changed", got, err)
+	if err != nil || !reflect.DeepEqual(got, []instance.LinkCardDomainRule{a, b, c, e}) {
+		t.Errorf("ListLinkCardDomainRules = %+v, %v; want the rules by domain, b.example and e.example changed", got, err)
 	}
 	for _, q := range []struct {
 		domains []string
@@ -306,6 +308,7 @@ func instanceRepoLinkCards(t *testing.T, r *instanceRepo) {
 	}{
 		{[]string{"a.example", "c.example", "d.example"}, []instance.LinkCardDomainMode{instance.LinkCardNoFetch, instance.LinkCardNoImages}},
 		{[]string{"a.example", "b.example"}, []instance.LinkCardDomainMode{instance.LinkCardNoFetch}},
+		{[]string{"d.example", "e.example"}, []instance.LinkCardDomainMode{instance.LinkCardIgnoreRobotsTxt}},
 		{[]string{"d.example"}, nil},
 	} {
 		got, err := r.i.LinkCardDomainModes(ctx, q.domains)
@@ -314,11 +317,11 @@ func instanceRepoLinkCards(t *testing.T, r *instanceRepo) {
 		}
 	}
 	// The modes of each domain, as those of the domain alone.
-	of, err := r.i.LinkCardDomainModesOf(ctx, []string{"a.example", "b.example", "c.example", "d.example"})
+	of, err := r.i.LinkCardDomainModesOf(ctx, []string{"a.example", "b.example", "c.example", "d.example", "e.example"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, d := range []string{"a.example", "b.example", "c.example", "d.example"} {
+	for _, d := range []string{"a.example", "b.example", "c.example", "d.example", "e.example"} {
 		one, err := r.i.LinkCardDomainModes(ctx, []string{d})
 		if err != nil || !slices.Equal(of[d], one) {
 			t.Errorf("LinkCardDomainModesOf[%s] = %v; want %v, as LinkCardDomainModes (%v)", d, of[d], one, err)
@@ -342,8 +345,8 @@ func instanceRepoLinkCards(t *testing.T, r *instanceRepo) {
 			return err
 		}
 		n, err := r.i.CountLinkCardDomainRules(ctx, tx)
-		if !deleted || again || !has || gone || n != 2 {
-			t.Errorf("DeleteLinkCardDomainRule = %t, then %t; Has(a) %t, Has(b) %t; Count %d; want true, false, true, false, 2", deleted, again, has, gone, n)
+		if !deleted || again || !has || gone || n != 3 {
+			t.Errorf("DeleteLinkCardDomainRule = %t, then %t; Has(a) %t, Has(b) %t; Count %d; want true, false, true, false, 3", deleted, again, has, gone, n)
 		}
 		return err
 	})

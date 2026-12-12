@@ -225,10 +225,13 @@ The name in `robots.txt` is `my-linkcard`, in any case. Without a group of that 
 
 `link_cards_ignore_robots_txt` ([instance settings](instance-settings.md#settings-one-key-one-value)) turns all of this off: the server neither fetches nor uses `robots.txt`. It still names itself `my-linkcard`, and linked sites can then not refuse the fetches with `robots.txt`: only the directives of their pages and a request to you for a [rule on their domain](instance-settings.md#link-card-domains) remain, as [the page for site operators](#the-page-for-site-operators) tells them.
 
+To do the same for chosen sites only, set a [rule on their domain](instance-settings.md#link-card-domains) with the mode `ignore_robots_txt`. It covers the domain and its subdomains, and each URL is judged by its own host: a redirect to, or an image on, a domain without such a rule still needs that domain's `robots.txt` to allow it.
+A URL that the `robots.txt` of a covered host refused in the last 24 hours is fetched the next time a post needs it.
+
 ### Directives of a page
 
 The server also reads the directives of the page it fetched: `<meta name="robots">` and `<meta name="my-linkcard">` in the `<head>`, and `X-Robots-Tag` with no bot's name or with `my-linkcard:`. Directives for another bot do not apply. When there are several, the stricter wins.
-They apply whatever `link_cards_ignore_robots_txt` says.
+They apply whatever `link_cards_ignore_robots_txt` and the rules on domains say.
 
 | Directive | Card |
 | --- | --- |
@@ -241,7 +244,7 @@ The directives are known only after the page is fetched, so they do not stop the
 
 ### Limits per host
 
-The crawler is gentle with each host, whatever `link_cards_ignore_robots_txt` says. A host is the name in the URL, without the port, so a linked site and the host of its images have separate limits.
+The crawler is gentle with each host, whatever `link_cards_ignore_robots_txt` and the rules on domains say. A host is the name in the URL, without the port, so a linked site and the host of its images have separate limits.
 
 - It makes one fetch at a time from a host, and the next starts at least 1 second after the last one ended. A fetch is one request with its redirects and, when it must be read, the `robots.txt` it needs. A page and its image are two fetches, also on one host.
 - A `429` or a `503` stops the fetches from the host that answered, also when it answered a redirect, an image, or `robots.txt`. They stop for its `Retry-After`, in seconds or as a date, for at least 1 second and at most 1 hour. A missing or unreadable `Retry-After` means 1 minute.

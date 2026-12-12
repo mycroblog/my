@@ -154,7 +154,8 @@ const kinds: Record<Action, readonly [says: string, leads: Leads | null]> = {
   login_provider_secret_rotated: ["replaced the client secret of the login provider GitHub", null],
   link_card_domain_fetch_stopped: ["stopped fetching link cards from tracker.example", null],
   link_card_domain_images_stopped: ["stopped fetching link card images from tracker.example", null],
-  link_card_domain_rule_removed: ["resumed fetching link cards from tracker.example", null],
+  link_card_domain_robots_ignored: ["set link cards to ignore the robots.txt of tracker.example", null],
+  link_card_domain_rule_removed: ["removed the link card rule of tracker.example", null],
   instance_marked_available: ["resumed deliveries to spam.example", { to: "/moderation/instances/spam.example" }],
   delivery_revealed: [
     "was shown the hidden fields of a delivery to spam.example",

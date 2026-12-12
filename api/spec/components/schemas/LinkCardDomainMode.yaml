@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 description: |
-  What the crawler of link cards does not do on the domain of a rule. `no_fetch`: it fetches
-  neither pages nor images, and the cards of its pages are hidden. `no_images`: it fetches pages
-  but no images, and its cards show without their images.
+  How the crawler of link cards treats the domain of a rule. `no_fetch`: it fetches neither pages
+  nor images, and the cards of its pages are hidden. `no_images`: it fetches pages but no images,
+  and its cards show without their images. `ignore_robots_txt`: it fetches pages and images
+  without reading or obeying the `robots.txt` of the domain.
 type: string
-enum: [no_fetch, no_images]
+enum: [no_fetch, no_images, ignore_robots_txt]
