@@ -6043,6 +6043,21 @@ func (e ListAdminAccountsParamsOrigin) Valid() bool {
 	}
 }
 
+// Defines values for ClearAdminJobsParamsState.
+const (
+	ClearAdminJobsParamsStateDead ClearAdminJobsParamsState = "dead"
+)
+
+// Valid indicates whether the value is a known member of the ClearAdminJobsParamsState enum.
+func (e ClearAdminJobsParamsState) Valid() bool {
+	switch e {
+	case ClearAdminJobsParamsStateDead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListReportsParamsOrder.
 const (
 	ListReportsParamsOrderNewest ListReportsParamsOrder = "newest"
@@ -7992,6 +8007,18 @@ type AdminJobWait struct {
 	// OldestReadyAt The earliest `run_at` among the due jobs of the type that no worker holds.
 	OldestReadyAt time.Time `json:"oldest_ready_at"`
 	Type          string    `json:"type"`
+}
+
+// AdminJobsCleared What one request to clear the dead jobs removed.
+type AdminJobsCleared struct {
+	// Deleted How many jobs this request removed.
+	Deleted int64 `json:"deleted"`
+
+	// FailedBefore The time that the request used; send it with the next one while `more` is `true`.
+	FailedBefore time.Time `json:"failed_before"`
+
+	// More Whether jobs to remove are left.
+	More bool `json:"more"`
 }
 
 // AdminLoginProvider An external login provider that users sign in, sign up, and link their accounts with.
@@ -21093,6 +21120,32 @@ type RevokeInviteParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// ClearAdminJobsParams defines parameters for ClearAdminJobs.
+type ClearAdminJobsParams struct {
+	// State The state of the jobs to remove; only dead jobs can be cleared.
+	State ClearAdminJobsParamsState `form:"state" json:"state"`
+
+	// Type Remove only the jobs of this type, such as `federation.deliver`.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// FailedBefore Remove only the jobs that failed before this time; the time of the request when omitted or later than it.
+	FailedBefore *time.Time `form:"failed_before,omitempty" json:"failed_before,omitempty"`
+
+	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
+	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
+	// anonymous client: the same address) already sent to the operation gets the first answer
+	// again instead of being carried out again. The same key with another request (another
+	// path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+	// while the first request is still being carried out is a 409
+	// `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+	// or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+	// 256 characters, or one that is not UTF-8 without U+0000, is a 422.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
+// ClearAdminJobsParamsState defines parameters for ClearAdminJobs.
+type ClearAdminJobsParamsState string
+
 // ListAdminJobsParams defines parameters for ListAdminJobs.
 type ListAdminJobsParams struct {
 	// State Keep only the jobs in this state; omitted keeps the pending ones.
@@ -21106,6 +21159,20 @@ type ListAdminJobsParams struct {
 
 	// Limit The maximum number of items in the page.
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
+}
+
+// DeleteAdminJobParams defines parameters for DeleteAdminJob.
+type DeleteAdminJobParams struct {
+	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
+	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
+	// anonymous client: the same address) already sent to the operation gets the first answer
+	// again instead of being carried out again. The same key with another request (another
+	// path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+	// while the first request is still being carried out is a 409
+	// `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+	// or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+	// 256 characters, or one that is not UTF-8 without U+0000, is a 422.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
 // ListAdminJobAttemptsParams defines parameters for ListAdminJobAttempts.
@@ -25460,9 +25527,15 @@ type ServerInterface interface {
 	// RevokeInvite Revoke an invite
 	// (POST /admin/invites/{id}/revoke)
 	RevokeInvite(w http.ResponseWriter, r *http.Request, id InviteId, params RevokeInviteParams)
+	// ClearAdminJobs Clear the dead jobs
+	// (DELETE /admin/jobs)
+	ClearAdminJobs(w http.ResponseWriter, r *http.Request, params ClearAdminJobsParams)
 	// ListAdminJobs List the jobs of the job queue
 	// (GET /admin/jobs)
 	ListAdminJobs(w http.ResponseWriter, r *http.Request, params ListAdminJobsParams)
+	// DeleteAdminJob Delete a dead job
+	// (DELETE /admin/jobs/{id})
+	DeleteAdminJob(w http.ResponseWriter, r *http.Request, id Id, params DeleteAdminJobParams)
 	// GetAdminJob Get a job of the job queue
 	// (GET /admin/jobs/{id})
 	GetAdminJob(w http.ResponseWriter, r *http.Request, id Id)
@@ -33196,6 +33269,86 @@ func (siw *ServerInterfaceWrapper) RevokeInvite(w http.ResponseWriter, r *http.R
 	handler.ServeHTTP(w, r)
 }
 
+// ClearAdminJobs operation middleware
+func (siw *ServerInterfaceWrapper) ClearAdminJobs(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params ClearAdminJobsParams
+
+	// ------------- Required query parameter "state" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "state", r.URL.Query(), &params.State, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "state"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "state", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "type" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "type", r.URL.Query(), &params.Type, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "type"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "type", Err: err})
+		}
+		return
+	}
+
+	// ------------- Optional query parameter "failed_before" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, false, "failed_before", r.URL.Query(), &params.FailedBefore, runtime.BindQueryParameterOptions{Type: "string", Format: "date-time"})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "failed_before"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "failed_before", Err: err})
+		}
+		return
+	}
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.ClearAdminJobs(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
 // ListAdminJobs operation middleware
 func (siw *ServerInterfaceWrapper) ListAdminJobs(w http.ResponseWriter, r *http.Request) {
 
@@ -33259,6 +33412,56 @@ func (siw *ServerInterfaceWrapper) ListAdminJobs(w http.ResponseWriter, r *http.
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.ListAdminJobs(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// DeleteAdminJob operation middleware
+func (siw *ServerInterfaceWrapper) DeleteAdminJob(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// ------------- Path parameter "id" -------------
+	var id Id
+
+	err = runtime.BindStyledParameterWithOptions("simple", "id", r.PathValue("id"), &id, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationPath, Explode: false, Required: true, Type: "string", Format: "uuid", ValueIsUnescaped: true})
+	if err != nil {
+		siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "id", Err: err})
+		return
+	}
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params DeleteAdminJobParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.DeleteAdminJob(w, r, id, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -47364,7 +47567,9 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/events/{id}/candidates/{candidate_id}/votes", wrapper.ListEventCandidateVotes)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/events/{id}/candidates/{candidate_id}/confirm", wrapper.ConfirmEventCandidate)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/queue", wrapper.GetAdminQueue)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/jobs", wrapper.ClearAdminJobs)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/jobs", wrapper.ListAdminJobs)
+	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/jobs/{id}", wrapper.DeleteAdminJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/jobs/{id}", wrapper.GetAdminJob)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/jobs/{id}/attempts", wrapper.ListAdminJobAttempts)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/jobs/{id}/retry", wrapper.RetryAdminJob)
@@ -56906,6 +57111,68 @@ func (response RevokeInvitedefaultApplicationProblemPlusJSONResponse) VisitRevok
 	return err
 }
 
+type ClearAdminJobsRequestObject struct {
+	Params ClearAdminJobsParams
+}
+
+type ClearAdminJobsResponseObject interface {
+	VisitClearAdminJobsResponse(w http.ResponseWriter) error
+}
+
+type ClearAdminJobs200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type ClearAdminJobs200JSONResponse struct {
+	Body    AdminJobsCleared
+	Headers ClearAdminJobs200ResponseHeaders
+}
+
+func (response ClearAdminJobs200JSONResponse) VisitClearAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type ClearAdminJobsdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response ClearAdminJobsdefaultApplicationProblemPlusJSONResponse) VisitClearAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
 type ListAdminJobsRequestObject struct {
 	Params ListAdminJobsParams
 }
@@ -56945,6 +57212,53 @@ type ListAdminJobsdefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response ListAdminJobsdefaultApplicationProblemPlusJSONResponse) VisitListAdminJobsResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type DeleteAdminJobRequestObject struct {
+	Id     Id `json:"id"`
+	Params DeleteAdminJobParams
+}
+
+type DeleteAdminJobResponseObject interface {
+	VisitDeleteAdminJobResponse(w http.ResponseWriter) error
+}
+
+type DeleteAdminJob204Response struct {
+}
+
+func (response DeleteAdminJob204Response) VisitDeleteAdminJobResponse(w http.ResponseWriter) error {
+	w.WriteHeader(204)
+	return nil
+}
+
+type DeleteAdminJobdefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response DeleteAdminJobdefaultApplicationProblemPlusJSONResponse) VisitDeleteAdminJobResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -77621,9 +77935,15 @@ type StrictServerInterface interface {
 	// RevokeInvite Revoke an invite
 	// (POST /admin/invites/{id}/revoke)
 	RevokeInvite(ctx context.Context, request RevokeInviteRequestObject) (RevokeInviteResponseObject, error)
+	// ClearAdminJobs Clear the dead jobs
+	// (DELETE /admin/jobs)
+	ClearAdminJobs(ctx context.Context, request ClearAdminJobsRequestObject) (ClearAdminJobsResponseObject, error)
 	// ListAdminJobs List the jobs of the job queue
 	// (GET /admin/jobs)
 	ListAdminJobs(ctx context.Context, request ListAdminJobsRequestObject) (ListAdminJobsResponseObject, error)
+	// DeleteAdminJob Delete a dead job
+	// (DELETE /admin/jobs/{id})
+	DeleteAdminJob(ctx context.Context, request DeleteAdminJobRequestObject) (DeleteAdminJobResponseObject, error)
 	// GetAdminJob Get a job of the job queue
 	// (GET /admin/jobs/{id})
 	GetAdminJob(ctx context.Context, request GetAdminJobRequestObject) (GetAdminJobResponseObject, error)
@@ -82852,6 +83172,32 @@ func (sh *strictHandler) RevokeInvite(w http.ResponseWriter, r *http.Request, id
 	}
 }
 
+// ClearAdminJobs operation middleware
+func (sh *strictHandler) ClearAdminJobs(w http.ResponseWriter, r *http.Request, params ClearAdminJobsParams) {
+	var request ClearAdminJobsRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.ClearAdminJobs(ctx, request.(ClearAdminJobsRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "ClearAdminJobs")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(ClearAdminJobsResponseObject); ok {
+		if err := validResponse.VisitClearAdminJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
 // ListAdminJobs operation middleware
 func (sh *strictHandler) ListAdminJobs(w http.ResponseWriter, r *http.Request, params ListAdminJobsParams) {
 	var request ListAdminJobsRequestObject
@@ -82871,6 +83217,33 @@ func (sh *strictHandler) ListAdminJobs(w http.ResponseWriter, r *http.Request, p
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(ListAdminJobsResponseObject); ok {
 		if err := validResponse.VisitListAdminJobsResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// DeleteAdminJob operation middleware
+func (sh *strictHandler) DeleteAdminJob(w http.ResponseWriter, r *http.Request, id Id, params DeleteAdminJobParams) {
+	var request DeleteAdminJobRequestObject
+
+	request.Id = id
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.DeleteAdminJob(ctx, request.(DeleteAdminJobRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "DeleteAdminJob")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(DeleteAdminJobResponseObject); ok {
+		if err := validResponse.VisitDeleteAdminJobResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {

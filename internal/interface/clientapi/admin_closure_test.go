@@ -140,6 +140,8 @@ func TestClosedServerRefusesTheClientAPI(t *testing.T) {
 		{http.MethodGet, "/streaming", ""},
 		{http.MethodPut, "/admin/closure/announcement", `{"closes_at":"2027-01-01T00:00:00Z"}`},
 		{http.MethodPost, "/accounts/delete", `{}`},
+		{http.MethodDelete, "/admin/jobs/" + deadJobA, ""},
+		{http.MethodDelete, "/admin/jobs?state=dead", ""},
 	} {
 		res := e.send(t, op.method, op.path, "all", op.body)
 		if p := decodeProblem(t, res); res.StatusCode != http.StatusForbidden || p.Type != clientapi.ProblemTypeServiceClosed {

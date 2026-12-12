@@ -47,6 +47,8 @@ func adminRequest(pattern, token string) *http.Request {
 		path += "?domain=a.example"
 	case strings.HasSuffix(path, "/same_ip_accounts"):
 		path += "?ip=192.0.2.1"
+	case method == http.MethodDelete && strings.HasSuffix(path, "/admin/jobs"):
+		path += "?state=dead"
 	case strings.Contains(path, "/instance/brand/") && method != http.MethodDelete:
 		body, contentType = "--b--\r\n", "multipart/form-data; boundary=b"
 	}

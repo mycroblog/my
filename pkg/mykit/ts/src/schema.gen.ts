@@ -6053,7 +6053,14 @@ export interface paths {
         get: operations["listAdminJobs"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Clear the dead jobs
+         * @description Removes the dead jobs, or those of one type, that failed before `failed_before`, without
+         *     running them; jobs that are queued, running or waiting to retry are never touched. One
+         *     request removes a bounded number of them, the oldest first: while `more` is `true`, send the
+         *     request again with the `failed_before` of the answer. Needs the `manage_jobs` permission.
+         */
+        delete: operations["clearAdminJobs"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6075,7 +6082,12 @@ export interface paths {
         get: operations["getAdminJob"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Delete a dead job
+         * @description Removes the dead job without running it. An unknown ID, one that is not a dead job, or one
+         *     already retried or deleted, is a 404. Needs the `manage_jobs` permission.
+         */
+        delete: operations["deleteAdminJob"];
         options?: never;
         head?: never;
         patch?: never;
@@ -12599,6 +12611,21 @@ export interface components {
          * @enum {string}
          */
         AdminJobState: "queued" | "running" | "retrying" | "dead";
+        /** @description What one request to clear the dead jobs removed. */
+        AdminJobsCleared: {
+            /**
+             * Format: int64
+             * @description How many jobs this request removed.
+             */
+            deleted: number;
+            /** @description Whether jobs to remove are left. */
+            more: boolean;
+            /**
+             * Format: date-time
+             * @description The time that the request used; send it with the next one while `more` is `true`.
+             */
+            failed_before: string;
+        };
         /**
          * @description A password reset link that an administrator issued for a local account. It is
          *     shown once.
@@ -30142,6 +30169,48 @@ export interface operations {
             default: components["responses"]["Problem"];
         };
     };
+    clearAdminJobs: {
+        parameters: {
+            query: {
+                /** @description The state of the jobs to remove; only dead jobs can be cleared. */
+                state: "dead";
+                /** @description Remove only the jobs of this type, such as `federation.deliver`. */
+                type?: string;
+                /** @description Remove only the jobs that failed before this time; the time of the request when omitted or later than it. */
+                failed_before?: string;
+            };
+            header?: {
+                /**
+                 * @description A key the client chooses per request, which makes the request safe to send again. Within
+                 *     24 hours, a request with a key that the same sign-in of the user in the same client (an
+                 *     anonymous client: the same address) already sent to the operation gets the first answer
+                 *     again instead of being carried out again. The same key with another request (another
+                 *     path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+                 *     while the first request is still being carried out is a 409
+                 *     `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+                 *     or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+                 *     256 characters, or one that is not UTF-8 without U+0000, is a 422.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description What was removed. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminJobsCleared"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
     getAdminJob: {
         parameters: {
             query?: never;
@@ -30163,6 +30232,41 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminJob"];
                 };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    deleteAdminJob: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A key the client chooses per request, which makes the request safe to send again. Within
+                 *     24 hours, a request with a key that the same sign-in of the user in the same client (an
+                 *     anonymous client: the same address) already sent to the operation gets the first answer
+                 *     again instead of being carried out again. The same key with another request (another
+                 *     path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+                 *     while the first request is still being carried out is a 409
+                 *     `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+                 *     or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+                 *     256 characters, or one that is not UTF-8 without U+0000, is a 422.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path: {
+                /** @description The ID of the dead job. */
+                id: components["schemas"]["Id"];
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The job is deleted. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             default: components["responses"]["Problem"];
         };

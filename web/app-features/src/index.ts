@@ -351,6 +351,9 @@ export { loadTranslationSettings, TranslationSettingsScreen } from "./staff/sett
 export { loadUnderOperations } from "./staff/operations/entries";
 export { errorGroupPath, ErrorGroupScreen, loadError, useErrorGroupTitle } from "./staff/operations/errors";
 export {
+  ClearJobsConfirm,
+  DeleteJobConfirm,
+  failedJobsPath,
   JobListScreen,
   jobPath,
   jobQueuePath,

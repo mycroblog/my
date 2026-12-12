@@ -175,6 +175,42 @@
     "defaultMessage": "No job matches. Clear the filters to see every job.",
     "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
   },
+  "staff_operations.jobs.clear": {
+    "defaultMessage": "Delete all failed jobs",
+    "description": "The button over the list of failed jobs of every type that deletes them all, after a question. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type": {
+    "defaultMessage": "Delete all failed jobs of this type",
+    "description": "The button over the list of failed jobs filtered by a type that deletes all of that type, after a question. Read by administrators."
+  },
+  "staff_operations.jobs.clear.title": {
+    "defaultMessage": "Delete all failed jobs?",
+    "description": "The title of the question before the failed jobs of every type are deleted. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type.title": {
+    "defaultMessage": "Delete all failed jobs of {type}?",
+    "description": "The title of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
+  },
+  "staff_operations.jobs.clear.text": {
+    "defaultMessage": "The failed jobs of every type are deleted without running again. This cannot be undone.",
+    "description": "The text of the question before the failed jobs of every type are deleted. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type.text": {
+    "defaultMessage": "Only the failed jobs of {type} are deleted, without running again. This cannot be undone.",
+    "description": "The text of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
+  },
+  "staff_operations.jobs.clear.progress": {
+    "defaultMessage": "{count, plural, =0 {Deleting…} one {Deleting… # job deleted so far.} other {Deleting… # jobs deleted so far.}}",
+    "description": "In the question, once confirmed, while the failed jobs are deleted; count is how many are deleted so far. Read by administrators."
+  },
+  "staff_operations.jobs.cleared": {
+    "defaultMessage": "{count, plural, =0 {No failed jobs were left to delete.} one {# failed job was deleted.} other {# failed jobs were deleted.}}",
+    "description": "What deleting the failed jobs did, said over the list of failed jobs. Read by administrators."
+  },
+  "staff_operations.jobs.clear_failed": {
+    "defaultMessage": "{count, plural, =0 {The failed jobs could not be deleted. Reload the page and try again.} one {Deleting stopped partway: # job was deleted, and the rest were not. Try again.} other {Deleting stopped partway: # jobs were deleted, and the rest were not. Try again.}}",
+    "description": "What deleting the failed jobs says over their list when it failed; count is how many were deleted before it did. Read by administrators."
+  },
   "staff_operations.job.loading": {
     "defaultMessage": "Loading the job…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -246,6 +282,22 @@
   "staff_operations.job.retry_failed": {
     "defaultMessage": "The job could not be run again. Reload the page and try again.",
     "description": "What a Run again that failed says, in the job's screen. Read by administrators."
+  },
+  "staff_operations.job.delete": {
+    "defaultMessage": "Delete",
+    "description": "The button of a failed job that deletes it, and the confirming button of the questions before failed jobs are deleted. Read by administrators."
+  },
+  "staff_operations.job.delete.title": {
+    "defaultMessage": "Delete this job?",
+    "description": "The title of the question before a failed job is deleted. Read by administrators."
+  },
+  "staff_operations.job.delete.text": {
+    "defaultMessage": "The {type} job is deleted without running again. This cannot be undone.",
+    "description": "The text of the question before a failed job is deleted; type is a job type such as notification.email. Read by administrators."
+  },
+  "staff_operations.job.delete_failed": {
+    "defaultMessage": "The job could not be deleted. Reload the page and try again.",
+    "description": "What a Delete that failed says, in the job's screen. Read by administrators."
   },
   "staff_operations.attempts": {
     "defaultMessage": "Failed attempts",

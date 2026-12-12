@@ -8,6 +8,7 @@
 
 import {
   ErrorGroupScreen,
+  failedJobsPath,
   JobListScreen,
   jobQueuePath,
   JobScreen,
@@ -69,6 +70,9 @@ export function JobRoute({ id, signedIn }: { id: string; signedIn: boolean }) {
           id={id}
           onBack={() => {
             go(jobsListPath);
+          }}
+          onDeleted={() => {
+            go(failedJobsPath);
           }}
         />
       )}

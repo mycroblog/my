@@ -1,4 +1,51 @@
 # SPDX-License-Identifier: MIT
+delete:
+  operationId: clearAdminJobs
+  x-permission: manage_jobs
+  summary: Clear the dead jobs
+  description: |
+    Removes the dead jobs, or those of one type, that failed before `failed_before`, without
+    running them; jobs that are queued, running or waiting to retry are never touched. One
+    request removes a bounded number of them, the oldest first: while `more` is `true`, send the
+    request again with the `failed_before` of the answer. Needs the `manage_jobs` permission.
+  tags: [admin-server]
+  security:
+    - oauth2: ["admin:write"]
+  parameters:
+    - name: state
+      in: query
+      required: true
+      description: The state of the jobs to remove; only dead jobs can be cleared.
+      schema:
+        type: string
+        enum: [dead]
+    - name: type
+      in: query
+      required: false
+      description: Remove only the jobs of this type, such as `federation.deliver`.
+      schema:
+        type: string
+        maxLength: 200
+    - name: failed_before
+      in: query
+      required: false
+      description: Remove only the jobs that failed before this time; the time of the request when omitted or later than it.
+      schema:
+        type: string
+        format: date-time
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  responses:
+    "200":
+      description: What was removed.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/AdminJobsCleared.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml
 get:
   operationId: listAdminJobs
   x-permission: manage_jobs

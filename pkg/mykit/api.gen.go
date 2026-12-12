@@ -6042,6 +6042,21 @@ func (e ListAdminAccountsParamsOrigin) Valid() bool {
 	}
 }
 
+// Defines values for ClearAdminJobsParamsState.
+const (
+	ClearAdminJobsParamsStateDead ClearAdminJobsParamsState = "dead"
+)
+
+// Valid indicates whether the value is a known member of the ClearAdminJobsParamsState enum.
+func (e ClearAdminJobsParamsState) Valid() bool {
+	switch e {
+	case ClearAdminJobsParamsStateDead:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for ListReportsParamsOrder.
 const (
 	ListReportsParamsOrderNewest ListReportsParamsOrder = "newest"
@@ -7991,6 +8006,18 @@ type AdminJobWait struct {
 	// OldestReadyAt The earliest `run_at` among the due jobs of the type that no worker holds.
 	OldestReadyAt time.Time `json:"oldest_ready_at"`
 	Type          string    `json:"type"`
+}
+
+// AdminJobsCleared What one request to clear the dead jobs removed.
+type AdminJobsCleared struct {
+	// Deleted How many jobs this request removed.
+	Deleted int64 `json:"deleted"`
+
+	// FailedBefore The time that the request used; send it with the next one while `more` is `true`.
+	FailedBefore time.Time `json:"failed_before"`
+
+	// More Whether jobs to remove are left.
+	More bool `json:"more"`
 }
 
 // AdminLoginProvider An external login provider that users sign in, sign up, and link their accounts with.
@@ -19978,6 +20005,21 @@ type ListInvitesParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// ClearAdminJobsParams defines parameters for ClearAdminJobs.
+type ClearAdminJobsParams struct {
+	// State The state of the jobs to remove; only dead jobs can be cleared.
+	State ClearAdminJobsParamsState `form:"state" json:"state"`
+
+	// Type Remove only the jobs of this type, such as `federation.deliver`.
+	Type *string `form:"type,omitempty" json:"type,omitempty"`
+
+	// FailedBefore Remove only the jobs that failed before this time; the time of the request when omitted or later than it.
+	FailedBefore *time.Time `form:"failed_before,omitempty" json:"failed_before,omitempty"`
+}
+
+// ClearAdminJobsParamsState defines parameters for ClearAdminJobs.
+type ClearAdminJobsParamsState string
+
 // ListAdminJobsParams defines parameters for ListAdminJobs.
 type ListAdminJobsParams struct {
 	// State Keep only the jobs in this state; omitted keeps the pending ones.
@@ -26082,6 +26124,16 @@ type ClientInterface interface {
 	// Corresponds with POST /admin/invites/{id}/revoke (the `RevokeInvite` operationId).
 	RevokeInvite(ctx context.Context, id InviteId, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// ClearAdminJobs Clear the dead jobs
+	//
+	// Removes the dead jobs, or those of one type, that failed before `failed_before`, without
+	// running them; jobs that are queued, running or waiting to retry are never touched. One
+	// request removes a bounded number of them, the oldest first: while `more` is `true`, send the
+	// request again with the `failed_before` of the answer. Needs the `manage_jobs` permission.
+	//
+	// Corresponds with DELETE /admin/jobs (the `ClearAdminJobs` operationId).
+	ClearAdminJobs(ctx context.Context, params *ClearAdminJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// ListAdminJobs List the jobs of the job queue
 	//
 	// The jobs in one state, or the pending jobs of every state when `state` is omitted.
@@ -26092,6 +26144,14 @@ type ClientInterface interface {
 	//
 	// Corresponds with GET /admin/jobs (the `ListAdminJobs` operationId).
 	ListAdminJobs(ctx context.Context, params *ListAdminJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DeleteAdminJob Delete a dead job
+	//
+	// Removes the dead job without running it. An unknown ID, one that is not a dead job, or one
+	// already retried or deleted, is a 404. Needs the `manage_jobs` permission.
+	//
+	// Corresponds with DELETE /admin/jobs/{id} (the `DeleteAdminJob` operationId).
+	DeleteAdminJob(ctx context.Context, id Id, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// GetAdminJob Get a job of the job queue
 	//
@@ -35710,6 +35770,26 @@ func (c *Client) RevokeInvite(ctx context.Context, id InviteId, reqEditors ...Re
 	return c.Client.Do(req)
 }
 
+// ClearAdminJobs Clear the dead jobs
+//
+// Removes the dead jobs, or those of one type, that failed before `failed_before`, without
+// running them; jobs that are queued, running or waiting to retry are never touched. One
+// request removes a bounded number of them, the oldest first: while `more` is `true`, send the
+// request again with the `failed_before` of the answer. Needs the `manage_jobs` permission.
+//
+// Corresponds with DELETE /admin/jobs (the `ClearAdminJobs` operationId).
+func (c *Client) ClearAdminJobs(ctx context.Context, params *ClearAdminJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewClearAdminJobsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // ListAdminJobs List the jobs of the job queue
 //
 // The jobs in one state, or the pending jobs of every state when `state` is omitted.
@@ -35721,6 +35801,24 @@ func (c *Client) RevokeInvite(ctx context.Context, id InviteId, reqEditors ...Re
 // Corresponds with GET /admin/jobs (the `ListAdminJobs` operationId).
 func (c *Client) ListAdminJobs(ctx context.Context, params *ListAdminJobsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewListAdminJobsRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DeleteAdminJob Delete a dead job
+//
+// Removes the dead job without running it. An unknown ID, one that is not a dead job, or one
+// already retried or deleted, is a 404. Needs the `manage_jobs` permission.
+//
+// Corresponds with DELETE /admin/jobs/{id} (the `DeleteAdminJob` operationId).
+func (c *Client) DeleteAdminJob(ctx context.Context, id Id, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDeleteAdminJobRequest(c.Server, id)
 	if err != nil {
 		return nil, err
 	}
@@ -52167,6 +52265,80 @@ func NewRevokeInviteRequest(server string, id InviteId) (*http.Request, error) {
 	return req, nil
 }
 
+// NewClearAdminJobsRequest constructs an http.Request for the ClearAdminJobs method
+func NewClearAdminJobsRequest(server string, params *ClearAdminJobsParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/jobs")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "state", params.State, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if params.Type != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "type", *params.Type, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if params.FailedBefore != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "failed_before", *params.FailedBefore, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: "date-time"}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
 // NewListAdminJobsRequest constructs an http.Request for the ListAdminJobs method
 func NewListAdminJobsRequest(server string, params *ListAdminJobsParams) (*http.Request, error) {
 	var err error
@@ -52250,6 +52422,40 @@ func NewListAdminJobsRequest(server string, params *ListAdminJobsParams) (*http.
 	}
 
 	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewDeleteAdminJobRequest constructs an http.Request for the DeleteAdminJob method
+func NewDeleteAdminJobRequest(server string, id Id) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: "uuid"})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/jobs/%s", pathParam0)
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodDelete, queryURL.String(), nil)
 	if err != nil {
 		return nil, err
 	}
@@ -69117,6 +69323,18 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with POST /admin/invites/{id}/revoke (the `RevokeInvite` operationId).
 	RevokeInviteWithResponse(ctx context.Context, id InviteId, reqEditors ...RequestEditorFn) (*RevokeInviteResponse, error)
 
+	// ClearAdminJobsWithResponse Clear the dead jobs
+	//
+	// Removes the dead jobs, or those of one type, that failed before `failed_before`, without
+	// running them; jobs that are queued, running or waiting to retry are never touched. One
+	// request removes a bounded number of them, the oldest first: while `more` is `true`, send the
+	// request again with the `failed_before` of the answer. Needs the `manage_jobs` permission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /admin/jobs (the `ClearAdminJobs` operationId).
+	ClearAdminJobsWithResponse(ctx context.Context, params *ClearAdminJobsParams, reqEditors ...RequestEditorFn) (*ClearAdminJobsResponse, error)
+
 	// ListAdminJobsWithResponse List the jobs of the job queue
 	//
 	// The jobs in one state, or the pending jobs of every state when `state` is omitted.
@@ -69129,6 +69347,16 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with GET /admin/jobs (the `ListAdminJobs` operationId).
 	ListAdminJobsWithResponse(ctx context.Context, params *ListAdminJobsParams, reqEditors ...RequestEditorFn) (*ListAdminJobsResponse, error)
+
+	// DeleteAdminJobWithResponse Delete a dead job
+	//
+	// Removes the dead job without running it. An unknown ID, one that is not a dead job, or one
+	// already retried or deleted, is a 404. Needs the `manage_jobs` permission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with DELETE /admin/jobs/{id} (the `DeleteAdminJob` operationId).
+	DeleteAdminJobWithResponse(ctx context.Context, id Id, reqEditors ...RequestEditorFn) (*DeleteAdminJobResponse, error)
 
 	// GetAdminJobWithResponse Get a job of the job queue
 	//
@@ -84359,6 +84587,71 @@ func (r RevokeInviteResponse) ContentType() string {
 	return ""
 }
 
+// ClearAdminJobsResponse200Headers the declared response headers of an HTTP 200 response for ClearAdminJobs
+type ClearAdminJobsResponse200Headers struct {
+	CacheControl *string
+}
+
+// ClearAdminJobsResponseDefaultHeaders the declared response headers of an HTTP default response for ClearAdminJobs
+type ClearAdminJobsResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type ClearAdminJobsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AdminJobsCleared
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *ClearAdminJobsResponse200Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ClearAdminJobsResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r ClearAdminJobsResponse) GetJSON200() *AdminJobsCleared {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ClearAdminJobsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ClearAdminJobsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ClearAdminJobsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ClearAdminJobsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ClearAdminJobsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // ListAdminJobsResponse200Headers the declared response headers of an HTTP 200 response for ListAdminJobs
 type ListAdminJobsResponse200Headers struct {
 	CacheControl *string
@@ -84418,6 +84711,57 @@ func (r ListAdminJobsResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r ListAdminJobsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// DeleteAdminJobResponseDefaultHeaders the declared response headers of an HTTP default response for DeleteAdminJob
+type DeleteAdminJobResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type DeleteAdminJobResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DeleteAdminJobResponseDefaultHeaders
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r DeleteAdminJobResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DeleteAdminJobResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DeleteAdminJobResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DeleteAdminJobResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DeleteAdminJobResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -109716,6 +110060,24 @@ func (c *ClientWithResponses) RevokeInviteWithResponse(ctx context.Context, id I
 	return ParseRevokeInviteResponse(rsp)
 }
 
+// ClearAdminJobsWithResponse Clear the dead jobs
+//
+// Removes the dead jobs, or those of one type, that failed before `failed_before`, without
+// running them; jobs that are queued, running or waiting to retry are never touched. One
+// request removes a bounded number of them, the oldest first: while `more` is `true`, send the
+// request again with the `failed_before` of the answer. Needs the `manage_jobs` permission.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /admin/jobs (the `ClearAdminJobs` operationId).
+func (c *ClientWithResponses) ClearAdminJobsWithResponse(ctx context.Context, params *ClearAdminJobsParams, reqEditors ...RequestEditorFn) (*ClearAdminJobsResponse, error) {
+	rsp, err := c.ClearAdminJobs(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseClearAdminJobsResponse(rsp)
+}
+
 // ListAdminJobsWithResponse List the jobs of the job queue
 //
 // The jobs in one state, or the pending jobs of every state when `state` is omitted.
@@ -109733,6 +110095,22 @@ func (c *ClientWithResponses) ListAdminJobsWithResponse(ctx context.Context, par
 		return nil, err
 	}
 	return ParseListAdminJobsResponse(rsp)
+}
+
+// DeleteAdminJobWithResponse Delete a dead job
+//
+// Removes the dead job without running it. An unknown ID, one that is not a dead job, or one
+// already retried or deleted, is a 404. Needs the `manage_jobs` permission.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with DELETE /admin/jobs/{id} (the `DeleteAdminJob` operationId).
+func (c *ClientWithResponses) DeleteAdminJobWithResponse(ctx context.Context, id Id, reqEditors ...RequestEditorFn) (*DeleteAdminJobResponse, error) {
+	rsp, err := c.DeleteAdminJob(ctx, id, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDeleteAdminJobResponse(rsp)
 }
 
 // GetAdminJobWithResponse Get a job of the job queue
@@ -129412,6 +129790,83 @@ func ParseRevokeInviteResponse(rsp *http.Response) (*RevokeInviteResponse, error
 	return response, nil
 }
 
+// ParseClearAdminJobsResponse parses an HTTP response from a ClearAdminJobsWithResponse call
+func ParseClearAdminJobsResponse(rsp *http.Response) (*ClearAdminJobsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ClearAdminJobsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AdminJobsCleared
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers ClearAdminJobsResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case true:
+		var headers ClearAdminJobsResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseListAdminJobsResponse parses an HTTP response from a ListAdminJobsWithResponse call
 func ParseListAdminJobsResponse(rsp *http.Response) (*ListAdminJobsResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -129455,6 +129910,69 @@ func ParseListAdminJobsResponse(rsp *http.Response) (*ListAdminJobsResponse, err
 		response.Headers200 = &headers
 	case true:
 		var headers ListAdminJobsResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseDeleteAdminJobResponse parses an HTTP response from a DeleteAdminJobWithResponse call
+func ParseDeleteAdminJobResponse(rsp *http.Response) (*DeleteAdminJobResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DeleteAdminJobResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case true:
+		var headers DeleteAdminJobResponseDefaultHeaders
 		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

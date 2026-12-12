@@ -19,7 +19,8 @@ import (
 )
 
 // The queue dashboard (ADR-0004): the state of the job queue, its jobs by state, the records of
-// the runs that did not succeed, and running a dead job again. Every operation needs the
+// the runs that did not succeed, and running a dead job again or
+// deleting it. Every operation needs the
 // manage_jobs permission.
 
 // QueueDashboard reads the job queue for the queue dashboard, beside Options.DeadJobs.
@@ -290,4 +291,54 @@ func (s *Server) RetryAdminJob(ctx context.Context, req RetryAdminJobRequestObje
 		return nil, fmt.Errorf("clientapi: requeue dead job %s: %w", req.Id, err)
 	}
 	return RetryAdminJob202Response{}, nil
+}
+
+// DeleteAdminJob serves DELETE /api/v1/admin/jobs/{id}: it removes a dead job without running it.
+func (s *Server) DeleteAdminJob(ctx context.Context, req DeleteAdminJobRequestObject) (DeleteAdminJobResponseObject, error) {
+	if p, err := s.requirePermission(ctx, identity.PermManageJobs); err != nil {
+		return nil, err
+	} else if p != nil {
+		return DeleteAdminJobdefaultApplicationProblemPlusJSONResponse(*p), nil
+	}
+	if !kernel.ValidID(req.Id) {
+		return DeleteAdminJobdefaultApplicationProblemPlusJSONResponse(s.notFoundResponse(ctx)), nil
+	}
+	err := s.o.DeadJobs.DeleteDeadJob(ctx, req.Id)
+	if errors.Is(err, queue.ErrDeadJobNotFound) {
+		return DeleteAdminJobdefaultApplicationProblemPlusJSONResponse(s.notFoundResponse(ctx)), nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("clientapi: delete dead job %s: %w", req.Id, err)
+	}
+	return DeleteAdminJob204Response{}, nil
+}
+
+// ClearAdminJobs serves DELETE /api/v1/admin/jobs: it removes a bounded number of the dead jobs, or
+// of those of one type, that failed before failed_before, which is never later than now.
+func (s *Server) ClearAdminJobs(ctx context.Context, req ClearAdminJobsRequestObject) (ClearAdminJobsResponseObject, error) {
+	if p, err := s.requirePermission(ctx, identity.PermManageJobs); err != nil {
+		return nil, err
+	} else if p != nil {
+		return ClearAdminJobsdefaultApplicationProblemPlusJSONResponse(*p), nil
+	}
+	if !req.Params.State.Valid() {
+		return ClearAdminJobsdefaultApplicationProblemPlusJSONResponse(s.invalidParameterResponse(ctx, "state")), nil
+	}
+	before := s.o.Queue.now()
+	if t := req.Params.FailedBefore; t != nil && t.Before(before) {
+		before = kernel.Normalize(*t)
+	}
+	var jobType string
+	if req.Params.Type != nil {
+		jobType = *req.Params.Type
+	}
+	deleted, more, err := queue.ClearDeadJobs(ctx, s.o.DeadJobs, jobType, before)
+	if err != nil {
+		return nil, fmt.Errorf("clientapi: %w", err)
+	}
+	cache := cacheNoStore
+	return ClearAdminJobs200JSONResponse{
+		Body:    AdminJobsCleared{Deleted: deleted, More: more, FailedBefore: before},
+		Headers: ClearAdminJobs200ResponseHeaders{CacheControl: &cache},
+	}, nil
 }
