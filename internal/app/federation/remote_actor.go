@@ -45,6 +45,9 @@ const (
 	// as Friendica does while it fetches the signer's actor in the background; by then it knows
 	// this instance's actor.
 	IconlessRefetchAfter = 10 * time.Minute
+	// HandleRecheckAfter is how long after storing an actor that has no handle, because WebFinger
+	// did not answer, it is fetched once more to check its handle again.
+	HandleRecheckAfter = 10 * time.Minute
 )
 
 // RemoteAccounts is the part of the account module's public API that stores and reads remote
@@ -265,7 +268,8 @@ func (r *RemoteActors) store(ctx context.Context, actor *federation.Actor, raw [
 }
 
 // storeAfter asks the hook inbound.actor about the actor's profile, then runs before, when set,
-// and stores the fetched actor in one transaction.
+// and stores the fetched actor in one transaction. An actor left without a handle because
+// WebFinger did not answer is fetched once more HandleRecheckAfter later.
 func (r *RemoteActors) storeAfter(ctx context.Context, actor *federation.Actor, raw []byte, before func(uow.Tx) error) (appaccount.Actor, error) {
 	in := r.input(ctx, actor, raw)
 	v, err := r.reviewActor(ctx, &in)
@@ -294,7 +298,23 @@ func (r *RemoteActors) storeAfter(ctx context.Context, actor *federation.Actor, 
 	if err != nil {
 		return appaccount.Actor{}, err
 	}
-	return r.d.Accounts.FindByID(ctx, stored.ID)
+	a, err := r.d.Accounts.FindByID(ctx, stored.ID)
+	if err == nil && a.Handle == nil && in.Handle.Outcome == "" {
+		r.recheckHandleLater(ctx, stored.ID)
+	}
+	return a, err
+}
+
+// recheckHandleLater enqueues one more fetch of an actor, for its handle. The job has an
+// idempotency key of its own: while it runs, the queue skips another with that key, so a server
+// whose WebFinger never answers gets one recheck after each refresh, not an endless chain.
+func (r *RemoteActors) recheckHandleLater(ctx context.Context, accountID string) {
+	job := refreshJob(accountID)
+	job.IdempotencyKey = "recheck_handle:" + accountID
+	job.RunAt = r.d.Clock.Now().Add(HandleRecheckAfter)
+	if err := r.d.Jobs.Enqueue(ctx, job); err != nil {
+		r.d.Logger.WarnContext(ctx, "enqueue the recheck of a handle", slog.String("account_id", accountID), slog.Any("error", err))
+	}
 }
 
 // fetchActor fetches uri and returns the actor it is or, for a key document, the actor that

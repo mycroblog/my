@@ -3,8 +3,10 @@
 package federation
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"encoding/xml"
 	"errors"
 	"fmt"
 	"net/http"
@@ -20,17 +22,52 @@ import (
 const webFingerAccept = "application/jrd+json, application/json"
 
 // errWebFingerUnanswered reports a WebFinger request that got no usable answer (a network
-// error, 429, or a server error), as opposed to an answer that does not confirm the handle.
+// error, 429, a server error, or a body that is neither a JRD nor an XRD), as opposed to an
+// answer that does not confirm the handle.
 var errWebFingerUnanswered = errors.New("federation: WebFinger did not answer")
 
 // jrd is the part of a JSON Resource Descriptor (RFC 7033 §4.4) that handle checks read.
 type jrd struct {
-	Subject string `json:"subject"`
+	Subject string    `json:"subject"`
+	Links   []jrdLink `json:"links"`
+}
+
+type jrdLink struct {
+	Rel  string `json:"rel"`
+	Type string `json:"type"`
+	Href string `json:"href"`
+}
+
+// xrd is the part of an Extensible Resource Descriptor (XRD 1.0) that handle checks read: the
+// XML form of the same subject and links.
+type xrd struct {
+	XMLName xml.Name `xml:"http://docs.oasis-open.org/ns/xri/xrd-1.0 XRD"`
+	Subject string   `xml:"Subject"`
 	Links   []struct {
-		Rel  string `json:"rel"`
-		Type string `json:"type"`
-		Href string `json:"href"`
-	} `json:"links"`
+		Rel  string `xml:"rel,attr"`
+		Type string `xml:"type,attr"`
+		Href string `xml:"href,attr"`
+	} `xml:"Link"`
+}
+
+// parseDescriptor reads a WebFinger answer, a JRD or an XRD. The request asks for a JRD, but
+// Misskey answers an XRD to a client that prefers one, and a shared cache before it that ignores
+// Vary: Accept, as the CDN of misskey.io does, then gives that XRD to everyone.
+func parseDescriptor(body []byte) (jrd, error) {
+	var out jrd
+	if !bytes.HasPrefix(bytes.TrimLeft(body, "\ufeff \t\r\n"), []byte("<")) {
+		err := json.Unmarshal(body, &out)
+		return out, err
+	}
+	var x xrd
+	if err := xml.Unmarshal(body, &x); err != nil {
+		return jrd{}, err
+	}
+	out.Subject = strings.TrimSpace(x.Subject)
+	for _, l := range x.Links {
+		out.Links = append(out.Links, jrdLink(l))
+	}
+	return out, nil
 }
 
 // self returns the canonical href of the ActivityStreams self link, or "".
@@ -187,9 +224,9 @@ func (r *RemoteActors) webFinger(ctx context.Context, origin, resource string) (
 	case err != nil:
 		return jrd{}, fmt.Errorf("%w: %w", errWebFingerUnanswered, err)
 	}
-	var out jrd
-	if err := json.Unmarshal(body, &out); err != nil {
-		return jrd{}, fmt.Errorf("federation: WebFinger of %s: %w", resource, err)
+	out, err := parseDescriptor(body)
+	if err != nil {
+		return jrd{}, fmt.Errorf("%w: the answer for %s: %w", errWebFingerUnanswered, resource, err)
 	}
 	return out, nil
 }
