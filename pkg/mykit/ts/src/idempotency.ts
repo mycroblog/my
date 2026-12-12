@@ -215,6 +215,8 @@ export const idempotencyKeyOperations: readonly { readonly method: string; reado
   { method: "POST", path: "/events/{id}/candidates/{candidate_id}/confirm" },
   { method: "POST", path: "/client_errors" },
   { method: "POST", path: "/client_measurements" },
+  { method: "DELETE", path: "/admin/jobs" },
+  { method: "DELETE", path: "/admin/jobs/{id}" },
   { method: "POST", path: "/admin/jobs/{id}/retry" },
   { method: "POST", path: "/admin/instances/{domain}/mark_available" },
   { method: "POST", path: "/admin/billing_imports/{source}/runs" },

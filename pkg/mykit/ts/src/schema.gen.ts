@@ -12611,6 +12611,21 @@ export interface components {
          * @enum {string}
          */
         AdminJobState: "queued" | "running" | "retrying" | "dead";
+        /** @description What one request to clear the dead jobs removed. */
+        AdminJobsCleared: {
+            /**
+             * Format: int64
+             * @description How many jobs this request removed.
+             */
+            deleted: number;
+            /** @description Whether jobs to remove are left. */
+            more: boolean;
+            /**
+             * Format: date-time
+             * @description The time that the request used; send it with the next one while `more` is `true`.
+             */
+            failed_before: string;
+        };
         /**
          * @description A password reset link that an administrator issued for a local account. It is
          *     shown once.
@@ -20743,21 +20758,6 @@ export interface components {
         /** @description The data of a `webhook.test` message. */
         WebhookTest: {
             endpoint_id: components["schemas"]["Id"];
-        };
-        /** @description What one request to clear the dead jobs removed. */
-        AdminJobsCleared: {
-            /**
-             * Format: int64
-             * @description How many jobs this request removed.
-             */
-            deleted: number;
-            /** @description Whether jobs to remove are left. */
-            more: boolean;
-            /**
-             * Format: date-time
-             * @description The time that the request used; send it with the next one while `more` is `true`.
-             */
-            failed_before: string;
         };
     };
     responses: {

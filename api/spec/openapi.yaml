@@ -1582,6 +1582,8 @@ components:
       $ref: ./components/schemas/AdminJobPage.yaml
     AdminJobState:
       $ref: ./components/schemas/AdminJobState.yaml
+    AdminJobsCleared:
+      $ref: ./components/schemas/AdminJobsCleared.yaml
     AdminPasswordResetLink:
       $ref: ./components/schemas/AdminPasswordResetLink.yaml
     LoginProvidersOnlyImpact:
