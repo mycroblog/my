@@ -19,7 +19,8 @@
 // moderators should know with an appeal) holds that field under what follows, a few lines tall, labelled with what it
 // is for and that it may stay empty; the confirmation is open whatever it holds, and what is wrong with it stands under
 // it. A handle in a title breaks before its server, never inside. The head of every modal ends with close, after its
-// title; a confirmation's close cancels, as its Cancel does.
+// title; a confirmation's close cancels, as its Cancel does. Only a confirmation with nothing to go back to (the app is
+// signed out, and the page it left for has not come) has neither close nor Cancel, its confirmation alone.
 //
 // For assistive technology and the keyboard: a modal keeps the focus inside it and gives it back as it leaves, and
 // the page behind is out of reach. The confirmation with a text to type is a form: the focus starts in its field, and
@@ -112,7 +113,8 @@ function DialogHead({
   titleId: string | undefined;
   className: string;
   closeLabel: string;
-  onClose: () => void;
+  /** None where the dialog has nothing to go back to: no close is shown. */
+  onClose: (() => void) | undefined;
   busy: boolean;
 }) {
   // A title broken before a handle's server still names the dialog by its text as written: a name computed from the
@@ -130,9 +132,11 @@ function DialogHead({
           {broken}
         </h2>
       )}
-      <Row as="span" inline rigid bleedEnd="icon-button-inline">
-        <IconButton icon="close" label={closeLabel} onPress={onClose} isDisabled={busy} />
-      </Row>
+      {onClose !== undefined && (
+        <Row as="span" inline rigid bleedEnd="icon-button-inline">
+          <IconButton icon="close" label={closeLabel} onPress={onClose} isDisabled={busy} />
+        </Row>
+      )}
     </Row>
   );
 }
@@ -148,7 +152,11 @@ export type ConfirmDialogProps = {
   cancel: string;
   /** The confirmation's label, the verb of the title (Delete). */
   confirm: string;
-  onCancel: () => void;
+  /**
+   * Cancel, close, Escape or a press outside; undefined where there is nothing to go back to: the dialog then has its
+   * confirmation alone, and stays.
+   */
+  onCancel: (() => void) | undefined;
   /** The confirmation, given the text the reader typed where there is one to type (its edges trimmed), else "". */
   onConfirm: (entered: string) => void;
   /** The confirmed action in flight: the confirmation spins and the dialog stays. */
@@ -231,9 +239,11 @@ export function ConfirmDialog({
       )}
       {field}
       <Row wrap align="center" justify="end" gap="dialog-row">
-        <Button kind="quiet" size="form" onPress={onCancel} isDisabled={busy}>
-          {cancel}
-        </Button>
+        {onCancel !== undefined && (
+          <Button kind="quiet" size="form" onPress={onCancel} isDisabled={busy}>
+            {cancel}
+          </Button>
+        )}
         {phrase === undefined ? (
           <Button
             kind="primary"
@@ -293,7 +303,11 @@ export function ConfirmDialog({
     );
   return (
     // In flight, the dialog stays: Escape and a press outside cancel no more than Cancel, which is disabled.
-    <ModalLayer onDismiss={busy ? () => undefined : onCancel} place="center" panelClassName={s.modal()}>
+    <ModalLayer
+      onDismiss={busy || onCancel === undefined ? () => undefined : onCancel}
+      place="center"
+      panelClassName={s.modal()}
+    >
       <Stack
         gap="dialog-gap"
         as={<Dialog role="alertdialog" aria-describedby={textId} className={s.dialog()} dir={direction} />}

@@ -3,11 +3,12 @@
 // The settings on the real server (#3198, #3199): a reader signs out from them, which ends the session on the server
 // (its token is refused from then on, a reload finds no session, and the reader's other tab leaves with them), and the
 // display language a reader chose there is
-// the account's, so that it is theirs again when they sign in after signing out. Each reader is a fresh person: the
+// the account's, so that it is theirs again when they sign in after signing out. A sign-out that the network stalls, at
+// the revocation or at the start page, leaves the reader a way on, with two tabs open (#4068). Each reader is a fresh person: the
 // scenario's people keep their sessions and their language. What each control of the settings saves is a component
 // test on the fake (app-features, settings/display.dom.test.tsx).
 
-import type { Request } from "@playwright/test";
+import type { BrowserContext, Request, Route } from "@playwright/test";
 import { Frame, Landing, Settings, SignIn } from "./screens";
 import { expect, test } from "./test";
 
@@ -50,6 +51,101 @@ test("a reader signs out from the settings, lands signed out at the server's add
   await page.reload();
   await expect(landing.signIn).toBeVisible();
   await expect(page).toHaveURL("/");
+});
+
+/**
+ * Holds every request of the browser for `path` until `release()`: it neither answers nor fails, as on a network that
+ * stalls (#4068). `requests` are the ones it held, in their order.
+ */
+async function held(context: BrowserContext, path: string) {
+  const routes: Route[] = [];
+  let released = false;
+  await context.route(
+    (url) => url.pathname === path,
+    async (route) => {
+      if (released) await route.continue();
+      else routes.push(route);
+    },
+  );
+  return {
+    requests: routes as readonly Route[],
+    release: async () => {
+      released = true;
+      // A request the page gave up meanwhile, for a later one of its own, has nothing left to continue.
+      for (const route of routes) await route.continue().catch(() => undefined);
+    },
+  };
+}
+
+/** How long the app waits for the server to end the session, with a little over. */
+const limit = 10_500;
+
+test("a sign-out whose revocation stalls says that it did not finish, Cancel gives the app back, and a second one signs every tab out", async ({
+  page,
+  context,
+  signIn,
+  fresh,
+}) => {
+  await page.clock.install();
+  await signIn(await fresh.person());
+  const other = await context.newPage();
+  await other.goto("/notifications");
+  await expect(new Frame(other).heading("Notifications")).toBeVisible();
+  const settings = new Settings(page);
+  await settings.goTo();
+  const revocation = await held(context, "/oauth/revoke");
+
+  await settings.askToSignOut();
+  await settings.confirmSignOut();
+  await expect.poll(() => revocation.requests.length).toBe(1);
+  await page.clock.runFor(limit);
+
+  await expect(settings.signOutFailed).toBeVisible();
+  await settings.cancelSignOut.click();
+  await expect(settings.confirmation).toHaveCount(0);
+  await new Frame(page).goTo("Notifications");
+  await expect(new Frame(page).heading("Notifications")).toBeVisible();
+  await expect(new Frame(other).heading("Notifications")).toBeVisible();
+
+  await revocation.release();
+  await settings.goTo();
+  await settings.signOut();
+  await expect(new Landing(page).signIn).toBeVisible();
+  await expect(new Landing(other).signIn).toBeVisible();
+});
+
+test("a sign-out whose start page stalls offers to open the page, which then shows the reader signed out, as their other tab does", async ({
+  page,
+  context,
+  signIn,
+  fresh,
+}) => {
+  // The app waits 10 s of the wall's clock for the start, a third of a test's usual limit.
+  test.slow();
+  await signIn(await fresh.person());
+  const other = await context.newPage();
+  await other.goto("/notifications");
+  await expect(new Frame(other).heading("Notifications")).toBeVisible();
+  const settings = new Settings(page);
+  await settings.goTo();
+  const start = await held(context, "/");
+
+  await settings.signOut();
+  // Both tabs left for the start, which neither gets.
+  await expect.poll(() => start.requests.length).toBe(2);
+  // While a load of the page is under way Playwright reads nothing of it and moves no clock of it, but its keyboard
+  // works: the focus is on the confirmation's button, which does nothing while the app waits and, 10 s on, asks for the
+  // start once more. What the confirmation says then is the component's test.
+  await expect(async () => {
+    await page.keyboard.press("Enter");
+    expect(start.requests.length).toBeGreaterThan(2);
+  }).toPass();
+
+  await start.release();
+  for (const tab of [page, other]) {
+    await expect(new Landing(tab).signIn).toBeVisible();
+    await expect(tab).toHaveURL("/");
+  }
 });
 
 test("a reader's display language, chosen in the settings, is theirs again when they sign in after signing out", async ({

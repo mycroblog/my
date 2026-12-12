@@ -131,7 +131,27 @@ test("while the confirmed action is in flight, Escape does not cancel the confir
   expect(answers).toEqual([]);
 });
 
-test("a confirmation in the flow of a page is an alertdialog too, and leaves the page in reach", () => {
+test("a confirmation without a way back has its confirmation alone: neither Escape nor a press outside it closes it", async () => {
+  const user = userEvent.setup();
+  const answers = confirmation({ onCancel: undefined });
+  const dialog = await screen.findByRole("alertdialog", { name: "Delete this post?" });
+
+  expect(
+    within(dialog)
+      .getAllByRole("button")
+      .map((button) => button.textContent),
+  ).toEqual(["Delete"]);
+  await user.keyboard("{Escape}");
+  await user.click(document.body);
+  expect(answers).toEqual([]);
+  expect(screen.getByRole("alertdialog", { name: "Delete this post?" })).toBe(dialog);
+  expect(outOfReach(screen.getByText("Behind"))).toBe(true);
+
+  await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+  expect(answers).toEqual(["confirm"]);
+});
+
+test("a confirmation in the flow of a page is an alertdialog too,and leaves the page in reach", () => {
   const answers = confirmation({ layer: false });
 
   const dialog = screen.getByRole("alertdialog", { name: "Delete this post?" });
