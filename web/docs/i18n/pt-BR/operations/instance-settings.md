@@ -28,7 +28,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 <!-- source: keys ae25d36239c2 -->
 ## Chaves
 
-<!-- source: settings-one-key-one-value ad7b001d20f4 -->
+<!-- source: settings-one-key-one-value 25e7294db4e9 -->
 ### Configurações (uma chave, um valor)
 
 | Chave | Tipo | Padrão | Descrição |
@@ -84,7 +84,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 | `security_contact` | URI `https:` ou `mailto:` (vazio = não definido) | vazio | Onde relatar problemas de segurança deste servidor: como ele é configurado e operado, e suas contas e dados. Quando definido, o servidor serve `/.well-known/security.txt` (RFC 9116). Este é o seu contato, não o do software: encaminhe um relato de vulnerabilidade no próprio software ao projeto como descreve sua [política de segurança](../../SECURITY.md) |
 | `require_media_description` | `true` / `false` | `false` | Se todo arquivo de mídia (imagem, vídeo ou áudio) anexado a uma publicação local precisa de uma descrição. Quando `true`, uma publicação ou edição com um arquivo cuja descrição está ausente ou só tem espaços é rejeitada com 422. Ela é publicada como `limits.require_media_description` em `GET /api/v1/instance`, e o cliente web torna o campo de descrição obrigatório. É separada da configuração por usuário `require_media_description`, que só verifica antes de enviar |
 | `link_cards` | `true` / `false` | `true` | Se devem ser exibidos cartões para os links nas publicações. Quando `true`, o servidor busca a página do link para montar um cartão. Quando `false`, ele para de buscar e também oculta os cartões já montados. Para parar apenas em alguns domínios, veja [domínios de cartões de link](#link-card-domains) |
-| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | Se as buscas de cartões de link ignoram o `robots.txt`. Quando `false`, o servidor obedece ao `robots.txt` dos sites linkados, então um site que proíbe `my-linkcard` ou `*` não recebe cartão ([prévias de link](link-previews.md#cards-of-links-in-posts)). `/about/crawler` informa aos sites linkados qual é ele. Quando `true`, o servidor não busca nem usa o `robots.txt`, e um site linkado não pode mais recusar essas buscas por ele; o servidor ainda se identifica como `my-linkcard`. Ative apenas quando faltarem cartões demais. Os cartões montados enquanto estava ativado são verificados na próxima nova busca depois que for desativado. As diretivas de uma página e os domínios de cartões de link valem nos dois casos |
+| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | Se as buscas de cartões de link ignoram o `robots.txt`. Quando `false`, o servidor obedece ao `robots.txt` dos sites linkados, então um site que proíbe `my-linkcard` ou `*` não recebe cartão ([prévias de link](link-previews.md#cards-of-links-in-posts)). `/about/crawler` informa aos sites linkados qual é ele. Quando `true`, o servidor não busca nem usa o `robots.txt`, e um site linkado não pode mais recusar essas buscas por ele; o servidor ainda se identifica como `my-linkcard`. Ative apenas quando faltarem cartões demais; para poucos sites, defina em vez disso o modo `ignore_robots_txt` nos [domínios](#link-card-domains) deles. Os cartões montados enquanto estava ativado são verificados na próxima nova busca depois que for desativado. As diretivas de uma página e os domínios de cartões de link valem nos dois casos |
 | `ux_measurement` | `true` / `false` | `false` | Se o cliente web envia amostras de quão rápido responde e este servidor as guarda ([medições de UX](error-reporting.md#ux-measurements)). As amostras não levam conta, endereço nem URL. Com `false`, o servidor não coleta nenhuma, e `ux_measurement` em `GET /api/v1/instance` diz ao cliente para não enviá-las |
 | `ux_measurement_share` | inteiro 1-100 (porcentagem) | `10` | A parcela das sessões de navegador cujo cliente web envia amostras enquanto `ux_measurement` é `true`. Cada sessão é sorteada uma vez, quando o cliente web inicia; um servidor pequeno pode medir todas as sessões com `100` |
 | `oauth_metadata_document_clients` | `true` / `false` | `true` | Se devem ser aceitos clientes com Client ID Metadata Document. Quando `true`, para uma requisição de autorização cujo `client_id` é uma URL `https`, o servidor busca os metadados nessa URL e os trata como o cliente (sem registro prévio). A busca não segue redirecionamentos, lê no máximo 5 KB e reutiliza a resposta por no máximo 24 horas, seguindo suas diretivas de cache. Quando `false`, ele para de buscar e recusa requisições de autorização, trocas de token e renovações desses clientes |
@@ -103,7 +103,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 | `voice_room_starters` | `everyone` / `permitted` | `permitted` | Quem pode abrir salas de chat de voz, enquanto a configuração `voice` não for `off` ([configuração](../reference/configuration.md#voice)). `everyone`: todo usuário local que entrou e não está suspenso nem limitado. `permitted`: apenas quem tem a permissão `start_voice_rooms`, que por padrão só a função integrada `admin` tem e que uma função de um plano de apoiador pode ter |
 | `voice_public_summary` | `true` / `false` | `false` | Se a página de uma sala de chat de voz cuja visibilidade é `local` mostra seu nome, descrição, anfitrião e se ainda está aberta aos visitantes que não entraram neste servidor e aos usuários remotos, e em sua prévia de link. Os participantes nunca são mostrados. Quando `false`, esses visitantes veem apenas que a sala é para os usuários locais deste servidor |
 | `event_creators` | `everyone` / `permitted` | `everyone` | Quem pode criar eventos ([eventos](#events)). `everyone`: todo usuário local com sessão iniciada que não está suspenso nem limitado. `permitted`: somente quem tem a permissão `create_events`, que por padrão apenas a função integrada `admin` tem e que uma função de um plano de apoiador pode ter |
-| `public_counts` | `true` / `false` | `true` | Se a página inicial (`/`, sem login) e `GET /api/v1/instance/overview` mostram quantos membros o servidor tem, quantas publicações públicas seus usuários fizeram em cada um dos últimos 7 dias e quando o servidor iniciou. Contam apenas as publicações públicas dos usuários deste servidor; os números são atualizados a cada poucos minutos. Quando `false`, a API os omite |
+| `public_counts` | `true` / `false` | `true` | Se a página inicial (`/`, sem login, e `/landing`, também com login) e `GET /api/v1/instance/overview` mostram quantos membros o servidor tem, quantas publicações públicas seus usuários fizeram em cada um dos últimos 7 dias e quando o servidor iniciou. Contam apenas as publicações públicas dos usuários deste servidor; os números são atualizados a cada poucos minutos. Quando `false`, a API os omite |
 | `landing_fediverse_explanation` | `true` / `false` | `true` | Se a página inicial (`/`, sem login) explica como o fediverso funciona: que uma conta aqui segue e é seguida por pessoas de outros servidores. A página só diz isso enquanto `federation_mode` é `both` |
 | `landing_features` | `true` / `false` | `true` | Se a página inicial mostra o que mais um membro pode fazer neste servidor, com uma amostra de cada coisa: enquetes, avisos de conteúdo, citações, e os artigos, a busca e a tradução que estão ativados |
 | `featured_accounts` | nomes de usuário de até 20 contas locais, separados por espaços ou vírgulas (vazio = nenhuma) | vazio | As contas que as sugestões de pessoas para seguir mostram primeiro, nesta ordem, antes das pessoas deste servidor que publicaram recentemente. Uma conta cujo dono desativou “Sugerir minha conta e permitir encontrá-la por parte do nome” não é sugerida. Veja [sugestões](#suggestions-of-accounts) |
@@ -506,28 +506,32 @@ my instance rule list                                  # active rules (-all incl
   `rule_moved`, `rule_retired`).
 - Os códigos de saída são os mesmos das configurações (0 para sucesso, 1 para um valor rejeitado ou um erro do banco de dados, 2 para argumentos incorretos).
 
-<!-- source: link-card-domains 1b8839ab9f1d -->
+<!-- source: link-card-domains 1ea84ed8adcf -->
 ## Domínios de cartões de link
 
 Os cartões de link das publicações (`link_cards`) vêm de um crawler: o servidor busca a página linkada e sua imagem. Uma regra
-para esse crawler em um domínio e seus subdomínios, e não mexe em mais nada sobre o domínio. Ela tem um de dois
-modos. Uma regra é escolha do operador e se aplica além do que os próprios sites linkados recusam ([prévias de link](link-previews.md#cards-of-links-in-posts)).
+para esse crawler em um domínio e seus subdomínios, ou o faz ignorar o `robots.txt` deles, e não mexe em mais nada sobre o domínio. Ela tem um de três
+modos. Uma regra é escolha do operador, e as duas que interrompem se aplicam além do que os próprios sites linkados recusam ([prévias de link](link-previews.md#cards-of-links-in-posts)).
 
 | Modo | O que busca | Cartões que já existem |
 | --- | --- | --- |
 | Parar de buscar (`no_fetch`) | Nada do domínio, nem páginas nem imagens, inclusive quando um redirecionamento leva até lá | Ocultos |
 | Parar apenas as imagens (`no_images`) | Páginas, mas nenhuma imagem do domínio | Mostrados sem a imagem |
+| Ignorar o `robots.txt` (`ignore_robots_txt`) | Páginas e imagens, sem buscar nem usar o `robots.txt` do domínio | Sem alteração |
 
 - Uma regra afeta apenas os cartões de link. O domínio continua federado, e a mídia de suas publicações é buscada como de costume: para isolar um servidor, use
   uma [ação de domínio](moderation.md), que também interrompe seus cartões de link. Uma regra não é listada junto com as ações de domínio nem exportada com elas.
 - Uma regra cobre o domínio e seus subdomínios, e uma imagem é verificada em relação aos hosts da página e da imagem. Toda regra que cobre um host se aplica, então uma regra em um subdomínio não
-  afrouxa a regra do domínio pai. Um domínio é escrito e normalizado como em uma ação de domínio: um nome de host sem esquema nem porta, em qualquer grafia de um domínio internacionalizado.
+  afrouxa a regra do domínio pai, e uma regra que interrompe as buscas ou as imagens prevalece sobre uma que ignora o `robots.txt`. Um domínio é escrito e normalizado como em uma ação de domínio: um nome de host sem esquema nem porta, em qualquer grafia de um domínio internacionalizado.
 - Uma alteração tem efeito na hora, inclusive sobre os cartões que o servidor já tem, e as imagens com proxy desses cartões deixam de ser servidas enquanto as imagens estiverem paradas.
-- Remover uma regra traz de volta os cartões que o servidor já tem como estavam. Um link que foi ignorado recebe seu cartão da próxima vez que uma publicação precisar dele; nada é buscado de novo em massa.
+- `ignore_robots_txt` é julgado pelo host de cada requisição: a página, cada redirecionamento e a imagem. Quando a página redireciona para outro domínio ou sua imagem está em um, o `robots.txt` desse
+  domínio continua sendo obedecido, a menos que uma regra o cubra também. As diretivas de uma página e os limites por host valem como sempre. Um link que o `robots.txt` recusou recebe seu cartão da próxima vez que uma publicação precisar dele, e depois que a regra é removida a próxima busca volta a obedecer ao `robots.txt`.
+  Use para um site cujos cartões você precisa; `link_cards_ignore_robots_txt` faz o mesmo para todos os sites.
+- Remover uma regra que interrompe as buscas ou as imagens traz de volta os cartões que o servidor já tem como estavam. Um link que foi ignorado recebe seu cartão da próxima vez que uma publicação precisar dele; nada é buscado de novo em massa.
   Um cartão buscado de novo enquanto as imagens estavam paradas continua sem imagem até sua próxima nova busca.
 - Na tela de administração do cliente web (“Domínios de cartões de link”, `/admin/link-card-domains`, `manage_settings`), “Adicionar uma regra” define uma regra com seu modo e uma anotação, e recusa um domínio que já tem uma regra, com um link para essa regra. A lista mostra as regras por domínio, 40 por vez com “Mostrar mais”; escolher um domínio abre a página da regra, onde você altera o modo e a anotação, e a remove (depois de uma caixa de diálogo de confirmação).
 - A API de administração é `/api/v1/admin/link_card_domains` (listar, definir; um `DELETE` com o domínio o remove) e exige a permissão de função `manage_settings`. Um servidor mantém no máximo 1.000 regras, cada uma com uma anotação de até 5.000 caracteres.
-- Toda alteração é registrada no registro de auditoria (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed`).
+- Toda alteração é registrada no registro de auditoria (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed`).
 
 <!-- source: theme fe7964e873ce -->
 ## Tema

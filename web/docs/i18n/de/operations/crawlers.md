@@ -66,13 +66,13 @@ Die Informationsseite des Servers (`/about`) zeigt anhand von `search_indexing` 
 Die Erläuterung ordnet die Aussagen gegenüber Artikel 30-4 des japanischen Urheberrechtsgesetzes (solche Aussagen werden womöglich nicht als rechtliche Ablehnung behandelt) und Artikel 4 der EU-DSM-Richtlinie (ein maschinenlesbarer Vorbehalt für Text und Data Mining) ein.
 Sie garantiert keine Rechtswirkung.
 
-<!-- source: this-servers-own-fetching 0cb9510e19e5 -->
+<!-- source: this-servers-own-fetching b3fedc14a023 -->
 ## Die eigenen Abrufe dieses Servers
 
-Diese Einstellungen betreffen, was diesen Server durchsucht. Der Server durchsucht auch andere für die Karten von Links in Beiträgen, als `my-linkcard`: Er beachtet `robots.txt` und die Direktiven der verlinkten Seiten und begrenzt seine Anfragen pro Host, wie [Link-Vorschauen](link-previews.md#cards-of-links-in-posts) beschreibt.
+Diese Einstellungen betreffen, was diesen Server durchsucht. Der Server durchsucht auch andere für die Karten von Links in Beiträgen, als `my-linkcard`: Standardmäßig beachtet er `robots.txt`, und er beachtet die Direktiven der verlinkten Seiten und begrenzt seine Anfragen pro Host, wie [Link-Vorschauen](link-previews.md#cards-of-links-in-posts) beschreibt.
 Dieser Crawler wird mit `link_cards`, `link_cards_ignore_robots_txt` und pro Domain mit [Link-Karten-Domains](instance-settings.md#link-card-domains) eingestellt.
 
-Die Betreiber dieser Websites lesen darüber unter `https://<host>/about/crawler`, worauf `/about` verlinkt ([die Seite für Website-Betreiber](link-previews.md#the-page-for-site-operators)). Ist `link_cards_ignore_robots_txt` an, können sie nicht per `robots.txt` widersprechen, und die Seite sagt das: Sie können die Karte nur mit den Direktiven ihrer Seiten einschränken oder dich um eine Regel für ihre Domain bitten.
+Die Betreiber dieser Websites lesen darüber unter `https://<host>/about/crawler`, worauf `/about` verlinkt ([die Seite für Website-Betreiber](link-previews.md#the-page-for-site-operators)). Ist `link_cards_ignore_robots_txt` an, können sie nicht per `robots.txt` widersprechen, und die Seite sagt das: Sie können die Karte nur mit den Direktiven ihrer Seiten einschränken oder dich um eine Regel für ihre Domain bitten. Dasselbe gilt für eine Domain mit einer Regel, die `robots.txt` ignoriert; welche Domains eine haben, ist nicht öffentlich.
 
 <!-- source: limits 93da7e422ee8 -->
 ## Grenzen

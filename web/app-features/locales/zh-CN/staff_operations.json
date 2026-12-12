@@ -175,6 +175,42 @@
     "defaultMessage": "没有匹配的任务。清除筛选条件即可查看所有任务。",
     "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
   },
+  "staff_operations.jobs.clear": {
+    "defaultMessage": "删除所有失败的任务",
+    "description": "The button over the list of failed jobs of every type that deletes them all, after a question. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type": {
+    "defaultMessage": "删除此类型所有失败的任务",
+    "description": "The button over the list of failed jobs filtered by a type that deletes all of that type, after a question. Read by administrators."
+  },
+  "staff_operations.jobs.clear.title": {
+    "defaultMessage": "删除所有失败的任务？",
+    "description": "The title of the question before the failed jobs of every type are deleted. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type.title": {
+    "defaultMessage": "删除 {type} 所有失败的任务？",
+    "description": "The title of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
+  },
+  "staff_operations.jobs.clear.text": {
+    "defaultMessage": "所有类型的失败任务都将被删除，不会重新运行。此操作无法撤销。",
+    "description": "The text of the question before the failed jobs of every type are deleted. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type.text": {
+    "defaultMessage": "只会删除 {type} 的失败任务，不会重新运行。此操作无法撤销。",
+    "description": "The text of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
+  },
+  "staff_operations.jobs.clear.progress": {
+    "defaultMessage": "{count, plural, =0 {正在删除…} other {正在删除… 目前已删除 # 个任务。}}",
+    "description": "In the question, once confirmed, while the failed jobs are deleted; count is how many are deleted so far. Read by administrators."
+  },
+  "staff_operations.jobs.cleared": {
+    "defaultMessage": "{count, plural, =0 {没有剩余的失败任务可删除。} other {已删除 # 个失败的任务。}}",
+    "description": "What deleting the failed jobs did, said over the list of failed jobs. Read by administrators."
+  },
+  "staff_operations.jobs.clear_failed": {
+    "defaultMessage": "{count, plural, =0 {无法删除失败的任务。请重新加载页面后重试。} other {删除在中途停止：已删除 # 个任务，其余未删除。请重试。}}",
+    "description": "What deleting the failed jobs says over their list when it failed; count is how many were deleted before it did. Read by administrators."
+  },
   "staff_operations.job.loading": {
     "defaultMessage": "正在加载任务…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -246,6 +282,22 @@
   "staff_operations.job.retry_failed": {
     "defaultMessage": "未能重新运行任务。请重新加载页面后重试。",
     "description": "What a Run again that failed says, in the job's screen. Read by administrators."
+  },
+  "staff_operations.job.delete": {
+    "defaultMessage": "删除",
+    "description": "The button of a failed job that deletes it, and the confirming button of the questions before failed jobs are deleted. Read by administrators."
+  },
+  "staff_operations.job.delete.title": {
+    "defaultMessage": "删除此任务？",
+    "description": "The title of the question before a failed job is deleted. Read by administrators."
+  },
+  "staff_operations.job.delete.text": {
+    "defaultMessage": "{type} 任务将被删除，不会重新运行。此操作无法撤销。",
+    "description": "The text of the question before a failed job is deleted; type is a job type such as notification.email. Read by administrators."
+  },
+  "staff_operations.job.delete_failed": {
+    "defaultMessage": "无法删除此任务。请重新加载页面后重试。",
+    "description": "What a Delete that failed says, in the job's screen. Read by administrators."
   },
   "staff_operations.attempts": {
     "defaultMessage": "失败的尝试",
@@ -559,6 +611,14 @@
     "defaultMessage": "还没有域名规则。",
     "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
+  "staff_operations.link_cards.mode": {
+    "defaultMessage": "{mode, select, no_fetch {停止获取} no_images {仅停止获取图片} other {忽略 robots.txt}}",
+    "description": "What the crawler does on a rule's domain: fetch nothing (no_fetch), fetch no images (no_images), or fetch without reading or obeying the domain's robots.txt (ignore_robots_txt, the other case). Read by administrators."
+  },
+  "staff_operations.link_cards.mode.ignore_robots.about": {
+    "defaultMessage": "爬虫不读取 robots.txt 就获取页面和图片，即使该文件拒绝了该爬虫。",
+    "description": "The line under the choice Ignore robots.txt of a rule's mode: what it does, and that the site may have refused the fetches in its robots.txt. Read by administrators."
+  },
   "staff_operations.link_cards.mode.label": {
     "defaultMessage": "爬虫的行为",
     "description": "The name of the choice of a rule's mode. Read by administrators."
@@ -591,6 +651,10 @@
     "defaultMessage": "移除规则",
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
+  "staff_operations.link_cards.remove.about": {
+    "defaultMessage": "{mode, select, ignore_robots_txt {此域名将重新适用服务器对 robots.txt 的设置。} other {此域名的卡片将恢复原样显示。}}",
+    "description": "The line under Remove the rule, by the rule's mode: ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting; the others stopped its cards or their images. Read by administrators."
+  },
   "staff_operations.link_cards.remove.press": {
     "defaultMessage": "移除",
     "description": "The button that removes a rule, and the confirming button of its question. Read by administrators."
@@ -598,6 +662,10 @@
   "staff_operations.link_cards.remove.title": {
     "defaultMessage": "移除此域名的规则？",
     "description": "The title of the question before a rule is removed. Read by administrators."
+  },
+  "staff_operations.link_cards.remove.text": {
+    "defaultMessage": "{mode, select, ignore_robots_txt {从下一次获取起，爬虫将重新按服务器对 robots.txt 的设置处理 {domain}。} other {{domain} 的卡片将恢复原样显示，爬虫会在帖子需要时获取其页面。}}",
+    "description": "The text of the question before a rule is removed, by the rule's mode (ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting); domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
     "defaultMessage": "未能移除规则。请重新加载页面后重试。",

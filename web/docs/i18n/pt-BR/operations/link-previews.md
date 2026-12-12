@@ -192,12 +192,29 @@ O LINE também guarda prévias em cache. Para verificar uma mudança, adicione u
 Em todos os serviços, verifique que a URL de uma publicação `private` e a URL de uma publicação inexistente dão a mesma prévia genérica
 (apenas o nome da instância, ou nada) e que nenhum corpo, nome de exibição ou imagem aparece.
 
-<!-- source: cards-of-links-in-posts 6394a6bf5641 -->
+<!-- source: cards-of-links-in-posts 1804b7f514e5 -->
 ## Cartões de links em publicações
 
 Para mostrar um cartão para um link em uma publicação, o job deste servidor busca a página vinculada e a imagem dela, e obedece ao que o site vinculado diz a respeito.
-Suas requisições são `my-linkcard/<version> (+https://<host>/)` para a página, a imagem e o `robots.txt`. Toda outra requisição do servidor, inclusive a do proxy de mídia, continua `my/<version> (+https://<host>/)`.
+Suas requisições são `my-linkcard/<version> (+https://<host>/)` para a página, sua resposta oEmbed, a imagem e o `robots.txt`. Toda outra requisição do servidor, inclusive a do proxy de mídia, continua `my/<version> (+https://<host>/)`.
 As requisições não enviam cookies nem `Referer`, e nada diz qual conta ou publicação vinculou a página.
+
+<!-- source: oembed c3b38e363def -->
+### oEmbed
+
+Quando os dados de Open Graph, X Card e JSON-LD de uma página não dão título ou não dão imagem, ou a página não pode ser buscada ou lida, o servidor pergunta sobre ela a um endpoint [oEmbed](https://oembed.com/). Alguns sites enviam a um servidor uma página sem esses dados e, mesmo assim, respondem ao oEmbed.
+
+- O endpoint é o que a página indica, em `<link rel="alternate" type="application/json+oembed">` ou em um cabeçalho `Link`. Caso contrário, vem de uma lista incluída no binário, feita a partir do registro do oembed.com, pelo endereço do link ou da página a que ele levou. O servidor nunca baixa a lista.
+- Só `title`, `author_name`, `provider_name` e `thumbnail_url` são usados, e só para o que falta à página; o título vem antes do `<title>` da página. O `html` nunca é lido, e nenhum player é incorporado.
+- Uma resposta é lida até 64 KiB em 10 segundos. Uma que falha deixa o cartão com o que a página deu, ou sem cartão quando a página não deu título.
+- A requisição respeita tudo o que vem abaixo, como a requisição de uma página: ações de domínio, regras em um domínio, `robots.txt` e os limites por host. Quando um deles interrompeu a página, o servidor não pergunta ao oEmbed no lugar dela.
+- Uma página que proíbe a imagem dela nas suas diretivas também não recebe nenhuma do oEmbed, e `noimageindex` no `X-Robots-Tag` da resposta deixa de fora a miniatura.
+
+<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+### Imagens ausentes e novas buscas
+
+- Uma imagem que não pode ser buscada por um motivo passageiro (a conexão, um tempo esgotado ou um `5xx` diferente de `503`, que [pausa o host](#limits-per-host)) deixa o cartão sem ela no início. O job tenta só a imagem de novo após 1 minuto, 10 minutos e 1 hora, e então termina; ele não se torna um job com falha.
+- Um cartão é buscado de novo quando uma nova publicação linka a URL dele 14 dias depois da última busca, ou 24 horas depois quando o cartão não tem imagem.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### A página para operadores de sites
@@ -207,7 +224,7 @@ As requisições não enviam cookies nem `Referer`, e nada diz qual conta ou pub
 Ela diz o que este servidor faz, a partir de `link_cards` e `link_cards_ignore_robots_txt`, e mostra o contato da instância (`contact_account`, `contact_email`). Defina um contato, para que um site tenha a quem pedir: sem um, a página diz que este servidor não publica nenhum.
 Com `link_cards_ignore_robots_txt` ativado, a página diz que um site não pode recusar este servidor no `robots.txt`.
 
-<!-- source: robotstxt 8646f54fafaf -->
+<!-- source: robotstxt ecbae1d0d4a9 -->
 ### robots.txt
 
 O nome em `robots.txt` é `my-linkcard`, em qualquer caixa. Sem um grupo com esse nome, o grupo `*` se aplica, como diz a RFC 9309. `Allow`, `Disallow`, `*` e `$` são lidos, com a correspondência mais longa vencendo e `Allow` vencendo um empate; `Crawl-delay` e outros registros não são lidos.
@@ -223,16 +240,19 @@ O `robots.txt` é lido até 512 KiB em 10 segundos, e o que foi lido de um arqui
 - A URL da página é verificada antes de ser requisitada, qualquer que seja a visibilidade da publicação. O mesmo vale para cada URL para a qual ela redireciona, contra o `robots.txt` da origem dessa URL, e um redirecionamento para uma URL recusada termina ali: o servidor não a requisita e não cria cartão.
 - Uma URL que o `robots.txt` proíbe não é buscada de novo por 24 horas, como qualquer outra falha de uma página. Quando o arquivo apenas não pôde ser lido, o servidor tenta a página de novo uma hora depois, até o limite de tentativas do job, e então deixa a publicação sem cartão. O erro do job informa o status ou a falha de rede.
 - Uma imagem é verificada do mesmo modo contra a sua própria origem. Uma imagem proibida deixa um cartão sem imagem. Quando o arquivo apenas não pôde ser lido, uma imagem registrada antes permanece, e uma imagem nova fica de fora até a próxima nova busca.
-- Uma nova busca, que uma publicação pode causar 14 dias depois da última busca, remove o cartão quando o `robots.txt` proíbe a URL dele. Quando o arquivo apenas não pôde ser lido, o cartão permanece.
+- Uma [nova busca](#missing-images-and-refetches) remove o cartão quando o `robots.txt` proíbe a URL dele. Quando o arquivo apenas não pôde ser lido, o cartão permanece.
 - O servidor não percorre os seus cartões para verificá-los de novo, então um site que muda as suas regras perde um cartão na próxima nova busca desse cartão.
 
 `link_cards_ignore_robots_txt` ([configurações da instância](instance-settings.md#settings-one-key-one-value)) desativa tudo isso: o servidor não busca nem usa o `robots.txt`. Ele continua se identificando como `my-linkcard`, e os sites com link então não podem recusar as buscas com `robots.txt`: restam apenas as diretivas das suas páginas e um pedido a você de uma [regra no domínio deles](instance-settings.md#link-card-domains), como [a página para operadores de sites](#the-page-for-site-operators) informa a eles.
 
-<!-- source: directives-of-a-page a854ef2ae8ea -->
+Para fazer o mesmo só com sites escolhidos, defina uma [regra no domínio deles](instance-settings.md#link-card-domains) com o modo `ignore_robots_txt`. Ela cobre o domínio e seus subdomínios, e cada URL é julgada pelo seu próprio host: um redirecionamento para um domínio sem essa regra, ou uma imagem hospedada nele, ainda precisa que o `robots.txt` desse domínio permita.
+Uma URL que o `robots.txt` de um host coberto recusou nas últimas 24 horas é buscada na próxima vez que uma publicação precisar dela.
+
+<!-- source: directives-of-a-page fe604f003a9b -->
 ### Diretivas de uma página
 
 O servidor também lê as diretivas da página que buscou: `<meta name="robots">` e `<meta name="my-linkcard">` no `<head>`, e `X-Robots-Tag` sem o nome de um bot ou com `my-linkcard:`. Diretivas para outro bot não se aplicam. Quando há várias, vence a mais restritiva.
-Elas se aplicam seja qual for o valor de `link_cards_ignore_robots_txt`.
+Elas se aplicam seja qual for o valor de `link_cards_ignore_robots_txt` e das regras em domínios.
 
 | Diretiva | Cartão |
 | --- | --- |
@@ -243,16 +263,16 @@ Elas se aplicam seja qual for o valor de `link_cards_ignore_robots_txt`.
 O título, o nome do site e o autor permanecem em todas as diretivas; um site que não os quer recusa a busca no `robots.txt`.
 As diretivas só são conhecidas depois que a página é buscada, então não impedem a requisição da página. Uma nova busca aplica as diretivas que a página tiver então.
 
-<!-- source: limits-per-host 41838af70d25 -->
+<!-- source: limits-per-host c7e2c3fdd181 -->
 ### Limites por host
 
-O rastreador é gentil com cada host, seja qual for o valor de `link_cards_ignore_robots_txt`. Um host é o nome na URL, sem a porta, então um site vinculado e o host de suas imagens têm limites separados.
+O rastreador é gentil com cada host, seja qual for o valor de `link_cards_ignore_robots_txt` e das regras em domínios. Um host é o nome na URL, sem a porta, então um site vinculado e o host de suas imagens têm limites separados.
 
-- Ele faz uma busca por vez em um host, e a seguinte começa pelo menos 1 segundo depois que a última terminou. Uma busca é uma requisição com seus redirecionamentos e, quando precisa ser lido, o `robots.txt` de que precisa. Uma página e sua imagem são duas buscas, também em um só host.
-- Um `429` ou um `503` interrompe as buscas no host que respondeu, também quando ele respondeu a um redirecionamento, a uma imagem ou ao `robots.txt`. Elas param pelo `Retry-After` dele, em segundos ou como data, por pelo menos 1 segundo e no máximo 1 hora. Um `Retry-After` ausente ou ilegível significa 1 minuto.
+- Ele faz uma busca por vez em um host, e a seguinte começa pelo menos 1 segundo depois que a última terminou. Uma busca é uma requisição com seus redirecionamentos e, quando precisa ser lido, o `robots.txt` de que precisa. Uma página, sua resposta oEmbed e sua imagem são buscas separadas, também em um só host.
+- Um `429` ou um `503` interrompe as buscas no host que respondeu, também quando ele respondeu a um redirecionamento, a uma requisição oEmbed, a uma imagem ou ao `robots.txt`. Elas param pelo `Retry-After` dele, em segundos ou como data, por pelo menos 1 segundo e no máximo 1 hora. Um `Retry-After` ausente ou ilegível significa 1 minuto.
 - Um job que precisa esperar a sua vez volta mais tarde. Nenhum worker espera, e ele não usa nenhuma das tentativas do job, então mesmo uma rajada de links para um só site termina com todos os cartões e nenhum job com falha. Os jobs de um host acordam cerca de um por segundo.
-- Uma URL cujo host interrompeu o rastreador mantém o cartão, não é lembrada como falha e é buscada quando a pausa termina. Depois de 5 respostas assim para uma URL em 24 horas, a página conta como falha, como qualquer outra que não seja `200`, e uma imagem fica de fora do cartão.
-- Um cartão que espera pela imagem guarda o que leu da página por até 2 horas, para que a página não seja requisitada de novo.
+- Uma URL cujo host interrompeu o rastreador mantém o cartão, não é lembrada como falha e é buscada quando a pausa termina. Depois de 5 respostas assim para uma URL em 24 horas, a página conta como falha, como qualquer outra que não seja `200`, e uma resposta oEmbed ou uma imagem fica de fora do cartão.
+- Um cartão que espera pela resposta oEmbed ou pela imagem guarda o que leu da página por até 2 horas, para que a página não seja requisitada de novo.
 - As [regras em um domínio](instance-settings.md#link-card-domains) e as ações de domínio vêm primeiro: nada espera por um host do qual nada é buscado.
 
 Os limites ficam no armazenamento chave-valor e todos expiram: um worker que para no meio de uma busca libera o host dele em 2 minutos.

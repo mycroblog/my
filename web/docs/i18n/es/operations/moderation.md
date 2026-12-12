@@ -610,7 +610,7 @@ Las denuncias nuevas, los registros pendientes de aprobación y las apelaciones 
 `GET /api/v1/admin/counts` devuelve el número de denuncias abiertas (`open_reports`, necesita `manage_reports`), el número de registros pendientes de aprobación (`pending_registrations`) y el número de apelaciones pendientes de revisión (`pending_appeals`) (ambos necesitan `manage_accounts`), el número de solicitudes de emoji personalizados pendientes de decisión (`pending_custom_emoji_requests`, necesita `manage_custom_emojis`) y el número de grupos de errores abiertos, nuevos, regresados o que dejaron de silenciarse (`open_error_groups`, necesita `manage_errors`).
 Los elementos para los que no tienes el permiso no se devuelven.
 
-<!-- source: audit-log 9543174bbe86 -->
+<!-- source: audit-log 41b25a3559a5 -->
 ## Registro de auditoría
 
 Las operaciones de moderadores y administradores se anotan, una fila cada una, en el registro de auditoría (`audit_log_entries`) en la misma transacción que la operación.
@@ -647,7 +647,7 @@ Las operaciones fallidas y las que no cambiaron nada no se anotan: levantar una 
 | `voice_room` | `voice_room_ended` (un moderador terminó una sala de chat de voz abierta; el nombre del destino es el ID de la sala, ya que el nombre desaparece cuando se borra la cuenta que lo escribió; los detalles de la denuncia muestran el nombre) |
 | `event` | `event_canceled` (un moderador canceló un evento; el nombre del destino es el ID del evento, ya que el título desaparece cuando se borra la cuenta que lo escribió; los detalles de la denuncia muestran el título) |
 | `domain_allow` | `domain_allow_added`, `domain_allow_removed` (añadir un dominio a la lista de permitidos de la federación y quitarlo; consulta [federar solo con los servidores permitidos](#federating-only-with-allowed-servers); el nombre del destino es el dominio) |
-| `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed` (definir una regla del rastreador de tarjetas de enlace sobre un dominio y quitarla; consulta [dominios de tarjetas de enlace](instance-settings.md#link-card-domains)) |
+| `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed` (definir una regla del rastreador de tarjetas de enlace sobre un dominio y quitarla; consulta [dominios de tarjetas de enlace](instance-settings.md#link-card-domains)) |
 | `login_provider` | `login_provider_created`, `login_provider_updated`, `login_provider_deleted`, `login_provider_enabled`, `login_provider_disabled`, `login_provider_secret_rotated` (añadir, cambiar, eliminar, activar y desactivar un proveedor de inicio de sesión externo, y sustituir su secreto de cliente; el nombre del destino es el nombre para mostrar del proveedor) |
 | `domain_list_subscription` | `domain_list_subscription_created`, `domain_list_subscription_updated`, `domain_list_subscription_deleted` (suscribirse a una lista de bloqueo, cambiar sus ajustes y quitarla), `domain_list_draft_accepted` y `domain_list_draft_rejected` (aceptar un borrador, lo que también anota la acción de dominio, y rechazar uno), `domain_list_fetch_queued` (una obtención pedida a mano); el nombre del destino es el título de la suscripción; consulta [suscribirse a listas de bloqueo](#subscribing-to-blocklists) |
 

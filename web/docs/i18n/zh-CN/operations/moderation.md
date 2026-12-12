@@ -441,7 +441,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 
 `GET /api/v1/admin/counts` 返回待处理举报数（`open_reports`，需要 `manage_reports`）、等待批准的注册数（`pending_registrations`）和等待审核的申诉数（`pending_appeals`）（两者都需要 `manage_accounts`）、等待决定的自定义表情请求数（`pending_custom_emoji_requests`，需要 `manage_custom_emojis`），以及未处理的错误组数，即新出现的、复发的或取消静音的错误组（`open_error_groups`，需要 `manage_errors`）。你没有权限的项目不会返回。
 
-<!-- source: audit-log 9543174bbe86 -->
+<!-- source: audit-log 41b25a3559a5 -->
 ## 审计日志
 
 审核员和管理员的操作会在与操作相同的事务中，以每次一行的形式记录到审计日志（`audit_log_entries`）中。失败的操作和没有改变任何东西的操作不会记录：解除已解除的操作、处理已处理的举报、分配给相同的负责人、停用已停用的规则、移动到相同的位置、授予用户已有的角色，以及撤销用户没有的角色。
@@ -477,7 +477,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 | `voice_room` | `voice_room_ended`（审核员结束了正在进行的语音聊天房间；目标名称为房间 ID，因为名称会在写下它的账号被抹除时消失；举报详情会显示名称） |
 | `event` | `event_canceled`（审核员取消了一个活动；目标名称是活动 ID，因为标题会在撰写它的账号被清除时消失；举报详情会显示标题） |
 | `domain_allow` | `domain_allow_added`、`domain_allow_removed`（把域名加入联邦允许列表和把它移除；请参阅[只与被允许的服务器联邦](#federating-only-with-allowed-servers)；目标名称是域名） |
-| `link_card_domain` | `link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_rule_removed`（为某个域名设置链接卡片爬虫的规则，以及移除规则；见[链接卡片域名](instance-settings.md#link-card-domains)） |
+| `link_card_domain` | `link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_robots_ignored`、`link_card_domain_rule_removed`（为某个域名设置链接卡片爬虫的规则，以及移除规则；见[链接卡片域名](instance-settings.md#link-card-domains)） |
 | `login_provider` | `login_provider_created`、`login_provider_updated`、`login_provider_deleted`、`login_provider_enabled`、`login_provider_disabled`、`login_provider_secret_rotated`（添加、更改、删除、启用和停用外部登录提供方，以及替换其客户端密钥；目标名称为提供方的显示名称） |
 | `domain_list_subscription` | `domain_list_subscription_created`、`domain_list_subscription_updated`、`domain_list_subscription_deleted`（订阅屏蔽列表、更改其设置和移除它）、`domain_list_draft_accepted` 和 `domain_list_draft_rejected`（接受草稿，同时会记录域名操作，以及拒绝草稿）、`domain_list_fetch_queued`（手动要求的获取）；目标名称是订阅的标题；请参阅[订阅屏蔽列表](#subscribing-to-blocklists) |
 

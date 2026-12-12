@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 鍵
 
-<!-- source: settings-one-key-one-value ad7b001d20f4 -->
+<!-- source: settings-one-key-one-value 25e7294db4e9 -->
 ### 設定（一個鍵，一個值）
 
 | 鍵 | 型別 | 預設值 | 說明 |
@@ -81,7 +81,7 @@
 | `security_contact` | `https:` 或 `mailto:` URI（空白 = 未設定） | 空白 | 回報這台伺服器安全問題的聯絡方式：包括其設定和營運方式，以及其帳號和資料。設定後，伺服器會提供 `/.well-known/security.txt`（RFC 9116）。這是你的聯絡方式，而不是軟體的：軟體本身弱點的回報，請依照其[安全政策](../../SECURITY.md)的說明轉交給專案 |
 | `require_media_description` | `true` / `false` | `false` | 附加在本站貼文上的每個媒體檔案（圖片、影片或音訊）是否都需要說明。為 `true` 時，含有說明缺漏或只有空白字元之檔案的貼文或編輯，會以 422 拒絕。它會以 `GET /api/v1/instance` 中的 `limits.require_media_description` 公開，網頁用戶端會將說明欄位設為必填。它與每位使用者的設定 `require_media_description` 是分開的，後者只在送出前檢查 |
 | `link_cards` | `true` / `false` | `true` | 是否為貼文中的連結顯示卡片。為 `true` 時，伺服器會擷取被連結的頁面來建立卡片。為 `false` 時，它會停止擷取，並隱藏已建立的卡片。若只想在部分網域停止，請參閱[連結卡片網域](#link-card-domains) |
-| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | 連結卡片的擷取是否略過 `robots.txt`。為 `false` 時，伺服器會遵守被連結網站的 `robots.txt`，所以禁止 `my-linkcard` 或 `*` 的網站不會有卡片（[連結預覽](link-previews.md#cards-of-links-in-posts)）。`/about/crawler` 會告知被連結的網站目前是哪一種。為 `true` 時，伺服器既不擷取也不使用 `robots.txt`，被連結的網站也就無法再用它拒絕這些擷取；伺服器仍以 `my-linkcard` 自稱。只有在缺少的卡片太多時才開啟它。開啟期間建立的卡片，會在關閉後下一次重新擷取時接受檢查。頁面的指示和連結卡片網域在兩種情況下都適用 |
+| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | 連結卡片的擷取是否略過 `robots.txt`。為 `false` 時，伺服器會遵守被連結網站的 `robots.txt`，所以禁止 `my-linkcard` 或 `*` 的網站不會有卡片（[連結預覽](link-previews.md#cards-of-links-in-posts)）。`/about/crawler` 會告知被連結的網站目前是哪一種。為 `true` 時，伺服器既不擷取也不使用 `robots.txt`，被連結的網站也就無法再用它拒絕這些擷取；伺服器仍以 `my-linkcard` 自稱。只有在缺少的卡片太多時才開啟它；只涉及少數網站時，請改為在它們的[網域](#link-card-domains)上設定 `ignore_robots_txt` 模式。開啟期間建立的卡片，會在關閉後下一次重新擷取時接受檢查。頁面的指示和連結卡片網域在兩種情況下都適用 |
 | `ux_measurement` | `true` / `false` | `false` | Web 用戶端是否傳送其回應速度的樣本，以及本伺服器是否保存這些樣本（[UX 量測](error-reporting.md#ux-measurements)）。樣本不含帳號、位址或 URL。為 `false` 時，伺服器不收集任何樣本，`GET /api/v1/instance` 中的 `ux_measurement` 會告知用戶端不要傳送 |
 | `ux_measurement_share` | 整數 1-100（百分比） | `10` | 在 `ux_measurement` 為 `true` 時，網頁用戶端會傳送樣本的瀏覽器工作階段所占的比例。每個工作階段在網頁用戶端啟動時抽籤一次；小型伺服器可以用 `100` 量測每個工作階段 |
 | `oauth_metadata_document_clients` | `true` / `false` | `true` | 是否接受 Client ID Metadata Document 用戶端。為 `true` 時，對於 `client_id` 為 `https` URL 的授權請求，伺服器會擷取該 URL 的中繼資料，並將其視為用戶端（不需事先註冊）。擷取不會跟隨重新導向，最多讀取 5 KB，並依照其快取指示最多重複使用回應 24 小時。為 `false` 時，它會停止擷取，並拒絕這些用戶端的授權請求、token 交換和更新 |
@@ -100,7 +100,7 @@
 | `voice_room_starters` | `everyone` / `permitted` | `permitted` | 在設定 `voice` 不是 `off` 時，誰能開設語音聊天室（[設定](../reference/configuration.md#voice)）。`everyone`：所有已登入、未被停權或限制的本站使用者。`permitted`：只有 `start_voice_rooms` 權限的持有者；預設只有內建的 `admin` 角色擁有此權限，支持者方案的角色也可以擁有 |
 | `voice_public_summary` | `true` / `false` | `false` | 可見範圍為 `local` 的語音聊天室頁面，是否向未登入這台伺服器的訪客和遠端使用者顯示其名稱、說明、主持人以及是否仍開放中，並顯示在其連結預覽中。參與者永遠不會顯示。為 `false` 時，這些訪客只會看到這是給這台伺服器本站使用者的聊天室 |
 | `event_creators` | `everyone` / `permitted` | `everyone` | 誰能建立活動（[活動](#events)）。`everyone`：所有已登入、未被停權或限制的本站使用者。`permitted`：只有 `create_events` 權限的持有者；預設只有內建的 `admin` 角色擁有它，支持者方案的角色也可以擁有它 |
-| `public_counts` | `true` / `false` | `true` | 首頁（`/`，未登入時）和 `GET /api/v1/instance/overview` 是否顯示伺服器有多少成員、使用者在過去 7 天中每天發了多少公開貼文，以及伺服器何時開始運作。只計算這台伺服器使用者的公開貼文；數字每幾分鐘更新一次。為 `false` 時，API 會省略它們 |
+| `public_counts` | `true` / `false` | `true` | 首頁（`/`，未登入時；`/landing`，已登入時也可使用）和 `GET /api/v1/instance/overview` 是否顯示伺服器有多少成員、使用者在過去 7 天中每天發了多少公開貼文，以及伺服器何時開始運作。只計算這台伺服器使用者的公開貼文；數字每幾分鐘更新一次。為 `false` 時，API 會省略它們 |
 | `landing_fediverse_explanation` | `true` / `false` | `true` | 首頁（`/`，未登入時）是否說明聯邦宇宙的運作方式：這裡的帳號可以追蹤其他伺服器上的人，也可以被他們追蹤。只有 `federation_mode` 為 `both` 時，頁面才會這樣說明 |
 | `landing_features` | `true` / `false` | `true` | 首頁是否顯示成員在這台伺服器上還能做什麼，並為每一項附上範例：投票、內容警告、引用，以及已開啟的文章、搜尋和翻譯 |
 | `featured_accounts` | 最多 20 個本站帳號的使用者名稱，以空白或逗號分隔（空白 = 無） | 空白 | 追蹤對象推薦中優先顯示的帳號，依此順序排在這台伺服器最近發文的人之前。擁有者關閉了「推薦我的帳號，並允許用部分名稱找到它」的帳號不會被推薦。請參閱[推薦](#suggestions-of-accounts) |
@@ -378,23 +378,26 @@ my instance rule list                                  # active rules (-all incl
 - 在網頁用戶端的管理畫面（「規則」，`/admin/rules`，`manage_rules`）中，列表會依序顯示有效的規則，可以用「上移」和「下移」重新排序；列表上方的篩選器可以改為顯示已廢止的規則。「新增規則」會開啟一個填寫文字和補充說明的頁面。選擇規則的文字可以開啟其頁面，在那裡編輯它，或（經過確認對話框後）廢止它。每次變更都會記錄在稽核記錄中（`rule_added`、`rule_revised`、`rule_moved`、`rule_retired`）。
 - 結束代碼與設定相同（0 表示成功，1 表示值被拒絕或資料庫錯誤，2 表示引數錯誤）。
 
-<!-- source: link-card-domains 1b8839ab9f1d -->
+<!-- source: link-card-domains 1ea84ed8adcf -->
 ## 連結卡片網域
 
-貼文的連結卡片（`link_cards`）來自一個爬蟲：伺服器會擷取被連結的頁面及其圖片。規則會讓這個爬蟲在某個網域及其子網域上停止，而不影響該網域的其他一切。規則有兩種模式之一。規則是營運者的選擇，除了被連結網站本身拒絕的內容之外另外適用（[連結預覽](link-previews.md#cards-of-links-in-posts)）。
+貼文的連結卡片（`link_cards`）來自一個爬蟲：伺服器會擷取被連結的頁面及其圖片。規則會讓這個爬蟲在某個網域及其子網域上停止，或讓它忽略它們的 `robots.txt`，而不影響該網域的其他一切。規則有三種模式之一。規則是營運者的選擇，其中兩種用於停止的規則，除了被連結網站本身拒絕的內容之外另外適用（[連結預覽](link-previews.md#cards-of-links-in-posts)）。
 
 | 模式 | 擷取的內容 | 已有的卡片 |
 | --- | --- | --- |
 | 停止擷取（`no_fetch`） | 不擷取該網域的任何東西，頁面和圖片都不擷取，經由重新導向到達時也一樣 | 隱藏 |
 | 只停止圖片（`no_images`） | 擷取頁面，但不擷取該網域的圖片 | 顯示，但不含圖片 |
+| 忽略 `robots.txt`（`ignore_robots_txt`） | 頁面和圖片，但不擷取也不使用該網域的 `robots.txt` | 不變 |
 
 - 規則只與連結卡片有關。該網域仍會聯邦，其貼文的媒體也照常擷取：若要切斷某台伺服器，請使用[網域處置](moderation.md)，它也會停止其連結卡片。規則不會與網域處置一起列出或匯出。
-- 規則涵蓋網域及其子網域，圖片則會以頁面和圖片兩者的主機來檢查。涵蓋某個主機的所有規則都會適用，所以子網域上的規則不會放寬其上層網域的規則。網域的寫法和正規化方式與網域處置相同：不含 scheme 或連接埠的主機名稱，國際化網域可用任何拼寫方式。
+- 規則涵蓋網域及其子網域，圖片則會以頁面和圖片兩者的主機來檢查。涵蓋某個主機的所有規則都會適用，所以子網域上的規則不會放寬其上層網域的規則，而停止擷取或停止圖片的規則優先於忽略 `robots.txt` 的規則。網域的寫法和正規化方式與網域處置相同：不含 scheme 或連接埠的主機名稱，國際化網域可用任何拼寫方式。
 - 變更會立即生效，已有的卡片也一樣，而且在停止圖片期間，這些卡片經代理的圖片也會停止提供。
-- 移除規則後，伺服器已有的卡片會恢復原狀。被略過的連結，會在下次有貼文需要時取得卡片；不會大量重新擷取。在停止圖片期間重新擷取的卡片，在下一次重新擷取之前都不會有圖片。
+- `ignore_robots_txt` 依每個請求的主機來判斷：頁面、每次重新導向和圖片。當頁面重新導向到另一個網域，或其圖片位於另一個網域時，除非有規則同樣涵蓋那個網域，否則仍會遵守該網域的 `robots.txt`。頁面的指示和每台主機的限制照常適用。被 `robots.txt` 拒絕的連結，會在下次有貼文需要時取得卡片；規則移除後，下一次擷取又會遵守 `robots.txt`。
+  對於卡片對你很重要的網站，請使用它；`link_cards_ignore_robots_txt` 則對所有網站做同樣的事。
+- 移除停止擷取或停止圖片的規則後，伺服器已有的卡片會恢復原狀。被略過的連結，會在下次有貼文需要時取得卡片；不會大量重新擷取。在停止圖片期間重新擷取的卡片，在下一次重新擷取之前都不會有圖片。
 - 在網頁用戶端的管理畫面（「連結卡片網域」，`/admin/link-card-domains`，`manage_settings`）中，「新增規則」可以設定附帶模式和備註的規則，並拒絕已經有規則的網域，同時附上該規則的連結。列表依網域顯示規則，每次 40 條，可用「顯示更多」載入更多；選擇網域會開啟其規則的頁面，在那裡可以變更模式和備註，或（經過確認對話框後）移除它。
 - 管理 API 為 `/api/v1/admin/link_card_domains`（列出、設定；以網域發出 `DELETE` 即可移除），需要角色權限 `manage_settings`。一台伺服器最多保存 1,000 條規則，每條的備註最多 5,000 個字元。
-- 每次變更都會記錄在稽核記錄中（`link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_rule_removed`）。
+- 每次變更都會記錄在稽核記錄中（`link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_robots_ignored`、`link_card_domain_rule_removed`）。
 
 <!-- source: theme fe7964e873ce -->
 ## 主題

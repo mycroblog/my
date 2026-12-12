@@ -611,7 +611,7 @@ Neue Meldungen, Registrierungen, die auf Genehmigung warten, und Einsprüche err
 `GET /api/v1/admin/counts` liefert die Zahl der offenen Meldungen (`open_reports`, braucht `manage_reports`), die Zahl der Registrierungen, die auf Genehmigung warten (`pending_registrations`), und die Zahl der Einsprüche, die auf Prüfung warten (`pending_appeals`) (beide brauchen `manage_accounts`), die Zahl der Anfragen für eigene Emojis, die auf eine Entscheidung warten (`pending_custom_emoji_requests`, braucht `manage_custom_emojis`), und die Zahl der offenen Fehlergruppen, neu, wieder aufgetreten oder wieder aktiviert (`open_error_groups`, braucht `manage_errors`).
 Dinge, für die dir die Berechtigung fehlt, werden nicht geliefert.
 
-<!-- source: audit-log 9543174bbe86 -->
+<!-- source: audit-log 41b25a3559a5 -->
 ## Audit-Log
 
 Operationen von Moderatoren und Administratoren werden je eine Zeile im Audit-Log (`audit_log_entries`) in derselben Transaktion wie die Operation festgehalten.
@@ -648,7 +648,7 @@ Fehlgeschlagene Operationen und Operationen, die nichts geändert haben, werden 
 | `voice_room` | `voice_room_ended` (ein Moderator beendete einen offenen Sprachchat-Raum; der Zielname ist die Raum-ID, da der Name verschwindet, wenn das Konto, das ihn schrieb, gelöscht wird; die Details der Meldung zeigen den Namen) |
 | `event` | `event_canceled` (ein Moderator sagte eine Veranstaltung ab; der Zielname ist die Veranstaltungs-ID, da der Titel verschwindet, wenn das Konto, das ihn schrieb, gelöscht wird; die Details der Meldung zeigen den Titel) |
 | `domain_allow` | `domain_allow_added`, `domain_allow_removed` (Hinzufügen einer Domain zur Allowlist der Föderation und Entfernen; siehe [nur mit erlaubten Servern föderieren](#federating-only-with-allowed-servers); der Zielname ist die Domain) |
-| `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed` (Setzen einer Regel des Link-Karten-Crawlers für eine Domain und Entfernen; siehe [Link-Karten-Domains](instance-settings.md#link-card-domains)) |
+| `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed` (Setzen einer Regel des Link-Karten-Crawlers für eine Domain und Entfernen; siehe [Link-Karten-Domains](instance-settings.md#link-card-domains)) |
 | `login_provider` | `login_provider_created`, `login_provider_updated`, `login_provider_deleted`, `login_provider_enabled`, `login_provider_disabled`, `login_provider_secret_rotated` (Hinzufügen, Ändern, Löschen, Aktivieren und Deaktivieren eines externen Login-Anbieters und Ersetzen seines Client-Secrets; der Zielname ist der Anzeigename des Anbieters) |
 | `domain_list_subscription` | `domain_list_subscription_created`, `domain_list_subscription_updated`, `domain_list_subscription_deleted` (Abonnieren einer Blockliste, Ändern ihrer Einstellungen und Entfernen), `domain_list_draft_accepted` und `domain_list_draft_rejected` (Annehmen eines Entwurfs, was auch die Domain-Maßnahme festhält, und Ablehnen eines), `domain_list_fetch_queued` (ein von Hand angeforderter Abruf); der Zielname ist der Titel des Abonnements; siehe [Blocklisten abonnieren](#subscribing-to-blocklists) |
 

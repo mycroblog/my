@@ -20,7 +20,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "kv" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/kv-aws-elasticache?ref=v0.3.2&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/kv-aws-elasticache?ref=v0.3.3&depth=1"
   # ...
 }
 ```

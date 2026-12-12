@@ -9,7 +9,7 @@ Pin it to the release you deploy, like every module of the deployment:
 
 ```hcl
 module "stream" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/stream-aws-sns?ref=v0.3.2&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/stream-aws-sns?ref=v0.3.3&depth=1"
   # ...
 }
 ```

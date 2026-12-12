@@ -211,7 +211,7 @@ promtool test rules alerts.test.yml node-alerts.test.yml postgres-alerts.test.ym
 
 处理：
 
-- 配置错误（邮件、blob、账单导入、Webhook 目标）：修正后，在任务页面上重新运行任务（“再次运行”），或使用 `my job retry <id>...`。
+- 配置错误（邮件、blob、账单导入、Webhook 目标）：修正后，在任务页面上重新运行任务（“重新运行”），或使用 `my job retry <id>...`。
 - 发往已消失的服务器的投递在重试约 4 天后会永久失败；这是预期行为，无需处理。
 - 无人重试的失败任务会在 `dead_job_retention`（默认 30 天）后删除。用 `my job delete` 删除你不打算重试的任务。
 - 看起来像缺陷的错误：附上任务类型和错误进行报告（其中不含个人数据）。

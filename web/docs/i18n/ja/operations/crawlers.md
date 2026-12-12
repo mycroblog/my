@@ -66,13 +66,13 @@ robots.txt とメタタグは、クローラーが従うことも従わないこ
 その説明では、意思表示を日本の著作権法第 30 条の 4（このような意思表示が法的な拒否として扱われないことがあります）と、EU の DSM 指令第 4 条（テキストとデータのマイニングの機械可読な留保）に照らして位置づけています。
 法的な効果を保証するものではありません。
 
-<!-- source: this-servers-own-fetching 0cb9510e19e5 -->
+<!-- source: this-servers-own-fetching b3fedc14a023 -->
 ## このサーバー自身による取得
 
-ここまでの設定は、このサーバーをクロールするものについての設定です。このサーバーも、投稿内のリンクのカードを作るために `my-linkcard` としてほかのサイトをクロールします。その際は、[リンクプレビュー](link-previews.md#cards-of-links-in-posts)で説明するとおり、`robots.txt` とリンク先のページのディレクティブに従い、ホストごとのリクエスト数を制限します。
+ここまでの設定は、このサーバーをクロールするものについての設定です。このサーバーも、投稿内のリンクのカードを作るために `my-linkcard` としてほかのサイトをクロールします。既定では `robots.txt` に従い、リンク先のページのディレクティブにも従って、ホストごとのリクエスト数を制限します。詳しくは[リンクプレビュー](link-previews.md#cards-of-links-in-posts)を参照してください。
 このクローラーは `link_cards`、`link_cards_ignore_robots_txt`、そしてドメインごとに[リンクカードのドメイン](instance-settings.md#link-card-domains)で設定します。
 
-それらのサイトの運営者は、`/about` からリンクされている `https://<host>/about/crawler` でこのクローラーについて知ることができます（[サイト運営者向けのページ](link-previews.md#the-page-for-site-operators)）。`link_cards_ignore_robots_txt` がオンのときは、`robots.txt` で拒否することはできず、そのページにもそう書かれます。サイト運営者にできるのは、自分のページのディレクティブでカードを制限するか、自分のドメインについてのルールをあなたに頼むことだけです。
+それらのサイトの運営者は、`/about` からリンクされている `https://<host>/about/crawler` でこのクローラーについて知ることができます（[サイトの運営者向けのページ](link-previews.md#the-page-for-site-operators)）。`link_cards_ignore_robots_txt` がオンのときは、`robots.txt` で拒否することはできず、そのページにもそう書かれます。サイトの運営者にできるのは、自分のページのディレクティブでカードを制限するか、自分のドメインについてのルールをあなたに頼むことだけです。`robots.txt` を無視するルールを持つドメインでも同じです。どのドメインにそのルールがあるかは公開されません。
 
 <!-- source: limits 93da7e422ee8 -->
 ## 制限事項

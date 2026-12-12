@@ -204,12 +204,29 @@ LINE también guarda las vistas previas en caché. Para comprobar un cambio, añ
 En cada servicio, comprueba que la URL de una publicación `private` y la URL de una publicación inexistente dan la misma vista previa genérica
 (solo el nombre de la instancia, o nada) y que no aparece ningún cuerpo, nombre visible ni imagen.
 
-<!-- source: cards-of-links-in-posts 6394a6bf5641 -->
+<!-- source: cards-of-links-in-posts 1804b7f514e5 -->
 ## Tarjetas de enlaces en las publicaciones
 
 Para mostrar una tarjeta de un enlace en una publicación, un trabajo de este servidor obtiene la página enlazada y su imagen, y respeta lo que el sitio enlazado indica al respecto.
-Sus peticiones son `my-linkcard/<version> (+https://<host>/)` para la página, la imagen y `robots.txt`. Todas las demás peticiones del servidor, incluidas las del proxy multimedia, siguen siendo `my/<version> (+https://<host>/)`.
+Sus peticiones son `my-linkcard/<version> (+https://<host>/)` para la página, su respuesta oEmbed, la imagen y `robots.txt`. Todas las demás peticiones del servidor, incluidas las del proxy multimedia, siguen siendo `my/<version> (+https://<host>/)`.
 Las peticiones no envían cookies ni `Referer`, y nada indica qué cuenta o publicación enlazó la página.
+
+<!-- source: oembed c3b38e363def -->
+### oEmbed
+
+Cuando los datos de Open Graph, X Card y JSON-LD de una página no dan título o no dan imagen, o la página no se puede obtener o leer, el servidor pregunta por ella a un endpoint [oEmbed](https://oembed.com/). Algunos sitios envían a un servidor una página sin estos datos y, aun así, responden a oEmbed.
+
+- El endpoint es el que nombra la página, en `<link rel="alternate" type="application/json+oembed">` o en una cabecera `Link`. Si no, sale de una lista incluida en el binario, hecha a partir del registro de oembed.com, según la dirección del enlace o de la página a la que llevó. El servidor nunca descarga la lista.
+- Solo se usan `title`, `author_name`, `provider_name` y `thumbnail_url`, y solo para lo que le falta a la página; el título va antes que el `<title>` de la página. El `html` nunca se lee y no se incrusta ningún reproductor.
+- Una respuesta se lee hasta 64 KiB en 10 segundos. Una que falla deja la tarjeta con lo que dio la página, o sin tarjeta cuando la página no dio título.
+- La petición respeta todo lo que sigue, igual que la petición de una página: acciones sobre dominios, reglas sobre un dominio, `robots.txt` y los límites por host. Cuando una de ellas detuvo la página, el servidor no pregunta a oEmbed en su lugar.
+- Una página que prohíbe su imagen en sus directivas tampoco recibe ninguna de oEmbed, y `noimageindex` en el `X-Robots-Tag` de la respuesta deja fuera su miniatura.
+
+<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+### Imágenes que faltan y nuevas obtenciones
+
+- Una imagen que no se puede obtener por un motivo pasajero (la conexión, un tiempo de espera agotado o un `5xx` distinto de `503`, que [pausa el host](#limits-per-host)) deja al principio la tarjeta sin ella. El trabajo vuelve a intentar solo la imagen tras 1 minuto, 10 minutos y 1 hora, y después termina; no se convierte en un trabajo fallido.
+- Una tarjeta se obtiene de nuevo cuando una publicación nueva enlaza su URL 14 días después de la última obtención, o 24 horas después cuando la tarjeta no tiene imagen.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### La página para operadores de sitios
@@ -219,7 +236,7 @@ Las peticiones no envían cookies ni `Referer`, y nada indica qué cuenta o publ
 Dice lo que hace este servidor, a partir de `link_cards` y `link_cards_ignore_robots_txt`, y muestra el contacto de la instancia (`contact_account`, `contact_email`). Define un contacto, para que un sitio tenga dónde preguntar: sin él, la página dice que este servidor no publica ninguno.
 Con `link_cards_ignore_robots_txt` activado, la página dice que un sitio no puede rechazar a este servidor en `robots.txt`.
 
-<!-- source: robotstxt 8646f54fafaf -->
+<!-- source: robotstxt ecbae1d0d4a9 -->
 ### robots.txt
 
 El nombre en `robots.txt` es `my-linkcard`, en mayúsculas o minúsculas. Sin un grupo con ese nombre, se aplica el grupo `*`, como indica la RFC 9309. Se leen `Allow`, `Disallow`, `*` y `$`, gana la coincidencia más larga y `Allow` gana un empate; `Crawl-delay` y otros registros no se leen.
@@ -235,16 +252,19 @@ El nombre en `robots.txt` es `my-linkcard`, en mayúsculas o minúsculas. Sin un
 - La URL de la página se comprueba antes de solicitarla, sea cual sea la visibilidad de la publicación. Lo mismo ocurre con cada URL a la que redirige, contra el `robots.txt` del origen de esa URL, y una redirección a una URL rechazada termina ahí: el servidor no la solicita y no crea tarjeta.
 - Una URL que `robots.txt` no permite no se vuelve a obtener durante 24 horas, como cualquier otro fallo de una página. Cuando el archivo solo no se pudo leer, el servidor vuelve a intentar la página una hora después, hasta el límite de intentos del trabajo, y después deja la publicación sin tarjeta. El error del trabajo indica el estado o el fallo de red.
 - Una imagen se comprueba de la misma manera contra su propio origen. Una imagen no permitida deja una tarjeta sin imagen. Cuando el archivo solo no se pudo leer, se mantiene una imagen registrada antes y una imagen nueva se omite hasta la siguiente nueva obtención.
-- Una nueva obtención, que una publicación puede provocar 14 días después de la última, elimina la tarjeta cuando `robots.txt` no permite su URL. Cuando el archivo solo no se pudo leer, la tarjeta se mantiene.
+- Una [nueva obtención](#missing-images-and-refetches) elimina la tarjeta cuando `robots.txt` no permite su URL. Cuando el archivo solo no se pudo leer, la tarjeta se mantiene.
 - El servidor no recorre sus tarjetas para volver a comprobarlas, así que un sitio que cambia sus reglas pierde una tarjeta en la siguiente nueva obtención de esa tarjeta.
 
 `link_cards_ignore_robots_txt` ([configuración de la instancia](instance-settings.md#settings-one-key-one-value)) desactiva todo esto: el servidor ni obtiene ni usa `robots.txt`. Sigue identificándose como `my-linkcard`, y los sitios enlazados ya no pueden rechazar las obtenciones con `robots.txt`: solo quedan las directivas de sus páginas y una petición a ti de una [regla sobre su dominio](instance-settings.md#link-card-domains), como les indica [la página para operadores de sitios](#the-page-for-site-operators).
 
-<!-- source: directives-of-a-page a854ef2ae8ea -->
+Para hacer lo mismo solo con sitios elegidos, define una [regla sobre su dominio](instance-settings.md#link-card-domains) con el modo `ignore_robots_txt`. Cubre el dominio y sus subdominios, y cada URL se juzga por su propio host: una redirección a un dominio sin tal regla, o una imagen alojada en él, sigue necesitando que el `robots.txt` de ese dominio lo permita.
+Una URL que el `robots.txt` de un host cubierto rechazó en las últimas 24 horas se obtiene la próxima vez que una publicación la necesite.
+
+<!-- source: directives-of-a-page fe604f003a9b -->
 ### Directivas de una página
 
 El servidor también lee las directivas de la página que obtuvo: `<meta name="robots">` y `<meta name="my-linkcard">` en el `<head>`, y `X-Robots-Tag` sin nombre de bot o con `my-linkcard:`. Las directivas para otro bot no se aplican. Cuando hay varias, gana la más estricta.
-Se aplican sea cual sea el valor de `link_cards_ignore_robots_txt`.
+Se aplican sea cual sea el valor de `link_cards_ignore_robots_txt` y de las reglas sobre dominios.
 
 | Directiva | Tarjeta |
 | --- | --- |
@@ -255,16 +275,16 @@ Se aplican sea cual sea el valor de `link_cards_ignore_robots_txt`.
 El título, el nombre del sitio y el autor se mantienen con cualquier directiva; un sitio que no los quiere rechaza la obtención en `robots.txt`.
 Las directivas solo se conocen una vez obtenida la página, así que no impiden la petición de la página. Una nueva obtención aplica las directivas que la página tenga entonces.
 
-<!-- source: limits-per-host 41838af70d25 -->
+<!-- source: limits-per-host c7e2c3fdd181 -->
 ### Límites por host
 
-El rastreador es amable con cada host, sea cual sea el valor de `link_cards_ignore_robots_txt`. Un host es el nombre de la URL, sin el puerto, de modo que un sitio enlazado y el host de sus imágenes tienen límites separados.
+El rastreador es amable con cada host, sea cual sea el valor de `link_cards_ignore_robots_txt` y de las reglas sobre dominios. Un host es el nombre de la URL, sin el puerto, de modo que un sitio enlazado y el host de sus imágenes tienen límites separados.
 
-- Hace una obtención a la vez de un host, y la siguiente empieza al menos 1 segundo después de que terminara la anterior. Una obtención es una petición con sus redirecciones y, cuando hay que leerlo, el `robots.txt` que necesita. Una página y su imagen son dos obtenciones, también en un mismo host.
-- Un `429` o un `503` detiene las obtenciones del host que respondió, también cuando respondió a una redirección, a una imagen o a `robots.txt`. Se detienen durante su `Retry-After`, en segundos o como fecha, durante al menos 1 segundo y como máximo 1 hora. Un `Retry-After` ausente o ilegible equivale a 1 minuto.
+- Hace una obtención a la vez de un host, y la siguiente empieza al menos 1 segundo después de que terminara la anterior. Una obtención es una petición con sus redirecciones y, cuando hay que leerlo, el `robots.txt` que necesita. Una página, su respuesta oEmbed y su imagen son obtenciones separadas, también en un mismo host.
+- Un `429` o un `503` detiene las obtenciones del host que respondió, también cuando respondió a una redirección, a una petición oEmbed, a una imagen o a `robots.txt`. Se detienen durante su `Retry-After`, en segundos o como fecha, durante al menos 1 segundo y como máximo 1 hora. Un `Retry-After` ausente o ilegible equivale a 1 minuto.
 - Un trabajo que tiene que esperar su turno vuelve más tarde. Ningún worker espera, y no consume ninguno de los intentos del trabajo, de modo que incluso una ráfaga de enlaces a un mismo sitio termina con todas las tarjetas y sin ningún trabajo fallido. Los trabajos de un mismo host se reactivan a razón de uno por segundo, aproximadamente.
-- Una URL cuyo host detuvo al rastreador conserva su tarjeta, no se recuerda como fallida y se obtiene cuando termina la pausa. Tras 5 respuestas así para una URL en 24 horas, la página cuenta como fallida igual que cualquier otra que no sea un `200`, y una imagen se omite de la tarjeta.
-- Una tarjeta que espera su imagen conserva durante hasta 2 horas lo que leyó de la página, para no volver a solicitarla.
+- Una URL cuyo host detuvo al rastreador conserva su tarjeta, no se recuerda como fallida y se obtiene cuando termina la pausa. Tras 5 respuestas así para una URL en 24 horas, la página cuenta como fallida igual que cualquier otra que no sea un `200`, y una respuesta oEmbed o una imagen se omite de la tarjeta.
+- Una tarjeta que espera su respuesta oEmbed o su imagen conserva durante hasta 2 horas lo que leyó de la página, para no volver a solicitarla.
 - Las [reglas sobre un dominio](instance-settings.md#link-card-domains) y las acciones sobre dominios van primero: nada espera a un host del que no se obtiene nada.
 
 Los límites viven en el almacén clave-valor y todos caducan: un worker que se detiene en mitad de una obtención libera su host en 2 minutos.
