@@ -39,6 +39,7 @@ type robotsCardsEnv struct {
 	ignore bool
 	domain *robotsDomains
 	meter  *robotsMeter
+	images *robotsProcessor
 	cards  *content.LinkCards
 }
 
@@ -51,10 +52,11 @@ func newRobotsCardsEnv(t *testing.T) *robotsCardsEnv {
 		web:    &robotsWeb{pages: map[string]robotsResponse{}, redirects: map[string]string{}},
 		domain: &robotsDomains{refused: map[string]bool{}},
 		meter:  &robotsMeter{sums: map[string]float64{}},
+		images: &robotsProcessor{},
 	}
 	e.cards = content.NewLinkCards(content.LinkCardsDeps{
 		UnitOfWork: robotsUOW{}, Repository: e.repo, HTTP: e.web, KV: e.kv, Domains: e.domain, Clock: clock,
-		Logger: slog.New(slog.DiscardHandler), Meter: e.meter, Processor: robotsProcessor{}, IDs: &robotsIDs{},
+		Logger: slog.New(slog.DiscardHandler), Meter: e.meter, Processor: e.images, IDs: &robotsIDs{},
 		IgnoreRobotsTxt: func(context.Context) (bool, error) { return e.ignore, nil },
 	})
 	return e
@@ -1000,10 +1002,16 @@ func (r *robotsCardRepo) LinkCardMediaByURL(_ context.Context, _ uow.Tx, u strin
 	return m, nil
 }
 
-// robotsProcessor takes any image for a small one.
-type robotsProcessor struct{ media.Processor }
+// robotsProcessor takes any image for a small one, or refuses every image with err.
+type robotsProcessor struct {
+	media.Processor
+	err error
+}
 
-func (robotsProcessor) Process(context.Context, []byte, media.Limits, media.Sizes, media.Request) (media.Output, error) {
+func (p *robotsProcessor) Process(context.Context, []byte, media.Limits, media.Sizes, media.Request) (media.Output, error) {
+	if p.err != nil {
+		return media.Output{}, p.err
+	}
 	return media.Output{Width: 4, Height: 4, Blurhash: "hash"}, nil
 }
 
@@ -1061,12 +1069,22 @@ func (robotsUOW) Tx(_ context.Context, fn func(uow.Tx) error) error { return fn(
 
 func (robotsUOW) Read(_ context.Context, fn func(uow.Tx) error) error { return fn(nil) }
 
-// robotsDomains refuses fetching from the refused hosts and ignores the robots.txt of the ignored.
-type robotsDomains struct{ refused, ignored map[string]bool }
+// robotsDomains refuses fetching from the refused hosts and ignores the robots.txt of the ignored;
+// suspended and noMedia are the hosts of domain actions, and noImages those of a rule on images.
+type robotsDomains struct{ refused, ignored, suspended, noMedia, noImages map[string]bool }
 
-func (d *robotsDomains) FederationSuspended(context.Context, string) (bool, error) { return false, nil }
-func (d *robotsDomains) RejectsMedia(context.Context, string) (bool, error)        { return false, nil }
-func (d *robotsDomains) ImagesStopped(context.Context, string) (bool, error)       { return false, nil }
+func (d *robotsDomains) FederationSuspended(_ context.Context, host string) (bool, error) {
+	return d.suspended[host], nil
+}
+
+func (d *robotsDomains) RejectsMedia(_ context.Context, host string) (bool, error) {
+	return d.noMedia[host], nil
+}
+
+func (d *robotsDomains) ImagesStopped(_ context.Context, host string) (bool, error) {
+	return d.noImages[host] || d.refused[host], nil
+}
+
 func (d *robotsDomains) FetchStopped(_ context.Context, host string) (bool, error) {
 	return d.refused[host], nil
 }
