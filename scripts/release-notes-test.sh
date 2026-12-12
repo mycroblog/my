@@ -215,7 +215,8 @@ git tag v0.1.10-rc.1
 upgrades '
 		Steps: []dbupgrade.Step{
 			{Key: "0001_new", Description: "Carries the " + "old rows over.", Run: runNew, Projections: []string{"counts", "feeds"}},
-			{Key: "0002_contracted", Description: "Done before.", Run: nil, Projections: []string{"counts"}},
+			{Key: "0002_contracted", Description: "Done before.", Run: nil},
+			{Key: "0003_rebuilt", Description: "Rebuilds the counts.", Projections: []string{"counts"}},
 		},
 		Prerequisites: []dbupgrade.Prerequisite{{Key: "0000_old", Via: "v0.1.1"}},
 	'
@@ -324,11 +325,13 @@ expect_not "required items" "$required" "schema/" "new_optional"
 upgrading="$(section Upgrading "$notes")"
 expect_has "upgrading" "$upgrading" \
   '`0001_new`: Carries the old rows over.' '`0002_contracted`: Done before. (only recorded' \
+  '`0003_rebuilt`: Rebuilds the counts.' \
   '`counts`' '`feeds`' 'latest patch release of the previous one (`v0.1.1`)' \
   '`0000_old`: this release removes data that it carried over, so upgrade through `v0.1.1` first' \
   '`host`: a new required setting' 'Fill by hand: roughly how long' 'my schema apply -dry-run' \
   'Each new value of a `CHECK` makes `my schema apply` rewrite its table'
 expect_not "upgrading: an optional setting needs nothing" "$upgrading" "new_optional"
+expect_not "upgrading: a step that only rebuilds a projection has work to do" "$upgrading" '`0003_rebuilt`: Rebuilds the counts. (only'
 [ "$(grep -c '`counts`' <<< "$upgrading")" = 1 ] || fail "a projection is listed once: $upgrading"
 
 broken="$(section "Breaking changes" "$notes")"
