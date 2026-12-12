@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 键
 
-<!-- source: settings-one-key-one-value ad7b001d20f4 -->
+<!-- source: settings-one-key-one-value 25e7294db4e9 -->
 ### 设置（一个键对应一个值）
 
 | 键 | 类型 | 默认值 | 说明 |
@@ -81,7 +81,7 @@
 | `security_contact` | `https:` 或 `mailto:` URI（留空 = 未设置） | 空 | 报告本服务器安全问题的地方：服务器的配置和运营方式，以及它的账号和数据。设置后，服务器会提供 `/.well-known/security.txt`（RFC 9116）。这是你的联系方式，而不是软件的：如果收到软件本身漏洞的报告，请按照其[安全策略](../../SECURITY.md)所述转交给项目 |
 | `require_media_description` | `true` / `false` | `false` | 本站帖子所附的每个媒体文件（图片、视频或音频）是否都需要描述。为 `true` 时，若帖子或编辑中有文件的描述缺失或只有空白，会以 422 拒绝。它在 `GET /api/v1/instance` 中以 `limits.require_media_description` 公开，Web 客户端会将描述字段设为必填。它与用户个人的设置 `require_media_description` 是分开的，后者只在发送前检查 |
 | `link_cards` | `true` / `false` | `true` | 是否为帖子中的链接显示卡片。为 `true` 时，服务器会获取链接的页面来生成卡片。为 `false` 时，服务器停止获取，并隐藏已经生成的卡片。如果只想对部分域名停止，参见[链接卡片域名](#link-card-domains) |
-| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | 获取链接卡片时是否跳过 `robots.txt`。为 `false` 时，服务器遵守被链接网站的 `robots.txt`，因此禁止 `my-linkcard` 或 `*` 的网站不会得到卡片（[链接预览](link-previews.md#cards-of-links-in-posts)）。`/about/crawler` 会告诉被链接的网站它是什么。为 `true` 时，服务器既不获取也不使用 `robots.txt`，被链接的网站也就无法再用它拒绝这些获取；服务器仍以 `my-linkcard` 自称。只有在缺失的卡片过多时才开启它。开启期间生成的卡片，会在关闭后的下一次重新获取时检查。无论哪种情况，页面的指令和链接卡片域名都会生效 |
+| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | 获取链接卡片时是否跳过 `robots.txt`。为 `false` 时，服务器遵守被链接网站的 `robots.txt`，因此禁止 `my-linkcard` 或 `*` 的网站不会得到卡片（[链接预览](link-previews.md#cards-of-links-in-posts)）。`/about/crawler` 会告诉被链接的网站它是什么。为 `true` 时，服务器既不获取也不使用 `robots.txt`，被链接的网站也就无法再用它拒绝这些获取；服务器仍以 `my-linkcard` 自称。只有在缺失的卡片过多时才开启它；只涉及少数网站时，请改为在它们的[域名](#link-card-domains)上设置 `ignore_robots_txt` 模式。开启期间生成的卡片，会在关闭后的下一次重新获取时检查。无论哪种情况，页面的指令和链接卡片域名都会生效 |
 | `ux_measurement` | `true` / `false` | `false` | Web 客户端是否发送其响应速度的样本，以及本服务器是否保存这些样本（[UX 测量](error-reporting.md#ux-measurements)）。样本不含账号、地址或 URL。为 `false` 时，服务器不采集任何样本，`GET /api/v1/instance` 中的 `ux_measurement` 会告诉客户端不要发送 |
 | `ux_measurement_share` | 整数 1-100（百分比） | `10` | 在 `ux_measurement` 为 `true` 时，其 Web 客户端发送样本的浏览器会话所占的比例。每个会话只在 Web 客户端启动时抽取一次；小型服务器可以用 `100` 测量每个会话 |
 | `oauth_metadata_document_clients` | `true` / `false` | `true` | 是否接受 Client ID Metadata Document 客户端。为 `true` 时，对于 `client_id` 是 `https` URL 的授权请求，服务器会获取该 URL 上的元数据并将其视为客户端（无需事先注册）。获取不跟随重定向，最多读取 5 KB，并按照响应的缓存指令最多复用 24 小时。为 `false` 时，服务器停止获取，并拒绝这些客户端的授权请求、令牌交换和刷新 |
@@ -100,7 +100,7 @@
 | `voice_room_starters` | `everyone` / `permitted` | `permitted` | 在配置 `voice` 不为 `off` 时，谁能开启语音聊天房间（[配置](../reference/configuration.md#voice)）。`everyone`：每个未被封禁或限制的已登录本站用户。`permitted`：只有拥有权限 `start_voice_rooms` 的人；默认只有内置的 `admin` 角色拥有该权限，支持者方案的角色也可以拥有 |
 | `voice_public_summary` | `true` / `false` | `false` | 对于可见范围为 `local` 的语音聊天房间，其页面是否向未登录本服务器的访客和远程用户显示房间的名称、简介、主持人以及是否仍在进行，并在链接预览中显示。参与者永远不会显示。为 `false` 时，这些访客只能看到该房间面向本服务器的本站用户 |
 | `event_creators` | `everyone` / `permitted` | `everyone` | 谁可以创建活动（[活动](#events)）。`everyone`：每位未被封禁或限制的已登录本站用户。`permitted`：只有拥有权限 `create_events` 的人，默认只有内置的 `admin` 角色拥有它，支持者方案的角色也可以拥有它 |
-| `public_counts` | `true` / `false` | `true` | 首页（`/`，未登录时）和 `GET /api/v1/instance/overview` 是否显示服务器有多少成员、其用户在最近 7 天中每天发布了多少公开帖子，以及服务器何时启动。只统计本服务器用户的公开帖子；数字每隔几分钟刷新一次。为 `false` 时，API 会省略它们 |
+| `public_counts` | `true` / `false` | `true` | 首页（`/`，未登录时；`/landing`，已登录时也可访问）和 `GET /api/v1/instance/overview` 是否显示服务器有多少成员、其用户在最近 7 天中每天发布了多少公开帖子，以及服务器何时启动。只统计本服务器用户的公开帖子；数字每隔几分钟刷新一次。为 `false` 时，API 会省略它们 |
 | `landing_fediverse_explanation` | `true` / `false` | `true` | 首页（`/`，未登录时）是否说明联邦宇宙如何运作：这里的账号可以关注其他服务器上的人，也可以被他们关注。只有 `federation_mode` 为 `both` 时，页面才会这样说明 |
 | `landing_features` | `true` / `false` | `true` | 首页是否展示成员在本服务器上还能做的事，并为每一项附上示例：投票、内容警告、引用，以及已开启的文章、搜索和翻译 |
 | `featured_accounts` | 最多 20 个本站账号的用户名，以空格或逗号分隔（留空 = 无） | 空 | 关注推荐中最先显示的账号，按此顺序排列，排在本服务器最近发帖的人之前。如果账号的所有者关闭了“推荐我的账号，并允许通过部分名称找到它”，该账号不会被推荐。参见[账号推荐](#suggestions-of-accounts) |
@@ -378,23 +378,26 @@ my instance rule list                                  # active rules (-all incl
 - 在 Web 客户端的管理界面（“规则”，`/admin/rules`，`manage_rules`）上，列表按顺序显示生效中的规则，用“上移”和“下移”调整顺序；列表上方的筛选器可以改为显示已停用的规则。“添加规则”会打开一个填写句子和补充说明的页面。选择一条规则的句子即可打开它的页面，在那里编辑它或停用它（经过确认对话框之后）。每次更改都会记录在审计日志中（`rule_added`、`rule_revised`、`rule_moved`、`rule_retired`）。
 - 退出码与设置相同（0 表示成功，1 表示值被拒绝或数据库错误，2 表示参数错误）。
 
-<!-- source: link-card-domains 1b8839ab9f1d -->
+<!-- source: link-card-domains 1ea84ed8adcf -->
 ## 链接卡片域名
 
-帖子的链接卡片（`link_cards`）来自一个爬虫：服务器获取被链接的页面及其图片。一条规则会在某个域名及其子域名上停止这个爬虫，而不影响该域名的其他任何方面。规则有两种模式之一。规则是运营者的选择，它在被链接网站自己拒绝的内容之外额外生效（[链接预览](link-previews.md#cards-of-links-in-posts)）。
+帖子的链接卡片（`link_cards`）来自一个爬虫：服务器获取被链接的页面及其图片。一条规则会在某个域名及其子域名上停止这个爬虫，或让它忽略它们的 `robots.txt`，而不影响该域名的其他任何方面。规则有三种模式之一。规则是运营者的选择，其中两种用于停止的规则，在被链接网站自己拒绝的内容之外额外生效（[链接预览](link-previews.md#cards-of-links-in-posts)）。
 
 | 模式 | 获取什么 | 已有的卡片 |
 | --- | --- | --- |
 | 停止获取（`no_fetch`） | 不从该域名获取任何内容，页面和图片都不获取，重定向到那里时也一样 | 隐藏 |
 | 仅停止图片（`no_images`） | 获取页面，但不从该域名获取图片 | 显示，但不带图片 |
+| 忽略 `robots.txt`（`ignore_robots_txt`） | 页面和图片，但不获取也不使用该域名的 `robots.txt` | 不变 |
 
 - 规则只影响链接卡片。该域名仍然联邦，其帖子的媒体照常获取：如果要切断某个服务器，请使用[域名措施](moderation.md)，它也会停止该服务器的链接卡片。规则不会与域名措施一起列出，也不会与它们一起导出。
-- 规则涵盖该域名及其子域名，图片会同时按页面的主机和图片的主机进行检查。涵盖某个主机的每条规则都会生效，因此子域名上的规则不会放宽其父域名上的规则。域名的写法和规范化方式与域名措施相同：不带协议和端口的主机名，国际化域名可以使用任意写法。
+- 规则涵盖该域名及其子域名，图片会同时按页面的主机和图片的主机进行检查。涵盖某个主机的每条规则都会生效，因此子域名上的规则不会放宽其父域名上的规则，而停止获取或停止图片的规则优先于忽略 `robots.txt` 的规则。域名的写法和规范化方式与域名措施相同：不带协议和端口的主机名，国际化域名可以使用任意写法。
 - 更改立即生效，也作用于服务器已有的卡片；在停止图片期间，这些卡片的代理图片也会停止提供。
-- 移除规则后，服务器已有的卡片会恢复原样。被跳过的链接会在下次有帖子需要时获得卡片；不会批量重新获取。在停止图片期间重新获取的卡片，直到下一次重新获取之前都不带图片。
+- `ignore_robots_txt` 按每个请求的主机来判断：页面、每次重定向和图片。当页面重定向到另一个域名，或其图片位于另一个域名时，除非有规则同样涵盖那个域名，否则仍会遵守该域名的 `robots.txt`。页面的指令和每个主机的限制照常适用。被 `robots.txt` 拒绝的链接会在下次有帖子需要时获得卡片；规则移除后，下一次获取又会遵守 `robots.txt`。
+  对于卡片对你很重要的网站，请使用它；`link_cards_ignore_robots_txt` 则对所有网站做同样的事。
+- 移除停止获取或停止图片的规则后，服务器已有的卡片会恢复原样。被跳过的链接会在下次有帖子需要时获得卡片；不会批量重新获取。在停止图片期间重新获取的卡片，直到下一次重新获取之前都不带图片。
 - 在 Web 客户端的管理界面（“链接卡片域名”，`/admin/link-card-domains`，`manage_settings`）上，“添加规则”可以设置一条带模式和备注的规则，并会拒绝已经有规则的域名，同时附上指向该规则的链接。列表按域名显示规则，每次 40 条，可以用“显示更多”继续；选择一个域名会打开其规则的页面，在那里更改模式和备注，或移除规则（经过确认对话框之后）。
 - 管理 API 是 `/api/v1/admin/link_card_domains`（列出、设置；对域名发送 `DELETE` 即可移除），需要角色权限 `manage_settings`。一个服务器最多保存 1,000 条规则，每条的备注最多 5,000 个字符。
-- 每次更改都会记录在审计日志中（`link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_rule_removed`）。
+- 每次更改都会记录在审计日志中（`link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_robots_ignored`、`link_card_domain_rule_removed`）。
 
 <!-- source: theme fe7964e873ce -->
 ## 主题

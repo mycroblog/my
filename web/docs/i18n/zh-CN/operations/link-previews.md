@@ -157,10 +157,27 @@ LINE 也会缓存预览。要检查更改，请在 URL 后加上查询参数。
 
 在每个服务上，检查 `private` 帖子的 URL 和不存在的帖子的 URL 都给出相同的通用预览（只有实例名称，或什么都没有），并且不显示任何正文、昵称或图片。
 
-<!-- source: cards-of-links-in-posts 6394a6bf5641 -->
+<!-- source: cards-of-links-in-posts 1804b7f514e5 -->
 ## 帖子中链接的卡片
 
-为了给帖子中的链接显示卡片，本服务器的任务会获取被链接的页面及其图片，并遵守被链接网站对此的要求。它对页面、图片和 `robots.txt` 的请求使用 `my-linkcard/<version> (+https://<host>/)`。服务器的其他所有请求，包括媒体代理的请求，仍使用 `my/<version> (+https://<host>/)`。这些请求不发送 Cookie，也不发送 `Referer`，不会透露是哪个账号或哪条帖子链接了该页面。
+为了给帖子中的链接显示卡片，本服务器的任务会获取被链接的页面及其图片，并遵守被链接网站对此的要求。它对页面、其 oEmbed 响应、图片和 `robots.txt` 的请求使用 `my-linkcard/<version> (+https://<host>/)`。服务器的其他所有请求，包括媒体代理的请求，仍使用 `my/<version> (+https://<host>/)`。这些请求不发送 Cookie，也不发送 `Referer`，不会透露是哪个账号或哪条帖子链接了该页面。
+
+<!-- source: oembed c3b38e363def -->
+### oEmbed
+
+当页面的 Open Graph、X Card 和 JSON-LD 数据没有给出标题或图片，或页面无法获取或读取时，服务器会向 [oEmbed](https://oembed.com/) 端点询问它。有些网站会给服务器一个没有这些数据的页面，却照样回应 oEmbed。
+
+- 端点是页面指明的那个，写在 `<link rel="alternate" type="application/json+oembed">` 或 `Link` 标头中。否则，它来自二进制文件内置的一份列表（由 oembed.com 的注册表生成），按链接的地址或其所指向页面的地址对应。服务器从不下载该列表。
+- 只使用 `title`、`author_name`、`provider_name` 和 `thumbnail_url`，而且只用来补足页面所缺的内容；标题优先于页面的 `<title>`。`html` 从不读取，也不嵌入任何播放器。
+- 响应最多在 10 秒内读取 64 KiB。失败的响应会让卡片保留页面所给的内容；页面没有给出标题时则没有卡片。
+- 该请求遵守下文的一切，与页面的请求一样：域名措施、域名上的规则、`robots.txt` 和每个主机的限制。当其中之一已使页面停止时，服务器不会改为询问 oEmbed。
+- 在指令中禁止其图片的页面，也不会从 oEmbed 得到图片；响应的 `X-Robots-Tag` 中的 `noimageindex` 会使其缩略图被省略。
+
+<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+### 缺失的图片与重新获取
+
+- 因临时原因（连接问题、超时，或 `5xx`，但 `503` 除外，它会[暂停该主机](#limits-per-host)）而无法获取的图片，起初会让卡片不带图片。任务会在 1 分钟、10 分钟和 1 小时后单独再次尝试该图片，然后结束；它不会成为失败的任务。
+- 当新帖子在上次获取 14 天后链接其 URL 时（卡片没有图片时为 24 小时后），会再次获取该卡片。
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### 面向网站运营者的页面
@@ -169,7 +186,7 @@ LINE 也会缓存预览。要检查更改，请在 URL 后加上查询参数。
 
 页面根据 `link_cards` 和 `link_cards_ignore_robots_txt` 说明本服务器的行为，并显示实例的联系方式（`contact_account`、`contact_email`）。请设置联系方式，让网站有地方可以提出请求：没有联系方式时，页面会说明本服务器没有公开任何联系方式。开启 `link_cards_ignore_robots_txt` 时，页面会说明网站无法通过 `robots.txt` 拒绝本服务器。
 
-<!-- source: robotstxt 8646f54fafaf -->
+<!-- source: robotstxt ecbae1d0d4a9 -->
 ### robots.txt
 
 `robots.txt` 中使用的名称是 `my-linkcard`，不区分大小写。没有该名称的组时，按 RFC 9309 的规定适用 `*` 组。服务器读取 `Allow`、`Disallow`、`*` 和 `$`，以最长匹配为准，长度相同时 `Allow` 优先；不读取 `Crawl-delay` 和其他记录。`robots.txt` 最多在 10 秒内读取 512 KiB，文件更大时使用已读取的部分。服务器只按来源（scheme、主机和端口）保存适用于 `my-linkcard` 的规则。
@@ -184,15 +201,18 @@ LINE 也会缓存预览。要检查更改，请在 URL 后加上查询参数。
 - 无论帖子的可见范围如何，页面的 URL 都会在请求之前检查。它重定向到的每个 URL 也会按该 URL 来源的 `robots.txt` 检查；重定向到被拒绝的 URL 时就此终止：服务器不会请求它，也不会生成卡片。
 - 被 `robots.txt` 禁止的 URL 与页面的其他失败一样，24 小时内不会再获取。如果只是无法读取该文件，服务器会在一小时后再次尝试该页面，直到达到任务的尝试次数上限，之后该帖子就不带卡片。任务的错误会写明状态码或网络故障。
 - 图片也按其自身来源以同样方式检查。被禁止的图片会使卡片不带图片。如果只是无法读取该文件，之前记录的图片保留，新图片则在下一次重新获取之前不加入。
-- 重新获取（帖子可能在上次获取 14 天后触发）时，如果 `robots.txt` 禁止该 URL，卡片会被移除。如果只是无法读取该文件，卡片保留。
+- [重新获取](#missing-images-and-refetches)时，如果 `robots.txt` 禁止该 URL，卡片会被移除。如果只是无法读取该文件，卡片保留。
 - 服务器不会逐一重新检查已有的卡片，因此更改了规则的网站，会在各张卡片下一次重新获取时失去该卡片。
 
 `link_cards_ignore_robots_txt`（[实例设置](instance-settings.md#settings-one-key-one-value)）会关闭上述全部行为：服务器既不获取也不使用 `robots.txt`。它仍然自称 `my-linkcard`，但被链接的网站将无法通过 `robots.txt` 拒绝这些获取：如[面向网站运营者的页面](#the-page-for-site-operators)所告知的，只剩下其页面中的指令，以及请你为其[域名设置规则](instance-settings.md#link-card-domains)的请求。
 
-<!-- source: directives-of-a-page a854ef2ae8ea -->
+若只想对选定的网站这样做，请在其域名上设置模式为 `ignore_robots_txt` 的[规则](instance-settings.md#link-card-domains)。它涵盖该域名及其子域名，每个 URL 按其自身的主机判断：重定向到的、或图片所在的域名如果没有这样的规则，仍需要该域名的 `robots.txt` 允许。
+被所涵盖主机的 `robots.txt` 在过去 24 小时内拒绝过的 URL，会在下次有帖子需要时获取。
+
+<!-- source: directives-of-a-page fe604f003a9b -->
 ### 页面的指令
 
-服务器还会读取所获取页面的指令：`<head>` 中的 `<meta name="robots">` 和 `<meta name="my-linkcard">`，以及不带机器人名称或带有 `my-linkcard:` 的 `X-Robots-Tag`。针对其他机器人的指令不适用。有多条指令时，以更严格的为准。无论 `link_cards_ignore_robots_txt` 如何设置，这些指令都适用。
+服务器还会读取所获取页面的指令：`<head>` 中的 `<meta name="robots">` 和 `<meta name="my-linkcard">`，以及不带机器人名称或带有 `my-linkcard:` 的 `X-Robots-Tag`。针对其他机器人的指令不适用。有多条指令时，以更严格的为准。无论 `link_cards_ignore_robots_txt` 和域名上的规则如何设置，这些指令都适用。
 
 | 指令 | 卡片 |
 | --- | --- |
@@ -202,16 +222,16 @@ LINE 也会缓存预览。要检查更改，请在 URL 后加上查询参数。
 
 无论使用哪种指令，标题、网站名称和作者都会保留；不希望显示这些内容的网站，应在 `robots.txt` 中拒绝获取。指令要在获取页面之后才能知道，因此它们不会阻止对页面的请求。重新获取时适用页面当时的指令。
 
-<!-- source: limits-per-host 41838af70d25 -->
+<!-- source: limits-per-host c7e2c3fdd181 -->
 ### 每个主机的限制
 
-无论 `link_cards_ignore_robots_txt` 如何设置，爬虫对每个主机都很克制。主机是 URL 中的名称，不含端口，因此被链接的网站和其图片所在的主机各有各的限制。
+无论 `link_cards_ignore_robots_txt` 和域名上的规则如何设置，爬虫对每个主机都很克制。主机是 URL 中的名称，不含端口，因此被链接的网站和其图片所在的主机各有各的限制。
 
-- 对同一主机一次只进行一次获取，下一次至少在上一次结束 1 秒后开始。一次获取是一个请求及其重定向，以及在需要读取时它所需的 `robots.txt`。页面和它的图片是两次获取，即使在同一主机上也是如此。
-- `429` 或 `503` 会停止从作出该响应的主机获取，即使它响应的是重定向、图片或 `robots.txt` 也是如此。停止时长取其 `Retry-After`（秒数或日期），最短 1 秒，最长 1 小时。缺少或无法读取 `Retry-After` 时按 1 分钟计。
+- 对同一主机一次只进行一次获取，下一次至少在上一次结束 1 秒后开始。一次获取是一个请求及其重定向，以及在需要读取时它所需的 `robots.txt`。页面、它的 oEmbed 响应和它的图片是各自独立的获取，即使在同一主机上也是如此。
+- `429` 或 `503` 会停止从作出该响应的主机获取，即使它响应的是重定向、oEmbed 请求、图片或 `robots.txt` 也是如此。停止时长取其 `Retry-After`（秒数或日期），最短 1 秒，最长 1 小时。缺少或无法读取 `Retry-After` 时按 1 分钟计。
 - 需要等待轮次的任务会稍后再回来。没有 worker 在等待，也不消耗任务的尝试次数，因此即使大量链接同时指向一个网站，最终也会生成所有卡片，没有失败的任务。同一主机的任务大约每秒唤醒一个。
-- 主机让爬虫暂停的 URL 会保留其卡片，不会被记为失败，并在暂停结束时获取。如果一个 URL 在 24 小时内收到 5 次这样的响应，该页面与其他非 `200` 的页面一样算作失败，图片则不加入卡片。
-- 等待图片的卡片会把从页面读取的内容保留最多 2 小时，以免再次请求该页面。
+- 主机让爬虫暂停的 URL 会保留其卡片，不会被记为失败，并在暂停结束时获取。如果一个 URL 在 24 小时内收到 5 次这样的响应，该页面与其他非 `200` 的页面一样算作失败，oEmbed 响应或图片则不加入卡片。
+- 等待 oEmbed 响应或图片的卡片会把从页面读取的内容保留最多 2 小时，以免再次请求该页面。
 - [域名规则](instance-settings.md#link-card-domains)和域名处置优先：不从其获取任何内容的主机，不会有任何等待。
 
 这些限制保存在键值存储中，并且都会过期：在获取过程中停止的 worker 会在 2 分钟内释放其主机。这些数值不是设置项。要查看限制的运作情况：

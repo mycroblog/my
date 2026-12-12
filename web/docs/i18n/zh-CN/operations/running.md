@@ -394,7 +394,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 健康检查（`/healthz`、`/readyz`、`/health/live`、`/health/ready`）不会被统计。任何标签都不包含远程域名、账号、URL 或客户端 IP。`my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances` 和 `my.billing.import.failing` 是整个实例的值：每个进程都从保存在键值存储中的同一份快照报告相同的值。
 
-<!-- source: system-metrics 2e60fb027b30 -->
+<!-- source: system-metrics 3457c16beab6 -->
 ### 系统指标
 
 关于进程、Go 运行时以及与资源的连接的指标，通过同一个 `metrics_exporter` 导出。容器的 CPU、内存、实例数和入站请求交给平台的指标；这些指标覆盖的是平台看不到的进程内部的饱和情况。不要用它们来触发扩缩容；请把它们用于告警和估算实例数上限。
@@ -417,7 +417,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 | `my.adapter.operation.size` | Histogram，字节 | 同 `my.adapter.operation.duration`，针对成功的 blob `put` 和找到了 blob 的 `get`：blob 的大小。把 `my_adapter_operation_duration_seconds_sum` 的速率除以 `my_adapter_operation_size_bytes_sum` 的速率（两者都带 `my_operation="put",my_outcome="success"`），就能读出 blob 存储每字节所需的秒数；`get` 只衡量直到可以读取 blob 为止的时间 |
 | `my.adapter.connections` | UpDownCounter | `my.adapter`（`valkey` 连接，以及 `stream.<stream>` 订阅者） |
 | `my.adapter.reconnects` | Counter | `my.adapter` |
-| `http.client.request.duration` | Histogram，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防护拒绝） |
+| `http.client.request.duration` | Histogram，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防护拒绝） |
 | `http.client.open_connections` | UpDownCounter | 无 |
 | `my.readiness.failures` | Counter | 无 |
 | `my.readiness.shared` | Counter | 无。每个直接采用了已在运行的检查结果、而没有自己发起检查的就绪请求计一次 |
@@ -499,7 +499,7 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 
 对数据库、键值存储或队列进行操作时，请以维护模式（`MY_MAINTENANCE=true`）重新启动，而不是停止服务器。参见[维护](maintenance.md)。
 
-<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## 任务队列与失败（dead）的任务
 
 [任务](../reference/jobs.md)列出了每种任务类型：它做什么、由什么启动、如何重试，以及再次运行会产生什么效果。
@@ -507,15 +507,18 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 管理后台的任务页面（`/admin/jobs`，权限 `manage_jobs`）有三个页面：
 
 - **队列状态**（`/admin/jobs`）：首先是失败任务的数量，并附有指向它们的链接；每种状态（排队中、运行中、等待重试、失败）的数量，每个都通向处于该状态的任务；等待最久的到期任务已等待的时长；以及一张按类型和状态统计数量的表，并显示每种类型让任务等待多久。
-- **任务列表**（`/admin/jobs/list`）：尚未结束（排队中、运行中、等待重试）的任务，或处于某一状态、属于某一类型的任务，分页显示，包括类型、尝试次数、到期或失败的时间、状态，以及最后一次错误的第一行。
-- **单个任务**（`/admin/jobs/<id>`，从列表中的类型进入）：失败的任务有**再次运行**，它会先询问，因为一次运行可能会重复该任务在失败之前已经做过的事；任务的全部信息，其中 ID 和键各带一个复制按钮；最后一次错误和载荷，各带一个复制按钮；一张未成功尝试的表，最新的在前（结果、结束时间、worker 和错误）；以及指向同类型任务的链接。
+- **任务列表**（`/admin/jobs/list`）：尚未结束（排队中、运行中、等待重试）的任务，或处于某一状态、属于某一类型的任务，分页显示，包括类型、尝试次数、到期或失败的时间、状态，以及最后一次错误的第一行。在失败的任务上方，**删除所有失败的任务**（列表按某一类型筛选时则为**删除此类型所有失败的任务**）会不再运行而直接删除它们，并会先询问。
+- **单个任务**（`/admin/jobs/<id>`，从列表中的类型进入）：失败的任务有**再次运行**，它会先询问，因为一次运行可能会重复该任务在失败之前已经做过的事；还有**删除**，它不再运行而直接删除该任务，同样会先询问；任务的全部信息，其中 ID 和键各带一个复制按钮；最后一次错误和载荷，各带一个复制按钮；一张未成功尝试的表，最新的在前（结果、结束时间、worker 和错误）；以及指向同类型任务的链接。
 
-管理 API 为 `GET /api/v1/admin/queue`、`GET /api/v1/admin/jobs?state=&type=`、`GET /api/v1/admin/jobs/{id}`、`GET /api/v1/admin/jobs/{id}/attempts` 和 `POST /api/v1/admin/jobs/{id}/retry`。已完成的任务不再位于队列中，因此找不到它的页面。
+管理 API 为 `GET /api/v1/admin/queue`、`GET /api/v1/admin/jobs?state=&type=`、`GET /api/v1/admin/jobs/{id}`、`GET /api/v1/admin/jobs/{id}/attempts` 、`POST /api/v1/admin/jobs/{id}/retry`、`DELETE /api/v1/admin/jobs/{id}` 和 `DELETE /api/v1/admin/jobs?state=dead&type=&failed_before=`。
+这两个 `DELETE` 请求只删除失败的任务，绝不会删除排队中、运行中或等待重试的任务。清除操作会删除在 `failed_before`（省略时为请求的时间）之前失败的任务，每次请求最多 20,000 个：
+只要响应中带有 `more: true`，就用响应中的 `failed_before` 再发送一次请求，这样在此期间新失败的任务会保留。
+已完成的任务不再位于队列中，因此找不到它的页面。
 
 - 只有对由服务器保存任务的队列，才能列出等待中、运行中和等待重试的任务：`queue = db`、`queue = cloudtasks`（任务也在数据库中）和 `queue = inline`。对于每种队列，失败的任务和尝试历史都保存在应用数据库中，因此总能列出。
 - 尝试历史只保留未成功的尝试（重试和最终失败的那次尝试）。成功的运行请通过结构化的 `job` 日志行（带有 `job_id`）跟踪。当尝试结束后经过 `job_attempt_retention`（默认 30 天；参见该[设置](../reference/configuration.md#job_attempt_retention)）时，历史会被每小时一次的清理删除。历史中不含载荷或处理程序的日志，错误消息会截断为前 2,000 字节。任务处理程序不会把电子邮件地址、IP 地址、令牌和帖子正文写入错误消息。仅限电子邮件任务类型的视图，参见[发送电子邮件](email.md)。
 
-处理程序判定为永久失败的任务，以及用尽重试次数的任务，会在数据库队列（`queue = db` 和 `queue = cloudtasks`）中成为 dead 任务。`my job` 可以列出、重试和删除它们。任务页面和管理 API 的“失败”状态也可以列出并重试它们。
+处理程序判定为永久失败的任务，以及用尽重试次数的任务，会在数据库队列（`queue = db` 和 `queue = cloudtasks`）中成为 dead 任务。`my job` 可以列出、重试和删除它们。任务页面和管理 API 的“失败”状态也可以列出、重试和删除它们。
 
 ```sh
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
@@ -529,7 +532,7 @@ my job types                 # print every job type of this release
 
 - 如果已有一个具有相同幂等键的任务在等待，就由该任务代替被重试的任务。任务处理程序是幂等的，因此把同一个任务放回任意次都是安全的。
 - 未知的 ID 会被输出，命令以退出码 1 退出；其他 ID 仍会被处理。退出码 2 表示用法错误。
-- 没有人重试的 dead 任务，会在失败后经过 `dead_job_retention`（默认 30 天；参见该[设置](../reference/configuration.md#dead_job_retention)）时被每小时一次的清理删除。
+- 没有人重试或删除的 dead 任务，会在失败后经过 `dead_job_retention`（默认 30 天；参见该[设置](../reference/configuration.md#dead_job_retention)）时被每小时一次的清理删除。
 - `queue = inline` 的 dead 任务存在于服务器进程的内存中，因此 `my job` 无法处理它们（退出码 1）。
 
 <!-- source: splitting-workers-by-job-type e3b4c4374dfb -->

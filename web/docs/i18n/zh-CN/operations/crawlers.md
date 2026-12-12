@@ -61,12 +61,12 @@ robots.txt 和 meta 标签只是一种声明，爬虫可能遵守，也可能不
 
 实例信息页面（`/about`）根据 `GET /api/v1/instance` 中的 `search_indexing` 和 `ai_usage`，显示是否允许搜索和 AI，以及该声明的含义。说明中将这些声明与日本《著作权法》第 30 条之 4（此类声明可能不被视为法律上的拒绝）和欧盟 DSM 指令第 4 条（以机器可读方式保留文本与数据挖掘的权利）相对照。它不保证任何法律效力。
 
-<!-- source: this-servers-own-fetching 0cb9510e19e5 -->
+<!-- source: this-servers-own-fetching b3fedc14a023 -->
 ## 本服务器自身的抓取
 
-这些设置针对的是抓取本服务器的爬虫。本服务器也会以 `my-linkcard` 的身份抓取其他站点，用于生成帖子中链接的卡片：它遵守 `robots.txt` 和被链接页面的指令，并限制对每个主机的请求，详见[链接预览](link-previews.md#cards-of-links-in-posts)。该爬虫通过 `link_cards`、`link_cards_ignore_robots_txt` 设置，并可通过[链接卡片域名](instance-settings.md#link-card-domains)按域名设置。
+这些设置针对的是抓取本服务器的爬虫。本服务器也会以 `my-linkcard` 的身份抓取其他站点，用于生成帖子中链接的卡片：默认情况下它遵守 `robots.txt`，并且遵守被链接页面的指令、限制对每个主机的请求，详见[链接预览](link-previews.md#cards-of-links-in-posts)。该爬虫通过 `link_cards`、`link_cards_ignore_robots_txt` 设置，并可通过[链接卡片域名](instance-settings.md#link-card-domains)按域名设置。
 
-这些站点的运营者可以在 `https://<host>/about/crawler` 了解它，`/about` 中有指向该页面的链接（[面向站点运营者的页面](link-previews.md#the-page-for-site-operators)）。开启 `link_cards_ignore_robots_txt` 时，他们无法通过 `robots.txt` 选择退出，该页面也会说明这一点：他们只能用自己页面的指令限制卡片，或请你为他们的域名设置规则。
+这些站点的运营者可以在 `https://<host>/about/crawler` 了解它，`/about` 中有指向该页面的链接（[面向站点运营者的页面](link-previews.md#the-page-for-site-operators)）。开启 `link_cards_ignore_robots_txt` 时，他们无法通过 `robots.txt` 选择退出，该页面也会说明这一点：他们只能用自己页面的指令限制卡片，或请你为他们的域名设置规则。对于设置了忽略 `robots.txt` 的规则的域名也是如此；哪些域名有这样的规则并不公开。
 
 <!-- source: limits 93da7e422ee8 -->
 ## 限制
