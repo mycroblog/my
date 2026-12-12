@@ -5,7 +5,7 @@ Ce que partage tout déploiement avec les modules racine OpenTofu : [Déployer
 [Déployer sur AWS](deploy-aws.md) ajoutent ce dont leur plateforme a besoin. Les deux modules ont besoin
 d’[OpenTofu](https://opentofu.org) 1.11 ou version ultérieure. Terraform n’est pas pris en charge.
 
-<!-- source: the-root-modules 6dde34082740 -->
+<!-- source: the-root-modules ccc1a23a073f -->
 ## Les modules racine
 
 Un seul bloc d’un module racine déploie tout le serveur : le service, ses jobs et un backend pour chaque rôle.
@@ -20,7 +20,7 @@ version :
 
 ```hcl
 module "mycroblog" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.3.2&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/mycroblog-gcp?ref=v0.3.3&depth=1"
 
   host = "social.example.org"
   # the sections, below
