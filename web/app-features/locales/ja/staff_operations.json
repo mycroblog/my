@@ -192,11 +192,11 @@
     "description": "The title of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
   },
   "staff_operations.jobs.clear.text": {
-    "defaultMessage": "すべての種類の失敗したジョブを、再実行せずに削除します。削除したジョブは元に戻せません。",
+    "defaultMessage": "すべての種類の失敗したジョブを、再実行せずに削除します。取り消せません。",
     "description": "The text of the question before the failed jobs of every type are deleted. Read by administrators."
   },
   "staff_operations.jobs.clear.type.text": {
-    "defaultMessage": "{type} の失敗したジョブだけを、再実行せずに削除します。削除したジョブは元に戻せません。",
+    "defaultMessage": "{type} の失敗したジョブだけを、再実行せずに削除します。取り消せません。",
     "description": "The text of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
   },
   "staff_operations.jobs.clear.progress": {
@@ -204,11 +204,11 @@
     "description": "In the question, once confirmed, while the failed jobs are deleted; count is how many are deleted so far. Read by administrators."
   },
   "staff_operations.jobs.cleared": {
-    "defaultMessage": "{count, plural, =0 {削除する失敗したジョブは残っていませんでした。} other {失敗したジョブを # 件削除しました。}}",
+    "defaultMessage": "{count, plural, =0 {失敗したジョブは残っていませんでした。} other {失敗したジョブを # 件削除しました。}}",
     "description": "What deleting the failed jobs did, said over the list of failed jobs. Read by administrators."
   },
   "staff_operations.jobs.clear_failed": {
-    "defaultMessage": "{count, plural, =0 {失敗したジョブを削除できませんでした。もう一度試してください。} other {削除が途中で止まりました。# 件は削除しましたが、残りは削除できていません。もう一度試してください。}}",
+    "defaultMessage": "{count, plural, =0 {失敗したジョブを削除できませんでした。ページを再読み込みして、もう一度試してください。} other {削除が途中で止まりました。# 件は削除しましたが、残りは削除できていません。もう一度試してください。}}",
     "description": "What deleting the failed jobs says over their list when it failed; count is how many were deleted before it did. Read by administrators."
   },
   "staff_operations.job.loading": {
@@ -292,7 +292,7 @@
     "description": "The title of the question before a failed job is deleted. Read by administrators."
   },
   "staff_operations.job.delete.text": {
-    "defaultMessage": "{type} のジョブを、再実行せずに削除します。削除したジョブは元に戻せません。",
+    "defaultMessage": "{type} のジョブを、再実行せずに削除します。取り消せません。",
     "description": "The text of the question before a failed job is deleted; type is a job type such as notification.email. Read by administrators."
   },
   "staff_operations.job.delete_failed": {

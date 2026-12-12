@@ -192,11 +192,11 @@
     "description": "The title of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
   },
   "staff_operations.jobs.clear.text": {
-    "defaultMessage": "The failed jobs of every type are deleted without running again. Deleted jobs cannot be restored.",
+    "defaultMessage": "The failed jobs of every type are deleted without running again. This cannot be undone.",
     "description": "The text of the question before the failed jobs of every type are deleted. Read by administrators."
   },
   "staff_operations.jobs.clear.type.text": {
-    "defaultMessage": "Only the failed jobs of {type} are deleted, without running again. Deleted jobs cannot be restored.",
+    "defaultMessage": "Only the failed jobs of {type} are deleted, without running again. This cannot be undone.",
     "description": "The text of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
   },
   "staff_operations.jobs.clear.progress": {
@@ -208,7 +208,7 @@
     "description": "What deleting the failed jobs did, said over the list of failed jobs. Read by administrators."
   },
   "staff_operations.jobs.clear_failed": {
-    "defaultMessage": "{count, plural, =0 {The failed jobs could not be deleted. Try again.} one {Deleting stopped partway: # job was deleted, and the rest were not. Try again.} other {Deleting stopped partway: # jobs were deleted, and the rest were not. Try again.}}",
+    "defaultMessage": "{count, plural, =0 {The failed jobs could not be deleted. Reload the page and try again.} one {Deleting stopped partway: # job was deleted, and the rest were not. Try again.} other {Deleting stopped partway: # jobs were deleted, and the rest were not. Try again.}}",
     "description": "What deleting the failed jobs says over their list when it failed; count is how many were deleted before it did. Read by administrators."
   },
   "staff_operations.job.loading": {
@@ -292,7 +292,7 @@
     "description": "The title of the question before a failed job is deleted. Read by administrators."
   },
   "staff_operations.job.delete.text": {
-    "defaultMessage": "The {type} job is deleted without running again. A deleted job cannot be restored.",
+    "defaultMessage": "The {type} job is deleted without running again. This cannot be undone.",
     "description": "The text of the question before a failed job is deleted; type is a job type such as notification.email. Read by administrators."
   },
   "staff_operations.job.delete_failed": {
