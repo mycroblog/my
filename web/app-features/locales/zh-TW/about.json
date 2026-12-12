@@ -167,6 +167,10 @@
     "defaultMessage": "當此伺服器上的貼文連結到某個網頁時，伺服器會擷取該頁面，顯示含標題、說明和圖片的卡片。本頁寫給經營這些網站的人：這些請求是什麼，以及如何拒絕。",
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
+  "about.crawler.state.obeys": {
+    "defaultMessage": "在此伺服器上，該爬蟲已啟用，並且會遵守 robots.txt，除非管理員為某個網域另行選擇。",
+    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. The administrators may make it ignore robots.txt for particular domains; say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
+  },
   "about.crawler.state.ignores": {
     "defaultMessage": "在此伺服器上，爬蟲已開啟，且依管理員的選擇不讀取 robots.txt。網站無法在這裡用 robots.txt 拒絕它。頁面的指令仍然有效，管理員也可以停止擷取某個網域。",
     "description": "What the crawler does on a server whose setting link_cards_ignore_robots_txt is on: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
@@ -211,9 +215,29 @@
     "defaultMessage": "頁面本身。它只讀取頁面的 head，最多跟隨 5 次重新導向，且不會執行頁面中的任何內容。",
     "description": "What the crawler fetches: the linked page. On the page for the operators of websites on this server's link card crawler."
   },
+  "about.crawler.fetches.oembed": {
+    "defaultMessage": "關於頁面的一個 oEmbed 回應：在頁面無法讀取，或其 head 沒有指明圖片、除 title 元素外也沒有標題時擷取。爬蟲會請求頁面指明的端點，或公開的提供者清單中對應該頁面位址的端點。它只取標題、作者、提供者名稱和縮圖位址，不執行任何內容。",
+    "description": "What the crawler fetches: the oEmbed answer about a page that gives too little for a card. oEmbed, head and title (the HTML element) are literal. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.fetches.image": {
+    "defaultMessage": "一張圖片：頁面 head 指明的圖片，沒有時則取 oEmbed 回應中的縮圖。",
+    "description": "What the crawler fetches: the page's image. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.fetches.robots": {
+    "defaultMessage": "頁面、oEmbed 端點、圖片以及它們各自重新導向目標所在來源的 robots.txt，在請求這些位址之前擷取。",
+    "description": "What the crawler fetches: robots.txt. Shown only while the server reads it. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.fetches.nothing_else": {
+    "defaultMessage": "它不會跟隨其他連結，因此不會爬取你網站的其餘部分。",
+    "description": "That the crawler does not crawl a whole website. On the page for the operators of websites on this server's link card crawler."
+  },
   "about.crawler.sends.title": {
     "defaultMessage": "它送出什麼",
     "description": "Heading of the section that says what the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.sends.headers": {
+    "defaultMessage": "上面的 User-Agent、它接受的內容類型，以及在請求頁面或 oEmbed 回應時，位於 Accept-Language 中的此伺服器的預設語言。",
+    "description": "What the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.not": {
     "defaultMessage": "它不會送出 cookie 或 Referer，也沒有任何資訊會告訴你是哪個帳號或貼文連結了該頁面。",
@@ -222,6 +246,18 @@
   "about.crawler.frequency.title": {
     "defaultMessage": "頻率",
     "description": "Heading of the section that says how often the crawler requests a URL. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.once": {
+    "defaultMessage": "每個頁面只擷取一次，連結到它的貼文共用同一張卡片。只有當上次擷取在 14 天或更早之前（沒有圖片的卡片為 24 小時）時，貼文才會再次擷取；伺服器不會自行重新擷取頁面。",
+    "description": "How often the crawler requests a page. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.failure": {
+    "defaultMessage": "擷取失敗的頁面在 24 小時內不會再次請求。",
+    "description": "That the crawler remembers failures. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.image": {
+    "defaultMessage": "圖片因暫時的原因（連線問題、逾時，或 503 以外的 5xx）擷取失敗時，最多重試 3 次：分別在 1 分鐘、10 分鐘和 1 小時後。",
+    "description": "How often the crawler retries an image that could not be fetched. 5xx and 503 are literal. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.host": {
     "defaultMessage": "對同一個主機一次只發出一個請求，兩次請求之間至少相隔一秒。只有該請求的重新導向和所需的 robots.txt 會隨它一起發出。",
@@ -254,6 +290,10 @@
   "about.crawler.opt_out.robots.timing": {
     "defaultMessage": "爬蟲會在一天內遵守新規則。已有的卡片會在貼文再次擷取其 URL 時移除，若請管理員處理則會更快。",
     "description": "When a change of robots.txt takes effect. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.opt_out.robots.exception": {
+    "defaultMessage": "此伺服器的管理員可以選擇對某個網域及其子網域忽略 robots.txt。頁面中的指令在那裡仍然有效，你也可以請管理員停止該爬蟲。",
+    "description": "Under the robots.txt part, on a server that obeys robots.txt in general: its administrators may make the crawler ignore it for particular domains. Say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.opt_out.robots.ignored": {
     "defaultMessage": "此伺服器不讀取 robots.txt，所以這條規則在此沒有作用。它適用於遵守 robots.txt 的伺服器。",
