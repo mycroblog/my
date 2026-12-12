@@ -8685,6 +8685,56 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
   /admin/jobs:
+    delete:
+      operationId: clearAdminJobs
+      x-permission: manage_jobs
+      summary: Clear the dead jobs
+      description: |
+        Removes the dead jobs, or those of one type, that failed before `failed_before`, without
+        running them; jobs that are queued, running or waiting to retry are never touched. One
+        request removes a bounded number of them, the oldest first: while `more` is `true`, send the
+        request again with the `failed_before` of the answer. Needs the `manage_jobs` permission.
+      tags:
+        - admin-server
+      security:
+        - oauth2:
+            - admin:write
+      parameters:
+        - name: state
+          in: query
+          required: true
+          description: The state of the jobs to remove; only dead jobs can be cleared.
+          schema:
+            type: string
+            enum:
+              - dead
+        - name: type
+          in: query
+          required: false
+          description: Remove only the jobs of this type, such as `federation.deliver`.
+          schema:
+            type: string
+            maxLength: 200
+        - name: failed_before
+          in: query
+          required: false
+          description: Remove only the jobs that failed before this time; the time of the request when omitted or later than it.
+          schema:
+            type: string
+            format: date-time
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: What was removed.
+          headers:
+            Cache-Control:
+              $ref: '#/components/headers/CacheControl'
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AdminJobsCleared'
+        default:
+          $ref: '#/components/responses/Problem'
     get:
       operationId: listAdminJobs
       x-permission: manage_jobs
@@ -8729,6 +8779,31 @@ paths:
         default:
           $ref: '#/components/responses/Problem'
   /admin/jobs/{id}:
+    delete:
+      operationId: deleteAdminJob
+      x-permission: manage_jobs
+      summary: Delete a dead job
+      description: |
+        Removes the dead job without running it. An unknown ID, one that is not a dead job, or one
+        already retried or deleted, is a 404. Needs the `manage_jobs` permission.
+      tags:
+        - admin-server
+      security:
+        - oauth2:
+            - admin:write
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The ID of the dead job.
+          schema:
+            $ref: '#/components/schemas/Id'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '204':
+          description: The job is deleted.
+        default:
+          $ref: '#/components/responses/Problem'
     get:
       operationId: getAdminJob
       x-permission: manage_jobs
@@ -33029,3 +33104,23 @@ components:
       properties:
         endpoint_id:
           $ref: '#/components/schemas/Id'
+    AdminJobsCleared:
+      description: What one request to clear the dead jobs removed.
+      type: object
+      required:
+        - deleted
+        - more
+        - failed_before
+      properties:
+        deleted:
+          description: How many jobs this request removed.
+          type: integer
+          format: int64
+          minimum: 0
+        more:
+          description: Whether jobs to remove are left.
+          type: boolean
+        failed_before:
+          description: The time that the request used; send it with the next one while `more` is `true`.
+          type: string
+          format: date-time

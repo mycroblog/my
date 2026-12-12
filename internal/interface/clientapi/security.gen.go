@@ -23,6 +23,8 @@ var operationSecurity = map[string]operationAccess{
 	"DELETE /api/v1/admin/domain_allows/{domain}":                                   {Operation: "removeDomainAllow", Permission: "manage_domains", Idempotent: true, Scopes: []string{"admin:write"}},
 	"DELETE /api/v1/admin/domain_list_subscriptions/{id}":                           {Operation: "deleteDomainListSubscription", Permission: "manage_domains", Idempotent: true, Scopes: []string{"admin:write"}},
 	"DELETE /api/v1/admin/instance/brand/{kind}":                                    {Operation: "clearAdminBrand", Permission: "manage_settings", Idempotent: true, Scopes: []string{"admin:write"}},
+	"DELETE /api/v1/admin/jobs":                                                     {Operation: "clearAdminJobs", Permission: "manage_jobs", Idempotent: true, Scopes: []string{"admin:write"}},
+	"DELETE /api/v1/admin/jobs/{id}":                                                {Operation: "deleteAdminJob", Permission: "manage_jobs", Idempotent: true, Scopes: []string{"admin:write"}},
 	"DELETE /api/v1/admin/link_card_domains/{domain}":                               {Operation: "removeLinkCardDomainRule", Permission: "manage_settings", Idempotent: true, Scopes: []string{"admin:write"}},
 	"DELETE /api/v1/admin/login_providers/{id}":                                     {Operation: "deleteLoginProvider", Permission: "manage_login_providers", Idempotent: true, Scopes: []string{"admin:write"}},
 	"DELETE /api/v1/admin/oauth_client_host_denials/{host}":                         {Operation: "allowOAuthClientHost", Permission: "manage_oauth_apps", Idempotent: true, Scopes: []string{"admin:write"}},
