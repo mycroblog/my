@@ -36,14 +36,19 @@ test("a line above the home timeline counts the unread announcements and leads t
 
 // Home's banner, Notifications and Announcements agree on which announcements are unread (#3930). Yuki read "Welcome
 // to the demo server…" of the scenario's three. The fake sends no notification of an announcement but one of each
-// server notice (`everyKind: "notices"`), so its page is scripted: the three newest notifications become one of each
-// announcement, as the server answers them when the page is read, unread by the marker as on the demo.
+// server notice (`everyKind: "notices"`), so its page is scripted: it holds the three newest notifications, which
+// become one of each announcement, as the server answers them when the page is read, unread by the marker as on the demo.
 
 test("Home's banner, Notifications and Announcements agree on the unread announcements, before and after one is read", async () => {
   const welcome = "Welcome to the demo server: read the rules before you post";
   const emoji = "Custom emoji requests are open";
   const maintenance = "Scheduled maintenance on Sunday, 03:00–04:00 UTC";
-  const on = fakeApp({ everyKind: "notices" });
+  // No post: home is drawn twice here for the line above its timeline, and the scenario's posts under it would be most
+  // of what the test draws.
+  const on = fakeApp({
+    everyKind: "notices",
+    seed: { people: scenario.people, announcements: scenario.announcements },
+  });
   const { data: list } = await on.data.api.GET("/announcements");
   const announcements: readonly Announcement[] = list?.items ?? [];
   expect(announcements.map((a) => [a.title, a.read])).toEqual([
@@ -58,6 +63,7 @@ test("Home's banner, Notifications and Announcements agree on the unread announc
       ...page,
       items: page.items
         .filter((n) => n.type !== "announcement")
+        .slice(0, announcements.length)
         .map((n, i) => {
           const a = announcements[i];
           if (a === undefined) return n;
