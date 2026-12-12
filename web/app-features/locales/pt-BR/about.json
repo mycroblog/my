@@ -211,25 +211,9 @@
     "defaultMessage": "A página. Ele lê só o cabeçalho (head) da página, segue até 5 redirecionamentos e não executa nada nela.",
     "description": "What the crawler fetches: the linked page. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.fetches.image": {
-    "defaultMessage": "Uma imagem, a que o cabeçalho (head) da página indica.",
-    "description": "What the crawler fetches: the page's image. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.fetches.robots": {
-    "defaultMessage": "O robots.txt da origem da página, de cada endereço para o qual ela redireciona e da imagem, antes de requisitá-los.",
-    "description": "What the crawler fetches: robots.txt. Shown only while the server reads it. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.fetches.nothing_else": {
-    "defaultMessage": "Ele não segue links, então não percorre o restante do seu site.",
-    "description": "That the crawler does not crawl a whole website. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.sends.title": {
     "defaultMessage": "O que ele envia",
     "description": "Heading of the section that says what the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.sends.headers": {
-    "defaultMessage": "O User-Agent acima, os tipos de conteúdo que aceita e, para uma página, o idioma padrão deste servidor em Accept-Language.",
-    "description": "What the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.not": {
     "defaultMessage": "Ele não envia cookies nem Referer, e nada indica qual conta ou publicação colocou o link da página.",
@@ -238,14 +222,6 @@
   "about.crawler.frequency.title": {
     "defaultMessage": "Com que frequência",
     "description": "Heading of the section that says how often the crawler requests a URL. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.frequency.once": {
-    "defaultMessage": "Cada URL é buscada uma vez, e as publicações que têm link para ela compartilham o cartão. Uma publicação só a busca de novo se a última busca foi há 14 dias ou mais; o servidor não revisita os cartões por conta própria.",
-    "description": "How often the crawler requests a page. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.frequency.failure": {
-    "defaultMessage": "Uma URL que falha não é requisitada de novo por 24 horas.",
-    "description": "That the crawler remembers failures. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.host": {
     "defaultMessage": "Ele faz uma requisição por vez a um host, com pelo menos um segundo entre elas. Só os redirecionamentos de uma requisição e o robots.txt de que ela precisa vêm junto.",

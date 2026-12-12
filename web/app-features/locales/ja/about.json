@@ -215,16 +215,20 @@
     "defaultMessage": "ページ。読むのはページの head だけで、リダイレクトは 5 回まで追い、ページの中のものは何も実行しません。",
     "description": "What the crawler fetches: the linked page. On the page for the operators of websites on this server's link card crawler."
   },
+  "about.crawler.fetches.oembed": {
+    "defaultMessage": "ページについての oEmbed の応答 1 つ。ページを読めないときか、head に画像がないとき、または title 要素のほかにタイトルがないときに要求します。宛先は、ページが示すエンドポイントか、公開されている提供元の一覧でページのアドレスに対応するエンドポイントです。使うのはタイトル・作者・提供元の名前・サムネイルのアドレスだけで、何も実行しません。",
+    "description": "What the crawler fetches: the oEmbed answer about a page that gives too little for a card. oEmbed, head and title (the HTML element) are literal. On the page for the operators of websites on this server's link card crawler."
+  },
   "about.crawler.fetches.image": {
-    "defaultMessage": "画像 1 枚。ページの head が示す画像です。",
+    "defaultMessage": "画像 1 枚。ページの head が示す画像か、なければ oEmbed の応答のサムネイルです。",
     "description": "What the crawler fetches: the page's image. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.fetches.robots": {
-    "defaultMessage": "ページ、リダイレクト先、画像のそれぞれのオリジンの robots.txt。それらを要求する前に取得します。",
+    "defaultMessage": "ページ、oEmbed のエンドポイント、画像と、それぞれのリダイレクト先のオリジンの robots.txt。それらを要求する前に取得します。",
     "description": "What the crawler fetches: robots.txt. Shown only while the server reads it. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.fetches.nothing_else": {
-    "defaultMessage": "リンクはたどらないので、サイトのほかのページは巡回しません。",
+    "defaultMessage": "ほかのリンクはたどらないので、サイトのほかのページは巡回しません。",
     "description": "That the crawler does not crawl a whole website. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.title": {
@@ -232,7 +236,7 @@
     "description": "Heading of the section that says what the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.headers": {
-    "defaultMessage": "上の User-Agent、受け取る内容の種類、ページではこのサーバーの既定の言語 (Accept-Language) です。",
+    "defaultMessage": "上の User-Agent、受け取る内容の種類、ページと oEmbed の応答ではこのサーバーの既定の言語 (Accept-Language) です。",
     "description": "What the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.not": {
@@ -244,12 +248,16 @@
     "description": "Heading of the section that says how often the crawler requests a URL. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.once": {
-    "defaultMessage": "URL ごとに 1 回取得し、リンクする投稿でカードを共有します。もう一度取得するのは、前の取得から 14 日以上たって投稿が必要としたときだけです。サーバーが自分からカードを取り直すことはありません。",
+    "defaultMessage": "ページごとに 1 回取得し、リンクする投稿でカードを共有します。もう一度取得するのは、前の取得から 14 日 (画像のないカードは 24 時間) 以上たって投稿が必要としたときだけです。サーバーが自分からページを取り直すことはありません。",
     "description": "How often the crawler requests a page. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.failure": {
-    "defaultMessage": "取得に失敗した URL は、24 時間は要求しません。",
+    "defaultMessage": "取得に失敗したページは、24 時間は要求しません。",
     "description": "That the crawler remembers failures. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.image": {
+    "defaultMessage": "画像の取得が一時的な理由 (接続の失敗・タイムアウト・503 以外の 5xx) で失敗したときは、1 分後・10 分後・1 時間後の 3 回まで、もう一度試します。",
+    "description": "How often the crawler retries an image that could not be fetched. 5xx and 503 are literal. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.host": {
     "defaultMessage": "ホストへの要求は同時に 1 つで、あいだを 1 秒以上空けます。リダイレクトと、その要求に必要な robots.txt だけは続けて送ります。",

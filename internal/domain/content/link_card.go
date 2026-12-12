@@ -13,6 +13,10 @@ import (
 // the URL after it has the card fetched again.
 const LinkCardRefetchAfter = 14 * 24 * time.Hour
 
+// LinkCardNoImageRefetchAfter is LinkCardRefetchAfter for a card without an image: the image may
+// have been missing for a passing reason.
+const LinkCardNoImageRefetchAfter = 24 * time.Hour
+
 // Bounds of the values of a link card (ADR-0062 §2), in characters (grapheme clusters) unless
 // noted otherwise.
 const (
@@ -47,9 +51,14 @@ type LinkCard struct {
 	FetchedAt time.Time
 }
 
-// Stale reports whether the card was fetched LinkCardRefetchAfter ago or longer at now.
+// Stale reports whether the card was fetched LinkCardRefetchAfter ago or longer at now, or, for a
+// card without an image, LinkCardNoImageRefetchAfter ago or longer.
 func (c LinkCard) Stale(now time.Time) bool {
-	return !now.Before(c.FetchedAt.Add(LinkCardRefetchAfter))
+	after := LinkCardRefetchAfter
+	if c.ImageMediaID == "" {
+		after = LinkCardNoImageRefetchAfter
+	}
+	return !now.Before(c.FetchedAt.Add(after))
 }
 
 // LinkCardMedia is the image of link cards (link_card_media, ADR-0062 §3), a subtype of a media

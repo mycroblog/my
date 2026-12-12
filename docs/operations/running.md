@@ -538,7 +538,7 @@ Do not use them to trigger scaling; use them for alerts and for estimating the i
 | `my.adapter.operation.size` | Histogram, bytes | As `my.adapter.operation.duration`, for the blob `put` that succeeded and the `get` that found the blob: the blob's size. Divide the rate of `my_adapter_operation_duration_seconds_sum` by that of `my_adapter_operation_size_bytes_sum`, both with `my_operation="put",my_outcome="success"`, to read the seconds per byte of the blob store; a `get` measures only the time until the blob can be read |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (`valkey` connections, and `stream.<stream>` subscribers) |
 | `my.adapter.reconnects` | Counter | `my.adapter` |
-| `http.client.request.duration` | Histogram, seconds | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` and so on), `error.type` (`forbidden_destination` is a refusal by the SSRF guard) |
+| `http.client.request.duration` | Histogram, seconds | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` and so on), `error.type` (`forbidden_destination` is a refusal by the SSRF guard) |
 | `http.client.open_connections` | UpDownCounter | None |
 | `my.readiness.failures` | Counter | None |
 | `my.readiness.shared` | Counter | None. One per readiness request that took the result of a check already running instead of starting one |

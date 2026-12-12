@@ -18,7 +18,7 @@ TypeScript は `bun fmt` で整形する。依存は Dependabot で検知し更�
 | sqlc の生成物 | コミットする（Go が読む） | `task go:sqlc` |
 | `internal/i18n/messages_gen.go`、`internal/i18n/testdata/golden.json` | コミットする（Go が読む） | `task i18n:gen` |
 | `internal/domain/instance/theme_tokens.gen.go` | コミットする（Go が読む） | デザインシステムの生成 |
-| `emoji_table.gen.go`、`ai_crawlers.gen.go` | コミットする（外のデータを固定した版で取り込む。入力がリポジトリにない） | 手動 |
+| `emoji_table.gen.go`、`ai_crawlers.gen.go`、`oembed_providers.gen.go` | コミットする（外のデータを固定した版で取り込む。入力がリポジトリにない） | 手動 |
 | `docs/reference/configuration.md` | コミットする（Go のテストが生成する人向けの文書。衝突は少ない） | `task go:config-docs` |
 | `docs/reference/cli.md` | コミットする（Go のテストが生成する人向けの文書。衝突は少ない） | `task go:cli-docs` |
 | `web/<package>/src/messages*.gen.ts`（Lingui） | **コミットしない** | 型検査・ビルド・テストの前（`deps`） |

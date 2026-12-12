@@ -266,6 +266,33 @@ func TestRedirectSendsNoReferer(t *testing.T) {
 	}
 }
 
+// TestOEmbedLimits checks the limits of an oEmbed answer, and that one over them is refused.
+func TestOEmbedLimits(t *testing.T) {
+	const limit = 64 << 10
+	if l, ok := kernel.DefaultHTTPLimits(kernel.HTTPPurposeOEmbed); !ok || l.MaxBodyBytes != limit || l.Timeout != 10*time.Second {
+		t.Errorf("DefaultHTTPLimits(HTTPPurposeOEmbed) = %+v, %v; want 64 KiB and 10s", l, ok)
+	}
+	size := limit
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.(http.Flusher).Flush() // no Content-Length: the body itself is counted
+		_, _ = w.Write(bytes.Repeat([]byte("a"), size))
+	}))
+	t.Cleanup(srv.Close)
+	c := New(Options{AllowHTTP: true, AnyPort: true, ExemptAddrPorts: []netip.AddrPort{netip.MustParseAddrPort(srv.Listener.Addr().String())}})
+	for _, over := range []bool{false, true} {
+		if over {
+			size++
+		}
+		resp, err := c.Do(t.Context(), &kernel.HTTPRequest{URL: srv.URL, Purpose: kernel.HTTPPurposeOEmbed})
+		if err != nil {
+			t.Fatalf("Do(oEmbed) = %v", err)
+		}
+		if _, err := resp.ReadAll(); errors.Is(err, kernel.ErrResponseTooLarge) != over || (err != nil) != over {
+			t.Errorf("ReadAll of %d bytes = %v, want refused = %v", size, err, over)
+		}
+	}
+}
+
 // TestRobotsLimits checks that a robots.txt over the limit is read up to the limit, by its
 // Content-Length as by its length, while another purpose is refused by its Content-Length.
 func TestRobotsLimits(t *testing.T) {

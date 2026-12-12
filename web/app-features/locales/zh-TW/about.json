@@ -211,25 +211,9 @@
     "defaultMessage": "頁面本身。它只讀取頁面的 head，最多跟隨 5 次重新導向，且不會執行頁面中的任何內容。",
     "description": "What the crawler fetches: the linked page. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.fetches.image": {
-    "defaultMessage": "一張圖片，也就是頁面 head 所指定的那一張。",
-    "description": "What the crawler fetches: the page's image. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.fetches.robots": {
-    "defaultMessage": "在請求之前，先讀取頁面來源、每個重新導向位址以及圖片的 robots.txt。",
-    "description": "What the crawler fetches: robots.txt. Shown only while the server reads it. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.fetches.nothing_else": {
-    "defaultMessage": "它不會跟隨連結，所以不會爬取你網站的其餘部分。",
-    "description": "That the crawler does not crawl a whole website. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.sends.title": {
     "defaultMessage": "它送出什麼",
     "description": "Heading of the section that says what the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.sends.headers": {
-    "defaultMessage": "上述 User-Agent、它接受的內容類型，以及請求頁面時，在 Accept-Language 中帶上的此伺服器預設語言。",
-    "description": "What the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.not": {
     "defaultMessage": "它不會送出 cookie 或 Referer，也沒有任何資訊會告訴你是哪個帳號或貼文連結了該頁面。",
@@ -238,14 +222,6 @@
   "about.crawler.frequency.title": {
     "defaultMessage": "頻率",
     "description": "Heading of the section that says how often the crawler requests a URL. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.frequency.once": {
-    "defaultMessage": "每個 URL 只擷取一次，連結到它的貼文共用同一張卡片。只有在上次擷取是 14 天前或更早時，貼文才會再次擷取；伺服器不會自行回頭更新卡片。",
-    "description": "How often the crawler requests a page. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.frequency.failure": {
-    "defaultMessage": "擷取失敗的 URL 在 24 小時內不會再次請求。",
-    "description": "That the crawler remembers failures. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.host": {
     "defaultMessage": "對同一個主機一次只發出一個請求，兩次請求之間至少相隔一秒。只有該請求的重新導向和所需的 robots.txt 會隨它一起發出。",

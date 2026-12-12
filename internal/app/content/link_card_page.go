@@ -23,7 +23,8 @@ import (
 )
 
 // This file reads a link card from the head of an HTML page (ADR-0062 §2): the Open Graph and
-// X Card meta tags, the title, and the JSON-LD of the page, read statically. Nothing of the page
+// X Card meta tags, the title, the JSON-LD of the page, read statically, and the oEmbed answer it
+// names. Nothing of the page
 // runs, and nothing past the head is read.
 
 // ErrNoLinkCard reports a page that makes no card: one without a title.
@@ -52,6 +53,18 @@ type LinkCardPage struct {
 	Language string
 }
 
+// parsedPage is a LinkCardPage with what an oEmbed answer may still fill.
+type parsedPage struct {
+	LinkCardPage
+	// weakTitle is a Title that only the <title> element gives, or none, and weakSiteName a
+	// SiteName that is only the host: those of an oEmbed answer come before them.
+	weakTitle, weakSiteName bool
+	// noImage is an image that the directives forbid.
+	noImage bool
+	// oembed is the https URL of the oEmbed answer that the page names, "" for none.
+	oembed string
+}
+
 // metaRobotsNames are the meta tags whose content holds robots directives for a link card: the
 // tag for every robot, and the tag of the crawler itself (ADR-0062 §13).
 var metaRobotsNames = []string{"robots", kernel.LinkCardAgentToken}
@@ -67,6 +80,14 @@ func (p *LinkCardPage) ApplyRobots(values []string) {
 	}
 	if noImage {
 		p.ImageURL, p.ImageAlt = "", ""
+	}
+}
+
+// applyRobots is ApplyRobots, which also remembers that an image is forbidden.
+func (p *parsedPage) applyRobots(values []string) {
+	p.ApplyRobots(values)
+	if _, noImage := parseRobotsDirectives(values); noImage {
+		p.noImage = true
 	}
 }
 
@@ -119,34 +140,50 @@ func isRobotsBotName(s string) bool {
 // <meta charset>, or a guess, in that order. It fails with ErrNoLinkCard when the page has no
 // title.
 func ParseLinkCardPage(body io.Reader, contentType, finalURL string) (LinkCardPage, error) {
-	base, err := url.Parse(finalURL)
-	if err != nil || base.Host == "" {
-		return LinkCardPage{}, fmt.Errorf("content: link card page URL %q: %w", finalURL, ErrNoLinkCard)
-	}
-	r, err := charset.NewReader(body, contentType)
-	if err != nil {
-		return LinkCardPage{}, fmt.Errorf("content: link card page charset: %w", err)
-	}
-	h, err := readHead(r)
+	p, err := parsePage(body, contentType, finalURL)
 	if err != nil {
 		return LinkCardPage{}, err
 	}
+	return p.LinkCardPage, nil
+}
+
+// parsePage is ParseLinkCardPage for a card that an oEmbed answer may fill. The page that comes with an
+// error makes no card, but holds the robots directives and the oEmbed answer that were read.
+func parsePage(body io.Reader, contentType, finalURL string) (parsedPage, error) {
+	base, err := url.Parse(finalURL)
+	if err != nil || base.Host == "" {
+		return parsedPage{}, fmt.Errorf("content: link card page URL %q: %w", finalURL, ErrNoLinkCard)
+	}
+	r, err := charset.NewReader(body, contentType)
+	if err != nil {
+		return parsedPage{}, fmt.Errorf("content: link card page charset: %w", err)
+	}
+	h, err := readHead(r)
+	named := ""
+	for _, href := range h.oembed {
+		if named = oembedLink(base, href); named != "" {
+			break
+		}
+	}
+	if err != nil {
+		p := parsedPage{LinkCardPage: LinkCardPage{URL: base.String()}, oembed: named}
+		p.applyRobots(h.robots)
+		return p, err
+	}
 	ld := h.jsonLD()
-	p := LinkCardPage{
+	title := firstOf(h.meta("og:title"), h.meta("twitter:title"), ld.headline)
+	p := parsedPage{weakTitle: title == "", oembed: named, LinkCardPage: LinkCardPage{
 		URL:         base.String(),
-		Title:       clip(firstOf(h.meta("og:title"), h.meta("twitter:title"), ld.headline, h.title), content.MaxLinkCardTitle),
+		Title:       clip(firstOf(title, h.title), content.MaxLinkCardTitle),
 		Description: clip(firstOf(h.meta("og:description"), h.meta("twitter:description"), ld.description, h.meta("description")), content.MaxLinkCardDescription),
 		SiteName:    clip(firstOf(h.meta("og:site_name"), ld.publisher), content.MaxLinkCardSiteName),
 		AuthorName:  clip(firstOf(h.metaAuthor(), h.meta("author"), ld.author), content.MaxLinkCardAuthorName),
 		ImageAlt:    clip(firstOf(h.meta("og:image:alt"), h.meta("twitter:image:alt")), content.MaxLinkCardImageAlt),
 		Creator:     strings.TrimSpace(h.meta("fediverse:creator")),
 		Language:    strings.TrimSpace(h.lang),
-	}
-	if p.Title == "" {
-		return LinkCardPage{}, fmt.Errorf("content: link card of %s: %w", finalURL, ErrNoLinkCard)
-	}
+	}}
 	if p.SiteName == "" {
-		p.SiteName = clip(base.Hostname(), content.MaxLinkCardSiteName)
+		p.SiteName, p.weakSiteName = clip(base.Hostname(), content.MaxLinkCardSiteName), true
 	}
 	for _, v := range []string{h.meta("article:published_time"), ld.published} {
 		if t, err := time.Parse(time.RFC3339, strings.TrimSpace(v)); err == nil {
@@ -164,7 +201,10 @@ func ParseLinkCardPage(body io.Reader, contentType, finalURL string) (LinkCardPa
 			break
 		}
 	}
-	p.ApplyRobots(h.robots)
+	p.applyRobots(h.robots)
+	if p.Title == "" {
+		return p, fmt.Errorf("content: link card of %s: %w", finalURL, ErrNoLinkCard)
+	}
 	return p, nil
 }
 
@@ -177,6 +217,8 @@ type pageHead struct {
 	ldJSON []string
 	// robots are the content of every meta tag of metaRobotsNames.
 	robots []string
+	// oembed are the href of every <link> to a JSON oEmbed answer.
+	oembed []string
 }
 
 func (h *pageHead) meta(key string) string { return h.metas[key] }
@@ -190,7 +232,8 @@ func (h *pageHead) metaAuthor() string {
 	return v
 }
 
-// readHead tokenizes the page up to the end of its head: the first </head> or <body>.
+// readHead tokenizes the page up to the end of its head: the first </head> or <body>. It returns
+// what it read with an error too.
 func readHead(r io.Reader) (*pageHead, error) {
 	h := &pageHead{metas: map[string]string{}}
 	z := html.NewTokenizer(r)
@@ -204,7 +247,7 @@ func readHead(r io.Reader) (*pageHead, error) {
 				h.title = title.String()
 				return h, nil
 			}
-			return nil, fmt.Errorf("content: read link card page: %w", z.Err())
+			return h, fmt.Errorf("content: read link card page: %w", z.Err())
 		case html.TextToken:
 			switch {
 			case inTitle:
@@ -245,6 +288,10 @@ func readHead(r io.Reader) (*pageHead, error) {
 				inTitle = tt == html.StartTagToken && title.Len() == 0
 			case atom.Script:
 				inLD = tt == html.StartTagToken && strings.EqualFold(strings.TrimSpace(attrs["type"]), "application/ld+json")
+			case atom.Link:
+				if isOEmbedLink(attrs["rel"], attrs["type"]) {
+					h.oembed = append(h.oembed, attrs["href"])
+				}
 			case atom.Meta:
 				if slices.Contains(metaRobotsNames, strings.ToLower(strings.TrimSpace(attrs["name"]))) {
 					h.robots = append(h.robots, attrs["content"])

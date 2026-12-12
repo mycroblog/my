@@ -30,7 +30,7 @@ func TestNormalizeLinkURL(t *testing.T) {
 func TestLinkCardStale(t *testing.T) {
 	t.Parallel()
 	at := time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC)
-	c := LinkCard{FetchedAt: at}
+	c := LinkCard{ImageMediaID: "image", FetchedAt: at}
 	if c.Stale(at.Add(LinkCardRefetchAfter - time.Millisecond)) {
 		t.Error("stale before 14 days")
 	}
