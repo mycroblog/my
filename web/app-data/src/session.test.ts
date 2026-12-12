@@ -490,6 +490,45 @@ test("giving up a renewal that hangs fails who waits for it, and the next reques
   expect(trades).toBe(2);
 });
 
+// The app gives up an opening whose answer does not come, to ask anew (#4072): nothing says that the session is over.
+for (const stall of ["answer", "lock"] as const)
+  test(`giving up an opening held by ${stall === "lock" ? "a lock another tab keeps" : "the server"} rejects it, tells no tab of an end, and the next opening has the session`, async () => {
+    const browser = fakeBrowser();
+    const heard: unknown[] = [];
+    browser.join().listen((message) => {
+      const kind = typeof message === "object" && message !== null && "kind" in message ? message.kind : undefined;
+      if (kind === "ended" || kind === "signed_out") heard.push(kind);
+    });
+    let trades = 0;
+    let held = true;
+    const api = createFakeApi();
+    const fetch = (request: Request): Promise<Response> => {
+      if (new URL(request.url).pathname !== "/oauth/token/refresh") return api.serve(request);
+      trades += 1;
+      return held
+        ? new Promise(() => undefined)
+        : Promise.resolve(json(200, { access_token: "a1", token_type: "Bearer", expires_in: 3600 }));
+    };
+    const { promise: kept, resolve: unlock } = Promise.withResolvers<undefined>();
+    if (stall === "lock") void browser.join().lead(new AbortController().signal, () => kept);
+    const giveUp = new AbortController();
+    const first = refusal(openSession({ server, fetch, tabs: browser.join(), signal: giveUp.signal }));
+    // Past the tabs' wait for each other's answer.
+    await new Promise((turn) => setTimeout(turn, 150));
+    expect(trades).toBe(stall === "lock" ? 0 : 1);
+
+    giveUp.abort();
+
+    expect(await first).not.toBeNull();
+    held = false;
+    unlock(undefined);
+    const again = await openSession({ server, fetch, tabs: browser.join(), signal: new AbortController().signal });
+    expect(again).not.toBeNull();
+    expect(await again?.connection?.tokenSource?.getAccessToken()).toBe("a1");
+    expect(heard).toEqual([]);
+    expect(trades).toBe(stall === "lock" ? 1 : 2);
+  });
+
 test("a session the server ended already has no token to revoke: nothing is asked, it ends unrevoked, and the tab is cleaned and the cache emptied all the same", async () => {
   const { data, asked, end, cached } = await signedIn();
   end();

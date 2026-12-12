@@ -7,7 +7,7 @@
 import { expect, mock, onTestFinished, test } from "bun:test";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { SignOutDialog } from "./sign-out";
+import { SignedOutDialog, SignOutDialog } from "./sign-out";
 
 /** The confirmation over a page, with a sign-out that ends as each of `ends` says, in turn. */
 function asking(...ends: ("finishes" | "fails")[]) {
@@ -154,6 +154,55 @@ test("a sign-out that finished and whose page does not load offers that page alo
     expect(signOut).toHaveBeenCalledTimes(2);
   });
   expect(onCancel).toHaveBeenCalledTimes(0);
+});
+
+/** The title of the open confirmation. */
+const title = () => within(screen.getByRole("alertdialog")).getByRole("heading").textContent;
+
+test("once it said that the reader is signed out, it goes on saying so while the page is opened again", async () => {
+  const wait = heldPageWait();
+  const { user } = asking("finishes", "finishes");
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  await waitFor(() => {
+    expect(wait.begun()).toBe(1);
+  });
+  wait.pass();
+  const open = await screen.findByRole("button", { name: "Open the page" });
+  const signedOut = title();
+  expect(signedOut).not.toBe("Sign out of this browser?");
+
+  await user.click(open);
+
+  await waitFor(() => {
+    expect(wait.begun()).toBe(1);
+  });
+  expect(title()).toBe(signedOut);
+});
+
+// The tab that did not sign out by itself (#4072) has the same dialog, without the question before it.
+test("a tab whose session is over is told so once its page does not load in time, with that page alone to open, which a press opens once until it stalls again", async () => {
+  const wait = heldPageWait();
+  const open = mock(() => undefined);
+  const user = renderFeature(fakeData().data, <SignedOutDialog open={open} />);
+  expect(wait.begun()).toBe(1);
+  expect(screen.queryAllByRole("alertdialog")).toHaveLength(0);
+
+  wait.pass();
+
+  expect(title()).toMatch(/signed out/i);
+  expect(buttons()).toEqual(["Open the page"]);
+  await user.keyboard("{Escape}");
+  await user.click(document.body);
+  expect(buttons()).toEqual(["Open the page"]);
+  expect(open).toHaveBeenCalledTimes(0);
+
+  await user.dblClick(screen.getByRole("button", { name: "Open the page" }));
+  expect(open).toHaveBeenCalledTimes(1);
+  expect(title()).toMatch(/signed out/i);
+
+  wait.pass();
+  await user.click(await screen.findByRole("button", { name: "Open the page" }));
+  expect(open).toHaveBeenCalledTimes(2);
 });
 
 test("a sign-out that failed leaves Cancel, which leads back to the screen, and offers no page to open", async () => {
