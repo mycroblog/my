@@ -10,7 +10,6 @@ import (
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
-	"github.com/mycroblog/my/internal/domain/account"
 	"github.com/mycroblog/my/internal/domain/federation"
 )
 
@@ -64,10 +63,13 @@ type handleAccounts struct {
 func (a *handleAccounts) FindByID(ctx context.Context, id string) (appaccount.Actor, error) {
 	actor, err := a.keyAccounts.FindByID(ctx, id)
 	if err == nil && a.handled {
-		actor.Handle = &account.Handle{AccountID: id, Username: "alice", Domain: "remote.example"}
+		allocate(&actor.Handle)
 	}
 	return actor, err
 }
+
+// allocate points p at a zero value, whose type this layer may not name.
+func allocate[T any](p **T) { *p = new(T) }
 
 // An actor stored without a handle is fetched once more soon when WebFinger did not answer, and
 // not when it answered or when the actor has a handle already.
