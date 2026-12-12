@@ -167,6 +167,10 @@
     "defaultMessage": "Lorsqu’une publication de ce serveur contient un lien vers une page web, le serveur récupère cette page pour afficher un aperçu avec son titre, sa description et son image. Cette page s’adresse aux personnes qui gèrent ces sites web : ce que sont ces requêtes et comment les refuser.",
     "description": "Opening paragraph of the page about the link card crawler. On the page for the operators of websites on this server's link card crawler."
   },
+  "about.crawler.state.obeys": {
+    "defaultMessage": "Sur ce serveur, le robot est activé et respecte robots.txt, sauf si ses administrateurs en décident autrement pour un domaine.",
+    "description": "What the crawler does on this server, in its usual settings: at the top of the page about the crawler. The administrators may make it ignore robots.txt for particular domains; say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
+  },
   "about.crawler.state.ignores": {
     "defaultMessage": "Sur ce serveur, le robot est activé et, par choix de ses administrateurs, ne lit pas robots.txt. Un site web ne peut donc pas le refuser ici avec robots.txt. Les directives d’une page s’appliquent toujours, et les administrateurs peuvent arrêter la récupération depuis un domaine.",
     "description": "What the crawler does on a server whose setting link_cards_ignore_robots_txt is on: at the top of the page about the crawler. On the page for the operators of websites on this server's link card crawler."
@@ -211,9 +215,29 @@
     "defaultMessage": "La page. Il ne lit que l’en-tête de la page, suit jusqu’à 5 redirections et n’exécute rien de ce qu’elle contient.",
     "description": "What the crawler fetches: the linked page. On the page for the operators of websites on this server's link card crawler."
   },
+  "about.crawler.fetches.oembed": {
+    "defaultMessage": "Une réponse oEmbed sur la page, lorsque la page ne peut pas être lue, ou lorsque son head ne nomme aucune image ou ne donne aucun titre en dehors de l’élément title. Le robot interroge le point d’accès que la page indique, ou celui qu’une liste publique de fournisseurs a pour son adresse. Il ne retient que le titre, l’auteur, le nom du fournisseur et l’adresse d’une vignette, et n’exécute rien.",
+    "description": "What the crawler fetches: the oEmbed answer about a page that gives too little for a card. oEmbed, head and title (the HTML element) are literal. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.fetches.image": {
+    "defaultMessage": "Une image : celle que le head de la page indique, ou à défaut la vignette de la réponse oEmbed.",
+    "description": "What the crawler fetches: the page's image. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.fetches.robots": {
+    "defaultMessage": "robots.txt de l’origine de la page, du point d’accès oEmbed, de l’image et de chaque adresse vers laquelle ils redirigent, avant de les demander.",
+    "description": "What the crawler fetches: robots.txt. Shown only while the server reads it. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.fetches.nothing_else": {
+    "defaultMessage": "Il ne suit aucun autre lien, donc il n’explore pas le reste de votre site.",
+    "description": "That the crawler does not crawl a whole website. On the page for the operators of websites on this server's link card crawler."
+  },
   "about.crawler.sends.title": {
     "defaultMessage": "Ce qu’il envoie",
     "description": "Heading of the section that says what the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.sends.headers": {
+    "defaultMessage": "Le User-Agent ci-dessus, les types de contenu qu’il accepte et, pour une page ou une réponse oEmbed, la langue par défaut de ce serveur dans Accept-Language.",
+    "description": "What the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.not": {
     "defaultMessage": "Il n’envoie ni cookies ni Referer, et rien n’indique quel compte ou quelle publication a lié la page.",
@@ -222,6 +246,18 @@
   "about.crawler.frequency.title": {
     "defaultMessage": "À quelle fréquence",
     "description": "Heading of the section that says how often the crawler requests a URL. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.once": {
+    "defaultMessage": "Chaque page est récupérée une fois, et les publications qui y renvoient partagent sa carte. Une publication ne la récupère de nouveau que si la dernière récupération date de 14 jours ou plus, ou de 24 heures pour une carte sans image ; le serveur ne récupère pas une page de nouveau de lui-même.",
+    "description": "How often the crawler requests a page. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.failure": {
+    "defaultMessage": "Une page qui échoue n’est pas redemandée avant 24 heures.",
+    "description": "That the crawler remembers failures. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.image": {
+    "defaultMessage": "Une image qui échoue pour une raison passagère (la connexion, un délai dépassé ou un 5xx autre que 503) est retentée jusqu’à 3 fois : après 1 minute, 10 minutes et 1 heure.",
+    "description": "How often the crawler retries an image that could not be fetched. 5xx and 503 are literal. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.host": {
     "defaultMessage": "Il fait une requête à la fois vers un hôte, avec au moins une seconde entre elles. Seules les redirections d’une requête et le robots.txt nécessaire s’y ajoutent.",
@@ -254,6 +290,10 @@
   "about.crawler.opt_out.robots.timing": {
     "defaultMessage": "Le robot respecte une nouvelle règle en moins d’un jour. Un aperçu qu’il a déjà disparaît lorsqu’une publication récupère de nouveau son URL, ou plus tôt si vous le demandez aux administrateurs.",
     "description": "When a change of robots.txt takes effect. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.opt_out.robots.exception": {
+    "defaultMessage": "Les administrateurs de ce serveur peuvent choisir d’ignorer robots.txt pour un domaine et ses sous-domaines. Les directives d’une page s’y appliquent toujours, et vous pouvez demander aux administrateurs d’arrêter le robot.",
+    "description": "Under the robots.txt part, on a server that obeys robots.txt in general: its administrators may make the crawler ignore it for particular domains. Say it in general, never that any domain is set so. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.opt_out.robots.ignored": {
     "defaultMessage": "Ce serveur ne lit pas robots.txt : cette règle n’a donc aucun effet ici. Elle s’applique sur les serveurs qui le respectent.",
