@@ -237,3 +237,12 @@ tasks:
       - curl -fsSL -o {{.FILE}} https://raw.githubusercontent.com/ai-robots-txt/ai.robots.txt/{{.AI_ROBOTS_COMMIT}}/robots.json
       - echo "{{.AI_ROBOTS_SHA256}}  {{.FILE}}" | sha256sum -c -
       - go run ./scripts/ai-crawlers -in {{.FILE}} -commit {{.AI_ROBOTS_COMMIT}} -out internal/interface/web/ai_crawlers.gen.go
+
+  oembed-providers:
+    desc: Regenerate internal/domain/content/oembed_providers.gen.go from the current providers.json of oembed.com
+    vars:
+      FILE: .tmp/oembed-providers.json
+    cmds:
+      - mkdir -p .tmp
+      - curl -fsS --proto =https --max-filesize 2097152 -o {{.FILE}} https://oembed.com/providers.json
+      - go run ./scripts/oembed-providers -in {{.FILE}} -out internal/domain/content/oembed_providers.gen.go

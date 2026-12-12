@@ -37,8 +37,8 @@ const (
 	// stop a host's cards for long. It matches LinkCardRobotsUnreachableTTL.
 	MaxLinkCardHostPause = time.Hour
 	// LinkCardHostLockTTL is the longest a host counts as being fetched from after a worker
-	// crashed. It is above what a fetch can take: the 30 s of a page or an image, and the 10 s of a
-	// robots.txt at each of its redirects.
+	// crashed. It is above what a fetch can take: the 30 s of a page or an image, the 10 s of an
+	// oEmbed answer, and the 10 s of a robots.txt at each of its redirects.
 	LinkCardHostLockTTL = 2 * time.Minute
 	// LinkCardHostLockNamespace is the KeyValueStore namespace of the lock of a fetch from a host,
 	// keyed by the host.
@@ -58,12 +58,12 @@ const (
 	// LinkCardThrottleNamespace is the namespace of those answers, keyed as the failure memory.
 	// They are counted over LinkCardFailureTTL.
 	LinkCardThrottleNamespace = "content.link_card_throttle"
-	// LinkCardPendingNamespace is the namespace of a page whose card waits for its image, keyed as
-	// the failure memory.
+	// LinkCardPendingNamespace is the namespace of a page whose card waits for its oEmbed answer or
+	// its image, keyed as the failure memory.
 	LinkCardPendingNamespace = "content.link_card_pending"
-	// LinkCardPendingTTL is how long that page is kept: above MaxLinkCardHostPause, so that a
-	// paused host of the image costs no second request of the page, and short enough that the page
-	// is still current.
+	// LinkCardPendingTTL is how long that page is kept: above MaxLinkCardHostPause and the longest
+	// of LinkCardImageRetryDelays, so that the wait costs no second request of the page, and short
+	// enough that the page is still current.
 	LinkCardPendingTTL = 2 * time.Hour
 )
 
@@ -272,17 +272,30 @@ func parseHostTime(raw []byte) (time.Time, bool) {
 	return time.UnixMilli(ms), true
 }
 
-// linkCardPending is what a card takes from its page. A fetch postponed for the image keeps it in
-// the store, so that the job does not request the page again.
+// linkCardPending is what a card takes from its page. A fetch that waits for the oEmbed answer or the
+// image keeps it in the store, so that the job does not request the page again.
 type linkCardPending struct {
 	Card     content.LinkCard `json:"card"`
 	FinalURL string           `json:"final_url"`
 	ImageURL string           `json:"image_url"`
 	ImageAlt string           `json:"image_alt"`
 	Creator  string           `json:"creator"`
+	// OEmbed is the URL of the oEmbed answer still to be asked for, "" for none. WeakTitle and
+	// WeakSiteName say that its title and provider come before those of Card, and NoImage that the
+	// page forbids an image.
+	OEmbed       string `json:"oembed,omitempty"`
+	WeakTitle    bool   `json:"weak_title,omitempty"`
+	WeakSiteName bool   `json:"weak_site_name,omitempty"`
+	NoImage      bool   `json:"no_image,omitempty"`
+	// Failure is why the page itself makes no card, "" when it does.
+	Failure string `json:"failure,omitempty"`
+	// ImageRetries is the number of retries of the image asked for, and ImageStatusID the status
+	// whose job does them, once the card is published without its image.
+	ImageRetries  int    `json:"image_retries,omitempty"`
+	ImageStatusID string `json:"image_status_id,omitempty"`
 }
 
-// keptPage returns the page that a postponed fetch of u kept; an entry that cannot be read counts
+// keptPage returns the page that a waiting fetch of u kept; an entry that cannot be read counts
 // as none.
 func (l *LinkCards) keptPage(ctx context.Context, u string) (linkCardPending, bool, error) {
 	raw, err := l.d.KV.Get(ctx, LinkCardPendingNamespace, linkCardKey(u))

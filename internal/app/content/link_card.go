@@ -349,6 +349,7 @@ func (l *LinkCards) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.Sch
 		}
 		retry, err := l.Fetch(ctx, p.StatusID)
 		var postponed *LinkCardPostponed
+		var image *LinkCardImageRetry
 		switch {
 		case errors.As(err, &postponed):
 			return queue.Postpone(postponed.After)
@@ -358,6 +359,10 @@ func (l *LinkCards) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.Sch
 			return queue.Done()
 		case errors.Is(err, ErrLinkCardRetryLater):
 			return queue.RetryRemote(LinkCardRobotsUnreachableTTL, err)
+		case errors.As(err, &image) && j.Attempt >= LinkCardFetchAttempts:
+			return queue.Done() // the card stays without its image
+		case errors.As(err, &image):
+			return queue.RetryRemote(image.After, err)
 		case err != nil:
 			return queue.Retry(0, err)
 		case retry:
@@ -386,6 +391,27 @@ func linkCardKey(u string) string {
 	sum := sha256.Sum256([]byte(u))
 	return hex.EncodeToString(sum[:])
 }
+
+// LinkCardImageRetryDelays are the waits before the retries of an image that could not be fetched for
+// a passing reason: a connection that failed, a timeout, or an answer of 5xx other than the 503,
+// which pauses its host. After the last, the card stays without its image until its refetch.
+var LinkCardImageRetryDelays = []time.Duration{time.Minute, 10 * time.Minute, time.Hour}
+
+// LinkCardImageRetry reports a card that was published without its image, whose job fetches the image
+// alone After later. It wraps why the image could not be fetched.
+type LinkCardImageRetry struct {
+	After time.Duration
+	Err   error
+}
+
+func (r *LinkCardImageRetry) Error() string {
+	return fmt.Sprintf("content: link card published without its image: %v", r.Err)
+}
+
+func (r *LinkCardImageRetry) Unwrap() error { return r.Err }
+
+// errLinkCardImagePassing reports an image that could not be fetched for a passing reason.
+var errLinkCardImagePassing = errors.New("content: link card image cannot be fetched now")
 
 // errLinkCardUnusable reports a page that makes no card or cannot be fetched; the URL is
 // remembered as failed.
@@ -462,6 +488,9 @@ func (l *LinkCards) checkRedirect(hold *linkCardHostHold, refused func(ctx conte
 // A fetch that a host's limits hold back, or that the host answered with a 429 or a 503, fails with
 // a *LinkCardPostponed and leaves everything as it is, except that a card that waits for its image
 // keeps the page already read (linkCardPending).
+// A card whose image could not be fetched for a passing reason is recorded without it, and fails with
+// a *LinkCardImageRetry while LinkCardImageRetryDelays last; the job of the same status then fetches
+// the image alone.
 // It reports retry when another job is fetching the URL. Failures of the page are remembered and
 // are not errors; any other error is a failure of the stores.
 // A fetch that records the card, finds it fresh (another status's fetch recorded it since this
@@ -477,10 +506,20 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 	if err != nil {
 		return false, err
 	}
+	published := false // a fresh card that waits for its image
 	switch c, err := l.d.Repository.FindLinkCard(ctx, u); {
 	case err == nil && !c.Stale(l.d.Clock.Now()):
-		l.changed(ctx, statusID)
-		return false, nil
+		if c.ImageMediaID == "" {
+			page, kept, err := l.keptPage(ctx, u)
+			if err != nil {
+				return false, err
+			}
+			published = kept && page.ImageStatusID == statusID
+		}
+		if !published {
+			l.changed(ctx, statusID)
+			return false, nil
+		}
 	case err != nil && !errors.Is(err, ErrNotFound):
 		return false, err
 	}
@@ -516,7 +555,7 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 			l.d.Logger.WarnContext(ctx, "unlock link card", slog.String("url", u), slog.Any("error", derr))
 		}
 	}()
-	card, err := l.fetchCard(ctx, u)
+	card, imageRetry, err := l.fetchCard(ctx, u, statusID)
 	var postponed *LinkCardPostponed
 	if errors.As(err, &postponed) {
 		l.d.Logger.DebugContext(ctx, "link card fetch postponed", slog.String("url", u), slog.String("host", postponed.Host), slog.Duration("after", postponed.After))
@@ -551,10 +590,15 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 	if err != nil {
 		return false, err
 	}
-	if err := l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.UpsertLinkCard(ctx, tx, card) }); err != nil {
-		return false, err
+	if !published || card.ImageMediaID != "" {
+		if err := l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.UpsertLinkCard(ctx, tx, card) }); err != nil {
+			return false, err
+		}
+		l.changed(ctx, statusID)
 	}
-	l.changed(ctx, statusID)
+	if imageRetry != nil {
+		return false, imageRetry
+	}
 	return false, nil
 }
 
@@ -574,33 +618,54 @@ func (l *LinkCards) changed(ctx context.Context, statusID string) {
 	l.d.Changed(RefOf(st))
 }
 
-// fetchCard returns the card of u: it reads the page, or the page that a postponed fetch kept, and
-// fetches its image. A page that makes no card fails with errLinkCardUnusable, and a URL that
-// robots.txt refuses with the error of checkRobots, which wraps it. A fetch postponed for the image
-// keeps the page, so that the job does not request it again.
-func (l *LinkCards) fetchCard(ctx context.Context, u string) (content.LinkCard, error) {
+// fetchCard returns the card of u: it reads the page, or the page that a waiting fetch kept, asks for
+// the oEmbed answer that fills what the page lacks, and fetches the image. A page that makes no card
+// fails with errLinkCardUnusable, and a URL that robots.txt refuses with the error of checkRobots,
+// which wraps it. A fetch postponed after the page keeps it, so that the job does not request it
+// again. The *LinkCardImageRetry is that of a card to publish without its image, whose page is kept
+// for the job of statusID.
+func (l *LinkCards) fetchCard(ctx context.Context, u, statusID string) (content.LinkCard, *LinkCardImageRetry, error) {
+	fail := func(err error) (content.LinkCard, *LinkCardImageRetry, error) { return content.LinkCard{}, nil, err }
 	page, kept, err := l.keptPage(ctx, u)
 	if err != nil {
-		return content.LinkCard{}, err
+		return fail(err)
 	}
 	if !kept {
 		if page, err = l.fetchPage(ctx, u); err != nil {
-			return content.LinkCard{}, err
+			return fail(err)
 		}
 	}
-	card := page.Card
-	if page.ImageURL != "" {
-		hosts := uniqueHosts(u, page.FinalURL, card.CardURL, page.ImageURL)
-		if card.ImageMediaID, err = l.image(ctx, hosts, page.ImageURL, page.ImageAlt); err != nil {
-			var postponed *LinkCardPostponed
+	var postponed *LinkCardPostponed
+	if page.OEmbed != "" {
+		if err := l.fillFromOEmbed(ctx, &page); err != nil {
 			if errors.As(err, &postponed) {
 				l.keepPage(ctx, u, page)
 			}
-			return content.LinkCard{}, err
+			return fail(err)
 		}
 	}
-	if kept {
-		l.dropPage(ctx, u)
+	if page.Card.Title == "" {
+		if kept {
+			l.dropPage(ctx, u)
+		}
+		return fail(fmt.Errorf("%w: no title from oEmbed either: %s", errLinkCardUnusable, page.Failure))
+	}
+	card := page.Card
+	var retry *LinkCardImageRetry
+	if page.ImageURL != "" {
+		hosts := uniqueHosts(u, page.FinalURL, card.CardURL, page.ImageURL)
+		card.ImageMediaID, err = l.image(ctx, hosts, page.ImageURL, page.ImageAlt)
+		switch {
+		case errors.As(err, &postponed):
+			l.keepPage(ctx, u, page)
+			return fail(err)
+		case errors.Is(err, errLinkCardImagePassing):
+			if page.ImageRetries < len(LinkCardImageRetryDelays) {
+				retry = &LinkCardImageRetry{After: LinkCardImageRetryDelays[page.ImageRetries], Err: err}
+			}
+		case err != nil:
+			return fail(err)
+		}
 	}
 	if page.Creator != "" && l.d.Creators != nil {
 		cctx, cancel := context.WithTimeout(ctx, LinkCardCreatorTimeout)
@@ -611,11 +676,21 @@ func (l *LinkCards) fetchCard(ctx context.Context, u string) (content.LinkCard, 
 		}
 		card.CreatorAccountID = id
 	}
-	return card, nil
+	switch {
+	case retry != nil:
+		page.Card, page.Creator, page.ImageStatusID = card, "", statusID
+		page.ImageRetries++
+		l.keepPage(ctx, u, page)
+	case kept:
+		l.dropPage(ctx, u)
+	}
+	return card, retry, nil
 }
 
 // fetchPage requests the page of u, with its robots.txt when that is not kept, as one fetch of its
-// hosts, and returns what the card takes from it.
+// hosts, and returns what the card takes from it, with the oEmbed answer to ask for when it lacks a
+// title or an image. A page that fails comes without an error when an oEmbed answer may still make its
+// card, unless a refused destination, a rule, robots.txt, or the limits of a host stopped it.
 func (l *LinkCards) fetchPage(ctx context.Context, u string) (linkCardPending, error) {
 	hold := l.newHostHold()
 	defer hold.leave(ctx)
@@ -625,22 +700,21 @@ func (l *LinkCards) fetchPage(ctx context.Context, u string) (linkCardPending, e
 	if err := hold.enter(ctx, content.LinkHost(u)); err != nil {
 		return linkCardPending{}, err
 	}
-	header := http.Header{"Accept": {"text/html, application/xhtml+xml"}}
-	if l.d.Language != nil {
-		if lang, err := l.d.Language(ctx); err == nil && lang != "" {
-			header.Set("Accept-Language", lang)
-		}
-	}
+	var stopped error
 	resp, err := l.d.HTTP.Do(ctx, &kernel.HTTPRequest{
-		URL: u, Purpose: kernel.HTTPPurposeHTML, Agent: kernel.HTTPAgentLinkCard, Header: header,
-		CheckRedirect: l.checkRedirect(hold, l.fetchRefused),
+		URL: u, Purpose: kernel.HTTPPurposeHTML, Agent: kernel.HTTPAgentLinkCard, Header: l.fetchHeader(ctx, "text/html, application/xhtml+xml"),
+		CheckRedirect: recordStop(&stopped, l.checkRedirect(hold, l.fetchRefused)),
 	})
 	var postponed *LinkCardPostponed
 	if errors.Is(err, errLinkCardRefused) || errors.As(err, &postponed) {
 		return linkCardPending{}, err
 	}
 	if err != nil {
-		return linkCardPending{}, fmt.Errorf("%w: fetch %s: %w", errLinkCardUnusable, u, err)
+		failure := fmt.Errorf("%w: fetch %s: %w", errLinkCardUnusable, u, err)
+		if stopped != nil || ctx.Err() != nil || errors.Is(err, kernel.ErrForbiddenDestination) || errors.Is(err, kernel.ErrInvalidHTTPRequest) {
+			return linkCardPending{}, failure
+		}
+		return l.pendingPage(u, u, parsedPage{}, failure)
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if err := hold.throttled(ctx, u, resp); err != nil {
@@ -649,27 +723,87 @@ func (l *LinkCards) fetchPage(ctx context.Context, u string) (linkCardPending, e
 	ct := resp.Header.Get("Content-Type")
 	mt, _, _ := mime.ParseMediaType(ct)
 	if resp.StatusCode != http.StatusOK || (mt != "text/html" && mt != "application/xhtml+xml") {
-		return linkCardPending{}, fmt.Errorf("%w: %s answered %d %q", errLinkCardUnusable, u, resp.StatusCode, ct)
+		failure := fmt.Errorf("%w: %s answered %d %q", errLinkCardUnusable, u, resp.StatusCode, ct)
+		if hostPauseStatus(resp.StatusCode) {
+			return linkCardPending{}, failure
+		}
+		var page parsedPage
+		page.applyRobots(resp.Header.Values("X-Robots-Tag"))
+		return l.pendingPage(u, resp.URL, page, failure)
 	}
-	page, err := ParseLinkCardPage(resp.Body, ct, resp.URL)
+	page, err := parsePage(resp.Body, ct, resp.URL)
 	if err != nil {
-		return linkCardPending{}, fmt.Errorf("%w: %w", errLinkCardUnusable, err)
+		err = fmt.Errorf("%w: %w", errLinkCardUnusable, err)
 	}
-	page.ApplyRobots(resp.Header.Values("X-Robots-Tag"))
-	return linkCardPending{
+	page.applyRobots(resp.Header.Values("X-Robots-Tag"))
+	if page.oembed == "" {
+		page.oembed = oembedFromLinkHeader(resp.Header.Values("Link"), resp.URL)
+	}
+	return l.pendingPage(u, resp.URL, page, err)
+}
+
+// pendingPage returns what the card of u takes from page, read at finalURL, with the oEmbed answer to
+// ask for: the one that the page names, or that of the bundled registry. failure is why the page makes
+// no card, nil when it does; it is returned when there is no answer to ask for.
+func (l *LinkCards) pendingPage(u, finalURL string, page parsedPage, failure error) (linkCardPending, error) {
+	out := linkCardPending{
 		Card: content.LinkCard{
 			URL: u, CardURL: page.URL, Title: page.Title, Description: page.Description, SiteName: page.SiteName,
 			AuthorName: page.AuthorName, PublishedAt: page.PublishedAt, Language: page.Language, FetchedAt: l.d.Clock.Now(),
 		},
-		FinalURL: resp.URL, ImageURL: page.ImageURL, ImageAlt: page.ImageAlt, Creator: page.Creator,
-	}, nil
+		FinalURL: finalURL, ImageURL: page.ImageURL, ImageAlt: page.ImageAlt, Creator: page.Creator,
+		WeakTitle: page.weakTitle, WeakSiteName: page.weakSiteName, NoImage: page.noImage,
+	}
+	if out.Card.CardURL == "" {
+		out.Card.CardURL = finalURL
+	}
+	if out.Card.SiteName == "" {
+		out.Card.SiteName, out.WeakSiteName = clip(content.LinkHost(finalURL), content.MaxLinkCardSiteName), true
+	}
+	if failure != nil {
+		out.WeakTitle, out.Failure = true, failure.Error()
+	}
+	if out.WeakTitle || (out.ImageURL == "" && !out.NoImage) {
+		out.OEmbed = page.oembed
+		if out.OEmbed == "" {
+			out.OEmbed, _ = content.OEmbedRequestURL(u, finalURL)
+		}
+	}
+	if out.OEmbed == "" && failure != nil {
+		return linkCardPending{}, failure
+	}
+	return out, nil
+}
+
+// fetchHeader returns the headers of a fetch that accepts accept, in the instance's language.
+func (l *LinkCards) fetchHeader(ctx context.Context, accept string) http.Header {
+	header := http.Header{"Accept": {accept}}
+	if l.d.Language != nil {
+		if lang, err := l.d.Language(ctx); err == nil && lang != "" {
+			header.Set("Accept-Language", lang)
+		}
+	}
+	return header
+}
+
+// recordStop returns check, a HTTPRequest.CheckRedirect, which also records in stopped the error that
+// it ended the request with, to tell it from a failure of the network.
+func recordStop(stopped *error, check func(ctx context.Context, url string) error) func(ctx context.Context, url string) error {
+	return func(ctx context.Context, url string) error {
+		err := check(ctx, url)
+		if err != nil {
+			*stopped = err
+		}
+		return err
+	}
 }
 
 // image returns the media file of the image at imageURL of a card that touches hosts: the one
 // recorded for the URL before, or the image fetched once, checked, and recorded with its size
 // and blurhash. It returns "" when no image is fetched from one of the hosts, robots.txt refuses
 // its URL, or the image cannot be used, so that the card has no image (ADR-0062 §3, §7, ADR-0062 §12).
-// A fetch that the limits of a host hold back fails with a *LinkCardPostponed.
+// A fetch that the limits of a host hold back fails with a *LinkCardPostponed, and one that failed
+// for a passing reason with errLinkCardImagePassing.
 func (l *LinkCards) image(ctx context.Context, hosts []string, imageURL, alt string) (string, error) {
 	for _, host := range hosts {
 		if refused, err := l.imageRefused(ctx, host); err != nil || refused {
@@ -728,25 +862,37 @@ func (l *LinkCards) image(ctx context.Context, hosts []string, imageURL, alt str
 // probeImage fetches an image, checks its format against the allow list of ADR-0019 §8 (SVG
 // and anything else is refused) and its size against the limits, and reads its size and
 // blurhash. It reports false for an image that cannot be used. The only errors are a
-// *LinkCardPostponed and a failure of the stores.
+// *LinkCardPostponed, errLinkCardImagePassing, a failure of the stores, and the end of ctx.
 func (l *LinkCards) probeImage(ctx context.Context, hold *linkCardHostHold, imageURL string) (content.LinkCardMedia, bool, error) {
 	fail := func(why string, err error) (content.LinkCardMedia, bool, error) {
 		l.d.Logger.DebugContext(ctx, "link card image not used", slog.String("url", imageURL), slog.String("why", why), slog.Any("error", err))
 		return content.LinkCardMedia{}, false, nil
 	}
+	passing := func(why error) (content.LinkCardMedia, bool, error) {
+		if ctx.Err() != nil {
+			return content.LinkCardMedia{}, false, ctx.Err()
+		}
+		return content.LinkCardMedia{}, false, fmt.Errorf("%w: %s: %w", errLinkCardImagePassing, imageURL, why)
+	}
 	if err := hold.enter(ctx, content.LinkHost(imageURL)); err != nil {
 		return content.LinkCardMedia{}, false, err
 	}
+	var stopped error
 	resp, err := l.d.HTTP.Do(ctx, &kernel.HTTPRequest{
 		URL: imageURL, Purpose: kernel.HTTPPurposeImage, Agent: kernel.HTTPAgentLinkCard, Header: http.Header{"Accept": {"image/*"}},
-		CheckRedirect: l.checkRedirect(hold, l.imageRefused),
+		CheckRedirect: recordStop(&stopped, l.checkRedirect(hold, l.imageRefused)),
 	})
 	var postponed *LinkCardPostponed
 	if errors.As(err, &postponed) {
 		return content.LinkCardMedia{}, false, err
 	}
-	if err != nil {
+	switch {
+	case err == nil:
+	case stopped != nil, errors.Is(err, kernel.ErrForbiddenDestination), errors.Is(err, kernel.ErrTooManyRedirects),
+		errors.Is(err, kernel.ErrResponseTooLarge), errors.Is(err, kernel.ErrInvalidHTTPRequest):
 		return fail("fetch", err)
+	default:
+		return passing(err)
 	}
 	if err := hold.throttled(ctx, imageURL, resp); err != nil {
 		_ = resp.Body.Close()
@@ -754,12 +900,19 @@ func (l *LinkCards) probeImage(ctx context.Context, hold *linkCardHostHold, imag
 	}
 	if resp.StatusCode != http.StatusOK {
 		_ = resp.Body.Close()
+		// A host that answered 503 as often as it may has had its retries.
+		if resp.StatusCode >= http.StatusInternalServerError && !hostPauseStatus(resp.StatusCode) {
+			return passing(fmt.Errorf("status %d", resp.StatusCode))
+		}
 		return fail(fmt.Sprintf("status %d", resp.StatusCode), nil)
 	}
 	data, err := resp.ReadAll()
 	hold.leave(ctx) // the request is over: what follows takes no part of the host's turn
-	if err != nil {
+	if errors.Is(err, kernel.ErrResponseTooLarge) {
 		return fail("read", err)
+	}
+	if err != nil {
+		return passing(err)
 	}
 	contentType, kind := content.SniffRemoteMedia(data[:min(len(data), content.SniffHeadLength)])
 	if kind != content.MediaTypeImage || media.Sniff(data) == "" {

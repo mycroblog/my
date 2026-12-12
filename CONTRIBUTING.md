@@ -538,6 +538,13 @@ The AI crawlers that `/robots.txt` names are generated from `robots.json` of
 3. Review the diff. The classification (training or AI use) is derived from the `function` text in `robots.json`, so if a newly added crawler is classified wrongly,
    fix it with `overrides` in `scripts/ai-crawlers/main.go`. Link-preview fetchers and general-purpose search engines are left out of the list with `excluded`.
 
+## The oEmbed provider registry
+
+The oEmbed endpoints that link cards fall back to are generated from the `providers.json` of
+[oembed.com](https://oembed.com/) ([iamcal/oembed](https://github.com/iamcal/oembed), MIT) and bundled in
+`internal/domain/content/oembed_providers.gen.go`. To refresh them, run `scripts/task.sh go:oembed-providers`, review the
+diff, and open a pull request: every endpoint in it is a server that cards are fetched from.
+
 ## Design decisions
 
 A change to the architecture needs an ADR: `scripts/task.sh docs:adr-new TITLE="..." SLUG=...`. Only maintainers

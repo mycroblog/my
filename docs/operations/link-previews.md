@@ -195,8 +195,23 @@ On every service, check that the URL of a `private` post and the URL of a nonexi
 ## Cards of links in posts
 
 To show a card for a link in a post, this server's job fetches the linked page and its image, and it obeys what the linked site says about that.
-Its requests are `my-linkcard/<version> (+https://<host>/)` for the page, the image, and `robots.txt`. Every other request of the server, the media proxy's included, stays `my/<version> (+https://<host>/)`.
+Its requests are `my-linkcard/<version> (+https://<host>/)` for the page, its oEmbed answer, the image, and `robots.txt`. Every other request of the server, the media proxy's included, stays `my/<version> (+https://<host>/)`.
 The requests send no cookies and no `Referer`, and nothing says which account or post linked the page.
+
+### oEmbed
+
+When the Open Graph, X Card, and JSON-LD data of a page give no title or no image, or the page cannot be fetched or read, the server asks an [oEmbed](https://oembed.com/) endpoint about it. Some sites send a server a page without this data, and answer oEmbed all the same.
+
+- The endpoint is the one that the page names, in `<link rel="alternate" type="application/json+oembed">` or a `Link` header. Otherwise it comes from a list in the binary, made from the oembed.com registry, by the address of the link or of the page it led to. The server never downloads the list.
+- Only `title`, `author_name`, `provider_name`, and `thumbnail_url` are used, and only for what the page lacks; the title comes before the page's `<title>`. The `html` is never read, and no player is embedded.
+- An answer is read up to 64 KiB in 10 seconds. One that fails leaves the card with what the page gave, or without a card when the page gave no title.
+- The request obeys everything below, as the request of a page does: domain actions, rules on a domain, `robots.txt`, and the limits per host. When one of these stopped the page, the server does not ask oEmbed instead.
+- A page that forbids its image in its directives gets none from oEmbed either, and `noimageindex` in the `X-Robots-Tag` of the answer leaves out its thumbnail.
+
+### Missing images and refetches
+
+- An image that cannot be fetched for a passing reason (the connection, a timeout, or a `5xx` other than `503`, which [pauses the host](#limits-per-host)) leaves the card without it at first. The job tries the image alone again after 1 minute, 10 minutes, and 1 hour, and then ends; it does not become a failed job.
+- A card is fetched again when a new post links its URL 14 days after the last fetch, or 24 hours after it when the card has no image.
 
 ### The page for site operators
 
@@ -220,7 +235,7 @@ The name in `robots.txt` is `my-linkcard`, in any case. Without a group of that 
 - The URL of the page is checked before it is requested, whatever the visibility of the post. So is each URL it redirects to, against the `robots.txt` of that URL's origin, and a redirect to a refused URL ends there: the server does not request it and makes no card.
 - A URL that `robots.txt` disallows is not fetched again for 24 hours, like any other failure of a page. When the file only could not be read, the server tries the page again an hour later, up to the limit of the job's attempts, and then leaves the post without a card. The job's error names the status or the network failure.
 - An image is checked the same way against its own origin. A disallowed image leaves a card without an image. When the file only could not be read, an image recorded earlier stays, and a new image is left out until the next refetch.
-- A refetch, which a post can cause 14 days after the last fetch, removes the card when `robots.txt` disallows its URL. When the file only could not be read, the card stays.
+- A [refetch](#missing-images-and-refetches) removes the card when `robots.txt` disallows its URL. When the file only could not be read, the card stays.
 - The server does not go through its cards to recheck them, so a site that changes its rules loses a card at that card's next refetch.
 
 `link_cards_ignore_robots_txt` ([instance settings](instance-settings.md#settings-one-key-one-value)) turns all of this off: the server neither fetches nor uses `robots.txt`. It still names itself `my-linkcard`, and linked sites can then not refuse the fetches with `robots.txt`: only the directives of their pages and a request to you for a [rule on their domain](instance-settings.md#link-card-domains) remain, as [the page for site operators](#the-page-for-site-operators) tells them.
@@ -246,11 +261,11 @@ The directives are known only after the page is fetched, so they do not stop the
 
 The crawler is gentle with each host, whatever `link_cards_ignore_robots_txt` and the rules on domains say. A host is the name in the URL, without the port, so a linked site and the host of its images have separate limits.
 
-- It makes one fetch at a time from a host, and the next starts at least 1 second after the last one ended. A fetch is one request with its redirects and, when it must be read, the `robots.txt` it needs. A page and its image are two fetches, also on one host.
-- A `429` or a `503` stops the fetches from the host that answered, also when it answered a redirect, an image, or `robots.txt`. They stop for its `Retry-After`, in seconds or as a date, for at least 1 second and at most 1 hour. A missing or unreadable `Retry-After` means 1 minute.
+- It makes one fetch at a time from a host, and the next starts at least 1 second after the last one ended. A fetch is one request with its redirects and, when it must be read, the `robots.txt` it needs. A page, its oEmbed answer, and its image are separate fetches, also on one host.
+- A `429` or a `503` stops the fetches from the host that answered, also when it answered a redirect, an oEmbed request, an image, or `robots.txt`. They stop for its `Retry-After`, in seconds or as a date, for at least 1 second and at most 1 hour. A missing or unreadable `Retry-After` means 1 minute.
 - A job that has to wait for its turn comes back later. No worker waits, and it uses none of the job's attempts, so even a burst of links to one site ends with every card and no failed job. The jobs of one host wake about one per second.
-- A URL whose host stopped the crawler keeps its card, is not remembered as failed, and is fetched when the pause ends. After 5 such answers for a URL within 24 hours, the page counts as failed like any other that is not a `200`, and an image is left out of the card.
-- A card that waits for its image keeps what it read from the page for up to 2 hours, so that the page is not requested again.
+- A URL whose host stopped the crawler keeps its card, is not remembered as failed, and is fetched when the pause ends. After 5 such answers for a URL within 24 hours, the page counts as failed like any other that is not a `200`, and an oEmbed answer or an image is left out of the card.
+- A card that waits for its oEmbed answer or its image keeps what it read from the page for up to 2 hours, so that the page is not requested again.
 - [Rules on a domain](instance-settings.md#link-card-domains) and domain actions come first: nothing waits for a host that nothing is fetched from.
 
 The limits live in the key-value store and all expire: a worker that stops in the middle of a fetch frees its host within 2 minutes.

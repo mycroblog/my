@@ -51,6 +51,8 @@ func purposeLabel(p kernel.HTTPPurpose) string {
 		return "robots"
 	case kernel.HTTPPurposeDomainList:
 		return "domain_list"
+	case kernel.HTTPPurposeOEmbed:
+		return "oembed"
 	}
 	return "_OTHER"
 }
