@@ -396,7 +396,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 健康檢查（`/healthz`、`/readyz`、`/health/live`、`/health/ready`）不會被量測。任何標籤都不包含遠端網域、帳號、URL 或用戶端 IP。`my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances` 和 `my.billing.import.failing` 是整個實例的值：每個程序都會從保存在鍵值儲存中的同一份快照回報相同的值。
 
-<!-- source: system-metrics 2e60fb027b30 -->
+<!-- source: system-metrics 3457c16beab6 -->
 ### 系統指標
 
 關於程序、Go 執行階段以及與資源之連線的指標，會透過同一個 `metrics_exporter` 匯出。容器的 CPU、記憶體、執行個體數和輸入請求交給平台的指標；這些指標涵蓋的是平台看不到的程序內部飽和狀態。不要用它們來觸發擴展；請把它們用於警示和估算執行個體數上限。
@@ -419,7 +419,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.adapter.operation.size` | 直方圖，位元組 | 與 `my.adapter.operation.duration` 相同，對象是成功的 blob `put` 和找到 blob 的 `get`：blob 的大小。把 `my_adapter_operation_duration_seconds_sum` 的速率除以 `my_adapter_operation_size_bytes_sum` 的速率（兩者都帶 `my_operation="put",my_outcome="success"`），即可得到 blob 儲存每位元組所需的秒數；`get` 只量測到 blob 可以讀取為止的時間 |
 | `my.adapter.connections` | UpDownCounter | `my.adapter`（`valkey` 連線，以及 `stream.<stream>` 訂閱者） |
 | `my.adapter.reconnects` | 計數器 | `my.adapter` |
-| `http.client.request.duration` | 直方圖，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防護拒絕） |
+| `http.client.request.duration` | 直方圖，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防護拒絕） |
 | `http.client.open_connections` | UpDownCounter | 無 |
 | `my.readiness.failures` | 計數器 | 無 |
 | `my.readiness.shared` | 計數器 | 無。每個沒有另外啟動檢查、而是採用已在執行的檢查結果的就緒請求計一次 |
@@ -501,7 +501,7 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 
 若要對資料庫、鍵值儲存或佇列進行作業，請改以維護模式（`MY_MAINTENANCE=true`）重新啟動，而不是停止。請參閱[維護](maintenance.md)。
 
-<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## 任務佇列與失敗（dead）的任務
 
 [任務](../reference/jobs.md)列出了每種任務類型：它做什麼、由什麼啟動、如何重試，以及重新執行時會發生什麼事。
@@ -509,15 +509,18 @@ curl 'http://127.0.0.1:6060/debug/pprof/heap?debug=1' | grep '^# '              
 管理介面的任務頁面（管理 → 任務，`/admin/jobs`，權限 `manage_jobs`）有三個頁面：
 
 - **佇列狀態**（`/admin/jobs`）：首先是失敗的任務數，附有連結；接著是各狀態（待處理、執行中、等待重試、失敗）的數量，每一項都連到該狀態的任務；最舊的到期任務已等待多久；以及依類型和狀態列出數量的表格，並顯示每種類型讓任務等待的時間。
-- **任務清單**（`/admin/jobs/list`）：尚未完成（待處理、執行中、等待重試）的任務，或某一個狀態、某一種類型的任務，分頁顯示，包含類型、嘗試次數、到期或失敗的時間、狀態，以及最後一次錯誤的第一行。
-- **單一任務**（`/admin/jobs/<id>`，從清單中的類型進入）：失敗任務的 **重新執行**，它會先詢問，因為重新執行可能會重複任務在失敗前已做的事；任務的所有資訊，其 ID 和鍵各附複製按鈕；最後一次錯誤和酬載，各附複製按鈕；未成功嘗試的表格，最新的在前（結果、結束時間、任務程序和錯誤）；以及連到同類型任務的連結。
+- **任務清單**（`/admin/jobs/list`）：尚未完成（待處理、執行中、等待重試）的任務，或某一個狀態、某一種類型的任務，分頁顯示，包含類型、嘗試次數、到期或失敗的時間、狀態，以及最後一次錯誤的第一行。在失敗的任務上方，**刪除所有失敗的工作**（清單以某一種類型篩選時為**刪除此類型所有失敗的工作**）會不再執行而直接刪除它們，並會先詢問。
+- **單一任務**（`/admin/jobs/<id>`，從清單中的類型進入）：失敗任務的 **重新執行**，它會先詢問，因為重新執行可能會重複任務在失敗前已做的事；還有**刪除**，它不再執行而直接刪除該任務，同樣會先詢問；任務的所有資訊，其 ID 和鍵各附複製按鈕；最後一次錯誤和酬載，各附複製按鈕；未成功嘗試的表格，最新的在前（結果、結束時間、任務程序和錯誤）；以及連到同類型任務的連結。
 
-管理 API 為 `GET /api/v1/admin/queue`、`GET /api/v1/admin/jobs?state=&type=`、`GET /api/v1/admin/jobs/{id}`、`GET /api/v1/admin/jobs/{id}/attempts` 和 `POST /api/v1/admin/jobs/{id}/retry`。已完成的任務不再位於佇列中，所以找不到它的頁面。
+管理 API 為 `GET /api/v1/admin/queue`、`GET /api/v1/admin/jobs?state=&type=`、`GET /api/v1/admin/jobs/{id}`、`GET /api/v1/admin/jobs/{id}/attempts` 、`POST /api/v1/admin/jobs/{id}/retry`、`DELETE /api/v1/admin/jobs/{id}` 和 `DELETE /api/v1/admin/jobs?state=dead&type=&failed_before=`。
+這兩個 `DELETE` 請求只會刪除失敗的任務，絕不會刪除排隊中、執行中或等待重試的任務。清除會刪除在 `failed_before`（省略時為請求的時間）之前失敗的任務，每次請求最多 20,000 個：
+只要回應中帶有 `more: true`，就用回應中的 `failed_before` 再送出一次請求，這樣在這段期間新失敗的任務會保留。
+已完成的任務不再位於佇列中，所以找不到它的頁面。
 
 - 只有伺服器持有其任務的佇列，才能列出等待中、執行中和等待重試的任務：`queue = db`、`queue = cloudtasks`（任務也在資料庫中）以及 `queue = inline`。失敗的任務和嘗試記錄在每種佇列下都存放在應用程式資料庫中，所以一律可以列出。
 - 嘗試記錄只保留未成功的嘗試（重試以及最終失敗的那次嘗試）。成功的執行請透過結構化的 `job` 日誌行（帶有 `job_id`）追蹤。嘗試結束後經過 `job_attempt_retention`（預設 30 天；請參閱[該設定](../reference/configuration.md#job_attempt_retention)），記錄就會由每小時的清理移除。記錄不包含酬載或處理常式的日誌，錯誤訊息會截斷為前 2,000 位元組。任務處理常式不會把電子郵件地址、IP 位址、權杖和貼文內文放進錯誤訊息中。只檢視電子郵件任務類型的方式，請參閱[寄送電子郵件](email.md)。
 
-處理常式判定為永久失敗的任務，以及用完重試次數的任務，會在資料庫佇列（`queue = db` 和 `queue = cloudtasks`）中成為 dead 任務。`my job` 可以列出、重試和刪除它們。任務頁面的「失敗」狀態和管理 API 也可以列出並重試它們。
+處理常式判定為永久失敗的任務，以及用完重試次數的任務，會在資料庫佇列（`queue = db` 和 `queue = cloudtasks`）中成為 dead 任務。`my job` 可以列出、重試和刪除它們。任務頁面的「失敗」狀態和管理 API 也可以列出、重試並刪除它們。
 
 ```sh
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
@@ -531,7 +534,7 @@ my job types                 # print every job type of this release
 
 - 如果已經有相同冪等金鑰的任務在等待，那個任務就會代替被重試的任務。任務處理常式是冪等的，所以把同一個任務放回佇列多少次都是安全的。
 - 未知的 ID 會被顯示出來，指令以代碼 1 結束；其他 ID 仍會被處理。結束代碼 2 表示用法錯誤。
-- 沒有人重試的 dead 任務，會在失敗後經過 `dead_job_retention`（預設 30 天；請參閱[該設定](../reference/configuration.md#dead_job_retention)）時由每小時的清理移除。
+- 沒有人重試或刪除的 dead 任務，會在失敗後經過 `dead_job_retention`（預設 30 天；請參閱[該設定](../reference/configuration.md#dead_job_retention)）時由每小時的清理移除。
 - `queue = inline` 的 dead 任務存放在伺服器程序的記憶體中，所以 `my job` 無法處理它們（結束代碼 1）。
 
 <!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
