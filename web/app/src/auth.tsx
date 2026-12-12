@@ -10,18 +10,22 @@ import "@my/design-system/emoji.css";
 import "@my/design-system/noto-sans.css";
 import "@my/design-system/cjk.css";
 import { AuthScreen, parseAuthPage, type AuthPage } from "@my/app-features";
-import { loadStrings } from "@my/app-features/strings";
+import { hasStrings, loadStrings } from "@my/app-features/strings";
 import { claimPressableStyle, I18nProvider } from "@my/design-system";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import wordmarkDark from "../../brand/Wordmark-DarkBg.svg";
 import wordmarkLight from "../../brand/Wordmark-Primary-Color.svg";
 import { focusOnLoad } from "./focus";
+import { atMost } from "./limit";
 
 const page = parseAuthPage(document.getElementById("auth")?.textContent ?? null);
 const locale = document.documentElement.lang || "en";
+/** How long the strings may take before the page shows in en, until they come. */
+const stringsLimitMs = 10_000;
 // The strings of the page's locale before the first paint, the other locales' never; one that fails reads en.
-await loadStrings(locale).catch(() => undefined);
+const strings = loadStrings(locale);
+await atMost(stringsLimitMs, strings);
 
 /** The screen, which takes the focus to the server's refusal once it is on the page. */
 function Entry({ page }: { page: AuthPage }) {
@@ -31,13 +35,27 @@ function Entry({ page }: { page: AuthPage }) {
   return <AuthScreen page={page} wordmark={{ light: wordmarkLight, dark: wordmarkDark }} />;
 }
 
-const root = document.getElementById("root");
-if (!root) throw new Error("the shell has no #root");
+const element = document.getElementById("root");
+if (!element) throw new Error("the shell has no #root");
 claimPressableStyle();
-createRoot(root).render(
-  <StrictMode>
-    <I18nProvider locale={locale}>
-      <Entry page={page} />
-    </I18nProvider>
-  </StrictMode>,
-);
+const root = createRoot(element);
+const show = (shown: string) => {
+  root.render(
+    <StrictMode>
+      <I18nProvider locale={shown}>
+        <Entry page={page} />
+      </I18nProvider>
+    </StrictMode>,
+  );
+};
+if (hasStrings(locale)) show(locale);
+else {
+  show("en");
+  // Strings that come late: the screen turns to its locale in place, with what was typed in it.
+  strings.then(
+    () => {
+      show(locale);
+    },
+    () => undefined,
+  );
+}

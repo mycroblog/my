@@ -215,7 +215,12 @@ export {
   useSettingsTitle,
   type SettingsEntryScreenProps,
 } from "./settings/screen";
-export { SignOutDialog, type SignOutDialogProps } from "./settings/sign-out";
+export {
+  SignedOutDialog,
+  SignOutDialog,
+  type SignedOutDialogProps,
+  type SignOutDialogProps,
+} from "./settings/sign-out";
 export { UnsavedSettings } from "./settings/unsaved";
 export { loadReactors, ReactorList } from "./thread/reactors";
 export { loadThread, Thread } from "./thread/thread";

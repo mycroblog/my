@@ -298,11 +298,17 @@ export type SessionOptions = {
   tabs?: TabGroup | null;
   /** The watch of the server, whose `fetch` sends the requests in place of `fetch`. */
   watch?: ServerWatch;
+  /**
+   * Gives up opening the session: what was asked is given up, no answer that comes later changes anything, and the
+   * next call asks anew.
+   */
+  signal?: AbortSignal;
 };
 
 /**
  * Opens the browser's session: the data of the signed-in viewer, or null when the browser has no session. It rejects
- * when the server could not say (it did not answer, or answered with an error other than an invalid grant).
+ * when the server could not say (it did not answer, or answered with an error other than an invalid grant), or when
+ * `signal` aborts first.
  */
 export async function openSession({
   server,
@@ -310,10 +316,22 @@ export async function openSession({
   fetch: given = (request) => globalThis.fetch(request),
   tabs = joinTabGroup(`my:session:${server}`),
   watch,
+  signal,
 }: SessionOptions): Promise<AppData | null> {
+  signal?.throwIfAborted();
   const fetch = watch?.fetch ?? given;
   const tokenSource = new SessionTokenSource(server, fetch, { tabs });
-  if ((await tokenSource.getAccessToken()) === null) return null;
+  const giveUp = () => {
+    tokenSource.giveUpRenewal(signal?.reason);
+    // The source is nobody's any more: it neither answers the other tabs nor hears them.
+    tabs?.close();
+  };
+  signal?.addEventListener("abort", giveUp, { once: true });
+  try {
+    if ((await tokenSource.getAccessToken()) === null) return null;
+  } finally {
+    signal?.removeEventListener("abort", giveUp);
+  }
   const connection = { server, tokenSource, fetch, ...(acceptLanguage === undefined ? {} : { acceptLanguage }) };
   return { ...createAppData(createClient(connection), undefined, watch), connection };
 }
