@@ -66,13 +66,13 @@ La página de información de la instancia (`/about`) muestra si se permiten la 
 La explicación sitúa las declaraciones frente al artículo 30-4 de la Ley de Propiedad Intelectual de Japón (es posible que tales declaraciones no se traten como un rechazo jurídico) y al artículo 4 de la Directiva DSM de la UE (una reserva legible por máquina de la minería de textos y datos).
 No garantiza ningún efecto jurídico.
 
-<!-- source: this-servers-own-fetching 0cb9510e19e5 -->
+<!-- source: this-servers-own-fetching b3fedc14a023 -->
 ## Las recuperaciones propias de este servidor
 
-Esta configuración trata de lo que rastrea este servidor. El servidor también rastrea otros para las tarjetas de los enlaces de las publicaciones, como `my-linkcard`: obedece `robots.txt` y las directivas de las páginas enlazadas y limita sus peticiones por host, como describen las [vistas previas de enlaces](link-previews.md#cards-of-links-in-posts).
+Esta configuración trata de lo que rastrea este servidor. El servidor también rastrea otros para las tarjetas de los enlaces de las publicaciones, como `my-linkcard`: por defecto obedece `robots.txt`, y obedece las directivas de las páginas enlazadas y limita sus peticiones por host, como describen las [vistas previas de enlaces](link-previews.md#cards-of-links-in-posts).
 Ese rastreador se configura con `link_cards`, `link_cards_ignore_robots_txt` y, por dominio, con los [dominios de tarjetas de enlaces](instance-settings.md#link-card-domains).
 
-Los operadores de esos sitios lo leen en `https://<host>/about/crawler`, al que enlaza `/about` ([la página para operadores de sitios](link-previews.md#the-page-for-site-operators)). Con `link_cards_ignore_robots_txt` activado, no pueden excluirse con `robots.txt`, y la página lo dice: solo pueden limitar la tarjeta con las directivas de sus páginas, o pedirte una regla para su dominio.
+Los operadores de esos sitios lo leen en `https://<host>/about/crawler`, al que enlaza `/about` ([la página para operadores de sitios](link-previews.md#the-page-for-site-operators)). Con `link_cards_ignore_robots_txt` activado, no pueden excluirse con `robots.txt`, y la página lo dice: solo pueden limitar la tarjeta con las directivas de sus páginas, o pedirte una regla para su dominio. Lo mismo vale para un dominio con una regla que ignora `robots.txt`; qué dominios la tienen no es público.
 
 <!-- source: limits 93da7e422ee8 -->
 ## Límites

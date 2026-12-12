@@ -520,7 +520,7 @@ Las métricas se enumeran abajo. En Prometheus, `.` en un nombre pasa a `_` y se
 Las comprobaciones de salud (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) no se miden. Ninguna etiqueta contiene un dominio remoto, una cuenta, una URL ni una IP de cliente.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` y `my.billing.import.failing` son valores de toda la instancia: todos los procesos informan del mismo valor a partir de una instantánea conservada en el almacén clave-valor.
 
-<!-- source: system-metrics 2e60fb027b30 -->
+<!-- source: system-metrics 3457c16beab6 -->
 ### Métricas del sistema
 
 Las métricas del proceso, del runtime de Go y de las conexiones a recursos se exportan mediante el mismo `metrics_exporter`.
@@ -545,7 +545,7 @@ No las uses para activar el escalado; úsalas para las alertas y para estimar el
 | `my.adapter.operation.size` | Histogram, bytes | Como `my.adapter.operation.duration`, para el `put` de blob que tuvo éxito y el `get` que encontró el blob: el tamaño del blob. Divide la tasa de `my_adapter_operation_duration_seconds_sum` entre la de `my_adapter_operation_size_bytes_sum`, ambas con `my_operation="put",my_outcome="success"`, para leer los segundos por byte del almacén de blobs; un `get` mide solo el tiempo hasta que se puede leer el blob |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (conexiones de `valkey` y suscriptores de `stream.<stream>`) |
 | `my.adapter.reconnects` | Counter | `my.adapter` |
-| `http.client.request.duration` | Histogram, segundos | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` y así sucesivamente), `error.type` (`forbidden_destination` es un rechazo de la protección SSRF) |
+| `http.client.request.duration` | Histogram, segundos | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` y así sucesivamente), `error.type` (`forbidden_destination` es un rechazo de la protección SSRF) |
 | `http.client.open_connections` | UpDownCounter | Ninguna |
 | `my.readiness.failures` | Counter | Ninguna |
 | `my.readiness.shared` | Counter | Ninguna. Uno por cada solicitud de disponibilidad que tomó el resultado de una comprobación que ya se estaba ejecutando en lugar de iniciar una |
@@ -641,7 +641,7 @@ La línea de registro `serve failed` nombra la tarea, y el proceso termina con e
 
 Para trabajar en la base de datos, el almacén clave-valor o la cola, reinicia en modo de mantenimiento (`MY_MAINTENANCE=true`) en lugar de detenerlo. Consulta [Mantenimiento](maintenance.md).
 
-<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## La cola de jobs y los jobs fallidos (muertos)
 
 [Jobs](../reference/jobs.md) enumera cada tipo de job: qué hace, qué lo inicia, cómo se reintenta y qué hace ejecutarlo de nuevo.
@@ -649,10 +649,12 @@ Para trabajar en la base de datos, el almacén clave-valor o la cola, reinicia e
 La página de jobs de administración (Administración → Jobs, `/admin/jobs`, permiso `manage_jobs`) tiene tres páginas:
 
 - **Estado de la cola** (`/admin/jobs`): primero cuántos jobs fallaron, con un enlace a ellos; el recuento por estado (en cola, en ejecución, esperando reintento, fallidos), cada uno con enlace a los jobs de ese estado; cuánto ha esperado el job vencido más antiguo; y una tabla de los recuentos por tipo y estado con cuánto tiempo mantiene cada tipo a un job en espera.
-- **Lista de jobs** (`/admin/jobs/list`): los jobs que no han terminado (en cola, en ejecución, esperando reintento), o de un estado, y de un tipo, una página cada vez, con el tipo, el número de intentos, la hora en que vence o falló, el estado y la primera línea del último error.
-- **Un job** (`/admin/jobs/<id>`, desde el tipo en la lista): **Ejecutar de nuevo** para un job fallido, que pregunta antes, ya que una ejecución puede repetir lo que el job hizo antes de fallar; cada dato del job, su ID y claves cada una con un botón de copiar; su último error y su payload, cada uno con un botón de copiar; una tabla de los intentos fallidos, el más reciente primero (resultado, hora de fin, worker y el error); y un enlace a los jobs de su tipo.
+- **Lista de jobs** (`/admin/jobs/list`): los jobs que no han terminado (en cola, en ejecución, esperando reintento), o de un estado, y de un tipo, una página cada vez, con el tipo, el número de intentos, la hora en que vence o falló, el estado y la primera línea del último error. Sobre los jobs fallidos, **Eliminar todas las tareas fallidas**, o **Eliminar todas las tareas fallidas de este tipo** cuando la lista está filtrada por un tipo, los elimina sin ejecutarlos y pregunta antes.
+- **Un job** (`/admin/jobs/<id>`, desde el tipo en la lista): **Ejecutar de nuevo** para un job fallido, que pregunta antes, ya que una ejecución puede repetir lo que el job hizo antes de fallar, y **Eliminar**, que lo elimina sin ejecutarlo y también pregunta antes; cada dato del job, su ID y claves cada una con un botón de copiar; su último error y su payload, cada uno con un botón de copiar; una tabla de los intentos fallidos, el más reciente primero (resultado, hora de fin, worker y el error); y un enlace a los jobs de su tipo.
 
-La API de administración es `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts` y `POST /api/v1/admin/jobs/{id}/retry`.
+La API de administración es `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts`, `POST /api/v1/admin/jobs/{id}/retry`, `DELETE /api/v1/admin/jobs/{id}` y `DELETE /api/v1/admin/jobs?state=dead&type=&failed_before=`.
+Las dos peticiones `DELETE` eliminan solo jobs fallidos, nunca uno en cola, en ejecución o esperando reintento. Vaciar elimina los jobs que fallaron antes de `failed_before` (la hora de la petición si se omite), hasta 20 000 por petición:
+mientras la respuesta tenga `more: true`, envía la petición de nuevo con el `failed_before` de la respuesta, de modo que los jobs que fallen entretanto se queden.
 Un job completado ya no está en la cola, así que su página no se encuentra.
 
 - Los jobs en espera, en ejecución y esperando reintento solo pueden enumerarse para las colas cuyos jobs conserva el servidor: `queue = db`, `queue = cloudtasks` (los jobs están también en la base de datos) y `queue = inline`. Los jobs fallidos y el historial de intentos están en la base de datos de la aplicación para toda cola, así que siempre pueden enumerarse.
@@ -662,7 +664,7 @@ Un job completado ya no está en la cola, así que su página no se encuentra.
   Para una vista limitada a los tipos de job de correo, consulta [Enviar correo](email.md).
 
 Un job cuyo handler decidió que falló definitivamente, y un job que agotó sus reintentos, pasa a ser un job muerto en la cola de la base de datos (`queue = db` y `queue = cloudtasks`).
-`my job` los enumera, reintenta y elimina. El estado «Fallidos» de la página de jobs y la API de administración también pueden enumerarlos y reintentarlos.
+`my job` los enumera, reintenta y elimina. El estado «Fallidos» de la página de jobs y la API de administración también pueden enumerarlos, reintentarlos y eliminarlos.
 
 ```sh
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
@@ -676,7 +678,7 @@ my job types                 # print every job type of this release
 
 - Si ya espera un job con la misma clave de idempotencia, ese job sustituye al reintentado. Los handlers de jobs son idempotentes, así que devolver el mismo job a la cola cualquier número de veces es seguro.
 - Un ID desconocido se imprime y el comando termina con el código 1; los demás ID se procesan igualmente. El código de salida 2 significa un error de uso.
-- Un job muerto que nadie reintenta lo elimina la limpieza horaria una vez que ha pasado `dead_job_retention` (30 días por defecto; consulta el [ajuste](../reference/configuration.md#dead_job_retention)) desde el fallo.
+- Un job muerto que nadie reintenta ni elimina lo elimina la limpieza horaria una vez que ha pasado `dead_job_retention` (30 días por defecto; consulta el [ajuste](../reference/configuration.md#dead_job_retention)) desde el fallo.
 - Los jobs muertos de `queue = inline` viven en la memoria del proceso del servidor, así que `my job` no puede gestionarlos (código de salida 1).
 
 <!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
