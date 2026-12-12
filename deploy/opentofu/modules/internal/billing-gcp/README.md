@@ -17,7 +17,7 @@ Pin it to the release you deploy, like every module of the deployment. It needs 
 
 ```hcl
 module "billing_gcp" {
-  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/billing-gcp?ref=v0.3.2&depth=1"
+  source = "git::https://github.com/mycroblog/my.git//deploy/opentofu/modules/internal/billing-gcp?ref=v0.3.3&depth=1"
 
   project_id         = var.project_id
   billing_account_id = "012345-6789AB-CDEF01"
