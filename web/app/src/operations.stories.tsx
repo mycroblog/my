@@ -7,8 +7,8 @@
 // none, loading and failing; a panic of the server with its latest occurrence, an error of the web client, a group
 // resolved after it happened again, a muted one, and an address that names none. UX measurements: the last 24 hours and
 // the last 7 days, every session measured, measuring off, loading. Link card domains: the rules, none, a new rule, a rule, and an address that
-// names none. What follows a press (the question before Run again, resolved, a refused domain) is the route tests' and
-// the E2E's.
+// names none. The questions before failed jobs are deleted are job-delete.stories.tsx's; what else follows a press (the
+// question before Run again, resolved, a refused domain) is the route tests' and the E2E's.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { screen, screenMeta, type Fake } from "./app.samples";
@@ -38,8 +38,14 @@ export const JobList: Story = { parameters: at("/admin/jobs/list") };
 export const JobListSecondPage: Story = {
   parameters: at("/admin/jobs/list", { server: { staffPage: 2 }, next: true }),
 };
-/** The failed jobs, the most recently failed first. */
+/** The failed jobs, the most recently failed first, and the button that deletes them all. */
 export const JobListFailed: Story = { parameters: at("/admin/jobs/list?state=dead") };
+/** The failed jobs of one type, and the button that deletes those alone. */
+export const JobListFailedType: Story = { parameters: at("/admin/jobs/list?state=dead&type=federation.deliver") };
+/** No failed job: nothing to delete. */
+export const JobListFailedEmpty: Story = {
+  parameters: at("/admin/jobs/list?state=dead", { server: { operations: "none" } }),
+};
 /** The jobs of one type. */
 export const JobListType: Story = { parameters: at("/admin/jobs/list?type=federation.deliver") };
 /** No job waits or runs. */
@@ -47,7 +53,7 @@ export const JobListEmpty: Story = { parameters: at("/admin/jobs/list", { server
 export const JobListLoading: Story = { parameters: at("/admin/jobs/list", { state: "loading" }) };
 export const JobListError: Story = { parameters: at("/admin/jobs/list", { state: "error" }) };
 
-/** A failed job: Run again, its facts, its last error, its payload and its one attempt. */
+/** A failed job: Run again and Delete, its facts, its last error, its payload and its one attempt. */
 export const JobFailed: Story = { parameters: at("/admin/jobs/{ops:job:dead-email}") };
 /** A delivery that used up its eight attempts. */
 export const JobFailedAttempts: Story = { parameters: at("/admin/jobs/{ops:job:dead-deliver}") };

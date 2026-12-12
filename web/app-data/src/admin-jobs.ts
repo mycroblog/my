@@ -2,8 +2,8 @@
 // The job queue as a holder of `manage_jobs` reads it (ADR-0004, ADR-0058 §1): the queue's state (its jobs by state and
 // type, how long each type has kept a job waiting, and whether the queue lists its pending jobs at all); the jobs of one
 // state and type, a page at a time by the server's cursor; a job, pending or dead, with the runs that did not succeed;
-// and running a dead job again. The retry reads again everything the job is in: the queue, the lists, the job and its
-// attempts.
+// running a dead job again, deleting one, and clearing the dead jobs of one type or of every type, a bounded number a
+// request. Each write reads again everything its jobs are in: the queue, the lists, the jobs and their attempts.
 import type { components } from "@mycroblog/mykit";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import type { AppData } from "./app-data";
@@ -123,4 +123,77 @@ export async function retryAdminJob(data: AppData, id: string): Promise<void> {
 export function useRetryAdminJob(): (id: string) => Promise<void> {
   const data = useAppData();
   return (id) => retryAdminJob(data, id);
+}
+
+/**
+ * Deletes the dead job of `id` without running it; the queue and the lists of jobs are read again. Rejects with the
+ * server's problem, a 404 for a job that is not dead (retried or deleted meanwhile), and reads the job again too.
+ */
+export async function deleteAdminJob(data: AppData, id: string): Promise<void> {
+  try {
+    await data.api.DELETE("/admin/jobs/{id}", { params: { path: { id } } });
+  } catch (error) {
+    staffChanged(data, ["/admin/jobs", "/admin/queue"]);
+    throw error;
+  }
+  const { queryClient } = data;
+  staffChanged(data, ["/admin/queue"]);
+  void queryClient.invalidateQueries({ predicate: ({ queryKey }) => queryKey[1] === "/admin/jobs" });
+  // The job's own screen is on its way out: read again now, it would say the job is missing before the list comes.
+  void queryClient.invalidateQueries({
+    predicate: ({ queryKey }) => typeof queryKey[1] === "string" && queryKey[1].startsWith("/admin/jobs/{id}"),
+    refetchType: "none",
+  });
+}
+
+/** Deletes a dead job, for a screen (`deleteAdminJob`). */
+export function useDeleteAdminJob(): (id: string) => Promise<void> {
+  const data = useAppData();
+  return (id) => deleteAdminJob(data, id);
+}
+
+/**
+ * Deletes the dead jobs of `type` (of every type where undefined) that had failed when it was asked for, without
+ * running them: the server removes a bounded number a request, so it is asked again, with the time its first answer
+ * gave, until none is left. `onProgress` is told how many are gone after each answer; resolves with how many went.
+ * Rejects with the problem of the request that failed, the jobs deleted before it staying deleted. The queue and the
+ * jobs are read again either way.
+ */
+export async function clearDeadAdminJobs(
+  data: AppData,
+  type: string | undefined,
+  onProgress: (deleted: number) => void = () => undefined,
+): Promise<number> {
+  let deleted = 0;
+  let failedBefore: string | undefined;
+  try {
+    for (;;) {
+      // One after another: each request takes the time of the one before, and the client gives each a key of its own.
+      const { data: cleared } = await data.api.DELETE("/admin/jobs", {
+        params: {
+          query: {
+            state: "dead",
+            ...(type === undefined ? {} : { type }),
+            ...(failedBefore === undefined ? {} : { failed_before: failedBefore }),
+          },
+        },
+      });
+      if (cleared === undefined) throw new Error("app-data: clearing the dead jobs answered without what it removed");
+      deleted += cleared.deleted;
+      onProgress(deleted);
+      if (!cleared.more) return deleted;
+      failedBefore = cleared.failed_before;
+    }
+  } finally {
+    staffChanged(data, ["/admin/jobs", "/admin/queue"]);
+  }
+}
+
+/** Deletes the dead jobs of a type or of every type, for a screen (`clearDeadAdminJobs`). */
+export function useClearDeadAdminJobs(): (
+  type: string | undefined,
+  onProgress?: (deleted: number) => void,
+) => Promise<number> {
+  const data = useAppData();
+  return (type, onProgress) => clearDeadAdminJobs(data, type, onProgress);
 }
