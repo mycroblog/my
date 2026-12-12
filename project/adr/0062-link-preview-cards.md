@@ -59,9 +59,9 @@
   - 使う項目は `headline`（題名）、`description`（説明）、`author.name`（作者。配列ならカンマと空白でつなぐ）、`datePublished`（公開日時）、`publisher.name`（サイト名）。
     上の表の項目がないときだけ使う（優先順は meta の後、`<title>` / `<meta name="description">` の前）。Mastodon は JSON-LD を meta より先に読むが、ここではページの作者が明示した meta を優先する。
   - JSON として読めないもの、1 つの `<script>` が 64 KiB を超えるもの、JavaScript で後から書き込まれるもの（取得した HTML にないもの）は使わない。上限と値の扱い（プレーンテキスト化）は表と同じ。
-- **oEmbed**: ページから題名か画像の URL が取れないときだけ、oEmbed（[oembed.com](https://oembed.com/)）で補う。サービスごとのコードや宛先の一覧は持たない。
+- **oEmbed**: ページの meta と JSON-LD から題名か画像の URL が取れないときだけ、oEmbed（[oembed.com](https://oembed.com/)）で補う。サービスごとのコードや宛先の一覧は持たない。
   - 宛先は、ページの `<link rel="alternate" type="application/json+oembed">` か応答の `Link` ヘッダで見つけ、その URL の `url` の値を差し替えられる形で、カードの URL と最終 URL のホストごとに KV に 30 日覚える（見つけるたびに延ばす）。ページの取得・解釈に失敗したときは、覚えた宛先を使う。覚えた宛先は、そのホストの URL にだけ使う。
-  - 使うのは JSON の `title`、`author_name`、`provider_name`、`thumbnail_url` だけで、ページの値を優先する。`html` は読まない。上限は本文 64 KiB、全体 10 秒、値の扱いは表と同じ。
+  - 使うのは JSON の `title`、`author_name`、`provider_name`、`thumbnail_url` だけで、meta と JSON-LD の値を優先し、`<title>` よりは oEmbed の `title` を優先する（ボットに題名のない `<title>` だけを返すサイトがあるため）。`html` は読まない。上限は本文 64 KiB、全体 10 秒、値の扱いは表と同じ。
   - 宛先は相手のサイトが決めるので、ページと同じく ADR-0019 §1 の宛先の拒否、§7・§12・§14 の判定、ホストごとの間隔を、リダイレクトの各段まで当てる。ページがこれらで止まったときは oEmbed も使わない。§13 の指定は、ページと oEmbed の応答の `X-Robots-Tag` の両方に従う。
 - **埋め込み**: oEmbed の `html`、`twitter:player`、`og:video` による iframe・動画の埋め込みはしない。
   埋め込みは第三者の iframe とスクリプトを Web クライアントに入れることになり、閲覧者の IP と Cookie を相手に渡し、CSP（ADR-0019 §9）に `frame-src` を足す必要がある。
