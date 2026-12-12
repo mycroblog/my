@@ -215,16 +215,20 @@
     "defaultMessage": "The page. It reads only the head of the page, follows up to 5 redirects, and runs nothing in it.",
     "description": "What the crawler fetches: the linked page. On the page for the operators of websites on this server's link card crawler."
   },
+  "about.crawler.fetches.oembed": {
+    "defaultMessage": "One oEmbed answer about the page, when the page cannot be read, or when its head names no image or gives no title besides the title element. The crawler asks the endpoint that the page names, or the one that a public list of providers has for its address. It takes only the title, the author, the provider's name, and the address of a thumbnail, and runs nothing.",
+    "description": "What the crawler fetches: the oEmbed answer about a page that gives too little for a card. oEmbed, head and title (the HTML element) are literal. On the page for the operators of websites on this server's link card crawler."
+  },
   "about.crawler.fetches.image": {
-    "defaultMessage": "One image, the one that the head of the page names.",
+    "defaultMessage": "One image, the one that the head of the page names, or else the thumbnail of the oEmbed answer.",
     "description": "What the crawler fetches: the page's image. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.fetches.robots": {
-    "defaultMessage": "robots.txt of the origin of the page, of each address it redirects to, and of the image, before it requests them.",
+    "defaultMessage": "robots.txt of the origin of the page, of the oEmbed endpoint, of the image, and of each address they redirect to, before it requests them.",
     "description": "What the crawler fetches: robots.txt. Shown only while the server reads it. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.fetches.nothing_else": {
-    "defaultMessage": "It follows no links, so it does not crawl the rest of your site.",
+    "defaultMessage": "It follows no other links, so it does not crawl the rest of your site.",
     "description": "That the crawler does not crawl a whole website. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.title": {
@@ -232,7 +236,7 @@
     "description": "Heading of the section that says what the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.headers": {
-    "defaultMessage": "The User-Agent above, the kinds of content it accepts, and for a page, this server's default language in Accept-Language.",
+    "defaultMessage": "The User-Agent above, the kinds of content it accepts, and for a page or an oEmbed answer, this server's default language in Accept-Language.",
     "description": "What the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.not": {
@@ -244,12 +248,16 @@
     "description": "Heading of the section that says how often the crawler requests a URL. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.once": {
-    "defaultMessage": "Each URL is fetched once, and the posts that link to it share its card. A post fetches it again only if the last fetch was 14 days ago or more; the server does not go back over its cards by itself.",
+    "defaultMessage": "Each page is fetched once, and the posts that link to it share its card. A post fetches it again only if the last fetch was 14 days ago or more, or 24 hours for a card without an image; the server does not fetch a page again by itself.",
     "description": "How often the crawler requests a page. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.failure": {
-    "defaultMessage": "A URL that fails is not requested again for 24 hours.",
+    "defaultMessage": "A page that fails is not requested again for 24 hours.",
     "description": "That the crawler remembers failures. On the page for the operators of websites on this server's link card crawler."
+  },
+  "about.crawler.frequency.image": {
+    "defaultMessage": "An image that fails for a passing reason (the connection, a timeout, or a 5xx other than 503) is tried again up to 3 times: after 1 minute, 10 minutes, and 1 hour.",
+    "description": "How often the crawler retries an image that could not be fetched. 5xx and 503 are literal. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.host": {
     "defaultMessage": "It makes one request at a time to a host, with at least a second between them. Only the redirects of a request and the robots.txt it needs come with it.",

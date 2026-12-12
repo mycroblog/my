@@ -211,25 +211,9 @@
     "defaultMessage": "页面。它只读取页面的头部，最多跟随 5 次重定向，并且不运行页面中的任何内容。",
     "description": "What the crawler fetches: the linked page. On the page for the operators of websites on this server's link card crawler."
   },
-  "about.crawler.fetches.image": {
-    "defaultMessage": "一张图片，即页面头部指明的那张。",
-    "description": "What the crawler fetches: the page's image. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.fetches.robots": {
-    "defaultMessage": "在请求之前，先读取页面所在源、每个重定向目标以及图片所在源的 robots.txt。",
-    "description": "What the crawler fetches: robots.txt. Shown only while the server reads it. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.fetches.nothing_else": {
-    "defaultMessage": "它不会跟随链接，因此不会抓取你网站的其余部分。",
-    "description": "That the crawler does not crawl a whole website. On the page for the operators of websites on this server's link card crawler."
-  },
   "about.crawler.sends.title": {
     "defaultMessage": "它发送什么",
     "description": "Heading of the section that says what the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.sends.headers": {
-    "defaultMessage": "上述 User-Agent、它接受的内容类型，以及抓取页面时放在 Accept-Language 中的此服务器默认语言。",
-    "description": "What the crawler's requests carry. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.sends.not": {
     "defaultMessage": "它不发送 Cookie 和 Referer，也不会让你知道是哪个账号或哪条帖子链接了该页面。",
@@ -238,14 +222,6 @@
   "about.crawler.frequency.title": {
     "defaultMessage": "频率",
     "description": "Heading of the section that says how often the crawler requests a URL. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.frequency.once": {
-    "defaultMessage": "每个 URL 只抓取一次，链接到它的帖子共用同一张卡片。只有距上次抓取已过 14 天或更久时，帖子才会再次抓取；服务器不会自行重新检查已有的卡片。",
-    "description": "How often the crawler requests a page. On the page for the operators of websites on this server's link card crawler."
-  },
-  "about.crawler.frequency.failure": {
-    "defaultMessage": "抓取失败的 URL 在 24 小时内不会再次请求。",
-    "description": "That the crawler remembers failures. On the page for the operators of websites on this server's link card crawler."
   },
   "about.crawler.frequency.host": {
     "defaultMessage": "对同一主机一次只发出一个请求，请求之间至少间隔一秒。随请求一起发出的只有它的重定向和所需的 robots.txt。",

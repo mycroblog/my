@@ -126,6 +126,7 @@ export function CrawlerView({ instance }: { instance: CrawlerInstance }): ReactN
         <h2>{t("about.crawler.fetches.title")}</h2>
         <ul>
           <li>{t("about.crawler.fetches.page")}</li>
+          <li>{t("about.crawler.fetches.oembed")}</li>
           <li>{t("about.crawler.fetches.image")}</li>
           {!ignores && <li>{t("about.crawler.fetches.robots")}</li>}
         </ul>
@@ -137,6 +138,7 @@ export function CrawlerView({ instance }: { instance: CrawlerInstance }): ReactN
         <ul>
           <li>{t("about.crawler.frequency.once")}</li>
           <li>{t("about.crawler.frequency.failure")}</li>
+          <li>{t("about.crawler.frequency.image")}</li>
           <li>{t("about.crawler.frequency.host")}</li>
           <li>{t("about.crawler.frequency.throttled")}</li>
           {!ignores && <li>{t("about.crawler.frequency.robots")}</li>}
