@@ -4,15 +4,15 @@
 // the states of the page: a server open to anyone, one whose new accounts wait for a moderator, one that takes them
 // with an invite alone, one closed to them; the hero in each of its shapes (a wide picture as the banner on a server
 // with everything on, a picture beside the introduction, no picture); a small server, with nothing but what every
-// server has; a server that names a contact and has no rules; a name and a summary that run long; and the page in
-// Japanese.
+// server has; the page a signed-in reader opens at /landing; a server that names a contact and has no rules; a name and
+// a summary that run long; and the page in Japanese.
 
 import { fakeHost } from "@my/e2e/fake";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { VisitorPart, type Fake } from "./app.samples";
 import { Landing } from "./shell/landing";
 
-type Args = { server?: Fake["server"] };
+type Args = { server?: Fake["server"]; signedIn?: boolean };
 
 /** A server that federates, as most do, and says who runs it. */
 const usual: Fake["server"] = { federation: "both", about: { says: "full" } };
@@ -34,9 +34,9 @@ const meta = {
   tags: ["themes"],
   parameters: { screen: true, layout: "fullscreen" },
   args: { server: usual },
-  render: ({ server }: Args, { id }) => (
+  render: ({ server, signedIn }: Args, { id }) => (
     <VisitorPart key={id} server={server}>
-      <Landing serverName={fakeHost} />
+      <Landing serverName={fakeHost} signedIn={signedIn} />
     </VisitorPart>
   ),
 } satisfies Meta<Args>;
@@ -46,6 +46,8 @@ type Story = StoryObj<typeof meta>;
 
 /** Open to anyone: Create an account, with nothing more to say. */
 export const Open: Story = {};
+/** Opened by a signed-in reader, at /landing: the bar leads home in place of Sign in and Join. */
+export const SignedIn: Story = { args: { signedIn: true } };
 /** New accounts wait for a moderator: the line under Create an account says so. */
 export const Approval: Story = { args: { server: { ...usual, registrations: "approval" } } };
 /** Invite only: Create an account with an invite is the primary action. */
