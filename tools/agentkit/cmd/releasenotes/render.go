@@ -105,7 +105,7 @@ func upgrading(b *strings.Builder, o options, old, cur facts) {
 			continue
 		}
 		item := fmt.Sprintf("`%s`: %s", s.key, s.description)
-		if !s.runs {
+		if !s.runs && len(s.projections) == 0 {
 			item += " (only recorded: its contract has shipped, so there is nothing left to rewrite)"
 		}
 		steps = append(steps, item)
