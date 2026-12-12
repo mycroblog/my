@@ -42,6 +42,31 @@ test("a visitor goes on from the landing page to the local timeline", async () =
   expect(app.path()).toBe("/local");
 });
 
+test("a signed-in reader opens the landing page at /landing, whose bar leads home", async () => {
+  const app = await renderApp("/landing", { timelines: server.timelines });
+
+  expect(app.path()).toBe("/landing");
+  expect(
+    within(screen.getByRole("region", { name: "Account" })).getByRole("link", { name: "Create an account" }),
+  ).toBeDefined();
+  expect(places().getByRole("link", { name: "Read the local timeline" })).toBeDefined();
+  expect(screen.queryByRole("navigation", { name: "Main" })).toBeNull();
+  const bar = within(screen.getByRole("banner"));
+  expect(bar.queryByRole("link", { name: "Sign in" })).toBeNull();
+
+  await app.user.click(bar.getByRole("link", { name: "Home" }));
+  await app.arrived("/home");
+  expect(await screen.findByRole("feed", { name: "Home timeline" })).toBeDefined();
+  expect(screen.getAllByRole("navigation", { name: "Main" }).length).toBeGreaterThan(0);
+});
+
+test("a visitor sees the landing page at /landing as at /", async () => {
+  await renderApp("/landing", server);
+
+  expect(within(screen.getByRole("banner")).getByRole("link", { name: "Sign in" })).toBeDefined();
+  expect(places().getByRole("link", { name: "Read the local timeline" })).toBeDefined();
+});
+
 test("a server closed to new accounts says so where it would offer one, and Sign in stands in the bar alone", async () => {
   await renderApp("/", { ...server, registrations: "closed" });
 

@@ -3,10 +3,10 @@
 // The root of every screen: the app's shell around the screen's route, with the links of the design system's parts
 // navigating through the router (but to the server's own pages, with a page load, and to the place of the navigation
 // already shown, which shows its newest), unless the server's maintenance or its closure takes the place of every
-// screen (ADR-0088 §2, §10). A visitor at / gets the landing page in place of the shell, and the article editor and
-// the share and intents pages stand without it, their menus in a sheet on a phone as the shell's; the welcome step of
-// a signed-in reader is a page of its own before the app, without the shell too. An address the app has no screen for
-// shows its own heading inside the shell.
+// screen (ADR-0088 §2, §10). A visitor at /, and everyone at /landing, gets the landing page in place of the shell, and
+// the article editor and the share and intents pages stand without it, their menus in a sheet on a phone as the
+// shell's; the welcome step of a signed-in reader is a page of its own before the app, without the shell too. An
+// address the app has no screen for shows its own heading inside the shell.
 
 import { useInstance, usePermissions, useServerState, useWritesInFlight } from "@my/app-data";
 import { useVoiceCall } from "@my/app-features";
@@ -17,7 +17,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { RouterContext } from "../router";
 import { isArticleEditor } from "../shell/article";
 import { useFocusOnNavigation } from "../shell/heading";
-import { Landing } from "../shell/landing";
+import { Landing, useShowsLanding } from "../shell/landing";
 import { navigationPaths } from "../shell/places";
 import { NotFound } from "../shell/not-found";
 import { ClosedPage, MaintenancePage, pageServer } from "../shell/pages";
@@ -116,7 +116,8 @@ function ServerPage({ signedIn, pathname, children }: { signedIn: boolean; pathn
 
 /**
  * The screen at `pathname` in the app's shell; for a visitor at /, the landing page in its place, unless the server is
- * one person's, whose operator's profile is its first page while it can be shown (ADR-0152 §7).
+ * one person's, whose operator's profile is its first page while it can be shown (ADR-0152 §7); at /landing, the landing
+ * page for everyone.
  */
 function Screens({ pathname, signedIn, serverName }: { pathname: string; signedIn: boolean; serverName: string }) {
   // The query as the address wrote it, read again as it changes.
@@ -125,7 +126,9 @@ function Screens({ pathname, signedIn, serverName }: { pathname: string; signedI
   const operator = useInstance()?.single_user_account;
   const narrow = useNarrowViewport();
   const welcome = useShowsWelcome();
+  const landing = useShowsLanding();
   if (!signedIn && pathname === "/" && operator === undefined) return <Landing serverName={serverName} />;
+  if (landing) return <Outlet />;
   // The welcome step of a signed-in reader is a page of its own; a visitor is asked to sign in, in the shell.
   if (signedIn && welcome) return <Outlet />;
   // The article editor, and the share and intents pages, are screens of their own, with no navigation around them;

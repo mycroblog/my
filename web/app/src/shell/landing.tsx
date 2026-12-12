@@ -1,19 +1,21 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The landing page, at / for a visitor without a session (ADR-0028 §2, ADR-0059 §8): the server's front page, a page
-// of its own outside the app's frame, for a visitor deciding whether to join. A bar keeps the server's mark, Sign in
-// and, while the server takes new accounts, Join within reach down the whole page. The hero introduces the server
-// around its own picture (its thumbnail: a wide one as the banner, another beside the introduction, and without one a
-// glimpse of sample posts), with its address, its name, its summary, the account the registration mode allows (Create
-// an account while anyone may ask for one, with a line on what it takes; Create an account with an invite where one is
+// The landing page, at / for a visitor without a session (ADR-0028 §2, ADR-0059 §8) and at /landing for everyone: the
+// server's front page, a page of its own outside the app's frame, for a visitor deciding whether to join. A bar keeps
+// the server's mark, Sign in and, while the server takes new accounts, Join within reach down the whole page; for a
+// signed-in reader, who reads the page as a visitor does, Home in their place. The hero introduces the server around
+// its own picture (its thumbnail: a wide one as the banner, another beside the introduction, and without one a glimpse
+// of sample posts), with its address, its name, its summary, the account the registration mode allows (Create an
+// account while anyone may ask for one, with a line on what it takes; Create an account with an invite where one is
 // needed; on a server that takes none, that it takes none, Sign in standing in the bar alone) and its counts (GET
 // /instance/overview, while the instance shows them). Then a tour, each section a few words beside a scene of sample
 // content (landing-scenes.tsx), of what this server has and no more: talking, and, each while it is on, voice chat
 // rooms, events, the fediverse (unless the operator hides it, and only where the server federates both ways), the
 // phone, the rules and who looks after the place, and how the server is paid for; tiles of what else a member can do
 // (unless the operator hides them); a band that asks to join, with the local timeline to read first where it is shown
-// to everyone; and the footer, which links the server's documents, its source code (AGPL-3.0 §13) and its status
-// page, and the about page where the tour has no section on who looks after the place. A one-person server shows its operator's profile at / instead (ADR-0152 §7), in the app's frame.
+// to everyone; and the footer, which links the server's documents, its source code (AGPL-3.0 §13) and its status page,
+// and the about page where the tour has no section on who looks after the place. A one-person server shows its
+// operator's profile at / instead (ADR-0152 §7), in the app's frame.
 
 import { aboutPagePath, costsPagePath, privacyPagePath, termsPagePath } from "@my/app-components";
 import {
@@ -39,6 +41,7 @@ import {
   ServerMark,
   useLocale,
 } from "@my/design-system";
+import { useRouterState } from "@tanstack/react-router";
 import { useEffect, type ReactNode } from "react";
 import { useStrings } from "../locale";
 import type { MessageId } from "../messages.gen";
@@ -56,6 +59,16 @@ import {
 import { everyFeature, FeatureTiles, type Feature } from "./landing-tiles";
 import { pageServer, wordmark } from "./pages";
 import { placeOf } from "./places";
+
+/** The address of the landing page for everyone. */
+const landingPath = "/landing";
+
+/**
+ * Whether the router shows the landing page's own route (routes/landing.tsx), by the matches it renders, not by its
+ * location, as the welcome step's (`useShowsWelcome`): the page stays outside the frame until the next screen is there.
+ */
+export const useShowsLanding = () =>
+  useRouterState({ select: (state) => state.matches.at(-1)?.routeId === landingPath });
 
 /** What the account part of the landing page offers in a registration mode. */
 export type AccountOffer = {
@@ -97,6 +110,31 @@ export function landingFeatures(instance: Instance): readonly Feature[] {
 
 /** The address of the local timeline, which a visitor reads where the server shows it to everyone. */
 const localPath = placeOf("local").href;
+
+/** The bar's actions: Sign in and, while the server takes new accounts, Join; for a signed-in reader, Home. */
+function BarActions({ instance, signedIn }: { instance: Instance | undefined; signedIn: boolean }) {
+  const t = useStrings();
+  if (signedIn)
+    return (
+      <LinkButton href={placeOf("home").href} kind="primary">
+        {t("app.home")}
+      </LinkButton>
+    );
+  if (instance === undefined) return null;
+  const takes = accountOffer(instance.registrations.mode).signUp !== undefined;
+  return (
+    <>
+      <LinkButton href={signInPath} kind={takes ? "secondary" : "primary"}>
+        {t("app.sign_in_action")}
+      </LinkButton>
+      {takes && (
+        <LinkButton href={signUpPath} kind="primary">
+          {t("app.landing_join")}
+        </LinkButton>
+      )}
+    </>
+  );
+}
 
 /** Whether the tour has the section on who looks after the place, which links the about page: with rules or a contact. */
 function looksAfter(instance: Instance): boolean {
@@ -321,9 +359,12 @@ function HeroGlimpse() {
  */
 export function Landing({
   serverName,
+  signedIn = false,
 }: {
   /** The server's name, which stands for it until the instance answered. */
   serverName: string;
+  /** The reader has a session: the bar leads to their home timeline. */
+  signedIn?: boolean | undefined;
 }) {
   const t = useStrings();
   const instance = useInstance();
@@ -331,25 +372,11 @@ export function Landing({
   useEffect(() => {
     document.title = server.name;
   }, [server.name]);
-  const takes = instance !== undefined && accountOffer(instance.registrations.mode).signUp !== undefined;
   const thumbnail = instance?.thumbnail;
   return (
     <LandingFrame
       mark={<ServerMark server={server} wordmark={wordmark} size="line" />}
-      actions={
-        instance !== undefined && (
-          <>
-            <LinkButton href={signInPath} kind={takes ? "secondary" : "primary"}>
-              {t("app.sign_in_action")}
-            </LinkButton>
-            {takes && (
-              <LinkButton href={signUpPath} kind="primary">
-                {t("app.landing_join")}
-              </LinkButton>
-            )}
-          </>
-        )
-      }
+      actions={<BarActions instance={instance} signedIn={signedIn} />}
       footer={<Footer instance={instance} />}
     >
       <LandingHero
