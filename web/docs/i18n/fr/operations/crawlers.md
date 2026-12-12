@@ -66,13 +66,13 @@ La page d’informations du serveur (`/about`) indique si la recherche et l’IA
 L’explication situe ces déclarations par rapport à l’article 30-4 de la loi japonaise sur le droit d’auteur (de telles déclarations peuvent ne pas être traitées comme un refus juridique) et à l’article 4 de la directive européenne DSM (une réserve lisible par machine pour la fouille de textes et de données).
 Elle ne garantit aucun effet juridique.
 
-<!-- source: this-servers-own-fetching 0cb9510e19e5 -->
+<!-- source: this-servers-own-fetching b3fedc14a023 -->
 ## Les récupérations de ce serveur
 
-Ces paramètres concernent ce qui explore ce serveur. Le serveur explore aussi les autres serveurs pour les cartes des liens des publications, sous le nom `my-linkcard` : il respecte `robots.txt` et les directives des pages liées et limite ses requêtes par hôte, comme le décrivent les [aperçus de liens](link-previews.md#cards-of-links-in-posts).
+Ces paramètres concernent ce qui explore ce serveur. Le serveur explore aussi les autres serveurs pour les cartes des liens des publications, sous le nom `my-linkcard` : par défaut il respecte `robots.txt`, et il respecte les directives des pages liées et limite ses requêtes par hôte, comme le décrivent les [aperçus de liens](link-previews.md#cards-of-links-in-posts).
 Ce robot est configuré avec `link_cards`, `link_cards_ignore_robots_txt` et, par domaine, avec les [domaines des cartes de liens](instance-settings.md#link-card-domains).
 
-Les opérateurs de ces sites en prennent connaissance sur `https://<host>/about/crawler`, vers lequel `/about` renvoie ([la page destinée aux opérateurs de sites](link-previews.md#the-page-for-site-operators)). Lorsque `link_cards_ignore_robots_txt` est activé, ils ne peuvent pas s’exclure avec `robots.txt`, et la page l’indique : ils peuvent seulement limiter la carte avec les directives de leurs pages, ou vous demander une règle pour leur domaine.
+Les opérateurs de ces sites en prennent connaissance sur `https://<host>/about/crawler`, vers lequel `/about` renvoie ([la page destinée aux opérateurs de sites](link-previews.md#the-page-for-site-operators)). Lorsque `link_cards_ignore_robots_txt` est activé, ils ne peuvent pas s’exclure avec `robots.txt`, et la page l’indique : ils peuvent seulement limiter la carte avec les directives de leurs pages, ou vous demander une règle pour leur domaine. Il en va de même pour un domaine ayant une règle qui ignore `robots.txt` ; les domaines qui en ont une ne sont pas publics.
 
 <!-- source: limits 93da7e422ee8 -->
 ## Limites

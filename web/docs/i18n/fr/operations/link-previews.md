@@ -177,12 +177,29 @@ LINE met aussi les aperçus en cache. Pour vérifier une modification, ajoutez u
 Sur chaque service, vérifiez que l’URL d’une publication `private` et l’URL d’une publication inexistante donnent le même aperçu générique
 (seulement le nom de l’instance, ou rien) et qu’aucun corps, nom affiché ou image n’apparaît.
 
-<!-- source: cards-of-links-in-posts 6394a6bf5641 -->
+<!-- source: cards-of-links-in-posts 1804b7f514e5 -->
 ## Cartes des liens dans les publications
 
 Pour afficher une carte pour un lien dans une publication, la tâche de ce serveur récupère la page liée et son image, et respecte ce que le site lié en dit.
-Ses requêtes sont `my-linkcard/<version> (+https://<host>/)` pour la page, l’image et `robots.txt`. Toutes les autres requêtes du serveur, y compris celles du proxy média, restent `my/<version> (+https://<host>/)`.
+Ses requêtes sont `my-linkcard/<version> (+https://<host>/)` pour la page, sa réponse oEmbed, l’image et `robots.txt`. Toutes les autres requêtes du serveur, y compris celles du proxy média, restent `my/<version> (+https://<host>/)`.
 Les requêtes n’envoient ni cookies ni `Referer`, et rien n’indique quel compte ou quelle publication a lié la page.
+
+<!-- source: oembed c3b38e363def -->
+### oEmbed
+
+Lorsque les données Open Graph, X Card et JSON-LD d’une page ne donnent ni titre ni image, ou que la page ne peut pas être récupérée ou lue, le serveur interroge un point d’accès [oEmbed](https://oembed.com/) à son sujet. Certains sites envoient à un serveur une page sans ces données, et répondent pourtant à oEmbed.
+
+- Le point d’accès est celui que la page indique, dans `<link rel="alternate" type="application/json+oembed">` ou un en-tête `Link`. Sinon, il provient d’une liste incluse dans le binaire, établie à partir du registre d’oembed.com, selon l’adresse du lien ou celle de la page vers laquelle il a mené. Le serveur ne télécharge jamais la liste.
+- Seuls `title`, `author_name`, `provider_name` et `thumbnail_url` sont utilisés, et seulement pour ce qui manque à la page ; le titre passe avant le `<title>` de la page. Le `html` n’est jamais lu, et aucun lecteur n’est intégré.
+- Une réponse est lue jusqu’à 64 Kio en 10 secondes. Une réponse qui échoue laisse la carte avec ce que la page a donné, ou sans carte lorsque la page n’a donné aucun titre.
+- La requête respecte tout ce qui suit, comme la requête d’une page : actions sur les domaines, règles sur un domaine, `robots.txt` et limites par hôte. Lorsque l’un d’eux a arrêté la page, le serveur n’interroge pas oEmbed à la place.
+- Une page qui interdit son image dans ses directives n’en reçoit pas non plus d’oEmbed, et `noimageindex` dans le `X-Robots-Tag` de la réponse écarte sa vignette.
+
+<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+### Images manquantes et nouvelles récupérations
+
+- Une image qui ne peut pas être récupérée pour une raison passagère (la connexion, un délai dépassé ou un `5xx` autre que `503`, qui [met l’hôte en pause](#limits-per-host)) laisse d’abord la carte sans elle. Le job réessaie l’image seule après 1 minute, 10 minutes et 1 heure, puis se termine ; il ne devient pas un job en échec.
+- Une carte est récupérée de nouveau lorsqu’une nouvelle publication lie son URL 14 jours après la dernière récupération, ou 24 heures après lorsque la carte n’a pas d’image.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### La page destinée aux exploitants de sites
@@ -192,7 +209,7 @@ Les requêtes n’envoient ni cookies ni `Referer`, et rien n’indique quel com
 Elle indique ce que fait ce serveur, d’après `link_cards` et `link_cards_ignore_robots_txt`, et elle présente le contact de l’instance (`contact_account`, `contact_email`). Définissez un contact, afin qu’un site ait un endroit où écrire : sans contact, la page indique que ce serveur n’en publie aucun.
 Lorsque `link_cards_ignore_robots_txt` est activé, la page indique qu’un site ne peut pas refuser ce serveur dans `robots.txt`.
 
-<!-- source: robotstxt 8646f54fafaf -->
+<!-- source: robotstxt ecbae1d0d4a9 -->
 ### robots.txt
 
 Le nom dans `robots.txt` est `my-linkcard`, quelle que soit la casse. Sans groupe de ce nom, le groupe `*` s’applique, comme le dit la RFC 9309. `Allow`, `Disallow`, `*` et `$` sont lus, la correspondance la plus longue l’emportant et `Allow` l’emportant en cas d’égalité ; `Crawl-delay` et les autres enregistrements ne sont pas lus.
@@ -208,16 +225,19 @@ Le nom dans `robots.txt` est `my-linkcard`, quelle que soit la casse. Sans group
 - L’URL de la page est vérifiée avant d’être demandée, quelle que soit la visibilité de la publication. Il en va de même pour chaque URL vers laquelle elle redirige, au regard du `robots.txt` de l’origine de cette URL, et une redirection vers une URL refusée s’arrête là : le serveur ne la demande pas et ne fait aucune carte.
 - Une URL que `robots.txt` interdit n’est pas récupérée de nouveau pendant 24 heures, comme tout autre échec d’une page. Lorsque le fichier n’a simplement pas pu être lu, le serveur réessaie la page une heure plus tard, dans la limite des tentatives du job, puis laisse la publication sans carte. L’erreur du job nomme le statut ou la défaillance réseau.
 - Une image est vérifiée de la même façon au regard de sa propre origine. Une image interdite laisse une carte sans image. Lorsque le fichier n’a simplement pas pu être lu, une image enregistrée plus tôt reste, et une nouvelle image est écartée jusqu’à la prochaine récupération.
-- Une nouvelle récupération, qu’une publication peut provoquer 14 jours après la dernière, supprime la carte lorsque `robots.txt` interdit son URL. Lorsque le fichier n’a simplement pas pu être lu, la carte reste.
+- Une [nouvelle récupération](#missing-images-and-refetches) supprime la carte lorsque `robots.txt` interdit son URL. Lorsque le fichier n’a simplement pas pu être lu, la carte reste.
 - Le serveur ne parcourt pas ses cartes pour les revérifier : un site qui change ses règles perd donc une carte à la prochaine récupération de cette carte.
 
 `link_cards_ignore_robots_txt` ([réglages d’instance](instance-settings.md#settings-one-key-one-value)) désactive tout cela : le serveur ne récupère ni n’utilise `robots.txt`. Il continue de se nommer `my-linkcard`, et les sites liés ne peuvent alors pas refuser les récupérations avec `robots.txt` : il ne leur reste que les directives de leurs pages et une demande qui vous est adressée pour une [règle sur leur domaine](instance-settings.md#link-card-domains), comme [la page pour les exploitants de sites](#the-page-for-site-operators) le leur explique.
 
-<!-- source: directives-of-a-page a854ef2ae8ea -->
+Pour faire de même seulement pour des sites choisis, définissez une [règle sur leur domaine](instance-settings.md#link-card-domains) avec le mode `ignore_robots_txt`. Elle couvre le domaine et ses sous-domaines, et chaque URL est jugée selon son propre hôte : une redirection vers un domaine sans une telle règle, ou une image qui s’y trouve, exige toujours que le `robots.txt` de ce domaine l’autorise.
+Une URL que le `robots.txt` d’un hôte couvert a refusée au cours des 24 dernières heures est récupérée la prochaine fois qu’une publication en a besoin.
+
+<!-- source: directives-of-a-page fe604f003a9b -->
 ### Directives d’une page
 
 Le serveur lit aussi les directives de la page qu’il a récupérée : `<meta name="robots">` et `<meta name="my-linkcard">` dans le `<head>`, et `X-Robots-Tag` sans nom de robot ou avec `my-linkcard:`. Les directives destinées à un autre robot ne s’appliquent pas. Lorsqu’il y en a plusieurs, la plus stricte l’emporte.
-Elles s’appliquent quelle que soit la valeur de `link_cards_ignore_robots_txt`.
+Elles s’appliquent quelle que soit la valeur de `link_cards_ignore_robots_txt` et des règles sur les domaines.
 
 | Directive | Carte |
 | --- | --- |
@@ -228,16 +248,16 @@ Elles s’appliquent quelle que soit la valeur de `link_cards_ignore_robots_txt`
 Le titre, le nom du site et l’auteur restent présents quelle que soit la directive ; un site qui n’en veut pas refuse la récupération dans `robots.txt`.
 Les directives ne sont connues qu’une fois la page récupérée : elles n’empêchent donc pas la requête de la page. Une nouvelle récupération applique les directives que la page a alors.
 
-<!-- source: limits-per-host 41838af70d25 -->
+<!-- source: limits-per-host c7e2c3fdd181 -->
 ### Limites par hôte
 
-Le robot est ménagé envers chaque hôte, quelle que soit la valeur de `link_cards_ignore_robots_txt`. Un hôte est le nom dans l’URL, sans le port : un site lié et l’hôte de ses images ont donc des limites distinctes.
+Le robot est ménagé envers chaque hôte, quelle que soit la valeur de `link_cards_ignore_robots_txt` et des règles sur les domaines. Un hôte est le nom dans l’URL, sans le port : un site lié et l’hôte de ses images ont donc des limites distinctes.
 
-- Il effectue une seule récupération à la fois depuis un hôte, et la suivante commence au moins 1 seconde après la fin de la précédente. Une récupération est une requête avec ses redirections et, lorsqu’il faut le lire, le `robots.txt` dont elle a besoin. Une page et son image sont deux récupérations, y compris sur un même hôte.
-- Un `429` ou un `503` arrête les récupérations depuis l’hôte qui a répondu, y compris lorsqu’il a répondu à une redirection, une image ou `robots.txt`. Elles s’arrêtent pendant la durée de son `Retry-After`, en secondes ou sous forme de date, d’au moins 1 seconde et d’au plus 1 heure. Un `Retry-After` absent ou illisible vaut 1 minute.
+- Il effectue une seule récupération à la fois depuis un hôte, et la suivante commence au moins 1 seconde après la fin de la précédente. Une récupération est une requête avec ses redirections et, lorsqu’il faut le lire, le `robots.txt` dont elle a besoin. Une page, sa réponse oEmbed et son image sont des récupérations distinctes, y compris sur un même hôte.
+- Un `429` ou un `503` arrête les récupérations depuis l’hôte qui a répondu, y compris lorsqu’il a répondu à une redirection, une requête oEmbed, une image ou `robots.txt`. Elles s’arrêtent pendant la durée de son `Retry-After`, en secondes ou sous forme de date, d’au moins 1 seconde et d’au plus 1 heure. Un `Retry-After` absent ou illisible vaut 1 minute.
 - Une tâche qui doit attendre son tour revient plus tard. Aucun worker n’attend, et elle ne consomme aucune des tentatives de la tâche : même une rafale de liens vers un seul site aboutit donc à toutes les cartes et à aucune tâche en échec. Les tâches d’un même hôte se réveillent à raison d’environ une par seconde.
-- Une URL dont l’hôte a arrêté le robot garde sa carte, n’est pas retenue comme échouée, et est récupérée à la fin de la pause. Après 5 réponses de ce genre pour une URL en 24 heures, la page compte comme échouée comme toute autre qui n’est pas un `200`, et une image est omise de la carte.
-- Une carte qui attend son image conserve ce qu’elle a lu de la page jusqu’à 2 heures, afin que la page ne soit pas redemandée.
+- Une URL dont l’hôte a arrêté le robot garde sa carte, n’est pas retenue comme échouée, et est récupérée à la fin de la pause. Après 5 réponses de ce genre pour une URL en 24 heures, la page compte comme échouée comme toute autre qui n’est pas un `200`, et une réponse oEmbed ou une image est omise de la carte.
+- Une carte qui attend sa réponse oEmbed ou son image conserve ce qu’elle a lu de la page jusqu’à 2 heures, afin que la page ne soit pas redemandée.
 - Les [règles sur un domaine](instance-settings.md#link-card-domains) et les actions sur les domaines passent en premier : rien n’attend pour un hôte depuis lequel rien n’est récupéré.
 
 Les limites vivent dans le magasin clé-valeur et expirent toutes : un worker qui s’arrête au milieu d’une récupération libère son hôte en 2 minutes.

@@ -522,7 +522,7 @@ Les métriques sont listées ci-dessous. Dans Prometheus, `.` dans un nom devien
 Les vérifications de santé (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) ne sont pas mesurées. Aucune étiquette ne contient de domaine distant, de compte, d’URL ni d’IP de client.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` et `my.billing.import.failing` sont des valeurs pour toute l’instance : chaque processus signale la même valeur à partir d’un instantané conservé dans le magasin clé-valeur.
 
-<!-- source: system-metrics 2e60fb027b30 -->
+<!-- source: system-metrics 3457c16beab6 -->
 ### Métriques système
 
 Les métriques sur le processus, le runtime Go et les connexions aux ressources sont exportées par le même `metrics_exporter`.
@@ -547,7 +547,7 @@ Ne les utilisez pas pour déclencher la mise à l’échelle ; utilisez-les po
 | `my.adapter.operation.size` | Histogramme, octets | Comme `my.adapter.operation.duration`, pour le `put` de blob qui a réussi et le `get` qui a trouvé le blob : la taille du blob. Divisez le taux de `my_adapter_operation_duration_seconds_sum` par celui de `my_adapter_operation_size_bytes_sum`, tous deux avec `my_operation="put",my_outcome="success"`, pour lire les secondes par octet du stockage de blobs ; un `get` ne mesure que le temps jusqu’à ce que le blob puisse être lu |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (connexions `valkey`, et abonnés `stream.<stream>`) |
 | `my.adapter.reconnects` | Compteur | `my.adapter` |
-| `http.client.request.duration` | Histogramme, secondes | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` et ainsi de suite), `error.type` (`forbidden_destination` est un refus par la protection SSRF) |
+| `http.client.request.duration` | Histogramme, secondes | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` et ainsi de suite), `error.type` (`forbidden_destination` est un refus par la protection SSRF) |
 | `http.client.open_connections` | UpDownCounter | Aucune |
 | `my.readiness.failures` | Compteur | Aucune |
 | `my.readiness.shared` | Compteur | Aucune. Un par requête de disponibilité qui a repris le résultat d’une vérification déjà en cours au lieu d’en démarrer une |
@@ -643,7 +643,7 @@ La ligne de journal `serve failed` nomme la tâche, et le processus se termine a
 
 Pour un travail sur la base de données, le magasin clé-valeur ou la file, redémarrez en mode maintenance (`MY_MAINTENANCE=true`) plutôt que de l’arrêter. Consultez [Maintenance](maintenance.md).
 
-<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## La file de jobs et les jobs en échec (morts)
 
 [Jobs](../reference/jobs.md) liste chaque type de job : ce qu’il fait, ce qui le déclenche, comment il réessaie et ce que fait son ré-exécution.
@@ -651,10 +651,12 @@ Pour un travail sur la base de données, le magasin clé-valeur ou la file, red�
 La page d’administration des jobs (Administration → Jobs, `/admin/jobs`, permission `manage_jobs`) comporte trois pages :
 
 - **État de la file** (`/admin/jobs`) : d’abord combien de jobs ont échoué, avec un lien vers eux ; le nombre par état (en file, en cours, en attente de nouvelle tentative, en échec), chacun menant aux jobs de cet état ; depuis combien de temps attend le plus ancien job dû ; et un tableau des nombres par type et par état avec le temps pendant lequel chaque type fait attendre un job.
-- **Liste des jobs** (`/admin/jobs/list`) : les jobs qui ne sont pas terminés (en file, en cours, en attente de nouvelle tentative), ou d’un état, et d’un type, une page à la fois, avec le type, le nombre de tentatives, l’heure à laquelle il est dû ou a échoué, l’état et la première ligne de la dernière erreur.
-- **Un job** (`/admin/jobs/<id>`, depuis le type dans la liste) : **Exécuter de nouveau** pour un job en échec, qui demande d’abord confirmation, car une exécution peut répéter ce que le job a fait avant d’échouer ; chaque fait du job, son ID et ses clés chacun avec un bouton de copie ; sa dernière erreur et sa charge utile, chacune avec un bouton de copie ; un tableau des tentatives infructueuses, les plus récentes d’abord (résultat, heure de fin, worker et erreur) ; et un lien vers les jobs de son type.
+- **Liste des jobs** (`/admin/jobs/list`) : les jobs qui ne sont pas terminés (en file, en cours, en attente de nouvelle tentative), ou d’un état, et d’un type, une page à la fois, avec le type, le nombre de tentatives, l’heure à laquelle il est dû ou a échoué, l’état et la première ligne de la dernière erreur. Au-dessus des jobs en échec, **Supprimer toutes les tâches en échec**, ou **Supprimer toutes les tâches en échec de ce type** lorsque la liste est filtrée par un type, les supprime sans les exécuter, et demande d’abord confirmation.
+- **Un job** (`/admin/jobs/<id>`, depuis le type dans la liste) : **Exécuter de nouveau** pour un job en échec, qui demande d’abord confirmation, car une exécution peut répéter ce que le job a fait avant d’échouer, et **Supprimer**, qui le supprime sans l’exécuter et demande aussi confirmation d’abord ; chaque fait du job, son ID et ses clés chacun avec un bouton de copie ; sa dernière erreur et sa charge utile, chacune avec un bouton de copie ; un tableau des tentatives infructueuses, les plus récentes d’abord (résultat, heure de fin, worker et erreur) ; et un lien vers les jobs de son type.
 
-L’API d’administration comprend `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts` et `POST /api/v1/admin/jobs/{id}/retry`.
+L’API d’administration comprend `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts`, `POST /api/v1/admin/jobs/{id}/retry`, `DELETE /api/v1/admin/jobs/{id}` et `DELETE /api/v1/admin/jobs?state=dead&type=&failed_before=`.
+Les deux requêtes `DELETE` ne suppriment que des jobs en échec, jamais un job en file, en cours ou en attente de nouvelle tentative. Le nettoyage supprime les jobs qui ont échoué avant `failed_before` (l’heure de la requête si le paramètre est omis), jusqu’à 20 000 par requête :
+tant que la réponse contient `more: true`, renvoyez la requête avec le `failed_before` de la réponse, afin que les jobs qui échouent entre-temps soient conservés.
 Un job terminé n’est plus dans la file ; sa page est donc introuvable.
 
 - Les jobs en attente, en cours et en attente de nouvelle tentative ne peuvent être listés que pour les files dont le serveur détient les jobs : `queue = db`, `queue = cloudtasks` (les jobs sont aussi dans la base de données) et `queue = inline`. Les jobs en échec et l’historique des tentatives se trouvent dans la base de données de l’application pour toutes les files, et peuvent donc toujours être listés.
@@ -664,7 +666,7 @@ Un job terminé n’est plus dans la file ; sa page est donc introuvable.
   Pour une vue limitée aux types de jobs d’e-mail, voir [Envoyer des e-mails](email.md).
 
 Un job dont le gestionnaire a décidé qu’il avait échoué définitivement, et un job qui a épuisé ses nouvelles tentatives, devient un job mort dans la file de la base de données (`queue = db` et `queue = cloudtasks`).
-`my job` les liste, les relance et les supprime. L’état « En échec » de la page des jobs et l’API d’administration peuvent aussi les lister et les relancer.
+`my job` les liste, les relance et les supprime. L’état « En échec » de la page des jobs et l’API d’administration peuvent aussi les lister, les relancer et les supprimer.
 
 ```sh
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
@@ -678,7 +680,7 @@ my job types                 # print every job type of this release
 
 - Si un job avec la même clé d’idempotence est déjà en attente, ce job tient lieu de celui qui est relancé. Les gestionnaires de jobs sont idempotents ; remettre le même job en file un nombre quelconque de fois est donc sans risque.
 - Un ID inconnu est affiché et la commande se termine avec le code 1 ; les autres ID sont quand même traités. Le code de sortie 2 signifie une erreur d’utilisation.
-- Un job mort que personne ne relance est supprimé par le nettoyage horaire une fois que `dead_job_retention` (30 jours par défaut ; voir le [paramètre](../reference/configuration.md#dead_job_retention)) s’est écoulé depuis l’échec.
+- Un job mort que personne ne relance ni ne supprime est supprimé par le nettoyage horaire une fois que `dead_job_retention` (30 jours par défaut ; voir le [paramètre](../reference/configuration.md#dead_job_retention)) s’est écoulé depuis l’échec.
 - Les jobs morts de `queue = inline` vivent dans la mémoire du processus du serveur ; `my job` ne peut donc pas les gérer (code de sortie 1).
 
 <!-- source: splitting-workers-by-job-type e3b4c4374dfb -->

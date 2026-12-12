@@ -537,7 +537,7 @@ Les nouveaux signalements, les inscriptions en attente d’approbation et les co
 `GET /api/v1/admin/counts` renvoie le nombre de signalements ouverts (`open_reports`, exige `manage_reports`), le nombre d’inscriptions en attente d’approbation (`pending_registrations`) et le nombre de contestations en attente d’examen (`pending_appeals`) (les deux exigent `manage_accounts`), le nombre de demandes d’émojis personnalisés en attente d’une décision (`pending_custom_emoji_requests`, exige `manage_custom_emojis`), et le nombre de groupes d’erreurs ouverts, nouveaux, régressés ou réactivés (`open_error_groups`, exige `manage_errors`).
 Les éléments pour lesquels vous n’avez pas la permission ne sont pas renvoyés.
 
-<!-- source: audit-log 9543174bbe86 -->
+<!-- source: audit-log 41b25a3559a5 -->
 ## Journal d’audit
 
 Les opérations des modérateurs et des administrateurs sont enregistrées à raison d’une ligne chacune dans le journal d’audit (`audit_log_entries`) dans la même transaction que l’opération.
@@ -574,7 +574,7 @@ Les opérations en échec et celles qui n’ont rien changé ne sont pas enregis
 | `voice_room` | `voice_room_ended` (un modérateur a mis fin à un salon de chat vocal ouvert ; le nom de la cible est l’ID du salon, car le nom disparaît lorsque le compte qui l’a écrit est effacé ; le détail du signalement montre le nom) |
 | `event` | `event_canceled` (un modérateur a annulé un événement ; le nom de la cible est l’ID de l’événement, car le titre disparaît lorsque le compte qui l’a écrit est effacé ; le détail du signalement montre le titre) |
 | `domain_allow` | `domain_allow_added`, `domain_allow_removed` (ajouter un domaine à la liste d’autorisation de la fédération et le retirer ; voir [se fédérer uniquement avec les serveurs autorisés](#federating-only-with-allowed-servers) ; le nom de la cible est le domaine) |
-| `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_rule_removed` (définir une règle de l’outil de récupération des cartes de lien sur un domaine, et la retirer ; voir [domaines des cartes de lien](instance-settings.md#link-card-domains)) |
+| `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed` (définir une règle de l’outil de récupération des cartes de lien sur un domaine, et la retirer ; voir [domaines des cartes de lien](instance-settings.md#link-card-domains)) |
 | `login_provider` | `login_provider_created`, `login_provider_updated`, `login_provider_deleted`, `login_provider_enabled`, `login_provider_disabled`, `login_provider_secret_rotated` (ajouter, modifier, supprimer, activer et désactiver un fournisseur de connexion externe, et remplacer son secret client ; le nom de la cible est le nom d’affichage du fournisseur) |
 | `domain_list_subscription` | `domain_list_subscription_created`, `domain_list_subscription_updated`, `domain_list_subscription_deleted` (s’abonner à une liste de blocage, changer ses réglages et la retirer), `domain_list_draft_accepted` et `domain_list_draft_rejected` (accepter un brouillon, ce qui enregistre aussi la mesure sur le domaine, et en rejeter un), `domain_list_fetch_queued` (une récupération demandée à la main) ; le nom de la cible est le titre de l’abonnement ; voir [s’abonner à des listes de blocage](#subscribing-to-blocklists) |
 
