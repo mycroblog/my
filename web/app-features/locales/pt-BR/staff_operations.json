@@ -175,6 +175,42 @@
     "defaultMessage": "Nenhuma tarefa corresponde. Limpe os filtros para ver todas as tarefas.",
     "description": "In the place of the list of jobs when no job matches the filters; Clear filters is over it. Read by administrators."
   },
+  "staff_operations.jobs.clear": {
+    "defaultMessage": "Excluir todas as tarefas com falha",
+    "description": "The button over the list of failed jobs of every type that deletes them all, after a question. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type": {
+    "defaultMessage": "Excluir todas as tarefas com falha deste tipo",
+    "description": "The button over the list of failed jobs filtered by a type that deletes all of that type, after a question. Read by administrators."
+  },
+  "staff_operations.jobs.clear.title": {
+    "defaultMessage": "Excluir todas as tarefas com falha?",
+    "description": "The title of the question before the failed jobs of every type are deleted. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type.title": {
+    "defaultMessage": "Excluir todas as tarefas com falha de {type}?",
+    "description": "The title of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
+  },
+  "staff_operations.jobs.clear.text": {
+    "defaultMessage": "As tarefas com falha de todos os tipos são excluídas sem rodar de novo. Isso não pode ser desfeito.",
+    "description": "The text of the question before the failed jobs of every type are deleted. Read by administrators."
+  },
+  "staff_operations.jobs.clear.type.text": {
+    "defaultMessage": "Só as tarefas com falha de {type} são excluídas, sem rodar de novo. Isso não pode ser desfeito.",
+    "description": "The text of the question before the failed jobs of one type are deleted; type is a job type such as federation.deliver. Read by administrators."
+  },
+  "staff_operations.jobs.clear.progress": {
+    "defaultMessage": "{count, plural, =0 {Excluindo…} one {Excluindo… # tarefa excluída até agora.} other {Excluindo… # tarefas excluídas até agora.}}",
+    "description": "In the question, once confirmed, while the failed jobs are deleted; count is how many are deleted so far. Read by administrators."
+  },
+  "staff_operations.jobs.cleared": {
+    "defaultMessage": "{count, plural, =0 {Não restava nenhuma tarefa com falha para excluir.} one {# tarefa com falha foi excluída.} other {# tarefas com falha foram excluídas.}}",
+    "description": "What deleting the failed jobs did, said over the list of failed jobs. Read by administrators."
+  },
+  "staff_operations.jobs.clear_failed": {
+    "defaultMessage": "{count, plural, =0 {Não foi possível excluir as tarefas com falha. Recarregue a página e tente novamente.} one {A exclusão parou no meio: # tarefa foi excluída e as outras não. Tente novamente.} other {A exclusão parou no meio: # tarefas foram excluídas e as outras não. Tente novamente.}}",
+    "description": "What deleting the failed jobs says over their list when it failed; count is how many were deleted before it did. Read by administrators."
+  },
   "staff_operations.job.loading": {
     "defaultMessage": "Carregando a tarefa…",
     "description": "In the place of a job's screen while it loads. Read by administrators."
@@ -246,6 +282,22 @@
   "staff_operations.job.retry_failed": {
     "defaultMessage": "Não foi possível executar a tarefa de novo. Recarregue a página e tente novamente.",
     "description": "What a Run again that failed says, in the job's screen. Read by administrators."
+  },
+  "staff_operations.job.delete": {
+    "defaultMessage": "Excluir",
+    "description": "The button of a failed job that deletes it, and the confirming button of the questions before failed jobs are deleted. Read by administrators."
+  },
+  "staff_operations.job.delete.title": {
+    "defaultMessage": "Excluir esta tarefa?",
+    "description": "The title of the question before a failed job is deleted. Read by administrators."
+  },
+  "staff_operations.job.delete.text": {
+    "defaultMessage": "A tarefa {type} é excluída sem rodar de novo. Isso não pode ser desfeito.",
+    "description": "The text of the question before a failed job is deleted; type is a job type such as notification.email. Read by administrators."
+  },
+  "staff_operations.job.delete_failed": {
+    "defaultMessage": "Não foi possível excluir a tarefa. Recarregue a página e tente novamente.",
+    "description": "What a Delete that failed says, in the job's screen. Read by administrators."
   },
   "staff_operations.attempts": {
     "defaultMessage": "Tentativas com falha",
@@ -559,6 +611,14 @@
     "defaultMessage": "Ainda não há regras de domínio.",
     "description": "The empty state of the list of rules while there is none (the crawler then fetches the cards of every domain), over the button Add a rule. Read by administrators."
   },
+  "staff_operations.link_cards.mode": {
+    "defaultMessage": "{mode, select, no_fetch {Parar de buscar} no_images {Parar apenas as imagens} other {Ignorar o robots.txt}}",
+    "description": "What the crawler does on a rule's domain: fetch nothing (no_fetch), fetch no images (no_images), or fetch without reading or obeying the domain's robots.txt (ignore_robots_txt, the other case). Read by administrators."
+  },
+  "staff_operations.link_cards.mode.ignore_robots.about": {
+    "defaultMessage": "O rastreador busca páginas e imagens sem ler o robots.txt, mesmo que esse arquivo o recuse.",
+    "description": "The line under the choice Ignore robots.txt of a rule's mode: what it does, and that the site may have refused the fetches in its robots.txt. Read by administrators."
+  },
   "staff_operations.link_cards.mode.label": {
     "defaultMessage": "O que o crawler faz",
     "description": "The name of the choice of a rule's mode. Read by administrators."
@@ -591,6 +651,10 @@
     "defaultMessage": "Remover a regra",
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
+  "staff_operations.link_cards.remove.about": {
+    "defaultMessage": "{mode, select, ignore_robots_txt {A configuração do servidor para o robots.txt volta a valer para o domínio.} other {Os cartões do domínio voltam a aparecer como estavam.}}",
+    "description": "The line under Remove the rule, by the rule's mode: ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting; the others stopped its cards or their images. Read by administrators."
+  },
   "staff_operations.link_cards.remove.press": {
     "defaultMessage": "Remover",
     "description": "The button that removes a rule, and the confirming button of its question. Read by administrators."
@@ -598,6 +662,10 @@
   "staff_operations.link_cards.remove.title": {
     "defaultMessage": "Remover a regra deste domínio?",
     "description": "The title of the question before a rule is removed. Read by administrators."
+  },
+  "staff_operations.link_cards.remove.text": {
+    "defaultMessage": "{mode, select, ignore_robots_txt {A partir da próxima busca, o rastreador volta a seguir a configuração do servidor para o robots.txt em {domain}.} other {Os cartões de {domain} voltam a aparecer como estavam, e o rastreador busca as páginas quando uma publicação precisar.}}",
+    "description": "The text of the question before a rule is removed, by the rule's mode (ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting); domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
     "defaultMessage": "Não foi possível remover a regra. Recarregue a página e tente novamente.",
