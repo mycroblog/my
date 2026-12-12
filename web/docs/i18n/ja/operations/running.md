@@ -445,7 +445,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 ヘルスチェック (`/healthz`、`/readyz`、`/health/live`、`/health/ready`) は計測しません。リモートのドメイン、アカウント、URL、クライアントの IP を含むラベルはありません。
 `my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances`、`my.billing.import.failing` はインスタンス全体の値です。どのプロセスも、キーバリューストアに保存された 1 つのスナップショットから同じ値を報告します。
 
-<!-- source: system-metrics 2e60fb027b30 -->
+<!-- source: system-metrics 3457c16beab6 -->
 ### システムのメトリクス
 
 プロセス、Go のランタイム、リソースへの接続についてのメトリクスも、同じ `metrics_exporter` で出力します。
@@ -470,7 +470,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.adapter.operation.size` | ヒストグラム、バイト | `my.adapter.operation.duration` と同じ。成功したブロブの `put` と、ブロブが見つかった `get` について、そのブロブのサイズです。`my_adapter_operation_duration_seconds_sum` の変化率を `my_adapter_operation_size_bytes_sum` の変化率で割ると (どちらも `my_operation="put",my_outcome="success"` で)、ブロブストアの 1 バイトあたりの秒数が読めます。`get` が測るのは、ブロブを読めるようになるまでの時間だけです |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (`valkey` の接続と、`stream.<stream>` の購読者) |
 | `my.adapter.reconnects` | カウンター | `my.adapter` |
-| `http.client.request.duration` | ヒストグラム、秒 | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`)、`http.request.method`、`my.http.status_class` (`2xx` など)、`error.type` (`forbidden_destination` は SSRF ガードによる拒否) |
+| `http.client.request.duration` | ヒストグラム、秒 | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`)、`http.request.method`、`my.http.status_class` (`2xx` など)、`error.type` (`forbidden_destination` は SSRF ガードによる拒否) |
 | `http.client.open_connections` | UpDownCounter | なし |
 | `my.readiness.failures` | カウンター | なし |
 | `my.readiness.shared` | カウンター | なし。すでに実行中のチェックの結果を、新しく始める代わりに受け取った readiness のリクエスト 1 件ごとに 1 |
@@ -563,7 +563,7 @@ SIGTERM か SIGINT を受け取ると、サーバーは穏やかに停止しま�
 
 データベース、キーバリューストア、キューの作業をするときは、停止する代わりにメンテナンスモード (`MY_MAINTENANCE=true`) で再起動してください。[メンテナンス](maintenance.md)を参照してください。
 
-<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## ジョブキューと失敗した (dead) ジョブ
 
 [ジョブ](../reference/jobs.md)に、すべてのジョブの種類について、何をするか、何がきっかけで始まるか、どう再試行するか、もう一度実行すると何が起きるかが載っています。
@@ -571,10 +571,12 @@ SIGTERM か SIGINT を受け取ると、サーバーは穏やかに停止しま�
 管理画面のジョブ (管理 → ジョブ、`/admin/jobs`、権限 `manage_jobs`) には 3 つのページがあります。
 
 - **キューの状態** (`/admin/jobs`): まず失敗したジョブの数とそこへのリンク。次に状態 (待機中、実行中、リトライ待ち、失敗) ごとの数で、それぞれその状態のジョブへつながります。続いて、期限が来た最も古いジョブが待っている時間と、種類と状態ごとの数、種類ごとにジョブを待たせている時間の表です。
-- **ジョブの一覧** (`/admin/jobs/list`): 終わっていないジョブ (待機中、実行中、リトライ待ち) か、1 つの状態、1 つの種類のジョブを 1 ページずつ表示します。種類、試行回数、予定または失敗した時刻、状態、最後のエラーの最初の行を表示します。
-- **ジョブ** (`/admin/jobs/<id>`、一覧の種類から開きます): 失敗したジョブの **「再実行」** (実行すると、ジョブが失敗する前にしたことを繰り返すことがあるので、先に確認します)、ジョブのすべての情報 (ID とキーはそれぞれコピーボタン付き)、最後のエラーとペイロード (それぞれコピーボタン付き)、成功しなかった試行の表 (新しいものから。結果、終了時刻、ワーカー、エラー)、そして同じ種類のジョブへのリンクです。
+- **ジョブの一覧** (`/admin/jobs/list`): 終わっていないジョブ (待機中、実行中、リトライ待ち) か、1 つの状態、1 つの種類のジョブを 1 ページずつ表示します。種類、試行回数、予定または失敗した時刻、状態、最後のエラーの最初の行を表示します。失敗したジョブの一覧では、**「失敗したジョブをすべて削除」** (一覧が種類で絞り込まれているときは **「この種類の失敗したジョブをすべて削除」**) が、それらを実行せずに削除します。先に確認します。
+- **ジョブ** (`/admin/jobs/<id>`、一覧の種類から開きます): 失敗したジョブの **「再実行」** (実行すると、ジョブが失敗する前にしたことを繰り返すことがあるので、先に確認します) と **「削除」** (実行せずに削除します。こちらも先に確認します)、ジョブのすべての情報 (ID とキーはそれぞれコピーボタン付き)、最後のエラーとペイロード (それぞれコピーボタン付き)、成功しなかった試行の表 (新しいものから。結果、終了時刻、ワーカー、エラー)、そして同じ種類のジョブへのリンクです。
 
-管理 API は `GET /api/v1/admin/queue`、`GET /api/v1/admin/jobs?state=&type=`、`GET /api/v1/admin/jobs/{id}`、`GET /api/v1/admin/jobs/{id}/attempts`、`POST /api/v1/admin/jobs/{id}/retry` です。
+管理 API は `GET /api/v1/admin/queue`、`GET /api/v1/admin/jobs?state=&type=`、`GET /api/v1/admin/jobs/{id}`、`GET /api/v1/admin/jobs/{id}/attempts`、`POST /api/v1/admin/jobs/{id}/retry`、`DELETE /api/v1/admin/jobs/{id}`、`DELETE /api/v1/admin/jobs?state=dead&type=&failed_before=` です。
+2 つの `DELETE` が削除するのは失敗したジョブだけで、待機中、実行中、リトライ待ちのジョブは削除しません。まとめての削除は、`failed_before` (省略するとリクエストの時刻) より前に失敗したジョブを、1 回のリクエストで最大 20,000 件削除します。
+応答に `more: true` があるあいだは、応答の `failed_before` を付けてリクエストを送り直してください。そのあいだに失敗したジョブは残ります。
 完了したジョブはもうキューにないので、そのページは見つかりません。
 
 - 待機中、実行中、リトライ待ちのジョブを一覧できるのは、サーバーがジョブを保持するキューだけです。`queue = db`、`queue = cloudtasks` (ジョブはデータベースにも入っています)、`queue = inline` です。失敗したジョブと試行の履歴は、どのキューでもアプリケーションのデータベースにあるので、常に一覧できます。
@@ -584,7 +586,7 @@ SIGTERM か SIGINT を受け取ると、サーバーは穏やかに停止しま�
   メールのジョブの種類に絞った見方は、[メールの送信](email.md)を参照してください。
 
 ハンドラーが最終的な失敗と判断したジョブと、再試行を使い果たしたジョブは、データベースのキュー (`queue = db` と `queue = cloudtasks`) で dead ジョブになります。
-`my job` で一覧、再試行、削除ができます。ジョブのページの「失敗」の状態と管理 API でも、一覧と再試行ができます。
+`my job` で一覧、再試行、削除ができます。ジョブのページの「失敗」の状態と管理 API でも、一覧、再試行、削除ができます。
 
 ```sh
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
