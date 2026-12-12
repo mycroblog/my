@@ -564,7 +564,7 @@
     "description": "What the crawler does on a rule's domain: fetch nothing (no_fetch), fetch no images (no_images), or fetch without reading or obeying the domain's robots.txt (ignore_robots_txt, the other case). Read by administrators."
   },
   "staff_operations.link_cards.mode.ignore_robots.about": {
-    "defaultMessage": "The crawler fetches pages and images without reading robots.txt, where the site may have asked not to be fetched.",
+    "defaultMessage": "The crawler fetches pages and images without reading robots.txt, even if that file refuses the crawler.",
     "description": "The line under the choice Ignore robots.txt of a rule's mode: what it does, and that the site may have refused the fetches in its robots.txt. Read by administrators."
   },
   "staff_operations.link_cards.mode.label": {

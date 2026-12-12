@@ -564,7 +564,7 @@
     "description": "What the crawler does on a rule's domain: fetch nothing (no_fetch), fetch no images (no_images), or fetch without reading or obeying the domain's robots.txt (ignore_robots_txt, the other case). Read by administrators."
   },
   "staff_operations.link_cards.mode.ignore_robots.about": {
-    "defaultMessage": "robots.txt を読まずに、ページと画像を取得します。サイトが robots.txt で取得を断っていることもあります。",
+    "defaultMessage": "サイトが robots.txt で断っていても、robots.txt を読まずにページと画像を取得します。",
     "description": "The line under the choice Ignore robots.txt of a rule's mode: what it does, and that the site may have refused the fetches in its robots.txt. Read by administrators."
   },
   "staff_operations.link_cards.mode.label": {
@@ -600,7 +600,7 @@
     "description": "The heading of the last section of a rule's page. Read by administrators."
   },
   "staff_operations.link_cards.remove.about": {
-    "defaultMessage": "{mode, select, ignore_robots_txt {このドメインにも、サーバーの robots.txt の設定が使われるようになります。} other {このドメインのカードが元のとおり表示されるようになります。}}",
+    "defaultMessage": "{mode, select, ignore_robots_txt {このドメインでも、robots.txt に従うかどうかは再びサーバーの設定で決まります。} other {このドメインのカードが元のとおり表示されるようになります。}}",
     "description": "The line under Remove the rule, by the rule's mode: ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting; the others stopped its cards or their images. Read by administrators."
   },
   "staff_operations.link_cards.remove.press": {
@@ -612,7 +612,7 @@
     "description": "The title of the question before a rule is removed. Read by administrators."
   },
   "staff_operations.link_cards.remove.text": {
-    "defaultMessage": "{mode, select, ignore_robots_txt {次の取得から、{domain} にもサーバーの robots.txt の設定が使われます。} other {{domain} のカードが元のとおり表示され、投稿に必要になったときにページを取得します。}}",
+    "defaultMessage": "{mode, select, ignore_robots_txt {次の取得から、{domain} でも robots.txt に従うかどうかは再びサーバーの設定で決まります。} other {{domain} のカードが元のとおり表示され、投稿に必要になったときにページを取得します。}}",
     "description": "The text of the question before a rule is removed, by the rule's mode (ignore_robots_txt made the crawler ignore the domain's robots.txt, whatever the server's setting); domain is the rule's domain. Read by administrators."
   },
   "staff_operations.link_cards.remove.failed": {
