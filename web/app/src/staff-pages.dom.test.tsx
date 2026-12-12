@@ -315,6 +315,9 @@ test("the rules of the link card crawler grow under Show more, forty at a time",
   const list = within(await main().findByRole("list", { name: "Rules" }));
   const rules = () => list.getAllByRole("listitem").length;
   expect(rules()).toBe(40);
-  await showMore(app, rules, 48);
+  const { data } = await app.data.api.GET("/admin/link_card_domains");
+  const held = data?.items.length ?? 0;
+  expect(held).toBeGreaterThan(40);
+  await showMore(app, rules, held);
   expect(main().queryByRole("button", { name: "Show more" })).toBeNull();
 });
