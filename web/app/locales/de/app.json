@@ -203,6 +203,10 @@
     "defaultMessage": "Der Server antwortet nicht. Was du siehst, kann veraltet sein, bis er wieder erreichbar ist.",
     "description": "The notice at the top of every screen while the reader's network works but the server does not answer (an outage)."
   },
+  "app.opening_held": {
+    "defaultMessage": "Der Server hat noch nicht geantwortet. Prüfe deine Verbindung.",
+    "description": "The only sentence of the page the app shows while it opens, when the server has not said for a while whether the browser is signed in (the request is on its way, or got no answer). The placeholder's button, Try again (placeholder.retry), follows and asks anew. It does not say that the reader is signed out: nobody knows yet."
+  },
   "app.status_page": {
     "defaultMessage": "Dienststatus",
     "description": "The link to the server's status page, on a service apart from the server, in the offline and outage notices and the maintenance page."
