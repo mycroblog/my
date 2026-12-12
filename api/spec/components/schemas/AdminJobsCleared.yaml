@@ -1,0 +1,17 @@
+# SPDX-License-Identifier: MIT
+description: What one request to clear the dead jobs removed.
+type: object
+required: [deleted, more, failed_before]
+properties:
+  deleted:
+    description: How many jobs this request removed.
+    type: integer
+    format: int64
+    minimum: 0
+  more:
+    description: Whether jobs to remove are left.
+    type: boolean
+  failed_before:
+    description: The time that the request used; send it with the next one while `more` is `true`.
+    type: string
+    format: date-time

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-import { expect, test } from "bun:test";
+import { expect, onTestFinished, test } from "bun:test";
 import { createFakeApi, fakeOrigin } from "@my/e2e/fake";
 import { createClient } from "@mycroblog/mykit";
 import type { TabGroup } from "@my/platform";
@@ -207,11 +207,13 @@ test("a browser that refuses the lock refreshes in the tab", async () => {
 /**
  * A browser of two tabs signed in on a fake API, whose sign-in server trades the session's cookie for the token `a1`
  * until the session ends: the first tab's data, which read the reader's preferences, the other tab's token source, and
- * what the server was asked. The revocation (POST /oauth/revoke) is the fake's to answer.
+ * what the server was asked. The revocation (POST /oauth/revoke) is the fake's to answer. A token lasts `lasts` seconds:
+ * one that lasts 1 is renewed whenever it is needed.
  */
-async function signedIn(options: Parameters<typeof createFakeApi>[0] = {}) {
+async function signedIn(options: Parameters<typeof createFakeApi>[0] = {}, lasts = 3600) {
   const api = createFakeApi(options);
   const browser = fakeBrowser();
+  const holding = new Map<string, "before the server" | "after the server">();
   const asked: { path: string; method: string; type: string | null; form: Record<string, string> }[] = [];
   let answers = true;
   let ended = false;
@@ -219,10 +221,13 @@ async function signedIn(options: Parameters<typeof createFakeApi>[0] = {}) {
   const fetch = async (request: Request): Promise<Response> => {
     const path = new URL(request.url).pathname;
     seen.push(`${request.method} ${path}`);
+    const held = holding.get(path);
+    if (held === "after the server") await api.serve(request.clone());
+    if (held !== undefined) return new Promise(() => undefined);
     if (path === "/oauth/token/refresh")
       return ended || api.revocations.length > 0
         ? json(400, { error: "invalid_grant" })
-        : json(200, { access_token: "a1", token_type: "Bearer", expires_in: 3600 });
+        : json(200, { access_token: "a1", token_type: "Bearer", expires_in: lasts });
     if (path !== "/oauth/revoke") return api.serve(request);
     asked.push({
       path,
@@ -262,6 +267,22 @@ async function signedIn(options: Parameters<typeof createFakeApi>[0] = {}) {
     /** The server stops answering the revocation. */
     cut: () => {
       answers = false;
+    },
+    /** From now on a request of `path` neither answers nor fails, and its answer is lost before or after the server. */
+    hold: (path: string, where: "before the server" | "after the server" = "before the server") => {
+      holding.set(path, where);
+    },
+    /** The requests are answered again; the ones held stay so. */
+    resume: () => {
+      holding.clear();
+    },
+    /** One more tab takes the lock the tabs renew their token under, until the returned function lets it go. */
+    lock: () => {
+      const { promise, resolve } = Promise.withResolvers<undefined>();
+      void browser.join().lead(new AbortController().signal, () => promise);
+      return () => {
+        resolve(undefined);
+      };
     },
     /** The server ends the session on its own: the cookie trades for no token from now on. */
     end: () => {
@@ -333,6 +354,141 @@ for (const [what, options, cuts] of [
     expect(await other.getAccessToken()).toBe("a1");
     expect(await data.connection?.tokenSource?.getAccessToken()).toBe("a1");
   });
+
+/** Lets what is on its way settle: the promises, and the fake API's answers. */
+async function settle(): Promise<void> {
+  for (let i = 0; i < 10; i++) await new Promise((turn) => setTimeout(turn, 0));
+}
+
+/**
+ * A clock for the waits of a second or longer that begin from now until the test ends: they come due only as
+ * `advance` moves it. A shorter wait (how long a tab waits for the others' answer) keeps its time.
+ */
+function longWaits(): { advance: (ms: number) => Promise<void> } {
+  const wait = globalThis.setTimeout;
+  const giveUp = globalThis.clearTimeout;
+  const held = new Map<unknown, { at: number; come: () => void }>();
+  let now = 0;
+  const holding = ((come: () => void, ms = 0, ...rest: unknown[]) => {
+    if (ms < 1000) return wait(come, ms, ...rest);
+    const timer = wait(() => undefined, 0);
+    held.set(timer, { at: now + ms, come });
+    return timer;
+  }) as typeof setTimeout;
+  globalThis.setTimeout = Object.assign(holding, wait);
+  globalThis.clearTimeout = ((timer?: Parameters<typeof clearTimeout>[0]) => {
+    held.delete(timer);
+    giveUp(timer);
+  }) as typeof clearTimeout;
+  onTestFinished(() => {
+    globalThis.setTimeout = wait;
+    globalThis.clearTimeout = giveUp;
+  });
+  return {
+    advance: async (ms) => {
+      // What began is under way, past the tabs' wait for each other, before the time goes by.
+      await new Promise((turn) => wait(turn, 150));
+      now += ms;
+      for (const [timer, { at, come }] of held)
+        if (at <= now) {
+          held.delete(timer);
+          come();
+        }
+      await settle();
+    },
+  };
+}
+
+/** Ends the session of `data`, and tells what became of it so far: pending, rejected, or how the session ended. */
+function ending(data: Parameters<typeof endSession>[0], did: string[]) {
+  let state = "pending";
+  void endSession(data, "my-web", () => {
+    did.push("cleaned");
+    return Promise.resolve();
+  }).then(
+    (end) => (state = end),
+    (error: unknown) => (state = error instanceof Error ? "rejected" : "rejected without an error"),
+  );
+  return () => state;
+}
+
+// A request that neither answers nor fails, as on a network that comes and goes (#4068): 10 s for the whole, then the
+// reader can try again.
+for (const [what, lasts, stall] of [
+  ["a revocation that never reaches the server", 3600, "revocation"],
+  ["a revocation the server took, whose answer is lost,", 3600, "answer"],
+  ["a renewal that hangs", 1, "renewal"],
+  ["a lock another tab keeps", 1, "lock"],
+] as const)
+  test(`${what} rejects after 10 s and not before, cleans and tells nothing, and a second sign-out ends the session`, async () => {
+    const { data, heard, cached, hold, resume, lock, api } = await signedIn({}, lasts);
+    const before = cached();
+    const did: string[] = [];
+    const clock = longWaits();
+    let unlock: () => void = () => undefined;
+    if (stall === "lock") unlock = lock();
+    else if (stall === "renewal") hold("/oauth/token/refresh");
+    else hold("/oauth/revoke", stall === "answer" ? "after the server" : "before the server");
+
+    const first = ending(data, did);
+    await clock.advance(9_999);
+    expect(first()).toBe("pending");
+    await clock.advance(1);
+    expect(first()).toBe("rejected");
+    expect(did).toEqual([]);
+    expect(heard).toEqual([]);
+    expect(cached()).toBe(before);
+
+    resume();
+    unlock();
+    const second = ending(data, did);
+    await clock.advance(0);
+    expect(["revoked", "unrevoked"]).toContain(second());
+    expect(did).toEqual(["cleaned"]);
+    expect(heard).toEqual(["ended", "signed_out"]);
+    expect(cached()).toBe(0);
+    expect(api.revocations.length).toBeGreaterThan(0);
+  });
+
+test("the 10 s are of the whole sign-out: what the lock took is not given again to the revocation", async () => {
+  const { data, hold, lock, asked, seen } = await signedIn({}, 1);
+  const clock = longWaits();
+  const unlock = lock();
+  hold("/oauth/revoke");
+  const end = ending(data, []);
+  await clock.advance(6_000);
+  expect(seen).not.toContain("POST /oauth/revoke");
+  unlock();
+  await clock.advance(3_999);
+  expect(seen).toContain("POST /oauth/revoke");
+  expect(end()).toBe("pending");
+  await clock.advance(1);
+  expect(end()).toBe("rejected");
+  expect(asked).toEqual([]);
+});
+
+test("giving up a renewal that hangs fails who waits for it, and the next request for a token trades the cookie anew", async () => {
+  let trades = 0;
+  const source = new SessionTokenSource(
+    server,
+    () => {
+      trades += 1;
+      return trades === 1
+        ? new Promise(() => undefined)
+        : Promise.resolve(json(200, { access_token: "a2", expires_in: 3600 }));
+    },
+    { tabs: null },
+  );
+  const waiting = refusal(source.getAccessToken());
+  await settle();
+  const reason = new Error("test: given up");
+
+  source.giveUpRenewal(reason);
+
+  expect(await waiting).toBe(reason);
+  expect(await source.getAccessToken()).toBe("a2");
+  expect(trades).toBe(2);
+});
 
 test("a session the server ended already has no token to revoke: nothing is asked, it ends unrevoked, and the tab is cleaned and the cache emptied all the same", async () => {
   const { data, asked, end, cached } = await signedIn();

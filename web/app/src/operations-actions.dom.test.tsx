@@ -5,7 +5,8 @@
 // jobs, and the notice of the jobs that failed for good leading to them; the list of jobs by state and by type; a
 // job's facts, each that is a code copied whole, and the runs that did not succeed with their outcomes and errors, a
 // section that a job without one leaves out; Run again, offered only for a job that failed for good and sent only once
-// its question is answered, and a refusal that reads the job again; the open error groups and every group, each row
+// its question is answered, and a refusal that reads the job again; a failed job deleted, and the failed ones cleared,
+// all or of the type filtered by (#4069), after a question, with the list and the figures read again; the open error groups and every group, each row
 // headed by its message; a group's facts copied whole, its stack as code, its hours twelve at a time; Resolve, Mute
 // and Unmute, each read again into the group and the lists; the link card crawler's rules forty at a time, a new rule
 // refused for a domain that has one and leading to it, a rule changed, and a rule removed after a question, the rules that
@@ -305,6 +306,268 @@ test("a Run again the server refuses, as the job was run again meanwhile, reads 
   await factSays("The job", "State", "Queued");
   expect(main().queryAllByRole("button", { name: "Run again" })).toHaveLength(0);
 });
+
+// Deleting failed jobs.
+
+const failedJobs = "/admin/jobs/list?state=dead";
+
+/** The app at `path` once the queue's figures were read, so that a figure of before is one the cache still holds. */
+async function pastTheQueue(on: On, path: string) {
+  const app = await renderApp("/admin/jobs", { on });
+  await main().findByRole("list", { name: "Jobs by state" });
+  await settled(app);
+  await app.navigate(path);
+  await settled(app);
+  return app;
+}
+
+/** Waits until the list of jobs holds the jobs of `types` alone, in their order. */
+const lists = (...types: string[]) =>
+  waitFor(() => {
+    const heads = main().queryAllByRole("rowheader").map(words);
+    if (heads.join() !== types.join()) throw new Error(`test: the list holds ${heads.join()}`);
+  });
+
+/** Opens the queue's screen again, and waits until its figures are `figures`. */
+async function counts(app: TestApp, ...figures: string[]) {
+  await app.navigate("/admin/jobs");
+  await waitFor(() => {
+    const read = within(main().getByRole("list", { name: "Jobs by state" }))
+      .getAllByRole("link")
+      .map(words);
+    if (read.join() !== figures.join()) throw new Error(`test: the figures read ${read.join()}`);
+  });
+}
+
+/** Presses the action `name`, and Delete in the question `title` it asks. */
+async function deletes(app: TestApp, name: string, title: string) {
+  await app.user.click(button(name));
+  await app.user.click((await asking(title)).getByRole("button", { name: "Delete" }));
+}
+
+const deletesAll = (app: TestApp) => deletes(app, "Delete all failed jobs", "Delete all failed jobs?");
+
+test("Delete on a failed job says it does not run again, and sends nothing when its question is cancelled", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const id = on.fake.operations.id("job:dead-email");
+  const deleted = on.fake.script("DELETE /admin/jobs/{id}");
+  const app = await renderApp(`/admin/jobs/${id}`, { on });
+  await settled(app);
+
+  await app.user.click(button("Delete"));
+  const question = await asking("Delete this job?");
+  expect(
+    question.getByText("The notification.email job is deleted without running again. This cannot be undone."),
+  ).toBeDefined();
+  await app.user.click(question.getByRole("button", { name: "Cancel" }));
+  await answered();
+
+  expect(deleted.seen).toHaveLength(0);
+  expect(app.path()).toBe(`/admin/jobs/${id}`);
+});
+
+test("a failed job deleted leads to the failed jobs, which the list and the figures no longer count it among", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const id = on.fake.operations.id("job:dead-email");
+  const deleted = on.fake.script("DELETE /admin/jobs/{id}");
+  const app = await pastTheQueue(on, failedJobs);
+  await lists("federation.deliver", "notification.email", "media.process");
+  await app.navigate(`/admin/jobs/${id}`);
+
+  await deletes(app, "Delete", "Delete this job?");
+
+  expect((await deleted.arrived()).url.pathname).toEndWith(`/admin/jobs/${id}`);
+  await app.arrived(failedJobs);
+  await lists("federation.deliver", "media.process");
+  expect(deleted.seen).toHaveLength(1);
+  await counts(app, "3Queued", "1Running", "1Waiting to retry", "2Failed");
+});
+
+test("a failed job the server could not delete stays on its screen, which says so", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const id = on.fake.operations.id("job:dead-email");
+  on.fake.script("DELETE /admin/jobs/{id}", { fail: 500 });
+  const app = await renderApp(`/admin/jobs/${id}`, { on });
+  await settled(app);
+
+  await deletes(app, "Delete", "Delete this job?");
+
+  await says("The job could not be deleted. Reload the page and try again.");
+  await answered();
+  expect(app.path()).toBe(`/admin/jobs/${id}`);
+  expect(facts("The job")).toMatchObject({ State: "Failed" });
+  expect(button("Delete")).toBeDefined();
+});
+
+test("a Delete the server refuses, as the job was run again meanwhile, reads the job again", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const id = on.fake.operations.id("job:dead-email");
+  const app = await renderApp(`/admin/jobs/${id}`, { on });
+  await settled(app);
+
+  await app.user.click(button("Delete"));
+  const question = await asking("Delete this job?");
+  expect(await elsewhere(on, "POST", `/admin/jobs/${id}/retry`)).toBe(202);
+  await app.user.click(question.getByRole("button", { name: "Delete" }));
+
+  await factSays("The job", "State", "Queued");
+  expect(app.path()).toBe(`/admin/jobs/${id}`);
+  expect(main().queryAllByRole("button", { name: "Delete" })).toHaveLength(0);
+});
+
+for (const key of ["running", "queued", "retrying"])
+  test(`a job ${key === "retrying" ? "waiting to retry" : key} offers no Delete`, async () => {
+    await atAdmin((fake) => `/admin/jobs/${fake.operations.id(`job:${key}`)}`);
+
+    expect(main().getByLabelText("The job")).toBeDefined();
+    expect(main().queryAllByRole("button", { name: "Delete" })).toHaveLength(0);
+  });
+
+for (const [what, at, action, title, covers] of [
+  [
+    "every type",
+    failedJobs,
+    "Delete all failed jobs",
+    "Delete all failed jobs?",
+    "The failed jobs of every type are deleted without running again. This cannot be undone.",
+  ],
+  [
+    "the type the list is filtered by",
+    `${failedJobs}&type=media.process`,
+    "Delete all failed jobs of this type",
+    "Delete all failed jobs of media.process?",
+    "Only the failed jobs of media.process are deleted, without running again. This cannot be undone.",
+  ],
+] as const)
+  test(`clearing the failed jobs of ${what} says which it covers, and sends nothing when cancelled`, async () => {
+    const on = fakeApp({ viewer: "hana" });
+    const cleared = on.fake.script("DELETE /admin/jobs");
+    const app = await renderApp(at, { on });
+    await main().findByRole("table", { name: "Jobs" });
+    await settled(app);
+    const before = headsOf("Jobs");
+
+    await app.user.click(button(action));
+    const question = await asking(title);
+    expect(question.getByText(covers)).toBeDefined();
+    await app.user.click(question.getByRole("button", { name: "Cancel" }));
+    await answered();
+
+    expect(cleared.seen).toHaveLength(0);
+    expect(headsOf("Jobs")).toEqual(before);
+  });
+
+test("clearing every failed job asks until none is left, says how many are gone, and empties the list and the figure", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const cleared = on.fake.script("DELETE /admin/jobs");
+  const app = await pastTheQueue(on, failedJobs);
+
+  await deletesAll(app);
+
+  await says("3 failed jobs were deleted.");
+  await answered();
+  expect(cleared.seen).toHaveLength(2);
+  for (const { url } of cleared.seen) {
+    expect(url.searchParams.get("state")).toBe("dead");
+    expect(url.searchParams.get("type")).toBeNull();
+  }
+  await lists();
+  expect(main().queryAllByRole("button", { name: /^Delete/ })).toHaveLength(0);
+  await counts(app, "3Queued", "1Running", "1Waiting to retry", "0Failed");
+});
+
+test("clearing the failed jobs of a type leaves the failed jobs of the others and the unfinished ones of the type", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  const cleared = on.fake.script("DELETE /admin/jobs");
+  const app = await pastTheQueue(on, `${failedJobs}&type=federation.deliver`);
+
+  await deletes(app, "Delete all failed jobs of this type", "Delete all failed jobs of federation.deliver?");
+
+  await says("1 failed job was deleted.");
+  expect(cleared.seen.map(({ url }) => [url.searchParams.get("state"), url.searchParams.get("type")])).toEqual([
+    ["dead", "federation.deliver"],
+  ]);
+  await lists();
+  await app.navigate(failedJobs);
+  await lists("notification.email", "media.process");
+  await counts(app, "3Queued", "1Running", "1Waiting to retry", "2Failed");
+});
+
+test("while the failed jobs are deleted, the question says how many are gone and has nothing to press", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  // The first request is answered as it is, and the second waits.
+  on.fake.script("DELETE /admin/jobs", { change: (body) => body, times: 1 });
+  const second = on.fake.script("DELETE /admin/jobs", { hold: "request", times: 1 });
+  const app = await renderApp(failedJobs, { on });
+  await settled(app);
+
+  await deletesAll(app);
+  await second.arrived(2);
+
+  await waitFor(() => {
+    const said = screen.getAllByRole("alertdialog").map(words).join();
+    if (!/\b2\b/.test(said)) throw new Error(`test: the question says ${said}`);
+  });
+  const pressable = within(screen.getByRole("alertdialog"))
+    .queryAllByRole("button")
+    .filter((b) => !b.hasAttribute("disabled") && b.getAttribute("aria-disabled") !== "true");
+  expect(pressable.map(words)).toEqual([]);
+
+  second.release();
+  await says("3 failed jobs were deleted.");
+  await answered();
+});
+
+test("a clear that fails at once says that none could be deleted, and reads the list and the figures again", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  on.fake.script("DELETE /admin/jobs", { fail: 500 });
+  const app = await pastTheQueue(on, failedJobs);
+  // Another administrator deletes one meanwhile, which only a new read shows.
+  expect(await elsewhere(on, "DELETE", `/admin/jobs/${on.fake.operations.id("job:dead-media")}`)).toBe(204);
+
+  await deletesAll(app);
+
+  await says("The failed jobs could not be deleted. Reload the page and try again.");
+  await answered();
+  await lists("federation.deliver", "notification.email");
+  await counts(app, "3Queued", "1Running", "1Waiting to retry", "2Failed");
+});
+
+test("a clear that fails partway says how many are gone, and the list and the figures hold the rest", async () => {
+  const on = fakeApp({ viewer: "hana" });
+  on.fake.script("DELETE /admin/jobs", { change: (body) => body, times: 1 });
+  on.fake.script("DELETE /admin/jobs", { fail: 500, times: 1 });
+  const app = await pastTheQueue(on, failedJobs);
+
+  await deletesAll(app);
+
+  await says("Deleting stopped partway: 2 jobs were deleted, and the rest were not. Try again.");
+  await answered();
+  await lists("federation.deliver");
+  await counts(app, "3Queued", "1Running", "1Waiting to retry", "1Failed");
+
+  // Trying again deletes the rest.
+  await app.navigate(failedJobs);
+  await deletesAll(app);
+  await says("1 failed job was deleted.");
+  await lists();
+});
+
+for (const [what, at, options] of [
+  ["no failed job is listed", failedJobs, { operations: "none" }],
+  ["no job of the type failed", `${failedJobs}&type=search.index_status`, {}],
+  ["the jobs not finished are listed", "/admin/jobs/list", {}],
+  ["the queued jobs are listed", "/admin/jobs/list?state=queued", {}],
+  ["the running jobs are listed", "/admin/jobs/list?state=running", {}],
+  ["the jobs waiting to retry are listed", "/admin/jobs/list?state=retrying", {}],
+  ["the jobs not finished of a type are listed", "/admin/jobs/list?type=federation.deliver", {}],
+] as const)
+  test(`where ${what}, the list offers no deletion`, async () => {
+    await atAdmin(() => at, options);
+
+    expect(main().getByRole("search", { name: "Filter jobs" })).toBeDefined();
+    expect(main().queryAllByRole("button", { name: /^Delete/ })).toHaveLength(0);
+  });
 
 // Error groups.
 

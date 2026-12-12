@@ -2,8 +2,8 @@
 
 // The fake's operations (ADR-0004, ADR-0062, ADR-0103 §8, ADR-0167 §3), as the administration reads them: the job
 // queue of the database (a job running, three queued, one waiting to retry after its failures, and three failed for
-// good, each with the runs that did not succeed), the failed one of `key` run again as the server does (a new count of
-// attempts, queued at once); the error groups the server and the web client reported (a panic of a route and an error
+// good, each with the runs that did not succeed), a failed one run again as the server does (a new count of attempts,
+// queued at once) or deleted, and the failed ones cleared, two a request; the error groups the server and the web client reported (a panic of a route and an error
 // of the web client, open; one resolved on an earlier version; one muted), each with its latest occurrence, its hours
 // and its history, resolved, muted and unmuted; the UX measurements of a window, which the server holds only while the
 // instance setting `ux_measurement` is on; and the rules of the link card crawler, three of them, set and removed.
@@ -56,6 +56,9 @@ type JobPlan = {
   /** Why each run failed, the first first; the last is the job's last error. */
   errors?: readonly string[];
 };
+
+/** How many failed jobs a request to clear them removes. */
+const clearedAtOnce = 2;
 
 const jobPlans: readonly JobPlan[] = [
   {
@@ -490,6 +493,35 @@ export function operationsHandlers(c: OperationsContext): { handlers: Handlers; 
       job.run_at = new Date().toISOString();
       delete job.failed_at;
       return { status: 202 };
+    },
+    "DELETE /admin/jobs/{id}": ({ params }) => {
+      if (!allowed("manage_jobs")) return forbidden();
+      const at = jobs.findIndex((j) => j.id === params.id && j.state === "dead");
+      if (at === -1) return notFound();
+      jobs.splice(at, 1);
+      return { status: 204 };
+    },
+    "DELETE /admin/jobs": ({ query }) => {
+      if (!allowed("manage_jobs")) return forbidden();
+      const type = query.get("type");
+      const now = new Date().toISOString();
+      const asked = query.get("failed_before") ?? now;
+      const before = Date.parse(asked) > Date.parse(now) ? now : asked;
+      const left = jobs
+        .filter(
+          (j) =>
+            j.state === "dead" &&
+            (type === null || j.type === type) &&
+            Date.parse(j.failed_at ?? "") < Date.parse(before),
+        )
+        .toSorted((a, b) => (a.failed_at ?? "").localeCompare(b.failed_at ?? ""));
+      // The oldest first, a few a request, so that the fake's three take more than one.
+      const gone = left.slice(0, clearedAtOnce);
+      for (const job of gone) jobs.splice(jobs.indexOf(job), 1);
+      return {
+        status: 200,
+        body: { deleted: gone.length, more: left.length > gone.length, failed_before: before },
+      };
     },
   };
 

@@ -61,7 +61,7 @@ type store interface {
 	getDead(ctx context.Context, tx uow.Tx, id string) (queue.DeadJob, bool, error)
 	requeueDead(ctx context.Context, tx uow.Tx, id string, runAt time.Time) error
 	deleteDead(ctx context.Context, tx uow.Tx, id string) (int64, error)
-	deleteDeadBefore(ctx context.Context, tx uow.Tx, before time.Time, limit int) (int64, error)
+	deleteDeadBefore(ctx context.Context, tx uow.Tx, jobType string, before time.Time, limit int) (int64, error)
 	backlog(ctx context.Context, tx uow.Tx, now time.Time) (queue.Backlog, error)
 	listPending(ctx context.Context, tx uow.Tx, now time.Time, f queue.JobFilter, after queue.JobPosition, limit int) ([]queue.PendingJob, error)
 	getPending(ctx context.Context, tx uow.Tx, now time.Time, id string) (queue.PendingJob, bool, error)
@@ -573,14 +573,14 @@ func (q *Queue) DeleteDeadJob(ctx context.Context, id string) error {
 }
 
 // DeleteDeadJobsBefore implements queue.DeadJobs, in one short transaction.
-func (q *Queue) DeleteDeadJobsBefore(ctx context.Context, before time.Time, limit int) (int64, error) {
+func (q *Queue) DeleteDeadJobsBefore(ctx context.Context, jobType string, before time.Time, limit int) (int64, error) {
 	if limit <= 0 {
 		return 0, nil
 	}
 	var n int64
 	err := q.db.Tx(ctx, func(tx uow.Tx) error {
 		var err error
-		n, err = q.st.deleteDeadBefore(ctx, tx, kernel.Normalize(before), limit)
+		n, err = q.st.deleteDeadBefore(ctx, tx, jobType, kernel.Normalize(before), limit)
 		return err
 	})
 	if err != nil {

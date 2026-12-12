@@ -6,6 +6,7 @@
 // stated, still disabled; the text typed, enabled; and the ban in flight. Then the confirmation with a field the reader
 // may fill in (#3217), the appeal of a post the server's automated review refused, with what the moderators should
 // know: empty, its confirmation open all the same; written in; refused under the field; in flight; and over the page.
+// Last the confirmation with nothing to go back to, after signing out: its button alone.
 // The words are samples in the toolbar's language (ja, else en), as the moderation and administration screens and the
 // composer would write them.
 
@@ -67,6 +68,11 @@ const words = {
         "This is a recipe I wrote myself. The link goes to my own blog, where the same recipe has the photos of each step.",
       over: "Shorten what you wrote to 2,000 characters or fewer.",
     },
+    left: {
+      title: "You are signed out",
+      text: "The next page has not opened yet. Check your connection, then open the page.",
+      confirm: "Open the page",
+    },
   },
   ja: {
     cancel: "キャンセル",
@@ -94,6 +100,11 @@ const words = {
       hint: "2,000 文字まで書けます。",
       written: "自分で書いたレシピです。リンク先は自分のブログで、同じレシピに手順ごとの写真を載せています。",
       over: "書いた内容を 2,000 文字以内にしてください。",
+    },
+    left: {
+      title: "ログアウトしました",
+      text: "次のページがまだ開いていません。接続を確認して、ページを開いてください。",
+      confirm: "ページを開く",
     },
   },
 } as const;
@@ -194,6 +205,23 @@ function Appeal({
       }
     >
       {w.appeal.text}
+    </ConfirmDialog>
+  );
+}
+
+/** What is left to do once the reader is signed out and the next page has not come: nothing to go back to. */
+function Left() {
+  const w = useWords();
+  return (
+    <ConfirmDialog
+      layer={false}
+      title={w.left.title}
+      cancel={w.cancel}
+      confirm={w.left.confirm}
+      onCancel={undefined}
+      onConfirm={none}
+    >
+      {w.left.text}
     </ConfirmDialog>
   );
 }
@@ -312,4 +340,13 @@ export const FieldConfirmBusy: Story = {
 /** The appeal's confirmation over the page. */
 export const FieldConfirmOverThePage: Story = {
   render: () => <Appeal layer />,
+};
+
+/** Nothing to go back to: neither close nor Cancel, the confirmation alone. */
+export const ConfirmWithoutCancel: Story = {
+  render: () => (
+    <Column>
+      <Left />
+    </Column>
+  ),
 };

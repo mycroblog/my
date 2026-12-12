@@ -127,9 +127,10 @@ type fakeDeadJobs struct {
 
 func (f *fakeDeadJobs) ListDeadJobs(_ context.Context, jobType string, after queue.DeadJobPosition, limit int) ([]queue.DeadJob, error) {
 	var out []queue.DeadJob
+	first := after == queue.DeadJobPosition{}
 	for _, d := range f.dead {
 		c := d.FailedAt.Compare(after.FailedAt)
-		if (jobType == "" || d.Type == jobType) && (after.ID == "" || c < 0 || (c == 0 && d.ID < after.ID)) && len(out) < limit {
+		if (jobType == "" || d.Type == jobType) && (first || c < 0 || (c == 0 && d.ID < after.ID)) && len(out) < limit {
 			out = append(out, d)
 		}
 	}
@@ -154,12 +155,28 @@ func (f *fakeDeadJobs) RequeueDeadJob(_ context.Context, id string) error {
 	return nil
 }
 
-func (f *fakeDeadJobs) DeleteDeadJob(context.Context, string) error {
-	return errors.New("fakeDeadJobs: DeleteDeadJob is not used by the admin API")
+func (f *fakeDeadJobs) DeleteDeadJob(_ context.Context, id string) error {
+	i := slices.IndexFunc(f.dead, func(d queue.DeadJob) bool { return d.ID == id })
+	if i < 0 {
+		return queue.ErrDeadJobNotFound
+	}
+	f.dead = slices.Delete(f.dead, i, i+1)
+	return nil
 }
 
-func (f *fakeDeadJobs) DeleteDeadJobsBefore(context.Context, time.Time, int) (int64, error) {
-	return 0, errors.New("fakeDeadJobs: DeleteDeadJobsBefore is not used by the admin API")
+func (f *fakeDeadJobs) DeleteDeadJobsBefore(_ context.Context, jobType string, t time.Time, limit int) (int64, error) {
+	var n int64
+	var kept []queue.DeadJob
+	for _, d := range slices.Backward(f.dead) { // the oldest failure first
+		if n < int64(limit) && d.FailedAt.Before(t) && (jobType == "" || d.Type == jobType) {
+			n++
+			continue
+		}
+		kept = append(kept, d)
+	}
+	slices.Reverse(kept)
+	f.dead = kept
+	return n, nil
 }
 
 // fakeInspector lists jobs in order of RunAt, and records the filters and times it was asked for.
@@ -341,6 +358,8 @@ var adminOperations = []struct{ method, path string }{
 	{http.MethodGet, "/admin/jobs/" + jobTwo},
 	{http.MethodGet, "/admin/jobs/" + jobTwo + "/attempts"},
 	{http.MethodPost, "/admin/jobs/" + deadJobA + "/retry"},
+	{http.MethodDelete, "/admin/jobs/" + deadJobA},
+	{http.MethodDelete, "/admin/jobs?state=dead"},
 }
 
 // TestVerifyAccountCredentialsListsThePermissions checks that the viewer's own account lists the
@@ -378,7 +397,7 @@ func TestAdminOperationsNeedAPermission(t *testing.T) {
 	if p := decodeProblem(t, res); p.Detail == nil || *p.Detail != "ロールに権限 manage_jobs が必要です。" || res.Header.Get("Content-Language") != "ja" {
 		t.Errorf("localized problem = %+v (%s)", p, res.Header.Get("Content-Language"))
 	}
-	if len(dead.enqueued) != 0 || health.servers[0].State != federation.InstanceUnavailable {
+	if len(dead.enqueued) != 0 || len(dead.dead) != 3 || health.servers[0].State != federation.InstanceUnavailable {
 		t.Error("a refused operation changed something")
 	}
 

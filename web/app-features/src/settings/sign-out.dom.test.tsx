@@ -4,8 +4,8 @@
 // the sign-out it was given does not finish it stays open, says so, and its button tries again. What signing out
 // does (the token's revocation, what the browser forgets, where the app leaves for) is the app's, and its test.
 
-import { expect, mock, test } from "bun:test";
-import { screen, waitFor, within } from "@testing-library/react";
+import { expect, mock, onTestFinished, test } from "bun:test";
+import { act, screen, waitFor, within } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
 import { SignOutDialog } from "./sign-out";
 
@@ -77,4 +77,94 @@ test("a sign-out that does not finish keeps the confirmation open and says so, a
   await waitFor(() => {
     expect(screen.queryAllByRole("alert")).toHaveLength(0);
   });
+});
+
+/** How long the confirmation waits for the page that the sign-out leaves for, before it offers to open it again. */
+const pageWait = 10_000;
+
+/**
+ * Keeps the waits of `pageWait` that begin from now until the test ends: `begun()` says how many are under way, and
+ * `pass()` lets them come at once. Every other wait, Testing Library's among them, keeps its time.
+ */
+function heldPageWait() {
+  const wait = globalThis.setTimeout;
+  const giveUp = globalThis.clearTimeout;
+  const held = new Map<unknown, () => void>();
+  const holding = ((handler: () => void, ms?: number, ...rest: unknown[]) => {
+    if (ms !== pageWait) return wait(handler, ms, ...rest);
+    const timer = wait(() => undefined, 0);
+    held.set(timer, handler);
+    return timer;
+  }) as typeof setTimeout;
+  globalThis.setTimeout = Object.assign(holding, wait);
+  globalThis.clearTimeout = ((timer?: Parameters<typeof clearTimeout>[0]) => {
+    held.delete(timer);
+    giveUp(timer);
+  }) as typeof clearTimeout;
+  onTestFinished(() => {
+    globalThis.setTimeout = wait;
+    globalThis.clearTimeout = giveUp;
+  });
+  return {
+    begun: () => held.size,
+    pass: () => {
+      const over = [...held.values()];
+      held.clear();
+      act(() => {
+        for (const come of over) come();
+      });
+    },
+  };
+}
+
+/** The names of the buttons the open confirmation holds. */
+const buttons = () =>
+  within(screen.getByRole("alertdialog"))
+    .getAllByRole("button")
+    .map((button) => button.getAttribute("aria-label") ?? button.textContent);
+
+test("a sign-out that finished and whose page does not load offers that page alone, and nothing leads back to the screen", async () => {
+  const wait = heldPageWait();
+  const { user, dialog, onCancel, signOut } = asking("finishes", "finishes");
+  await user.click(within(dialog).getByRole("button", { name: "Sign out" }));
+  await waitFor(() => {
+    expect(wait.begun()).toBe(1);
+  });
+
+  // While the page is on its way the confirmation stays, and the session is over: Escape and a press outside it do
+  // not close it.
+  await user.keyboard("{Escape}");
+  await user.click(document.body);
+  expect(onCancel).toHaveBeenCalledTimes(0);
+  expect(screen.queryAllByRole("button", { name: "Open the page" })).toHaveLength(0);
+
+  wait.pass();
+
+  expect(await screen.findByRole("button", { name: "Open the page" })).toBeDefined();
+  expect(buttons()).toEqual(["Open the page"]);
+  await user.keyboard("{Escape}");
+  await user.click(document.body);
+  expect(onCancel).toHaveBeenCalledTimes(0);
+  expect(buttons()).toEqual(["Open the page"]);
+  expect(signOut).toHaveBeenCalledTimes(1);
+
+  await user.click(screen.getByRole("button", { name: "Open the page" }));
+
+  await waitFor(() => {
+    expect(signOut).toHaveBeenCalledTimes(2);
+  });
+  expect(onCancel).toHaveBeenCalledTimes(0);
+});
+
+test("a sign-out that failed leaves Cancel, which leads back to the screen, and offers no page to open", async () => {
+  const wait = heldPageWait();
+  const { user, onCancel } = asking("fails");
+  await user.click(screen.getByRole("button", { name: "Sign out" }));
+  await screen.findByRole("alert");
+
+  wait.pass();
+
+  expect(buttons()).toEqual(["Close", "Cancel", "Sign out"]);
+  await user.click(screen.getByRole("button", { name: "Cancel" }));
+  expect(onCancel).toHaveBeenCalledTimes(1);
 });

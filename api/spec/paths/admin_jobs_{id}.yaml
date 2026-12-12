@@ -1,4 +1,27 @@
 # SPDX-License-Identifier: MIT
+delete:
+  operationId: deleteAdminJob
+  x-permission: manage_jobs
+  summary: Delete a dead job
+  description: |
+    Removes the dead job without running it. An unknown ID, one that is not a dead job, or one
+    already retried or deleted, is a 404. Needs the `manage_jobs` permission.
+  tags: [admin-server]
+  security:
+    - oauth2: ["admin:write"]
+  parameters:
+    - name: id
+      in: path
+      required: true
+      description: The ID of the dead job.
+      schema:
+        $ref: ../components/schemas/Id.yaml
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  responses:
+    "204":
+      description: The job is deleted.
+    default:
+      $ref: ../components/responses/Problem.yaml
 get:
   operationId: getAdminJob
   x-permission: manage_jobs

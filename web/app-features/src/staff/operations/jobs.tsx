@@ -5,8 +5,10 @@
 // job has waited since, and a table of the jobs by type and state with how long each type has kept a job waiting; a
 // queue that cannot list its pending jobs says so, and leads to the failed ones, which it lists. At /admin/jobs/list,
 // the jobs of one state (the pending ones by default) and one type, which the address keeps, a page at a time: each its
-// type in the code's face, why it last failed, its state, its attempts, and when it is due or failed. At /admin/jobs/{id}, a job: first, for a failed
-// one, Run again, which asks before, since running a job again may repeat what it already did; then its facts, why its
+// type in the code's face, why it last failed, its state, its attempts, and when it is due or failed; over the failed
+// ones, the button that deletes them all, or all of the type shown, which asks before and counts those deleted while
+// it goes. At /admin/jobs/{id}, a job: first, for a failed one, Run again, which asks before, since running a job again
+// may repeat what it already did, and Delete, which asks too and leads to the failed jobs; then its facts, why its
 // last run failed and its payload, each to copy, and the runs that did not succeed, the newest first, a table; the jobs
 // of its type apart, at the end. A job that is no longer in the queue (it completed, or was deleted) says so.
 
@@ -20,6 +22,8 @@ import {
   useAdminJobAttempts,
   useAdminJobs,
   useAdminQueue,
+  useClearDeadAdminJobs,
+  useDeleteAdminJob,
   useRetryAdminJob,
   type AdminJob,
   type AdminJobQuery,
@@ -54,7 +58,7 @@ import {
   type RecordRow,
   type RecordState,
 } from "@my/design-system";
-import { useState, type ReactNode } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
 import {
   cursorOf,
@@ -69,6 +73,7 @@ import {
   useStaffStrings,
   type T,
 } from "../parts";
+import { useGone } from "../../settings/confirmation";
 import { CopyValue } from "../settings/parts";
 import { CopyAction, SubTitle, useCount } from "./parts";
 
@@ -291,6 +296,165 @@ const searchOf = (q: AdminJobQuery): StaffSearch => ({
   ...(q.type === undefined ? {} : { type: q.type }),
 });
 
+/**
+ * A status that says what came of a confirmed question once its dialog has left (`Asked`, given `gone`): the dialog
+ * gives the focus back to the button that opened it, which may be gone with the job, so the status takes it after.
+ */
+function useSaidAfterDialog(): {
+  say: (words: string, alert?: boolean) => void;
+  status: ReactNode;
+  gone: () => void;
+} {
+  const { say, status } = useSaid();
+  const waits = useRef<() => void>(undefined);
+  // The same function at every render, as `useGone` takes it.
+  const [gone] = useState(() => () => {
+    waits.current?.();
+    waits.current = undefined;
+  });
+  return {
+    say: (words, alert) => {
+      waits.current = () => {
+        say(words, alert);
+      };
+    },
+    status,
+    gone,
+  };
+}
+
+/** A question over the screen, `gone` called once it is out of the document. */
+function Asked({ gone, children }: { gone: () => void; children: ReactNode }): ReactNode {
+  useGone(gone);
+  return children;
+}
+
+/**
+ * Asks before the failed jobs of `type` (of every type where undefined) are deleted: which jobs, that they do not run,
+ * and that they do not come back; once confirmed, how many are gone (`deleted`) while the rest go.
+ */
+export function ClearJobsConfirm({
+  type,
+  deleted,
+  onCancel,
+  onConfirm,
+  layer,
+}: {
+  type: string | undefined;
+  /** How many are deleted so far; undefined before the confirmation. */
+  deleted: number | undefined;
+  onCancel: () => void;
+  onConfirm: () => void;
+  /** Over the page, or in the flow of a page (a story's specimen). */
+  layer?: boolean | undefined;
+}): ReactNode {
+  const { t } = useStaffStrings();
+  return (
+    <ConfirmDialog
+      title={
+        type === undefined
+          ? t("staff_operations.jobs.clear.title")
+          : t("staff_operations.jobs.clear.type.title", { type })
+      }
+      cancel={t("staff_operations.cancel")}
+      confirm={t("staff_operations.job.delete")}
+      busy={deleted !== undefined}
+      layer={layer}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      <Stack gap="entry-line">
+        <span>
+          {type === undefined
+            ? t("staff_operations.jobs.clear.text")
+            : t("staff_operations.jobs.clear.type.text", { type })}
+        </span>
+        <span role="status">
+          {deleted === undefined ? "" : t("staff_operations.jobs.clear.progress", { count: deleted })}
+        </span>
+      </Stack>
+    </ConfirmDialog>
+  );
+}
+
+/**
+ * Over the failed jobs, the button that deletes those of `type` (of every type where undefined), and what came of it;
+ * no button while none is `listed`. `onCleared` follows the press's end, whether every job went or not.
+ */
+function ClearJobs({
+  type,
+  listed,
+  waiting,
+  onCleared,
+}: {
+  type: string | undefined;
+  listed: boolean;
+  /** The jobs shown are those of the list before, the ones asked for on their way. */
+  waiting: boolean;
+  onCleared: () => void;
+}): ReactNode {
+  const { t } = useStaffStrings();
+  const clear = useClearDeadAdminJobs();
+  const [asking, setAsking] = useState(false);
+  const [deleted, setDeleted] = useState<number>();
+  const { say, status, gone: left } = useSaidAfterDialog();
+  const run = () => {
+    let gone = 0;
+    setDeleted(gone);
+    const end = (words: string, alert: boolean) => {
+      setDeleted(undefined);
+      setAsking(false);
+      onCleared();
+      say(words, alert);
+    };
+    clear(type, (n) => {
+      gone = n;
+      setDeleted(n);
+    }).then(
+      (count) => {
+        end(t("staff_operations.jobs.cleared", { count }), false);
+      },
+      (error: unknown) => {
+        // What went before the failure stays deleted: the reader hears how many, else why none did.
+        const why = gone === 0 ? refusalDetail(error) : undefined;
+        end(why ?? t("staff_operations.jobs.clear_failed", { count: gone }), true);
+      },
+    );
+  };
+  return (
+    <>
+      <Row wrap align="center" gap="screen-tab-gap">
+        {listed && (
+          <Button
+            size="timeline"
+            isDisabled={waiting}
+            onPress={() => {
+              setAsking(true);
+            }}
+          >
+            {t(type === undefined ? "staff_operations.jobs.clear" : "staff_operations.jobs.clear.type")}
+          </Button>
+        )}
+        {status}
+      </Row>
+      <ModalPresence>
+        {asking && (
+          <Asked key="clear" gone={left}>
+            <ClearJobsConfirm
+              type={type}
+              deleted={deleted}
+              onCancel={() => {
+                setAsking(false);
+              }}
+              onConfirm={run}
+            />
+          </Asked>
+        )}
+      </ModalPresence>
+    </>
+  );
+}
+
 /** The jobs of a state and a type, a page at a time, each leading to its screen. */
 export function JobListScreen({ search, onSearch, onBack }: StaffAddress & { onBack: () => void }): ReactNode {
   const pages = useAddressPages({ search, onSearch });
@@ -314,6 +478,19 @@ export function JobListScreen({ search, onSearch, onBack }: StaffAddress & { onB
           onSearch(filtered({}, searchOf(next)));
         }}
       />
+      {dead && (
+        <ClearJobs
+          // What was said of one type's jobs goes with them.
+          key={q.type ?? ""}
+          type={q.type}
+          listed={page.items.some((job) => job.state === "dead")}
+          waiting={page.stale}
+          onCleared={() => {
+            // A later page of what was cleared has nothing left: back to the first.
+            if (q.cursor !== undefined) onSearch(filtered({}, searchOf(q)));
+          }}
+        />
+      )}
     </>
   );
   if (page.forbidden) return <FeedNotice lead>{t("staff_operations.forbidden")}</FeedNotice>;
@@ -496,29 +673,74 @@ function Attempts({ id }: { id: string }): ReactNode {
   );
 }
 
-/** A job: Run again for a failed one, its facts, its last error and payload, its attempts, and its type's jobs. */
-function JobView({ job, onBack }: { job: AdminJob; onBack: () => void }): ReactNode {
+/** Asks before the failed job of `type` is deleted: that it does not run, and that it does not come back. */
+export function DeleteJobConfirm({
+  type,
+  busy,
+  onCancel,
+  onConfirm,
+  layer,
+}: {
+  type: string;
+  busy: boolean;
+  onCancel: () => void;
+  onConfirm: () => void;
+  /** Over the page, or in the flow of a page (a story's specimen). */
+  layer?: boolean | undefined;
+}): ReactNode {
+  const { t } = useStaffStrings();
+  return (
+    <ConfirmDialog
+      title={t("staff_operations.job.delete.title")}
+      cancel={t("staff_operations.cancel")}
+      confirm={t("staff_operations.job.delete")}
+      busy={busy}
+      layer={layer}
+      onCancel={onCancel}
+      onConfirm={onConfirm}
+    >
+      {t("staff_operations.job.delete.text", { type })}
+    </ConfirmDialog>
+  );
+}
+
+/** What the screen of a job is given: its way back, and where the reader goes once the job is deleted. */
+type JobWays = { readonly onBack: () => void; readonly onDeleted: () => void };
+
+/** A job: Run again and Delete for a failed one, its facts, its last error and payload, its attempts, its type's jobs. */
+function JobView({ job, onBack, onDeleted }: JobWays & { job: AdminJob }): ReactNode {
   const { t } = useStaffStrings();
   const moment = useMoment();
   const count = useCount();
   const retry = useRetryAdminJob();
-  const [asking, setAsking] = useState(false);
+  const remove = useDeleteAdminJob();
+  const [asking, setAsking] = useState<"retry" | "delete">();
   const [busy, setBusy] = useState(false);
-  const { say, status } = useSaid();
+  const { say, status, gone } = useSaidAfterDialog();
+  const cancel = () => {
+    setAsking(undefined);
+  };
+  const end = (words: string, alert = false) => {
+    setBusy(false);
+    setAsking(undefined);
+    say(words, alert);
+  };
   const run = () => {
     setBusy(true);
     retry(job.id).then(
       () => {
-        setBusy(false);
-        setAsking(false);
-        say(t("staff_operations.job.retried"));
+        end(t("staff_operations.job.retried"));
       },
       (error: unknown) => {
-        setBusy(false);
-        setAsking(false);
-        say(refusalDetail(error) ?? t("staff_operations.job.retry_failed"), true);
+        end(refusalDetail(error) ?? t("staff_operations.job.retry_failed"), true);
       },
     );
+  };
+  const removeJob = () => {
+    setBusy(true);
+    remove(job.id).then(onDeleted, (error: unknown) => {
+      end(refusalDetail(error) ?? t("staff_operations.job.delete_failed"), true);
+    });
   };
   return (
     <>
@@ -529,16 +751,26 @@ function JobView({ job, onBack }: { job: AdminJob; onBack: () => void }): ReactN
         {/* What the reader does with the job first, on a row of its own under the title. */}
         <Row wrap align="center" gap="screen-tab-gap">
           {job.state === "dead" && (
-            <Button
-              kind="primary"
-              size="timeline"
-              busy={busy}
-              onPress={() => {
-                setAsking(true);
-              }}
-            >
-              {t("staff_operations.job.retry")}
-            </Button>
+            <>
+              <Button
+                kind="primary"
+                size="timeline"
+                busy={busy && asking === "retry"}
+                onPress={() => {
+                  setAsking("retry");
+                }}
+              >
+                {t("staff_operations.job.retry")}
+              </Button>
+              <Button
+                size="timeline"
+                onPress={() => {
+                  setAsking("delete");
+                }}
+              >
+                {t("staff_operations.job.delete")}
+              </Button>
+            </>
           )}
           {status}
         </Row>
@@ -569,20 +801,24 @@ function JobView({ job, onBack }: { job: AdminJob; onBack: () => void }): ReactN
         </Row>
       </ScreenStack>
       <ModalPresence>
-        {asking && (
-          <ConfirmDialog
-            key="retry"
-            title={t("staff_operations.job.retry.title")}
-            cancel={t("staff_operations.cancel")}
-            confirm={t("staff_operations.job.retry")}
-            busy={busy}
-            onCancel={() => {
-              setAsking(false);
-            }}
-            onConfirm={run}
-          >
-            {t("staff_operations.job.retry.text", { type: job.type })}
-          </ConfirmDialog>
+        {asking === "retry" && (
+          <Asked key="retry" gone={gone}>
+            <ConfirmDialog
+              title={t("staff_operations.job.retry.title")}
+              cancel={t("staff_operations.cancel")}
+              confirm={t("staff_operations.job.retry")}
+              busy={busy}
+              onCancel={cancel}
+              onConfirm={run}
+            >
+              {t("staff_operations.job.retry.text", { type: job.type })}
+            </ConfirmDialog>
+          </Asked>
+        )}
+        {asking === "delete" && (
+          <Asked key="delete" gone={gone}>
+            <DeleteJobConfirm type={job.type} busy={busy} onCancel={cancel} onConfirm={removeJob} />
+          </Asked>
         )}
       </ModalPresence>
     </>
@@ -590,7 +826,7 @@ function JobView({ job, onBack }: { job: AdminJob; onBack: () => void }): ReactN
 }
 
 /** The job of `id`, or why it shows none. */
-export function JobScreen({ id, onBack }: { id: string; onBack: () => void }): ReactNode {
+export function JobScreen({ id, onBack, onDeleted }: JobWays & { id: string }): ReactNode {
   const { t } = useStaffStrings();
   const read = useAdminJob(id);
   if (read.missing)
@@ -610,10 +846,12 @@ export function JobScreen({ id, onBack }: { id: string; onBack: () => void }): R
         retrying={read.retrying}
       />
     );
-  return <JobView job={read.value} onBack={onBack} />;
+  return <JobView job={read.value} onBack={onBack} onDeleted={onDeleted} />;
 }
 
 /** Where the list's way back leads: the queue's state. */
 export const jobQueuePath = jobsPath;
 /** Where a job's way back leads: the list. */
 export const jobsListPath = jobListPath;
+/** Where the reader goes once a job is deleted: the failed jobs that are left. */
+export const failedJobsPath = listHref({ state: "dead" });

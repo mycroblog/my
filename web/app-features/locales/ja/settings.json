@@ -103,6 +103,18 @@
     "defaultMessage": "ログアウトを完了できませんでした。このブラウザはログインしたままの可能性があります。もう一度試してください。",
     "description": "In the confirmation of signing out, which stays open, when the sign-out got no answer from the server (the network, the server): the reader presses the confirmation's button again."
   },
+  "settings.sign_out.left.title": {
+    "defaultMessage": "ログアウトしました",
+    "description": "The title of the confirmation of signing out, in place of its question, once the session has ended but the page the app left for has not come for a while."
+  },
+  "settings.sign_out.left.text": {
+    "defaultMessage": "次のページがまだ開いていません。接続を確認して、ページを開いてください。",
+    "description": "Under settings.sign_out.left.title: the page after signing out (the start page, or the server's sign-in page) is still on its way or got no answer. There is no Cancel, since the screen behind has no session any more; the button (settings.sign_out.left.confirm) opens the page again."
+  },
+  "settings.sign_out.left.confirm": {
+    "defaultMessage": "ページを開く",
+    "description": "The only button of settings.sign_out.left.title: it asks for the page after signing out once more. The page has not opened so far, so the label does not say again."
+  },
   "settings.not_found": {
     "defaultMessage": "この設定のページはありません。アドレスを確かめてください。",
     "description": "In place of a settings page at an address under /settings that names none (/settings/nothing), the only thing the screen says of it: the screen's heading and the document's title stay Settings (app.settings). The link to the settings menu follows it on the same line (settings.not_found.all), so the sentence does not name the menu."

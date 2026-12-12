@@ -394,19 +394,21 @@ const deleteDeadJobsBefore = `-- name: DeleteDeadJobsBefore :execrows
 DELETE FROM dead_jobs
 WHERE id IN (
   SELECT d.id FROM dead_jobs AS d WHERE d.failed_at < CAST(?1 AS INTEGER)
-  ORDER BY d.failed_at, d.id LIMIT ?2
+    AND (CAST(?2 AS TEXT) = '' OR d.type = CAST(?2 AS TEXT))
+  ORDER BY d.failed_at, d.id LIMIT ?3
 )
 `
 
 type DeleteDeadJobsBeforeParams struct {
 	FailedBefore int64
+	JobType      string
 	BatchLimit   int64
 }
 
-// DeleteDeadJobsBefore removes at most @batch_limit dead jobs that failed before @failed_before,
-// the oldest first.
+// DeleteDeadJobsBefore removes at most @batch_limit dead jobs of the type @job_type (every type when
+// empty) that failed before @failed_before, the oldest first.
 func (q *Queries) DeleteDeadJobsBefore(ctx context.Context, arg DeleteDeadJobsBeforeParams) (int64, error) {
-	result, err := q.db.ExecContext(ctx, deleteDeadJobsBefore, arg.FailedBefore, arg.BatchLimit)
+	result, err := q.db.ExecContext(ctx, deleteDeadJobsBefore, arg.FailedBefore, arg.JobType, arg.BatchLimit)
 	if err != nil {
 		return 0, err
 	}

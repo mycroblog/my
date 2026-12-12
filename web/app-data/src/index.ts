@@ -1002,6 +1002,8 @@ export {
   type OAuthHostDenial,
 } from "./admin-oauth-apps";
 export {
+  clearDeadAdminJobs,
+  deleteAdminJob,
   jobStates,
   loadAdminJob,
   loadAdminJobs,
@@ -1011,6 +1013,8 @@ export {
   useAdminJobAttempts,
   useAdminJobs,
   useAdminQueue,
+  useClearDeadAdminJobs,
+  useDeleteAdminJob,
   useRetryAdminJob,
   type AdminJob,
   type AdminJobAttempt,

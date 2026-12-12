@@ -384,7 +384,7 @@ func (q *Queue) DeleteDeadJob(_ context.Context, id string) error {
 }
 
 // DeleteDeadJobsBefore implements queue.DeadJobs.
-func (q *Queue) DeleteDeadJobsBefore(_ context.Context, before time.Time, limit int) (int64, error) {
+func (q *Queue) DeleteDeadJobsBefore(_ context.Context, jobType string, before time.Time, limit int) (int64, error) {
 	if limit <= 0 {
 		return 0, nil
 	}
@@ -392,7 +392,7 @@ func (q *Queue) DeleteDeadJobsBefore(_ context.Context, before time.Time, limit 
 	defer q.mu.Unlock()
 	old := make([]queue.DeadJob, 0)
 	for _, d := range q.dead {
-		if d.FailedAt.Before(before) {
+		if d.FailedAt.Before(before) && (jobType == "" || d.Type == jobType) {
 			old = append(old, d)
 		}
 	}
