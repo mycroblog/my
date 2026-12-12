@@ -108,12 +108,12 @@
     "description": "The title of the confirmation of signing out, in place of its question, once the session has ended but the page the app left for has not come for a while."
   },
   "settings.sign_out.left.text": {
-    "defaultMessage": "The next page has not opened. Check your connection, then open it again.",
+    "defaultMessage": "The next page has not opened yet. Check your connection, then open the page.",
     "description": "Under settings.sign_out.left.title: the page after signing out (the start page, or the server's sign-in page) is still on its way or got no answer. There is no Cancel, since the screen behind has no session any more; the button (settings.sign_out.left.confirm) opens the page again."
   },
   "settings.sign_out.left.confirm": {
-    "defaultMessage": "Open again",
-    "description": "The only button of settings.sign_out.left.title: it opens the page after signing out again."
+    "defaultMessage": "Open the page",
+    "description": "The only button of settings.sign_out.left.title: it asks for the page after signing out once more. The page has not opened so far, so the label does not say again."
   },
   "settings.not_found": {
     "defaultMessage": "This settings page does not exist. Check the address.",

@@ -70,8 +70,8 @@ const words = {
     },
     left: {
       title: "You are signed out",
-      text: "The next page has not opened. Check your connection, then open it again.",
-      confirm: "Open again",
+      text: "The next page has not opened yet. Check your connection, then open the page.",
+      confirm: "Open the page",
     },
   },
   ja: {
@@ -103,8 +103,8 @@ const words = {
     },
     left: {
       title: "ログアウトしました",
-      text: "次のページがまだ開いていません。接続を確認してから、もう一度開いてください。",
-      confirm: "もう一度開く",
+      text: "次のページがまだ開いていません。接続を確認して、ページを開いてください。",
+      confirm: "ページを開く",
     },
   },
 } as const;
