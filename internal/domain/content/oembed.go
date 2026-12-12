@@ -26,7 +26,7 @@ func OEmbedRequestURL(urls ...string) (string, bool) {
 			continue
 		}
 		for _, p := range oembedProviders {
-			if !slices.ContainsFunc(p.patterns, func(pattern string) bool { return MatchOEmbedPattern(pattern, u) }) {
+			if !slices.ContainsFunc(p.patterns, func(pattern string) bool { return MatchOEmbedPattern(pattern, raw) }) {
 				continue
 			}
 			endpoint, err := url.Parse(p.endpoint)
@@ -44,12 +44,16 @@ func OEmbedRequestURL(urls ...string) (string, bool) {
 }
 
 // MatchOEmbedPattern reports whether raw is a URL that pattern, a URL scheme of the oEmbed
-// registry, covers. Only https matches, and a port never does. In the host, a label "*" stands for
+// registry, covers. Only https matches, and a URL with credentials or a port, 443 too, never does. In the host, a label "*" stands for
 // exactly one label, so that no pattern reaches the host of another site; after the host, "*" stands
 // for any characters, of the path and the query. A pattern that ValidOEmbedPattern refuses matches
 // nothing.
 func MatchOEmbedPattern(pattern, raw string) bool {
 	if !ValidOEmbedPattern(pattern) {
+		return false
+	}
+	// NormalizeLinkURL drops the credentials and the default port, so they are refused before it.
+	if written, err := url.Parse(raw); err != nil || written.User != nil || written.Port() != "" {
 		return false
 	}
 	u, ok := NormalizeLinkURL(raw)
