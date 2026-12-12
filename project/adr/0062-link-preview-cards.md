@@ -3,7 +3,7 @@
 - Status: Accepted
 - Date: 2026-10-20
 - Deciders: @rosylilly
-- Issue: #652, #669, #1947, #1949, #1951
+- Issue: #652, #669, #1947, #1949, #1951, #4071
 
 ## Decision（決定）
 
@@ -59,7 +59,11 @@
   - 使う項目は `headline`（題名）、`description`（説明）、`author.name`（作者。配列ならカンマと空白でつなぐ）、`datePublished`（公開日時）、`publisher.name`（サイト名）。
     上の表の項目がないときだけ使う（優先順は meta の後、`<title>` / `<meta name="description">` の前）。Mastodon は JSON-LD を meta より先に読むが、ここではページの作者が明示した meta を優先する。
   - JSON として読めないもの、1 つの `<script>` が 64 KiB を超えるもの、JavaScript で後から書き込まれるもの（取得した HTML にないもの）は使わない。上限と値の扱い（プレーンテキスト化）は表と同じ。
-- **oEmbed と埋め込み**: oEmbed（[oembed.com](https://oembed.com/)）には対応しない（発見も取得もしない）。`twitter:player` / `og:video` による iframe・動画の埋め込みもしない。
+- **oEmbed**: ページから題名か画像の URL が取れないときだけ、oEmbed（[oembed.com](https://oembed.com/)）で補う。サービスごとのコードや宛先の一覧は持たない。
+  - 宛先は、ページの `<link rel="alternate" type="application/json+oembed">` か応答の `Link` ヘッダで見つけ、その URL の `url` の値を差し替えられる形で、カードの URL と最終 URL のホストごとに KV に 30 日覚える（見つけるたびに延ばす）。ページの取得・解釈に失敗したときは、覚えた宛先を使う。覚えた宛先は、そのホストの URL にだけ使う。
+  - 使うのは JSON の `title`、`author_name`、`provider_name`、`thumbnail_url` だけで、ページの値を優先する。`html` は読まない。上限は本文 64 KiB、全体 10 秒、値の扱いは表と同じ。
+  - 宛先は相手のサイトが決めるので、ページと同じく ADR-0019 §1 の宛先の拒否、§7・§12・§14 の判定、ホストごとの間隔を、リダイレクトの各段まで当てる。ページがこれらで止まったときは oEmbed も使わない。§13 の指定は、ページと oEmbed の応答の `X-Robots-Tag` の両方に従う。
+- **埋め込み**: oEmbed の `html`、`twitter:player`、`og:video` による iframe・動画の埋め込みはしない。
   埋め込みは第三者の iframe とスクリプトを Web クライアントに入れることになり、閲覧者の IP と Cookie を相手に渡し、CSP（ADR-0019 §9）に `frame-src` を足す必要がある。
   動画のページも、題名・説明・サムネイルの静的なカードとして出す。Mastodon は `video` 型の oEmbed の HTML を iframe として出し、`rich` 型（スクリプトを使うもの）は拒否している。
 - **失敗**: 取得・解釈の失敗（4xx / 5xx、タイムアウト、上限超過、HTML でない、題名がない）は、URL ごとに KV に 24 時間記録し、その間は同じ URL を取らない（ADR-0006 の取得の失敗の記録と同じ仕組み）。
@@ -69,7 +73,8 @@
 
 - 画像の URL は、ほかのリモートのメディアと同じく **宣言値として記録し、クライアントにはメディアプロキシの URL で返す**（ADR-0005 §10）。
   クライアントが元のサイトの画像を直接読み込むことはない（閲覧者の IP を出さない。ADR-0019 §9 の `img-src` も広げない）。
-- カードを作るジョブは、画像を `HTTPPurposeImage` で 1 回だけ取得し、形式を中身で判定し（ADR-0019 §8 の許可リスト、SVG は拒否）、寸法と blurhash を求めて記録する。
+- カードを作るジョブは、画像を `HTTPPurposeImage` で取得し、形式を中身で判定し（ADR-0019 §8 の許可リスト、SVG は拒否）、寸法と blurhash を求めて記録する。
+  取得の一時的な失敗（接続の失敗、タイムアウト、5xx）は、画像なしのカードを先に出し、ジョブの再試行で画像だけを取り直す。
   形式・寸法の上限（ADR-0019 §8）に合わないものは画像なしのカードにする。取得した本体は保存しない（保存はメディアプロキシのキャッシュ方針 FR-409 に任せる）。
 - 表示は ADR-0005（#644）のメディアプロキシの `small`（静止版の S）を使う。カードの画像の用途は投稿の添付と同じ S の大きさとし、アニメーション画像は最初のフレームの静止画にする。
   API は `small` の URL だけを返し、カードから原寸（`full`）は出さない。`remote_media_policy` が `all` のときは、ADR-0005 と同じく `remote_media_cache` に派生のキーで保存する。
@@ -102,7 +107,7 @@
 | `status_link_cards` | 投影 | `status_id`（PK）, `url` | 投稿の現在の版から選んだ URL。インデックス `(url)`。`link_cards` の行がない間はカードを出さない。再構築は投稿の版から選び直す |
 
 - URL の正規化: スキームとホストを小文字にし、既定のポートとフラグメントを除く。クエリは並べ替えない（意味が変わり得るため）。
-- **再取得**: 新しい投稿が URL を参照したとき、`fetched_at` から 14 日を過ぎていれば取り直す（Mastodon の 2 週間に合わせる）。定期的な一斉の取り直しはしない。
+- **再取得**: 新しい投稿が URL を参照したとき、`fetched_at` から 14 日（画像のないカードは 24 時間）を過ぎていれば取り直す（Mastodon の 2 週間に合わせる）。定期的な一斉の取り直しはしない。
 - **保持と消去**: 1 日 1 回のジョブ `content.purge_link_cards` が、`status_link_cards` から参照されなくなって `fetched_at` から 14 日を過ぎた `link_cards` と、どこからも参照されない `link_card_media` を消す（FR-803）。
   投稿の削除・消去（ADR-0006 の保持期間切れ、処分による削除）は、同じトランザクションで `status_link_cards` の行を消す。
 - インスタンス設定 `link_cards`（`bool`、既定 `true`）を `instance_setting_revisions` の `key` に持つ。偽ならジョブを積まず、API は `card` を返さない。
