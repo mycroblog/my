@@ -9,11 +9,13 @@
 // (settings/sign-out.dom.test.tsx); what the device keeps of a reader who signed out is with the preferences
 // (preferences.dom.test.tsx). Whether the menu shows beside the screen or before it is the width's, a layout test.
 
-import { describe, expect, test } from "bun:test";
+import { describe, expect, onTestFinished, test } from "bun:test";
 import { onSignedOutElsewhere, preferencesQuery } from "@my/app-data";
+import { joinCall } from "@my/app-features";
 import { settingsFindings } from "@my/design-system/test/settings";
 import { screen, waitFor, within } from "@testing-library/react";
-import { main, renderApp, type TestApp } from "./test/app";
+import { heldWaitsOf, main, renderApp, type TestApp } from "./test/app";
+import { callsOnFakes } from "./test/call";
 import { browserCaches, ownDevice } from "./test/device";
 import { followSignOut, leaveEndedSession } from "./sign-out";
 import { fakeApp, fakeTabs, withoutToken } from "./test/server";
@@ -544,6 +546,134 @@ describe("signing out", () => {
     expect(app.data.queryClient.getQueryData(preferencesQuery(app.data).queryKey)).toBeDefined();
     expect(caches()).toEqual(["shell", "home-timeline"]);
   });
+
+  // A step that neither answers nor fails (#4068), as on a network that comes and goes. The limits are the app's: 10 s
+  // for the server, then for the page it leaves for; 3 s for the call, then for the caches.
+  /** Lets the waits of `waits` pass once the app began one. */
+  const limitPasses = (waits: { pass: () => number }) =>
+    waitFor(() => {
+      if (waits.pass() === 0) throw new Error("test: the app began no such wait yet");
+    });
+
+  /** A browser of two tabs, whose sign-out revokes into nothing while `held.now` is true; the other tab listens. */
+  async function holdingRevocation() {
+    const held = { now: true };
+    const { on, tab } = await fakeTabs({}, (request, serve) =>
+      held.now && new URL(request.url).pathname === "/oauth/revoke" ? new Promise(() => undefined) : serve(request),
+    );
+    const elsewhere: string[] = [];
+    onSignedOutElsewhere(await tab(), () => elsewhere.push("the other tab hears the sign-out"));
+    return { held, on, elsewhere };
+  }
+
+  for (const then of ["Cancel", "Sign out"] as const)
+    test(`a revocation the server never answers ends in the confirmation saying so, and ${then} works from there`, async () => {
+      const caches = browserCaches("shell");
+      const { held, on, elsewhere } = await holdingRevocation();
+      const app = await renderApp("/settings?sign_out=true", { on });
+      await read(app);
+      const limit = heldWaitsOf(10_000);
+      await app.user.click(within(await confirmation()).getByRole("button", { name: "Sign out" }));
+      await limitPasses(limit);
+
+      expect((await screen.findByRole("alert")).textContent).toContain("Signing out did not finish");
+      expect(app.left()).toEqual([]);
+      expect(elsewhere).toEqual([]);
+      expect(caches()).toEqual(["shell"]);
+
+      held.now = false;
+      await app.user.click(within(await confirmation()).getByRole("button", { name: then }));
+
+      if (then === "Cancel") {
+        await closedAt(app, "/settings");
+        await app.navigate("/settings/display");
+        expect(heading()).toBe("Display and posting");
+        expect(app.left()).toEqual([]);
+        return;
+      }
+      await waitFor(() => {
+        expect(app.left()).toEqual(["/"]);
+      });
+      expect(app.fake.revocations).toEqual([{ clientId: "my-web", token: "a1" }]);
+      expect(elsewhere).toEqual(["the other tab hears the sign-out"]);
+    });
+
+  for (const step of ["list", "delete"] as const)
+    test(`caches the browser never ${step}s do not keep the app from leaving, nor the other tabs from hearing`, async () => {
+      browserCaches("shell");
+      if (step === "list") globalThis.caches.keys = () => new Promise(() => undefined);
+      else globalThis.caches.delete = () => new Promise(() => undefined);
+      const { held, on, elsewhere } = await holdingRevocation();
+      held.now = false;
+      const app = await renderApp("/settings?sign_out=true", { on });
+      await read(app);
+      const limit = heldWaitsOf(3_000);
+      await app.user.click(within(await confirmation()).getByRole("button", { name: "Sign out" }));
+      await waitFor(() => {
+        limit.pass();
+        expect(app.left()).toEqual(["/"]);
+      });
+
+      expect(elsewhere).toEqual(["the other tab hears the sign-out"]);
+      expect(app.data.queryClient.getQueryCache().getAll()).toHaveLength(0);
+    });
+
+  test("a call the server never lets go does not keep the app from signing out", async () => {
+    const calls = callsOnFakes();
+    const app = await renderApp("/settings");
+    await read(app);
+    await joinCall(app.data, app.fake.voice.roomId(0));
+    await calls.clock.advance(0);
+    const leave = app.fake.script("DELETE /voice/rooms/{id}/participation", { hold: "request" });
+    onTestFinished(() => {
+      leave.release();
+    });
+    const limit = heldWaitsOf(3_000);
+    await app.user.click(main().getByRole("link", { name: "Sign out…" }));
+    await app.user.click(within(await confirmation()).getByRole("button", { name: "Sign out" }));
+    await leave.arrived();
+
+    await waitFor(() => {
+      limit.pass();
+      expect(app.left()).toEqual(["/"]);
+    });
+    expect(app.fake.revocations).toHaveLength(1);
+  });
+
+  for (const [session, make, to, revoked] of [
+    ["the server ended now", async () => (await fakeTabs()).on, "/", 1],
+    ["the server had ended already", () => Promise.resolve(withoutToken(fakeApp())), "/auth/sign_in", 0],
+  ] as const)
+    test(`after the end of a session ${session}, a page that does not load is opened again at the same address, and nothing is revoked twice`, async () => {
+      const app = await renderApp("/settings?sign_out=true", { on: await make() });
+      await read(app);
+      const limit = heldWaitsOf(10_000);
+      await app.user.click(within(await confirmation()).getByRole("button", { name: "Sign out" }));
+      await waitFor(() => {
+        expect(app.left()).toEqual([to]);
+      });
+
+      // The test's `leave` loads nothing, as a start page that stalls.
+      await app.user.keyboard("{Escape}");
+      await app.user.click(document.body);
+      expect(screen.queryAllByRole("alertdialog")).toHaveLength(1);
+      await limitPasses(limit);
+      const open = await screen.findByRole("button", { name: "Open the page" });
+      await app.user.keyboard("{Escape}");
+      await app.user.click(document.body);
+      expect(
+        within(screen.getByRole("alertdialog"))
+          .getAllByRole("button")
+          .map((button) => button.textContent),
+      ).toEqual(["Open the page"]);
+
+      await app.user.click(open);
+
+      await waitFor(() => {
+        expect(app.left()).toEqual([to, to]);
+      });
+      expect(app.fake.revocations).toHaveLength(revoked);
+    });
 
   test("the page of a server that closed signs out through the same confirmation: Cancel closes it, Sign out leaves", async () => {
     const app = await renderApp("/", { closure: "closed" });

@@ -117,10 +117,29 @@ export class Settings {
    * of the session's token; the app then leaves for the server's address by a load of the page.
    */
   async signOut(): Promise<void> {
+    await this.askToSignOut();
+    await answered(this.page, { methods: ["POST"], path: /\/oauth\/revoke$/ }, () => this.confirmSignOut());
+  }
+
+  /** Opens the confirmation with the menu's last row. */
+  async askToSignOut(): Promise<void> {
     await this.menu.getByRole("link", { name: words[this.in].signOutRow, exact: true }).click();
-    await answered(this.page, { methods: ["POST"], path: /\/oauth\/revoke$/ }, async () => {
-      await this.confirmation.getByRole("button", { name: words[this.in].signOut, exact: true }).click();
-    });
+    await expect(this.confirmation).toBeVisible();
+  }
+
+  /** Presses the confirmation's button, and waits for no answer: for a server that gives none. */
+  async confirmSignOut(): Promise<void> {
+    await this.confirmation.getByRole("button", { name: words[this.in].signOut, exact: true }).click();
+  }
+
+  /** What the open confirmation says of a sign-out that did not finish. */
+  get signOutFailed(): Locator {
+    return this.confirmation.getByRole("alert");
+  }
+
+  /** Cancel of the confirmation. */
+  get cancelSignOut(): Locator {
+    return this.confirmation.getByRole("button", { name: "Cancel", exact: true });
   }
 }
 

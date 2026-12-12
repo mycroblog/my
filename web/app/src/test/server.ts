@@ -68,11 +68,15 @@ export function withoutToken(app: FakeApp): FakeApp {
  * A browser of several tabs signed in on a fake API of `options`, whose sign-in server trades the session's cookie
  * for an access token until one is revoked (no operation of the client API, so the browser answers it here): `on` is
  * the server with the first tab's data, to render the app on, and `tab()` opens one more tab, with the app's data
- * in it.
+ * in it. `between` stands between the browser and the server: it answers a request with `serve`, or holds the answer.
  */
-export async function fakeTabs(options: FakeOptions = {}): Promise<{ on: FakeApp; tab: () => Promise<AppData> }> {
+export async function fakeTabs(
+  options: FakeOptions = {},
+  between: (request: Request, serve: (request: Request) => Promise<Response>) => Promise<Response> = (request, serve) =>
+    serve(request),
+): Promise<{ on: FakeApp; tab: () => Promise<AppData> }> {
   const fake = createFakeApi(options);
-  const serve = (request: Request): Promise<Response> =>
+  const served = (request: Request): Promise<Response> =>
     new URL(request.url).pathname === "/oauth/token/refresh"
       ? Promise.resolve(
           fake.revocations.length > 0
@@ -81,7 +85,11 @@ export async function fakeTabs(options: FakeOptions = {}): Promise<{ on: FakeApp
         )
       : fake.serve(request);
   // The watch is what a session's requests go through, the trade of its cookie too.
-  const watch = watchServer({ server: fakeOrigin, fetch: serve, followDevice: false });
+  const watch = watchServer({
+    server: fakeOrigin,
+    fetch: (request) => between(request, served),
+    followDevice: false,
+  });
   const tabs = fakeBrowser();
   const tab = async () => {
     const data = await openSession({ server: fakeOrigin, tabs: tabs.join(), watch });
