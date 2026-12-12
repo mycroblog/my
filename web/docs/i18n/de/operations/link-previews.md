@@ -204,12 +204,29 @@ Auch LINE speichert Vorschauen im Cache. Um eine Änderung zu prüfen, füge der
 Prüfe bei jedem Dienst, dass die URL eines `private`-Beitrags und die URL eines nicht existierenden Beitrags dieselbe generische Vorschau liefern
 (nur der Servername oder nichts) und dass weder Text noch Anzeigename noch Bild erscheint.
 
-<!-- source: cards-of-links-in-posts 6394a6bf5641 -->
+<!-- source: cards-of-links-in-posts 1804b7f514e5 -->
 ## Karten für Links in Beiträgen
 
 Um eine Karte für einen Link in einem Beitrag zu zeigen, ruft der Job dieses Servers die verlinkte Seite und ihr Bild ab und befolgt, was die verlinkte Seite dazu sagt.
-Seine Anfragen sind `my-linkcard/<version> (+https://<host>/)` für die Seite, das Bild und `robots.txt`. Jede andere Anfrage des Servers, auch die des Medien-Proxys, bleibt `my/<version> (+https://<host>/)`.
+Seine Anfragen sind `my-linkcard/<version> (+https://<host>/)` für die Seite, ihre oEmbed-Antwort, das Bild und `robots.txt`. Jede andere Anfrage des Servers, auch die des Medien-Proxys, bleibt `my/<version> (+https://<host>/)`.
 Die Anfragen senden keine Cookies und keinen `Referer`, und nichts sagt, welches Konto oder welcher Beitrag die Seite verlinkt hat.
+
+<!-- source: oembed c3b38e363def -->
+### oEmbed
+
+Geben die Open-Graph-, X-Card- und JSON-LD-Daten einer Seite keinen Titel oder kein Bild, oder lässt sich die Seite nicht abrufen oder lesen, fragt der Server einen [oEmbed](https://oembed.com/)-Endpunkt danach. Manche Websites schicken einem Server eine Seite ohne diese Daten und antworten trotzdem auf oEmbed.
+
+- Der Endpunkt ist der, den die Seite in `<link rel="alternate" type="application/json+oembed">` oder einem `Link`-Header nennt. Sonst stammt er aus einer Liste in der Binärdatei, die aus dem Register von oembed.com erstellt wurde, nach der Adresse des Links oder der Seite, zu der er führte. Der Server lädt die Liste nie herunter.
+- Nur `title`, `author_name`, `provider_name` und `thumbnail_url` werden verwendet, und nur für das, was der Seite fehlt; der Titel hat Vorrang vor dem `<title>` der Seite. Das `html` wird nie gelesen, und es wird kein Player eingebettet.
+- Eine Antwort wird bis zu 64 KiB in 10 Sekunden gelesen. Schlägt sie fehl, bleibt die Karte bei dem, was die Seite gab, oder entfällt, wenn die Seite keinen Titel gab.
+- Die Anfrage befolgt alles Folgende, wie die Anfrage einer Seite: Domain-Aktionen, Regeln für eine Domain, `robots.txt` und die Limits pro Host. Hat eines davon die Seite gestoppt, fragt der Server stattdessen nicht oEmbed.
+- Eine Seite, die ihr Bild in ihren Direktiven verbietet, erhält auch von oEmbed keines, und `noimageindex` im `X-Robots-Tag` der Antwort lässt ihr Vorschaubild weg.
+
+<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+### Fehlende Bilder und erneute Abrufe
+
+- Ein Bild, das aus einem vorübergehenden Grund nicht abgerufen werden kann (die Verbindung, ein Timeout oder ein `5xx` außer `503`, das [den Host pausiert](#limits-per-host)), lässt die Karte zunächst ohne es. Der Job versucht das Bild allein nach 1 Minute, 10 Minuten und 1 Stunde erneut und endet dann; er wird kein fehlgeschlagener Job.
+- Eine Karte wird erneut abgerufen, wenn ein neuer Beitrag ihre URL 14 Tage nach dem letzten Abruf verlinkt, oder 24 Stunden danach, wenn die Karte kein Bild hat.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### Die Seite für Seitenbetreiber
@@ -219,7 +236,7 @@ Die Anfragen senden keine Cookies und keinen `Referer`, und nichts sagt, welches
 Sie sagt, was dieser Server tut, anhand von `link_cards` und `link_cards_ignore_robots_txt`, und sie zeigt den Kontakt des Servers (`contact_account`, `contact_email`). Setze einen Kontakt, damit eine Seite eine Anlaufstelle für Fragen hat: Ohne einen sagt die Seite, dass dieser Server keinen veröffentlicht.
 Bei eingeschaltetem `link_cards_ignore_robots_txt` sagt die Seite, dass eine Seite diesen Server nicht in `robots.txt` ablehnen kann.
 
-<!-- source: robotstxt 8646f54fafaf -->
+<!-- source: robotstxt ecbae1d0d4a9 -->
 ### robots.txt
 
 Der Name in `robots.txt` ist `my-linkcard`, in beliebiger Schreibweise. Ohne eine Gruppe dieses Namens gilt die Gruppe `*`, wie RFC 9309 es vorsieht. `Allow`, `Disallow`, `*` und `$` werden gelesen, wobei die längste Übereinstimmung gewinnt und bei Gleichstand `Allow`; `Crawl-delay` und andere Einträge werden nicht gelesen.
@@ -235,16 +252,19 @@ Der Name in `robots.txt` ist `my-linkcard`, in beliebiger Schreibweise. Ohne ein
 - Die URL der Seite wird geprüft, bevor sie angefragt wird, egal welche Sichtbarkeit der Beitrag hat. Das gilt auch für jede URL, auf die sie weiterleitet, gegen die `robots.txt` der Origin dieser URL, und eine Weiterleitung auf eine abgelehnte URL endet dort: Der Server fragt sie nicht an und erzeugt keine Karte.
 - Eine URL, die `robots.txt` verbietet, wird 24 Stunden lang nicht erneut abgerufen, wie jeder andere Fehlschlag einer Seite. Wenn die Datei nur nicht gelesen werden konnte, versucht der Server die Seite eine Stunde später erneut, bis zum Limit der Versuche des Jobs, und lässt den Beitrag dann ohne Karte. Der Fehler des Jobs nennt den Status oder den Netzwerkfehler.
 - Ein Bild wird auf dieselbe Weise gegen seine eigene Origin geprüft. Ein verbotenes Bild hinterlässt eine Karte ohne Bild. Wenn die Datei nur nicht gelesen werden konnte, bleibt ein früher aufgezeichnetes Bild erhalten, und ein neues Bild wird bis zum nächsten erneuten Abruf weggelassen.
-- Ein erneuter Abruf, den ein Beitrag 14 Tage nach dem letzten Abruf auslösen kann, entfernt die Karte, wenn `robots.txt` ihre URL verbietet. Wenn die Datei nur nicht gelesen werden konnte, bleibt die Karte.
+- Ein [erneuter Abruf](#missing-images-and-refetches) entfernt die Karte, wenn `robots.txt` ihre URL verbietet. Wenn die Datei nur nicht gelesen werden konnte, bleibt die Karte.
 - Der Server geht seine Karten nicht durch, um sie erneut zu prüfen, sodass eine Seite, die ihre Regeln ändert, eine Karte beim nächsten erneuten Abruf dieser Karte verliert.
 
 `link_cards_ignore_robots_txt` ([Servereinstellungen](instance-settings.md#settings-one-key-one-value)) schaltet all das ab: Der Server ruft `robots.txt` weder ab noch verwendet er sie. Er nennt sich weiterhin `my-linkcard`, und verlinkte Seiten können die Abrufe dann nicht mit `robots.txt` ablehnen: Es bleiben nur die Direktiven ihrer Seiten und eine Bitte an dich um eine [Regel für ihre Domain](instance-settings.md#link-card-domains), wie [die Seite für Seitenbetreiber](#the-page-for-site-operators) es ihnen sagt.
 
-<!-- source: directives-of-a-page a854ef2ae8ea -->
+Um dasselbe nur für ausgewählte Websites zu tun, setze eine [Regel auf ihre Domain](instance-settings.md#link-card-domains) mit dem Modus `ignore_robots_txt`. Sie deckt die Domain und ihre Subdomains ab, und jede URL wird nach ihrem eigenen Host beurteilt: Eine Weiterleitung auf eine Domain ohne eine solche Regel oder ein Bild auf einer solchen braucht weiterhin, dass die `robots.txt` dieser Domain es erlaubt.
+Eine URL, die die `robots.txt` eines abgedeckten Hosts in den letzten 24 Stunden abgelehnt hat, wird abgerufen, wenn ein Beitrag sie das nächste Mal braucht.
+
+<!-- source: directives-of-a-page fe604f003a9b -->
 ### Direktiven einer Seite
 
 Der Server liest auch die Direktiven der Seite, die er abgerufen hat: `<meta name="robots">` und `<meta name="my-linkcard">` im `<head>` sowie `X-Robots-Tag` ohne Bot-Namen oder mit `my-linkcard:`. Direktiven für einen anderen Bot gelten nicht. Gibt es mehrere, gewinnt die strengere.
-Sie gelten unabhängig davon, was `link_cards_ignore_robots_txt` sagt.
+Sie gelten unabhängig davon, was `link_cards_ignore_robots_txt` und die Regeln für Domains sagen.
 
 | Direktive | Karte |
 | --- | --- |
@@ -255,16 +275,16 @@ Sie gelten unabhängig davon, was `link_cards_ignore_robots_txt` sagt.
 Titel, Seitenname und Autor bleiben bei jeder Direktive erhalten; eine Seite, die sie nicht will, lehnt den Abruf in `robots.txt` ab.
 Die Direktiven sind erst bekannt, nachdem die Seite abgerufen wurde, daher stoppen sie die Anfrage der Seite nicht. Ein erneuter Abruf wendet die Direktiven an, die die Seite dann hat.
 
-<!-- source: limits-per-host 41838af70d25 -->
+<!-- source: limits-per-host c7e2c3fdd181 -->
 ### Limits pro Host
 
-Der Crawler geht mit jedem Host schonend um, egal was `link_cards_ignore_robots_txt` sagt. Ein Host ist der Name in der URL, ohne den Port, sodass eine verlinkte Seite und der Host ihrer Bilder getrennte Limits haben.
+Der Crawler geht mit jedem Host schonend um, egal was `link_cards_ignore_robots_txt` und die Regeln für Domains sagen. Ein Host ist der Name in der URL, ohne den Port, sodass eine verlinkte Seite und der Host ihrer Bilder getrennte Limits haben.
 
-- Er ruft von einem Host jeweils nur eines gleichzeitig ab, und der nächste beginnt frühestens 1 Sekunde nach dem Ende des letzten. Ein Abruf ist eine Anfrage mit ihren Weiterleitungen und, wenn sie gelesen werden muss, der `robots.txt`, die sie braucht. Eine Seite und ihr Bild sind zwei Abrufe, auch auf einem Host.
-- Ein `429` oder `503` stoppt die Abrufe von dem Host, der geantwortet hat, auch wenn er auf eine Weiterleitung, ein Bild oder `robots.txt` geantwortet hat. Sie stoppen für sein `Retry-After`, in Sekunden oder als Datum, für mindestens 1 Sekunde und höchstens 1 Stunde. Ein fehlendes oder nicht lesbares `Retry-After` bedeutet 1 Minute.
+- Er ruft von einem Host jeweils nur eines gleichzeitig ab, und der nächste beginnt frühestens 1 Sekunde nach dem Ende des letzten. Ein Abruf ist eine Anfrage mit ihren Weiterleitungen und, wenn sie gelesen werden muss, der `robots.txt`, die sie braucht. Eine Seite, ihre oEmbed-Antwort und ihr Bild sind getrennte Abrufe, auch auf einem Host.
+- Ein `429` oder `503` stoppt die Abrufe von dem Host, der geantwortet hat, auch wenn er auf eine Weiterleitung, eine oEmbed-Anfrage, ein Bild oder `robots.txt` geantwortet hat. Sie stoppen für sein `Retry-After`, in Sekunden oder als Datum, für mindestens 1 Sekunde und höchstens 1 Stunde. Ein fehlendes oder nicht lesbares `Retry-After` bedeutet 1 Minute.
 - Ein Job, der auf seinen Zug warten muss, kommt später zurück. Kein Worker wartet, und er verbraucht keinen der Versuche des Jobs, sodass selbst ein Ansturm von Links auf eine Seite damit endet, dass jede Karte da ist und kein Job fehlschlägt. Die Jobs eines Hosts wachen etwa im Sekundentakt auf.
-- Eine URL, deren Host den Crawler gestoppt hat, behält ihre Karte, wird nicht als fehlgeschlagen gemerkt und wird abgerufen, wenn die Pause endet. Nach 5 solchen Antworten für eine URL innerhalb von 24 Stunden zählt die Seite wie jede andere, die kein `200` liefert, als fehlgeschlagen, und ein Bild wird aus der Karte weggelassen.
-- Eine Karte, die auf ihr Bild wartet, behält bis zu 2 Stunden, was sie von der Seite gelesen hat, damit die Seite nicht erneut angefragt wird.
+- Eine URL, deren Host den Crawler gestoppt hat, behält ihre Karte, wird nicht als fehlgeschlagen gemerkt und wird abgerufen, wenn die Pause endet. Nach 5 solchen Antworten für eine URL innerhalb von 24 Stunden zählt die Seite wie jede andere, die kein `200` liefert, als fehlgeschlagen, und eine oEmbed-Antwort oder ein Bild wird aus der Karte weggelassen.
+- Eine Karte, die auf ihre oEmbed-Antwort oder ihr Bild wartet, behält bis zu 2 Stunden, was sie von der Seite gelesen hat, damit die Seite nicht erneut angefragt wird.
 - [Regeln für eine Domain](instance-settings.md#link-card-domains) und Domain-Aktionen haben Vorrang: Nichts wartet auf einen Host, von dem nichts abgerufen wird.
 
 Die Limits liegen im Key-Value-Speicher und laufen alle ab: Ein Worker, der mitten in einem Abruf anhält, gibt seinen Host innerhalb von 2 Minuten frei.

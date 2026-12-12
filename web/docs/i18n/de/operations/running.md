@@ -530,7 +530,7 @@ Die Metriken sind unten aufgelistet. In Prometheus wird `.` in einem Namen zu `_
 Health Checks (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) werden nicht gemessen. Kein Label enthält eine entfernte Domain, ein Konto, eine URL oder eine Client-IP.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` und `my.billing.import.failing` sind Werte der ganzen Instanz: Jeder Prozess meldet denselben Wert aus einem Snapshot, der im Key-Value-Store aufbewahrt wird.
 
-<!-- source: system-metrics 2e60fb027b30 -->
+<!-- source: system-metrics 3457c16beab6 -->
 ### Systemmetriken
 
 Metriken über den Prozess, die Go-Laufzeit und Verbindungen zu Ressourcen werden über denselben `metrics_exporter` exportiert.
@@ -555,7 +555,7 @@ Verwende sie nicht, um Skalierung auszulösen; verwende sie für Alarme und zur 
 | `my.adapter.operation.size` | Histogramm, Bytes | Wie `my.adapter.operation.duration`, für das erfolgreiche Blob-`put` und das `get`, das den Blob fand: die Größe des Blobs. Teile die Rate von `my_adapter_operation_duration_seconds_sum` durch die von `my_adapter_operation_size_bytes_sum`, beide mit `my_operation="put",my_outcome="success"`, um die Sekunden pro Byte des Blob-Speichers zu lesen; ein `get` misst nur die Zeit, bis der Blob gelesen werden kann |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (`valkey`-Verbindungen und `stream.<stream>`-Abonnenten) |
 | `my.adapter.reconnects` | Zähler | `my.adapter` |
-| `http.client.request.duration` | Histogramm, Sekunden | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list`), `http.request.method`, `my.http.status_class` (`2xx` und so weiter), `error.type` (`forbidden_destination` ist eine Ablehnung durch den SSRF-Schutz) |
+| `http.client.request.duration` | Histogramm, Sekunden | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` und so weiter), `error.type` (`forbidden_destination` ist eine Ablehnung durch den SSRF-Schutz) |
 | `http.client.open_connections` | UpDownCounter | Keine |
 | `my.readiness.failures` | Zähler | Keine |
 | `my.readiness.shared` | Zähler | Keine. Eine pro Bereitschaftsanfrage, die das Ergebnis einer bereits laufenden Prüfung übernommen hat, statt eine zu starten |
@@ -651,7 +651,7 @@ Die Logzeile `serve failed` nennt die Aufgabe, und der Prozess endet mit Exit-Co
 
 Starte für Arbeiten an der Datenbank, dem Key-Value-Speicher oder der Warteschlange statt eines Stopps im Wartungsmodus neu (`MY_MAINTENANCE=true`). Siehe [Wartung](maintenance.md).
 
-<!-- source: the-job-queue-and-failed-dead-jobs 87cfde5d7058 -->
+<!-- source: the-job-queue-and-failed-dead-jobs 5a589ef66b44 -->
 ## Die Job-Queue und fehlgeschlagene (tote) Jobs
 
 [Jobs](../reference/jobs.md) listet jeden Job-Typ auf: was er tut, was ihn startet, wie er wiederholt wird und was eine erneute Ausführung bewirkt.
@@ -659,10 +659,12 @@ Starte für Arbeiten an der Datenbank, dem Key-Value-Speicher oder der Warteschl
 Die Admin-Seite für Jobs (Administration → Jobs, `/admin/jobs`, Berechtigung `manage_jobs`) hat drei Seiten:
 
 - **Queue-Zustand** (`/admin/jobs`): zuerst, wie viele Jobs fehlgeschlagen sind, mit einem Link dorthin; die Zahl pro Zustand (in der Queue, laufend, wartet auf Wiederholung, fehlgeschlagen), jeweils mit Link zu den Jobs in diesem Zustand; wie lange der älteste fällige Job gewartet hat; und eine Tabelle der Zahlen pro Typ und Zustand mit der Zeit, die jeder Typ einen Job warten lässt.
-- **Jobliste** (`/admin/jobs/list`): die Jobs, die nicht abgeschlossen sind (in der Queue, laufend, wartet auf Wiederholung), oder die eines Zustands und eines Typs, eine Seite nach der anderen, mit dem Typ, der Zahl der Versuche, der Zeit, zu der er fällig ist oder fehlschlug, dem Zustand und der ersten Zeile des letzten Fehlers.
-- **Ein Job** (`/admin/jobs/<id>`, vom Typ in der Liste aus): **Erneut ausführen** für einen fehlgeschlagenen Job, was vorher nachfragt, da ein Lauf wiederholen kann, was der Job vor dem Fehlschlag getan hat; jede Angabe des Jobs, seine ID und Schlüssel jeweils mit einer Kopieren-Schaltfläche; sein letzter Fehler und seine Payload, jeweils mit einer Kopieren-Schaltfläche; eine Tabelle der erfolglosen Versuche, neueste zuerst (Ergebnis, Endzeit, Worker und der Fehler); und ein Link zu den Jobs seines Typs.
+- **Jobliste** (`/admin/jobs/list`): die Jobs, die nicht abgeschlossen sind (in der Queue, laufend, wartet auf Wiederholung), oder die eines Zustands und eines Typs, eine Seite nach der anderen, mit dem Typ, der Zahl der Versuche, der Zeit, zu der er fällig ist oder fehlschlug, dem Zustand und der ersten Zeile des letzten Fehlers. Über den fehlgeschlagenen Jobs löscht **Alle fehlgeschlagenen Jobs löschen**, oder **Alle fehlgeschlagenen Jobs dieses Typs löschen**, wenn die Liste nach einem Typ gefiltert ist, sie, ohne sie auszuführen, und fragt vorher nach.
+- **Ein Job** (`/admin/jobs/<id>`, vom Typ in der Liste aus): **Erneut ausführen** für einen fehlgeschlagenen Job, was vorher nachfragt, da ein Lauf wiederholen kann, was der Job vor dem Fehlschlag getan hat, und **Löschen**, was ihn löscht, ohne ihn auszuführen, und ebenfalls vorher nachfragt; jede Angabe des Jobs, seine ID und Schlüssel jeweils mit einer Kopieren-Schaltfläche; sein letzter Fehler und seine Payload, jeweils mit einer Kopieren-Schaltfläche; eine Tabelle der erfolglosen Versuche, neueste zuerst (Ergebnis, Endzeit, Worker und der Fehler); und ein Link zu den Jobs seines Typs.
 
-Die Admin-API ist `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts` und `POST /api/v1/admin/jobs/{id}/retry`.
+Die Admin-API ist `GET /api/v1/admin/queue`, `GET /api/v1/admin/jobs?state=&type=`, `GET /api/v1/admin/jobs/{id}`, `GET /api/v1/admin/jobs/{id}/attempts`, `POST /api/v1/admin/jobs/{id}/retry`, `DELETE /api/v1/admin/jobs/{id}` und `DELETE /api/v1/admin/jobs?state=dead&type=&failed_before=`.
+Die beiden `DELETE`-Anfragen entfernen nur fehlgeschlagene Jobs, nie einen Job in der Queue, laufenden oder auf Wiederholung wartenden. Das Leeren entfernt die Jobs, die vor `failed_before` fehlschlugen (die Zeit der Anfrage, wenn es fehlt), bis zu 20.000 pro Anfrage:
+Hat die Antwort `more: true`, sende die Anfrage erneut mit dem `failed_before` der Antwort, damit Jobs, die inzwischen fehlschlagen, erhalten bleiben.
 Ein abgeschlossener Job ist nicht mehr in der Queue, daher wird seine Seite nicht gefunden.
 
 - Wartende, laufende und auf Wiederholung wartende Jobs lassen sich nur für die Queues auflisten, deren Jobs der Server hält: `queue = db`, `queue = cloudtasks` (die Jobs liegen auch in der Datenbank) und `queue = inline`. Fehlgeschlagene Jobs und der Versuchsverlauf liegen für jede Queue in der Anwendungsdatenbank, sodass sie sich immer auflisten lassen.
@@ -672,7 +674,7 @@ Ein abgeschlossener Job ist nicht mehr in der Queue, daher wird seine Seite nich
   Für eine auf E-Mail-Job-Typen beschränkte Ansicht siehe [E-Mails versenden](email.md).
 
 Ein Job, bei dem der Handler entschieden hat, dass er endgültig fehlschlug, und ein Job, der seine Wiederholungen aufgebraucht hat, wird in der Datenbank-Queue (`queue = db` und `queue = cloudtasks`) zu einem toten Job.
-`my job` listet, wiederholt und löscht sie. Der Zustand „Fehlgeschlagen“ der Jobseite und die Admin-API können sie ebenfalls auflisten und wiederholen.
+`my job` listet, wiederholt und löscht sie. Der Zustand „Fehlgeschlagen“ der Jobseite und die Admin-API können sie ebenfalls auflisten, wiederholen und löschen.
 
 ```sh
 my job list                  # newest failures first: ID, type, run count, time of failure, last error (-limit sets the count, default 50)
@@ -686,7 +688,7 @@ my job types                 # print every job type of this release
 
 - Wartet bereits ein Job mit demselben Idempotenzschlüssel, vertritt dieser Job den wiederholten. Job-Handler sind idempotent, daher ist es sicher, denselben Job beliebig oft zurückzulegen.
 - Eine unbekannte ID wird ausgegeben, und das Kommando endet mit Exit-Code 1; die anderen IDs werden trotzdem verarbeitet. Exit-Code 2 bedeutet einen Aufruffehler.
-- Ein toter Job, den niemand wiederholt, wird von der stündlichen Bereinigung entfernt, sobald seit dem Fehlschlag `dead_job_retention` (Standard 30 Tage; siehe die [Einstellung](../reference/configuration.md#dead_job_retention)) verstrichen ist.
+- Ein toter Job, den niemand wiederholt oder löscht, wird von der stündlichen Bereinigung entfernt, sobald seit dem Fehlschlag `dead_job_retention` (Standard 30 Tage; siehe die [Einstellung](../reference/configuration.md#dead_job_retention)) verstrichen ist.
 - Tote Jobs von `queue = inline` liegen im Speicher des Serverprozesses, daher kann `my job` sie nicht bearbeiten (Exit-Code 1).
 
 <!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
