@@ -15,6 +15,11 @@
 // the session of the sign-in pages may still live, and only those pages can end it, so the caller is told which of
 // the two happened. Either way this tab's cache of server data is emptied, and every other tab of the browser is told
 // that the reader signed out, so that it leaves too (`onSignedOutElsewhere`).
+//
+// Signing out waits for the server at most `signOutLimitMs`, the renewal of an expired token and the wait for the tabs'
+// lock included: past it, what was asked is given up and the sign-out rejects with nothing changed here, as when the
+// server fails. The server may have taken a revocation whose answer was lost, so trying again ends signed out either
+// way: it answers the revocation of a revoked token as of any other, and refuses the cookie of an ended session.
 import { createClient, type TokenSource } from "@mycroblog/mykit";
 import { joinTabGroup, type TabGroup } from "@my/platform";
 import { closeData, createAppData, type AppData } from "./app-data";
@@ -32,6 +37,9 @@ const expirySkewMs = 30_000;
 
 /** How long a tab that renews the token waits for another tab to answer with one before it trades the cookie. */
 const askTimeoutMs = 100;
+
+/** How long signing out waits for the server, from the token it revokes to the answer of the revocation. */
+const signOutLimitMs = 10_000;
 
 type Token = { readonly accessToken: string; readonly expiresAt: number };
 
@@ -63,7 +71,7 @@ export class SessionTokenSource implements TokenSource {
   readonly #now: () => number;
   readonly #tabs: TabGroup | null;
   #token: Token | null = null;
-  #renewal: Promise<string | null> | null = null;
+  #renewal: { readonly token: Promise<string | null>; readonly giveUp: AbortController } | null = null;
   /** Called with each token another tab passes while this tab waits for an answer to its question. */
   #answered: (() => void) | null = null;
   /** Who hears that the reader signed out in another tab. */
@@ -104,10 +112,24 @@ export class SessionTokenSource implements TokenSource {
   }
 
   #renew(refused: string | null): Promise<string | null> {
-    this.#renewal ??= this.#renewInGroup(refused).finally(() => {
-      this.#renewal = null;
+    if (this.#renewal !== null) return this.#renewal.token;
+    const giveUp = new AbortController();
+    const token = orAborted(giveUp.signal, this.#renewInGroup(refused, giveUp.signal)).finally(() => {
+      if (this.#renewal?.giveUp === giveUp) this.#renewal = null;
     });
-    return this.#renewal;
+    this.#renewal = { token, giveUp };
+    return token;
+  }
+
+  /**
+   * Gives up the renewal on its way, if any: it rejects with `reason` for everyone who waits for it, this tab's place
+   * at the lock is given back, and the next renewal starts anew. The server answers a cookie whose trade it took and
+   * whose answer was lost with the same pair again (ADR-0090 §18).
+   */
+  giveUpRenewal(reason: unknown): void {
+    const renewal = this.#renewal;
+    this.#renewal = null;
+    renewal?.giveUp.abort(reason);
   }
 
   /**
@@ -115,17 +137,17 @@ export class SessionTokenSource implements TokenSource {
    * or the one the cookie trades for. The lock is held until the other tabs have the new token, so that two tabs
    * never trade one cookie.
    */
-  async #renewInGroup(refused: string | null): Promise<string | null> {
+  async #renewInGroup(refused: string | null, signal: AbortSignal): Promise<string | null> {
     const tabs = this.#tabs;
-    if (tabs === null) return this.#trade();
+    if (tabs === null) return this.#trade(signal);
     let renewed: string | null = null;
     try {
-      await tabs.lead(new AbortController().signal, async () => {
-        renewed = this.#usable(refused) ?? (await this.#ask(tabs, refused)) ?? (await this.#trade());
+      await tabs.lead(signal, async () => {
+        renewed = this.#usable(refused) ?? (await this.#ask(tabs, refused)) ?? (await this.#trade(signal));
       });
     } catch {
       // The browser refused the lock (a document without storage access): this tab trades the cookie alone.
-      return this.#trade();
+      return this.#trade(signal);
     }
     return renewed;
   }
@@ -195,15 +217,24 @@ export class SessionTokenSource implements TokenSource {
     }
   }
 
-  async #trade(): Promise<string | null> {
-    const response = await this.#fetch(
-      new Request(this.#server + refreshPath, {
-        method: "POST",
-        credentials: "same-origin",
-        headers: { [refreshHeader]: "1" },
-      }),
+  /** Trades the cookie for a token, until `signal` aborts: an answer that comes later changes nothing. */
+  async #trade(signal: AbortSignal): Promise<string | null> {
+    signal.throwIfAborted();
+    const response = await orAborted(
+      signal,
+      this.#fetch(
+        new Request(this.#server + refreshPath, {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { [refreshHeader]: "1" },
+          signal,
+        }),
+      ),
     );
-    const body: unknown = await response.json().catch(() => null);
+    const body: unknown = await orAborted(
+      signal,
+      response.json().catch(() => null),
+    );
     if (response.ok && isTokens(body)) {
       this.#token = { accessToken: body.access_token, expiresAt: this.#now() + body.expires_in * 1000 };
       this.#tabs?.post({ kind: "token", ...this.#token } satisfies SessionMessage);
@@ -216,6 +247,20 @@ export class SessionTokenSource implements TokenSource {
     }
     throw new Error(`app-data: ${refreshPath} answered ${String(response.status)}`);
   }
+}
+
+/** What `work` gives, or a rejection with the reason of `signal` as soon as it aborts, whatever `work` does then. */
+function orAborted<T>(signal: AbortSignal, work: Promise<T>): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const abort = () => {
+      reject(signal.reason instanceof Error ? signal.reason : new Error("app-data: given up"));
+    };
+    if (signal.aborted) abort();
+    signal.addEventListener("abort", abort, { once: true });
+    work.then(resolve, reject).finally(() => {
+      signal.removeEventListener("abort", abort);
+    });
+  });
 }
 
 const isTokens = (body: unknown): body is { access_token: string; expires_in: number } =>
@@ -284,31 +329,63 @@ export type SessionEnd = "revoked" | "unrevoked";
  * Ends the browser's session of `data`, signing out (ADR-0090 §13): revokes its access token as the web client
  * `clientId`, which ends the session on the server and deletes its cookie; without a token it sends nothing. Then it
  * closes the session in this browser (`closeSession`, with `clean`: what the caller removes of the browser). It
- * resolves with which of the two happened, and rejects, with nothing changed, when the server did not take the
- * revocation (no answer, or an error).
+ * resolves with which of the two happened, and rejects, with nothing changed here, when the server did not take the
+ * revocation (an error, or no answer within `signOutLimitMs`). The server may have taken a revocation whose answer did
+ * not come: asked again, it ends as `revoked`, or as `unrevoked` once this tab has learned that its token ended.
  */
 export async function endSession(
   data: AppData,
   clientId: string,
   clean: () => Promise<void> = () => Promise.resolve(),
 ): Promise<SessionEnd> {
+  const limit = new AbortController();
+  const timer = setTimeout(() => {
+    limit.abort(new Error(`app-data: no answer within ${String(signOutLimitMs)} ms of signing out`));
+  }, signOutLimitMs);
+  let end: SessionEnd;
+  try {
+    end = await revokeSession(data, clientId, limit.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+  await closeSession(data, clean);
+  return end;
+}
+
+/** Revokes the access token of `data` as the web client `clientId`, unless it has none; rejects once `signal` aborts. */
+async function revokeSession(data: AppData, clientId: string, signal: AbortSignal): Promise<SessionEnd> {
   const { connection, watch } = data;
-  const tokenSource = connection?.tokenSource;
-  // Data that connects with no token (a simulated server's) names none.
-  const token = tokenSource === undefined ? "" : await tokenSource.getAccessToken();
-  if (token !== null) {
-    const fetch = connection?.fetch ?? watch?.fetch ?? ((request: Request) => globalThis.fetch(request));
-    const response = await fetch(
+  const token = await tokenToRevoke(connection?.tokenSource, signal);
+  if (token === null) return "unrevoked";
+  const fetch = connection?.fetch ?? watch?.fetch ?? ((request: Request) => globalThis.fetch(request));
+  const response = await orAborted(
+    signal,
+    fetch(
       new Request((connection?.server ?? watch?.server ?? "") + revokePath, {
         method: "POST",
         credentials: "same-origin",
         body: new URLSearchParams({ client_id: clientId, token, token_type_hint: "access_token" }),
+        signal,
       }),
-    );
-    if (!response.ok) throw new Error(`app-data: ${revokePath} answered ${String(response.status)}`);
+    ),
+  );
+  if (!response.ok) throw new Error(`app-data: ${revokePath} answered ${String(response.status)}`);
+  return "revoked";
+}
+
+/**
+ * The token of `tokenSource` to revoke, renewed where it expired; null when the session has ended. Once `signal` aborts
+ * it rejects, and gives up the renewal, so that the next try does not wait for the one that got no answer.
+ */
+async function tokenToRevoke(tokenSource: TokenSource | undefined, signal: AbortSignal): Promise<string | null> {
+  // Data that connects with no token (a simulated server's) names none.
+  if (tokenSource === undefined) return "";
+  try {
+    return await orAborted(signal, tokenSource.getAccessToken());
+  } catch (error) {
+    if (signal.aborted && tokenSource instanceof SessionTokenSource) tokenSource.giveUpRenewal(signal.reason);
+    throw error;
   }
-  await closeSession(data, clean);
-  return token === null ? "unrevoked" : "revoked";
 }
 
 /**

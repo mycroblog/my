@@ -10,11 +10,19 @@
 // too, with what was being written there. What the reader saved on the server (their drafts) stays.
 // A call the reader is in leaves its room first, and ends with the session in every tab.
 //
+// Nothing that does not answer holds the reader on a screen that does nothing. Before the session ends, the call has
+// `callLimitMs` to leave its room (the session's end ends it anyway), and the server as long as `endSession` waits,
+// past which the confirmation says that it did not finish, to try again or to cancel. Once the session ended there is
+// no way back: the caches and the worker have `cachesLimitMs` to go, and the app then leaves by a load that the
+// network alone answers. While that load does not come, the confirmation offers it again, with no Cancel, and asking
+// to sign out again only leaves again (`leaving`).
+//
 // When the app has no token to revoke with (the server had ended the token's family), the same is removed, but the
 // session of the server's own sign-in pages may still live, with which the next Sign in would pass without a
 // password: the app is left for the server's sign-in page, which shows that session with its Sign out, or the
-// sign-in form when there is none. When the server does not take the revocation, nothing is removed, the reader stays
-// signed in, and the confirmation says so. The settings' menu and the closed server's page both sign out this way.
+// sign-in form when there is none. When the server does not take the revocation, or does not answer, nothing is
+// removed, the reader goes on as before, and the confirmation says so. The settings' menu and the closed server's page
+// both sign out this way.
 //
 // A session the server ended with what the reader did on a screen (revoking the server's own web client among the
 // authorized apps, which ends every browser's) leaves the same way, with no question and no revocation, since
@@ -37,22 +45,40 @@ import { serverSignInPath } from "./sign-in";
 /** Where the app starts again once signed out. */
 const startPath = "/";
 
+/** How long a call may take to leave its room before the sign-out goes on without it. */
+const callLimitMs = 3_000;
+
+/** How long the caches and the worker may take to go, once the session ended, before the app leaves all the same. */
+const cachesLimitMs = 3_000;
+
 type Session = Pick<RouterContext, "data" | "config" | "leave">;
 
-/** The data whose session is ending: the app is leaving for a page that loads anew. */
-const ending = new WeakSet<AppData>();
+/** The data whose session is ending, each with the page that the app is leaving for, which loads anew. */
+const leaving = new WeakMap<AppData, string>();
+
+/** Waits until `work` is done, or failed, at most `ms`. */
+function atMost(ms: number, work: Promise<unknown>): Promise<void> {
+  return new Promise((resolve) => {
+    const timer = setTimeout(resolve, ms);
+    const done = () => {
+      clearTimeout(timer);
+      resolve();
+    };
+    work.then(done, done);
+  });
+}
 
 /**
  * Whether the session of `data` is ending, the app on its way out by a load of the page (signed out here or in
  * another tab, or the session ended by the server): nothing holds the reader on a screen from then on.
  */
 export function sessionEnding(data: AppData | null): boolean {
-  return data !== null && ending.has(data);
+  return data !== null && leaving.has(data);
 }
 
 /** Leaves the app for `href`, the session of `data` over: it is said to be ending first, so that nothing holds the unload. */
 function leaveEnded({ data, leave }: Pick<Session, "data" | "leave">, href: string): void {
-  if (data !== null) ending.add(data);
+  if (data !== null) leaving.set(data, href);
   leave(href);
 }
 
@@ -60,18 +86,25 @@ function leaveEnded({ data, leave }: Pick<Session, "data" | "leave">, href: stri
 async function removeKept(): Promise<void> {
   forgetChoice();
   forgetConfirmationKept();
-  // A browser that refuses to delete a cache keeps public files alone, which the next reader's worker replaces.
-  await clearCaches().catch(() => undefined);
+  // A browser that refuses to delete a cache, or does not answer, keeps public files alone, which the next reader's
+  // worker replaces.
+  await atMost(cachesLimitMs, clearCaches());
 }
 
 /**
  * Signs the reader of `context` out and leaves the app: for its start, or for the server's sign-in page when there
- * was no token to end the server's session with. It rejects, with nothing removed, when the server did not take the
- * revocation.
+ * was no token to end the server's session with. It resolves once the app was told to leave, which the page shows only
+ * as the load comes; asked again after that, it leaves again for the same page and does nothing else. It rejects, with
+ * nothing removed, when the server did not take the revocation or did not answer.
  */
 async function signOut({ data, config, leave }: Session): Promise<void> {
+  const left = data === null ? undefined : leaving.get(data);
+  if (left !== undefined) {
+    leave(left);
+    return;
+  }
   // The reader's call leaves its room while the session can still say so; its end would end the call anyway.
-  await leaveCallBeforeSignOut();
+  await atMost(callLimitMs, leaveCallBeforeSignOut());
   let end: SessionEnd = "revoked";
   if (data === null) await removeKept();
   else end = await endSession(data, config.clientId, removeKept);
