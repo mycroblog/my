@@ -157,6 +157,21 @@ function useLoadedLocale(wanted: string, first: string): string {
 }
 
 /**
+ * Shows `children`, what stands before the app knows whose session it opens (opening.tsx), in the language the first
+ * paint would take: the one kept on the device, else the browser's; in en until its strings are loaded. What is kept
+ * stays. It is placed under the I18nProvider of the browser's locale.
+ */
+export function ReaderToBe({ children }: { children: ReactNode }) {
+  const browser = useLocale().locale;
+  const locale = useLoadedLocale(keptLocale() ?? browser, "en");
+  return (
+    <I18nProvider locale={locale}>
+      <Html under={browser}>{children}</Html>
+    </I18nProvider>
+  );
+}
+
+/**
  * Shows `children` in the reader's language and time zone: with a session (`signedIn`), the account's choices, else
  * the browser's. `unasked`: there is no session because the server could not say whether there is one, so what the
  * device keeps of the reader stays. It is placed under the I18nProvider of the browser's locale and the
@@ -187,7 +202,8 @@ export function Reader({
   }, [signedIn, unasked, preferences, account, kept]);
   useBrowserKept(saved, browser);
   const chosen = choice.locale === undefined ? undefined : inCatalog(choice.locale);
-  const locale = useLoadedLocale(chosen ?? browser, browser);
+  // The browser's strings may still be on their way too (main.tsx waits for them only so long): en until then.
+  const locale = useLoadedLocale(chosen ?? browser, hasStrings(browser) ? browser : "en");
   return (
     <I18nProvider locale={locale}>
       <TimeZoneProvider timeZone={choice.timeZone}>

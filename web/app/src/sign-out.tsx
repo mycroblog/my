@@ -15,7 +15,9 @@
 // past which the confirmation says that it did not finish, to try again or to cancel. Once the session ended there is
 // no way back: the caches and the worker have `cachesLimitMs` to go, and the app then leaves by a load that the
 // network alone answers. While that load does not come, the confirmation offers it again, with no Cancel, and asking
-// to sign out again only leaves again (`leaving`).
+// to sign out again only leaves again (`leaving`). A tab that leaves with no confirmation open, since the reader signed
+// out in another tab or the server ended the session, has the same said and offered over whatever it shows
+// (`SignedOutOffer`).
 //
 // When the app has no token to revoke with (the server had ended the token's family), the same is removed, but the
 // session of the server's own sign-in pages may still live, with which the next Sign in would pass without a
@@ -34,10 +36,12 @@
 // no token and an emptied cache.
 
 import { closeSession, endSession, type AppData, type SessionEnd } from "@my/app-data";
-import { forgetConfirmationKept, leaveCallBeforeSignOut, SignOutDialog } from "@my/app-features";
+import { forgetConfirmationKept, leaveCallBeforeSignOut, SignedOutDialog, SignOutDialog } from "@my/app-features";
 import { ModalPresence } from "@my/design-system";
 import { clearCaches } from "@my/platform";
 import { useRouter } from "@tanstack/react-router";
+import { useSyncExternalStore } from "react";
+import { atMost } from "./limit";
 import { forgetChoice } from "./reader";
 import type { RouterContext } from "./router";
 import { serverSignInPath } from "./sign-in";
@@ -56,17 +60,14 @@ type Session = Pick<RouterContext, "data" | "config" | "leave">;
 /** The data whose session is ending, each with the page that the app is leaving for, which loads anew. */
 const leaving = new WeakMap<AppData, string>();
 
-/** Waits until `work` is done, or failed, at most `ms`. */
-function atMost(ms: number, work: Promise<unknown>): Promise<void> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(resolve, ms);
-    const done = () => {
-      clearTimeout(timer);
-      resolve();
-    };
-    work.then(done, done);
-  });
-}
+/**
+ * The data whose session ended with no confirmation to say so in this tab, the reader signed out in another or the
+ * server having ended it: the app itself offers the page it leaves for when that does not come (`SignedOutOffer`).
+ */
+const unannounced = new WeakSet<AppData>();
+
+/** Who hears that a session joined `unannounced`. */
+const announced = new Set<() => void>();
 
 /**
  * Whether the session of `data` is ending, the app on its way out by a load of the page (signed out here or in
@@ -80,6 +81,14 @@ export function sessionEnding(data: AppData | null): boolean {
 function leaveEnded({ data, leave }: Pick<Session, "data" | "leave">, href: string): void {
   if (data !== null) leaving.set(data, href);
   leave(href);
+}
+
+/** Leaves the app for its start, the session of `data` over with no confirmation open in this tab. */
+function leaveUnannounced(session: Pick<Session, "data" | "leave">): void {
+  leaveEnded(session, startPath);
+  if (session.data === null) return;
+  unannounced.add(session.data);
+  for (const listener of announced) listener();
 }
 
 /** What the session left in this browser, which goes with it. */
@@ -119,7 +128,7 @@ async function signOut({ data, config, leave }: Session): Promise<void> {
 export function followSignOut({ data, leave }: Pick<RouterContext, "data" | "leave">): void {
   data?.queryClient.clear();
   forgetConfirmationKept();
-  leaveEnded({ data, leave }, startPath);
+  leaveUnannounced({ data, leave });
 }
 
 /**
@@ -131,7 +140,7 @@ export function followSignOut({ data, leave }: Pick<RouterContext, "data" | "lea
 export async function leaveEndedSession({ data, leave }: Pick<Session, "data" | "leave">): Promise<void> {
   if (data === null) await removeKept();
   else await closeSession(data, removeKept);
-  leaveEnded({ data, leave }, startPath);
+  leaveUnannounced({ data, leave });
 }
 
 /** The confirmation of signing out, over the page while `asking`; confirmed, it signs out and the app leaves. */
@@ -139,5 +148,28 @@ export function SignOutConfirm({ asking, onCancel }: { asking: boolean; onCancel
   const { context } = useRouter().options;
   return (
     <ModalPresence>{asking && <SignOutDialog onCancel={onCancel} signOut={() => signOut(context)} />}</ModalPresence>
+  );
+}
+
+const watchUnannounced = (listener: () => void) => {
+  announced.add(listener);
+  return () => {
+    announced.delete(listener);
+  };
+};
+
+/**
+ * Over every screen, and over a dialog open on it: once the session of `data` ended with no confirmation in this tab
+ * and the start has not come for a while, that the reader is signed out, with a button that opens the start again.
+ */
+export function SignedOutOffer({ data, leave }: Pick<RouterContext, "data" | "leave">) {
+  const left = useSyncExternalStore(watchUnannounced, () => data !== null && unannounced.has(data));
+  if (!left) return null;
+  return (
+    <SignedOutDialog
+      open={() => {
+        leave(startPath);
+      }}
+    />
   );
 }

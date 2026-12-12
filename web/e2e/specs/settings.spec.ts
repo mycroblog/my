@@ -4,12 +4,13 @@
 // (its token is refused from then on, a reload finds no session, and the reader's other tab leaves with them), and the
 // display language a reader chose there is
 // the account's, so that it is theirs again when they sign in after signing out. A sign-out that the network stalls, at
-// the revocation or at the start page, leaves the reader a way on, with two tabs open (#4068). Each reader is a fresh person: the
+// the revocation or at the start page, leaves the reader a way on, with two tabs open (#4068), in the tab that follows
+// too (#4072). Each reader is a fresh person: the
 // scenario's people keep their sessions and their language. What each control of the settings saves is a component
 // test on the fake (app-features, settings/display.dom.test.tsx).
 
 import type { BrowserContext, Request, Route } from "@playwright/test";
-import { Frame, Landing, Settings, SignIn } from "./screens";
+import { Frame, Landing, ProfileForm, Settings, SignIn } from "./screens";
 import { expect, test } from "./test";
 
 /** Whether `request` is one of the client API that carries the session's access token. */
@@ -146,6 +147,58 @@ test("a sign-out whose start page stalls offers to open the page, which then sho
     await expect(new Landing(tab).signIn).toBeVisible();
     await expect(tab).toHaveURL("/");
   }
+});
+
+test("a tab that follows a sign-out and whose start page stalls offers to open the page, from a form with unsaved changes too", async ({
+  page,
+  context,
+  signIn,
+  fresh,
+}) => {
+  // The app waits 10 s of the wall's clock for the start, a third of a test's usual limit.
+  test.slow();
+  await signIn(await fresh.person());
+  const other = await context.newPage();
+  await other.goto("/settings/profile/edit");
+  const form = new ProfileForm(other);
+  await expect(form.heading).toBeVisible();
+  // A form with unsaved changes holds the page's unload, until the session is over.
+  await form.displayName.click();
+  await other.keyboard.type(" Snow");
+  await expect(form.displayName).toHaveValue(/ Snow$/);
+  const asked: string[] = [];
+  other.on("dialog", (dialog) => {
+    asked.push(dialog.type());
+    void dialog.dismiss();
+  });
+  const settings = new Settings(page);
+  await settings.goTo();
+  // While a load of the page is under way Playwright reads nothing of it, but hears its console: the page itself says
+  // when the focus came to the offer.
+  const offered = "test: the focus is in a dialog";
+  await other.evaluate((said) => {
+    document.addEventListener("focusin", ({ target }) => {
+      for (let at = target instanceof Element ? target : null; at !== null; at = at.parentElement)
+        if (at.role === "alertdialog") console.log(said);
+    });
+  }, offered);
+  const offer = other.waitForEvent("console", (message) => message.text() === offered);
+  const start = await held(context, "/");
+
+  await settings.signOut();
+  // Both tabs left for the start, which neither gets; only the one that follows is touched from now on.
+  await expect.poll(() => start.requests.length).toBe(2);
+  await offer;
+  // Its keyboard works too: Escape leads nowhere, and Tab reaches the offer's one button.
+  await other.keyboard.press("Escape");
+  await other.keyboard.press("Tab");
+  await other.keyboard.press("Enter");
+  await expect.poll(() => start.requests.length).toBe(3);
+  expect(asked).toEqual([]);
+
+  await start.release();
+  await expect(new Landing(other).signIn).toBeVisible();
+  await expect(other).toHaveURL("/");
 });
 
 test("a reader's display language, chosen in the settings, is theirs again when they sign in after signing out", async ({
