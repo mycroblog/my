@@ -5,6 +5,7 @@ package instancetest
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"reflect"
 	"slices"
 	"strings"
@@ -23,6 +24,7 @@ var instanceLinkCardDomainCases = []struct {
 }{
 	{"LinkCardDomainRuleIsOnePerDomain", instanceLinkCardDomainOnePerDomain},
 	{"LinkCardDomainRulesCoverSubdomains", instanceLinkCardDomainCoversSubdomains},
+	{"LinkCardDomainRulesIgnoreRobots", instanceLinkCardDomainIgnoresRobots},
 	{"RemovesLinkCardDomainRules", instanceLinkCardDomainRemoves},
 	{"RejectsInvalidLinkCardDomainRules", instanceLinkCardDomainRejectsInvalid},
 	{"BoundsLinkCardDomainRules", instanceLinkCardDomainBounds},
@@ -86,6 +88,53 @@ func instanceLinkCardDomainCoversSubdomains(t *testing.T, e *instanceEnv) {
 			t.Errorf("LinkCardCrawl(%q) = %+v, %v, want %+v", host, got, err, want)
 		}
 	}
+}
+
+// instanceLinkCardDomainIgnoresRobots checks ignore_robots_txt beside the modes that stop the fetch,
+// on a parent and on a subdomain: each applies, and none lifts another.
+func instanceLinkCardDomainIgnoresRobots(t *testing.T, e *instanceEnv) {
+	ctx := t.Context()
+	e.setLinkCardRule(t, "open.example", instance.LinkCardIgnoreRobotsTxt, "")
+	e.setLinkCardRule(t, "stop.open.example", instance.LinkCardNoFetch, "")
+	e.setLinkCardRule(t, "images.open.example", instance.LinkCardNoImages, "")
+	e.setLinkCardRule(t, "stop.example", instance.LinkCardNoFetch, "")
+	e.setLinkCardRule(t, "open.stop.example", instance.LinkCardIgnoreRobotsTxt, "")
+	e.setLinkCardRule(t, "images.example", instance.LinkCardNoImages, "")
+	e.setLinkCardRule(t, "open.images.example", instance.LinkCardIgnoreRobotsTxt, "")
+	check := func(want map[string]instance.LinkCardCrawl) {
+		t.Helper()
+		all, err := e.service.LinkCardCrawls(ctx, slices.Collect(maps.Keys(want)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		for host, w := range want {
+			if got, err := e.service.LinkCardCrawl(ctx, host); err != nil || got != w {
+				t.Errorf("LinkCardCrawl(%q) = %+v, %v, want %+v", host, got, err, w)
+			}
+			if all[host] != w {
+				t.Errorf("LinkCardCrawls[%q] = %+v, want %+v", host, all[host], w)
+			}
+		}
+	}
+	check(map[string]instance.LinkCardCrawl{
+		"open.example":          {IgnoreRobotsTxt: true},
+		"a.b.open.example":      {IgnoreRobotsTxt: true},
+		"a.stop.open.example":   {NoFetch: true, NoImages: true, IgnoreRobotsTxt: true},
+		"images.open.example":   {NoImages: true, IgnoreRobotsTxt: true},
+		"a.stop.example":        {NoFetch: true, NoImages: true},
+		"open.stop.example":     {NoFetch: true, NoImages: true, IgnoreRobotsTxt: true},
+		"a.open.images.example": {NoImages: true, IgnoreRobotsTxt: true},
+		"notopen.example":       {},
+	})
+	// A domain has one rule: another mode takes the place of the first, and a removal ends it.
+	e.setLinkCardRule(t, "open.example", instance.LinkCardNoImages, "")
+	if err := e.service.RemoveLinkCardDomainRule(ctx, "open.images.example", ruleModerator); err != nil {
+		t.Fatal(err)
+	}
+	check(map[string]instance.LinkCardCrawl{
+		"a.open.example":      {NoImages: true},
+		"open.images.example": {NoImages: true},
+	})
 }
 
 func instanceLinkCardDomainRemoves(t *testing.T, e *instanceEnv) {
