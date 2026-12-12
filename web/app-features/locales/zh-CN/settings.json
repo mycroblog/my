@@ -103,6 +103,18 @@
     "defaultMessage": "退出登录未完成，此浏览器可能仍处于登录状态。请重试。",
     "description": "In the confirmation of signing out, which stays open, when the sign-out got no answer from the server (the network, the server): the reader presses the confirmation's button again."
   },
+  "settings.sign_out.left.title": {
+    "defaultMessage": "你已退出登录",
+    "description": "The title of the confirmation of signing out, in place of its question, once the session has ended but the page the app left for has not come for a while."
+  },
+  "settings.sign_out.left.text": {
+    "defaultMessage": "下一个页面尚未打开。请检查你的网络连接，然后打开该页面。",
+    "description": "Under settings.sign_out.left.title: the page after signing out (the start page, or the server's sign-in page) is still on its way or got no answer. There is no Cancel, since the screen behind has no session any more; the button (settings.sign_out.left.confirm) opens the page again."
+  },
+  "settings.sign_out.left.confirm": {
+    "defaultMessage": "打开页面",
+    "description": "The only button of settings.sign_out.left.title: it asks for the page after signing out once more. The page has not opened so far, so the label does not say again."
+  },
   "settings.not_found": {
     "defaultMessage": "此设置页面不存在。请检查地址。",
     "description": "In place of a settings page at an address under /settings that names none (/settings/nothing), the only thing the screen says of it: the screen's heading and the document's title stay Settings (app.settings). The link to the settings menu follows it on the same line (settings.not_found.all), so the sentence does not name the menu."
