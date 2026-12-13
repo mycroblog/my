@@ -5,7 +5,8 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import type { Manifest } from "../src/ux/bundle";
+import type { Bundle, Manifest } from "../src/ux/bundle";
+import type { Run } from "../src/ux/measures";
 import { root } from "../src/server/paths";
 
 /**
@@ -14,8 +15,11 @@ import { root } from "../src/server/paths";
  */
 export const cpuThrottling = 4;
 
-/** The build that the test build of bin/my embeds, whose Vite manifest names the entries. */
-export const buildDir = join(root, "internal/interface/web/dist");
+/**
+ * The build that the measured test build of bin/my embeds, whose Vite manifest names the entries: UX_BUILD_DIR when
+ * the lab measures another commit's build (scripts/ux-lab.sh), else the working tree's.
+ */
+export const buildDir = process.env["UX_BUILD_DIR"] || join(root, "internal/interface/web/dist");
 
 /**
  * The text file at `path` of the build, as Vite wrote it: the build keeps each text file only compressed, and each as
@@ -29,3 +33,11 @@ export function readBuild(path: string): Buffer {
 export function buildManifest(): Manifest {
   return JSON.parse(readBuild(".vite/manifest.json").toString("utf8")) as Manifest;
 }
+
+/** What one Playwright run of the lab measured of one side (reporter.ts), which compare.ts adds up. */
+export type SideFile = {
+  readonly commit: string | null;
+  readonly runs: readonly Run[];
+  readonly bundles: readonly Bundle[];
+  readonly failed: readonly string[];
+};

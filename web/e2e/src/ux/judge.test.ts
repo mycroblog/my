@@ -1,30 +1,37 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// How the lab judges a run (judge.ts): a measure over its threshold, or much worse than the last run's by both the
-// share and the floor of its metric, is a finding; a measure the last run has not is judged by its threshold alone.
+// How the lab judges a run (judge.ts): a measure over its threshold is a finding; so is one much and surely worse than
+// the base's measured beside it; a bundle much worse than the base's needs no test of noise.
 
 import { describe, expect, test } from "bun:test";
-import { judge, muchWorse, type Report } from "./judge";
-import type { Measure } from "./measures";
+import { changes, judge, muchWorse, type Report, type Side } from "./judge";
+import { summarize, type Run } from "./measures";
 
-const measure = (over: Partial<Measure> = {}): Measure => ({
-  scenario: "home",
-  entry: "index.html",
-  runs: 3,
-  lcp: 1000,
-  inp: 100,
-  longFrames: { count: 2, total: 200, longest: 120 },
-  ...over,
-});
+/** `n` runs of home, whose LCP and long frames' total vary by a few ms around `lcp` and `frames`. */
+const runs = (n: number, lcp: number | null, frames = 200, inp: number | null = 100): Run[] =>
+  Array.from({ length: n }, (_, i) => ({
+    scenario: "home",
+    entry: "index.html",
+    lcp: lcp === null ? null : lcp + ((i * 7) % 11) - 5,
+    inp,
+    longFrames: { count: 2, total: frames + ((i * 3) % 7) - 3, longest: 120 },
+  }));
 
-const report = (measures: Measure[], gzip = 200 * 1024): Report => ({
-  version: 1,
-  commit: "abc",
-  date: "2026-11-20T18:00:00.000Z",
-  cpuThrottling: 4,
-  measures,
+const side = (r: Run[], gzip = 200 * 1024, commit = "abc"): Side => ({
+  commit,
+  measures: summarize(r),
+  runs: r,
   bundles: [{ entry: "index.html", files: 10, bytes: 3 * gzip, gzip }],
   failed: [],
+});
+
+const report = (head: Side, base: Side | null = null): Report => ({
+  version: 2,
+  ...head,
+  date: "2026-12-13T18:00:00.000Z",
+  cpuThrottling: 4,
+  rounds: 4,
+  base,
 });
 
 describe("muchWorse", () => {
@@ -47,58 +54,68 @@ describe("muchWorse", () => {
 });
 
 describe("judge", () => {
-  test("a run within the thresholds and close to the last run has no finding", () => {
-    expect(judge(report([measure({ lcp: 1100, inp: 110 })]), report([measure()]))).toEqual([]);
+  test("a commit measured like its base has no finding", () => {
+    expect(judge(report(side(runs(8, 1000)), side(runs(8, 1000))))).toEqual([]);
   });
 
-  test("a measure over its threshold is a finding, with no last run", () => {
-    expect(judge(report([measure({ lcp: 2600, inp: 201 })]))).toEqual([
-      { scenario: "home", entry: "index.html", metric: "lcp", value: 2600, reason: "threshold", against: 2500 },
-      { scenario: "home", entry: "index.html", metric: "inp", value: 201, reason: "threshold", against: 200 },
+  test("a measure over its threshold is a finding, with no base", () => {
+    const findings = judge(report(side(runs(3, 2600, 200, 201))));
+    expect(findings.map((f) => [f.metric, f.reason, f.against])).toEqual([
+      ["lcp", "threshold", 2500],
+      ["inp", "threshold", 200],
     ]);
   });
 
-  test("the thresholds are the good of Core Web Vitals, inclusive", () => {
-    expect(judge(report([measure({ lcp: 2500, inp: 200 })]))).toEqual([]);
+  test("a measure much and surely worse than the base's is a regression, with how sure it is", () => {
+    const now = report(side(runs(8, 1600, 600), 240 * 1024), side(runs(8, 1000)));
+    const findings = judge(now);
+    expect(findings.map((f) => [f.scenario, f.metric, f.reason, f.value, f.against])).toEqual([
+      ["home", "lcp", "regression", 1601, 1001],
+      ["home", "long_frames", "regression", 600, 200],
+      [null, "bundle", "regression", 240 * 1024, 200 * 1024],
+    ]);
+    expect(findings[0]?.p).toBeLessThan(0.001);
+    expect(findings[2]?.p).toBeUndefined();
   });
 
-  test("a measure much worse than the last run's is a regression", () => {
-    const now = report([measure({ lcp: 1600, longFrames: { count: 5, total: 600, longest: 200 } })], 240 * 1024);
-    expect(judge(now, report([measure()]))).toEqual([
-      { scenario: "home", entry: "index.html", metric: "lcp", value: 1600, reason: "regression", against: 1000 },
-      { scenario: "home", entry: "index.html", metric: "long_frames", value: 600, reason: "regression", against: 200 },
-      {
-        scenario: null,
-        entry: "index.html",
-        metric: "bundle",
-        value: 240 * 1024,
-        reason: "regression",
-        against: 200 * 1024,
-      },
-    ]);
+  test("a difference as large as a regression but within the noise of the runs is no finding", () => {
+    // The commit's runs spread from 700 to 2300 ms around a median of 1600, the base's the same around 1000: the
+    // medians differ by 60 %, but the sides overlap so much that it could be chance.
+    const spread = (center: number): Run[] =>
+      [-900, 700, -700, 600, -600, 650, -800, 900].map((d, i) => ({
+        ...(runs(1, center)[0] as Run),
+        lcp: center + d + i,
+      }));
+    const now = report(side(spread(1600)), side(spread(1000)));
+    expect(changes(now).find((c) => c.metric === "lcp")?.p).toBeGreaterThan(0.01);
+    expect(judge(now)).toEqual([]);
+  });
+
+  test("too few runs are never sure", () => {
+    expect(judge(report(side(runs(2, 1600, 600)), side(runs(2, 1000))))).toEqual([]);
   });
 
   test("a measure over its threshold is reported once, as over the threshold", () => {
-    const findings = judge(report([measure({ lcp: 4000 })]), report([measure()]));
-    expect(findings).toEqual([
-      { scenario: "home", entry: "index.html", metric: "lcp", value: 4000, reason: "threshold", against: 2500 },
-    ]);
+    const findings = judge(report(side(runs(8, 4000)), side(runs(8, 1000))));
+    expect(findings.filter((f) => f.metric === "lcp").map((f) => f.reason)).toEqual(["threshold"]);
   });
 
-  test("a scenario the last run did not measure is judged by its thresholds alone", () => {
-    const now = report([measure({ scenario: "new", lcp: 2000, inp: 190 })]);
-    expect(judge(now, report([measure({ lcp: 500, inp: 40 })]))).toEqual([]);
+  test("a scenario the base did not run is judged by its thresholds alone", () => {
+    const fresh = runs(8, 2000).map((r) => ({ ...r, scenario: "new" }));
+    expect(judge(report(side(fresh), side(runs(8, 500))))).toEqual([]);
   });
 
   test("a run that heard no interaction counts as the shortest the probe hears", () => {
-    // None last time, 95 ms now: 55 ms worse than 40 ms, and more than 20 % worse.
-    expect(judge(report([measure({ inp: 95 })]), report([measure({ inp: null })]))).toEqual([
-      { scenario: "home", entry: "index.html", metric: "inp", value: 95, reason: "regression", against: 40 },
-    ]);
-    expect(judge(report([measure({ inp: null })]), report([measure()]))).toEqual([]);
+    // None on the base, 95 ms now: 55 ms worse than 40 ms, and more than 20 % worse.
+    const findings = judge(report(side(runs(8, 1000, 200, 95)), side(runs(8, 1000, 200, null))));
+    expect(findings.map((f) => [f.metric, f.value, f.against])).toEqual([["inp", 95, 40]]);
+    expect(judge(report(side(runs(8, 1000, 200, null)), side(runs(8, 1000))))).toEqual([]);
   });
 
-  test("a run with no LCP judges none", () => {
-    expect(judge(report([measure({ lcp: null })]), report([measure()]))).toEqual([]);
+  test("runs with no LCP judge none", () => {
+    expect(changes(report(side(runs(8, null)), side(runs(8, 1000)))).map((c) => c.metric)).toEqual([
+      "inp",
+      "long_frames",
+    ]);
   });
 });
