@@ -5,8 +5,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
-import type { Bundle, Manifest } from "../src/ux/bundle";
-import type { Run } from "../src/ux/measures";
+import type { Manifest } from "../src/ux/bundle";
 import { root } from "../src/server/paths";
 
 /**
@@ -33,11 +32,3 @@ export function readBuild(path: string): Buffer {
 export function buildManifest(): Manifest {
   return JSON.parse(readBuild(".vite/manifest.json").toString("utf8")) as Manifest;
 }
-
-/** What one Playwright run of the lab measured of one side (reporter.ts), which compare.ts adds up. */
-export type SideFile = {
-  readonly commit: string | null;
-  readonly runs: readonly Run[];
-  readonly bundles: readonly Bundle[];
-  readonly failed: readonly string[];
-};

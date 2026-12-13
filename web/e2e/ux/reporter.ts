@@ -2,7 +2,7 @@
 
 // The reporter of the lab: it adds up the runs each test attached (test.ts), takes the bundle of each entry from the
 // build's manifest, and writes them, with the scenarios that failed, as one side of the lab's run to UX_SIDE_FILE
-// (.tmp/ux/sides/head-1.json by default). compare.ts makes the report of the sides. A failure fails nothing here: the
+// (.tmp/ux/sides/head-1.json by default; src/ux/sides.ts). compare.ts makes the report of the sides. A failure fails nothing here: the
 // Nightly opens an issue for it (.github/workflows/nightly.yml, web-ux).
 
 import { execFileSync } from "node:child_process";
@@ -12,7 +12,8 @@ import type { Reporter, TestCase, TestResult } from "@playwright/test/reporter";
 import { bundles } from "../src/ux/bundle";
 import type { Run } from "../src/ux/measures";
 import { root } from "../src/server/paths";
-import { buildManifest, readBuild, type SideFile } from "./lab";
+import type { SideFile } from "../src/ux/sides";
+import { buildManifest, readBuild } from "./lab";
 
 /** The commit measured: UX_COMMIT, set for another commit's build, else the working tree's. */
 function commit(): string | null {
