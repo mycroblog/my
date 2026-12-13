@@ -21,7 +21,7 @@ var ErrUnresolvable = errors.New("federation: the account could not be resolved"
 // ResolveHandle returns the account with the handle username@domain (FR-305):
 // the stored one, or the actor that WebFinger of acct:username@domain on https://domain
 // names as self, fetched and stored with Resolve. The actor must hold this handle, confirmed by
-// WebFinger; a stored actor that holds another one is fetched again to check it anew. It fails
+// WebFinger; a stored actor that holds none or another one is fetched again to check it anew. It fails
 // with ErrUnresolvable; other errors come from the stores. It does network I/O, so callers call
 // it outside transactions and bound it with ctx.
 func (r *RemoteActors) ResolveHandle(ctx context.Context, username, domain string) (appaccount.Actor, error) {
@@ -56,12 +56,18 @@ func (r *RemoteActors) ResolveHandle(ctx context.Context, username, domain strin
 	if self == "" {
 		return appaccount.Actor{}, fmt.Errorf("%w: WebFinger of %s@%s names no actor", ErrUnresolvable, username, host)
 	}
-	a, err = r.ResolveURL(ctx, string(self))
-	if err != nil || holdsHandle(a, username, host) {
-		return a, err
+	a, err = r.Resolve(ctx, string(self))
+	switch {
+	case isFetchError(err):
+		return appaccount.Actor{}, fmt.Errorf("%w: %w", ErrUnresolvable, err)
+	case err != nil:
+		return appaccount.Actor{}, err
+	case holdsHandle(a, username, host):
+		return a, nil
 	}
-	// A stored actor may hold another handle until its handle is checked again, as when the
-	// handle is on an account domain that WebFinger of its server names.
+	// A stored actor may hold no handle, or another one, until its handle is checked again: its
+	// server's WebFinger did not answer when it was stored, or the handle is on an account domain
+	// that WebFinger of its server names.
 	a, err = r.Refresh(ctx, string(self))
 	switch {
 	case isFetchError(err):
