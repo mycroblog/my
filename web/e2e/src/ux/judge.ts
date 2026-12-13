@@ -5,8 +5,8 @@
 // threshold, the "good" of ADR-0167 §1 (INP 200 ms, LCP 2.5 s), is a finding. So is a measure whose median is much
 // worse than the base's: worse by more than a share of the base's value and by more than a floor, both (the share
 // alone would flag a few milliseconds of a fast screen, the floor alone the noise of a slow one), and surely worse,
-// the chance of so large a difference with no change (stats.ts) under `sure`. The bundle's size has no noise: it is
-// judged by its share and floor alone, which are smaller.
+// the chance of so large a difference with no change (stats.ts) under `sure`. The bundle's size has no noise, the two
+// builds made side by side: any growth past its floor is a finding, whatever its share.
 
 import type { Bundle } from "./bundle";
 import type { Measure, Run } from "./measures";
@@ -77,7 +77,7 @@ export const regression: Readonly<Record<Metric, { readonly share: number; reado
   lcp: { share: 0.2, floor: 250 },
   inp: { share: 0.2, floor: 50 },
   long_frames: { share: 0.2, floor: 100 },
-  bundle: { share: 0.05, floor: 10 * 1024 },
+  bundle: { share: 0, floor: 10 * 1024 },
 };
 
 /** A timed measure is surely worse when the chance of so large a difference with no change is below this. */

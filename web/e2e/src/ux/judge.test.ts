@@ -43,8 +43,8 @@ describe("muchWorse", () => {
     // INP: 20 % and 50 ms.
     expect(muchWorse("inp", 60, 40)).toBe(false); // 50 % but 20 ms
     expect(muchWorse("inp", 160, 100)).toBe(true);
-    // The bundle: 5 % and 10 KiB.
-    expect(muchWorse("bundle", 220 * 1024, 200 * 1024)).toBe(true);
+    // The bundle: 10 KiB, whatever its share.
+    expect(muchWorse("bundle", 1360 * 1024, 1340 * 1024)).toBe(true);
     expect(muchWorse("bundle", 209 * 1024, 200 * 1024)).toBe(false);
   });
 

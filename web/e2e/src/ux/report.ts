@@ -41,14 +41,16 @@ function findingLine(f: Finding): string {
 /** How a finding is judged, as the report states it. */
 function rules(): string {
   const r = (m: Metric) =>
-    `${names[m]}: more than ${Math.round(regression[m].share * 100)}% and more than ${amount(m, regression[m].floor)} worse`;
+    regression[m].share === 0
+      ? `${names[m]}: more than ${amount(m, regression[m].floor)} worse`
+      : `${names[m]}: more than ${Math.round(regression[m].share * 100)}% and more than ${amount(m, regression[m].floor)} worse`;
   return [
     "The base is the last Nightly's commit, built and measured on the same runner as this one, the two taking turns",
     "round by round, so that the speed of the runner moves both alike. A measure is a finding, and the Nightly opens an",
     "issue for it, when it is",
     "",
     `- over its threshold, the "good" of Core Web Vitals: LCP over ${thresholds.lcp} ms, INP over ${thresholds.inp} ms; or`,
-    "- much worse than the same measure of the base, both by a share of the base's value and by a floor:",
+    "- much worse than the same measure of the base, by a share of the base's value and by a floor, both:",
     ...(["lcp", "inp", "long_frames", "bundle"] as const).map((m) => `  - ${r(m)}`),
     "",
     "  and, but for the bundle, which has no noise, surely worse: p, the chance of a difference of the medians this large",
