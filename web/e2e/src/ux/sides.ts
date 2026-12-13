@@ -21,7 +21,7 @@ export type SideFile = {
 const sideName = /^(head|base)-(\d+)\.json$/;
 
 /** The side `name` of the files of `dir`, every round's runs together; null when no round of it was written. */
-export function readSide(dir: string, name: "head" | "base"): { side: Side; rounds: number } | null {
+function readSide(dir: string, name: "head" | "base"): { side: Side; rounds: number } | null {
   const files = readdirSync(dir)
     .filter((file) => sideName.exec(file)?.[1] === name)
     .sort();
