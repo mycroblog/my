@@ -199,7 +199,7 @@ const relationshipBatchMax = 40;
  * How long the rows' reads of their relationships gather before one request asks for all of them: rows that come in a
  * burst, such as the follows the stream brings after an account moved here, cost a request per 40, not one each.
  */
-export const relationshipBatchMs = 500;
+const relationshipBatchMs = 500;
 
 type RelationshipBatch = {
   readonly waiting: Map<
