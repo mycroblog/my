@@ -2,7 +2,7 @@
 
 import { describe, expect, test } from "bun:test";
 import { scenario, type FakeOptions, type FakePerson } from "@my/e2e/fake";
-import { useRelationship } from "./accounts";
+import { listedRelationshipQuery, useRelationship } from "./accounts";
 import type { AppData } from "./app-data";
 import { accountFollowsQuery, useAccountFollows, type FollowsList } from "./follows";
 import { fakeData } from "./test/data";
@@ -121,4 +121,44 @@ test("the two lists of an account are kept apart", () => {
   expect(accountFollowsQuery(data, hana, "followers").queryKey).not.toEqual(
     accountFollowsQuery(data, hana, "following").queryKey,
   );
+});
+
+describe("the rows' own reads of their relationships", () => {
+  test("gather into one request for the rows that read at once, and each row gets its own", async () => {
+    const { fake, data, requests } = server();
+    const ids = fans.map(fake.accountId);
+    const read = await Promise.all(ids.map((id) => data.queryClient.query(listedRelationshipQuery(data, id))));
+    const relationships = requests.filter((r) => r.startsWith("GET /accounts/relationships"));
+    expect(relationships.map((r) => asked(r, "id"))).toEqual([ids]);
+    expect(read.map((r) => r.items[0]?.id)).toEqual(ids);
+    expect(read.map((r) => r.items[0]?.following)).toEqual(fans.map((fan) => followed.includes(fan)));
+  });
+
+  test("ask for 40 accounts a request at most, as a burst of follows after a move needs", async () => {
+    const [model] = scenario.people;
+    if (model === undefined) throw new Error("test: the scenario has no people");
+    const movers = Array.from({ length: 95 }, (_, i) => `mover${String(i + 1)}`);
+    const { fake, data, requests } = fakeData({
+      seed: {
+        people: [...scenario.people, ...movers.map((username) => ({ ...model, username, displayName: username }))],
+        follows: movers.map((follower) => ({ follower, followee: "yuki" })),
+      },
+    });
+    const ids = movers.map(fake.accountId);
+    const read = await Promise.all(ids.map((id) => data.queryClient.query(listedRelationshipQuery(data, id))));
+    const relationships = requests.filter((r) => r.startsWith("GET /accounts/relationships"));
+    expect(relationships.map((r) => asked(r, "id"))).toEqual([ids.slice(0, 40), ids.slice(40, 80), ids.slice(80)]);
+    expect(read.map((r) => r.items[0]?.id)).toEqual(ids);
+    expect(read.every((r) => r.items[0]?.followed_by === true)).toBe(true);
+  });
+
+  test("a failed request fails the read of each of its rows", async () => {
+    const { fake, data } = server();
+    fake.script("GET /accounts/relationships", { fail: 500 });
+    const reads = fans
+      .slice(0, 3)
+      .map((fan) => data.queryClient.query(listedRelationshipQuery(data, fake.accountId(fan))));
+    const settled = await Promise.allSettled(reads);
+    expect(settled.map((r) => r.status)).toEqual(["rejected", "rejected", "rejected"]);
+  });
 });

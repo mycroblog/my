@@ -192,14 +192,83 @@ export function useRelationship(id: string | undefined): Relationship | undefine
   return useQuery({ ...relationshipQuery(data, id ?? ""), enabled: id !== undefined }).data?.items[0];
 }
 
+/** The most accounts one request of the relationships names (the `maxItems` of its `id`). */
+const relationshipBatchMax = 40;
+
+/**
+ * How long the rows' reads of their relationships gather before one request asks for all of them: rows that come in a
+ * burst, such as the follows the stream brings after an account moved here, cost a request per 40, not one each.
+ */
+export const relationshipBatchMs = 500;
+
+type RelationshipBatch = {
+  readonly waiting: Map<
+    string,
+    Array<{ resolve: (r: { items: Relationship[] }) => void; reject: (e: unknown) => void }>
+  >;
+  timer: ReturnType<typeof setTimeout> | undefined;
+};
+
+const relationshipBatches = new WeakMap<AppData, RelationshipBatch>();
+
+/** Asks for the relationships of the waiting rows, 40 accounts a request, and answers each row with its own. */
+function flushRelationships(data: AppData, batch: RelationshipBatch): void {
+  batch.timer = undefined;
+  const waiting = [...batch.waiting];
+  batch.waiting.clear();
+  for (let i = 0; i < waiting.length; i += relationshipBatchMax) {
+    const part = waiting.slice(i, i + relationshipBatchMax);
+    data.api
+      .GET("/accounts/relationships", { params: { query: { id: part.map(([id]) => id) } } })
+      .then(({ data: answer }) => {
+        const items = answer?.items ?? [];
+        for (const [id, rows] of part) {
+          const found = items.filter((r) => r.id === id);
+          for (const row of rows) row.resolve({ items: found });
+        }
+      })
+      .catch((error: unknown) => {
+        for (const [, rows] of part) for (const row of rows) row.reject(error);
+      });
+  }
+}
+
+/** The relationship of `id` as one of the rows' gathered reads brings it (`relationshipBatchMs`). */
+function loadListedRelationship(data: AppData, id: string): Promise<{ items: Relationship[] }> {
+  let batch = relationshipBatches.get(data);
+  if (batch === undefined) {
+    batch = { waiting: new Map(), timer: undefined };
+    relationshipBatches.set(data, batch);
+  }
+  const gathering = batch;
+  return new Promise((resolve, reject) => {
+    const rows = gathering.waiting.get(id) ?? [];
+    rows.push({ resolve, reject });
+    gathering.waiting.set(id, rows);
+    gathering.timer ??= setTimeout(() => {
+      flushRelationships(data, gathering);
+    }, relationshipBatchMs);
+  });
+}
+
+/**
+ * The viewer's relationship with the account of `id` as a row of a list reads it on its own: it waits a moment and
+ * goes with the reads of the other rows in one request (`relationshipBatchMs`), so that rows the stream adds in a
+ * burst do not read one each. It shares its cache with `relationshipQuery`.
+ */
+export function listedRelationshipQuery(data: AppData, id: string) {
+  return { ...relationshipQuery(data, id), queryFn: () => loadListedRelationship(data, id) };
+}
+
 /**
  * The viewer's relationship with the account of `id` in a row of a list whose pages read the relationships of their
  * accounts in one request (`readRelationships`): the list reads it again with its page, so the row reads it on its own
- * only when the cache has none, never because it is stale. Undefined until the server answered.
+ * (`listedRelationshipQuery`) only when the cache has none, never because it is stale. Undefined until the server
+ * answered.
  */
 export function useListedRelationship(id: string): Relationship | undefined {
   const data = useAppData();
-  return useQuery({ ...relationshipQuery(data, id), refetchOnMount: false }).data?.items[0];
+  return useQuery({ ...listedRelationshipQuery(data, id), refetchOnMount: false }).data?.items[0];
 }
 
 /** The hashtags the account of `id` features; empty until the server answered. */
