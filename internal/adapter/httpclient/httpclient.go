@@ -25,6 +25,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"sync"
 	"syscall"
 	"time"
 
@@ -228,14 +229,22 @@ func (c *Client) Do(ctx context.Context, r *kernel.HTTPRequest) (*kernel.HTTPRes
 		ctx, span = c.startSpan(ctx, r)
 	}
 	start := time.Now()
+	end := func(resp *kernel.HTTPResponse, err error) {
+		if c.duration != nil {
+			c.record(ctx, r, resp, err, time.Since(start))
+		}
+		if span != nil {
+			endSpan(span, resp, err)
+		}
+	}
 	resp, err := c.do(ctx, r)
-	if c.duration != nil {
-		c.record(ctx, r, resp, err, time.Since(start))
+	if err != nil {
+		end(nil, err)
+		return nil, err
 	}
-	if span != nil {
-		endSpan(span, resp, err)
-	}
-	return resp, err
+	// The request lasts until its body is read: the span and the duration end with the body.
+	resp.Body.(*limitedBody).onEnd(func(err error) { end(resp, err) })
+	return resp, nil
 }
 
 func (c *Client) do(ctx context.Context, r *kernel.HTTPRequest) (*kernel.HTTPResponse, error) {
@@ -315,7 +324,7 @@ func (c *Client) do(ctx context.Context, r *kernel.HTTPRequest) (*kernel.HTTPRes
 		StatusCode: resp.StatusCode,
 		Header:     resp.Header,
 		URL:        resp.Request.URL.String(),
-		Body:       &limitedBody{r: resp.Body, limit: limits.MaxBodyBytes, remaining: limits.MaxBodyBytes, cancel: cancel},
+		Body:       &limitedBody{r: resp.Body, limit: limits.MaxBodyBytes, remaining: limits.MaxBodyBytes, ctx: ctx, cancel: cancel},
 	}, nil
 }
 
@@ -550,15 +559,49 @@ func (c *Client) allowedAddrPort(ap netip.AddrPort) bool {
 }
 
 // limitedBody fails reads past limit with kernel.ErrResponseTooLarge and ends the request's
-// timeout when closed.
+// timeout when closed. It ends the request (onEnd) once: at the end of the body, at the first
+// error reading it, when it is closed, or when the request's context is done, whichever comes
+// first.
 type limitedBody struct {
 	r         io.ReadCloser
 	limit     int64
 	remaining int64
+	ctx       context.Context
 	cancel    context.CancelFunc
+	once      sync.Once
+	end       func(error)
+	stop      func() bool
+}
+
+// onEnd calls end once when the request ends, with the error that ended it, or nil.
+func (b *limitedBody) onEnd(end func(error)) {
+	b.end = end
+	b.stop = context.AfterFunc(b.ctx, func() { b.finish(b.ctx.Err()) })
+}
+
+func (b *limitedBody) finish(err error) {
+	b.once.Do(func() {
+		if b.stop != nil {
+			b.stop()
+		}
+		if b.end != nil {
+			b.end(err)
+		}
+	})
 }
 
 func (b *limitedBody) Read(p []byte) (int, error) {
+	n, err := b.read(p)
+	switch {
+	case err == io.EOF:
+		b.finish(nil)
+	case err != nil:
+		b.finish(err)
+	}
+	return n, err
+}
+
+func (b *limitedBody) read(p []byte) (int, error) {
 	if b.remaining < 0 {
 		return 0, b.tooLarge()
 	}
@@ -579,7 +622,10 @@ func (b *limitedBody) tooLarge() error {
 	return fmt.Errorf("%w: the body exceeds %d bytes", kernel.ErrResponseTooLarge, b.limit)
 }
 
+// Close ends the request before it cancels the request's context, so that the cancellation is
+// not taken for the request's failure.
 func (b *limitedBody) Close() error {
+	b.finish(nil)
 	err := b.r.Close()
 	b.cancel()
 	return err
