@@ -97,12 +97,47 @@ test("each locale's messages are a module of their own: en's imported with the c
   };
   expect(Object.keys(loaders)).toEqual(["ar-XB", "en-XA", "ja"]);
   const ja = await loaders["ja"]?.();
-  expect(setupI18n({ locale: "ja", messages: { ja: ja ?? {} } })._("post.greeting", { name: "Ada" })).toBe(
-    "Adaさん、こんにちは",
-  );
+  expect(
+    setupI18n({ locale: "ja", messages: { ja: ja ?? {} } })._("post.greeting", {
+      name: "Ada",
+    }),
+  ).toBe("Adaさん、こんにちは");
   const every = readFileSync(join(src, "messages-every.gen.ts"), "utf8");
   expect(every).toContain('from "./messages.ja.gen";');
   expect(every).not.toContain("import(");
+});
+
+test("a page's messages hold the areas it renders, in every locale but en and the pseudo-locales", async () => {
+  writeCatalog("web/parts/locales/en/pay.json", { "pay.title": "Pay" });
+  writeCatalog("web/parts/locales/ja/pay.json", { "pay.title": "お支払い" });
+  writeFileSync(join(root, "web/parts/package.json"), JSON.stringify({ pageStrings: { pay: ["pay"], all: "*" } }));
+  expect(compile().code).toBe(0);
+  const src = join(root, "web/parts/src");
+  const read = async (page: string) =>
+    (
+      (await import(join(src, `messages-${page}.gen.ts`))) as {
+        messages: Record<string, Messages>;
+      }
+    ).messages;
+
+  const pay = await read("pay");
+  expect(Object.keys(pay)).toEqual(["ja"]);
+  expect(Object.keys(pay["ja"] ?? {})).toEqual(["pay.title"]);
+  expect(setupI18n({ locale: "ja", messages: { ja: pay["ja"] ?? {} } })._("pay.title")).toBe("お支払い");
+  const all = await read("all");
+  expect(Object.keys(all["ja"] ?? {}).toSorted()).toEqual(["pay.title", "post.greeting", "post.more", "post.replies"]);
+
+  // A page no longer named leaves no module behind.
+  writeFileSync(join(root, "web/parts/package.json"), JSON.stringify({ pageStrings: { pay: ["pay"] } }));
+  const r = compile();
+  expect(r.out).toContain("removed web/parts/src/messages-all.gen.ts");
+});
+
+test("a page named as a module the catalog already writes is refused", () => {
+  writeFileSync(join(root, "web/parts/package.json"), JSON.stringify({ pageStrings: { every: "*" } }));
+  const r = compile();
+  expect(r.code).not.toBe(0);
+  expect(r.out).toContain("pageStrings names the page every");
 });
 
 test("a locale the catalog no longer has leaves no module behind", () => {
@@ -115,7 +150,9 @@ test("a locale the catalog no longer has leaves no module behind", () => {
 });
 
 test("it names the message Lingui cannot compile", () => {
-  writeCatalog("web/parts/locales/ja/post.json", { "post.more": "{count, plural, other {#件}" });
+  writeCatalog("web/parts/locales/ja/post.json", {
+    "post.more": "{count, plural, other {#件}",
+  });
   const r = compile();
   expect(r.code).not.toBe(0);
   expect(r.out).toContain("web/parts/locales/ja post.more");

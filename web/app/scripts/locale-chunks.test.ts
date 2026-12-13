@@ -1,15 +1,22 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Checks small manifests as `web:build-check` checks the app's for the strings of each locale (#3094), and proves that
 // the check passes a sound build and names what an unsound one breaks: a page that loads another locale's strings with
-// it, a locale with no chunk loaded on demand, and a locale's chunk that brings a third locale's.
+// it, a payment page that loads a pseudo-locale's, a locale with no chunk loaded on demand, and a locale's chunk that
+// brings a third locale's.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { localeChunkProblems, localeModules } from "./locale-chunks";
 
-type Chunk = { file: string; name?: string; src?: string; isEntry?: boolean; isDynamicEntry?: boolean };
+type Chunk = {
+  file: string;
+  name?: string;
+  src?: string;
+  isEntry?: boolean;
+  isDynamicEntry?: boolean;
+};
 type Manifest = Record<string, Chunk & { imports?: string[]; dynamicImports?: string[] }>;
 
 const modules = ["src/messages.ja.gen.ts", "../design-system/src/messages.ja.gen.ts", "src/messages.ar-XB.gen.ts"];
@@ -25,11 +32,28 @@ const messages = (key: string, locale: string, hash: string): Manifest[string] =
 
 /**
  * A sound build: index.html and auth.html load en's strings with them through a shared chunk, which imports each other
- * locale's messages lazily, and each of those imports its locale's one chunk.
+ * locale's messages lazily, and each of those imports its locale's one chunk; pay.html loads en's and its own screens'
+ * in every real locale (messages-pay.gen.ts).
  */
 const sound = (): Manifest => ({
-  "index.html": { file: "assets/index.js", src: "index.html", isEntry: true, imports: ["_strings.js"] },
-  "auth.html": { file: "assets/auth.js", src: "auth.html", isEntry: true, imports: ["_strings.js"] },
+  "index.html": {
+    file: "assets/index.js",
+    src: "index.html",
+    isEntry: true,
+    imports: ["_strings.js"],
+  },
+  "auth.html": {
+    file: "assets/auth.js",
+    src: "auth.html",
+    isEntry: true,
+    imports: ["_strings.js"],
+  },
+  "pay.html": {
+    file: "assets/pay.js",
+    src: "pay.html",
+    isEntry: true,
+    imports: ["_locale-en.js"],
+  },
   "_strings.js": {
     file: "assets/strings.js",
     name: "strings",
@@ -38,7 +62,10 @@ const sound = (): Manifest => ({
   },
   "_locale-en.js": { file: "assets/locale-en-AAAA.js", name: "locale-en" },
   "_locale-ja.js": { file: "assets/locale-ja-BBBB.js", name: "locale-ja" },
-  "_locale-ar-XB.js": { file: "assets/locale-ar-XB-CCCC.js", name: "locale-ar-XB" },
+  "_locale-ar-XB.js": {
+    file: "assets/locale-ar-XB-CCCC.js",
+    name: "locale-ar-XB",
+  },
   "src/messages.ja.gen.ts": messages("src/messages.ja.gen.ts", "ja", "1"),
   "../design-system/src/messages.ja.gen.ts": messages("../design-system/src/messages.ja.gen.ts", "ja", "2"),
   "src/messages.ar-XB.gen.ts": messages("src/messages.ar-XB.gen.ts", "ar-XB", "3"),
@@ -51,9 +78,18 @@ const change = (manifest: Manifest, key: string, fields: Partial<Manifest[string
   manifest[key] = { ...chunk, ...fields };
 };
 
+/** The built pay.html: its screens' strings in ja, and the catalog's list of locales, pseudo-locales among them. */
+const payScript = 'const m={"ja":{"pay.title":"お支払い"}};const locales=["ar-XB","en","en-XA","ja"];';
+
 let dir = "";
-const build = (manifest: Manifest) => {
+/** Checks `manifest`, with the files of its chunks: `files` by their names, and the others empty. */
+const build = (manifest: Manifest, files: Record<string, string> = {}) => {
   writeFileSync(join(dir, ".vite/manifest.json"), JSON.stringify(manifest));
+  for (const { file } of Object.values(manifest)) {
+    const path = join(dir, file);
+    mkdirSync(dirname(path), { recursive: true });
+    if (file in files || !existsSync(path)) writeFileSync(path, files[file] ?? "");
+  }
   return localeChunkProblems(dir, modules);
 };
 
@@ -66,13 +102,31 @@ afterEach(() => {
 });
 
 test("a build whose pages load en's strings alone, and each other locale's on demand, is sound", () => {
-  expect(build(sound())).toEqual([]);
+  expect(build(sound(), { "assets/pay.js": payScript })).toEqual([]);
+});
+
+test("a payment page that loads a pseudo-locale's strings, or a locale's chunk, is a problem", () => {
+  const manifest = sound();
+  change(manifest, "pay.html", { imports: ["_locale-en.js", "_locale-ja.js"] });
+
+  expect(
+    build(manifest, {
+      "assets/pay.js": payScript.replace('{"ja":', '{"en-XA":{"pay.title":"[Ƥȧẏ]"},"ja":'),
+    }),
+  ).toEqual([
+    "assets/pay.js, which pay.html loads with the page, holds the strings of the pseudo-locale en-XA",
+    "assets/locale-ja-BBBB.js, which pay.html loads with the page, holds the strings of ja: load them on demand",
+  ]);
 });
 
 test("a page that loads another locale's strings with it is a problem, through any chunk of its static graph", () => {
   const manifest = sound();
-  change(manifest, "_strings.js", { imports: ["_locale-en.js", "_locale-ja.js"] });
-  change(manifest, "auth.html", { imports: ["_strings.js", "_locale-ar-XB.js"] });
+  change(manifest, "_strings.js", {
+    imports: ["_locale-en.js", "_locale-ja.js"],
+  });
+  change(manifest, "auth.html", {
+    imports: ["_strings.js", "_locale-ar-XB.js"],
+  });
 
   expect(build(manifest)).toEqual([
     "assets/locale-ja-BBBB.js, which index.html loads with the page, holds the strings of ja: load them on demand",
@@ -95,9 +149,16 @@ test("a locale whose messages are not loaded on demand, or load no chunk of the 
 
 test("a locale's messages that bring a third locale's strings, or a locale in two chunks, are a problem", () => {
   const manifest = sound();
-  change(manifest, "src/messages.ja.gen.ts", { imports: ["_locale-ja.js", "_locale-ar-XB.js", "_locale-en.js"] });
-  change(manifest, "../design-system/src/messages.ja.gen.ts", { imports: ["_locale-ja-2.js"] });
-  manifest["_locale-ja-2.js"] = { file: "assets/locale-ja-DDDD.js", name: "locale-ja" };
+  change(manifest, "src/messages.ja.gen.ts", {
+    imports: ["_locale-ja.js", "_locale-ar-XB.js", "_locale-en.js"],
+  });
+  change(manifest, "../design-system/src/messages.ja.gen.ts", {
+    imports: ["_locale-ja-2.js"],
+  });
+  manifest["_locale-ja-2.js"] = {
+    file: "assets/locale-ja-DDDD.js",
+    name: "locale-ja",
+  };
 
   expect(build(manifest)).toEqual([
     "src/messages.ja.gen.ts loads the strings of ar-XB with those of ja",

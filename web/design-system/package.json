@@ -4,10 +4,12 @@
   "type": "module",
   "license": "AGPL-3.0-only",
   "sideEffects": ["*.css"],
+  "pageStrings": { "pay": "*" },
   "exports": {
     ".": "./src/index.ts",
     "./strings": "./src/strings.ts",
     "./strings-every": "./src/strings-every.ts",
+    "./strings-pay": "./src/strings-pay.ts",
     "./test/chunks": "./src/test/chunks.ts",
     "./test/settings": "./src/test/settings.ts",
     "./editor": "./src/editor.tsx",

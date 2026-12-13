@@ -3,7 +3,7 @@
 // The design system's strings in a locale other than en, loaded on demand (messages-load.gen.ts, ADR-0009 §1): the
 // entry of a page loads its reader's before it shows them, so that it downloads no other locale's. Apart from the
 // package's index, so that a page that cannot load a module on demand (the payment entry) never imports it, and reads
-// every locale with strings-every.ts instead.
+// those of its screens in every locale with strings-pay.ts instead.
 
 import { stringsIn } from "./locale";
 import { loaders } from "./messages-load.gen";

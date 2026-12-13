@@ -4,14 +4,16 @@
 // modules under web/<package>/src/, which the repository does not commit (ADR-0081): each locale's messages in a module
 // of its own (messages.<locale>.gen.ts), which the app's build puts in a chunk of its own; messages.gen.ts, the message
 // ids and the en messages, which every locale falls back to; messages-load.gen.ts, which loads each other locale's on
-// demand, so that a page downloads only its reader's; and messages-every.gen.ts, which imports them all with the page,
-// for what cannot load one on demand (the payment entry, the tests, the stories). It reads
+// demand, so that a page downloads only its reader's; messages-every.gen.ts, which imports them all with the page, for
+// the tests and the stories; and messages-<page>.gen.ts for each page that loads no module on demand and names the
+// package in its pageStrings (the payment entry): only the keys of the areas it renders, in every locale but en and the
+// pseudo-locales, with the page. It reads
 // every locale through the plug-in of format.ts, gives a key a locale lacks the en message (ADR-0009 §2), and adds the
 // pseudo-locales en-XA and ar-XB that tools/i18n makes from en. `scripts/task.sh i18n:compile` runs it on Bun before
 // the tasks that type-check, lint, test, or build a package.
 
 import { compileMessageOrThrow, type CompiledMessage } from "@lingui/message-utils/compileMessage";
-import { isPseudo, loadCatalogFiles, rel, SOURCE, tsNamespaces, writeFileAtomic } from "@my/i18n-tools/catalog";
+import { areaOf, isPseudo, loadCatalogFiles, rel, SOURCE, tsNamespaces, writeFileAtomic } from "@my/i18n-tools/catalog";
 import { pseudoCatalogs } from "@my/i18n-tools/generate";
 import { existsSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -25,7 +27,11 @@ async function readCatalog(ns: string): Promise<Messages> {
   const messages: Messages = {};
   for (const { path, locale, ns: of } of loadCatalogFiles()) {
     if (of !== ns || isPseudo(locale)) continue;
-    const catalog = await formatjs.parse(readFileSync(path, "utf8"), { locale, sourceLocale: SOURCE, filename: path });
+    const catalog = await formatjs.parse(readFileSync(path, "utf8"), {
+      locale,
+      sourceLocale: SOURCE,
+      filename: path,
+    });
     for (const [id, { translation }] of Object.entries(catalog)) {
       if (translation !== undefined) (messages[locale] ??= {})[id] = translation;
     }
@@ -36,8 +42,21 @@ async function readCatalog(ns: string): Promise<Messages> {
 /** The module of a locale's messages, named after it under the package's src/. */
 export const localeModule = (locale: string) => `messages.${locale}.gen.ts`;
 
-/** Whether `file` is a module of a locale's messages that this compile writes. */
-const isLocaleModule = (file: string) => /^messages\.[A-Za-z0-9-]+\.gen\.ts$/.test(file);
+/** Whether `file` is a module of a locale's or a page's messages that this compile writes. */
+const isLocaleModule = (file: string) => /^messages[.-][A-Za-z0-9-]+\.gen\.ts$/.test(file);
+
+/**
+ * The areas of the package's catalog that each page loading no module on demand renders, by the page: the
+ * `pageStrings` of its package.json, `"*"` for every area.
+ */
+function pageStrings(pkg: string): Record<string, readonly string[] | "*"> {
+  const path = join(pkg, "package.json");
+  if (!existsSync(path)) return {};
+  const json = JSON.parse(readFileSync(path, "utf8")) as {
+    pageStrings?: Record<string, readonly string[] | "*">;
+  };
+  return json.pageStrings ?? {};
+}
 
 /**
  * The modules of the namespace's catalog, compiled by Lingui, by their file names under the package's src/: one a
@@ -50,7 +69,9 @@ export async function compile(ns: string): Promise<Record<string, string>> {
   const messages = await readCatalog(ns);
   const source = messages[SOURCE] ?? {};
   const pseudo = await pseudoCatalogs({
-    [SOURCE]: { [ns]: Object.fromEntries(Object.entries(source).map(([id, m]) => [id, { defaultMessage: m }])) },
+    [SOURCE]: {
+      [ns]: Object.fromEntries(Object.entries(source).map(([id, m]) => [id, { defaultMessage: m }])),
+    },
   });
   for (const [locale, namespaces] of Object.entries(pseudo)) {
     messages[locale] = Object.fromEntries(
@@ -129,6 +150,27 @@ export async function compile(ns: string): Promise<Record<string, string>> {
     "};",
     "",
   ].join("\n");
+  const real = locales.filter((locale) => locale !== SOURCE && !isPseudo(locale));
+  for (const [page, areas] of Object.entries(pageStrings(pkg))) {
+    if (`messages-${page}.gen.ts` in modules)
+      throw new Error(
+        `${rel(pkg)}/package.json: pageStrings names the page ${page}, whose module the catalog already writes`,
+      );
+    const keep = (id: string) => areas === "*" || areas.includes(areaOf(id));
+    const scoped = Object.fromEntries(
+      real.map((locale) => [
+        locale,
+        Object.fromEntries(Object.entries(compiled[locale] ?? {}).filter(([id]) => keep(id))),
+      ]),
+    );
+    modules[`messages-${page}.gen.ts`] = [
+      ...header,
+      "",
+      `/** The messages that ${page} renders, in every locale but ${SOURCE} (the catalog's source) and the pseudo-locales. */`,
+      `export const messages: Readonly<Record<string, Messages>> = ${JSON.stringify(scoped, null, 2)};`,
+      "",
+    ].join("\n");
+  }
   return modules;
 }
 
