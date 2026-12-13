@@ -84,7 +84,7 @@ export const regression: Readonly<Record<Metric, { readonly share: number; reado
 export const sure = 0.01;
 
 /** The probe hears no interaction shorter than this (ms): a run that heard none is at most this. */
-export const quietInteraction = 40;
+const quietInteraction = 40;
 
 /** Whether `value` is much worse than `base` by the share and the floor of `metric`. */
 export function muchWorse(metric: Metric, value: number, base: number): boolean {
