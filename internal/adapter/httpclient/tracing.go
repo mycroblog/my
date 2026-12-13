@@ -36,16 +36,18 @@ func (c *Client) startSpan(ctx context.Context, r *kernel.HTTPRequest) (context.
 }
 
 // endSpan ends the client span of a request with its status, failed for a response of 4xx or
-// 5xx (the semantic conventions of a client span) or a request that got no response.
+// 5xx (the semantic conventions of a client span), a request that got no response, or a body
+// that could not be read.
 func endSpan(span kernel.Span, resp *kernel.HTTPResponse, err error) {
+	if resp != nil {
+		span.Set(kernel.IntAttr(attrStatus, int64(resp.StatusCode)))
+	}
 	switch {
 	case err != nil:
 		span.End(errorType(err))
 	case resp.StatusCode >= 400:
-		span.Set(kernel.IntAttr(attrStatus, int64(resp.StatusCode)))
 		span.End(strconv.Itoa(resp.StatusCode))
 	default:
-		span.Set(kernel.IntAttr(attrStatus, int64(resp.StatusCode)))
 		span.End("")
 	}
 }
