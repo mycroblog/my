@@ -14,8 +14,11 @@ import { root } from "../src/server/paths";
  */
 export const cpuThrottling = 4;
 
-/** The build that the test build of bin/my embeds, whose Vite manifest names the entries. */
-export const buildDir = join(root, "internal/interface/web/dist");
+/**
+ * The build that the measured test build of bin/my embeds, whose Vite manifest names the entries: UX_BUILD_DIR when
+ * the lab measures another commit's build (scripts/ux-lab.sh), else the working tree's.
+ */
+export const buildDir = process.env["UX_BUILD_DIR"] || join(root, "internal/interface/web/dist");
 
 /**
  * The text file at `path` of the build, as Vite wrote it: the build keeps each text file only compressed, and each as

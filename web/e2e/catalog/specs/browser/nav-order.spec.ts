@@ -19,6 +19,15 @@ const rows = (page: Page) =>
     .getByRole("row")
     .evaluateAll((all) => all.map((row) => row.ariaLabel ?? ""));
 
+/**
+ * The names of the list's rows once it has drawn them: the story is drawn before React Aria has built the list's rows
+ * (a collection renders its items after the list), so a read right after `open` may find none.
+ */
+async function drawnRows(page: Page): Promise<string[]> {
+  await expect.poll(async () => (await rows(page)).length).toBeGreaterThan(0);
+  return rows(page);
+}
+
 /** Drags the row of `name` by its handle with the mouse, and lets it go over the lower part of the row of `over`. */
 async function drag(page: Page, name: string, over: string): Promise<void> {
   const handle = grid(page).getByRole("button", { name: `Drag ${name}`, exact: true });
@@ -38,7 +47,7 @@ test("a place dragged by its handle with the mouse lands after the row it is let
   open,
 }) => {
   await open(story);
-  const before = await rows(page);
+  const before = await drawnRows(page);
   expect(before.slice(0, 4)).toEqual(["Home", "Notifications", "Local", "Federated"]);
 
   await drag(page, "Home", "Local");
@@ -54,7 +63,7 @@ test("the divider dragged by its handle with the mouse takes the places it passe
   open,
 }) => {
   await open(story);
-  const before = await rows(page);
+  const before = await drawnRows(page);
   const divider = before.indexOf("From here, in the menu");
   expect(before[divider - 1]).toBe("Profile");
 

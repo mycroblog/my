@@ -127,8 +127,9 @@ jobs:
           RESULTS="$(jq 'del(.select)' <<< "$RESULTS")" scripts/nightly-report.sh
 
   # The UX of the web client in the lab (ADR-0167 §4, `scripts/task.sh web:e2e-ux`): the scenarios of web/e2e/ux with
-  # the CPU throttled, judged against the report of the last Nightly on main (the artifact ux-report of its run; with
-  # none, by the thresholds alone). Here and not in the merge queue or the slow suite, whose failures stop a merge or
+  # the CPU throttled, on this commit and on the commit the last Nightly on main measured (its artifact ux-report names
+  # it), built and measured here, taking turns, so that the runner's speed moves both alike (scripts/ux-lab.sh); with
+  # no last report, by the thresholds alone. Here and not in the merge queue or the slow suite, whose failures stop a merge or
   # the line: a finding, or a scenario that failed, opens the issue labelled ux:lab-regression or comments on the open
   # one (scripts/nightly-ux-report.sh), and the job passes. The report job does not need it.
   web-ux:
@@ -156,9 +157,10 @@ jobs:
       - name: Install Chromium
         working-directory: web/e2e
         run: bun --bun playwright install --with-deps chromium
-      # The newest ux-report of a run on main that has not expired; the run before tonight's, as tonight's is not
-      # uploaded yet.
-      - name: Fetch the last Nightly's report
+      # The commit of the newest ux-report of a run on main that has not expired: the run before tonight's, as
+      # tonight's is not uploaded yet.
+      - name: Find the last Nightly's commit
+        id: base
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -172,11 +174,12 @@ jobs:
           fi
           gh api "repos/$GH_REPO/actions/artifacts/$id/zip" > .tmp/ux-last.zip
           unzip -o -q .tmp/ux-last.zip -d .tmp/ux-last
+          echo "commit=$(jq -r '.commit // ""' .tmp/ux-last/report.json)" >> "$GITHUB_OUTPUT"
       - name: web:e2e-ux
         id: measure
         continue-on-error: true
         env:
-          UX_LAST: ${{ github.workspace }}/.tmp/ux-last/report.json
+          UX_BASE: ${{ steps.base.outputs.commit }}
         run: scripts/task.sh web:e2e-ux
       - name: Keep the report
         if: always()

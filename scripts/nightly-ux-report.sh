@@ -2,8 +2,8 @@
 # SPDX-License-Identifier: AGPL-3.0-only
 #
 # Reports the UX in the lab of a Nightly (ADR-0167 §4; nightly.yml's web-ux job, `scripts/task.sh web:e2e-ux`): adds
-# the report to the run's summary, and, on main, when the run has a finding (a measure over its threshold or much
-# worse than the last Nightly's) or could not measure, opens the issue labelled ux:lab-regression, or comments on the
+# the report to the run's summary, and, on main, when the run has a finding (a measure over its threshold, or much and
+# surely worse than the last Nightly's commit measured beside it) or could not measure, opens the issue labelled ux:lab-regression, or comments on the
 # one already open, with the report. That label is not ci:nightly-failure: a measure's noise never stops the line. It
 # never closes the issue: the next run compares with this one, so a regression it reported is no longer one to it.
 #
@@ -62,7 +62,7 @@ if [ -n "$open_issue" ]; then
   echo "Commented on #$open_issue." >> "$summary"
 else
   gh label create "$label" --repo "$GH_REPO" --color FBCA04 \
-    --description "The UX in the lab of a Nightly is over its threshold or much worse than the last run" > /dev/null 2>&1 || true
+    --description "The UX in the lab of a Nightly is over its threshold or much worse than the last Nightly's commit" > /dev/null 2>&1 || true
   url="$(gh issue create --repo "$GH_REPO" --title "The UX in the lab got worse" --label "$label" --body "$body")"
   echo "Opened $url." >> "$summary"
 fi
