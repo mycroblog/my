@@ -593,7 +593,7 @@ func (b *limitedBody) finish(err error) {
 func (b *limitedBody) Read(p []byte) (int, error) {
 	n, err := b.read(p)
 	switch {
-	case err == io.EOF:
+	case errors.Is(err, io.EOF):
 		b.finish(nil)
 	case err != nil:
 		b.finish(err)
