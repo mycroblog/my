@@ -1,18 +1,27 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Checks a production build of web/app, as `web:build-check` runs it, for the strings of each locale (#3094, ADR-0009):
 // the pages load en's with them and no other locale's, and each other locale is one chunk, `locale-<tag>`, that holds
-// the strings of every package in it and loads on demand, with the strings of no third locale.
+// the strings of every package in it and loads on demand, with the strings of no third locale. The payment page, which
+// loads nothing on demand, holds its own screens' strings in every locale (messages-pay.gen.ts), and no pseudo-locale's.
 //
 //   bun web/app/scripts/locale-chunks.ts <the build's directory>
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
-type Chunk = { file: string; name?: string; isDynamicEntry?: boolean; imports?: string[] };
+type Chunk = {
+  file: string;
+  name?: string;
+  isDynamicEntry?: boolean;
+  imports?: string[];
+};
 type Manifest = Record<string, Chunk>;
 
-/** The pages whose static graph must hold no locale's strings but en's. */
-const pages = ["index.html", "auth.html"] as const;
+/** The pages whose static graph must hold no locale's chunk but en's. */
+const pages = ["index.html", "auth.html", "pay.html"] as const;
+
+/** The messages of a pseudo-locale in a built module: its tag as a key of an object. */
+const pseudoMessages = /"(en-XA|ar-XB)":\s*\{/;
 
 /** The locale whose strings every page reads with the catalog. */
 const fallback = "en";
@@ -62,6 +71,12 @@ export function localeChunkProblems(dir: string, modules: readonly string[]): st
       continue;
     }
     for (const key of staticGraph(manifest, page)) {
+      const file = manifest[key]?.file;
+      const pseudo = file?.endsWith(".js")
+        ? pseudoMessages.exec(readFileSync(join(dir, file), "utf8"))?.[1]
+        : undefined;
+      if (pseudo !== undefined)
+        problems.push(`${file}, which ${page} loads with the page, holds the strings of the pseudo-locale ${pseudo}`);
       const locale = localeOf(manifest[key]);
       if (locale !== undefined && locale !== fallback)
         problems.push(
@@ -111,5 +126,7 @@ if (import.meta.main) {
     for (const problem of problems) console.error(problem);
     process.exit(1);
   }
-  console.log(`the pages of the build in ${dir} load the strings of en alone, and each other locale's on demand`);
+  console.log(
+    `the pages of the build in ${dir} load the strings of en alone, and each other locale's on demand or, the payment page, its screens' alone`,
+  );
 }

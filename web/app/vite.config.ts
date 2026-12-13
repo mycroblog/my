@@ -116,8 +116,8 @@ export default defineConfig({
       ],
       output: {
         // Each locale's strings, of every package (its messages.<locale>.gen.ts, @my/i18n), in a chunk of its own,
-        // locale-<tag>-<hash>.js: en's loaded with the page, the reader's on demand (each package's strings.ts), and
-        // every one with the payment page, which loads nothing on demand.
+        // locale-<tag>-<hash>.js: en's loaded with the page, the reader's on demand (each package's strings.ts). The
+        // payment page, which loads nothing on demand, imports only its screens' strings (messages-pay.gen.ts).
         codeSplitting: {
           groups: [
             {
