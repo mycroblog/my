@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/rand"
 	"errors"
+	"fmt"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/kernel"
@@ -49,8 +50,14 @@ func NewHeartbeats(kv kernel.KeyValueStore, repo Repository) *Heartbeats {
 	return &Heartbeats{kv: kv, repo: repo}
 }
 
-// newSessionID returns a new opaque, unguessable session ID.
-func newSessionID() string { return rand.Text() }
+// newSessionID returns a new opaque, unguessable session ID made at now. The IDs of later
+// sessions compare greater, as strings: of two sessions of P2P, the greater sends the first
+// offer (ADR-0101 §4), so the one that joined later offers once its own stream is open, to a
+// session whose stream is open already, and no first offer goes out before its receiver can hear
+// of it.
+func newSessionID(now time.Time) string {
+	return fmt.Sprintf("%013x", now.UnixMicro()) + rand.Text()
+}
 
 // sessionEnding is the value of kvSessions for a participation whose session an evaluation of
 // the expiry claimed, to end the participation (claim): a join from another device does not

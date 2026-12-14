@@ -50,7 +50,7 @@ func (s *Service) Open(ctx context.Context, accountID string, in SettingsInput) 
 	rev := Revision{ID: s.d.IDs.NewID(), RoomID: room.ID, Settings: settings, RevisedByAccountID: accountID, RevisedAt: now}
 	host := HostChange{ID: s.d.IDs.NewID(), RoomID: room.ID, HostAccountID: accountID, Reason: voice.HostOpened, ChangedAt: now}
 	part := Participation{ID: s.d.IDs.NewID(), RoomID: room.ID, AccountID: accountID, JoinedAt: now}
-	session := newSessionID()
+	session := newSessionID(now)
 	// The grant is issued before anything is written, so that a transport that gives no grant
 	// (ErrTransportUnavailable) leaves no room behind and the host can try again.
 	g, err := s.grant(ctx, RoomRef{ID: room.ID, MaxParticipants: settings.Capacity(s.d.Config.Capacity)}, Session{ID: session, AccountID: accountID}, true)
