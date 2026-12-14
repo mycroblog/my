@@ -23,6 +23,7 @@ package mediav1connect
 import (
 	connect "connectrpc.com/connect/v2"
 	context "context"
+	errors "errors"
 	v1 "github.com/mycroblog/my/internal/adapter/plugin/gen/my/plugin/media/v1"
 	sync "sync"
 )
@@ -186,16 +187,21 @@ func (s MediaServicePlaceholderClientStream) Send(req *v1.PlaceholderRequest) er
 }
 
 // CloseAndReceive closes the request side of the stream and returns the single response message. It
-// reads the stream to completion to release its resources.
-func (s MediaServicePlaceholderClientStream) CloseAndReceive() (*v1.PlaceholderResponse, error) {
+// closes the stream before returning.
+func (s MediaServicePlaceholderClientStream) CloseAndReceive() (res *v1.PlaceholderResponse, err error) {
+	defer func() {
+		if closeErr := s.stream.Close(); closeErr != nil && !errors.Is(err, closeErr) {
+			res, err = nil, errors.Join(err, closeErr)
+		}
+	}()
 	if err := s.stream.CloseSend(); err != nil {
 		return nil, err
 	}
-	var res v1.PlaceholderResponse
-	if err := s.stream.Receive(&res); err != nil {
+	var msg v1.PlaceholderResponse
+	if err := s.stream.Receive(&msg); err != nil {
 		return nil, err
 	}
-	return &res, nil
+	return &msg, nil
 }
 
 // MediaServiceRemuxClientStream is the client stream for the MediaService's Remux RPC.
