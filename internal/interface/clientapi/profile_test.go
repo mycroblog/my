@@ -67,13 +67,15 @@ func profileMedia() *fakeMedia {
 }
 
 // sendJSON sends a request with a JSON body, which must conform to the spec unless it contains
-// "invalid-on-purpose".
+// "invalid-on-purpose". An empty body is sent without a Content-Type, as a request with no body.
 func (e *authEnv) sendJSON(t *testing.T, method, path, token, body string) *http.Response {
 	t.Helper()
 	newRequest := func() *http.Request {
 		req := httptest.NewRequest(method, clientapi.BasePath+path, strings.NewReader(body))
 		req.RemoteAddr = "192.0.2.1:1234"
-		req.Header.Set("Content-Type", "application/json")
+		if body != "" {
+			req.Header.Set("Content-Type", "application/json")
+		}
 		req.Header.Set("Accept-Language", "en")
 		if token != "" {
 			req.Header.Set("Authorization", "Bearer "+token)

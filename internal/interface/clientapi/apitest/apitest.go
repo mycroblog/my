@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"net/url"
+	"strings"
 	"sync"
 	"testing"
 
@@ -136,7 +137,7 @@ func (s *Spec) requestInput(t testing.TB, req *http.Request) *openapi3filter.Req
 	// scheme and host.
 	r := req.Clone(req.Context())
 	r.URL = &url.URL{Path: req.URL.Path, RawPath: req.URL.RawPath, RawQuery: req.URL.RawQuery}
-	route, params, err := s.router.FindRoute(r)
+	route, params, err := s.findRoute(r)
 	if err != nil {
 		t.Fatalf("apitest: %s %s: no operation in the spec: %v", req.Method, req.URL.Path, err)
 	}
@@ -144,4 +145,34 @@ func (s *Spec) requestInput(t testing.TB, req *http.Request) *openapi3filter.Req
 		Request: r, PathParams: params, Route: route,
 		Options: &openapi3filter.Options{AuthenticationFunc: openapi3filter.NoopAuthenticationFunc},
 	}
+}
+
+// escapedSlash stands in for an escaped "/" while the router matches a path. The router matches
+// the decoded path, where a "/" escaped inside a path parameter (a domain sent as
+// https%3A%2F%2Fa.example%2F) would split the parameter's segment in two; the server's own
+// router keeps it whole.
+const escapedSlash = "\uFFFF"
+
+// findRoute finds the operation of r, keeping each escaped "/" inside its path segment. The
+// parameters come back escaped, as the router gives them.
+func (s *Spec) findRoute(r *http.Request) (*routers.Route, map[string]string, error) {
+	escaped := r.URL.EscapedPath()
+	if !strings.Contains(strings.ToUpper(escaped), "%2F") {
+		return s.router.FindRoute(r)
+	}
+	path, err := url.PathUnescape(strings.NewReplacer("%2F", escapedSlash, "%2f", escapedSlash).Replace(escaped))
+	if err != nil {
+		return nil, nil, err
+	}
+	routed := r.Clone(r.Context())
+	routed.URL = &url.URL{Path: path, RawQuery: r.URL.RawQuery}
+	route, params, err := s.router.FindRoute(routed)
+	if err != nil {
+		return nil, nil, err
+	}
+	placeholder := url.PathEscape(escapedSlash)
+	for name, value := range params {
+		params[name] = strings.ReplaceAll(value, placeholder, "%2F")
+	}
+	return route, params, nil
 }
