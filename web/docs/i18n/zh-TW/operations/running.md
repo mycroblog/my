@@ -396,7 +396,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 健康檢查（`/healthz`、`/readyz`、`/health/live`、`/health/ready`）不會被量測。任何標籤都不包含遠端網域、帳號、URL 或用戶端 IP。`my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances` 和 `my.billing.import.failing` 是整個實例的值：每個程序都會從保存在鍵值儲存中的同一份快照回報相同的值。
 
-<!-- source: system-metrics 3457c16beab6 -->
+<!-- source: system-metrics f50759db9439 -->
 ### 系統指標
 
 關於程序、Go 執行階段以及與資源之連線的指標，會透過同一個 `metrics_exporter` 匯出。容器的 CPU、記憶體、執行個體數和輸入請求交給平台的指標；這些指標涵蓋的是平台看不到的程序內部飽和狀態。不要用它們來觸發擴展；請把它們用於警示和估算執行個體數上限。
@@ -419,7 +419,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.adapter.operation.size` | 直方圖，位元組 | 與 `my.adapter.operation.duration` 相同，對象是成功的 blob `put` 和找到 blob 的 `get`：blob 的大小。把 `my_adapter_operation_duration_seconds_sum` 的速率除以 `my_adapter_operation_size_bytes_sum` 的速率（兩者都帶 `my_operation="put",my_outcome="success"`），即可得到 blob 儲存每位元組所需的秒數；`get` 只量測到 blob 可以讀取為止的時間 |
 | `my.adapter.connections` | UpDownCounter | `my.adapter`（`valkey` 連線，以及 `stream.<stream>` 訂閱者） |
 | `my.adapter.reconnects` | 計數器 | `my.adapter` |
-| `http.client.request.duration` | 直方圖，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防護拒絕） |
+| `http.client.request.duration` | 直方圖，秒 | `my.http.purpose`（`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`）、`http.request.method`、`my.http.status_class`（`2xx` 等）、`error.type`（`forbidden_destination` 表示被 SSRF 防護拒絕）。請求持續到其本體讀完、失敗或被關閉為止，因此大的或慢的本體也計入在內 |
 | `http.client.open_connections` | UpDownCounter | 無 |
 | `my.readiness.failures` | 計數器 | 無 |
 | `my.readiness.shared` | 計數器 | 無。每個沒有另外啟動檢查、而是採用已在執行的檢查結果的就緒請求計一次 |

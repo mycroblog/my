@@ -520,7 +520,7 @@ Las métricas se enumeran abajo. En Prometheus, `.` en un nombre pasa a `_` y se
 Las comprobaciones de salud (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) no se miden. Ninguna etiqueta contiene un dominio remoto, una cuenta, una URL ni una IP de cliente.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` y `my.billing.import.failing` son valores de toda la instancia: todos los procesos informan del mismo valor a partir de una instantánea conservada en el almacén clave-valor.
 
-<!-- source: system-metrics 3457c16beab6 -->
+<!-- source: system-metrics f50759db9439 -->
 ### Métricas del sistema
 
 Las métricas del proceso, del runtime de Go y de las conexiones a recursos se exportan mediante el mismo `metrics_exporter`.
@@ -545,7 +545,7 @@ No las uses para activar el escalado; úsalas para las alertas y para estimar el
 | `my.adapter.operation.size` | Histogram, bytes | Como `my.adapter.operation.duration`, para el `put` de blob que tuvo éxito y el `get` que encontró el blob: el tamaño del blob. Divide la tasa de `my_adapter_operation_duration_seconds_sum` entre la de `my_adapter_operation_size_bytes_sum`, ambas con `my_operation="put",my_outcome="success"`, para leer los segundos por byte del almacén de blobs; un `get` mide solo el tiempo hasta que se puede leer el blob |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (conexiones de `valkey` y suscriptores de `stream.<stream>`) |
 | `my.adapter.reconnects` | Counter | `my.adapter` |
-| `http.client.request.duration` | Histogram, segundos | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` y así sucesivamente), `error.type` (`forbidden_destination` es un rechazo de la protección SSRF) |
+| `http.client.request.duration` | Histogram, segundos | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` y así sucesivamente), `error.type` (`forbidden_destination` es un rechazo de la protección SSRF). Una solicitud dura hasta que su cuerpo se lee hasta el final, falla o se cierra, así que un cuerpo grande o lento cuenta |
 | `http.client.open_connections` | UpDownCounter | Ninguna |
 | `my.readiness.failures` | Counter | Ninguna |
 | `my.readiness.shared` | Counter | Ninguna. Uno por cada solicitud de disponibilidad que tomó el resultado de una comprobación que ya se estaba ejecutando en lugar de iniciar una |
