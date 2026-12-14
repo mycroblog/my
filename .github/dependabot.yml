@@ -59,6 +59,10 @@ updates:
       # major is raised together with Bun, so the types never offer APIs that the runtime lacks.
       - dependency-name: "@types/node"
         update-types: ["version-update:semver-major"]
+      # jsdom 31.1.0 and later call undici's interceptors.decompress, which the undici module built into Bun lacks:
+      # every jsdom test fails under `bun test`. Lift this when the Bun of .tool-versions provides it.
+      - dependency-name: jsdom
+        versions: [">=31.1.0"]
   # Workflows pin every action, GitHub's own included, to a release's commit SHA with the full version in a
   # trailing comment (`uses: owner/repo@<sha> # vX.Y.Z`): a moving major tag can point at a release younger
   # than three days, and Dependabot updates the SHA and the comment together.
