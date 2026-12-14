@@ -184,7 +184,7 @@ func (s *Service) Join(ctx context.Context, accountID, roomID string) (Joined, e
 	}
 	now := s.now()
 	part := Participation{ID: s.d.IDs.NewID(), RoomID: roomID, AccountID: accountID, JoinedAt: now}
-	session := newSessionID()
+	session := newSessionID(now)
 	// The host of a scheduled room who comes after others joins as a speaker, as the host who
 	// opens a room does (ADR-0100 §16).
 	role := voice.RoleListener
@@ -311,7 +311,7 @@ func (s *Service) rejoin(ctx context.Context, p Participant, capacity int) (Join
 	if err != nil {
 		return Joined{}, err
 	}
-	session := newSessionID()
+	session := newSessionID(s.now())
 	g, err := s.grant(ctx, RoomRef{ID: p.RoomID, MaxParticipants: capacity}, Session{ID: session, AccountID: p.AccountID}, p.Role == voice.RoleSpeaker)
 	if err != nil {
 		return Joined{}, err

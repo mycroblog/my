@@ -532,7 +532,10 @@ function connects(selfSpeaker: boolean, member: Pick<RoomMember, "speaker">): bo
   return selfSpeaker || member.speaker;
 }
 
-/** Whether this session sends the first offer to `remote`: it has the greater ID. */
+/**
+ * Whether this session sends the first offer to `remote`: it has the greater ID. The server makes a later session's ID
+ * greater, so the session that joined later offers, once its stream is open, to one whose stream is open already.
+ */
 function offersFirst(session: string, remote: string): boolean {
   return session > remote;
 }
