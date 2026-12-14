@@ -530,7 +530,7 @@ Die Metriken sind unten aufgelistet. In Prometheus wird `.` in einem Namen zu `_
 Health Checks (`/healthz`, `/readyz`, `/health/live`, `/health/ready`) werden nicht gemessen. Kein Label enthält eine entfernte Domain, ein Konto, eine URL oder eine Client-IP.
 `my.queue.*`, `my.instance.*`, `my.media.stored_bytes`, `my.db.size`, `my.federation.instances` und `my.billing.import.failing` sind Werte der ganzen Instanz: Jeder Prozess meldet denselben Wert aus einem Snapshot, der im Key-Value-Store aufbewahrt wird.
 
-<!-- source: system-metrics 3457c16beab6 -->
+<!-- source: system-metrics f50759db9439 -->
 ### Systemmetriken
 
 Metriken über den Prozess, die Go-Laufzeit und Verbindungen zu Ressourcen werden über denselben `metrics_exporter` exportiert.
@@ -555,7 +555,7 @@ Verwende sie nicht, um Skalierung auszulösen; verwende sie für Alarme und zur 
 | `my.adapter.operation.size` | Histogramm, Bytes | Wie `my.adapter.operation.duration`, für das erfolgreiche Blob-`put` und das `get`, das den Blob fand: die Größe des Blobs. Teile die Rate von `my_adapter_operation_duration_seconds_sum` durch die von `my_adapter_operation_size_bytes_sum`, beide mit `my_operation="put",my_outcome="success"`, um die Sekunden pro Byte des Blob-Speichers zu lesen; ein `get` misst nur die Zeit, bis der Blob gelesen werden kann |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (`valkey`-Verbindungen und `stream.<stream>`-Abonnenten) |
 | `my.adapter.reconnects` | Zähler | `my.adapter` |
-| `http.client.request.duration` | Histogramm, Sekunden | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` und so weiter), `error.type` (`forbidden_destination` ist eine Ablehnung durch den SSRF-Schutz) |
+| `http.client.request.duration` | Histogramm, Sekunden | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`), `http.request.method`, `my.http.status_class` (`2xx` und so weiter), `error.type` (`forbidden_destination` ist eine Ablehnung durch den SSRF-Schutz). Eine Anfrage dauert, bis ihr Body zu Ende gelesen ist, fehlschlägt oder geschlossen wird, sodass ein großer oder langsamer Body mitzählt |
 | `http.client.open_connections` | UpDownCounter | Keine |
 | `my.readiness.failures` | Zähler | Keine |
 | `my.readiness.shared` | Zähler | Keine. Eine pro Bereitschaftsanfrage, die das Ergebnis einer bereits laufenden Prüfung übernommen hat, statt eine zu starten |

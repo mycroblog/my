@@ -445,7 +445,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 ヘルスチェック (`/healthz`、`/readyz`、`/health/live`、`/health/ready`) は計測しません。リモートのドメイン、アカウント、URL、クライアントの IP を含むラベルはありません。
 `my.queue.*`、`my.instance.*`、`my.media.stored_bytes`、`my.db.size`、`my.federation.instances`、`my.billing.import.failing` はインスタンス全体の値です。どのプロセスも、キーバリューストアに保存された 1 つのスナップショットから同じ値を報告します。
 
-<!-- source: system-metrics 3457c16beab6 -->
+<!-- source: system-metrics f50759db9439 -->
 ### システムのメトリクス
 
 プロセス、Go のランタイム、リソースへの接続についてのメトリクスも、同じ `metrics_exporter` で出力します。
@@ -470,7 +470,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.adapter.operation.size` | ヒストグラム、バイト | `my.adapter.operation.duration` と同じ。成功したブロブの `put` と、ブロブが見つかった `get` について、そのブロブのサイズです。`my_adapter_operation_duration_seconds_sum` の変化率を `my_adapter_operation_size_bytes_sum` の変化率で割ると (どちらも `my_operation="put",my_outcome="success"` で)、ブロブストアの 1 バイトあたりの秒数が読めます。`get` が測るのは、ブロブを読めるようになるまでの時間だけです |
 | `my.adapter.connections` | UpDownCounter | `my.adapter` (`valkey` の接続と、`stream.<stream>` の購読者) |
 | `my.adapter.reconnects` | カウンター | `my.adapter` |
-| `http.client.request.duration` | ヒストグラム、秒 | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`)、`http.request.method`、`my.http.status_class` (`2xx` など)、`error.type` (`forbidden_destination` は SSRF ガードによる拒否) |
+| `http.client.request.duration` | ヒストグラム、秒 | `my.http.purpose` (`json` / `html` / `image` / `video` / `human_check` / `web_push` / `webhook` / `client_metadata` / `login_provider` / `robots` / `domain_list` / `oembed`)、`http.request.method`、`my.http.status_class` (`2xx` など)、`error.type` (`forbidden_destination` は SSRF ガードによる拒否)。リクエストは本体を最後まで読むか、失敗するか、閉じるまで続くので、大きい本体や遅い本体も含めて計る |
 | `http.client.open_connections` | UpDownCounter | なし |
 | `my.readiness.failures` | カウンター | なし |
 | `my.readiness.shared` | カウンター | なし。すでに実行中のチェックの結果を、新しく始める代わりに受け取った readiness のリクエスト 1 件ごとに 1 |
