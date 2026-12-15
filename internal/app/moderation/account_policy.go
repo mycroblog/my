@@ -305,6 +305,15 @@ func (c contentPolicy) Restrictions(ctx context.Context, accountID string) (appc
 	return contentRestrictions(rs), nil
 }
 
+// RestrictionsTx implements appcontent.RestrictionPolicy.
+func (c contentPolicy) RestrictionsTx(ctx context.Context, tx uow.Tx, accountID string) (appcontent.Restrictions, error) {
+	rs, err := c.p.RestrictionsTx(ctx, tx, accountID)
+	if err != nil {
+		return appcontent.Restrictions{}, err
+	}
+	return contentRestrictions(rs), nil
+}
+
 // RestrictionsOf returns the content restrictions of many accounts, by account, as Restrictions
 // returns those of one (AccountPolicy.RestrictionsOf).
 func (c contentPolicy) RestrictionsOf(ctx context.Context, accountIDs []string) (map[string]appcontent.Restrictions, error) {

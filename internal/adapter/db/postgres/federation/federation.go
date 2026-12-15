@@ -123,7 +123,21 @@ func (r *Repository) FindOutboundActivity(ctx context.Context, id string) (feder
 
 // ListOutboundActivitiesOf implements federation.Repository.
 func (r *Repository) ListOutboundActivitiesOf(ctx context.Context, kind federation.OutboundObjectKind, objectID string) ([]federation.OutboundActivity, error) {
-	rows, err := r.db.reader().ListOutboundActivitiesOfObject(ctx, federationgen.ListOutboundActivitiesOfObjectParams{
+	return outboundActivitiesOf(ctx, r.db.reader(), kind, objectID)
+}
+
+// ListOutboundActivitiesOfTx implements federation.Repository.
+func (r *Repository) ListOutboundActivitiesOfTx(ctx context.Context, tx uow.Tx, kind federation.OutboundObjectKind, objectID string) ([]federation.OutboundActivity, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return nil, err
+	}
+	return outboundActivitiesOf(ctx, q, kind, objectID)
+}
+
+// outboundActivitiesOf returns the recorded activities about an object, read with q.
+func outboundActivitiesOf(ctx context.Context, q *federationgen.Queries, kind federation.OutboundObjectKind, objectID string) ([]federation.OutboundActivity, error) {
+	rows, err := q.ListOutboundActivitiesOfObject(ctx, federationgen.ListOutboundActivitiesOfObjectParams{
 		ObjectType: string(kind), ObjectID: objectID,
 	})
 	if err != nil {

@@ -52,6 +52,8 @@ type Repository interface {
 	FindOutboundActivity(ctx context.Context, id string) (federation.OutboundActivity, error)
 	// ListOutboundActivitiesOf returns the activities sent about an object, oldest first.
 	ListOutboundActivitiesOf(ctx context.Context, kind federation.OutboundObjectKind, objectID string) ([]federation.OutboundActivity, error)
+	// ListOutboundActivitiesOfTx is ListOutboundActivitiesOf inside tx.
+	ListOutboundActivitiesOfTx(ctx context.Context, tx uow.Tx, kind federation.OutboundObjectKind, objectID string) ([]federation.OutboundActivity, error)
 	FindOutboundDocument(ctx context.Context, outboundActivityID string) ([]byte, error)
 	// ListDeliveries returns the deliveries of an outbound activity in ID order, starting after
 	// the delivery ID after ("" for the first) and returning at most limit deliveries.

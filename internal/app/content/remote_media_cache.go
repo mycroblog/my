@@ -110,8 +110,9 @@ func remoteMediaKey(remoteURL string) string {
 // serves it while a copy is kept for ttl. The file is read whole into a spool (media.Spool, a
 // temporary file) before anything is served, so that a file over the size limit or cut short is
 // neither sent nor kept; the response is served from the spool, and the copy is written from it
-// after the response (keepAfter), so that the response waits for no write to the blob store.
-func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl time.Duration) (*ProxiedMedia, error) {
+// by mode.keep: after the response (keepAfter), so that the response waits for no write to the blob
+// store, or before openCached returns (keepNow).
+func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl time.Duration, mode fetchMode) (*ProxiedMedia, error) {
 	if pm, err := p.openCopy(ctx, m.RemoteURL, ttl); pm != nil || err != nil {
 		if err == nil {
 			err = p.checkEmojiCopy(m, pm)
@@ -121,7 +122,7 @@ func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl 
 		}
 		return pm, nil
 	}
-	f, err := p.fetch(ctx, m)
+	f, err := p.fetch(ctx, m, mode.timeout)
 	if err != nil {
 		return nil, err
 	}
@@ -138,7 +139,10 @@ func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl 
 	}
 	s := &sharedSpool{sp: sp}
 	s.refs.Store(2)
-	p.keepAfter(ctx, m.MediaID, m.RemoteURL, io.NewSectionReader(sp, 0, int64(sp.Len())), f.contentType, ttl, s.release)
+	if err := mode.keep(ctx, m.MediaID, m.RemoteURL, io.NewSectionReader(sp, 0, int64(sp.Len())), f.contentType, ttl, s.release); err != nil {
+		s.release() // nothing is served from it
+		return nil, err
+	}
 	return &ProxiedMedia{ContentType: f.contentType, Length: int64(sp.Len()), MaxAge: ttl, Body: &spoolBody{SectionReader: io.NewSectionReader(sp, 0, int64(sp.Len())), s: s}}, nil
 }
 
@@ -179,12 +183,12 @@ const copyWriteTimeout = 10 * time.Minute
 // tracked (copyWrites): Close waits for it and cancels it at the shutdown, and after Close it
 // is not started. A failure is logged and leaves no entry, so that the next request fetches the
 // file again; keepCopy deletes the blob of a write that is not recorded, and the cleanup deletes
-// that of a write the process did not finish (blobJournal).
-func (p *MediaProxy) keepAfter(ctx context.Context, mediaID, url string, r io.Reader, contentType string, ttl time.Duration, done func()) {
+// that of a write the process did not finish (blobJournal). It never fails.
+func (p *MediaProxy) keepAfter(ctx context.Context, mediaID, url string, r io.Reader, contentType string, ttl time.Duration, done func()) error {
 	wctx, end, ok := p.writes.start(ctx)
 	if !ok {
 		done()
-		return
+		return nil
 	}
 	kernel.Go(wctx, "content.remote_media.keep_copy", p.d.Reporter, func(ctx context.Context) {
 		defer end()
@@ -195,6 +199,21 @@ func (p *MediaProxy) keepAfter(ctx context.Context, mediaID, url string, r io.Re
 			p.d.Logger.WarnContext(ctx, "remote media not cached", slog.String("media_id", mediaID), slog.String("url", url), slog.Any("error", err))
 		}
 	})
+	return nil
+}
+
+// copyKeeper keeps the content of r as the cache entry of url for ttl, and calls done once it no
+// longer reads r: keepAfter or keepNow.
+type copyKeeper func(ctx context.Context, mediaID, url string, r io.Reader, contentType string, ttl time.Duration, done func()) error
+
+// keepNow keeps the content of r as the cache entry of url (keepCopy) before it returns, for the
+// jobs, whose next read of the file must find the copy. It fails when the copy is not recorded.
+func (p *MediaProxy) keepNow(ctx context.Context, mediaID, url string, r io.Reader, contentType string, ttl time.Duration, done func()) error {
+	defer done()
+	if _, err := p.keepCopy(ctx, url, r, contentType, ttl); err != nil {
+		return fmt.Errorf("content: keep a copy of remote media %s: %w", mediaID, err)
+	}
+	return nil
 }
 
 // copyWrites tracks the copies being written after their responses (keepAfter).

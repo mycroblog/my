@@ -12,6 +12,7 @@ import (
 	"github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/media"
 	"github.com/mycroblog/my/internal/app/queue"
+	"github.com/mycroblog/my/internal/app/uow"
 	mediahttp "github.com/mycroblog/my/internal/interface/media"
 	"github.com/mycroblog/my/internal/platform/config"
 )
@@ -19,7 +20,7 @@ import (
 // setUpMedia builds the blob store, the media processor, the media proxy, and the media use
 // cases with the custom emoji.
 func (a *App) setUpMedia(cfg *config.Config, medias content.MediaRepository, linkCards content.LinkCardMediaReader,
-	emojis content.CustomEmojiRepository,
+	emojis content.CustomEmojiRepository, statuses content.Repository,
 ) error {
 	if err := a.setBlobs(cfg); err != nil {
 		return err
@@ -32,7 +33,7 @@ func (a *App) setUpMedia(cfg *config.Config, medias content.MediaRepository, lin
 	if a.MediaProxy, err = newMediaProxy(cfg, medias, linkCards, a); err != nil {
 		return err
 	}
-	return a.setMedia(cfg, medias, emojis)
+	return a.setMedia(cfg, medias, emojis, statuses)
 }
 
 // setUpMediaHTTP registers the HTTP handlers of the media files and the media proxy.
@@ -58,8 +59,8 @@ func (a *App) setMediaProcessor(cfg *config.Config) error {
 	return nil
 }
 
-// setMedia builds the media use cases, and registers their jobs and schedules.
-func (a *App) setMedia(cfg *config.Config, repo content.MediaRepository, emojis content.CustomEmojiRepository) error {
+// setMedia builds the media use cases, and registers their jobs, schedules, and projectors.
+func (a *App) setMedia(cfg *config.Config, repo content.MediaRepository, emojis content.CustomEmojiRepository, statuses content.Repository) error {
 	// The probes of remote images are enqueued in the transactions that record them, as are the
 	// uploads' processing jobs.
 	outbox := a.Outbox
@@ -86,6 +87,14 @@ func (a *App) setMedia(cfg *config.Config, repo content.MediaRepository, emojis 
 		Logger:    a.Logger,
 	})
 	a.Media.RegisterJobs(a.Handlers, a.Scheduler)
+	// After the projectors of the timelines and the notifications, which tell what a post reaches.
+	a.Media.RegisterRemoteImageProjectors(a.Projectors, content.RemoteImageDeps{
+		Statuses: statuses, Homes: a.Timeline, Notifications: a.Notifications, Avatars: a.Accounts,
+		Policy: func(ctx context.Context, tx uow.Tx) (content.RemoteMediaPolicy, error) {
+			s, err := a.Instance.KeptSettingsTx(ctx, tx)
+			return content.RemoteMediaPolicy(s.RemoteMediaPolicy()), err
+		},
+	})
 	a.CustomEmojis = content.NewCustomEmojiService(content.CustomEmojiDeps{
 		UnitOfWork: a.UnitOfWork, Repository: emojis, Media: a.Media, Clock: a.Clock, IDs: a.IDs,
 		MaxBytes: cfg.CustomEmojiMaxBytes,

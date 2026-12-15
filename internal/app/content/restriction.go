@@ -5,6 +5,7 @@ package content
 import (
 	"context"
 
+	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/content"
 )
 
@@ -45,6 +46,8 @@ type PostingLimits struct {
 type RestrictionPolicy interface {
 	// Restrictions returns the restrictions of an account that are in effect now.
 	Restrictions(ctx context.Context, accountID string) (Restrictions, error)
+	// RestrictionsTx is Restrictions inside tx.
+	RestrictionsTx(ctx context.Context, tx uow.Tx, accountID string) (Restrictions, error)
 }
 
 // NoRestrictions is the RestrictionPolicy that restricts nobody, for the services and tests
@@ -53,5 +56,10 @@ type NoRestrictions struct{}
 
 // Restrictions implements RestrictionPolicy.
 func (NoRestrictions) Restrictions(context.Context, string) (Restrictions, error) {
+	return Restrictions{}, nil
+}
+
+// RestrictionsTx implements RestrictionPolicy.
+func (NoRestrictions) RestrictionsTx(context.Context, uow.Tx, string) (Restrictions, error) {
 	return Restrictions{}, nil
 }

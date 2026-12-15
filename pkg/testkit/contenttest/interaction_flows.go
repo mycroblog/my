@@ -231,6 +231,10 @@ func (s *stubRelations) set(follower, followee string, state graph.State) {
 	s.follows[[2]string{follower, followee}] = state
 }
 
+func (s *stubRelations) RelationshipTx(ctx context.Context, _ uow.Tx, accountID, targetID string) (appgraph.Relationship, error) {
+	return s.Relationship(ctx, accountID, targetID)
+}
+
 func (s *stubRelations) Relationship(_ context.Context, accountID, targetID string) (appgraph.Relationship, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

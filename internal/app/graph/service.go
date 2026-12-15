@@ -410,6 +410,12 @@ func (s *Service) Relationship(ctx context.Context, accountID, targetID string) 
 	return r, nil
 }
 
+// RelationshipTx is Relationship inside tx, without the note of accountID on targetID, which
+// decides nothing.
+func (s *Service) RelationshipTx(ctx context.Context, tx uow.Tx, accountID, targetID string) (Relationship, error) {
+	return relationshipOf(ctx, txRelationshipReads{repo: s.d.Repository, tx: tx}, accountID, targetID, s.d.Clock.Now())
+}
+
 // Relationships returns the relationship of accountID with each of targetIDs, by target, as
 // Relationship returns one, with one query per part whatever the number of targets
 // (Repository.FindRelationshipParts), the parts and the notes read together (kernel.Concurrently).
@@ -512,7 +518,7 @@ func (w withRelationshipReads) FindMute(ctx context.Context, accountID, target s
 	return w.parts.FindMute(ctx, accountID, target, now)
 }
 
-// relationshipReads are the reads of a relationship: the repository's, or those of the parts
+// relationshipReads are the reads of a relationship: the repository's, outside or in a transaction, or those of the parts
 // that FindRelationshipParts read.
 type relationshipReads interface {
 	FindEdge(ctx context.Context, followerAccountID, followeeAccountID string) (graph.Edge, error)
@@ -522,6 +528,28 @@ type relationshipReads interface {
 }
 
 type repoRelationshipReads struct{ Repository }
+
+// txRelationshipReads are the repository's reads of a relationship in a transaction.
+type txRelationshipReads struct {
+	repo Repository
+	tx   uow.Tx
+}
+
+func (r txRelationshipReads) FindEdge(ctx context.Context, follower, followee string) (graph.Edge, error) {
+	return r.repo.Edge(ctx, r.tx, follower, followee)
+}
+
+func (r txRelationshipReads) FindPreferences(ctx context.Context, followID string) (graph.Preferences, error) {
+	return r.repo.Preferences(ctx, r.tx, followID)
+}
+
+func (r txRelationshipReads) FindBlockEdge(ctx context.Context, blocker, blocked string) (graph.BlockEdge, error) {
+	return r.repo.BlockEdge(ctx, r.tx, blocker, blocked)
+}
+
+func (r txRelationshipReads) FindMute(ctx context.Context, accountID, target string, now time.Time) (graph.Mute, error) {
+	return r.repo.Mute(ctx, r.tx, accountID, target, now)
+}
 
 // partRelationshipReads answers the reads of the relationships of one account from their parts; a
 // pair that has no part fails with ErrNotFound, as a read of one pair does.

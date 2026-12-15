@@ -133,7 +133,7 @@ func (s *Interactions) requestBoost(ctx context.Context, tx uow.Tx, b content.Bo
 		Kind: content.InteractionAnnounce, Direction: content.DirectionOf(st.IsLocal, true), TargetURI: st.URI,
 		TargetAccountID: st.AuthorAccountID, InteractingURI: b.URI, InteractingAccountID: b.BoosterAccountID, Visibility: b.Visibility,
 	}
-	own, err := s.d.Quotes.ListOwnInteractions(ctx, b.BoosterAccountID, []string{st.URI})
+	own, err := s.d.Quotes.ListOwnInteractionsTx(ctx, tx, b.BoosterAccountID, []string{st.URI})
 	if err != nil {
 		return err
 	}
@@ -483,7 +483,7 @@ func (s *Interactions) withdrawBoostRequests(ctx context.Context, tx uow.Tx, acc
 	if s.d.Quotes == nil {
 		return nil
 	}
-	own, err := s.d.Quotes.ListOwnInteractions(ctx, accountID, []string{st.URI})
+	own, err := s.d.Quotes.ListOwnInteractionsTx(ctx, tx, accountID, []string{st.URI})
 	if err != nil {
 		return err
 	}

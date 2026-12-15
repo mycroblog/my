@@ -208,7 +208,7 @@ func RegisterOutboundProjectors(r *uow.Projectors, d RecorderDeps) {
 		if !ok || !ev.Status.IsLocal || ev.ByAccountErasure() {
 			return nil
 		}
-		if unsent, err := neverPublished(ctx, d.Repository, ev.Status); err != nil || unsent {
+		if unsent, err := neverPublished(ctx, tx, d.Repository, ev.Status); err != nil || unsent {
 			// A reply that waited for its approval went out only in its ReplyRequest, whose
 			// withdrawal takes it back (ADR-0155 §7).
 			return err
@@ -503,12 +503,12 @@ func (r recorder) enqueue(ctx context.Context, tx uow.Tx, a federation.OutboundA
 }
 
 // neverPublished reports whether the local reply st went out only in a ReplyRequest: it was
-// held, and its Create was never recorded.
-func neverPublished(ctx context.Context, repo Repository, st appcontent.Status) (bool, error) {
+// held, and its Create was never recorded. It reads in tx.
+func neverPublished(ctx context.Context, tx uow.Tx, repo Repository, st appcontent.Status) (bool, error) {
 	if st.InReplyToURI == "" {
 		return false, nil
 	}
-	acts, err := repo.ListOutboundActivitiesOf(ctx, federation.OutboundStatus, st.ID)
+	acts, err := repo.ListOutboundActivitiesOfTx(ctx, tx, federation.OutboundStatus, st.ID)
 	if err != nil {
 		return false, err
 	}

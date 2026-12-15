@@ -73,6 +73,7 @@ var jobTypes = []string{
 	"instance.closure_delete_actors",
 	"instance.notify_announcement",
 	"kv.purge_expired",
+	"media.prefetch_remote_image",
 	"media.probe_remote_image",
 	"media.process",
 	"media.purge_remote_cache",

@@ -85,6 +85,8 @@ type MediaRepository interface {
 	DeleteRemoteMediaCache(ctx context.Context, tx uow.Tx, url string, fetchedAt time.Time) (bool, error)
 	// FindRemoteMediaCache returns the cache entry of a remote URL.
 	FindRemoteMediaCache(ctx context.Context, url string) (content.RemoteMediaCacheEntry, error)
+	// FindRemoteMediaCacheTx is FindRemoteMediaCache inside tx. It takes no lock.
+	FindRemoteMediaCacheTx(ctx context.Context, tx uow.Tx, url string) (content.RemoteMediaCacheEntry, error)
 	// ListExpiredRemoteMediaCache returns up to limit entries that expire at or before now,
 	// the earliest expiry first.
 	ListExpiredRemoteMediaCache(ctx context.Context, now time.Time, limit int) ([]content.RemoteMediaCacheEntry, error)

@@ -276,6 +276,19 @@ func (s *Service) SettingsTx(ctx context.Context, tx uow.Tx) (instance.Settings,
 	return instance.NewSettings(cur), nil
 }
 
+// KeptSettingsTx returns the settings that Settings keeps, and reads them inside tx when it keeps
+// none that last (Deps.SettingsTTL): for a projector that runs for every received post and needs no
+// setting newer than Settings would give it.
+func (s *Service) KeptSettingsTx(ctx context.Context, tx uow.Tx) (instance.Settings, error) {
+	s.mu.Lock()
+	settings, kept := s.settings, s.kept && s.d.Clock.Now().Sub(s.keptAt) < s.d.SettingsTTL
+	s.mu.Unlock()
+	if kept {
+		return settings, nil
+	}
+	return s.SettingsTx(ctx, tx)
+}
+
 // FederationScope returns the current value of the federation_scope setting (ADR-0159 §2), read
 // per request and per job, so that a change applies at once.
 func (s *Service) FederationScope(ctx context.Context) (instance.FederationScope, error) {

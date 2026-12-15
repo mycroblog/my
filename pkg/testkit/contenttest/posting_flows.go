@@ -175,6 +175,10 @@ func (f *fakeRestrictions) Restrictions(_ context.Context, accountID string) (ap
 	return f.byID[accountID], nil
 }
 
+func (f *fakeRestrictions) RestrictionsTx(ctx context.Context, _ uow.Tx, accountID string) (appcontent.Restrictions, error) {
+	return f.Restrictions(ctx, accountID)
+}
+
 func (f *fakeRestrictions) set(accountID string, r appcontent.Restrictions) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

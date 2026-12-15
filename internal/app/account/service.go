@@ -720,6 +720,16 @@ func (s *Service) LocalAccountIDs(ctx context.Context, after string, limit int) 
 	return s.d.Repository.ListLocalAccountIDs(ctx, after, limit)
 }
 
+// AvatarMediaIDTx returns the media file of the current avatar of an account, with what tx has
+// written; "" for none, as for an account without a profile.
+func (s *Service) AvatarMediaIDTx(ctx context.Context, tx uow.Tx, id string) (string, error) {
+	rev, err := s.d.Repository.FindCurrentProfileTx(ctx, tx, id)
+	if errors.Is(err, ErrNotFound) {
+		return "", nil
+	}
+	return rev.AvatarMediaID, err
+}
+
 // IsLocal reports, inside tx, whether an account exists and is local. Projectors of other
 // modules call it in the transaction of the event they project.
 func (s *Service) IsLocal(ctx context.Context, tx uow.Tx, id string) (bool, error) {

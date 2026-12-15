@@ -53,6 +53,19 @@ func (r *MediaRepository) FindRemoteMediaCache(ctx context.Context, url string) 
 	return remoteMediaCacheEntry(row), nil
 }
 
+// FindRemoteMediaCacheTx implements content.MediaRepository.
+func (r *MediaRepository) FindRemoteMediaCacheTx(ctx context.Context, tx uow.Tx, url string) (content.RemoteMediaCacheEntry, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return content.RemoteMediaCacheEntry{}, err
+	}
+	row, err := q.GetRemoteMediaCache(ctx, url)
+	if err != nil {
+		return content.RemoteMediaCacheEntry{}, postgres.NotFound(err, appcontent.ErrNotFound, "remote media cache "+url)
+	}
+	return remoteMediaCacheEntry(row), nil
+}
+
 // ListExpiredRemoteMediaCache implements content.MediaRepository.
 func (r *MediaRepository) ListExpiredRemoteMediaCache(ctx context.Context, now time.Time, limit int) ([]content.RemoteMediaCacheEntry, error) {
 	n, err := postgres.ToInt32(limit, "limit")

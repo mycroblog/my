@@ -201,26 +201,35 @@ func (p *AccountPolicy) UnsolicitedReachRestrictedAmongTx(ctx context.Context, t
 	return out, nil
 }
 
-// UnsolicitedReachRestrictedTx is UnsolicitedReachRestricted inside tx.
-func (p *AccountPolicy) UnsolicitedReachRestrictedTx(ctx context.Context, tx uow.Tx, accountID string) (bool, error) {
+// RestrictionsTx is Restrictions inside tx.
+func (p *AccountPolicy) RestrictionsTx(ctx context.Context, tx uow.Tx, accountID string) ([]moderation.Restriction, error) {
 	now := p.clock.Now()
 	rs, err := p.repo.AccountRestrictionsInEffectTx(ctx, tx, accountID, now)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	domain, err := p.accounts.AccountDomainTx(ctx, tx, accountID)
 	switch {
 	case errors.Is(err, appaccount.ErrNotFound):
-		return slices.Contains(rs, moderation.RestrictUnsolicitedReach), nil
+		return rs, nil
 	case err != nil:
-		return false, err
+		return nil, err
 	}
-	if domains := moderation.DomainAndParents(domain); len(domains) > 0 {
-		ds, err := p.repo.DomainRestrictionsInEffectTx(ctx, tx, domains, now)
-		if err != nil {
-			return false, err
-		}
-		rs = append(rs, ds...)
+	domains := moderation.DomainAndParents(domain)
+	if len(domains) == 0 {
+		return rs, nil
 	}
-	return slices.Contains(rs, moderation.RestrictUnsolicitedReach), nil
+	ds, err := p.repo.DomainRestrictionsInEffectTx(ctx, tx, domains, now)
+	if err != nil {
+		return nil, err
+	}
+	rs = append(rs, ds...)
+	slices.Sort(rs)
+	return slices.Compact(rs), nil
+}
+
+// UnsolicitedReachRestrictedTx is UnsolicitedReachRestricted inside tx.
+func (p *AccountPolicy) UnsolicitedReachRestrictedTx(ctx context.Context, tx uow.Tx, accountID string) (bool, error) {
+	rs, err := p.RestrictionsTx(ctx, tx, accountID)
+	return slices.Contains(rs, moderation.RestrictUnsolicitedReach), err
 }

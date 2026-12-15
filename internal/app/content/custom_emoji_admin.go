@@ -327,7 +327,7 @@ func (s *CustomEmojiService) remoteImage(ctx context.Context, mediaID string) ([
 	if proxy == nil {
 		return nil, fail(content.EmojiFetchFailed)
 	}
-	pm, err := proxy.open(ctx, mediaID, ProxyFull)
+	pm, err := proxy.open(ctx, mediaID, ProxyFull, fetchMode{keep: proxy.keepAfter})
 	switch {
 	case errors.Is(err, kernel.ErrResponseTooLarge):
 		return nil, fail(content.EmojiTooLarge)
