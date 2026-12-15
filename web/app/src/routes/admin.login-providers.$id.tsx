@@ -5,7 +5,7 @@
 // says whether to. Without a session it asks the reader to sign in.
 
 import { LoginProviderScreen, loadLoginProviders, useLoginProviderTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/login-providers/$id")({
@@ -17,9 +17,11 @@ export const Route = createFileRoute("/admin/login-providers/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/login-providers/$id");
+
 function LoginProviderPage() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return (
     <AdminSubPage
       key={id}
@@ -35,6 +37,6 @@ function LoginProviderPage() {
 
 /** The heading, which names what the screen shows once it is read. */
 function Heading() {
-  const { id } = Route.useParams();
+  const { id } = route.useParams();
   return <AdminSubHeading entry="login-providers" title={useLoginProviderTitle(id)} />;
 }

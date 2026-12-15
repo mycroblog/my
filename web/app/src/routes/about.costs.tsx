@@ -5,7 +5,7 @@
 // names the month it opens (ADR-0067 §25), each month a page of its own that Back returns from.
 
 import { monthParam, PublicFinanceScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
 
@@ -18,10 +18,12 @@ export const Route = createFileRoute("/about/costs")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/about/costs");
+
 function CostsPage() {
   const t = useStrings();
-  const { month } = Route.useSearch();
-  const navigate = Route.useNavigate();
+  const { month } = route.useSearch();
+  const navigate = route.useNavigate();
   return (
     <>
       <ScreenHeading>{t("app.finance_public")}</ScreenHeading>

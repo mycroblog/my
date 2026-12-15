@@ -5,7 +5,7 @@
 // reader to sign in.
 
 import { AnnouncementPage, loadAnnouncement, useAnnouncementTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -21,14 +21,16 @@ export const Route = createFileRoute("/announcements/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/announcements/$id");
+
 function Heading({ id }: { id: string }) {
   const t = useStrings();
   return <ScreenHeading>{useAnnouncementTitle(id) ?? t("app.announcements")}</ScreenHeading>;
 }
 
 function AnnouncementScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const back = useBack("/announcements");
   const t = useStrings();
   if (data === null)

@@ -4,7 +4,7 @@
 // newest bookmark first. Without a session it asks the reader to sign in.
 
 import { Bookmarks, loadBookmarks } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/bookmarks")({
   staticData: { scroll: "back" },
 });
 
+const route = getRouteApi("/bookmarks");
+
 function BookmarksScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   return (
     <>

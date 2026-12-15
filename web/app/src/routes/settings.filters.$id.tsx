@@ -9,7 +9,7 @@
 // reader to sign in.
 
 import { FilterEdit, loadFilterEdit, useFilterEditTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -26,6 +26,8 @@ export const Route = createFileRoute("/settings/filters/$id")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/settings/filters/$id");
 
 /** The form, for a signed-in reader, and the router held while it has changes that are not saved. */
 function Edit({ id }: { id: string | undefined }) {
@@ -44,8 +46,8 @@ function Edit({ id }: { id: string | undefined }) {
 }
 
 function FilterEditScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const filter = filterOf(id);
   const title = useFilterEditTitle(filter);
   return (

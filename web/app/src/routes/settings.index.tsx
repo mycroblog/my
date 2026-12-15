@@ -4,7 +4,7 @@
 // leading to its screen, and Sign out… at its end. Without a session it asks the reader to sign in.
 
 import { SettingsIndex } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
 import { signOutHref } from "../shell/settings";
@@ -16,8 +16,10 @@ export const Route = createFileRoute("/settings/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/");
+
 function SettingsMenuScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   return (
     <>

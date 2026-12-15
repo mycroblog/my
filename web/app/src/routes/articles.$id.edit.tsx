@@ -4,7 +4,7 @@
 // article's menu opens: saving goes to the article's page in place of the editor, closing goes back.
 
 import { ArticleEditor } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { ArticleScreen, useLeaveArticle } from "../shell/article";
 
 export const Route = createFileRoute("/articles/$id/edit")({
@@ -12,8 +12,10 @@ export const Route = createFileRoute("/articles/$id/edit")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/articles/$id/edit");
+
 function EditArticle() {
-  const { id } = Route.useParams();
+  const { id } = route.useParams();
   const { onLeave, onOpenDraft } = useLeaveArticle();
   return (
     <ArticleScreen>

@@ -6,7 +6,7 @@
 // reader to sign in.
 
 import { loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { searchOfQuery, StaffEntryPage } from "../shell/staff";
 
@@ -20,8 +20,10 @@ export const Route = createFileRoute("/admin/$entry")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/$entry");
+
 function AdminEntry() {
-  const { data } = Route.useRouteContext();
-  const { entry } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { entry } = route.useParams();
   return <StaffEntryPage area="admin" entry={entry} signedIn={data !== null} />;
 }

@@ -8,7 +8,7 @@
 // ending holds nothing. Without a session it asks the reader to sign in.
 
 import { loadModerationAction, ModerationActionScreen, useModerationActionTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -22,6 +22,8 @@ export const Route = createFileRoute("/settings/account/status/$id")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/settings/account/status/$id");
 
 /** The action, for a signed-in reader, and the router held while an appeal is written and not sent. */
 function Action({ id }: { id: string }) {
@@ -40,8 +42,8 @@ function Action({ id }: { id: string }) {
 }
 
 function ModerationActionRoute() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const title = useModerationActionTitle();
   return (
     <>

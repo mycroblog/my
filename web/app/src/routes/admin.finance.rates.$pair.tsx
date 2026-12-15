@@ -10,7 +10,7 @@ import {
   loadStaffEntry,
   useExchangeRatePairTitle,
 } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { searchOfQuery } from "../shell/staff";
 import { StaffUnderPage } from "../shell/staff-under";
@@ -29,6 +29,8 @@ export const Route = createFileRoute("/admin/finance/rates/$pair")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/finance/rates/$pair");
+
 /** The screen of the pair the address names, under its name, for a signed-in reader. */
 function Titled({ pair }: { pair: string }) {
   return (
@@ -43,8 +45,8 @@ function Titled({ pair }: { pair: string }) {
 }
 
 function Pair() {
-  const { data } = Route.useRouteContext();
-  const { pair } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { pair } = route.useParams();
   if (data !== null) return <Titled key={pair} pair={pair} />;
   return <StaffUnderPage area="admin" entry="finance" signedIn={false} screen={() => null} />;
 }

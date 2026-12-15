@@ -4,7 +4,7 @@
 // too, and the way to create one. Without a session it asks the reader to sign in.
 
 import { loadPlans, PlanListScreen, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/supporters/plans/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/supporters/plans/");
+
 function Plans() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <StaffUnderPage
       area="admin"

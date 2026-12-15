@@ -5,7 +5,7 @@
 // in the form's place. Back, in its head, goes to Apps. Without a session it asks the reader to sign in.
 
 import { AppRegister, loadAppRegister, useAppsTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -18,7 +18,9 @@ export const Route = createFileRoute("/settings/apps/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/apps/new");
+
 function RegisterScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return <SettingsUnder entry="apps" title={useAppsTitle("register")} signedIn={data !== null} Screen={AppRegister} />;
 }

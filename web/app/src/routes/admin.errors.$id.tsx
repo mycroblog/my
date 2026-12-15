@@ -5,7 +5,7 @@
 // the reader to sign in.
 
 import { loadError, loadUnderOperations } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ErrorGroupRoute } from "../shell/staff-operations";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/admin/errors/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/errors/$id");
+
 function Page() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return <ErrorGroupRoute id={id} signedIn={data !== null} />;
 }

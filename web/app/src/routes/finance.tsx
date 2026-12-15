@@ -5,7 +5,7 @@
 // asks the reader to sign in.
 
 import { FinanceScreen, monthParam } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -20,10 +20,12 @@ export const Route = createFileRoute("/finance")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/finance");
+
 function FinancePage() {
-  const { data } = Route.useRouteContext();
-  const { month } = Route.useSearch();
-  const navigate = Route.useNavigate();
+  const { data } = route.useRouteContext();
+  const { month } = route.useSearch();
+  const navigate = route.useNavigate();
   const t = useStrings();
   return (
     <>

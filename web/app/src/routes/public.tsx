@@ -4,7 +4,7 @@
 // (ADR-0110 §11).
 
 import { loadPublicTimeline } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { PublicTimelineScreen } from "../shell/public-timeline";
 
@@ -17,6 +17,8 @@ export const Route = createFileRoute("/public")({
   staticData: { scroll: "back" },
 });
 
+const route = getRouteApi("/public");
+
 function FederatedScreen() {
-  return <PublicTimelineScreen kind="federated" signedIn={Route.useRouteContext().data !== null} />;
+  return <PublicTimelineScreen kind="federated" signedIn={route.useRouteContext().data !== null} />;
 }

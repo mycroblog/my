@@ -7,7 +7,7 @@
 // an entry (/settings/security/password) is a route of its own, which this one gives way to.
 
 import { loadSettingsEntry, SettingsEntryScreen, useSettingsTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { appLanguages, useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -24,6 +24,8 @@ export const Route = createFileRoute("/settings/$entry")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/$entry");
+
 /** The entry's screen under its name, or under the settings' for an address that names none, for a signed-in reader. */
 function Entry({ entry }: { entry: string }) {
   const back = useBack("/settings");
@@ -39,8 +41,8 @@ function Entry({ entry }: { entry: string }) {
 }
 
 function EntryScreen() {
-  const { data } = Route.useRouteContext();
-  const { entry } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { entry } = route.useParams();
   const t = useStrings();
   if (data !== null) return <Entry key={entry} entry={entry} />;
   return (

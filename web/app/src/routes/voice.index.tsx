@@ -4,7 +4,7 @@
 // the reader sees, in the server's order, each leading to its page. Without a session it asks the reader to sign in.
 
 import { loadVoiceRooms, VoiceRooms } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/voice/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/voice/");
+
 function VoiceRoomsScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   return (
     <>

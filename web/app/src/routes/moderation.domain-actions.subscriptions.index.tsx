@@ -4,7 +4,7 @@
 // Without a session it asks the reader to sign in.
 
 import { loadDomainListsScreen, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { searchOfQuery } from "../shell/staff";
 import { DomainListsRoute } from "../shell/staff-domains";
@@ -24,8 +24,10 @@ export const Route = createFileRoute("/moderation/domain-actions/subscriptions/"
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/domain-actions/subscriptions/");
+
 function Page() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return data === null ? (
     <StaffSignedOut returnTo={"/moderation/domain-actions/subscriptions"} />
   ) : (

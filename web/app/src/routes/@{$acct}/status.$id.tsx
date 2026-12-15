@@ -6,7 +6,7 @@
 // that need an account lead them to the app's sign-in, which comes back to the post (ADR-0090 §16).
 
 import { loadThread, Thread } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../../locale";
 import { screenLoad } from "../../screen-load";
 import { ScreenHeading } from "../../shell/heading";
@@ -22,9 +22,11 @@ export const Route = createFileRoute("/@{$acct}/status/$id")({
   staticData: { scroll: "restore" },
 });
 
+const route = getRouteApi("/@{$acct}/status/$id");
+
 function PostScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const back = useBack("/");
   const t = useStrings();
   const signIn = useVisitorSignIn(data !== null);

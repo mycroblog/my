@@ -5,7 +5,7 @@
 // (unsaved-guard.ts). Without a session it asks the reader to sign in.
 
 import { loadTheme, ThemeDraftScreen, useThemeDraftTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/theme/draft")({
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/theme/draft")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/theme/draft");
+
 function ThemeDraftPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="theme" signedIn={data !== null} returnTo="/admin/theme/draft" heading={<Heading />}>
       {(sub) => <ThemeDraftScreen {...sub} />}

@@ -4,7 +4,7 @@
 // filtered by plan and state, which the address's query keeps. Without a session it asks the reader to sign in.
 
 import { loadSubscriptionList, SubscriptionListScreen, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { searchOfQuery } from "../shell/staff";
 import { StaffUnderPage } from "../shell/staff-under";
@@ -23,8 +23,10 @@ export const Route = createFileRoute("/admin/supporters/subscriptions/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/supporters/subscriptions/");
+
 function Subscriptions() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <StaffUnderPage
       area="admin"

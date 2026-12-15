@@ -7,7 +7,7 @@
 
 import { loadAdminAnnouncement } from "@my/app-data";
 import { AnnouncementScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/announcements/$id")({
@@ -19,9 +19,11 @@ export const Route = createFileRoute("/admin/announcements/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/announcements/$id");
+
 function AnnouncementPage() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return (
     <AdminSubPage key={id} entry="announcements" signedIn={data !== null} returnTo={`/admin/announcements/${id}`}>
       {(sub) => <AnnouncementScreen id={id} {...sub} />}

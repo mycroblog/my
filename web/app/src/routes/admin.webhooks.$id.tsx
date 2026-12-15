@@ -6,7 +6,7 @@
 
 import { loadAdminWebhook } from "@my/app-data";
 import { WebhookScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/webhooks/$id")({
@@ -18,9 +18,11 @@ export const Route = createFileRoute("/admin/webhooks/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/webhooks/$id");
+
 function WebhookPage() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return (
     <AdminSubPage key={id} entry="webhooks" signedIn={data !== null} returnTo={`/admin/webhooks/${id}`}>
       {(sub) => <WebhookScreen id={id} {...sub} />}

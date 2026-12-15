@@ -4,7 +4,7 @@
 // domains: its mode and note as a form, and Remove last. Without a session it asks the reader to sign in.
 
 import { loadLinkCardDomains, loadUnderOperations } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { LinkCardRuleRoute } from "../shell/staff-operations";
 
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/link-card-domains/$domain")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/link-card-domains/$domain");
+
 function Page() {
-  const { data } = Route.useRouteContext();
-  const { domain } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { domain } = route.useParams();
   return <LinkCardRuleRoute domain={domain} signedIn={data !== null} />;
 }

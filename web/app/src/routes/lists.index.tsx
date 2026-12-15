@@ -5,7 +5,7 @@
 // offer for the list once made. Without a session it asks the reader to sign in.
 
 import { ListIndex, loadLists } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -25,9 +25,11 @@ export const Route = createFileRoute("/lists/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/lists/");
+
 function ListsScreen() {
-  const { data } = Route.useRouteContext();
-  const { create, add } = Route.useSearch();
+  const { data } = route.useRouteContext();
+  const { create, add } = route.useSearch();
   const t = useStrings();
   return (
     <>

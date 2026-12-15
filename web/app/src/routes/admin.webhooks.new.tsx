@@ -5,7 +5,7 @@
 // whether to. Without a session it asks the reader to sign in.
 
 import { NewWebhookScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/webhooks/new")({
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/webhooks/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/webhooks/new");
+
 function NewWebhookPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="webhooks" signedIn={data !== null} returnTo="/admin/webhooks/new">
       {(sub) => <NewWebhookScreen {...sub} />}

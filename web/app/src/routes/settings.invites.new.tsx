@@ -5,7 +5,7 @@
 // asks the reader to sign in.
 
 import { InviteCreate, loadInvitesSettings, useInviteCreateTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/settings/invites/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/invites/new");
+
 function CreateScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder entry="invites" title={useInviteCreateTitle()} signedIn={data !== null} Screen={InviteCreate} />
   );

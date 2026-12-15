@@ -6,7 +6,7 @@
 // reader to sign in.
 
 import { AccountDeleteScreen, loadAccountDeleteSettings, useAccountDeleteTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/settings/account/delete")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/account/delete");
+
 function AccountDeleteRoute() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder
       entry="account"

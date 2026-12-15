@@ -6,7 +6,7 @@
 // to sign in.
 
 import { loadNavigationOrderScreen, NavigationOrderScreen, useNavigationOrderTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -23,8 +23,10 @@ export const Route = createFileRoute("/settings/display/navigation")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/display/navigation");
+
 function NavigationOrderRoute() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const back = useBack("/settings/display");
   const title = useNavigationOrderTitle();
   const t = useStrings();

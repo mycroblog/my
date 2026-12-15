@@ -8,7 +8,7 @@
 import { loadReport, viewerQuery } from "@my/app-data";
 import { reportQueuePath } from "@my/app-components";
 import { ReportScreen, StaffMissing, staffHref, useReportTitle, useStaffEntry, useStaffFacts } from "@my/app-features";
-import { createFileRoute, useLocation } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useLocation } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -27,6 +27,8 @@ export const Route = createFileRoute("/moderation/reports/$id")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/moderation/reports/$id");
 
 function Report({ id }: { id: string }) {
   const t = useStrings();
@@ -57,8 +59,8 @@ function Opened({ id }: { id: string }) {
 }
 
 function ReportPage() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const t = useStrings();
   if (data !== null) return <Opened id={id} />;
   return (

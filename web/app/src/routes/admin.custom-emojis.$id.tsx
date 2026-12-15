@@ -7,7 +7,7 @@
 
 import { loadAdminEmoji } from "@my/app-data";
 import { EmojiScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/custom-emojis/$id")({
@@ -19,9 +19,11 @@ export const Route = createFileRoute("/admin/custom-emojis/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/custom-emojis/$id");
+
 function EmojiPage() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return (
     <AdminSubPage key={id} entry="custom-emojis" signedIn={data !== null} returnTo={`/admin/custom-emojis/${id}`}>
       {(sub) => <EmojiScreen id={id} {...sub} />}

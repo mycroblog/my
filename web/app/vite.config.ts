@@ -115,6 +115,8 @@ export default defineConfig({
         fileURLToPath(new URL("pay.html", import.meta.url)),
       ],
       output: {
+        // Rolldown names each chunk of a group split by its screens after them all (shell~index~tags._tag~…).
+        chunkFileNames: ({ name }) => `assets/${name.startsWith("shell~") ? "shell" : "[name]"}-[hash].js`,
         // Each locale's strings, of every package (its messages.<locale>.gen.ts, @my/i18n), in a chunk of its own,
         // locale-<tag>-<hash>.js: en's loaded with the page, the reader's on demand (each package's strings.ts). The
         // payment page, which loads nothing on demand, imports only its screens' strings (messages-pay.gen.ts).
@@ -126,6 +128,27 @@ export default defineConfig({
                 const locale = /[\\/]src[\\/]messages\.([A-Za-z0-9-]+)\.gen\.ts$/.exec(id)?.[1];
                 return locale === undefined ? null : `locale-${locale}`;
               },
+            },
+            // The modules that the app loads with the page and its screens share, each a small chunk by default:
+            // TanStack Router in a chunk of its own, which an update of the app leaves as it is, and the shell's in a
+            // few, by the screens that share them, so that a change to one renames fewer screens' chunks (ADR-0028
+            // §15). Left out is what the auth and the payment entries share, which would bring the shell to their
+            // pages. No group takes its modules' dependencies along, which would draw the chunks of those entries in;
+            // scripts/build-check.ts refuses the import cycles that this could make, and holds the number of scripts
+            // each entry loads to a budget.
+            {
+              name: "router",
+              test: /[\\/]node_modules[\\/](?:@tanstack[\\/](?:react-router|router-core|history|react-store|store)[\\/]|use-sync-external-store[\\/].*with-selector)/,
+              includeDependenciesRecursively: false,
+            },
+            {
+              name: "shell",
+              test: /[\\/]web[\\/]app[\\/]src[\\/](?!(?:focus|limit|locale|messages|strings)[.-])/,
+              tags: ["$initial"],
+              minShareCount: 2,
+              entriesAware: true,
+              entriesAwareMergeThreshold: 20_000,
+              includeDependenciesRecursively: false,
             },
           ],
         },

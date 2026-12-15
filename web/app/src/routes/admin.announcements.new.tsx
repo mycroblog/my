@@ -5,7 +5,7 @@
 // says whether to. Without a session it asks the reader to sign in.
 
 import { NewAnnouncementScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/announcements/new")({
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/announcements/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/announcements/new");
+
 function NewAnnouncementPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="announcements" signedIn={data !== null} returnTo="/admin/announcements/new">
       {(sub) => <NewAnnouncementScreen {...sub} />}

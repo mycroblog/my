@@ -9,7 +9,7 @@
 
 import { eventBoardPath, eventPath, voiceRoomPath } from "@my/app-components";
 import { EventScreen, EventVisitor, joinRoom, loadEvent, useEventTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -30,15 +30,17 @@ export const Route = createFileRoute("/events/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/events/$id");
+
 function Heading({ id, signedIn }: { id: string; signedIn: boolean }) {
   const t = useStrings();
   return <ScreenHeading>{useEventTitle(id, signedIn) ?? t("app.event")}</ScreenHeading>;
 }
 
 function EventPage() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
-  const { tab } = Route.useSearch();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
+  const { tab } = route.useSearch();
   const router = useRouter();
   const back = useBack("/events");
   return (

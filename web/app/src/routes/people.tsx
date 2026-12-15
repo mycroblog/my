@@ -4,7 +4,7 @@
 // one-person server suggests no one, and says so. Without a session it asks the reader to sign in.
 
 import { FindPeople, loadPeople } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/people")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/people");
+
 function PeopleScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   return (
     <>

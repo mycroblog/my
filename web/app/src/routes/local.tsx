@@ -3,7 +3,7 @@
 // The local timeline, at /local, a place of the navigation: the public posts of this server's people (ADR-0110 §11).
 
 import { loadPublicTimeline } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { PublicTimelineScreen } from "../shell/public-timeline";
 
@@ -16,6 +16,8 @@ export const Route = createFileRoute("/local")({
   staticData: { scroll: "back" },
 });
 
+const route = getRouteApi("/local");
+
 function LocalScreen() {
-  return <PublicTimelineScreen kind="local" signedIn={Route.useRouteContext().data !== null} />;
+  return <PublicTimelineScreen kind="local" signedIn={route.useRouteContext().data !== null} />;
 }

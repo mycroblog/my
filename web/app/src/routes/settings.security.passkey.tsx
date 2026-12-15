@@ -5,7 +5,7 @@
 // session it asks the reader to sign in.
 
 import { loadSecuritySettings, SecurityPasskey, useSecurityTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/settings/security/passkey")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/security/passkey");
+
 function PasskeyScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder
       entry="security"

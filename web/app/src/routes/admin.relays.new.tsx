@@ -5,7 +5,7 @@
 // session it asks the reader to sign in.
 
 import { loadRelays, NewRelayScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/relays/new")({
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/relays/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/relays/new");
+
 function NewRelayPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="relays" signedIn={data !== null} returnTo="/admin/relays/new">
       {(sub) => <NewRelayScreen {...sub} />}

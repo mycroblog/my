@@ -5,7 +5,7 @@
 // Without a session it asks the reader to sign in.
 
 import { FinanceTotalsScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { StaffUnderPage } from "../shell/staff-under";
 
 export const Route = createFileRoute("/admin/finance/totals")({
@@ -14,8 +14,10 @@ export const Route = createFileRoute("/admin/finance/totals")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/finance/totals");
+
 function Totals() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <StaffUnderPage
       area="admin"

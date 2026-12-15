@@ -8,7 +8,7 @@
 
 import { supportersPagePath } from "@my/app-components";
 import { loadSupporters, SupportersScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -23,8 +23,10 @@ export const Route = createFileRoute("/about/supporters")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/about/supporters");
+
 function SupportersPage() {
-  const { data, leave } = Route.useRouteContext();
+  const { data, leave } = route.useRouteContext();
   const t = useStrings();
   return (
     <>

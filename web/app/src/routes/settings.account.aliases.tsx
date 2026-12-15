@@ -5,7 +5,7 @@
 // goes to the entry. Without a session it asks the reader to sign in.
 
 import { AccountAliasesScreen, loadAccountAliases, useAccountAliasesTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -20,8 +20,10 @@ export const Route = createFileRoute("/settings/account/aliases")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/account/aliases");
+
 function AccountAliasesRoute() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const back = useBack("/settings/account");
   const title = useAccountAliasesTitle();
   return (

@@ -6,7 +6,7 @@
 // until the reader says whether to (unsaved-guard.ts). Without a session it asks the reader to sign in.
 
 import { AdminSettingsTopicScreen, loadAdminSettingsTopic, useAdminSettingsTopicTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import icon from "../../../brand/icon.svg";
 import logoDark from "../../../brand/Wordmark-DarkBg.svg";
 import logo from "../../../brand/Wordmark-Primary-Color.svg";
@@ -23,12 +23,14 @@ export const Route = createFileRoute("/admin/settings/$topic")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/settings/$topic");
+
 /** The built-in images of the brand, which the icon and logo page shows while the server has none of its own. */
 const builtIn = { icon, logo, logo_dark: logoDark };
 
 function AdminSettingsTopicPage() {
-  const { data } = Route.useRouteContext();
-  const { topic } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { topic } = route.useParams();
   const t = useStrings();
   return (
     <AdminSubPage
@@ -45,6 +47,6 @@ function AdminSettingsTopicPage() {
 
 /** The heading, which names what the screen shows once it is read. */
 function Heading() {
-  const { topic } = Route.useParams();
+  const { topic } = route.useParams();
   return <AdminSubHeading entry="settings" title={useAdminSettingsTopicTitle(topic)} />;
 }

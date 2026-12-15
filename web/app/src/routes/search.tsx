@@ -4,7 +4,7 @@
 // what was found. Without a session it asks the reader to sign in, as the API searches only for one.
 
 import { Search } from "@my/app-features";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useNavigate } from "@tanstack/react-router";
 import { useCallback } from "react";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
@@ -18,9 +18,11 @@ export const Route = createFileRoute("/search")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/search");
+
 function SearchScreen() {
-  const { data } = Route.useRouteContext();
-  const { q = "" } = Route.useSearch();
+  const { data } = route.useRouteContext();
+  const { q = "" } = route.useSearch();
   const navigate = useNavigate({ from: "/search" });
   const t = useStrings();
   // The words the reader settled on replace the address's, so that back leaves the search rather than each word.

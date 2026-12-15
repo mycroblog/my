@@ -7,7 +7,7 @@
 // where the reader came from, or home.
 
 import { loadProfile, Profile } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../../screen-load";
 import { ProfileHeading } from "../../shell/profile-heading";
 import { useVisitorSignIn } from "../../shell/visitor";
@@ -22,9 +22,11 @@ export const Route = createFileRoute("/@{$acct}/")({
   staticData: { scroll: "restore" },
 });
 
+const route = getRouteApi("/@{$acct}/");
+
 function ProfileScreen() {
-  const { data } = Route.useRouteContext();
-  const { acct } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { acct } = route.useParams();
   const back = useBack("/");
   const signIn = useVisitorSignIn(data !== null);
   return (

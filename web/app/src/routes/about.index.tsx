@@ -9,7 +9,7 @@
 import { aboutPagePath } from "@my/app-components";
 import { domainActionsShown, useAboutInstance, useInstanceDomainActions } from "@my/app-data";
 import { AboutView, type AboutDomains } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import icon from "../../../brand/icon.svg";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
@@ -21,8 +21,10 @@ export const Route = createFileRoute("/about/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/about/");
+
 function AboutPage() {
-  const { data, config } = Route.useRouteContext();
+  const { data, config } = route.useRouteContext();
   const t = useStrings();
   const { instance, retry, retrying } = useAboutInstance();
   const shown = domainActionsShown(instance, data !== null);

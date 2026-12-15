@@ -4,7 +4,7 @@
 // it and of its role, and retiring it. Its title is the plan's name. Without a session it asks the reader to sign in.
 
 import { loadPlans, PlanScreen, usePlanTitle, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
@@ -16,6 +16,8 @@ export const Route = createFileRoute("/admin/supporters/plans/$id")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/admin/supporters/plans/$id");
 
 /** The screen of the thing the address names, under its name, for a signed-in reader. */
 function Titled({ id }: { id: string }) {
@@ -31,8 +33,8 @@ function Titled({ id }: { id: string }) {
 }
 
 function Plan() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   if (data !== null) return <Titled key={id} id={id} />;
   return <StaffUnderPage area="admin" entry="supporters" signedIn={false} screen={() => null} />;
 }

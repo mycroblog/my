@@ -5,7 +5,7 @@
 // closure's banner leads here. Back goes to the entry. Without a session it asks the reader to sign in.
 
 import { AccountMoveScreen, loadAccountMoveSettings, useAccountMoveTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/settings/account/move")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/account/move");
+
 function AccountMoveRoute() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder entry="account" title={useAccountMoveTitle()} signedIn={data !== null} Screen={AccountMoveScreen} />
   );

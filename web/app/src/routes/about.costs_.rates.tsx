@@ -9,7 +9,7 @@ import { costsPagePath } from "@my/app-components";
 import { publicExchangeRatesQuery, useExchangeRates } from "@my/app-data";
 import { ExchangeRatesScreen } from "@my/app-features";
 import { BackButton } from "@my/design-system";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { useBack } from "../shell/back";
@@ -26,8 +26,10 @@ export const Route = createFileRoute("/about/costs_/rates")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/about/costs_/rates");
+
 function RatesPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   const back = useBack(costsPagePath);
   const read = useExchangeRates(data !== null);

@@ -5,7 +5,7 @@
 // reader to sign in.
 
 import { loadSupporterTip, SupporterTip, useSupporterTipTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/settings/supporter/tip")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/supporter/tip");
+
 function TipScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder entry="supporter" title={useSupporterTipTitle()} signedIn={data !== null} Screen={SupporterTip} />
   );

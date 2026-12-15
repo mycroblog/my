@@ -5,7 +5,7 @@
 // Security. Without a session it asks the reader to sign in.
 
 import { loadSecuritySettings, SecurityPassword, useSecurityTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/settings/security/password")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/security/password");
+
 function PasswordScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder
       entry="security"

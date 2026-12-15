@@ -7,7 +7,7 @@
 import { eventNewPath } from "@my/app-components";
 import { loadMayCreateEvents } from "@my/app-data";
 import { EventCreateScreen } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -24,8 +24,10 @@ export const Route = createFileRoute("/events/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/events/new");
+
 function CreateScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const router = useRouter();
   const back = useBack("/events");
   const t = useStrings();

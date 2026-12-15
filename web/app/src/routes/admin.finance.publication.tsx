@@ -5,7 +5,7 @@
 // asks the reader to sign in.
 
 import { FinancePublicationScreen, loadFinancePublication, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/admin/finance/publication")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/finance/publication");
+
 function Publication() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <StaffUnderPage
       area="admin"

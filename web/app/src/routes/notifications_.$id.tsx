@@ -9,7 +9,7 @@
 import { notificationPath } from "@my/app-components";
 import { notificationQuery, useNotification, useNotificationReads } from "@my/app-data";
 import { Placeholder, ScreenStack } from "@my/design-system";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useEffect, useRef } from "react";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
@@ -27,6 +27,8 @@ export const Route = createFileRoute("/notifications_/$id")({
   component: NotificationScreen,
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/notifications_/$id");
 
 /** Goes on to where the notification of `id` leads, once read; says that it is read, or that it failed. */
 function Open({ id }: { id: string }) {
@@ -65,8 +67,8 @@ function Open({ id }: { id: string }) {
 }
 
 function NotificationScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const t = useStrings();
   return (
     <>

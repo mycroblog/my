@@ -9,7 +9,7 @@
 
 import { useInstance } from "@my/app-data";
 import { useWelcomeTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { ScreenHeading } from "../shell/heading";
 import { homePath } from "../shell/places";
 import { SignedOut } from "../shell/signed-out";
@@ -20,6 +20,8 @@ export const Route = createFileRoute("/welcome")({
   // A page of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/welcome");
 
 /** What a visitor sees: the step's name, and that they sign in to see it. */
 function Visitor({ serverName }: { serverName: string }) {
@@ -34,7 +36,7 @@ function Visitor({ serverName }: { serverName: string }) {
 
 function WelcomeScreen() {
   const router = useRouter();
-  const { data, config } = Route.useRouteContext();
+  const { data, config } = route.useRouteContext();
   if (data === null) return <Visitor serverName={config.instanceName} />;
   return (
     <WelcomePage

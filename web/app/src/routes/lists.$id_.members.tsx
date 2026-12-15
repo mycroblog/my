@@ -4,7 +4,7 @@
 // timeline. Without a session it asks the reader to sign in.
 
 import { ListMembers, loadListMembers } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -20,9 +20,11 @@ export const Route = createFileRoute("/lists/$id_/members")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/lists/$id_/members");
+
 function MembersScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const back = useBack(`/lists/${id}`);
   const t = useStrings();
   return (
