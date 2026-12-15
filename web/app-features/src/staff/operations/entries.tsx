@@ -7,14 +7,7 @@
 
 import type { AppData } from "@my/app-data";
 import { loadStaffEntry, type StaffEntry, type StaffSearch } from "../entries";
-import { ErrorGroupsScreen } from "./errors";
-import { loadErrorList } from "./load";
-import { JobQueueScreen } from "./jobs";
-import { loadJobQueue } from "./load";
-import { LinkCardRulesScreen } from "./link-cards";
-import { loadLinkCardDomains } from "./load";
-import { UXMeasurementsScreen } from "./ux";
-import { loadUXScreen } from "./load";
+import { loadErrorList, loadJobQueue, loadLinkCardDomains, loadUXScreen } from "./load";
 
 /** The group these entries add to the root of the administration, after the others. */
 export const operationGroups = [
@@ -22,7 +15,7 @@ export const operationGroups = [
 ] as const;
 
 /** The entries of the operations, in the root's order within their groups. */
-export const operationEntries: readonly StaffEntry[] = [
+export const operationEntries = [
   {
     // What the crawler of link cards does not fetch, per domain (ADR-0062).
     path: "link-card-domains",
@@ -31,7 +24,6 @@ export const operationEntries: readonly StaffEntry[] = [
     permission: "manage_settings",
     icon: "linkCards",
     name: "staff_operations.entry.link_card_domains",
-    Screen: LinkCardRulesScreen,
     load: (data) => loadLinkCardDomains(data),
   },
   {
@@ -42,7 +34,6 @@ export const operationEntries: readonly StaffEntry[] = [
     permission: "manage_jobs",
     icon: "jobs",
     name: "staff_operations.entry.jobs",
-    Screen: JobQueueScreen,
     load: (data) => loadJobQueue(data),
   },
   {
@@ -54,7 +45,6 @@ export const operationEntries: readonly StaffEntry[] = [
     icon: "errors",
     name: "staff_operations.entry.error_groups",
     count: { of: (facts) => facts.openErrorGroups, words: "staff_operations.entry.error_groups.count" },
-    Screen: ErrorGroupsScreen,
     load: (data, search) => loadErrorList(data, search),
   },
   {
@@ -66,10 +56,9 @@ export const operationEntries: readonly StaffEntry[] = [
     permission: "manage_errors",
     icon: "measurements",
     name: "staff_operations.entry.ux_measurements",
-    Screen: ({ search, onSearch }) => <UXMeasurementsScreen search={search} onSearch={onSearch} />,
     load: (data, search) => loadUXScreen(data, search),
   },
-];
+] as const satisfies readonly StaffEntry[];
 
 /**
  * Reads what a screen under the entry of the administration at `path` shows (a job, an error group), with `load`, once

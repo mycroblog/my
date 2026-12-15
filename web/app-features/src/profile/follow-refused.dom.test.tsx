@@ -13,9 +13,8 @@ import type { ReactNode } from "react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature, type FakeData } from "../test/feature";
 import { Follows } from "./follows";
-import { loadFollows } from "./load";
+import { loadFollows, loadProfile } from "./load";
 import { Profile } from "./profile";
-import { loadProfile } from "./load";
 
 /** The server's sentence of a follow refused for a restriction of interacting. */
 const interacting = "A moderation action keeps your account from interacting with others for now.";

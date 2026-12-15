@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// What the screens of the settings' Security share, beside what every entry's do (../parts.tsx): their addresses;
-// how few recovery codes are few; what a section says came of a change whose control went with it (a passkey removed,
+// What the screens of the settings' Security share, beside what every entry's do (../parts.tsx): how few recovery codes are few; what a section says came of a change whose control went with it (a passkey removed,
 // an account unlinked, a browser signed out), which takes the focus the row's button left behind; what is wrong with
 // a field's value, under the field, which takes the focus; and the dialog that asks for a two-factor code.
 
@@ -12,14 +11,7 @@ import { stringsIn } from "../../locale";
 import { saidOf } from "../confirmation";
 import type { SettingsSubProps } from "../entries";
 import { useFaultFocus } from "../parts";
-
-/** The address of the Security entry, and of the screens under it. */
-export const securityPath = "/settings/security";
-export const securityPaths = {
-  password: `${securityPath}/password`,
-  twoFactor: `${securityPath}/two-factor`,
-  passkey: `${securityPath}/passkey`,
-} as const;
+import type { securityPaths } from "./paths";
 
 /**
  * How few recovery codes are left before Security says how many on the row of two-factor authentication, and its

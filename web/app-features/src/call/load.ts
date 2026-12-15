@@ -6,7 +6,7 @@
 import { instanceQuery, voiceRoomQuery, voiceRoomsQuery, type AppData } from "@my/app-data";
 
 /** Whether the server has the voice chat on, as the instance says: no room is read while it is off. */
-export async function voiceOn(data: AppData): Promise<boolean> {
+async function voiceOn(data: AppData): Promise<boolean> {
   const instance = await data.queryClient.query({ ...instanceQuery(data), staleTime: "static" }).catch(() => undefined);
   return instance?.voice_enabled !== false;
 }

@@ -330,10 +330,10 @@ tasks:
   # when the output contains @my/devtools, which only the Storybook host loads, lacks the license notice of a font it
   # ships, or holds the editor in a chunk that an entry loads with the page.
   build-check:
-    desc: Build web/app for production into .tmp/build-check and fail if the build contains @my/devtools (ADR-0168 §3), ships a font without its license notice, loads Lexical with an entry, or loads a locale's strings but en's with index.html or auth.html rather than on demand
+    desc: Build web/app for production into .tmp/build-check and fail if the build contains @my/devtools (ADR-0168 §3), ships a font without its license notice, loads Lexical or an admin or settings screen with an entry, or loads a locale's strings but en's with index.html or auth.html rather than on demand
     deps: [generated]
     cmds:
-      - cd web/app && bun --bun vite build --bypass-lock --logLevel warn --outDir ../../.tmp/build-check --emptyOutDir
+      - cd web/app && bun --bun vite build --bypass-lock --logLevel warn --sourcemap hidden --outDir ../../.tmp/build-check --emptyOutDir
       - bun web/devtools/src/absent.ts .tmp/build-check
       - bun web/app/scripts/build-check.ts .tmp/build-check
       - bun web/app/scripts/locale-chunks.ts .tmp/build-check

@@ -1,9 +1,9 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
-// The staff's screens in the app's shell (ADR-0058 §2): the screen of an entry of an area at /<area>/<entry>, under
-// its name, which reads its address's query and changes it; a screen under an entry of the administration
-// (/admin/rules/{id} and the like), held while it has changes not saved; the column beside a report's screen, the
-// queue's page the reader came from, compact, from the frame's `wide`; and which report a screen at an address is.
+// The staff's screens in the app's shell (ADR-0058 §2; an entry's own is staff-entry.tsx's): a screen under an entry of
+// the administration (/admin/rules/{id} and the like), held while it has changes not saved; the column beside a
+// report's screen, the queue's page the reader came from, compact, from the frame's `wide`; and which report a screen
+// at an address is.
 
 import { viewerQuery, type AppData, type Instance, type Permission } from "@my/app-data";
 import {
@@ -11,11 +11,8 @@ import {
   StaffMissing,
   useStaffFacts,
   type AdminSubProps,
-  StaffEntryScreen,
-  staffHref,
   useStaffEntry,
   useStaffTitle,
-  type StaffArea,
   type StaffSearch,
 } from "@my/app-features";
 import { FrameAside } from "@my/design-system";
@@ -39,42 +36,6 @@ export const reportAt = (pathname: string): string | undefined => {
   const id = /^\/moderation\/reports\/([^/]+)$/.exec(pathname)?.[1];
   return id === undefined ? undefined : decodeURIComponent(id);
 };
-
-function Entry({ area, entry }: { area: StaffArea; entry: string }) {
-  const t = useStrings();
-  const router = useRouter();
-  const pathname = useLocation({ select: (l) => l.pathname });
-  const query = useLocation({ select: (l) => l.searchStr });
-  const title = useStaffTitle(area, entry);
-  return (
-    <>
-      <ScreenHeading>{title ?? t(area === "moderation" ? "app.moderation" : "app.admin")}</ScreenHeading>
-      <StaffEntryScreen
-        area={area}
-        entry={entry}
-        search={searchOfQuery(query)}
-        onSearch={(search) => {
-          void router.navigate({ href: staffHref(pathname, search) });
-        }}
-        go={(href) => {
-          void router.navigate({ href });
-        }}
-      />
-    </>
-  );
-}
-
-/** The screen of the entry of `area` at `entry` for a signed-in reader; without a session, the ask to sign in. */
-export function StaffEntryPage({ area, entry, signedIn }: { area: StaffArea; entry: string; signedIn: boolean }) {
-  const t = useStrings();
-  if (signedIn) return <Entry key={`${area}/${entry}`} area={area} entry={entry} />;
-  return (
-    <>
-      <ScreenHeading>{t(area === "moderation" ? "app.moderation" : "app.admin")}</ScreenHeading>
-      <SignedOut returnTo={`/${area}/${entry}`} />
-    </>
-  );
-}
 
 /**
  * The column beside the report of `id`: the queue's page the reader came from, the report marked, and the server's

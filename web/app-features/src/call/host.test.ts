@@ -8,7 +8,8 @@
 import { expect, test } from "bun:test";
 import type { VoiceRoom, VoiceRoomParticipant } from "@my/app-data";
 import { fakeData } from "../test/feature";
-import { hostOperations, hostsOthers, mayActOn } from "./host";
+import { hostOperations, mayActOn } from "./host";
+import { hostsOthers } from "./leave-ask";
 
 /** The host-only operations of ADR-0100 §5 that a menu offers on a participant. */
 const hostOnly = ["cohost", "uncohost", "hand-over"] as const;

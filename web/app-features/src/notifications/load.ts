@@ -28,7 +28,7 @@ export async function loadFollowRequests(data: AppData): Promise<void> {
 }
 
 /** What the notifications' loader also reads: the count of the follow requests, for the row over them. */
-export async function loadFollowRequestCount(data: AppData): Promise<void> {
+async function loadFollowRequestCount(data: AppData): Promise<void> {
   await data.queryClient.query({ ...followRequestCountQuery(data), staleTime: Infinity }).catch(() => undefined);
 }
 
@@ -77,6 +77,6 @@ export async function loadWaitingRequests(data: AppData): Promise<void> {
 }
 
 /** What the notifications' loader also reads: the count of what waits, for the row over them. */
-export async function loadWaitingCount(data: AppData): Promise<void> {
+async function loadWaitingCount(data: AppData): Promise<void> {
   await data.queryClient.query({ ...interactionRequestsQuery(data), staleTime: Infinity }).catch(() => undefined);
 }

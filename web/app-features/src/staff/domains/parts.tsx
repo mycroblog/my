@@ -22,7 +22,7 @@ import { useId, type ReactNode } from "react";
 import { staffHref } from "../entries";
 import { useMoment, useStaffStrings, type T } from "../parts";
 
-export { cursorOf, filtered, useAddressPages } from "../parts";
+export { filtered, useAddressPages } from "../parts";
 
 /** The address of the list of domain actions, of those on `domain` where given. */
 export const domainActionsPath = "/moderation/domain-actions";

@@ -45,7 +45,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { StaffAddress } from "../entries";
 import { filtered, useAddressPages, ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
 import { coded, EmojiImage, EmojiTabs, EmojiTitle } from "./emoji-parts";
-import { type AdminSubProps } from "../settings/parts";
+import type { AdminSubProps } from "../settings/parts";
 import { useStillThere } from "./parts";
 import { requestStateOf } from "./load";
 

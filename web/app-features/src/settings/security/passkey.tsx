@@ -26,7 +26,8 @@ import { useId, useState } from "react";
 import { stringsIn } from "../../locale";
 import { saidOf, useConfirmation, useProviderReturn } from "../confirmation";
 import { useReadingNotice } from "../parts";
-import { securityPaths, useFieldFault, type SecuritySubProps } from "./parts";
+import { useFieldFault, type SecuritySubProps } from "./parts";
+import { securityPaths } from "./paths";
 
 /** The most characters of a passkey's name (the API's `name`). */
 const nameLength = 64;

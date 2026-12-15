@@ -11,7 +11,7 @@
 // waits for), and the button to that page, Account status (account-status.tsx, a screen under the entry). While
 // none is, the section Account status holds one row that says so and leads to the same page, where the past actions
 // and the appeals stay listed. The menu's count of the entry is how many actions in effect the reader can still
-// appeal (`useAppealableActions`).
+// appeal (`useAppealableActions` of entries.tsx).
 //
 // Then the reader's data and posts, a section of doors, each a row that leads to its screen under the entry and says
 // in one line what is behind it, or, in the text's color, where it stands while it has something to say: Export
@@ -77,14 +77,6 @@ export { useActionDate };
  */
 export function tied(text: string): string {
   return text.replace(/(\p{Nd}) (?=\S)/gu, "$1 ");
-}
-
-/**
- * How many moderators' actions in effect on the reader's account they can still appeal (not appealed yet, the time to
- * appeal not passed), of those read: what waits for the reader on the entry's screen, the menu's count of it.
- */
-export function useAppealableActions(): number {
-  return useOwnModerationActions(true).items.filter((action) => action.appealable).length;
 }
 
 /**

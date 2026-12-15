@@ -7,16 +7,10 @@
 
 import { loadAdminRoles } from "@my/app-data";
 import type { StaffEntry } from "../entries";
-import { AdminAnnouncementsScreen } from "./announcements";
-import { loadAnnouncementsScreen } from "./load";
-import { AdminEmojiScreen } from "./emoji";
-import { loadEmojiScreen } from "./load";
-import { AdminRolesScreen } from "./roles";
-import { AdminWebhooksScreen } from "./webhooks";
-import { loadWebhooksScreen } from "./load";
+import { loadAnnouncementsScreen, loadEmojiScreen, loadWebhooksScreen } from "./load";
 
 /** The entries of roles, custom emoji, announcements and webhooks, in the root's order within their groups. */
-export const serverEntries: readonly StaffEntry[] = [
+export const serverEntries = [
   {
     // The roles, their places and permissions, and their badges (FR-720, ADR-0070 §8).
     path: "roles",
@@ -25,7 +19,6 @@ export const serverEntries: readonly StaffEntry[] = [
     permission: "manage_roles",
     icon: "members",
     name: "staff_roles.entry",
-    Screen: AdminRolesScreen,
     load: (data) => loadAdminRoles(data),
   },
   {
@@ -36,7 +29,6 @@ export const serverEntries: readonly StaffEntry[] = [
     permission: "manage_announcements",
     icon: "announcements",
     name: "staff_announcements.entry",
-    Screen: AdminAnnouncementsScreen,
     load: loadAnnouncementsScreen,
   },
   {
@@ -48,7 +40,6 @@ export const serverEntries: readonly StaffEntry[] = [
     icon: "emojiCustom",
     name: "staff_emoji.entry",
     count: { of: (facts) => facts.pendingEmojiRequests, words: "staff_emoji.entry.count" },
-    Screen: AdminEmojiScreen,
     load: loadEmojiScreen,
   },
   {
@@ -59,7 +50,6 @@ export const serverEntries: readonly StaffEntry[] = [
     permission: "manage_webhooks",
     icon: "link",
     name: "staff_webhooks.entry",
-    Screen: AdminWebhooksScreen,
     load: loadWebhooksScreen,
   },
-];
+] as const satisfies readonly StaffEntry[];

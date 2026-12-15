@@ -7,8 +7,15 @@
 import { voiceRoomPath } from "@my/app-components";
 import { Toast, useLocale } from "@my/design-system";
 import { stringsIn } from "../locale";
-import { endSentence } from "./room";
-import { dismissRoomEnd, useRoomEnd } from "./room-end";
+import { dismissRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
+
+type T = ReturnType<typeof stringsIn>["t"];
+
+/** The sentence that says why the call in a room ended. */
+export function endSentence({ room, end }: RoomEnd, t: T): string {
+  const kind = ["removed", "replaced", "ended", "lost"].includes(end.kind) ? end.kind : "other";
+  return t("voice.end", { kind, reason: end.reason, room });
+}
 
 /** The toast of the call that ended, unless the reader is on its room's page (`pathname`); `onOpen` opens the room. */
 export function CallEnds({ pathname, onOpen }: { pathname: string; onOpen: (href: string) => void }) {

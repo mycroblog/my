@@ -7,10 +7,18 @@
 
 import { loadReport, viewerQuery } from "@my/app-data";
 import { reportQueuePath } from "@my/app-components";
-import { ReportScreen, StaffMissing, staffHref, useReportTitle, useStaffEntry, useStaffFacts } from "@my/app-features";
+import {
+  fetchReportQueueBeside,
+  ReportScreen,
+  StaffMissing,
+  staffHref,
+  useReportTitle,
+  useStaffEntry,
+  useStaffFacts,
+} from "@my/app-features";
 import { createFileRoute, getRouteApi, useLocation } from "@tanstack/react-router";
 import { useStrings } from "../locale";
-import { screenLoad } from "../screen-load";
+import { screenCode, screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
 import { searchOfQuery } from "../shell/staff";
@@ -22,6 +30,8 @@ export const Route = createFileRoute("/moderation/reports/$id")({
       const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
       if (viewer?.permissions.includes("manage_reports") === true) await loadReport(data, params.id);
     });
+    // The queue beside the report, whose code comes with the route's.
+    return screenCode(context, fetchReportQueueBeside);
   },
   component: ReportPage,
   // A screen of its own opens at its top.

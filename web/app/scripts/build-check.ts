@@ -6,6 +6,9 @@
 //     the image carries too (ADR-0010 §10);
 //   - no chunk that an entry loads with the page holds Lexical, the composer's editor (ADR-0092 §4): it is a chunk of
 //     its own, which the composer fetches when it opens (@my/app-features, compose/chunk.tsx);
+//   - no chunk that an entry loads with the page holds the code of an admin, moderation or settings screen, which loads
+//     as the screen opens (@my/app-features, settings/screen.tsx and staff/screen.tsx): told by the sources that the
+//     chunks' source maps name, which the build checked is made with;
 //   - no entry loads more scripts with the page than its budget (entryScripts): each is a request of a first visit;
 //   - no chunk imports itself through others: a module of such a cycle can run before what it needs.
 // Usage: bun web/app/scripts/build-check.ts <build directory>
@@ -26,6 +29,36 @@ const fontFile = /\.(?:woff2?|ttf|otf)$/;
 
 /** The attribute Lexical sets on an editor's root: its code names it, and no other code of the app does. */
 const lexicalMarker = "data-lexical-editor";
+
+/** A source of the features' settings or staff's screens, as a source map names it; the group is its path. */
+const screenSource = /(?:^|\/)app-features\/src\/((?:settings|staff)\/.+)$/;
+
+/**
+ * The sources among them that are no screen, which the app loads with the page: the lists of the entries, the loaders
+ * of the routes, and what the shell shows of them on any screen.
+ */
+const shellSources = new Set([
+  "settings/confirmation-kept.ts",
+  "settings/entries.tsx",
+  "settings/menu.tsx",
+  "settings/missing.tsx",
+  "settings/screen.tsx",
+  "settings/security/paths.ts",
+  "settings/sign-out.tsx",
+  "settings/unsaved.tsx",
+  "staff/accounts/entries.tsx",
+  "staff/address.ts",
+  "staff/closure/passed.ts",
+  "staff/domains/entries.tsx",
+  "staff/entries.tsx",
+  "staff/missing.tsx",
+  "staff/operations/entries.tsx",
+  "staff/parts.tsx",
+  "staff/reports/beside.tsx",
+  "staff/screen.tsx",
+  "staff/server/entries.tsx",
+]);
+const loaderSource = /\/load\.ts$/;
 
 /** A chunk of Vite's manifest (https://vite.dev/guide/backend-integration). */
 type Chunk = { file: string; isEntry?: boolean; imports?: string[] };
@@ -132,6 +165,42 @@ function eagerLexicalProblems(dir: string): string[] {
   return problems;
 }
 
+/** The admin, moderation and settings screens' sources in the script at `file` of the build in `dir`, by its map. */
+function screensIn(dir: string, file: string): string[] {
+  const map = join(dir, `${file}.map`);
+  // A script of the bundler's own (its runtime) has no source, and no map.
+  if (!existsSync(map)) return [];
+  const { sources } = JSON.parse(readFileSync(map, "utf8")) as { sources: string[] };
+  return sources.flatMap((source) => {
+    const path = screenSource.exec(source)?.[1];
+    return path === undefined || shellSources.has(path) || loaderSource.test(path) ? [] : [path];
+  });
+}
+
+/** The admin, moderation and settings screens whose code an entry of the build in `dir` loads with the page. */
+function eagerScreenProblems(dir: string): string[] {
+  const manifest = readManifest(dir);
+  const problems = Object.entries(manifest)
+    .filter(([, chunk]) => chunk.isEntry === true)
+    .flatMap(([key]) =>
+      loadedWith(manifest, key).flatMap((chunk) =>
+        screensIn(dir, chunk.file).map(
+          (path) =>
+            `${chunk.file}, which ${key} loads with the page, holds ${path}: a screen loads as it opens, so import ` +
+            "what the page needs of it from a module of its own, which shellSources names, or a loader's load.ts",
+        ),
+      ),
+    );
+  const scripts = readdirSync(join(dir, "assets")).filter((name) => name.endsWith(".js"));
+  if (!scripts.some((name) => screensIn(dir, `assets/${name}`).length > 0)) {
+    problems.push(
+      "no chunk's source map names a screen of app-features/src/settings or staff: build with --sourcemap hidden, " +
+        "or name where the screens are in screenSource",
+    );
+  }
+  return problems;
+}
+
 /** The entries of the build in `dir` that load more scripts with the page than their budget. */
 function entryScriptProblems(dir: string): string[] {
   const manifest = readManifest(dir);
@@ -178,6 +247,7 @@ export function buildProblems(dir: string): string[] {
     ...fontLicenseProblems(dir),
     ...npmLicenseProblems(dir),
     ...eagerLexicalProblems(dir),
+    ...eagerScreenProblems(dir),
     ...entryScriptProblems(dir),
     ...importCycleProblems(dir),
   ];
@@ -193,6 +263,6 @@ if (import.meta.main) {
     process.exit(1);
   }
   console.log(
-    `the build in ${dir} carries the license of each font and npm package, keeps Lexical out of the entries and each entry's scripts within its budget, and has no import cycle`,
+    `the build in ${dir} carries the license of each font and npm package, keeps Lexical and the admin and settings screens out of the entries, and each entry's scripts within its budget, and has no import cycle`,
   );
 }

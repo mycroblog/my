@@ -95,13 +95,6 @@ export type MonthsData = {
   readonly tips: boolean;
 };
 
-/** `YYYY-MM` of a valid month, for an address; undefined for any other value. */
-export function monthParam(value: unknown): string | undefined {
-  if (typeof value !== "string" || !/^\d{4}-\d{2}$/.test(value)) return undefined;
-  const m = Number(value.slice(5));
-  return m >= 1 && m <= 12 ? value : undefined;
-}
-
 /** Whether a month's costs or income hold any amount. */
 const recorded = (cost: CostPeriodTotal | undefined, got: IncomePeriodTotal | undefined) =>
   (cost?.totals.length ?? 0) > 0 || (got?.net.length ?? 0) > 0;

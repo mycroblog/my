@@ -27,7 +27,8 @@ import { useId, useState } from "react";
 import { stringsIn } from "../../locale";
 import { saidOf, useConfirmation, useProviderReturn } from "../confirmation";
 import { useReadingNotice } from "../parts";
-import { securityPaths, useFieldFault, type SecuritySubProps } from "./parts";
+import { useFieldFault, type SecuritySubProps } from "./parts";
+import { securityPaths } from "./paths";
 
 /** The least and the most characters of a password (the API's `new_password`). */
 const passwordLength = { min: 8, max: 128 } as const;

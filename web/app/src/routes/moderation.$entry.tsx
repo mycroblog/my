@@ -5,15 +5,17 @@
 // page) is the screen's, which its loader reads with. An address that names no screen open to the reader says so.
 // Without a session it asks the reader to sign in. A screen under an entry (a report) is a route of its own.
 
-import { loadStaffEntry } from "@my/app-features";
+import { fetchStaffEntry, loadStaffEntry } from "@my/app-features";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
-import { screenLoad } from "../screen-load";
-import { searchOfQuery, StaffEntryPage } from "../shell/staff";
+import { screenCode, screenLoad } from "../screen-load";
+import { searchOfQuery } from "../shell/staff";
+import { StaffEntryPage } from "../shell/staff-entry";
 
 export const Route = createFileRoute("/moderation/$entry")({
   loaderDeps: ({ search }) => ({ search: search as Record<string, unknown> }),
   loader: ({ context, params, location }) => {
     screenLoad(context, (data) => loadStaffEntry(data, "moderation", params.entry, searchOfQuery(location.searchStr)));
+    return screenCode(context, () => fetchStaffEntry(params.entry));
   },
   component: ModerationEntry,
   // A screen of its own opens at its top.

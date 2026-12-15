@@ -13,9 +13,8 @@ import { fakeData, renderFeature } from "../test/feature";
 import { muteForTitle, muteLengths } from "../test/mute";
 import { device } from "../test/share";
 import { Follows } from "./follows";
-import { loadFollows } from "./load";
+import { loadFollows, loadOwnProfile, loadProfile } from "./load";
 import { OwnProfile, Profile } from "./profile";
-import { loadOwnProfile, loadProfile } from "./load";
 
 const sora = "sora@photos.example";
 

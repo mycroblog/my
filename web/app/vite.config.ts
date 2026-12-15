@@ -31,6 +31,26 @@ const licenseFiles = [
  */
 const server = process.env["MY_SERVER"] ?? "https://my.localhost";
 
+/** What every entry loads with the page: the modules that bring the rest of its chunk along, as they import it. */
+const baseModule =
+  /[\\/](?:design-system[\\/]src[\\/](?:button|form-page|pressable-style)|app-features[\\/]src[\\/]locale|app[\\/]src[\\/]focus)\.tsx?$|^\0?vite[\\/]modulepreload-polyfill/;
+
+/** A script of an npm package, of mykit or of a package of web/. */
+const packageModule =
+  /[\\/](?:node_modules|web[\\/][a-z-]+[\\/]src|pkg[\\/]mykit[\\/]ts[\\/]src)[\\/].*\.(?:[cm]?js|tsx?)$/;
+
+/** Those that the app's chunk leaves out: web/app's own, the screens' names, and what the auth screens load too. */
+const outsideApp = new RegExp(
+  [
+    /[\\/]web[\\/]app[\\/]/,
+    /[\\/]app-features[\\/]src[\\/](?:settings|staff)[\\/]screen\.tsx$/,
+    /[\\/](?:locale|messages[^\\/]*|strings)\.ts$/,
+    /[\\/]platform[\\/]src[\\/](?:one-time-code|passkeys|webauthn-json)\.ts$/,
+  ]
+    .map((part) => part.source)
+    .join("|"),
+);
+
 // The build of the web client (ADR-0025 §1, §9, ADR-0028 §4): the Go server serves its own HTML shells and builds their
 // <script> and <link> tags from the manifest, whose entries are index.html, the app, auth.html, the auth screens
 // that a page load opens, and pay.html, the payment pages that a page load opens, so the build writes the manifest, with a relative base, into the directory Go embeds;
@@ -130,15 +150,32 @@ export default defineConfig({
               },
             },
             // The modules that the app loads with the page and its screens share, each a small chunk by default:
-            // TanStack Router in a chunk of its own, which an update of the app leaves as it is, and the shell's in a
-            // few, by the screens that share them, so that a change to one renames fewer screens' chunks (ADR-0028
-            // §15). Left out is what the auth and the payment entries share, which would bring the shell to their
-            // pages. No group takes its modules' dependencies along, which would draw the chunks of those entries in;
-            // scripts/build-check.ts refuses the import cycles that this could make, and holds the number of scripts
-            // each entry loads to a budget.
+            // TanStack Router in a chunk of its own, which an update of the app leaves as it is, the packages under
+            // web/app in three, by the entries that load them, and the shell's in a few, by the screens that share
+            // them, so that a change to one renames fewer screens' chunks (ADR-0028 §15). Left out is what the auth and
+            // the payment entries share, which would bring the app to their pages. A group that takes its modules'
+            // dependencies along holds only what those entries load; the others take none. scripts/build-check.ts
+            // refuses the import cycles that this could make, and holds the number of scripts each entry loads to a
+            // budget, and the screens out of them.
             {
               name: "router",
               test: /[\\/]node_modules[\\/](?:@tanstack[\\/](?:react-router|router-core|history|react-store|store)[\\/]|use-sync-external-store[\\/].*with-selector)/,
+              includeDependenciesRecursively: false,
+            },
+            // The parts of the design system that the entries load with the page, each with all it imports: what the
+            // auth screens are built of, which every entry loads, and what the payment pages and the app load beside it.
+            // A part that the auth or the payment screens place anew is named here, or their pages load the app's chunk.
+            { name: "react", test: /[\\/]node_modules[\\/](?:react|react-dom|scheduler)[\\/]/ },
+            { name: "base", test: baseModule },
+            { name: "controls", test: /[\\/]design-system[\\/]src[\\/]placeholder\.tsx$/ },
+            // What the app alone loads with the page and its screens share, of the packages under it. A change to it
+            // renames every screen's chunk, so the modules that name the settings' and the staff's screens, whose
+            // names change with each, are left out (the features' screen.tsx).
+            {
+              name: "app",
+              test: (id) => packageModule.test(id) && !outsideApp.test(id),
+              tags: ["$initial"],
+              minShareCount: 2,
               includeDependenciesRecursively: false,
             },
             {

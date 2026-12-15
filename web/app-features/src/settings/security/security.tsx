@@ -72,7 +72,8 @@ import { stringsIn } from "../../locale";
 import { providerFailure, saidOf, useConfirmation, useProviderName, useProviderReturn } from "../confirmation";
 import type { SettingsAddress, SettingsEntryProps } from "../entries";
 import { Asking, numberIn, useDates, useReadingNotice } from "../parts";
-import { fewCodes, securityPath, securityPaths, useSectionResult } from "./parts";
+import { fewCodes, useSectionResult } from "./parts";
+import { securityPath, securityPaths } from "./paths";
 import { browserOf } from "./user-agent";
 
 type T = ReturnType<typeof stringsIn>["t"];

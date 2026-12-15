@@ -15,16 +15,7 @@ import {
   loadStaffInvites,
 } from "@my/app-data";
 import { loadStaffEntry, type StaffEntry } from "../entries";
-import { AppealQueueScreen } from "./appeals";
-import { appealStateOf } from "./load";
-import { HookDecisionsScreen } from "./hooks";
-import { decisionQueryOf } from "./load";
-import { InvitesScreen } from "./invites";
-import { RegistrationsScreen } from "./registrations";
-import { AccountSearchScreen } from "./search";
-import { searchQueryOf } from "./load";
-import { SignupBlocksScreen } from "./signup-blocks";
-import { blockQueryOf } from "./load";
+import { appealStateOf, decisionQueryOf, searchQueryOf, blockQueryOf } from "./load";
 import { cursorOf } from "./parts";
 import { useStaffStrings } from "../parts";
 
@@ -37,7 +28,7 @@ export const accountGroups = [
 const many = (facts: { readonly singleUser: boolean | undefined }) => facts.singleUser === false;
 
 /** The entries of accounts and sanctions, in the root's order within their groups. */
-export const accountEntries: readonly StaffEntry[] = [
+export const accountEntries = [
   {
     // The appeals of actions (FR-707): those pending first, which the badge of Moderation counts with the rest.
     path: "appeals",
@@ -47,7 +38,6 @@ export const accountEntries: readonly StaffEntry[] = [
     icon: "appeal",
     name: "staff_accounts.entry.appeals",
     count: { of: (facts) => facts.pendingAppeals, words: "staff_accounts.entry.appeals.count" },
-    Screen: AppealQueueScreen,
     load: (data, search) => loadModeratedAppeals(data, appealStateOf(search), cursorOf(search)),
   },
   {
@@ -60,7 +50,6 @@ export const accountEntries: readonly StaffEntry[] = [
     name: "staff_accounts.entry.registrations",
     count: { of: (facts) => facts.pendingRegistrations, words: "staff_accounts.entry.registrations.count" },
     shown: many,
-    Screen: RegistrationsScreen,
     load: (data, search) => loadRegistrations(data, cursorOf(search)),
   },
   {
@@ -71,7 +60,6 @@ export const accountEntries: readonly StaffEntry[] = [
     permission: "manage_reports",
     icon: "reviewFailing",
     name: "staff_accounts.entry.hook_decisions",
-    Screen: HookDecisionsScreen,
     load: (data, search) => loadHookDecisions(data, decisionQueryOf(search)),
   },
   {
@@ -82,7 +70,6 @@ export const accountEntries: readonly StaffEntry[] = [
     permission: "manage_accounts",
     icon: "members",
     name: "staff_accounts.entry.accounts",
-    Screen: AccountSearchScreen,
     load: (data, search) => loadModeratedAccountSearch(data, searchQueryOf(search)),
   },
   {
@@ -94,7 +81,6 @@ export const accountEntries: readonly StaffEntry[] = [
     icon: "block",
     name: "staff_accounts.entry.signup_blocks",
     shown: many,
-    Screen: SignupBlocksScreen,
     load: (data, search) => loadSignupBlocks(data, blockQueryOf(search)),
   },
   {
@@ -106,10 +92,9 @@ export const accountEntries: readonly StaffEntry[] = [
     icon: "invite",
     name: "staff_accounts.entry.invites",
     shown: many,
-    Screen: InvitesScreen,
     load: (data, search) => loadStaffInvites(data, cursorOf(search)),
   },
-];
+] as const satisfies readonly StaffEntry[];
 
 /**
  * Reads what a screen under the entry of moderation at `path` shows (an account, an appeal, a block), with `load`,

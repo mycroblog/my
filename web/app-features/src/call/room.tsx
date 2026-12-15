@@ -87,7 +87,6 @@ import { CallUnavailableError, useVoiceCall, useVoiceCallState } from "./calls";
 import {
   EndRoomDialog,
   HostAskDialog,
-  hostsOthers,
   LeaveDialog,
   opKey,
   ParticipantMenu,
@@ -95,7 +94,8 @@ import {
   type AskedOperation,
   type HostFailure,
 } from "./host";
-import { clearLeaveAsk, useLeaveAsk } from "./leave-ask";
+import { endSentence } from "./ends";
+import { clearLeaveAsk, hostsOthers, useLeaveAsk } from "./leave-ask";
 import { joinRoom, sawRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
 import type { VoiceCall, VoiceCallState } from "./voice-call";
 
@@ -334,12 +334,6 @@ function Line({ children, action }: { children: string; action?: ReactNode }) {
       {action}
     </Row>
   );
-}
-
-/** The sentence that says why the call in a room ended. */
-export function endSentence({ room, end }: RoomEnd, t: T): string {
-  const kind = ["removed", "replaced", "ended", "lost"].includes(end.kind) ? end.kind : "other";
-  return t("voice.end", { kind, reason: end.reason, room });
 }
 
 /** Why a join failed, as the screen says it. */
