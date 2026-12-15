@@ -180,6 +180,15 @@ func (r *MediaRepository) RecordBlobDeletion(ctx context.Context, tx uow.Tx, key
 	return sqlite.Wrap(q.UpsertMediaBlobDeletion(ctx, contentgen.UpsertMediaBlobDeletionParams{BlobKey: key, DeleteAfter: sqlite.ToMillis(deleteAfter)}), "record blob deletion")
 }
 
+// PostponeBlobDeletion implements content.MediaRepository.
+func (r *MediaRepository) PostponeBlobDeletion(ctx context.Context, tx uow.Tx, key string, deleteAfter time.Time) error {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return err
+	}
+	return sqlite.Wrap(q.PostponeMediaBlobDeletion(ctx, contentgen.PostponeMediaBlobDeletionParams{BlobKey: key, DeleteAfter: sqlite.ToMillis(deleteAfter)}), "postpone blob deletion")
+}
+
 // ForgetBlobDeletion implements content.MediaRepository.
 func (r *MediaRepository) ForgetBlobDeletion(ctx context.Context, tx uow.Tx, key string) (bool, error) {
 	q, err := r.db.queries(tx)

@@ -147,6 +147,11 @@ SELECT CAST(COALESCE(SUM(s.file_size), 0) AS BIGINT) FROM (
 INSERT INTO media_blob_deletions (blob_key, delete_after) VALUES (@blob_key, @delete_after)
 ON CONFLICT (blob_key) DO UPDATE SET delete_after = excluded.delete_after;
 
+-- PostponeMediaBlobDeletion changes a record that is still there, and never adds one: a writer may
+-- have removed it since it was listed, to keep the blob.
+-- name: PostponeMediaBlobDeletion :exec
+UPDATE media_blob_deletions SET delete_after = @delete_after WHERE blob_key = @blob_key;
+
 -- name: DeleteMediaBlobDeletion :execrows
 DELETE FROM media_blob_deletions WHERE blob_key = @blob_key;
 

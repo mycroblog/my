@@ -605,6 +605,19 @@ func mediaRepoBlobDeletions(t *testing.T, r *mediaRepo) {
 	if got, err := r.repo.ListDueBlobDeletions(ctx, at, 10); err != nil || !slices.Equal(got, []string{"c", "b"}) {
 		t.Errorf("ListDueBlobDeletions after ForgetBlobDeletion = %v, %v", got, err)
 	}
+	// Postponing moves a record behind the others, and does not bring back one that is gone.
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		return errors.Join(
+			r.repo.PostponeBlobDeletion(ctx, tx, "c", now.Add(3*time.Minute)),
+			r.repo.PostponeBlobDeletion(ctx, tx, "a", now),
+		)
+	})
+	if got, err := r.repo.ListDueBlobDeletions(ctx, at, 10); err != nil || !slices.Equal(got, []string{"b"}) {
+		t.Errorf("ListDueBlobDeletions after PostponeBlobDeletion = %v, %v; want [b]", got, err)
+	}
+	if got, err := r.repo.ListDueBlobDeletions(ctx, now.Add(3*time.Minute), 10); err != nil || !slices.Equal(got, []string{"b", "c"}) {
+		t.Errorf("ListDueBlobDeletions once the postponed one is due = %v, %v; want [b c]", got, err)
+	}
 }
 
 func mediaRepoLocalSize(t *testing.T, r *mediaRepo) {

@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"slices"
 	"strings"
@@ -239,6 +240,60 @@ func mediaRetriesFailedCleanupDeletions(t *testing.T, e *mediaEnv) {
 		t.Errorf("the next cleanup left blobs %v", keys)
 	}
 	if due := e.dueBlobDeletions(t, e.clock.Now()); len(due) != 0 {
+		t.Errorf("deletions %v are left", due)
+	}
+}
+
+// mediaDeletesBlobsBehindFailingOnes checks that blobs that the store refuses to delete, more than
+// one batch of the cleanup, do not keep those due behind them from being deleted, and that they
+// stay on the work list and are deleted once the store lets them.
+func mediaDeletesBlobsBehindFailingOnes(t *testing.T, e *mediaEnv) {
+	ctx := t.Context()
+	const refused, deletable = 110, 40
+	var keys []string
+	if err := e.h.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
+		for i := range refused + deletable {
+			key := fmt.Sprintf("uploads/behind-%03d", i)
+			keys = append(keys, key)
+			due := e.clock.Now().Add(time.Duration(i-refused-deletable) * time.Second)
+			if err := e.h.Media.RecordBlobDeletion(ctx, tx, key, due); err != nil {
+				return err
+			}
+		}
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	for _, key := range keys {
+		if _, err := e.blobs.Put(ctx, key, strings.NewReader("x"), blob.PutOptions{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	flaky := &flakyBlobs{Store: e.blobs}
+	flaky.failDeletesOf(keys[:refused]...)
+	svc := e.serviceOn(flaky, e.h.Media)
+	for range 3 {
+		if _, err := svc.CleanupUnattached(ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if left := e.mediaKeys("uploads/behind-"); !slices.Equal(slices.Sorted(slices.Values(left)), keys[:refused]) {
+		t.Errorf("%d blobs are left after three cleanups, want the %d that cannot be deleted", len(left), refused)
+	}
+	later := e.clock.Now().Add(24 * time.Hour)
+	if due := e.dueBlobDeletions(t, later); !slices.Equal(slices.Sorted(slices.Values(due)), keys[:refused]) {
+		t.Errorf("%d deletions are on the work list, want the %d that failed", len(due), refused)
+	}
+
+	flaky.failDeletesOf()
+	e.clock.Advance(24 * time.Hour)
+	if _, err := svc.CleanupUnattached(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if left := e.mediaKeys("uploads/behind-"); len(left) != 0 {
+		t.Errorf("%d blobs are left once the store deletes them again", len(left))
+	}
+	if due := e.dueBlobDeletions(t, later); len(due) != 0 {
 		t.Errorf("deletions %v are left", due)
 	}
 }
