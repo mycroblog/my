@@ -8,7 +8,8 @@
 import { expect, test } from "bun:test";
 import { screen, waitFor, within } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { loadWaitingRequests, WaitingRequests } from "./waiting";
+import { WaitingRequests } from "./waiting";
+import { loadWaitingRequests } from "./load";
 
 /** A name that holds a person's name, which the app isolates (U+2068…U+2069), whole. */
 const named = (before: string, person: string, after: string) => new RegExp(`^${before}⁨?${person}⁩?${after}$`);

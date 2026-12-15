@@ -50,9 +50,10 @@ import {
   TextField,
   useLocale,
 } from "@my/design-system";
-import { forgetTabValues, PasskeyError, readTabValue, supportsPasskeys, writeTabValue } from "@my/platform";
+import { PasskeyError, readTabValue, supportsPasskeys, writeTabValue } from "@my/platform";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { stringsIn } from "../locale";
+import { confirmationKeptKey } from "./confirmation-kept";
 import type { SettingsAddress } from "./entries";
 
 type T = ReturnType<typeof stringsIn>["t"];
@@ -140,24 +141,6 @@ export type ConfirmationAct = {
   /** The button that does it, named by the act (Delete account). */
   confirm: string;
 };
-
-/** What starts the key of every value the tab keeps for a confirmation. */
-const keptPrefix = "my.confirmation.";
-
-/**
- * Where the tab keeps the value of a screen's form across a provider's page, for `operation` (`kept` of
- * `useConfirmation`): a key of the tab's session storage.
- */
-export const confirmationKeptKey = (operation: ConfirmedOperation): string => `${keptPrefix}${operation}.kept`;
-const keptKey = confirmationKeptKey;
-
-/**
- * Forgets what this tab kept of every screen's form across a provider's page: what the reader entered goes with the
- * session they entered it in.
- */
-export function forgetConfirmationKept(): void {
-  forgetTabValues(keptPrefix);
-}
 
 type DialogProps = {
   operation: ConfirmedOperation;
@@ -278,7 +261,7 @@ function ConfirmationDialog({
     try {
       const start = await beginConfirmation(way.identity.provider_id, operation, returnTo);
       // What the reader entered and is no secret waits in the tab for the return.
-      if (kept !== undefined) writeTabValue(keptKey(operation), kept);
+      if (kept !== undefined) writeTabValue(confirmationKeptKey(operation), kept);
       // The dialog keeps spinning until the provider's page takes the app's place.
       leave(start.url);
     } catch (error) {
@@ -441,10 +424,12 @@ export function useConfirmation({
   const own = returned !== null && returned.kind !== "linked" && returned.operation === operation ? returned : null;
   const [token, setToken] = useState(own?.kind === "confirmation" ? own.token : undefined);
   /** What the tab kept of the form, back from the provider of this operation. */
-  const [back] = useState(() => (own === null ? undefined : (readTabValue(keptKey(operation)) ?? undefined)));
+  const [back] = useState(() =>
+    own === null ? undefined : (readTabValue(confirmationKeptKey(operation)) ?? undefined),
+  );
   // Read once, as the screen opened: a later visit starts empty.
   useEffect(() => {
-    writeTabValue(keptKey(operation), null);
+    writeTabValue(confirmationKeptKey(operation), null);
   }, [operation]);
   const [busy, setBusy] = useState(false);
   const [asked, setAsked] = useState<Asked>();

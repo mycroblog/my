@@ -9,8 +9,6 @@
 
 import {
   amountFits,
-  loadAdminSettings,
-  loadSupporterProgram,
   programRefusal,
   useFinanceSettings,
   useInstance,
@@ -20,8 +18,6 @@ import {
   useSaveFinanceSettings,
   useSupporterProgram,
   useSupporterTips,
-  viewerQuery,
-  type AppData,
   type PaymentStatus,
   type SupporterProgram,
   type SupporterTips,
@@ -117,15 +113,6 @@ function Warnings({ program }: { program: SupporterProgram }): ReactNode {
       ))}
     </Stack>
   );
-}
-
-/** Reads what the first page of Supporters shows, for the route's loader. */
-export async function loadSupportersAdmin(data: AppData): Promise<void> {
-  const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
-  await Promise.all([
-    loadSupporterProgram(data),
-    viewer?.permissions.includes("manage_settings") === true ? loadAdminSettings(data) : undefined,
-  ]);
 }
 
 /** The doors to the plans and to the subscriptions. */

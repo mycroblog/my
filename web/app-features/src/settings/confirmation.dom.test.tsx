@@ -26,7 +26,8 @@ import {
   words,
 } from "../test/security";
 import { settingsOn, type Access, type Given } from "../test/settings";
-import { confirmationKeptKey, forgetConfirmationKept, useConfirmation } from "./confirmation";
+import { useConfirmation } from "./confirmation";
+import { confirmationKeptKey, forgetConfirmationKept } from "./confirmation-kept";
 import { SettingsEntryScreen } from "./screen";
 
 /**

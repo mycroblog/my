@@ -16,14 +16,7 @@
 // stays: the server takes one, and a secret that leaked is a reason an app is disabled for. An address that names no
 // app of the reader's says so in the sections' place, with the way to the list.
 
-import {
-  oAuthAppQuery,
-  useOAuthApp,
-  useOAuthAppRead,
-  useOAuthAppWrites,
-  type AppData,
-  type OAuthApp,
-} from "@my/app-data";
+import { useOAuthApp, useOAuthAppRead, useOAuthAppWrites, type OAuthApp } from "@my/app-data";
 import {
   BackButton,
   Button,
@@ -45,14 +38,6 @@ import type { SettingsSubProps } from "../entries";
 import { Asking, useFaultFocus } from "../parts";
 import { AppAccessFields, AppIdentityFields, missingOf, readApp, refusedOf, type AppFaults } from "./form";
 import { appsPaths, Kept, Once, Unread, type AppScreenProps } from "./parts";
-
-/**
- * What the loader of a screen of the reader's app of `id` reads: the app, from the cache when it has it; a read
- * that fails is the screen's to say.
- */
-export async function loadOwnApp(data: AppData, id: string): Promise<void> {
-  await data.queryClient.query({ ...oAuthAppQuery(data, id), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The name of the reader's app of `id`, the title of its page; the list's name until the app is read. */
 export function useOwnAppTitle(id: string): string {

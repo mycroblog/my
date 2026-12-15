@@ -338,11 +338,6 @@ export function EndRoomDialog({
   );
 }
 
-/** Whether the reader hosts a room with others in it: leaving asks who hosts next, or to end it. */
-export function hostsOthers(room: VoiceRoom, self: VoiceRoomParticipant | undefined): boolean {
-  return self?.hosting === true && room.participants.some((p) => p.account.id !== self.account.id);
-}
-
 /**
  * The host's leave of a room with others in it: who hosts next, the co-hosts first, or ending the room, then Leave.
  * The server refuses a next host who may not host, which the dialog says, the reader choosing again.

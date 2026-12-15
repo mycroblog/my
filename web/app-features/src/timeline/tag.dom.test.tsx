@@ -7,7 +7,8 @@ import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
 import { device } from "../test/share";
-import { loadTagTimeline, TagTimeline } from "./tag";
+import { TagTimeline } from "./tag";
+import { loadTagTimeline } from "./load";
 
 /**
  * A server with the hashtag `baking`, which sam's post first wrote "Baking" (or which no post has), read as the

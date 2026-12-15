@@ -10,12 +10,9 @@
 import {
   announcementFilters,
   announcementStanding,
-  loadAdminAnnouncements,
   useAdminAnnouncements,
   type AdminAnnouncement,
   type AdminAnnouncementFilter,
-  type AdminAnnouncementQuery,
-  type AppData,
 } from "@my/app-data";
 import {
   Pager,
@@ -33,8 +30,9 @@ import {
   type RecordState,
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
-import type { StaffEntryProps, StaffSearch } from "../entries";
-import { cursorOf, filtered, useAddressPages, ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
+import type { StaffEntryProps } from "../entries";
+import { filtered, useAddressPages, ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
+import { announcementQueryOf } from "./load";
 
 /** The address of the announcements. */
 export const adminAnnouncementsPath = "/admin/announcements";
@@ -42,15 +40,6 @@ export const adminAnnouncementsPath = "/admin/announcements";
 const newAnnouncementPath = `${adminAnnouncementsPath}/new`;
 /** The address of the announcement of `id`. */
 export const adminAnnouncementPath = (id: string): string => `${adminAnnouncementsPath}/${id}`;
-
-/** What the list shows at an address's query: every announcement unless it names a state. */
-function announcementQueryOf(search: StaffSearch): AdminAnnouncementQuery {
-  return { state: announcementFilters.find((f) => f === search["state"]), cursor: cursorOf(search) };
-}
-
-/** Reads what the list shows at `search`, for the route's loader. */
-export const loadAnnouncementsScreen = (data: AppData, search: StaffSearch): Promise<void> =>
-  loadAdminAnnouncements(data, announcementQueryOf(search));
 
 /** The mark of each standing of an announcement, and its glyph in the filter. */
 const standingLook: Record<AdminAnnouncementFilter, { readonly state: RecordState; readonly icon: IconName }> = {

@@ -10,14 +10,11 @@
 
 import {
   amountFits,
-  loadAdminSettings,
   useFinanceSettings,
   useInstance,
   usePermissions,
   useSaveFinanceSettings,
-  viewerQuery,
   type AdminSetting,
-  type AppData,
 } from "@my/app-data";
 import {
   Box,
@@ -75,12 +72,6 @@ function meterAllowed(values: Values): readonly (typeof meterChoices)[number][] 
 
 /** The meter's value as it would be saved: off where the visibilities no longer allow what was chosen. */
 const meterOf = (values: Values) => meterAllowed(values).find((m) => m === values.funding_meter_visibility) ?? "off";
-
-/** Reads what the screen shows, for the route's loader: the settings, for a holder of `manage_settings`. */
-export async function loadFinancePublication(data: AppData): Promise<void> {
-  const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
-  if (viewer?.permissions.includes("manage_settings") === true) await loadAdminSettings(data);
-}
 
 /** A choice of the form: its options, each its name over what it publishes. */
 function Choice<V extends string>({

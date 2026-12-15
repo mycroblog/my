@@ -7,14 +7,7 @@
 // is shown or disabled, a row that opens its page; a page at a time by the server's cursor; and Register an emoji.
 // Where the list has nothing to show, it says why.
 
-import {
-  loadAdminEmojiRequests,
-  loadAdminEmojis,
-  useAdminEmojis,
-  type AdminCustomEmoji,
-  type AdminEmojiQuery,
-  type AppData,
-} from "@my/app-data";
+import { useAdminEmojis, type AdminCustomEmoji, type AdminEmojiQuery } from "@my/app-data";
 import {
   Pager,
   Box,
@@ -27,24 +20,10 @@ import {
   type RecordRow,
 } from "@my/design-system";
 import type { ReactNode } from "react";
-import type { StaffEntryProps, StaffSearch } from "../entries";
-import { cursorOf, filtered, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
+import type { StaffEntryProps } from "../entries";
+import { filtered, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
 import { adminEmojiPath, coded, EmojiImage, EmojiState, EmojiTabs, EmojiTitle, originOf } from "./emoji-parts";
-
-/** What the list shows at an address's query: every emoji unless it names an origin or a shortcode, and a page. */
-function emojiQueryOf(search: StaffSearch): AdminEmojiQuery {
-  const { origin, shortcode } = search;
-  return {
-    origin: origin === "local" || origin === "remote" ? origin : undefined,
-    shortcode: shortcode === undefined || shortcode === "" ? undefined : shortcode,
-    cursor: cursorOf(search),
-  };
-}
-
-/** Reads what the list shows at `search`, and the pending requests its tab counts, for the route's loader. */
-export async function loadEmojiScreen(data: AppData, search: StaffSearch): Promise<void> {
-  await Promise.all([loadAdminEmojis(data, emojiQueryOf(search)), loadAdminEmojiRequests(data, "pending")]);
-}
+import { emojiQueryOf } from "./load";
 
 /** What a row says under a local emoji's shortcode: its category and aliases; nothing for another server's. */
 function captionOf(t: T, emoji: AdminCustomEmoji): string | undefined {

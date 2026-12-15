@@ -23,7 +23,6 @@ import {
   usePermissions,
   useStaffAccounts,
   type HookDecision,
-  type HookDecisionQuery,
   type HookAppealState,
   type ModeratedHookAppeal,
 } from "@my/app-data";
@@ -57,7 +56,8 @@ import { useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
 import { ReadPlaceholder, Titled, useMoment, useStaffStrings, type T } from "../parts";
 import { AppealStateMark } from "./appeals";
-import { cursorOf, filtered, whoIn, useAddressPages, refusalWords, useSaid } from "./parts";
+import { filtered, whoIn, useAddressPages, refusalWords, useSaid } from "./parts";
+import { decisionQueryOf } from "./load";
 
 /** The address of the decisions, and of their appeals. */
 const decisionsPath = "/moderation/hook-decisions";
@@ -69,16 +69,6 @@ const decisionPath = (id: string): string => `${decisionsPath}/${encodeURICompon
 /** The address of the appeal of `id`, keeping the appeals' query for its way back. */
 const hookAppealHref = (id: string, search: StaffSearch): string =>
   staffHref(`${hookAppealsPath}/${encodeURIComponent(id)}`, search);
-
-/** What the list of decisions shows at an address's query. */
-export function decisionQueryOf(search: StaffSearch): HookDecisionQuery {
-  return {
-    hook: hookNames.find((h) => h === search["hook"]),
-    mode: hookDecisionModes.find((m) => m === search["mode"]),
-    outcome: hookOutcomes.find((o) => o === search["outcome"]),
-    cursor: cursorOf(search),
-  };
-}
 
 /** A hook's name, in words. */
 const hookWords = (t: T, hook: HookDecision["hook"]): string =>

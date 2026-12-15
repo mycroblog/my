@@ -9,7 +9,8 @@ import { scenario, type FakeSeed } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "./post-actions";
 import { fakeData, renderFeature } from "./test/feature";
-import { HomeTimeline, loadHomeTimeline } from "./timeline/home";
+import { HomeTimeline } from "./timeline/home";
+import { loadHomeTimeline } from "./timeline/load";
 
 /** The words of the menu's items in English and Japanese. */
 const words = {

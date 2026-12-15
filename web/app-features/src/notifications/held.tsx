@@ -18,15 +18,11 @@ import {
   notificationSettingsPath,
 } from "@my/app-components";
 import {
-  notificationRequestQuery,
-  notificationRequestsQuery,
-  requestNotificationsQuery,
   useAnswerRequest,
   useNotificationRequest,
   useNotificationRequests,
   useRequestAnswer,
   useRequestNotifications,
-  type AppData,
   type NotificationRequest,
   type RequestAnswer,
 } from "@my/app-data";
@@ -53,21 +49,6 @@ import { stringsIn } from "../locale";
 import { NotificationRow } from "./notifications";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the screen of the requests reads: their first page, from the cache unless a write marked it stale. */
-export async function loadHeld(data: AppData): Promise<void> {
-  await data.queryClient
-    .infiniteQuery({ ...notificationRequestsQuery(data), staleTime: Infinity })
-    .catch(() => undefined);
-}
-
-/** What the screen of an account's held-back notifications reads: its request and its first page. */
-export async function loadHeldOf(data: AppData, id: string): Promise<void> {
-  await Promise.all([
-    data.queryClient.query({ ...notificationRequestQuery(data, id), staleTime: Infinity }),
-    data.queryClient.infiniteQuery({ ...requestNotificationsQuery(data, id), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /**
  * Dismiss beside Accept for the request of `id`; once answered, what the reader answered, which takes the focus of the

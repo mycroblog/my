@@ -24,11 +24,9 @@
 
 import {
   csvKinds,
-  dataExportsQuery,
   exportBuilding,
   refusalDetail,
   useDataExports,
-  type AppData,
   type CsvKind,
   type DataExport,
   type SavedFile,
@@ -53,11 +51,6 @@ import { archiveStateOf, useActionDate } from "./account";
 import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the reader's exports, from the cache when it has them. */
-export async function loadAccountExport(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...dataExportsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The title of the screen. */
 export function useAccountExportTitle(): string {

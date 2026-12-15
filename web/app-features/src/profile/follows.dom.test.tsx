@@ -8,7 +8,8 @@ import { expect, test } from "bun:test";
 import { scenario, type FakeOptions } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { Follows, loadFollows } from "./follows";
+import { Follows } from "./follows";
+import { loadFollows } from "./load";
 
 type List = "following" | "followers";
 

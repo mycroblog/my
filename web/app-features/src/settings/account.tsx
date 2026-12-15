@@ -11,7 +11,7 @@
 // waits for), and the button to that page, Account status (account-status.tsx, a screen under the entry). While
 // none is, the section Account status holds one row that says so and leads to the same page, where the past actions
 // and the appeals stay listed. The menu's count of the entry is how many actions in effect the reader can still
-// appeal (`useAppealableActions`).
+// appeal (`useAppealableActions` of entries.tsx).
 //
 // Then the reader's data and posts, a section of doors, each a row that leads to its screen under the entry and says
 // in one line what is behind it, or, in the text's color, where it stands while it has something to say: Export
@@ -22,13 +22,11 @@
 
 import { accountStatusPath, autoDeletePath, dataExportPath } from "@my/app-components";
 import {
-  ownModerationActionsQuery,
   useAccountAliasList,
   useAutoDeleteRead,
   useDataExports,
   useDataImports,
   useOwnModerationActions,
-  type AppData,
   type DataExport,
 } from "@my/app-data";
 import {
@@ -67,13 +65,6 @@ export function archiveStateOf(e: DataExport): ArchiveState {
   return e.expires_at !== undefined && Date.parse(e.expires_at) <= Date.now() ? "expired" : "ready";
 }
 
-/** What the route's loader reads: the actions in effect on the account, from the cache when it has them. */
-export async function loadAccountSettings(data: AppData): Promise<void> {
-  await data.queryClient
-    .infiniteQuery({ ...ownModerationActionsQuery(data, true), staleTime: Infinity })
-    .catch(() => undefined);
-}
-
 /**
  * A moment as the reader's locale and zone write it: `useMoment` of parts.tsx, which every entry of the settings
  * writes its dates with, under the name the screens under this entry import it by.
@@ -86,14 +77,6 @@ export { useActionDate };
  */
 export function tied(text: string): string {
   return text.replace(/(\p{Nd}) (?=\S)/gu, "$1 ");
-}
-
-/**
- * How many moderators' actions in effect on the reader's account they can still appeal (not appealed yet, the time to
- * appeal not passed), of those read: what waits for the reader on the entry's screen, the menu's count of it.
- */
-export function useAppealableActions(): number {
-  return useOwnModerationActions(true).items.filter((action) => action.appealable).length;
 }
 
 /**

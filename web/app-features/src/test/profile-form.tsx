@@ -10,7 +10,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { onTestFinished, spyOn } from "bun:test";
 import { File as RuntimeFile } from "node:buffer";
-import { loadProfileEdit, ProfileEdit, type ProfileEditProps } from "../settings/profile-edit";
+import { ProfileEdit, type ProfileEditProps } from "../settings/profile-edit";
+import { loadProfileEdit } from "../settings/load";
 import { fakeData, renderFeature, type FakeData } from "./feature";
 
 /** The form on its server, the reader's hands, and what the form told its owner, in order. */

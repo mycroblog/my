@@ -24,6 +24,7 @@ import {
   type PagerProps,
 } from "@my/design-system";
 import { useRef, useState, type ReactNode } from "react";
+import { cursorOf } from "./address";
 import type { StaffAddress, StaffSearch } from "./entries";
 import { stringsIn } from "../locale";
 
@@ -81,6 +82,7 @@ export function Titled({ title, children }: { title: string; children: ReactNode
 }
 
 export { ReadPlaceholder } from "../read-placeholder";
+export { cursorOf } from "./address";
 
 // The pages of a list by the server's cursor, kept in the address, and the status a press says what it did in.
 
@@ -93,10 +95,6 @@ export type PageNames = { readonly cursor: string; readonly trail: string };
 
 /** The names of a screen's first list. */
 const firstList: PageNames = { cursor: "cursor", trail: "trail" };
-
-/** The cursor of the page an address's query asks for, of the list of `of`; the first page without one. */
-export const cursorOf = (search: StaffSearch, of: PageNames = firstList): string | undefined =>
-  search[of.cursor] === undefined || search[of.cursor] === "" ? undefined : search[of.cursor];
 
 /**
  * The cursors of the pages before the one shown, the first page's as empty (so that the second page's trail is the

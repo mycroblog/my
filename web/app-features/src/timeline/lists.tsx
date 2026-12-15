@@ -12,9 +12,6 @@
 import { Column, nameOf } from "@my/app-components";
 import {
   listLimitOf,
-  listQuery,
-  listsQuery,
-  listTimelineQuery,
   refusal,
   useAccount,
   useList,
@@ -23,7 +20,6 @@ import {
   useListWrites,
   useRelationship,
   type Account,
-  type AppData,
   type List,
   type OneList,
 } from "@my/app-data";
@@ -53,19 +49,6 @@ import { TranslatablePost } from "../post-translation";
 import { useNewPostsColumn } from "./new-posts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the index's loader reads: the reader's lists, from the cache unless a write marked them stale. */
-export async function loadLists(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...listsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
-
-/** What a list's loader reads: the list and its first page. */
-export async function loadListTimeline(data: AppData, id: string): Promise<void> {
-  await Promise.all([
-    data.queryClient.query({ ...listQuery(data, id), staleTime: Infinity }),
-    data.queryClient.infiniteQuery({ ...listTimelineQuery(data, id), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** What a refused or failed write of a list says under its field: its limit, the server's words, or that it failed. */
 export function listWriteError(error: unknown, t: T): string {

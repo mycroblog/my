@@ -34,8 +34,6 @@
 // left: the button that opened it is gone, and the focus would fall to the page with nothing read.
 
 import {
-  instanceQuery,
-  loadSecurity,
   useBrowserSessions,
   useBrowserSessionWrites,
   useHasPassword,
@@ -47,7 +45,6 @@ import {
   usePasswordWrites,
   useSecurityRead,
   useTwoFactor,
-  type AppData,
   type BrowserSession,
   type ExternalOutcome,
   type LinkableLoginProvider,
@@ -75,18 +72,11 @@ import { stringsIn } from "../../locale";
 import { providerFailure, saidOf, useConfirmation, useProviderName, useProviderReturn } from "../confirmation";
 import type { SettingsAddress, SettingsEntryProps } from "../entries";
 import { Asking, numberIn, useDates, useReadingNotice } from "../parts";
-import { fewCodes, securityPath, securityPaths, useSectionResult } from "./parts";
+import { fewCodes, useSectionResult } from "./parts";
+import { securityPath, securityPaths } from "./paths";
 import { browserOf } from "./user-agent";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: what the screen shows, and the instance, from the cache when it has them. */
-export async function loadSecuritySettings(data: AppData): Promise<void> {
-  await Promise.all([
-    loadSecurity(data),
-    data.queryClient.query({ ...instanceQuery(data), staleTime: Infinity }).catch(() => undefined),
-  ]);
-}
 
 /**
  * Sign-in: the password, which opens the screen that changes or sets it; two-factor authentication once it is on,

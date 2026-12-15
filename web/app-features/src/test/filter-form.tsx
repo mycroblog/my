@@ -9,7 +9,8 @@ import type { FakeOptions } from "@my/e2e/fake";
 import { fireEvent, screen, within } from "@testing-library/react";
 import type { UserEvent } from "@testing-library/user-event";
 import { onTestFinished } from "bun:test";
-import { FilterEdit, loadFilterEdit, type FilterEditProps } from "../settings/filter-edit";
+import { FilterEdit, type FilterEditProps } from "../settings/filter-edit";
+import { loadFilterEdit } from "../settings/load";
 import { fakeData, renderFeature, type FakeData } from "./feature";
 import { runtimeSignals } from "./profile-form";
 

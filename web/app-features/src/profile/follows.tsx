@@ -8,17 +8,7 @@
 // reads them as the owner shows them to everyone, and each row's Follow leads them to sign in, coming back to the list.
 
 import { AccountFollow, AccountLine, accountPath, nameOf } from "@my/app-components";
-import {
-  accountFollowsQuery,
-  loadAccount,
-  useAccount,
-  useAccountFollows,
-  useViewer,
-  viewerQuery,
-  type Account,
-  type AppData,
-  type FollowsList,
-} from "@my/app-data";
+import { useAccount, useAccountFollows, useViewer, type Account, type FollowsList } from "@my/app-data";
 import {
   BackButton,
   FeedNotice,
@@ -33,19 +23,6 @@ import { FollowOf } from "../account-follow";
 import { stringsIn } from "../locale";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/**
- * What the route of an account's list reads: the account of the handle, then the list's first page with the
- * reader's relationships with its accounts, and the reader's own account. A failure is left to the screen.
- */
-export async function loadFollows(data: AppData, acct: string, list: FollowsList): Promise<void> {
-  await Promise.all([
-    loadAccount(data, acct).then((account) =>
-      data.queryClient.infiniteQuery({ ...accountFollowsQuery(data, account.id, list), staleTime: Infinity }),
-    ),
-    data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** The relationship a visitor's row shows: none, so that its follow is Follow (Request to follow). */
 const noRelationship = {};

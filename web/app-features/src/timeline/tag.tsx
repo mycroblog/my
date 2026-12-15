@@ -10,15 +10,7 @@
 // theirs as well.
 
 import { Column, statusPath, tagPath, VoiceRoomLine, type PostStatus } from "@my/app-components";
-import {
-  tagTimelineQuery,
-  useFollowTag,
-  useInstance,
-  useTag,
-  useTagTimeline,
-  useVoiceRooms,
-  type AppData,
-} from "@my/app-data";
+import { useFollowTag, useInstance, useTag, useTagTimeline, useVoiceRooms } from "@my/app-data";
 import {
   BackButton,
   Button,
@@ -37,13 +29,6 @@ import { useState } from "react";
 import { stringsIn } from "../locale";
 import { usePostActions, usePostNotice, usePostOwn, usePostPicker, usePostVoting, useShare } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
-
-/** What the route's loader reads: the hashtag's first page, from the cache unless a write marked it stale. */
-export async function loadTagTimeline(data: AppData, hashtag: string): Promise<void> {
-  await data.queryClient
-    .infiniteQuery({ ...tagTimelineQuery(data, hashtag), staleTime: Infinity })
-    .catch(() => undefined);
-}
 
 /**
  * Following the hashtag of `name`, in its state, once the server said it; with `signIn`, for a visitor, leading to

@@ -12,8 +12,9 @@ import { PostActions, type ComposeRequest } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
 import { muteForTitle, muteLengths } from "../test/mute";
 import { device } from "../test/share";
-import { Follows, loadFollows } from "./follows";
-import { loadOwnProfile, loadProfile, OwnProfile, Profile } from "./profile";
+import { Follows } from "./follows";
+import { loadFollows, loadOwnProfile, loadProfile } from "./load";
+import { OwnProfile, Profile } from "./profile";
 
 const sora = "sora@photos.example";
 

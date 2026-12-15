@@ -8,7 +8,8 @@ import { scenario, type FakeSeed } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { PostActions, type ComposeRequest } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { loadThread, Thread } from "./thread";
+import { Thread } from "./thread";
+import { loadThread } from "./load";
 
 const back = () => undefined;
 

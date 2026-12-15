@@ -36,14 +36,12 @@
 import { plainText, statusPath } from "@my/app-components";
 import {
   autoDeleteLimits,
-  autoDeleteQuery,
   refusalDetail,
   refusedField,
   useAutoDeleteEstimate,
   useAutoDeleteRead,
   useAutoDeleteWrites,
   useInstance,
-  type AppData,
   type AutoDeletePolicy,
   type AutoDeleteServerLimit,
   type AutoDeleteSettings,
@@ -78,11 +76,6 @@ import { excerptOf } from "../excerpt";
 import { stringsIn } from "../locale";
 import { tied, useActionDate } from "./account";
 import { ReadingNotice } from "./parts";
-
-/** What the route's loader reads: the reader's policy, from the cache when it has it. */
-export async function loadAccountAutoDelete(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...autoDeleteQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The title of the screen. */
 export function useAccountAutoDeleteTitle(): string {

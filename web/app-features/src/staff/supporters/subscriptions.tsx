@@ -8,17 +8,12 @@
 // paid: that is the finance's.
 
 import {
-  loadAdminPlans,
-  loadAdminSubscription,
-  loadAdminSubscriptions,
   subscriptionStates,
   useAdminPlans,
   useAdminSubscription,
   useAdminSubscriptions,
   useEndSubscription,
   type AdminSubscription,
-  type AppData,
-  type SubscriptionQuery,
   type SubscriptionState,
 } from "@my/app-data";
 import {
@@ -44,10 +39,9 @@ import {
   type RecordRow,
 } from "@my/design-system";
 import { useState, type ReactNode } from "react";
-import { staffHref, type StaffSearch, type StaffUnderProps } from "../entries";
+import { staffHref, type StaffUnderProps } from "../entries";
 import { moneyText } from "../../finance-totals";
 import {
-  cursorOf,
   filtered,
   useAddressPages,
   ReadPlaceholder,
@@ -60,15 +54,7 @@ import {
 } from "../parts";
 import { Irreversible } from "../settings/parts";
 import { stateWords, subscriberOf, subscriptionMark, supportersPaths } from "./parts";
-
-/** The subscriptions an address's query asks for: of a plan and a state, each of every kind where left out. */
-export function subscriptionsOf(search: StaffSearch): SubscriptionQuery {
-  const plan = search["plan"];
-  return {
-    plan: plan === undefined || plan === "" ? undefined : plan,
-    state: subscriptionStates.find((s) => s === search["state"]),
-  };
-}
+import { subscriptionsOf } from "./load";
 
 /** A subscription's plan and period in words. */
 const termsOf = (t: T, s: AdminSubscription) =>
@@ -190,14 +176,6 @@ export function SubscriptionListScreen({ search, onSearch, go }: StaffUnderProps
     </ScreenStack>
   );
 }
-
-/** Reads the subscriptions of an address's query and the plans its filter names, for the route's loader. */
-export async function loadSubscriptionList(data: AppData, search: StaffSearch): Promise<void> {
-  await Promise.all([loadAdminSubscriptions(data, subscriptionsOf(search), cursorOf(search)), loadAdminPlans(data)]);
-}
-
-/** Reads the subscription of `id`, for the route's loader. */
-export const loadSubscription = (data: AppData, id: string): Promise<void> => loadAdminSubscription(data, id);
 
 /** The subscriber of the subscription of `id`, the title of its screen; undefined until it is read. */
 export function useSubscriptionTitle(id: string): string | undefined {

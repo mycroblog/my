@@ -6,10 +6,10 @@
 // screen whose item is missing keeps its place's name. Without a session it asks the reader to sign in. A screen under
 // an entry (/settings/security/password) is a route of its own, which this one gives way to.
 
-import { loadSettingsEntry, SettingsEntryScreen, useSettingsTitle } from "@my/app-features";
+import { fetchSettingsEntry, loadSettingsEntry, SettingsEntryScreen, useSettingsTitle } from "@my/app-features";
 import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { appLanguages, useStrings } from "../locale";
-import { screenLoad } from "../screen-load";
+import { screenCode, screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { useSettingsAddress } from "../shell/settings";
 import { SignedOut } from "../shell/signed-out";
@@ -18,6 +18,7 @@ import { useBack } from "../shell/back";
 export const Route = createFileRoute("/settings/$entry")({
   loader: ({ context, params }) => {
     screenLoad(context, (data) => loadSettingsEntry(data, params.entry));
+    return screenCode(context, () => fetchSettingsEntry(params.entry));
   },
   component: EntryScreen,
   // A screen of its own opens at its top.

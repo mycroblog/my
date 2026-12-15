@@ -4,7 +4,7 @@
 // "with problems" the servers deliveries failed to reach or marked unavailable, "unavailable" those marked so.
 
 import { describe, expect, test } from "bun:test";
-import { serverQueryOf } from "./servers";
+import { serverQueryOf } from "./load";
 
 describe("serverQueryOf", () => {
   test("asks for every known server when the address names no state", () => {

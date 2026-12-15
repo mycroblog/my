@@ -8,7 +8,8 @@
 import { expect, test } from "bun:test";
 import { screen, waitFor } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { FollowRequests, loadFollowRequests } from "./follow-requests";
+import { FollowRequests } from "./follow-requests";
+import { loadFollowRequests } from "./load";
 
 const words = {
   en: { approve: "Approve", decline: "Decline", approved: "Approved", declined: "Declined" },

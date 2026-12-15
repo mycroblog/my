@@ -18,15 +18,19 @@ import {
 import { scenario } from "@my/e2e/fake";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { FollowRequests, loadFollowRequests } from "./notifications/follow-requests";
-import { loadNotifications, Notifications } from "./notifications/notifications";
-import { FindPeople, loadPeople } from "./people/people";
+import { FollowRequests } from "./notifications/follow-requests";
+import { loadFollowRequests, loadNotifications } from "./notifications/load";
+import { Notifications } from "./notifications/notifications";
+import { FindPeople } from "./people/people";
+import { loadPeople } from "./people/load";
 import { PostActions } from "./post-actions";
-import { Follows, loadFollows } from "./profile/follows";
+import { Follows } from "./profile/follows";
+import { loadFollows } from "./profile/load";
 import { Search } from "./search/search";
 import { fakeData, later, renderFeature, type FakeData } from "./test/feature";
 import { atRest } from "./test/security";
-import { HomeTimeline, loadHomeTimeline } from "./timeline/home";
+import { HomeTimeline } from "./timeline/home";
+import { loadHomeTimeline } from "./timeline/load";
 
 /** The reads of the instance among `requests`. */
 const instanceReads = (requests: readonly string[]) => requests.filter((r) => r === "GET /instance");

@@ -1,8 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Checks small builds as `web:build-check` checks the app's, and proves that the check passes a sound build and names
 // what an unsound one breaks: a font without its license notice, an npm package without its license's identifier or
-// text, Lexical in a chunk an entry loads with the page, an entry over its budget of scripts, and chunks that import
-// each other.
+// text, Lexical or an admin or settings screen in a chunk an entry loads with the page, an entry over its budget of
+// scripts, and chunks that import each other.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -21,8 +21,13 @@ const write = (path: string, content: string) => {
   writeFileSync(join(dir, path), content);
 };
 
-// A sound build: a font of each family with its notice, and an entry whose static imports hold no Lexical, which a
-// chunk the entry imports dynamically holds.
+/** Writes the source map of the script at `path`, which holds the modules of @my/app-features at `sources`. */
+const writeMap = (path: string, ...sources: string[]) => {
+  write(`${path}.map`, JSON.stringify({ sources: sources.map((s) => `../../web/app-features/src/${s}`) }));
+};
+
+// A sound build: a font of each family with its notice, and an entry whose static imports hold neither Lexical nor a
+// screen of the settings, each of which is in a chunk of its own.
 beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "build-check-"));
   for (const sub of [".vite", "assets", "licenses"]) mkdirSync(join(dir, sub));
@@ -39,6 +44,9 @@ beforeEach(() => {
   write("assets/index.js", 'import "./shared.js"; import("./editor.js");');
   write("assets/shared.js", "export const answer = 42;");
   write("assets/editor.js", 'root.setAttribute("data-lexical-editor", "true");');
+  writeMap("assets/shared.js", "timeline/load.ts", "settings/entries.tsx", "staff/domains/load.ts");
+  write("assets/profile.js", "export const profile = 1;");
+  writeMap("assets/profile.js", "settings/profile.tsx");
   write(
     ".vite/manifest.json",
     JSON.stringify({
@@ -100,6 +108,23 @@ test("a build in which no chunk holds Lexical's marker is a problem: the check w
   expect(buildProblems(dir)).toEqual([
     'no chunk holds "data-lexical-editor": the check of the editor\'s chunk reads a marker Lexical no longer has',
   ]);
+});
+
+test("an admin, moderation or settings screen in a chunk an entry imports statically is a problem", () => {
+  writeMap("assets/shared.js", "settings/entries.tsx", "staff/rules.tsx", "staff/theme/screen.tsx");
+  const problems = buildProblems(dir);
+  expect(problems).toHaveLength(2);
+  expect(problems[0]).toStartWith("assets/shared.js, which index.html loads with the page, holds staff/rules.tsx: ");
+  expect(problems[1]).toStartWith(
+    "assets/shared.js, which index.html loads with the page, holds staff/theme/screen.tsx: ",
+  );
+});
+
+test("a build in which no source map names a screen is a problem: the check would pass whatever the chunks hold", () => {
+  rmSync(join(dir, "assets/profile.js.map"));
+  const problems = buildProblems(dir);
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toStartWith("no chunk's source map names a screen");
 });
 
 /** A build whose index.html loads `count` scripts with the page, itself among them, and as many more on demand. */

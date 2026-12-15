@@ -11,7 +11,8 @@ import { scenario } from "@my/e2e/fake";
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "./post-actions";
 import { fakeData, renderFeature } from "./test/feature";
-import { HomeTimeline, loadHomeTimeline } from "./timeline/home";
+import { HomeTimeline } from "./timeline/home";
+import { loadHomeTimeline } from "./timeline/load";
 
 /** A server with its custom emoji where the reader (yuki) follows sam, who posted one post: the home timeline, drawn. */
 async function timeline() {

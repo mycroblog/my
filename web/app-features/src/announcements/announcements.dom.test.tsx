@@ -5,7 +5,8 @@
 import { expect, test } from "bun:test";
 import { fakeData, renderFeature } from "../test/feature";
 import { screen, waitFor, within } from "@testing-library/react";
-import { AnnouncementList, AnnouncementPage, loadAnnouncement, loadAnnouncements } from "./announcements";
+import { AnnouncementList, AnnouncementPage } from "./announcements";
+import { loadAnnouncement, loadAnnouncements } from "./load";
 
 test("an announcement is unread in the list until its page is opened, which reads it", async () => {
   const { fake, data } = fakeData({ viewer: "sam" });

@@ -5,7 +5,8 @@
 import { expect, test } from "bun:test";
 import { screen } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { ConversationView, loadConversation } from "./conversations";
+import { ConversationView } from "./conversations";
+import { loadConversation } from "./load";
 
 test("a conversation that is not the reader's says so", async () => {
   const { data } = fakeData();

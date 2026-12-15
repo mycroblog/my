@@ -12,14 +12,12 @@ import {
   aliasesOf,
   emojiLimits,
   emojiRefusal,
-  loadOwnEmojis,
   mayRequest,
   useOwnEmoji,
   useOwnEmojis,
   type OwnMore,
   useOwnEmojiWrites,
   validShortcode,
-  type AppData,
   type EmojiQuota,
   type OwnCustomEmoji,
   type OwnCustomEmojiRequest,
@@ -68,11 +66,6 @@ const ownEmojiPath = (id: string): string => `${entryPath}/${id}`;
 
 /** A shortcode as a text writes it, between colons. */
 const coded = (shortcode: string): string => `:${shortcode}:`;
-
-/** What the loader of a screen of the entry reads: the reader's emoji and requests. */
-export async function loadCustomEmojiSettings(data: AppData): Promise<void> {
-  await loadOwnEmojis(data);
-}
 
 /** The strings of the settings in the reader's locale. */
 function useT(): T {

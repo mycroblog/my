@@ -11,14 +11,7 @@
 //   (register.tsx). Where the server's administrators turned registration off, which the list itself says, the
 //   section says so in the button's place, and the apps registered before stay listed.
 
-import {
-  loadApps,
-  useAppsRead,
-  useAuthorizedApps,
-  useOAuthAppRegistrationOff,
-  useOAuthApps,
-  type AppData,
-} from "@my/app-data";
+import { useAppsRead, useAuthorizedApps, useOAuthAppRegistrationOff, useOAuthApps } from "@my/app-data";
 import {
   LinkButton,
   SettingsEmpty,
@@ -33,11 +26,6 @@ import { stringsIn } from "../../locale";
 import type { SettingsEntryProps } from "../entries";
 import { numberIn, useDates } from "../parts";
 import { appsPaths, originOf, Unread } from "./parts";
-
-/** What the route's loader reads: the two lists, from the cache when it has them. */
-export async function loadAppsSettings(data: AppData): Promise<void> {
-  await loadApps(data);
-}
 
 /** Authorized apps: each with where it comes from and when it last used the account, leading to its screen. */
 function Authorized() {

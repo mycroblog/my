@@ -15,20 +15,16 @@ import {
   planChangeTiming,
   planPrice,
   supporterActions,
-  supporterPlansQuery,
   supporterRefusal,
-  supportersQuery,
   isSupporterMember,
   moneyLess,
   moneySign,
-  loadSupporterAccess,
   useInstance,
   useOwnSubscription,
   useSupporterAccess,
   useSupporterPlans,
   useSupporters,
   useSupporterWrites,
-  type AppData,
   type SupporterInterval,
   type SupporterListPlan,
   type SupporterOffer,
@@ -57,15 +53,6 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { barSaid, barSentence, sentences, useMoney } from "../supporter-words";
 import { useDay, useSupporterStrings, type T } from "./parts";
 import { ChargeConfirm, PlanChoice } from "./plans";
-
-/** What the page's loader reads: who may subscribe and tip, the plans, and the list's first page. */
-export async function loadSupporters(data: AppData): Promise<void> {
-  await loadSupporterAccess(data);
-  await Promise.all([
-    data.queryClient.query({ ...supporterPlansQuery(data), staleTime: Infinity }).catch(() => undefined),
-    data.queryClient.infiniteQuery({ ...supportersQuery(data), staleTime: Infinity }).catch(() => undefined),
-  ]);
-}
 
 type Props = {
   /** Whether the reader has a session: a visitor sees the plans and the list where the instance shows it to them. */

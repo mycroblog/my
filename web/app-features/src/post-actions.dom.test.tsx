@@ -12,7 +12,8 @@ import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions, usePostActions, usePostCardSize, type ComposeRequest } from "./post-actions";
 import { fakeData, renderFeature } from "./test/feature";
 import { muteForTitle, muteLengths } from "./test/mute";
-import { HomeTimeline, loadHomeTimeline } from "./timeline/home";
+import { HomeTimeline } from "./timeline/home";
+import { loadHomeTimeline } from "./timeline/load";
 
 /**
  * A server where the reader follows sam: the reader's own post and poll, sam's first loaf, and sam's poll of several

@@ -7,7 +7,7 @@
 // a setting that saves at once does. Reset to the server's default forgets the order the device keeps, and shows only
 // while it keeps one; the focus then goes to the screen's title, as the button is gone.
 
-import { loadNavigationOrder, useNavigationOrder, type AppData } from "@my/app-data";
+import { useNavigationOrder } from "@my/app-data";
 import { BackButton, Button, NavOrder, Row, SettingsScreen, SettingsSection, useLocale } from "@my/design-system";
 import { useRef } from "react";
 import { stringsIn } from "../locale";
@@ -16,11 +16,6 @@ import { useSaving } from "./saving";
 
 /** The address of the screen, which a change that could not be said in place leads back to. */
 const page = "/settings/display/navigation";
-
-/** What the route's loader reads: the reader's account and the instance, from the cache when it has them. */
-export async function loadNavigationOrderScreen(data: AppData): Promise<void> {
-  await loadNavigationOrder(data);
-}
 
 /** The title of the screen. */
 export function useNavigationOrderTitle(): string {

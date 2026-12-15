@@ -35,21 +35,10 @@ import {
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
-import { cursorOf, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
+import { useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
+import { queueOf } from "./load";
 
 type Category = (typeof reportCategories)[number];
-
-/** What the queue shows at an address's query: the open reports, the newest first, unless it says otherwise. */
-export function queueOf(search: StaffSearch): ReportQueueQuery {
-  const { state, category, assignee, order } = search;
-  return {
-    state: state === "any" ? undefined : state === "resolved" ? "resolved" : "open",
-    category: reportCategories.find((c) => c === category),
-    assignee: assignee === "me" || assignee === "none" ? assignee : undefined,
-    order: order === "oldest" ? "oldest" : "newest",
-    cursor: cursorOf(search),
-  };
-}
 
 /** The query of the queue's address for `q`, at its first page. */
 function searchOf(q: ReportQueueQuery): StaffSearch {

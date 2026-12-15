@@ -10,7 +10,8 @@ import { fakeHost, type FakeOptions } from "@my/e2e/fake";
 import { act, cleanup, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { dataOn, fakeData, renderFeature } from "../test/feature";
-import { loadNotifications, Notifications } from "./notifications";
+import { Notifications } from "./notifications";
+import { loadNotifications } from "./load";
 
 // The scenario's notifications of sam, newest first: Hana reacted to, boosted and favourited sam's post, Yuki
 // favourited it, Yuki mentioned sam in three posts, then Marco, Layla, Yuki and Hana followed sam. Unless a test says

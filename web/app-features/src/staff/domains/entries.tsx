@@ -6,9 +6,7 @@
 
 import { loadAuditLog, loadDomainActions, loadRemoteServers } from "@my/app-data";
 import type { StaffEntry } from "../entries";
-import { actionQueryOf, DomainActionsScreen } from "./actions";
-import { auditQueryOf, AuditLogScreen } from "./audit";
-import { RemoteServersScreen, serverQueryOf } from "./servers";
+import { actionQueryOf, auditQueryOf, serverQueryOf } from "./load";
 
 /** The groups these entries add to the root of Moderation. */
 export const domainGroups = [
@@ -17,7 +15,7 @@ export const domainGroups = [
 ] as const;
 
 /** The entries of federation and records, in the root's order within their groups. */
-export const domainEntries: readonly StaffEntry[] = [
+export const domainEntries = [
   {
     // The actions on remote domains (FR-702), with Mastodon's CSV (FR-706) and the allowlist and the block-list
     // subscriptions (ADR-0159) under them.
@@ -27,7 +25,6 @@ export const domainEntries: readonly StaffEntry[] = [
     permission: "manage_domains",
     icon: "block",
     name: "staff_domains.entry.domain_actions",
-    Screen: DomainActionsScreen,
     load: (data, search) => loadDomainActions(data, actionQueryOf(search)),
   },
   {
@@ -39,7 +36,6 @@ export const domainEntries: readonly StaffEntry[] = [
     permission: "manage_domains",
     icon: "federated",
     name: "staff_domains.entry.instances",
-    Screen: RemoteServersScreen,
     load: (data, search) => loadRemoteServers(data, serverQueryOf(search)),
   },
   {
@@ -50,7 +46,6 @@ export const domainEntries: readonly StaffEntry[] = [
     permission: "view_audit",
     icon: "history",
     name: "staff_audit.entry.audit_log",
-    Screen: AuditLogScreen,
     load: (data, search) => loadAuditLog(data, auditQueryOf(search)),
   },
-];
+] as const satisfies readonly StaffEntry[];

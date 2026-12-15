@@ -27,14 +27,12 @@ import { accountMovePath, dataExportPath, handleOf } from "@my/app-components";
 import {
   accountNotFound,
   confirmationFields,
-  loadOwnAccount,
   moveCooldownDays,
   moveRefusalOf,
   nextMoveAt,
   useAccountMove,
   useOwnAccountRead,
   type Account,
-  type AppData,
 } from "@my/app-data";
 import {
   BackButton,
@@ -59,11 +57,6 @@ import type { SettingsSubProps } from "./entries";
 import { Asking, Kept, ReadingNotice, useFaultFocus, useFocusAfterDialog } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the reader's account and what it confirms with, from the cache when it has them. */
-export async function loadAccountMoveSettings(data: AppData): Promise<void> {
-  await loadOwnAccount(data);
-}
 
 /** The title of the screen. */
 export function useAccountMoveTitle(): string {

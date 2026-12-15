@@ -8,7 +8,8 @@
 import { expect, test } from "bun:test";
 import type { ExchangeRate, ExchangeRateList } from "@my/app-data";
 import { rateText } from "../../finance/rates";
-import { ratePairOf, rateWarningsOf } from "./rates";
+import { rateWarningsOf } from "./rates";
+import { ratePairOf } from "./load";
 
 /** A rate of one `from` in `rate` yen, in effect from `on`, entered or from the plugin of Example FX. */
 const rate = (from: string, value: string, on: string, source: ExchangeRate["source"] = "native"): ExchangeRate => ({

@@ -11,13 +11,11 @@ import {
   linkCardDomainLimit,
   linkCardModes,
   linkCardNoteLimit,
-  loadLinkCardRules,
   refusalDetail,
   refusedField,
   useLinkCardRule,
   useLinkCardRules,
   useLinkCardRuleWrites,
-  type AppData,
   type LinkCardMode,
   type LinkCardRule,
 } from "@my/app-data";
@@ -59,9 +57,6 @@ const rulePath = (domain: string): string => `${rulesPath}/${encodeURIComponent(
 
 /** How many rules the list shows at first, and how many more each Show more adds. */
 const shownAtOnce = 40;
-
-/** Reads the rules, for the routes' loaders. */
-export const loadLinkCardDomains = (data: AppData): Promise<void> => loadLinkCardRules(data);
 
 /** The rules, a door each, forty at a time, and Add a rule. */
 export function LinkCardRulesScreen(): ReactNode {

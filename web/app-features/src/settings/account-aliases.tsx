@@ -16,14 +16,12 @@
 // An alias alone changes nothing, which the screen says once: the move is started from the other account.
 
 import {
-  accountAliasesQuery,
   aliasLimit,
   aliasRefusalOf,
   refusalDetail,
   useAccountAliasList,
   useAccountAliasWrites,
   type AccountAlias,
-  type AppData,
 } from "@my/app-data";
 import {
   BackButton,
@@ -48,11 +46,6 @@ import { ReadingNotice } from "./parts";
 import { useRemovals } from "./relationships";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the reader's aliases, from the cache when it has them. */
-export async function loadAccountAliases(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...accountAliasesQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The title of the screen. */
 export function useAccountAliasesTitle(): string {

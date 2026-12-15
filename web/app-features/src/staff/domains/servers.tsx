@@ -10,7 +10,6 @@
 // shown on demand, also recorded.
 
 import {
-  remoteServerStates,
   useAvailabilityEvents,
   useDeliveries,
   useDeliveryAccount,
@@ -24,7 +23,6 @@ import {
   type DeliveryAttempt,
   type DeliveryReveal,
   type RemoteServer,
-  type RemoteServerQuery,
   type RemoteServerSoftware,
 } from "@my/app-data";
 import {
@@ -59,7 +57,6 @@ import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
 import { ListMore, ReadPlaceholder, useMoment, useStaffStrings, type T, useSaid } from "../parts";
 import {
   auditLogPath,
-  cursorOf,
   domainActionsOf,
   filtered,
   GoButton,
@@ -72,6 +69,7 @@ import {
   Way,
   Ways,
 } from "./parts";
+import { serverQueryOf, serverFilterOf } from "./load";
 
 /**
  * The domain of a server the reader names: a domain, a handle on it (`@name@domain`), or an address on it; undefined
@@ -90,24 +88,6 @@ export function serverDomainOf(named: string): string | undefined {
   })();
   if (host === undefined || !host.includes(".") || /\s/.test(host)) return undefined;
   return host.toLowerCase().replace(/\.$/, "");
-}
-
-/** What the list's filter shows besides every server: those with problems, or the unavailable ones. */
-const serverFilters = ["troubled", "unavailable"] as const;
-type ServerFilter = (typeof serverFilters)[number];
-
-/** The filter an address's query names (`state`); none, every known server. */
-const serverFilterOf = (search: StaffSearch): ServerFilter | undefined =>
-  serverFilters.find((f) => f === search["state"]);
-
-/** What the list shows at an address's query: every known server, unless it names a filter. */
-export function serverQueryOf(search: StaffSearch): RemoteServerQuery {
-  const filter = serverFilterOf(search);
-  return {
-    ...(filter === "troubled" ? { troubled: true } : {}),
-    state: remoteServerStates.find((s) => s === filter),
-    cursor: cursorOf(search),
-  };
 }
 
 /** The software a server reports, its name and its version, as it reports them. */

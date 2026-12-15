@@ -6,7 +6,8 @@ import { scenario } from "@my/e2e/fake";
 import { cleanup, screen, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { Bookmarks, loadBookmarks } from "./bookmarks";
+import { Bookmarks } from "./bookmarks";
+import { loadBookmarks } from "./load";
 
 /** The bookmarks' screen on `data`, alone in the document, for a reader of `locale`. */
 function shown(data: AppData, locale = "en") {

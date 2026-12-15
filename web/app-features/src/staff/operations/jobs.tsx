@@ -14,9 +14,6 @@
 
 import {
   jobStates,
-  loadAdminJob,
-  loadAdminJobs,
-  loadAdminQueue,
   refusalDetail,
   useAdminJob,
   useAdminJobAttempts,
@@ -29,7 +26,6 @@ import {
   type AdminJobQuery,
   type AdminJobState,
   type AdminQueue,
-  type AppData,
 } from "@my/app-data";
 import {
   Pager,
@@ -61,7 +57,6 @@ import {
 import { useRef, useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
 import {
-  cursorOf,
   filtered,
   ListMore,
   useAddressPages,
@@ -76,6 +71,7 @@ import {
 import { useGone } from "../../settings/confirmation";
 import { CopyValue } from "../settings/parts";
 import { CopyAction, SubTitle, useCount } from "./parts";
+import { jobQueryOf } from "./load";
 
 /** The address of the queue's state. */
 const jobsPath = "/admin/jobs";
@@ -98,30 +94,12 @@ function JobStateMark({ state }: { state: AdminJobState }): ReactNode {
   return <StateMark state={markOf[state]}>{t("staff_operations.jobs.state", { state })}</StateMark>;
 }
 
-/** What the list of jobs shows at an address's query: the pending jobs of every type, unless it says otherwise. */
-function jobQueryOf(search: StaffSearch): AdminJobQuery {
-  const state = jobStates.find((s) => s === search["state"]);
-  const type = search["type"];
-  return { state, type: type === undefined || type === "" ? undefined : type, cursor: cursorOf(search) };
-}
-
 /** The address of the list of jobs at `q`'s first page. */
 const listHref = (q: AdminJobQuery): string =>
   staffHref(jobListPath, {
     ...(q.state === undefined ? {} : { state: q.state }),
     ...(q.type === undefined ? {} : { type: q.type }),
   });
-
-/** Reads the queue's state, for the entry's loader. */
-export const loadJobQueue = (data: AppData): Promise<void> => loadAdminQueue(data);
-
-/** Reads what the list shows at `search` and the types its filter offers, for the route's loader. */
-export async function loadJobList(data: AppData, search: StaffSearch): Promise<void> {
-  await Promise.all([loadAdminQueue(data), loadAdminJobs(data, jobQueryOf(search))]);
-}
-
-/** Reads the job of `id` and its attempts, for the route's loader. */
-export const loadJob = (data: AppData, id: string): Promise<void> => loadAdminJob(data, id);
 
 /** The count of `state`, summed over its types. */
 const countOf = (queue: AdminQueue, state: AdminJobState): number =>

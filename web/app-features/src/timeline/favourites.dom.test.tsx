@@ -12,7 +12,8 @@ import { scenario, type FakeOptions } from "@my/e2e/fake";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { Favourites, loadFavourites } from "./favourites";
+import { Favourites } from "./favourites";
+import { loadFavourites } from "./load";
 
 /** The favourites' screen on `data`, alone in the document, for a reader of `locale`. */
 function shown(data: AppData, locale = "en") {

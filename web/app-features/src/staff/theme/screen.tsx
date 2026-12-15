@@ -9,13 +9,11 @@
 // open once it loads again, which what came of it says.
 
 import {
-  loadAdminTheme,
   themeErrorsOf,
   themeNothingThere,
   useAdminTheme,
   useAdminThemeWrites,
   useThemePreview,
-  type AppData,
   type ThemeSet,
 } from "@my/app-data";
 import {
@@ -46,9 +44,6 @@ const themeDraftPath = "/admin/theme/draft";
 const themeFileName = "theme.json";
 /** The address of the icon and the logo, a page of Server settings. */
 const brandingPath = "/admin/settings/branding";
-
-/** Reads the theme, for the route's loader. */
-export const loadTheme = (data: AppData): Promise<void> => loadAdminTheme(data);
 
 /** Whether two sets override the same tokens with the same values. */
 const sameSet = (a: ThemeSet | undefined, b: ThemeSet | undefined) =>

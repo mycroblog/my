@@ -2,9 +2,10 @@
 
 // The staff's screens (ADR-0058 §1, §2), declared in one place: each is an entry of the root of its area, /moderation
 // or /admin, in a group, and a screen at /<area>/<path> that the permission it names opens. The root (root.tsx), the
-// screen at an entry's address (screen.tsx) and the routes' loaders read this list alone, so a screen is added here
-// and nowhere else: its declaration in `staffEntries`, at its place in its group, with its screen. A screen under an
-// entry (a report, /moderation/reports/{id}) is a route of its own that `useStaffEntry` tells is open to the reader.
+// screen at an entry's address (screen.tsx) and the routes' loaders read this list alone, so an entry is added here, at
+// its place in its group, and its screen in screen.tsx under its path, without which the type check fails. A screen
+// under an entry (a report, /moderation/reports/{id}) is a route of its own that `useStaffEntry` tells is open to the
+// reader.
 //
 // Which permission belongs to which area is the server's (`internal/domain/identity`), which the API does not say: the
 // navigation's places read the client's copy of it (app-data's rights.ts), and an entry names the permission that opens
@@ -25,24 +26,18 @@ import {
   type Permission,
 } from "@my/app-data";
 import type { IconName } from "@my/design-system";
-import type { ComponentType } from "react";
 import type { MessageId } from "../messages.gen";
-import { FinanceAdminScreen } from "./finance/overview";
-import { queueOf, ReportQueueScreen } from "./reports/queue";
+import { useStaffStrings } from "./parts";
+import { queueOf } from "./reports/load";
 import { serverEntries } from "./server/entries";
-import { AdminDocumentsScreen } from "./documents";
-import { AdminLoginProvidersScreen, loadLoginProviders } from "./login-providers";
-import { AdminOAuthAppsScreen, loadOAuthApps } from "./oauth-apps";
-import { AdminRelaysScreen, loadRelays } from "./relays";
-import { AdminRulesScreen, loadRules } from "./rules";
-import { AdminSettingsScreen } from "./settings/screen";
-import { loadTranslationSettings, TranslationSettingsScreen } from "./settings/translation";
-import { loadSupportersAdmin, SupportersAdminScreen } from "./supporters/program";
+import { loadLoginProviders, loadOAuthApps, loadRelays, loadRules } from "./load";
+import { loadTranslationSettings } from "./settings/load";
+import { loadSupportersAdmin } from "./supporters/load";
 import { accountEntries, accountGroups } from "./accounts/entries";
 import { operationEntries, operationGroups } from "./operations/entries";
 import { domainEntries, domainGroups } from "./domains/entries";
-import { AdminClosureScreen, loadClosure } from "./closure/screen";
-import { AdminThemeScreen, loadTheme } from "./theme/screen";
+import { loadClosure } from "./closure/load";
+import { loadTheme } from "./theme/load";
 
 /** The two areas of the staff's screens, each a tree of routes under its root. */
 const staffAreas = ["moderation", "admin"] as const;
@@ -122,13 +117,11 @@ export type StaffEntry = {
   readonly count?: { readonly of: (facts: StaffFacts) => number | undefined; readonly words: MessageId };
   /** Whether the server offers it at all (none on a one-person server); offered where left out. */
   readonly shown?: (facts: StaffFacts) => boolean;
-  readonly Screen: ComponentType<StaffEntryProps>;
   /** Reads what its screen shows at the query `search`, for the route's loader to start. */
   readonly load?: (data: AppData, search: StaffSearch) => Promise<void>;
 };
 
-/** Every entry, in the root's order within its group. */
-export const staffEntries: readonly StaffEntry[] = [
+const declared = [
   {
     // The moderators' queue (FR-709–FR-712): the open reports first, which the badge of Moderation counts with the rest.
     path: "reports",
@@ -138,7 +131,6 @@ export const staffEntries: readonly StaffEntry[] = [
     icon: "report",
     name: "staff.entry.reports",
     count: { of: (facts) => facts.openReports, words: "staff.entry.reports.count" },
-    Screen: ReportQueueScreen,
     load: (data, search) => loadReportQueue(data, queueOf(search)),
   },
   // The instance's settings, texts, rules, relays, login providers and OAuth apps (FR-001, FR-010, FR-705, FR-724,
@@ -151,7 +143,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_settings",
     icon: "settings",
     name: "staff.entry.settings",
-    Screen: AdminSettingsScreen,
   },
   {
     path: "documents",
@@ -160,7 +151,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_settings",
     icon: "file",
     name: "staff.entry.documents",
-    Screen: AdminDocumentsScreen,
   },
   {
     path: "rules",
@@ -169,7 +159,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_rules",
     icon: "list",
     name: "staff.entry.rules",
-    Screen: AdminRulesScreen,
     load: (data) => loadRules(data),
   },
   {
@@ -179,7 +168,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_settings",
     icon: "translate",
     name: "staff.entry.translation",
-    Screen: () => <TranslationSettingsScreen />,
     load: (data) => loadTranslationSettings(data),
   },
   {
@@ -189,7 +177,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_settings",
     icon: "federated",
     name: "staff.entry.relays",
-    Screen: AdminRelaysScreen,
     load: (data) => loadRelays(data),
   },
   {
@@ -199,7 +186,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_login_providers",
     icon: "signIn",
     name: "staff.entry.login_providers",
-    Screen: AdminLoginProvidersScreen,
     load: (data) => loadLoginProviders(data),
   },
   {
@@ -209,7 +195,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_oauth_apps",
     icon: "apps",
     name: "staff.entry.oauth_apps",
-    Screen: AdminOAuthAppsScreen,
     load: (data, search) => loadOAuthApps(data, search),
   },
   // The instance theme and the closure of the service (FR-605, FR-808, FR-809, #3266): the theme's draft, and the
@@ -222,7 +207,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_settings",
     icon: "theme",
     name: "staff.entry.theme",
-    Screen: AdminThemeScreen,
     load: (data) => loadTheme(data),
   },
   {
@@ -232,7 +216,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_service_closure",
     icon: "closure",
     name: "staff.entry.closure",
-    Screen: AdminClosureScreen,
     load: (data) => loadClosure(data),
   },
   // Roles, custom emoji, announcements and webhooks (#3263).
@@ -246,7 +229,6 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_finance",
     icon: "finance",
     name: "staff_finance.entry",
-    Screen: FinanceAdminScreen,
   },
   {
     // The supporter program (FR-910, FR-912, FR-914, FR-918, FR-919): the program, the tips, the payment provider's
@@ -257,13 +239,18 @@ export const staffEntries: readonly StaffEntry[] = [
     permission: "manage_supporters",
     icon: "funding",
     name: "staff_supporters.entry",
-    Screen: SupportersAdminScreen,
     load: loadSupportersAdmin,
   },
   ...accountEntries,
   ...operationEntries,
   ...domainEntries,
-];
+] as const satisfies readonly StaffEntry[];
+
+/** The last part of an entry's address, which names its screen too (screen.tsx). */
+export type StaffPath = (typeof declared)[number]["path"];
+
+/** Every entry, in the root's order within its group. */
+export const staffEntries: readonly StaffEntry[] = declared;
 
 /**
  * What the root reads of the reader (`StaffFacts`), and whether the server said who they are yet; nothing asked while
@@ -316,6 +303,13 @@ export function useStaffEntries(area: StaffArea): readonly StaffEntry[] {
 /** The entry of `area` at `path` open to the reader; undefined for none, or one their permissions do not open. */
 export function useStaffEntry(area: StaffArea, path: string): StaffEntry | undefined {
   return useStaffEntries(area).find((e) => e.path === path);
+}
+
+/** The name of the entry of `area` at `path`, the title of its screen; undefined for none open to the reader. */
+export function useStaffTitle(area: StaffArea, path: string): string | undefined {
+  const { t } = useStaffStrings();
+  const entry = useStaffEntries(area).find((e) => e.path === path);
+  return entry === undefined ? undefined : t(entry.name);
 }
 
 /** The address of `pathname` with `search` as its query, the members it leaves out left out. */

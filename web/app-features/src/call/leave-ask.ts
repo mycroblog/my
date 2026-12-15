@@ -2,9 +2,9 @@
 // The host's Leave from the call's bar of another screen (ADR-0100 §6): a host with others in the room chooses who
 // hosts next or ends it, which the room's page asks. The bar leads there (`askLeave`), and the page opens its leave
 // dialog while the ask stands, until the dialog closes (`clearLeaveAsk`).
+import type { VoiceRoom, VoiceRoomParticipant } from "@my/app-data";
 import { useSyncExternalStore } from "react";
 import { currentCall } from "./calls";
-import { hostsOthers } from "./host";
 
 let asked: string | null = null;
 const listeners = new Set<() => void>();
@@ -20,6 +20,11 @@ const subscribe = (listener: () => void) => {
     listeners.delete(listener);
   };
 };
+
+/** Whether the reader hosts a room with others in it: leaving asks who hosts next, or to end it. */
+export function hostsOthers(room: VoiceRoom, self: VoiceRoomParticipant | undefined): boolean {
+  return self?.hosting === true && room.participants.some((p) => p.account.id !== self.account.id);
+}
 
 /**
  * Whether the reader's Leave from the call's bar is to be asked on the room's page: they host the call's room with

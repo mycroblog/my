@@ -11,10 +11,8 @@ import {
   costCategories,
   costMemoLimit,
   costNameLimit,
-  loadCostItem,
   useCostItem,
   useCostItemActions,
-  type AppData,
   type CostCategory,
   type CostItem,
 } from "@my/app-data";
@@ -50,9 +48,6 @@ type Say = (words: string, alert?: boolean) => void;
 export function useCostItemTitle(id: string): string | undefined {
   return useCostItem(id).value?.name;
 }
-
-/** Reads the cost item of `id`, for the route's loader. */
-export const loadCostItemScreen = (data: AppData, id: string): Promise<void> => loadCostItem(data, id);
 
 /** The cost item of `id`, or why it shows none. */
 export function CostItemScreen({ id, go }: StaffUnderProps & { id: string }): ReactNode {

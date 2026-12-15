@@ -45,7 +45,6 @@ import {
 import { formatParts } from "../slots";
 import {
   accountNoteLimit,
-  loadAccount,
   useAccount,
   useAccountLists,
   useAccountStatuses,
@@ -61,10 +60,8 @@ import {
   useRelationship,
   useViewer,
   useWriteAccountNote,
-  viewerQuery,
   type Account,
   type AccountPosts,
-  type AppData,
   type Relationship,
   type Status,
 } from "@my/app-data";
@@ -105,23 +102,6 @@ import { TranslatablePost as Post } from "../post-translation";
 type T = ReturnType<typeof stringsIn>["t"];
 
 type Tab = Exclude<AccountPosts, "pinned">;
-
-/**
- * What the route's loader reads: the account of the handle, at once from a copy a post carries, and the viewer's
- * own, from the cache unless a write marked them stale. A failure is left to the screen.
- */
-export async function loadProfile(data: AppData, acct: string): Promise<void> {
-  await Promise.all([
-    loadAccount(data, acct),
-    data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
-
-/** What the loader of the navigation's profile reads: the viewer's own account, then its profile. */
-export async function loadOwnProfile(data: AppData): Promise<void> {
-  const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
-  if (viewer !== undefined) await loadProfile(data, viewer.acct);
-}
 
 /**
  * The title of the profile of a handle (the viewer's own without one), once its account is known: its name and its

@@ -7,13 +7,11 @@
 // for and its events (webhook-form.tsx); once set up, its secret is shown once in the form's place.
 
 import {
-  loadAdminWebhooks,
   usePermissions,
   useAdminWebhooks,
   useAdminWebhookWrites,
   webhookEvents,
   type AdminWebhook,
-  type AppData,
 } from "@my/app-data";
 import {
   Button,
@@ -48,9 +46,6 @@ export const adminWebhooksPath = "/admin/webhooks";
 const newWebhookPath = `${adminWebhooksPath}/new`;
 /** The address of the webhook of `id`. */
 export const adminWebhookPath = (id: string): string => `${adminWebhooksPath}/${id}`;
-
-/** Reads the webhooks, for the entry's loader. */
-export const loadWebhooksScreen = (data: AppData): Promise<void> => loadAdminWebhooks(data);
 
 /** Where a webhook stands in its list, as its mark: on; failing now; off, by an administrator or by the server. */
 function WebhookMark({ webhook }: { webhook: AdminWebhook }): ReactNode {

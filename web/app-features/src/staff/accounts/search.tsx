@@ -11,7 +11,6 @@ import { moderatedAccountPath, sentenceHandleOf } from "@my/app-components";
 import {
   moderatedAccountStates,
   useModeratedAccountSearch,
-  type AccountSearch,
   type ModeratedAccount,
   type ModeratedAccountState,
 } from "@my/app-data";
@@ -31,27 +30,8 @@ import {
 import { useEffect, useState, type ReactNode } from "react";
 import type { StaffAddress, StaffSearch } from "../entries";
 import { ReadPlaceholder, useStaffStrings } from "../parts";
-import { AccountStateMark, cursorOf, filtered, useAddressPages } from "./parts";
-
-/** What the search's words are matched against. */
-const searchKeys = ["username", "domain", "email", "email_domain", "ip"] as const;
-type SearchKey = (typeof searchKeys)[number];
-
-/** What the search finds by at an address's query: a username's start unless it says otherwise. */
-const keyOf = (search: StaffSearch): SearchKey => searchKeys.find((k) => k === search["by"]) ?? "username";
-
-/** What the search asks the server at an address's query. */
-export function searchQueryOf(search: StaffSearch): AccountSearch {
-  const words = (search["q"] ?? "").trim();
-  const key = keyOf(search);
-  const origin = search["origin"];
-  return {
-    ...(words === "" ? {} : { [key]: key === "username" ? words.replace(/^@/, "") : words }),
-    origin: origin === "local" || origin === "remote" ? origin : undefined,
-    state: moderatedAccountStates.find((s) => s === search["state"]),
-    cursor: cursorOf(search),
-  };
-}
+import { AccountStateMark, filtered, useAddressPages } from "./parts";
+import { searchQueryOf, keyOf, searchKeys } from "./load";
 
 /** The address of the search of the accounts of an email domain, the way from an account to those that share it. */
 export const emailDomainSearch = (domain: string): StaffSearch => ({ by: "email_domain", q: domain });

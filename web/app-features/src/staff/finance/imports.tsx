@@ -6,13 +6,7 @@
 // billed today and this month against their caps, the bytes billed this month, and its billing months of the last
 // year, each an estimate, final, or corrected, with its totals; and importing one now, besides the daily import.
 
-import {
-  loadBillingImports,
-  useBillingImportRun,
-  useBillingImports,
-  type AppData,
-  type BillingImport,
-} from "@my/app-data";
+import { useBillingImportRun, useBillingImports, type BillingImport } from "@my/app-data";
 import {
   Box,
   Button,
@@ -35,9 +29,6 @@ import { ReadPlaceholder, Section, useMoment, useStaffStrings, useSaid, type T }
 import { FinanceBack, FinanceHead } from "./parts";
 
 type Say = (words: string, alert?: boolean) => void;
-
-/** Reads the state of the billing imports, for the route's loader. */
-export const loadBillingImportsScreen = (data: AppData): Promise<void> => loadBillingImports(data);
 
 /** A count of requests, against its cap where the source has one. */
 const requestsOf = (t: T, locale: string, count: number, cap: number | undefined): string =>

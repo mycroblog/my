@@ -10,18 +10,14 @@
 // 10 by default), with their own Save; while it is off and nothing was kept, the screen says so and offers no period.
 
 import {
-  loadAdminSettings,
-  loadUXMeasurements,
   useAdminSettings,
   useAdminSettingsWrites,
   useForgetUXMeasurements,
   usePermissions,
   useInstance,
   useUXMeasurements,
-  viewerQuery,
   uxMetrics,
   uxWindows,
-  type AppData,
   type UXMeasurement,
   type UXMetric,
 } from "@my/app-data";
@@ -48,21 +44,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import type { StaffSearch } from "../entries";
 import { ReadPlaceholder, Titled, useMoment, useStaffStrings } from "../parts";
 import { LeaveDialog, OnOffRow, type AdminSubProps } from "../settings/parts";
-
-type Window = (typeof uxWindows)[number];
-
-/** The window of an address's query, in hours: the last 24 hours unless it names another the screen offers. */
-function uxWindowOf(search: StaffSearch): Window {
-  return uxWindows.find((w) => String(w) === search["hours"]) ?? 24;
-}
-
-/** Reads what the screen shows at `search`, for the route's loader. */
-export async function loadUXScreen(data: AppData, search: StaffSearch): Promise<void> {
-  const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
-  // The setting's form is only for a holder of `manage_settings`, whose permission the settings' read needs.
-  const keeps = viewer?.permissions.includes("manage_settings") === true;
-  await Promise.all([keeps ? loadAdminSettings(data) : undefined, loadUXMeasurements(data, uxWindowOf(search))]);
-}
+import { uxWindowOf, type Window } from "./load";
 
 /**
  * The bounds of the bands a metric's samples are shared in, good, needs improvement and poor: only where ADR-0167 §1

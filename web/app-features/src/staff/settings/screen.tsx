@@ -5,7 +5,7 @@
 // (form.tsx), the brand images' page its own (branding.tsx). An address that names no page says so, with the way back
 // to the list.
 
-import { loadAdminBrands, loadAdminSettings, useAdminSettings, type AppData } from "@my/app-data";
+import { useAdminSettings } from "@my/app-data";
 import {
   BackButton,
   ScreenStack,
@@ -83,11 +83,6 @@ export function AdminSettingsScreen(): ReactNode {
       </SettingsMenu>
     </ScreenStack>
   );
-}
-
-/** Reads what the page of `topic` shows, for its route's loader. */
-export async function loadAdminSettingsTopic(data: AppData, topic: string): Promise<void> {
-  await (topic === "branding" ? loadAdminBrands(data) : loadAdminSettings(data));
 }
 
 /** The title of the page of `topic`; undefined for an address that names none. */

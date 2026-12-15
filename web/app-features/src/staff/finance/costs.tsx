@@ -15,10 +15,8 @@ import {
   costNameLimit,
   costPriceOn,
   costSchedules,
-  loadCostItems,
   useCostItemActions,
   useCostItems,
-  type AppData,
   type CostCategory,
   type CostItem,
   type CostItemDraft,
@@ -46,8 +44,8 @@ import {
 import { useId, useState, type ReactNode } from "react";
 import { fieldError, placeRefusal, type Refused } from "../../field-errors";
 import { moneyText } from "../../finance-totals";
-import type { StaffSearch, StaffUnderProps } from "../entries";
-import { cursorOf, errorOf, Field, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
+import type { StaffUnderProps } from "../entries";
+import { errorOf, Field, useAddressPages, ReadPlaceholder, useStaffStrings, type T } from "../parts";
 import {
   currencyOptions,
   FinanceBack,
@@ -149,10 +147,6 @@ export function CostItemsScreen({ search, onSearch }: StaffUnderProps): ReactNod
     </ScreenStack>
   );
 }
-
-/** Reads the page of the cost items the address asks for, for the route's loader. */
-export const loadCostItemsScreen = (data: AppData, search: StaffSearch): Promise<void> =>
-  loadCostItems(data, cursorOf(search));
 
 // ---- A new item -------------------------------------------------------------------------------------------------------
 

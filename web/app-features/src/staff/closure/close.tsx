@@ -8,13 +8,11 @@
 // passed, as the server refuses it before; once closed, the closure's screen shows the progress.
 
 import {
-  loadClosureCheck,
   closureStateRefused,
   useClosureCheck,
   useAdminClosureWrites,
   useInstance,
   type AdminClosure,
-  type AppData,
   type ClosureCheck,
 } from "@my/app-data";
 import {
@@ -38,9 +36,6 @@ import { useClosureMoment, usePassed } from "./passed";
 
 /** The address of the closure. */
 const adminClosurePath = "/admin/closure";
-
-/** Reads the closure and what closing would end, for the route's loader. */
-export const loadClosureClose = (data: AppData): Promise<void> => loadClosureCheck(data);
 
 /** The way back to the closure. */
 function BackToClosure({ go }: { go: (href: string) => void }) {

@@ -2,8 +2,8 @@
 
 // The entries of the settings (ADR-0110 §5), declared in one place: each is a row of the menu, in a group, and a screen
 // at /settings/<path>. The menu (menu.tsx), the screen at an entry's address (screen.tsx) and the route's loader read
-// this list alone, so an entry is added here and nowhere else: its declaration in `settingsEntries`, at its place in
-// the menu's order, with its screen. A group with no entry to show is not drawn.
+// this list alone, so an entry is added here, at its place in the menu's order, and its screen in screen.tsx under its
+// path, without which the type check fails. A group with no entry to show is not drawn.
 //
 // What an entry's conditions read of the reader is one hook's (`useSettingsFacts`). A fact no screen of the app has
 // read before the menu paints (whether the reader may create invites) is read by the settings' loader
@@ -16,26 +16,30 @@ import {
   useInstance,
   useInviteRightKnown,
   useMayInvite,
+  useOwnModerationActions,
   usePermissions,
   type AppData,
   type Permission,
 } from "@my/app-data";
-import type { IconName } from "@my/design-system";
-import type { ComponentType, ReactNode } from "react";
+import { useLocale, type IconName } from "@my/design-system";
+import type { ReactNode } from "react";
+import { stringsIn } from "../locale";
 import type { MessageId } from "../messages.gen";
-import { AccountSettings, loadAccountSettings, useAppealableActions } from "./account";
-import { AppsSettings, loadAppsSettings } from "./apps/apps";
-import { CustomEmojiSettings, loadCustomEmojiSettings } from "./custom-emojis";
-import { DisplaySettings, loadDisplaySettings } from "./display";
-import { EventSettings, loadEventSettings } from "./events";
-import { FilterSettings, loadFilterSettings } from "./filters";
-import { InvitesSettings, loadInvitesSettings } from "./invites/invites";
-import { loadNotificationSettings, NotificationSettings } from "./notifications";
-import { loadProfileSettings, ProfileSettings } from "./profile";
-import { loadRelationshipSettings, RelationshipSettings } from "./relationships";
-import { loadSecuritySettings, SecuritySettings } from "./security/security";
-import { loadSupporterSettings, SupporterSettings } from "./supporter";
-import { loadVoiceSettings, VoiceSettings } from "./voice";
+import {
+  loadAccountSettings,
+  loadCustomEmojiSettings,
+  loadDisplaySettings,
+  loadEventSettings,
+  loadFilterSettings,
+  loadNotificationSettings,
+  loadProfileSettings,
+  loadRelationshipSettings,
+  loadSupporterSettings,
+  loadVoiceSettings,
+} from "./load";
+import { loadAppsSettings } from "./apps/load";
+import { loadInvitesSettings } from "./invites/load";
+import { loadSecuritySettings } from "./security/load";
 
 /** The groups of the menu, in its order, each under its heading. */
 export const settingsGroups = [
@@ -135,20 +139,16 @@ export type SettingsEntry = {
   readonly listed?: (facts: SettingsFacts) => boolean;
   /** How many things on its screen wait for the reader, the badge at the row's end; none without it, or at zero. */
   readonly count?: (facts: SettingsFacts) => number | undefined;
-  /** Its screen: a `SettingsScreen` of the design system, headed by the entry's glyph and name. */
-  readonly Screen: ComponentType<SettingsEntryProps>;
   /** Reads what its screen shows, for the route's loader to start. */
   readonly load?: (data: AppData) => Promise<void>;
 };
 
-/** Every entry, in the menu's order within its group. */
-export const settingsEntries: readonly SettingsEntry[] = [
+const declared = [
   {
     path: "profile",
     group: "general",
     icon: "profile",
     name: "settings.entry.profile",
-    Screen: ProfileSettings,
     load: loadProfileSettings,
   },
   {
@@ -156,7 +156,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     group: "general",
     icon: "display",
     name: "settings.entry.display",
-    Screen: DisplaySettings,
     load: loadDisplaySettings,
   },
   {
@@ -164,7 +163,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     group: "general",
     icon: "notifications",
     name: "settings.entry.notifications",
-    Screen: NotificationSettings,
     load: loadNotificationSettings,
   },
   {
@@ -174,7 +172,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     icon: "room",
     name: "settings.entry.voice",
     shown: (facts) => facts.voice,
-    Screen: VoiceSettings,
     load: loadVoiceSettings,
   },
   {
@@ -183,7 +180,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     group: "general",
     icon: "events",
     name: "settings.entry.events",
-    Screen: EventSettings,
     load: loadEventSettings,
   },
   {
@@ -195,7 +191,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     name: "settings.entry.custom_emojis",
     shown: ({ permissions }) =>
       permissions.includes("create_custom_emojis") && !permissions.includes("manage_custom_emojis"),
-    Screen: CustomEmojiSettings,
     load: loadCustomEmojiSettings,
   },
   {
@@ -205,7 +200,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     icon: "funding",
     name: "settings.entry.supporter",
     shown: (facts) => facts.supporters,
-    Screen: SupporterSettings,
     load: loadSupporterSettings,
   },
   {
@@ -213,7 +207,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     group: "people",
     icon: "members",
     name: "settings.entry.relationships",
-    Screen: RelationshipSettings,
     load: loadRelationshipSettings,
   },
   {
@@ -221,7 +214,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     group: "people",
     icon: "filter",
     name: "settings.entry.filters",
-    Screen: FilterSettings,
     load: loadFilterSettings,
   },
   {
@@ -229,7 +221,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     group: "access",
     icon: "security",
     name: "settings.entry.security",
-    Screen: SecuritySettings,
     load: loadSecuritySettings,
   },
   {
@@ -237,7 +228,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     group: "access",
     icon: "apps",
     name: "settings.entry.apps",
-    Screen: AppsSettings,
     load: loadAppsSettings,
   },
   {
@@ -249,7 +239,6 @@ export const settingsEntries: readonly SettingsEntry[] = [
     name: "settings.entry.invites",
     shown: (facts) => !facts.singleUser,
     listed: (facts) => facts.mayInvite,
-    Screen: InvitesSettings,
     load: loadInvitesSettings,
   },
   {
@@ -258,10 +247,23 @@ export const settingsEntries: readonly SettingsEntry[] = [
     icon: "accountData",
     name: "settings.entry.account",
     count: ({ appealable }) => appealable,
-    Screen: AccountSettings,
     load: loadAccountSettings,
   },
-];
+] as const satisfies readonly SettingsEntry[];
+
+/** The address of an entry's screen under /settings, which each names its screen by (screen.tsx). */
+export type SettingsPath = (typeof declared)[number]["path"];
+
+/** Every entry, in the menu's order within its group. */
+export const settingsEntries: readonly SettingsEntry[] = declared;
+
+/**
+ * How many moderators' actions in effect on the reader's account they can still appeal (not appealed yet, the time to
+ * appeal not passed), of those read: what waits for the reader on the entry's screen, the menu's count of it.
+ */
+function useAppealableActions(): number {
+  return useOwnModerationActions(true).items.filter((action) => action.appealable).length;
+}
 
 /** What the conditions and the counts of the entries read of the reader. */
 function useSettingsFacts(): SettingsFacts {
@@ -318,4 +320,11 @@ export function useShownEntries(): readonly ShownEntry[] {
 /** Reads what the screen of the entry at `path` shows; nothing for an address that names no entry. */
 export async function loadSettingsEntry(data: AppData, path: string): Promise<void> {
   await settingsEntries.find((entry) => entry.path === path)?.load?.(data);
+}
+
+/** The name of the entry at `path`, the title of its screen; undefined for an address that names no entry. */
+export function useSettingsTitle(path: string): string | undefined {
+  const { t } = stringsIn(useLocale().locale);
+  const entry = useShownEntries().find((e) => e.path === path);
+  return entry === undefined ? undefined : t(entry.name);
 }

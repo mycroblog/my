@@ -26,10 +26,6 @@
 
 import { AccountLine, sentenceHandleOf, tagPath } from "@my/app-components";
 import {
-  blocksQuery,
-  domainMutesQuery,
-  followedHashtagsQuery,
-  mutesQuery,
   useBlocks,
   useChangeRelationship,
   useFollowedHashtagList,
@@ -38,7 +34,6 @@ import {
   useMuteDomain,
   useMutes,
   type Account,
-  type AppData,
   type FollowedHashtag,
   type MutedAccount,
   type PagedList,
@@ -96,16 +91,6 @@ const isRelationshipList = (path: string): path is RelationshipList => relations
  */
 const most = 7;
 const few = 5;
-
-/** What the route's loader reads: the first page of each list, from the cache when it has them. */
-export async function loadRelationshipSettings(data: AppData): Promise<void> {
-  await Promise.all([
-    data.queryClient.infiniteQuery({ ...blocksQuery(data), staleTime: Infinity }),
-    data.queryClient.infiniteQuery({ ...mutesQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...domainMutesQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...followedHashtagsQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /**
  * What takes a row out of its list: the write; the row's words once it is done (`shown`: Unblocked) and the sentence
