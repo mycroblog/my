@@ -89,8 +89,8 @@ type Options struct {
 	Brands func(ctx context.Context) (instance.Brands, error)
 	// BrandFile returns the record of a file of a brand revision, current or not, for PathBrand,
 	// and the BrandOpener that reads its content, or false when there is none; nil serves no brand
-	// files. A request whose If-None-Match matches the record's SHA-256 is answered without
-	// calling the opener.
+	// files. It is called per request; the opener is not called for a request whose If-None-Match
+	// matches the record's SHA-256, or whose file is in memory.
 	BrandFile func(ctx context.Context, revisionID string, r instance.BrandRendition) (instance.BrandFile, BrandOpener, bool, error)
 
 	// Previews reads the profiles and statuses that the shells of profile pages (/@alice) and
@@ -189,6 +189,8 @@ type Handler struct {
 	// previewVersion identifies the template, the assets, and the instance settings that
 	// previews render, for their ETags.
 	previewVersion string
+	// brandFiles keeps the content of the brand files served.
+	brandFiles *brandCache
 }
 
 // localizedDocuments are the documents that depend on the default locale, and the instance
@@ -248,7 +250,7 @@ func New(o Options) (*Handler, error) {
 		}
 		o.Messages = m
 	}
-	h := &Handler{o: o}
+	h := &Handler{o: o, brandFiles: newBrandCache()}
 
 	files, err := buildFiles(o.Build)
 	if err != nil {

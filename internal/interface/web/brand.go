@@ -27,7 +27,7 @@ const PathBrand = "/brand/"
 // opened directly. The inline styles of the sanitized SVG still apply.
 const brandContentSecurityPolicy = "default-src 'none'; style-src 'unsafe-inline'; sandbox"
 
-// maxBrandFileBytes bounds what serveBrandFile reads of a stored file, above every file it stores.
+// maxBrandFileBytes bounds what readBrandFile reads of a stored file, above the size of every file stored.
 const maxBrandFileBytes = 2 << 20
 
 // brandState is what the documents need of the current brand images.
@@ -156,10 +156,13 @@ func (h *Handler) serveBrandFile(w http.ResponseWriter, r *http.Request) {
 
 // BrandOpener opens the content of the brand file whose record Options.BrandFile returned; close
 // the reader when done. It reports false when the content is gone from the store.
+// The Handler keeps the content it read in memory (BrandCacheBytes), and calls the opener once for
+// the concurrent requests for a file, with a context that does not end with their requests.
 type BrandOpener func(ctx context.Context) (io.ReadCloser, bool, error)
 
 // serveBrand serves a brand file with cacheControl. A request whose If-None-Match matches the
-// record's SHA-256 gets 304 without the file being read, since its content never changes.
+// record's SHA-256 gets 304 without the file being read, since its content never changes. The
+// record is looked up for every request, so that a file without one is not served from memory.
 func (h *Handler) serveBrand(w http.ResponseWriter, r *http.Request, revisionID string, rendition instance.BrandRendition, cacheControl string) {
 	f, open, found, err := h.o.BrandFile(r.Context(), revisionID, rendition)
 	if err != nil {
@@ -179,19 +182,13 @@ func (h *Handler) serveBrand(w http.ResponseWriter, r *http.Request, revisionID 
 			return
 		}
 	}
-	rc, found, err := open(r.Context())
+	body, found, err := h.brandFiles.content(r.Context(), brandFileRef{revisionID: revisionID, rendition: rendition}, open)
 	if err != nil {
 		h.fail(w, r, err)
 		return
 	}
 	if !found {
 		h.o.NotFound(w, r)
-		return
-	}
-	defer func() { _ = rc.Close() }()
-	body, err := io.ReadAll(io.LimitReader(rc, maxBrandFileBytes))
-	if err != nil {
-		h.fail(w, r, err)
 		return
 	}
 	tag := `"` + f.SHA256 + `"`
