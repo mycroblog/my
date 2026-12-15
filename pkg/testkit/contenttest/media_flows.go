@@ -1036,6 +1036,10 @@ func (f *failingDeletes) Delete(ctx context.Context, key string) error {
 	return f.Store.Delete(ctx, key)
 }
 
+func (f *failingDeletes) DeleteMany(ctx context.Context, keys []string) error {
+	return blob.DeleteEach(ctx, keys, f.Delete)
+}
+
 // eraseMedia runs the media eraser on the owner's uploads in batches of limit to the end of a
 // run, and reports whether a batch kept something.
 func (e *mediaEnv) eraseMedia(t *testing.T, er *appcontent.MediaEraser, owner string, limit int) bool {

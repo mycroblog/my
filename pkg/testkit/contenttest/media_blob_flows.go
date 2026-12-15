@@ -64,6 +64,10 @@ func (f *flakyBlobs) Delete(ctx context.Context, key string) error {
 	return f.Store.Delete(ctx, key)
 }
 
+func (f *flakyBlobs) DeleteMany(ctx context.Context, keys []string) error {
+	return blob.DeleteEach(ctx, keys, f.Delete)
+}
+
 // failingResults is a media repository whose processing results are never recorded.
 type failingResults struct{ appcontent.MediaRepository }
 

@@ -294,5 +294,10 @@ func (s *Store) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
+// DeleteMany implements blob.Store, one blob at a time.
+func (s *Store) DeleteMany(ctx context.Context, keys []string) error {
+	return blob.DeleteEach(ctx, keys, s.Delete)
+}
+
 // PublicURL implements blob.Store.
 func (s *Store) PublicURL(key string) string { return s.baseURL + "/" + key }

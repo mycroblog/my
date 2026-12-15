@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"math"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -380,8 +381,8 @@ func (p *MediaProxy) openCopy(ctx context.Context, remoteURL string, ttl time.Du
 // recently accessed ones while the cache is over its size limit, and returns how many it
 // deleted (FR-803). It first deletes the blobs that are due on the work list of blob deletions
 // (blobJournal), such as those of copies that a refresh replaced. Each copy's row goes in a
-// transaction that records its blob key on that list, and then its blob; a failure leaves the
-// key for the next run. A row fetched again since it was read is kept, and so is its blob,
+// transaction that records its blob key on that list, and then the blobs of a batch of rows go
+// together; a failure leaves the key for the next run. A row fetched again since it was read is kept, and so is its blob,
 // which has a key of its own. One run looks at a bounded number of copies; the next run
 // continues.
 func (p *MediaProxy) CleanupCache(ctx context.Context) (int, error) {
@@ -398,14 +399,10 @@ func (p *MediaProxy) CleanupCache(ctx context.Context) (int, error) {
 		if err != nil {
 			return deleted, err
 		}
-		for _, e := range entries {
-			ok, err := p.evict(ctx, e)
-			if err != nil {
-				return deleted, err
-			}
-			if ok {
-				deleted++
-			}
+		n, _, err := p.evict(ctx, entries, math.MaxInt64)
+		deleted += n
+		if err != nil {
+			return deleted, err
 		}
 		if len(entries) < cleanupBatch {
 			break
@@ -432,39 +429,43 @@ func (p *MediaProxy) CleanupCache(ctx context.Context) (int, error) {
 		if len(entries) == 0 {
 			break
 		}
-		for _, e := range entries {
-			if size <= maxSize {
-				break
-			}
-			ok, err := p.evict(ctx, e)
-			if err != nil {
-				return deleted, err
-			}
-			if ok {
-				size -= e.FileSize
-				deleted++
-			}
+		n, freed, err := p.evict(ctx, entries, size-maxSize)
+		deleted += n
+		size -= freed
+		if err != nil {
+			return deleted, err
 		}
 	}
 	return deleted, nil
 }
 
-// evict deletes the row of a cache entry unless it was fetched again since it was read, with
-// its blob key recorded on the work list of blob deletions, then the blob, and reports whether
-// it deleted the row.
-func (p *MediaProxy) evict(ctx context.Context, e content.RemoteMediaCacheEntry) (bool, error) {
+// evict deletes cache entries in order until it has freed at least enough bytes, and returns how
+// many it deleted and their bytes. The row of each goes, unless it was fetched again since it was
+// read, in a transaction that records its blob key on the work list of blob deletions; then the
+// blobs of the deleted rows go together, also when a later row failed.
+func (p *MediaProxy) evict(ctx context.Context, entries []content.RemoteMediaCacheEntry, enough int64) (n int, freed int64, err error) {
 	journal := p.journal()
-	var deleted bool
-	err := p.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
-		var err error
-		if deleted, err = p.d.Repository.DeleteRemoteMediaCache(ctx, tx, e.URL, e.FetchedAt); err != nil || !deleted {
-			return err
+	var keys []string
+	defer func() { journal.deleteNow(ctx, keys...) }()
+	for _, e := range entries {
+		if freed >= enough {
+			break
 		}
-		return journal.release(ctx, tx, e.BlobKey)
-	})
-	if err != nil || !deleted {
-		return false, err
+		var deleted bool
+		err := p.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
+			var err error
+			if deleted, err = p.d.Repository.DeleteRemoteMediaCache(ctx, tx, e.URL, e.FetchedAt); err != nil || !deleted {
+				return err
+			}
+			return journal.release(ctx, tx, e.BlobKey)
+		})
+		if err != nil {
+			return len(keys), freed, err
+		}
+		if deleted {
+			keys = append(keys, e.BlobKey)
+			freed += e.FileSize
+		}
 	}
-	journal.deleteNow(ctx, e.BlobKey)
-	return true, nil
+	return len(keys), freed, nil
 }

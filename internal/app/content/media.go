@@ -1227,10 +1227,8 @@ func (s *MediaService) deleteReceived(ctx context.Context, up *content.UploadedM
 	if up == nil {
 		return queue.Done()
 	}
-	for _, key := range []string{up.BlobKey, posterKey(up.MediaID)} {
-		if err := s.d.Blobs.Delete(ctx, key); err != nil {
-			return queue.Retry(0, err)
-		}
+	if err := s.d.Blobs.DeleteMany(ctx, []string{up.BlobKey, posterKey(up.MediaID)}); err != nil {
+		return queue.Retry(0, err)
 	}
 	return queue.Done()
 }
