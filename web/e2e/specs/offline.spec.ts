@@ -39,8 +39,8 @@ test("offline, a navigation opens the app from its shell and says so; online, it
   expect(fetched).toBe(1);
 });
 
-// Signing out unregisters the app's Service Worker and deletes its caches (#3198): the next load registers a worker
-// anew, which keeps the shell again.
+// Signing out unregisters the app's Service Worker and deletes its caches (#3198): the next load with a
+// session registers a worker anew, which keeps the shell again.
 test("after a sign-out and a new sign-in, a navigation without the network still opens the app from its shell", async ({
   page,
   context,

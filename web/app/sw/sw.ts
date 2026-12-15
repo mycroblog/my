@@ -16,7 +16,7 @@
 // - the client API, the server's own pages and every other request are not answered by the worker at all;
 // - signing out deletes every cache, and the worker with them, since it precaches only as it installs: here on the
 //   server's own pages (/auth/sign_out), and from the page when the app signs out (src/sign-out.tsx). The next load
-//   of the app registers the worker anew, which installs and precaches again;
+//   of the app with a session registers the worker anew, which installs and precaches again;
 // - a Web Push message (FR-206) is shown as a notification (push.ts), and a click on one opens its page.
 //
 // A new build: its worker precaches the new files beside the old ones and waits, while the old worker keeps the
@@ -52,7 +52,7 @@ declare const self: ServiceWorkerGlobalScope & {
 const navigationTimeoutSeconds = 3;
 
 setCacheNameDetails({ prefix: cachePrefix });
-// The first worker takes over the open pages as it activates, so that the first visit already works offline.
+// The first worker takes over the open pages as it activates, so that the first signed-in visit already works offline.
 clientsClaim();
 
 /**

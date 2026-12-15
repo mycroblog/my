@@ -4,8 +4,8 @@
 // through the web client's token revocation (@my/app-data), and only then what the session left in this browser goes:
 // this tab's cache of server data, the language and time zone kept for the first paint (reader.tsx), what the tab
 // kept of a form across a login provider's page (the account a move names), and every cache of the Service Worker,
-// with the worker (it installs anew on the next load). The app is then left for its start, which loads anew, signed
-// out: the post still being written and the timelines live in the page alone, and go with it. Every other tab of the
+// with the worker (it installs anew on the next load with a session). The app is then left for its start, which loads
+// anew, signed out: the post still being written and the timelines live in the page alone, and go with it. Every other tab of the
 // browser hears of it, empties its own cache of server data and what it kept of a form, and loads anew at the start
 // too, with what was being written there. What the reader saved on the server (their drafts) stays.
 // A call the reader is in leaves its room first, and ends with the session in every tab.

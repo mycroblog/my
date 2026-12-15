@@ -10,8 +10,8 @@
 // A server that cannot say whether there is a session leaves the app signed out, as when there is none, but for what
 // the device keeps of the reader, which stays (reader.tsx). Signing out in another tab makes this one leave. Every request
 // goes through one watch of the server, which tells its maintenance, an outage and a too old build (ADR-0088, ADR-0028
-// §12). The build registers its Service Worker (ADR-0028 §3). Once the instance is read, the app measures the session if
-// the instance measures it (measure.ts, ADR-0167 §3).
+// §12). With a session, the build registers its Service Worker (ADR-0028 §3). Once the instance is read, the app measures
+// the session if the instance measures it (measure.ts, ADR-0167 §3).
 
 import "@my/design-system/styles.css";
 import "@my/design-system/emoji.css";
@@ -88,8 +88,11 @@ const [opened] = await Promise.all([
 ]);
 const data = opened ?? null;
 if (data !== null) startStream(data);
-// The Service Worker of the build (sw/sw.ts); the dev server has none.
-if (import.meta.env.PROD) registerServiceWorker("/sw.js");
+// The Service Worker of the build (sw/sw.ts), for a signed-in reader alone: installing it downloads the whole client,
+// which a visit without a session does not need. Signing in ends with a load of the page, which comes through here. A
+// browser that has the worker keeps it signed out too, and looks for a newer one itself as it navigates. The dev
+// server has none.
+if (import.meta.env.PROD && data !== null) registerServiceWorker("/sw.js");
 // A chunk of an older build that a newer one replaced (its worker took over and dropped the old precache, and the
 // server serves the new build alone) fails to load: the page loads again on the build the server serves, once a
 // minute at most, so that a chunk that fails for another reason never loops (ADR-0028 §12). Never while the reader is

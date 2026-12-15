@@ -132,6 +132,11 @@ export class Composer {
     await holds(this.warning, text);
   }
 
+  /** The files attached to the post, each with its state and its Remove. */
+  get attachments(): Locator {
+    return this.dialog.getByRole("listitem");
+  }
+
   /** The Post button. */
   get postButton(): Locator {
     return this.dialog.getByRole("button", { name: "Post", exact: true });
