@@ -101,6 +101,7 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"LeavesNoUnrecordedUploads", mediaLeavesNoUnrecordedUploads},
 		{"LeavesNoUnrecordedVariants", mediaLeavesNoUnrecordedVariants},
 		{"RetriesFailedCleanupDeletions", mediaRetriesFailedCleanupDeletions},
+		{"DeletesBlobsBehindFailingDeletions", mediaDeletesBlobsBehindFailingOnes},
 		{"KeepsCopiesRefreshedDuringCleanup", mediaKeepsCopiesRefreshedDuringCleanup},
 		{"ForgetsOnlyTheBlobsDeleted", mediaForgetsOnlyDeletedBlobs},
 		{"DeletesDueBlobsInBatches", mediaDeletesDueBlobsInBatches},

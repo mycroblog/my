@@ -671,6 +671,22 @@ func (q *Queries) ListUnattachedUploads(ctx context.Context, arg ListUnattachedU
 	return items, nil
 }
 
+const postponeMediaBlobDeletion = `-- name: PostponeMediaBlobDeletion :exec
+UPDATE media_blob_deletions SET delete_after = $1 WHERE blob_key = $2
+`
+
+type PostponeMediaBlobDeletionParams struct {
+	DeleteAfter time.Time
+	BlobKey     string
+}
+
+// PostponeMediaBlobDeletion changes a record that is still there, and never adds one: a writer may
+// have removed it since it was listed, to keep the blob.
+func (q *Queries) PostponeMediaBlobDeletion(ctx context.Context, arg PostponeMediaBlobDeletionParams) error {
+	_, err := q.db.Exec(ctx, postponeMediaBlobDeletion, arg.DeleteAfter, arg.BlobKey)
+	return err
+}
+
 const sumLocalMediaSize = `-- name: SumLocalMediaSize :one
 SELECT CAST(COALESCE(SUM(s.file_size), 0) AS BIGINT) FROM (
   SELECT v.file_size FROM media_files m

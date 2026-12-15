@@ -31,7 +31,8 @@ var errBlobAbandoned = errors.New("content: a blob being written was deleted as 
 //     keeps them in the transaction that records the rows that refer to them; a failed or losing
 //     attempt discards them, and what it cannot delete the cleanup deletes once due;
 //   - a deletion releases the keys of the rows it deletes in the same transaction, due at once,
-//     and then deletes the blobs; what fails stays for the next cleanup.
+//     and then deletes the blobs; what fails stays for the next cleanup, which moves
+//     what fails again behind the other deletions due.
 //
 // Deleting a missing blob succeeds, so every step is safe to repeat.
 type blobJournal struct {
@@ -90,28 +91,31 @@ func (j blobJournal) discard(ctx context.Context, keys ...string) {
 }
 
 // deleteNow deletes the blobs of keys, then the records of those that are gone in one
-// transaction, and returns how many it deleted. A failure is logged and leaves the records of its
-// keys for the cleanup.
-func (j blobJournal) deleteNow(ctx context.Context, keys ...string) int {
+// transaction, and returns how many it deleted and the keys of the blobs it could not delete. A
+// failure is logged and leaves the records of its keys for the cleanup.
+func (j blobJournal) deleteNow(ctx context.Context, keys ...string) (deleted int, failed []string) {
 	if len(keys) == 0 {
-		return 0
+		return 0, nil
 	}
 	gone := keys
 	if err := j.blobs.DeleteMany(ctx, keys); err != nil {
-		gone = nil
+		gone, failed = nil, keys
 		// Any other error does not say which blobs are gone, so every record stays.
 		if de, ok := errors.AsType[*blob.DeleteError](err); ok {
+			failed = nil
 			for _, k := range keys {
-				if _, failed := de.Failed[k]; !failed {
+				if _, ok := de.Failed[k]; ok {
+					failed = append(failed, k)
+				} else {
 					gone = append(gone, k)
 				}
 			}
 		}
 		j.logger.WarnContext(ctx, "media blobs not deleted; the cleanup retries",
-			slog.Int("failed", len(keys)-len(gone)), slog.Int("deleted", len(gone)), slog.Any("error", err))
+			slog.Int("failed", len(failed)), slog.Int("deleted", len(gone)), slog.Any("error", err))
 	}
 	if len(gone) == 0 {
-		return 0
+		return 0, failed
 	}
 	err := j.uow.Tx(ctx, func(tx uow.Tx) error {
 		for _, k := range gone {
@@ -123,13 +127,31 @@ func (j blobJournal) deleteNow(ctx context.Context, keys ...string) int {
 	})
 	if err != nil {
 		j.logger.WarnContext(ctx, "media blob deletions not recorded; the cleanup retries", slog.Int("deleted", len(gone)), slog.Any("error", err))
-		return 0
+		return 0, failed
 	}
-	return len(gone)
+	return len(gone), failed
 }
 
-// sweep deletes the blobs whose deletion is due, and returns how many it deleted. One run looks
-// at a bounded number of keys; the next run continues.
+// postpone moves the recorded deletions of keys behind the others that are due, so that blobs that
+// cannot be deleted do not keep those from their turn.
+func (j blobJournal) postpone(ctx context.Context, keys []string) error {
+	if len(keys) == 0 {
+		return nil
+	}
+	now := j.clock.Now()
+	return j.uow.Tx(ctx, func(tx uow.Tx) error {
+		for _, k := range keys {
+			if err := j.repo.PostponeBlobDeletion(ctx, tx, k, now); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+}
+
+// sweep deletes the blobs whose deletion is due, postpones those it cannot delete, and returns how
+// many it deleted. One run looks at a bounded number of keys, and ends when it can delete none of a
+// batch, as when the store is down; the next run continues behind them.
 func (j blobJournal) sweep(ctx context.Context) (int, error) {
 	deleted := 0
 	for range cleanupMaxBatches {
@@ -137,8 +159,11 @@ func (j blobJournal) sweep(ctx context.Context) (int, error) {
 		if err != nil {
 			return deleted, err
 		}
-		n := j.deleteNow(ctx, keys...)
+		n, failed := j.deleteNow(ctx, keys...)
 		deleted += n
+		if err := j.postpone(ctx, failed); err != nil {
+			return deleted, err
+		}
 		if len(keys) < cleanupBatch || n == 0 {
 			break
 		}

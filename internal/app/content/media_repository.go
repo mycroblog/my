@@ -72,6 +72,9 @@ type MediaRepository interface {
 	// RecordBlobDeletion records that the blob of key is to be deleted at or after deleteAfter,
 	// replacing the time of a key recorded already.
 	RecordBlobDeletion(ctx context.Context, tx uow.Tx, key string, deleteAfter time.Time) error
+	// PostponeBlobDeletion changes the time of the record of key to deleteAfter; a missing record
+	// is not an error, and is not added.
+	PostponeBlobDeletion(ctx context.Context, tx uow.Tx, key string, deleteAfter time.Time) error
 	// ForgetBlobDeletion removes the record of key and reports whether there was one.
 	ForgetBlobDeletion(ctx context.Context, tx uow.Tx, key string) (bool, error)
 	// ListDueBlobDeletions returns up to limit keys whose deletion is due at or before now, the
