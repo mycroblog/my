@@ -457,6 +457,12 @@ func mediaRepoCache(t *testing.T, r *mediaRepo) {
 		if inserted, err := r.repo.InsertRemoteMediaCache(ctx, tx, other); err != nil || inserted {
 			t.Errorf("InsertRemoteMediaCache(a URL with an entry) = %v, %v; want false", inserted, err)
 		}
+		if got, err := r.repo.FindRemoteMediaCacheTx(ctx, tx, a.URL); err != nil || got != a {
+			t.Errorf("FindRemoteMediaCacheTx in the transaction of the insert = %+v, %v; want %+v", got, err, a)
+		}
+		if _, err := r.repo.FindRemoteMediaCacheTx(ctx, tx, "https://remote.example/none.jpg"); !errors.Is(err, appcontent.ErrNotFound) {
+			t.Errorf("FindRemoteMediaCacheTx(unknown) = %v, want ErrNotFound", err)
+		}
 		return nil
 	})
 	if got, err := r.repo.FindRemoteMediaCache(ctx, a.URL); err != nil || got != a {

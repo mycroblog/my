@@ -27,7 +27,7 @@ import (
 // list timelines with their filters, languages, read window, and keyset paging; the facts of a
 // page and the muted domains; the lists with their members; the followed hashtags with the
 // hashtag branch of home; the reply targets of the entries and the replies that each timeline
-// lists by them; the featured hashtags with their usage; the keyword filters; and the
+// lists by them; whether any home timeline lists an entry; the featured hashtags with their usage; the keyword filters; and the
 // projections emptied for a rebuild. The timeline use cases and projectors on top of it are TimelineFlows, which
 // internal/flowtest/timeline runs once on SQLite.
 func TimelineContract(t *testing.T, newHarness TimelineFactory) {
@@ -58,6 +58,7 @@ func TimelineContract(t *testing.T, newHarness TimelineFactory) {
 		{"KeepsFollowedTags", timelineRepoTagFollows},
 		{"ListsTheHashtagBranchOfHome", timelineRepoHomeTags},
 		{"ListsRepliesByTheirParentsAuthors", timelineRepoReplies},
+		{"TellsWhetherAnyHomeListsAnEntry", timelineRepoAnyHome},
 		{"KeepsKeywordFilters", timelineRepoKeywordFilters},
 		{"KeepsFeaturedTags", timelineRepoFeaturedTags},
 	}

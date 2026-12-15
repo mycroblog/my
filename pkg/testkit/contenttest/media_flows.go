@@ -49,7 +49,8 @@ type MediaFactory func(t *testing.T, opts uow.Options) MediaHarness
 // the current settings once for a time, remote media files recorded once per owner and URL, and the media
 // proxy's remote media cache, written after the response and never for a file over the limit,
 // cut short, or whose write fails or is cut by shutdown, with its cleanup, the probe of remote attachment images without a
-// blurhash and the posters of remote videos, the work list of blob deletions that leaves no
+// blurhash and the posters of remote videos, the prefetch of remote images with its outcomes and
+// bounds, the work list of blob deletions that leaves no
 // blob of a failed or losing write and retries failed deletions, the blobs deleted together in
 // batches of which only those that failed are tried again, and the bytes that the local uploads keep, and the video job that stores its remuxed file from a temporary file it releases.
 func MediaFlows(t *testing.T, newHarness MediaFactory) {
@@ -89,6 +90,13 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"KeepsDeclaredBlurhashesWithoutFetching", mediaKeepsDeclaredBlurhashes},
 		{"LeavesRemoteImagesAsTheyAreOnFailedProbes", mediaProbeLeavesFailures},
 		{"RecordsThePostersOfRemoteVideos", mediaRecordsRemotePosters},
+		{"PrefetchesRemoteImages", mediaPrefetchesRemoteImages},
+		{"PrefetchesOnlyWhatThePolicyKeeps", mediaPrefetchesUnderThePolicy},
+		{"EndsFailedPrefetches", mediaEndsFailedPrefetches},
+		{"RetriesPrefetchesNotKept", mediaRetriesPrefetchesNotKept},
+		{"BoundsTheFetchOfPrefetches", mediaBoundsPrefetchFetches},
+		{"BoundsConcurrentPrefetches", mediaBoundsConcurrentPrefetches},
+		{"LeavesTheJobsOfPostAttachments", mediaLeavesPostAttachmentJobs},
 		{"CountsStoredBytes", mediaCountsStoredBytes},
 		{"LeavesNoUnrecordedUploads", mediaLeavesNoUnrecordedUploads},
 		{"LeavesNoUnrecordedVariants", mediaLeavesNoUnrecordedVariants},
