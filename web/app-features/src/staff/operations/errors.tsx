@@ -13,13 +13,10 @@
 import {
   errorGroupSources,
   errorGroupStates,
-  loadErrorGroup,
-  loadErrorGroups,
   refusalDetail,
   useErrorGroup,
   useErrorGroups,
   useErrorGroupWrites,
-  type AppData,
   type ErrorGroup,
   type ErrorGroupDetail,
   type ErrorGroupEvent,
@@ -59,7 +56,6 @@ import {
 import { useState, type ReactNode } from "react";
 import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
 import {
-  cursorOf,
   filtered,
   useAddressPages,
   ReadPlaceholder,
@@ -71,6 +67,7 @@ import {
 } from "../parts";
 import { CopyValue } from "../settings/parts";
 import { CopyAction, SubTitle, useCount } from "./parts";
+import { errorQueryOf } from "./load";
 
 /** The address of the error groups. */
 const errorsPath = "/admin/errors";
@@ -86,28 +83,11 @@ function GroupStateMark({ state }: { state: ErrorGroupState }): ReactNode {
   return <StateMark state={markOf[state]}>{t("staff_operations.error_groups.state", { state })}</StateMark>;
 }
 
-/** What the list shows at an address's query: the open groups of both sources, unless it says otherwise. */
-function errorQueryOf(search: StaffSearch): ErrorGroupQuery {
-  const { state, source } = search;
-  return {
-    state: state === "any" ? undefined : (errorGroupStates.find((s) => s === state) ?? "open"),
-    source: errorGroupSources.find((s) => s === source),
-    cursor: cursorOf(search),
-  };
-}
-
 /** The query of the list's address for `q`, at its first page. */
 const searchOf = (q: ErrorGroupQuery): StaffSearch => ({
   ...(q.state === "open" ? {} : { state: q.state ?? "any" }),
   ...(q.source === undefined ? {} : { source: q.source }),
 });
-
-/** Reads what the list shows at `search`, for the entry's loader. */
-export const loadErrorList = (data: AppData, search: StaffSearch): Promise<void> =>
-  loadErrorGroups(data, errorQueryOf(search));
-
-/** Reads the group of `id`, for the route's loader. */
-export const loadError = (data: AppData, id: string): Promise<void> => loadErrorGroup(data, id);
 
 /** The filters of the list: the state and the source. */
 function ErrorFilters({ q, onChange }: { q: ErrorGroupQuery; onChange: (q: ErrorGroupQuery) => void }) {

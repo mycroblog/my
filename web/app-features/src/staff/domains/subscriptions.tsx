@@ -15,7 +15,6 @@ import {
   domainListSuspendAs,
   domainListTitleLimit,
   domainListUrlLimit,
-  loadDomainListSubscriptions,
   refusedMember,
   useDomainListDrafts,
   useDomainListFetches,
@@ -25,7 +24,6 @@ import {
   type DomainListFetch,
   type DomainListSubscription,
   type DomainListSubscriptionChange,
-  type AppData,
 } from "@my/app-data";
 import {
   Pager,
@@ -56,10 +54,9 @@ import {
   Placeholder,
 } from "@my/design-system";
 import { useId, useState, type ReactNode } from "react";
-import type { StaffAddress, StaffSearch } from "../entries";
+import type { StaffAddress } from "../entries";
 import { ListMore, ReadPlaceholder, useMoment, useStaffStrings, type T, useSaid } from "../parts";
 import {
-  cursorOf,
   domainKindWords,
   domainListPath,
   domainListsPath,
@@ -86,10 +83,6 @@ const fetchGlyph = (fetch: DomainListFetch): IconName =>
   fetch.outcome === "failed" ? "error" : fetch.outcome === "applied" ? "update" : "read";
 
 type Column = "mode" | "fetched";
-
-/** Reads the page of subscriptions an address's query asks for, for the route's loader. */
-export const loadDomainListsScreen = (data: AppData, search: StaffSearch): Promise<void> =>
-  loadDomainListSubscriptions(data, cursorOf(search));
 
 /** The list of subscriptions: Add subscription, the page, and the pages. */
 export function DomainListsScreen({ address, onBack }: { address: StaffAddress; onBack: () => void }): ReactNode {

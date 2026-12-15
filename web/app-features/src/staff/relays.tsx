@@ -8,7 +8,6 @@
 // deleting ask first. What the server refuses of the URL stands under it, in the words of its reason.
 
 import {
-  loadAdminRelays,
   refusalDetail,
   relayProtocols,
   relayRefusalOf,
@@ -16,7 +15,6 @@ import {
   useAdminRelays,
   useAdminRelayWrites,
   type AdminRelay,
-  type AppData,
   type RelayProtocol,
 } from "@my/app-data";
 import {
@@ -50,9 +48,6 @@ const adminRelaysPath = "/admin/relays";
 const newRelayPath = `${adminRelaysPath}/new`;
 /** The address of the relay of `id`. */
 const relayPath = (id: string): string => `${adminRelaysPath}/${id}`;
-
-/** Reads the relays, for the routes' loaders. */
-export const loadRelays = (data: AppData): Promise<void> => loadAdminRelays(data);
 
 /** The host of a relay's URL, as a row names it; the URL itself where it has none. */
 const hostOf = (url: string): string => {

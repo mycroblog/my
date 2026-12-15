@@ -6,9 +6,12 @@
 
 import { loadAuditLog, loadDomainActions, loadRemoteServers } from "@my/app-data";
 import type { StaffEntry } from "../entries";
-import { actionQueryOf, DomainActionsScreen } from "./actions";
-import { auditQueryOf, AuditLogScreen } from "./audit";
-import { RemoteServersScreen, serverQueryOf } from "./servers";
+import { DomainActionsScreen } from "./actions";
+import { actionQueryOf } from "./load";
+import { AuditLogScreen } from "./audit";
+import { auditQueryOf } from "./load";
+import { RemoteServersScreen } from "./servers";
+import { serverQueryOf } from "./load";
 
 /** The groups these entries add to the root of Moderation. */
 export const domainGroups = [

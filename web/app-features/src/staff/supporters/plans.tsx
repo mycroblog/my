@@ -10,9 +10,6 @@
 import {
   amountFits,
   badgeColors,
-  loadAdminPlans,
-  loadAdminRoles,
-  viewerQuery,
   planLimits,
   planPermissions,
   planRefusal,
@@ -25,7 +22,6 @@ import {
   roleLimits,
   type AdminRole,
   type AdminSupporterPlan,
-  type AppData,
   type BadgeColor,
   type RoleBadge,
   type SupporterPlanChange,
@@ -160,18 +156,6 @@ export function PlanListScreen({ go }: StaffUnderProps): ReactNode {
       />
     </ScreenStack>
   );
-}
-
-/** Reads the plans, for the routes' loaders of the plans' screens. */
-export const loadPlans = (data: AppData): Promise<void> => loadAdminPlans(data);
-
-/** Reads the plans and, for a holder of `manage_roles`, the roles a new plan is on, for the new plan's loader. */
-export async function loadPlanCreate(data: AppData): Promise<void> {
-  const viewer = await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
-  await Promise.all([
-    loadAdminPlans(data),
-    viewer?.permissions.includes("manage_roles") === true ? loadAdminRoles(data) : undefined,
-  ]);
 }
 
 // ---- The form -------------------------------------------------------------------------------------------------------

@@ -15,7 +15,6 @@
 // could no longer sign in with it; deleting asks for its name, since it cannot be undone.
 
 import {
-  loadAdminLoginProviders,
   loginProviderKinds,
   loginProviderLimits,
   loginProviderRefusalOf,
@@ -26,7 +25,6 @@ import {
   useInstance,
   useLoginProvidersOnlyImpact,
   type AdminLoginProvider,
-  type AppData,
   type CreateLoginProvider,
   type LoginProviderClaimCondition,
   type LoginProviderKind,
@@ -64,9 +62,6 @@ const adminLoginProvidersPath = "/admin/login-providers";
 const newLoginProviderPath = `${adminLoginProvidersPath}/new`;
 /** The address of the provider of `id`. */
 const loginProviderPath = (id: string): string => `${adminLoginProvidersPath}/${id}`;
-
-/** Reads the providers, for the routes' loaders. */
-export const loadLoginProviders = (data: AppData): Promise<void> => loadAdminLoginProviders(data);
 
 /** The words of a list a field holds: one a line, or separated by spaces or commas. */
 const wordsOf = (text: string): string[] =>

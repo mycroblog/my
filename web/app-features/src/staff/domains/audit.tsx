@@ -44,30 +44,8 @@ import { formatParts } from "../../slots";
 import { settingNames, textLabels } from "../settings/words";
 import { staffHref, useStaffEntries, type StaffAddress, type StaffArea, type StaffSearch } from "../entries";
 import { ReadPlaceholder, useStaffStrings, type T } from "../parts";
-import {
-  auditLogPath,
-  cursorOf,
-  domainAllowsPath,
-  domainListPath,
-  filtered,
-  useAddressPages,
-  remoteServerPath,
-} from "./parts";
-
-/** What the log shows at an address's query: every operation, unless it names who, what kind, or what. */
-export function auditQueryOf(search: StaffSearch): AuditQuery {
-  const action = auditActions.find((a) => a === search["action"]);
-  const targetKind =
-    auditTargetKinds.find((k) => k === search["target_kind"]) ?? (action && auditActionTargets[action]);
-  const target = search["target"] === "" ? undefined : search["target"];
-  return {
-    actor: search["actor"] === "" ? undefined : search["actor"],
-    action,
-    targetKind,
-    target: targetKind === undefined ? undefined : target,
-    cursor: cursorOf(search),
-  };
-}
+import { auditLogPath, domainAllowsPath, domainListPath, filtered, useAddressPages, remoteServerPath } from "./parts";
+import { auditQueryOf } from "./load";
 
 /** The address of the log of the operations on the target `id` of `kind`, named `label` in its filter. */
 const auditOfTarget = (kind: AuditTargetKind, id: string, label?: string): string =>

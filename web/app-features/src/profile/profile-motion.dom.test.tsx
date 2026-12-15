@@ -7,7 +7,8 @@ import { afterEach, expect, onTestFinished, test } from "bun:test";
 import type { components } from "@mycroblog/mykit";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { loadProfile, Profile } from "./profile";
+import { Profile } from "./profile";
+import { loadProfile } from "./load";
 
 type Account = components["schemas"]["Account"];
 

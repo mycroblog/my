@@ -7,7 +7,7 @@
 // creates one.
 
 import { EventListLine, eventNewPath } from "@my/app-components";
-import { eventsQuery, useEvents, useMayCreateEvents, type AppData } from "@my/app-data";
+import { useEvents, useMayCreateEvents } from "@my/app-data";
 import {
   IconLink,
   Placeholder,
@@ -20,11 +20,6 @@ import {
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import { useEventStrings, type T } from "./parts";
-
-/** What the list's loader reads: its first page, from the cache unless a write marked it stale. */
-export async function loadEvents(data: AppData): Promise<void> {
-  await data.queryClient.infiniteQuery({ ...eventsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The list of the upcoming events, and the way to create one where the reader may. */
 export function EventsScreen(): ReactNode {

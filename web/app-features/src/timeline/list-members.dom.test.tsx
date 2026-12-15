@@ -8,7 +8,8 @@ import { expect, test } from "bun:test";
 import { scenario } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { ListMembers, loadListMembers } from "./list-members";
+import { ListMembers } from "./list-members";
+import { loadListMembers } from "./load";
 
 /**
  * A server where the reader follows sam, hana and layla, and keeps the list Bread and coffee of sam and hana; it takes

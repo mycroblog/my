@@ -14,16 +14,13 @@ import { afterEach, expect, test } from "bun:test";
 import { markAnnouncementRead, useAnnouncements, type Announcement } from "@my/app-data";
 import { fakeHost } from "@my/e2e/fake";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
-import {
-  AnnouncementList,
-  AnnouncementPage,
-  loadAnnouncement,
-  loadAnnouncements,
-} from "../announcements/announcements";
+import { AnnouncementList, AnnouncementPage } from "../announcements/announcements";
+import { loadAnnouncement, loadAnnouncements } from "../announcements/load";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature, type FakeData } from "../test/feature";
 import { LatestNotifications } from "./latest";
-import { loadNotifications, Notifications } from "./notifications";
+import { Notifications } from "./notifications";
+import { loadNotifications } from "./load";
 
 afterEach(cleanup);
 

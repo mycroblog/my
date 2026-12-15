@@ -8,7 +8,8 @@ import { fakeHost, scenario, type FakeOptions, type FakeSeed } from "@my/e2e/fak
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions, type ComposeRequest } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { loadNotifications, Notifications } from "./notifications";
+import { Notifications } from "./notifications";
+import { loadNotifications } from "./load";
 
 type Post = FakeSeed["posts"][number];
 

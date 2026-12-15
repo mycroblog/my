@@ -23,11 +23,6 @@
 
 import { heldPath } from "@my/app-components";
 import {
-  instanceQuery,
-  notificationPolicyQuery,
-  notificationSettingsQuery,
-  preferencesQuery,
-  pushSubscriptionQuery,
   setNotificationSound,
   setNotificationSoundKinds,
   useChangeNotificationPolicy,
@@ -42,8 +37,6 @@ import {
   usePreferences,
   usePushSwitch,
   useResendVerificationEmail,
-  viewerQuery,
-  type AppData,
   type NotificationChannel,
   type NotificationGroup,
   type NotificationPolicy,
@@ -81,21 +74,6 @@ import { ReadingNotice, useFocusOnArrival } from "./parts";
 import { Said, useSaving } from "./saving";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/**
- * What the route's loader reads: the rows of the settings, the policy, the grant's subscription, the reader's
- * preferences, their account and the instance, from the cache when it has them.
- */
-export async function loadNotificationSettings(data: AppData): Promise<void> {
-  await Promise.all([
-    data.queryClient.query({ ...notificationSettingsQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...notificationPolicyQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...pushSubscriptionQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...preferencesQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...instanceQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** The address of the entry's page, which a change that could not be said in place leads back to. */
 const page = "/settings/notifications";

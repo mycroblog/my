@@ -16,13 +16,11 @@ import {
   supporterRefusal,
   supporterRetryAfterMs,
   supporterReturnOf,
-  tipAmountsQuery,
   useInstance,
   useSupporterAccess,
   useSupporterTip,
   useSupporterWrites,
   useTipAmounts,
-  type AppData,
   type Money,
 } from "@my/app-data";
 import {
@@ -46,11 +44,6 @@ import type { SettingsSubProps } from "./entries";
 import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: who may tip, and the operator's amounts. */
-export async function loadSupporterTip(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...tipAmountsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The title of the screen, for the route's heading. */
 export function useSupporterTipTitle(): string {

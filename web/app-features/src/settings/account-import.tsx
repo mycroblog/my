@@ -25,7 +25,6 @@
 
 import {
   csvKinds,
-  dataImportsQuery,
   importLimits,
   importRunning,
   importTooLarge,
@@ -33,7 +32,6 @@ import {
   refusedField,
   useDataImports,
   useImportPreview,
-  type AppData,
   type DataImport,
   type DataImports,
   type ImportKind,
@@ -67,11 +65,6 @@ import { tied, useActionDate } from "./account";
 import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the reader's imports, from the cache when it has them. */
-export async function loadAccountImport(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...dataImportsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The title of the screen. */
 export function useAccountImportTitle(): string {

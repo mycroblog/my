@@ -32,11 +32,10 @@ import {
   type RecordRow,
 } from "@my/design-system";
 import { useEffect, useState, type ReactNode } from "react";
-import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
+import { staffHref, type StaffAddress } from "../entries";
 import { ReadPlaceholder, useMoment, useStaffStrings, useSaid } from "../parts";
 import {
   auditLogPath,
-  cursorOf,
   domainActionPath,
   domainActionsOf,
   domainActionsPath,
@@ -55,16 +54,7 @@ import {
   Way,
   Ways,
 } from "./parts";
-
-/** What the list shows at an address's query: the actions in effect, of every domain, unless it says otherwise. */
-export function actionQueryOf(search: StaffSearch) {
-  const domain = search["domain"]?.trim();
-  return {
-    domain: domain === undefined || domain === "" ? undefined : domain,
-    active: search["active"] !== "all",
-    cursor: cursorOf(search),
-  };
-}
+import { actionQueryOf } from "./load";
 
 type Column = "kind" | "ends" | "state";
 

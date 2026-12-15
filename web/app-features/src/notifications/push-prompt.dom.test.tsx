@@ -10,7 +10,8 @@ import { instanceQuery, rememberPushPromptClosed, viewerQuery } from "@my/app-da
 import { fakeHost, type FakeOptions } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { fakeData, renderFeature } from "../test/feature";
-import { loadNotifications, Notifications } from "./notifications";
+import { Notifications } from "./notifications";
+import { loadNotifications } from "./load";
 
 /** What the stubbed browser does: what the site's notifications are, and how subscribing answers. */
 type PushBrowser = {

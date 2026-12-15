@@ -8,17 +8,7 @@
 // under the field, Add dimmed at the limit. The members load a page at a time, with a fold that shows more.
 
 import { AccountLine, nameOf } from "@my/app-components";
-import {
-  listLimitOf,
-  listMembersQuery,
-  listQuery,
-  useFollowedSearch,
-  useList,
-  useListMembers,
-  useListWrites,
-  type Account,
-  type AppData,
-} from "@my/app-data";
+import { listLimitOf, useFollowedSearch, useList, useListMembers, useListWrites, type Account } from "@my/app-data";
 import {
   BackButton,
   Button,
@@ -38,14 +28,6 @@ import {
 import { useId, useRef, useState } from "react";
 import { stringsIn } from "../locale";
 import { listWriteError } from "./lists";
-
-/** What the members' loader reads: the list and the first page of its members. */
-export async function loadListMembers(data: AppData, id: string): Promise<void> {
-  await Promise.all([
-    data.queryClient.query({ ...listQuery(data, id), staleTime: Infinity }),
-    data.queryClient.infiniteQuery({ ...listMembersQuery(data, id), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** A refused or failed write, said under the field; `limit` when the list holds as many as it may. */
 type Refusal = { readonly text: string; readonly limit: boolean };

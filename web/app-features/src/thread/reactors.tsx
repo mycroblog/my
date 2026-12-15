@@ -9,15 +9,7 @@
 
 import { AccountLine, ReactorsTitle, WhoReacted, type Reactors } from "@my/app-components";
 import { ProblemError } from "@mycroblog/mykit";
-import {
-  statusQuery,
-  statusReactorsQuery,
-  useStatus,
-  useStatusGone,
-  useStatusReactors,
-  type AppData,
-  type Status,
-} from "@my/app-data";
+import { useStatus, useStatusGone, useStatusReactors, type Status } from "@my/app-data";
 import {
   BackButton,
   FeedNotice,
@@ -29,18 +21,6 @@ import {
 } from "@my/design-system";
 import { useEffect, useRef } from "react";
 import { stringsIn } from "../locale";
-
-/**
- * What the route of one emoji's list reads: the post and the first page of who reacted with `emoji`. A failure is
- * left to the screen, which shows it with a retry.
- */
-export async function loadReactors(data: AppData, id: string, emoji: string): Promise<void> {
-  const { queryClient } = data;
-  await Promise.all([
-    queryClient.query({ ...statusQuery(data, id), staleTime: Infinity }),
-    queryClient.infiniteQuery({ ...statusReactorsQuery(data, id, emoji), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /**
  * The rows of who reacted to `status`, a row per emoji it has, each with the faces of who reacted with it among the

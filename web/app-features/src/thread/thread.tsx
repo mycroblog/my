@@ -14,7 +14,7 @@
 
 import { FeedKeys, PostContent, PostDetails, statusPath, type PostStatus } from "@my/app-components";
 import { ProblemError } from "@mycroblog/mykit";
-import { statusContextQuery, statusQuery, useStatusGone, useThread, type AppData, type Status } from "@my/app-data";
+import { useStatusGone, useThread, type Status } from "@my/app-data";
 import {
   BackButton,
   Feed,
@@ -39,18 +39,6 @@ import { PostReactors } from "./reactors";
 const closest = 2;
 /** How many replies show at first, and how many more each press of the fold shows. */
 const repliesShown = 20;
-
-/**
- * What the route's loader reads: the post and its thread, from the cache unless a write marked them stale. A
- * failure is left to the screen, which shows it with a retry.
- */
-export async function loadThread(data: AppData, id: string): Promise<void> {
-  const { queryClient } = data;
-  await Promise.all([
-    queryClient.query({ ...statusQuery(data, id), staleTime: Infinity }),
-    queryClient.query({ ...statusContextQuery(data, id), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** How deep each reply replies under the focused post: 1 for a reply to it, and one more for each step away. */
 function depths(focused: string, descendants: readonly Status[]): ReadonlyMap<string, number> {

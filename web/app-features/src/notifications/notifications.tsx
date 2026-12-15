@@ -29,18 +29,12 @@ import {
   sentenceHandleOf,
 } from "@my/app-components";
 import {
-  notificationMarkerQuery,
-  notificationSettingsQuery,
-  pushSubscriptionQuery,
-  notificationRequestSummaryQuery,
-  notificationsQuery,
   refusalDetail,
   useAnnouncementUnread,
   useDismissNotification,
   useNotificationRequestSummary,
   useNotifications,
   useNotificationVisit,
-  type AppData,
   type NotificationFilter,
   type NotificationItem,
 } from "@my/app-data";
@@ -71,32 +65,11 @@ import { useCompose, usePostActions, usePostNotice, usePostOwn, usePostPicker, u
 import { TranslatablePost as Post } from "../post-translation";
 import { catalog } from "../messages.gen";
 import { glyphOf, sentenceOf, shapeOf } from "./kinds";
-import { FollowRequestsRow, loadFollowRequestCount } from "./follow-requests";
+import { FollowRequestsRow } from "./follow-requests";
 import { PushPrompt } from "./push-prompt";
-import { loadWaitingCount, WaitingRow } from "./waiting";
+import { WaitingRow } from "./waiting";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/**
- * What the route's loader reads: the first page of all the notifications, the read marker and the count of the
- * requests, from the cache unless a write marked them stale. A failure is left to the screen.
- */
-export async function loadNotifications(data: AppData): Promise<void> {
-  const { queryClient } = data;
-  await Promise.all([
-    queryClient.infiniteQuery({ ...notificationsQuery(data, "all"), staleTime: Infinity }),
-    queryClient.query({ ...notificationMarkerQuery(data), staleTime: Infinity }),
-    queryClient.query({ ...notificationRequestSummaryQuery(data), staleTime: Infinity }),
-    loadWaitingCount(data),
-    loadFollowRequestCount(data),
-  ]).catch(() => undefined);
-  // What the prompt to turn Web Push on reads, so that it shows with the screen rather than after it; a failure leaves
-  // it out.
-  await Promise.all([
-    queryClient.query({ ...pushSubscriptionQuery(data), staleTime: Infinity }),
-    queryClient.query({ ...notificationSettingsQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 const known = (id: string) => id in catalog.source;
 

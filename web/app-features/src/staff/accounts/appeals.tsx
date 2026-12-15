@@ -49,12 +49,7 @@ import { staffEntryPath, staffHref, type StaffAddress, type StaffSearch } from "
 import { ReadPlaceholder, Titled, useMoment, useStaffStrings, Section } from "../parts";
 import { accountActionPath } from "./account";
 import { actionCategoryWords, whoIn, filtered, kindWords, useAddressPages, refusalWords, useSaid } from "./parts";
-
-/** The state of the appeals the queue shows at an address's query: pending unless it says otherwise. */
-export function appealStateOf(search: StaffSearch): ModeratedAppealState | undefined {
-  if (search["state"] === "any") return undefined;
-  return appealStates.find((s) => s === search["state"]) ?? "pending";
-}
+import { appealStateOf } from "./load";
 
 /** The address of the appeal of `id`, which keeps the queue's query for its way back. */
 export const appealHref = (id: string, search: StaffSearch): string =>

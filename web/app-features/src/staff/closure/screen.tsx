@@ -8,14 +8,7 @@
 // the other servers has gone (the deliveries done of all, and apart those that failed), read again every few seconds
 // until every delivery has ended.
 
-import {
-  closureClosed,
-  loadAdminClosure,
-  useAdminClosure,
-  useAdminClosureWrites,
-  type AdminClosure,
-  type AppData,
-} from "@my/app-data";
+import { closureClosed, useAdminClosure, useAdminClosureWrites, type AdminClosure } from "@my/app-data";
 import {
   Box,
   Button,
@@ -42,9 +35,6 @@ import { useClosureMoment, usePassed } from "./passed";
 const announcementPath = "/admin/closure/announcement";
 /** The address of the check and the closure. */
 const closePath = "/admin/closure/close";
-
-/** Reads the closure, for the route's loader. */
-export const loadClosure = (data: AppData): Promise<void> => loadAdminClosure(data);
 
 /**
  * The facts of a closure: where an announced one stands (its closing date passed, `due`) and when it was announced,

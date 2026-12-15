@@ -7,24 +7,13 @@
 // under how translation is used in the current month (UTC): the characters sent to providers, which the limits count,
 // and how many requests a translation the server kept answered.
 
-import {
-  loadAdminSettings,
-  loadTranslationProviders,
-  useAdminSettings,
-  useTranslationOverview,
-  type AppData,
-} from "@my/app-data";
+import { useAdminSettings, useTranslationOverview } from "@my/app-data";
 import { SettingsFacts, SettingsScreen, SettingsSection, useLocale } from "@my/design-system";
 import type { ReactNode } from "react";
 import { useStaffStrings } from "../parts";
 import { TopicForm } from "./form";
 import { ScreenNotice, type AdminSubProps } from "./parts";
 import { translationTopic } from "./topics";
-
-/** Reads what the screen shows, for the route's loader. */
-export async function loadTranslationSettings(data: AppData): Promise<void> {
-  await Promise.all([loadAdminSettings(data), loadTranslationProviders(data)]);
-}
 
 /** How translation is used this month: the characters sent and the share answered from kept translations. */
 function Usage(): ReactNode {

@@ -8,15 +8,7 @@
 // from the section's head, or from what stands in the list's place while there is none; the reader who has the most
 // filters the server keeps is told so in its place.
 
-import {
-  filterContexts,
-  filterLimits,
-  keywordFiltersQuery,
-  useKeywordFilters,
-  type AppData,
-  type FilterContext,
-  type KeywordFilter,
-} from "@my/app-data";
+import { filterContexts, filterLimits, useKeywordFilters, type FilterContext, type KeywordFilter } from "@my/app-data";
 import {
   LinkButton,
   SettingsEmpty,
@@ -41,11 +33,6 @@ export const newFilterPath = `${filtersPath}/new`;
 
 /** The address of the editor of the filter of `id`. */
 export const filterPath = (id: string): string => `${filtersPath}/${id}`;
-
-/** What the route's loader reads: the reader's filters, from the cache when it has them. */
-export async function loadFilterSettings(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...keywordFiltersQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The places `contexts` names, in the order the server names them, as one phrase of the reader's language. */
 function placesOf(contexts: readonly FilterContext[], lang: string, t: T): string {

@@ -7,10 +7,13 @@
 
 import { loadAdminRoles } from "@my/app-data";
 import type { StaffEntry } from "../entries";
-import { AdminAnnouncementsScreen, loadAnnouncementsScreen } from "./announcements";
-import { AdminEmojiScreen, loadEmojiScreen } from "./emoji";
+import { AdminAnnouncementsScreen } from "./announcements";
+import { loadAnnouncementsScreen } from "./load";
+import { AdminEmojiScreen } from "./emoji";
+import { loadEmojiScreen } from "./load";
 import { AdminRolesScreen } from "./roles";
-import { AdminWebhooksScreen, loadWebhooksScreen } from "./webhooks";
+import { AdminWebhooksScreen } from "./webhooks";
+import { loadWebhooksScreen } from "./load";
 
 /** The entries of roles, custom emoji, announcements and webhooks, in the root's order within their groups. */
 export const serverEntries: readonly StaffEntry[] = [

@@ -5,7 +5,8 @@ import { scenario } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { loadPublicTimeline, PublicTimeline } from "./public";
+import { PublicTimeline } from "./public";
+import { loadPublicTimeline } from "./load";
 
 test("a signed-in reader's vote in a post's poll on the local timeline reaches the server", async () => {
   // sam asks which loaf to bake, in a poll the reader has not voted in: the one post of the server.

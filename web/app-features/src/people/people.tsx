@@ -7,7 +7,7 @@
 // have none to suggest. Its screen, reached by its address, then says plainly there is no one to suggest.
 
 import { AccountLine } from "@my/app-components";
-import { suggestionsQuery, useInstance, useSuggestions, type Account, type AppData } from "@my/app-data";
+import { useInstance, useSuggestions, type Account } from "@my/app-data";
 import {
   Fold,
   Placeholder,
@@ -26,11 +26,6 @@ type T = ReturnType<typeof stringsIn>["t"];
 
 /** Where the find-people screen opens from. */
 const peoplePath = "/people";
-
-/** What the find-people screen's loader reads: the suggestions. A failure is left to the screen. */
-export async function loadPeople(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...suggestionsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** Accounts as a list named by `label`, each a row with its follow. */
 export function AccountRows({ label, accounts }: { label: string; accounts: readonly Account[] }) {

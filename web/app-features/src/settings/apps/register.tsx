@@ -16,11 +16,9 @@
 
 import {
   oAuthAppRegistrationOff,
-  oAuthAppsQuery,
   useOAuthAppRegistrationOff,
   useOAuthAppsRead,
   useOAuthAppWrites,
-  type AppData,
   type OAuthAppCreated,
 } from "@my/app-data";
 import {
@@ -48,14 +46,6 @@ import {
   type AppType,
 } from "./form";
 import { Once, Unread } from "./parts";
-
-/**
- * What the loader of the screen reads: the list of the reader's apps, which says whether the server lets users
- * register one, from the cache when it has it; a read that fails is the screen's to say.
- */
-export async function loadAppRegister(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...oAuthAppsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 export function AppRegister({ onBack }: SettingsSubProps) {
   const { t } = stringsIn(useLocale().locale);

@@ -7,10 +7,14 @@
 
 import type { AppData } from "@my/app-data";
 import { loadStaffEntry, type StaffEntry, type StaffSearch } from "../entries";
-import { ErrorGroupsScreen, loadErrorList } from "./errors";
-import { JobQueueScreen, loadJobQueue } from "./jobs";
-import { LinkCardRulesScreen, loadLinkCardDomains } from "./link-cards";
-import { loadUXScreen, UXMeasurementsScreen } from "./ux";
+import { ErrorGroupsScreen } from "./errors";
+import { loadErrorList } from "./load";
+import { JobQueueScreen } from "./jobs";
+import { loadJobQueue } from "./load";
+import { LinkCardRulesScreen } from "./link-cards";
+import { loadLinkCardDomains } from "./load";
+import { UXMeasurementsScreen } from "./ux";
+import { loadUXScreen } from "./load";
 
 /** The group these entries add to the root of the administration, after the others. */
 export const operationGroups = [

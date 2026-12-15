@@ -5,7 +5,7 @@
 // when and why it ended; a room still open leads to its page. Show more reads the next page.
 
 import { voiceRoomPath } from "@my/app-components";
-import { useVoiceHistory, voiceHistoryQuery, type AppData, type VoiceRoomHistoryEntry } from "@my/app-data";
+import { useVoiceHistory, type VoiceRoomHistoryEntry } from "@my/app-data";
 import {
   SettingsEmpty,
   SettingsList,
@@ -22,11 +22,6 @@ import type { SettingsEntryProps } from "./entries";
 import { ReadingNotice, useDates } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the first page of the rooms, from the cache when it has it. */
-export async function loadVoiceSettings(data: AppData): Promise<void> {
-  await data.queryClient.infiniteQuery({ ...voiceHistoryQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** A room the reader hosted: its name, when it opened, and when and why it ended, or that it is open. */
 function Hosted({ room, itemRef, t }: { room: VoiceRoomHistoryEntry; itemRef: ReturnType<AddedFocus["item"]>; t: T }) {

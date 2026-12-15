@@ -30,12 +30,9 @@ import {
   deactivationRefused,
   deletionEraseDays,
   lastAdministratorRefused,
-  loadDeactivation,
-  loadDeletion,
   useAccountEnd,
   useDeactivationRead,
   useDeletionRead,
-  type AppData,
   type DeactivationPreview,
 } from "@my/app-data";
 import {
@@ -63,16 +60,6 @@ import type { SettingsSessionProps, SettingsSubProps } from "./entries";
 import { ReadingNotice, useFocusAfterDialog } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: what deactivating would do and what the account confirms with. */
-export async function loadAccountDeactivateSettings(data: AppData): Promise<void> {
-  await loadDeactivation(data);
-}
-
-/** What the route's loader reads: the reader's account, what deactivating would do, and what it confirms with. */
-export async function loadAccountDeleteSettings(data: AppData): Promise<void> {
-  await loadDeletion(data);
-}
 
 /** The title of Deactivate account. */
 export function useAccountDeactivateTitle(): string {

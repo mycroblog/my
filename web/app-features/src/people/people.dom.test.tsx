@@ -9,8 +9,10 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
 import { Search } from "../search/search";
-import { HomeTimeline, loadHomeTimeline } from "../timeline/home";
-import { FindPeople, loadPeople } from "./people";
+import { HomeTimeline } from "../timeline/home";
+import { loadHomeTimeline } from "../timeline/load";
+import { FindPeople } from "./people";
+import { loadPeople } from "./load";
 
 const mio = "Mio 澪";
 

@@ -15,7 +15,8 @@ import { stringsIn } from "../locale";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature, type FakeData } from "../test/feature";
 import { LatestNotifications } from "./latest";
-import { loadNotifications, Notifications } from "./notifications";
+import { Notifications } from "./notifications";
+import { loadNotifications } from "./load";
 
 afterEach(cleanup);
 

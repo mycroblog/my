@@ -11,7 +11,8 @@ import { scenario, type Route } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { HomeTimeline, loadHomeTimeline } from "../timeline/home";
+import { HomeTimeline } from "../timeline/home";
+import { loadHomeTimeline } from "../timeline/load";
 
 /** The authors of the timeline's two posts: sora, of another server (photos.example), and sam, of this one. */
 const authors = {

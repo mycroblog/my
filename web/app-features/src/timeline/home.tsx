@@ -12,15 +12,7 @@
 
 import { useState } from "react";
 import { Column, nameOf } from "@my/app-components";
-import {
-  homeTimelineQuery,
-  loadHomeStart,
-  useHomeStart,
-  useHomeTimeline,
-  useInstance,
-  type AppData,
-  type HomeStart,
-} from "@my/app-data";
+import { useHomeStart, useHomeTimeline, useInstance, type HomeStart } from "@my/app-data";
 import { useLocale, type PlaceholderDoor, type PlaceholderEmpty } from "@my/design-system";
 import { stringsIn } from "../locale";
 import { useCompose, usePostActions, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
@@ -28,17 +20,6 @@ import { TranslatablePost } from "../post-translation";
 import { useNewPostsColumn } from "./new-posts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/**
- * What the route's loader reads: the home timeline's first page, from the cache unless a write marked it stale, and
- * what its ways to start are made of. A failure is left to the column, which shows it with a retry.
- */
-export async function loadHomeTimeline(data: AppData): Promise<void> {
-  await Promise.all([
-    data.queryClient.infiniteQuery({ ...homeTimelineQuery(data), staleTime: Infinity }).catch(() => undefined),
-    loadHomeStart(data),
-  ]);
-}
 
 /** The case of the home timeline with nothing to read: empty for a reader who follows no one or someone, or read. */
 type Case = "empty" | "following" | "end";

@@ -13,14 +13,11 @@
 
 import {
   choiceOf,
-  instanceQuery,
-  preferencesQuery,
   ruleOf,
   useInstance,
   usePreferences,
   usePreferencesRead,
   useUpdatePreferences,
-  type AppData,
   type Interaction,
   type InteractionChoice,
   type LinkCardSize,
@@ -61,14 +58,6 @@ import { useSaving } from "./saving";
 import { timeZoneOptions, withTimeZone } from "../time-zones";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the reader's preferences and the instance, from the cache when it has them. */
-export async function loadDisplaySettings(data: AppData): Promise<void> {
-  await Promise.all([
-    data.queryClient.query({ ...preferencesQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...instanceQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** The address of the entry's page, which a change that could not be said in place leads back to. */
 const page = "/settings/display";

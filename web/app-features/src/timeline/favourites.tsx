@@ -5,16 +5,11 @@
 // answered as on every screen (post-actions.tsx).
 
 import { Column } from "@my/app-components";
-import { favouritesQuery, useFavourites, type AppData } from "@my/app-data";
+import { useFavourites } from "@my/app-data";
 import { useLocale } from "@my/design-system";
 import { stringsIn } from "../locale";
 import { usePostActions, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
-
-/** What the route's loader reads: the first page of favourites, from the cache unless a write marked it stale. */
-export async function loadFavourites(data: AppData): Promise<void> {
-  await data.queryClient.infiniteQuery({ ...favouritesQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The column of the reader's favourites. */
 export function Favourites() {

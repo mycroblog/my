@@ -7,15 +7,7 @@
 // unread. One that never showed, or was withdrawn, is not found, with a link to the list.
 
 import { PostContent, ListColumn } from "@my/app-components";
-import {
-  announcementHistoryQuery,
-  announcementQuery,
-  useAnnouncement,
-  useAnnouncementHistory,
-  useMarkAnnouncementRead,
-  type Announcement,
-  type AppData,
-} from "@my/app-data";
+import { useAnnouncement, useAnnouncementHistory, useMarkAnnouncementRead, type Announcement } from "@my/app-data";
 import {
   BackButton,
   CaptionLine,
@@ -38,18 +30,6 @@ type T = ReturnType<typeof stringsIn>["t"];
 
 /** The address of an announcement's page. */
 const pathOf = (a: Announcement) => `/announcements/${a.id}`;
-
-/** What the list's loader reads: its first page, from the cache unless a write marked it stale. */
-export async function loadAnnouncements(data: AppData): Promise<void> {
-  await data.queryClient
-    .infiniteQuery({ ...announcementHistoryQuery(data), staleTime: Infinity })
-    .catch(() => undefined);
-}
-
-/** What an announcement's loader reads: the announcement, from the cache unless a write marked it stale. */
-export async function loadAnnouncement(data: AppData, id: string): Promise<void> {
-  await data.queryClient.query({ ...announcementQuery(data, id), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** An announcement's title, or the word for one without. */
 const titleOf = (a: Announcement, t: T) => (a.title === "" ? t("announcements.untitled") : a.title);

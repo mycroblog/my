@@ -30,8 +30,6 @@ import {
   useCredentials,
   useProfileRead,
   useUpdateProfile,
-  viewerQuery,
-  type AppData,
   type CredentialAccount,
   type ProfileChange,
   type ProfileField,
@@ -67,11 +65,6 @@ import {
 } from "../profile-identity";
 import { ReadingNotice } from "./parts";
 import { reportUnsaved } from "./unsaved";
-
-/** What the route's loader reads: the reader's own account, from the cache when it has it. */
-export async function loadProfileEdit(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The title of the screen. */
 export function useProfileEditTitle(): string {

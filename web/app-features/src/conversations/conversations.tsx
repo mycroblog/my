@@ -25,13 +25,10 @@ import {
   PostContent,
 } from "@my/app-components";
 import {
-  conversationQuery,
-  conversationsQuery,
   useConversation,
   useConversationPosts,
   useConversations,
   useConversationWrites,
-  type AppData,
   type Conversation,
   type OneConversation,
   type Status,
@@ -66,16 +63,6 @@ export const conversationsPath = "/conversations";
 
 /** The app's address of the screen that starts direct messages with people the reader picks. */
 export const newConversationPath = "/conversations/new";
-
-/** What the list's loader reads: the first page of the conversations, from the cache unless marked stale. */
-export async function loadConversations(data: AppData): Promise<void> {
-  await data.queryClient.infiniteQuery({ ...conversationsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
-
-/** What a conversation's loader reads: the conversation, from the list when it holds it. */
-export async function loadConversation(data: AppData, id: string): Promise<void> {
-  await data.queryClient.query({ ...conversationQuery(data, id), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** An account's name as plain text isolated in its own direction (FSI … PDI), as a <bdi> isolates it on the page. */
 const isolated = (account: Conversation["accounts"][number]) => `⁨${nameOf(account)}⁩`;

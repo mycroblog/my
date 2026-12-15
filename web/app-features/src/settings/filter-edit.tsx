@@ -39,12 +39,9 @@ import {
   filterContexts,
   filterLimitOf,
   filterLimits,
-  keywordFilterQuery,
-  keywordFiltersQuery,
   useKeywordFilter,
   useKeywordFilters,
   useKeywordFilterWrites,
-  type AppData,
   type FilterAction,
   type FilterContext,
   type KeywordFilter,
@@ -87,14 +84,6 @@ import { ReadingNotice, useMoment } from "./parts";
 import { reportUnsaved } from "./unsaved";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the reader's filters, and the one of `id` unless it is a new one. */
-export async function loadFilterEdit(data: AppData, id: string | undefined): Promise<void> {
-  await Promise.all([
-    data.queryClient.query({ ...keywordFiltersQuery(data), staleTime: Infinity }),
-    ...(id === undefined ? [] : [data.queryClient.query({ ...keywordFilterQuery(data, id), staleTime: Infinity })]),
-  ]).catch(() => undefined);
-}
 
 /** The title of the screen: of a new filter (no `id`), or of one that is there. */
 export function useFilterEditTitle(id: string | undefined): string {

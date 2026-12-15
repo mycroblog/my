@@ -22,13 +22,11 @@
 
 import { accountStatusPath, autoDeletePath, dataExportPath } from "@my/app-components";
 import {
-  ownModerationActionsQuery,
   useAccountAliasList,
   useAutoDeleteRead,
   useDataExports,
   useDataImports,
   useOwnModerationActions,
-  type AppData,
   type DataExport,
 } from "@my/app-data";
 import {
@@ -65,13 +63,6 @@ export function archiveStateOf(e: DataExport): ArchiveState {
   if (e.state === "pending") return "preparing";
   if (e.state === "failed") return "failed";
   return e.expires_at !== undefined && Date.parse(e.expires_at) <= Date.now() ? "expired" : "ready";
-}
-
-/** What the route's loader reads: the actions in effect on the account, from the cache when it has them. */
-export async function loadAccountSettings(data: AppData): Promise<void> {
-  await data.queryClient
-    .infiniteQuery({ ...ownModerationActionsQuery(data, true), staleTime: Infinity })
-    .catch(() => undefined);
 }
 
 /**

@@ -10,7 +10,8 @@ import { fakeHost } from "@my/e2e/fake";
 import { cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { loadNotifications, Notifications } from "./notifications";
+import { Notifications } from "./notifications";
+import { loadNotifications } from "./load";
 
 /** sam's notifications, whose first line is a closed poll about a post, matching `titles` when it has any. */
 async function pollClosed(titles: string[], locale = "en") {

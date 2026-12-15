@@ -5,16 +5,11 @@
 // as on every screen (post-actions.tsx).
 
 import { Column } from "@my/app-components";
-import { bookmarksQuery, useBookmarks, type AppData } from "@my/app-data";
+import { useBookmarks } from "@my/app-data";
 import { useLocale } from "@my/design-system";
 import { stringsIn } from "../locale";
 import { usePostActions, usePostOwn, usePostPicker, usePostVoting } from "../post-actions";
 import { TranslatablePost } from "../post-translation";
-
-/** What the route's loader reads: the first page of bookmarks, from the cache unless a write marked it stale. */
-export async function loadBookmarks(data: AppData): Promise<void> {
-  await data.queryClient.infiniteQuery({ ...bookmarksQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The column of the reader's bookmarks. */
 export function Bookmarks() {

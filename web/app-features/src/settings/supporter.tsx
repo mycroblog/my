@@ -20,8 +20,6 @@
 import { supporterSettingsPath, supportersPagePath, supporterTipPath } from "@my/app-components";
 import {
   isSupporterMember,
-  loadPlanBadge,
-  loadSupporterAccess,
   supporterActions,
   supporterRefusal,
   supporterReturnOf,
@@ -33,7 +31,6 @@ import {
   useSupporterAccess,
   useSupporterListing,
   useSupporterWrites,
-  type AppData,
   type SupporterReturn,
   type SupporterSubscription,
 } from "@my/app-data";
@@ -61,12 +58,6 @@ import type { SettingsEntryProps } from "./entries";
 import { Asking, ReadingNotice, useFocusAfterDialog, useMoment } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: who may subscribe and tip, the reader's subscription, and its badge. */
-export async function loadSupporterSettings(data: AppData): Promise<void> {
-  await loadSupporterAccess(data);
-  await loadPlanBadge(data);
-}
 
 /** What the section says came of the last action: its words, each a new element of the live region. */
 type Said = { readonly text: string; readonly n: number };

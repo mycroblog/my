@@ -6,7 +6,7 @@
 // the server has the voice chat off, the screen says so and reads nothing.
 
 import { VoiceRoomLine, voiceOpenPath } from "@my/app-components";
-import { useMayOpenVoiceRooms, voiceRoomsQuery, useVoiceRooms, type AppData } from "@my/app-data";
+import { useMayOpenVoiceRooms, useVoiceRooms } from "@my/app-data";
 import {
   FeedNotice,
   IconLink,
@@ -21,13 +21,7 @@ import {
 } from "@my/design-system";
 import type { ReactNode } from "react";
 import { stringsIn } from "../locale";
-import { useVoiceOff, voiceOn } from "./room";
-
-/** What the list's loader reads: its first page, from the cache unless a write marked it stale; nothing while off. */
-export async function loadVoiceRooms(data: AppData): Promise<void> {
-  if (!(await voiceOn(data))) return;
-  await data.queryClient.infiniteQuery({ ...voiceRoomsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
+import { useVoiceOff } from "./room";
 
 /** The list of the open voice chat rooms, and the way to open one where the reader may. */
 export function VoiceRooms() {

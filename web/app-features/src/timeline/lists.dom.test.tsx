@@ -10,7 +10,8 @@ import { PostActions } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
 import { plain } from "../test/relationships";
 import { atRest, heldBy } from "../test/security";
-import { ListIndex, ListTimeline, loadLists, loadListTimeline } from "./lists";
+import { ListIndex, ListTimeline } from "./lists";
+import { loadLists, loadListTimeline } from "./load";
 
 /**
  * A server where the reader follows sam, hana and layla, and keeps the list Bread and coffee of sam and hana and

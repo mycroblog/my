@@ -10,14 +10,12 @@
 // focus once the dialog has left.
 
 import {
-  loadAdminEmojiRequests,
   emojiLimits,
   emojiRefusal,
   emojiRequestStates,
   useAdminEmojiRequests,
   useAdminEmojiWrites,
   type AdminCustomEmojiRequest,
-  type AppData,
   type CustomEmojiRequestState,
 } from "@my/app-data";
 import { sentenceHandleOf } from "@my/app-components";
@@ -44,11 +42,12 @@ import {
   type RecordState,
 } from "@my/design-system";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import type { StaffAddress, StaffSearch } from "../entries";
-import { cursorOf, filtered, useAddressPages, ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
+import type { StaffAddress } from "../entries";
+import { filtered, useAddressPages, ReadPlaceholder, useMoment, useStaffStrings, type T } from "../parts";
 import { coded, EmojiImage, EmojiTabs, EmojiTitle } from "./emoji-parts";
 import { type AdminSubProps } from "../settings/parts";
 import { useStillThere } from "./parts";
+import { requestStateOf } from "./load";
 
 /** How a request's state looks: what waits, what was made, what is over. */
 const stateLook: Record<CustomEmojiRequestState, RecordState> = {
@@ -228,14 +227,6 @@ function RequestDialog({
 }
 
 type Column = "image" | "requester" | "created" | "state" | "act";
-
-/** The state of the requests an address's query shows; the pending ones where it names none. */
-const requestStateOf = (search: StaffSearch): CustomEmojiRequestState =>
-  emojiRequestStates.find((s) => s === search["state"]) ?? "pending";
-
-/** Reads the page of requests an address's query asks for, for the route's loader. */
-export const loadEmojiRequestsScreen = (data: AppData, search: StaffSearch): Promise<void> =>
-  loadAdminEmojiRequests(data, requestStateOf(search), cursorOf(search));
 
 /**
  * The requests: their tabs, the state shown and the page, both kept in the address, a page of them, the request opened,

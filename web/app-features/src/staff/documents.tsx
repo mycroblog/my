@@ -7,12 +7,10 @@
 
 import {
   instanceTextLimits,
-  loadAdminSettings,
   refusalDetail,
   refusedField,
   useAdminSettings,
   useAdminSettingsWrites,
-  type AppData,
   type InstanceTextKey,
 } from "@my/app-data";
 import {
@@ -72,9 +70,6 @@ export function AdminDocumentsScreen(): ReactNode {
     </ScreenStack>
   );
 }
-
-/** Reads the texts, for the route's loader of a document's page. */
-export const loadAdminDocument = (data: AppData): Promise<void> => loadAdminSettings(data);
 
 /** The title of the page of the document at `path`; undefined for an address that names none. */
 export function useAdminDocumentTitle(path: string): string | undefined {

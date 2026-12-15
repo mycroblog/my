@@ -9,7 +9,8 @@ import { scenario, type FakeOptions } from "@my/e2e/fake";
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import { PostActions, type ComposeRequest } from "../post-actions";
 import { fakeData, renderFeature } from "../test/feature";
-import { HomeTimeline, loadHomeTimeline } from "./home";
+import { HomeTimeline } from "./home";
+import { loadHomeTimeline } from "./load";
 
 const yuki = "Yuki 雪";
 

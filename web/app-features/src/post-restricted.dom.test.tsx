@@ -11,7 +11,8 @@ import { screen, waitFor, within } from "@testing-library/react";
 import { NavigationProvider } from "@my/design-system";
 import { PostActions } from "./post-actions";
 import { fakeData, renderFeature } from "./test/feature";
-import { HomeTimeline, loadHomeTimeline } from "./timeline/home";
+import { HomeTimeline } from "./timeline/home";
+import { loadHomeTimeline } from "./timeline/load";
 
 /** The server's sentence of an interaction refused for a restriction. */
 const interacting = "A moderation action keeps your account from interacting with others for now.";

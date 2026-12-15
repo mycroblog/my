@@ -9,8 +9,6 @@
 
 import { sentenceHandleOf } from "@my/app-components";
 import {
-  loadAdminOAuthClients,
-  loadOAuthHostDenials,
   oAuthClientRegistrations,
   refusalDetail,
   refusedField,
@@ -18,8 +16,6 @@ import {
   useAdminOAuthWrites,
   useOAuthHostDenials,
   type AdminOAuthClient,
-  type AppData,
-  type OAuthClientRegistration,
 } from "@my/app-data";
 import {
   Pager,
@@ -41,26 +37,15 @@ import {
   TextField,
 } from "@my/design-system";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import type { StaffAddress, StaffSearch } from "./entries";
-import { cursorOf, filtered, useAddressPages, useMoment, useStaffStrings } from "./parts";
+import type { StaffAddress } from "./entries";
+import { filtered, useAddressPages, useMoment, useStaffStrings } from "./parts";
 import { Irreversible, ScreenNotice, type AdminSubProps } from "./settings/parts";
+import { registrationOf } from "./load";
 
 /** The address of the apps. */
 const adminOAuthAppsPath = "/admin/oauth-apps";
 /** The address of the denied hosts. */
 const oAuthHostsPath = `${adminOAuthAppsPath}/hosts`;
-
-/** The way of registration the address's query keeps the list to; every way where it names none. */
-const registrationOf = (search: StaffSearch): OAuthClientRegistration | undefined =>
-  oAuthClientRegistrations.find((r) => r === search["registration"]);
-
-/** Reads the page of the apps the address asks for, for the loader. */
-export const loadOAuthApps = (data: AppData, search: StaffSearch): Promise<void> =>
-  loadAdminOAuthClients(data, { registration: registrationOf(search), cursor: cursorOf(search) });
-
-/** Reads the page of the denied hosts the address asks for, for the route's loader. */
-export const loadOAuthHosts = (data: AppData, search: StaffSearch): Promise<void> =>
-  loadOAuthHostDenials(data, cursorOf(search));
 
 /** An app's row: what it is, where it stands, and Disable or Enable. */
 function AppRow({

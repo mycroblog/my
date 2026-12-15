@@ -20,7 +20,6 @@ import {
   type SignupBlock,
   type SignupBlockImportResult,
   type SignupBlockKind,
-  type SignupBlockQuery,
   type SignupBlockSeverity,
 } from "@my/app-data";
 import {
@@ -48,11 +47,10 @@ import {
   type RecordRow,
 } from "@my/design-system";
 import { useId, useRef, useState, type ReactNode } from "react";
-import { staffHref, type StaffAddress, type StaffSearch } from "../entries";
+import { staffHref, type StaffAddress } from "../entries";
 import { ReadPlaceholder, Titled, useMoment, useStaffStrings, type T } from "../parts";
 import { accountActionPath } from "./account";
 import {
-  cursorOf,
   filtered,
   LabelledSelect,
   lengthOptions,
@@ -62,21 +60,13 @@ import {
   useEnd,
   useSaid,
 } from "./parts";
+import { blockQueryOf } from "./load";
 
 /** The address of the list of blocks. */
 export const signupBlocksPath = "/moderation/signup-blocks";
 
 /** The address of the block of `id`. */
 export const signupBlockPath = (id: string): string => `${signupBlocksPath}/${encodeURIComponent(id)}`;
-
-/** What the list shows at an address's query: every kind, those in effect alone, unless it says otherwise. */
-export function blockQueryOf(search: StaffSearch): SignupBlockQuery {
-  return {
-    kind: signupBlockKinds.find((k) => k === search["kind"]),
-    active: search["active"] !== "all",
-    cursor: cursorOf(search),
-  };
-}
 
 /** What a block matches, in words. */
 const kindWordsOf = (t: T, kind: SignupBlockKind): string => t("staff_accounts.block_kind", { kind });

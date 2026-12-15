@@ -35,12 +35,10 @@ import { accountStatusPath, plainText, statusPath } from "@my/app-components";
 import {
   appealLimits,
   appealRefusalOf,
-  ownModerationActionsQuery,
   refusedField,
   useActionStatuses,
   useAppeals,
   useOwnModerationAction,
-  type AppData,
   type AppealRefusal,
   type ModerationAction,
 } from "@my/app-data";
@@ -77,13 +75,6 @@ type T = ReturnType<typeof stringsIn>["t"];
 
 /** The address of the server's About page, where its contact is: the one the frame's footer leads to. */
 const aboutPath = "/about";
-
-/** What the route's loader reads: the newest of the actions on the account, from the cache when it has them. */
-export async function loadModerationAction(data: AppData): Promise<void> {
-  await data.queryClient
-    .infiniteQuery({ ...ownModerationActionsQuery(data), staleTime: Infinity })
-    .catch(() => undefined);
-}
 
 /** The title of the screen. */
 export function useModerationActionTitle(): string {

@@ -17,9 +17,6 @@
 
 import { AccountName, handleOf, nameOf, PostContent, ProfileHead } from "@my/app-components";
 import {
-  badgeChoicesQuery,
-  instanceQuery,
-  ownFeaturedHashtagsQuery,
   profileLimits,
   useBadgeChoices,
   useChooseBadge,
@@ -29,8 +26,6 @@ import {
   useProfileRead,
   useSetFeaturedHashtags,
   useUpdateProfile,
-  viewerQuery,
-  type AppData,
   type CredentialAccount,
   type FollowsVisibility,
   type ProfileChange,
@@ -57,19 +52,6 @@ import type { SettingsEntryProps } from "./entries";
 import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/**
- * What the route's loader reads: the reader's own account, their badges and featured hashtags, and the instance,
- * from the cache when it has them.
- */
-export async function loadProfileSettings(data: AppData): Promise<void> {
-  await Promise.all([
-    data.queryClient.query({ ...viewerQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...badgeChoicesQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...ownFeaturedHashtagsQuery(data), staleTime: Infinity }),
-    data.queryClient.query({ ...instanceQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** The address of the entry's page, which a change that could not be said in place leads back to. */
 const page = "/settings/profile";

@@ -23,19 +23,32 @@ import {
 import type { IconName } from "@my/design-system";
 import type { ComponentType, ReactNode } from "react";
 import type { MessageId } from "../messages.gen";
-import { AccountSettings, loadAccountSettings, useAppealableActions } from "./account";
-import { AppsSettings, loadAppsSettings } from "./apps/apps";
-import { CustomEmojiSettings, loadCustomEmojiSettings } from "./custom-emojis";
-import { DisplaySettings, loadDisplaySettings } from "./display";
-import { EventSettings, loadEventSettings } from "./events";
-import { FilterSettings, loadFilterSettings } from "./filters";
-import { InvitesSettings, loadInvitesSettings } from "./invites/invites";
-import { loadNotificationSettings, NotificationSettings } from "./notifications";
-import { loadProfileSettings, ProfileSettings } from "./profile";
-import { loadRelationshipSettings, RelationshipSettings } from "./relationships";
-import { loadSecuritySettings, SecuritySettings } from "./security/security";
-import { loadSupporterSettings, SupporterSettings } from "./supporter";
-import { loadVoiceSettings, VoiceSettings } from "./voice";
+import { AccountSettings, useAppealableActions } from "./account";
+import { loadAccountSettings } from "./load";
+import { AppsSettings } from "./apps/apps";
+import { loadAppsSettings } from "./apps/load";
+import { CustomEmojiSettings } from "./custom-emojis";
+import { loadCustomEmojiSettings } from "./load";
+import { DisplaySettings } from "./display";
+import { loadDisplaySettings } from "./load";
+import { EventSettings } from "./events";
+import { loadEventSettings } from "./load";
+import { FilterSettings } from "./filters";
+import { loadFilterSettings } from "./load";
+import { InvitesSettings } from "./invites/invites";
+import { loadInvitesSettings } from "./invites/load";
+import { NotificationSettings } from "./notifications";
+import { loadNotificationSettings } from "./load";
+import { ProfileSettings } from "./profile";
+import { loadProfileSettings } from "./load";
+import { RelationshipSettings } from "./relationships";
+import { loadRelationshipSettings } from "./load";
+import { SecuritySettings } from "./security/security";
+import { loadSecuritySettings } from "./security/load";
+import { SupporterSettings } from "./supporter";
+import { loadSupporterSettings } from "./load";
+import { VoiceSettings } from "./voice";
+import { loadVoiceSettings } from "./load";
 
 /** The groups of the menu, in its order, each under its heading. */
 export const settingsGroups = [

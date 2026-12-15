@@ -12,7 +12,7 @@
 // A reader who has as many usable invites as the server allows reads so in the button's place, in the text's color
 // apart from the description, and one who can create a single one more, that it is the last.
 
-import { loadOwnInvites, useOwnInvites, type AppData } from "@my/app-data";
+import { useOwnInvites } from "@my/app-data";
 import {
   LinkButton,
   SettingsEmpty,
@@ -29,11 +29,6 @@ import { stringsIn } from "../../locale";
 import type { SettingsEntryProps } from "../entries";
 import { numberIn } from "../parts";
 import { CannotInvite, invitesPaths, Unread, useInviteFacts } from "./parts";
-
-/** What the loader of a screen of the Invites reads: the first page of the list, from the cache when it has it. */
-export async function loadInvitesSettings(data: AppData): Promise<void> {
-  await loadOwnInvites(data);
-}
 
 export function InvitesSettings({ back }: SettingsEntryProps) {
   const { locale } = useLocale();

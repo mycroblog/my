@@ -38,14 +38,11 @@
 import { eventPath, isUnavailable, nameOf, useEventWhen, useGoingCount } from "@my/app-components";
 import {
   eventBoardClosesAt,
-  eventBoardQuery,
   eventPhase,
-  eventQuery,
   eventRefusal,
   eventRoom,
   useEvent,
   useEventWrites,
-  type AppData,
   type EventAnswer,
   type EventPhase,
   type EventWrites,
@@ -87,16 +84,6 @@ import { Attendees, Organizers } from "./people";
 import { hasPlaces, Places, RoomFoot, type JoinRoom, type Say } from "./places";
 import { Poll, PollAskDialog, type PollAsk } from "./poll";
 import { EventFailed, EventLoading, focusWhenFree, useEventStrings, type T } from "./parts";
-
-/**
- * What the page's loader reads: the event, from the cache unless a write marked it stale; on the Board tab, the
- * board's first page too, for a reader of it.
- */
-export async function loadEvent(data: AppData, id: string, tab?: EventTab): Promise<void> {
-  const event = await data.queryClient.query({ ...eventQuery(data, id), staleTime: Infinity }).catch(() => undefined);
-  if (tab !== "board" || event?.viewer.board.readable !== true) return;
-  await data.queryClient.infiniteQuery({ ...eventBoardQuery(data, id), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The title of the event of `id` once it is known, for the screen's heading and the document's title. */
 export function useEventTitle(id: string, signedIn: boolean): string | undefined {

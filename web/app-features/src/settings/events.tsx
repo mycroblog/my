@@ -7,13 +7,7 @@
 // the defaults (one day and one hour before), which a press brings back once the reader chose others.
 
 import { eventRemindersPath } from "@my/app-components";
-import {
-  eventLimits,
-  eventRemindersQuery,
-  useChangeEventReminders,
-  useEventReminders,
-  type AppData,
-} from "@my/app-data";
+import { eventLimits, useChangeEventReminders, useEventReminders } from "@my/app-data";
 import {
   Box,
   Button,
@@ -31,11 +25,6 @@ import type { SettingsEntryProps } from "./entries";
 import { ReadingNotice } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the reminders, from the cache when it has it. */
-export async function loadEventSettings(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...eventRemindersQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 const hour = 60;
 const day = 24 * hour;

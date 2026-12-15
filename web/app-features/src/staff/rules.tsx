@@ -9,7 +9,6 @@
 // it is in every locale. What the server refuses of a field stands under it, which takes the focus.
 
 import {
-  loadAdminRules,
   refusalDetail,
   refusedField,
   ruleLimits,
@@ -17,7 +16,6 @@ import {
   useAdminRules,
   useAdminRuleWrites,
   type AdminRule,
-  type AppData,
 } from "@my/app-data";
 import {
   BackButton,
@@ -51,9 +49,6 @@ const adminRulesPath = "/admin/rules";
 const newRulePath = `${adminRulesPath}/new`;
 /** The address of the rule of `id`. */
 const rulePath = (id: string): string => `${adminRulesPath}/${id}`;
-
-/** Reads the rules, for the routes' loaders. */
-export const loadRules = (data: AppData): Promise<void> => loadAdminRules(data);
 
 /** The rules: those in effect in their order, a door each, and Add a rule; the retired ones after them. */
 export function AdminRulesScreen(): ReactNode {

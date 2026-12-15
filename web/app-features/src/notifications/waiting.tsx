@@ -7,15 +7,7 @@
 // the reader answered. A request's own notification is a plain line of the feed, answered here alone.
 
 import { excerptHtml, ListColumn, nameOf, PostContent, waitingPath } from "@my/app-components";
-import {
-  interactionRequestsQuery,
-  useAnswerInteraction,
-  useWaitingCount,
-  useWaitingRequests,
-  waitingRequestsQuery,
-  type AppData,
-  type InteractionRequest,
-} from "@my/app-data";
+import { useAnswerInteraction, useWaitingCount, useWaitingRequests, type InteractionRequest } from "@my/app-data";
 import {
   Avatar,
   BackButton,
@@ -38,19 +30,6 @@ type T = ReturnType<typeof stringsIn>["t"];
 
 /** The notification of each kind of request, whose sentence and glyph a request shares. */
 const noticeOf = { reply: "reply_request", announce: "boost_request", quote: "quote_request" } as const;
-
-/**
- * What the screen's route reads: the first page of the requests, from the cache unless a write marked it stale. A
- * failure is left to the screen.
- */
-export async function loadWaitingRequests(data: AppData): Promise<void> {
-  await data.queryClient.infiniteQuery({ ...waitingRequestsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
-
-/** What the notifications' loader also reads: the count of what waits, for the row over them. */
-export async function loadWaitingCount(data: AppData): Promise<void> {
-  await data.queryClient.query({ ...interactionRequestsQuery(data), staleTime: Infinity }).catch(() => undefined);
-}
 
 /** The row over the notifications that counts what waits for the reader's approval and opens its screen; none at 0. */
 export function WaitingRow({ t }: { t: T }) {

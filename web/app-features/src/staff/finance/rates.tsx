@@ -11,8 +11,6 @@
 
 import {
   currencies,
-  loadExchangeRateHistory,
-  loadExchangeRates,
   rateFits,
   rateInUse,
   useAddExchangeRate,
@@ -20,7 +18,6 @@ import {
   useAdminIncomeTotals,
   useExchangeRateHistory,
   useAdminExchangeRates,
-  type AppData,
   type ExchangeRate,
   type ExchangeRateList,
   type ExchangeRatePair,
@@ -54,19 +51,10 @@ import { formatParts } from "../../slots";
 import { rateText } from "../../finance/rates";
 import { todayIn } from "../../finance-totals";
 import { ReadPlaceholder } from "../../read-placeholder";
-import type { StaffSearch, StaffUnderProps } from "../entries";
-import {
-  cursorOf,
-  errorOf,
-  Field,
-  Section,
-  useAddressPages,
-  useMoment,
-  useSaid,
-  useStaffStrings,
-  type T,
-} from "../parts";
+import type { StaffUnderProps } from "../entries";
+import { errorOf, Field, Section, useAddressPages, useMoment, useSaid, useStaffStrings, type T } from "../parts";
 import { FinanceBack, FinanceHead, financePaths, firstPageMonths, useDay, useTodayDate } from "./parts";
+import { ratePairOf, codesOf } from "./load";
 
 type Say = (words: string, alert?: boolean) => void;
 
@@ -86,17 +74,6 @@ const daysBetween = (from: string, to: string): number =>
 /** A rate in the currency it is worth (`1 USD = ¥152.30`), as every screen of the rates writes it. */
 const adminRateText = (locale: string, rate: string, currency: string): string =>
   rateText(locale, currency, { rate, exact: true });
-
-/** The two codes of a pair's address (`USD-JPY`), as it writes them, in capitals. */
-const codesOf = (segment: string): ExchangeRatePair => {
-  const [from = "", to = ""] = segment.toUpperCase().split("-");
-  return { from, to };
-};
-
-/** The pair of a pair's address (`USD-JPY`); undefined for an address that is not two codes of three letters. */
-export function ratePairOf(segment: string): ExchangeRatePair | undefined {
-  return /^[A-Za-z]{3}-[A-Za-z]{3}$/.test(segment) ? codesOf(segment) : undefined;
-}
 
 // ---- The warnings -----------------------------------------------------------------------------------------------------
 
@@ -484,11 +461,6 @@ function useMissingPairs(): readonly ExchangeRatePair[] {
   return [...costs, ...income];
 }
 
-// ---- The rates' screen ------------------------------------------------------------------------------------------------
-
-/** Reads the rates in effect, for the route's loader. */
-export const loadExchangeRatesScreen = (data: AppData): Promise<void> => loadExchangeRates(data);
-
 /**
  * The rates' screen: its warnings over the rates in effect, then the form of a new rate, or whose they are where a
  * plugin gives them; without a base currency, that nothing is converted.
@@ -545,14 +517,6 @@ export function AdminExchangeRatesScreen(_props: StaffUnderProps): ReactNode {
       )}
     </ScreenStack>
   );
-}
-
-// ---- A pair's history -------------------------------------------------------------------------------------------------
-
-/** Reads the rates in effect and the page of the pair's history the address asks for, for the route's loader. */
-export async function loadExchangeRatePairScreen(data: AppData, segment: string, search: StaffSearch): Promise<void> {
-  const pair = ratePairOf(segment);
-  await (pair === undefined ? loadExchangeRates(data) : loadExchangeRateHistory(data, pair, cursorOf(search)));
 }
 
 /** That the address names no pair with a rate, and the way to every rate. */

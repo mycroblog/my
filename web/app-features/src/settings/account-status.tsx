@@ -12,7 +12,7 @@
 // what would stand there, and until the lists are read the screen says that the account's status loads or could not
 // be read.
 
-import { ownModerationActionsQuery, useOwnModerationActions, type AppData, type ModerationAction } from "@my/app-data";
+import { useOwnModerationActions, type ModerationAction } from "@my/app-data";
 import {
   BackButton,
   SettingsEmpty,
@@ -30,14 +30,6 @@ import { moderationActionPath } from "./account";
 import { ReadingNotice, useMoment } from "./parts";
 
 type T = ReturnType<typeof stringsIn>["t"];
-
-/** What the route's loader reads: the actions in effect and the newest of them all, from the cache when it has them. */
-export async function loadAccountStatus(data: AppData): Promise<void> {
-  await Promise.all([
-    data.queryClient.infiniteQuery({ ...ownModerationActionsQuery(data, true), staleTime: Infinity }),
-    data.queryClient.infiniteQuery({ ...ownModerationActionsQuery(data), staleTime: Infinity }),
-  ]).catch(() => undefined);
-}
 
 /** The title of the screen. */
 export function useAccountStatusTitle(): string {
