@@ -4,11 +4,11 @@
 // it answers with offline (its precache), the public images, the instance's theme and brand, the fonts. Signing out
 // deletes every one of them, from the page, once the server ended the session. The worker that filled them goes with
 // them: it fills its precache only as it installs, so a worker left in place would answer an offline or slow
-// navigation with nothing. The next load of the app registers the worker anew, which installs and precaches again.
+// navigation with nothing. The next load with a session registers the worker anew, which installs and precaches again.
 
 /**
- * Deletes every cache of the page's origin and unregisters its Service Workers, so that the next load installs the
- * worker and its precache anew; nothing where the browser has neither.
+ * Deletes every cache of the page's origin and unregisters its Service Workers, so that the next load with a
+ * session installs the worker and its precache anew; nothing where the browser has neither.
  */
 export async function clearCaches(): Promise<void> {
   if (typeof caches !== "undefined") {

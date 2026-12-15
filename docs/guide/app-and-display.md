@@ -24,10 +24,10 @@ the installed app (see [Choosing how they reach you](notifications.md#choosing-h
 
 The rest works the same in the browser and in the installed app:
 
-- **Offline**: the app keeps its own files on the device, so it starts even when the server cannot be reached, or does
-  not answer within 3 seconds. Without a network it says "You are offline. What you see may be out of date until you
-  reconnect.", and when the server does not answer, "The server is not answering. What you see may be out of date until
-  it is back." Images you have seen are kept for a while too. Signing out deletes what the app kept.
+- **Offline**: once you are signed in, the app keeps its own files on the device, so it starts even when the server
+  cannot be reached, or does not answer within 3 seconds. Without a network it says "You are offline. What you see may
+  be out of date until you reconnect.", and when the server does not answer, "The server is not answering. What you see
+  may be out of date until it is back." Images you have seen are kept for a while too. Signing out deletes what the app kept.
 - **Updates**: when the server has a newer version of the app, a message says "A newer version of the app is ready.";
   "Update" loads it. When your version no longer works with the server, the message says "This version of the app no
   longer works with the server. Update it to continue." and stays until you update.
