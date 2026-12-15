@@ -389,14 +389,13 @@ func (p *MediaProxy) Open(ctx context.Context, mediaID, variant, sig string) (*P
 	if !proxyVariants[ProxyVariant(variant)] || ProxyVariant(variant) == ProxySmall && p.d.Processor == nil {
 		return nil, notFound("unknown variant")
 	}
-	return p.open(ctx, mediaID, ProxyVariant(variant), p.keepAfter)
+	return p.open(ctx, mediaID, ProxyVariant(variant), fetchMode{keep: p.keepAfter})
 }
 
 // open fetches the variant of a recorded remote media file as Open does, without a signature to
 // check: the server's own reads of a remote file (the copy of a remote custom emoji) go through
-// the same domain restrictions, limits, and cache as the clients' requests. keep writes the copies
-// that the policy keeps: keepAfter for a response, keepNow for a job that ends with them recorded.
-func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVariant, keep copyKeeper) (*ProxiedMedia, error) {
+// the same domain restrictions, limits, and cache as the clients' requests, as mode says.
+func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVariant, mode fetchMode) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", mediaID, variant, why, ErrNotFound)
 	}
@@ -438,12 +437,12 @@ func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVari
 		return nil, err
 	}
 	if variant == ProxySmall {
-		return p.openSmall(ctx, m, settings.CacheTTL, cache, keep)
+		return p.openSmall(ctx, m, settings.CacheTTL, cache, mode)
 	}
 	if cache {
-		return p.openCached(ctx, m, settings.CacheTTL, keep)
+		return p.openCached(ctx, m, settings.CacheTTL, mode)
 	}
-	return p.relay(ctx, m, settings.CacheTTL)
+	return p.relay(ctx, m, settings.CacheTTL, mode)
 }
 
 // find returns the remote media file mediaID: a file that a remote document declared, or the
@@ -499,9 +498,9 @@ func smallCacheURL(m content.RemoteMedia, sizes media.Sizes) string {
 
 // openSmall serves the small still variant of a remote image (ADR-0005 §10). It makes it from the
 // file, which it fetches or reads from its cached copy as the full variant would, on every
-// request; under a policy that caches m, it keeps the variant in the cache too, with keep as the
-// file.
-func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool, keep copyKeeper) (*ProxiedMedia, error) {
+// request; under a policy that caches m, it keeps the variant in the cache too, as the file
+// (mode.keep).
+func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool, mode fetchMode) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", m.MediaID, ProxySmall, why, ErrNotFound)
 	}
@@ -520,9 +519,9 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 		err error
 	)
 	if cache {
-		src, err = p.openCached(ctx, m, ttl, keep)
+		src, err = p.openCached(ctx, m, ttl, mode)
 	} else {
-		src, err = p.relay(ctx, m, ttl)
+		src, err = p.relay(ctx, m, ttl, mode)
 	}
 	if err != nil {
 		return nil, err
@@ -547,7 +546,7 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 		return nil, fmt.Errorf("proxy media %s/%s: %w", m.MediaID, ProxySmall, err)
 	}
 	if cache {
-		if err := keep(ctx, m.MediaID, key, bytes.NewReader(v.Data), v.ContentType, ttl, func() {}); err != nil {
+		if err := mode.keep(ctx, m.MediaID, key, bytes.NewReader(v.Data), v.ContentType, ttl, func() {}); err != nil {
 			return nil, err
 		}
 	}
@@ -628,8 +627,8 @@ func rejectsAny(ctx context.Context, rejectsMedia func(ctx context.Context, doma
 }
 
 // relay fetches a remote media file and relays it without keeping a copy.
-func (p *MediaProxy) relay(ctx context.Context, m content.RemoteMedia, maxAge time.Duration) (*ProxiedMedia, error) {
-	f, err := p.fetch(ctx, m)
+func (p *MediaProxy) relay(ctx context.Context, m content.RemoteMedia, maxAge time.Duration, mode fetchMode) (*ProxiedMedia, error) {
+	f, err := p.fetch(ctx, m, mode.timeout)
 	if err != nil {
 		return nil, err
 	}
@@ -681,8 +680,45 @@ type fetchedMedia struct {
 	body *limitedBody
 }
 
-// fetch requests a remote media file and checks its status, format, and declared length.
-func (p *MediaProxy) fetch(ctx context.Context, m content.RemoteMedia) (*fetchedMedia, error) {
+// fetchMode is how the media proxy fetches a file and keeps its copies.
+type fetchMode struct {
+	// keep writes the copies that the policy keeps: keepAfter for a response, keepNow for a job
+	// that ends with them recorded.
+	keep copyKeeper
+	// timeout bounds the fetch of the file, its headers and its body, below the timeout of the
+	// HTTPClient; zero leaves that one alone. It does not cover the writes of the copies.
+	timeout time.Duration
+}
+
+// fetch requests a remote media file as request does, within timeout (fetchMode.timeout) until the
+// body is closed. A body cut by it fails as one whose server stopped answering.
+func (p *MediaProxy) fetch(ctx context.Context, m content.RemoteMedia, timeout time.Duration) (*fetchedMedia, error) {
+	if timeout <= 0 {
+		return p.request(ctx, m)
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
+	f, err := p.request(ctx, m)
+	if err != nil {
+		cancel()
+		return nil, err
+	}
+	f.body.c = &cancelCloser{Closer: f.body.c, cancel: cancel}
+	return f, nil
+}
+
+// cancelCloser ends the context of a fetch when its body is closed.
+type cancelCloser struct {
+	io.Closer
+	cancel context.CancelFunc
+}
+
+func (c *cancelCloser) Close() error {
+	defer c.cancel()
+	return c.Closer.Close()
+}
+
+// request requests a remote media file and checks its status, format, and declared length.
+func (p *MediaProxy) request(ctx context.Context, m content.RemoteMedia) (*fetchedMedia, error) {
 	purpose := kernel.HTTPPurposeVideo
 	if m.DeclaredMediaType == content.MediaTypeImage {
 		purpose = kernel.HTTPPurposeImage

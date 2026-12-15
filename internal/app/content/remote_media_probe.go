@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"log/slog"
 	"strings"
+	"time"
 
 	"github.com/mycroblog/my/internal/app/media"
 	"github.com/mycroblog/my/internal/app/queue"
@@ -87,19 +88,20 @@ func (s *MediaService) ProbeRemoteImage(ctx context.Context, mediaID string) err
 	case m.Blurhash != "" || m.DeclaredMediaType != content.MediaTypeImage:
 		return nil
 	}
-	_, err = s.probe(ctx, m)
+	_, err = s.probe(ctx, m, 0)
 	return err
 }
 
 // probe runs ProbeRemoteImage on m, an image without a blurhash, and reports whether the proxy
-// serves the file as an image that the processor takes.
-func (s *MediaService) probe(ctx context.Context, m content.RemoteMedia) (bool, error) {
+// serves the file as an image that the processor takes. timeout bounds the fetch
+// (fetchMode.timeout).
+func (s *MediaService) probe(ctx context.Context, m content.RemoteMedia, timeout time.Duration) (bool, error) {
 	p, mediaID := s.d.Proxy, m.MediaID
 	skip := func(why string, err error) (bool, error) {
 		s.d.Logger.DebugContext(ctx, "remote image not probed", slog.String("media_id", mediaID), slog.String("why", why), slog.Any("error", err))
 		return false, nil
 	}
-	pm, err := p.open(ctx, mediaID, ProxyFull, p.keepNow)
+	pm, err := p.open(ctx, mediaID, ProxyFull, fetchMode{keep: p.keepNow, timeout: timeout})
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return skip("refused", err)

@@ -110,9 +110,9 @@ func remoteMediaKey(remoteURL string) string {
 // serves it while a copy is kept for ttl. The file is read whole into a spool (media.Spool, a
 // temporary file) before anything is served, so that a file over the size limit or cut short is
 // neither sent nor kept; the response is served from the spool, and the copy is written from it
-// by keep: after the response (keepAfter), so that the response waits for no write to the blob
+// by mode.keep: after the response (keepAfter), so that the response waits for no write to the blob
 // store, or before openCached returns (keepNow).
-func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl time.Duration, keep copyKeeper) (*ProxiedMedia, error) {
+func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl time.Duration, mode fetchMode) (*ProxiedMedia, error) {
 	if pm, err := p.openCopy(ctx, m.RemoteURL, ttl); pm != nil || err != nil {
 		if err == nil {
 			err = p.checkEmojiCopy(m, pm)
@@ -122,7 +122,7 @@ func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl 
 		}
 		return pm, nil
 	}
-	f, err := p.fetch(ctx, m)
+	f, err := p.fetch(ctx, m, mode.timeout)
 	if err != nil {
 		return nil, err
 	}
@@ -139,7 +139,7 @@ func (p *MediaProxy) openCached(ctx context.Context, m content.RemoteMedia, ttl 
 	}
 	s := &sharedSpool{sp: sp}
 	s.refs.Store(2)
-	if err := keep(ctx, m.MediaID, m.RemoteURL, io.NewSectionReader(sp, 0, int64(sp.Len())), f.contentType, ttl, s.release); err != nil {
+	if err := mode.keep(ctx, m.MediaID, m.RemoteURL, io.NewSectionReader(sp, 0, int64(sp.Len())), f.contentType, ttl, s.release); err != nil {
 		s.release() // nothing is served from it
 		return nil, err
 	}

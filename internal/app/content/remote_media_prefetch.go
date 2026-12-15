@@ -29,6 +29,11 @@ const (
 	// RemoteImagePrefetchConcurrency is how many JobPrefetchRemoteImage a process runs at once; the
 	// others are postponed, so that slow servers never take every slot of worker_job_concurrency.
 	RemoteImagePrefetchConcurrency = 2
+	// RemoteImagePrefetchTimeout bounds the fetch of the file, its headers and its body, in a run of
+	// JobPrefetchRemoteImage, also when the run reads a blurhash: the job gives its worker back
+	// before the deliveries behind it wait long, since the proxy still fetches the file when a client
+	// asks for it. The writes of the copies are not in it.
+	RemoteImagePrefetchTimeout = 10 * time.Second
 	// remoteImagePrefetchWait is the shortest wait of a postponed prefetch; the longest is three times it.
 	remoteImagePrefetchWait = 5 * time.Second
 )
@@ -83,7 +88,8 @@ func (s *MediaService) handlePrefetchRemoteImage(ctx context.Context, j queue.Jo
 // A copy that has not expired is not fetched again. A file that remote_media_policy does not keep
 // now, that is gone or not an image, or that the proxy refuses or the processor rejects is left, with
 // a nil error. It fails with an error wrapping ErrProxyUpstream when the remote server cannot be
-// reached or answers with a 5xx status, and with another when a copy cannot be kept.
+// reached, answers with a 5xx status, or does not send the file within RemoteImagePrefetchTimeout,
+// and with another when a copy cannot be kept.
 func (s *MediaService) PrefetchRemoteImage(ctx context.Context, mediaID string) error {
 	_, err := s.prefetch(ctx, mediaID)
 	return err
@@ -105,7 +111,7 @@ func (s *MediaService) prefetch(ctx context.Context, mediaID string) (probing bo
 		return false, nil
 	}
 	if needsProbe(m) {
-		if served, err := s.probe(ctx, m); err != nil || !served {
+		if served, err := s.probe(ctx, m, RemoteImagePrefetchTimeout); err != nil || !served {
 			return err != nil, err
 		}
 	}
@@ -116,7 +122,7 @@ func (s *MediaService) prefetch(ctx context.Context, mediaID string) (probing bo
 	if keeps, err := p.cacheable(ctx, m, settings.Policy); err != nil || !keeps {
 		return false, err
 	}
-	pm, err := p.open(ctx, mediaID, ProxySmall, p.keepNow)
+	pm, err := p.open(ctx, mediaID, ProxySmall, fetchMode{keep: p.keepNow, timeout: RemoteImagePrefetchTimeout})
 	switch {
 	case errors.Is(err, ErrNotFound):
 		s.d.Logger.DebugContext(ctx, "remote image not prefetched", slog.String("media_id", mediaID), slog.Any("error", err))
