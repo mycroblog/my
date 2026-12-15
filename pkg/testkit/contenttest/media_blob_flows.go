@@ -25,13 +25,15 @@ var errBlobPut = errors.New("testkit: blob write failed")
 
 // flakyBlobs is a blob store that, for the keys that putFails matches, stores the blob and then
 // fails the write, as a write canceled after the object was published does; deletions fail
-// while failDeletes is set. beforePut, when set, runs once before the first write of a key it
-// matches.
+// while failDeletes is set, and for the keys that deleteFails matches. batches records the keys of
+// each DeleteMany. beforePut, when set, runs once before the first write of a key it matches.
 type flakyBlobs struct {
 	blob.Store
 	mu          sync.Mutex
 	putFails    func(key string) bool
 	failDeletes bool
+	deleteFails func(key string) bool
+	batches     [][]string
 	beforePut   func(key string) bool
 	hook        func()
 }
@@ -56,7 +58,7 @@ func (f *flakyBlobs) Put(ctx context.Context, key string, r io.Reader, opts blob
 
 func (f *flakyBlobs) Delete(ctx context.Context, key string) error {
 	f.mu.Lock()
-	fail := f.failDeletes
+	fail := f.failDeletes || f.deleteFails != nil && f.deleteFails(key)
 	f.mu.Unlock()
 	if fail {
 		return errBlobDelete
@@ -65,7 +67,25 @@ func (f *flakyBlobs) Delete(ctx context.Context, key string) error {
 }
 
 func (f *flakyBlobs) DeleteMany(ctx context.Context, keys []string) error {
+	f.mu.Lock()
+	f.batches = append(f.batches, slices.Clone(keys))
+	f.mu.Unlock()
 	return blob.DeleteEach(ctx, keys, f.Delete)
+}
+
+// failDeletesOf makes the deletions of keys alone fail, and forgets the batches recorded.
+func (f *flakyBlobs) failDeletesOf(keys ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.deleteFails = func(key string) bool { return slices.Contains(keys, key) }
+	f.batches = nil
+}
+
+// deleteBatches returns the keys of each DeleteMany recorded.
+func (f *flakyBlobs) deleteBatches() [][]string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.batches)
 }
 
 // failingResults is a media repository whose processing results are never recorded.
@@ -224,7 +244,8 @@ func mediaRetriesFailedCleanupDeletions(t *testing.T, e *mediaEnv) {
 }
 
 // racingCleanup is a media repository on which the cleanup of the remote media cache lets
-// refresh run once, after it listed the expired entries and before it deletes them.
+// refresh run once, after it listed the expired or the least recently accessed entries and before
+// it deletes them.
 type racingCleanup struct {
 	appcontent.MediaRepository
 	refresh func()
@@ -232,12 +253,22 @@ type racingCleanup struct {
 
 func (r *racingCleanup) ListExpiredRemoteMediaCache(ctx context.Context, now time.Time, limit int) ([]content.RemoteMediaCacheEntry, error) {
 	entries, err := r.MediaRepository.ListExpiredRemoteMediaCache(ctx, now, limit)
+	r.listed(entries)
+	return entries, err
+}
+
+func (r *racingCleanup) ListLeastRecentlyAccessedRemoteMediaCache(ctx context.Context, limit int) ([]content.RemoteMediaCacheEntry, error) {
+	entries, err := r.MediaRepository.ListLeastRecentlyAccessedRemoteMediaCache(ctx, limit)
+	r.listed(entries)
+	return entries, err
+}
+
+func (r *racingCleanup) listed(entries []content.RemoteMediaCacheEntry) {
 	if len(entries) > 0 && r.refresh != nil {
 		f := r.refresh
 		r.refresh = nil
 		f()
 	}
-	return entries, err
 }
 
 // mediaKeepsCopiesRefreshedDuringCleanup checks that a copy of the remote media cache that a

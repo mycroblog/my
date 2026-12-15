@@ -163,7 +163,8 @@ func TestKVTraces(t *testing.T) {
 	}
 }
 
-// spyBlobs is a blob.Store that records the span of each call and fails Delete.
+// spyBlobs is a blob.Store that records the span of each call, fails Delete, and fails the first
+// key of DeleteMany.
 type spyBlobs struct {
 	blob.Store
 	s *spy
@@ -189,6 +190,11 @@ func (b spyBlobs) Delete(ctx context.Context, _ string) error {
 	return errDown
 }
 
+func (b spyBlobs) DeleteMany(ctx context.Context, keys []string) error {
+	b.s.saw(ctx, "DeleteMany")
+	return blob.NewDeleteError(map[string]error{keys[0]: errDown})
+}
+
 // TestBlobsTraces checks that every operation of the blob store is a span under its caller's,
 // with the store running under it, and no key in its attributes; a missing blob is no failure,
 // an error is (ADR-0055 §13).
@@ -210,7 +216,14 @@ func TestBlobsTraces(t *testing.T) {
 	if err := store.Delete(ctx, key); !errors.Is(err, errDown) {
 		t.Fatalf("Delete = %v", err)
 	}
-	checkAdapterSpans(t, tr, s, "blob.test", caller, map[string]string{"Put": "", "Get": "", "Head": "", "Delete": "_OTHER"})
+	err := store.DeleteMany(ctx, []string{key, "media/missing.png"})
+	if de, ok := errors.AsType[*blob.DeleteError](err); !ok || len(de.Failed) != 1 || !errors.Is(de.Failed[key], errDown) {
+		t.Fatalf("DeleteMany = %v, want the adapter's DeleteError", err)
+	}
+	checkAdapterSpans(t, tr, s, "blob.test", caller, map[string]string{"Put": "", "Get": "", "Head": "", "Delete": "_OTHER", "DeleteMany": "_OTHER"})
+	if got := tr.Named("blob.test delete_many"); len(got) != 1 {
+		t.Errorf("spans named %q = %d, want 1", "blob.test delete_many", len(got))
+	}
 	for _, sp := range tr.Spans() {
 		for k, v := range sp.Attrs {
 			if strings.Contains(v, "secret") || strings.Contains(v, "missing") {

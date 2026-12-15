@@ -4,10 +4,12 @@ package s3_test
 
 import (
 	"crypto/md5" //nolint:gosec // the ETag of the fake, as S3 computes it
+	"encoding/base64"
 	"encoding/hex"
 	"encoding/xml"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"slices"
@@ -19,8 +21,9 @@ import (
 )
 
 // fakeS3 is an in-memory S3 server of the path-style API that the Store uses: PutObject,
-// GetObject (with a Range from a position and If-Match), HeadObject, DeleteObject, and the
-// multipart uploads. It lets the contract and the unit tests run without a container.
+// GetObject (with a Range from a position and If-Match), HeadObject, DeleteObject,
+// DeleteObjects, and the multipart uploads. It lets the contract and the unit tests run without a
+// container. A test sets the fields that make deletions fail before it uses the Store.
 type fakeS3 struct {
 	bucket string
 
@@ -30,6 +33,24 @@ type fakeS3 struct {
 	nextID   int
 	aborted  int
 	requests []string // "METHOD key?query" of every request
+	bulks    []fakeBulk
+
+	// refuseBulk, when set, may answer the n-th DeleteObjects (from 1) itself, which then deletes
+	// nothing, and reports whether it did.
+	refuseBulk func(w http.ResponseWriter, n int) bool
+	// bulkErrors holds the code that DeleteObjects answers for an object that it does not delete.
+	bulkErrors map[string]string
+	// bulkOmits names the objects that DeleteObjects neither deletes nor answers for.
+	bulkOmits map[string]bool
+	// deleteErrors holds the code with which the DeleteObject of an object fails.
+	deleteErrors map[string]string
+}
+
+// fakeBulk is a DeleteObjects that the fake received.
+type fakeBulk struct {
+	names  []string
+	header http.Header
+	md5    string // the Content-MD5 of the body
 }
 
 type fakeObject struct {
@@ -59,6 +80,10 @@ func etagOf(b []byte) string {
 }
 
 func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodPost && r.URL.Path == "/"+f.bucket && r.URL.Query().Has("delete") {
+		f.deleteObjects(w, r)
+		return
+	}
 	prefix := "/" + f.bucket + "/"
 	if !strings.HasPrefix(r.URL.Path, prefix) {
 		writeS3Error(w, http.StatusNotFound, "NoSuchBucket")
@@ -129,6 +154,8 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		delete(f.uploads, q.Get("uploadId"))
 		f.aborted++
 		w.WriteHeader(http.StatusNoContent)
+	case r.Method == http.MethodDelete && f.deleteErrors[key] != "":
+		writeS3Error(w, http.StatusForbidden, f.deleteErrors[key])
 	case r.Method == http.MethodDelete:
 		delete(f.objects, key)
 		w.WriteHeader(http.StatusNoContent)
@@ -167,6 +194,85 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	default:
 		writeS3Error(w, http.StatusMethodNotAllowed, "MethodNotAllowed")
 	}
+}
+
+// maxBulkKeys is the most keys that S3 takes in one DeleteObjects.
+const maxBulkKeys = 1000
+
+// deleteObjects answers a DeleteObjects as S3 does: it requires the Content-MD5, refuses more than
+// maxBulkKeys keys, and counts a missing object as deleted.
+func (f *fakeS3) deleteObjects(w http.ResponseWriter, r *http.Request) {
+	b, err := io.ReadAll(r.Body)
+	if err != nil {
+		writeS3Error(w, http.StatusBadRequest, "IncompleteBody")
+		return
+	}
+	var body struct {
+		Quiet  bool
+		Object []struct{ Key string }
+	}
+	malformed := xml.Unmarshal(b, &body) != nil
+	sum := md5.Sum(b) //nolint:gosec // the digest that S3 asks for
+	bulk := fakeBulk{header: r.Header.Clone(), md5: base64.StdEncoding.EncodeToString(sum[:])}
+	for _, o := range body.Object {
+		bulk.names = append(bulk.names, o.Key)
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.requests = append(f.requests, "POST ?"+r.URL.RawQuery)
+	f.bulks = append(f.bulks, bulk)
+	switch {
+	case f.refuseBulk != nil && f.refuseBulk(w, len(f.bulks)):
+		return
+	case r.Header.Get("Content-MD5") == "":
+		writeS3Error(w, http.StatusBadRequest, "MissingContentMD5")
+		return
+	case r.Header.Get("Content-MD5") != bulk.md5:
+		writeS3Error(w, http.StatusBadRequest, "BadDigest")
+		return
+	case malformed || len(bulk.names) == 0 || len(bulk.names) > maxBulkKeys:
+		writeS3Error(w, http.StatusBadRequest, "MalformedXML")
+		return
+	}
+	var out strings.Builder
+	for _, name := range bulk.names {
+		if f.bulkOmits[name] {
+			continue
+		}
+		if code := f.bulkErrors[name]; code != "" {
+			fmt.Fprintf(&out, "<Error><Key>%s</Key><Code>%s</Code><Message>%s</Message></Error>", name, code, code)
+			continue
+		}
+		delete(f.objects, name)
+		if !body.Quiet {
+			fmt.Fprintf(&out, "<Deleted><Key>%s</Key></Deleted>", name)
+		}
+	}
+	writeXML(w, "<DeleteResult>"+out.String()+"</DeleteResult>")
+}
+
+// store puts an object under each of names.
+func (f *fakeS3) store(names ...string) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, name := range names {
+		f.objects[name] = fakeObject{data: []byte("x"), contentType: "text/plain", etag: etagOf([]byte("x")), modTime: time.Now()}
+	}
+}
+
+// names returns the names of the objects in order.
+func (f *fakeS3) names() []string {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Sorted(maps.Keys(f.objects))
+}
+
+// bulkDeletes returns the DeleteObjects received.
+func (f *fakeS3) bulkDeletes() []fakeBulk {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return slices.Clone(f.bulks)
 }
 
 // uploadCounts returns the number of the multipart uploads aborted, and of those neither
