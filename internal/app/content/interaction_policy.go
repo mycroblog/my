@@ -80,6 +80,8 @@ type InteractionPolicyRepository interface {
 	// none when it has none.
 	FindInteractionPolicies(ctx context.Context, statusIDs []string) (map[string]content.InteractionPolicy, error)
 	FindInteractionPolicy(ctx context.Context, statusID string) (content.InteractionPolicy, error)
+	// FindInteractionPolicyTx is FindInteractionPolicy inside tx.
+	FindInteractionPolicyTx(ctx context.Context, tx uow.Tx, statusID string) (content.InteractionPolicy, error)
 }
 
 // InteractionPolicyChange is a change of the settings of some kinds; the kinds left out keep

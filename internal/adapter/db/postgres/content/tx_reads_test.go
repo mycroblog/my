@@ -42,6 +42,18 @@ func TestTxReadsUseTheTransactionsConnection(t *testing.T) {
 			return err
 		},
 		"FindRevisionTx": func(ctx context.Context, tx uow.Tx) error { _, err := statuses.FindRevisionTx(ctx, tx, id); return err },
+		"FindCurrentRevisionTx": func(ctx context.Context, tx uow.Tx) error {
+			_, err := statuses.FindCurrentRevisionTx(ctx, tx, id)
+			return err
+		},
+		"FindInteractionPolicyTx": func(ctx context.Context, tx uow.Tx) error {
+			_, err := statuses.FindInteractionPolicyTx(ctx, tx, id)
+			return err
+		},
+		"ListOwnInteractionsTx": func(ctx context.Context, tx uow.Tx) error {
+			_, err := statuses.ListOwnInteractionsTx(ctx, tx, id, []string{"https://example.com/s"})
+			return err
+		},
 		"FindDeletionByURITx": func(ctx context.Context, tx uow.Tx) error {
 			_, err := statuses.FindDeletionByURITx(ctx, tx, "https://example.com/s")
 			return err

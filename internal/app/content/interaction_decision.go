@@ -9,6 +9,8 @@ import (
 	"slices"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
+	appgraph "github.com/mycroblog/my/internal/app/graph"
+	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/content"
 )
 
@@ -31,6 +33,51 @@ type interactionReaders struct {
 	policies      QuoteRepository // nil: no status has rules
 	relationships Relationships
 	accounts      Accounts
+	// tx is the transaction that every read runs in, nil to read outside any: a decision made
+	// while a transaction is open must not take a second connection.
+	tx uow.Tx
+}
+
+// in returns d with its reads in tx.
+func (d interactionReaders) in(tx uow.Tx) interactionReaders {
+	d.tx = tx
+	return d
+}
+
+func (d interactionReaders) relationship(ctx context.Context, accountID, targetID string) (appgraph.Relationship, error) {
+	if d.tx != nil {
+		return d.relationships.RelationshipTx(ctx, d.tx, accountID, targetID)
+	}
+	return d.relationships.Relationship(ctx, accountID, targetID)
+}
+
+func (d interactionReaders) currentRevision(ctx context.Context, statusID string) (content.Revision, error) {
+	if d.tx != nil {
+		return d.statuses.FindCurrentRevisionTx(ctx, d.tx, statusID)
+	}
+	return d.statuses.FindCurrentRevision(ctx, statusID)
+}
+
+func (d interactionReaders) statusByURI(ctx context.Context, uri string) (content.Status, error) {
+	if d.tx != nil {
+		return d.statuses.FindStatusByURITx(ctx, d.tx, uri)
+	}
+	return d.statuses.FindStatusByURI(ctx, uri)
+}
+
+func (d interactionReaders) account(ctx context.Context, id string) (appaccount.Actor, error) {
+	if d.tx != nil {
+		return d.accounts.FindByIDTx(ctx, d.tx, id)
+	}
+	return d.accounts.FindByID(ctx, id)
+}
+
+// policy returns the rules of statusID as interactionPolicyOf does.
+func (d interactionReaders) policy(ctx context.Context, statusID string) (content.InteractionPolicy, error) {
+	if d.tx == nil || d.policies == nil {
+		return interactionPolicyOf(ctx, d.policies, statusID)
+	}
+	return d.policies.FindInteractionPolicyTx(ctx, d.tx, statusID)
 }
 
 // standing returns how accountID stands with the author of st: whether it actively follows the
@@ -39,12 +86,12 @@ func (d interactionReaders) standing(ctx context.Context, accountID string, st c
 	if accountID == st.AuthorAccountID {
 		return interactor{}, nil
 	}
-	r, err := d.relationships.Relationship(ctx, accountID, st.AuthorAccountID)
+	r, err := d.relationship(ctx, accountID, st.AuthorAccountID)
 	if err != nil {
 		return interactor{}, err
 	}
 	out := interactor{follows: r.ActivelyFollowing(), followedBy: r.ActivelyFollowedBy()}
-	rev, err := d.statuses.FindCurrentRevision(ctx, st.ID)
+	rev, err := d.currentRevision(ctx, st.ID)
 	switch {
 	case errors.Is(err, ErrNotFound): // deleted meanwhile: mentions no one
 	case err != nil:
@@ -75,7 +122,7 @@ type interactionVerdict struct {
 
 // verdict is mayInteract with whether the interaction needs the author's approval.
 func (d interactionReaders) verdict(ctx context.Context, kind content.InteractionKind, accountID string, isLocal bool, in *interactor, st content.Status) (interactionVerdict, error) {
-	policy, err := interactionPolicyOf(ctx, d.policies, st.ID)
+	policy, err := d.policy(ctx, st.ID)
 	if err != nil {
 		return interactionVerdict{}, err
 	}
@@ -96,7 +143,7 @@ func (d interactionReaders) verdict(ctx context.Context, kind content.Interactio
 		f.Follows, f.FollowedBy, f.Mentioned = got.follows, got.followedBy, got.mentioned
 	}
 	if kind == content.InteractionReply && st.InReplyToURI != "" {
-		parent, err := d.statuses.FindStatusByURI(ctx, st.InReplyToURI)
+		parent, err := d.statusByURI(ctx, st.InReplyToURI)
 		switch {
 		case errors.Is(err, ErrNotFound):
 		case err != nil:
@@ -106,7 +153,7 @@ func (d interactionReaders) verdict(ctx context.Context, kind content.Interactio
 		}
 	}
 	if namesActors(policy, kind) {
-		a, err := d.accounts.FindByID(ctx, accountID)
+		a, err := d.account(ctx, accountID)
 		switch {
 		case err == nil:
 			f.ActorURI = a.Account.URI

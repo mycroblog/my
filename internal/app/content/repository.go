@@ -234,6 +234,8 @@ type Repository interface {
 	FindLocalStatusByIdempotencyKey(ctx context.Context, authorAccountID, key string) (content.LocalStatus, error)
 	// FindRevision returns a revision with its bodies, source, attachments, mentions, tags, and emoji.
 	FindRevision(ctx context.Context, id string) (content.Revision, error)
+	// FindCurrentRevisionTx is FindCurrentRevision inside tx.
+	FindCurrentRevisionTx(ctx context.Context, tx uow.Tx, statusID string) (content.Revision, error)
 	// FindRevisionTx is FindRevision inside tx.
 	FindRevisionTx(ctx context.Context, tx uow.Tx, id string) (content.Revision, error)
 	// FindCurrentRevision returns the revision that the head of a status points at; a deleted

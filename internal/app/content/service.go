@@ -122,6 +122,8 @@ const UndeterminedLanguage = "und"
 // *appaccount.Service implements it.
 type Accounts interface {
 	FindByID(ctx context.Context, id string) (appaccount.Actor, error)
+	// FindByIDTx is FindByID inside tx.
+	FindByIDTx(ctx context.Context, tx uow.Tx, id string) (appaccount.Actor, error)
 	// FindByIDs returns the accounts of ids that exist, by ID, as FindByID returns one, with one
 	// query per part of an actor whatever the number of ids.
 	FindByIDs(ctx context.Context, ids []string) (map[string]appaccount.Actor, error)
@@ -151,6 +153,8 @@ const (
 // the follows and blocks between two accounts. *appgraph.Service implements it.
 type Relationships interface {
 	Relationship(ctx context.Context, accountID, targetID string) (appgraph.Relationship, error)
+	// RelationshipTx is Relationship inside tx, without the note.
+	RelationshipTx(ctx context.Context, tx uow.Tx, accountID, targetID string) (appgraph.Relationship, error)
 }
 
 // Deps are the ports and settings a Service uses.

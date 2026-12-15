@@ -100,6 +100,8 @@ type ApprovalRepository interface {
 	// ListOwnInteractions returns the requests of the replies of accountID whose URI is among
 	// uris, and of its boosts of the statuses among uris, with their states, with one query.
 	ListOwnInteractions(ctx context.Context, accountID string, uris []string) ([]OwnInteraction, error)
+	// ListOwnInteractionsTx is ListOwnInteractions inside tx.
+	ListOwnInteractionsTx(ctx context.Context, tx uow.Tx, accountID string, uris []string) ([]OwnInteraction, error)
 	// ListOwnInteractionsOf is ListOwnInteractions of each of accountIDs, by account, with one
 	// query.
 	ListOwnInteractionsOf(ctx context.Context, accountIDs, uris []string) (map[string][]OwnInteraction, error)

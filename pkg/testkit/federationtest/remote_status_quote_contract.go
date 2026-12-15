@@ -239,6 +239,9 @@ func remoteStatusRepoQuotes(t *testing.T, r *remoteStatusRepo) {
 	rule := func(kind content.InteractionKind, approval content.InteractionApproval, audience content.InteractionAudience, actor string) content.InteractionRule {
 		return content.InteractionRule{Kind: kind, Approval: approval, Audience: audience, ActorURI: actor}
 	}
+	sameRules := func(got, want content.InteractionPolicy) bool {
+		return len(got) == len(want) && !slices.ContainsFunc(want, func(r content.InteractionRule) bool { return !slices.Contains(got, r) })
+	}
 	declared := content.InteractionPolicy{
 		rule(content.InteractionQuote, content.ApprovalAutomatic, content.AudienceAuthor, ""),
 		rule(content.InteractionQuote, content.ApprovalManual, content.AudienceEveryone, ""),
@@ -247,11 +250,14 @@ func remoteStatusRepoQuotes(t *testing.T, r *remoteStatusRepo) {
 		rule(content.InteractionReply, content.ApprovalAutomatic, content.AudienceAccount, "https://remote.example/users/two"),
 	}
 	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
-		return r.h.Quotes.ReplaceInteractionPolicy(ctx, tx, statusID, nil, declared)
+		if err := r.h.Quotes.ReplaceInteractionPolicy(ctx, tx, statusID, nil, declared); err != nil {
+			return err
+		}
+		if got, err := r.h.Quotes.FindInteractionPolicyTx(ctx, tx, statusID); err != nil || !sameRules(got, declared) {
+			t.Errorf("FindInteractionPolicyTx in the transaction of the insert = %+v, %v; want %+v", got, err, declared)
+		}
+		return nil
 	})
-	sameRules := func(got, want content.InteractionPolicy) bool {
-		return len(got) == len(want) && !slices.ContainsFunc(want, func(r content.InteractionRule) bool { return !slices.Contains(got, r) })
-	}
 	if got, err := r.h.Quotes.FindInteractionPolicy(ctx, statusID); err != nil || !sameRules(got, declared) {
 		t.Errorf("FindInteractionPolicy after the insert = %+v, %v; want %+v", got, err, declared)
 	}

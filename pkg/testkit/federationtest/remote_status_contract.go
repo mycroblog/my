@@ -173,6 +173,12 @@ func remoteStatusRepoRevisions(t *testing.T, r *remoteStatusRepo) {
 		if err != nil || first.Remote == nil || *first.Remote != *revs[0].Remote {
 			t.Errorf("FindRevisionTx(first) = %+v, %v; want the remote source %+v", first, err, revs[0].Remote)
 		}
+		if got, err := r.h.Statuses.FindCurrentRevisionTx(ctx, tx, s.ID); err != nil || got.ID != revs[1].ID {
+			t.Errorf("FindCurrentRevisionTx = %+v, %v; want %+v", got, err, revs[1])
+		}
+		if _, err := r.h.Statuses.FindCurrentRevisionTx(ctx, tx, r.ids.NewID()); !errors.Is(err, appcontent.ErrNotFound) {
+			t.Errorf("FindCurrentRevisionTx(unknown) = %v, want ErrNotFound", err)
+		}
 		if head, err := r.h.Statuses.Head(ctx, tx, s.ID); err != nil || head.RevisionID != revs[1].ID || head.Seq != 2 {
 			t.Errorf("Head = %+v, %v; want the second revision", head, err)
 		}

@@ -204,9 +204,9 @@ func boardOf(ctx context.Context, repo BoardRepository, tx uow.Tx, st content.St
 
 // offBoardFacts returns the board facts of st for a read that does not admit board posts: nil
 // for an ordinary status, and for a board post the facts of a viewer who does not read the
-// board, which content.CanView denies in every context.
-func offBoardFacts(ctx context.Context, repo BoardRepository, st content.Status) (*content.BoardFacts, error) {
-	gid, err := boardOf(ctx, repo, nil, st)
+// board, which content.CanView denies in every context. It reads as boardOf does.
+func offBoardFacts(ctx context.Context, repo BoardRepository, tx uow.Tx, st content.Status) (*content.BoardFacts, error) {
+	gid, err := boardOf(ctx, repo, tx, st)
 	if err != nil || gid == "" {
 		return nil, err
 	}

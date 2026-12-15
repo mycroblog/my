@@ -672,13 +672,13 @@ func (s *Service) replyHold(ctx context.Context, tx uow.Tx, st, parent content.S
 		return nil, err
 	}
 	if !parent.IsLocal {
-		needs, err := s.remoteReplyNeedsAuthorization(ctx, st.AuthorAccountID, parent)
+		needs, err := s.remoteReplyNeedsAuthorization(ctx, tx, st.AuthorAccountID, parent)
 		if err != nil || !needs {
 			return nil, err
 		}
 		return &replyHold{request: r, parent: parent}, nil
 	}
-	v, err := s.inboundReplyVerdict(ctx, st.AuthorAccountID, parent)
+	v, err := s.inboundReplyVerdict(ctx, tx, st.AuthorAccountID, parent)
 	if err != nil {
 		return nil, err
 	}
@@ -718,9 +718,10 @@ func (s *Service) recordReplyHold(ctx context.Context, tx uow.Tx, h *replyHold) 
 // remote status parent needs the approval of parent's server to be shown (ADR-0155 §6): the reply
 // rules of parent do not admit anyone at once, and the reply is not its author's own, nor of an
 // account that parent mentions or replies to (content.NeedsAuthorization). This server cannot
-// tell who parent's author follows, so the rest waits for an authorization.
-func (s *Service) remoteReplyNeedsAuthorization(ctx context.Context, authorID string, parent content.Status) (bool, error) {
-	policy, err := interactionPolicyOf(ctx, s.d.Quotes, parent.ID)
+// tell who parent's author follows, so the rest waits for an authorization. It reads in tx.
+func (s *Service) remoteReplyNeedsAuthorization(ctx context.Context, tx uow.Tx, authorID string, parent content.Status) (bool, error) {
+	d := s.interactionReaders().in(tx)
+	policy, err := d.policy(ctx, parent.ID)
 	if err != nil {
 		return false, err
 	}
@@ -728,7 +729,7 @@ func (s *Service) remoteReplyNeedsAuthorization(ctx context.Context, authorID st
 	if !content.NeedsAuthorization(f, content.InteractionAllowed) {
 		return false, nil
 	}
-	rev, err := s.d.Repository.FindCurrentRevision(ctx, parent.ID)
+	rev, err := d.currentRevision(ctx, parent.ID)
 	switch {
 	case errors.Is(err, ErrNotFound):
 	case err != nil:
@@ -737,7 +738,7 @@ func (s *Service) remoteReplyNeedsAuthorization(ctx context.Context, authorID st
 		f.Mentioned = slices.Contains(rev.MentionedAccountIDs, authorID)
 	}
 	if parent.InReplyToURI != "" {
-		grand, err := s.d.Repository.FindStatusByURI(ctx, parent.InReplyToURI)
+		grand, err := d.statusByURI(ctx, parent.InReplyToURI)
 		switch {
 		case errors.Is(err, ErrNotFound):
 		case err != nil:
@@ -752,13 +753,14 @@ func (s *Service) remoteReplyNeedsAuthorization(ctx context.Context, authorID st
 // inboundReplyVerdict decides a reply of the remote account authorID to the local status parent:
 // refused unless the account may see parent as an ActivityPub fetch by it would
 // (content.CanView), and neither blocks the other; then as the reply rules of parent decide
-// (content.MayInteract).
-func (s *Service) inboundReplyVerdict(ctx context.Context, authorID string, parent content.Status) (interactionVerdict, error) {
-	restrictions, err := s.d.Restrictions.Restrictions(ctx, parent.AuthorAccountID)
+// (content.MayInteract). It reads in tx.
+func (s *Service) inboundReplyVerdict(ctx context.Context, tx uow.Tx, authorID string, parent content.Status) (interactionVerdict, error) {
+	d := s.interactionReaders().in(tx)
+	restrictions, err := s.d.Restrictions.RestrictionsTx(ctx, tx, parent.AuthorAccountID)
 	if err != nil {
 		return interactionVerdict{}, err
 	}
-	r, err := s.d.Relationships.Relationship(ctx, authorID, parent.AuthorAccountID)
+	r, err := d.relationship(ctx, authorID, parent.AuthorAccountID)
 	if err != nil {
 		return interactionVerdict{}, err
 	}
@@ -769,7 +771,7 @@ func (s *Service) inboundReplyVerdict(ctx context.Context, authorID string, pare
 	case r.RequestedFollow():
 		rel.Follow = content.FollowPending
 	}
-	rev, err := s.d.Repository.FindCurrentRevision(ctx, parent.ID)
+	rev, err := d.currentRevision(ctx, parent.ID)
 	if err != nil {
 		return interactionVerdict{}, err
 	}
@@ -777,12 +779,12 @@ func (s *Service) inboundReplyVerdict(ctx context.Context, authorID string, pare
 	viewer := content.Viewer{Kind: content.ViewerRemote, AccountID: authorID}
 	facts := content.StatusFacts{AuthorAccountID: parent.AuthorAccountID, AuthorIsLocal: parent.IsLocal, Visibility: parent.Visibility}
 	// A remote reply to a board post, which never leaves its event, is denied.
-	if facts.Board, err = offBoardFacts(ctx, s.d.Repository, parent); err != nil {
+	if facts.Board, err = offBoardFacts(ctx, s.d.Repository, tx, parent); err != nil {
 		return interactionVerdict{}, err
 	}
 	if !content.CanView(content.ContextObjectFetch, viewer, facts, restrictions.Author, rel) || rel.Blocking || rel.BlockedBy {
 		return interactionVerdict{decision: content.InteractionDenied}, nil
 	}
 	in := interactor{follows: r.ActivelyFollowing(), followedBy: r.ActivelyFollowedBy(), mentioned: rel.Mentioned}
-	return s.interactionReaders().verdict(ctx, content.InteractionReply, authorID, false, &in, parent)
+	return d.verdict(ctx, content.InteractionReply, authorID, false, &in, parent)
 }

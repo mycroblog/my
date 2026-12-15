@@ -64,6 +64,33 @@ func (r *StatusRepository) FindRevisionTx(ctx context.Context, tx uow.Tx, id str
 	return (&StatusRepository{db: db}).FindRevision(ctx, id)
 }
 
+// FindCurrentRevisionTx implements the reads in a transaction.
+func (r *StatusRepository) FindCurrentRevisionTx(ctx context.Context, tx uow.Tx, statusID string) (content.Revision, error) {
+	db, err := r.db.in(tx)
+	if err != nil {
+		return content.Revision{}, err
+	}
+	return (&StatusRepository{db: db}).FindCurrentRevision(ctx, statusID)
+}
+
+// FindInteractionPolicyTx implements the reads in a transaction.
+func (r *StatusRepository) FindInteractionPolicyTx(ctx context.Context, tx uow.Tx, statusID string) (content.InteractionPolicy, error) {
+	db, err := r.db.in(tx)
+	if err != nil {
+		return nil, err
+	}
+	return (&StatusRepository{db: db}).FindInteractionPolicy(ctx, statusID)
+}
+
+// ListOwnInteractionsTx implements the reads in a transaction.
+func (r *StatusRepository) ListOwnInteractionsTx(ctx context.Context, tx uow.Tx, accountID string, uris []string) ([]appcontent.OwnInteraction, error) {
+	db, err := r.db.in(tx)
+	if err != nil {
+		return nil, err
+	}
+	return (&StatusRepository{db: db}).ListOwnInteractions(ctx, accountID, uris)
+}
+
 // FindDeletionByURITx implements the reads in a transaction.
 func (r *StatusRepository) FindDeletionByURITx(ctx context.Context, tx uow.Tx, uri string) (content.Deletion, error) {
 	db, err := r.db.in(tx)
