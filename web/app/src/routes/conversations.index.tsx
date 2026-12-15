@@ -4,7 +4,7 @@
 // newest first. Without a session it asks the reader to sign in.
 
 import { ConversationList, loadConversations } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/conversations/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/conversations/");
+
 function ConversationsScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const router = useRouter();
   const t = useStrings();
   return (

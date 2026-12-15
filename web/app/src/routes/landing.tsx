@@ -4,7 +4,7 @@
 // what a visitor sees at / (shell/landing.tsx), which / does not show a signed-in reader. It stands without the shell
 // (__root.tsx).
 
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { Landing } from "../shell/landing";
 
 export const Route = createFileRoute("/landing")({
@@ -13,7 +13,9 @@ export const Route = createFileRoute("/landing")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/landing");
+
 function LandingScreen() {
-  const { data, config } = Route.useRouteContext();
+  const { data, config } = route.useRouteContext();
   return <Landing serverName={config.instanceName} signedIn={data !== null} />;
 }

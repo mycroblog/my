@@ -9,7 +9,7 @@ import {
   loadStaffEntry,
   useExchangeRatesTitle,
 } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
@@ -21,6 +21,8 @@ export const Route = createFileRoute("/admin/finance/rates/")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/admin/finance/rates/");
 
 /** The screen under its title, for a signed-in reader. */
 function Titled() {
@@ -36,7 +38,7 @@ function Titled() {
 }
 
 function Rates() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   if (data !== null) return <Titled />;
   return <StaffUnderPage area="admin" entry="finance" signedIn={false} screen={() => null} />;
 }

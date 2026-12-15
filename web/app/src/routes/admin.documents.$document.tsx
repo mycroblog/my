@@ -5,7 +5,7 @@
 // not saved is held back until the reader says whether to. Without a session it asks the reader to sign in.
 
 import { AdminDocumentScreen, loadAdminDocument, useAdminDocumentTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/documents/$document")({
@@ -17,9 +17,11 @@ export const Route = createFileRoute("/admin/documents/$document")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/documents/$document");
+
 function AdminDocumentPage() {
-  const { data } = Route.useRouteContext();
-  const { document } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { document } = route.useParams();
   return (
     <AdminSubPage
       key={document}
@@ -35,6 +37,6 @@ function AdminDocumentPage() {
 
 /** The heading, which names what the screen shows once it is read. */
 function Heading() {
-  const { document } = Route.useParams();
+  const { document } = route.useParams();
   return <AdminSubHeading entry="documents" title={useAdminDocumentTitle(document)} />;
 }

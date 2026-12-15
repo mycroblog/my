@@ -5,7 +5,7 @@
 
 import { loadAccountAction, loadModeratedAccount } from "@my/app-data";
 import { loadUnderEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { AccountActionRoute } from "../shell/staff-accounts";
 import { StaffSignedOut } from "../shell/staff-under";
@@ -23,9 +23,11 @@ export const Route = createFileRoute("/moderation/accounts/$id/actions/$actionId
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/accounts/$id/actions/$actionId");
+
 function Page() {
-  const { data } = Route.useRouteContext();
-  const { id, actionId } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id, actionId } = route.useParams();
   return data === null ? (
     <StaffSignedOut returnTo={`/moderation/accounts/${id}/actions/${actionId}`} />
   ) : (

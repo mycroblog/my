@@ -5,7 +5,7 @@
 // sign in.
 
 import { loadOAuthHosts, OAuthHostsScreen, type AdminSubProps } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage, searchOfQuery } from "../shell/staff";
 import { useStaffAddress } from "../shell/staff-under";
 
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/admin/oauth-apps/hosts")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/oauth-apps/hosts");
+
 function OAuthHostsPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="oauth-apps" signedIn={data !== null} returnTo="/admin/oauth-apps/hosts">
       {(sub) => <Hosts {...sub} />}

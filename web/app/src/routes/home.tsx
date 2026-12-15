@@ -4,7 +4,7 @@
 // announcements where no column beside it holds them (ADR-0125 §4). Without a session it asks the reader to sign in.
 
 import { HomeTimeline, loadHomeTimeline } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { UnreadAnnouncements } from "../shell/around";
@@ -20,8 +20,10 @@ export const Route = createFileRoute("/home")({
   staticData: { scroll: "back" },
 });
 
+const route = getRouteApi("/home");
+
 function Home() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   return (
     <>

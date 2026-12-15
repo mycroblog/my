@@ -4,7 +4,7 @@
 // months, and importing now. Without a session it asks the reader to sign in.
 
 import { BillingImportsScreen, loadBillingImportsScreen, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/finance/imports")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/finance/imports");
+
 function Imports() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <StaffUnderPage
       area="admin"

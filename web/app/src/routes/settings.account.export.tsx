@@ -5,7 +5,7 @@
 // banner and the closure's emails lead here. Back goes to the entry. Without a session it asks the reader to sign in.
 
 import { AccountExportScreen, loadAccountExport, useAccountExportTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/settings/account/export")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/account/export");
+
 function AccountExportRoute() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const router = useRouter();
   const title = useAccountExportTitle();
   return (

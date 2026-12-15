@@ -6,7 +6,7 @@
 // to sign in.
 
 import { loadNotifications, Notifications } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -25,9 +25,11 @@ export const Route = createFileRoute("/notifications")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/notifications");
+
 function NotificationsScreen() {
-  const { data, config } = Route.useRouteContext();
-  const { gone, tab } = Route.useSearch();
+  const { data, config } = route.useRouteContext();
+  const { gone, tab } = route.useSearch();
   const t = useStrings();
   return (
     <>

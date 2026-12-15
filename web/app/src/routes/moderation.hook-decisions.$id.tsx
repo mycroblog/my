@@ -5,7 +5,7 @@
 
 import { loadHookDecision } from "@my/app-data";
 import { loadUnderEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { HookDecisionRoute } from "../shell/staff-accounts";
 import { StaffSignedOut } from "../shell/staff-under";
@@ -19,9 +19,11 @@ export const Route = createFileRoute("/moderation/hook-decisions/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/hook-decisions/$id");
+
 function Page() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return data === null ? (
     <StaffSignedOut returnTo={`/moderation/hook-decisions/${id}`} />
   ) : (

@@ -6,7 +6,7 @@
 
 import { voiceOpenPath } from "@my/app-components";
 import { VoiceRoomOpen } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/voice/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/voice/new");
+
 function OpenScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const router = useRouter();
   const sheet = useNarrowViewport();
   const t = useStrings();

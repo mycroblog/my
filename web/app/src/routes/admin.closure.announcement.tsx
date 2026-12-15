@@ -6,7 +6,7 @@
 // sign in.
 
 import { ClosureAnnouncementScreen, loadClosure, useClosureAnnouncementTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/closure/announcement")({
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/admin/closure/announcement")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/closure/announcement");
+
 function ClosureAnnouncementPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="closure" signedIn={data !== null} returnTo="/admin/closure/announcement" heading={<Heading />}>
       {(sub) => <ClosureAnnouncementScreen {...sub} />}

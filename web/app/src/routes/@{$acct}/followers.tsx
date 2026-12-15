@@ -4,7 +4,7 @@
 // which the profile's count opens (shell/follows-screen.tsx).
 
 import { loadFollows } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../../screen-load";
 import { FollowsScreen } from "../../shell/follows-screen";
 
@@ -16,8 +16,10 @@ export const Route = createFileRoute("/@{$acct}/followers")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/@{$acct}/followers");
+
 function Screen() {
-  const { data } = Route.useRouteContext();
-  const { acct } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { acct } = route.useParams();
   return <FollowsScreen signedIn={data !== null} acct={acct} list="followers" />;
 }

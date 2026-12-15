@@ -5,7 +5,7 @@
 // held-back notifications. Without a session it asks the reader to sign in.
 
 import { HeldOf, loadHeldOf } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -20,9 +20,11 @@ export const Route = createFileRoute("/notifications_/requests/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/notifications_/requests/$id");
+
 function HeldOfScreen() {
-  const { data, config } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data, config } = route.useRouteContext();
+  const { id } = route.useParams();
   const back = useBack("/notifications/requests");
   const t = useStrings();
   return (

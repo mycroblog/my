@@ -4,7 +4,7 @@
 // Without a session it asks the reader to sign in.
 
 import { loadOwnProfile, OwnProfile } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ProfileHeading } from "../shell/profile-heading";
@@ -20,8 +20,10 @@ export const Route = createFileRoute("/profile")({
   staticData: { scroll: "back" },
 });
 
+const route = getRouteApi("/profile");
+
 function OwnProfileScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   if (data === null)
     return (

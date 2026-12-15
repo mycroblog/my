@@ -6,7 +6,7 @@
 // not read yet (whether they may create invites), for the menu at /settings and beside every screen.
 
 import { loadSettingsFacts } from "@my/app-features";
-import { createFileRoute, Outlet, useCanGoBack, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, Outlet, useCanGoBack, useRouter } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SignOutConfirm } from "../sign-out";
 
@@ -21,9 +21,11 @@ export const Route = createFileRoute("/settings")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings");
+
 function Settings() {
-  const { data } = Route.useRouteContext();
-  const { sign_out: asking } = Route.useSearch();
+  const { data } = route.useRouteContext();
+  const { sign_out: asking } = route.useSearch();
   const router = useRouter();
   const canGoBack = useCanGoBack();
   return (

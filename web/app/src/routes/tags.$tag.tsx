@@ -6,7 +6,7 @@
 // lead them to the app's sign-in, which comes back to the hashtag or the post (ADR-0090 §16).
 
 import { loadTagTimeline, TagTimeline } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -22,9 +22,11 @@ export const Route = createFileRoute("/tags/$tag")({
   staticData: { scroll: "restore" },
 });
 
+const route = getRouteApi("/tags/$tag");
+
 function TagScreen() {
-  const { data } = Route.useRouteContext();
-  const { tag } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { tag } = route.useParams();
   const back = useBack("/");
   const t = useStrings();
   const signIn = useVisitorSignIn(data !== null);

@@ -4,7 +4,7 @@
 // co-hosts to (ADR-0100 §7): back goes to the room's page. Without a session it asks the reader to sign in.
 
 import { loadVoiceRoom, VoiceInvitations } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -19,9 +19,11 @@ export const Route = createFileRoute("/voice/$id_/invitations")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/voice/$id_/invitations");
+
 function InvitationsScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const router = useRouter();
   const t = useStrings();
   return (

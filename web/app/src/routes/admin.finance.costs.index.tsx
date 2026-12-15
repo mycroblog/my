@@ -4,7 +4,7 @@
 // first, a page at a time, and the way to record one. Without a session it asks the reader to sign in.
 
 import { CostItemsScreen, loadCostItemsScreen, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { searchOfQuery } from "../shell/staff";
 import { StaffUnderPage } from "../shell/staff-under";
@@ -21,8 +21,10 @@ export const Route = createFileRoute("/admin/finance/costs/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/finance/costs/");
+
 function Costs() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <StaffUnderPage
       area="admin"

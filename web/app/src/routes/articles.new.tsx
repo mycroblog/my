@@ -6,7 +6,7 @@
 // came from, or home when the editor was the first screen.
 
 import { ArticleEditor } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { ArticleScreen, useLeaveArticle } from "../shell/article";
 
 export const Route = createFileRoute("/articles/new")({
@@ -16,8 +16,10 @@ export const Route = createFileRoute("/articles/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/articles/new");
+
 function NewArticle() {
-  const { draft } = Route.useSearch();
+  const { draft } = route.useSearch();
   const { onLeave, onOpenDraft } = useLeaveArticle();
   return (
     <ArticleScreen>

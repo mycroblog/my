@@ -4,7 +4,7 @@
 // again for a failed one. Without a session it asks the reader to sign in.
 
 import { loadJob, loadUnderOperations } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { JobRoute } from "../shell/staff-operations";
 
@@ -17,8 +17,10 @@ export const Route = createFileRoute("/admin/jobs/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/jobs/$id");
+
 function Page() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return <JobRoute id={id} signedIn={data !== null} />;
 }

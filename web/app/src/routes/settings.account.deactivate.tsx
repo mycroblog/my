@@ -6,7 +6,7 @@
 // entry. Without a session it asks the reader to sign in.
 
 import { AccountDeactivateScreen, loadAccountDeactivateSettings, useAccountDeactivateTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/settings/account/deactivate")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/account/deactivate");
+
 function AccountDeactivateRoute() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder
       entry="account"

@@ -5,7 +5,7 @@
 
 import { loadRemoteServer } from "@my/app-data";
 import { loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { RemoteServerRoute } from "../shell/staff-domains";
 import { StaffSignedOut } from "../shell/staff-under";
@@ -21,9 +21,11 @@ export const Route = createFileRoute("/moderation/instances/$domain")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/instances/$domain");
+
 function Page() {
-  const { data } = Route.useRouteContext();
-  const { domain } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { domain } = route.useParams();
   return data === null ? (
     <StaffSignedOut returnTo={`/moderation/instances/${domain}`} />
   ) : (

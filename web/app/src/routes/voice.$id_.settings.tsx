@@ -4,7 +4,7 @@
 // §3): Save, and back, go to the room's page. Without a session it asks the reader to sign in.
 
 import { loadVoiceRoom, VoiceRoomSettingsScreen } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -20,9 +20,11 @@ export const Route = createFileRoute("/voice/$id_/settings")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/voice/$id_/settings");
+
 function SettingsScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const router = useRouter();
   const sheet = useNarrowViewport();
   const t = useStrings();

@@ -5,7 +5,7 @@
 // session it asks the reader to sign in.
 
 import { loadSecuritySettings, SecurityTwoFactor, useSecurityTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/settings/security/two-factor")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/security/two-factor");
+
 function TwoFactorScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <SettingsUnder
       entry="security"

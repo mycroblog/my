@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // Checks small builds as `web:build-check` checks the app's, and proves that the check passes a sound build and names
 // what an unsound one breaks: a font without its license notice, an npm package without its license's identifier or
-// text, and Lexical in a chunk an entry loads with the page.
+// text, Lexical in a chunk an entry loads with the page, an entry over its budget of scripts, and chunks that import
+// each other.
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
@@ -99,4 +100,57 @@ test("a build in which no chunk holds Lexical's marker is a problem: the check w
   expect(buildProblems(dir)).toEqual([
     'no chunk holds "data-lexical-editor": the check of the editor\'s chunk reads a marker Lexical no longer has',
   ]);
+});
+
+/** A build whose index.html loads `count` scripts with the page, itself among them, and as many more on demand. */
+const withScripts = (count: number) => {
+  const shared = Array.from({ length: count - 1 }, (_, i) => `_shared${i}.js`);
+  const lazy = Array.from({ length: count }, (_, i) => `_screen${i}.js`);
+  for (const key of [...shared, ...lazy]) write(`assets/${key.slice(1)}`, "");
+  write(
+    ".vite/manifest.json",
+    JSON.stringify({
+      "index.html": {
+        file: "assets/index.js",
+        isEntry: true,
+        // Each chunk imports the next: a script counts however deep the import is.
+        imports: shared.slice(0, 1),
+        dynamicImports: ["_editor.js", ...lazy],
+      },
+      "_editor.js": { file: "assets/editor.js", isDynamicEntry: true },
+      ...Object.fromEntries(
+        shared.map((key, i) => [key, { file: `assets/${key.slice(1)}`, imports: shared.slice(i + 1, i + 2) }]),
+      ),
+      ...Object.fromEntries(
+        lazy.map((key) => [key, { file: `assets/${key.slice(1)}`, isDynamicEntry: true, imports: shared.slice(0, 1) }]),
+      ),
+    }),
+  );
+};
+
+test("an entry that loads more scripts with the page than its budget is a problem, and scripts on demand do not count", () => {
+  withScripts(27);
+  expect(buildProblems(dir)).toEqual([]);
+  withScripts(28);
+  const problems = buildProblems(dir);
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain("index.html loads 28 scripts with the page, more than its budget of 27");
+});
+
+test("chunks that import each other are a problem, and the import on demand of a chunk's importer is not", () => {
+  // The sound build's index.html imports the editor on demand, which imports what index.html does.
+  expect(buildProblems(dir)).toEqual([]);
+  write("assets/words.js", "");
+  write(
+    ".vite/manifest.json",
+    JSON.stringify({
+      "index.html": { file: "assets/index.js", isEntry: true, imports: ["_shared.js"], dynamicImports: ["_editor.js"] },
+      "_shared.js": { file: "assets/shared.js", imports: ["_words.js"] },
+      "_words.js": { file: "assets/words.js", imports: ["_shared.js"] },
+      "_editor.js": { file: "assets/editor.js", isDynamicEntry: true, imports: ["_shared.js"] },
+    }),
+  );
+  const problems = buildProblems(dir);
+  expect(problems).toHaveLength(1);
+  expect(problems[0]).toContain("assets/shared.js imports assets/words.js imports assets/shared.js");
 });

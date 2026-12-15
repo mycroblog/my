@@ -5,7 +5,7 @@
 
 import { loadDomainAction } from "@my/app-data";
 import { loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { DomainActionRoute } from "../shell/staff-domains";
 import { StaffSignedOut } from "../shell/staff-under";
@@ -21,9 +21,11 @@ export const Route = createFileRoute("/moderation/domain-actions/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/domain-actions/$id");
+
 function Page() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return data === null ? (
     <StaffSignedOut returnTo={`/moderation/domain-actions/${id}`} />
   ) : (

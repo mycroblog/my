@@ -5,7 +5,7 @@
 // to where the reader came from. A visitor reads it too, as the server shows who reacted to a public post to everyone.
 
 import { loadReactors, ReactorList } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../../locale";
 import { screenLoad } from "../../screen-load";
 import { ScreenHeading } from "../../shell/heading";
@@ -19,8 +19,10 @@ export const Route = createFileRoute("/@{$acct}/status/$id_/reactions/$emoji")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/@{$acct}/status/$id_/reactions/$emoji");
+
 function ReactorsScreen() {
-  const { acct, id, emoji } = Route.useParams();
+  const { acct, id, emoji } = route.useParams();
   const back = useBack(`/@${acct}/status/${id}`);
   const t = useStrings();
   return (

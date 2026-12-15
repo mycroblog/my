@@ -5,7 +5,7 @@
 
 import { ListTimeline, loadListTimeline } from "@my/app-features";
 import { useList } from "@my/app-data";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
@@ -21,6 +21,8 @@ export const Route = createFileRoute("/lists/$id")({
   staticData: { scroll: "restore" },
 });
 
+const route = getRouteApi("/lists/$id");
+
 /** The h1 of a list's screen: its name once known, the word for a list until then. */
 function ListHeading({ id }: { id: string }) {
   const t = useStrings();
@@ -28,8 +30,8 @@ function ListHeading({ id }: { id: string }) {
 }
 
 function ListScreen() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   const back = useBack("/lists");
   const t = useStrings();
   if (data === null)

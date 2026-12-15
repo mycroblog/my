@@ -10,7 +10,7 @@
 import { accountPath } from "@my/app-components";
 import { useInstance, useRemoteAccount } from "@my/app-data";
 import { parseIntent } from "@my/app-features";
-import { createFileRoute, redirect, useLocation, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect, useLocation, useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 import { useStrings } from "../locale";
 import { NotFound } from "../shell/not-found";
@@ -33,10 +33,12 @@ export const Route = createFileRoute("/intent")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/intent");
+
 function Intent() {
   // Read again as the query changes.
   useLocation({ select: (l) => l.searchStr });
-  const intent = parseIntent(queryOf(Route.useRouteContext().query()));
+  const intent = parseIntent(queryOf(route.useRouteContext().query()));
   if (intent?.kind !== "follow") return <NotFound />;
   return <Follow acct={intent.acct} />;
 }
@@ -45,7 +47,7 @@ function Intent() {
 function Follow({ acct }: { acct: string }) {
   const t = useStrings();
   const router = useRouter();
-  const { config } = Route.useRouteContext();
+  const { config } = route.useRouteContext();
   const instance = useInstance();
   const { account, failed } = useRemoteAccount(acct);
   const state: ShareState = { kind: failed ? "account-not-found" : "follow-looking-up", account: acct };

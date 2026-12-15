@@ -4,7 +4,7 @@
 // screen. Without a session it asks the reader to sign in.
 
 import { CostItemCreateScreen, loadCostItemsScreen, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
@@ -18,8 +18,10 @@ export const Route = createFileRoute("/admin/finance/costs/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/finance/costs/new");
+
 function NewCost() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <StaffUnderPage
       area="admin"

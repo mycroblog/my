@@ -6,7 +6,7 @@
 // Without a session it asks the reader to sign in. A screen under an entry (a report) is a route of its own.
 
 import { loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { searchOfQuery, StaffEntryPage } from "../shell/staff";
 
@@ -20,8 +20,10 @@ export const Route = createFileRoute("/moderation/$entry")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/$entry");
+
 function ModerationEntry() {
-  const { data } = Route.useRouteContext();
-  const { entry } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { entry } = route.useParams();
   return <StaffEntryPage area="moderation" entry={entry} signedIn={data !== null} />;
 }

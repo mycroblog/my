@@ -7,7 +7,7 @@
 // session that is ending holds nothing. Without a session it asks the reader to sign in.
 
 import { loadProfileEdit, ProfileEdit, useProfileEditTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -21,6 +21,8 @@ export const Route = createFileRoute("/settings/profile/edit")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/settings/profile/edit");
 
 /** The form, for a signed-in reader, and the router held while it has changes that are not saved. */
 function Edit() {
@@ -38,7 +40,7 @@ function Edit() {
 }
 
 function ProfileEditScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const title = useProfileEditTitle();
   return (
     <>

@@ -5,7 +5,7 @@
 // whether to, as on every other form of the administration. Without a session it asks the reader to sign in.
 
 import { loadUnderOperations, loadUXScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { UXMeasurementsRoute } from "../shell/staff-operations";
 import { searchOfQuery } from "../shell/staff";
@@ -22,7 +22,9 @@ export const Route = createFileRoute("/admin/ux-measurements")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/ux-measurements");
+
 function Page() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return <UXMeasurementsRoute signedIn={data !== null} />;
 }

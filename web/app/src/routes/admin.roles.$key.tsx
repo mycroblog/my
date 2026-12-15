@@ -6,7 +6,7 @@
 
 import { loadAdminRoles } from "@my/app-data";
 import { RoleScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/roles/$key")({
@@ -18,9 +18,11 @@ export const Route = createFileRoute("/admin/roles/$key")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/roles/$key");
+
 function RolePage() {
-  const { data } = Route.useRouteContext();
-  const { key } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { key } = route.useParams();
   return (
     <AdminSubPage key={key} entry="roles" signedIn={data !== null} returnTo={`/admin/roles/${encodeURIComponent(key)}`}>
       {(sub) => <RoleScreen roleKey={key} {...sub} />}

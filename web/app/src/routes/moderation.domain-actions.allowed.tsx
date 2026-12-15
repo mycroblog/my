@@ -5,7 +5,7 @@
 
 import { loadDomainAllows } from "@my/app-data";
 import { loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { DomainAllowsRoute } from "../shell/staff-domains";
 import { StaffSignedOut } from "../shell/staff-under";
@@ -19,7 +19,9 @@ export const Route = createFileRoute("/moderation/domain-actions/allowed")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/domain-actions/allowed");
+
 function Page() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return data === null ? <StaffSignedOut returnTo={"/moderation/domain-actions/allowed"} /> : <DomainAllowsRoute />;
 }

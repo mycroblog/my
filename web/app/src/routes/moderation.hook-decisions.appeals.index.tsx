@@ -5,7 +5,7 @@
 
 import { loadModeratedHookAppeals } from "@my/app-data";
 import { loadUnderEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { searchOfQuery } from "../shell/staff";
 import { screenLoad } from "../screen-load";
 import { HookAppealsRoute } from "../shell/staff-accounts";
@@ -34,7 +34,9 @@ export const Route = createFileRoute("/moderation/hook-decisions/appeals/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/hook-decisions/appeals/");
+
 function Page() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return data === null ? <StaffSignedOut returnTo="/moderation/hook-decisions/appeals" /> : <HookAppealsRoute />;
 }

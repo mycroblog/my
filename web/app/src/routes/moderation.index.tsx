@@ -6,7 +6,7 @@
 
 import { useRights } from "@my/app-data";
 import { StaffRoot } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { useStrings } from "../locale";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -17,12 +17,14 @@ export const Route = createFileRoute("/moderation/")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/moderation/");
+
 function Root() {
   return <StaffRoot area="moderation" rights={useRights().moderation} />;
 }
 
 function ModerationRoot() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const t = useStrings();
   return (
     <>

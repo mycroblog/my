@@ -5,7 +5,7 @@
 // address. Without a session it asks the reader to sign in.
 
 import { AdminEmojiRequestsScreen, loadEmojiRequestsScreen, type AdminSubProps } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage, searchOfQuery } from "../shell/staff";
 import { useStaffAddress } from "../shell/staff-under";
 
@@ -21,8 +21,10 @@ export const Route = createFileRoute("/admin/custom-emojis/requests")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/custom-emojis/requests");
+
 function RequestsPage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="custom-emojis" signedIn={data !== null} returnTo="/admin/custom-emojis/requests">
       {(sub) => <Requests {...sub} />}

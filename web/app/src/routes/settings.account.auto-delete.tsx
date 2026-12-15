@@ -8,7 +8,7 @@
 // ending holds nothing. Without a session it asks the reader to sign in.
 
 import { AccountAutoDelete, loadAccountAutoDelete, useAccountAutoDeleteTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -22,6 +22,8 @@ export const Route = createFileRoute("/settings/account/auto-delete")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/settings/account/auto-delete");
 
 /** The form, for a signed-in reader, and the router held while it has changes that are not saved. */
 function Edit() {
@@ -39,7 +41,7 @@ function Edit() {
 }
 
 function AccountAutoDeleteRoute() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   const title = useAccountAutoDeleteTitle();
   return (
     <>

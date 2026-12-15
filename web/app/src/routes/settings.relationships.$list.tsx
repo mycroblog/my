@@ -6,7 +6,7 @@
 // session it asks the reader to sign in.
 
 import { loadRelationshipSettings, RelationshipListScreen, useRelationshipListTitle } from "@my/app-features";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, useRouter } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { ScreenHeading } from "../shell/heading";
 import { SignedOut } from "../shell/signed-out";
@@ -20,9 +20,11 @@ export const Route = createFileRoute("/settings/relationships/$list")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/relationships/$list");
+
 function RelationshipListRoute() {
-  const { data } = Route.useRouteContext();
-  const { list } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { list } = route.useParams();
   const router = useRouter();
   const title = useRelationshipListTitle(list);
   return (

@@ -4,7 +4,7 @@
 // closure; back goes to the entry. Without a session it asks the reader to sign in.
 
 import { ClosureCloseScreen, loadClosureClose, useClosureCloseTitle } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubHeading, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/closure/close")({
@@ -16,8 +16,10 @@ export const Route = createFileRoute("/admin/closure/close")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/closure/close");
+
 function ClosureClosePage() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return (
     <AdminSubPage entry="closure" signedIn={data !== null} returnTo="/admin/closure/close" heading={<Heading />}>
       {(sub) => <ClosureCloseScreen {...sub} />}

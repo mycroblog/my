@@ -5,7 +5,7 @@
 // whether to. Without a session it asks the reader to sign in.
 
 import { loadRules, RuleScreen } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { adminSubLoad, AdminSubPage } from "../shell/staff";
 
 export const Route = createFileRoute("/admin/rules/$id")({
@@ -17,9 +17,11 @@ export const Route = createFileRoute("/admin/rules/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/rules/$id");
+
 function RulePage() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   return (
     <AdminSubPage key={id} entry="rules" signedIn={data !== null} returnTo={`/admin/rules/${id}`}>
       {(sub) => <RuleScreen id={id} {...sub} />}

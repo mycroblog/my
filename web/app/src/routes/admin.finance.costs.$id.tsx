@@ -5,7 +5,7 @@
 // sign in.
 
 import { CostItemScreen, loadCostItemScreen, useCostItemTitle, loadStaffEntry } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { StaffUnderPage } from "../shell/staff-under";
 
@@ -19,6 +19,8 @@ export const Route = createFileRoute("/admin/finance/costs/$id")({
   // A screen of its own opens at its top.
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/admin/finance/costs/$id");
 
 /** The screen of the thing the address names, under its name, for a signed-in reader. */
 function Titled({ id }: { id: string }) {
@@ -34,8 +36,8 @@ function Titled({ id }: { id: string }) {
 }
 
 function Cost() {
-  const { data } = Route.useRouteContext();
-  const { id } = Route.useParams();
+  const { data } = route.useRouteContext();
+  const { id } = route.useParams();
   if (data !== null) return <Titled key={id} id={id} />;
   return <StaffUnderPage area="admin" entry="finance" signedIn={false} screen={() => null} />;
 }

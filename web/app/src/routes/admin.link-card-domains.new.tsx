@@ -4,7 +4,7 @@
 // its mode and a note, held while it has changes not saved. Without a session it asks the reader to sign in.
 
 import { loadLinkCardDomains, loadUnderOperations } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { NewLinkCardRuleRoute } from "../shell/staff-operations";
 
@@ -17,7 +17,9 @@ export const Route = createFileRoute("/admin/link-card-domains/new")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/admin/link-card-domains/new");
+
 function Page() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   return <NewLinkCardRuleRoute signedIn={data !== null} />;
 }

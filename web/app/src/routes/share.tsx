@@ -17,7 +17,7 @@ import { useInstance } from "@my/app-data";
 import { ComposeLayer, parseShare, useSharedOpening, type ComposeHanded, type ComposeLeft } from "@my/app-features";
 import { takeSharedFiles } from "@my/platform";
 import { sharedFilesQuery } from "@my/platform/sw-protocol";
-import { createFileRoute, redirect, useRouter } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi, redirect, useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useStrings } from "../locale";
 import { useCompose } from "../shell/compose";
@@ -36,6 +36,8 @@ export const Route = createFileRoute("/share")({
   component: Share,
   staticData: { scroll: "top" },
 });
+
+const route = getRouteApi("/share");
 
 /**
  * The takes of shared files in flight, by their key: taking deletes them where they waited, so a screen drawn twice
@@ -63,7 +65,7 @@ function useSharedFiles(key: string | undefined): readonly File[] | undefined {
 function Share() {
   const t = useStrings();
   const router = useRouter();
-  const { config, query } = Route.useRouteContext();
+  const { config, query } = route.useRouteContext();
   const instance = useInstance();
   const narrow = useNarrowViewport();
   const [{ shared, filesKey }] = useState(() => {

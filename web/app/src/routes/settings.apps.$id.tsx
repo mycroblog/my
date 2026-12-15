@@ -6,7 +6,7 @@
 // of its own.
 
 import { loadOwnApp, OwnApp, useOwnAppTitle, type SettingsSubProps } from "@my/app-features";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, getRouteApi } from "@tanstack/react-router";
 import { screenLoad } from "../screen-load";
 import { SettingsUnder } from "../shell/settings";
 
@@ -19,20 +19,22 @@ export const Route = createFileRoute("/settings/apps/$id")({
   staticData: { scroll: "top" },
 });
 
+const route = getRouteApi("/settings/apps/$id");
+
 /** The screen of the app the address names. */
 function Screen(props: SettingsSubProps) {
-  const { id } = Route.useParams();
+  const { id } = route.useParams();
   return <OwnApp key={id} id={id} {...props} />;
 }
 
 /** The screen under the app's name, for a signed-in reader, whose apps alone are read. */
 function Titled() {
-  const { id } = Route.useParams();
+  const { id } = route.useParams();
   return <SettingsUnder entry="apps" title={useOwnAppTitle(id)} signedIn Screen={Screen} />;
 }
 
 function AppScreen() {
-  const { data } = Route.useRouteContext();
+  const { data } = route.useRouteContext();
   // Without a session nothing of the reader's is read: the title is the settings' own.
   return data === null ? <SettingsUnder entry="apps" title="" signedIn={false} Screen={Screen} /> : <Titled />;
 }
