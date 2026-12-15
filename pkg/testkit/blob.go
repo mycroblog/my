@@ -106,6 +106,11 @@ func (m *MemoryBlobStore) Delete(ctx context.Context, key string) error {
 	return nil
 }
 
+// DeleteMany implements blob.Store, one blob at a time.
+func (m *MemoryBlobStore) DeleteMany(ctx context.Context, keys []string) error {
+	return blob.DeleteEach(ctx, keys, m.Delete)
+}
+
 // PublicURL implements blob.Store.
 func (m *MemoryBlobStore) PublicURL(key string) string { return "https://blobs.test/" + key }
 

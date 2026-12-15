@@ -20,8 +20,8 @@ import (
 type BlobStoreFactory func(t *testing.T) blob.Store
 
 // BlobStoreContract verifies an adapter of the BlobStore port: round trips with the media
-// type, overwrites, missing keys, repeatable deletes, every valid key (keys that are prefixes
-// of others, the longest keys and segments), long media types, atomic writes (a failed Put
+// type, overwrites, missing keys, repeatable deletes, deletes of many keys at once that fail the
+// invalid ones alone, every valid key (keys that are prefixes of others, the longest keys and segments), long media types, atomic writes (a failed Put
 // keeps the previous blob; concurrent readers never see a partial blob; concurrent writes and
 // deletes never pair one blob's content with another's media type), rejection of every key
 // that could escape the store, canceled contexts, and public URLs.
@@ -37,6 +37,8 @@ func BlobStoreContract(t *testing.T, newStore BlobStoreFactory) {
 		{"ReportsMissingBlobs", blobReportsMissing},
 		{"DeletesRepeatably", blobDeletesRepeatably},
 		{"KeepsSiblingsOnDelete", blobKeepsSiblings},
+		{"DeletesMany", blobDeletesMany},
+		{"DeletesManyPastInvalidKeys", blobDeletesManyPastInvalidKeys},
 		{"StoresKeysThatArePrefixesOfOthers", blobStoresPrefixKeys},
 		{"StoresTheLongestKeys", blobStoresLongestKeys},
 		{"KeepsLongMediaTypes", blobKeepsLongMediaTypes},
@@ -152,6 +154,71 @@ func blobKeepsSiblings(t *testing.T, s blob.Store) {
 	}
 	if got, _ := blobRead(t, s, "media/x/thumbnail.jpg"); got != "thumb" {
 		t.Errorf("sibling = %q", got)
+	}
+}
+
+// blobCheckDeleted checks that keys hold no blob.
+func blobCheckDeleted(t *testing.T, s blob.Store, keys ...string) {
+	t.Helper()
+	for _, key := range keys {
+		if _, err := s.Head(t.Context(), key); !errors.Is(err, blob.ErrNotFound) {
+			t.Errorf("Head(%q) after DeleteMany: %v, want ErrNotFound", key, err)
+		}
+	}
+}
+
+// blobDeletesMany checks that DeleteMany deletes the blobs of its keys alone, takes no keys, a
+// repeated key, missing blobs, and more keys than one request of S3 holds, and is safe to repeat.
+func blobDeletesMany(t *testing.T, s blob.Store) {
+	if err := s.DeleteMany(t.Context(), nil); err != nil {
+		t.Errorf("DeleteMany of no keys: %v", err)
+	}
+	const kept, first, second, last = "media/x/kept.jpg", "media/x/full.jpg", "media/x/small.jpg", "uploads/y"
+	for _, key := range []string{kept, first, second, last} {
+		blobPut(t, s, key, key, "image/jpeg")
+	}
+	keys := []string{first, second, first}
+	for i := range 1000 {
+		keys = append(keys, fmt.Sprintf("missing/%04d", i))
+	}
+	keys = append(keys, last)
+	for i := range 2 {
+		if err := s.DeleteMany(t.Context(), keys); err != nil {
+			t.Fatalf("DeleteMany #%d: %v", i+1, err)
+		}
+	}
+	blobCheckDeleted(t, s, first, second, last)
+	if got, _ := blobRead(t, s, kept); got != kept {
+		t.Errorf("a blob that DeleteMany was not given = %q", got)
+	}
+	blobPut(t, s, last, "alone", "")
+	if err := s.DeleteMany(t.Context(), []string{last}); err != nil {
+		t.Fatalf("DeleteMany of one key: %v", err)
+	}
+	blobCheckDeleted(t, s, last)
+}
+
+// blobDeletesManyPastInvalidKeys checks that DeleteMany fails the invalid keys alone, wherever
+// they are among the others, and deletes the blobs of the others.
+func blobDeletesManyPastInvalidKeys(t *testing.T, s blob.Store) {
+	blobPut(t, s, "a", "x", "")
+	blobPut(t, s, "b/c", "x", "")
+	err := s.DeleteMany(t.Context(), []string{"../a", "a", "", "b/c", "missing", "b//c"})
+	de, ok := errors.AsType[*blob.DeleteError](err)
+	if !ok || !errors.Is(err, blob.ErrInvalidKey) {
+		t.Fatalf("DeleteMany = %v, want a DeleteError wrapping ErrInvalidKey", err)
+	}
+	for _, key := range []string{"../a", "", "b//c"} {
+		if !errors.Is(de.Failed[key], blob.ErrInvalidKey) {
+			t.Errorf("Failed[%q] = %v, want ErrInvalidKey", key, de.Failed[key])
+		}
+	}
+	if len(de.Failed) != 3 {
+		t.Errorf("Failed = %v, want the 3 invalid keys alone", de.Failed)
+	}
+	blobCheckDeleted(t, s, "a", "b/c")
+	if err := s.DeleteMany(t.Context(), []string{"../a"}); !errors.Is(err, blob.ErrInvalidKey) {
+		t.Errorf("DeleteMany of an invalid key alone = %v, want ErrInvalidKey", err)
 	}
 }
 
@@ -462,6 +529,12 @@ func SharedBucketContract(t *testing.T, newStores SharedBucketFactory) {
 	}
 	if _, err := b.Head(ctx, "uploads/only-a"); !errors.Is(err, blob.ErrNotFound) {
 		t.Errorf("Head of the other store's blob = %v, want ErrNotFound", err)
+	}
+	if err := b.DeleteMany(ctx, []string{"uploads/only-a", "uploads/none"}); err != nil {
+		t.Fatalf("DeleteMany: %v", err)
+	}
+	if _, err := a.Head(ctx, "uploads/only-a"); err != nil {
+		t.Errorf("Head after the other store's DeleteMany = %v, want the blob", err)
 	}
 	if err := a.Delete(ctx, key); err != nil {
 		t.Fatalf("Delete: %v", err)

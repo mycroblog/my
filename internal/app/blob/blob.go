@@ -63,6 +63,11 @@ type Store interface {
 	// Delete removes the blob of key. Deleting a missing blob succeeds, so that deletion is
 	// safe to repeat.
 	Delete(ctx context.Context, key string) error
+	// DeleteMany removes the blobs of keys, any number of them, with as few calls to the store as
+	// the adapter can. It returns nil when every blob is gone, a missing one included, and
+	// otherwise a *DeleteError with the keys that failed; the blobs of the other keys are gone. A
+	// key that fails, such as one that ValidateKey rejects, does not stop the others.
+	DeleteMany(ctx context.Context, keys []string) error
 	// PublicURL returns the URL that serves the blob of key to anyone, for blobs under the
 	// public prefix (PublicPrefix). It does no I/O and does not check that the blob exists.
 	PublicURL(key string) string

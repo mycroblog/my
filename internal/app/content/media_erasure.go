@@ -43,7 +43,7 @@ func (e *MediaEraser) EraseAccountData(ctx context.Context, t appaccount.Erasure
 	if err != nil {
 		return out, err
 	}
-	var ids []string
+	var ids, keys []string
 	for _, u := range uploads {
 		if u.Attached {
 			out.Kept = true
@@ -55,20 +55,19 @@ func (e *MediaEraser) EraseAccountData(ctx context.Context, t appaccount.Erasure
 			return out, err
 		}
 		if !referenced {
-			keys, err := mediaBlobKeys(ctx, e.d.Repository, u.MediaID)
+			ks, err := mediaBlobKeys(ctx, e.d.Repository, u.MediaID)
 			if err != nil {
 				return out, err
 			}
-			for _, k := range keys {
-				if err := e.d.Blobs.Delete(ctx, k); err != nil {
-					return out, err
-				}
-			}
+			keys = append(keys, ks...)
 			ids = append(ids, u.MediaID)
 		}
 		out.Next = u.MediaID
 	}
 	if len(ids) > 0 {
+		if err := e.d.Blobs.DeleteMany(ctx, keys); err != nil {
+			return appaccount.ErasureStep{Next: cursor}, err
+		}
 		err := e.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 			for _, id := range ids {
 				if _, err := e.d.Repository.DeleteUnattachedMedia(ctx, tx, id); err != nil {

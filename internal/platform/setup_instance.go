@@ -158,6 +158,13 @@ func (b instanceBlobs) Delete(ctx context.Context, key string) error {
 	return b.a.Blobs.Delete(ctx, key)
 }
 
+func (b instanceBlobs) DeleteMany(ctx context.Context, keys []string) error {
+	if b.a.Blobs == nil {
+		return blob.DeleteEach(ctx, keys, b.Delete)
+	}
+	return b.a.Blobs.DeleteMany(ctx, keys)
+}
+
 func (b instanceBlobs) PublicURL(key string) string {
 	if b.a.Blobs == nil {
 		return ""

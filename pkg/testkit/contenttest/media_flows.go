@@ -50,8 +50,8 @@ type MediaFactory func(t *testing.T, opts uow.Options) MediaHarness
 // proxy's remote media cache, written after the response and never for a file over the limit,
 // cut short, or whose write fails or is cut by shutdown, with its cleanup, the probe of remote attachment images without a
 // blurhash and the posters of remote videos, the work list of blob deletions that leaves no
-// blob of a failed or losing write and retries failed deletions, and the bytes that the local
-// uploads keep, and the video job that stores its remuxed file from a temporary file it releases.
+// blob of a failed or losing write and retries failed deletions, the blobs deleted together in
+// batches of which only those that failed are tried again, and the bytes that the local uploads keep, and the video job that stores its remuxed file from a temporary file it releases.
 func MediaFlows(t *testing.T, newHarness MediaFactory) {
 	t.Helper()
 	cases := []struct {
@@ -94,6 +94,15 @@ func MediaFlows(t *testing.T, newHarness MediaFactory) {
 		{"LeavesNoUnrecordedVariants", mediaLeavesNoUnrecordedVariants},
 		{"RetriesFailedCleanupDeletions", mediaRetriesFailedCleanupDeletions},
 		{"KeepsCopiesRefreshedDuringCleanup", mediaKeepsCopiesRefreshedDuringCleanup},
+		{"ForgetsOnlyTheBlobsDeleted", mediaForgetsOnlyDeletedBlobs},
+		{"DeletesDueBlobsInBatches", mediaDeletesDueBlobsInBatches},
+		{"RetriesReceivedFilesNotDeleted", mediaRetriesReceivedFiles},
+		{"EvictsRemoteCopiesInBatches", mediaEvictsRemoteCopiesInBatches},
+		{"EvictsRemoteCopiesDownToTheLimit", mediaEvictsRemoteCopiesDownToTheLimit},
+		{"RetriesOnlyTheFailedRemoteCopies", mediaRetriesFailedRemoteCopies},
+		{"KeepsCopiesRefreshedAmongOthers", mediaKeepsCopiesRefreshedAmongOthers},
+		{"DeletesTheBlobsOfRowsBeforeAFailedOne", mediaDeletesBlobsBeforeAFailedRow},
+		{"ErasesNoRowsOnAPartialFailure", mediaErasesNoRowsOnPartialFailure},
 		{"ProcessesVideoAndAudio", mediaProcessesVideoAndAudio},
 		{"StoresVideoFromTemporaryFiles", mediaStoresVideoFromTemporaryFiles},
 		{"RejectsVideoAndAudio", mediaRejectsVideoAndAudio},
@@ -1034,6 +1043,10 @@ func (f *failingDeletes) Delete(ctx context.Context, key string) error {
 		return errBlobDelete
 	}
 	return f.Store.Delete(ctx, key)
+}
+
+func (f *failingDeletes) DeleteMany(ctx context.Context, keys []string) error {
+	return blob.DeleteEach(ctx, keys, f.Delete)
 }
 
 // eraseMedia runs the media eraser on the owner's uploads in batches of limit to the end of a

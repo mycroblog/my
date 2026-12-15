@@ -9,7 +9,7 @@
 
 ### 1. BlobStore ポート
 
-- 操作: `put` / `get`（ストリーム）/ `delete` / `head` / `publicUrl` / `signedUrl`（任意）
+- 操作: `put` / `get`（ストリーム）/ `delete` / `deleteMany`（一括削除。失敗したキーを返し、ないキーは削除済みとする。S3 は `DeleteObjects`、一括の API がなければ 1 件ずつ）/ `head` / `publicUrl` / `signedUrl`（任意）
 - アダプタ: `blob/fs`（ローカル FS）、`blob/s3`（S3 互換 API: AWS S3 / Cloudflare R2 / GCS の XML 互換 API / MinIO / その他）。必要なら `blob/gcs`（ネイティブ API）
 - 配信は可能な限り CDN / オブジェクトストレージの公開 URL から直接行い、アプリを経由させない。
 

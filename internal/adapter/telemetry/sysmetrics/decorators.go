@@ -167,6 +167,14 @@ func (s *blobs) Delete(ctx context.Context, key string) error {
 	return err
 }
 
+// DeleteMany is one operation, delete_many, whatever the number of its keys; it fails when a key does.
+func (s *blobs) DeleteMany(ctx context.Context, keys []string) error {
+	octx, op := s.ops.begin(ctx, "delete_many")
+	err := s.next.DeleteMany(octx, keys)
+	s.ops.done(ctx, op, err, nil)
+	return err
+}
+
 func (s *blobs) PublicURL(key string) string { return s.next.PublicURL(key) }
 
 // Jobs measures and traces the enqueues of the job queue q, whose adapter is named adapter

@@ -10,13 +10,18 @@ import (
 	"io"
 	"mime"
 	"net/http"
+	"slices"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/smithy-go"
+	"github.com/aws/smithy-go/middleware"
+	smithyhttp "github.com/aws/smithy-go/transport/http"
 
 	"github.com/mycroblog/my/internal/app/blob"
 )
@@ -34,6 +39,9 @@ const DefaultPartSize = 8 << 20
 // abortTimeout bounds the abort of a failed multipart upload, which runs after the Put's
 // context may have ended.
 const abortTimeout = 30 * time.Second
+
+// maxDeleteObjects is the most keys that S3 takes in one DeleteObjects.
+const maxDeleteObjects = 1000
 
 // Options configure a Store.
 type Options struct {
@@ -72,6 +80,9 @@ type Store struct {
 	prefix   string
 	baseURL  string
 	partSize int64
+	// noBulk is set once the server refused DeleteObjects as unsupported: the Store then deletes
+	// one by one until the process ends.
+	noBulk atomic.Bool
 }
 
 var (
@@ -276,6 +287,121 @@ func (s *Store) Delete(ctx context.Context, key string) error {
 		return fmt.Errorf("blob/s3: delete %s: %w", key, err)
 	}
 	return nil
+}
+
+// DeleteMany implements blob.Store with one DeleteObjects per maxDeleteObjects keys; a single key
+// takes a DeleteObject. The keys that a server does not delete in bulk, because it lacks the
+// operation, refuses its form, or leaves them out of its answer, are deleted one by one. A request
+// that fails for another reason (the network, the permissions, the bucket) fails its keys.
+func (s *Store) DeleteMany(ctx context.Context, keys []string) error {
+	failed := map[string]error{}
+	valid := make([]string, 0, len(keys))
+	for _, k := range keys {
+		if err := blob.ValidateKey(k); err != nil {
+			failed[k] = err
+			continue
+		}
+		valid = append(valid, k)
+	}
+	slices.Sort(valid)
+	valid = slices.Compact(valid)
+	single := valid
+	if len(valid) > 1 {
+		single = nil
+		for chunk := range slices.Chunk(valid, maxDeleteObjects) {
+			single = append(single, s.deleteObjects(ctx, chunk, failed)...)
+		}
+	}
+	for _, k := range single {
+		if err := s.Delete(ctx, k); err != nil {
+			failed[k] = err
+		}
+	}
+	return blob.NewDeleteError(failed)
+}
+
+// deleteObjects deletes the blobs of keys, at most maxDeleteObjects, with one request. It records
+// the keys that failed in failed, and returns those left to delete one by one.
+func (s *Store) deleteObjects(ctx context.Context, keys []string, failed map[string]error) (left []string) {
+	if s.noBulk.Load() {
+		return keys
+	}
+	objects := make([]types.ObjectIdentifier, len(keys))
+	pending := make(map[string]string, len(keys)) // key by object name, until the answer names it
+	for i, k := range keys {
+		objects[i].Key = s.name(k)
+		pending[*objects[i].Key] = k
+	}
+	err := ctx.Err()
+	var out *s3.DeleteObjectsOutput
+	if err == nil {
+		out, err = s.client.DeleteObjects(ctx, &s3.DeleteObjectsInput{
+			Bucket: &s.bucket, Delete: &types.Delete{Objects: objects},
+		}, s3.WithAPIOptions(useContentMD5))
+	}
+	if err != nil {
+		if bulkUnsupported(err) {
+			s.noBulk.Store(true)
+			return keys
+		}
+		err = fmt.Errorf("blob/s3: delete %d objects: %w", len(keys), err)
+		for _, k := range keys {
+			failed[k] = err
+		}
+		return nil
+	}
+	for _, d := range out.Deleted {
+		delete(pending, aws.ToString(d.Key))
+	}
+	for _, e := range out.Errors {
+		k, ok := pending[aws.ToString(e.Key)]
+		if !ok {
+			continue
+		}
+		delete(pending, *e.Key)
+		// S3 reports a missing key as deleted; some compatible servers report an error.
+		if code := aws.ToString(e.Code); code != "NoSuchKey" {
+			failed[k] = fmt.Errorf("blob/s3: delete %s: %s: %s", k, code, aws.ToString(e.Message))
+		}
+	}
+	for _, k := range pending {
+		left = append(left, k)
+	}
+	return left
+}
+
+// useContentMD5 makes a DeleteObjects carry its required checksum as Content-MD5 rather than as
+// the SDK's x-amz-checksum-crc32. Amazon S3 takes either; some S3-compatible servers require the
+// former and refuse the latter.
+func useContentMD5(stack *middleware.Stack) error {
+	// Were the SDK to rename its middleware, the request would carry both checksums.
+	_, _ = stack.Finalize.Remove("AWSChecksum:ComputeInputPayloadChecksum")
+	return smithyhttp.AddContentChecksumMiddleware(stack)
+}
+
+// bulkUnsupported reports whether err, of a DeleteObjects, says that the server lacks the
+// operation or refuses the form of the request, rather than that this attempt failed or is not
+// permitted.
+func bulkUnsupported(err error) bool {
+	var code string
+	if ae, ok := errors.AsType[smithy.APIError](err); ok {
+		code = ae.ErrorCode()
+	}
+	switch code {
+	case "NotImplemented", "MethodNotAllowed", "MissingContentMD5", "InvalidRequest", "InvalidArgument", "MalformedXML":
+		return true
+	case "NoSuchBucket":
+		return false
+	}
+	re, ok := errors.AsType[*awshttp.ResponseError](err)
+	if !ok {
+		return false
+	}
+	switch re.HTTPStatusCode() {
+	case http.StatusNotFound, http.StatusMethodNotAllowed, http.StatusNotImplemented:
+		return true
+	}
+	return false
 }
 
 // name returns the name of the object of key: the prefix and the key.

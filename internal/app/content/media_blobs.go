@@ -89,26 +89,43 @@ func (j blobJournal) discard(ctx context.Context, keys ...string) {
 	j.deleteNow(context.WithoutCancel(ctx), keys...)
 }
 
-// deleteNow deletes the blobs of keys, then their records. A failure is logged and leaves the
-// record for the cleanup.
+// deleteNow deletes the blobs of keys, then the records of those that are gone in one
+// transaction, and returns how many it deleted. A failure is logged and leaves the records of its
+// keys for the cleanup.
 func (j blobJournal) deleteNow(ctx context.Context, keys ...string) int {
-	deleted := 0
-	for _, k := range keys {
-		if err := j.blobs.Delete(ctx, k); err != nil {
-			j.logger.WarnContext(ctx, "media blob not deleted; the cleanup retries", slog.String("key", k), slog.Any("error", err))
-			continue
-		}
-		err := j.uow.Tx(ctx, func(tx uow.Tx) error {
-			_, err := j.repo.ForgetBlobDeletion(ctx, tx, k)
-			return err
-		})
-		if err != nil {
-			j.logger.WarnContext(ctx, "media blob deletion not recorded; the cleanup retries", slog.String("key", k), slog.Any("error", err))
-			continue
-		}
-		deleted++
+	if len(keys) == 0 {
+		return 0
 	}
-	return deleted
+	gone := keys
+	if err := j.blobs.DeleteMany(ctx, keys); err != nil {
+		gone = nil
+		// Any other error does not say which blobs are gone, so every record stays.
+		if de, ok := errors.AsType[*blob.DeleteError](err); ok {
+			for _, k := range keys {
+				if _, failed := de.Failed[k]; !failed {
+					gone = append(gone, k)
+				}
+			}
+		}
+		j.logger.WarnContext(ctx, "media blobs not deleted; the cleanup retries",
+			slog.Int("failed", len(keys)-len(gone)), slog.Int("deleted", len(gone)), slog.Any("error", err))
+	}
+	if len(gone) == 0 {
+		return 0
+	}
+	err := j.uow.Tx(ctx, func(tx uow.Tx) error {
+		for _, k := range gone {
+			if _, err := j.repo.ForgetBlobDeletion(ctx, tx, k); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
+	if err != nil {
+		j.logger.WarnContext(ctx, "media blob deletions not recorded; the cleanup retries", slog.Int("deleted", len(gone)), slog.Any("error", err))
+		return 0
+	}
+	return len(gone)
 }
 
 // sweep deletes the blobs whose deletion is due, and returns how many it deleted. One run looks

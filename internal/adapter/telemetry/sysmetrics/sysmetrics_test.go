@@ -15,6 +15,7 @@ import (
 	"github.com/mycroblog/my/internal/adapter/kv/memory"
 	"github.com/mycroblog/my/internal/adapter/system"
 	"github.com/mycroblog/my/internal/adapter/telemetry/sysmetrics"
+	"github.com/mycroblog/my/internal/app/blob"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
 	"github.com/mycroblog/my/internal/app/stream"
@@ -70,6 +71,41 @@ func TestKVError(t *testing.T) {
 	}
 	if got := len(m.Measurements(sysmetrics.AdapterOperationDuration.Name, map[string]string{"my.operation": "delete", "my.outcome": "error"})); got != 1 {
 		t.Errorf("%d errors, want 1", got)
+	}
+	checkMeter(t, m)
+}
+
+// badKeyBlobs is a blob.Store whose DeleteMany deletes every key but "bad".
+type badKeyBlobs struct{ blob.Store }
+
+func (b badKeyBlobs) DeleteMany(ctx context.Context, keys []string) error {
+	return blob.DeleteEach(ctx, keys, func(ctx context.Context, key string) error {
+		if key == "bad" {
+			return errDown
+		}
+		return b.Delete(ctx, key)
+	})
+}
+
+// TestBlobsDeleteMany checks that a bulk delete is one measurement whatever its number of keys,
+// an error when any of them failed.
+func TestBlobsDeleteMany(t *testing.T) {
+	m := testkit.NewMeter()
+	s := sysmetrics.Blobs(badKeyBlobs{testkit.NewMemoryBlobStore(testkit.NewClock(time.Now()))}, m, kernel.NopTracer{}, "blob.test")
+	if err := s.DeleteMany(t.Context(), []string{"a", "b", "c"}); err != nil {
+		t.Fatalf("DeleteMany = %v", err)
+	}
+	if err := s.DeleteMany(t.Context(), []string{"a", "bad", "c"}); !errors.Is(err, errDown) {
+		t.Fatalf("DeleteMany = %v, want the failed key's error", err)
+	}
+	name := sysmetrics.AdapterOperationDuration.Name
+	for _, outcome := range []string{"success", "error"} {
+		if got := len(m.Measurements(name, map[string]string{"my.adapter": "blob.test", "my.operation": "delete_many", "my.outcome": outcome})); got != 1 {
+			t.Errorf("%d measurements of delete_many with the outcome %s, want 1", got, outcome)
+		}
+	}
+	if got := len(m.Measurements(name, nil)); got != 2 {
+		t.Errorf("%d measurements for 2 calls", got)
 	}
 	checkMeter(t, m)
 }
