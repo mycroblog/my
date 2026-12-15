@@ -222,7 +222,6 @@ func TestBrandFileMatchingIfNoneMatchIsNotRead(t *testing.T) {
 func TestBrandFileWithoutAMatchingIfNoneMatchIsServed(t *testing.T) {
 	f := newBrands()
 	icon := f.add(instance.BrandIcon, "icon")
-	mux := brandHandler(t, f, web.Options{})
 	svg, _ := icon.File(instance.RenditionSVG)
 	png, _ := icon.File(instance.RenditionPWA192)
 	svgPath := "/brand/" + icon.ID + "/svg.svg"
@@ -242,6 +241,7 @@ func TestBrandFileWithoutAMatchingIfNoneMatchIsServed(t *testing.T) {
 		"the tag with a trailing suffix": {`"` + svg.SHA256 + `x"`},
 	} {
 		f.opens = 0
+		mux := brandHandler(t, f, web.Options{}) // with nothing in memory
 		rec := request(mux, http.MethodGet, svgPath, http.Header{"If-None-Match": values})
 		checkServed(t, f, "GET svg with "+name, rec, "svg of icon")
 		if got := rec.Header().Get("Cache-Control"); got != "public, max-age=31536000, immutable" {
@@ -253,7 +253,6 @@ func TestBrandFileWithoutAMatchingIfNoneMatchIsServed(t *testing.T) {
 func TestBrandFileWithoutSHA256IsServed(t *testing.T) {
 	f := newBrands()
 	icon := f.add(instance.BrandIcon, "icon")
-	mux := brandHandler(t, f, web.Options{})
 	svg, _ := icon.File(instance.RenditionSVG)
 	for i := range icon.Files {
 		icon.Files[i].SHA256 = ""
@@ -267,6 +266,7 @@ func TestBrandFileWithoutSHA256IsServed(t *testing.T) {
 		"the weak empty tag": {`W/""`},
 	} {
 		f.opens = 0
+		mux := brandHandler(t, f, web.Options{}) // with nothing in memory
 		rec := request(mux, http.MethodGet, svgPath, http.Header{"If-None-Match": values})
 		checkServed(t, f, "GET svg without a SHA-256 with "+name, rec, "svg of icon")
 		if got := rec.Header().Get("Content-Type"); got != "image/svg+xml" {
