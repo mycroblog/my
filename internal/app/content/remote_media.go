@@ -43,6 +43,10 @@ type RemoteMediaInput struct {
 	// icon of its document) and its AS2 mediaType; "" for none. They are ignored for an image.
 	PosterURL         string
 	PosterContentType string
+	// PostAttachment says that the file is an attachment of a post whose event follows in the same
+	// transaction: the projectors of RegisterRemoteImageProjectors then enqueue its one job, since
+	// only they know whether the post reaches a local account.
+	PostAttachment bool
 }
 
 // RecordRemoteMedia records a remote media file inside tx: the media file (origin remote) and
@@ -53,14 +57,13 @@ type RemoteMediaInput struct {
 // the file refers to (RemoteMedia.PosterMediaID). An attachment image that declares no
 // blurhash, new or recorded before, gets a JobProbeRemoteImage in tx, which reads its blurhash
 // (and its dimensions when undeclared) through the media proxy; without an Outbox or a proxy
-// that can process images, it keeps none.
+// that can process images, it keeps none. A PostAttachment gets no job here.
 func (s *MediaService) RecordRemoteMedia(ctx context.Context, tx uow.Tx, in RemoteMediaInput) (content.RemoteMedia, error) {
 	m, err := s.recordRemoteMedia(ctx, tx, in)
 	if err != nil {
 		return content.RemoteMedia{}, err
 	}
-	if m.Purpose == content.PurposeAttachment && m.DeclaredMediaType == content.MediaTypeImage && m.Blurhash == "" &&
-		s.d.Outbox != nil && s.d.Proxy != nil && s.d.Proxy.d.Processor != nil {
+	if !in.PostAttachment && needsProbe(m) && s.readsRemoteImages() {
 		if err := s.d.Outbox.EnqueueTx(ctx, tx, probeRemoteImageJob(m.MediaID)); err != nil {
 			return content.RemoteMedia{}, err
 		}
@@ -386,13 +389,14 @@ func (p *MediaProxy) Open(ctx context.Context, mediaID, variant, sig string) (*P
 	if !proxyVariants[ProxyVariant(variant)] || ProxyVariant(variant) == ProxySmall && p.d.Processor == nil {
 		return nil, notFound("unknown variant")
 	}
-	return p.open(ctx, mediaID, ProxyVariant(variant))
+	return p.open(ctx, mediaID, ProxyVariant(variant), p.keepAfter)
 }
 
 // open fetches the variant of a recorded remote media file as Open does, without a signature to
 // check: the server's own reads of a remote file (the copy of a remote custom emoji) go through
-// the same domain restrictions, limits, and cache as the clients' requests.
-func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVariant) (*ProxiedMedia, error) {
+// the same domain restrictions, limits, and cache as the clients' requests. keep writes the copies
+// that the policy keeps: keepAfter for a response, keepNow for a job that ends with them recorded.
+func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVariant, keep copyKeeper) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", mediaID, variant, why, ErrNotFound)
 	}
@@ -434,10 +438,10 @@ func (p *MediaProxy) open(ctx context.Context, mediaID string, variant ProxyVari
 		return nil, err
 	}
 	if variant == ProxySmall {
-		return p.openSmall(ctx, m, settings.CacheTTL, cache)
+		return p.openSmall(ctx, m, settings.CacheTTL, cache, keep)
 	}
 	if cache {
-		return p.openCached(ctx, m, settings.CacheTTL)
+		return p.openCached(ctx, m, settings.CacheTTL, keep)
 	}
 	return p.relay(ctx, m, settings.CacheTTL)
 }
@@ -495,9 +499,9 @@ func smallCacheURL(m content.RemoteMedia, sizes media.Sizes) string {
 
 // openSmall serves the small still variant of a remote image (ADR-0005 §10). It makes it from the
 // file, which it fetches or reads from its cached copy as the full variant would, on every
-// request; under a policy that caches m, it keeps the variant in the cache too, after the
-// response as the file (keepAfter).
-func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool) (*ProxiedMedia, error) {
+// request; under a policy that caches m, it keeps the variant in the cache too, with keep as the
+// file.
+func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl time.Duration, cache bool, keep copyKeeper) (*ProxiedMedia, error) {
 	notFound := func(why string) error {
 		return fmt.Errorf("proxy media %s/%s: %s: %w", m.MediaID, ProxySmall, why, ErrNotFound)
 	}
@@ -516,7 +520,7 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 		err error
 	)
 	if cache {
-		src, err = p.openCached(ctx, m, ttl)
+		src, err = p.openCached(ctx, m, ttl, keep)
 	} else {
 		src, err = p.relay(ctx, m, ttl)
 	}
@@ -543,7 +547,9 @@ func (p *MediaProxy) openSmall(ctx context.Context, m content.RemoteMedia, ttl t
 		return nil, fmt.Errorf("proxy media %s/%s: %w", m.MediaID, ProxySmall, err)
 	}
 	if cache {
-		p.keepAfter(ctx, m.MediaID, key, bytes.NewReader(v.Data), v.ContentType, ttl, func() {})
+		if err := keep(ctx, m.MediaID, key, bytes.NewReader(v.Data), v.ContentType, ttl, func() {}); err != nil {
+			return nil, err
+		}
 	}
 	return &ProxiedMedia{ContentType: v.ContentType, Length: int64(len(v.Data)), MaxAge: ttl, Body: io.NopCloser(bytes.NewReader(v.Data))}, nil
 }
@@ -562,7 +568,7 @@ const (
 )
 
 // PreviewSpan is the span of the preview that makes the small variant of a remote image
-// (ADR-0005 §10, ADR-0055 §13), within the request that asks for it: the input's size,
+// (ADR-0005 §10, ADR-0055 §13), within the request that asks for it or its prefetch: the input's size,
 // dimensions, and media type, never the file or its URL. A preview that fails ends it with
 // its error.type.
 var PreviewSpan = kernel.SpanSpec{

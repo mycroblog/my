@@ -375,6 +375,11 @@ type Repository interface {
 	// FeedFollowersAmong returns the accounts among followerIDs whose home timelines follow
 	// followeeID (feed_follow_edges), with one query.
 	FeedFollowersAmong(ctx context.Context, followeeID string, followerIDs []string) (map[string]bool, error)
+	// InAnyHome reports, with what tx has written, whether the home timeline of a local account
+	// lists the entry entryID at now, by its follows, its followed hashtags, its blocks, and its
+	// mutes of accounts. It does not look at the languages and the muted domains of the viewers,
+	// nor at the restrictions of moderation. An entry that does not exist is in none.
+	InAnyHome(ctx context.Context, tx uow.Tx, entryID string, now time.Time) (bool, error)
 	ListLocal(ctx context.Context, q LocalQuery) ([]Entry, error)
 	ListPublic(ctx context.Context, q PublicQuery) ([]Entry, error)
 	ListTag(ctx context.Context, q TagQuery) ([]Entry, error)

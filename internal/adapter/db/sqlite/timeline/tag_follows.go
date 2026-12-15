@@ -6,6 +6,7 @@ import (
 	"context"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/mycroblog/my/internal/adapter/db/sqlite"
 	"github.com/mycroblog/my/internal/adapter/db/sqlite/timelinegen"
@@ -102,6 +103,16 @@ func (r *Repository) ListHomeTags(ctx context.Context, hq apptimeline.HomeQuery)
 		out[i] = e
 	}
 	return out, nil
+}
+
+// InAnyHome implements timeline.Repository.
+func (r *Repository) InAnyHome(ctx context.Context, tx uow.Tx, entryID string, now time.Time) (bool, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return false, err
+	}
+	ok, err := q.FeedEntryInAnyHome(ctx, timelinegen.FeedEntryInAnyHomeParams{EntryID: entryID, Now: sqlite.ToMillis(now)})
+	return ok, sqlite.Wrap(err, "look up feed entry in home timelines")
 }
 
 // FeedTagFollowersAmong implements timeline.TagFollowRepository.

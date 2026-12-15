@@ -167,6 +167,13 @@ func (s *Service) HomeEntry(ctx context.Context, viewer appcontent.Viewer, id st
 	return s.entry(ctx, appcontent.ContextHome, viewer, w, id, rows)
 }
 
+// ReachesHome reports, with what tx has written, whether the status or the boost entryID reaches
+// the home timeline of a local account (Repository.InAnyHome): the remote images of such a post
+// are fetched ahead (ADR-0005 §3).
+func (s *Service) ReachesHome(ctx context.Context, tx uow.Tx, entryID string) (bool, error) {
+	return s.d.Repository.InAnyHome(ctx, tx, entryID, s.d.Clock.Now())
+}
+
 // HomeAudience returns which of accountIDs may have in their home timelines the entry entryID of
 // the account authorID (a post by it, or a boost by it): authorID itself, the accounts whose
 // home timelines follow it, and those that follow a hashtag of a public or local post

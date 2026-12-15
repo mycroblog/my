@@ -24,10 +24,27 @@ type probeRemoteImagePayload struct {
 	MediaID string `json:"media_id"`
 }
 
+// remoteImageOrder is the ordering key of the jobs that fetch a remote image, so that its probe and
+// its prefetch never run at once, and the later finds the copy that the earlier kept.
+func remoteImageOrder(mediaID string) string { return "media.remote_image:" + mediaID }
+
+// needsProbe reports whether m is an attachment image without a blurhash.
+func needsProbe(m content.RemoteMedia) bool {
+	return m.Purpose == content.PurposeAttachment && m.DeclaredMediaType == content.MediaTypeImage && m.Blurhash == ""
+}
+
+// readsRemoteImages reports whether the service can enqueue and run the jobs that read remote images.
+func (s *MediaService) readsRemoteImages() bool {
+	return s.d.Outbox != nil && s.d.Proxy != nil && s.d.Proxy.d.Processor != nil
+}
+
 // probeRemoteImageJob returns the JobProbeRemoteImage of a remote media file; one waits per file.
 func probeRemoteImageJob(mediaID string) queue.NewJob {
 	payload, _ := json.Marshal(probeRemoteImagePayload{MediaID: mediaID})
-	return queue.NewJob{Type: JobProbeRemoteImage, Payload: payload, IdempotencyKey: JobProbeRemoteImage + ":" + mediaID}
+	return queue.NewJob{
+		Type: JobProbeRemoteImage, Payload: payload,
+		IdempotencyKey: JobProbeRemoteImage + ":" + mediaID, OrderingKey: remoteImageOrder(mediaID),
+	}
 }
 
 // handleProbeRemoteImage runs a JobProbeRemoteImage: a remote server that does not answer is
@@ -51,7 +68,7 @@ func (s *MediaService) handleProbeRemoteImage(ctx context.Context, j queue.Job) 
 // proxy, under its rules (the domain restrictions, the federation mode, the format and size
 // limits, and the cache of remote_media_policy), makes only its placeholder (the blurhash of its
 // small variant, from its first frame), and stores its blurhash, and its width and height when
-// undeclared, on the remote media file.
+// undeclared, on the remote media file. The copy that the policy keeps is recorded when it returns.
 // A file that is gone, has a blurhash, is not an image, or that the proxy refuses or the
 // processor rejects is left as it is, with a nil error; so is every file without a proxy that
 // can process images. It fails with an error wrapping ErrProxyUpstream when the remote server
@@ -70,16 +87,24 @@ func (s *MediaService) ProbeRemoteImage(ctx context.Context, mediaID string) err
 	case m.Blurhash != "" || m.DeclaredMediaType != content.MediaTypeImage:
 		return nil
 	}
-	skip := func(why string, err error) error {
+	_, err = s.probe(ctx, m)
+	return err
+}
+
+// probe runs ProbeRemoteImage on m, an image without a blurhash, and reports whether the proxy
+// serves the file as an image that the processor takes.
+func (s *MediaService) probe(ctx context.Context, m content.RemoteMedia) (bool, error) {
+	p, mediaID := s.d.Proxy, m.MediaID
+	skip := func(why string, err error) (bool, error) {
 		s.d.Logger.DebugContext(ctx, "remote image not probed", slog.String("media_id", mediaID), slog.String("why", why), slog.Any("error", err))
-		return nil
+		return false, nil
 	}
-	pm, err := p.open(ctx, mediaID, ProxyFull)
+	pm, err := p.open(ctx, mediaID, ProxyFull, p.keepNow)
 	switch {
 	case errors.Is(err, ErrNotFound):
 		return skip("refused", err)
 	case err != nil:
-		return err
+		return false, err
 	}
 	defer func() { _ = pm.Body.Close() }()
 	if !strings.HasPrefix(pm.ContentType, "image/") {
@@ -88,7 +113,7 @@ func (s *MediaService) ProbeRemoteImage(ctx context.Context, mediaID string) err
 	data, err := readProxied(pm)
 	if err != nil {
 		if err := readError(m, err); !errors.Is(err, ErrNotFound) {
-			return err
+			return false, err
 		}
 		return skip("too large", err)
 	}
@@ -97,7 +122,7 @@ func (s *MediaService) ProbeRemoteImage(ctx context.Context, mediaID string) err
 	case media.Rejected(err):
 		return skip("rejected", err)
 	case err != nil:
-		return fmt.Errorf("content: probe remote image %s: %w", mediaID, err)
+		return false, fmt.Errorf("content: probe remote image %s: %w", mediaID, err)
 	case out.Blurhash == "":
 		return skip("no blurhash", nil)
 	}
@@ -105,8 +130,9 @@ func (s *MediaService) ProbeRemoteImage(ctx context.Context, mediaID string) err
 	if width <= 0 || height <= 0 {
 		width, height = out.Width, out.Height
 	}
-	return s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
+	err = s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error {
 		_, err := s.d.Repository.SetRemoteMediaProbe(ctx, tx, mediaID, out.Blurhash, width, height)
 		return err
 	})
+	return err == nil, err
 }

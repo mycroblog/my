@@ -76,6 +76,39 @@ GROUP BY t.entry_id
 ORDER BY t.entry_id DESC
 LIMIT sqlc.arg(page_limit);
 
+-- FeedEntryInAnyHome reports whether the home timeline of a local account lists the entry, for the
+-- prefetch of its images (ADR-0005 section 3): an entry of this server is in its account's own;
+-- another needs a follower, or for a post a follower of one of its hashtags, as ListHomeEntries and
+-- ListHomeTagEntries list it. The viewers' languages and muted domains, and the restrictions of
+-- moderation, are left out.
+-- name: FeedEntryInAnyHome :one
+SELECT EXISTS (
+  SELECT 1 FROM feed_entries e
+  WHERE e.id = sqlc.arg(entry_id) AND (e.is_local = 1
+    OR EXISTS (
+      SELECT 1 FROM feed_follow_edges f
+      WHERE f.followee_account_id = e.author_account_id
+        AND (e.kind = 'post' OR f.show_boosts = 1)
+        AND (e.is_reply = 0 OR e.in_reply_to_account_id IN (f.follower_account_id, e.author_account_id) OR EXISTS (
+          SELECT 1 FROM feed_follow_edges p
+          WHERE p.follower_account_id = f.follower_account_id AND p.followee_account_id = e.in_reply_to_account_id))
+        AND (e.visibility <> 'direct' OR EXISTS (
+          SELECT 1 FROM feed_direct_recipients d
+          WHERE d.recipient_account_id = f.follower_account_id AND d.entry_id = e.id))
+        AND NOT EXISTS (
+          SELECT 1 FROM feed_exclusions x
+          WHERE x.viewer_account_id = f.follower_account_id
+            AND x.target_account_id IN (e.author_account_id, e.original_author_account_id)
+            AND (x.expires_at IS NULL OR x.expires_at > CAST(sqlc.arg(now) AS INTEGER))))
+    OR EXISTS (
+      SELECT 1 FROM feed_tag_entries t
+      JOIN feed_tag_follows tf ON tf.tag_id = t.tag_id
+      WHERE t.entry_id = e.id AND t.visibility IN ('public', 'local')
+        AND NOT EXISTS (
+          SELECT 1 FROM feed_exclusions x
+          WHERE x.viewer_account_id = tf.account_id AND x.target_account_id = t.author_account_id
+            AND (x.expires_at IS NULL OR x.expires_at > CAST(sqlc.arg(now) AS INTEGER))))));
+
 -- ListFeedTagFollowersAmong returns the accounts among account_ids that follow a hashtag of the
 -- post entry_id when its visibility is public or local, for the home timeline streams.
 -- name: ListFeedTagFollowersAmong :many

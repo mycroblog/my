@@ -5,6 +5,7 @@ package timeline
 import (
 	"context"
 	"slices"
+	"time"
 
 	"github.com/mycroblog/my/internal/adapter/db/postgres"
 	"github.com/mycroblog/my/internal/adapter/db/postgres/timelinegen"
@@ -102,6 +103,16 @@ func (r *Repository) ListHomeTags(ctx context.Context, hq apptimeline.HomeQuery)
 		out[i] = e
 	}
 	return out, nil
+}
+
+// InAnyHome implements timeline.Repository.
+func (r *Repository) InAnyHome(ctx context.Context, tx uow.Tx, entryID string, now time.Time) (bool, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return false, err
+	}
+	ok, err := q.FeedEntryInAnyHome(ctx, timelinegen.FeedEntryInAnyHomeParams{EntryID: entryID, Now: now})
+	return ok, postgres.Wrap(err, "look up feed entry in home timelines")
 }
 
 // FeedTagFollowersAmong implements timeline.TagFollowRepository.

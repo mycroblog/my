@@ -619,7 +619,7 @@ func NewApp(ctx context.Context, cfg *config.Config, opts AppOptions) (_ *App, e
 	if err := a.setUpDelivery(repos.feds); err != nil {
 		return nil, err
 	}
-	if err := a.setUpMedia(cfg, repos.medias, repos.linkCards, repos.emojis); err != nil {
+	if err := a.setUpMedia(cfg, repos.medias, repos.linkCards, repos.emojis, repos.statuses); err != nil {
 		return nil, err
 	}
 	a.setUpLinkCards(cfg, repos.linkCards, repos.statuses, fedOutbox)

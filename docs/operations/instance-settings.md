@@ -37,7 +37,7 @@ default locale, who can see the timelines, the instance name, description, terms
 | `contact_account` | username of a local account (empty = unset) | empty | The account to contact the operators. See [contact and thumbnail](#contact-and-thumbnail) |
 | `contact_email` | email address (empty = unset) | empty | The email address to contact the operators. It is also the `Reply-To` and the signature of the emails the server sends |
 | `thumbnail` | media ID (empty = unset) | empty | An image that represents the instance (thumbnail), on the about and landing pages, and in link previews when `preview_image` is unset |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Whether to keep copies of remote media. `none`: the media proxy relays every request. `avatars`: avatars, headers, and custom emoji are cached in blob storage for `remote_media_cache_ttl_seconds`. `all`: all remote media is. The total size of the cache is limited by the configuration `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Whether to keep copies of remote media. `none`: the media proxy relays every request. `avatars`: avatars, headers, and custom emoji are cached in blob storage for `remote_media_cache_ttl_seconds`. `all`: all remote media is. With `avatars` and `all`, the images of posts that reach a local account are [fetched ahead](#remote-images-fetched-ahead). The total size of the cache is limited by the configuration `remote_media_cache_max_bytes` |
 | `remote_media_cache_ttl_seconds` | integer 60-31536000 (seconds) | `86400` | How long fetched remote media may be kept. It is also the `Cache-Control: max-age` of the media proxy responses, so CDNs and browsers cache for this long |
 | `remote_media_cache_max_bytes` | integer from 1 (bytes) | `1073741824` | The size limit of the copies of remote media the media proxy keeps. The hourly cleanup deletes the expired copies, then the least recently accessed ones over this limit |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (secure mode). When `true`, an ActivityPub GET without a verifiable HTTP signature is answered with `401` for objects and collections, and with a minimal document that carries the key for a user's actor. The instance actor always returns its whole document, so any server can fetch the key to verify a signature |
@@ -144,6 +144,30 @@ default locale, who can see the timelines, the instance name, description, terms
   accepts only an address of the form `alice@example.com`.
 - `featured_accounts` accepts only the usernames of local users who are not deleted; a leading `@` is dropped, the names
   are lowercased, a repeated name is kept once, and they are stored separated by single spaces.
+
+### Remote images fetched ahead
+
+While `remote_media_policy` is `avatars` or `all`, the server fetches the images of a remote post when it receives the post, if
+the post reaches the home timeline or the notifications of a local account, so that the first person to see it does not wait for
+the other server. A boost that brings an older post to a home timeline does the same.
+
+| Policy | Fetched ahead |
+| --- | --- |
+| `none` | Nothing |
+| `avatars` | The author's avatar |
+| `all` | The author's avatar, the attached images, and the still images of videos |
+
+Everything else is fetched when somebody opens it: posts that only a relay brings, headers, custom emoji, videos, and the images
+of link cards and articles. The limits of the media proxy apply, so nothing is fetched ahead from a domain whose media are rejected.
+
+- **Traffic**: each image is downloaded once, up to 16 MiB, also when nobody looks at it. An avatar is downloaded again with the
+  next post of its author after `remote_media_cache_ttl_seconds`.
+- **Storage**: the file and its small version are kept for `remote_media_cache_ttl_seconds`, within
+  `remote_media_cache_max_bytes`. If the cache is often at that limit, copies go before anybody sees them: raise the limit, or
+  choose `avatars`.
+
+The [job](../reference/jobs.md#posts-media-and-link-cards) is `media.prefetch_remote_image`; the `my.job.*` metrics show how many
+run and how they end. On a busy server, [give the jobs of remote images their own worker](running.md#splitting-workers-by-job-type).
 
 ### Suggestions of accounts
 

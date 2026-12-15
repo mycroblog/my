@@ -128,6 +128,8 @@ type MediaDeps struct {
 // variants and the blurhash of an attachment.
 type MediaService struct {
 	d MediaDeps
+	// prefetches holds the runs of JobPrefetchRemoteImage in progress.
+	prefetches chan struct{}
 }
 
 // NewMediaService returns a MediaService on d.
@@ -144,7 +146,7 @@ func NewMediaService(d MediaDeps) *MediaService {
 	if d.Logger == nil {
 		d.Logger = slog.Default()
 	}
-	return &MediaService{d: d}
+	return &MediaService{d: d, prefetches: make(chan struct{}, RemoteImagePrefetchConcurrency)}
 }
 
 // Limits returns the upload limits of images in effect.
@@ -161,6 +163,7 @@ func (s *MediaService) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.
 	reg.Register(JobReprocessWalk, s.handleReprocessWalk)
 	reg.Register(JobReprocess, s.handleReprocess)
 	reg.Register(JobProbeRemoteImage, s.handleProbeRemoteImage)
+	reg.Register(JobPrefetchRemoteImage, s.handlePrefetchRemoteImage)
 	sched.Add(queue.Schedule{Name: JobCleanupMedia, Every: DefaultCleanupInterval, Job: queue.NewJob{Type: JobCleanupMedia}})
 	sched.Add(queue.Schedule{Name: JobPurgeReplacedMedia, Every: DefaultCleanupInterval, Job: queue.NewJob{Type: JobPurgeReplacedMedia}})
 }

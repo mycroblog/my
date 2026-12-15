@@ -572,7 +572,7 @@ The setting `traces_exporter` (default `none`) exports distributed traces. Its r
 | Transaction | `my.db.transaction` | `db.system.name`. Each retry is a separate span |
 | Query (client) | The sqlc query name (such as `InsertJobs`; otherwise the first word of the SQL, such as `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Delivery (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
-| Small variant of a remote image (the media proxy's resize within the request) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (the input's size and dimensions), `my.media.type` (such as `image/png`) |
+| Small variant of a remote image (the media proxy's resize, within the request or the job that fetches the image ahead) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (the input's size and dimensions), `my.media.type` (such as `image/png`) |
 | Outgoing HTTP (client) | `<method>` | `http.request.method`, `server.address` (the destination host name only), `http.response.status_code`. A 4xx or 5xx is a failure |
 | Queue, key-value, stream and blob operation (client) | `<my.adapter> <my.operation>` (such as `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Plugin call (client) | The procedure (such as `my.media.v1.MediaService/Process`) | `my.plugin.kind`. A failure has its Connect code as `error.type` |
@@ -690,12 +690,13 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 
 `sum by (my_job_type) (rate(my_job_duration_seconds_sum[1h]))` shows the worker time each type uses, which is also about how many processes it needs. A type that uses most of the time and makes the others wait is the one to move.
 
-Three common layouts, with the number of processes of your choosing:
+Four common layouts, with the number of processes of your choosing:
 
 | Layout | Processes |
 | --- | --- |
 | Keep deliveries from delaying the rest | `worker_job_types = federation.fanout,federation.deliver` for the deliveries, and `worker_job_types_except = federation.fanout,federation.deliver` for everything else. Add processes to the first group during a burst. |
 | Keep a search backend from delaying the rest | `worker_job_types = search.*` for the search jobs, and `worker_job_types_except = search.*` for everything else ([Keeping search from delaying other jobs](search.md#keeping-search-from-delaying-other-jobs)). |
+| Keep slow remote images from delaying the rest | `worker_job_types = media.probe_remote_image,media.prefetch_remote_image` for the images, and `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image` for everything else. A process that runs one job at a time waits up to 30 seconds for a server that does not answer. |
 | Keep email and notifications quick | `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started` for these, and a worker without a setting for everything, which also helps with these types when it is free. Leave out the types of settings you have not set, or the start stops: `notification.push` needs `vapid_private_key`, and `notification.email`, `notification.moderator_email`, and `notification.supporter_email` need `mail`. See [Jobs that depend on settings](../reference/jobs.md#jobs-that-depend-on-settings). |
 
 A prefix such as `identity.*` is the code module that owns the types, not a kind of work. `identity.*` also takes data exports, imports, and expiry jobs, and it misses `instance.notify_announcement` and `voice.notify_started`, so a layout for one kind of work names each type.
@@ -706,6 +707,7 @@ Keep these together, on workers with the same setting. Jobs of one ordering key 
 | --- | --- |
 | `federation.fanout`, `federation.deliver` | The deliveries of a like and its undo |
 | `supporters.sync`, `supporters.command` | The changes of one subscription |
+| `media.probe_remote_image`, `media.prefetch_remote_image` | The fetches of one remote image, so that the second uses the copy of the first |
 
 When you upgrade:
 

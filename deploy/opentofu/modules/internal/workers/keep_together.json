@@ -1,4 +1,5 @@
 [
   ["federation.fanout", "federation.deliver"],
-  ["supporters.sync", "supporters.command"]
+  ["supporters.sync", "supporters.command"],
+  ["media.probe_remote_image", "media.prefetch_remote_image"]
 ]
