@@ -8,8 +8,8 @@
 #                                                           that exist on stdin: X.Y.Z, and X.Y when VERSION is the
 #                                                           latest patch of X.Y (or with --roll-back, which moves X.Y
 #                                                           back to it); a pre-release has its own tag alone
-#   scripts/release-image.sh series                         the X.Y tags to scan, given the image tags on stdin: those of
-#                                                           the two latest minor versions, which operators upgrade through
+#   scripts/release-image.sh series                         the X.Y tags to scan, given the image tags on stdin: that of the
+#                                                           latest minor version, the only one maintained (SECURITY.md)
 #   scripts/release-image.sh metadata VERSION SHA CREATED [REF]
 #                                                           the OCI labels and annotations of the image, as key=value lines;
 #                                                           its documentation is at REF (default VERSION, a tag)
@@ -91,7 +91,7 @@ tags() {
 }
 
 series() {
-  { grep -E '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || true; } | sort -t. -k1,1nr -k2,2nr | head -n 2
+  { grep -E '^(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$' || true; } | sort -t. -k1,1nr -k2,2nr | head -n 1
 }
 
 metadata() {
