@@ -203,8 +203,8 @@ jobs:
           SHA: ${{ github.sha }}
         run: scripts/nightly-ux-report.sh
 
-  # The published images of the two latest minor versions, which operators upgrade through: a failure means a fixable
-  # HIGH or above in a published version, not a fault of main, and the answer is a patch release (ADR-0010 §8). It runs
+  # The published image of the maintained version, the latest release (SECURITY.md): a failure means a fixable HIGH or
+  # above in a published version, not a fault of main, and the answer is a patch release (ADR-0010 §8). It runs
   # without a token, so it reads only what an operator can pull, and passes while no image is public.
   image-scan:
     if: inputs.jobs == '' || inputs.jobs == 'all' || inputs.jobs == 'image-scan'
@@ -215,7 +215,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Scan the latest patch of each minor version
+      - name: Scan the latest patch of the maintained version
         run: |
           list="$(scripts/release-image.sh list-tags | scripts/release-image.sh series)"
           if [ -z "$list" ]; then

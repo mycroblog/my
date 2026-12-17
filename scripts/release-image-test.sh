@@ -43,7 +43,7 @@ for args in "0.1.0" "v0.1" "v0.1.0-rc.1 --roll-back" "v0.1.0 --other"; do
 done
 
 got="$(printf '%s\n' 0.1.0 0.1 0.9 0.10 0.10.1 0.2-rc latest | "$script" series | tr '\n' ' ')"
-[[ "$got" == "0.10 0.9 " ]] || fail "series: want the two latest minor versions, got '$got'"
+[[ "$got" == "0.10 " ]] || fail "series: want the latest minor version, got '$got'"
 got="$("$script" series </dev/null)"
 [[ -z "$got" ]] || fail "series without images: got '$got'"
 

@@ -61,5 +61,5 @@ tested and tagged.
 - A faulty version stays on the registry and is never rebuilt: release the next patch and say so in its notes. To
   move `X.Y` back meanwhile: `gh workflow run release-image.yml -R mycroblog/my --ref main -f version=<previous patch>
   -f roll_back=true`.
-- A Nightly `image-scan` failure is about a published version: raise the base image or the dependency on `main`, and
-  release a patch of each minor version it applies to.
+- A Nightly `image-scan` failure is about the latest release, the only one maintained (`SECURITY.md`): raise the base
+  image or the dependency on `main`, and release the next patch.
