@@ -125,6 +125,7 @@ The protocol between the server and the plugins that do a job in its place, gene
 ## Contributing
 
 - [Contributing guide](../CONTRIBUTING.md)
+- [Federation, for developers of other servers](../FEDERATION.md) (protocols, FEPs, activities, signatures, limits)
 - [Instructions for coding agents](../AGENTS.md)
 - [Skills for coding agents](../.claude/skills/): working on an issue, writing an ADR, releasing, drawing a diagram,
   translating
