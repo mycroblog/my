@@ -333,3 +333,19 @@ func (s *Service) ConversationStatuses(ctx context.Context, conversationID, afte
 	out.Revisions = revs
 	return out, nil
 }
+
+// OpenReplies returns up to limit direct replies to a status that are public or unlisted and
+// neither deleted nor held out of its thread, in ID order after the cursor after ("" for the first
+// page), and the cursor of the next page, "" on the last page. The caller decides who may see
+// each.
+func (s *Service) OpenReplies(ctx context.Context, statusID, after string, limit int) (replies []content.Status, next string, err error) {
+	replies, err = s.d.Repository.ListOpenRepliesOf(ctx, statusID, after, limit+1)
+	if err != nil {
+		return nil, "", err
+	}
+	if len(replies) > limit {
+		replies = replies[:limit]
+		next = replies[limit-1].ID
+	}
+	return replies, next, nil
+}

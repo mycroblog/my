@@ -207,6 +207,10 @@ func (f *fakeObjects) FeaturedTags(context.Context, appaccount.Actor) ([]federat
 	return f.featuredTags, f.err
 }
 
+func (f *fakeObjects) Replies(_ context.Context, id, _ string) (federation.RepliesPage, error) {
+	return federation.RepliesPage{}, fmt.Errorf("replies to %s: %w", id, appfederation.ErrNotFound)
+}
+
 func (f *fakeObjects) Conversation(_ context.Context, _ appfederation.Requester, id string, _ bool, _ string) (appfederation.ConversationCollection, error) {
 	return appfederation.ConversationCollection{}, fmt.Errorf("conversation %s: %w", id, appfederation.ErrNotFound)
 }

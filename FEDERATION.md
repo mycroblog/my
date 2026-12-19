@@ -29,7 +29,7 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 - [FEP-e232: Object Links](https://w3id.org/fep/e232) (read as quotes, not sent)
 - [FEP-7888: Demystifying the context property](https://w3id.org/fep/7888)
 - [FEP-2931: Representing context with a Collection](https://w3id.org/fep/2931) and
-  [FEP-f228: Backfilling conversations](https://w3id.org/fep/f228) (the collection of posts is served, not fetched)
+  [FEP-f228: Backfilling conversations](https://w3id.org/fep/f228) (the collection of posts)
 - [FEP-c0e0: Emoji reactions](https://w3id.org/fep/c0e0) (`EmojiReact` is read, not sent)
 - [FEP-9098: Custom emojis](https://w3id.org/fep/9098)
 - [FEP-9967: Polls](https://w3id.org/fep/9967)
@@ -69,6 +69,9 @@ An activity of any other type is accepted and ignored.
 - A quote is read from `quote`, `_misskey_quote`, `quoteUrl`, `quoteURL`, `quoteUri`, or a FEP-e232 `Link`, in that
   order, and sent as `quote`, `_misskey_quote`, `quoteUrl`, and `quoteUri`.
 - `interactionPolicy` (`canReply`, `canAnnounce`, `canQuote`) says who may reply to, boost, and quote a post.
+- A public or unlisted post has `replies`, a `Collection` of the IRIs of its direct public and unlisted replies, oldest
+  first, without `totalItems`. A GET of the post embeds up to 5 of them in `first`; elsewhere `items` is empty. Follow
+  `next` for the rest. `likes` and `shares` are not served.
 
 A received post is stored only when it concerns this server: its author has a follower here, it addresses or mentions a
 local account, it replies in a thread with a local post, a local user looked it up or opened its author's profile, or a

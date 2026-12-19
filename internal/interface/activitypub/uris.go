@@ -17,11 +17,13 @@ const apPrefix = "/ap/"
 // actorsPrefix is the path of local actor ids before the UUID (ADR-0018).
 const actorsPrefix = "/ap/actors/"
 
-// objectsPrefix is the path of local object ids before the UUID, and activitySegment the last
-// segment of the IRI of a status's Create (ADR-0018).
+// objectsPrefix is the path of local object ids before the UUID, and activitySegment and
+// repliesSegment the last segments of the IRIs of a status's Create and of its replies collection
+// (ADR-0018).
 const (
 	objectsPrefix   = "/ap/objects/"
 	activitySegment = "activity"
+	repliesSegment  = "replies"
 )
 
 // authorizationsPrefix returns the path of the IRIs of this server's authorizations of kind before

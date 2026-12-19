@@ -174,16 +174,18 @@ AP の `id` には UUIDv7 だけを使い、`/ap/` 名前空間に置く。人�
 
 ### 16. 配信する URI
 
-`/ap/activities/{uuid}` は、公開・未収載のブーストの `Announce` だけを、保存している事実から配信する。残りの活動・`/ap/objects/{id}/quote_request`・`{object}/replies`・`/likes`・`/shares` は `404` で、広告もしない。
+`/ap/activities/{uuid}` は、公開・未収載のブーストの `Announce` だけを、保存している事実から配信する。残りの活動・`/ap/objects/{id}/quote_request`・`{object}/likes`・`/shares` は `404` で、広告もしない。
 
-§1 の一覧は「id の形」として残り、そこに配信の約束はない。後からルートを足しても id は変わらない。会話の IRI の配信は §17。
+`{object}/replies` は、他サーバーがスレッドを補えるよう `public` / `unlisted` の投稿だけで配信する（ほかは Note に載せず `404`）。
+
+- 直接の返信のうち `public` / `unlisted` で未ログインでも見られるものの IRI を、どの相手にも同じに返す。未承認の返信と掲示板の投稿は除く。`first` を埋め込む `Collection` で、ほかは会話のコレクションと同じ（ADR-0154 §9）。
+- Note には IRI だけで載せない（Mastodon が `Create` のたびに取得するため）。投稿の GET は 5 件まで埋め込み、配送・outbox・featured は問い合わせを増やさず空にする。返信で親の `Update` は送らない。
 
 ### 17. 会話の IRI
 
 このサーバーが作る会話の IRI は `https://{host}/ap/contexts/{uuid}` で、ローカルの投稿の Note の `context` と `conversation` に載せる（ADR-0154 §4・§5）。
 
-- `GET` は、会話のスレッドの投稿のうち要求した相手が見られるもの（項目ごとに `canView`）の IRI を、FEP-7888 のコレクションとして返す。形はほかのコレクションと同じ `OrderedCollection` で、
-  最初のページ（`?page=true`）と次のページ（`?min_id={カーソル}&page=true`）を持ち、古い順に 40 件ずつ並べる。署名・Authorized Fetch・キャッシュの扱いはほかのコレクションと同じ（ADR-0154 §9、ADR-0006 §31）。
+- `GET` は、会話の投稿のうち要求した相手が見られるものの IRI を、FEP-7888 のコレクションで返す（ADR-0154 §9）。
 - 配信するのは、このサーバーが作った、併合されていない会話だけ。併合されたローカルの会話の IRI は、併合先がローカルならその IRI へ `308`、そうでなければ `404`。
 - 一度送った形は変えない（ADR-0023 §9）。併合された会話の IRI も、併合先の会話を指し続ける。
 - リモートの投稿が接頭辞 `https://{host}/ap/contexts/` の IRI を宣言しても、ID の形によらずその宣言は使わない（ADR-0154 §2）。

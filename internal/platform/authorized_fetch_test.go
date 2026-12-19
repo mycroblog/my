@@ -153,7 +153,7 @@ func TestAuthorizedFetch(t *testing.T) {
 		outbox := "/ap/actors/" + to.userID + "/outbox"
 		user := "/ap/actors/" + to.userID
 
-		for _, path := range []string{object, object + "/activity", outbox, outbox + "?page=true"} {
+		for _, path := range []string{object, object + "/activity", object + "/replies", object + "/replies?page=true", outbox, outbox + "?page=true"} {
 			resp, body := to.srv.do(t, http.MethodGet, path, ap)
 			if resp.StatusCode != http.StatusUnauthorized || resp.Header.Get("Accept-Signature") == "" || resp.Header.Get("Cache-Control") != "no-store" {
 				t.Errorf("unsigned GET %s%s = %d %v %s, want 401 with Accept-Signature", to.host, path, resp.StatusCode, resp.Header, body)

@@ -99,7 +99,8 @@ type notes struct {
 	graph Relationships
 	// quotes reads the quotes of statuses; nil leaves quotes and interactionPolicy out.
 	quotes NoteQuotes
-	// conversations reads the conversations of statuses; nil leaves context and conversation out.
+	// conversations reads the conversations of statuses; nil leaves context, conversation, and
+	// replies out.
 	conversations NoteConversations
 	// host serves the hashtag pages; accountDomain is the domain of local handles.
 	host, accountDomain string
@@ -134,7 +135,17 @@ func (n notes) note(ctx context.Context, st appcontent.Status, rev appcontent.Re
 	if err != nil {
 		return federation.NoteDocument{}, err
 	}
-	return n.withQuotes(ctx, note, st, author, vis, parts.Mentions)
+	return n.withQuotes(ctx, n.withReplies(note, vis), st, author, vis, parts.Mentions)
+}
+
+// withReplies adds to the Note of a status of the effective visibility vis its replies collection
+// with an empty first page, which leads to the one served at its IRI, and reads nothing; a status
+// that is neither public nor unlisted has none (ADR-0018 §16).
+func (n notes) withReplies(note federation.NoteDocument, vis appcontent.Visibility) federation.NoteDocument {
+	if n.conversations == nil || (vis != appcontent.VisibilityPublic && vis != appcontent.VisibilityUnlisted) {
+		return note
+	}
+	return note.WithReplies(nil, federation.OldestFirstPage(federation.RepliesOf(note.ID), ""))
 }
 
 // inConversation adds to the Note of st the IRI of the conversation it belongs to now, the one

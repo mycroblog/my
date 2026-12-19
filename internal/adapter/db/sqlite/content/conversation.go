@@ -165,6 +165,21 @@ func (r *StatusRepository) ListLiveConversationStatuses(ctx context.Context, con
 	return out, nil
 }
 
+// ListOpenRepliesOf implements content.Repository.
+func (r *StatusRepository) ListOpenRepliesOf(ctx context.Context, statusID, after string, limit int) ([]content.Status, error) {
+	rows, err := r.db.reader().ListOpenRepliesOf(ctx, contentgen.ListOpenRepliesOfParams{
+		ParentStatusID: statusID, After: after, Lim: int64(limit),
+	})
+	if err != nil {
+		return nil, sqlite.Wrap(err, "list open replies")
+	}
+	out := make([]content.Status, len(rows))
+	for i, row := range rows {
+		out[i] = statusFrom(row)
+	}
+	return out, nil
+}
+
 // LocalStatusInConversationOf implements content.Repository.
 func (r *StatusRepository) LocalStatusInConversationOf(ctx context.Context, statusID string) (bool, error) {
 	ok, err := r.db.reader().ExistsLocalStatusInConversationOf(ctx, statusID)

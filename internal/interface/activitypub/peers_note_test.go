@@ -202,6 +202,17 @@ func (w *noteWorld) ConversationStatuses(_ context.Context, conversationID, afte
 	return page, nil
 }
 
+// OpenReplies returns the public reply of bob.
+func (w *noteWorld) OpenReplies(_ context.Context, statusID, after string, _ int) ([]appcontent.Status, string, error) {
+	if statusID != w.status.ID || after != "" {
+		return nil, "", nil
+	}
+	return []appcontent.Status{{
+		ID: noteReplyID, URI: "https://remote.example/users/bob/statuses/" + noteReplyID, AuthorAccountID: bobID,
+		Visibility: appcontent.VisibilityPublic, InReplyToURI: w.status.URI, PublishedAt: w.status.PublishedAt.Add(time.Minute),
+	}}, "", nil
+}
+
 func (w *noteWorld) AuthorRestrictionsOf(_ context.Context, ids []string) (map[string]appcontent.AuthorRestrictions, error) {
 	out := map[string]appcontent.AuthorRestrictions{}
 	for _, id := range ids {
@@ -314,8 +325,19 @@ func (noteQuote) FindInteractionAuthorization(context.Context, appcontent.Intera
 	return appcontent.InteractionAuthorization{}, appcontent.ErrNotFound
 }
 
+// emptyReplies is the replies of the Note of the status of a noteWorld in an activity or in a page
+// of a collection, where only a GET of the Note lists replies (ADR-0018 §16).
+var emptyReplies = map[string]any{
+	"id": "https://" + host + "/ap/objects/" + noteStatusID + "/replies", "type": "Collection",
+	"first": map[string]any{
+		"type": "CollectionPage", "partOf": "https://" + host + "/ap/objects/" + noteStatusID + "/replies",
+		"next": "https://" + host + "/ap/objects/" + noteStatusID + "/replies?page=true", "items": []any{},
+	},
+}
+
 // TestCollectionsServeTheQuotingNote checks a quoting status in the outbox and featured: the Note
-// is the one its IRI serves, and the collection's context defines its terms.
+// is the one its IRI serves but for the embedded replies, and the collection's context defines its
+// terms.
 func TestCollectionsServeTheQuotingNote(t *testing.T) {
 	s := newNoteServer(t, newNoteWorld(), noteQuote{})
 	rec := s.get(t, "/ap/objects/"+noteStatusID, acceptMastodon)
@@ -327,6 +349,7 @@ func TestCollectionsServeTheQuotingNote(t *testing.T) {
 	if own["quote"] != noteQuotedURI || own["quoteAuthorization"] != noteQuoteAuth || own["interactionPolicy"] == nil {
 		t.Fatalf("Note = %v", own)
 	}
+	own["replies"] = emptyReplies
 
 	rec = s.get(t, "/ap/actors/"+aliceID+"/featured", acceptMastodon)
 	checkGolden(t, "collection-featured-quote.json", rec.Body.Bytes())

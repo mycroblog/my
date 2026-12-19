@@ -51,6 +51,7 @@ type Objects interface {
 	Outbox(ctx context.Context, accountID, before string) (appfederation.OutboxPage, error)
 	Featured(ctx context.Context, accountID string) ([]federation.NoteDocument, error)
 	FeaturedTags(ctx context.Context, a appaccount.Actor) ([]federation.TagDocument, error)
+	Replies(ctx context.Context, statusID, after string) (federation.RepliesPage, error)
 	Conversation(ctx context.Context, req appfederation.Requester, id string, paged bool, after string) (appfederation.ConversationCollection, error)
 }
 
@@ -213,6 +214,7 @@ func (h *Handler) Register(r Router) {
 	}
 	r.Handle("GET "+objectsPrefix+"{id}", publish(h.object))
 	r.Handle("GET "+objectsPrefix+"{id}/"+activitySegment, publish(h.object))
+	r.Handle("GET "+objectsPrefix+"{id}/"+repliesSegment, publish(h.replies))
 	r.Handle("GET "+emojisPrefix+"{id}", publish(h.emoji))
 	for _, kind := range appcontent.InteractionKinds {
 		r.Handle("GET "+authorizationsPrefix(kind)+"{id}", publish(h.authorization(kind)))

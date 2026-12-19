@@ -203,6 +203,8 @@ func TestFederationMode(t *testing.T) {
 		{"instance actor", "/ap/actors/" + instance.ID, [4]int{404, 200, 200, 200}},
 		{"status", "/ap/objects/" + public.Id, [4]int{404, 404, 200, 200}},
 		{"activity", "/ap/objects/" + public.Id + "/activity", [4]int{404, 404, 200, 200}},
+		{"replies", "/ap/objects/" + public.Id + "/replies", [4]int{404, 404, 200, 200}},
+		{"replies page", "/ap/objects/" + public.Id + "/replies?page=true", [4]int{404, 404, 200, 200}},
 		{"outbox", "/ap/actors/" + aliceID + "/outbox", [4]int{404, 404, 200, 200}},
 		{"followers", "/ap/actors/" + aliceID + "/followers", [4]int{404, 404, 200, 200}},
 		{"featured", "/ap/actors/" + aliceID + "/featured", [4]int{404, 404, 200, 200}},
