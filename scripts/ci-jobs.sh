@@ -157,6 +157,8 @@ job ts-format pr ts_files
 job tofu-format pr changed 'deploy/opentofu/*.tf' 'deploy/opentofu/*.tofu' 'deploy/opentofu/*.tfvars' 'deploy/opentofu/*.hcl' tasks/tofu.yml
 # The SPDX identifier at the head of a file (api:license-scope): any file can carry the wrong one.
 job source-license pr always
+# What the change means to its readers, in the description (scripts/release-notes.sh): its title decides, not its paths.
+job release-notes pr always
 # The licenses of the dependencies: the manifests and lockfiles of each toolchain, the allowlists (Taskfile.yml,
 # tasks/mykit.yml, tasks/web.yml), and the checkers. Dependabot's pull requests, which no one checks by hand, are why
 # this runs in CI at all; the slow suite checks them all again before a release.
@@ -217,7 +219,7 @@ job tofu-static full ctx tofu
 job shell-test full either ctx shell tofu web -- changed Dockerfile package.json '*/package.json' 'tasks/*' \
   pkg/mybot/go.mod internal/platform/job_types.go internal/platform/setup_dbupgrade.go \
   internal/platform/config/retired.go docs/reference/configuration.md docs/operations/running.md api/openapi.yaml \
-  'tools/agentkit/cmd/releasenotes/*' 'tools/agentkit/cmd/releaseprose/*' 'web/docs/worker/*'
+  'tools/agentkit/cmd/releasenotes/*' 'tools/agentkit/internal/relnotes/*' 'web/docs/worker/*'
 job web-static full ctx web
 job web-build full ctx web
 # The tests of the web packages the change reaches (scripts/changed-web-packages.sh).

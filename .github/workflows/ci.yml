@@ -249,6 +249,27 @@ jobs:
       - name: api:license-scope
         run: scripts/task.sh api:license-scope
 
+  release-notes:
+    # The section of the description that the release notes are made of (scripts/release-notes.sh). It reads the pull
+    # request as it is on GitHub, so that running the job again is enough after an edit of the description.
+    needs: select
+    if: contains(fromJSON(needs.select.outputs.jobs), 'release-notes')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - name: Check out
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Set up Go
+        uses: ./.github/actions/setup-go
+      - name: Check the description's release notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: scripts/release-notes.sh check "$PR"
+
   deps-license:
     # The licenses of the dependencies: compatible with AGPL-3.0 for the server and the workspace (ADR-0011), permissive
     # for what the published libraries bring to their users (ADR-0093 §2). The manifests, the lockfiles, and the
@@ -1188,7 +1209,7 @@ jobs:
     # A required check is matched by its name alone, whatever workflow reports it: no other workflow may have a job
     # named `gate`, or a run of it on the same commit would answer for this one (ADR-0079 §11).
     if: always() && (github.event_name != 'pull_request' || !github.event.pull_request.draft)
-    needs: [select, go-format, ts-format, tofu-format, source-license, deps-license, docs-lint, docs-change, i18n-change, schema-change, schema-test, shell-lint, go-tests-lint, docker-static, docker-smoke, monitoring-test, server-static, server-test, server-contract, schema-static, api-test, docs-static, ci-static, agentkit-test, mykit-test, mykit-ts-test, i18n-test, site-test, site-build, tofu-static, shell-test, web-static, web-build, web-test, web-browser-image, web-stories-test, web-e2e-build, web-e2e]
+    needs: [select, go-format, ts-format, tofu-format, source-license, release-notes, deps-license, docs-lint, docs-change, i18n-change, schema-change, schema-test, shell-lint, go-tests-lint, docker-static, docker-smoke, monitoring-test, server-static, server-test, server-contract, schema-static, api-test, docs-static, ci-static, agentkit-test, mykit-test, mykit-ts-test, i18n-test, site-test, site-build, tofu-static, shell-test, web-static, web-build, web-test, web-browser-image, web-stories-test, web-e2e-build, web-e2e]
     runs-on: ubuntu-latest
     steps:
       - name: Fail if a job failed or was cancelled

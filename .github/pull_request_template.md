@@ -4,6 +4,17 @@
 
 Closes #
 
+## Release notes
+
+<!-- What this change means to each reader it touches, in their words: the notes of the release list these lines.
+
+- users: ...
+- operators: ...
+- api: ...
+
+Write only the lines that apply, outside this comment, or "None: <reason>" when none does. A title of feat, fix, perf or
+with "!" needs this section. Links go to this repository or mycroblog.dev only. -->
+
 ## Changes
 
 -

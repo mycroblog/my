@@ -46,7 +46,7 @@ Workflow (instead of gh / scripts/task.sh loops):
   issue block <n> --type adr|spike --title t --reason-file f | --on m
                                                        make <n> wait for a new decision (adr) or investigation
                                                        (spike) issue, or for the issue m
-  pr open [--issue n]... [--base b] [--summary-file f] [--decisions text] [--draft]
+  pr open [--issue n]... [--base b] [--summary-file f] [--notes-file f] [--decisions text] [--draft]
                                                        the gate: refuses outside a worktree, on a merge or
                                                        fixup! commit, a conflict with the base, a failing
                                                        check; then pushes, opens the PR from the template

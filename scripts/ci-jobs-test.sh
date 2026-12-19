@@ -89,19 +89,19 @@ lacks() {
 }
 
 # A pull request runs what its files decide; the merge queue runs the rest and none of it again.
-expect "a document, on a pull request" pr "source-license docs-lint" CONTRIBUTING.md
+expect "a document, on a pull request" pr "source-license release-notes docs-lint" CONTRIBUTING.md
 expect "a document, in the merge queue" full "docs-static" CONTRIBUTING.md
 expect "a published document, in the merge queue" full "docs-static site-test site-build" docs/guide/posting.md
-expect "a decision, on a pull request" pr "source-license docs-lint docs-change" project/adr/0079-ci-single-gate-merge-queue.md
-expect "a context map" pr "source-license docs-change" internal/app/content/context-map.yaml
-expect "an agents' instruction file in the server's code" pr "source-license docs-lint docs-change" internal/adapter/db/postgres/AGENTS.md
-expect "a shell script outside scripts/, on a pull request" pr "source-license shell-lint" test/federation-live/postgres-init.sh
-expect "the server's code, on a pull request" pr "go-format source-license server-test" internal/app/content/text.go
+expect "a decision, on a pull request" pr "source-license release-notes docs-lint docs-change" project/adr/0079-ci-single-gate-merge-queue.md
+expect "a context map" pr "source-license release-notes docs-change" internal/app/content/context-map.yaml
+expect "an agents' instruction file in the server's code" pr "source-license release-notes docs-lint docs-change" internal/adapter/db/postgres/AGENTS.md
+expect "a shell script outside scripts/, on a pull request" pr "source-license release-notes shell-lint" test/federation-live/postgres-init.sh
+expect "the server's code, on a pull request" pr "go-format source-license release-notes server-test" internal/app/content/text.go
 expect "the server's code, in the merge queue" full "server-test server-static docs-static web-browser-image web-e2e-build web-e2e" internal/app/content/text.go
 expect "the server's code, on a pull request labelled allow:full-ci" both \
-  "go-format source-license server-test server-static docs-static web-browser-image web-e2e-build web-e2e" internal/app/content/text.go
-expect "a web package, on a pull request" pr "ts-format source-license" web/app/src/main.tsx
-expect "a script, on a pull request" pr "source-license shell-lint" scripts/adr-new.sh
+  "go-format source-license release-notes server-test server-static docs-static web-browser-image web-e2e-build web-e2e" internal/app/content/text.go
+expect "a web package, on a pull request" pr "ts-format source-license release-notes" web/app/src/main.tsx
+expect "a script, on a pull request" pr "source-license release-notes shell-lint" scripts/adr-new.sh
 
 # A job runs only for the paths its checks read.
 has "an adapter selects its contract" full server-contract internal/adapter/blob/s3/s3.go

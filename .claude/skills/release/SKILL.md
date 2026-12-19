@@ -18,6 +18,8 @@ Only the decider publishes a release. What each job does is in the comments of t
    add the minor version to the top of `web/docs/versions.json` and set any minor version whose support ends to `ended`.
 4. Bring the translations up to date, so that the tag carries them: `/translate-docs` for the documents, and the
    untranslated keys of the UI catalogs (`scripts/i18n.sh`). Neither blocks the release.
+5. `scripts/release-notes.sh draft vX.Y.Z` prints the notes as the release would make them. Fix what it refuses, and
+   what reads badly, in the descriptions of the pull requests.
 
 ## Run
 
@@ -32,21 +34,20 @@ tested and tagged.
 
 ## When a job fails
 
+- **`validate`, at "Make the release notes"**: nothing is tagged. It names the pull requests whose description lacks its
+  `## Release notes` or has a line that is refused: edit those descriptions and run the release again.
 - **The slow suite**: nothing is tagged. Fix the cause on `main` and run again with the same version.
 - **`upgrade`**: a failure in `my db upgrade -check` or `my schema apply` usually means a schema change that the
   previous release's data does not satisfy; in the reads, data the upgrade did not carry over. Operators are promised
   this upgrade: fix it on `main`. Reproduce it with `scripts/task.sh docker:upgrade-test PREVIOUS=<tag>`.
 - **`npm`, an image job or `payment-scripts` after `release` passed**: fix the cause (for `npm`, usually the trusted publisher), then
   `gh run rerun <run-id> -R mycroblog/my --failed`. Versions already published are skipped.
-- **`release-notes-prose`**: the draft keeps the facts alone under a `release-notes: facts only` comment. Rerun the
-  failed jobs; they replace only such a draft. `scripts/release-notes.sh prompt` shows what the model gets.
 - **`release-notes-image`**: write `ghcr.io/mycroblog/my:X.Y.Z@sha256:...` at the end of the notes by hand.
 - **`release-image.yml`**: fix the cause and run it again with `-f version=vX.Y.Z`.
 
 ## Review and publish
 
-1. `gh release view vX.Y.Z -R mycroblog/my`, and read the notes as [notes.md](notes.md) says. Never publish the
-   prose unread.
+1. `gh release view vX.Y.Z -R mycroblog/my`, and read the notes as [notes.md](notes.md) says.
 2. The image: `gh release download vX.Y.Z -R mycroblog/my --pattern image-digest.txt --output -`, then
    `docker run --rm ghcr.io/mycroblog/my@<digest> version`, and run it as far as the release calls for. Read the
    `image-scan` summary: a finding with a fix in a base image or a dependency means another commit and a new version.
