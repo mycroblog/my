@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strings"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
 	appcontent "github.com/mycroblog/my/internal/app/content"
@@ -191,7 +192,7 @@ type AuditQuery struct {
 
 // RegisterAuditProjector registers the projector that writes the audit log entry of every
 // AuditRecorded, of every appcontent.CustomEmojiAdministered,
-// appcontent.CustomEmojiRequestRecorded, apphook.DecisionApplied, apphook.DecisionOverridden, and
+// appcontent.CustomEmojiRequestRecorded, appcontent.LinkCardRefetchQueued, apphook.DecisionApplied, apphook.DecisionOverridden, and
 // the upheld apphook.AppealDecided,
 // and of the appaccount.Moved that carry an audit ID, into
 // the transaction that
@@ -207,9 +208,12 @@ func RegisterAuditProjector(r *uow.Projectors, repo AuditRepository) {
 		return repo.InsertAuditEntry(ctx, tx, entry)
 	})
 	// The content module cannot emit AuditRecorded (this module depends on it), so the operations
-	// on custom emoji (ADR-0051 §5) are audited from its own event.
+	// on custom emoji (ADR-0051 §5) and link cards are audited from its own events.
 	r.Register(appcontent.EventCustomEmojiAdministered, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		return r.Project(ctx, tx, AuditRecorded{Entry: customEmojiAuditEntry(e.(appcontent.CustomEmojiAdministered))})
+	})
+	r.Register(appcontent.EventLinkCardRefetchQueued, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
+		return r.Project(ctx, tx, AuditRecorded{Entry: linkCardRefetchAuditEntry(e.(appcontent.LinkCardRefetchQueued))})
 	})
 	r.Register(appcontent.EventCustomEmojiRequestRecorded, func(ctx context.Context, tx uow.Tx, e uow.Event) error {
 		return r.Project(ctx, tx, AuditRecorded{Entry: customEmojiRequestAuditEntry(e.(appcontent.CustomEmojiRequestRecorded))})
@@ -276,6 +280,24 @@ func customEmojiRequestAuditEntry(e appcontent.CustomEmojiRequestRecorded) Audit
 	return entry
 }
 
+// maxAuditURLSize bounds the URL that names a target, in bytes, so that it fits the index on the
+// targets.
+const maxAuditURLSize = 2048
+
+// linkCardRefetchAuditEntry returns the audit log entry of a refetch of the link card of a URL.
+func linkCardRefetchAuditEntry(e appcontent.LinkCardRefetchQueued) AuditEntry {
+	target := e.URL
+	if len(target) > maxAuditURLSize {
+		target = strings.ToValidUTF8(target[:maxAuditURLSize], "")
+	}
+	entry := AuditEntry{
+		ID: e.AuditID, Action: moderation.AuditLinkCardRefetchQueued, TargetKind: moderation.AuditTargetLinkCard,
+		TargetID: target, TargetLabel: target, OccurredAt: e.At,
+	}
+	entry.ActorKind, entry.ActorUserID = moderation.AuditActor(e.ByUserID)
+	return entry
+}
+
 // customEmojiAuditEntry returns the audit log entry of an operation on a custom emoji: its
 // label is :shortcode:, or :shortcode:@domain for a remote emoji.
 func customEmojiAuditEntry(e appcontent.CustomEmojiAdministered) AuditEntry {
@@ -313,7 +335,7 @@ type AuditTarget struct {
 // custom emoji, custom emoji requests, webhooks, relays, and link card rules deleted (through
 // Deps.AuditTargets). It looks up each kind of target once for all the entries. A domain, a user, a
 // setting, a rule, an announcement, and an invite are never removed, a canceled cost item keeps its
-// rows, and a status has no operation recorded on it; none of these is reported gone.
+// rows, and a status or a link card has no operation of its own recorded on it; none of these is reported gone.
 func (s *Service) GoneAuditTargets(ctx context.Context, entries []moderation.AuditEntry) (map[AuditTarget]bool, error) {
 	ids := map[moderation.AuditTargetKind][]string{}
 	seen := map[AuditTarget]bool{}

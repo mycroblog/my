@@ -25,6 +25,7 @@ var jobTypes = []string{
 	"content.purge_relayed_statuses",
 	"content.purge_remote_emojis",
 	"content.purge_remote_statuses",
+	"content.refetch_link_card",
 	"diagnostics.purge_error_counts",
 	"diagnostics.purge_ux_counts",
 	"hook.purge_decisions",

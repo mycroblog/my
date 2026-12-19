@@ -571,6 +571,10 @@
     "defaultMessage": "‮{seconds,plural,one{⊥ɹʎ ɐƃɐıu ıu # sǝɔoup.} other{⊥ɹʎ ɐƃɐıu ıu # sǝɔoups.}}‬",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.refetch.link_cards_off": {
+    "defaultMessage": "‮⅂ıuʞ ɔɐɹps ɐɹǝ oɟɟ. ⊥nɹu ʇɥǝɯ ou ıu ʇɥǝ sǝɹʌǝɹ sǝʇʇıuƃs ɟıɹsʇ.‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.refetch.not_remote": {
     "defaultMessage": "‮Ouʅʎ ɹǝɯoʇǝ dosʇs, ɹǝɯoʇǝ ɐɔɔonuʇs, ɐup oʇɥǝɹ sǝɹʌǝɹs ɔɐu qǝ ɹǝɟǝʇɔɥǝp.‬",
     "description": "Generated from en by tools/i18n; do not edit."

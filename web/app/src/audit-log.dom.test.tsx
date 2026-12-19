@@ -156,6 +156,10 @@ const kinds: Record<Action, readonly [says: string, leads: Leads | null]> = {
   link_card_domain_images_stopped: ["stopped fetching link card images from tracker.example", null],
   link_card_domain_robots_ignored: ["set link cards to ignore the robots.txt of tracker.example", null],
   link_card_domain_rule_removed: ["removed the link card rule of tracker.example", null],
+  link_card_refetch_queued: [
+    "asked to refetch the link card of https://harbour.test/notes/low-tide",
+    { to: "/admin/link-cards?url=https%3A%2F%2Fharbour.test%2Fnotes%2Flow-tide" },
+  ],
   instance_marked_available: ["resumed deliveries to spam.example", { to: "/moderation/instances/spam.example" }],
   delivery_revealed: [
     "was shown the hidden fields of a delivery to spam.example",
@@ -366,6 +370,27 @@ test("the log of one kind of operation asks the server for that kind and lists i
   const asked = (await read.arrived()).url.searchParams;
   expect([asked.get("action"), asked.get("target_kind")]).toEqual(["domain_action_issued", "domain"]);
   expect(entries().map(sentenceOf)).toEqual(["The command line took an action on the domain spam.example"]);
+});
+
+test("the filters name the refetches of link cards, the operation and what it is on", async () => {
+  const { on } = atLog();
+  const app = await drawn(on, "/moderation/audit-log?target_kind=link_card&action=link_card_refetch_queued");
+
+  expect(entries().map(sentenceOf)).toEqual([
+    "The command line asked to refetch the link card of https://harbour.test/notes/low-tide",
+  ]);
+  const filters = within(main().getByRole("search", { name: "Filter the audit log" }));
+  for (const [button, choice] of [
+    ["On: Link cards", "Link cards"],
+    ["Operation: Link card refetch", "Link card refetch"],
+  ] as const) {
+    await app.user.click(filters.getByRole("button", { name: (name) => plain(name) === button }));
+    expect((await screen.findByRole("menuitemradio", { name: choice })).getAttribute("aria-checked")).toBe("true");
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => {
+      if (screen.queryAllByRole("menu").length > 0) throw new Error("test: the filter's menu is still open");
+    });
+  }
 });
 
 // A one-person server.

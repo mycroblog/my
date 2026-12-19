@@ -110,6 +110,9 @@ const (
 	// AuditTargetLinkCardDomain is the domain of a rule of the link card crawler; its ID and its
 	// label are the canonical domain.
 	AuditTargetLinkCardDomain AuditTargetKind = "link_card_domain"
+	// AuditTargetLinkCard is the link card of a URL that posts link; its ID and its label are the
+	// normalized URL.
+	AuditTargetLinkCard AuditTargetKind = "link_card"
 	// AuditTargetDomainAllow is a domain of the allowlist of federation (ADR-0159 §8); its ID and
 	// its label are the canonical domain.
 	AuditTargetDomainAllow AuditTargetKind = "domain_allow"
@@ -132,7 +135,7 @@ var auditTargetKinds = []AuditTargetKind{
 	AuditTargetBillingSource, AuditTargetCostItem, AuditTargetSupporterProgram, AuditTargetSupporterPlan,
 	AuditTargetSupporterSubscription, AuditTargetCustomEmojiRequest, AuditTargetPaymentProvider,
 	AuditTargetOAuthClient, AuditTargetOAuthClientHost, AuditTargetInstance, AuditTargetVoiceRoom,
-	AuditTargetLoginProvider, AuditTargetLinkCardDomain, AuditTargetHookDecision,
+	AuditTargetLoginProvider, AuditTargetLinkCardDomain, AuditTargetLinkCard, AuditTargetHookDecision,
 	AuditTargetDomainAllow,
 	AuditTargetDomainListSubscription,
 	AuditTargetEvent,
@@ -391,6 +394,9 @@ const (
 	AuditLinkCardDomainImagesStopped AuditAction = "link_card_domain_images_stopped"
 	AuditLinkCardDomainRobotsIgnored AuditAction = "link_card_domain_robots_ignored"
 	AuditLinkCardDomainRuleRemoved   AuditAction = "link_card_domain_rule_removed"
+	// AuditLinkCardRefetchQueued: a holder of manage_domains had the link card of a URL fetched
+	// again; the operation has no row of its own.
+	AuditLinkCardRefetchQueued AuditAction = "link_card_refetch_queued"
 	// AuditInstanceMarkedAvailable: an operator cleared the failures of a remote server, so that
 	// deliveries to it resume. The event of the health is its own record, which the entry does not
 	// point at.
@@ -543,6 +549,7 @@ var auditActions = []struct {
 	{AuditLinkCardDomainImagesStopped, AuditTargetLinkCardDomain},
 	{AuditLinkCardDomainRobotsIgnored, AuditTargetLinkCardDomain},
 	{AuditLinkCardDomainRuleRemoved, AuditTargetLinkCardDomain},
+	{AuditLinkCardRefetchQueued, AuditTargetLinkCard},
 	{AuditInstanceMarkedAvailable, AuditTargetDomain},
 	{AuditDeliveryRevealed, AuditTargetDomain},
 	{AuditAccountDeliveriesViewed, AuditTargetAccount},

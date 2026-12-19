@@ -23,6 +23,10 @@
     "defaultMessage": "Dominios de tarjetas de enlace",
     "description": "The name of the screen of the rules of the link card crawler per domain, in the list at /admin and as its title. Read by administrators."
   },
+  "staff_operations.entry.link_card_refetch": {
+    "defaultMessage": "Nueva obtención de tarjeta de enlace",
+    "description": "The name of the screen that has the link card of one URL fetched again, in the list at /admin and as its title. Read by administrators."
+  },
   "staff_operations.forbidden": {
     "defaultMessage": "Tu cuenta ya no tiene permiso para esta pantalla.",
     "description": "In the place of an operations screen whose permission the reader's account lost meanwhile. Read by administrators."
@@ -682,5 +686,81 @@
   "staff_operations.link_cards.taken.open": {
     "defaultMessage": "La regla de {domain}",
     "description": "The link under the domain of a new rule to the page of the rule the domain already has. Read by administrators."
+  },
+  "staff_operations.link_card.url": {
+    "defaultMessage": "URL del enlace",
+    "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
+  },
+  "staff_operations.link_card.url.hint": {
+    "defaultMessage": "Copia la URL completa del primer enlace de la publicación, con todo lo que sigue al signo de interrogación. La misma URL con y sin parámetros de consulta (por ejemplo, s=09) son dos enlaces distintos.",
+    "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
+  },
+  "staff_operations.link_card.press": {
+    "defaultMessage": "Obtener de nuevo",
+    "description": "The button that has the link card of the URL fetched again at once. Read by administrators."
+  },
+  "staff_operations.link_card.refused": {
+    "defaultMessage": "{reason, select, off {Las tarjetas de enlace están desactivadas. Activa «Tarjetas para enlaces» en la configuración del servidor y vuelve a obtenerla.} other {Ninguna publicación de este servidor tiene una tarjeta para esta URL. Copia la URL completa del primer enlace de la publicación, con todo lo que sigue al signo ¿?.}}",
+    "description": "Under the field of the URL when the server refuses it: off, the instance setting Cards for links (staff_settings.setting.link_cards) is off; other, the URL is the card link of no stored post (or no URL): a card is made of the first link of a post alone. Read by administrators."
+  },
+  "staff_operations.link_card.not_sent": {
+    "defaultMessage": "No se pudo iniciar la nueva obtención. Espera un momento e inténtalo de nuevo.",
+    "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
+  },
+  "staff_operations.link_card.loading": {
+    "defaultMessage": "Cargando la tarjeta…",
+    "description": "In the place of the card while it loads. Read by administrators."
+  },
+  "staff_operations.link_card.failed": {
+    "defaultMessage": "No se pudo cargar la tarjeta.",
+    "description": "In the place of the card when it could not be loaded, before Try again. Read by administrators."
+  },
+  "staff_operations.link_card.waiting": {
+    "defaultMessage": "Esperando a que termine la nueva obtención",
+    "description": "The first line of the result: the refetch is queued or running. Heard as it comes. Read by administrators."
+  },
+  "staff_operations.link_card.waiting.about": {
+    "defaultMessage": "El resultado aparece aquí sin recargar.",
+    "description": "Under Waiting for the refetch to finish. Read by administrators."
+  },
+  "staff_operations.link_card.held": {
+    "defaultMessage": "La nueva obtención espera hasta {date}",
+    "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
+  },
+  "staff_operations.link_card.held.about": {
+    "defaultMessage": "Las solicitudes al sitio están limitadas ahora, o no se pudo leer un robots.txt. El servidor lo intentará de nuevo por sí solo pasado este momento. Las publicaciones no cambian hasta entonces.",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded": {
+    "defaultMessage": "Se reemplazó la tarjeta",
+    "description": "The first line of the result: the fetch succeeded and posts show the new card. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded.about": {
+    "defaultMessage": "{image, select, no {Las publicaciones ahora muestran la tarjeta de abajo. No tiene imagen.} other {Las publicaciones ahora muestran la tarjeta de abajo.}}",
+    "description": "Under The card was replaced: whether the new card has an image. Read by administrators."
+  },
+  "staff_operations.link_card.unchanged": {
+    "defaultMessage": "{card, select, no {No se pudo crear una tarjeta} other {No se reemplazó la tarjeta}}",
+    "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
+  },
+  "staff_operations.link_card.failure": {
+    "defaultMessage": "{failure, select, unreachable {No se pudo acceder al sitio, o su dirección no es de las que este servidor usa para conectarse. Comprueba que la página se abre y vuelve a obtenerla.} http_status {La página respondió con el estado {status}. Comprueba que se abre sin iniciar sesión y vuelve a obtenerla.} http_unavailable {La página respondió con el estado {status}: el sitio no puede servirla ahora. Vuelve a obtenerla más tarde.} unreadable {La URL no devolvió una página HTML que el servidor pueda leer, y la tarjeta se crea a partir de una.} no_title {La página no tiene título, y la tarjeta necesita uno.} robots_txt {El robots.txt del sitio, o de uno al que redirige, rechaza la obtención, así que el enlace no tendrá tarjeta. Para obtenerla de todos modos, configura ese dominio como «Ignorar robots.txt» en Dominios de tarjetas de enlace.} robots_txt_unreadable {No se pudo leer el robots.txt del sitio, ni el de uno al que redirige, así que no se obtuvo la página. Vuelve a obtenerla más tarde.} domain_rule {Una regla de Dominios de tarjetas de enlace detiene la obtención desde el sitio, o desde uno al que redirige. Elimina esa regla y vuelve a obtenerla.} domain_suspended {El dominio del sitio, o el de uno al que redirige, está suspendido. Levanta esa acción en Acciones de dominio y vuelve a obtenerla.} held_back {Los límites de solicitudes al sitio retrasaron la obtención hasta que el servidor se rindió. Vuelve a obtenerla más tarde.} other {Este servidor no pudo terminar la obtención. Vuelve a obtenerla más tarde.}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+  },
+  "staff_operations.link_card.card": {
+    "defaultMessage": "Tarjeta en las publicaciones",
+    "description": "The heading of the card as posts show it now, and the name of the facts under it. Read by administrators."
+  },
+  "staff_operations.link_card.none": {
+    "defaultMessage": "Las publicaciones muestran este enlace sin tarjeta.",
+    "description": "In the place of the card while there is none. Read by administrators."
+  },
+  "staff_operations.link_card.fetched": {
+    "defaultMessage": "Obtenida",
+    "description": "The term of the date and time the card was fetched, among its facts. Read by administrators."
+  },
+  "staff_operations.link_card.tried": {
+    "defaultMessage": "Falló la nueva obtención",
+    "description": "The term of the date and time the refetch failed, among the facts of the card, beside Fetched. Read by administrators."
   }
 }

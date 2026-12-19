@@ -51,6 +51,16 @@ func (r *StatusRepository) StatusLinkCardURL(ctx context.Context, statusID strin
 	return u, nil
 }
 
+// ListLinkCardStatusIDs implements content.LinkCardRepository.
+func (r *StatusRepository) ListLinkCardStatusIDs(ctx context.Context, url string, limit int) ([]string, error) {
+	n, err := postgres.ToInt32(limit, "limit")
+	if err != nil {
+		return nil, err
+	}
+	ids, err := r.db.reader().ListLinkCardStatusIDs(ctx, contentgen.ListLinkCardStatusIDsParams{Url: url, BatchLimit: n})
+	return ids, postgres.Wrap(err, "list the statuses of a link card")
+}
+
 // FindLinkCard implements content.LinkCardRepository.
 func (r *StatusRepository) FindLinkCard(ctx context.Context, url string) (content.LinkCard, error) {
 	row, err := r.db.reader().GetLinkCard(ctx, url)

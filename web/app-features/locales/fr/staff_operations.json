@@ -23,6 +23,10 @@
     "defaultMessage": "Domaines des cartes de lien",
     "description": "The name of the screen of the rules of the link card crawler per domain, in the list at /admin and as its title. Read by administrators."
   },
+  "staff_operations.entry.link_card_refetch": {
+    "defaultMessage": "Nouvelle récupération d’une carte de lien",
+    "description": "The name of the screen that has the link card of one URL fetched again, in the list at /admin and as its title. Read by administrators."
+  },
   "staff_operations.forbidden": {
     "defaultMessage": "Votre compte n’a plus la permission d’accéder à cet écran.",
     "description": "In the place of an operations screen whose permission the reader's account lost meanwhile. Read by administrators."
@@ -682,5 +686,81 @@
   "staff_operations.link_cards.taken.open": {
     "defaultMessage": "La règle de {domain}",
     "description": "The link under the domain of a new rule to the page of the rule the domain already has. Read by administrators."
+  },
+  "staff_operations.link_card.url": {
+    "defaultMessage": "URL du lien",
+    "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
+  },
+  "staff_operations.link_card.url.hint": {
+    "defaultMessage": "Copiez l’URL entière du premier lien de la publication, avec tout ce qui suit le ?. La même URL avec et sans ?s=09 correspond à deux liens différents.",
+    "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
+  },
+  "staff_operations.link_card.press": {
+    "defaultMessage": "Récupérer à nouveau",
+    "description": "The button that has the link card of the URL fetched again at once. Read by administrators."
+  },
+  "staff_operations.link_card.refused": {
+    "defaultMessage": "{reason, select, off {Les cartes de lien sont désactivées. Activez « Cartes pour les liens » dans les paramètres du serveur, puis récupérez à nouveau.} other {Aucune publication de ce serveur n’a de carte pour cette URL. Copiez l’URL entière du premier lien de la publication, avec tout ce qui suit le ?.}}",
+    "description": "Under the field of the URL when the server refuses it: off, the instance setting Cards for links (staff_settings.setting.link_cards) is off; other, the URL is the card link of no stored post (or no URL): a card is made of the first link of a post alone. Read by administrators."
+  },
+  "staff_operations.link_card.not_sent": {
+    "defaultMessage": "La nouvelle récupération n’a pas pu démarrer. Patientez un instant, puis réessayez.",
+    "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
+  },
+  "staff_operations.link_card.loading": {
+    "defaultMessage": "Chargement de la carte…",
+    "description": "In the place of the card while it loads. Read by administrators."
+  },
+  "staff_operations.link_card.failed": {
+    "defaultMessage": "La carte n’a pas pu être chargée.",
+    "description": "In the place of the card when it could not be loaded, before Try again. Read by administrators."
+  },
+  "staff_operations.link_card.waiting": {
+    "defaultMessage": "En attente de la fin de la nouvelle récupération",
+    "description": "The first line of the result: the refetch is queued or running. Heard as it comes. Read by administrators."
+  },
+  "staff_operations.link_card.waiting.about": {
+    "defaultMessage": "Le résultat s’affiche ici sans rechargement.",
+    "description": "Under Waiting for the refetch to finish. Read by administrators."
+  },
+  "staff_operations.link_card.held": {
+    "defaultMessage": "La nouvelle récupération attend jusqu’au {date}",
+    "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
+  },
+  "staff_operations.link_card.held.about": {
+    "defaultMessage": "Les requêtes vers le site sont limitées pour le moment, ou un fichier robots.txt n’a pas pu être lu. Le serveur réessaie de lui-même après cette date. D’ici là, les publications ne changent pas.",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded": {
+    "defaultMessage": "La carte a été remplacée",
+    "description": "The first line of the result: the fetch succeeded and posts show the new card. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded.about": {
+    "defaultMessage": "{image, select, no {Les publications affichent maintenant la carte ci-dessous. Elle n’a pas d’image.} other {Les publications affichent maintenant la carte ci-dessous.}}",
+    "description": "Under The card was replaced: whether the new card has an image. Read by administrators."
+  },
+  "staff_operations.link_card.unchanged": {
+    "defaultMessage": "{card, select, no {Aucune carte n’a pu être créée} other {La carte n’a pas été remplacée}}",
+    "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
+  },
+  "staff_operations.link_card.failure": {
+    "defaultMessage": "{failure, select, unreachable {Le site est injoignable, ou son adresse n’est pas de celles auxquelles ce serveur se connecte. Vérifiez que la page s’ouvre, puis récupérez à nouveau.} http_status {La page a répondu avec le statut {status}. Vérifiez qu’elle s’ouvre sans connexion, puis récupérez à nouveau.} http_unavailable {La page a répondu avec le statut {status} : le site ne peut pas la fournir pour le moment. Récupérez à nouveau plus tard.} unreadable {L’URL n’a renvoyé aucune page HTML que le serveur sait lire, et une carte se crée à partir d’une telle page.} no_title {La page n’a pas de titre, et une carte en demande un.} robots_txt {Le fichier robots.txt du site, ou d’un site vers lequel il redirige, refuse la récupération : le lien n’aura donc pas de carte. Pour la récupérer malgré tout, réglez ce domaine sur « Ignorer robots.txt » dans Domaines des cartes de lien.} robots_txt_unreadable {Le fichier robots.txt du site, ou d’un site vers lequel il redirige, n’a pas pu être lu : la page n’a donc pas été récupérée. Récupérez-la à nouveau plus tard.} domain_rule {Une règle de Domaines des cartes de lien arrête la récupération depuis le site, ou depuis un site vers lequel il redirige. Supprimez cette règle, puis récupérez à nouveau.} domain_suspended {Le domaine du site, ou d’un site vers lequel il redirige, est suspendu. Levez cette mesure dans Mesures sur les domaines, puis récupérez à nouveau.} held_back {Les limites sur les requêtes vers le site ont retenu la récupération jusqu’à ce que le serveur abandonne. Récupérez à nouveau plus tard.} other {Ce serveur n’a pas pu terminer la récupération. Récupérez à nouveau plus tard.}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+  },
+  "staff_operations.link_card.card": {
+    "defaultMessage": "Carte dans les publications",
+    "description": "The heading of the card as posts show it now, and the name of the facts under it. Read by administrators."
+  },
+  "staff_operations.link_card.none": {
+    "defaultMessage": "Les publications affichent ce lien sans carte.",
+    "description": "In the place of the card while there is none. Read by administrators."
+  },
+  "staff_operations.link_card.fetched": {
+    "defaultMessage": "Récupérée",
+    "description": "The term of the date and time the card was fetched, among its facts. Read by administrators."
+  },
+  "staff_operations.link_card.tried": {
+    "defaultMessage": "Échec de la nouvelle récupération",
+    "description": "The term of the date and time the refetch failed, among the facts of the card, beside Fetched. Read by administrators."
   }
 }

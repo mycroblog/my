@@ -29,8 +29,8 @@ type LinkCardHarness struct {
 type LinkCardFactory func(t *testing.T, opts uow.Options) LinkCardHarness
 
 // LinkCardRepositoryContract verifies the link card repository of a database adapter
-// (ADR-0062): the URL whose card each status shows, set, replaced, and removed; the cards
-// upserted by URL with their optional values, read in and outside transactions; the images
+// (ADR-0062): the URL whose card each status shows, set, replaced, and removed; the statuses that
+// show the card of a URL; the cards upserted by URL with their optional values, read in and outside transactions; the images
 // recorded once per URL with a media file without an owner; and the cleanup of the cards that
 // no status refers to and of the images that no card uses.
 func LinkCardRepositoryContract(t *testing.T, newHarness LinkCardFactory) {
@@ -40,6 +40,7 @@ func LinkCardRepositoryContract(t *testing.T, newHarness LinkCardFactory) {
 		run  func(t *testing.T, h LinkCardHarness)
 	}{
 		{"KeepsTheURLOfEachStatus", linkCardStatusURLs},
+		{"ListsTheStatusesOfAURL", linkCardStatusIDs},
 		{"UpsertsCardsByURL", linkCardUpserts},
 		{"RecordsImagesOncePerURL", linkCardImages},
 		{"CleansUpUnreferencedCardsAndImages", linkCardCleanup},
@@ -97,6 +98,38 @@ func linkCardStatusURLs(t *testing.T, h LinkCardHarness) {
 	if got, err := h.Cards.StatusLinkCardURLs(ctx, []string{testkit.NamedID("s2"), testkit.NamedID("s3")}); err != nil || len(got) != 0 {
 		t.Errorf("StatusLinkCardURLs after DeleteStatusLinkCardsOf = %v, %v; want none", got, err)
 	}
+}
+
+func linkCardStatusIDs(t *testing.T, h LinkCardHarness) {
+	ctx := t.Context()
+	const u, other = "https://a.example/?b=1&c=2", "https://a.example/?c=2&b=1"
+	list := func(url string, limit int, want ...string) {
+		t.Helper()
+		if got, err := h.Cards.ListLinkCardStatusIDs(ctx, url, limit); err != nil || !slices.Equal(got, want) {
+			t.Errorf("ListLinkCardStatusIDs(%s, %d) = %v, %v; want %v", url, limit, got, err, want)
+		}
+	}
+	list(u, 10)
+	// Inserted in another order than that of the IDs.
+	linkCardTx(t, h, func(ctx context.Context, tx uow.Tx) error {
+		for _, n := range []uint32{2, 4, 1, 3} {
+			if err := h.Cards.UpsertStatusLinkCard(ctx, tx, content.StatusLinkCard{StatusID: testkit.OrderedID(n), URL: u}); err != nil {
+				return err
+			}
+		}
+		return h.Cards.UpsertStatusLinkCard(ctx, tx, content.StatusLinkCard{StatusID: testkit.OrderedID(5), URL: other})
+	})
+	list(u, 10, testkit.OrderedID(4), testkit.OrderedID(3), testkit.OrderedID(2), testkit.OrderedID(1))
+	list(u, 2, testkit.OrderedID(4), testkit.OrderedID(3))
+	list(other, 10, testkit.OrderedID(5))
+	list("https://a.example/", 10)
+	// A status that went, and one whose URL changed, are not listed any more.
+	linkCardTx(t, h, func(ctx context.Context, tx uow.Tx) error {
+		return errors.Join(h.Cards.DeleteStatusLinkCard(ctx, tx, testkit.OrderedID(4)),
+			h.Cards.UpsertStatusLinkCard(ctx, tx, content.StatusLinkCard{StatusID: testkit.OrderedID(2), URL: other}))
+	})
+	list(u, 10, testkit.OrderedID(3), testkit.OrderedID(1))
+	list(other, 10, testkit.OrderedID(5), testkit.OrderedID(2))
 }
 
 func linkCardUpserts(t *testing.T, h LinkCardHarness) {

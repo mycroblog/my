@@ -72,7 +72,15 @@ import { accountPath, statusPath } from "./paths";
 import { PollBox, PollChoices, PollFoot, PollResults } from "./poll";
 import { EmojiText, excerptHtml, PostContent } from "./post-content";
 import { FilterFold } from "./post-filter";
-import type { PostArticle, PostMedia, PostReaction, PostStatus, PostTranslation, PostVisibility } from "./status";
+import type {
+  PostArticle,
+  PostCard,
+  PostMedia,
+  PostReaction,
+  PostStatus,
+  PostTranslation,
+  PostVisibility,
+} from "./status";
 import { roomCardDrawn, VoiceRoomCard } from "./voice-room";
 
 /** What the reader asked of a post, on the status it shows (a boost's boosted status). */
@@ -354,13 +362,20 @@ const drawnRoom = (status: PostStatus) => {
 const drawnCard = (status: PostStatus) => (bare(status) && drawnRoom(status) === undefined ? status.card : undefined);
 
 /**
- * The link card, when the post has no media, poll or quote and draws no room (ADR-0062 §1); its author on an inline
- * avatar. A card
- * that fails to draw (a page's data the card cannot take) leaves the post without it, never breaks the post (§8).
+ * A link card as a post shows it (ADR-0062 §8), its author on an inline avatar: the one drawing of the API's card, for a
+ * post and for where the staff look at a card alone.
  */
-function Card({ status, size, defaultShown }: { status: PostStatus; size: "large" | "small"; defaultShown: boolean }) {
-  const card = drawnCard(status);
-  if (card === undefined) return null;
+export function PostLinkCard({
+  card,
+  size = "large",
+  sensitive = false,
+  defaultShown = false,
+}: {
+  card: PostCard;
+  size?: "large" | "small" | undefined;
+  sensitive?: boolean | undefined;
+  defaultShown?: boolean | undefined;
+}) {
   const author = card.author;
   const image = card.image;
   return (
@@ -370,7 +385,7 @@ function Card({ status, size, defaultShown }: { status: PostStatus; size: "large
       description={card.description}
       site={card.site_name}
       size={size}
-      sensitive={status.sensitive ?? false}
+      sensitive={sensitive}
       defaultShown={defaultShown}
       lang={card.language}
       image={
@@ -401,6 +416,16 @@ function Card({ status, size, defaultShown }: { status: PostStatus; size: "large
       }
     />
   );
+}
+
+/**
+ * The link card, when the post has no media, poll or quote and draws no room (ADR-0062 §1). A card that fails to draw (a
+ * page's data the card cannot take) leaves the post without it, never breaks the post (§8).
+ */
+function Card({ status, size, defaultShown }: { status: PostStatus; size: "large" | "small"; defaultShown: boolean }) {
+  const card = drawnCard(status);
+  if (card === undefined) return null;
+  return <PostLinkCard card={card} size={size} sensitive={status.sensitive ?? false} defaultShown={defaultShown} />;
 }
 
 /** An article's cover as the design system draws it; none without a cover or its size. */

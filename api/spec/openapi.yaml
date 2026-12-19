@@ -863,6 +863,10 @@ paths:
     $ref: ./paths/admin_webhooks_{id}_deliveries.yaml
   /admin/webhooks/{id}/deliveries/{delivery_id}/redeliver:
     $ref: ./paths/admin_webhooks_{id}_deliveries_{delivery_id}_redeliver.yaml
+  /admin/link_cards:
+    $ref: ./paths/admin_link_cards.yaml
+  /admin/link_cards/refetch:
+    $ref: ./paths/admin_link_cards_refetch.yaml
   /admin/link_card_domains:
     $ref: ./paths/admin_link_card_domains.yaml
   /admin/link_card_domains/{domain}:
@@ -1530,6 +1534,16 @@ components:
       $ref: ./components/schemas/DenyOAuthClientHostRequest.yaml
     InstanceBrandImage:
       $ref: ./components/schemas/InstanceBrandImage.yaml
+    AdminLinkCard:
+      $ref: ./components/schemas/AdminLinkCard.yaml
+    LinkCardRefetch:
+      $ref: ./components/schemas/LinkCardRefetch.yaml
+    LinkCardRefetchState:
+      $ref: ./components/schemas/LinkCardRefetchState.yaml
+    LinkCardRefetchFailure:
+      $ref: ./components/schemas/LinkCardRefetchFailure.yaml
+    RefetchLinkCardRequest:
+      $ref: ./components/schemas/RefetchLinkCardRequest.yaml
     LinkCardDomainMode:
       $ref: ./components/schemas/LinkCardDomainMode.yaml
     LinkCardDomainRule:

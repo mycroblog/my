@@ -4,6 +4,7 @@ package content
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -68,6 +69,9 @@ const (
 type LinkCardRepository interface {
 	// UpsertStatusLinkCard sets the URL whose card a status shows.
 	UpsertStatusLinkCard(ctx context.Context, tx uow.Tx, l content.StatusLinkCard) error
+	// ListLinkCardStatusIDs returns the IDs of up to limit statuses that show the card of a URL,
+	// newest first.
+	ListLinkCardStatusIDs(ctx context.Context, url string, limit int) ([]string, error)
 	// DeleteStatusLinkCard removes the card of a status; a status without one is not an error.
 	DeleteStatusLinkCard(ctx context.Context, tx uow.Tx, statusID string) error
 	// DeleteStatusLinkCardsOf is DeleteStatusLinkCard of each of statusIDs, with one statement.
@@ -228,6 +232,15 @@ type fetchLinkCardPayload struct {
 	StatusID string `json:"status_id"`
 }
 
+// fetchLinkCardJob returns the JobFetchLinkCard of a status, to run at runAt, zero for now.
+func fetchLinkCardJob(statusID string, runAt time.Time) (queue.NewJob, error) {
+	payload, err := json.Marshal(fetchLinkCardPayload{StatusID: statusID})
+	if err != nil {
+		return queue.NewJob{}, err
+	}
+	return queue.NewJob{Type: JobFetchLinkCard, Payload: payload, IdempotencyKey: "link_card:" + statusID, RunAt: runAt}, nil
+}
+
 // RegisterProjectors registers the projector of status_link_cards (ADR-0062 §1, §6): the URL
 // chosen from the current revision of each status that is not deleted. When the card of the URL
 // is missing or stale, it enqueues JobFetchLinkCard, delayed for a remote status. Register it
@@ -323,13 +336,13 @@ func (l *LinkCards) project(ctx context.Context, tx uow.Tx, st content.Status, r
 	case err != nil && !errors.Is(err, ErrNotFound):
 		return err
 	}
-	payload, err := json.Marshal(fetchLinkCardPayload{StatusID: st.ID})
+	var runAt time.Time
+	if !st.IsLocal {
+		runAt = l.d.Clock.Now().Add(l.d.RemoteDelay())
+	}
+	job, err := fetchLinkCardJob(st.ID, runAt)
 	if err != nil {
 		return err
-	}
-	job := queue.NewJob{Type: JobFetchLinkCard, Payload: payload, IdempotencyKey: "link_card:" + st.ID}
-	if !st.IsLocal {
-		job.RunAt = l.d.Clock.Now().Add(l.d.RemoteDelay())
 	}
 	return l.d.Outbox.EnqueueTx(ctx, tx, job)
 }
@@ -370,6 +383,7 @@ func (l *LinkCards) RegisterJobs(reg *queue.JobHandlerRegistry, sched *queue.Sch
 		}
 		return queue.Done()
 	}, queue.RetryPolicy{MaxAttempts: LinkCardFetchAttempts})
+	reg.RegisterWithPolicy(JobRefetchLinkCard, l.handleRefetch, queue.RetryPolicy{MaxAttempts: LinkCardRefetchAttempts})
 	reg.Register(JobCleanupLinkCards, func(ctx context.Context, _ queue.Job) queue.Result {
 		if _, err := l.Cleanup(ctx); err != nil {
 			return queue.Retry(0, err)
@@ -417,9 +431,33 @@ var errLinkCardImagePassing = errors.New("content: link card image cannot be fet
 // remembered as failed.
 var errLinkCardUnusable = errors.New("content: no link card")
 
-// errLinkCardRefused reports a redirect to a host that nothing is fetched from. It is not
+// linkCardUnusableError is the errLinkCardUnusable of a page that was asked for, with why it makes
+// no card. Status is that of the answer for LinkCardRefetchHTTPStatus.
+type linkCardUnusableError struct {
+	Failure LinkCardRefetchFailure
+	Status  int
+	Err     error
+}
+
+func (e *linkCardUnusableError) Error() string {
+	return errLinkCardUnusable.Error() + ": " + e.Err.Error()
+}
+
+func (e *linkCardUnusableError) Unwrap() []error { return []error{errLinkCardUnusable, e.Err} }
+
+// errLinkCardRefused reports a page, or a redirect, on a host that nothing is fetched from. It is not
 // remembered, so that the URL can be fetched as soon as the rule is gone.
 var errLinkCardRefused = errors.New("content: link card host refused")
+
+// linkCardRefusedError is the errLinkCardRefused of URL, the hop whose host is refused.
+type linkCardRefusedError struct{ URL string }
+
+func (e *linkCardRefusedError) Error() string { return errLinkCardRefused.Error() + ": " + e.URL }
+
+func (e *linkCardRefusedError) Unwrap() error { return errLinkCardRefused }
+
+// errLinkCardLocked reports a URL that another job is fetching.
+var errLinkCardLocked = errors.New("content: link card is being fetched")
 
 // fetchRefused reports whether nothing is fetched from a host and its cards are hidden: it is
 // suspended, or a rule of the crawler stops fetching from it.
@@ -446,7 +484,7 @@ func checkHostRefused(ctx context.Context, url string, refused func(ctx context.
 	case err != nil:
 		return err
 	case stop:
-		return fmt.Errorf("%w: %s", errLinkCardRefused, url)
+		return &linkCardRefusedError{URL: url}
 	}
 	return nil
 }
@@ -540,66 +578,105 @@ func (l *LinkCards) Fetch(ctx context.Context, statusID string) (retry bool, err
 	case !errors.Is(err, kernel.ErrKeyNotFound):
 		return false, fmt.Errorf("read link card failure memory: %w", err)
 	}
-	if refused, err := l.fetchRefused(ctx, content.LinkHost(u)); err != nil || refused {
+	err = l.fetchURL(ctx, u, linkCardFetch{
+		statusID: statusID, published: published, changed: func(ctx context.Context) { l.changed(ctx, statusID) },
+	})
+	switch {
+	case errors.Is(err, ErrLinkCardRetryLater):
 		return false, err
+	case errors.Is(err, errLinkCardLocked):
+		return true, nil
+	case errors.Is(err, errLinkCardRefused), errors.Is(err, errLinkCardUnusable):
+		return false, nil
 	}
+	return false, err
+}
+
+// linkCardFetch is what a fetch of a URL is for.
+type linkCardFetch struct {
+	// statusID is the status whose job fetches the image again when it fails for a passing reason.
+	statusID string
+	// published says that the card is shown and that only its image is asked for.
+	published bool
+	// prepare, when not nil, runs once no other job fetches the URL; its error ends the fetch.
+	prepare func(ctx context.Context) error
+	// changed tells the streams that the card was recorded or removed.
+	changed func(ctx context.Context)
+}
+
+// fetchURL fetches the card of u and records it, whatever the card and the failure memory hold, for
+// Fetch, which looks at them first, and for a refetch. It fails with errLinkCardRefused for a host that
+// nothing is fetched from, errLinkCardLocked while another job fetches u, errLinkCardUnusable for
+// a page that makes no card, which it remembers, and the *LinkCardPostponed, the
+// ErrLinkCardRetryLater, and the *LinkCardImageRetry of Fetch. Any other error is a failure of the
+// stores or the end of ctx.
+func (l *LinkCards) fetchURL(ctx context.Context, u string, f linkCardFetch) error {
+	if err := checkHostRefused(ctx, u, l.fetchRefused); err != nil {
+		return err
+	}
+	key := linkCardKey(u)
 	n, err := l.d.KV.IncrBy(ctx, LinkCardLockNamespace, key, 1, LinkCardLockTTL)
 	if err != nil {
-		return false, fmt.Errorf("lock link card: %w", err)
+		return fmt.Errorf("lock link card: %w", err)
 	}
 	if n > 1 {
-		return true, nil
+		return errLinkCardLocked
 	}
 	defer func() {
 		if derr := l.d.KV.Delete(context.WithoutCancel(ctx), LinkCardLockNamespace, key); derr != nil {
 			l.d.Logger.WarnContext(ctx, "unlock link card", slog.String("url", u), slog.Any("error", derr))
 		}
 	}()
-	card, imageRetry, err := l.fetchCard(ctx, u, statusID)
+	if f.prepare != nil {
+		if err := f.prepare(ctx); err != nil {
+			return err
+		}
+	}
+	card, imageRetry, err := l.fetchCard(ctx, u, f.statusID)
 	var postponed *LinkCardPostponed
 	if errors.As(err, &postponed) {
 		l.d.Logger.DebugContext(ctx, "link card fetch postponed", slog.String("url", u), slog.String("host", postponed.Host), slog.Duration("after", postponed.After))
-		return false, err
+		return err
 	}
 	if errors.Is(err, errLinkCardRefused) {
 		l.d.Logger.DebugContext(ctx, "link card redirected to a refused host", slog.String("url", u), slog.Any("error", err))
-		return false, nil
+		return err
 	}
 	if errors.Is(err, errLinkCardUnusable) {
 		l.d.Logger.DebugContext(ctx, "no link card", slog.String("url", u), slog.Any("error", err))
 		if ctx.Err() != nil {
-			return false, ctx.Err()
+			return ctx.Err()
 		}
 		if errors.Is(err, errRobotsAssumed) {
-			return false, fmt.Errorf("%w: %s: %w", ErrLinkCardRetryLater, u, err)
+			return fmt.Errorf("%w: %s: %w", ErrLinkCardRetryLater, u, err)
 		}
 		failure := linkCardFailed
 		var disallowed *robotsDisallowedError
 		if errors.As(err, &disallowed) {
 			failure = linkCardFailedRobots + ":" + content.LinkHost(disallowed.URL)
 			if err := l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.DeleteLinkCard(ctx, tx, u) }); err != nil {
-				return false, err
+				return err
 			}
-			l.changed(ctx, statusID)
+			f.changed(ctx)
 		}
 		if err := l.d.KV.Set(ctx, LinkCardFailureNamespace, key, []byte(failure), LinkCardFailureTTL); err != nil {
-			return false, fmt.Errorf("write link card failure memory: %w", err)
+			return fmt.Errorf("write link card failure memory: %w", err)
 		}
-		return false, nil
+		return err
 	}
 	if err != nil {
-		return false, err
+		return err
 	}
-	if !published || card.ImageMediaID != "" {
+	if !f.published || card.ImageMediaID != "" {
 		if err := l.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return l.d.Repository.UpsertLinkCard(ctx, tx, card) }); err != nil {
-			return false, err
+			return err
 		}
-		l.changed(ctx, statusID)
+		f.changed(ctx)
 	}
 	if imageRetry != nil {
-		return false, imageRetry
+		return imageRetry
 	}
-	return false, nil
+	return nil
 }
 
 // changed tells Changed of the status statusID, unless it is gone; a failed read tells nothing,
@@ -648,7 +725,10 @@ func (l *LinkCards) fetchCard(ctx context.Context, u, statusID string) (content.
 		if kept {
 			l.dropPage(ctx, u)
 		}
-		return fail(fmt.Errorf("%w: no title from oEmbed either: %s", errLinkCardUnusable, page.Failure))
+		return fail(&linkCardUnusableError{
+			Failure: cmp.Or(page.FailureReason, LinkCardRefetchNoTitle), Status: page.FailureStatus,
+			Err: fmt.Errorf("no title from oEmbed either: %s", page.Failure),
+		})
 	}
 	card := page.Card
 	var retry *LinkCardImageRetry
@@ -710,7 +790,7 @@ func (l *LinkCards) fetchPage(ctx context.Context, u string) (linkCardPending, e
 		return linkCardPending{}, err
 	}
 	if err != nil {
-		failure := fmt.Errorf("%w: fetch %s: %w", errLinkCardUnusable, u, err)
+		failure := &linkCardUnusableError{Failure: LinkCardRefetchUnreachable, Err: fmt.Errorf("fetch %s: %w", u, err)}
 		if stopped != nil || ctx.Err() != nil || errors.Is(err, kernel.ErrForbiddenDestination) || errors.Is(err, kernel.ErrInvalidHTTPRequest) {
 			return linkCardPending{}, failure
 		}
@@ -723,29 +803,37 @@ func (l *LinkCards) fetchPage(ctx context.Context, u string) (linkCardPending, e
 	ct := resp.Header.Get("Content-Type")
 	mt, _, _ := mime.ParseMediaType(ct)
 	if resp.StatusCode != http.StatusOK || (mt != "text/html" && mt != "application/xhtml+xml") {
-		failure := fmt.Errorf("%w: %s answered %d %q", errLinkCardUnusable, u, resp.StatusCode, ct)
+		failure := &linkCardUnusableError{Failure: LinkCardRefetchUnreadable, Err: fmt.Errorf("%s answered %d %q", u, resp.StatusCode, ct)}
 		if hostPauseStatus(resp.StatusCode) {
+			failure.Failure = LinkCardRefetchHeldBack
 			return linkCardPending{}, failure
+		}
+		if resp.StatusCode != http.StatusOK {
+			failure.Failure, failure.Status = LinkCardRefetchHTTPStatus, resp.StatusCode
 		}
 		var page parsedPage
 		page.applyRobots(resp.Header.Values("X-Robots-Tag"))
 		return l.pendingPage(u, resp.URL, page, failure)
 	}
 	page, err := parsePage(resp.Body, ct, resp.URL)
-	if err != nil {
-		err = fmt.Errorf("%w: %w", errLinkCardUnusable, err)
+	var failure *linkCardUnusableError
+	switch {
+	case errors.Is(err, ErrNoLinkCard):
+		failure = &linkCardUnusableError{Failure: LinkCardRefetchNoTitle, Err: err}
+	case err != nil:
+		failure = &linkCardUnusableError{Failure: LinkCardRefetchUnreadable, Err: err}
 	}
 	page.applyRobots(resp.Header.Values("X-Robots-Tag"))
 	if page.oembed == "" {
 		page.oembed = oembedFromLinkHeader(resp.Header.Values("Link"), resp.URL)
 	}
-	return l.pendingPage(u, resp.URL, page, err)
+	return l.pendingPage(u, resp.URL, page, failure)
 }
 
 // pendingPage returns what the card of u takes from page, read at finalURL, with the oEmbed answer to
 // ask for: the one that the page names, or that of the bundled registry. failure is why the page makes
 // no card, nil when it does; it is returned when there is no answer to ask for.
-func (l *LinkCards) pendingPage(u, finalURL string, page parsedPage, failure error) (linkCardPending, error) {
+func (l *LinkCards) pendingPage(u, finalURL string, page parsedPage, failure *linkCardUnusableError) (linkCardPending, error) {
 	out := linkCardPending{
 		Card: content.LinkCard{
 			URL: u, CardURL: page.URL, Title: page.Title, Description: page.Description, SiteName: page.SiteName,
@@ -761,7 +849,7 @@ func (l *LinkCards) pendingPage(u, finalURL string, page parsedPage, failure err
 		out.Card.SiteName, out.WeakSiteName = clip(content.LinkHost(finalURL), content.MaxLinkCardSiteName), true
 	}
 	if failure != nil {
-		out.WeakTitle, out.Failure = true, failure.Error()
+		out.WeakTitle, out.Failure, out.FailureReason, out.FailureStatus = true, failure.Error(), failure.Failure, failure.Status
 	}
 	if out.WeakTitle || (out.ImageURL == "" && !out.NoImage) {
 		out.OEmbed = page.oembed
@@ -1021,6 +1109,12 @@ func (l *LinkCards) View(ctx context.Context, st content.Status, rev content.Rev
 	if err != nil {
 		return nil, err
 	}
+	return l.viewURL(ctx, u)
+}
+
+// viewURL returns the card that the statuses that link u show, as View does, but whatever the
+// link_cards setting.
+func (l *LinkCards) viewURL(ctx context.Context, u string) (*LinkCardView, error) {
 	c, err := l.d.Repository.FindLinkCard(ctx, u)
 	if errors.Is(err, ErrNotFound) {
 		return nil, nil

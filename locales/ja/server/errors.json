@@ -207,6 +207,10 @@
     "defaultMessage": "取り直せるのは、リモートの投稿・リモートのアカウント・ほかのサーバーだけです。",
     "description": "API error detail for HTTP 422 when an administrator asks to refetch a local post, a local account, or this server's own domain from its origin."
   },
+  "errors.refetch.link_cards_off": {
+    "defaultMessage": "リンクのカードがオフです。先にサーバーの設定でオンにしてください。",
+    "description": "API error detail for HTTP 422 when an administrator asks to fetch the link card of a URL again while the instance setting for link cards is off."
+  },
   "errors.remote_account": {
     "defaultMessage": "ほかのサーバーのアカウントにはこの操作を行えません。",
     "description": "Detail of the HTTP 422 API error when a block targets an account on another server, which the operation does not support."

@@ -1,0 +1,29 @@
+# SPDX-License-Identifier: MIT
+description: |
+  The last refetch that an administrator asked of a link card. It is kept for 24 hours, and omitted
+  after them or when there was none.
+type: object
+required: [state, requested_at]
+properties:
+  state:
+    $ref: ./LinkCardRefetchState.yaml
+  requested_at:
+    description: When it was asked for.
+    type: string
+    format: date-time
+  finished_at:
+    description: When it ended; omitted while it waits.
+    type: string
+    format: date-time
+  retry_at:
+    description: |
+      While it waits, when the server tries again after a limit of the host or a `robots.txt` that
+      could not be read held it back; omitted otherwise.
+    type: string
+    format: date-time
+  failure:
+    $ref: ./LinkCardRefetchFailure.yaml
+  http_status:
+    description: The status that the page answered with, for the failure `http_status`.
+    type: integer
+    format: int32

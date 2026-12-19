@@ -6,7 +6,8 @@
 // message, resolves it, and no longer finds it among them. The job is put in the queue with a payload its handler cannot
 // read by the test build's `my dev dead-job`, which the server's own worker fails at once, and deleted at the end once
 // it failed again; the error's message is its own, so that a repeat of this file on another worker finds its own. A
-// resolved group stays on the server, which deletes none. What each screen shows in every state is the stories' and the
+// resolved group stays on the server, which deletes none. The refetch of a link card (#4145) is refused for a URL of no
+// post, for which the server asks no other site; one that fetches is the Go tests', as the demo server reaches no site. What each screen shows in every state is the stories' and the
 // route tests' on the fake (web/app, operations.stories.tsx).
 
 import { Operations } from "./screens";
@@ -60,4 +61,19 @@ test("an administrator resolves an error the web client reported, and it leaves 
   await ops.backToGroups();
   await expect(ops.groups).toBeVisible();
   await expect(ops.group(error.message)).toHaveCount(0);
+});
+
+test("an administrator is refused the refetch of the link card of a URL that no post links", async ({
+  page,
+  signIn,
+  fresh,
+}) => {
+  await signIn(await fresh.person({ admin: true }));
+  const ops = new Operations(page);
+  await ops.openEntry("Link card refetch");
+
+  await ops.refetchLinkCard("https://nowhere.example/of/no/post");
+
+  await expect(ops.linkURL).toHaveAccessibleDescription(/No post on this server has a card for this URL\./);
+  await expect(ops.linkURL).toBeFocused();
 });

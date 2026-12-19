@@ -7,7 +7,9 @@
 // none, loading and failing; a panic of the server with its latest occurrence, an error of the web client, a group
 // resolved after it happened again, a muted one, and an address that names none. UX measurements: the last 24 hours and
 // the last 7 days, every session measured, measuring off, loading. Link card domains: the rules, none, a new rule, a rule, and an address that
-// names none. The questions before failed jobs are deleted are job-delete.stories.tsx's; what else follows a press (the
+// names none. Link card refetch: no URL yet, and for a URL its refetch waiting, held back, succeeded with an image and
+// without, failed with a card kept and with none, and refused (what a press is refused with
+// besides, link cards off, is the route tests'). The questions before failed jobs are deleted are job-delete.stories.tsx's; what else follows a press (the
 // question before Run again, resolved, a refused domain) is the route tests' and the E2E's.
 
 import type { Meta, StoryObj } from "@storybook/react-vite";
@@ -129,3 +131,27 @@ export const LinkCardDomain: Story = { parameters: at("/admin/link-card-domains/
 export const LinkCardDomainIgnoresRobots: Story = { parameters: at("/admin/link-card-domains/recipes.example") };
 /** An address that names a domain without a rule. */
 export const LinkCardDomainMissing: Story = { parameters: at("/admin/link-card-domains/none.example") };
+
+/** The screen at `path` on a server whose link cards are on, which a refetch needs. */
+const atLink = (path: string) => at(path, { server: { about: { linkCards: "obeys" } } });
+
+/** Link card refetch: the field alone, no URL asked for yet. */
+export const LinkCardRefetch: Story = { parameters: atLink("/admin/link-cards") };
+/** The fetch is queued or runs: the card that posts show meanwhile. */
+export const LinkCardRefetchWaiting: Story = { parameters: atLink("/admin/link-cards?url={ops:link:waiting}") };
+/** A limit of the site holds the fetch back until a time. */
+export const LinkCardRefetchHeldBack: Story = { parameters: atLink("/admin/link-cards?url={ops:link:held}") };
+/** The card was replaced: an image and a long Japanese title. */
+export const LinkCardRefetchSucceeded: Story = { parameters: atLink("/admin/link-cards?url={ops:link:image}") };
+/** The card was replaced by one without an image. */
+export const LinkCardRefetchSucceededWithoutImage: Story = {
+  parameters: atLink("/admin/link-cards?url={ops:link:plain}"),
+};
+/** The page of a very long URL answered 503: the card that was there stays. */
+export const LinkCardRefetchFailedCardKept: Story = { parameters: atLink("/admin/link-cards?url={ops:link:kept}") };
+/** The site's robots.txt refuses the fetch, and there is no card. */
+export const LinkCardRefetchFailedWithoutCard: Story = { parameters: atLink("/admin/link-cards?url={ops:link:none}") };
+/** A URL that is the link card's of no post. */
+export const LinkCardRefetchRefused: Story = {
+  parameters: atLink("/admin/link-cards?url=https%3A%2F%2Fnowhere.test%2Fpage"),
+};

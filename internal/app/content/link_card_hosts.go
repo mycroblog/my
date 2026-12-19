@@ -290,6 +290,9 @@ type linkCardPending struct {
 	NoSnippet    bool   `json:"no_snippet,omitempty"`
 	// Failure is why the page itself makes no card, "" when it does.
 	Failure string `json:"failure,omitempty"`
+	// FailureReason and FailureStatus are those of its linkCardUnusableError.
+	FailureReason LinkCardRefetchFailure `json:"failure_reason,omitempty"`
+	FailureStatus int                    `json:"failure_status,omitempty"`
 	// ImageRetries is the number of retries of the image asked for, and ImageStatusID the status
 	// whose job does them, once the card is published without its image.
 	ImageRetries  int    `json:"image_retries,omitempty"`

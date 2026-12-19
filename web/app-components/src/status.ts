@@ -48,7 +48,7 @@ export type PostMedia = {
 };
 
 /** The card of the first link in a status (the API's LinkCard, ADR-0062 §8). */
-type PostCard = {
+export type PostCard = {
   url: string;
   /** The link of the post that the card was made from, normalized: a link to it that ends the text is left out. */
   link_url?: string | undefined;

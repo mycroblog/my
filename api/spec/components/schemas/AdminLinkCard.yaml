@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: MIT
+description: The link card that the server keeps of a URL that a post links.
+type: object
+required: [url]
+properties:
+  url:
+    description: The URL, normalized.
+    type: string
+    format: uri
+  card:
+    description: The card, as a post shows it; omitted when there is none.
+    allOf:
+      - $ref: ./LinkCard.yaml
+  fetched_at:
+    description: When the card was fetched; omitted without a card.
+    type: string
+    format: date-time
+  refetch:
+    $ref: ./LinkCardRefetch.yaml

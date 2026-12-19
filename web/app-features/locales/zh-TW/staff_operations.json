@@ -23,6 +23,10 @@
     "defaultMessage": "連結卡片網域",
     "description": "The name of the screen of the rules of the link card crawler per domain, in the list at /admin and as its title. Read by administrators."
   },
+  "staff_operations.entry.link_card_refetch": {
+    "defaultMessage": "重新擷取連結卡片",
+    "description": "The name of the screen that has the link card of one URL fetched again, in the list at /admin and as its title. Read by administrators."
+  },
   "staff_operations.forbidden": {
     "defaultMessage": "你的帳號已無權限使用這個畫面。",
     "description": "In the place of an operations screen whose permission the reader's account lost meanwhile. Read by administrators."
@@ -682,5 +686,81 @@
   "staff_operations.link_cards.taken.open": {
     "defaultMessage": "{domain} 的規則",
     "description": "The link under the domain of a new rule to the page of the rule the domain already has. Read by administrators."
+  },
+  "staff_operations.link_card.url": {
+    "defaultMessage": "連結的 URL",
+    "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
+  },
+  "staff_operations.link_card.url.hint": {
+    "defaultMessage": "請複製貼文中第一個連結的完整 URL，包含 ? 之後的所有內容。有 ?s=09 和沒有 ?s=09 的同一個 URL 是兩個不同的連結。",
+    "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
+  },
+  "staff_operations.link_card.press": {
+    "defaultMessage": "重新擷取",
+    "description": "The button that has the link card of the URL fetched again at once. Read by administrators."
+  },
+  "staff_operations.link_card.refused": {
+    "defaultMessage": "{reason, select, off {連結卡片已關閉。請在伺服器設定中開啟「連結卡片」，然後重新擷取。} other {此伺服器上沒有貼文為這個 URL 顯示卡片。請複製貼文中第一個連結的完整 URL，包含 ? 之後的所有內容。}}",
+    "description": "Under the field of the URL when the server refuses it: off, the instance setting Cards for links (staff_settings.setting.link_cards) is off; other, the URL is the card link of no stored post (or no URL): a card is made of the first link of a post alone. Read by administrators."
+  },
+  "staff_operations.link_card.not_sent": {
+    "defaultMessage": "無法開始重新擷取。請稍候片刻，然後再試一次。",
+    "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
+  },
+  "staff_operations.link_card.loading": {
+    "defaultMessage": "正在載入卡片…",
+    "description": "In the place of the card while it loads. Read by administrators."
+  },
+  "staff_operations.link_card.failed": {
+    "defaultMessage": "無法載入卡片。",
+    "description": "In the place of the card when it could not be loaded, before Try again. Read by administrators."
+  },
+  "staff_operations.link_card.waiting": {
+    "defaultMessage": "正在等待重新擷取完成",
+    "description": "The first line of the result: the refetch is queued or running. Heard as it comes. Read by administrators."
+  },
+  "staff_operations.link_card.waiting.about": {
+    "defaultMessage": "結果會顯示在這裡，不需要重新整理頁面。",
+    "description": "Under Waiting for the refetch to finish. Read by administrators."
+  },
+  "staff_operations.link_card.held": {
+    "defaultMessage": "重新擷取正在等待至 {date}",
+    "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
+  },
+  "staff_operations.link_card.held.about": {
+    "defaultMessage": "目前對該網站的請求受到限制，或無法讀取 robots.txt。過了這個時間，伺服器會自動重試。在此之前，貼文的顯示不會改變。",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded": {
+    "defaultMessage": "卡片已更換",
+    "description": "The first line of the result: the fetch succeeded and posts show the new card. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded.about": {
+    "defaultMessage": "{image, select, no {貼文現在會顯示下方的卡片。這張卡片沒有圖片。} other {貼文現在會顯示下方的卡片。}}",
+    "description": "Under The card was replaced: whether the new card has an image. Read by administrators."
+  },
+  "staff_operations.link_card.unchanged": {
+    "defaultMessage": "{card, select, no {無法產生卡片} other {卡片未能更換}}",
+    "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
+  },
+  "staff_operations.link_card.failure": {
+    "defaultMessage": "{failure, select, unreachable {無法連線到該網站，或其位址不是此伺服器會連線的位址。請確認頁面可以開啟，然後重新擷取。} http_status {頁面回應了狀態 {status}。請確認不需登入即可開啟，然後重新擷取。} http_unavailable {頁面回應了狀態 {status}。該網站目前無法提供此頁面。請稍後重新擷取。} unreadable {這個 URL 沒有回傳伺服器可以讀取的 HTML 頁面，而卡片需要由 HTML 頁面產生。} no_title {頁面沒有標題，而卡片需要標題。} robots_txt {該網站或其重新導向目標的 robots.txt 拒絕擷取，因此這個連結沒有卡片。若仍要擷取，請在「連結卡片網域」中將該網域設為「忽略 robots.txt」。} robots_txt_unreadable {無法讀取該網站或其重新導向目標的 robots.txt，因此未擷取頁面。請稍後重新擷取。} domain_rule {「連結卡片網域」中的一條規則停止了從該網站或其重新導向目標擷取。請刪除該規則，然後重新擷取。} domain_suspended {該網站或其重新導向目標的網域已被停權。請在「網域處置」中解除該處置，然後重新擷取。} held_back {對該網站的請求限制使擷取一直在等待，直到伺服器放棄。請稍後重新擷取。} other {此伺服器無法完成擷取。請稍後重新擷取。}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+  },
+  "staff_operations.link_card.card": {
+    "defaultMessage": "貼文中的卡片",
+    "description": "The heading of the card as posts show it now, and the name of the facts under it. Read by administrators."
+  },
+  "staff_operations.link_card.none": {
+    "defaultMessage": "貼文顯示這個連結時沒有卡片。",
+    "description": "In the place of the card while there is none. Read by administrators."
+  },
+  "staff_operations.link_card.fetched": {
+    "defaultMessage": "擷取時間",
+    "description": "The term of the date and time the card was fetched, among its facts. Read by administrators."
+  },
+  "staff_operations.link_card.tried": {
+    "defaultMessage": "重新擷取失敗的時間",
+    "description": "The term of the date and time the refetch failed, among the facts of the card, beside Fetched. Read by administrators."
   }
 }
