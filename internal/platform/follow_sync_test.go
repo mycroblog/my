@@ -111,8 +111,8 @@ func newSyncEnv(t *testing.T, env map[string]string) *syncEnv {
 	return e
 }
 
-// onBothDialects runs a test on SQLite and on PostgreSQL, with the configuration env.
-func onBothDialects(t *testing.T, env map[string]string, run func(t *testing.T, e *syncEnv)) {
+// syncOnBothDialects runs a test on SQLite and on PostgreSQL, with the configuration env.
+func syncOnBothDialects(t *testing.T, env map[string]string, run func(t *testing.T, e *syncEnv)) {
 	t.Helper()
 	for name, database := range map[string]func(*testing.T) string{
 		"sqlite":   func(t *testing.T) string { return newDatabase(t, true) },
@@ -445,7 +445,7 @@ func (e *syncEnv) servePages(t *testing.T, o *syncOffer, n int) {
 // and bob have followed for longer than the grace period, and carol has asked to follow.
 func TestFollowSyncEnds(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
 		instance, err := e.app.Accounts.EnsureInstanceActor(t.Context())
 		if err != nil {
 			t.Fatal(err)
@@ -526,7 +526,7 @@ func (e *syncEnv) notifications(t *testing.T, user string) int {
 // a pending follow becomes active, and an Undo of a Follow takes back one that no local account has.
 func TestFollowSyncAcceptsAndUndoes(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
 		r := e.remote(t, "https://remote.example/users/dan")
 		e.follow(t, r, true, "alice")
 		e.follow(t, r, false, "bob")
@@ -574,7 +574,7 @@ func TestFollowSyncAcceptsAndUndoes(t *testing.T) {
 // the list of an actor is fetched at most once per FollowSyncFetchEvery, whatever the first fetch gave.
 func TestFollowSyncWaits(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
 		r := e.remote(t, "https://remote.example/users/dan")
 		e.follow(t, r, true, "alice", "bob")
 		o := e.offer(t, r, "bob")
@@ -621,7 +621,7 @@ func TestFollowSyncWaits(t *testing.T) {
 // follows go out, and never for a suspended server or account, also when the job was already queued.
 func TestFollowSyncRestrictions(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
 		remotes := map[string]remoteActor{}
 		for _, name := range []string{"off", "outbound", "inbound", "both", "domain", "account"} {
 			remotes[name] = e.remote(t, "https://"+name+".example/users/dan")
@@ -675,7 +675,7 @@ func TestFollowSyncRestrictions(t *testing.T) {
 // each actor, however many posts arrive.
 func TestFollowSyncQueuesOneJob(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, nil, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, nil, func(t *testing.T, e *syncEnv) {
 		dan, erin := e.remote(t, "https://remote.example/users/dan"), e.remote(t, "https://remote.example/users/erin")
 		for _, r := range []remoteActor{dan, erin, dan, dan} {
 			o := e.offer(t, r, "bob")
@@ -747,7 +747,7 @@ func (e *syncEnv) list(t *testing.T, signer remoteActor) (int, []string) {
 // to verified requests alone, while she hides her followers.
 func TestFollowerSyncSending(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
 		dan, erin := e.remote(t, "https://one.example/users/dan"), e.remote(t, "https://one.example/users/erin")
 		frank, gina := e.remote(t, "https://two.example/users/frank"), e.remote(t, "https://three.example/users/gina")
 		for _, r := range []remoteActor{dan, erin, frank} {
@@ -826,7 +826,7 @@ func TestFollowerSyncSending(t *testing.T) {
 // number is the same, and the header is of the followers that there are when the post is sent.
 func TestFollowerSyncReplacedFollower(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, map[string]string{"MY_QUEUE": "inline"}, func(t *testing.T, e *syncEnv) {
 		dan, erin := e.remote(t, "https://one.example/users/dan"), e.remote(t, "https://one.example/users/erin")
 		follow := func(r remoteActor) map[string]any {
 			return map[string]any{"id": r.id + "/follow", "type": "Follow", "actor": r.id, "object": e.uri("alice")}
@@ -869,7 +869,7 @@ func TestFollowerSyncReplacedFollower(t *testing.T) {
 // time of the retry.
 func TestFollowerSyncRetry(t *testing.T) {
 	t.Parallel()
-	onBothDialects(t, nil, func(t *testing.T, e *syncEnv) {
+	syncOnBothDialects(t, nil, func(t *testing.T, e *syncEnv) {
 		ctx := t.Context()
 		const sharedInbox = "https://one.example/inbox"
 		var followers []string
