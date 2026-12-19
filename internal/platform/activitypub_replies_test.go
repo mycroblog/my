@@ -275,6 +275,90 @@ func TestHeldRepliesAreNotListed(t *testing.T) {
 	})
 }
 
+// TestHeldLocalReplyIsReadInItsRequest checks that the author of a post reads the reply of a local
+// user that waits for her approval in its interaction request, and nowhere else, and that nobody but
+// its author sees it anywhere, also once it is refused (ADR-0155 §6, §7).
+func TestHeldLocalReplyIsReadInItsRequest(t *testing.T) {
+	t.Parallel()
+	onBothDialects(t, func(t *testing.T, e *repliesEnv) {
+		post := e.create("alice", domcontent.VisibilityPublic, appcontent.CreateInput{InteractionPolicy: appcontent.InteractionPolicyChange{
+			domcontent.InteractionReply: {Automatic: domcontent.AudienceNobody, Manual: domcontent.AudienceEveryone},
+		}})
+		if res := e.do("alice", http.MethodPost, "/accounts/"+e.ids["bob"]+"/follow", nil, nil); res.StatusCode != http.StatusOK {
+			t.Fatalf("follow bob = %d", res.StatusCode)
+		}
+		refused := e.reply("bob", domcontent.VisibilityPublic, post)
+		// A direct reply that does not mention alice: its visibility keeps it from her.
+		direct := e.reply("bob", domcontent.VisibilityDirect, post)
+
+		requests := func() map[string]clientapi.InteractionRequest {
+			t.Helper()
+			var page clientapi.InteractionRequestPage
+			if res := e.do("alice", http.MethodGet, "/interaction_requests", nil, &page); res.StatusCode != http.StatusOK {
+				t.Fatalf("GET /interaction_requests = %d", res.StatusCode)
+			}
+			out := map[string]clientapi.InteractionRequest{}
+			for _, r := range page.Items {
+				if r.InteractingStatus == nil {
+					out[""] = r
+					continue
+				}
+				out[r.InteractingStatus.Id] = r
+			}
+			return out
+		}
+		hidden := func(when string, st appcontent.Status) {
+			t.Helper()
+			for user, want := range map[string]int{"bob": http.StatusOK, "alice": http.StatusNotFound, "": http.StatusNotFound} {
+				if got := e.do(user, http.MethodGet, "/statuses/"+st.ID, nil, nil).StatusCode; got != want {
+					t.Errorf("%s: GET the reply as %q = %d, want %d", when, user, got, want)
+				}
+			}
+			for path, users := range map[string][]string{
+				"/statuses/" + post.ID + "/context":       {"alice", ""},
+				"/timelines/home":                         {"alice"},
+				"/timelines/local":                        {"alice", ""},
+				"/accounts/" + e.ids["bob"] + "/statuses": {"alice", ""},
+			} {
+				for _, user := range users {
+					var body json.RawMessage
+					if res := e.do(user, http.MethodGet, path, nil, &body); res.StatusCode != http.StatusOK {
+						t.Errorf("%s: GET %s as %q = %d", when, path, user, res.StatusCode)
+					}
+					if strings.Contains(string(body), st.ID) {
+						t.Errorf("%s: GET %s as %q shows the held reply", when, path, user)
+					}
+				}
+			}
+		}
+
+		got := requests()
+		if len(got) != 2 {
+			t.Fatalf("%d distinct requests, want the public reply and the direct one, which is not shown", len(got))
+		}
+		r, ok := got[refused.ID]
+		if !ok {
+			t.Fatal("the request has no interacting_status: alice cannot read the reply she is to answer")
+		}
+		if r.InteractingStatus.Uri != refused.URI || !strings.Contains(r.InteractingStatus.Content, "a public post of bob") {
+			t.Errorf("interacting_status = %+v, want the reply of bob", r.InteractingStatus)
+		}
+		if _, ok := got[direct.ID]; ok {
+			t.Error("the request shows alice a direct reply that does not mention her")
+		}
+		hidden("while it waits", refused)
+
+		var answer clientapi.InteractionRequest
+		if res := e.do("alice", http.MethodPost, "/interaction_requests/"+r.Id+"/reject", nil, &answer); res.StatusCode != http.StatusOK {
+			t.Fatalf("reject = %d", res.StatusCode)
+		}
+		if answer.InteractingStatus == nil || answer.InteractingStatus.Id != refused.ID {
+			t.Errorf("the answer's interacting_status = %+v, want the reply it refused", answer.InteractingStatus)
+		}
+		hidden("once it is refused", refused)
+	})
+}
+
 // TestRepliesPages walks the pages of a replies collection: 40 items a page from the collection, and
 // 5 embedded in the Note, whose next leads to the rest; next is left out when none can follow.
 func TestRepliesPages(t *testing.T) {
