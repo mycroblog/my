@@ -28,7 +28,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 <!-- source: keys ae25d36239c2 -->
 ## Clés
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### Paramètres (une clé, une valeur)
 
 | Clé | Type | Par défaut | Description |
@@ -42,7 +42,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 | `contact_account` | nom d’utilisateur d’un compte local (vide = non défini) | vide | Le compte pour contacter les opérateurs. Voir [contact et miniature](#contact-and-thumbnail) |
 | `contact_email` | adresse e-mail (vide = non définie) | vide | L’adresse e-mail pour contacter les opérateurs. C’est aussi le `Reply-To` et la signature des e-mails que le serveur envoie |
 | `thumbnail` | ID de média (vide = non défini) | vide | Une image qui représente l’instance (miniature), sur les pages À propos et d’accueil, et dans les aperçus de liens lorsque `preview_image` n’est pas défini |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | S’il faut conserver des copies des médias distants. `none` : le proxy de médias relaie chaque requête. `avatars` : les avatars, les en-têtes et les émojis personnalisés sont mis en cache dans le stockage de blobs pendant `remote_media_cache_ttl_seconds`. `all` : tous les médias distants le sont. La taille totale du cache est limitée par la configuration `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | S’il faut conserver des copies des médias distants. `none` : le proxy de médias relaie chaque requête. `avatars` : les avatars, les en-têtes et les émojis personnalisés sont mis en cache dans le stockage de blobs pendant `remote_media_cache_ttl_seconds`. `all` : tous les médias distants le sont. Avec `avatars` et `all`, les images des publications qui atteignent un compte local sont [récupérées à l’avance](#remote-images-fetched-ahead). La taille totale du cache est limitée par la configuration `remote_media_cache_max_bytes` |
 | `remote_media_cache_ttl_seconds` | entier 60-31536000 (secondes) | `86400` | Combien de temps les médias distants récupérés peuvent être conservés. C’est aussi le `Cache-Control: max-age` des réponses du proxy de médias, de sorte que les CDN et les navigateurs mettent en cache pendant ce temps |
 | `remote_media_cache_max_bytes` | entier à partir de 1 (octets) | `1073741824` | La limite de taille des copies de médias distants que le proxy de médias conserve. Le nettoyage horaire supprime les copies expirées, puis les moins récemment consultées au-delà de cette limite |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (mode sécurisé). Lorsque `true`, un GET ActivityPub sans signature HTTP vérifiable reçoit `401` pour les objets et les collections, et un document minimal qui porte la clé pour l’acteur d’un utilisateur. L’acteur de l’instance renvoie toujours son document entier, afin que tout serveur puisse récupérer la clé pour vérifier une signature |
@@ -149,6 +149,24 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
   n’accepte qu’une adresse de la forme `alice@example.com`.
 - `featured_accounts` n’accepte que les noms d’utilisateur d’utilisateurs locaux non supprimés ; un `@` initial est ignoré, les noms
   sont mis en minuscules, un nom répété n’est conservé qu’une fois, et ils sont stockés séparés par des espaces simples.
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### Images distantes récupérées à l’avance
+
+Tant que `remote_media_policy` vaut `avatars` ou `all`, le serveur récupère les images d’une publication distante au moment où il la reçoit, si la publication atteint la chronologie d’accueil ou les notifications d’un compte local, afin que la première personne qui la voit n’attende pas l’autre serveur. Un boost qui amène une publication plus ancienne dans une chronologie d’accueil fait de même.
+
+| Politique | Récupéré à l’avance |
+| --- | --- |
+| `none` | Rien |
+| `avatars` | L’avatar de l’auteur |
+| `all` | L’avatar de l’auteur, les images jointes et les images fixes des vidéos |
+
+Tout le reste est récupéré lorsque quelqu’un l’ouvre : les publications que seul un relais apporte, les en-têtes, les émojis personnalisés, les vidéos, et les images des cartes de lien et des articles. Les limites du proxy de médias s’appliquent : rien n’est donc récupéré à l’avance depuis un domaine dont les médias sont rejetés.
+
+- **Trafic** : chaque image est téléchargée une fois, jusqu’à 16 Mio, même lorsque personne ne la regarde. Un avatar est téléchargé de nouveau avec la publication suivante de son auteur, après `remote_media_cache_ttl_seconds`.
+- **Stockage** : le fichier et sa petite version sont conservés pendant `remote_media_cache_ttl_seconds`, dans la limite de `remote_media_cache_max_bytes`. Si le cache atteint souvent cette limite, des copies disparaissent avant que quiconque les voie : relevez la limite, ou choisissez `avatars`.
+
+Le [job](../reference/jobs.md#posts-media-and-link-cards) est `media.prefetch_remote_image` ; les métriques `my.job.*` montrent combien s’exécutent et comment ils se terminent. Sur un serveur très chargé, [donnez aux jobs des images distantes leur propre worker](running.md#splitting-workers-by-job-type).
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### Suggestions de comptes

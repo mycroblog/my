@@ -184,22 +184,38 @@ Pour afficher une carte pour un lien dans une publication, la tâche de ce serve
 Ses requêtes sont `my-linkcard/<version> (+https://<host>/)` pour la page, sa réponse oEmbed, l’image et `robots.txt`. Toutes les autres requêtes du serveur, y compris celles du proxy média, restent `my/<version> (+https://<host>/)`.
 Les requêtes n’envoient ni cookies ni `Referer`, et rien n’indique quel compte ou quelle publication a lié la page.
 
-<!-- source: oembed c3b38e363def -->
+<!-- source: oembed bf1a40ce9c19 -->
 ### oEmbed
 
 Lorsque les données Open Graph, X Card et JSON-LD d’une page ne donnent ni titre ni image, ou que la page ne peut pas être récupérée ou lue, le serveur interroge un point d’accès [oEmbed](https://oembed.com/) à son sujet. Certains sites envoient à un serveur une page sans ces données, et répondent pourtant à oEmbed.
 
 - Le point d’accès est celui que la page indique, dans `<link rel="alternate" type="application/json+oembed">` ou un en-tête `Link`. Sinon, il provient d’une liste incluse dans le binaire, établie à partir du registre d’oembed.com, selon l’adresse du lien ou celle de la page vers laquelle il a mené. Le serveur ne télécharge jamais la liste.
-- Seuls `title`, `author_name`, `provider_name` et `thumbnail_url` sont utilisés, et seulement pour ce qui manque à la page ; le titre passe avant le `<title>` de la page. Le `html` n’est jamais lu, et aucun lecteur n’est intégré.
+- Seuls `title`, `author_name`, `provider_name`, `thumbnail_url` et le texte que cite le `html` sont utilisés, et seulement pour ce qui manque à la page ; le titre passe avant le `<title>` de la page. Rien du `html` n’est intégré, comme un lecteur.
+- Lorsqu’aucun des deux titres n’en dit plus que le nom du site, comme pour une publication sur X, le titre de la carte est le texte du `<blockquote>` dans le `html`, sans les liens qui ne sont qu’une adresse. Sans un tel texte, c’est le nom de l’auteur.
 - Une réponse est lue jusqu’à 64 Kio en 10 secondes. Une réponse qui échoue laisse la carte avec ce que la page a donné, ou sans carte lorsque la page n’a donné aucun titre.
 - La requête respecte tout ce qui suit, comme la requête d’une page : actions sur les domaines, règles sur un domaine, `robots.txt` et limites par hôte. Lorsque l’un d’eux a arrêté la page, le serveur n’interroge pas oEmbed à la place.
-- Une page qui interdit son image dans ses directives n’en reçoit pas non plus d’oEmbed, et `noimageindex` dans le `X-Robots-Tag` de la réponse écarte sa vignette.
+- Une page qui interdit son image dans ses directives n’en reçoit pas non plus d’oEmbed, et `noimageindex` dans le `X-Robots-Tag` de la réponse écarte sa vignette. `nosnippet` dans l’un ou l’autre écarte le texte cité.
 
-<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+<!-- source: missing-images-and-refetches 36ac266ef951 -->
 ### Images manquantes et nouvelles récupérations
 
 - Une image qui ne peut pas être récupérée pour une raison passagère (la connexion, un délai dépassé ou un `5xx` autre que `503`, qui [met l’hôte en pause](#limits-per-host)) laisse d’abord la carte sans elle. Le job réessaie l’image seule après 1 minute, 10 minutes et 1 heure, puis se termine ; il ne devient pas un job en échec.
 - Une carte est récupérée de nouveau lorsqu’une nouvelle publication lie son URL 14 jours après la dernière récupération, ou 24 heures après lorsque la carte n’a pas d’image.
+- Pour faire récupérer une carte avant cela, [demandez-le](#fetching-a-card-again).
+
+<!-- source: fetching-a-card-again 1eb947f81227 -->
+### Récupérer une carte à nouveau
+
+Lorsqu’une carte est ratée, ou qu’un lien n’en a pas, une personne dont le rôle a `manage_domains` peut faire récupérer aussitôt par le serveur la carte de cette URL.
+Dans le client web, ouvrez Administration → Nouvelle récupération d’une carte de lien (`/admin/link-cards`), saisissez l’URL et appuyez sur Récupérer à nouveau : la page indique que la récupération attend, puis affiche la nouvelle carte, ou pourquoi il n’y en a pas.
+L’API d’administration est `POST /api/v1/admin/link_cards/refetch` avec l’`url`, et `GET /api/v1/admin/link_cards?url=<URL>` renvoie la carte et où en est la nouvelle récupération.
+
+- Seule est acceptée une URL dont la carte est affichée par une publication enregistrée : le lien que le serveur a choisi dans la publication, tel qu’il y est écrit. La visibilité de la publication n’importe pas. Pour toute autre URL, la réponse est 404, et le serveur ne requiert rien.
+- La récupération ignore l’âge de la carte et un échec survenu dans les dernières 24 heures, et requiert de nouveau la page. Elle respecte tout le reste de cette page : `robots.txt` (tel que le serveur l’a lu dans les dernières 24 heures), règles sur un domaine, actions sur les domaines et limites par hôte.
+- Elle s’exécute comme le job `content.refetch_link_card`. Une nouvelle récupération qu’une limite de l’hôte retient attend, et `retry_at` indique jusqu’à quand. Lorsque `robots.txt` ne peut pas être lu, elle réessaie après une heure, 3 fois en tout. Demander de nouveau pendant qu’elle attend ne change rien.
+- Une récupération qui réussit remplace la carte de chaque publication qui lie l’URL. Les clients connectés la voient aussitôt sur les 100 plus récentes de ces publications, et sur les autres à la prochaine lecture. Lorsque seule l’image échoue pour une raison passagère, la nouvelle récupération a réussi, et l’image seule est réessayée comme ci-dessus.
+- Une récupération qui échoue laisse la carte telle quelle et en donne la raison, sauf qu’une page que son `robots.txt` refuse perd sa carte. L’URL est alors retenue comme en échec pendant 24 heures, comme après tout échec de la page.
+- Le serveur garde pendant 24 heures où en est une nouvelle récupération. Chacune est enregistrée dans le journal d’audit sous `link_card_refetch_queued`, avec l’URL. Tant que `link_cards` est désactivé, la réponse est 422.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### La page destinée aux exploitants de sites
@@ -233,7 +249,7 @@ Le nom dans `robots.txt` est `my-linkcard`, quelle que soit la casse. Sans group
 Pour faire de même seulement pour des sites choisis, définissez une [règle sur leur domaine](instance-settings.md#link-card-domains) avec le mode `ignore_robots_txt`. Elle couvre le domaine et ses sous-domaines, et chaque URL est jugée selon son propre hôte : une redirection vers un domaine sans une telle règle, ou une image qui s’y trouve, exige toujours que le `robots.txt` de ce domaine l’autorise.
 Une URL que le `robots.txt` d’un hôte couvert a refusée au cours des 24 dernières heures est récupérée la prochaine fois qu’une publication en a besoin.
 
-<!-- source: directives-of-a-page fe604f003a9b -->
+<!-- source: directives-of-a-page 6da80fc1cfc7 -->
 ### Directives d’une page
 
 Le serveur lit aussi les directives de la page qu’il a récupérée : `<meta name="robots">` et `<meta name="my-linkcard">` dans le `<head>`, et `X-Robots-Tag` sans nom de robot ou avec `my-linkcard:`. Les directives destinées à un autre robot ne s’appliquent pas. Lorsqu’il y en a plusieurs, la plus stricte l’emporte.
@@ -241,7 +257,7 @@ Elles s’appliquent quelle que soit la valeur de `link_cards_ignore_robots_txt`
 
 | Directive | Carte |
 | --- | --- |
-| `nosnippet`, `max-snippet:0` | Pas de description |
+| `nosnippet`, `max-snippet:0` | Pas de description, et pas de texte cité par [oEmbed](#oembed) |
 | `noimageindex`, `max-image-preview:none` | Pas d’image, qui n’est pas récupérée |
 | `noindex`, `nofollow`, `noarchive`, `none` et les autres | Aucun changement |
 
