@@ -70,6 +70,7 @@ func RemoteActorFlows(t *testing.T, newHarness RemoteActorFactory) {
 		{"KeepsNoUnconfirmedHandle", remoteKeepsNoUnconfirmedHandle},
 		{"VerifiesHandlesOnAnotherDomain", remoteVerifiesHandleOnAnotherDomain},
 		{"VerifiesTheHandleTheActorNames", remoteVerifiesClaimedHandle},
+		{"RemembersTheSchemeTheActorNames", remoteRemembersNamedScheme},
 		{"RejectsIDsOfAnotherOrigin", remoteRejectsForeignIDs},
 		{"AppliesTheFetchRules", remoteAppliesFetchRules},
 		{"MarksGoneActorsDeleted", remoteMarksGoneActorsDeleted},
@@ -612,6 +613,31 @@ func remoteVerifiesHandleOnAnotherDomain(t *testing.T, e *remoteEnv) {
 	e.net.set(webFingerURL("example.org", "acct:"+username+"@example.org"), remoteResponse{status: http.StatusOK, contentType: "application/jrd+json", body: string(jrd)})
 	if a = e.refresh(t, id); a.Handle == nil || a.Handle.Username != username || a.Handle.Domain != "example.org" {
 		t.Errorf("handle = %+v, want %s@example.org", a.Handle, username)
+	}
+}
+
+// remoteRemembersNamedScheme checks that an actor whose generator names RFC 9421 (FEP-844e) makes
+// it the first scheme of its host, and that one without a generator changes nothing.
+func remoteRemembersNamedScheme(t *testing.T, e *remoteEnv) {
+	var fields map[string]any
+	if err := json.Unmarshal(fixtureActor(t, "mastodon/4.8/actor"), &fields); err != nil {
+		t.Fatal(err)
+	}
+	delete(fields, "generator")
+	doc, _ := json.Marshal(fields)
+	id, _, host := e.serveActor(doc)
+	e.resolve(t, id)
+	if v, err := e.kv.Get(t.Context(), appfederation.SchemeMemoryNamespace, host); !errors.Is(err, kernel.ErrKeyNotFound) {
+		t.Fatalf("scheme memory = %q, %v; want none without a generator", v, err)
+	}
+	fields["generator"] = map[string]any{"type": "Application", "implements": []map[string]string{
+		{"href": "https://datatracker.ietf.org/doc/html/rfc9421", "name": "RFC-9421: HTTP Message Signatures"},
+	}}
+	doc, _ = json.Marshal(fields)
+	e.serveActor(doc)
+	e.refresh(t, id)
+	if v, err := e.kv.Get(t.Context(), appfederation.SchemeMemoryNamespace, host); err != nil || string(v) != string(appfederation.SchemeRFC9421) {
+		t.Errorf("scheme memory = %q, %v; want rfc9421", v, err)
 	}
 }
 

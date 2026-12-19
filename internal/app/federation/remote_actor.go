@@ -274,6 +274,11 @@ func (r *RemoteActors) store(ctx context.Context, actor *federation.Actor, raw [
 // and stores the fetched actor in one transaction. An actor left without a handle because
 // WebFinger did not answer is fetched once more HandleRecheckAfter later.
 func (r *RemoteActors) storeAfter(ctx context.Context, actor *federation.Actor, raw []byte, before func(uow.Tx) error) (appaccount.Actor, error) {
+	if actor.AcceptsRFC9421 {
+		if err := r.d.Fetcher.d.Client.HintRFC9421(ctx, string(actor.ID)); err != nil {
+			r.d.Logger.WarnContext(ctx, "remember the signature scheme an actor names", slog.String("actor", string(actor.ID)), slog.Any("error", err))
+		}
+	}
 	in := r.input(ctx, actor, raw)
 	v, err := r.reviewActor(ctx, &in)
 	if err != nil {

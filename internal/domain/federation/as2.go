@@ -440,9 +440,11 @@ type Actor struct {
 	// MovedTo is as:movedTo: the actor that the actor moved to, "" when it has not moved.
 	MovedTo    IRI
 	PublicKeys []PublicKey
-	Fields     []Field
-	Emojis     []Emoji
-	Published  time.Time
+	// AcceptsRFC9421 is whether its embedded generator names RFC 9421 (FEP-844e).
+	AcceptsRFC9421 bool
+	Fields         []Field
+	Emojis         []Emoji
+	Published      time.Time
 }
 
 // Bot reports whether the actor is an automated account.

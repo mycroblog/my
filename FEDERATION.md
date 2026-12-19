@@ -17,9 +17,11 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 
 - [FEP-67ff: FEDERATION.md](https://w3id.org/fep/67ff)
 - [FEP-0151: NodeInfo in Fediverse Software (2025 edition)](https://w3id.org/fep/0151), and its predecessor [FEP-f1d5](https://w3id.org/fep/f1d5)
+- [FEP-844e: Capability Discovery](https://w3id.org/fep/844e) (RFC 9421 and its Ed25519 signatures)
 - [FEP-8b32: Object Integrity Proofs](https://w3id.org/fep/8b32) (`eddsa-jcs-2022`)
 - [FEP-521a: Representing actor's public keys](https://w3id.org/fep/521a) (Ed25519 keys)
 - [FEP-2c59: Discovery of a Webfinger address from an ActivityPub actor](https://w3id.org/fep/2c59)
+- [FEP-d556: Server-Level Actor Discovery Using WebFinger](https://w3id.org/fep/d556) (the instance actor)
 - [FEP-5feb: Search indexing consent for actors](https://w3id.org/fep/5feb) (a missing `indexable` is read as `false`)
 - [FEP-3b86: Activity Intents](https://w3id.org/fep/3b86) (`Follow` and `Create`)
 - [FEP-044f: Consent-respecting quote posts](https://w3id.org/fep/044f)
