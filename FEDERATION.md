@@ -16,16 +16,26 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 ## Supported FEPs
 
 - [FEP-67ff: FEDERATION.md](https://w3id.org/fep/67ff)
+- [FEP-0151: NodeInfo in Fediverse Software (2025 edition)](https://w3id.org/fep/0151), and its predecessor [FEP-f1d5](https://w3id.org/fep/f1d5)
 - [FEP-8b32: Object Integrity Proofs](https://w3id.org/fep/8b32) (`eddsa-jcs-2022`)
 - [FEP-521a: Representing actor's public keys](https://w3id.org/fep/521a) (Ed25519 keys)
 - [FEP-2c59: Discovery of a Webfinger address from an ActivityPub actor](https://w3id.org/fep/2c59)
+- [FEP-5feb: Search indexing consent for actors](https://w3id.org/fep/5feb) (a missing `indexable` is read as `false`)
 - [FEP-3b86: Activity Intents](https://w3id.org/fep/3b86) (`Follow` and `Create`)
 - [FEP-044f: Consent-respecting quote posts](https://w3id.org/fep/044f)
 - [FEP-e232: Object Links](https://w3id.org/fep/e232) (read as quotes, not sent)
 - [FEP-7888: Demystifying the context property](https://w3id.org/fep/7888)
+- [FEP-2931: Representing context with a Collection](https://w3id.org/fep/2931) and
+  [FEP-f228: Backfilling conversations](https://w3id.org/fep/f228) (the collection of posts is served, not fetched)
 - [FEP-c0e0: Emoji reactions](https://w3id.org/fep/c0e0) (`EmojiReact` is read, not sent)
+- [FEP-9098: Custom emojis](https://w3id.org/fep/9098)
+- [FEP-9967: Polls](https://w3id.org/fep/9967)
+- [FEP-b2b8: Long-form Text](https://w3id.org/fep/b2b8) (without `preview`)
 - [FEP-7628: Move actor](https://w3id.org/fep/7628) (push mode only)
+- [FEP-ae0c: Fediverse Relay Protocols](https://w3id.org/fep/ae0c) (as a client of relays; the id of the instance actor does not end in `/relay`)
 - [FEP-dc88: Formatting Mathematics](https://w3id.org/fep/dc88) (received MathML is shown as its TeX or text annotation)
+- [FEP-2345: fediverse:creator](https://w3id.org/fep/2345) (read and verified; local actors do not have `attributionDomains`)
+- [FEP-22b6: Linking an ActivityPub Object to a HTML page and back](https://w3id.org/fep/22b6) (by `<link rel="alternate">`)
 
 ## ActivityPub
 
