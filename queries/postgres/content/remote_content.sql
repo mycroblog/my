@@ -3,8 +3,8 @@
 -- Queries of remote statuses and media (data-model section 4.4), owned by internal/app/content.
 
 -- name: InsertRemoteStatusRevision :exec
-INSERT INTO remote_status_revisions (revision_id, activity_uri, html_policy_version, omitted_attachment_count)
-VALUES (@revision_id, @activity_uri, @html_policy_version, @omitted_attachment_count);
+INSERT INTO remote_status_revisions (revision_id, activity_uri, html_policy_version, omitted_attachment_count, attached_link)
+VALUES (@revision_id, @activity_uri, @html_policy_version, @omitted_attachment_count, @attached_link);
 
 -- name: InsertRemoteMedia :execrows
 INSERT INTO remote_media (

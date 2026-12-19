@@ -89,6 +89,7 @@ func RemoteStatusFlows(t *testing.T, newHarness RemoteStatusFactory) {
 		{"KeepsTheAuthorAndTheOrigin", remoteChecksAuthor},
 		{"TakesTheAddressingOfTheActivityOnlyFromTheAuthor", remoteTakesAddressingFromTheAuthor},
 		{"RevisesOnlyWithNewerUpdates", remoteRevises},
+		{"AddsTheAttachedLinkToTheBody", remoteAddsAttachedLink},
 		{"TakesARecentUpdateAsItsCreate", remoteUpdateAsCreate},
 		{"DeletesIntoATombstone", remoteDeletes},
 		{"FeedsTimelinesAndNotifications", remoteFeeds},
@@ -952,6 +953,62 @@ func remoteTakesAddressingFromTheAuthor(t *testing.T, e *remoteStatusEnv) {
 		if p := e.post(t, relayed); p.Status.Visibility != content.VisibilityDirect {
 			t.Errorf("post of a relayed Create = %s, want direct: no addressing of its author", p.Status.Visibility)
 		}
+	}
+}
+
+// remoteAddsAttachedLink checks the link that a post attaches (FEP-8967): the revision keeps it,
+// its body ends with it unless the body links to it, and an Update replaces or removes both.
+func remoteAddsAttachedLink(t *testing.T, e *remoteStatusEnv) {
+	const alice = "https://remote.example/users/alice"
+	e.follower(t, alice)
+	published := remoteNow.Add(-2 * time.Hour)
+	link := func(href string) map[string]any { return map[string]any{"type": "Link", "href": href} }
+	image := map[string]any{"type": "Image", "mediaType": "image/png", "url": "https://remote.example/files/a.png"}
+	added := func(href string) string { return `<p><a href="` + href + `">` + href + `</a></p>` }
+	check := func(id, body, attached string) {
+		t.Helper()
+		rev := e.post(t, id).Revision
+		if got := rev.Bodies[0].ContentHTML; got != body {
+			t.Errorf("%s: body = %s, want %s", id, got, body)
+		}
+		if rev.Remote.AttachedLink != attached {
+			t.Errorf("%s: attached link = %q, want %q", id, rev.Remote.AttachedLink, attached)
+		}
+	}
+	const a, b = "https://news.example/a?x=1&amp;y=2", "https://news.example/b"
+	rawA := strings.ReplaceAll(a, "&amp;", "&")
+	for n, c := range []struct {
+		content    string
+		attachment []any
+		body       string
+		attached   string
+	}{
+		{"<p>hi</p>", []any{link(rawA)}, "<p>hi</p>" + added(a), rawA},
+		{"", []any{link(b)}, added(b), b},
+		{"<p>hi</p>", []any{image, link(b)}, "<p>hi</p>" + added(b), b},
+		{`<p><a href="https://NEWS.example/b#top">b</a></p>`, []any{link(b)}, `<p><a href="https://NEWS.example/b#top">b</a></p>`, b},
+		{`<p><a href="https://blog.example/">blog</a></p>`, []any{link(b)}, `<p><a href="https://blog.example/">blog</a></p>` + added(b), b},
+		{"<p>hi</p>", []any{link("javascript:alert(1)")}, "<p>hi</p>", ""},
+	} {
+		id := fmt.Sprintf("%s/notes/link-%d", alice, n)
+		e.expect(t, remoteActivity(t, "Create", id+"/activity", alice, remoteNote(id, alice, published, map[string]any{
+			"content": c.content, "attachment": c.attachment,
+		})), appfederation.InboxHandled)
+		check(id, c.body, c.attached)
+	}
+
+	id := alice + "/notes/link-0"
+	for n, c := range []struct {
+		attachment     []any
+		body, attached string
+	}{
+		{[]any{link(b)}, "<p>hi</p>" + added(b), b},
+		{nil, "<p>hi</p>", ""},
+	} {
+		e.expect(t, remoteActivity(t, "Update", fmt.Sprintf("%s#update-%d", id, n), alice, remoteNote(id, alice, published, map[string]any{
+			"content": "<p>hi</p>", "attachment": c.attachment, "updated": published.Add(time.Duration(n+1) * time.Minute).Format(time.RFC3339),
+		})), appfederation.InboxHandled)
+		check(id, c.body, c.attached)
 	}
 }
 

@@ -318,7 +318,9 @@ type Object struct {
 	// OmittedAttachments is the number of media attachments after the first MaxAttachments,
 	// which are left out.
 	OmittedAttachments int
-	Poll               *Poll
+	// AttachedLink is the first web link of attachment, a Link (FEP-8967), "" for none.
+	AttachedLink IRI
+	Poll         *Poll
 	// Name is the name of a post that is not converted, as received, "" for none: the title of
 	// the choice that a Note in reply to a Question votes for.
 	Name string
