@@ -220,7 +220,7 @@ func TestLinkCardOEmbedPrecedence(t *testing.T) {
 }
 
 // TestLinkCardOEmbedValues checks that the values are plain text within the card's limits, and
-// that nothing of html is used.
+// that nothing of an html without a quotation is used.
 func TestLinkCardOEmbedValues(t *testing.T) {
 	t.Parallel()
 	e := newNamedEnv(t, `<title>Bare</title>`)
@@ -245,6 +245,58 @@ func TestLinkCardOEmbedValues(t *testing.T) {
 	e.json(namedEndpoint, `{"version":"1.0","type":"rich","html":"<h1>From html</h1><img src='https://thumbs.example/a.png'>"}`)
 	e.fetch(robotsPage)
 	e.wantCard(robotsPage, "Bare", "", false)
+}
+
+// TestLinkCardOEmbedQuotedTitle checks the title of a card whose page and endpoint give none that says
+// more than the name of the site: the text that the html quotes, else the author.
+func TestLinkCardOEmbedQuotedTitle(t *testing.T) {
+	t.Parallel()
+	// The answer about a post on X, shortened.
+	const post = `<blockquote class="twitter-tweet"><p lang="ja" dir="ltr">新ジャンル名が提唱され話題沸騰。<br>『A &amp; B』 &lt;3 <a href="https://x.com/hashtag/game">#game</a>` +
+		`<a href="https://t.co/k1F5">https://t.co/k1F5</a> <a href="https://t.co/3Q1K">pic.twitter.com/3Q1K</a></p>&mdash; Ann (@ann) <a href="https://x.com/ann/status/1">December 17, 2026</a></blockquote>` +
+		"\n" + `<script async src="https://platform.x.com/widgets.js"></script>`
+	const postText = "新ジャンル名が提唱され話題沸騰。 『A & B』 <3 #game"
+	cases := []struct {
+		name, head, title, author, html, robots, want string
+	}{
+		{name: "a post on X", head: `<title>X</title>`, author: "Ann", html: post, want: postText},
+		{name: "a page without a title", author: "Ann", html: post, want: postText},
+		{name: "a title that is the host", head: `<title>Site.Example</title>`, author: "Ann", html: post, want: postText},
+		{name: "an oEmbed title that is the provider", head: `<title>Home</title>`, title: "x", author: "Ann", html: post, want: postText},
+		{name: "a title that is og:site_name", head: `<title>Blog</title><meta property="og:site_name" content="Blog">`, author: "Ann", html: post, want: postText},
+		{name: "a title element that says more", head: `<title>A page</title>`, author: "Ann", html: post, want: "A page"},
+		{name: "an oEmbed title that says more", head: `<title>X</title>`, title: "A title", author: "Ann", html: post, want: "A title"},
+		{name: "an og:title that is the site", head: `<meta property="og:title" content="X">`, author: "Ann", html: post, want: "X"},
+		{name: "a quotation without a paragraph", head: `<title>X</title>`, author: "Ann", html: `<blockquote><a href="https://a.example/1">The   article</a></blockquote><p>after</p>`, want: "The article"},
+		{name: "two paragraphs", head: `<title>X</title>`, author: "Ann", html: `<blockquote><p>One.</p><p>Two.</p>Ann</blockquote>`, want: "One. Two."},
+		{name: "a script in the quotation", head: `<title>X</title>`, author: "Ann", html: `<blockquote><script>alert(1)</script><style>p{}</style>Text</blockquote>`, want: "Text"},
+		{name: "an unfinished quotation", head: `<title>X</title>`, author: "Ann", html: `<blockquote><p>Cut <a href="https://a.example/">sho`, want: "Cut sho"},
+		{name: "a long text", head: `<title>X</title>`, author: "Ann", html: `<blockquote><p>` + strings.Repeat("長", domain.MaxLinkCardTitle+80) + `</p></blockquote>`, want: strings.Repeat("長", domain.MaxLinkCardTitle)},
+		{name: "only addresses", head: `<title>X</title>`, author: "Ann", html: `<blockquote><p><a href="https://t.co/1">https://t.co/1</a></p></blockquote>`, want: "Ann"},
+		{name: "no quotation", head: `<title>X</title>`, author: "Ann", html: `<iframe src="https://player.example/embed"></iframe><p>Player</p>`, want: "Ann"},
+		{name: "no quotation and no author", head: `<title>X</title>`, want: "X"},
+		{name: "nosnippet on the page", head: `<title>X</title><meta name="robots" content="nosnippet">`, author: "Ann", html: post, want: "Ann"},
+		{name: "nosnippet on the answer", head: `<title>X</title>`, author: "Ann", html: post, robots: "max-snippet:0", want: "Ann"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+			e := newNamedEnv(t, tc.head)
+			body, err := json.Marshal(map[string]any{
+				"version": "1.0", "type": "rich", "title": tc.title, "author_name": tc.author, "provider_name": "X", "html": tc.html,
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			r := robotsResponse{status: http.StatusOK, contentType: "application/json", body: string(body)}
+			if tc.robots != "" {
+				r.header = http.Header{"X-Robots-Tag": {tc.robots}}
+			}
+			e.web.pages[namedEndpoint] = r
+			e.fetch(robotsPage)
+			e.wantCard(robotsPage, tc.want, tc.author, false)
+		})
+	}
 }
 
 // TestLinkCardOEmbedDiscovery checks where the endpoint comes from: the page or its Link header

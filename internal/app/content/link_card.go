@@ -752,7 +752,7 @@ func (l *LinkCards) pendingPage(u, finalURL string, page parsedPage, failure err
 			AuthorName: page.AuthorName, PublishedAt: page.PublishedAt, Language: page.Language, FetchedAt: l.d.Clock.Now(),
 		},
 		FinalURL: finalURL, ImageURL: page.ImageURL, ImageAlt: page.ImageAlt, Creator: page.Creator,
-		WeakTitle: page.weakTitle, WeakSiteName: page.weakSiteName, NoImage: page.noImage,
+		WeakTitle: page.weakTitle, WeakSiteName: page.weakSiteName, NoImage: page.noImage, NoSnippet: page.noSnippet,
 	}
 	if out.Card.CardURL == "" {
 		out.Card.CardURL = finalURL

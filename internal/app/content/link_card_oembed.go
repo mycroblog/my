@@ -3,6 +3,7 @@
 package content
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -14,12 +15,16 @@ import (
 	"slices"
 	"strings"
 
+	"golang.org/x/net/html"
+	"golang.org/x/net/html/atom"
+
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/domain/content"
 )
 
 // This file fills a link card from the oEmbed answer about its page (ADR-0062 §2, https://oembed.com/).
-// Only the title, the author, the provider, and the thumbnail are read, never the html.
+// Only the title, the author, the provider, the thumbnail, and the text that the html quotes are read;
+// nothing of the html is embedded.
 
 const (
 	// oembedType is the media type of a link to a JSON oEmbed answer.
@@ -31,6 +36,8 @@ const (
 // oembedAnswer is what a card takes from an oEmbed answer, as plain text within the limits of a card.
 type oembedAnswer struct {
 	title, author, provider string
+	// quote is the text that the html quotes (quotedText), "" for none.
+	quote string
 	// thumbnail is the absolute http or https URL of the image, "" for none.
 	thumbnail string
 }
@@ -47,6 +54,7 @@ func parseOEmbed(body []byte, finalURL string) (oembedAnswer, error) {
 		AuthorName   any `json:"author_name"`
 		ProviderName any `json:"provider_name"`
 		ThumbnailURL any `json:"thumbnail_url"`
+		HTML         any `json:"html"`
 	}
 	if err := json.Unmarshal(body, &doc); err != nil {
 		return oembedAnswer{}, err
@@ -55,6 +63,7 @@ func parseOEmbed(body []byte, finalURL string) (oembedAnswer, error) {
 		title:    clip(plainText(jsonString(doc.Title)), content.MaxLinkCardTitle),
 		author:   clip(plainText(jsonString(doc.AuthorName)), content.MaxLinkCardAuthorName),
 		provider: clip(plainText(jsonString(doc.ProviderName)), content.MaxLinkCardSiteName),
+		quote:    clip(quotedText(jsonString(doc.HTML)), content.MaxLinkCardTitle),
 	}
 	if u := resolveLink(base, jsonString(doc.ThumbnailURL)); u != nil && len(u.String()) <= content.MaxLinkCardImageURLSize {
 		out.thumbnail = u.String()
@@ -62,8 +71,96 @@ func parseOEmbed(body []byte, finalURL string) (oembedAnswer, error) {
 	return out, nil
 }
 
+// quotedText returns the plain text of the first <blockquote> of fragment, the html of an oEmbed answer
+// that shows a post by quoting it: of its paragraphs when it has some, which leaves out the line that
+// names the author, and without the links whose text is only an address.
+func quotedText(fragment string) string {
+	var all, paragraphs, link strings.Builder
+	var inQuote, inParagraph, inLink, skip bool
+	write := func(s string) {
+		all.WriteString(s)
+		if inParagraph {
+			paragraphs.WriteString(s)
+		}
+	}
+	endLink := func() {
+		if s := link.String(); inLink && !isAddress(strings.TrimSpace(s)) {
+			write(s)
+		}
+		link.Reset()
+		inLink = false
+	}
+	z := html.NewTokenizer(strings.NewReader(fragment))
+	for done := false; !done; {
+		tt := z.Next()
+		switch tt {
+		case html.ErrorToken:
+			done = true
+		case html.TextToken:
+			switch {
+			case !inQuote || skip:
+			case inLink:
+				link.Write(z.Text())
+			default:
+				write(string(z.Text()))
+			}
+		case html.StartTagToken, html.SelfClosingTagToken, html.EndTagToken:
+			name, _ := z.TagName()
+			start := tt != html.EndTagToken
+			switch atom.Lookup(name) {
+			case atom.Blockquote:
+				done = inQuote && !start
+				inQuote = inQuote || start
+			case atom.P:
+				endLink()
+				write(" ")
+				inParagraph = inQuote && start
+			case atom.A:
+				endLink()
+				inLink = inQuote && start
+			case atom.Br, atom.Div, atom.Li:
+				if inLink {
+					link.WriteByte(' ')
+				} else {
+					write(" ")
+				}
+			case atom.Script, atom.Style:
+				skip = start
+			}
+		}
+	}
+	endLink()
+	if s := collapse(paragraphs.String()); s != "" {
+		return s
+	}
+	return collapse(all.String())
+}
+
+// isAddress reports whether the text of a link is only an address, with or without its scheme.
+func isAddress(s string) bool {
+	if s == "" || strings.ContainsAny(s, " \t\r\n") {
+		return false
+	}
+	if strings.HasPrefix(s, "https://") || strings.HasPrefix(s, "http://") {
+		return true
+	}
+	host, _, path := strings.Cut(s, "/")
+	return path && strings.Contains(host, ".")
+}
+
+// namesOnlySite reports whether title says no more than the name of the site of page, or nothing.
+func (p *linkCardPending) namesOnlySite(title, provider string) bool {
+	for _, name := range []string{"", p.Card.SiteName, provider, content.LinkHost(p.FinalURL)} {
+		if strings.EqualFold(title, name) {
+			return true
+		}
+	}
+	return false
+}
+
 // fillFromOEmbed asks for page.OEmbed and fills what the page lacks: a title that is not only that of
-// the <title> element, the author, the site's name, and the image. A page that cannot have the answer
+// the <title> element, the author, the site's name, and the image. When neither gives a title that says
+// more than the name of the site, the text that the answer quotes is the title, else the author. A page that cannot have the answer
 // stays as it is. The errors are a *LinkCardPostponed, the end of ctx, a failure of the stores, and,
 // for a page without any title, the errRobotsAssumed of the endpoint.
 func (l *LinkCards) fillFromOEmbed(ctx context.Context, page *linkCardPending) error {
@@ -74,6 +171,13 @@ func (l *LinkCards) fillFromOEmbed(ctx context.Context, page *linkCardPending) e
 	page.OEmbed = ""
 	if page.WeakTitle && answer.title != "" {
 		page.Card.Title = answer.title
+	}
+	if page.WeakTitle && page.namesOnlySite(page.Card.Title, answer.provider) {
+		quote := answer.quote
+		if page.NoSnippet {
+			quote = ""
+		}
+		page.Card.Title = cmp.Or(quote, page.Card.AuthorName, answer.author, page.Card.Title)
 	}
 	if page.Card.AuthorName == "" {
 		page.Card.AuthorName = answer.author
@@ -137,9 +241,13 @@ func (l *LinkCards) fetchOEmbed(ctx context.Context, u string) (oembedAnswer, er
 	if err != nil {
 		return none("format", err)
 	}
-	// The directives of the answer are those of its own thumbnail; it has no description.
-	if _, noImage := parseRobotsDirectives(resp.Header.Values("X-Robots-Tag")); noImage {
+	// The directives of the answer are those of its own thumbnail and text.
+	noSnippet, noImage := parseRobotsDirectives(resp.Header.Values("X-Robots-Tag"))
+	if noImage {
 		answer.thumbnail = ""
+	}
+	if noSnippet {
+		answer.quote = ""
 	}
 	return answer, nil
 }

@@ -203,10 +203,11 @@ The requests send no cookies and no `Referer`, and nothing says which account or
 When the Open Graph, X Card, and JSON-LD data of a page give no title or no image, or the page cannot be fetched or read, the server asks an [oEmbed](https://oembed.com/) endpoint about it. Some sites send a server a page without this data, and answer oEmbed all the same.
 
 - The endpoint is the one that the page names, in `<link rel="alternate" type="application/json+oembed">` or a `Link` header. Otherwise it comes from a list in the binary, made from the oembed.com registry, by the address of the link or of the page it led to. The server never downloads the list.
-- Only `title`, `author_name`, `provider_name`, and `thumbnail_url` are used, and only for what the page lacks; the title comes before the page's `<title>`. The `html` is never read, and no player is embedded.
+- Only `title`, `author_name`, `provider_name`, `thumbnail_url`, and the text that the `html` quotes are used, and only for what the page lacks; the title comes before the page's `<title>`. Nothing of the `html` is embedded, such as a player.
+- When neither title says more than the name of the site, as for a post on X, the title of the card is the text of the `<blockquote>` in the `html`, without the links that are only an address. Without such a text, it is the name of the author.
 - An answer is read up to 64 KiB in 10 seconds. One that fails leaves the card with what the page gave, or without a card when the page gave no title.
 - The request obeys everything below, as the request of a page does: domain actions, rules on a domain, `robots.txt`, and the limits per host. When one of these stopped the page, the server does not ask oEmbed instead.
-- A page that forbids its image in its directives gets none from oEmbed either, and `noimageindex` in the `X-Robots-Tag` of the answer leaves out its thumbnail.
+- A page that forbids its image in its directives gets none from oEmbed either, and `noimageindex` in the `X-Robots-Tag` of the answer leaves out its thumbnail. `nosnippet` in either leaves out the quoted text.
 
 ### Missing images and refetches
 
@@ -250,7 +251,7 @@ They apply whatever `link_cards_ignore_robots_txt` and the rules on domains say.
 
 | Directive | Card |
 | --- | --- |
-| `nosnippet`, `max-snippet:0` | No description |
+| `nosnippet`, `max-snippet:0` | No description, and no text quoted by [oEmbed](#oembed) |
 | `noimageindex`, `max-image-preview:none` | No image, which is not fetched |
 | `noindex`, `nofollow`, `noarchive`, `none`, and the others | No change |
 

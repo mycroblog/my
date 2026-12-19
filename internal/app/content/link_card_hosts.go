@@ -281,12 +281,13 @@ type linkCardPending struct {
 	ImageAlt string           `json:"image_alt"`
 	Creator  string           `json:"creator"`
 	// OEmbed is the URL of the oEmbed answer still to be asked for, "" for none. WeakTitle and
-	// WeakSiteName say that its title and provider come before those of Card, and NoImage that the
-	// page forbids an image.
+	// WeakSiteName say that its title and provider come before those of Card, and NoImage and NoSnippet
+	// that the page forbids an image and a text.
 	OEmbed       string `json:"oembed,omitempty"`
 	WeakTitle    bool   `json:"weak_title,omitempty"`
 	WeakSiteName bool   `json:"weak_site_name,omitempty"`
 	NoImage      bool   `json:"no_image,omitempty"`
+	NoSnippet    bool   `json:"no_snippet,omitempty"`
 	// Failure is why the page itself makes no card, "" when it does.
 	Failure string `json:"failure,omitempty"`
 	// ImageRetries is the number of retries of the image asked for, and ImageStatusID the status
