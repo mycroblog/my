@@ -267,7 +267,9 @@ type App struct {
 	// outside deliveries (ADR-0006 §3).
 	Deliverer *federation.Deliverer
 	// FollowerLists tells each server its followers of a local author (FEP-8fcf).
-	FollowerLists  *federation.FollowerLists
+	FollowerLists *federation.FollowerLists
+	// BlockLists tells each server the blocks of its accounts by local ones (FEP-070c).
+	BlockLists     *federation.BlockLists
 	InstanceHealth *federation.Health
 	// DeliveryLog shows the deliveries to a remote server and their attempts to the operators,
 	// masked where the activity is not public (ADR-0058 §9).

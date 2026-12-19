@@ -4,6 +4,7 @@ package graphtest
 
 import (
 	"errors"
+	"slices"
 	"testing"
 	"time"
 
@@ -69,6 +70,118 @@ func (e *followEnv) receiveBlock(t *testing.T, in appgraph.RemoteBlockInput) {
 	e.Clock.Advance(time.Second)
 	if err := e.graph.ReceiveBlock(t.Context(), in); err != nil {
 		t.Fatalf("ReceiveBlock(%+v) = %v", in, err)
+	}
+}
+
+// blockSynchronizesRemote checks what the block synchronization (FEP-070c) asks of the graph module:
+// a block that tells the blocker's server nothing about the follows it ends, and a lift that keeps
+// a block recorded with a URI or too recently.
+func blockSynchronizesRemote(t *testing.T, e *followEnv) {
+	alice := e.user(t, "alice", false)
+	bob, carol := e.remoteUser(t, "bob"), e.remoteUser(t, "carol")
+	for blocker, unannounced := range map[string]bool{bob: false, carol: true} {
+		e.activeFollow(t, alice, blocker)
+		e.activeFollow(t, blocker, alice)
+		e.events.Take()
+		e.receiveBlock(t, appgraph.RemoteBlockInput{BlockerAccountID: blocker, BlockedAccountID: alice, Unannounced: unannounced})
+		checkBlocks(t, e, alice, blocker, false, true)
+		checkRelationship(t, e, alice, blocker, graph.StateNone, graph.StateNone)
+		ended := 0
+		for _, ev := range e.events.Take() {
+			if ft, ok := ev.(appgraph.FollowTerminated); ok {
+				ended++
+				if ft.Unannounced != unannounced {
+					t.Errorf("FollowTerminated of a block with Unannounced %v = %+v", unannounced, ft)
+				}
+			}
+		}
+		if ended != 2 {
+			t.Errorf("%d follows ended, want 2", ended)
+		}
+	}
+
+	recorded := e.blockHistories(t, carol, alice)[0].Block.CreatedAt
+	lift := func(in appgraph.RemoteUnblockInput) error {
+		in.BlockerAccountID, in.BlockedAccountID = carol, alice
+		return e.graph.RetractRemoteBlock(t.Context(), in)
+	}
+	// Recorded at the time given or later, the block stays.
+	for _, before := range []time.Time{recorded.Add(-time.Millisecond), recorded} {
+		if err := lift(appgraph.RemoteUnblockInput{RecordedBefore: before}); err != nil {
+			t.Errorf("RetractRemoteBlock(recorded before %v) = %v, want nothing to change", before, err)
+		}
+		checkBlocks(t, e, alice, carol, false, true)
+	}
+	if err := lift(appgraph.RemoteUnblockInput{RecordedBefore: recorded.Add(time.Millisecond)}); err != nil {
+		t.Errorf("RetractRemoteBlock of an older block = %v", err)
+	}
+	checkBlocks(t, e, alice, carol, false, false)
+
+	// WithoutURI keeps a block whose Block had an id; without it the accounts are enough.
+	e.receiveBlock(t, appgraph.RemoteBlockInput{URI: "https://remote.example/users/carol#blocks/1", BlockerAccountID: carol, BlockedAccountID: alice})
+	if err := lift(appgraph.RemoteUnblockInput{WithoutURI: true}); err != nil && !errors.Is(err, appgraph.ErrNotFound) {
+		t.Errorf("RetractRemoteBlock(without a URI) = %v", err)
+	}
+	checkBlocks(t, e, alice, carol, false, true)
+	if err := lift(appgraph.RemoteUnblockInput{}); err != nil {
+		t.Errorf("RetractRemoteBlock by the accounts = %v", err)
+	}
+	checkBlocks(t, e, alice, carol, false, false)
+	e.receiveBlock(t, appgraph.RemoteBlockInput{BlockerAccountID: carol, BlockedAccountID: alice})
+	if err := lift(appgraph.RemoteUnblockInput{WithoutURI: true}); err != nil {
+		t.Errorf("RetractRemoteBlock(without a URI) of a block without one = %v", err)
+	}
+	checkBlocks(t, e, alice, carol, false, false)
+	checkBlocks(t, e, alice, bob, false, true)
+}
+
+// blockBatchesHistories checks the batches of every block, local and received, and that their
+// version changes when one is made or lifted.
+func blockBatchesHistories(t *testing.T, e *followEnv) {
+	ctx := t.Context()
+	alice, carol, bob := e.user(t, "alice", false), e.user(t, "carol", false), e.remoteUser(t, "bob")
+	seen := map[appgraph.BlocksVersion]bool{}
+	changed := func(when string) {
+		t.Helper()
+		v, err := e.graph.BlocksVersion(ctx)
+		if err != nil || seen[v] {
+			t.Errorf("BlocksVersion %s = %+v, %v; want a new one", when, v, err)
+		}
+		seen[v] = true
+	}
+	changed("at first")
+	e.block(t, alice, bob)
+	changed("after a local block")
+	e.receiveBlock(t, appgraph.RemoteBlockInput{BlockerAccountID: bob, BlockedAccountID: carol})
+	changed("after a received block")
+	e.block(t, carol, alice)
+	changed("after a block between local accounts")
+	e.unblock(t, alice, bob)
+	changed("after an unblock")
+
+	type made struct {
+		blocker, blocked string
+		lifted           bool
+	}
+	want := []made{{alice, bob, true}, {bob, carol, false}, {carol, alice, false}}
+	for _, limit := range []int{1, 2, 3, 100} {
+		var got []made
+		after := ""
+		for range len(want) + 1 {
+			hs, next, err := e.graph.BlockHistories(ctx, after, limit)
+			if err != nil || len(hs) > limit {
+				t.Fatalf("BlockHistories(limit %d) = %d blocks, %v", limit, len(hs), err)
+			}
+			for _, h := range hs {
+				got = append(got, made{h.Block.BlockerAccountID, h.Block.BlockedAccountID, h.Retraction != nil})
+			}
+			if after = next; next == "" {
+				break
+			}
+		}
+		if after != "" || !slices.Equal(got, want) {
+			t.Errorf("BlockHistories in batches of %d = %+v (next %q), want %+v", limit, got, after, want)
+		}
 	}
 }
 

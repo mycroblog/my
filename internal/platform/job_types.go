@@ -42,6 +42,7 @@ var jobTypes = []string{
 	"federation.refetch_walk",
 	"federation.refresh_actor",
 	"federation.refresh_stale_actors",
+	"federation.sync_blocks",
 	"federation.sync_follows",
 	"federation.update_poll",
 	"federation.verify_quote",

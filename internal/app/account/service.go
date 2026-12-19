@@ -607,6 +607,30 @@ func (s *Service) AccountURIs(ctx context.Context, ids []string) (map[string]str
 	return out, nil
 }
 
+// Ref says who an account is: its ActivityPub id, whether it is on this server, and whether
+// it is deleted.
+type Ref struct {
+	URI            string
+	Local, Deleted bool
+}
+
+// AccountRefs returns the Ref of each account of ids that exists, by ID, with two queries.
+func (s *Service) AccountRefs(ctx context.Context, ids []string) (map[string]Ref, error) {
+	accounts, err := s.d.Repository.FindAccounts(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	states, err := s.d.Repository.FindLifecycleStates(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]Ref, len(accounts))
+	for id, a := range accounts {
+		out[id] = Ref{URI: a.URI, Local: a.IsLocal(), Deleted: states[id].State == account.StateDeleted}
+	}
+	return out, nil
+}
+
 // AccountDomain returns the domain of an account (account.LocalDomain for a local one). It
 // fails with ErrNotFound when there is none.
 // AccountDomains returns the domains of the accounts of ids that exist, by ID, as AccountDomain

@@ -34,7 +34,7 @@ func (s *Service) Block(ctx context.Context, blockerID, blockedID string) (Relat
 	b.URI = graph.BlockURI(s.d.Host, b.ID)
 	b.CreatedAt = s.d.Clock.Now()
 
-	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return s.blockIn(ctx, tx, b) })
+	err := s.d.UnitOfWork.Tx(ctx, func(tx uow.Tx) error { return s.blockIn(ctx, tx, b, false) })
 	if err != nil {
 		return Relationship{}, err
 	}
@@ -42,8 +42,8 @@ func (s *Service) Block(ctx context.Context, blockerID, blockedID string) (Relat
 }
 
 // blockIn records b in tx unless its pair already has a block in force, ending the follows
-// between the two accounts in both directions.
-func (s *Service) blockIn(ctx context.Context, tx uow.Tx, b graph.Block) error {
+// between the two accounts in both directions, unannounced to the other server when so.
+func (s *Service) blockIn(ctx context.Context, tx uow.Tx, b graph.Block, unannounced bool) error {
 	repo := s.d.Repository
 	if err := repo.LockPair(ctx, tx, b.BlockerAccountID, b.BlockedAccountID); err != nil {
 		return err
@@ -54,10 +54,13 @@ func (s *Service) blockIn(ctx context.Context, tx uow.Tx, b graph.Block) error {
 	if err := repo.InsertBlock(ctx, tx, b); err != nil {
 		return err
 	}
-	if err := s.terminateIn(ctx, tx, b.BlockerAccountID, b.BlockedAccountID, graph.TerminatedBlocked, false, b.CreatedAt); err != nil {
+	end := FollowTerminated{
+		Termination: graph.Termination{Reason: graph.TerminatedBlocked, TerminatedAt: b.CreatedAt}, Unannounced: unannounced,
+	}
+	if _, err := s.endIn(ctx, tx, end, b.BlockerAccountID, b.BlockedAccountID, false); err != nil {
 		return err
 	}
-	if err := s.terminateIn(ctx, tx, b.BlockedAccountID, b.BlockerAccountID, graph.TerminatedBlocked, false, b.CreatedAt); err != nil {
+	if _, err := s.endIn(ctx, tx, end, b.BlockedAccountID, b.BlockerAccountID, false); err != nil {
 		return err
 	}
 	return tx.Emit(ctx, Blocked{Block: b})
@@ -101,6 +104,25 @@ func (s *Service) retractIn(ctx context.Context, tx uow.Tx, b graph.Block, now t
 // fails with ErrNotFound when there is none.
 func (s *Service) FindBlock(ctx context.Context, id string) (graph.Block, error) {
 	return s.d.Repository.FindBlock(ctx, id)
+}
+
+// BlocksVersion returns the version of the blocks, to tell whether what was computed from
+// BlockHistories still holds.
+func (s *Service) BlocksVersion(ctx context.Context) (BlocksVersion, error) {
+	return s.d.Repository.FindBlocksVersion(ctx)
+}
+
+// BlockHistories returns a batch of every block, made here or received, with its retraction, in the
+// order they were recorded, after the block after ("" for the first); next is "" on the last batch.
+func (s *Service) BlockHistories(ctx context.Context, after string, limit int) (hs []BlockHistory, next string, err error) {
+	limit = min(max(limit, 1), MaxFollowerBatch)
+	if hs, err = s.d.Repository.ListBlockHistoriesPage(ctx, after, limit); err != nil {
+		return nil, "", err
+	}
+	if len(hs) == limit {
+		next = hs[len(hs)-1].Block.ID
+	}
+	return hs, next, nil
 }
 
 // Blocks returns the accounts accountID blocks, newest block first.

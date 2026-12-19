@@ -88,6 +88,12 @@ func (a *App) setUpRemoteActors(cfg *config.Config, repo federationRepository) {
 		Domains: a.ModerationPolicy, Restrictions: a.ModerationPolicy, Modes: federationModes{a},
 		Clock: a.Clock, IDs: a.IDs, Host: cfg.Host, Logger: a.Logger, Meter: a.Meter,
 	}).RegisterJobs(a.Handlers)
+	// So are the blocks of local accounts (FEP-070c, ADR-0006).
+	federation.NewBlockSync(federation.BlockSyncDeps{
+		Lists: a.BlockLists, Blocks: a.Graph, Accounts: a.Accounts, Actors: a.RemoteActors, Fetcher: fetcher, KV: a.KV,
+		Domains: a.ModerationPolicy, Restrictions: a.ModerationPolicy, Modes: federationModes{a},
+		Clock: a.Clock, Host: cfg.Host, Logger: a.Logger,
+	}).RegisterJobs(a.Handlers)
 	a.Hooks.RegisterOverrideEffect(apphook.InboundActor, federation.RefetchDroppedProfile(outbox))
 }
 

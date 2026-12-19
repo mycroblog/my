@@ -42,6 +42,8 @@ type orderedCollection struct {
 	PartOf       string `json:"partOf,omitempty"`
 	OrderedItems *[]any `json:"orderedItems,omitempty"`
 	Items        *[]any `json:"items,omitempty"`
+	// BlockSynchronizationDigest is the digest of the list of blocks (FEP-070c).
+	BlockSynchronizationDigest string `json:"blockSynchronizationDigest,omitempty"`
 }
 
 // collection serves GET /ap/actors/{id}/{collection} for the collections an actor document

@@ -255,6 +255,25 @@ func (q *Queries) GetBlockEdge(ctx context.Context, arg GetBlockEdgeParams) (Blo
 	return i, err
 }
 
+const getBlocksVersion = `-- name: GetBlocksVersion :one
+SELECT COALESCE((SELECT string_agg(b.id::text, ',' ORDER BY b.id DESC) FROM (SELECT id FROM blocks ORDER BY id DESC LIMIT 16) b), '')::text AS newest_blocks,
+  COALESCE((SELECT string_agg(r.block_id::text, ',' ORDER BY r.retracted_at DESC, r.block_id DESC) FROM (SELECT block_id, retracted_at FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 16) r), '')::text AS newest_retractions
+`
+
+type GetBlocksVersionRow struct {
+	NewestBlocks      string
+	NewestRetractions string
+}
+
+// GetBlocksVersion returns the 16 blocks recorded last and the 16 retracted last, ” for none: more
+// than one, since transactions that run at once may commit out of the order of their times.
+func (q *Queries) GetBlocksVersion(ctx context.Context) (GetBlocksVersionRow, error) {
+	row := q.db.QueryRow(ctx, getBlocksVersion)
+	var i GetBlocksVersionRow
+	err := row.Scan(&i.NewestBlocks, &i.NewestRetractions)
+	return i, err
+}
+
 const insertBlock = `-- name: InsertBlock :exec
 INSERT INTO blocks (id, uri, blocker_account_id, blocked_account_id, created_at) VALUES ($1, $2, $3, $4, $5)
 `
@@ -595,6 +614,57 @@ func (q *Queries) ListBlockHistories(ctx context.Context) ([]ListBlockHistoriesR
 	items := []ListBlockHistoriesRow{}
 	for rows.Next() {
 		var i ListBlockHistoriesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.Uri,
+			&i.BlockerAccountID,
+			&i.BlockedAccountID,
+			&i.CreatedAt,
+			&i.RetractedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listBlockHistoriesPage = `-- name: ListBlockHistoriesPage :many
+SELECT b.id, b.uri, b.blocker_account_id, b.blocked_account_id, b.created_at, r.retracted_at
+FROM blocks b
+LEFT JOIN block_retractions r ON r.block_id = b.id
+WHERE ($1::uuid IS NULL OR b.id > $1::uuid)
+ORDER BY b.id
+LIMIT $2
+`
+
+type ListBlockHistoriesPageParams struct {
+	After     *string
+	PageLimit int32
+}
+
+type ListBlockHistoriesPageRow struct {
+	ID               string
+	Uri              *string
+	BlockerAccountID string
+	BlockedAccountID string
+	CreatedAt        time.Time
+	RetractedAt      *time.Time
+}
+
+// ListBlockHistoriesPage is a page of ListBlockHistories; an empty after starts at the first.
+func (q *Queries) ListBlockHistoriesPage(ctx context.Context, arg ListBlockHistoriesPageParams) ([]ListBlockHistoriesPageRow, error) {
+	rows, err := q.db.Query(ctx, listBlockHistoriesPage, arg.After, arg.PageLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBlockHistoriesPageRow{}
+	for rows.Next() {
+		var i ListBlockHistoriesPageRow
 		if err := rows.Scan(
 			&i.ID,
 			&i.Uri,

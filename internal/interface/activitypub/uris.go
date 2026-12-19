@@ -56,6 +56,9 @@ const (
 // sharedInboxPath is the path of the instance's shared inbox.
 const sharedInboxPath = "/ap/inbox"
 
+// blockSyncPath is the path of the list of the instance's blocks (appfederation.BlockSyncURI).
+const blockSyncPath = "/ap/block_synchronization"
+
 // profileURL returns the human-readable profile URL of a local username on host.
 func profileURL(host, username string) string { return appfederation.ProfileURL(host, username) }
 

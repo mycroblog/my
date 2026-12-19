@@ -227,24 +227,38 @@ func (h moderationHandlers) block(ctx context.Context, a *InboxActivity) error {
 
 func (h moderationHandlers) undoBlock(ctx context.Context, a *InboxActivity) error {
 	ref := a.Activity.Object()
-	in := appgraph.RemoteUnblockInput{BlockURI: string(ref.ID), BlockerAccountID: a.Actor.Account.ID}
-	if in.BlockURI == "" {
-		// A Block without an id is found by its accounts: its object, when its actor is the
-		// actor of the Undo.
-		doc := ref.Untrusted()
-		if doc == nil || doc.Activity == nil || doc.Activity.Actor != a.Activity.Actor {
-			return fmt.Errorf("%w: an Undo of a Block without an id or an object", ErrDropActivity)
-		}
-		target, ok, err := h.localAccount(ctx, doc.Activity.Object().ID)
-		if err != nil {
-			return err
-		}
-		if !ok {
-			return fmt.Errorf("%w: the Block undone is not of a local actor", ErrUnknownObject)
-		}
-		in.BlockedAccountID = target.Account.ID
+	if ref.ID == "" {
+		return h.undoUnnamedBlock(ctx, a, false)
 	}
-	err := h.d.Blocks.RetractRemoteBlock(ctx, in)
+	err := h.d.Blocks.RetractRemoteBlock(ctx, appgraph.RemoteUnblockInput{BlockURI: string(ref.ID), BlockerAccountID: a.Actor.Account.ID})
+	if !errors.Is(err, appgraph.ErrNotFound) {
+		return err
+	}
+	// The block may be one that the actor's server listed (FEP-070c), which has no URI here. The
+	// Undo is of an unknown Block all the same, so that the Block arriving later is dropped.
+	if perr := h.undoUnnamedBlock(ctx, a, true); perr != nil && !errors.Is(perr, ErrUnknownObject) && !errors.Is(perr, ErrDropActivity) {
+		return perr
+	}
+	return fmt.Errorf("%w: %w", ErrUnknownObject, err)
+}
+
+// undoUnnamedBlock lifts the block that the Undo a names by its accounts, its object when its
+// actor is the actor of the Undo; with withoutURI only one recorded without a URI.
+func (h moderationHandlers) undoUnnamedBlock(ctx context.Context, a *InboxActivity, withoutURI bool) error {
+	doc := a.Activity.Object().Untrusted()
+	if doc == nil || doc.Activity == nil || doc.Activity.Actor != a.Activity.Actor {
+		return fmt.Errorf("%w: an Undo of a Block without an id or an object", ErrDropActivity)
+	}
+	target, ok, err := h.localAccount(ctx, doc.Activity.Object().ID)
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return fmt.Errorf("%w: the Block undone is not of a local actor", ErrUnknownObject)
+	}
+	err = h.d.Blocks.RetractRemoteBlock(ctx, appgraph.RemoteUnblockInput{
+		BlockerAccountID: a.Actor.Account.ID, BlockedAccountID: target.Account.ID, WithoutURI: withoutURI,
+	})
 	if errors.Is(err, appgraph.ErrNotFound) {
 		return fmt.Errorf("%w: %w", ErrUnknownObject, err)
 	}

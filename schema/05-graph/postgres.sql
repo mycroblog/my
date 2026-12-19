@@ -83,6 +83,8 @@ CREATE TABLE block_retractions (
   block_id uuid NOT NULL PRIMARY KEY,
   retracted_at timestamptz NOT NULL
 );
+-- The newest retraction tells whether the blocks changed since they were last summed up (FEP-070c).
+CREATE INDEX block_retractions_retracted_at ON block_retractions (retracted_at, block_id);
 
 -- Projection: the block in force of each pair (without a retraction).
 CREATE TABLE block_edges (

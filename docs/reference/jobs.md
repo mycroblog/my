@@ -4,7 +4,7 @@ Every job type the server runs and every job it starts on a schedule: what the j
 again by hand does. Use this page to read the types on the admin jobs page, in `my job list`, and in the `my.job.*` metrics. How the queue runs, and the commands and pages that manage it, are in
 [The job queue and failed (dead) jobs](../operations/running.md#the-job-queue-and-failed-dead-jobs).
 
-The server has 113 job types. 47 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
+The server has 114 job types. 47 periodic jobs start some of them on a schedule; [Periodic jobs](#periodic-jobs) lists those.
 
 A worker can run only some of these types: [Splitting workers by job type](../operations/running.md#splitting-workers-by-job-type).
 
@@ -48,6 +48,7 @@ A job type can also be registered or do its work only with some settings; **Need
 | `federation.refetch_status` | Fetches one stored remote post again and records what its origin serves now: a revision, poll counts, or its deletion. | `federation.refetch_walk`, or `my admin refetch status` | Default, only for failures of this server's stores | Safe |
 | `federation.refetch_walk` | Walks the remote posts of an account or domain, newest first, and queues a `federation.refetch_status` for each, one batch per minute. | `my admin refetch account` or `domain` | Default | Safe |
 | `federation.sync_follows` | Compares the local followers of a remote account with the digest its server sent (FEP-8fcf) and, when they differ, fetches that server's list and repairs the follows. A list that cannot be fetched, is incomplete, or does not match the digest changes nothing. One fetch per account every 10 minutes. | A followers-only post whose signature covers a `Collection-Synchronization` header | Default, only for failures of this server's stores | Safe |
+| `federation.sync_blocks` | Compares the recorded blocks by a remote server's accounts of local accounts with the digest that server sent (FEP-070c) and, when they differ, fetches its list. Adds the listed blocks that are missing, and lifts the recorded ones that are not listed only when the list is complete, matches its own digest, and the block is more than 10 minutes old. One fetch per server every 10 minutes. | A request to an inbox whose signature covers a `Block-Synchronization` header, after 1 minute | Default, only for failures of this server's stores | Safe |
 | `federation.refresh_actor` | Fetches one remote actor again, or for the first time the actor whose key signed a fetch of this server's posts. A fetch failure is recorded on the actor, and the periodic refresh tries again later; a key's actor is tried again at the next fetch it signs. | `federation.refresh_stale_actors`, or a fetch signed with an unknown key | Default, only for failures of this server's stores | Safe |
 | `federation.refresh_stale_actors` | Walks the stale remote actors in batches and refreshes those that local accounts follow. | Schedule | Default | Next run |
 | `federation.observe_instance` | Reads the NodeInfo of a server seen for the first time. | A document from a new server being stored | Default. A server without NodeInfo ends the job. | Safe |
