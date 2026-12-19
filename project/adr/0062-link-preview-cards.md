@@ -62,7 +62,7 @@
 - **oEmbed**: ページの meta と JSON-LD から題名か画像の URL が取れないときだけ、oEmbed（[oembed.com](https://oembed.com/)）で補う。サービスごとのコードは持たない。
   - 宛先は、ページの `<link rel="alternate" type="application/json+oembed">` か応答の `Link` ヘッダで見つける。なければ、またはページの取得・解釈に失敗したときは、同梱した一覧の URL の形にカードの URL か最終 URL を照合する。サーバーによっては宛先も画像もないページを返すサイトがあるため（YouTube で確認、2026-12-12）、ページからの発見だけでは足りない。
   - 一覧は [oembed.com の登録簿](https://oembed.com/providers.json)（MIT）のうち、`https` の宛先とその URL の形だけをデータとしてリポジトリに置き、スクリプトで取り直して差分をプルリクエストで確かめる。実行時には取得しない。
-  - 使うのは JSON の `title`、`author_name`、`provider_name`、`thumbnail_url` だけで、meta と JSON-LD の値を優先し、`<title>` よりは oEmbed の `title` を優先する（ボットに題名のない `<title>` だけを返すサイトがあるため）。`html` は読まない。上限は本文 64 KiB、全体 10 秒、値の扱いは表と同じ。
+  - 使うのは JSON の `title`、`author_name`、`provider_name`、`thumbnail_url` と `html` の引用文だけで、meta と JSON-LD の値を優先し、`<title>` よりは oEmbed の `title` を優先する（ボットに題名のない `<title>` だけを返すサイトがあるため）。どちらもサイト名だけなら、`html` の `<blockquote>` の文字（アドレスだけのリンクを除く）を題名にし、なければ作者名にする（X は本文を `html` でしか返さない）。上限は本文 64 KiB、全体 10 秒、値の扱いは表と同じ。
   - 宛先への要求には、ページと同じく ADR-0019 §1 の宛先の拒否、§7・§12・§14 の判定、ホストごとの間隔を、リダイレクトの各段まで当てる。ページがこれらで止まったときは oEmbed も使わない。§13 の指定は、ページと oEmbed の応答の `X-Robots-Tag` の両方に従う。
 - **埋め込み**: oEmbed の `html`、`twitter:player`、`og:video` による iframe・動画の埋め込みはしない。
   埋め込みは第三者の iframe とスクリプトを Web クライアントに入れることになり、閲覧者の IP と Cookie を相手に渡し、CSP（ADR-0019 §9）に `frame-src` を足す必要がある。
@@ -190,7 +190,7 @@ Web クライアントは、カード全体を `url` へのリンク（`rel="noo
 
 | 指定 | カード |
 | --- | --- |
-| `nosnippet`、`max-snippet:0` | 説明を出さない（`description` の値をどの出どころからも取らない） |
+| `nosnippet`、`max-snippet:0` | 説明と oEmbed の引用文を出さない（`description` の値をどの出どころからも取らない） |
 | `noimageindex`、`max-image-preview:none` | 画像を取得せず、画像なしのカードにする |
 | `noindex`、`nofollow`、`noarchive`、`none` など | 何も変えない |
 

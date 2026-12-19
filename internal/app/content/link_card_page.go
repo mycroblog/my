@@ -59,8 +59,8 @@ type parsedPage struct {
 	// weakTitle is a Title that only the <title> element gives, or none, and weakSiteName a
 	// SiteName that is only the host: those of an oEmbed answer come before them.
 	weakTitle, weakSiteName bool
-	// noImage is an image that the directives forbid.
-	noImage bool
+	// noImage and noSnippet are an image and a text of the page that the directives forbid.
+	noImage, noSnippet bool
 	// oembed is the https URL of the oEmbed answer that the page names, "" for none.
 	oembed string
 }
@@ -83,12 +83,11 @@ func (p *LinkCardPage) ApplyRobots(values []string) {
 	}
 }
 
-// applyRobots is ApplyRobots, which also remembers that an image is forbidden.
+// applyRobots is ApplyRobots, which also remembers what is forbidden.
 func (p *parsedPage) applyRobots(values []string) {
 	p.ApplyRobots(values)
-	if _, noImage := parseRobotsDirectives(values); noImage {
-		p.noImage = true
-	}
+	noSnippet, noImage := parseRobotsDirectives(values)
+	p.noSnippet, p.noImage = p.noSnippet || noSnippet, p.noImage || noImage
 }
 
 // parseRobotsDirectives reads robots directives for this crawler from the content of meta tags
@@ -419,6 +418,11 @@ func plainText(s string) string {
 		}
 		s = b.String()
 	}
+	return collapse(s)
+}
+
+// collapse returns s without control characters, its white space collapsed to single spaces.
+func collapse(s string) string {
 	s = strings.Map(func(r rune) rune {
 		if r == 0 || unicode.IsControl(r) && !unicode.IsSpace(r) {
 			return -1
