@@ -457,7 +457,7 @@ Se você executa uma versão oficial sem modificações, mantenha o padrão.
 - Garanta que o filtro de spam não descarte os pedidos.
 - Use um endereço que você aceite tornar público: qualquer pessoa pode vê-lo na página de informações, na página de apresentação e no NodeInfo.
 
-<!-- source: metrics b2af61c5b443 -->
+<!-- source: metrics 9e6473981dbd -->
 ## Métricas
 
 A configuração `metrics_exporter` (padrão `none`) exporta as métricas do serviço. As configurações relacionadas a ela estão na [referência de configuração](../reference/configuration.md).
@@ -478,6 +478,7 @@ As métricas estão listadas abaixo. No Prometheus, `.` em um nome vira `_` e um
 | `my.inbox.activities` | Contador | `activity.type` (um tipo de Activity conhecido, ou `other`), `my.outcome` (`accepted` / `duplicate` / `rejected` / `ignored` / `error`), `my.inbox.rejection` (apenas com `rejected`: `signature` para uma assinatura ou prova de integridade ausente, inválida ou que não verifica, ou cuja chave não pôde ser buscada; `suspended` para um domínio suspenso; `federation_off`; `rate_limited`; `invalid` para uma atividade sem `id`, `type`, `actor` ou `object` válido) |
 | `my.relay.activities` | Contador | `my.outcome` (`admitted` / `over_limit` / `restricted` / `not_receiving`: se uma atividade trazida por um relay foi ingerida, e por que foi descartada; veja [Relays de federação](relays.md)) |
 | `my.move.activities` | Contador | `my.outcome` (`recorded` / `duplicate` / `not_own_actor` / `same_account` / `target_unavailable` / `alias_missing` / `target_moved` / `suspended` / `too_soon`: se um `Move` recebido foi registrado, e por que foi descartado) |
+| `my.follow_sync.repairs` | Contador | `my.outcome` (`ended` / `accepted` / `undone`: um seguimento reparado a partir da lista de seguidores do servidor de quem é seguido, porque a lista não o tem, porque ele ainda estava pendente aqui, ou porque só esse servidor o tinha) |
 | `my.delivery.attempts` | Contador | `my.outcome` (`success` / `retry` / `gone` / `failed`; `gone` cobre um 410 e as entregas ignoradas porque o servidor está indisponível ou suspenso) |
 | `my.delivery.duration` | Histograma, segundos | `my.outcome` |
 | `my.ux.duration` | Histograma, segundos | `my.ux.metric` (`lcp` / `inp` / `long_frame` / `transition` / `press` / `call_rtt` / `call_jitter`), `my.ux.name` (a rota, o tipo de interação, a ação ou o transporte da chamada; [medições de UX](error-reporting.md#ux-measurements)) |
@@ -578,7 +579,7 @@ Sem ela, o Go roda com o padrão (sem limite), e o heap não é coletado com ant
 Com um limite de memória do contêiner, defina-a para cerca de 90% desse limite (por exemplo `GOMEMLIMIT=460MiB` para um contêiner de 512 MiB). Os módulos do OpenTofu a definem assim para cada serviço, a partir do tamanho dele, e o role do Ansible a define a partir de `my_gomemlimit`.
 Não defina `GOMAXPROCS`: o padrão do Go acompanha o limite de CPU do contêiner.
 
-<!-- source: traces a1d0ca519994 -->
+<!-- source: traces f0b08845ed3e -->
 ## Traces
 
 A configuração `traces_exporter` (padrão `none`) exporta traces distribuídos. As configurações relacionadas estão na [referência de configuração](../reference/configuration.md).
@@ -590,7 +591,7 @@ A configuração `traces_exporter` (padrão `none`) exporta traces distribuídos
 | Transação | `my.db.transaction` | `db.system.name`. Cada nova tentativa é um span separado |
 | Consulta (cliente) | O nome da consulta do sqlc (como `InsertJobs`; senão a primeira palavra do SQL, como `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Entrega (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
-| Variante pequena de uma imagem remota (o redimensionamento do proxy de mídia dentro da requisição) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (o tamanho e as dimensões da entrada), `my.media.type` (como `image/png`) |
+| Variante pequena de uma imagem remota (o redimensionamento do proxy de mídia, dentro da requisição ou do job que busca a imagem antecipadamente) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (o tamanho e as dimensões da entrada), `my.media.type` (como `image/png`) |
 | HTTP de saída (cliente) | `<method>` | `http.request.method`, `server.address` (só o nome do host de destino), `http.response.status_code`. Um 4xx ou 5xx é uma falha |
 | Operação de fila, chave-valor, stream e blob (cliente) | `<my.adapter> <my.operation>` (como `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Chamada de plugin (cliente) | O procedimento (como `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Uma falha tem o código Connect dela como `error.type` |
@@ -692,7 +693,7 @@ my job types                 # print every job type of this release
 - Um job dead que ninguém repete nem exclui é removido pela limpeza de hora em hora depois que `dead_job_retention` (padrão 30 dias; veja a [configuração](../reference/configuration.md#dead_job_retention)) passou desde a falha.
 - Os jobs dead de `queue = inline` ficam na memória do processo do servidor, então `my job` não consegue tratá-los (código de saída 1).
 
-<!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
+<!-- source: splitting-workers-by-job-type 3e75a609632f -->
 ### Dividindo workers por tipo de job
 
 Por padrão, todo worker executa todo tipo de job, na ordem em que os jobs venceram, um job por vez em cada processo (veja [Executando vários jobs ao mesmo tempo](#running-several-jobs-at-once)). Uma rajada de entregas então atrasa o e-mail e as notificações, e qualquer worker que você adicionar divide o tempo dele entre todos eles. Com `queue = db`, você pode dar a alguns tipos os próprios workers:
@@ -712,12 +713,13 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 
 `sum by (my_job_type) (rate(my_job_duration_seconds_sum[1h]))` mostra o tempo de worker que cada tipo usa, que também é aproximadamente quantos processos ele precisa. Um tipo que usa a maior parte do tempo e faz os outros esperarem é o que deve ser movido.
 
-Três layouts comuns, com o número de processos à sua escolha:
+Quatro layouts comuns, com o número de processos à sua escolha:
 
 | Layout | Processos |
 | --- | --- |
 | Evitar que as entregas atrasem o resto | `worker_job_types = federation.fanout,federation.deliver` para as entregas, e `worker_job_types_except = federation.fanout,federation.deliver` para todo o resto. Adicione processos ao primeiro grupo durante uma rajada. |
 | Evitar que um backend de busca atrase o resto | `worker_job_types = search.*` para os jobs de busca, e `worker_job_types_except = search.*` para todo o resto ([Evitando que a busca atrase outros jobs](search.md#keeping-search-from-delaying-other-jobs)). |
+| Evitar que imagens remotas lentas atrasem o resto | `worker_job_types = media.probe_remote_image,media.prefetch_remote_image` para as imagens, e `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image` para todo o resto. Um processo que executa um job por vez espera por um servidor que não responde: até 10 segundos em `media.prefetch_remote_image` e até 30 segundos em `media.probe_remote_image`. |
 | Manter o e-mail e as notificações rápidos | `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started` para esses, e um worker sem configuração para todos, o que também ajuda com esses tipos quando está livre. Deixe de fora os tipos de configurações que você não definiu, ou o início falha: `notification.push` precisa de `vapid_private_key`, e `notification.email`, `notification.moderator_email` e `notification.supporter_email` precisam de `mail`. Veja [Jobs que dependem de configurações](../reference/jobs.md#jobs-that-depend-on-settings). |
 
 Um prefixo como `identity.*` é o módulo de código que possui os tipos, não um tipo de trabalho. `identity.*` também pega exportações de dados, importações e jobs de expiração, e não pega `instance.notify_announcement` nem `voice.notify_started`; portanto, um layout para um tipo de trabalho nomeia cada tipo.
@@ -728,6 +730,7 @@ Mantenha estes juntos, em workers com a mesma configuração. Os jobs de uma mes
 | --- | --- |
 | `federation.fanout`, `federation.deliver` | As entregas de um like e do desfazer dele |
 | `supporters.sync`, `supporters.command` | As mudanças de uma assinatura |
+| `media.probe_remote_image`, `media.prefetch_remote_image` | As buscas de uma mesma imagem remota, para que a segunda use a cópia da primeira |
 
 Ao atualizar:
 

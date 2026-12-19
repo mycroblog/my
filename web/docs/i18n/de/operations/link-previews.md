@@ -211,22 +211,38 @@ Um eine Karte für einen Link in einem Beitrag zu zeigen, ruft der Job dieses Se
 Seine Anfragen sind `my-linkcard/<version> (+https://<host>/)` für die Seite, ihre oEmbed-Antwort, das Bild und `robots.txt`. Jede andere Anfrage des Servers, auch die des Medien-Proxys, bleibt `my/<version> (+https://<host>/)`.
 Die Anfragen senden keine Cookies und keinen `Referer`, und nichts sagt, welches Konto oder welcher Beitrag die Seite verlinkt hat.
 
-<!-- source: oembed c3b38e363def -->
+<!-- source: oembed bf1a40ce9c19 -->
 ### oEmbed
 
 Geben die Open-Graph-, X-Card- und JSON-LD-Daten einer Seite keinen Titel oder kein Bild, oder lässt sich die Seite nicht abrufen oder lesen, fragt der Server einen [oEmbed](https://oembed.com/)-Endpunkt danach. Manche Websites schicken einem Server eine Seite ohne diese Daten und antworten trotzdem auf oEmbed.
 
 - Der Endpunkt ist der, den die Seite in `<link rel="alternate" type="application/json+oembed">` oder einem `Link`-Header nennt. Sonst stammt er aus einer Liste in der Binärdatei, die aus dem Register von oembed.com erstellt wurde, nach der Adresse des Links oder der Seite, zu der er führte. Der Server lädt die Liste nie herunter.
-- Nur `title`, `author_name`, `provider_name` und `thumbnail_url` werden verwendet, und nur für das, was der Seite fehlt; der Titel hat Vorrang vor dem `<title>` der Seite. Das `html` wird nie gelesen, und es wird kein Player eingebettet.
+- Nur `title`, `author_name`, `provider_name`, `thumbnail_url` und der Text, den das `html` zitiert, werden verwendet, und nur für das, was der Seite fehlt; der Titel hat Vorrang vor dem `<title>` der Seite. Vom `html` wird nichts eingebettet, etwa ein Player.
+- Sagt keiner der beiden Titel mehr als den Namen der Website, wie bei einem Beitrag auf X, ist der Titel der Karte der Text des `<blockquote>` im `html`, ohne die Links, die nur eine Adresse sind. Ohne einen solchen Text ist es der Name des Autors.
 - Eine Antwort wird bis zu 64 KiB in 10 Sekunden gelesen. Schlägt sie fehl, bleibt die Karte bei dem, was die Seite gab, oder entfällt, wenn die Seite keinen Titel gab.
 - Die Anfrage befolgt alles Folgende, wie die Anfrage einer Seite: Domain-Aktionen, Regeln für eine Domain, `robots.txt` und die Limits pro Host. Hat eines davon die Seite gestoppt, fragt der Server stattdessen nicht oEmbed.
-- Eine Seite, die ihr Bild in ihren Direktiven verbietet, erhält auch von oEmbed keines, und `noimageindex` im `X-Robots-Tag` der Antwort lässt ihr Vorschaubild weg.
+- Eine Seite, die ihr Bild in ihren Direktiven verbietet, erhält auch von oEmbed keines, und `noimageindex` im `X-Robots-Tag` der Antwort lässt ihr Vorschaubild weg. `nosnippet` in einem von beiden lässt den zitierten Text weg.
 
-<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+<!-- source: missing-images-and-refetches 36ac266ef951 -->
 ### Fehlende Bilder und erneute Abrufe
 
 - Ein Bild, das aus einem vorübergehenden Grund nicht abgerufen werden kann (die Verbindung, ein Timeout oder ein `5xx` außer `503`, das [den Host pausiert](#limits-per-host)), lässt die Karte zunächst ohne es. Der Job versucht das Bild allein nach 1 Minute, 10 Minuten und 1 Stunde erneut und endet dann; er wird kein fehlgeschlagener Job.
 - Eine Karte wird erneut abgerufen, wenn ein neuer Beitrag ihre URL 14 Tage nach dem letzten Abruf verlinkt, oder 24 Stunden danach, wenn die Karte kein Bild hat.
+- Um eine Karte schon vorher abrufen zu lassen, [fordere es an](#fetching-a-card-again).
+
+<!-- source: fetching-a-card-again 1eb947f81227 -->
+### Eine Karte erneut abrufen
+
+Wenn eine Karte falsch geraten ist oder ein Link keine hat, kann eine Person, deren Rolle `manage_domains` hat, den Server die Karte dieser URL sofort erneut abrufen lassen.
+Öffne im Web-Client Administration → Link-Karte erneut abrufen (`/admin/link-cards`), gib die URL ein und drücke Erneut abrufen: Die Seite zeigt, dass der Abruf wartet, und dann die neue Karte oder warum es keine gibt.
+Die Admin-API ist `POST /api/v1/admin/link_cards/refetch` mit der `url`, und `GET /api/v1/admin/link_cards?url=<URL>` gibt die Karte zurück und wo der erneute Abruf steht.
+
+- Akzeptiert wird nur eine URL, deren Karte ein gespeicherter Beitrag zeigt: der Link, den der Server aus dem Beitrag gewählt hat, so wie er dort geschrieben steht. Die Sichtbarkeit des Beitrags spielt keine Rolle. Für jede andere URL lautet die Antwort 404, und der Server fragt nichts an.
+- Der Abruf ignoriert das Alter der Karte und einen Fehlschlag innerhalb der letzten 24 Stunden und fragt die Seite erneut an. Er befolgt alles andere auf dieser Seite: `robots.txt` (so, wie der Server sie innerhalb der letzten 24 Stunden gelesen hat), Regeln für eine Domain, Domain-Aktionen und die Limits pro Host.
+- Er läuft als Job `content.refetch_link_card`. Ein erneuter Abruf, den ein Limit des Hosts zurückhält, wartet, und `retry_at` sagt, bis wann. Lässt sich `robots.txt` nicht lesen, versucht er es nach einer Stunde erneut, insgesamt 3-mal. Erneut anzufragen, während er wartet, ändert nichts.
+- Ein erfolgreicher Abruf ersetzt die Karte jedes Beitrags, der die URL verlinkt. Verbundene Clients sehen sie sofort bei den neuesten 100 dieser Beiträge, bei den anderen beim nächsten Lesen. Schlägt nur das Bild aus einem vorübergehenden Grund fehl, war der erneute Abruf erfolgreich, und das Bild allein wird wie oben erneut versucht.
+- Ein fehlgeschlagener Abruf lässt die Karte, wie sie ist, und nennt den Grund, außer dass eine Seite, deren Abruf ihre `robots.txt` untersagt, ihre Karte verliert. Die URL wird dann 24 Stunden lang als fehlgeschlagen gemerkt, wie nach jedem Fehlschlag der Seite.
+- Der Server behält 24 Stunden lang, wo ein erneuter Abruf steht. Jeder wird im Audit-Log als `link_card_refetch_queued` mit der URL festgehalten. Solange `link_cards` aus ist, lautet die Antwort 422.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### Die Seite für Seitenbetreiber
@@ -260,7 +276,7 @@ Der Name in `robots.txt` ist `my-linkcard`, in beliebiger Schreibweise. Ohne ein
 Um dasselbe nur für ausgewählte Websites zu tun, setze eine [Regel auf ihre Domain](instance-settings.md#link-card-domains) mit dem Modus `ignore_robots_txt`. Sie deckt die Domain und ihre Subdomains ab, und jede URL wird nach ihrem eigenen Host beurteilt: Eine Weiterleitung auf eine Domain ohne eine solche Regel oder ein Bild auf einer solchen braucht weiterhin, dass die `robots.txt` dieser Domain es erlaubt.
 Eine URL, die die `robots.txt` eines abgedeckten Hosts in den letzten 24 Stunden abgelehnt hat, wird abgerufen, wenn ein Beitrag sie das nächste Mal braucht.
 
-<!-- source: directives-of-a-page fe604f003a9b -->
+<!-- source: directives-of-a-page 6da80fc1cfc7 -->
 ### Direktiven einer Seite
 
 Der Server liest auch die Direktiven der Seite, die er abgerufen hat: `<meta name="robots">` und `<meta name="my-linkcard">` im `<head>` sowie `X-Robots-Tag` ohne Bot-Namen oder mit `my-linkcard:`. Direktiven für einen anderen Bot gelten nicht. Gibt es mehrere, gewinnt die strengere.
@@ -268,7 +284,7 @@ Sie gelten unabhängig davon, was `link_cards_ignore_robots_txt` und die Regeln 
 
 | Direktive | Karte |
 | --- | --- |
-| `nosnippet`, `max-snippet:0` | Keine Beschreibung |
+| `nosnippet`, `max-snippet:0` | Keine Beschreibung und kein von [oEmbed](#oembed) zitierter Text |
 | `noimageindex`, `max-image-preview:none` | Kein Bild, das nicht abgerufen wird |
 | `noindex`, `nofollow`, `noarchive`, `none` und die übrigen | Keine Änderung |
 

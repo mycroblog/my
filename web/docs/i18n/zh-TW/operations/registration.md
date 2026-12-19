@@ -220,7 +220,7 @@ my admin signup-block import -kind email_domain -comment "disposable email" disp
 - 匯入以每次數百筆的交易寫入，因此若中途失敗，先前新增的部分會保留。再次匯入相同的列表只會新增剩下的部分。
 - 軟體不附帶任何列表，也不會定期從 URL 擷取列表。公開的列表（例如 GitHub 上的 disposable-email-domains）需要由你自己擷取和更新，再重新匯入更新後的列表。
 
-同樣的操作也可以在管理畫面（用戶端 API）中進行。全部都需要 `manage_accounts` 權限。在網頁用戶端中，開啟「審核」→「註冊封鎖」（`/moderation/signup-blocks`）。列表會顯示每個封鎖的值、種類、狀態和結束時間，可切換為生效中或全部；「新增封鎖」會開啟表單（`/moderation/signup-blocks/new`），「從列表新增」會匯入列表並顯示被略過的行（`/moderation/signup-blocks/import`），選擇某個值會開啟該封鎖的頁面，顯示其效果和備註，在那裡按「解除」即可結束封鎖。
+同樣的操作也可以在管理畫面（用戶端 API）中進行。全部都需要 `manage_accounts` 權限。在網頁用戶端中，開啟「審核」→「註冊封鎖」（`/moderation/signup-blocks`）。列表會顯示每個封鎖的值、種類、狀態和結束時間，可切換為生效中或全部；「新增封鎖」會開啟表單（`/moderation/signup-blocks/new`），「從清單新增」會匯入列表並顯示被略過的行（`/moderation/signup-blocks/import`），選擇某個值會開啟該封鎖的頁面，顯示其效果和備註，在那裡按「解除」即可結束封鎖。
 
 | 操作 | 作用 |
 | --- | --- |

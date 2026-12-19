@@ -119,10 +119,10 @@ Stripe 限制每個訂閱每分鐘最多開立 10 張新發票、每天 20 張�
 它會依 ID 將每個事件記錄一次、將任務加入佇列，並回傳 `2xx`。當它無法寫入資料庫時會回傳 `503`，而 Stripe 會再次傳送該事件。內容限制為 1 MiB。
 在你輪換簽署密鑰期間，Stripe 會同時以舊的與新的簽署，所以只要將新的密鑰放進設定就夠了。
 
-服務提供者的狀態（模式、上次收到 Webhook 的時間，以及上次對帳的結果與失敗種類）會顯示在管理介面 `/admin/supporters` 的「付款服務提供者」區段，也可以透過管理 API `GET /api/v1/admin/payment_status`（權限 `manage_supporters`）取得。該區段說明了如何修正每一種對帳失敗。
+服務提供者的狀態（模式、上次收到 Webhook 的時間，以及上次對帳的結果與失敗種類）會顯示在管理介面 `/admin/supporters` 的「付款提供者」區段，也可以透過管理 API `GET /api/v1/admin/payment_status`（權限 `manage_supporters`）取得。該區段說明了如何修正每一種對帳失敗。
 `warnings` 會列出 `no_webhook`（從未記錄過任何 Webhook）和 `reconciliation_corrected`（上次對帳修補了一個訂閱）。當其中任一個出現時，請懷疑 Webhook 設定有誤。
 它也會列出 `duplicate_charge`：第二個訂閱尚未被取消與退款。請參閱[營運](#7-operation)。
-該區段中的「Reconcile now」（`POST /api/v1/admin/payment_reconciliation/runs`）會立即對帳，而不是等待排程的執行。它限制為每個 UTC 小時一次（同一小時內第二次呼叫會回傳 `429`），而稽核紀錄會記錄 `payment_reconcile_queued`。
+該區段中的「立即核對」（`POST /api/v1/admin/payment_reconciliation/runs`）會立即對帳，而不是等待排程的執行。它限制為每個 UTC 小時一次（同一小時內第二次呼叫會回傳 `429`），而稽核紀錄會記錄 `payment_reconcile_queued`。
 
 <!-- source: 4-configure-the-server 5aec7d28d520 -->
 ## 4. 設定伺服器
@@ -194,7 +194,7 @@ stripe events resend evt_...   # send an event you missed again (up to 30 days)
 - 類型為 `permission` 的對帳失敗，表示金鑰有誤或權限不足。伺服器的日誌行（`payment reconciliation failed`）帶有 Stripe 的訊息，其中會指出需要補上的權限。
 - 當對帳經常達到請求上限時，請提高 `payments_reconcile_max_requests` 或拉長 `payments_reconcile_interval`。每次讀取都會計入 Stripe 的讀取額度（請參閱[伺服器在 Stripe 上做的事](#what-the-server-does-at-stripe)），因此在交易很少的帳號上，請優先選擇拉長間隔。
 - 當對帳停止超過 30 天時，伺服器無法從 Stripe 的事件列表（只能回溯 30 天）追上進度。這時會由掃描所有訂閱來修復狀態。
-- 警告中的 `duplicate_charge` 表示有使用者付了兩次款，而伺服器無法完成第二筆訂閱的取消和退款。日誌行 `a second subscription could not be canceled and refunded` 會指出兩筆訂閱和失敗的類型，並在每次對帳時再次出現，因為對帳會再試一次。若類型是 `permission`，請補上寫入退款的權限。否則請在儀表板中退還該筆收費：下一次嘗試會發現沒有需要退款的款項，並清除警告。「立即對帳」會立即再試一次。
+- 警告中的 `duplicate_charge` 表示有使用者付了兩次款，而伺服器無法完成第二筆訂閱的取消和退款。日誌行 `a second subscription could not be canceled and refunded` 會指出兩筆訂閱和失敗的類型，並在每次對帳時再次出現，因為對帳會再試一次。若類型是 `permission`，請補上寫入退款的權限。否則請在儀表板中退還該筆收費：下一次嘗試會發現沒有需要退款的款項，並清除警告。「立即核對」會立即再試一次。
 - 其他退款和退單（chargeback）在 Stripe 的儀表板中處理。全額退款和退單會移除角色並立即取消訂閱，部分退款則不會移除角色。贏得爭議並不會自動恢復角色。
 
 <!-- source: items-to-verify 19584d53548f -->

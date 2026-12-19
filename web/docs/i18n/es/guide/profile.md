@@ -3,7 +3,7 @@
 
 Tu perfil es la página de tu cuenta que ve todo el mundo, también las personas que no han iniciado sesión. «Perfil y privacidad» en la configuración lo muestra en pequeño, con lo que eliges sobre él: su aspecto, quién puede seguirte y cómo se encuentra tu cuenta.
 
-<!-- source: editing-your-profile 22fcbeb5ddef -->
+<!-- source: editing-your-profile fc69eea3c2be -->
 ## Editar tu perfil
 
 «Editar perfil», en tu propio perfil o en «Perfil y privacidad» de la configuración, abre el formulario. «Guardar» guarda todo a la vez, y los otros servidores que conocen tu cuenta reciben el cambio. Si sales con cambios sin guardar, el formulario pregunta «¿Salir sin guardar?».
@@ -11,13 +11,14 @@ Tu perfil es la página de tu cuenta que ve todo el mundo, también las personas
 - **«Imágenes»**: la «Imagen de cabecera», una franja ancha tres veces más ancha que alta, y el «Avatar», que se muestra en un círculo. «Elegir una imagen» elige una de tu dispositivo, que se muestra al instante tal como se verá; «Reemplazar» y «Quitar» la cambian. La imagen se sube cuando guardas. El avatar se recorta a un cuadrado.
 - **«Nombre y biografía»**: el «Nombre visible», hasta 30 caracteres en una sola línea, y la «Biografía», hasta 500 caracteres. Los enlaces, las menciones y las etiquetas de la biografía se convierten en enlaces, como en una publicación.
 - **«Campos»**: hasta cuatro pares de una «Etiqueta» y su «Contenido», como un sitio web o tus pronombres, cada uno de hasta 255 caracteres. «Añadir un campo» añade uno, y el botón de quitar junto a un par lo quita. Una dirección web en el contenido se convierte en un enlace.
+- **«Mención de autoría»**: los sitios web cuyas páginas pueden nombrarte como su autor en las vistas previas de enlaces, aquí y en otros servidores que lo admiten. Escribe un dominio por línea en «Sitios web», hasta 100; un dominio incluye sus subdominios, y una dirección web se acorta a su dominio. La página también debe nombrarte, con `<meta name="fediverse:creator" content="@you@example.com">`, con tu propio identificador en lugar de `@you@example.com`. La lista es pública, y las vistas previas que ya se hicieron cambian solo cuando el servidor vuelve a leer la página.
 
 Los emojis personalizados de este servidor funcionan en el nombre visible, la biografía y los campos. Si el servidor rechaza un cambio, el formulario dice por qué junto a lo que rechazó, y no se guarda nada.
 
 <!-- source: what-your-profile-shows cb24353a03e8 -->
 ## Lo que muestra tu perfil
 
-La parte superior de un perfil muestra la imagen de cabecera, el avatar, el nombre visible y el identificador; el candado que significa «Las solicitudes de seguimiento requieren aprobación»; «Bot» para una cuenta marcada como bot; las insignias que muestra la cuenta; la biografía y los campos; cuándo se unió la cuenta («Se unió el ...»); y cuántas cuentas sigue y cuántas la siguen («Siguiendo», «Seguidores»), cada una de las cuales abre su lista. Debajo vienen la sala de chat de voz donde habla la cuenta, si hay una abierta, los próximos tres eventos que organiza («Próximos eventos») y sus «Etiquetas destacadas».
+La parte superior de un perfil muestra la imagen de cabecera, el avatar, el nombre visible y el identificador; el candado que significa «Las solicitudes de seguimiento requieren aprobación»; «Bot» para una cuenta marcada como bot; las insignias que muestra la cuenta; la biografía y los campos; cuándo se unió la cuenta («Se unió el …»); y cuántas cuentas sigue y cuántas la siguen («Siguiendo», «Seguidores»), cada una de las cuales abre su lista. Debajo vienen la sala de chat de voz donde habla la cuenta, si hay una abierta, los próximos tres eventos que organiza («Próximos eventos») y sus «Etiquetas destacadas».
 
 Sus publicaciones están en cinco pestañas: «Publicaciones», «Publicaciones y respuestas», «Multimedia», «Enlaces» y «Artículos». «Enlaces» muestra las publicaciones que enlazan a una página web. Las dos primeras empiezan con las publicaciones fijadas en el perfil, marcadas «Fijada».
 

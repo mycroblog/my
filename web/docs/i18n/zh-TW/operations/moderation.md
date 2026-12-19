@@ -17,7 +17,7 @@
 
 指派、筆記、通知與申訴都留在這個伺服器上；只有右欄中的活動會離開伺服器。
 
-<!-- source: moderation-and-server-administration-in-the-web-client 035f2c60c4a9 -->
+<!-- source: moderation-and-server-administration-in-the-web-client 63c97a8a2105 -->
 ## Web 用戶端中的審核與伺服器管理
 
 Web 用戶端把工作人員的畫面分成兩組。導覽列只會對角色至少擁有該組一項權限的人顯示「審核」與「管理」。每個畫面對沒有權限的人只會顯示原因，伺服器也會拒絕他們的請求。
@@ -25,12 +25,12 @@ Web 用戶端把工作人員的畫面分成兩組。導覽列只會對角色至�
 | 群組 | 權限 | 畫面 |
 | --- | --- | --- |
 | 審核（`/moderation`） | `manage_reports`、`manage_accounts`、`manage_domains`、`manage_invites`、`view_audit` | 檢舉（`/moderation/reports`）、申訴（`/moderation/appeals`）、註冊申請（`/moderation/registrations`）、自動審查（`/moderation/hook-decisions`）、帳號（`/moderation/accounts`）、註冊封鎖（`/moderation/signup-blocks`）、邀請（`/moderation/invites`）、網域處置（`/moderation/domain-actions`）、遠端伺服器（`/moderation/instances`）、稽核記錄（`/moderation/audit-log`） |
-| 伺服器管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | 伺服器設定（`/admin/settings`）、規則（`/admin/rules`）、條款與政策（`/admin/documents`）、連結卡片網域（`/admin/link-card-domains`）、任務佇列與失敗的任務（`/admin/jobs`）、錯誤（`/admin/errors`，`manage_errors`）、UX 量測（`/admin/ux-measurements`，`manage_errors`）、自訂表情符號（`/admin/custom-emojis`）、公告（`/admin/announcements`）、Webhook（`/admin/webhooks`）、支出與收入（`/admin/finance`，`manage_finance`）、贊助者（`/admin/supporters`，`manage_supporters`）。`manage_login_recovery`（登入復原：移除兩步驟驗證與核發密碼重設連結）與 `manage_roles`（授予與撤銷帳號的角色）會以區塊的形式出現在帳號的管理頁面（`/moderation/accounts/{id}/manage`，也需要 `manage_accounts`） |
+| 伺服器管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | 伺服器設定（`/admin/settings`）、規則（`/admin/rules`）、條款與政策（`/admin/documents`）、連結卡片網域（`/admin/link-card-domains`）、重新擷取連結卡片（`/admin/link-cards`，需要 `manage_domains`）、任務佇列與失敗的任務（`/admin/jobs`）、錯誤（`/admin/errors`，`manage_errors`）、UX 量測（`/admin/ux-measurements`，`manage_errors`）、自訂表情符號（`/admin/custom-emojis`）、公告（`/admin/announcements`）、Webhook（`/admin/webhooks`）、支出與收入（`/admin/finance`，`manage_finance`）、贊助者（`/admin/supporters`，`manage_supporters`）。`manage_login_recovery`（登入復原：移除兩步驟驗證與核發密碼重設連結）與 `manage_roles`（授予與撤銷帳號的角色）會以區塊的形式出現在帳號的管理頁面（`/moderation/accounts/{id}/manage`，也需要 `manage_accounts`） |
 
 - 「審核」上的徽章是待處理檢舉、等待核准的註冊申請與等待審查的申訴的總數（[給版主的通知與待處理數量](#notifications-for-moderators-and-the-pending-counts)）。「管理」不顯示數量。
 - 每個群組都會先開啟一份畫面清單，列出你的角色權限可開啟的畫面，每個畫面附上一行說明它放了什麼；若是佇列，還會顯示有多少項目在等待（檢舉計算待處理的檢舉，申訴計算等待審查的申訴，註冊申請計算等待核准的申請，自訂表情符號計算等待審查的申請，錯誤計算未處理的錯誤）；若群組中沒有任何畫面可供你開啟，會說明原因。
   你的角色無法開啟的畫面網址，會說明這一點，並附上該群組清單的連結。
-- 內建的 `moderator` 只有 `manage_reports`、`manage_accounts` 與 `view_audit`，看不到「管理」。它也看不到網域處置與遠端伺服器畫面（`manage_domains`），
+- 內建的 `moderator` 只有 `manage_reports`、`manage_accounts` 與 `view_audit`，看不到「管理」。它也看不到網域處置、遠端伺服器與重新擷取連結卡片畫面（`manage_domains`），
   因此若要委派這些任務，請建立具有該權限的角色並授予它（[授予與撤銷角色](admin-cli.md#granting-and-revoking-roles)）。
 - 不論屬於哪個群組，管理 API 的路徑都是 `/api/v1/admin/...`，範圍也都是同一組 `admin:read` / `admin:write`。在 API 參考中，群組以標籤區分（`admin-moderation`、`admin-server`）。
   伺服器外部的服務，可以改用權限範圍來呼叫單一權限的操作（[讓其他服務使用管理 API](#letting-another-service-use-the-admin-api)）。
@@ -158,7 +158,7 @@ my admin appeal overturn -reason "Sorry, our mistake." <appeal id>
 
 在 Web 用戶端中，一個帳號有三個頁面，頁面標題下方有它們之間的連結：
 
-- **審查**（`/moderation/accounts/{id}`）：帳號的狀態與限制、它的註冊與邀請它的人、新處置的表單（從檢舉以「對此帳號採取處置」開啟時，表單也會提供對該檢舉中貼文的處置，而該處置會解決檢舉）、對它的最新處置及其理由（可能還有更多時，以「所有處置」連到它的處置頁面），以及關於它的檢舉（最新的在前，其餘在「顯示更多」之下）。
+- **審查**（`/moderation/accounts/{id}`）：帳號的狀態與限制、它的註冊與邀請它的人、新處置的表單（從檢舉以「對此帳號採取行動」開啟時，表單也會提供對該檢舉中貼文的處置，而該處置會解決檢舉）、對它的最新處置及其理由（可能還有更多時，以「所有處置」連到它的處置頁面），以及關於它的檢舉（最新的在前，其餘在「顯示更多」之下）。
 - **處置**（`/moderation/accounts/{id}/actions`）：對該帳號的所有處置，或生效中的處置，分頁顯示。每個處置都會開啟自己的頁面（`/moderation/accounts/{id}/actions/{action id}`），顯示其所有詳細資料，在處置生效期間還有附上給版主看的理由的「解除」。封禁（ban）的頁面沒有「解除」，只有推翻它的申訴才能撤銷。
 - **管理**（`/moderation/accounts/{id}/manage`）：本站帳號有它的角色（`manage_roles`）、電子郵件停止寄送狀態、移除兩步驟驗證與核發密碼重設連結（`manage_login_recovery`），以及它的電子郵件與 IP 位址（只在按下「顯示」之後才會顯示），還有它的登入紀錄與使用相同 IP 位址的帳號，每份清單都是最新的在前，其餘在「顯示更多」之下（每按一次就讀取一頁，並記錄在稽核記錄中），以及連到相同電子郵件網域帳號的連結；遠端帳號則可以從它的伺服器重新擷取它的貼文（`manage_domains`）。每個區塊只會對擁有其權限的人顯示。
 
@@ -244,7 +244,7 @@ my admin domain import -apply -only spam.example,bad.example domain_blocks.csv
 
 在管理 API 中：`GET /api/v1/admin/domain_actions/export`（`text/csv`）、`POST .../import/preview`（本文包含 `csv`），以及 `POST .../import`（本文包含 `blocks`，即選擇的列，以及 `private_note`）。
 這個伺服器本身網域的列會被略過（`own_domain`），對它的網域處置也會被拒絕。
-在 Web 用戶端中，開啟「審核」→「網域處置」並選擇「Mastodon 的 CSV」（`/moderation/domain-actions/import`）：「另存為 CSV」會儲存檔案，匯入則會先預覽選擇的檔案，再匯入你保留的列；其中的 `suspend` 會先詢問確認。
+在 Web 用戶端中，開啟「審核」→「網域處置」並選擇「Mastodon 的 CSV」（`/moderation/domain-actions/import`）：「儲存為 CSV」會儲存檔案，匯入則會先預覽選擇的檔案，再匯入你保留的列；其中的 `suspend` 會先詢問確認。
 
 | CSV 列 | 在這個伺服器上的處置 |
 | --- | --- |
@@ -533,7 +533,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 `GET /api/v1/admin/counts` 會回傳待處理檢舉的數量（`open_reports`，需要 `manage_reports`）、等待核准的註冊申請數量（`pending_registrations`）與等待審查的申訴數量（`pending_appeals`）（兩者都需要 `manage_accounts`）、等待決定的自訂表情符號申請數量（`pending_custom_emoji_requests`，需要 `manage_custom_emojis`），以及未處理的錯誤群組（新的、再次發生的或已取消靜音的）數量（`open_error_groups`，需要 `manage_errors`）。
 你沒有權限的項目不會回傳。
 
-<!-- source: audit-log 41b25a3559a5 -->
+<!-- source: audit-log 80150c5849ea -->
 ## 稽核記錄
 
 版主與管理員的操作會在與操作相同的交易中，每次一列記錄在稽核記錄（`audit_log_entries`）中。
@@ -571,6 +571,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 | `event` | `event_canceled`（版主取消了一個活動；由於撰寫標題的帳號被清除時標題也會消失，所以目標名稱是活動 ID；檢舉詳細資料會顯示標題） |
 | `domain_allow` | `domain_allow_added`、`domain_allow_removed`（將網域加入聯邦的允許清單與移除它；請參閱[只與被允許的伺服器聯邦](#federating-only-with-allowed-servers)；目標名稱是該網域） |
 | `link_card_domain` | `link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_robots_ignored`、`link_card_domain_rule_removed`（為網域設定連結卡片爬蟲的規則，以及移除規則；請參閱[連結卡片網域](instance-settings.md#link-card-domains)） |
+| `link_card` | `link_card_refetch_queued`（[重新擷取某個 URL 的連結卡片](link-previews.md#fetching-a-card-again)；目標名稱是該 URL） |
 | `login_provider` | `login_provider_created`、`login_provider_updated`、`login_provider_deleted`、`login_provider_enabled`、`login_provider_disabled`、`login_provider_secret_rotated`（新增、變更、刪除、啟用與停用外部登入服務，以及替換其用戶端密鑰；目標名稱為服務的顯示名稱） |
 | `domain_list_subscription` | `domain_list_subscription_created`、`domain_list_subscription_updated`、`domain_list_subscription_deleted`（訂閱封鎖清單、變更其設定，以及移除它）、`domain_list_draft_accepted` 和 `domain_list_draft_rejected`（接受草稿，這也會記錄網域處置，以及拒絕草稿）、`domain_list_fetch_queued`（手動要求的擷取）；目標名稱是該訂閱的標題；請參閱[訂閱封鎖清單](#subscribing-to-blocklists) |
 
@@ -584,7 +585,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 在管理 API 中：`GET /api/v1/admin/audit_log`（以 `actor_account_id`、`action`、`target_kind` 與 `target_id` 篩選）。它需要 `view_audit` 權限。
 在 Web 用戶端中，開啟「審核」→「稽核記錄」（`/moderation/audit-log`）：每個項目都寫成「誰對什麼做了什麼」的一句話，最新的在前，其中的人與目標都連到它們的畫面。
-你可以依誰做的（你自己，或某個項目中「他們的其他操作」的那個人）、依目標類型再依操作類型，以及依單一目標（某個項目的「對此目標的其他操作」）來篩選。
+你可以依誰做的（你自己，或某個項目中「對方的其他操作」的那個人）、依目標類型再依操作類型，以及依單一目標（某個項目的「對此對象的其他操作」）來篩選。
 
 - 一列包含執行者（`user` 時為使用者，CLI 時為 `cli`）、操作、目標類型與 ID、目標的顯示名稱、原始紀錄的 ID，以及時間。
   目標 ID 是帳號、檢舉、申訴、使用者、規則、角色或註冊封鎖的 ID；網域處置為網域；設定與文字則為鍵。

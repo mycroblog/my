@@ -22,8 +22,8 @@ pelas pessoas que a seguem (veja [Escolhendo como sua conta é encontrada](profi
 ## Procurando uma conta de outro servidor
 
 Para encontrar uma conta que este servidor ainda não conhece, digite o identificador dela, `@username@server`, ou cole o endereço do
-perfil dela. A busca diz “Procurando ... no servidor dela…” e, quando a conta está lá, a lista primeiro; caso contrário, diz
-“Nenhuma conta foi encontrada em .... Verifique o identificador.” Alguns servidores não procuram contas de outros servidores; eles encontram apenas
+perfil dela. A busca diz “Procurando … no servidor dela…” e, quando a conta está lá, a lista primeiro; caso contrário, diz
+“Nenhuma conta foi encontrada em …. Verifique o identificador.” Alguns servidores não procuram contas de outros servidores; eles encontram apenas
 as contas que já conhecem.
 
 A busca não abre uma publicação pelo endereço dela.

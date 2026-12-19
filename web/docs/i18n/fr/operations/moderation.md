@@ -20,7 +20,7 @@ Du haut du schéma vers le bas :
 
 Les attributions, les notes, les avis et les contestations restent sur ce serveur ; seules les activités de la colonne de droite le quittent.
 
-<!-- source: moderation-and-server-administration-in-the-web-client 035f2c60c4a9 -->
+<!-- source: moderation-and-server-administration-in-the-web-client 63c97a8a2105 -->
 ## Modération et administration du serveur dans le client web
 
 Le client web sépare les écrans du personnel en deux.
@@ -29,12 +29,12 @@ La navigation n’affiche « Modération » et « Administration » qu�
 | Groupe | Permissions | Écrans |
 | --- | --- | --- |
 | Modération (`/moderation`) | `manage_reports`, `manage_accounts`, `manage_domains`, `manage_invites`, `view_audit` | Signalements (`/moderation/reports`), Contestations (`/moderation/appeals`), Inscriptions (`/moderation/registrations`), Examens automatisés (`/moderation/hook-decisions`), Comptes (`/moderation/accounts`), Blocages d’inscription (`/moderation/signup-blocks`), Invitations (`/moderation/invites`), Actions de domaine (`/moderation/domain-actions`), Serveurs distants (`/moderation/instances`), Journal d’audit (`/moderation/audit-log`) |
-| Administration du serveur (`/admin`) | `manage_settings`, `manage_rules`, `manage_roles`, `manage_jobs`, `manage_login_recovery`, `manage_custom_emojis`, `manage_webhooks`, `manage_announcements`, `manage_finance`, `manage_supporters`, `manage_oauth_apps`, `manage_service_closure`, `manage_errors`, `manage_login_providers` | Paramètres du serveur (`/admin/settings`), Règles (`/admin/rules`), Conditions et politiques (`/admin/documents`), Domaines de cartes de lien (`/admin/link-card-domains`), la file de jobs et les jobs en échec (`/admin/jobs`), Erreurs (`/admin/errors`, `manage_errors`), Mesures d’expérience utilisateur (`/admin/ux-measurements`, `manage_errors`), Émojis personnalisés (`/admin/custom-emojis`), Annonces (`/admin/announcements`), Webhooks (`/admin/webhooks`), Coûts et revenus (`/admin/finance`, `manage_finance`), Soutiens (`/admin/supporters`, `manage_supporters`). `manage_login_recovery` (récupération de connexion : retirer l’authentification à deux facteurs et émettre un lien de réinitialisation du mot de passe) et `manage_roles` (attribuer et révoquer les rôles d’un compte) apparaissent comme des sections de la page Gestion d’un compte (`/moderation/accounts/{id}/manage`, qui exige aussi `manage_accounts`) |
+| Administration du serveur (`/admin`) | `manage_settings`, `manage_rules`, `manage_roles`, `manage_jobs`, `manage_login_recovery`, `manage_custom_emojis`, `manage_webhooks`, `manage_announcements`, `manage_finance`, `manage_supporters`, `manage_oauth_apps`, `manage_service_closure`, `manage_errors`, `manage_login_providers` | Paramètres du serveur (`/admin/settings`), Règles (`/admin/rules`), Conditions et politiques (`/admin/documents`), Domaines des cartes de lien (`/admin/link-card-domains`), Nouvelle récupération d’une carte de lien (`/admin/link-cards`, qui exige `manage_domains`), la file de jobs et les jobs en échec (`/admin/jobs`), Erreurs (`/admin/errors`, `manage_errors`), Mesures d’expérience utilisateur (`/admin/ux-measurements`, `manage_errors`), Émojis personnalisés (`/admin/custom-emojis`), Annonces (`/admin/announcements`), Webhooks (`/admin/webhooks`), Coûts et revenus (`/admin/finance`, `manage_finance`), Soutiens (`/admin/supporters`, `manage_supporters`). `manage_login_recovery` (récupération de connexion : retirer l’authentification à deux facteurs et émettre un lien de réinitialisation du mot de passe) et `manage_roles` (attribuer et révoquer les rôles d’un compte) apparaissent comme des sections de la page Gestion d’un compte (`/moderation/accounts/{id}/manage`, qui exige aussi `manage_accounts`) |
 
 - Le badge sur « Modération » est le total des signalements ouverts, des inscriptions en attente d’approbation et des contestations en attente d’examen ([notifications pour les modérateurs et compteurs en attente](#notifications-for-moderators-and-the-pending-counts)). « Administration » n’affiche aucun nombre.
 - Chaque groupe s’ouvre sur une liste de ses écrans que les permissions de votre rôle ouvrent, chacun avec une ligne sur ce qu’il contient et, pour une file, combien d’éléments y attendent (Signalements compte les signalements ouverts, Contestations celles en attente d’examen, Inscriptions celles en attente d’approbation, Émojis personnalisés les demandes en attente d’examen, Erreurs les erreurs ouvertes) ; un groupe dont aucun écran ne vous est ouvert en indique la raison.
   L’adresse d’un écran que votre rôle n’ouvre pas l’indique, avec un lien vers la liste du groupe.
-- Le `moderator` intégré n’a que `manage_reports`, `manage_accounts` et `view_audit`, et ne voit pas « Administration ». Il ne voit pas non plus les écrans Actions de domaine et Serveurs distants (`manage_domains`) ;
+- Le `moderator` intégré n’a que `manage_reports`, `manage_accounts` et `view_audit`, et ne voit pas « Administration ». Il ne voit pas non plus les écrans Actions de domaine, Serveurs distants et Nouvelle récupération d’une carte de lien (`manage_domains`) ;
   pour les déléguer, créez un rôle avec cette permission et attribuez-le ([attribuer et révoquer des rôles](admin-cli.md#granting-and-revoking-roles)).
 - Les chemins de l’API d’administration restent `/api/v1/admin/...` quel que soit le groupe, et les portées sont la même paire `admin:read` / `admin:write`. Les groupes sont séparés par des balises dans la référence de l’API (`admin-moderation`, `admin-server`).
   Un service extérieur au serveur peut appeler les opérations d’une permission avec une portée de permission à la place ([laisser un autre service utiliser l’API d’administration](#letting-another-service-use-the-admin-api)).
@@ -144,7 +144,7 @@ Un utilisateur sous `disable_login`, `suspend` ou `ban` ne peut pas obtenir de j
 Tant que [la connexion est limitée aux fournisseurs de connexion](login-providers.md#limit-sign-in-to-login-providers), un tel utilisateur n’atteint le formulaire que par un fournisseur lié.
 La page affiche le formulaire et la date limite pour une mesure qui peut être contestée, le contenu et le résultat pour une mesure déjà contestée, et la raison pour une mesure dont la date limite est passée ou qui ne peut pas être contestée. Pour une contestation rejetée, elle affiche la raison.
 Dans l’API d’administration : `GET /api/v1/admin/appeals` (filtre avec `state`), `GET .../{id}`, et `POST .../{id}/uphold` et `POST .../{id}/overturn` (le corps `{"public_reason": "..."}` est facultatif). Elles exigent la permission `manage_accounts`.
-Dans le client web, Modération → Contestations (`/moderation/appeals`) liste les contestations en attente d’examen, ou toutes ; la page d’une contestation (`/moderation/appeals/{id}`) affiche ce que l’utilisateur a écrit et la mesure, avec la raison à communiquer à l’utilisateur et « Maintenir » et « Annuler », chacun demandant d’abord confirmation.
+Dans le client web, Modération → Contestations (`/moderation/appeals`) liste les contestations en attente d’examen, ou toutes ; la page d’une contestation (`/moderation/appeals/{id}`) affiche ce que l’utilisateur a écrit et la mesure, avec la raison à communiquer à l’utilisateur et « Confirmer » et « Annuler », chacun demandant d’abord confirmation.
 
 - Une mesure ne peut être contestée qu’une fois, et le texte compte de 1 à 2 000 caractères. La date limite est le nombre de jours du paramètre d’instance `appeal_window_days` après la mesure (180 jours par défaut, de 20 à 365 ; voir [paramètres de l’instance](instance-settings.md)).
   Une mesure passée la date limite et une seconde contestation donnent `422` (`/api/v1/problems/appeal-window-closed` et `/api/v1/problems/already-appealed`).
@@ -390,7 +390,7 @@ my admin refetch account @bob@remote.example
 my admin refetch domain remote.example
 ```
 
-Dans l’API d’administration : `POST /api/v1/admin/statuses/{id}/refetch`, `POST /api/v1/admin/accounts/{id}/refetch_statuses` et `POST /api/v1/admin/instances/{domain}/refetch_statuses`. Elles exigent la permission `manage_domains`. Dans le client web, utilisez « Récupérer à nouveau les publications » sur la page d’examen du compte (`/moderation/accounts/{id}`, comptes distants) et sur l’écran du serveur distant (`/moderation/instances/{domain}`).
+Dans l’API d’administration : `POST /api/v1/admin/statuses/{id}/refetch`, `POST /api/v1/admin/accounts/{id}/refetch_statuses` et `POST /api/v1/admin/instances/{domain}/refetch_statuses`. Elles exigent la permission `manage_domains`. Dans le client web, utilisez « Récupérer de nouveau les publications » sur la page d’examen du compte (`/moderation/accounts/{id}`, comptes distants) et sur l’écran du serveur distant (`/moderation/instances/{domain}`).
 
 - Une publication est traitée comme un `Update` reçu. S’il existe une version plus récente, le serveur ajoute une version ; il met à jour les décomptes de votes des sondages ; et il ne fait rien si rien n’a changé. Une publication pour laquelle l’autre serveur renvoie 410 Gone ou un `Tombstone` est supprimée. Une publication qui ne peut pas être récupérée (404 compris) est laissée telle quelle.
 - Pour un compte, le serveur récupère à nouveau jusqu’à 1 000 de ses publications stockées non supprimées les plus récentes, 100 à la fois, à une minute d’intervalle.
@@ -488,7 +488,7 @@ Un [point de décision](decision-hooks.md) qui répond `flag` dépose un signale
   Il n’y a ni enregistrements audio ni discussion textuelle ; ces enregistrements sont donc la seule preuve.
 - Un titulaire de `manage_reports` peut mettre fin à un salon ouvert pour tous les participants avec `POST /api/v1/admin/voice_rooms/{id}/end` (corps `{"reason": "..."}`, facultatif, jusqu’à 500 caractères).
   La raison n’est destinée qu’aux modérateurs ; les participants voient seulement que le salon a pris fin. Cela fonctionne aussi lorsque le chat vocal est désactivé, et le journal d’audit enregistre `voice_room_ended`.
-  Dans le client web, la page du signalement d’un salon ouvert comporte « Mettre fin au salon », qui demande d’abord confirmation, avec la raison.
+  Dans le client web, la page du signalement d’un salon ouvert comporte « Terminer le salon », qui demande d’abord confirmation, avec la raison.
 
 <!-- source: events 72a8d513f936 -->
 ### Événements
@@ -537,7 +537,7 @@ Les nouveaux signalements, les inscriptions en attente d’approbation et les co
 `GET /api/v1/admin/counts` renvoie le nombre de signalements ouverts (`open_reports`, exige `manage_reports`), le nombre d’inscriptions en attente d’approbation (`pending_registrations`) et le nombre de contestations en attente d’examen (`pending_appeals`) (les deux exigent `manage_accounts`), le nombre de demandes d’émojis personnalisés en attente d’une décision (`pending_custom_emoji_requests`, exige `manage_custom_emojis`), et le nombre de groupes d’erreurs ouverts, nouveaux, régressés ou réactivés (`open_error_groups`, exige `manage_errors`).
 Les éléments pour lesquels vous n’avez pas la permission ne sont pas renvoyés.
 
-<!-- source: audit-log 41b25a3559a5 -->
+<!-- source: audit-log 80150c5849ea -->
 ## Journal d’audit
 
 Les opérations des modérateurs et des administrateurs sont enregistrées à raison d’une ligne chacune dans le journal d’audit (`audit_log_entries`) dans la même transaction que l’opération.
@@ -575,6 +575,7 @@ Les opérations en échec et celles qui n’ont rien changé ne sont pas enregis
 | `event` | `event_canceled` (un modérateur a annulé un événement ; le nom de la cible est l’ID de l’événement, car le titre disparaît lorsque le compte qui l’a écrit est effacé ; le détail du signalement montre le titre) |
 | `domain_allow` | `domain_allow_added`, `domain_allow_removed` (ajouter un domaine à la liste d’autorisation de la fédération et le retirer ; voir [se fédérer uniquement avec les serveurs autorisés](#federating-only-with-allowed-servers) ; le nom de la cible est le domaine) |
 | `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed` (définir une règle de l’outil de récupération des cartes de lien sur un domaine, et la retirer ; voir [domaines des cartes de lien](instance-settings.md#link-card-domains)) |
+| `link_card` | `link_card_refetch_queued` (la [carte de lien d’une URL récupérée à nouveau](link-previews.md#fetching-a-card-again) ; le nom de la cible est l’URL) |
 | `login_provider` | `login_provider_created`, `login_provider_updated`, `login_provider_deleted`, `login_provider_enabled`, `login_provider_disabled`, `login_provider_secret_rotated` (ajouter, modifier, supprimer, activer et désactiver un fournisseur de connexion externe, et remplacer son secret client ; le nom de la cible est le nom d’affichage du fournisseur) |
 | `domain_list_subscription` | `domain_list_subscription_created`, `domain_list_subscription_updated`, `domain_list_subscription_deleted` (s’abonner à une liste de blocage, changer ses réglages et la retirer), `domain_list_draft_accepted` et `domain_list_draft_rejected` (accepter un brouillon, ce qui enregistre aussi la mesure sur le domaine, et en rejeter un), `domain_list_fetch_queued` (une récupération demandée à la main) ; le nom de la cible est le titre de l’abonnement ; voir [s’abonner à des listes de blocage](#subscribing-to-blocklists) |
 
@@ -588,7 +589,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 Dans l’API d’administration : `GET /api/v1/admin/audit_log` (filtrez avec `actor_account_id`, `action`, `target_kind` et `target_id`). Elle exige la permission `view_audit`.
 Dans le client web, ouvrez Modération → Journal d’audit (`/moderation/audit-log`) : chaque entrée se lit comme une phrase de qui a fait quoi à quoi, des plus récentes aux plus anciennes, la personne et la cible renvoyant à leurs écrans.
-Filtrez-la selon qui l’a fait (vous, ou la personne d’une entrée, via « Ses autres opérations »), le type de cible puis d’opération, et une seule cible (via « Autres opérations sur ceci » d’une entrée).
+Filtrez-la selon qui l’a fait (vous, ou la personne d’une entrée, via « Ses autres opérations »), le type de cible puis d’opération, et une seule cible (via « Autres opérations sur cet élément » d’une entrée).
 
 - Une ligne est l’acteur (l’utilisateur pour `user`, ou `cli` pour la CLI), l’opération, le type et l’ID de la cible, le nom d’affichage de la cible, l’ID de l’enregistrement d’origine et l’heure.
   L’ID de la cible est l’ID du compte, du signalement, de la contestation, de l’utilisateur, de la règle, du rôle ou du blocage d’inscription ; pour une mesure sur un domaine, c’est le domaine ; pour les réglages et les textes, c’est la clé.

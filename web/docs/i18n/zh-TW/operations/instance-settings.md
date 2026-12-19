@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 鍵
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### 設定（一個鍵，一個值）
 
 | 鍵 | 型別 | 預設值 | 說明 |
@@ -39,7 +39,7 @@
 | `contact_account` | 本站帳號的使用者名稱（空白 = 未設定） | 空白 | 用來聯絡營運者的帳號。請參閱[聯絡方式與縮圖](#contact-and-thumbnail) |
 | `contact_email` | 電子郵件地址（空白 = 未設定） | 空白 | 用來聯絡營運者的電子郵件地址。它也是伺服器寄出郵件的 `Reply-To` 和署名 |
 | `thumbnail` | 媒體 ID（空白 = 未設定） | 空白 | 代表這個實例的圖片（縮圖），用於關於頁面與首頁，並在 `preview_image` 未設定時用於連結預覽 |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留遠端媒體的副本。`none`：媒體代理會轉送每個請求。`avatars`：大頭貼、頁首圖片和自訂表情符號會在 blob 儲存區中快取 `remote_media_cache_ttl_seconds` 的時間。`all`：所有遠端媒體都會快取。快取的總大小受設定 `remote_media_cache_max_bytes` 限制 |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留遠端媒體的副本。`none`：媒體代理會轉送每個請求。`avatars`：大頭貼、頁首圖片和自訂表情符號會在 blob 儲存區中快取 `remote_media_cache_ttl_seconds` 的時間。`all`：所有遠端媒體都會快取。對於 `avatars` 和 `all`，送達本機帳號的貼文中的圖片會被[預先擷取](#remote-images-fetched-ahead)。快取的總大小受設定 `remote_media_cache_max_bytes` 限制 |
 | `remote_media_cache_ttl_seconds` | 整數 60-31536000（秒） | `86400` | 擷取的遠端媒體可以保留多久。它也是媒體代理回應的 `Cache-Control: max-age`，所以 CDN 和瀏覽器會快取這麼久 |
 | `remote_media_cache_max_bytes` | 1 以上的整數（位元組） | `1073741824` | 媒體代理保留的遠端媒體副本的大小上限。每小時的清理會刪除過期的副本，接著刪除超過此上限、最久未被存取的副本 |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（安全模式）。為 `true` 時，沒有可驗證 HTTP 簽章的 ActivityPub GET，對物件和集合會回應 `401`，對使用者的 actor 則回應一份只帶有金鑰的最小文件。實例 actor 一律回傳完整文件，讓任何伺服器都能擷取金鑰來驗證簽章 |
@@ -142,6 +142,24 @@
 - `contact_account` 只接受未刪除的本站使用者的使用者名稱（以小寫儲存）。`contact_email` 只接受 `alice@example.com` 形式的地址。
 - `featured_accounts` 只接受未刪除的本站使用者的使用者名稱；開頭的 `@` 會被去掉，名稱會轉為小寫，重複的名稱只保留一個，並以單一空白分隔儲存。
 
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### 預先擷取的遠端圖片
+
+當 `remote_media_policy` 為 `avatars` 或 `all` 時，如果一則遠端貼文送達某個本機帳號的首頁時間軸或通知，伺服器會在收到該貼文時擷取其中的圖片，這樣第一個看到它的人就不必等待另一台伺服器。把較早的貼文帶進首頁時間軸的轉推也會這樣做。
+
+| 政策 | 預先擷取的內容 |
+| --- | --- |
+| `none` | 無 |
+| `avatars` | 作者的大頭貼 |
+| `all` | 作者的大頭貼、附加的圖片，以及影片的靜態圖片 |
+
+其餘內容會在有人開啟時才擷取：只由中繼帶來的貼文、頁首圖片、自訂表情符號、影片，以及連結卡片和文章的圖片。媒體代理的限制同樣適用，因此不會從媒體被拒絕的網域預先擷取任何內容。
+
+- **流量**：每張圖片只下載一次，上限 16 MiB，即使沒有人查看它也是如此。大頭貼會在 `remote_media_cache_ttl_seconds` 之後，隨其作者的下一則貼文再次下載。
+- **儲存**：檔案及其小尺寸版本會保留 `remote_media_cache_ttl_seconds`，並受 `remote_media_cache_max_bytes` 限制。如果快取經常達到該上限，副本會在有人看到之前就被清掉：請調高上限，或選擇 `avatars`。
+
+這項[任務](../reference/jobs.md#posts-media-and-link-cards)是 `media.prefetch_remote_image`；`my.job.*` 指標會顯示有多少個在執行，以及它們如何結束。在繁忙的伺服器上，請[為遠端圖片的任務另外設定任務程序](running.md#splitting-workers-by-job-type)。
+
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### 帳號推薦
 
@@ -242,7 +260,7 @@
 實例分別擁有網域和名稱。
 
 - **網域**是設定 `host`（以及帳號名稱的網域 `account_domain`）。實例執行期間無法變更。即使設定了名稱，帳號名稱（`@alice@example.com`）、URL、ActivityPub ID 以及 `GET /api/v1/instance` 中的 `domain` 仍然是網域。
-- **名稱**是文字 `name`。凡是向人們稱呼實例的地方都會出現它：網頁用戶端的側邊欄和「關於這個伺服器」、瀏覽器分頁標題、伺服器產生的登入、註冊、電子郵件確認、帳號狀態和授權同意畫面、電子郵件（電子郵件地址確認和給版主的通知）、連結預覽的 `og:site_name`、Web App Manifest 的 `name` / `short_name`、NodeInfo 的 `metadata.nodeName`，以及 `GET /api/v1/instance` 中的 `name`。
+- **名稱**是文字 `name`。凡是向人們稱呼實例的地方都會出現它：網頁用戶端的側邊欄和「關於此伺服器」、瀏覽器分頁標題、伺服器產生的登入、註冊、電子郵件確認、帳號狀態和授權同意畫面、電子郵件（電子郵件地址確認和給版主的通知）、連結預覽的 `og:site_name`、Web App Manifest 的 `name` / `short_name`、NodeInfo 的 `metadata.nodeName`，以及 `GET /api/v1/instance` 中的 `name`。
 - 名稱在所有語系中都相同。沒有名稱時，會改為顯示網域（`host`）。
 - 變更會從下一個請求開始生效，不需要重新啟動。在管理畫面儲存後，已開啟的網頁用戶端的分頁標題和側邊欄也會更新。
 
@@ -251,7 +269,7 @@
 
 營運者的聯絡方式（`contact_account`、`contact_email`）和代表實例的圖片（`thumbnail` 和文字 `thumbnail_alt`）會出現在以下地方。未設定的項目不會出現。
 
-- 網頁用戶端的「關於這個伺服器」（`/about`）。縮圖和聯絡帳號也會在未登入者看到的第一個畫面（`/`）上出現。
+- 網頁用戶端的「關於此伺服器」（`/about`）。縮圖和聯絡帳號也會在未登入者看到的第一個畫面（`/`）上出現。
 - `GET /api/v1/instance` 中的 `contact`（`account` 和 `email`）和 `thumbnail`（`url`、`width`、`height`、`alt`）。
 - NodeInfo 中的 `metadata`：依照 Misskey 慣例的 `maintainer`（`name` 為聯絡帳號的顯示名稱，沒有時則為其使用者名稱；`email` 為 `contact_email`）、依照 Pleroma 和 Akkoma 慣例的 `staffAccounts`（聯絡帳號的 actor ID）、`thumbnail`（`url` 和 `alt`），以及取自簡短說明 `short_description` 的 `nodeDescription`。
 
@@ -275,9 +293,9 @@ my instance set single_user false   # back to a community server
 - **註冊關閉**。 不論 `registration_mode` 儲存的值為何，都會被視為 `closed`，所以註冊頁面、透過登入提供者的註冊以及 `my admin create` 都不會建立帳號。使用登入提供者登入仍可運作。
 - **只有首頁時間軸**。 `local_timeline_visibility` 和 `federated_timeline_visibility` 會被視為 `off`。主題標籤和列表時間軸則保留。
 - **社群才需要的功能會被隱藏**。 本站和聯邦時間軸及其串流、帳號推薦、使用者和管理員的邀請、註冊審查，以及註冊封鎖，都會以類型 `/api/v1/problems/single-user-mode` 回應 `404`。
-- **不能發新的鄰里貼文**。 在只有一個人的伺服器上，「鄰里」的貼文除了追蹤者之外送不到任何人，所以新貼文不能設為鄰里：用戶端 API 會回應 `422`，並將它從帳號可用的發文選項中排除。預設可見範圍為「鄰里」時會被視為「僅追蹤者」且無法儲存，而給這台伺服器使用者的語音聊天室，會以給追蹤者的貼文來宣告。已經是鄰里的貼文仍保持鄰里。
+- **不能發新的鄰里貼文**。 在只有一個人的伺服器上，「鄰近」的貼文除了追蹤者之外送不到任何人，所以新貼文不能設為鄰里：用戶端 API 會回應 `422`，並將它從帳號可用的發文選項中排除。預設可見範圍為「鄰近」時會被視為「僅限追蹤者」且無法儲存，而給這台伺服器使用者的語音聊天室，會以給追蹤者的貼文來宣告。已經是鄰里的貼文仍保持鄰里。
 - **伺服器會表明自己的性質**。 `GET /api/v1/instance` 中的 `single_user` 為 `true`，並附上實際生效的註冊模式和時間軸，以及作為 `single_user_account` 的營運者帳號；NodeInfo 則回應 `openRegistrations: false` 和 `metadata.singleUser: true`。
-- **首頁就是營運者的個人檔案**。 未登入的人開啟伺服器的網址時，會看到其唯一帳號的個人檔案，以及登入方式，和伺服器公開的關於頁面、服務條款和隱私權政策的連結。網頁用戶端會從導覽列、選單和管理畫面中隱藏伺服器不提供的功能：本站和聯邦時間軸、註冊、推薦帳號、邀請、註冊審查、註冊封鎖、可見範圍「鄰里」，以及註冊、邀請、公開時間軸、首頁和推薦帳號的設定。
+- **首頁就是營運者的個人檔案**。 未登入的人開啟伺服器的網址時，會看到其唯一帳號的個人檔案，以及登入方式，和伺服器公開的關於頁面、服務條款和隱私權政策的連結。網頁用戶端會從導覽列、選單和管理畫面中隱藏伺服器不提供的功能：本站和聯邦時間軸、註冊、推薦帳號、邀請、註冊審查、註冊封鎖、可見範圍「鄰近」，以及註冊、邀請、公開時間軸、首頁和推薦帳號的設定。
 
 聯邦、審核、全文搜尋、支持者計畫、文件和管理畫面，都和其他伺服器一樣運作。
 
@@ -334,7 +352,7 @@ my admin federation sever -direction both
 <!-- source: admin-screens-and-the-client-api ecce75a80bc1 -->
 ## 管理畫面與用戶端 API
 
-CLI 能變更的每項設定，也都能在網頁用戶端的管理畫面和透過用戶端 API 變更。兩者都需要角色權限 `manage_settings`（只有內建的 `admin` 角色擁有）。和 CLI 一樣，變更會保留為修訂版本，並按鍵記錄在稽核記錄中（`setting_changed`，目標為該設定，執行者為該使用者）。請在審核畫面（「稽核日誌」，`/moderation/audit-log`）查看稽核記錄。
+CLI 能變更的每項設定，也都能在網頁用戶端的管理畫面和透過用戶端 API 變更。兩者都需要角色權限 `manage_settings`（只有內建的 `admin` 角色擁有）。和 CLI 一樣，變更會保留為修訂版本，並按鍵記錄在稽核記錄中（`setting_changed`，目標為該設定，執行者為該使用者）。請在審核畫面（「稽核紀錄」，`/moderation/audit-log`）查看稽核記錄。
 
 - **網頁用戶端**（「伺服器設定」，`/admin/settings`）：畫面依主題分為多個頁面，並分成幾個群組。每個頁面有一個表單和一個儲存按鈕，儲存時只會送出你在該頁面上變更的內容；其他頁面上的設定維持原狀。各選項會帶來重大差異的選擇，會在儲存之前於其下方說明每個選項的作用；數字被拒絕時，會說明它的範圍。
 
@@ -480,7 +498,7 @@ my instance brand clear icon    # back to the built-in icon (also logo, logo_dar
 - 停用的表情符號不會出現在任何地方（貼文、個人檔案、聯邦、選擇器），`:shortcode:` 會再次以文字顯示。設定為在選擇器中隱藏的表情符號只是不出現在選擇器中，仍可透過直接輸入來使用。來自其他伺服器的表情符號只能停用，或複製為這台伺服器的表情符號。
 - 複製會在與媒體代理相同的限制下擷取其他伺服器表情符號的圖片（不會擷取設有 `reject_media` 網域的圖片），執行與上述相同的檢查，並將其註冊為新的本站表情符號。短代碼為原本的短代碼，或你指定的短代碼。圖片會縮小到 256 px 的方框內，而無法擷取或未通過檢查的圖片不會留下任何東西。
 - 刪除無法復原。過去貼文中的表情符號也會變回文字，再次註冊相同的短代碼會成為不同的表情符號。聯邦伺服器已複製的圖片無法刪除。
-- 管理畫面（「自訂表情符號」，`/admin/custom-emojis`）、用戶端 API（`/api/v1/admin/custom_emojis`）和 CLI 能做相同的事。在畫面上，「註冊表情符號」會開啟註冊表單（`/admin/custom-emojis/new`），其中會對超過 100 KiB 的圖片發出警告；在列表中選擇表情符號會開啟其頁面（`/admin/custom-emojis/{id}`），在那裡可以啟用或停用、替換圖片、變更類別、別名和選擇器中的顯示、輸入其短代碼後刪除，或複製其他伺服器的表情符號。管理畫面和用戶端 API 需要角色權限 `manage_custom_emojis`（只有內建的 `admin` 擁有）。不論以何種方式進行，註冊、複製、替換圖片、變更設定和別名、啟用和停用，以及刪除，都會記錄在稽核記錄中（目標為 `custom_emoji`）（從 CLI 進行的操作會記錄為 CLI 操作）。
+- 管理畫面（「自訂表情符號」，`/admin/custom-emojis`）、用戶端 API（`/api/v1/admin/custom_emojis`）和 CLI 能做相同的事。在畫面上，「登記表情符號」會開啟註冊表單（`/admin/custom-emojis/new`），其中會對超過 100 KiB 的圖片發出警告；在列表中選擇表情符號會開啟其頁面（`/admin/custom-emojis/{id}`），在那裡可以啟用或停用、替換圖片、變更類別、別名和選擇器中的顯示、輸入其短代碼後刪除，或複製其他伺服器的表情符號。管理畫面和用戶端 API 需要角色權限 `manage_custom_emojis`（只有內建的 `admin` 擁有）。不論以何種方式進行，註冊、複製、替換圖片、變更設定和別名、啟用和停用，以及刪除，都會記錄在稽核記錄中（目標為 `custom_emoji`）（從 CLI 進行的操作會記錄為 CLI 操作）。
 
 ```sh
 my admin emoji create -shortcode blobcat -category Cats -alias neko blobcat.png   # register one

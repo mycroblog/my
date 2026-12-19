@@ -34,7 +34,7 @@ Do topo do diagrama para baixo:
 
 Atribuições, notas, avisos e recursos ficam neste servidor; somente as atividades da coluna da direita saem dele.
 
-<!-- source: moderation-and-server-administration-in-the-web-client 035f2c60c4a9 -->
+<!-- source: moderation-and-server-administration-in-the-web-client 63c97a8a2105 -->
 ## Moderação e administração do servidor no cliente web
 
 O cliente web divide as telas da equipe em duas.
@@ -43,12 +43,12 @@ A navegação mostra “Moderação” e “Administração” apenas para pesso
 | Grupo | Permissões | Telas |
 | --- | --- | --- |
 | Moderação (`/moderation`) | `manage_reports`, `manage_accounts`, `manage_domains`, `manage_invites`, `view_audit` | Denúncias (`/moderation/reports`), Recursos (`/moderation/appeals`), Cadastros (`/moderation/registrations`), Análises automatizadas (`/moderation/hook-decisions`), Contas (`/moderation/accounts`), Bloqueios de cadastro (`/moderation/signup-blocks`), Convites (`/moderation/invites`), Ações de domínio (`/moderation/domain-actions`), Servidores remotos (`/moderation/instances`), Registro de auditoria (`/moderation/audit-log`) |
-| Administração do servidor (`/admin`) | `manage_settings`, `manage_rules`, `manage_roles`, `manage_jobs`, `manage_login_recovery`, `manage_custom_emojis`, `manage_webhooks`, `manage_announcements`, `manage_finance`, `manage_supporters`, `manage_oauth_apps`, `manage_service_closure`, `manage_errors`, `manage_login_providers` | Configurações do servidor (`/admin/settings`), Regras (`/admin/rules`), Termos e políticas (`/admin/documents`), Domínios de cartões de link (`/admin/link-card-domains`), a fila de jobs e os jobs com falha (`/admin/jobs`), Erros (`/admin/errors`, `manage_errors`), Medições de UX (`/admin/ux-measurements`, `manage_errors`), Emojis personalizados (`/admin/custom-emojis`), Comunicados (`/admin/announcements`), Webhooks (`/admin/webhooks`), Custos e receitas (`/admin/finance`, `manage_finance`), Apoiadores (`/admin/supporters`, `manage_supporters`). `manage_login_recovery` (recuperação de login: remover a autenticação em dois fatores e emitir um link de redefinição de senha) e `manage_roles` (conceder e revogar as funções de uma conta) aparecem como seções da página Gerenciamento de uma conta (`/moderation/accounts/{id}/manage`, que também exige `manage_accounts`) |
+| Administração do servidor (`/admin`) | `manage_settings`, `manage_rules`, `manage_roles`, `manage_jobs`, `manage_login_recovery`, `manage_custom_emojis`, `manage_webhooks`, `manage_announcements`, `manage_finance`, `manage_supporters`, `manage_oauth_apps`, `manage_service_closure`, `manage_errors`, `manage_login_providers` | Configurações do servidor (`/admin/settings`), Regras (`/admin/rules`), Termos e políticas (`/admin/documents`), Domínios de cartões de link (`/admin/link-card-domains`), Nova busca de cartão de link (`/admin/link-cards`, que exige `manage_domains`), a fila de jobs e os jobs com falha (`/admin/jobs`), Erros (`/admin/errors`, `manage_errors`), Medições de UX (`/admin/ux-measurements`, `manage_errors`), Emojis personalizados (`/admin/custom-emojis`), Comunicados (`/admin/announcements`), Webhooks (`/admin/webhooks`), Custos e receitas (`/admin/finance`, `manage_finance`), Apoiadores (`/admin/supporters`, `manage_supporters`). `manage_login_recovery` (recuperação de login: remover a autenticação em dois fatores e emitir um link de redefinição de senha) e `manage_roles` (conceder e revogar as funções de uma conta) aparecem como seções da página Gerenciamento de uma conta (`/moderation/accounts/{id}/manage`, que também exige `manage_accounts`) |
 
 - O contador em “Moderação” é o total de denúncias abertas, cadastros aguardando aprovação e recursos aguardando análise ([notificações para moderadores e as contagens pendentes](#notifications-for-moderators-and-the-pending-counts)). “Administração” não mostra contagem.
 - Cada grupo abre em uma lista das telas que as permissões da sua função liberam, cada uma com uma linha sobre o que ela contém e, para uma fila, quantas coisas esperam ali (Denúncias conta as denúncias abertas, Recursos os que aguardam análise, Cadastros os que aguardam aprovação, Emojis personalizados as solicitações aguardando análise, Erros os erros abertos); um grupo em que nenhuma tela está liberada para você diz o motivo.
   O endereço de uma tela que sua função não libera diz isso, com um link para a lista do grupo.
-- O `moderator` embutido tem apenas `manage_reports`, `manage_accounts` e `view_audit`, e não vê “Administração”. Ele também não vê as telas Ações de domínio e Servidores remotos (`manage_domains`),
+- O `moderator` embutido tem apenas `manage_reports`, `manage_accounts` e `view_audit`, e não vê “Administração”. Ele também não vê as telas Ações de domínio, Servidores remotos e Nova busca de cartão de link (`manage_domains`),
   portanto, para delegá-las, crie uma função com essa permissão e conceda-a ([conceder e revogar funções](admin-cli.md#granting-and-revoking-roles)).
 - Os caminhos da API de administração continuam `/api/v1/admin/...` seja qual for o grupo, e os escopos são o mesmo par `admin:read` / `admin:write`. Os grupos são separados por tags na referência da API (`admin-moderation`, `admin-server`).
   Um serviço fora do servidor pode chamar as operações de uma permissão com um escopo de permissão no lugar ([deixar outro serviço usar a API de administração](#letting-another-service-use-the-admin-api)).
@@ -329,8 +329,7 @@ No cliente web, abra Moderação → Ações de domínio e escolha “Assinatura
 (`/moderation/domain-actions/subscriptions`). A lista mostra o modo e a última busca de cada assinatura, com as falhas
 seguidas; “Adicionar assinatura” abre o formulário com o nome, a URL, o formato e as configurações abaixo, e assinar abre a
 página da assinatura. Essa página tem quatro seções: os rascunhos, que você aceita ou rejeita um a um ou todos juntos (aceitar
-rascunhos que suspendem um domínio pede confirmação antes); as buscas, com “Buscar agora” e o resultado de cada busca; as configurações; e “Cancelar
-assinatura”, que pergunta se as ações que a assinatura emitiu devem ser revogadas. A notificação `admin_domain_list_failing`
+rascunhos que suspendem um domínio pede confirmação antes); as buscas, com “Buscar agora” e o resultado de cada busca; as configurações; e “Cancelar a assinatura”, que pergunta se as ações que a assinatura emitiu devem ser revogadas. A notificação `admin_domain_list_failing`
 leva à lista.
 
 | Formato | O que a lista é |
@@ -458,7 +457,7 @@ my admin refetch domain remote.example
 ```
 
 Na API de administração: `POST /api/v1/admin/statuses/{id}/refetch`, `POST /api/v1/admin/accounts/{id}/refetch_statuses` e `POST /api/v1/admin/instances/{domain}/refetch_statuses`. Eles exigem a permissão `manage_domains`.
-No cliente web, use “Buscar publicações novamente” na página Análise da conta (`/moderation/accounts/{id}`, contas remotas) e na tela do servidor remoto (`/moderation/instances/{domain}`).
+No cliente web, use “Buscar publicações de novo” na página Análise da conta (`/moderation/accounts/{id}`, contas remotas) e na tela do servidor remoto (`/moderation/instances/{domain}`).
 
 - Uma publicação é tratada como um `Update` recebido. Se houver uma versão mais nova, o servidor adiciona uma versão; ele atualiza as contagens de votos de enquetes; e não faz nada se nada mudou. Uma publicação para a qual o outro servidor retorna 410 Gone ou um `Tombstone` é excluída. Uma publicação que não pode ser buscada (inclusive 404) é deixada como está.
 - Para uma conta, o servidor busca de novo até as 1.000 publicações armazenadas e não excluídas mais recentes, 100 por vez, com um minuto de intervalo.
@@ -610,7 +609,7 @@ Novas denúncias, cadastros aguardando aprovação e recursos chegam às pessoas
 `GET /api/v1/admin/counts` retorna o número de denúncias abertas (`open_reports`, exige `manage_reports`), o número de cadastros aguardando aprovação (`pending_registrations`) e o número de recursos aguardando análise (`pending_appeals`) (ambos exigem `manage_accounts`), o número de solicitações de emojis personalizados aguardando decisão (`pending_custom_emoji_requests`, exige `manage_custom_emojis`) e o número de grupos de erros abertos, novos, regredidos ou reativados (`open_error_groups`, exige `manage_errors`).
 Os itens para os quais você não tem permissão não são retornados.
 
-<!-- source: audit-log 41b25a3559a5 -->
+<!-- source: audit-log 80150c5849ea -->
 ## Registro de auditoria
 
 As operações de moderadores e administradores são registradas, uma linha cada, no registro de auditoria (`audit_log_entries`) na mesma transação da operação.
@@ -648,6 +647,7 @@ Operações que falharam e operações que não alteraram nada não são registr
 | `event` | `event_canceled` (um moderador cancelou um evento; o nome do alvo é o ID do evento, pois o título some quando a conta que o escreveu é apagada; os detalhes da denúncia mostram o título) |
 | `domain_allow` | `domain_allow_added`, `domain_allow_removed` (adicionar um domínio à lista de permitidos da federação e removê-lo; veja [federar apenas com servidores permitidos](#federating-only-with-allowed-servers); o nome do alvo é o domínio) |
 | `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed` (definir uma regra do crawler de cartões de link em um domínio e removê-la; veja [domínios de cartões de link](instance-settings.md#link-card-domains)) |
+| `link_card` | `link_card_refetch_queued` (o [cartão de link de uma URL buscado de novo](link-previews.md#fetching-a-card-again); o nome do alvo é a URL) |
 | `login_provider` | `login_provider_created`, `login_provider_updated`, `login_provider_deleted`, `login_provider_enabled`, `login_provider_disabled`, `login_provider_secret_rotated` (adicionar, alterar, excluir, ativar e desativar um provedor de login externo, e substituir seu segredo de cliente; o nome do alvo é o nome de exibição do provedor) |
 | `domain_list_subscription` | `domain_list_subscription_created`, `domain_list_subscription_updated`, `domain_list_subscription_deleted` (assinar uma lista de bloqueio, alterar suas configurações e removê-la), `domain_list_draft_accepted` e `domain_list_draft_rejected` (aceitar um rascunho, o que também grava a ação sobre domínio, e rejeitar um), `domain_list_fetch_queued` (uma busca pedida manualmente); o nome do alvo é o título da assinatura; veja [assinar listas de bloqueio](#subscribing-to-blocklists) |
 
@@ -661,7 +661,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 Na API de administração: `GET /api/v1/admin/audit_log` (filtre com `actor_account_id`, `action`, `target_kind` e `target_id`). Ela exige a permissão `view_audit`.
 No cliente web, abra Moderação → Registro de auditoria (`/moderation/audit-log`): cada entrada se lê como uma frase de quem fez o quê a quê, das mais novas para as mais antigas, com a pessoa e o alvo ligados às suas telas.
-Filtre por quem fez (você, ou a pessoa de uma entrada em “Outras operações dela”), pelo tipo de alvo e depois de operação, e por um alvo (“Outras operações sobre isto” de uma entrada).
+Filtre por quem fez (você, ou a pessoa de uma entrada em “Outras operações dessa conta”), pelo tipo de alvo e depois de operação, e por um alvo (“Outras operações sobre isto” de uma entrada).
 
 - Uma linha é o autor (o usuário para `user`, ou `cli` para a CLI), a operação, o tipo e o ID do alvo, o nome de exibição do alvo, o ID do registro original e o horário.
   O ID do alvo é o ID da conta, denúncia, recurso, usuário, regra, função ou bloqueio de cadastro; para uma ação sobre domínio é o domínio; para configurações e textos é a chave.

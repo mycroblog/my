@@ -162,27 +162,43 @@ LINE 也会缓存预览。要检查更改，请在 URL 后加上查询参数。
 
 为了给帖子中的链接显示卡片，本服务器的任务会获取被链接的页面及其图片，并遵守被链接网站对此的要求。它对页面、其 oEmbed 响应、图片和 `robots.txt` 的请求使用 `my-linkcard/<version> (+https://<host>/)`。服务器的其他所有请求，包括媒体代理的请求，仍使用 `my/<version> (+https://<host>/)`。这些请求不发送 Cookie，也不发送 `Referer`，不会透露是哪个账号或哪条帖子链接了该页面。
 
-<!-- source: oembed c3b38e363def -->
+<!-- source: oembed bf1a40ce9c19 -->
 ### oEmbed
 
 当页面的 Open Graph、X Card 和 JSON-LD 数据没有给出标题或图片，或页面无法获取或读取时，服务器会向 [oEmbed](https://oembed.com/) 端点询问它。有些网站会给服务器一个没有这些数据的页面，却照样回应 oEmbed。
 
 - 端点是页面指明的那个，写在 `<link rel="alternate" type="application/json+oembed">` 或 `Link` 标头中。否则，它来自二进制文件内置的一份列表（由 oembed.com 的注册表生成），按链接的地址或其所指向页面的地址对应。服务器从不下载该列表。
-- 只使用 `title`、`author_name`、`provider_name` 和 `thumbnail_url`，而且只用来补足页面所缺的内容；标题优先于页面的 `<title>`。`html` 从不读取，也不嵌入任何播放器。
+- 只使用 `title`、`author_name`、`provider_name` `thumbnail_url`，以及 `html` 所引用的文本，而且只用来补足页面所缺的内容；标题优先于页面的 `<title>`。`html` 中的任何内容都不会被嵌入，例如播放器。
+- 当两个标题所说的都不超过网站名称时（例如 X 上的帖子），卡片的标题是 `html` 中 `<blockquote>` 的文本，不含只是地址的链接。没有这样的文本时，则是作者的名称。
 - 响应最多在 10 秒内读取 64 KiB。失败的响应会让卡片保留页面所给的内容；页面没有给出标题时则没有卡片。
 - 该请求遵守下文的一切，与页面的请求一样：域名措施、域名上的规则、`robots.txt` 和每个主机的限制。当其中之一已使页面停止时，服务器不会改为询问 oEmbed。
-- 在指令中禁止其图片的页面，也不会从 oEmbed 得到图片；响应的 `X-Robots-Tag` 中的 `noimageindex` 会使其缩略图被省略。
+- 在指令中禁止其图片的页面，也不会从 oEmbed 得到图片；响应的 `X-Robots-Tag` 中的 `noimageindex` 会使其缩略图被省略。两者之一中的 `nosnippet` 会使引用的文本被省略。
 
-<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+<!-- source: missing-images-and-refetches 36ac266ef951 -->
 ### 缺失的图片与重新获取
 
 - 因临时原因（连接问题、超时，或 `5xx`，但 `503` 除外，它会[暂停该主机](#limits-per-host)）而无法获取的图片，起初会让卡片不带图片。任务会在 1 分钟、10 分钟和 1 小时后单独再次尝试该图片，然后结束；它不会成为失败的任务。
 - 当新帖子在上次获取 14 天后链接其 URL 时（卡片没有图片时为 24 小时后），会再次获取该卡片。
+- 想在此之前获取卡片，请[提出请求](#fetching-a-card-again)。
+
+<!-- source: fetching-a-card-again 1eb947f81227 -->
+### 重新获取卡片
+
+当卡片出错，或某个链接没有卡片时，角色拥有 `manage_domains` 的人可以让服务器立即重新获取该 URL 的卡片。
+在 Web 客户端中，打开“管理”→“重新获取链接卡片”（`/admin/link-cards`），输入 URL，然后按“重新获取”：页面会显示获取正在等待，随后显示新的卡片，或没有卡片的原因。
+管理 API 是带有 `url` 的 `POST /api/v1/admin/link_cards/refetch`，而 `GET /api/v1/admin/link_cards?url=<URL>` 会返回该卡片以及重新获取进行到哪里。
+
+- 只接受已保存的某条帖子显示其卡片的 URL：即服务器从该帖子中选出的链接，与帖子里写的一致。帖子的可见范围无关紧要。对任何其他 URL，响应都是 404，服务器也不会发出任何请求。
+- 获取会忽略卡片的存在时间和过去 24 小时内的失败，并再次请求该页面。此页面上的其他一切它都遵守：`robots.txt`（以服务器在过去 24 小时内读取的为准）、域名上的规则、域名措施和每个主机的限制。
+- 它作为任务 `content.refetch_link_card` 运行。被主机的某项限制拦住的重新获取会等待，`retry_at` 说明等到何时。无法读取 `robots.txt` 时，它会在一小时后再试，总共 3 次。在它等待期间再次请求不会有任何变化。
+- 获取成功会替换所有链接该 URL 的帖子的卡片。已连接的客户端会立即在其中最新的 100 条帖子上看到它，其余帖子则在下次被读取时看到。如果只有图片因临时原因失败，则重新获取已成功，并如上所述单独再次尝试该图片。
+- 获取失败会让卡片保持原样并给出原因，但其 `robots.txt` 拒绝的页面会失去它的卡片。该 URL 随后会被记为失败 24 小时，与页面的任何失败之后一样。
+- 服务器会把重新获取进行到哪里保留 24 小时。每次重新获取都会作为 `link_card_refetch_queued` 连同 URL 记录在审计日志中。`link_cards` 关闭时，响应是 422。
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### 面向网站运营者的页面
 
-`https://<host>/about/crawler` 告诉被链接网站的运营者：爬虫请求什么、发送什么、频率如何、如何退出，以及他们可以请你停止从他们的域名获取内容。任何人无需账号即可阅读。实例信息页面（`/about`）的“搜索引擎和 AI”部分链接到该页面；`User-Agent` 中只写明 `https://<host>/`。
+`https://<host>/about/crawler` 告诉被链接网站的运营者：爬虫请求什么、发送什么、频率如何、如何退出，以及他们可以请你停止从他们的域名获取内容。任何人无需账号即可阅读。实例信息页面（`/about`）的“搜索引擎与 AI”部分链接到该页面；`User-Agent` 中只写明 `https://<host>/`。
 
 页面根据 `link_cards` 和 `link_cards_ignore_robots_txt` 说明本服务器的行为，并显示实例的联系方式（`contact_account`、`contact_email`）。请设置联系方式，让网站有地方可以提出请求：没有联系方式时，页面会说明本服务器没有公开任何联系方式。开启 `link_cards_ignore_robots_txt` 时，页面会说明网站无法通过 `robots.txt` 拒绝本服务器。
 
@@ -209,14 +225,14 @@ LINE 也会缓存预览。要检查更改，请在 URL 后加上查询参数。
 若只想对选定的网站这样做，请在其域名上设置模式为 `ignore_robots_txt` 的[规则](instance-settings.md#link-card-domains)。它涵盖该域名及其子域名，每个 URL 按其自身的主机判断：重定向到的、或图片所在的域名如果没有这样的规则，仍需要该域名的 `robots.txt` 允许。
 被所涵盖主机的 `robots.txt` 在过去 24 小时内拒绝过的 URL，会在下次有帖子需要时获取。
 
-<!-- source: directives-of-a-page fe604f003a9b -->
+<!-- source: directives-of-a-page 6da80fc1cfc7 -->
 ### 页面的指令
 
 服务器还会读取所获取页面的指令：`<head>` 中的 `<meta name="robots">` 和 `<meta name="my-linkcard">`，以及不带机器人名称或带有 `my-linkcard:` 的 `X-Robots-Tag`。针对其他机器人的指令不适用。有多条指令时，以更严格的为准。无论 `link_cards_ignore_robots_txt` 和域名上的规则如何设置，这些指令都适用。
 
 | 指令 | 卡片 |
 | --- | --- |
-| `nosnippet`、`max-snippet:0` | 不带描述 |
+| `nosnippet`、`max-snippet:0` | 不带描述，也不带 [oEmbed](#oembed) 引用的文本 |
 | `noimageindex`、`max-image-preview:none` | 不带图片，也不获取图片 |
 | `noindex`、`nofollow`、`noarchive`、`none` 及其他 | 无变化 |
 

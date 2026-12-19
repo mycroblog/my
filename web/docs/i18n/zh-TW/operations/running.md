@@ -323,7 +323,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 - 確認垃圾郵件過濾不會擋掉索取請求。
 - 使用你願意公開的地址：任何人都能在資訊頁面、入口頁面和 NodeInfo 中看到它。
 
-<!-- source: metrics b2af61c5b443 -->
+<!-- source: metrics 9e6473981dbd -->
 ## 指標
 
 設定 `metrics_exporter`（預設 `none`）會匯出服務指標。相關設定請參閱[設定參考](../reference/configuration.md)。
@@ -344,6 +344,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.inbox.activities` | 計數器 | `activity.type`（已知的 Activity 類型，或 `other`）、`my.outcome`（`accepted` / `duplicate` / `rejected` / `ignored` / `error`）、`my.inbox.rejection`（僅在 `rejected` 時：`signature` 表示簽章或完整性證明缺少、無效、無法驗證，或無法取得其金鑰；`suspended` 表示網域已停權；`federation_off`；`rate_limited`；`invalid` 表示活動沒有有效的 `id`、`type`、`actor` 或 `object`） |
 | `my.relay.activities` | 計數器 | `my.outcome`（`admitted` / `over_limit` / `restricted` / `not_receiving`：由中繼站傳來的活動是否被接收，以及被捨棄的原因；請參閱[聯邦中繼站](relays.md)） |
 | `my.move.activities` | 計數器 | `my.outcome`（`recorded` / `duplicate` / `not_own_actor` / `same_account` / `target_unavailable` / `alias_missing` / `target_moved` / `suspended` / `too_soon`：收到的 `Move` 是否已記錄，以及被捨棄的原因） |
+| `my.follow_sync.repairs` | 計數器 | `my.outcome`（`ended` / `accepted` / `undone`：根據被追蹤者所在伺服器的追蹤者清單修復的一次追蹤，原因是該清單中沒有它、它在這裡仍處於待處理，或只有那台伺服器有它） |
 | `my.delivery.attempts` | 計數器 | `my.outcome`（`success` / `retry` / `gone` / `failed`；`gone` 包括 410，以及因伺服器無法使用或已停權而略過的傳送） |
 | `my.delivery.duration` | 直方圖，秒 | `my.outcome` |
 | `my.ux.duration` | 直方圖，秒 | `my.ux.metric`（`lcp` / `inp` / `long_frame` / `transition` / `press` / `call_rtt` / `call_jitter`）、`my.ux.name`（路由、互動種類、動作或通話傳輸方式；[UX 量測](error-reporting.md#ux-measurements)） |
@@ -437,7 +438,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 
 `GOMEMLIMIT` 是由營運者設定的 Go 執行階段環境變數；應用程式不會自行決定。沒有設定時，Go 以其預設值（無上限）執行，堆積在接近容器記憶體上限時也不會積極回收。有容器記憶體上限時，請把它設為該上限的約 90%（例如 512 MiB 的容器設為 `GOMEMLIMIT=460MiB`）。OpenTofu 模組會依每個服務的大小，為每個服務如此設定，Ansible 角色則依 `my_gomemlimit` 設定。不要設定 `GOMAXPROCS`：Go 的預設值會依循容器的 CPU 上限。
 
-<!-- source: traces a1d0ca519994 -->
+<!-- source: traces f0b08845ed3e -->
 ## 追蹤
 
 設定 `traces_exporter`（預設 `none`）會匯出分散式追蹤。相關設定請參閱[設定參考](../reference/configuration.md)。
@@ -449,7 +450,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | 交易 | `my.db.transaction` | `db.system.name`。每次重試都是獨立的 span |
 | 查詢（用戶端） | sqlc 的查詢名稱（例如 `InsertJobs`；否則為 SQL 的第一個字，例如 `BEGIN`） | `db.system.name`、`db.operation.name` |
 | 傳送（`my.delivery`） | `my.delivery` | `activity.type`、`my.outcome` |
-| 遠端圖片的小尺寸版本（媒體代理在請求內的縮放） | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height`（輸入的大小與尺寸）、`my.media.type`（例如 `image/png`） |
+| 遠端圖片的小尺寸版本（媒體代理在請求內或預先擷取圖片的任務內的縮放） | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height`（輸入的大小與尺寸）、`my.media.type`（例如 `image/png`） |
 | 對外 HTTP（用戶端） | `<method>` | `http.request.method`、`server.address`（只有目的地的主機名稱）、`http.response.status_code`。4xx 或 5xx 視為失敗 |
 | 佇列、鍵值、串流與 blob 操作（用戶端） | `<my.adapter> <my.operation>`（例如 `blob.s3 put`） | `my.adapter`、`my.operation` |
 | 外掛呼叫（用戶端） | 程序（例如 `my.media.v1.MediaService/Process`） | `my.plugin.kind`。失敗時以其 Connect 代碼作為 `error.type` |
@@ -537,7 +538,7 @@ my job types                 # print every job type of this release
 - 沒有人重試或刪除的 dead 任務，會在失敗後經過 `dead_job_retention`（預設 30 天；請參閱[該設定](../reference/configuration.md#dead_job_retention)）時由每小時的清理移除。
 - `queue = inline` 的 dead 任務存放在伺服器程序的記憶體中，所以 `my job` 無法處理它們（結束代碼 1）。
 
-<!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
+<!-- source: splitting-workers-by-job-type 3e75a609632f -->
 ### 依任務類型分開任務程序
 
 預設情況下，每個任務程序都會執行所有任務類型，依任務到期的順序，每個程序一次執行一個任務（請參閱[同時執行多個任務](#running-several-jobs-at-once)）。這樣一來，大量的傳送會延誤電子郵件和通知，而你新增的任何任務程序也會把時間分給所有類型。使用 `queue = db` 時，你可以讓某些類型擁有自己的任務程序：
@@ -557,12 +558,13 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 
 `sum by (my_job_type) (rate(my_job_duration_seconds_sum[1h]))` 會顯示每種類型使用的任務程序時間，這也大致代表它需要多少個程序。佔用大部分時間並讓其他類型等待的類型，就是應該移出去的那一個。
 
-三種常見的配置，程序數量由你決定：
+四種常見的配置，程序數量由你決定：
 
 | 配置 | 程序 |
 | --- | --- |
 | 避免傳送延誤其他任務 | 傳送用 `worker_job_types = federation.fanout,federation.deliver`，其他所有任務用 `worker_job_types_except = federation.fanout,federation.deliver`。大量傳送時，為第一組增加程序。 |
 | 避免搜尋後端延誤其他任務 | 搜尋任務用 `worker_job_types = search.*`，其他所有任務用 `worker_job_types_except = search.*`（[避免搜尋延誤其他任務](search.md#keeping-search-from-delaying-other-jobs)）。 |
+| 避免緩慢的遠端圖片延誤其他任務 | 圖片用 `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`，其他所有任務用 `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。一次只執行一個任務的程序會等待不回應的伺服器：在 `media.prefetch_remote_image` 中最多 10 秒，在 `media.probe_remote_image` 中最多 30 秒。 |
 | 讓電子郵件和通知保持快速 | 這些類型用 `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started`，再加上一個沒有設定的任務程序處理所有任務，它在空閒時也會協助處理這些類型。請略去你尚未設定之設定項目的類型，否則啟動會中止：`notification.push` 需要 `vapid_private_key`，而 `notification.email`、`notification.moderator_email` 和 `notification.supporter_email` 需要 `mail`。請參閱[依賴設定的任務](../reference/jobs.md#jobs-that-depend-on-settings)。 |
 
 像 `identity.*` 這樣的前綴代表擁有這些類型的程式碼模組，而不是一種任務。`identity.*` 也會包含資料匯出、匯入和到期任務，卻漏掉 `instance.notify_announcement` 和 `voice.notify_started`，所以針對某一種任務的配置會逐一指名每個類型。
@@ -573,6 +575,7 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 | --- | --- |
 | `federation.fanout`、`federation.deliver` | 喜歡及其撤銷的傳送 |
 | `supporters.sync`、`supporters.command` | 同一個訂閱的變更 |
+| `media.probe_remote_image`、`media.prefetch_remote_image` | 同一張遠端圖片的擷取，使第二次用上第一次的副本 |
 
 升級時：
 

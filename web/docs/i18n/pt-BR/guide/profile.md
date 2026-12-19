@@ -5,7 +5,7 @@ Seu perfil é a página da sua conta que todos veem, inclusive quem não entrou 
 configurações o mostra em tamanho pequeno, com o que você escolhe sobre ele: como ele aparece, quem pode seguir você e como sua conta é
 encontrada.
 
-<!-- source: editing-your-profile 22fcbeb5ddef -->
+<!-- source: editing-your-profile fc69eea3c2be -->
 ## Editando seu perfil
 
 “Editar perfil”, no seu próprio perfil ou em “Perfil e privacidade” nas configurações, abre o formulário. “Salvar” salva tudo de uma vez,
@@ -20,6 +20,11 @@ e os outros servidores que conhecem a sua conta recebem a mudança. Se você sai
 - **“Campos”**: até quatro pares de um “Rótulo” e seu “Conteúdo”, como um site ou seus pronomes, cada um com até 255
   caracteres. “Adicionar um campo” adiciona um, e o botão de remover ao lado de um par o remove. Um endereço web no conteúdo
   vira um link.
+- **“Crédito de autoria”**: os sites cujas páginas podem citar você como autor nas prévias de links, aqui e em outros servidores
+  que oferecem esse suporte. Escreva um domínio por linha em “Sites”, até 100; um domínio inclui seus subdomínios, e um endereço web
+  é encurtado para o domínio dele. A página também precisa citar você, com
+  `<meta name="fediverse:creator" content="@you@example.com">`, com o seu próprio identificador no lugar de `@you@example.com`.
+  A lista é pública, e as prévias que já foram feitas mudam só quando o servidor lê a página de novo.
 
 Os emojis personalizados deste servidor funcionam no nome de exibição, na bio e nos campos. Se o servidor recusa uma mudança, o formulário
 diz por quê ao lado do que ele recusou, e nada é salvo.
@@ -29,7 +34,7 @@ diz por quê ao lado do que ele recusou, e nada é salvo.
 
 O topo de um perfil mostra a imagem de cabeçalho, o avatar, o nome de exibição e o identificador; o cadeado que significa
 “Pedidos para seguir precisam de aprovação”; “Bot” para uma conta marcada como bot; os selos que a conta mostra; a bio e os
-campos; quando a conta entrou (“Entrou em ...”); e quantas contas ela segue e quantas a seguem (“Seguindo”,
+campos; quando a conta entrou (“Entrou em …”); e quantas contas ela segue e quantas a seguem (“Seguindo”,
 “Seguidores”), cada um abrindo a sua lista. Abaixo vêm a sala de chat de voz em que a conta fala, se houver uma aberta, os
 próximos três eventos que ela organiza (“Próximos eventos”) e suas “Hashtags em destaque”.
 

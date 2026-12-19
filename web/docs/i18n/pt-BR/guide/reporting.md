@@ -9,7 +9,7 @@ própria conta e como contestar.
 ## Denunciando uma conta ou uma publicação
 
 Escolha “Denunciar…” no menu de uma publicação (“Mais”), de um perfil ou de uma notificação sobre algo que alguém fez com você,
-como uma menção ou um seguimento. O painel “Denunciar ...” se abre; a partir de uma publicação, ela já vem escolhida. Em um perfil,
+como uma menção ou um seguimento. O painel “Denunciar …” se abre; a partir de uma publicação, ela já vem escolhida. Em um perfil,
 os visitantes que não entraram na conta precisam entrar primeiro.
 
 O painel diz quem lê a denúncia: os moderadores do seu servidor. Uma denúncia não é pública, e a conta denunciada nunca fica
@@ -22,13 +22,13 @@ sabendo quem a enviou. O painel pergunta:
   aparecem na lista. Você pode enviar a denúncia sem nenhuma.
 - **“Comentário para os moderadores”**: opcional, até 1.000 caracteres.
 
-“Enviar denúncia” a envia, e o painel então diz “Denúncia enviada”. Em “O que mais você pode fazer sobre ...”, ele oferece
+“Enviar denúncia” a envia, e o painel então diz “Denúncia enviada”. Em “O que mais você pode fazer sobre …”, ele oferece
 “Silenciar” ou “Bloquear…” a conta (veja [Bloquear e silenciar](safety.md)).
 
 <!-- source: sending-the-report-to-the-other-server 71954ee74448 -->
 ## Enviando a denúncia ao outro servidor
 
-Para uma conta de outro servidor, o painel tem “Enviar a denúncia também aos moderadores de ...”, desmarcado até você
+Para uma conta de outro servidor, o painel tem “Enviar a denúncia também aos moderadores de …”, desmarcado até você
 marcá-lo. Quando você o marca, a denúncia também vai na hora a esse servidor, com o seu comentário e as publicações que você escolheu,
 mas sem o seu nome (“Seu nome não é enviado junto.”). Só os moderadores desse servidor podem agir sobre a conta lá;
 os moderadores do seu servidor agem apenas sobre o que é mostrado no deles.
@@ -51,7 +51,7 @@ Uma publicação no mural de um evento é denunciada como qualquer outra publica
 ## O que acontece depois da denúncia
 
 Um moderador lê a denúncia e decide o que fazer: agir sobre a conta, a sala ou o evento, ou não tomar nenhuma providência.
-Quando um moderador resolve a sua denúncia, você é notificado (“Uma denúncia que você fez em ... foi resolvida”). Nem a
+Quando um moderador resolve a sua denúncia, você é notificado (“Uma denúncia que você fez em … foi resolvida”). Nem a
 notificação nem qualquer outra coisa informa o que foi decidido.
 
 <!-- source: when-a-moderator-acts-on-your-account 381cc2169e21 -->
@@ -62,7 +62,7 @@ publicações, limitá-la (as publicações dela aparecem só para os seguidores
 seguir, favoritar, impulsionar e responder, desativar o login dela, suspendê-la ou bani-la, o que a exclui após 30
 dias. Uma ação pode terminar em uma data ou durar até um moderador revogá-la.
 
-Quando os moderadores avisam você de uma ação, você recebe a notificação “Os moderadores de ... enviaram um aviso a você”. Enquanto uma
+Quando os moderadores avisam você de uma ação, você recebe a notificação “Os moderadores de … enviaram um aviso a você”. Enquanto uma
 ação está em vigor, o topo de “Conta e dados” nas configurações diz “Uma ação de moderação está em vigor na sua conta”, e “Ver o status da conta” abre
 “Status da conta”. Tentar algo que uma ação proíbe, como publicar, também avisa
 e leva até lá.
@@ -82,7 +82,7 @@ Abra uma ação em “Status da conta”, escreva em “Sua contestação”, at
 pode contestar cada ação uma vez, até a data que ela mostra (“Você pode contestar até ...”), e não pode alterar a contestação
 depois de enviá-la. Um banimento só pode ser contestado até a conta ser excluída.
 
-Um moderador lê a contestação e mantém a ação ou a revoga. Você é notificado (“Os moderadores de ... analisaram sua
+Um moderador lê a contestação e mantém a ação ou a revoga. Você é notificado (“Os moderadores de … analisaram sua
 contestação”), e a ação passa a dizer “Contestação analisada: ação mantida” ou “Contestação analisada: ação revogada”, com “A
 resposta dos moderadores” quando eles escreveram uma. Revogar uma ação não traz de volta as publicações que ela excluiu, nem conecta você
 de novo nos navegadores dos quais ela encerrou a sessão.

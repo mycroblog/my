@@ -34,7 +34,7 @@ CLI はサーバーと同じ設定（`-config` または環境変数）で DB �
 
 担当の割り当て、メモ、お知らせ、異議申し立てはこのサーバーにとどまります。サーバーの外に出るのは右の列のアクティビティだけです。
 
-<!-- source: moderation-and-server-administration-in-the-web-client 035f2c60c4a9 -->
+<!-- source: moderation-and-server-administration-in-the-web-client 63c97a8a2105 -->
 ## Web クライアントでのモデレーションとサーバー管理
 
 Web クライアントでは、スタッフ向けの画面が 2 つに分かれています。
@@ -43,12 +43,12 @@ Web クライアントでは、スタッフ向けの画面が 2 つに分かれ�
 | グループ | 権限 | 画面 |
 | --- | --- | --- |
 | モデレーション（`/moderation`） | `manage_reports`、`manage_accounts`、`manage_domains`、`manage_invites`、`view_audit` | 通報（`/moderation/reports`）、異議申し立て（`/moderation/appeals`）、登録の審査（`/moderation/registrations`）、自動審査（`/moderation/hook-decisions`）、アカウント（`/moderation/accounts`）、登録の拒否リスト（`/moderation/signup-blocks`）、招待（`/moderation/invites`）、ドメインへの処分（`/moderation/domain-actions`）、連合先のサーバー（`/moderation/instances`）、監査ログ（`/moderation/audit-log`） |
-| サーバー管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | サーバーの設定（`/admin/settings`）、ルール（`/admin/rules`）、規約とポリシー（`/admin/documents`）、リンクカードのドメイン（`/admin/link-card-domains`）、ジョブキューと失敗したジョブ（`/admin/jobs`）、エラー（`/admin/errors`、`manage_errors`）、UX の計測（`/admin/ux-measurements`、`manage_errors`）、カスタム絵文字（`/admin/custom-emojis`）、お知らせ（`/admin/announcements`）、Webhook（`/admin/webhooks`）、費用と収入（`/admin/finance`、`manage_finance`）、サポーター（`/admin/supporters`、`manage_supporters`）。`manage_login_recovery`（ログインの復旧: 二要素認証の解除とパスワードのリセット用リンクの発行）と `manage_roles`（アカウントへのロールの付与と取り消し）は、アカウントの「管理」ページ（`/moderation/accounts/{id}/manage`。`manage_accounts` も必要です）のセクションとして表示されます |
+| サーバー管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | サーバーの設定（`/admin/settings`）、ルール（`/admin/rules`）、規約とポリシー（`/admin/documents`）、リンクカードのドメイン（`/admin/link-card-domains`）、リンクのカードの再取得（`/admin/link-cards`。`manage_domains` が必要です）、ジョブキューと失敗したジョブ（`/admin/jobs`）、エラー（`/admin/errors`、`manage_errors`）、UX の計測（`/admin/ux-measurements`、`manage_errors`）、カスタム絵文字（`/admin/custom-emojis`）、お知らせ（`/admin/announcements`）、Webhook（`/admin/webhooks`）、費用と収入（`/admin/finance`、`manage_finance`）、サポーター（`/admin/supporters`、`manage_supporters`）。`manage_login_recovery`（ログインの復旧: 二要素認証の解除とパスワードのリセット用リンクの発行）と `manage_roles`（アカウントへのロールの付与と取り消し）は、アカウントの「管理」ページ（`/moderation/accounts/{id}/manage`。`manage_accounts` も必要です）のセクションとして表示されます |
 
 - 「モデレーション」のバッジは、未解決の通報、承認待ちの登録、審査待ちの異議申し立ての合計です（[モデレーター向けの通知と未処理の件数](#notifications-for-moderators-and-the-pending-counts)）。「管理」には件数を表示しません。
 - どちらのグループも、あなたのロールの権限で開ける画面の一覧から始まります。各画面には何があるかを示す一文があり、キューには、そこで待っているものの数も表示されます（通報は未解決の通報、異議申し立ては審査待ち、登録の審査は承認待ち、カスタム絵文字は審査待ちの申請、エラーは未解決のエラーを数えます）。どの画面も開けないグループには、その理由が表示されます。
   ロールが開けない画面のアドレスを開くと、そのことが表示され、グループの一覧へのリンクが付きます。
-- 組み込みの `moderator` が持つのは `manage_reports`、`manage_accounts`、`view_audit` だけで、「管理」は表示されません。「ドメインへの処分」と「連合先のサーバー」の画面（`manage_domains`）も表示されないため、
+- 組み込みの `moderator` が持つのは `manage_reports`、`manage_accounts`、`view_audit` だけで、「管理」は表示されません。「ドメインへの処分」、「連合先のサーバー」、「リンクのカードの再取得」の画面（`manage_domains`）も表示されないため、
   これらを任せるには、その権限を持つロールを作って付与してください（[ロールの付与と取り消し](admin-cli.md#granting-and-revoking-roles)）。
 - 管理 API のパスはグループにかかわらず `/api/v1/admin/...` で、スコープも同じ `admin:read` / `admin:write` の組です。API リファレンスでは、グループはタグ（`admin-moderation`、`admin-server`）で分かれています。
   サーバーの外のサービスは、権限のスコープを使って、1 つの権限の操作を呼び出せます（[別のサービスに管理 API を使わせる](#letting-another-service-use-the-admin-api)）。
@@ -178,7 +178,7 @@ my admin appeal overturn -reason "Sorry, our mistake." <appeal id>
 [サインインがログインプロバイダーに限られている](login-providers.md#limit-sign-in-to-login-providers)間は、そうした利用者は連携しているプロバイダーを通してだけフォームにたどり着けます。
 そのページには、異議を申し立てられる処分ではフォームと期限が、すでに異議を申し立てた処分では内容と結果が、期限を過ぎた処分や異議を申し立てられない処分では理由が表示されます。認められなかった異議申し立てでは、その理由が表示されます。
 管理 API では、`GET /api/v1/admin/appeals`（`state` で絞り込み）、`GET .../{id}`、`POST .../{id}/uphold`、`POST .../{id}/overturn`（本文 `{"public_reason": "..."}` は省略できます）を使います。これらには `manage_accounts` の権限が必要です。
-Web クライアントでは、「モデレーション → 異議申し立て」（`/moderation/appeals`）に、審査待ちの異議申し立て、またはすべての異議申し立てが一覧されます。異議申し立てのページ（`/moderation/appeals/{id}`）には、利用者が書いた内容と処分が表示され、利用者に伝える理由と、それぞれ先に確認が入る「維持する」と「取り消す」があります。
+Web クライアントでは、「モデレーション → 異議申し立て」（`/moderation/appeals`）に、審査待ちの異議申し立て、またはすべての異議申し立てが一覧されます。異議申し立てのページ（`/moderation/appeals/{id}`）には、利用者が書いた内容と処分が表示され、利用者に伝える理由と、それぞれ先に確認が入る「維持する」と「撤回する」があります。
 
 - 1 つの処分に異議を申し立てられるのは 1 回で、本文は 1〜2,000 文字です。期限は、処分からインスタンス設定 `appeal_window_days` の日数です（既定は 180 日、20〜365。[インスタンス設定](instance-settings.md)を参照してください）。
   期限を過ぎた処分と 2 回目の異議申し立ては `422` になります（`/api/v1/problems/appeal-window-closed` と `/api/v1/problems/already-appealed`）。
@@ -196,7 +196,7 @@ Web クライアントでは、「モデレーション → 異議申し立て�
 
 Web クライアントでは、1 つのアカウントに 3 つのページがあり、ページのタイトルの下に互いへのリンクがあります。
 
-- **審査**（`/moderation/accounts/{id}`）: アカウントの状態と制限、登録とその招待者、新しい処分のフォーム（通報から「このアカウントに対応する」で開くと、フォームには通報された投稿への処分も表示され、処分すると通報が解決されます）、そのアカウントへの最新の処分とその理由（まだあるかもしれないときは「すべての処分」で処分の履歴のページへ進めます）、そのアカウントの通報（新しい順で、残りは「さらに表示」の下）。
+- **審査**（`/moderation/accounts/{id}`）: アカウントの状態と制限、登録とその招待者、新しい処分のフォーム（通報から「このアカウントを処分」で開くと、フォームには通報された投稿への処分も表示され、処分すると通報が解決されます）、そのアカウントへの最新の処分とその理由（まだあるかもしれないときは「すべての処分」で処分の履歴のページへ進めます）、そのアカウントの通報（新しい順で、残りは「さらに表示」の下）。
 - **処分の履歴**（`/moderation/accounts/{id}/actions`）: そのアカウントへのすべての処分、または効力のある処分を 1 ページずつ表示します。各処分は、すべての詳細を載せた専用のページ（`/moderation/accounts/{id}/actions/{action id}`）で開き、効力がある間は、モデレーター向けの理由を付けて「解除」できます。BAN のページに「解除」はなく、異議申し立てを取り消したときだけ元に戻ります。
 - **管理**（`/moderation/accounts/{id}/manage`）: ローカルのアカウントでは、ロール（`manage_roles`）、メールの送信停止、二要素認証の解除とパスワードのリセット用リンクの発行（`manage_login_recovery`）、メールアドレスと IP アドレス（「表示」を押したあとにだけ表示されます）、サインインの履歴と同じ IP アドレスを使ったアカウント（どちらも新しい順で、残りは「さらに表示」の下です。押すたびに 1 ページ分を読み、監査ログに記録されます）、同じメールアドレスのドメインのアカウントへのリンク。リモートのアカウントでは、そのサーバーから投稿を取り直すこと（`manage_domains`）。各セクションは、その権限を持つ人にだけ表示されます。
 
@@ -257,9 +257,9 @@ my admin domain lift <action id>
 また `GET .../impact?domain=` は、そのドメインの `suspend` で終わるフォローの数を数えます。
 
 Web クライアントでは、「モデレーション」→「ドメインへの処分」（`/moderation/domain-actions`）を開きます。一覧には、効力のあるもの、またはすべての処分について、すべてのドメイン、または検索したドメインの、ドメイン、公開の理由、種類、終了、状態が表示されます。
-「新しい処分」でフォーム（`/moderation/domain-actions/new`）が開き、ドメインを選ぶと、理由と日時を載せた処分のページが開きます。そこで「解除」を選ぶと処分が終わります。
+「処分を追加」でフォーム（`/moderation/domain-actions/new`）が開き、ドメインを選ぶと、理由と日時を載せた処分のページが開きます。そこで「解除」を選ぶと処分が終わります。
 `suspend` は先に確認されます。確認では、ローカルの利用者とそのドメインのアカウントの間のフォローがいくつ完全に終わるかが示され、ドメインの入力を求められます。
-連合先のサーバーのページにある「ドメインへの処分」のリンクは、そのドメインの処分だけを一覧にし、そこでの「新しい処分」はドメインを入力した状態でフォームを開きます。
+連合先のサーバーのページにある「ドメインへの処分」のリンクは、そのドメインの処分だけを一覧にし、そこでの「処分を追加」はドメインを入力した状態でフォームを開きます。
 
 - ドメインは IDNA の A-label に正規化して記録されます（小文字、末尾のドットなし）。`例え.jp` と `xn--r8jz45g.jp` は同じドメインです。
 - 処分はサブドメインにも適用されます（`spam.example` への処分は `a.spam.example` にも適用されます）。
@@ -282,7 +282,7 @@ my admin domain import -apply -only spam.example,bad.example domain_blocks.csv
 
 管理 API では、`GET /api/v1/admin/domain_actions/export`（`text/csv`）、`POST .../import/preview`（本文には `csv` を指定します）、`POST .../import`（本文には、選んだ行の `blocks` と `private_note` を指定します）を使います。
 このサーバー自身のドメインの行は飛ばされ（`own_domain`）、そのドメインへの処分は拒否されます。
-Web クライアントでは、「モデレーション」→「ドメインへの処分」を開き、「Mastodon の CSV」（`/moderation/domain-actions/import`）を選びます。「CSV として保存」でファイルを保存でき、取り込みでは、選んだファイルをプレビューしてから、残した行を取り込みます。その中に `suspend` があれば、先に確認されます。
+Web クライアントでは、「モデレーション」→「ドメインへの処分」を開き、「Mastodon の CSV」（`/moderation/domain-actions/import`）を選びます。「CSV で保存する」でファイルを保存でき、取り込みでは、選んだファイルをプレビューしてから、残した行を取り込みます。その中に `suspend` があれば、先に確認されます。
 
 | CSV の行 | このサーバーでの処分 |
 | --- | --- |
@@ -324,7 +324,7 @@ Web クライアントでは、「モデレーション」→「ドメインへ�
 （`/moderation/domain-actions/subscriptions`）を選びます。一覧には、各購読のモードと最後の取得が表示され、失敗は
 まとめて表示されます。「購読を追加」は、名前、URL、形式、下の設定を入力するフォームを開き、購読すると
 その購読のページが開きます。このページには 4 つのセクションがあります。下書き（1 件ずつでも、まとめてでも承認または却下できます。ドメインを凍結する
-下書きを承認するときは先に確認されます）、取得（「今すぐ取得」と、各取得の結果）、設定、そして「購読をやめる」です。
+下書きを承認するときは先に確認されます）、取得（「今すぐ取得する」と、各取得の結果）、設定、そして「購読をやめる」です。
 「購読をやめる」では、購読が作った処分を解除するかどうかを尋ねられます。通知 `admin_domain_list_failing` は
 一覧へのリンクになっています。
 
@@ -414,7 +414,7 @@ my admin federation scope open
 
 Web クライアントでは、「モデレーション」→「ドメインへの処分」を開いて「許可したドメイン」（`/moderation/domain-actions/allowed`）を選ぶと、許可を読み、
 追加し、削除できます。`federation_scope` が `allowlist` の間は削除するとそのドメインが切り離されるため、削除する前に確認されます。
-設定そのものは、サーバーの設定の連合のページ（`/admin/settings/federation`、権限 `manage_settings`）にある「サーバー」です。「許可したサーバーだけ」を選んで保存すると、
+設定そのものは、サーバーの設定の連合のページ（`/admin/settings/federation`、権限 `manage_settings`）にある「連合するサーバー」です。「許可したサーバーだけ」を選んで保存すると、
 切り替えで終わるフォロー、それを失うローカルのアカウント、最も多いサーバーが表示され、確認したときにだけ保存されます。
 
 許可の追加と削除は監査ログに記録され（`domain_allow_added` と `domain_allow_removed`）、切り替えは `federation_scope` の `setting_changed` として記録されます。
@@ -451,7 +451,7 @@ my admin refetch domain remote.example
 ```
 
 管理 API では、`POST /api/v1/admin/statuses/{id}/refetch`、`POST /api/v1/admin/accounts/{id}/refetch_statuses`、`POST /api/v1/admin/instances/{domain}/refetch_statuses` を使います。これらには `manage_domains` の権限が必要です。
-Web クライアントでは、アカウントの「審査」ページ（`/moderation/accounts/{id}`、リモートのアカウント）と連合先のサーバーの画面（`/moderation/instances/{domain}`）にある「投稿を取り直す」を使います。
+Web クライアントでは、アカウントの「審査」ページ（`/moderation/accounts/{id}`、リモートのアカウント）と連合先のサーバーの画面（`/moderation/instances/{domain}`）にある「投稿を取得し直す」を使います。
 
 - 投稿は、受け取った `Update` と同じように扱われます。新しい版があれば版を追加し、投票の票数を更新し、何も変わっていなければ何もしません。相手のサーバーが 410 Gone か `Tombstone` を返した投稿は削除されます。取得できない投稿（404 を含みます）はそのまま残ります。
 - アカウントでは、保存している削除されていない投稿のうち新しいものから最大 1,000 件を、100 件ずつ 1 分おきに取り直します。
@@ -600,7 +600,7 @@ Web クライアントでは、**モデレーション → 通報**（`/moderati
 `GET /api/v1/admin/counts` は、未解決の通報の数（`open_reports`、`manage_reports` が必要）、承認待ちの登録の数（`pending_registrations`）と審査待ちの異議申し立ての数（`pending_appeals`）（どちらも `manage_accounts` が必要）、判断待ちのカスタム絵文字の申請の数（`pending_custom_emoji_requests`、`manage_custom_emojis` が必要）、新規、再発、またはミュート解除された未解決のエラーグループの数（`open_error_groups`、`manage_errors` が必要）を返します。
 権限のない項目は返されません。
 
-<!-- source: audit-log 41b25a3559a5 -->
+<!-- source: audit-log 80150c5849ea -->
 ## 監査ログ
 
 モデレーターと管理者の操作は、操作と同じトランザクションの中で、1 件ずつ 1 行として監査ログ（`audit_log_entries`）に記録されます。
@@ -638,6 +638,7 @@ Web クライアントでは、**モデレーション → 通報**（`/moderati
 | `event` | `event_canceled`（モデレーターがイベントを中止した。タイトルは書いたアカウントが消去されるとなくなるため、対象の名前はイベントの ID。通報の詳細にはタイトルが表示される） |
 | `domain_allow` | `domain_allow_added`、`domain_allow_removed`（連合の許可リストへのドメインの追加と削除。[許可したサーバーとだけ連合する](#federating-only-with-allowed-servers)を参照。対象の名前はドメイン） |
 | `link_card_domain` | `link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_robots_ignored`、`link_card_domain_rule_removed`（ドメインへのリンクカードのクローラーのルールの設定と削除。[リンクカードのドメイン](instance-settings.md#link-card-domains)を参照） |
+| `link_card` | `link_card_refetch_queued`（[URL のリンクのカードの再取得](link-previews.md#fetching-a-card-again)。対象の名前は URL） |
 | `login_provider` | `login_provider_created`、`login_provider_updated`、`login_provider_deleted`、`login_provider_enabled`、`login_provider_disabled`、`login_provider_secret_rotated`（外部のログインプロバイダーの追加、変更、削除、有効化、無効化、クライアントシークレットの差し替え。対象の名前はプロバイダーの表示名） |
 | `domain_list_subscription` | `domain_list_subscription_created`、`domain_list_subscription_updated`、`domain_list_subscription_deleted`（ブロックリストの購読、設定の変更、削除）、`domain_list_draft_accepted` と `domain_list_draft_rejected`（下書きの承認。ドメインへの処分も記録されます。下書きの却下）、`domain_list_fetch_queued`（手動で求めた取得）。対象の名前は購読のタイトル。[ブロックリストの購読](#subscribing-to-blocklists)を参照 |
 

@@ -3,7 +3,7 @@
 
 Votre profil est la page de votre compte que tout le monde voit, y compris les personnes qui ne sont pas connectées. « Profil et confidentialité » dans les paramètres le montre en petit, avec ce que vous choisissez à son sujet : son apparence, qui peut vous suivre, et comment votre compte est trouvé.
 
-<!-- source: editing-your-profile 22fcbeb5ddef -->
+<!-- source: editing-your-profile fc69eea3c2be -->
 ## Modifier votre profil
 
 « Modifier le profil », sur votre propre profil ou sous « Profil et confidentialité » dans les paramètres, ouvre le formulaire. « Enregistrer » enregistre le tout d’un coup, et les autres serveurs qui connaissent votre compte reçoivent le changement. Si vous partez avec des modifications non enregistrées, le formulaire demande « Quitter sans enregistrer ? ».
@@ -11,6 +11,7 @@ Votre profil est la page de votre compte que tout le monde voit, y compris les p
 - **« Images »** : l’« Image d’en-tête », une bande large trois fois plus large que haute, et l’« Avatar », affiché dans un cercle. « Choisir une image » en prend une sur votre appareil, qui s’affiche aussitôt telle qu’elle apparaîtra ; « Remplacer » et « Retirer » la changent. L’image est téléversée lorsque vous enregistrez. L’avatar est recadré en carré.
 - **« Nom et bio »** : le « Nom affiché », jusqu’à 30 caractères sur une ligne, et la « Bio », jusqu’à 500 caractères. Les liens, les mentions et les hashtags de la bio deviennent des liens, comme dans une publication.
 - **« Champs »** : jusqu’à quatre paires d’un « Libellé » et de son « Contenu », comme un site web ou vos pronoms, chacun jusqu’à 255 caractères. « Ajouter un champ » en ajoute un, et le bouton de suppression à côté d’une paire la retire. Une adresse web dans le contenu devient un lien.
+- **« Mention de l’auteur »** : les sites web dont les pages peuvent vous nommer comme leur auteur dans les aperçus de liens, ici et sur les autres serveurs qui le prennent en charge. Écrivez un domaine par ligne sous « Sites web », jusqu’à 100 ; un domaine inclut ses sous-domaines, et une adresse web est raccourcie à son domaine. La page doit aussi vous nommer, avec `<meta name="fediverse:creator" content="@you@example.com">`, votre propre identifiant à la place de `@you@example.com`. La liste est publique, et les aperçus déjà créés ne changent que lorsque le serveur relit la page.
 
 Les émojis personnalisés de ce serveur fonctionnent dans le nom d’affichage, la bio et les champs. Si le serveur refuse un changement, le formulaire en donne la raison à côté de ce qu’il a refusé, et rien n’est enregistré.
 

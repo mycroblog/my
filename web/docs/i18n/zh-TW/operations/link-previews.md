@@ -68,7 +68,7 @@
 3. 實例預覽圖片（實例設定 `preview_image`，在管理的「設定 → 一般」中的「連結預覽」之下；`og:image:alt` 是文字 `preview_image_alt`，沒有時則為「{實例名稱} 的圖片」）。
 4. 實例縮圖（實例設定 `thumbnail`，「設定 → 一般」頁面的圖片；`og:image:alt` 是文字 `thumbnail_alt`，沒有時則為「{實例名稱} 的圖片」）。
 5. 實例自己標誌的連結預覽版本（[標誌與圖示](instance-settings.md#logo-and-icon)），位於 `https://<host>/brand/<revision>/preview-1200x630.png` 的 1200x630 PNG（`og:image:alt` 是「{實例名稱} 的圖片」）。
-6. 內建的預設圖片（`https://<host>/preview-image.png`，白底的 mycroblog 字標 1200x630 PNG，不含實例名稱；`og:image:alt` 是「mycroblog 標誌」）。
+6. 內建的預設圖片（`https://<host>/preview-image.png`，白底的 mycroblog 字標 1200x630 PNG，不含實例名稱；`og:image:alt` 是「mycroblog 的標誌」）。
 
 第 3 到 6 項是實例圖片。所以顯示預覽的頁面一定有 `og:image` 和 `og:image:alt`。
 第 1 到 4 項的圖片是處理後媒體的 `large` 版本，寬度與高度是處理時得到的值。
@@ -167,22 +167,38 @@ LINE 也會快取預覽。若要檢查變更，請在 URL 加上查詢字串。
 
 為了替貼文中的連結顯示卡片，這台伺服器的任務會擷取被連結的頁面及其圖片，並遵守被連結網站對此的聲明。它對頁面、其 oEmbed 回應、圖片和 `robots.txt` 的請求使用 `my-linkcard/<version> (+https://<host>/)`。伺服器的其他所有請求，包括媒體代理，仍使用 `my/<version> (+https://<host>/)`。這些請求不傳送 Cookie 也不傳送 `Referer`，也不會透露是哪個帳號或貼文連結了該頁面。
 
-<!-- source: oembed c3b38e363def -->
+<!-- source: oembed bf1a40ce9c19 -->
 ### oEmbed
 
 當頁面的 Open Graph、X Card 和 JSON-LD 資料沒有提供標題或圖片，或頁面無法擷取或讀取時，伺服器會向 [oEmbed](https://oembed.com/) 端點詢問它。有些網站會給伺服器一個沒有這些資料的頁面，卻照樣回應 oEmbed。
 
 - 端點是頁面指明的那個，寫在 `<link rel="alternate" type="application/json+oembed">` 或 `Link` 標頭中。否則，它來自二進位檔內建的一份清單（由 oembed.com 的登錄表產生），依連結的位址或其所導向頁面的位址對應。伺服器從不下載該清單。
-- 只使用 `title`、`author_name`、`provider_name` 和 `thumbnail_url`，而且只用來補足頁面所缺的內容；標題優先於頁面的 `<title>`。`html` 從不讀取，也不嵌入任何播放器。
+- 只使用 `title`、`author_name`、`provider_name` `thumbnail_url`，以及 `html` 所引用的文字，而且只用來補足頁面所缺的內容；標題優先於頁面的 `<title>`。`html` 中的任何內容都不會被嵌入，例如播放器。
+- 當兩個標題所說的都不超過網站名稱時（例如 X 上的貼文），卡片的標題是 `html` 中 `<blockquote>` 的文字，不含只是位址的連結。沒有這樣的文字時，則是作者的名稱。
 - 回應最多在 10 秒內讀取 64 KiB。失敗的回應會讓卡片保留頁面所提供的內容；頁面沒有提供標題時則沒有卡片。
 - 該請求遵守下文的一切，與頁面的請求一樣：網域處置、網域上的規則、`robots.txt` 和每台主機的限制。當其中之一已使頁面停止時，伺服器不會改為詢問 oEmbed。
-- 在指示中禁止其圖片的頁面，也不會從 oEmbed 取得圖片；回應的 `X-Robots-Tag` 中的 `noimageindex` 會使其縮圖被省略。
+- 在指示中禁止其圖片的頁面，也不會從 oEmbed 取得圖片；回應的 `X-Robots-Tag` 中的 `noimageindex` 會使其縮圖被省略。兩者之一中的 `nosnippet` 會使引用的文字被省略。
 
-<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+<!-- source: missing-images-and-refetches 36ac266ef951 -->
 ### 缺少的圖片與重新擷取
 
 - 因暫時的原因（連線問題、逾時，或 `5xx`，但 `503` 除外，它會[暫停該主機](#limits-per-host)）而無法擷取的圖片，起初會讓卡片沒有圖片。任務會在 1 分鐘、10 分鐘和 1 小時後單獨再次嘗試該圖片，然後結束；它不會成為失敗的任務。
 - 當新貼文在上次擷取 14 天後連結其 URL 時（卡片沒有圖片時為 24 小時後），會再次擷取該卡片。
+- 想在此之前擷取卡片，請[提出要求](#fetching-a-card-again)。
+
+<!-- source: fetching-a-card-again 1eb947f81227 -->
+### 重新擷取卡片
+
+當卡片出錯，或某個連結沒有卡片時，角色擁有 `manage_domains` 的人可以讓伺服器立即重新擷取該 URL 的卡片。
+在 Web 用戶端中，開啟「管理」→「重新擷取連結卡片」（`/admin/link-cards`），輸入 URL，然後按「重新擷取」：頁面會顯示擷取正在等待，隨後顯示新的卡片，或沒有卡片的原因。
+管理 API 是帶有 `url` 的 `POST /api/v1/admin/link_cards/refetch`，而 `GET /api/v1/admin/link_cards?url=<URL>` 會回傳該卡片以及重新擷取進行到哪裡。
+
+- 只接受已儲存的某則貼文顯示其卡片的 URL：即伺服器從該貼文中選出的連結，與貼文裡寫的一致。貼文的可見範圍無關緊要。對任何其他 URL，回應都是 404，伺服器也不會發出任何請求。
+- 擷取會忽略卡片的存在時間和過去 24 小時內的失敗，並再次請求該頁面。此頁面上的其他一切它都遵守：`robots.txt`（以伺服器在過去 24 小時內讀取的為準）、網域上的規則、網域處置和每台主機的限制。
+- 它作為任務 `content.refetch_link_card` 執行。被主機的某項限制擋住的重新擷取會等待，`retry_at` 會說明等到何時。無法讀取 `robots.txt` 時，它會在一小時後再試，總共 3 次。在它等待期間再次要求不會有任何變化。
+- 擷取成功會取代所有連結該 URL 的貼文的卡片。已連線的用戶端會立即在其中最新的 100 則貼文上看到它，其餘貼文則在下次被讀取時看到。如果只有圖片因暫時的原因失敗，則重新擷取已成功，並如上所述單獨再次嘗試該圖片。
+- 擷取失敗會讓卡片維持原樣並給出原因，但其 `robots.txt` 拒絕的頁面會失去它的卡片。該 URL 隨後會被記為失敗 24 小時，與頁面的任何失敗之後一樣。
+- 伺服器會把重新擷取進行到哪裡保留 24 小時。每次重新擷取都會作為 `link_card_refetch_queued` 連同 URL 記錄在稽核記錄中。`link_cards` 關閉時，回應是 422。
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### 給網站營運者的頁面
@@ -214,14 +230,14 @@ LINE 也會快取預覽。若要檢查變更，請在 URL 加上查詢字串。
 若只想對選定的網站這樣做，請在其網域上設定模式為 `ignore_robots_txt` 的[規則](instance-settings.md#link-card-domains)。它涵蓋該網域及其子網域，每個 URL 依其自身的主機判斷：重新導向到的、或圖片所在的網域如果沒有這樣的規則，仍需要該網域的 `robots.txt` 允許。
 被所涵蓋主機的 `robots.txt` 在過去 24 小時內拒絕過的 URL，會在下次有貼文需要時擷取。
 
-<!-- source: directives-of-a-page fe604f003a9b -->
+<!-- source: directives-of-a-page 6da80fc1cfc7 -->
 ### 頁面的指示
 
 伺服器也會讀取它所擷取頁面的指示：`<head>` 中的 `<meta name="robots">` 和 `<meta name="my-linkcard">`，以及沒有機器人名稱或帶有 `my-linkcard:` 的 `X-Robots-Tag`。給其他機器人的指示不適用。有多個指示時，以較嚴格的為準。不論 `link_cards_ignore_robots_txt` 和網域上的規則為何，這些指示都適用。
 
 | 指示 | 卡片 |
 | --- | --- |
-| `nosnippet`、`max-snippet:0` | 沒有說明 |
+| `nosnippet`、`max-snippet:0` | 沒有說明，也沒有 [oEmbed](#oembed) 引用的文字 |
 | `noimageindex`、`max-image-preview:none` | 沒有圖片，也不會擷取圖片 |
 | `noindex`、`nofollow`、`noarchive`、`none` 及其他 | 沒有變化 |
 

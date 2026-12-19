@@ -38,7 +38,7 @@ Tras registrarse, ese navegador inicia sesión de inmediato.
 Como la página de inicio de sesión, está protegida por un token CSRF y rechazando las solicitudes de origen cruzado.
 Cuando eliges CAPTCHA para la protección contra bots, las páginas de registro e inicio de sesión muestran su widget y necesitan JavaScript ([CAPTCHA](captcha.md)).
 
-El modo de registro es el ajuste de la instancia `registration_mode`. Elígelo con la CLI o en el cliente web, en la página «Registro» de «Ajustes del servidor» (`/admin/settings/registration`) ([ajustes de la instancia](instance-settings.md)). Un cambio se aplica desde el siguiente registro.
+El modo de registro es el ajuste de la instancia `registration_mode`. Elígelo con la CLI o en el cliente web, en la página «Registro» de «Configuración del servidor» (`/admin/settings/registration`) ([ajustes de la instancia](instance-settings.md)). Un cambio se aplica desde el siguiente registro.
 Mientras el servidor anuncia su cierre y después de que cierra, el registro se trata como `closed` diga lo que diga el ajuste ([CLI de administración](admin-cli.md#announcing-the-end-of-the-service)).
 Lo mismo ocurre en un [servidor de una sola persona](instance-settings.md#one-person-server), donde tampoco se ofrecen invitaciones, revisión de registros ni bloqueos de registro, y ninguna vía crea una cuenta, `my admin create` incluido.
 

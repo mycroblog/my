@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## キー
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### 設定（1 つのキーに 1 つの値）
 
 | キー | 型 | 既定値 | 説明 |
@@ -39,7 +39,7 @@
 | `contact_account` | ローカルアカウントのユーザー名（空 = 未設定） | 空 | 運営者への連絡先のアカウント。[連絡先とサムネイル](#contact-and-thumbnail)を参照してください |
 | `contact_email` | メールアドレス（空 = 未設定） | 空 | 運営者への連絡先のメールアドレス。サーバーが送るメールの `Reply-To` と署名にも使われます |
 | `thumbnail` | メディア ID（空 = 未設定） | 空 | インスタンスを表す画像（サムネイル）。概要のページとランディングページに表示され、`preview_image` が未設定のときはリンクプレビューにも使われます |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | リモートのメディアの複製を保持するかどうか。`none`: メディアプロキシがすべてのリクエストを中継します。`avatars`: アバター、ヘッダー、カスタム絵文字を `remote_media_cache_ttl_seconds` の間 blob ストレージにキャッシュします。`all`: リモートのメディアをすべてキャッシュします。キャッシュの合計サイズは構成 `remote_media_cache_max_bytes` で制限されます |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | リモートのメディアの複製を保持するかどうか。`none`: メディアプロキシがすべてのリクエストを中継します。`avatars`: アバター、ヘッダー、カスタム絵文字を `remote_media_cache_ttl_seconds` の間 blob ストレージにキャッシュします。`all`: リモートのメディアをすべてキャッシュします。`avatars` と `all` では、ローカルのアカウントに届く投稿の画像は[先に取得されます](#remote-images-fetched-ahead)。キャッシュの合計サイズは構成 `remote_media_cache_max_bytes` で制限されます |
 | `remote_media_cache_ttl_seconds` | 整数 60-31536000（秒） | `86400` | 取得したリモートのメディアを保持してよい期間。メディアプロキシの応答の `Cache-Control: max-age` にもなるので、CDN やブラウザーもこの期間キャッシュします |
 | `remote_media_cache_max_bytes` | 1 以上の整数（バイト） | `1073741824` | メディアプロキシが保持するリモートのメディアの複製のサイズの上限。1 時間ごとの掃除で、期限切れの複製を削除し、そのあと上限を超えた分を最後にアクセスされたのが古いものから削除します |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（セキュアモード）。`true` のとき、検証できる HTTP 署名のない ActivityPub の GET には、オブジェクトとコレクションでは `401` を返し、利用者のアクターでは鍵を含む最小限の文書を返します。インスタンスのアクターは常に文書全体を返すので、どのサーバーも署名の検証のために鍵を取得できます |
@@ -144,6 +144,24 @@
   一度どこかのリビジョンで設定されたメディアは、添付されていないアップロードの掃除で削除されません。
 - `contact_account` は、削除されていないローカルの利用者のユーザー名だけを受け付けます（小文字で保存されます）。`contact_email` は `alice@example.com` の形のアドレスだけを受け付けます。
 - `featured_accounts` は、削除されていないローカルの利用者のユーザー名だけを受け付けます。先頭の `@` は取り除かれ、名前は小文字になり、重複した名前は 1 つにまとめられ、1 つのスペースで区切って保存されます。
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### リモートの画像を先に取得する
+
+`remote_media_policy` が `avatars` か `all` のあいだ、リモートの投稿がローカルのアカウントのホームタイムラインか通知に届く場合、サーバーはその投稿を受け取ったときに投稿の画像を取得します。最初に見る人が、ほかのサーバーを待たずに済むようにするためです。古い投稿をホームタイムラインに運ぶブーストも同じ扱いです。
+
+| ポリシー | 先に取得するもの |
+| --- | --- |
+| `none` | なし |
+| `avatars` | 作者のアバター |
+| `all` | 作者のアバター、添付された画像、動画の静止画 |
+
+それ以外は、誰かが開いたときに取得します。リレーだけが運んでくる投稿、ヘッダー、カスタム絵文字、動画、リンクのカードと記事の画像です。メディアプロキシーの制限が適用されるため、メディアが拒否されるドメインからは何も先に取得しません。
+
+- **通信量**: 画像は、誰も見ていなくても、1 枚につき 16 MiB まで 1 回ダウンロードされます。アバターは、`remote_media_cache_ttl_seconds` が過ぎたあとの、その作者の次の投稿でもう一度ダウンロードされます。
+- **ストレージ**: ファイルとその小さい版は、`remote_media_cache_max_bytes` の範囲内で `remote_media_cache_ttl_seconds` の間保持されます。キャッシュが頻繁にこの上限に達するなら、誰かが見る前に複製が消えます。上限を上げるか、`avatars` を選んでください。
+
+[ジョブ](../reference/jobs.md#posts-media-and-link-cards)は `media.prefetch_remote_image` で、`my.job.*` メトリクスから、実行された数とその終わり方がわかります。忙しいサーバーでは、[リモートの画像のジョブに専用のワーカーを割り当ててください](running.md#splitting-workers-by-job-type)。
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### アカウントのおすすめ

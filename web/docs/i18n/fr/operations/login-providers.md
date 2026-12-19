@@ -17,7 +17,7 @@ vous demande de saisir son nom.
 ## Ce que fait la connexion externe
 
 - Un fournisseur ne fait que prouver qui est quelqu’un chez ce fournisseur. Un compte n’est jamais associé à un utilisateur par adresse e-mail : un utilisateur
-  associe un compte sous « Comptes associés » dans les paramètres, ou s’inscrit avec lui comme nouvel utilisateur. Une adresse e-mail qui correspond
+  associe un compte sous « Comptes liés » dans les paramètres, ou s’inscrit avec lui comme nouvel utilisateur. Une adresse e-mail qui correspond
   à un utilisateur existant n’associe jamais cet utilisateur.
 - Un utilisateur associé saisit toujours le code à deux facteurs (TOTP) après s’être connecté avec un fournisseur, et un utilisateur dont le compte n’est
   pas actif ne peut pas se connecter.
@@ -208,7 +208,7 @@ Ce qui continue de fonctionner :
 
 - Les sessions, les jetons d’accès des applications et les jetons d’actualisation restent valides. La limitation n’en met aucun fin.
 - Un mot de passe ou une clé d’accès confirme toujours des opérations dans une session. C’est ainsi qu’un utilisateur existant passe à un fournisseur : une fois
-  connecté, il ouvre « Comptes associés » dans les paramètres, confirme avec le mot de passe ou la clé d’accès, et se connecte chez le fournisseur.
+  connecté, il ouvre « Comptes liés » dans les paramètres, confirme avec le mot de passe ou la clé d’accès, et se connecte chez le fournisseur.
 - La connexion, l’inscription et l’association chez un fournisseur, ainsi que le code à deux facteurs après la connexion par un fournisseur.
 
 Chaque refus est formulé de la même façon quels que soient l’adresse e-mail, le mot de passe ou le jeton envoyés ; il ne dit donc rien d’aucun compte.

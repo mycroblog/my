@@ -7,7 +7,7 @@
 //   todo [--locale ja] <source>        the sections of one source to translate, each with the marker to write above it
 //                                      and its English text
 //   glossary [--locale ja] <source>    the UI terms the source quotes ("Write a post") and their text in the locale's
-//                                      catalog (locales/<locale>/), which the translation uses for them
+//                                      catalogs, which the translation uses for them
 //   check [--locale ja]                the translation files of the locale, or of every locale without --locale, are
 //                                      sound: their markers parse, each section starts with a heading of its English
 //                                      level, and a current section keeps the code blocks, code spans and link targets

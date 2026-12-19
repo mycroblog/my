@@ -10,7 +10,7 @@ linhas nem jobs.
 ## Entrar em um relay
 
 Use “Relays” na área de administração (`/admin/relays`). Ele exige a permissão `manage_settings`, que o papel `admin` embutido tem.
-“Entrar em um relay” abre o formulário que registra um. A lista mostra o estado de cada relay e o que ele trouxe nas últimas 24
+“Participar de um relay” abre o formulário que registra um. A lista mostra o estado de cada relay e o que ele trouxe nas últimas 24
 horas; escolher um relay abre a página dele, com os endereços e o botão que sai dele ou, depois que o servidor saiu ou ele rejeitou
 o servidor, os botões que entram de novo e o excluem. Sair e excluir pedem confirmação antes.
 A CLI é `my admin relay` (`my admin relay -help`):
@@ -59,7 +59,7 @@ As configurações estão na [referência de configuração](../reference/config
 ## Sair, entrar de novo e excluir
 
 - “Sair” envia um `Undo` do `Follow` e define o estado como “Saiu” (`left`). Depois disso, nada é enviado nem recebido do relay. As publicações já ingeridas são removidas quando termina a retenção delas.
-- “Ingressar de novo” envia um novo `Follow` a um relay que recusou o servidor ou que o servidor deixou.
+- “Participar novamente” envia um novo `Follow` a um relay que recusou o servidor ou que o servidor deixou.
 - “Excluir” remove o registro de um relay que foi deixado ou que recusou o servidor. Edições e exclusões de publicações já enviadas ao relay continuam sendo entregues a ele mesmo depois que você o exclui.
 
 Registrar, entrar, sair e excluir, bem como a aceitação ou a recusa do relay, ficam registrados no registro de auditoria com o tipo de alvo “Relay” (aceitação e recusa como ações remotas).

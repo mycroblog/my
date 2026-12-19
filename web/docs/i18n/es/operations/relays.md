@@ -9,7 +9,7 @@ trabajos.
 <!-- source: join-a-relay 551373ffaed6 -->
 ## Unirse a un relé
 
-Usa «Relays» en el área de administración (`/admin/relays`). Requiere el permiso `manage_settings`, que tiene el rol integrado `admin`.
+Usa «Relés» en el área de administración (`/admin/relays`). Requiere el permiso `manage_settings`, que tiene el rol integrado `admin`.
 «Unirse a un relé» abre el formulario que registra uno. La lista muestra el estado de cada relé y lo que trajo durante las últimas 24
 horas; al elegir un relé se abre su página, con sus direcciones y el botón que lo abandona, o, una vez que el servidor lo abandonó o este
 lo rechazó, los botones que se unen de nuevo a él y lo eliminan. Abandonar y eliminar preguntan antes.
@@ -58,7 +58,7 @@ Su configuración está en la [referencia de configuración](../reference/config
 <!-- source: leave-join-again-and-delete ea12da94f940 -->
 ## Abandonar, unirse de nuevo y eliminar
 
-- «Abandonar» envía un `Undo` del `Follow` y establece el estado en «Abandonado» (`left`). Después no se envía nada al relé ni se recibe nada de él. Las publicaciones ya incorporadas se retiran cuando termina su retención.
+- «Salir» envía un `Undo` del `Follow` y establece el estado en «Abandonado» (`left`). Después no se envía nada al relé ni se recibe nada de él. Las publicaciones ya incorporadas se retiran cuando termina su retención.
 - «Volver a unirse» envía un `Follow` nuevo a un relé que rechazó al servidor o que el servidor abandonó.
 - «Eliminar» quita el registro de un relé que se abandonó o que rechazó al servidor. Las ediciones y eliminaciones de publicaciones ya enviadas al relé se le siguen entregando después de eliminarlo.
 

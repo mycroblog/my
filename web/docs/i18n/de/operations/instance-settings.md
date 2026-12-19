@@ -28,7 +28,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 <!-- source: keys ae25d36239c2 -->
 ## Schlüssel
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### Einstellungen (ein Schlüssel, ein Wert)
 
 | Schlüssel | Typ | Standard | Beschreibung |
@@ -42,7 +42,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 | `contact_account` | Benutzername eines lokalen Kontos (leer = nicht gesetzt) | leer | Das Konto, über das die Betreiber kontaktiert werden. Siehe [Kontakt und Vorschaubild](#contact-and-thumbnail) |
 | `contact_email` | E-Mail-Adresse (leer = nicht gesetzt) | leer | Die E-Mail-Adresse, über die die Betreiber kontaktiert werden. Sie ist auch das `Reply-To` und die Signatur der E-Mails, die der Server sendet |
 | `thumbnail` | Medien-ID (leer = nicht gesetzt) | leer | Ein Bild, das die Instanz repräsentiert (Vorschaubild), auf den Info- und Startseiten und in Link-Vorschauen, wenn `preview_image` nicht gesetzt ist |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Ob Kopien entfernter Medien behalten werden. `none`: Der Medien-Proxy leitet jede Anfrage weiter. `avatars`: Avatare, Header und eigene Emojis werden für `remote_media_cache_ttl_seconds` im Blob-Speicher zwischengespeichert. `all`: alle entfernten Medien. Die Gesamtgröße des Caches ist durch die Konfiguration `remote_media_cache_max_bytes` begrenzt |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Ob Kopien entfernter Medien behalten werden. `none`: Der Medien-Proxy leitet jede Anfrage weiter. `avatars`: Avatare, Header und eigene Emojis werden für `remote_media_cache_ttl_seconds` im Blob-Speicher zwischengespeichert. `all`: alle entfernten Medien. Bei `avatars` und `all` werden die Bilder von Beiträgen, die ein lokales Konto erreichen, [vorab abgerufen](#remote-images-fetched-ahead). Die Gesamtgröße des Caches ist durch die Konfiguration `remote_media_cache_max_bytes` begrenzt |
 | `remote_media_cache_ttl_seconds` | Ganzzahl 60-31536000 (Sekunden) | `86400` | Wie lange abgerufene entfernte Medien behalten werden dürfen. Es ist auch das `Cache-Control: max-age` der Antworten des Medien-Proxys, sodass CDNs und Browser so lange zwischenspeichern |
 | `remote_media_cache_max_bytes` | Ganzzahl ab 1 (Bytes) | `1073741824` | Das Größenlimit der Kopien entfernter Medien, die der Medien-Proxy behält. Die stündliche Bereinigung löscht die abgelaufenen Kopien, dann die am längsten nicht abgerufenen über diesem Limit |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (sicherer Modus). Bei `true` wird ein ActivityPub-GET ohne überprüfbare HTTP-Signatur bei Objekten und Collections mit `401` beantwortet und beim Akteur eines Benutzers mit einem minimalen Dokument, das den Schlüssel trägt. Der Instanz-Akteur liefert immer sein ganzes Dokument, sodass jeder Server den Schlüssel abrufen kann, um eine Signatur zu prüfen |
@@ -150,6 +150,24 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 - `featured_accounts` akzeptiert nur die Benutzernamen lokaler Benutzer, die nicht gelöscht sind; ein führendes `@` wird entfernt, die Namen
   werden kleingeschrieben, ein wiederholter Name wird einmal behalten, und sie werden durch einzelne Leerzeichen getrennt gespeichert.
 
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### Entfernte Bilder vorab abrufen
+
+Solange `remote_media_policy` `avatars` oder `all` ist, ruft der Server die Bilder eines entfernten Beitrags ab, wenn er den Beitrag erhält, falls der Beitrag die Home-Timeline oder die Benachrichtigungen eines lokalen Kontos erreicht, damit die erste Person, die ihn sieht, nicht auf den anderen Server wartet. Ein Boost, der einen älteren Beitrag in eine Home-Timeline bringt, tut dasselbe.
+
+| Richtlinie | Vorab abgerufen |
+| --- | --- |
+| `none` | Nichts |
+| `avatars` | Der Avatar des Autors |
+| `all` | Der Avatar des Autors, die angehängten Bilder und die Standbilder von Videos |
+
+Alles andere wird abgerufen, wenn jemand es öffnet: Beiträge, die nur ein Relay bringt, Header, eigene Emojis, Videos und die Bilder von Link-Karten und Artikeln. Die Limits des Medien-Proxys gelten, daher wird von einer Domain, deren Medien abgelehnt werden, nichts vorab abgerufen.
+
+- **Datenverkehr**: Jedes Bild wird einmal heruntergeladen, bis zu 16 MiB, auch wenn niemand es ansieht. Ein Avatar wird mit dem nächsten Beitrag seines Autors nach `remote_media_cache_ttl_seconds` erneut heruntergeladen.
+- **Speicher**: Die Datei und ihre kleine Version werden `remote_media_cache_ttl_seconds` lang behalten, innerhalb von `remote_media_cache_max_bytes`. Liegt der Cache oft an dieser Grenze, verschwinden Kopien, bevor sie jemand sieht: Erhöhe das Limit oder wähle `avatars`.
+
+Der [Job](../reference/jobs.md#posts-media-and-link-cards) ist `media.prefetch_remote_image`; die `my.job.*`-Metriken zeigen, wie viele laufen und wie sie enden. Auf einem ausgelasteten Server: [gib den Jobs für entfernte Bilder einen eigenen Worker](running.md#splitting-workers-by-job-type).
+
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### Vorschläge von Konten
 
@@ -211,7 +229,7 @@ wieder.
 
 Die Höchstdauer ist öffentlich: `GET /api/v1/instance` gibt sie in `auto_delete_limit` zurück, und die Info-Seite zeigt sie, damit Menschen
 sie kennen, bevor sie sich registrieren. Änderungen dieser Schlüssel brauchen `manage_settings` und werden wie jede
-andere Einstellung im Audit-Log festgehalten. Im Webclient stehen sie auf der Seite „Beitragslöschung“ der „Servereinstellungen“, die nachfragt, bevor sie eine
+andere Einstellung im Audit-Log festgehalten. Im Webclient stehen sie auf der Seite „Löschen von Beiträgen“ der „Servereinstellungen“, die nachfragt, bevor sie eine
 Höchstdauer speichert, die eingeschaltet oder verschärft wird.
 
 <!-- source: drafts-and-scheduled-posts 240f795223ab -->
@@ -321,7 +339,7 @@ und Besucher, die nicht angemeldet sind, sehen keine davon.
 - Neben der CLI lassen sich Texte auf den Admin-Bildschirmen des Webclients ändern (Name, Kurzbeschreibung und Beschreibung auf
   der Seite „Allgemein“ der „Servereinstellungen“, `/admin/settings/general`; die Bedingungen unter `/admin/documents/terms`, die
   Datenschutzerklärung unter `/admin/documents/privacy-policy` und die Pflichtangaben für den Handel unter
-  `/admin/documents/commerce-disclosure`, jeweils eine Seite von „Bedingungen und Richtlinien“, `/admin/documents`) und mit der Client-API (`GET /api/v1/admin/instance_texts`, `PUT /api/v1/admin/instance_texts/{key}`).
+  `/admin/documents/commerce-disclosure`, jeweils eine Seite von „Nutzungsbedingungen und Richtlinien“, `/admin/documents`) und mit der Client-API (`GET /api/v1/admin/instance_texts`, `PUT /api/v1/admin/instance_texts/{key}`).
   Beides braucht die Rollenberechtigung `manage_settings`, und Änderungen werden im Audit-Log festgehalten (`text_changed`).
 
 <!-- source: terms-and-privacy-policy 82e7bc325cf1 -->
@@ -481,7 +499,7 @@ my admin federation sever -direction both
 Jede Einstellung, die die CLI ändern kann, lässt sich auch auf den Admin-Bildschirmen des Webclients und mit der Client-API ändern. Beide brauchen
 die Rollenberechtigung `manage_settings` (nur die eingebaute Rolle `admin` hat sie). Wie bei der CLI wird eine Änderung als Revision behalten
 und pro Schlüssel im Audit-Log erfasst (`setting_changed`, das Ziel ist die Einstellung und der Akteur dieser Benutzer). Sieh dir das
-Audit-Log auf dem Moderationsbildschirm an („Audit-Log“, `/moderation/audit-log`).
+Audit-Log auf dem Moderationsbildschirm an („Audit-Protokoll“, `/moderation/audit-log`).
 
 - **Webclient** („Servereinstellungen“, `/admin/settings`): Der Bildschirm listet eine Seite pro Thema auf, in Gruppen. Jede Seite
   hat ein Formular und eine Speichern-Schaltfläche, und das Speichern sendet nur, was du auf dieser Seite geändert hast; Einstellungen auf den anderen Seiten bleiben,
@@ -495,7 +513,7 @@ Audit-Log auf dem Moderationsbildschirm an („Audit-Log“, `/moderation/audit-
   | Registrierung (`/admin/settings/registration`) | Wer sich registrieren kann (`registration_mode`, jeder Modus mit dem, was er bewirkt); Ein-Personen-Server (`single_user`); Einladungen von Mitgliedern (`invite_creators`, `member_invite_max_active`, `member_invite_max_uses`, `member_invite_max_lifetime_seconds` in Stunden); Nur Login-Anbieter (`login_providers_only`, das zuerst nachfragt, mit der Zahl der aktiven Benutzer, die sich dann nicht mehr anmelden könnten, und ob du einer davon bist); Apps (`user_app_registration`, `dynamic_client_registration`, `oauth_metadata_document_clients`, `oauth_client_rate_limits`). Auf einem Ein-Personen-Server sagen die Abschnitte zur Registrierung und zu Einladungen von Mitgliedern, dass sich niemand sonst registriert |
   | Beiträge und Funktionen (`/admin/settings/content`) | Beiträge (`max_status_length`, `require_media_description`); Timelines (`local_timeline_visibility`, `federated_timeline_visibility`); Link-Karten (`link_cards`, `link_cards_ignore_robots_txt`); Entwürfe und geplante Beiträge (`max_drafts`, `max_scheduled_posts`, `max_scheduled_posts_per_day`, `scheduled_post_min_lead_minutes`, `scheduled_post_max_lead_days`); Artikel (`article_authoring`, `max_article_bytes`, `max_article_images`); Veranstaltungen (`event_creators`, `event_records_retention_days`); Startseite und Vorschläge (`public_counts`, `landing_fediverse_explanation`, `landing_features`, `featured_accounts`) |
   | Sprachchat (`/admin/settings/voice`) | Wer Räume öffnen kann (`voice_room_starters`); Räume (`voice_public_summary`, `voice_participants_retention_days`) |
-  | Beitragslöschung (`/admin/settings/auto-delete`) | Standard für neue Konten (die Einstellungen `auto_delete_default_*`); Maximum für alle (`auto_delete_max_age_days`, `auto_delete_grace_days`, die Einstellungen `auto_delete_max_allow_*`, `auto_delete_max_kept_pins`). Das Speichern eines Maximums, das eingeschaltet oder verkürzt wird, fragt zuerst nach ([Eine Höchstdauer für das Aufbewahren von Beiträgen](#a-maximum-for-keeping-posts)) |
+  | Löschen von Beiträgen (`/admin/settings/auto-delete`) | Standard für neue Konten (die Einstellungen `auto_delete_default_*`); Maximum für alle (`auto_delete_max_age_days`, `auto_delete_grace_days`, die Einstellungen `auto_delete_max_allow_*`, `auto_delete_max_kept_pins`). Das Speichern eines Maximums, das eingeschaltet oder verkürzt wird, fragt zuerst nach ([Eine Höchstdauer für das Aufbewahren von Beiträgen](#a-maximum-for-keeping-posts)) |
   | Föderation (`/admin/settings/federation`) | Richtung (`federation_mode`); Server (`federation_scope`: Das Speichern von `allowlist` zeigt zuerst die Follows, die der Wechsel beenden würde, und fragt nach, siehe [nur mit erlaubten Servern föderieren](moderation.md#federating-only-with-allowed-servers)); Signierte Abrufe (`authorized_fetch`); Medien von anderen Servern (`remote_media_policy`, `remote_media_cache_ttl_seconds` in Minuten, `remote_media_cache_max_bytes` in MiB); Beiträge von anderen Servern (`remote_status_retention_days`, `remote_status_max_retention_days`, `relay_status_retention_days`); Moderierte Server (`domain_actions_visibility`, `domain_actions_rationale_visibility`) |
   | Suche und Crawler (`/admin/settings/discovery`) | Suchmaschinen (`search_indexing`, `indexable_default`); Sicherheitskontakt (`security_contact`); KI (`ai_usage`); Volltextsuche (`search_visibilities`) |
   | Externe Prüfung (`/admin/settings/hooks`) | Ein Abschnitt für jeden Entscheidungs-Hook: sein Modus (`enforce` wird erst angeboten, wenn er nicht `off` ist), was er tut, wenn sein Plugin ausfällt, und seine übrigen Einstellungen; Datensätze der Entscheidungen (`hook_decisions_retention_days`). Siehe [Entscheidungs-Hooks](decision-hooks.md) |

@@ -4,7 +4,7 @@
 El servidor importa los cargos de uso de los proveedores enumerados en el ajuste [`billing_sources`](../reference/configuration.md#billing_sources), o de [un plugin](#a-plugin-billing_sources--plugin) para un proveedor del que no tiene adaptador, cada 24 horas y los añade a los costes de la instancia. El valor predeterminado está vacío, lo que no importa nada.
 Importa los cargos del mes de facturación actual y del anterior (hasta el día 15 del mes, o hasta que el mes anterior sea definitivo), como una línea por servicio y tipo de cargo (uso, crédito, reembolso, impuesto, soporte, tarifa, otro).
 Hasta que el proveedor cierra un mes, los valores se registran como estimaciones; cuando lo cierra, como definitivos; y cuando un valor cambia después de ser definitivo, como una corrección. Los registros del pasado nunca se reescriben.
-El estado de las importaciones (el último éxito, el tipo del último fallo y el número de solicitudes de este mes) se muestra en la página «Importaciones de facturación» de «Costes e ingresos» en la administración (`/admin/finance/imports`), que también enumera cada mes de facturación como estimado, definitivo o corregido, con «Importar ahora», y mediante `GET /api/v1/admin/billing_imports`.
+El estado de las importaciones (el último éxito, el tipo del último fallo y el número de solicitudes de este mes) se muestra en la página «Importaciones de facturas» de «Costos e ingresos» en la administración (`/admin/finance/imports`), que también enumera cada mes de facturación como estimado, definitivo o corregido, con «Importar ahora», y mediante `GET /api/v1/admin/billing_imports`.
 Las métricas cuentan cada intento por fuente, resultado y tipo de fallo (`my.billing.imports`) e informan de las fuentes cuyo último intento falló (`my.billing.import.failing`);
 [Alertas y runbook](alerts.md#mybillingimportfailing) tiene la alerta sobre ellas.
 
@@ -315,7 +315,7 @@ Solo una cuenta facturada por pago por uso tiene estos datos; una cuenta con con
 ### Lo que no importa
 
 El uso facturable de Cloudflare contiene solo cargos de uso. Los planes y complementos con tarifa fija (Pro, Business, Workers Paid y similares), los impuestos y los créditos no están en él, así que los costes muestran solo la parte de uso de la factura.
-Añade las tarifas fijas como costes propios en la página «Costes» de «Costes e ingresos» (`/admin/finance/costs`), o impórtalas desde [un plugin](#a-plugin-billing_sources--plugin).
+Añade las tarifas fijas como costes propios en la página «Costos» de «Costos e ingresos» (`/admin/finance/costs`), o impórtalas desde [un plugin](#a-plugin-billing_sources--plugin).
 
 <!-- source: billing-cycles-and-final-months 155b8bff8c5f -->
 ### Ciclos de facturación y meses definitivos

@@ -64,6 +64,6 @@ exatamente igual ao que o arquivo lista. “Pré-visualizar” mostra o que um a
 <!-- source: when-an-account-you-follow-moves 81ab63afe43d -->
 ## Quando uma conta que você segue muda
 
-Você recebe uma notificação (“… migrou para outra conta”). Quando você pode seguir a conta nova, passa a segui-la na hora,
+Você recebe uma notificação (“… mudou para outra conta”). Quando você pode seguir a conta nova, passa a segui-la na hora,
 ou o seu pedido aguarda aprovação. Você não passa a segui-la quando a bloqueia, quando ela bloqueia você, ou quando você
 silenciou o servidor dela; a notificação informa qual é o caso.

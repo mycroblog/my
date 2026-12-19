@@ -4,7 +4,7 @@
 伺服器每 24 小時會匯入設定 [`billing_sources`](../reference/configuration.md#billing_sources) 所列出的供應商的用量費用，或是為沒有 adapter 的供應商而匯入[外掛](#a-plugin-billing_sources--plugin)的費用，並將它們加到實例的成本中。預設為空，表示什麼都不匯入。
 它會匯入目前與上一個計費月份的費用（到該月 15 日為止，或直到上個月定案為止），每個服務與費用類型（用量、抵免、退款、稅金、支援、手續費、其他）各一行。
 在供應商結算該月之前，這些值會記錄為估計值；結算之後則記錄為定案；而當定案後的值再改變時，則記錄為更正。過去的紀錄絕不會被改寫。
-匯入的狀態（上次成功、上次失敗的種類，以及本月的請求數）會顯示在管理介面「Costs and income」的「Billing imports」頁面（`/admin/finance/imports`），該頁面也會以估計、定案或更正列出每個計費月份，並提供「Import now」；也可以透過 `GET /api/v1/admin/billing_imports` 取得。
+匯入的狀態（上次成功、上次失敗的種類，以及本月的請求數）會顯示在管理介面「成本與收入」的「帳單匯入」頁面（`/admin/finance/imports`），該頁面也會以估計、定案或更正列出每個計費月份，並提供「立即匯入」；也可以透過 `GET /api/v1/admin/billing_imports` 取得。
 指標會依來源、結果與失敗種類計算每一次嘗試（`my.billing.imports`），並回報最新一次嘗試失敗的來源（`my.billing.import.failing`）；
 針對它們的警示請見[警示與運作手冊](alerts.md#mybillingimportfailing)。
 
@@ -294,7 +294,7 @@ bq add-iam-policy-binding --member=serviceAccount:<service account> \
 ### 它不會匯入的內容
 
 Cloudflare 的計費用量只包含用量費用。固定費用的方案與附加元件（Pro、Business、Workers Paid 等）、稅金與抵免都不在其中，所以費用只會顯示帳單的用量部分。
-請在「Costs and income」的「Costs」頁面（`/admin/finance/costs`）將固定費用加為你自己的費用，或從[外掛](#a-plugin-billing_sources--plugin)匯入。
+請在「成本與收入」的「成本」頁面（`/admin/finance/costs`）將固定費用加為你自己的費用，或從[外掛](#a-plugin-billing_sources--plugin)匯入。
 
 <!-- source: billing-cycles-and-final-months 155b8bff8c5f -->
 ### 計費週期與定案的月份

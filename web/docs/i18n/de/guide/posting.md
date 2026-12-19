@@ -4,7 +4,7 @@
 <!-- source: writing-a-post 4211be0f3dcd -->
 ## Einen Beitrag verfassen
 
-Wähle „Beitrag verfassen“, um das Formular „Neuer Beitrag“ zu öffnen. Schreibe in „Dein Beitrag“ und wähle „Beitrag veröffentlichen“. Das Formular zeigt, wie viele Zeichen noch übrig sind. Neben Text kannst du:
+Wähle „Beitrag schreiben“, um das Formular „Neuer Beitrag“ zu öffnen. Schreibe in „Dein Beitrag“ und wähle „Beitrag veröffentlichen“. Das Formular zeigt, wie viele Zeichen noch übrig sind. Neben Text kannst du:
 
 - Mit „Bilder, Video oder Audio hinzufügen“ Bilder, Videos oder Audio anhängen. Beschreibe jeden Anhang für Menschen, die ihn nicht sehen oder hören können; manche Server verlangen für jeden Anhang eine Beschreibung, und „Beschreibungen für Medien verlangen“ in den Einstellungen unter [„Anzeige und Beiträge“](app-and-display.md#choosing-what-a-new-post-starts-with) verlangt sie für deine eigenen Beiträge. Standort und andere Metadaten werden aus den Dateien entfernt. Ein Beitrag mit Anhängen braucht keinen Text.
 - Eine „Umfrage hinzufügen“, mit Optionen und einer Dauer, sowie die Auswahlmöglichkeiten „Mehrfachauswahl erlauben“ und „Stimmen bis zum Ende der Umfrage ausblenden“.
@@ -83,8 +83,8 @@ zeigen ihn diesen Followern als Beitrag nur für Follower an.
 ## Wer antworten, boosten und zitieren darf
 
 „Wer antworten, boosten und zitieren darf“ im Menü „Wer es sehen kann“ öffnet die Auswahl für diesen Beitrag, jeweils mit ihrem Wert,
-zum Beispiel „Wer boosten darf: Follower, andere mit deiner Genehmigung“. Für Antworten, Boosts und Zitate wählst du jeweils, wer es sofort
-tun darf: „Alle“, „Follower“, „Erwähnte Personen“ oder „Nur du“. Darunter lässt „Andere mit deiner Genehmigung zulassen“ alle
+zum Beispiel „Wer boosten darf: Follower, andere mit deiner Zustimmung“. Für Antworten, Boosts und Zitate wählst du jeweils, wer es sofort
+tun darf: „Alle“, „Follower“, „Erwähnte Personen“ oder „Nur du“. Darunter lässt „Andere mit deiner Zustimmung erlauben“ alle
 anderen anfragen, statt abgelehnt zu werden.
 
 - Die Personen, die ein Beitrag erwähnt, können immer darauf antworten. Ein „Nur Follower“-Beitrag kann nur von dir geboostet und zitiert werden und ein „Direkt“-Beitrag von niemandem, was auch immer du wählst.

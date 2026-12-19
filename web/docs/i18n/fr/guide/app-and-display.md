@@ -14,14 +14,14 @@ L’application s’installe depuis le navigateur, à partir de l’adresse du s
 
 L’application prend le nom et l’icône du serveur, et s’ouvre sur le premier lieu de votre navigation (votre chronologie d’accueil, sauf si le serveur l’ordonne autrement).
 
-<!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
+<!-- source: what-changes-once-it-is-installed f0846519da85 -->
 ## Ce qui change une fois l’application installée
 
 L’application installée s’ouvre dans une fenêtre à elle, sans la barre d’adresse ni les onglets du navigateur. Là où le système affiche des badges, son icône indique combien de vos notifications ne sont pas lues. Sur un iPhone ou un iPad, les notifications push ne fonctionnent que dans l’application installée (voir [Choisir comment elles vous parviennent](notifications.md#choosing-how-they-reach-you)).
 
 Le reste fonctionne de la même façon dans le navigateur et dans l’application installée :
 
-- **Hors ligne** : l’application conserve ses propres fichiers sur l’appareil, elle démarre donc même lorsque le serveur est injoignable, ou ne répond pas dans les 3 secondes. Sans réseau, elle indique « Vous êtes hors ligne. Ce que vous voyez peut être obsolète jusqu’à la reconnexion. », et lorsque le serveur ne répond pas, « Le serveur ne répond pas. Ce que vous voyez peut être obsolète jusqu’à son retour. » Les images que vous avez vues sont conservées un temps aussi. Se déconnecter supprime ce que l’application a conservé.
+- **Hors ligne** : une fois que vous êtes connecté, l’application conserve ses propres fichiers sur l’appareil, elle démarre donc même lorsque le serveur est injoignable, ou ne répond pas dans les 3 secondes. Sans réseau, elle indique « Vous êtes hors ligne. Ce que vous voyez peut être obsolète jusqu’à la reconnexion. », et lorsque le serveur ne répond pas, « Le serveur ne répond pas. Ce que vous voyez peut être obsolète jusqu’à son retour. » Les images que vous avez vues sont conservées un temps aussi. Se déconnecter supprime ce que l’application a conservé.
 - **Mises à jour** : lorsque le serveur a une version plus récente de l’application, un message indique « Une version plus récente de l’application est prête. » ; « Mettre à jour » la charge. Lorsque votre version ne fonctionne plus avec le serveur, le message indique « Cette version de l’application ne fonctionne plus avec le serveur. Mettez-la à jour pour continuer. » et reste jusqu’à ce que vous la mettiez à jour.
 
 <!-- source: choosing-the-language-and-the-time-zone ca9d6188dec1 -->

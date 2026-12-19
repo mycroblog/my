@@ -34,7 +34,7 @@ Vom oberen Rand des Diagramms nach unten:
 
 Zuweisungen, Notizen, Benachrichtigungen und Einsprüche bleiben auf diesem Server; nur die Aktivitäten in der rechten Spalte verlassen ihn.
 
-<!-- source: moderation-and-server-administration-in-the-web-client 035f2c60c4a9 -->
+<!-- source: moderation-and-server-administration-in-the-web-client 63c97a8a2105 -->
 ## Moderation und Serveradministration im Web-Client
 
 Der Web-Client teilt die Bildschirme für das Personal in zwei.
@@ -43,12 +43,12 @@ Die Navigation zeigt „Moderation“ und „Administration“ nur Leuten, deren
 | Gruppe | Berechtigungen | Bildschirme |
 | --- | --- | --- |
 | Moderation (`/moderation`) | `manage_reports`, `manage_accounts`, `manage_domains`, `manage_invites`, `view_audit` | Meldungen (`/moderation/reports`), Einsprüche (`/moderation/appeals`), Registrierungen (`/moderation/registrations`), Automatische Prüfungen (`/moderation/hook-decisions`), Konten (`/moderation/accounts`), Registrierungssperren (`/moderation/signup-blocks`), Einladungen (`/moderation/invites`), Domain-Maßnahmen (`/moderation/domain-actions`), Entfernte Server (`/moderation/instances`), Audit-Log (`/moderation/audit-log`) |
-| Serveradministration (`/admin`) | `manage_settings`, `manage_rules`, `manage_roles`, `manage_jobs`, `manage_login_recovery`, `manage_custom_emojis`, `manage_webhooks`, `manage_announcements`, `manage_finance`, `manage_supporters`, `manage_oauth_apps`, `manage_service_closure`, `manage_errors`, `manage_login_providers` | Servereinstellungen (`/admin/settings`), Regeln (`/admin/rules`), Bedingungen und Richtlinien (`/admin/documents`), Link-Karten-Domains (`/admin/link-card-domains`), die Job-Queue und fehlgeschlagene Jobs (`/admin/jobs`), Fehler (`/admin/errors`, `manage_errors`), UX-Messungen (`/admin/ux-measurements`, `manage_errors`), Eigene Emojis (`/admin/custom-emojis`), Ankündigungen (`/admin/announcements`), Webhooks (`/admin/webhooks`), Kosten und Einnahmen (`/admin/finance`, `manage_finance`), Unterstützer (`/admin/supporters`, `manage_supporters`). `manage_login_recovery` (Login-Wiederherstellung: Zwei-Faktor-Authentifizierung entfernen und einen Link zum Zurücksetzen des Passworts ausstellen) und `manage_roles` (die Rollen eines Kontos vergeben und entziehen) erscheinen als Abschnitte der Verwaltungsseite eines Kontos (`/moderation/accounts/{id}/manage`, die außerdem `manage_accounts` braucht) |
+| Serveradministration (`/admin`) | `manage_settings`, `manage_rules`, `manage_roles`, `manage_jobs`, `manage_login_recovery`, `manage_custom_emojis`, `manage_webhooks`, `manage_announcements`, `manage_finance`, `manage_supporters`, `manage_oauth_apps`, `manage_service_closure`, `manage_errors`, `manage_login_providers` | Servereinstellungen (`/admin/settings`), Regeln (`/admin/rules`), Bedingungen und Richtlinien (`/admin/documents`), Link-Karten-Domains (`/admin/link-card-domains`), Link-Karte erneut abrufen (`/admin/link-cards`, die `manage_domains` braucht), die Job-Queue und fehlgeschlagene Jobs (`/admin/jobs`), Fehler (`/admin/errors`, `manage_errors`), UX-Messungen (`/admin/ux-measurements`, `manage_errors`), Eigene Emojis (`/admin/custom-emojis`), Ankündigungen (`/admin/announcements`), Webhooks (`/admin/webhooks`), Kosten und Einnahmen (`/admin/finance`, `manage_finance`), Unterstützer (`/admin/supporters`, `manage_supporters`). `manage_login_recovery` (Login-Wiederherstellung: Zwei-Faktor-Authentifizierung entfernen und einen Link zum Zurücksetzen des Passworts ausstellen) und `manage_roles` (die Rollen eines Kontos vergeben und entziehen) erscheinen als Abschnitte der Verwaltungsseite eines Kontos (`/moderation/accounts/{id}/manage`, die außerdem `manage_accounts` braucht) |
 
 - Das Badge an „Moderation“ ist die Summe der offenen Meldungen, der Registrierungen, die auf Genehmigung warten, und der Einsprüche, die auf Prüfung warten ([Benachrichtigungen für Moderatoren und die ausstehenden Zähler](#notifications-for-moderators-and-the-pending-counts)). „Administration“ zeigt keinen Zähler.
 - Jede Gruppe öffnet sich auf einer Liste ihrer Bildschirme, die die Berechtigungen deiner Rolle öffnen, jeder mit einer Zeile dazu, was er enthält, und bei einer Warteschlange damit, wie viele Dinge dort warten (Meldungen zählt die offenen Meldungen, Einsprüche die auf Prüfung wartenden, Registrierungen die auf Genehmigung wartenden, Eigene Emojis die auf Prüfung wartenden Anfragen, Fehler die offenen Fehler); eine Gruppe, von deren Bildschirmen dir keiner offensteht, sagt, warum.
   Die Adresse eines Bildschirms, den deine Rolle nicht öffnet, sagt das ebenfalls, mit einem Link zur Liste der Gruppe.
-- Der eingebaute `moderator` hat nur `manage_reports`, `manage_accounts` und `view_audit` und sieht „Administration“ nicht. Er sieht auch die Bildschirme Domain-Maßnahmen und Entfernte Server (`manage_domains`) nicht,
+- Der eingebaute `moderator` hat nur `manage_reports`, `manage_accounts` und `view_audit` und sieht „Administration“ nicht. Er sieht auch die Bildschirme Domain-Maßnahmen, Entfernte Server und Link-Karte erneut abrufen (`manage_domains`) nicht,
   erstelle also, um diese zu delegieren, eine Rolle mit dieser Berechtigung und vergib sie ([Rollen vergeben und entziehen](admin-cli.md#granting-and-revoking-roles)).
 - Die Pfade der Admin-API bleiben `/api/v1/admin/...`, unabhängig von der Gruppe, und die Scopes sind dasselbe Paar `admin:read` / `admin:write`. Die Gruppen sind in der API-Referenz durch Tags getrennt (`admin-moderation`, `admin-server`).
   Ein Dienst außerhalb des Servers kann die Operationen einer Berechtigung stattdessen mit einem Berechtigungs-Scope aufrufen ([einen anderen Dienst die Admin-API nutzen lassen](#letting-another-service-use-the-admin-api)).
@@ -199,7 +199,7 @@ Konten suchen, ihre Details ansehen und IP-Adressen und E-Mail-Adressen offenleg
 
 Im Web-Client hat ein Konto drei Seiten, mit Links zwischen ihnen unter dem Seitentitel:
 
-- **Prüfung** (`/moderation/accounts/{id}`): der Zustand und die Einschränkungen des Kontos, seine Registrierung und wer es eingeladen hat, das Formular für eine neue Maßnahme (von einer Meldung aus mit „Gegen dieses Konto vorgehen“ geöffnet, bietet das Formular auch die Maßnahmen gegen die Beiträge der Meldung an, und die Maßnahme schließt die Meldung ab), die neuesten Maßnahmen dagegen mit ihren Gründen, mit „Alle Maßnahmen“ zu seiner Seite Maßnahmen, wenn es mehr geben kann, und seine Meldungen, die neuesten zuerst, der Rest unter „Mehr anzeigen“.
+- **Prüfung** (`/moderation/accounts/{id}`): der Zustand und die Einschränkungen des Kontos, seine Registrierung und wer es eingeladen hat, das Formular für eine neue Maßnahme (von einer Meldung aus mit „Maßnahme gegen dieses Konto ergreifen“ geöffnet, bietet das Formular auch die Maßnahmen gegen die Beiträge der Meldung an, und die Maßnahme schließt die Meldung ab), die neuesten Maßnahmen dagegen mit ihren Gründen, mit „Alle Maßnahmen“ zu seiner Seite Maßnahmen, wenn es mehr geben kann, und seine Meldungen, die neuesten zuerst, der Rest unter „Mehr anzeigen“.
 - **Maßnahmen** (`/moderation/accounts/{id}/actions`): jede Maßnahme gegen das Konto oder die wirksamen, jeweils eine Seite. Jede Maßnahme öffnet ihre eigene Seite (`/moderation/accounts/{id}/actions/{action id}`) mit allen Details und, solange sie wirksam ist, „Aufheben“ mit einem Grund für die Moderatoren. Die Seite eines Bans hat kein „Aufheben“: Nur das Aufheben seines Einspruchs macht ihn rückgängig.
 - **Verwaltung** (`/moderation/accounts/{id}/manage`): bei einem lokalen Konto seine Rollen (`manage_roles`), seine E-Mail-Sperre, das Entfernen der Zwei-Faktor-Authentifizierung und das Ausstellen eines Links zum Zurücksetzen des Passworts (`manage_login_recovery`) sowie seine E-Mail- und IP-Adressen, die erst nach „Anzeigen“ erscheinen, mit seinen Anmeldungen und den Konten, die dieselben IP-Adressen verwendet haben, jede Liste mit den neuesten zuerst und dem Rest unter „Mehr anzeigen“ (jedes Drücken liest eine Seite und wird im Audit-Log festgehalten), und einem Link zu denen mit derselben E-Mail-Domain; bei einem entfernten Konto das erneute Abrufen seiner Beiträge von seinem Server (`manage_domains`). Jeder Abschnitt erscheint nur Leuten mit der dazugehörigen Berechtigung.
 
@@ -325,12 +325,11 @@ In der Admin-API: `GET` und `POST /api/v1/admin/domain_list_subscriptions`, `GET
 und `POST .../{id}/drafts/accept` und `.../drafts/reject` (der Body hat `keys` oder nichts für jeden Entwurf). Alle brauchen
 `manage_domains`.
 
-Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Blocklisten-Abonnements“
+Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Sperrlisten-Abos“
 (`/moderation/domain-actions/subscriptions`). Die Liste zeigt Modus und letzten Abruf jedes Abonnements, mit den Fehlern in
-Folge; „Abonnement hinzufügen“ öffnet das Formular für den Namen, die URL, das Format und die Einstellungen unten, und das Abonnieren öffnet die
+Folge; „Abo hinzufügen“ öffnet das Formular für den Namen, die URL, das Format und die Einstellungen unten, und das Abonnieren öffnet die
 Seite des Abonnements. Diese Seite hat vier Abschnitte: die Entwürfe, die du einzeln oder alle zusammen annimmst oder ablehnst (das Annehmen von
-Entwürfen, die eine Domain sperren, fragt zuerst nach); die Abrufe, mit „Jetzt abrufen“ und dem Ergebnis jedes Abrufs; die Einstellungen; und „Nicht mehr
-abonnieren“, das fragt, ob die Maßnahmen aufgehoben werden sollen, die das Abonnement ausgelöst hat. Die Benachrichtigung `admin_domain_list_failing`
+Entwürfen, die eine Domain sperren, fragt zuerst nach); die Abrufe, mit „Jetzt abrufen“ und dem Ergebnis jedes Abrufs; die Einstellungen; und „Abo beenden“, das fragt, ob die Maßnahmen aufgehoben werden sollen, die das Abonnement ausgelöst hat. Die Benachrichtigung `admin_domain_list_failing`
 verlinkt auf die Liste.
 
 | Format | Was die Liste ist |
@@ -419,7 +418,7 @@ Das Umschalten auf `allowlist` und das Entfernen einer Erlaubnis, während sie a
 - Das Zurückschalten auf `open` oder das erneute Erlauben der Domain bringt die getrennten Follows nicht zurück. Nutzer folgen erneut.
 - `allowlist` zu setzen, wenn es schon `allowlist` ist, trennt nichts weiter.
 
-Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Erlaubte Domains“ (`/moderation/domain-actions/allowed`), um Erlaubnisse zu lesen,
+Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Zugelassene Domains“ (`/moderation/domain-actions/allowed`), um Erlaubnisse zu lesen,
 hinzuzufügen und zu entfernen; das Entfernen fragt zuerst nach, da es die Domain abtrennt, solange `federation_scope` `allowlist` ist. Die
 Einstellung selbst ist „Server“ auf der Seite Föderation der Servereinstellungen (`/admin/settings/federation`, mit der
 Berechtigung `manage_settings`): Wählst du „Nur erlaubte Server“ und speicherst, zeigt es die Follows, die das Umschalten beenden würde, die lokalen
@@ -611,7 +610,7 @@ Neue Meldungen, Registrierungen, die auf Genehmigung warten, und Einsprüche err
 `GET /api/v1/admin/counts` liefert die Zahl der offenen Meldungen (`open_reports`, braucht `manage_reports`), die Zahl der Registrierungen, die auf Genehmigung warten (`pending_registrations`), und die Zahl der Einsprüche, die auf Prüfung warten (`pending_appeals`) (beide brauchen `manage_accounts`), die Zahl der Anfragen für eigene Emojis, die auf eine Entscheidung warten (`pending_custom_emoji_requests`, braucht `manage_custom_emojis`), und die Zahl der offenen Fehlergruppen, neu, wieder aufgetreten oder wieder aktiviert (`open_error_groups`, braucht `manage_errors`).
 Dinge, für die dir die Berechtigung fehlt, werden nicht geliefert.
 
-<!-- source: audit-log 41b25a3559a5 -->
+<!-- source: audit-log 80150c5849ea -->
 ## Audit-Log
 
 Operationen von Moderatoren und Administratoren werden je eine Zeile im Audit-Log (`audit_log_entries`) in derselben Transaktion wie die Operation festgehalten.
@@ -649,6 +648,7 @@ Fehlgeschlagene Operationen und Operationen, die nichts geändert haben, werden 
 | `event` | `event_canceled` (ein Moderator sagte eine Veranstaltung ab; der Zielname ist die Veranstaltungs-ID, da der Titel verschwindet, wenn das Konto, das ihn schrieb, gelöscht wird; die Details der Meldung zeigen den Titel) |
 | `domain_allow` | `domain_allow_added`, `domain_allow_removed` (Hinzufügen einer Domain zur Allowlist der Föderation und Entfernen; siehe [nur mit erlaubten Servern föderieren](#federating-only-with-allowed-servers); der Zielname ist die Domain) |
 | `link_card_domain` | `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed` (Setzen einer Regel des Link-Karten-Crawlers für eine Domain und Entfernen; siehe [Link-Karten-Domains](instance-settings.md#link-card-domains)) |
+| `link_card` | `link_card_refetch_queued` (die [Link-Karte einer URL, erneut abgerufen](link-previews.md#fetching-a-card-again); der Zielname ist die URL) |
 | `login_provider` | `login_provider_created`, `login_provider_updated`, `login_provider_deleted`, `login_provider_enabled`, `login_provider_disabled`, `login_provider_secret_rotated` (Hinzufügen, Ändern, Löschen, Aktivieren und Deaktivieren eines externen Login-Anbieters und Ersetzen seines Client-Secrets; der Zielname ist der Anzeigename des Anbieters) |
 | `domain_list_subscription` | `domain_list_subscription_created`, `domain_list_subscription_updated`, `domain_list_subscription_deleted` (Abonnieren einer Blockliste, Ändern ihrer Einstellungen und Entfernen), `domain_list_draft_accepted` und `domain_list_draft_rejected` (Annehmen eines Entwurfs, was auch die Domain-Maßnahme festhält, und Ablehnen eines), `domain_list_fetch_queued` (ein von Hand angeforderter Abruf); der Zielname ist der Titel des Abonnements; siehe [Blocklisten abonnieren](#subscribing-to-blocklists) |
 
@@ -662,7 +662,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 In der Admin-API: `GET /api/v1/admin/audit_log` (filtere mit `actor_account_id`, `action`, `target_kind` und `target_id`). Sie braucht die Berechtigung `view_audit`.
 Öffne im Web-Client Moderation → Audit-Log (`/moderation/audit-log`): Jeder Eintrag liest sich als Satz, wer was mit was getan hat, die neuesten zuerst, die Person und das Ziel mit den Bildschirmen verlinkt.
-Filtere nach dem, der es getan hat (du oder die Person eines Eintrags unter „Weitere Operationen dieser Person“), nach der Art des Ziels und dann der Operation und nach einem Ziel (unter „Weitere Operationen darauf“ eines Eintrags).
+Filtere nach dem, der es getan hat (du oder die Person eines Eintrags unter „Weitere Vorgänge dieser Person“), nach der Art des Ziels und dann der Operation und nach einem Ziel (unter „Weitere Vorgänge dazu“ eines Eintrags).
 
 - Eine Zeile ist der Akteur (der Nutzer bei `user` oder `cli` bei der CLI), die Operation, die Zielart und -ID, der Anzeigename des Ziels, die ID des ursprünglichen Datensatzes und die Zeit.
   Die Ziel-ID ist die ID des Kontos, der Meldung, des Einspruchs, des Nutzers, der Regel, der Rolle oder der Registrierungssperre; bei einer Domain-Maßnahme ist es die Domain; bei Einstellungen und Texten der Schlüssel.

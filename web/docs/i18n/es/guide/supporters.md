@@ -18,7 +18,7 @@ Solo pueden suscribirse las personas con una cuenta en este servidor cuyo correo
 Elige el periodo y luego «Elegir» en un plan. La pregunta que se abre indica lo que pagas ahora y luego cada mes o año hasta que canceles, que las ventajas empiezan cuando se completa el pago y cómo cancelar, con un enlace a la «Información comercial» del servidor. «Ir al pago» te lleva a la página de pago del proveedor de pagos del servidor; «Ahora no» cierra la pregunta.
 
 - Con Stripe, pagas en la propia página de Stripe, que permanece abierta una hora.
-- Con PAY.JP, pagas en una página de este servidor que contiene el formulario de tarjeta de PAY.JP: indica «Correo electrónico», «Nombre en la tarjeta» (en letras latinas, tal como está impreso en la tarjeta) y la tarjeta. «Los datos de la tarjeta van al formulario de PAY.JP y nunca llegan a este servidor.» Tu emisor de tarjeta puede pedirte que confirmes el pago (3-D Secure) antes de que «Pagar … y suscribirme» cobre el primer periodo.
+- Con PAY.JP, pagas en una página de este servidor que contiene el formulario de tarjeta de PAY.JP: indica «Correo electrónico», «Nombre en la tarjeta» (en letras latinas, tal como está impreso en la tarjeta) y la tarjeta. «Los datos de la tarjeta se introducen en el formulario de PAY.JP y nunca llegan a este servidor.» Tu emisor de tarjeta puede pedirte que confirmes el pago (3-D Secure) antes de que «Pagar … y suscribirme» cobre el primer periodo.
 
 La página de pago te devuelve a «Planes de apoyo y propinas» en la configuración, que dice qué resultó: «Gracias. Apoyas este servidor con …», «Saliste de la página de pago. No se cobró nada.» o «Se está confirmando tu pago.» hasta que se completa. Una suscripción que espera su primer pago no tiene ventajas.
 

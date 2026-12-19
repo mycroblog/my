@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 键
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### 设置（一个键对应一个值）
 
 | 键 | 类型 | 默认值 | 说明 |
@@ -39,7 +39,7 @@
 | `contact_account` | 本站账号的用户名（留空 = 未设置） | 空 | 用于联系运营者的账号。参见[联系方式与缩略图](#contact-and-thumbnail) |
 | `contact_email` | 电子邮件地址（留空 = 未设置） | 空 | 用于联系运营者的电子邮件地址。它也是服务器所发邮件的 `Reply-To` 和签名 |
 | `thumbnail` | 媒体 ID（留空 = 未设置） | 空 | 代表实例的图片（缩略图），用于关于页面和首页，并在 `preview_image` 未设置时用于链接预览 |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留远程媒体的副本。`none`：媒体代理转发每个请求。`avatars`：头像、横幅和自定义表情会在 blob 存储中缓存 `remote_media_cache_ttl_seconds`。`all`：所有远程媒体都会缓存。缓存的总大小受配置 `remote_media_cache_max_bytes` 限制 |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留远程媒体的副本。`none`：媒体代理转发每个请求。`avatars`：头像、横幅和自定义表情会在 blob 存储中缓存 `remote_media_cache_ttl_seconds`。`all`：所有远程媒体都会缓存。对于 `avatars` 和 `all`，到达本地账号的帖子中的图片会被[提前获取](#remote-images-fetched-ahead)。缓存的总大小受配置 `remote_media_cache_max_bytes` 限制 |
 | `remote_media_cache_ttl_seconds` | 整数 60-31536000（秒） | `86400` | 已获取的远程媒体最多可以保留多久。它也是媒体代理响应的 `Cache-Control: max-age`，因此 CDN 和浏览器会缓存这么长时间 |
 | `remote_media_cache_max_bytes` | 从 1 起的整数（字节） | `1073741824` | 媒体代理所保留的远程媒体副本的大小上限。每小时的清理会删除过期的副本，然后删除超出此上限的、最久未被访问的副本 |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（安全模式）。为 `true` 时，对于没有可验证 HTTP 签名的 ActivityPub GET，对象和集合返回 `401`，用户的 actor 返回一个只带有密钥的最简文档。实例 actor 总是返回完整的文档，因此任何服务器都能获取密钥来验证签名 |
@@ -142,6 +142,24 @@
 - `contact_account` 只接受未被删除的本站用户的用户名（以小写存储）。`contact_email` 只接受 `alice@example.com` 形式的地址。
 - `featured_accounts` 只接受未被删除的本站用户的用户名；开头的 `@` 会被去掉，名称转为小写，重复的名称只保留一次，并以单个空格分隔存储。
 
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### 提前获取的远程图片
+
+当 `remote_media_policy` 为 `avatars` 或 `all` 时，如果一条远程帖子到达某个本地账号的主页时间线或通知，服务器会在收到该帖子时获取其中的图片，这样第一个看到它的人就不必等待另一台服务器。把较早的帖子带进主页时间线的转发也会这样做。
+
+| 策略 | 提前获取的内容 |
+| --- | --- |
+| `none` | 无 |
+| `avatars` | 作者的头像 |
+| `all` | 作者的头像、附带的图片，以及视频的静态图片 |
+
+其余内容在有人打开时才获取：只由中继带来的帖子、横幅、自定义表情、视频，以及链接卡片和文章的图片。媒体代理的限制同样适用，因此不会从媒体被拒绝的域名提前获取任何内容。
+
+- **流量**：每张图片只下载一次，最大 16 MiB，即使没有人查看它也是如此。头像会在 `remote_media_cache_ttl_seconds` 之后，随其作者的下一条帖子再次下载。
+- **存储**：文件及其小尺寸版本会保留 `remote_media_cache_ttl_seconds`，并受 `remote_media_cache_max_bytes` 限制。如果缓存经常达到该上限，副本会在有人看到之前就被清掉：请调高上限，或选择 `avatars`。
+
+这项[任务](../reference/jobs.md#posts-media-and-link-cards)是 `media.prefetch_remote_image`；`my.job.*` 指标显示有多少个在运行以及它们如何结束。在繁忙的服务器上，请[为远程图片的任务单独设置 worker](running.md#splitting-workers-by-job-type)。
+
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### 账号推荐
 
@@ -242,7 +260,7 @@
 实例的域名和名称是分开的。
 
 - **域名**是配置 `host`（以及 `account_domain`，即用户名中的域名）。实例运行期间不能更改。即使设置了名称，用户名（`@alice@example.com`）、URL、ActivityPub ID 以及 `GET /api/v1/instance` 中的 `domain` 仍然是域名。
-- **名称**是文本 `name`。凡是向人们称呼实例的地方都会出现它：Web 客户端的侧边栏和“关于本服务器”，浏览器标签页标题，服务器渲染的登录、注册、电子邮件确认、账号状态和授权同意界面，电子邮件（电子邮件地址确认和审核员通知），链接预览的 `og:site_name`，Web App Manifest 的 `name` / `short_name`，NodeInfo 的 `metadata.nodeName`，以及 `GET /api/v1/instance` 中的 `name`。
+- **名称**是文本 `name`。凡是向人们称呼实例的地方都会出现它：Web 客户端的侧边栏和“关于此服务器”，浏览器标签页标题，服务器渲染的登录、注册、电子邮件确认、账号状态和授权同意界面，电子邮件（电子邮件地址确认和审核员通知），链接预览的 `og:site_name`，Web App Manifest 的 `name` / `short_name`，NodeInfo 的 `metadata.nodeName`，以及 `GET /api/v1/instance` 中的 `name`。
 - 名称在所有语言区域中都相同。没有名称时，会改为显示域名（`host`）。
 - 更改从下一个请求开始生效，无需重启。在管理界面保存后，已打开的 Web 客户端的标签页标题和侧边栏会随之更新。
 
@@ -251,7 +269,7 @@
 
 运营者的联系方式（`contact_account`、`contact_email`）和代表实例的图片（`thumbnail` 以及文本 `thumbnail_alt`）会出现在以下位置。未设置的项目不会出现。
 
-- Web 客户端的“关于本服务器”（`/about`）。对于未登录的人，缩略图和联系账号也会出现在首个界面（`/`）上。
+- Web 客户端的“关于此服务器”（`/about`）。对于未登录的人，缩略图和联系账号也会出现在首个界面（`/`）上。
 - `GET /api/v1/instance` 中的 `contact`（`account` 和 `email`）和 `thumbnail`（`url`、`width`、`height`、`alt`）。
 - NodeInfo 中的 `metadata`：遵循 Misskey 惯例的 `maintainer`（`name` 是联系账号的昵称，没有昵称时为其用户名；`email` 是 `contact_email`），遵循 Pleroma 和 Akkoma 惯例的 `staffAccounts`（联系账号的 actor ID），`thumbnail`（`url` 和 `alt`），以及来自简短介绍 `short_description` 的 `nodeDescription`。
 
@@ -275,9 +293,9 @@ my instance set single_user false   # back to a community server
 - **注册关闭。** 无论存储的值是什么，`registration_mode` 都按 `closed` 处理，因此注册页面、通过登录服务注册以及 `my admin create` 都不会创建账号。通过登录服务登录仍然可用。
 - **只有首页时间线。** `local_timeline_visibility` 和 `federated_timeline_visibility` 按 `off` 处理。话题标签时间线和列表时间线保留。
 - **社区所需的功能被隐藏。** 本站时间线和联邦时间线及其流、账号推荐、用户和管理员的邀请、注册审核以及注册屏蔽都返回 `404`，类型为 `/api/v1/problems/single-user-mode`。
-- **不能发布新的本站帖子。** 在只有一个人的服务器上，可见范围为“邻里”的帖子除了关注者之外谁也看不到，因此新帖子不能设为本站：客户端 API 返回 `422`，并将其从账号可发布的可见范围中去掉。默认可见范围“邻里”按“仅关注者”处理且无法保存，面向本服务器用户的语音聊天房间会以仅关注者可见的帖子发布公告。已经是本站可见范围的帖子保持不变。
+- **不能发布新的本站帖子。** 在只有一个人的服务器上，可见范围为“邻居”的帖子除了关注者之外谁也看不到，因此新帖子不能设为本站：客户端 API 返回 `422`，并将其从账号可发布的可见范围中去掉。默认可见范围“邻居”按“仅关注者”处理且无法保存，面向本服务器用户的语音聊天房间会以仅关注者可见的帖子发布公告。已经是本站可见范围的帖子保持不变。
 - **服务器表明自己的身份。** `GET /api/v1/instance` 中的 `single_user` 为 `true`，并以实际生效的注册方式和时间线以及作为 `single_user_account` 的运营者账号一同返回；NodeInfo 返回 `openRegistrations: false` 和 `metadata.singleUser: true`。
-- **首页是运营者的个人资料。** 未登录的人打开服务器地址时，会看到其唯一账号的个人资料，以及登录方式和指向服务器所发布的关于页面、服务条款和隐私政策的链接。Web 客户端会在导航、菜单和管理界面中隐藏服务器不提供的内容：本站时间线和联邦时间线、注册、推荐账号、邀请、注册审核、注册屏蔽、可见范围“邻里”，以及注册、邀请、公开时间线、首页和推荐账号的设置。
+- **首页是运营者的个人资料。** 未登录的人打开服务器地址时，会看到其唯一账号的个人资料，以及登录方式和指向服务器所发布的关于页面、服务条款和隐私政策的链接。Web 客户端会在导航、菜单和管理界面中隐藏服务器不提供的内容：本站时间线和联邦时间线、注册、推荐账号、邀请、注册审核、注册屏蔽、可见范围“邻居”，以及注册、邀请、公开时间线、首页和推荐账号的设置。
 
 联邦、审核、全文搜索、支持者计划、文件和管理界面与在任何服务器上一样正常工作。
 
@@ -481,7 +499,7 @@ my instance brand clear icon    # back to the built-in icon (also logo, logo_dar
 - 已停用的表情不会出现在任何地方（帖子、个人资料、联邦、选择器），`:shortcode:` 会重新显示为文本。设置为在选择器中隐藏的表情只是不出现在选择器中，仍然可以通过手写使用。来自其他服务器的表情只能停用，或复制为本服务器的表情。
 - 复制会在与媒体代理相同的限制下获取其他服务器表情的图片（不会从带有 `reject_media` 的域名获取图片），执行与上面相同的检查，并将其注册为新的本站表情。短代码为原表情的短代码或你指定的短代码。图片会缩小到 256 px 的框内，无法获取或未通过检查的图片不会留下任何内容。
 - 删除无法撤销。过去帖子中的表情也会变回文本，再次注册相同的短代码会得到一个不同的表情。联邦服务器已复制的图片无法删除。
-- 管理界面（“自定义表情”，`/admin/custom-emojis`）、客户端 API（`/api/v1/admin/custom_emojis`）和 CLI 可以做同样的事。在界面上，“注册表情”会打开注册表单（`/admin/custom-emojis/new`），其中会对超过 100 KiB 的图片给出警告；在列表中选择一个表情会打开它的页面（`/admin/custom-emojis/{id}`），在那里可以启用或停用、替换其图片、更改其分类、别名和在选择器中的可见性、输入其短代码后删除它，或复制其他服务器的表情。管理界面和客户端 API 需要角色权限 `manage_custom_emojis`（只有内置的 `admin` 拥有）。注册、复制、替换图片、更改设置和别名、启用和停用以及删除，无论以何种方式进行，都会记录在审计日志中（对象为 `custom_emoji`）（来自 CLI 的操作记录为 CLI 操作）。
+- 管理界面（“自定义表情”，`/admin/custom-emojis`）、客户端 API（`/api/v1/admin/custom_emojis`）和 CLI 可以做同样的事。在界面上，“登记表情”会打开注册表单（`/admin/custom-emojis/new`），其中会对超过 100 KiB 的图片给出警告；在列表中选择一个表情会打开它的页面（`/admin/custom-emojis/{id}`），在那里可以启用或停用、替换其图片、更改其分类、别名和在选择器中的可见性、输入其短代码后删除它，或复制其他服务器的表情。管理界面和客户端 API 需要角色权限 `manage_custom_emojis`（只有内置的 `admin` 拥有）。注册、复制、替换图片、更改设置和别名、启用和停用以及删除，无论以何种方式进行，都会记录在审计日志中（对象为 `custom_emoji`）（来自 CLI 的操作记录为 CLI 操作）。
 
 ```sh
 my admin emoji create -shortcode blobcat -category Cats -alias neko blobcat.png   # register one

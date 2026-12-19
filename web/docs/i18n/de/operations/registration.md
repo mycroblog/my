@@ -206,7 +206,7 @@ my registration reject -note "spam" bob
 - Der Exit-Code 2 bedeutet ein falsches Argument.
 
 Dieselben Entscheidungen lassen sich in den Admin-Screens (der Client-API) treffen. Alle brauchen die Berechtigung `manage_accounts`.
-Im Web-Client listet Moderation → Registrierungen (`/moderation/registrations`) die Registrierungen auf, die auf Freigabe warten, mit E-Mail-Adresse, ihrer Bestätigung und dem Beitrittsgrund; wähle sie aus und wähle „Freigeben“ oder „Ablehnen“, was vorher nachfragt, mit einer Notiz für die Moderatoren. Ein Ein-Personen-Server zeigt sie nicht.
+Im Web-Client listet Moderation → Registrierungen (`/moderation/registrations`) die Registrierungen auf, die auf Freigabe warten, mit E-Mail-Adresse, ihrer Bestätigung und dem Beitrittsgrund; wähle sie aus und wähle „Genehmigen“ oder „Ablehnen“, was vorher nachfragt, mit einer Notiz für die Moderatoren. Ein Ein-Personen-Server zeigt sie nicht.
 
 | Operation | Was sie tut |
 | --- | --- |
@@ -249,7 +249,7 @@ my admin signup-block import -kind email_domain -comment "disposable email" disp
 
 Dieselben Operationen sind in den Admin-Screens (der Client-API) verfügbar. Alle brauchen die Berechtigung `manage_accounts`.
 Öffne im Web-Client Moderation → Registrierungssperren (`/moderation/signup-blocks`). Die Liste zeigt Wert, Art, Status und Ende jeder Sperre, die in Kraft befindlichen oder alle;
-„Blockade hinzufügen“ öffnet das Formular (`/moderation/signup-blocks/new`), „Aus einer Liste hinzufügen“ importiert eine Liste und zeigt die übersprungenen Zeilen (`/moderation/signup-blocks/import`),
+„Sperre hinzufügen“ öffnet das Formular (`/moderation/signup-blocks/new`), „Aus einer Liste hinzufügen“ importiert eine Liste und zeigt die übersprungenen Zeilen (`/moderation/signup-blocks/import`),
 und die Wahl eines Werts öffnet die Seite der Sperre mit ihrer Wirkung und ihrem Kommentar, wo „Aufheben“ sie beendet.
 
 | Operation | Was sie tut |

@@ -28,7 +28,7 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
 <!-- source: keys ae25d36239c2 -->
 ## Claves
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### Ajustes (una clave, un valor)
 
 | Clave | Tipo | Valor predeterminado | Descripción |
@@ -42,7 +42,7 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
 | `contact_account` | nombre de usuario de una cuenta local (vacío = sin definir) | vacío | La cuenta para contactar con los operadores. Consulta [contacto y miniatura](#contact-and-thumbnail) |
 | `contact_email` | dirección de correo (vacío = sin definir) | vacío | La dirección de correo para contactar con los operadores. Es también el `Reply-To` y la firma de los correos que envía el servidor |
 | `thumbnail` | ID de multimedia (vacío = sin definir) | vacío | Una imagen que representa a la instancia (miniatura), en las páginas «Acerca de» y de inicio, y en las vistas previas de enlaces cuando `preview_image` no está definida |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Si se conservan copias de la multimedia remota. `none`: el proxy de multimedia retransmite cada solicitud. `avatars`: los avatares, las cabeceras y los emoji personalizados se almacenan en caché en el almacén de blobs durante `remote_media_cache_ttl_seconds`. `all`: toda la multimedia remota. El tamaño total de la caché está limitado por la configuración `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Si se conservan copias de la multimedia remota. `none`: el proxy de multimedia retransmite cada solicitud. `avatars`: los avatares, las cabeceras y los emoji personalizados se almacenan en caché en el almacén de blobs durante `remote_media_cache_ttl_seconds`. `all`: toda la multimedia remota. Con `avatars` y `all`, las imágenes de las publicaciones que llegan a una cuenta local se [obtienen por adelantado](#remote-images-fetched-ahead). El tamaño total de la caché está limitado por la configuración `remote_media_cache_max_bytes` |
 | `remote_media_cache_ttl_seconds` | entero 60-31536000 (segundos) | `86400` | Cuánto tiempo puede conservarse la multimedia remota obtenida. Es también el `Cache-Control: max-age` de las respuestas del proxy de multimedia, así que las CDN y los navegadores la almacenan en caché durante ese tiempo |
 | `remote_media_cache_max_bytes` | entero desde 1 (bytes) | `1073741824` | El límite de tamaño de las copias de multimedia remota que conserva el proxy de multimedia. La limpieza horaria elimina las copias caducadas, y luego las de acceso menos reciente que superen este límite |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (modo seguro). Cuando es `true`, un GET de ActivityPub sin una firma HTTP verificable recibe `401` para objetos y colecciones, y un documento mínimo que lleva la clave para el actor de un usuario. El actor de la instancia siempre devuelve su documento completo, de modo que cualquier servidor puede obtener la clave para verificar una firma |
@@ -149,6 +149,24 @@ idioma predeterminado, quién puede ver las líneas de tiempo, el nombre de la i
   acepta solo una dirección con la forma `alice@example.com`.
 - `featured_accounts` acepta solo los nombres de usuario de usuarios locales que no están eliminados; se descarta una `@` inicial, los nombres
   se pasan a minúsculas, un nombre repetido se conserva una vez, y se almacenan separados por espacios simples.
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### Imágenes remotas obtenidas por adelantado
+
+Mientras `remote_media_policy` es `avatars` o `all`, el servidor obtiene las imágenes de una publicación remota cuando la recibe, si la publicación llega a la cronología de inicio o a las notificaciones de una cuenta local, para que la primera persona que la vea no espere al otro servidor. Un impulso que lleva una publicación más antigua a una cronología de inicio hace lo mismo.
+
+| Política | Obtenido por adelantado |
+| --- | --- |
+| `none` | Nada |
+| `avatars` | El avatar del autor |
+| `all` | El avatar del autor, las imágenes adjuntas y las imágenes fijas de los vídeos |
+
+Todo lo demás se obtiene cuando alguien lo abre: las publicaciones que solo trae un relay, las cabeceras, los emoji personalizados, los vídeos y las imágenes de las tarjetas de enlace y de los artículos. Se aplican los límites del proxy de multimedia, así que no se obtiene nada por adelantado de un dominio cuya multimedia se rechaza.
+
+- **Tráfico**: cada imagen se descarga una vez, hasta 16 MiB, también cuando nadie la mira. Un avatar se descarga de nuevo con la siguiente publicación de su autor pasados `remote_media_cache_ttl_seconds`.
+- **Almacenamiento**: el archivo y su versión pequeña se conservan durante `remote_media_cache_ttl_seconds`, dentro de `remote_media_cache_max_bytes`. Si la caché está a menudo en ese límite, las copias se van antes de que nadie las vea: sube el límite, o elige `avatars`.
+
+El [job](../reference/jobs.md#posts-media-and-link-cards) es `media.prefetch_remote_image`; las métricas `my.job.*` muestran cuántos se ejecutan y cómo terminan. En un servidor con mucha carga, [da a los jobs de las imágenes remotas su propio worker](running.md#splitting-workers-by-job-type).
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### Sugerencias de cuentas
@@ -499,7 +517,7 @@ registro de auditoría en la pantalla de moderación («Registro de auditoría»
   | Apelaciones y registros (`/admin/settings/records`) | Apelaciones (`appeal_window_days`); Conservación de registros (`session_origins_retention_days`, `registration_origins_retention_days`, `reports_retention_days`, `moderation_actions_retention_days`, `audit_log_retention_days`) |
 
   En la página General, una imagen se sube cuando guardas, y se convierte entonces en la miniatura o en la imagen de vista previa de enlaces. Quién
-  puede ver los costes de funcionamiento, los ingresos y la lista de colaboradores se define en las pantallas «Costes e ingresos» y «Colaboradores». Los
+  puede ver los costes de funcionamiento, los ingresos y la lista de colaboradores se define en las pantallas «Costos e ingresos» y «Colaboradores». Los
   ajustes de traducción tienen una pantalla propia, más abajo.
 - **Cliente web** («Traducción», `/admin/translation`): los proveedores que tiene este servidor, su orden y lo que cada uno puede
   recibir, la traducción del navegador, los límites mensuales y cuánto tiempo se conservan las traducciones, con los caracteres enviados

@@ -371,7 +371,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 - 請求がスパムフィルタで落ちないようにしてください。
 - 公開してよいアドレスを使ってください。情報のページ、ランディングページ、NodeInfo で誰でも見られます。
 
-<!-- source: metrics b2af61c5b443 -->
+<!-- source: metrics 9e6473981dbd -->
 ## メトリクス
 
 設定 `metrics_exporter` (既定値 `none`) で、サービスのメトリクスを出力します。関連する設定は[設定リファレンス](../reference/configuration.md)にあります。
@@ -392,6 +392,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | `my.inbox.activities` | カウンター | `activity.type` (既知の Activity の種類、または `other`)、`my.outcome` (`accepted` / `duplicate` / `rejected` / `ignored` / `error`)、`my.inbox.rejection` (`rejected` のときだけ。署名や完全性の証明がない、無効、検証できない、または鍵を取得できなかったときは `signature`。停止されたドメインは `suspended`。`federation_off`。`rate_limited`。有効な `id`、`type`、`actor`、`object` のないアクティビティは `invalid`) |
 | `my.relay.activities` | カウンター | `my.outcome` (`admitted` / `over_limit` / `restricted` / `not_receiving`: リレーが運んだアクティビティを取り込んだか、捨てたならその理由。[連合のリレー](relays.md)を参照) |
 | `my.move.activities` | カウンター | `my.outcome` (`recorded` / `duplicate` / `not_own_actor` / `same_account` / `target_unavailable` / `alias_missing` / `target_moved` / `suspended` / `too_soon`: 受け取った `Move` を記録したか、捨てたならその理由) |
+| `my.follow_sync.repairs` | カウンター | `my.outcome` (`ended` / `accepted` / `undone`: フォローされる側のサーバーのフォロワー一覧をもとに直したフォロー。一覧にないため、ここではまだ保留中だったため、またはそのサーバーにしかなかったため) |
 | `my.delivery.attempts` | カウンター | `my.outcome` (`success` / `retry` / `gone` / `failed`。`gone` には 410 と、サーバーが利用できないか停止されているために飛ばした配送が含まれます) |
 | `my.delivery.duration` | ヒストグラム、秒 | `my.outcome` |
 | `my.ux.duration` | ヒストグラム、秒 | `my.ux.metric` (`lcp` / `inp` / `long_frame` / `transition` / `press` / `call_rtt` / `call_jitter`)、`my.ux.name` (ルート、操作の種類、アクション、または通話のトランスポート。[UX の計測](error-reporting.md#ux-measurements)) |
@@ -492,7 +493,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 コンテナにメモリの上限があるときは、その上限の 90% ほどに設定してください (たとえば 512 MiB のコンテナなら `GOMEMLIMIT=460MiB`)。OpenTofu のモジュールは、サービスごとにそのサイズから設定し、Ansible のロールは `my_gomemlimit` から設定します。
 `GOMAXPROCS` は設定しないでください。Go の既定値がコンテナの CPU の上限に従います。
 
-<!-- source: traces a1d0ca519994 -->
+<!-- source: traces f0b08845ed3e -->
 ## トレース
 
 設定 `traces_exporter` (既定値 `none`) で、分散トレースを出力します。関連する設定は[設定リファレンス](../reference/configuration.md)にあります。
@@ -504,7 +505,7 @@ sha256sum --ignore-missing -c SHA256SUMS
 | トランザクション | `my.db.transaction` | `db.system.name`。再試行はそれぞれ別のスパンです |
 | クエリ (クライアント) | sqlc のクエリ名 (`InsertJobs` など。それ以外は `BEGIN` など SQL の最初の単語) | `db.system.name`、`db.operation.name` |
 | 配送 (`my.delivery`) | `my.delivery` | `activity.type`、`my.outcome` |
-| リモートの画像の小さい版 (リクエストの中で行うメディアプロキシのリサイズ) | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height` (入力のサイズと寸法)、`my.media.type` (`image/png` など) |
+| リモートの画像の小さい版 (リクエストの中、または画像を先に取得するジョブの中で行うメディアプロキシのリサイズ) | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height` (入力のサイズと寸法)、`my.media.type` (`image/png` など) |
 | 外向きの HTTP (クライアント) | `<method>` | `http.request.method`、`server.address` (送り先のホスト名だけ)、`http.response.status_code`。4xx と 5xx は失敗です |
 | キュー、キーバリュー、ストリーム、ブロブの操作 (クライアント) | `<my.adapter> <my.operation>` (`blob.s3 put` など) | `my.adapter`、`my.operation` |
 | プラグインの呼び出し (クライアント) | プロシージャ (`my.media.v1.MediaService/Process` など) | `my.plugin.kind`。失敗には Connect のコードが `error.type` として付きます |
@@ -603,7 +604,7 @@ my job types                 # print every job type of this release
 - 誰も再試行しない dead ジョブは、失敗してから `dead_job_retention` (既定値 30 日。[設定](../reference/configuration.md#dead_job_retention)を参照) がたつと、1 時間ごとの掃除で削除されます。
 - `queue = inline` の dead ジョブはサーバーのプロセスのメモリにあるので、`my job` では扱えません (終了コード 1)。
 
-<!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
+<!-- source: splitting-workers-by-job-type 3e75a609632f -->
 ### ジョブの種類ごとにワーカーを分ける
 
 既定では、どのワーカーもすべてのジョブの種類を、期限が来た順に、プロセスごとに 1 件ずつ実行します ([複数のジョブを同時に実行する](#running-several-jobs-at-once)を参照)。そのため配送が集中するとメールや通知が遅れ、ワーカーを足してもその時間はすべての種類で分け合うことになります。`queue = db` なら、一部の種類に専用のワーカーを割り当てられます。
@@ -623,12 +624,13 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 
 `sum by (my_job_type) (rate(my_job_duration_seconds_sum[1h]))` は、種類ごとに使っているワーカーの時間を示し、これはおおよそその種類に必要なプロセスの数でもあります。時間の大半を使ってほかの種類を待たせている種類が、移すべき種類です。
 
-よくある 3 つの構成を挙げます。プロセスの数は自由に決めてください。
+よくある 4 つの構成を挙げます。プロセスの数は自由に決めてください。
 
 | 構成 | プロセス |
 | --- | --- |
 | 配送がほかを遅らせないようにする | 配送用に `worker_job_types = federation.fanout,federation.deliver`、それ以外のすべて用に `worker_job_types_except = federation.fanout,federation.deliver`。配送が集中している間は、最初のグループにプロセスを足します。 |
 | 検索のバックエンドがほかを遅らせないようにする | 検索のジョブ用に `worker_job_types = search.*`、それ以外のすべて用に `worker_job_types_except = search.*` ([検索がほかのジョブを遅らせないようにする](search.md#keeping-search-from-delaying-other-jobs))。 |
+| 遅いリモートの画像がほかを遅らせないようにする | 画像用に `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`、それ以外のすべて用に `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。1 回に 1 つのジョブを実行するプロセスは、応答しないサーバーを待ちます。`media.prefetch_remote_image` では最大 10 秒、`media.probe_remote_image` では最大 30 秒です。 |
 | メールと通知を速く届ける | これらの種類用に `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started`、そしてすべて用に設定のないワーカー。このワーカーは手が空いているときにこれらの種類も手伝います。設定していない設定の種類は外してください。そうしないと起動が止まります。`notification.push` には `vapid_private_key` が、`notification.email`、`notification.moderator_email`、`notification.supporter_email` には `mail` が必要です。[設定によって決まるジョブ](../reference/jobs.md#jobs-that-depend-on-settings)を参照してください。 |
 
 `identity.*` のような接頭辞は、その種類を持つコードのモジュールであって、仕事の種類ではありません。`identity.*` はデータのエクスポート、インポート、期限切れのジョブも含み、`instance.notify_announcement` と `voice.notify_started` は含まないので、1 つの仕事の種類のための構成では種類を 1 つずつ書きます。
@@ -639,6 +641,7 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 | --- | --- |
 | `federation.fanout`、`federation.deliver` | いいねとその取り消しの配送 |
 | `supporters.sync`、`supporters.command` | 1 つのサブスクリプションの変更 |
+| `media.probe_remote_image`、`media.prefetch_remote_image` | 1 枚のリモートの画像の取得。2 つ目が 1 つ目の複製を使えるようにするため |
 
 アップグレードするとき:
 

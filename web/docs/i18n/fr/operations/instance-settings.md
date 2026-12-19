@@ -28,7 +28,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 <!-- source: keys ae25d36239c2 -->
 ## Clés
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### Paramètres (une clé, une valeur)
 
 | Clé | Type | Par défaut | Description |
@@ -42,7 +42,7 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 | `contact_account` | nom d’utilisateur d’un compte local (vide = non défini) | vide | Le compte pour contacter les opérateurs. Voir [contact et miniature](#contact-and-thumbnail) |
 | `contact_email` | adresse e-mail (vide = non définie) | vide | L’adresse e-mail pour contacter les opérateurs. C’est aussi le `Reply-To` et la signature des e-mails que le serveur envoie |
 | `thumbnail` | ID de média (vide = non défini) | vide | Une image qui représente l’instance (miniature), sur les pages À propos et d’accueil, et dans les aperçus de liens lorsque `preview_image` n’est pas défini |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | S’il faut conserver des copies des médias distants. `none` : le proxy de médias relaie chaque requête. `avatars` : les avatars, les en-têtes et les émojis personnalisés sont mis en cache dans le stockage de blobs pendant `remote_media_cache_ttl_seconds`. `all` : tous les médias distants le sont. La taille totale du cache est limitée par la configuration `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | S’il faut conserver des copies des médias distants. `none` : le proxy de médias relaie chaque requête. `avatars` : les avatars, les en-têtes et les émojis personnalisés sont mis en cache dans le stockage de blobs pendant `remote_media_cache_ttl_seconds`. `all` : tous les médias distants le sont. Avec `avatars` et `all`, les images des publications qui atteignent un compte local sont [récupérées à l’avance](#remote-images-fetched-ahead). La taille totale du cache est limitée par la configuration `remote_media_cache_max_bytes` |
 | `remote_media_cache_ttl_seconds` | entier 60-31536000 (secondes) | `86400` | Combien de temps les médias distants récupérés peuvent être conservés. C’est aussi le `Cache-Control: max-age` des réponses du proxy de médias, de sorte que les CDN et les navigateurs mettent en cache pendant ce temps |
 | `remote_media_cache_max_bytes` | entier à partir de 1 (octets) | `1073741824` | La limite de taille des copies de médias distants que le proxy de médias conserve. Le nettoyage horaire supprime les copies expirées, puis les moins récemment consultées au-delà de cette limite |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (mode sécurisé). Lorsque `true`, un GET ActivityPub sans signature HTTP vérifiable reçoit `401` pour les objets et les collections, et un document minimal qui porte la clé pour l’acteur d’un utilisateur. L’acteur de l’instance renvoie toujours son document entier, afin que tout serveur puisse récupérer la clé pour vérifier une signature |
@@ -83,8 +83,8 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
 | `search_visibilities` | `public` / `local` / `public,local` | `public` | Quelles publications couvre la recherche en texte intégral d’un serveur doté d’un backend de recherche. Les publications `unlisted`, `private` et `direct` ne sont jamais couvertes, et seuls les comptes avec `indexable` le sont. Omettre une visibilité retire ses publications de l’index. En ajouter une ne trouve que ses nouvelles publications, jusqu’à ce que vous [reconstruisiez l’index](search.md#changing-search_visibilities). Cela ne fait rien avec `search = none` |
 | `security_contact` | URI `https:` ou `mailto:` (vide = non défini) | vide | Où signaler les problèmes de sécurité de ce serveur : sa configuration et son exploitation, ses comptes et ses données. Lorsqu’il est défini, le serveur sert `/.well-known/security.txt` (RFC 9116). C’est votre contact, pas celui du logiciel : transmettez le signalement d’une vulnérabilité du logiciel lui-même au projet comme le décrit sa [politique de sécurité](../../SECURITY.md) |
 | `require_media_description` | `true` / `false` | `false` | Si chaque fichier de média (image, vidéo ou audio) joint à une publication locale exige une description. Lorsque `true`, une publication ou une modification avec un fichier dont la description est absente ou ne contient que des espaces est rejetée avec 422. Il est publié comme `limits.require_media_description` dans `GET /api/v1/instance`, et le client web rend le champ de description obligatoire. Il est distinct du paramètre par utilisateur `require_media_description`, qui ne vérifie qu’avant l’envoi |
-| `link_cards` | `true` / `false` | `true` | S’il faut afficher des cartes pour les liens dans les publications. Lorsque `true`, le serveur récupère la page liée pour construire une carte. Lorsque `false`, il cesse de récupérer et masque aussi les cartes déjà construites. Pour l’arrêter seulement sur certains domaines, voir [domaines de cartes de lien](#link-card-domains) |
-| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | Si les récupérations de cartes de lien ignorent `robots.txt`. Lorsque `false`, le serveur obéit au `robots.txt` des sites liés, si bien qu’un site qui interdit `my-linkcard` ou `*` n’obtient aucune carte ([aperçus de liens](link-previews.md#cards-of-links-in-posts)). `/about/crawler` indique aux sites liés lequel c’est. Lorsque `true`, le serveur ne récupère ni n’utilise `robots.txt`, et un site lié ne peut plus refuser ces récupérations avec lui ; le serveur se nomme toujours `my-linkcard`. N’activez-le que si trop de cartes manquent ; pour quelques sites, définissez plutôt le mode `ignore_robots_txt` sur leurs [domaines](#link-card-domains). Les cartes construites pendant qu’il était activé sont vérifiées à leur prochaine récupération après sa désactivation. Les directives d’une page et les domaines de cartes de lien s’appliquent dans les deux cas |
+| `link_cards` | `true` / `false` | `true` | S’il faut afficher des cartes pour les liens dans les publications. Lorsque `true`, le serveur récupère la page liée pour construire une carte. Lorsque `false`, il cesse de récupérer et masque aussi les cartes déjà construites. Pour l’arrêter seulement sur certains domaines, voir [domaines des cartes de lien](#link-card-domains) |
+| `link_cards_ignore_robots_txt` | `true` / `false` | `false` | Si les récupérations de cartes de lien ignorent `robots.txt`. Lorsque `false`, le serveur obéit au `robots.txt` des sites liés, si bien qu’un site qui interdit `my-linkcard` ou `*` n’obtient aucune carte ([aperçus de liens](link-previews.md#cards-of-links-in-posts)). `/about/crawler` indique aux sites liés lequel c’est. Lorsque `true`, le serveur ne récupère ni n’utilise `robots.txt`, et un site lié ne peut plus refuser ces récupérations avec lui ; le serveur se nomme toujours `my-linkcard`. N’activez-le que si trop de cartes manquent ; pour quelques sites, définissez plutôt le mode `ignore_robots_txt` sur leurs [domaines](#link-card-domains). Les cartes construites pendant qu’il était activé sont vérifiées à leur prochaine récupération après sa désactivation. Les directives d’une page et les domaines des cartes de lien s’appliquent dans les deux cas |
 | `ux_measurement` | `true` / `false` | `false` | Si le client web envoie des échantillons de sa rapidité de réponse, et si ce serveur les conserve ([mesures d’expérience utilisateur](error-reporting.md#ux-measurements)). Les échantillons ne portent aucun compte, aucune adresse ni aucune URL. Lorsque `false`, le serveur n’en prend aucun, et `ux_measurement` dans `GET /api/v1/instance` dit au client de ne pas en envoyer |
 | `ux_measurement_share` | entier 1-100 (pourcentage) | `10` | La part des sessions de navigateur dont le client web envoie des échantillons tant que `ux_measurement` vaut `true`. Chaque session est tirée une fois, au démarrage du client web ; un petit serveur peut mesurer chaque session avec `100` |
 | `oauth_metadata_document_clients` | `true` / `false` | `true` | S’il faut accepter les clients Client ID Metadata Document. Lorsque `true`, pour une demande d’autorisation dont le `client_id` est une URL `https`, le serveur récupère les métadonnées à cette URL et les traite comme le client (sans enregistrement préalable). La récupération ne suit aucune redirection, lit au plus 5 Ko et réutilise la réponse au plus 24 heures selon ses directives de cache. Lorsque `false`, il cesse de récupérer et refuse les demandes d’autorisation, les échanges de jetons et les actualisations de ces clients |
@@ -149,6 +149,24 @@ langue par défaut, qui peut voir les fils, nom de l’instance, description, co
   n’accepte qu’une adresse de la forme `alice@example.com`.
 - `featured_accounts` n’accepte que les noms d’utilisateur d’utilisateurs locaux non supprimés ; un `@` initial est ignoré, les noms
   sont mis en minuscules, un nom répété n’est conservé qu’une fois, et ils sont stockés séparés par des espaces simples.
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### Images distantes récupérées à l’avance
+
+Tant que `remote_media_policy` vaut `avatars` ou `all`, le serveur récupère les images d’une publication distante au moment où il la reçoit, si la publication atteint la chronologie d’accueil ou les notifications d’un compte local, afin que la première personne qui la voit n’attende pas l’autre serveur. Un boost qui amène une publication plus ancienne dans une chronologie d’accueil fait de même.
+
+| Politique | Récupéré à l’avance |
+| --- | --- |
+| `none` | Rien |
+| `avatars` | L’avatar de l’auteur |
+| `all` | L’avatar de l’auteur, les images jointes et les images fixes des vidéos |
+
+Tout le reste est récupéré lorsque quelqu’un l’ouvre : les publications que seul un relais apporte, les en-têtes, les émojis personnalisés, les vidéos, et les images des cartes de lien et des articles. Les limites du proxy de médias s’appliquent : rien n’est donc récupéré à l’avance depuis un domaine dont les médias sont rejetés.
+
+- **Trafic** : chaque image est téléchargée une fois, jusqu’à 16 Mio, même lorsque personne ne la regarde. Un avatar est téléchargé de nouveau avec la publication suivante de son auteur, après `remote_media_cache_ttl_seconds`.
+- **Stockage** : le fichier et sa petite version sont conservés pendant `remote_media_cache_ttl_seconds`, dans la limite de `remote_media_cache_max_bytes`. Si le cache atteint souvent cette limite, des copies disparaissent avant que quiconque les voie : relevez la limite, ou choisissez `avatars`.
+
+Le [job](../reference/jobs.md#posts-media-and-link-cards) est `media.prefetch_remote_image` ; les métriques `my.job.*` montrent combien s’exécutent et comment ils se terminent. Sur un serveur très chargé, [donnez aux jobs des images distantes leur propre worker](running.md#splitting-workers-by-job-type).
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### Suggestions de comptes
@@ -348,7 +366,7 @@ Tant qu’il est activé :
   `/api/v1/problems/single-user-mode`.
 - **Pas de nouvelles publications locales.** Sur un serveur d’une seule personne, une publication pour les « Voisins » n’atteint que les abonnés ; une nouvelle
   publication ne peut donc pas être locale : l’API cliente répond `422` et l’omet de ce qu’un compte peut publier. Une visibilité par défaut
-  « Voisins » se lit comme « Abonnés seulement » et ne peut pas être enregistrée, et un salon de chat vocal pour les personnes de ce serveur s’annonce
+  « Voisins » se lit comme « Abonnés uniquement » et ne peut pas être enregistrée, et un salon de chat vocal pour les personnes de ce serveur s’annonce
   dans une publication pour les abonnés. Les publications déjà locales restent locales.
 - **Le serveur dit ce qu’il est.** `single_user` dans `GET /api/v1/instance` vaut `true`, avec le mode d’inscription effectif
   et les fils, et le compte de l’opérateur comme `single_user_account`, et NodeInfo répond `openRegistrations: false` avec
@@ -499,7 +517,7 @@ my instance rule list                                  # active rules (-all incl
 - Les codes de sortie sont les mêmes que pour les paramètres (0 en cas de succès, 1 pour une valeur rejetée ou une erreur de base de données, 2 pour des arguments incorrects).
 
 <!-- source: link-card-domains 1ea84ed8adcf -->
-## Domaines de cartes de lien
+## Domaines des cartes de lien
 
 Les cartes de lien des publications (`link_cards`) proviennent d’un robot d’exploration : le serveur récupère la page liée et son image. Une règle
 arrête ce robot sur un domaine et ses sous-domaines, ou lui fait ignorer leur `robots.txt`, et ne touche à rien d’autre concernant le domaine. Elle a l’un de trois
@@ -521,7 +539,7 @@ modes. Une règle est le choix de l’opérateur, et les deux qui arrêtent s’
   Utilisez-le pour un site dont vous avez besoin des cartes ; `link_cards_ignore_robots_txt` fait de même pour tous les sites.
 - Retirer une règle qui arrête la récupération ou les images ramène les cartes que le serveur a déjà telles qu’elles étaient. Un lien qui a été ignoré obtient sa carte la prochaine fois qu’une publication en a besoin ; rien n’est récupéré de nouveau en masse.
   Une carte récupérée de nouveau alors que les images étaient arrêtées reste sans image jusqu’à sa prochaine récupération.
-- Sur l’écran d’administration du client web (« Domaines de cartes de lien », `/admin/link-card-domains`, `manage_settings`), « Ajouter une règle » définit une règle avec son mode et une note, et refuse un domaine qui a déjà une règle, avec un lien vers cette règle. La liste affiche les règles par domaine, 40 à la fois avec « Afficher plus » ; choisir un domaine ouvre la page de sa règle, où vous changez son mode et sa note, et la retirez (après une boîte de dialogue de confirmation).
+- Sur l’écran d’administration du client web (« Domaines des cartes de lien », `/admin/link-card-domains`, `manage_settings`), « Ajouter une règle » définit une règle avec son mode et une note, et refuse un domaine qui a déjà une règle, avec un lien vers cette règle. La liste affiche les règles par domaine, 40 à la fois avec « Afficher plus » ; choisir un domaine ouvre la page de sa règle, où vous changez son mode et sa note, et la retirez (après une boîte de dialogue de confirmation).
 - L’API d’administration est `/api/v1/admin/link_card_domains` (lister, définir ; un `DELETE` avec le domaine le retire) et exige la permission de rôle `manage_settings`. Un serveur conserve au plus 1 000 règles, chacune avec une note de 5 000 caractères au plus.
 - Chaque changement est enregistré dans le journal d’audit (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed`).
 
