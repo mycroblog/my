@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 鍵
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### 設定（一個鍵，一個值）
 
 | 鍵 | 型別 | 預設值 | 說明 |
@@ -39,7 +39,7 @@
 | `contact_account` | 本站帳號的使用者名稱（空白 = 未設定） | 空白 | 用來聯絡營運者的帳號。請參閱[聯絡方式與縮圖](#contact-and-thumbnail) |
 | `contact_email` | 電子郵件地址（空白 = 未設定） | 空白 | 用來聯絡營運者的電子郵件地址。它也是伺服器寄出郵件的 `Reply-To` 和署名 |
 | `thumbnail` | 媒體 ID（空白 = 未設定） | 空白 | 代表這個實例的圖片（縮圖），用於關於頁面與首頁，並在 `preview_image` 未設定時用於連結預覽 |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留遠端媒體的副本。`none`：媒體代理會轉送每個請求。`avatars`：大頭貼、頁首圖片和自訂表情符號會在 blob 儲存區中快取 `remote_media_cache_ttl_seconds` 的時間。`all`：所有遠端媒體都會快取。快取的總大小受設定 `remote_media_cache_max_bytes` 限制 |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留遠端媒體的副本。`none`：媒體代理會轉送每個請求。`avatars`：大頭貼、頁首圖片和自訂表情符號會在 blob 儲存區中快取 `remote_media_cache_ttl_seconds` 的時間。`all`：所有遠端媒體都會快取。對於 `avatars` 和 `all`，送達本機帳號的貼文中的圖片會被[預先擷取](#remote-images-fetched-ahead)。快取的總大小受設定 `remote_media_cache_max_bytes` 限制 |
 | `remote_media_cache_ttl_seconds` | 整數 60-31536000（秒） | `86400` | 擷取的遠端媒體可以保留多久。它也是媒體代理回應的 `Cache-Control: max-age`，所以 CDN 和瀏覽器會快取這麼久 |
 | `remote_media_cache_max_bytes` | 1 以上的整數（位元組） | `1073741824` | 媒體代理保留的遠端媒體副本的大小上限。每小時的清理會刪除過期的副本，接著刪除超過此上限、最久未被存取的副本 |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（安全模式）。為 `true` 時，沒有可驗證 HTTP 簽章的 ActivityPub GET，對物件和集合會回應 `401`，對使用者的 actor 則回應一份只帶有金鑰的最小文件。實例 actor 一律回傳完整文件，讓任何伺服器都能擷取金鑰來驗證簽章 |
@@ -141,6 +141,24 @@
 - `preview_image` 和 `thumbnail` 只接受存在的圖片媒體（包括仍在處理中的）。在處理完成之前，以及取代處理失敗的圖片時，`preview_image` 會改用預設圖片。媒體一旦在任何修訂版本中被設定過，未附加上傳檔案的清理就不會刪除它。
 - `contact_account` 只接受未刪除的本站使用者的使用者名稱（以小寫儲存）。`contact_email` 只接受 `alice@example.com` 形式的地址。
 - `featured_accounts` 只接受未刪除的本站使用者的使用者名稱；開頭的 `@` 會被去掉，名稱會轉為小寫，重複的名稱只保留一個，並以單一空白分隔儲存。
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### 預先擷取的遠端圖片
+
+當 `remote_media_policy` 為 `avatars` 或 `all` 時，如果一則遠端貼文送達某個本機帳號的首頁時間軸或通知，伺服器會在收到該貼文時擷取其中的圖片，這樣第一個看到它的人就不必等待另一台伺服器。把較早的貼文帶進首頁時間軸的轉推也會這樣做。
+
+| 政策 | 預先擷取的內容 |
+| --- | --- |
+| `none` | 無 |
+| `avatars` | 作者的大頭貼 |
+| `all` | 作者的大頭貼、附加的圖片，以及影片的靜態圖片 |
+
+其餘內容會在有人開啟時才擷取：只由中繼帶來的貼文、頁首圖片、自訂表情符號、影片，以及連結卡片和文章的圖片。媒體代理的限制同樣適用，因此不會從媒體被拒絕的網域預先擷取任何內容。
+
+- **流量**：每張圖片只下載一次，上限 16 MiB，即使沒有人查看它也是如此。大頭貼會在 `remote_media_cache_ttl_seconds` 之後，隨其作者的下一則貼文再次下載。
+- **儲存**：檔案及其小尺寸版本會保留 `remote_media_cache_ttl_seconds`，並受 `remote_media_cache_max_bytes` 限制。如果快取經常達到該上限，副本會在有人看到之前就被清掉：請調高上限，或選擇 `avatars`。
+
+這項[任務](../reference/jobs.md#posts-media-and-link-cards)是 `media.prefetch_remote_image`；`my.job.*` 指標會顯示有多少個在執行，以及它們如何結束。在繁忙的伺服器上，請[為遠端圖片的任務另外設定任務程序](running.md#splitting-workers-by-job-type)。
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### 帳號推薦
