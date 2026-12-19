@@ -135,6 +135,8 @@ func runPR(r *repo.Repo, args []string) error {
 		fs.StringVar(&o.Title, "title", "", "PR title (default: the first commit's subject)")
 		fs.StringVar(&o.Summary, "summary", "", "summary: what and why")
 		summaryFile := fs.String("summary-file", "", "file with the summary")
+		fs.StringVar(&o.Notes, "notes", "", "the release notes: lines `- users: ...`, `- operators: ...`, `- api: ...`, or `None: <reason>` (default: those of the open pull request)")
+		notesFile := fs.String("notes-file", "", "file with the release notes")
 		fs.StringVar(&o.Decisions, "decisions", "", "decisions and assumptions (default: None)")
 		fs.StringVar(&o.Footer, "footer", "", "last line of the description, such as an attribution line")
 		fs.BoolVar(&o.Confirm, "confirm", false, "check the docs and no-secrets items of the checklist")
@@ -149,6 +151,13 @@ func runPR(r *repo.Repo, args []string) error {
 				return err
 			}
 			o.Summary = string(b)
+		}
+		if *notesFile != "" {
+			b, err := os.ReadFile(*notesFile)
+			if err != nil {
+				return err
+			}
+			o.Notes = string(b)
 		}
 		url, err := ops.Open(r, o)
 		if err != nil {

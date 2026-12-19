@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/mycroblog/my/tools/agentkit/internal/gh"
+	"github.com/mycroblog/my/tools/agentkit/internal/relnotes"
 	"github.com/mycroblog/my/tools/agentkit/internal/repo"
 )
 
@@ -27,6 +28,7 @@ type OpenOptions struct {
 	Title     string
 	Summary   string
 	Decisions string
+	Notes     string // the section "## Release notes" (package relnotes)
 	Footer    string // e.g. the attribution line the agent's harness asks for
 	Confirm   bool   // the agent confirms the docs and no-secrets items of the checklist
 	Draft     bool
@@ -61,7 +63,7 @@ func acceptanceCriteria(body string) []criterion {
 // Open passes the branch through the gate (gate.go: a worktree, a history that merges in only its base, the
 // quick checks), pushes it (pushArgs),
 // and opens its pull request from .github/pull_request_template.md's sections: the summary, Closes #N for each
-// issue (or Stacked on #M first), the commit subjects as the changes, the issues' acceptance criteria with the checked state they have in the issue, the decisions, and the checklist. It prints the documents that describe the changed paths and are not
+// issue (or Stacked on #M first), the release notes, the commit subjects as the changes, the issues' acceptance criteria with the checked state they have in the issue, the decisions, and the checklist. It prints the documents that describe the changed paths and are not
 // changed (docImpact), and opens the PR either way. It comments the PR on each issue and returns the PR URL.
 func Open(r *repo.Repo, o OpenOptions) (string, error) {
 	branch, err := r.Branch()
@@ -74,12 +76,6 @@ func Open(r *repo.Repo, o OpenOptions) (string, error) {
 	if o.Base == "" {
 		o.Base = repo.Trunk
 	}
-	if err := gate(r, branch, "origin/"+o.Base); err != nil {
-		return "", err
-	}
-	for _, l := range docImpact(r, "origin/"+o.Base) {
-		fmt.Fprintln(os.Stderr, l)
-	}
 	logOut, err := repo.Git(r.Root, "log", "--reverse", "--no-merges", "--format=%s", "origin/"+o.Base+"..HEAD")
 	if err != nil {
 		return "", err
@@ -87,6 +83,34 @@ func Open(r *repo.Repo, o OpenOptions) (string, error) {
 	subjects := strings.Split(strings.TrimSpace(logOut), "\n")
 	if len(subjects) == 0 || subjects[0] == "" {
 		return "", fmt.Errorf("no commits on %s since origin/%s", branch, o.Base)
+	}
+	if o.Title == "" {
+		o.Title = subjects[0]
+	}
+	var existing []struct {
+		Number  int    `json:"number"`
+		URL     string `json:"url"`
+		Body    string `json:"body"`
+		IsDraft bool   `json:"isDraft"`
+	}
+	if err := gh.JSON(&existing, "pr", "list", "-R", gh.Repo(), "--head", branch, "--state", "open", "--json", "number,url,body,isDraft"); err != nil {
+		existing = nil
+	}
+	draft := o.Draft
+	if len(existing) > 0 {
+		draft = existing[0].IsDraft
+		if o.Notes == "" {
+			o.Notes, _ = relnotes.Extract(existing[0].Body)
+		}
+	}
+	if err := releaseNotes(o.Notes, o.Title, subjects, draft); err != nil {
+		return "", err
+	}
+	if err := gate(r, branch, "origin/"+o.Base); err != nil {
+		return "", err
+	}
+	for _, l := range docImpact(r, "origin/"+o.Base) {
+		fmt.Fprintln(os.Stderr, l)
 	}
 	issues, err := closing(o.Issues, branch, subjects)
 	if err != nil {
@@ -96,9 +120,6 @@ func Open(r *repo.Repo, o OpenOptions) (string, error) {
 		if out, err := exec.Command("git", append([]string{"-C", r.Root, "push"}, pushArgs(r, branch)...)...).CombinedOutput(); err != nil {
 			return "", fmt.Errorf("git push: %w: %s", err, strings.TrimSpace(string(out)))
 		}
-	}
-	if o.Title == "" {
-		o.Title = subjects[0]
 	}
 
 	var b strings.Builder
@@ -120,6 +141,9 @@ func Open(r *repo.Repo, o OpenOptions) (string, error) {
 	}
 	if len(issues) > 0 {
 		b.WriteString("\n")
+	}
+	if notes := strings.TrimSpace(o.Notes); notes != "" {
+		fmt.Fprintf(&b, "%s\n\n%s\n\n", relnotes.Heading, notes)
 	}
 	b.WriteString("## Changes\n\n")
 	for _, s := range subjects {
@@ -157,12 +181,7 @@ func Open(r *repo.Repo, o OpenOptions) (string, error) {
 
 	// A branch that already has an open pull request (an epic's draft, which each issue adds a commit to) gets its
 	// description rewritten, and only the issues it did not close yet are told.
-	var existing []struct {
-		Number int    `json:"number"`
-		URL    string `json:"url"`
-		Body   string `json:"body"`
-	}
-	if err := gh.JSON(&existing, "pr", "list", "-R", gh.Repo(), "--head", branch, "--state", "open", "--json", "number,url,body"); err == nil && len(existing) > 0 {
+	if len(existing) > 0 {
 		pr := existing[0]
 		edit := exec.Command("gh", "pr", "edit", strconv.Itoa(pr.Number), "-R", gh.Repo(), "--title", o.Title, "--body-file", "-")
 		edit.Dir = r.Root
@@ -202,6 +221,20 @@ func Open(r *repo.Repo, o OpenOptions) (string, error) {
 		}
 	}
 	return url, nil
+}
+
+// releaseNotes refuses a pull request without the text that the notes of the release need from it (scripts/release-notes.sh),
+// before the checks run. A draft may lack it: CI asks for it once it is ready.
+func releaseNotes(notes, title string, subjects []string, draft bool) error {
+	required := relnotes.Required(title)
+	for _, s := range subjects {
+		required = required || relnotes.Rank(s) == 0
+	}
+	_, problems := relnotes.Check(relnotes.Heading+"\n\n"+notes, required && !draft)
+	if len(problems) == 0 {
+		return nil
+	}
+	return refusal("the release notes: "+strings.Join(problems, "; "), "pass --notes or --notes-file; "+relnotes.Format)
 }
 
 // pushArgs are the arguments of the push of branch: a plain push, or --force-with-lease when what was last pushed

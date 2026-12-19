@@ -158,7 +158,9 @@ the demo server's scenario: run it when the home screen changes, and commit the 
    changed (`scripts/agentkit.sh check`); the merge queue's full check is the gate, so the full check is for
    reproducing a CI failure.
 4. Open a pull request from the template (`scripts/agentkit.sh pr open`). Its commits contain no merge commit: bring
-   the branch up to date with `git rebase origin/main`.
+   the branch up to date with `git rebase origin/main`. Under `## Release notes`, say what the change means to the
+   people who use, run or program against the server: the notes of the release are made of these lines
+   (`scripts/release-notes.sh`), and CI asks for them in a `feat`, `fix` or `perf`.
 5. Add it to the merge queue with `gh pr merge <PR> -R mycroblog/my --auto --merge` (`scripts/agentkit.sh pr land`
    also follows it to the merge and cleans up). `main` only receives merges from the merge queue.
 6. If the queue drops the pull request because of a conflict or a failing `gate`, fix it while the rest of the queue

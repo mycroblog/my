@@ -366,12 +366,12 @@ func TestOpenClosesEveryIssue(t *testing.T) {
 	commit(t, r.Root, "a.txt", "a\n", "feat: first (#12)")
 	commit(t, r.Root, "b.txt", "b\n", "feat: second (#15, #99)")
 	commit(t, r.Root, "c.txt", "c\n", "fix: third (#404)")
-	url, err := Open(r, OpenOptions{Summary: "S"})
+	url, err := Open(r, OpenOptions{Summary: "S", Notes: "- users: A thing."})
 	if err != nil || url != "https://github.com/o/r/pull/20" {
 		t.Fatalf("got %q, %v", url, err)
 	}
 	body, _ := os.ReadFile(filepath.Join(filepath.Dir(log), "body"))
-	for _, want := range []string{"Closes #12\nCloses #15\n\n## Changes", "#12 First\n\n- [x] one\n\n#15 Second\n\n- [ ] (the issue has no checklist)"} {
+	for _, want := range []string{"Closes #12\nCloses #15\n\n## Release notes\n\n- users: A thing.\n\n## Changes", "#12 First\n\n- [x] one\n\n#15 Second\n\n- [ ] (the issue has no checklist)"} {
 		if !strings.Contains(string(body), want) {
 			t.Errorf("the description lacks %q:\n%s", want, body)
 		}
@@ -395,7 +395,7 @@ func TestOpenClosesEveryIssue(t *testing.T) {
 	// Given issues replace the ones read from the branch; one that cannot be read stops before the push.
 	other := addWorktree(t, main, "feat/7-other")
 	commit(t, other.Root, "d.txt", "d\n", "feat: d")
-	if _, err := Open(other, OpenOptions{Issues: []int{404}}); err == nil {
+	if _, err := Open(other, OpenOptions{Issues: []int{404}, Notes: "None: a test."}); err == nil {
 		t.Error("an unreadable --issue must fail")
 	}
 	if got := git(t, main, "ls-remote", "--heads", "origin", "feat/7-other"); got != "" {
@@ -403,11 +403,34 @@ func TestOpenClosesEveryIssue(t *testing.T) {
 	}
 }
 
+func TestOpenNeedsTheReleaseNotes(t *testing.T) {
+	main := sandbox(t)
+	log := fakeGH(t, ghIssues)
+	r := addWorktree(t, main, "chore/12-notes")
+	commit(t, r.Root, "a.txt", "a\n", "chore: first (#12)")
+	commit(t, r.Root, "b.txt", "b\n", "refactor!: second (#12)")
+	for notes, want := range map[string]string{"": "no text under", "Some text": "is no `- users"} {
+		if _, err := Open(r, OpenOptions{Notes: notes}); err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "--notes-file") {
+			t.Errorf("notes %q: got %v, want %q and the fix", notes, err, want)
+		}
+	}
+	if got := git(t, main, "ls-remote", "--heads", "origin", "chore/12-notes"); got != "" {
+		t.Error("a refused pull request must not push")
+	}
+	if _, err := Open(r, OpenOptions{Draft: true}); err != nil {
+		t.Errorf("a draft may lack them: %v", err)
+	}
+	body, _ := os.ReadFile(filepath.Join(filepath.Dir(log), "body"))
+	if strings.Contains(string(body), "## Release notes") {
+		t.Errorf("an empty section:\n%s", body)
+	}
+}
+
 func TestOpenUpdatesTheBranchsPullRequest(t *testing.T) {
 	main := sandbox(t)
 	log := fakeGH(t, `
 case "$1 $2" in
-  "pr list") printf '%s\n' '[{"number":20,"url":"https://github.com/o/r/pull/20","body":"## Summary\n\nS\n\nCloses #12\n\n## Changes\n"}]' ;;
+  "pr list") printf '%s\n' '[{"number":20,"url":"https://github.com/o/r/pull/20","body":"## Summary\n\nS\n\nCloses #12\n\n## Release notes\n\n- api: Kept.\n\n## Changes\n"}]' ;;
   "pr edit") cat > "$STATE/body" ;;
   "pr create") echo "a second pull request was created" >&2; exit 1 ;;
 `+strings.TrimPrefix(ghIssues, "\ncase \"$1 $2\" in\n"))
@@ -419,8 +442,8 @@ case "$1 $2" in
 		t.Fatalf("got %q, %v", url, err)
 	}
 	body, _ := os.ReadFile(filepath.Join(filepath.Dir(log), "body"))
-	if !strings.Contains(string(body), "Closes #12\nCloses #15\n") {
-		t.Errorf("the rewritten description lacks both issues:\n%s", body)
+	if !strings.Contains(string(body), "Closes #12\nCloses #15\n\n## Release notes\n\n- api: Kept.\n\n## Changes") {
+		t.Errorf("the rewritten description lacks both issues or its release notes:\n%s", body)
 	}
 	calls := readLog(t, log)
 	if !strings.Contains(calls, "issue comment 15") || strings.Contains(calls, "issue comment 12") {
@@ -433,7 +456,7 @@ func TestOpenAsksForNoScreenshots(t *testing.T) {
 	log := fakeGH(t, ghIssues)
 	r := addWorktree(t, main, "feat/12-ui")
 	commit(t, r.Root, "web/client/src/a.css", "a{}\n", "feat: look (#12)")
-	if _, err := Open(r, OpenOptions{}); err != nil {
+	if _, err := Open(r, OpenOptions{Notes: "- users: A look."}); err != nil {
 		t.Fatalf("a change of the web UI opens without screenshots, got %v", err)
 	}
 	body, _ := os.ReadFile(filepath.Join(filepath.Dir(log), "body"))
