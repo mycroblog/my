@@ -57,6 +57,7 @@ func StatusRepositoryContract(t *testing.T, newHarness StatusFactory) {
 		{"DeletesManyStatuses", statusDeletesMany},
 		{"LinksReplies", statusLinksReplies},
 		{"KeepsHeldRepliesOutOfTheThread", statusKeepsHeldReplies},
+		{"ListsTheOpenRepliesOfAStatus", statusListsOpenReplies},
 		{"PutsTheReplyLinksInStatusCreated", statusCreatedCarriesReplyLinks},
 		{"CountsPosts", statusCountsPosts},
 		{"CountsLocalPosts", statusCountsLocalPosts},

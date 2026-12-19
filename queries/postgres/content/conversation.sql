@@ -57,6 +57,17 @@ WHERE sc.conversation_id = sqlc.arg(conversation_id)
 ORDER BY sc.status_id
 LIMIT sqlc.arg(lim)::integer;
 
+-- ListOpenRepliesOf returns, in ID order after the cursor @after (NULL for the first), up to @lim public and
+-- unlisted replies linked to the status @parent_status_id: a deleted or held reply has no link.
+-- name: ListOpenRepliesOf :many
+SELECT s.id, s.uri, s.url, s.author_account_id, s.is_local, s.visibility, s.in_reply_to_uri, s.published_at
+FROM status_reply_links l JOIN statuses s ON s.id = l.status_id
+WHERE l.parent_status_id = sqlc.arg(parent_status_id)
+  AND l.status_id > COALESCE(sqlc.narg(after)::uuid, '00000000-0000-0000-0000-000000000000')
+  AND s.visibility IN ('public', 'unlisted')
+ORDER BY l.status_id
+LIMIT sqlc.arg(lim)::integer;
+
 -- ExistsLocalStatusInConversationOf reports whether a local status that is not deleted belongs
 -- to the conversation of the status @status_id, for the scope of remote content (ADR-0006:
 -- replies in a thread that has a local status).

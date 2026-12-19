@@ -32,7 +32,7 @@ func newArticleWorld() *noteWorld {
 
 // TestArticleDocuments checks the Article of a local article, as its IRI and the Create's IRI
 // serve it with the builder that the fan-out delivers too, and that the
-// outbox carries the same Article.
+// outbox carries the same Article but for the embedded replies.
 func TestArticleDocuments(t *testing.T) {
 	s := newNoteServer(t, newArticleWorld(), nil)
 
@@ -43,6 +43,7 @@ func TestArticleDocuments(t *testing.T) {
 	checkGolden(t, "object-article.json", rec.Body.Bytes())
 	own := decode(t, rec.Body.Bytes())
 	delete(own, "@context")
+	own["replies"] = emptyReplies
 
 	rec = s.get(t, "/ap/objects/"+noteStatusID+"/activity", acceptMastodon)
 	if rec.Code != http.StatusOK {
