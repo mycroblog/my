@@ -23,6 +23,10 @@
     "defaultMessage": "リンクのカードのドメイン",
     "description": "The name of the screen of the rules of the link card crawler per domain, in the list at /admin and as its title. Read by administrators."
   },
+  "staff_operations.entry.link_card_refetch": {
+    "defaultMessage": "Refetch a link card",
+    "description": "The name of the screen that has the link card of one URL fetched again, in the list at /admin and as its title. Read by administrators."
+  },
   "staff_operations.forbidden": {
     "defaultMessage": "あなたのアカウントには、この画面の権限がなくなりました。",
     "description": "In the place of an operations screen whose permission the reader's account lost meanwhile. Read by administrators."
@@ -682,5 +686,77 @@
   "staff_operations.link_cards.taken.open": {
     "defaultMessage": "{domain} のルール",
     "description": "The link under the domain of a new rule to the page of the rule the domain already has. Read by administrators."
+  },
+  "staff_operations.link_card.url": {
+    "defaultMessage": "URL of the link",
+    "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
+  },
+  "staff_operations.link_card.url.hint": {
+    "defaultMessage": "Write it as the post does.",
+    "description": "The line over the field of the URL: only a URL that a post links, written the same way, is accepted. Read by administrators."
+  },
+  "staff_operations.link_card.press": {
+    "defaultMessage": "Fetch again",
+    "description": "The button that has the link card of the URL fetched again at once. Read by administrators."
+  },
+  "staff_operations.link_card.refused": {
+    "defaultMessage": "{reason, select, off {Link cards are off in the server settings.} other {No post shows a card for this URL.}}",
+    "description": "Under the field of the URL when the server refuses it: off, the instance setting of link cards is off; other, the URL is the card link of no stored post (or no URL). Read by administrators."
+  },
+  "staff_operations.link_card.not_sent": {
+    "defaultMessage": "The card could not be fetched again. Try again.",
+    "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
+  },
+  "staff_operations.link_card.loading": {
+    "defaultMessage": "Loading the card…",
+    "description": "In the place of the card while it loads. Read by administrators."
+  },
+  "staff_operations.link_card.failed": {
+    "defaultMessage": "カードを読み込めませんでした。",
+    "description": "In the place of the card when it could not be loaded, before Try again. Read by administrators."
+  },
+  "staff_operations.link_card.waiting": {
+    "defaultMessage": "Waiting to be fetched",
+    "description": "The first line of the result: the refetch is queued or running. Heard as it comes. Read by administrators."
+  },
+  "staff_operations.link_card.waiting.about": {
+    "defaultMessage": "The result shows here by itself.",
+    "description": "Under Waiting to be fetched. Read by administrators."
+  },
+  "staff_operations.link_card.held": {
+    "defaultMessage": "Waiting until {date}",
+    "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
+  },
+  "staff_operations.link_card.held.about": {
+    "defaultMessage": "The limits on requests to the site or an unreadable robots.txt hold the fetch back.",
+    "description": "Under Waiting until: why the fetch waits. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded": {
+    "defaultMessage": "The card was replaced",
+    "description": "The first line of the result: the fetch succeeded and posts show the new card. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded.about": {
+    "defaultMessage": "{image, select, no {Posts show the new card. It has no image.} other {Posts show the new card.}}",
+    "description": "Under The card was replaced: whether the new card has an image. Read by administrators."
+  },
+  "staff_operations.link_card.unchanged": {
+    "defaultMessage": "{card, select, no {No card could be made} other {The card was not replaced}}",
+    "description": "The first line of the result when the fetch failed: other, posts keep the card they had; no, there is no card. Read by administrators."
+  },
+  "staff_operations.link_card.failure": {
+    "defaultMessage": "{failure, select, unreachable {The site could not be reached.} http_status {The page answered with the status {status}.} unreadable {The answer is not a page that can be read.} no_title {The page gives no title.} robots_txt {The robots.txt of the site refuses the fetch.} robots_txt_unreadable {The robots.txt of the site could not be read.} domain_rule {A rule in Link card domains stops the fetch.} domain_suspended {The domain is suspended.} held_back {The limits on requests to the site held the fetch back for too long.} other {This server could not finish the fetch.}}",
+    "description": "Under the first line of the result when the fetch failed: the reason. status is an HTTP status code (404). Read by administrators."
+  },
+  "staff_operations.link_card.card": {
+    "defaultMessage": "Card in posts",
+    "description": "The heading of the card as posts show it now, and the name of the facts under it. Read by administrators."
+  },
+  "staff_operations.link_card.none": {
+    "defaultMessage": "Posts show this link without a card.",
+    "description": "In the place of the card while there is none. Read by administrators."
+  },
+  "staff_operations.link_card.fetched": {
+    "defaultMessage": "Fetched",
+    "description": "The term of the date and time the card was fetched, among its facts. Read by administrators."
   }
 }

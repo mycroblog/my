@@ -156,6 +156,10 @@ const kinds: Record<Action, readonly [says: string, leads: Leads | null]> = {
   link_card_domain_images_stopped: ["stopped fetching link card images from tracker.example", null],
   link_card_domain_robots_ignored: ["set link cards to ignore the robots.txt of tracker.example", null],
   link_card_domain_rule_removed: ["removed the link card rule of tracker.example", null],
+  link_card_refetch_queued: [
+    "had the link card of https://harbour.test/notes/low-tide fetched again",
+    { to: "/admin/link-cards?url=https%3A%2F%2Fharbour.test%2Fnotes%2Flow-tide" },
+  ],
   instance_marked_available: ["resumed deliveries to spam.example", { to: "/moderation/instances/spam.example" }],
   delivery_revealed: [
     "was shown the hidden fields of a delivery to spam.example",

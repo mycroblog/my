@@ -368,7 +368,7 @@ export type TextFieldProps = {
   error?: string | undefined;
   defaultValue?: string | undefined;
   autoComplete?: string | undefined;
-  inputMode?: "text" | "email" | "numeric" | "decimal" | undefined;
+  inputMode?: "text" | "email" | "url" | "numeric" | "decimal" | undefined;
   autoCapitalize?: "none" | "characters" | undefined;
   required?: boolean | undefined;
   minLength?: number | undefined;

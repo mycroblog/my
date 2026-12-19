@@ -8,6 +8,7 @@ import {
   errorGroupStates,
   jobStates,
   loadAdminJob,
+  loadAdminLinkCard,
   loadAdminJobs,
   loadAdminQueue,
   loadAdminSettings,
@@ -61,6 +62,18 @@ export const loadJob = (data: AppData, id: string): Promise<void> => loadAdminJo
 
 /** Reads the rules, for the routes' loaders. */
 export const loadLinkCardDomains = (data: AppData): Promise<void> => loadLinkCardRules(data);
+
+/** The URL whose link card the screen shows at an address's query; none without one. */
+export function linkCardURLOf(search: StaffSearch): string | undefined {
+  const url = search["url"]?.trim();
+  return url === undefined || url === "" ? undefined : url;
+}
+
+/** Reads the link card the screen shows at `search`, for the entry's loader. */
+export async function loadLinkCard(data: AppData, search: StaffSearch): Promise<void> {
+  const url = linkCardURLOf(search);
+  if (url !== undefined) await loadAdminLinkCard(data, url);
+}
 
 export type Window = (typeof uxWindows)[number];
 

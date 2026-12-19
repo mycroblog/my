@@ -3,11 +3,11 @@
 // The entries of the server's operations among the staff's screens (entries.tsx; ADR-0004, ADR-0058 §1, ADR-0103 §8,
 // ADR-0167 §3): under Operations, the job queue (`manage_jobs`), the errors reported and the UX measurements
 // (`manage_errors`); under Connections, the rules of the link card crawler (`manage_settings`), which say what the
-// server fetches from other sites.
+// server fetches from other sites, and the card of one link fetched again (`manage_domains`).
 
 import type { AppData } from "@my/app-data";
 import { loadStaffEntry, type StaffEntry, type StaffSearch } from "../entries";
-import { loadErrorList, loadJobQueue, loadLinkCardDomains, loadUXScreen } from "./load";
+import { loadErrorList, loadJobQueue, loadLinkCard, loadLinkCardDomains, loadUXScreen } from "./load";
 
 /** The group these entries add to the root of the administration, after the others. */
 export const operationGroups = [
@@ -25,6 +25,16 @@ export const operationEntries = [
     icon: "linkCards",
     name: "staff_operations.entry.link_card_domains",
     load: (data) => loadLinkCardDomains(data),
+  },
+  {
+    // The card of one link, fetched again at once (ADR-0062).
+    path: "link-cards",
+    area: "admin",
+    group: "connections",
+    permission: "manage_domains",
+    icon: "update",
+    name: "staff_operations.entry.link_card_refetch",
+    load: (data, search) => loadLinkCard(data, search),
   },
   {
     // The job queue: its state, its jobs, and a failed job run again (ADR-0004).

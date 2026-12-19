@@ -46,6 +46,7 @@ const screens: Readonly<Record<StaffPath, ScreenChunk<StaffEntryProps>>> = {
   "signup-blocks": screenChunk(() => import("./accounts/signup-blocks").then((m) => m.SignupBlocksScreen)),
   invites: screenChunk(() => import("./accounts/invites").then((m) => m.InvitesScreen)),
   "link-card-domains": screenChunk(() => import("./operations/link-cards").then((m) => m.LinkCardRulesScreen)),
+  "link-cards": screenChunk(() => import("./operations/link-card-refetch").then((m) => m.LinkCardRefetchScreen)),
   jobs: screenChunk(() => import("./operations/jobs").then((m) => m.JobQueueScreen)),
   errors: screenChunk(() => import("./operations/errors").then((m) => m.ErrorGroupsScreen)),
   "ux-measurements": screenChunk(() => import("./operations/ux").then((m) => m.UXMeasurementsScreen)),

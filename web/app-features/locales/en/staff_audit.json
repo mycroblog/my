@@ -475,6 +475,10 @@
     "defaultMessage": "{actor} removed the link card rule of {target}",
     "description": "On the audit log of the moderators (/moderation/audit-log), the sentence of an entry of `link_card_domain_rule_removed`: `actor` is who did it (an account's handle, linked, or the command line, the server, another server), `target` the name of what it acted on when it happened, linked while it is there. Read by moderators."
   },
+  "staff_audit.action.link_card_refetch_queued": {
+    "defaultMessage": "{actor} had the link card of {target} fetched again",
+    "description": "On the audit log of the moderators (/moderation/audit-log), the sentence of an entry of `link_card_refetch_queued`: `actor` is who did it (an account's handle, linked, or the command line, the server, another server), `target` the URL of the card when it happened, linked while it is there. Read by moderators."
+  },
   "staff_audit.action.instance_marked_available": {
     "defaultMessage": "{actor} resumed deliveries to {target}",
     "description": "On the audit log of the moderators (/moderation/audit-log), the sentence of an entry of `instance_marked_available`: `actor` is who did it (an account's handle, linked, or the command line, the server, another server), `target` the name of what it acted on when it happened, linked while it is there. Read by moderators."

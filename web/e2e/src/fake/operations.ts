@@ -6,9 +6,12 @@
 // queued at once) or deleted, and the failed ones cleared, two a request; the error groups the server and the web client reported (a panic of a route and an error
 // of the web client, open; one resolved on an earlier version; one muted), each with its latest occurrence, its hours
 // and its history, resolved, muted and unmuted; the UX measurements of a window, which the server holds only while the
-// instance setting `ux_measurement` is on; and the rules of the link card crawler, three of them, set and removed.
+// instance setting `ux_measurement` is on; and the rules of the link card crawler, set and removed; and the
+// link cards of seven URLs, each in a state of its refetch, where a refetch asked for ends as it is next read.
 // `none` starts every list empty.
 
+import { dawn, landscape } from "@my/platform/drawing";
+import { drawingBlurhash, drawingURL } from "../drawing";
 import { idAt, minute, notFound, page, problem } from "./common";
 import type { Handlers, Schema } from "./spec";
 
@@ -34,7 +37,10 @@ export type OperationsContext = {
 
 /** What a test or a story does with the operations of the fake. */
 export type FakeOperations = {
-  /** The ID of the fake's job or error group of `key` (`job:dead-email`, `error:panic`), or "none". */
+  /**
+   * The ID of the fake's job or error group of `key` (`job:dead-email`, `error:panic`), or the URL, as a query holds
+   * it, of its link card of `key` (`link:held`), or "none".
+   */
   readonly id: (key: string) => string;
   /** The error groups that are open. */
   readonly openErrorGroups: () => number;
@@ -378,6 +384,103 @@ function rulePlans(started: number): Schema<"LinkCardDomainRule">[] {
   ];
 }
 
+/** The link cards of the fake as it starts, each by its key: the state of its refetch. */
+function linkPlans(started: number): Record<string, Schema<"AdminLinkCard">> {
+  const at = (minutes: number) => new Date(started + minutes * minute).toISOString();
+  const picture = landscape(
+    [214, 232, 240],
+    [247, 226, 204],
+    [255, 251, 232],
+    [
+      [122, 158, 176],
+      [84, 124, 146],
+      [48, 84, 104],
+    ],
+  );
+  const image = (drawing: typeof dawn, description: string): Schema<"LinkCardImage"> => ({
+    url: drawingURL(drawing),
+    width: drawing.width,
+    height: drawing.height,
+    blurhash: drawingBlurhash(drawing),
+    description,
+  });
+  const card = (url: string, more: Partial<Schema<"LinkCard">>): Schema<"LinkCard"> => ({
+    url,
+    link_url: url,
+    title: "Harbour notes",
+    description: "",
+    site_name: new URL(url).host,
+    ...more,
+  });
+  const waiting = "https://harbour.test/notes/low-tide";
+  const held = "https://social.test/@gardener/posts/109";
+  const image1 = "https://kobo.test/articles/evening-tide";
+  const plain = "https://social.test/@gardener/posts/110";
+  const long =
+    "https://archive.harbour.test/collections/photographs/1962/fishing-boats-returning-to-the-inner-harbour-before-the-autumn-storm/items/plate-0042?view=full&lang=en&highlight=boats%20returning%20before%20the%20storm&session=f3a91c7e5b2d4860a1c9e7f3b5d80246f3a91c7e5b2d4860a1c9e7f3b5d80246";
+  const gone = "https://bakery.test/menu/winter";
+  return {
+    waiting: {
+      url: waiting,
+      card: card(waiting, {
+        description: "What the water leaves on the stones, a page a week.",
+        image: image(picture, "A calm harbour"),
+      }),
+      fetched_at: at(-9 * 24 * 60),
+      refetch: { state: "waiting", requested_at: at(0) },
+    },
+    held: {
+      url: held,
+      card: card(held, { title: "Social" }),
+      fetched_at: at(-60 * 5),
+      refetch: { state: "waiting", requested_at: at(0), retry_at: at(12) },
+    },
+    image: {
+      url: image1,
+      card: card(image1, {
+        title:
+          "夕方の潮が満ちてくるまでの九十分を、同じ場所から撮りつづけた一年間の記録と、そのあいだに浜で出会った人たちから聞いた話",
+        description: "毎日おなじ時刻に浜へ下りて、同じ石の上から撮った三百六十五枚。天気と潮位の表を添えて。",
+        site_name: "潮だまり工房",
+        language: "ja",
+        image: image(dawn, "夕暮れの浜"),
+      }),
+      fetched_at: at(0),
+      refetch: { state: "succeeded", requested_at: at(0), finished_at: at(0) },
+    },
+    plain: {
+      url: plain,
+      card: card(plain, {
+        title: "The first tomatoes are in, and the basil survived the frost after all.",
+        site_name: "Social",
+      }),
+      fetched_at: at(0),
+      refetch: { state: "succeeded", requested_at: at(0), finished_at: at(0) },
+    },
+    kept: {
+      url: long,
+      card: card(long, {
+        title: "Fishing boats returning to the inner harbour",
+        description: "Plate 42 of the harbour collection, 1962.",
+        site_name: "Harbour archive",
+        image: image(picture, "Boats in a harbour"),
+      }),
+      fetched_at: at(-11 * 24 * 60),
+      refetch: {
+        state: "failed",
+        requested_at: at(0),
+        finished_at: at(0),
+        failure: "http_status",
+        http_status: 503,
+      },
+    },
+    none: {
+      url: gone,
+      refetch: { state: "failed", requested_at: at(0), finished_at: at(0), failure: "robots_txt" },
+    },
+  };
+}
+
 /** Whether `domain` is a host name as the server takes it: letters, digits, hyphens and dots, no scheme or port. */
 const host = (domain: string) =>
   /^(?=.{1,253}$)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+$/i.test(domain);
@@ -658,8 +761,51 @@ export function operationsHandlers(c: OperationsContext): { handlers: Handlers; 
     },
   };
 
+  // ---- The link cards and their refetches ---------------------------------------------------------------------------
+
+  const cards = new Map<string, Schema<"AdminLinkCard">>();
+  for (const [key, link] of Object.entries(linkPlans(c.started))) {
+    keyed.set(`link:${key}`, encodeURIComponent(link.url));
+    if (!none) cards.set(link.url, link);
+  }
+  // The URLs whose refetch was asked of the fake, which ends as the card is next read.
+  const asked = new Set<string>();
+  const noCard = () => problem(404, "Not Found", { detail: "No post has a link card for the URL." });
+  const cardHandlers: Handlers = {
+    "GET /admin/link_cards": ({ query }) => {
+      if (!allowed("manage_domains")) return forbidden();
+      const link = cards.get(query.get("url") ?? "");
+      if (link === undefined) return noCard();
+      if (link.refetch !== undefined && asked.delete(link.url)) {
+        const now = new Date().toISOString();
+        link.refetch = { state: "succeeded", requested_at: link.refetch.requested_at, finished_at: now };
+        link.card ??= {
+          url: link.url,
+          link_url: link.url,
+          title: "Winter menu",
+          description: "",
+          site_name: new URL(link.url).host,
+        };
+        link.fetched_at = now;
+      }
+      return { status: 200, body: structuredClone(link) };
+    },
+    "POST /admin/link_cards/refetch": ({ body }) => {
+      if (!allowed("manage_domains")) return forbidden();
+      if (c.setting("link_cards") !== "true")
+        return problem(422, "Unprocessable Content", { detail: "Link cards are off." });
+      const link = cards.get(body.url);
+      if (link === undefined) return noCard();
+      if (link.refetch?.state !== "waiting") {
+        link.refetch = { state: "waiting", requested_at: new Date().toISOString() };
+        asked.add(link.url);
+      }
+      return { status: 202, body: structuredClone(link) };
+    },
+  };
+
   return {
-    handlers: { ...jobHandlers, ...groupHandlers, ...uxHandlers, ...ruleHandlers },
+    handlers: { ...jobHandlers, ...groupHandlers, ...uxHandlers, ...ruleHandlers, ...cardHandlers },
     operations: {
       id: (key) => keyed.get(key) ?? "none",
       openErrorGroups: () => groups.filter((g) => g.state === "open").length,

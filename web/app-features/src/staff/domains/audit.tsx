@@ -81,6 +81,7 @@ const glyphs: Readonly<Record<AuditTargetKind, IconName>> = {
   voice_room: "room",
   login_provider: "signIn",
   link_card_domain: "link",
+  link_card: "link",
   hook_decision: "reviewFailing",
   domain_allow: "included",
   domain_list_subscription: "list",
@@ -158,6 +159,9 @@ function placeOf(e: AuditEntry): Place | { readonly href: string } | undefined {
       return admin("login-providers", `/admin/login-providers/${id}`);
     case "link_card_domain":
       return admin("link-card-domains", `/admin/link-card-domains/${id}`);
+    case "link_card":
+      // Its name is its URL, which the screen's address takes.
+      return admin("link-cards", `/admin/link-cards?url=${encodeURIComponent(e.target_label)}`);
     case "hook_decision":
       return moderation("hook-decisions", `/moderation/hook-decisions/${id}`);
     case "domain_allow":

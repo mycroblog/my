@@ -609,6 +609,7 @@ const everyEntry = [
   "/admin/oauth-apps",
   "/admin/webhooks",
   "/admin/link-card-domains",
+  "/admin/link-cards",
   "/admin/finance",
   "/admin/supporters",
   "/admin/jobs",
