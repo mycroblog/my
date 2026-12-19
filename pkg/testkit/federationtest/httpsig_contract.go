@@ -743,9 +743,35 @@ func testDoubleKnocking(t *testing.T, signer federation.Signer, verifier federat
 			t.Fatalf("response = %d %s, want 202 cavage", resp.StatusCode, resp.Scheme)
 		}
 		eq(t, srv.schemes(), federation.SchemeRFC9421, federation.SchemeCavage)
-		if _, err := kv.Get(context.Background(), federation.SchemeMemoryNamespace, "back.example"); !errors.Is(err, kernel.ErrKeyNotFound) {
-			t.Errorf("memory = %v, want forgotten after draft-cavage succeeded", err)
+		if v, err := kv.Get(context.Background(), federation.SchemeMemoryNamespace, "back.example"); err != nil || string(v) != string(federation.SchemeCavage) {
+			t.Errorf("memory = %q, %v; want draft-cavage after it succeeded", v, err)
 		}
+		// What the host answered wins over what its actor says.
+		if err := c.HintRFC9421(context.Background(), "https://back.example/users/x"); err != nil {
+			t.Fatal(err)
+		}
+		do(t, c, post("back.example"))
+		eq(t, srv.schemes(), federation.SchemeCavage)
+	})
+	t.Run("HintedHost", func(t *testing.T) {
+		clock, _, srv, c := setup(t)
+		hint := func(uri string) {
+			t.Helper()
+			if err := c.HintRFC9421(context.Background(), uri); err != nil {
+				t.Fatal(err)
+			}
+		}
+		hint("https://hinted.example/users/x")
+		srv.handler = accepts(clock, federation.SchemeRFC9421)
+		do(t, c, post("hinted.example"))
+		eq(t, srv.schemes(), federation.SchemeRFC9421)
+		// A host that refuses what its actor says still gets draft-cavage.
+		hint("https://liar.example/users/x")
+		srv.handler = accepts(clock, federation.SchemeCavage)
+		if resp := do(t, c, post("liar.example")); resp.StatusCode != http.StatusAccepted {
+			t.Errorf("status = %d, want 202 by the retry", resp.StatusCode)
+		}
+		eq(t, srv.schemes(), federation.SchemeRFC9421, federation.SchemeCavage)
 	})
 	t.Run("OnlyOneRetry", func(t *testing.T) {
 		_, kv, srv, c := setup(t)

@@ -767,3 +767,27 @@ func TestNormalizeAttachedLink(t *testing.T) {
 		})
 	}
 }
+
+// An actor accepts RFC 9421 when its embedded generator names it exactly (FEP-844e).
+func TestNormalizeActorCapabilities(t *testing.T) {
+	const rfc9421 = `{"href":"https://datatracker.ietf.org/doc/html/rfc9421","name":"RFC-9421: HTTP Message Signatures"}`
+	for _, c := range []struct {
+		name, generator string
+		want            bool
+	}{
+		{"a list", `{"type":"Application","implements":[{"href":"https://a.example/other"},` + rfc9421 + `]}`, true},
+		{"a single value", `{"type":"Application","implements":` + rfc9421 + `}`, true},
+		{"another capability", `{"type":"Application","implements":[{"href":"https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25"}]}`, false},
+		{"no capability", `{"type":"Application"}`, false},
+		{"a reference", `"https://a.example/actor"`, false},
+		{"null", `null`, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d := normalize(t, `{"type":"Person","id":"https://a.example/u/alice","inbox":"https://a.example/u/alice/inbox","generator":`+c.generator+`}`)
+			if d.Actor == nil {
+				t.Fatalf("Normalize returned %+v, want an actor", d)
+			}
+			equal(t, "AcceptsRFC9421", d.Actor.AcceptsRFC9421, c.want)
+		})
+	}
+}
