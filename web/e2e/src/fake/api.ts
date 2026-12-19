@@ -68,6 +68,7 @@ import {
   type ServerAnnouncement,
 } from "../scenario";
 import { day, idAt, minute, notFound, page, problem, variants, type PageQuery } from "./common";
+import { attributionDomains } from "./attribution";
 import { articleHtml, serverHtml } from "./html";
 import { createSettings, defaultSettings, type FakeSettings } from "./settings";
 import { eventHandlers, fakeEventPlans, type FakeEventPlan, type FakeEvents } from "./events";
@@ -532,8 +533,10 @@ export type FakeOptions = {
    * The reader's own profile: it starts with no name, text, fields or pictures (`start: "empty"`), and a change of it
    * (PATCH /accounts/update_credentials) is refused for the value of its display name, which the problem names
    * (`save: "name"`), refused by the server's review (`save: "refused"`), or never answered (`save: "waits"`).
+   * `attributionDomains`: the websites whose pages may name the reader as their author; none by default. They are kept
+   * as given, so that a form can open on a list the server refuses once the reader changes it.
    */
-  profile?: { start?: "empty"; save?: "name" | "refused" | "waits" };
+  profile?: { start?: "empty"; save?: "name" | "refused" | "waits"; attributionDomains?: readonly string[] };
   /**
    * The supporter program (supporters.ts): off by default; given, on with two plans, and the reader's subscription,
    * the tips, the supporters list and the reader's place on it as it says.
@@ -933,6 +936,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
     aiOptOut?: boolean;
     feedEnabled?: boolean;
     followsVisibility?: Schema<"FollowsVisibility">;
+    attributionDomains?: string[];
   } = o.profile?.start === "empty" ? { displayName: "", note: "", fields: [], avatar: null, header: null } : {};
 
   const fullAccount = (p: FakePerson): Account => {
@@ -2166,7 +2170,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       feed_enabled: edit.feedEnabled ?? edit.indexable ?? true,
       feed_follows_indexable: edit.feedEnabled === undefined,
       follows_visibility: edit.followsVisibility ?? followsVisibility[username] ?? "public",
-      attribution_domains: [],
+      attribution_domains: [...(edit.attributionDomains ?? o.profile?.attributionDomains ?? [])],
       source: {
         note: edit.note ?? p.note,
         fields: (edit.fields ?? p.fields).map(([name, value]) => ({ name, value })),
@@ -3695,7 +3699,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
         refusedText("display_name", body.display_name, 30, false) ??
         refusedText("note", body.note, 500, true) ??
         (body.fields !== undefined && body.fields.length > 4
-          ? problem(422, "This could not be done.", { detail: "You can have at most 4.", field: "fields" })
+          ? problem(422, "This could not be done.", { detail: "Use at most 4 items.", field: "fields" })
           : undefined) ??
         (body.fields ?? [])
           .flatMap((f) => [
@@ -3704,6 +3708,8 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
           ])
           .find((refused) => refused !== undefined);
       if (refusedOf !== undefined) return refusedOf;
+      const domains = body.attribution_domains === undefined ? undefined : attributionDomains(body.attribution_domains);
+      if (domains !== undefined && !Array.isArray(domains)) return domains;
       // A picture is a processed upload of the reader's, or empty to remove it.
       const picture = (id: string | undefined): string | null | undefined | Refusal => {
         if (id === undefined) return undefined;
@@ -3717,6 +3723,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       if (body.display_name !== undefined) edit.displayName = body.display_name;
       if (body.note !== undefined) edit.note = body.note;
       if (body.fields !== undefined) edit.fields = body.fields.map((f) => [f.name, f.value]);
+      if (domains !== undefined) edit.attributionDomains = domains;
       if (avatar !== undefined) edit.avatar = avatar;
       if (header !== undefined) edit.header = header;
       if (body.locked !== undefined) edit.locked = body.locked;

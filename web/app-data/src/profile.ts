@@ -40,8 +40,18 @@ export type ProfileChange = Omit<CredentialsRequest, "avatar_media_id" | "header
   readonly header?: File | null;
 };
 
-/** The most characters of a display name, of the profile text, and of a field's label and value (code points). */
-export const profileLimits = { displayName: 30, note: 500, fieldText: 255, fields: 4, featuredHashtags: 10 } as const;
+/**
+ * The most characters of a display name, of the profile text, and of a field's label and value (code points), and the
+ * most fields, featured hashtags, and websites that may name the account as an author (`attribution_domains`).
+ */
+export const profileLimits = {
+  displayName: 30,
+  note: 500,
+  fieldText: 255,
+  fields: 4,
+  featuredHashtags: 10,
+  attributionDomains: 100,
+} as const;
 
 /** A picture of the profile. */
 export type ProfilePicture = "avatar" | "header";
