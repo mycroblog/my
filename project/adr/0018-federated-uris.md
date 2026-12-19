@@ -46,6 +46,7 @@ AP の `id` には UUIDv7 だけを使い、`/ap/` 名前空間に置く。人�
 - 2 つの値は初回起動時に DB に記録する。設定ファイルの値と食い違ったら起動を拒否する（連合した後の変更事故を防ぐ）。
 - 分離する場合、`account_domain` の `/.well-known/webfinger`、`/.well-known/host-meta`、`/.well-known/nodeinfo` を `host` へリダイレクトする（CORS ヘッダー付き）。
   `host` 側の WebFinger は `acct:alice@example.org` と `acct:alice@social.example.org` の両方に答え、`subject` は常に `account_domain` 側のハンドルで返す。
+  どちらかのドメインのオリジン（`https://example.org/`、末尾の `/` は無くてもよい）には、一人用のサーバーでもインスタンス Actor を返す（FEP-d556）。
 
 ### 3. HTML と AP JSON の振り分け
 
