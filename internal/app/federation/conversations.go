@@ -19,6 +19,7 @@ type ObjectConversations interface {
 	NoteConversations
 	ResolveConversation(ctx context.Context, id string) (appcontent.ResolvedConversation, error)
 	ConversationStatuses(ctx context.Context, conversationID, after string, limit int) (appcontent.ConversationPage, error)
+	OpenReplies(ctx context.Context, statusID, after string, limit int) (replies []appcontent.Status, next string, err error)
 	AuthorRestrictionsOf(ctx context.Context, accountIDs []string) (map[string]appcontent.AuthorRestrictions, error)
 }
 

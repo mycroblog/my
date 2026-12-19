@@ -271,6 +271,9 @@ type NoteDocument struct {
 	// https IRI, and as ostatus:conversation, which Mastodon reads, either way.
 	Context      IRI    `json:"context,omitempty"`
 	Conversation string `json:"conversation,omitempty"`
+	// Replies is the replies collection of a public or unlisted status (WithReplies), never a bare
+	// IRI; any other status has none.
+	Replies *RepliesDocument `json:"replies,omitempty"`
 	// The poll of a Question (FR-112), left out of a Note: the choices of a single-choice poll
 	// in OneOf or of a multiple-choice one in AnyOf, when it ends, when it ended (Closed, once
 	// it has), and how many voted, as Mastodon publishes them.

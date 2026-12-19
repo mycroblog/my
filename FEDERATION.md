@@ -66,6 +66,9 @@ An activity of any other type is accepted and ignored.
 - A quote is read from `quote`, `_misskey_quote`, `quoteUrl`, `quoteURL`, `quoteUri`, or a FEP-e232 `Link`, in that
   order, and sent as `quote`, `_misskey_quote`, `quoteUrl`, and `quoteUri`.
 - `interactionPolicy` (`canReply`, `canAnnounce`, `canQuote`) says who may reply to, boost, and quote a post.
+- A public or unlisted post has `replies`, a `Collection` of the IRIs of its direct public and unlisted replies, oldest
+  first, without `totalItems`. A GET of the post embeds up to 5 of them in `first`; elsewhere `items` is empty. Follow
+  `next` for the rest. `likes` and `shares` are not served.
 
 A received post is stored only when it concerns this server: its author has a follower here, it addresses or mentions a
 local account, it replies in a thread with a local post, a local user looked it up or opened its author's profile, or a

@@ -98,7 +98,7 @@ func TestCollectionQueries(t *testing.T) {
 
 // TestOutboxNotesAreThoseOfOneStatus checks that the outbox and the featured collection, which
 // read the parts of their Notes together, present each Note exactly as the GET of the status
-// presents it alone: its custom emoji, its quote, and who may quote it.
+// presents it alone but for its replies: its custom emoji, its quote, and who may quote it.
 func TestOutboxNotesAreThoseOfOneStatus(t *testing.T) {
 	t.Parallel()
 	_, c := collectionScene(t, 12)
@@ -120,6 +120,9 @@ func TestOutboxNotesAreThoseOfOneStatus(t *testing.T) {
 			t.Fatalf("GET %s = %d", id, code)
 		}
 		delete(one, "@context")
+		// Only the GET of the status lists its replies.
+		delete(one, "replies")
+		delete(note, "replies")
 		if !reflect.DeepEqual(note, one) {
 			t.Errorf("the collection's Note of %s differs from its GET:\ncollection %v\none        %v", id, note, one)
 		}

@@ -91,6 +91,9 @@ type Repository interface {
 	// deleted nor held (a reply request of theirs is not accepted), in ID order after the ID after
 	// ("" for the first page); the held replies of viewerAccountID are among them ("" for none).
 	ListLiveConversationStatuses(ctx context.Context, conversationID, viewerAccountID, after string, limit int) ([]content.Status, error)
+	// ListOpenRepliesOf returns up to limit public and unlisted replies that are linked to a status
+	// (neither deleted nor held), in ID order after the ID after ("" for the first page).
+	ListOpenRepliesOf(ctx context.Context, statusID, after string, limit int) ([]content.Status, error)
 
 	// Projections, written only by this module's projectors and rebuild.
 

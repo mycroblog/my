@@ -204,6 +204,56 @@ func (q *Queries) ListLiveConversationStatuses(ctx context.Context, arg ListLive
 	return items, nil
 }
 
+const listOpenRepliesOf = `-- name: ListOpenRepliesOf :many
+SELECT s.id, s.uri, s.url, s.author_account_id, s.is_local, s.visibility, s.in_reply_to_uri, s.published_at
+FROM status_reply_links l JOIN statuses s ON s.id = l.status_id
+WHERE l.parent_status_id = ?1
+  AND l.status_id > CAST(?2 AS TEXT)
+  AND s.visibility IN ('public', 'unlisted')
+ORDER BY l.status_id
+LIMIT ?3
+`
+
+type ListOpenRepliesOfParams struct {
+	ParentStatusID string
+	After          string
+	Lim            int64
+}
+
+// ListOpenRepliesOf returns, in ID order after the cursor @after (” for the first), up to @lim public and
+// unlisted replies linked to the status @parent_status_id: a deleted or held reply has no link.
+func (q *Queries) ListOpenRepliesOf(ctx context.Context, arg ListOpenRepliesOfParams) ([]Status, error) {
+	rows, err := q.db.QueryContext(ctx, listOpenRepliesOf, arg.ParentStatusID, arg.After, arg.Lim)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Status{}
+	for rows.Next() {
+		var i Status
+		if err := rows.Scan(
+			&i.ID,
+			&i.Uri,
+			&i.Url,
+			&i.AuthorAccountID,
+			&i.IsLocal,
+			&i.Visibility,
+			&i.InReplyToUri,
+			&i.PublishedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listStatusConversations = `-- name: ListStatusConversations :many
 SELECT sc.status_id, c.id, c.uri, c.is_local
 FROM status_conversations sc JOIN conversations c ON c.id = sc.conversation_id
