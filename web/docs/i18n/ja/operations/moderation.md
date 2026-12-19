@@ -34,7 +34,7 @@ CLI はサーバーと同じ設定（`-config` または環境変数）で DB �
 
 担当の割り当て、メモ、お知らせ、異議申し立てはこのサーバーにとどまります。サーバーの外に出るのは右の列のアクティビティだけです。
 
-<!-- source: moderation-and-server-administration-in-the-web-client 035f2c60c4a9 -->
+<!-- source: moderation-and-server-administration-in-the-web-client 63c97a8a2105 -->
 ## Web クライアントでのモデレーションとサーバー管理
 
 Web クライアントでは、スタッフ向けの画面が 2 つに分かれています。
@@ -43,12 +43,12 @@ Web クライアントでは、スタッフ向けの画面が 2 つに分かれ�
 | グループ | 権限 | 画面 |
 | --- | --- | --- |
 | モデレーション（`/moderation`） | `manage_reports`、`manage_accounts`、`manage_domains`、`manage_invites`、`view_audit` | 通報（`/moderation/reports`）、異議申し立て（`/moderation/appeals`）、登録の審査（`/moderation/registrations`）、自動審査（`/moderation/hook-decisions`）、アカウント（`/moderation/accounts`）、登録の拒否リスト（`/moderation/signup-blocks`）、招待（`/moderation/invites`）、ドメインへの処分（`/moderation/domain-actions`）、連合先のサーバー（`/moderation/instances`）、監査ログ（`/moderation/audit-log`） |
-| サーバー管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | サーバーの設定（`/admin/settings`）、ルール（`/admin/rules`）、規約とポリシー（`/admin/documents`）、リンクカードのドメイン（`/admin/link-card-domains`）、ジョブキューと失敗したジョブ（`/admin/jobs`）、エラー（`/admin/errors`、`manage_errors`）、UX の計測（`/admin/ux-measurements`、`manage_errors`）、カスタム絵文字（`/admin/custom-emojis`）、お知らせ（`/admin/announcements`）、Webhook（`/admin/webhooks`）、費用と収入（`/admin/finance`、`manage_finance`）、サポーター（`/admin/supporters`、`manage_supporters`）。`manage_login_recovery`（ログインの復旧: 二要素認証の解除とパスワードのリセット用リンクの発行）と `manage_roles`（アカウントへのロールの付与と取り消し）は、アカウントの「管理」ページ（`/moderation/accounts/{id}/manage`。`manage_accounts` も必要です）のセクションとして表示されます |
+| サーバー管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | サーバーの設定（`/admin/settings`）、ルール（`/admin/rules`）、規約とポリシー（`/admin/documents`）、リンクカードのドメイン（`/admin/link-card-domains`）、リンクのカードの再取得（`/admin/link-cards`。`manage_domains` が必要です）、ジョブキューと失敗したジョブ（`/admin/jobs`）、エラー（`/admin/errors`、`manage_errors`）、UX の計測（`/admin/ux-measurements`、`manage_errors`）、カスタム絵文字（`/admin/custom-emojis`）、お知らせ（`/admin/announcements`）、Webhook（`/admin/webhooks`）、費用と収入（`/admin/finance`、`manage_finance`）、サポーター（`/admin/supporters`、`manage_supporters`）。`manage_login_recovery`（ログインの復旧: 二要素認証の解除とパスワードのリセット用リンクの発行）と `manage_roles`（アカウントへのロールの付与と取り消し）は、アカウントの「管理」ページ（`/moderation/accounts/{id}/manage`。`manage_accounts` も必要です）のセクションとして表示されます |
 
 - 「モデレーション」のバッジは、未解決の通報、承認待ちの登録、審査待ちの異議申し立ての合計です（[モデレーター向けの通知と未処理の件数](#notifications-for-moderators-and-the-pending-counts)）。「管理」には件数を表示しません。
 - どちらのグループも、あなたのロールの権限で開ける画面の一覧から始まります。各画面には何があるかを示す一文があり、キューには、そこで待っているものの数も表示されます（通報は未解決の通報、異議申し立ては審査待ち、登録の審査は承認待ち、カスタム絵文字は審査待ちの申請、エラーは未解決のエラーを数えます）。どの画面も開けないグループには、その理由が表示されます。
   ロールが開けない画面のアドレスを開くと、そのことが表示され、グループの一覧へのリンクが付きます。
-- 組み込みの `moderator` が持つのは `manage_reports`、`manage_accounts`、`view_audit` だけで、「管理」は表示されません。「ドメインへの処分」と「連合先のサーバー」の画面（`manage_domains`）も表示されないため、
+- 組み込みの `moderator` が持つのは `manage_reports`、`manage_accounts`、`view_audit` だけで、「管理」は表示されません。「ドメインへの処分」、「連合先のサーバー」、「リンクのカードの再取得」の画面（`manage_domains`）も表示されないため、
   これらを任せるには、その権限を持つロールを作って付与してください（[ロールの付与と取り消し](admin-cli.md#granting-and-revoking-roles)）。
 - 管理 API のパスはグループにかかわらず `/api/v1/admin/...` で、スコープも同じ `admin:read` / `admin:write` の組です。API リファレンスでは、グループはタグ（`admin-moderation`、`admin-server`）で分かれています。
   サーバーの外のサービスは、権限のスコープを使って、1 つの権限の操作を呼び出せます（[別のサービスに管理 API を使わせる](#letting-another-service-use-the-admin-api)）。
@@ -600,7 +600,7 @@ Web クライアントでは、**モデレーション → 通報**（`/moderati
 `GET /api/v1/admin/counts` は、未解決の通報の数（`open_reports`、`manage_reports` が必要）、承認待ちの登録の数（`pending_registrations`）と審査待ちの異議申し立ての数（`pending_appeals`）（どちらも `manage_accounts` が必要）、判断待ちのカスタム絵文字の申請の数（`pending_custom_emoji_requests`、`manage_custom_emojis` が必要）、新規、再発、またはミュート解除された未解決のエラーグループの数（`open_error_groups`、`manage_errors` が必要）を返します。
 権限のない項目は返されません。
 
-<!-- source: audit-log 41b25a3559a5 -->
+<!-- source: audit-log 80150c5849ea -->
 ## 監査ログ
 
 モデレーターと管理者の操作は、操作と同じトランザクションの中で、1 件ずつ 1 行として監査ログ（`audit_log_entries`）に記録されます。
@@ -638,6 +638,7 @@ Web クライアントでは、**モデレーション → 通報**（`/moderati
 | `event` | `event_canceled`（モデレーターがイベントを中止した。タイトルは書いたアカウントが消去されるとなくなるため、対象の名前はイベントの ID。通報の詳細にはタイトルが表示される） |
 | `domain_allow` | `domain_allow_added`、`domain_allow_removed`（連合の許可リストへのドメインの追加と削除。[許可したサーバーとだけ連合する](#federating-only-with-allowed-servers)を参照。対象の名前はドメイン） |
 | `link_card_domain` | `link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_robots_ignored`、`link_card_domain_rule_removed`（ドメインへのリンクカードのクローラーのルールの設定と削除。[リンクカードのドメイン](instance-settings.md#link-card-domains)を参照） |
+| `link_card` | `link_card_refetch_queued`（[URL のリンクのカードの再取得](link-previews.md#fetching-a-card-again)。対象の名前は URL） |
 | `login_provider` | `login_provider_created`、`login_provider_updated`、`login_provider_deleted`、`login_provider_enabled`、`login_provider_disabled`、`login_provider_secret_rotated`（外部のログインプロバイダーの追加、変更、削除、有効化、無効化、クライアントシークレットの差し替え。対象の名前はプロバイダーの表示名） |
 | `domain_list_subscription` | `domain_list_subscription_created`、`domain_list_subscription_updated`、`domain_list_subscription_deleted`（ブロックリストの購読、設定の変更、削除）、`domain_list_draft_accepted` と `domain_list_draft_rejected`（下書きの承認。ドメインへの処分も記録されます。下書きの却下）、`domain_list_fetch_queued`（手動で求めた取得）。対象の名前は購読のタイトル。[ブロックリストの購読](#subscribing-to-blocklists)を参照 |
 
