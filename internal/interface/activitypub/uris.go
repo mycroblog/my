@@ -48,6 +48,7 @@ const (
 	collFollowing   = appfederation.CollectionFollowing
 	collFeatured    = appfederation.CollectionFeatured
 	collFeaturedTag = appfederation.CollectionFeaturedTags
+	collSync        = appfederation.CollectionFollowersSync
 )
 
 // sharedInboxPath is the path of the instance's shared inbox.

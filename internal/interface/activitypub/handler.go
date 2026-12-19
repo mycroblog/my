@@ -73,6 +73,12 @@ type Suspensions interface {
 // server uses for that status.
 type ProblemWriter func(w http.ResponseWriter, r *http.Request, status int)
 
+// FollowerLists lists the active followers of a local account on the server of origin;
+// *appfederation.FollowerLists implements it.
+type FollowerLists interface {
+	List(ctx context.Context, accountID, origin string) ([]string, error)
+}
+
 // Options configure a Handler.
 type Options struct {
 	// Host is the serving domain of every ActivityPub id (ADR-0018).
@@ -102,6 +108,9 @@ type Options struct {
 	Accounts Accounts
 	Objects  Objects
 	Graph    Graph
+	// FollowerLists lists the followers of a local actor on the server that asks (FEP-8fcf); nil
+	// serves none.
+	FollowerLists FollowerLists
 	// Suspensions tells the suspended local actors; nil suspends none.
 	Suspensions Suspensions
 	// Images reads the avatars and headers of local actors; nil serves none.

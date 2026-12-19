@@ -150,6 +150,9 @@ type DeliverDeps struct {
 	// Closure reads the service closure when each delivery runs (ADR-0088 §2); nil never
 	// closes.
 	Closure ClosureSettings
+	// Followers gives the Collection-Synchronization of followers-only posts (FEP-8fcf); nil
+	// sends them without one.
+	Followers *FollowerLists
 	// Breaker is the process's circuit breaker; nil means a new one.
 	Breaker *CircuitBreaker
 	Clock   kernel.Clock
@@ -175,7 +178,8 @@ type DeliverDeps struct {
 //     sending and retries on the schedule.
 //  3. It adds the linked data signature of the actor's key to the stored document of the
 //     Create, Update, or Delete of a public post (ADR-0006), or else the integrity proof of the
-//     actor's Ed25519 key (withProof), signs the request with the actor's key, and POSTs it.
+//     actor's Ed25519 key (withProof), signs the request with the actor's key, and POSTs it. A
+//     followers-only post carries the Collection-Synchronization of the server (FEP-8fcf).
 //  4. It classifies the result (federation.ClassifyResponse) and records the attempt in
 //     delivery_attempts, whose projector updates instance_health in the same transaction.
 //  5. A success or a permanent failure is Done; a retryable failure is Retry, after the
@@ -276,9 +280,18 @@ func (d *Deliverer) Deliver(ctx context.Context, deliveryID string) queue.Result
 		return queue.Retry(0, err)
 	}
 
+	var extra []signedHeader
+	followers, err := d.d.Followers.Synchronization(ctx, act, document, del.InboxURL)
+	if err != nil {
+		return queue.Retry(0, err)
+	}
+	if followers != "" {
+		extra = append(extra, signedHeader{federation.CollectionSynchronizationHeader, followers})
+	}
+
 	started := time.Now()
 	sctx, span := d.d.Tracer.Start(ctx, DeliverySpan, kernel.NewAttrs(kernel.StringAttr(LabelActivityType, string(act.Type))))
-	attempt, retryAfter := d.send(sctx, del, document, key)
+	attempt, retryAfter := d.send(sctx, del, document, key, extra...)
 	if attempt.Outcome != "" {
 		outcome := deliveryOutcome(attempt)
 		d.duration.Record(ctx, time.Since(started).Seconds(), kernel.NewLabels(LabelOutcome, outcome))
@@ -344,19 +357,27 @@ func (d *Deliverer) withProof(ctx context.Context, act federation.OutboundActivi
 	return signed, nil
 }
 
+// signedHeader is a header that the signature of a delivery covers beside those of its scheme.
+type signedHeader struct{ name, value string }
+
 // send POSTs document to the delivery's inbox and returns the classified attempt and the wait
-// that a retryable response asks for. The attempt has no outcome when ctx ended first.
-func (d *Deliverer) send(ctx context.Context, del federation.Delivery, document []byte, key SigningKey) (federation.DeliveryAttempt, time.Duration) {
+// that a retryable response asks for. The signature covers the headers of extra too. The attempt has no outcome when ctx ended first.
+func (d *Deliverer) send(ctx context.Context, del federation.Delivery, document []byte, key SigningKey, extra ...signedHeader) (federation.DeliveryAttempt, time.Duration) {
 	h := http.Header{}
 	h.Set("Content-Type", "application/activity+json")
 	h.Set("Accept", "application/activity+json, application/ld+json")
+	var covered []string
+	for _, e := range extra {
+		h.Set(e.name, e.value)
+		covered = append(covered, e.name)
+	}
 	// A redirect is not followed: a 301, 302, or 303 would turn the POST into a GET whose
 	// success says nothing about the activity, and the signature names the inbox's URL. The 3xx
 	// is the answer, a permanent failure (federation.ClassifyResponse).
-	resp, err := d.d.Client.Do(ctx, &kernel.HTTPRequest{
+	resp, err := d.d.Client.DoCovering(ctx, &kernel.HTTPRequest{
 		Method: http.MethodPost, URL: string(del.InboxURL), Header: h, Body: document, Purpose: kernel.HTTPPurposeJSON,
 		NoRedirects: true,
-	}, key)
+	}, key, covered...)
 	if err != nil {
 		if ctx.Err() != nil {
 			return federation.DeliveryAttempt{}, 0

@@ -59,6 +59,7 @@
 | `my.inbox.activities` | Counter・{activity} | `activity.type`（既知の Activity の型、それ以外は `other`）、`my.outcome`（`accepted` / `duplicate` / `rejected` / `ignored` / `error`）、`my.inbox.rejection`（`rejected` のときの理由） | 連合の受信の件数と拒否の割合（ADR-0006） |
 | `my.relay.activities` | Counter・{activity} | `my.outcome` | リレーが運んだ活動を取り込んだか、なぜ捨てたか |
 | `my.move.activities` | Counter・{activity} | `my.outcome` | 受けた `Move` を記録したか、なぜ捨てたか（ADR-0089 §4） |
+| `my.follow_sync.repairs` | Counter・{follow} | `my.outcome` | 同期で直したフォロー |
 | `my.delivery.attempts` | Counter・{attempt} | `my.outcome`（`success` / `retry` / `gone` / `failed`） | 配送の成功率 |
 | `my.delivery.duration` | Histogram・秒 | `my.outcome` | 配送の 1 回の HTTP の遅延 |
 | `my.job.duration` | Histogram・秒 | `my.job.type`（登録済みのジョブの型）、`my.outcome`（`success` / `retry` / `dead` / `postponed`。`postponed` は仕事をせず試行も数えない実行） | ジョブの処理時間と失敗 |

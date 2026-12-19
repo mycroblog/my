@@ -109,7 +109,8 @@ func Refuses(mode Mode, flow Flow) bool {
 //     Their Delete or Undo, and the Delete of a revoked QuoteAuthorization: retract.
 //   - The Update of an actor: publish; of its suspension or with its movedTo, its Delete, and the
 //     Move of the actor: retract (ADR-0089, so that inbound sends them too).
-//   - Follow and Undo Follow: follow_out; Accept and Reject of a follow, and the Reject of a
+//   - Follow and Undo Follow, also the Undo of a Follow that this server does not have:
+//     follow_out; Accept and Reject of a follow, and the Reject of a
 //     refused Follow: follow_in.
 //   - Block, Undo Block, and Flag: protect.
 //   - The Follow and Undo of a relay's membership: ingest or publish (receiving or sending
@@ -135,6 +136,9 @@ func OutboundFlows(a OutboundActivity, retracting bool) []Flow {
 		}
 		return []Flow{FlowFollowIn}
 	case OutboundRefusal:
+		if a.Type == ActivityUndo {
+			return []Flow{FlowFollowOut}
+		}
 		return []Flow{FlowFollowIn}
 	case OutboundBlock, OutboundReport:
 		return []Flow{FlowProtect}

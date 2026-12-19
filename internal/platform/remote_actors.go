@@ -81,6 +81,13 @@ func (a *App) setUpRemoteActors(cfg *config.Config, repo federationRepository) {
 		Review:   federation.ActorReview{Gate: a.Hooks, Reports: a.Moderation},
 	})
 	a.RemoteActors.RegisterJobs(a.Handlers, a.Scheduler)
+	// The follows of local accounts are repaired from the lists of the servers that send their
+	// digests (FEP-8fcf, ADR-0006).
+	federation.NewFollowSync(federation.FollowSyncDeps{
+		UnitOfWork: a.UnitOfWork, Outbound: repo, Outbox: outbox, Graph: a.Graph, Accounts: a.Accounts, Fetcher: fetcher, KV: a.KV,
+		Domains: a.ModerationPolicy, Restrictions: a.ModerationPolicy, Modes: federationModes{a},
+		Clock: a.Clock, IDs: a.IDs, Host: cfg.Host, Logger: a.Logger, Meter: a.Meter,
+	}).RegisterJobs(a.Handlers)
 	a.Hooks.RegisterOverrideEffect(apphook.InboundActor, federation.RefetchDroppedProfile(outbox))
 }
 

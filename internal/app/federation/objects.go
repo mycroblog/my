@@ -34,6 +34,8 @@ type Requester struct {
 	Domain string
 	// AccountID is the signer's account when this server knows it, "" otherwise.
 	AccountID string
+	// Origin is the scheme and authority of the signer's actor, "" for an anonymous request.
+	Origin string
 }
 
 // Anonymous reports whether the request carries no verified signature.
@@ -306,7 +308,7 @@ func (o *Objects) requester(ctx context.Context, v *VerifiedSignature) (Requeste
 	if suspended {
 		return Requester{}, nil
 	}
-	req := Requester{Domain: domain}
+	req := Requester{Domain: domain, Origin: owner.Origin()}
 	switch a, err := o.d.Accounts.FindByURI(ctx, string(owner)); {
 	case err == nil:
 		req.AccountID = a.Account.ID

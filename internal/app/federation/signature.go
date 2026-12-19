@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net/http"
 	"net/url"
+	"strings"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/kernel"
@@ -98,6 +99,16 @@ func (s *Signature) Covers(c string) bool {
 		}
 	}
 	return false
+}
+
+// SignedHeader returns the value of the header name of r when sig covers it and r has exactly one;
+// ok is false otherwise. sig vouches for the value only once it has verified.
+func SignedHeader(r *SignedRequest, sig *Signature, name string) (value string, ok bool) {
+	values := r.Header.Values(name)
+	if len(values) != 1 || !sig.Covers(strings.ToLower(name)) {
+		return "", false
+	}
+	return values[0], true
 }
 
 // KeyHost returns the canonical host (CanonicalHost) of the key ID, or "" when the key ID is
