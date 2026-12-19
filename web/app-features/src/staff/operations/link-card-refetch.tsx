@@ -5,7 +5,8 @@
 // field, which takes the focus. Under it, for the URL asked for, which the address keeps (`?url=`): whether the card was
 // replaced, and why not, the first thing read and heard as it changes (a glyph and a sentence, never a color); then the
 // card as posts show it now, or that they show none, with the URL it is of and when it was fetched. The screen reads the
-// card again while the refetch waits.
+// card again while the refetch waits. A URL that is refused has no result: what stood there, of the URL asked for
+// before, leaves until another is asked for.
 
 import {
   linkCardURLLimit,
@@ -20,6 +21,7 @@ import {
   Box,
   Button,
   FactList,
+  FeedNotice,
   focusRefusedField,
   FormAlert,
   SettingsScreen,
@@ -34,12 +36,20 @@ import { Titled, useMoment, useStaffStrings } from "../parts";
 import { ScreenNotice } from "../settings/parts";
 import { linkCardURLOf } from "./load";
 
-/** Why a URL was not asked for: the link of no post's card, link cards off, or any other failure. */
-type Refusal = "unknown" | "off" | "failed";
+/**
+ * Why a URL was not asked for: the link of no post's card, or link cards off, both said under the field; the reader's
+ * permission gone, or any other failure (no answer, too many requests), said before the button.
+ */
+type Refusal = "unknown" | "off" | "forbidden" | "failed";
+const ofField = (refusal: Refusal | undefined): refusal is "unknown" | "off" =>
+  refusal === "unknown" || refusal === "off";
 
 const refusalOf = (error: unknown): Refusal => {
   const status = error instanceof ProblemError ? error.status : undefined;
-  return status === 404 || status === 400 ? "unknown" : status === 422 ? "off" : "failed";
+  // A 400 is a URL the server cannot take (too long), which no post links either.
+  if (status === 404 || status === 400) return "unknown";
+  if (status === 422) return "off";
+  return status === 403 ? "forbidden" : "failed";
 };
 
 /** The summary of where the refetch is, in a sentence, and what that means: the answer to whether the card changed. */
@@ -100,12 +110,13 @@ function Outcome({ found }: { found: AdminLinkCard | undefined }) {
 }
 
 /**
- * The card as posts show it now, on the page's surface as in a post, or that they show none; then when it was fetched
- * and the URL it is of.
+ * The card as posts show it now, on the page's surface as in a post, or that they show none; then when it was fetched,
+ * when the refetch failed, and the URL it is of.
  */
 function Shown({ found }: { found: AdminLinkCard }) {
   const { t } = useStaffStrings();
   const moment = useMoment();
+  const failedAt = found.refetch?.state === "failed" ? found.refetch.finished_at : undefined;
   return (
     <Titled title={t("staff_operations.link_card.card")}>
       <Stack gap="entry-room">
@@ -120,6 +131,9 @@ function Shown({ found }: { found: AdminLinkCard }) {
             ...(found.fetched_at === undefined
               ? []
               : [{ term: t("staff_operations.link_card.fetched"), value: moment(found.fetched_at) }]),
+            ...(failedAt === undefined
+              ? []
+              : [{ term: t("staff_operations.link_card.tried"), value: moment(failedAt) }]),
             { term: t("staff_operations.link_card.url"), value: found.url, code: true },
           ]}
         />
@@ -138,75 +152,111 @@ export function LinkCardRefetchScreen({ search, onSearch }: StaffEntryProps): Re
   const [typed, setTyped] = useState(url ?? "");
   const [sending, setSending] = useState(false);
   const [refused, setRefused] = useState<Refusal>();
+  /** The result of the address's URL is out of sight, since another URL was asked for and refused. */
+  const [hidden, setHidden] = useState(false);
+  /** The address's URL as the field last followed it, and how often that drew the field anew. */
+  const [at, setAt] = useState({ url, times: 0 });
+  // The address changed: to the URL just asked for, which the field holds, or by the browser's Back, where the field
+  // takes the URL whose result shows.
+  if (at.url !== url) {
+    const same = typed.trim() === (url ?? "");
+    setAt({ url, times: same ? at.times : at.times + 1 });
+    if (!same) setTyped(url ?? "");
+    setRefused(undefined);
+    setHidden(false);
+  }
   const focusNext = useRef(false);
   useEffect(() => {
     if (!focusNext.current) return;
     focusNext.current = false;
     focusRefusedField(id);
   });
-  const refuse = (refusal: Refusal) => {
-    setRefused(refusal);
-    focusNext.current = refusal !== "failed";
-  };
+  const left = useRef(false);
+  useEffect(() => {
+    left.current = false;
+    return () => {
+      left.current = true;
+    };
+  }, []);
   const send = () => {
     const asked = typed.trim();
     if (sending) return;
     if (asked === "") {
-      refuse("unknown");
+      // Refused already, it is not drawn again, and the focus moves at once.
+      if (refused === "unknown") focusRefusedField(id);
+      else focusNext.current = true;
+      setRefused("unknown");
+      setHidden(true);
       return;
     }
     setSending(true);
     setRefused(undefined);
-    refetch(asked)
-      .then(
-        () => {
-          if (asked !== url) onSearch({ url: asked });
-        },
-        (error: unknown) => {
-          refuse(refusalOf(error));
-        },
-      )
-      .finally(() => {
+    refetch(asked).then(
+      () => {
         setSending(false);
-      });
+        // The result of the URL asked for shows with its address; a reader who left the screen stays where they are.
+        if (asked === url) setHidden(false);
+        else if (!left.current) onSearch({ url: asked });
+      },
+      (error: unknown) => {
+        const refusal = refusalOf(error);
+        setSending(false);
+        setRefused(refusal);
+        focusNext.current = ofField(refusal);
+        // A request that did not go through changes nothing of the same URL's result.
+        if (ofField(refusal) || asked !== url) setHidden(true);
+      },
+    );
   };
+  if (read.forbidden) return <FeedNotice lead>{t("staff_operations.forbidden")}</FeedNotice>;
   // An address whose URL no post links is refused as a press of the button is, while the field still holds it.
-  const refusal = refused ?? (read.missing && typed.trim() === url ? "unknown" : undefined);
-  const found = read.value;
-  // A refused URL has no result, and the one before it is of another URL.
-  const shows = url !== undefined && refused === undefined && !read.missing;
+  const refusal = refused ?? (read.missing && !sending && typed.trim() === url ? "unknown" : undefined);
+  const shows = url !== undefined && !hidden && !read.missing;
+  const found = shows ? read.value : undefined;
   return (
     <SettingsScreen sub icon="update" title={t("staff_operations.entry.link_card_refetch")}>
       <SettingsSection heading={t("staff_operations.link_card.url")}>
-        <TextField
-          id={id}
-          name="url"
-          label={t("staff_operations.link_card.url")}
-          labelHidden
-          hint={t("staff_operations.link_card.url.hint")}
-          inputMode="url"
-          autoCapitalize="none"
-          autoComplete="off"
-          maxLength={linkCardURLLimit}
-          defaultValue={typed}
-          error={
-            refusal === undefined || refusal === "failed"
-              ? undefined
-              : t("staff_operations.link_card.refused", { reason: refusal })
+        <Stack
+          gap="screen-row-gap"
+          as={
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                send();
+              }}
+            />
           }
-          onChange={(value) => {
-            setTyped(value);
-            setRefused(undefined);
-          }}
-        />
-        {refusal === "failed" && <FormAlert>{t("staff_operations.link_card.not_sent")}</FormAlert>}
-        <Box>
-          <Button kind="primary" busy={sending} onPress={send}>
-            {t("staff_operations.link_card.press")}
-          </Button>
-        </Box>
+        >
+          <TextField
+            key={at.times}
+            id={id}
+            name="url"
+            label={t("staff_operations.link_card.url")}
+            labelHidden
+            hint={t("staff_operations.link_card.url.hint")}
+            inputMode="url"
+            autoCapitalize="none"
+            autoComplete="off"
+            maxLength={linkCardURLLimit}
+            defaultValue={typed}
+            // What comes of the request is said of the URL the field holds.
+            readOnly={sending}
+            error={ofField(refusal) ? t("staff_operations.link_card.refused", { reason: refusal }) : undefined}
+            onChange={(value) => {
+              setTyped(value);
+              setRefused(undefined);
+            }}
+          />
+          {refusal === "failed" && <FormAlert>{t("staff_operations.link_card.not_sent")}</FormAlert>}
+          {refusal === "forbidden" && <FormAlert>{t("staff_operations.forbidden")}</FormAlert>}
+          <Box>
+            <Button type="submit" kind="primary" busy={sending}>
+              {t("staff_operations.link_card.press")}
+            </Button>
+          </Box>
+        </Stack>
       </SettingsSection>
-      <Outcome found={shows ? found : undefined} />
+      <Outcome found={found} />
       {shows &&
         (found === undefined ? (
           <ScreenNotice

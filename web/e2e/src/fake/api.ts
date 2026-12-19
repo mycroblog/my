@@ -2813,7 +2813,9 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       event_creators: o.eventCreators ?? "everyone",
       search_indexing: o.crawlers?.search ?? "allow",
       ai_usage: o.crawlers?.ai ?? "allow",
-      link_cards: "false",
+      // The link card crawler as the instance says it (about.ts).
+      link_cards: String((o.about?.linkCards ?? "off") !== "off"),
+      link_cards_ignore_robots_txt: String(o.about?.linkCards === "ignores"),
       contact_email: "admins@demo.example",
       // What the instance publishes of its finance and its supporters (finance.ts, supporters.ts), and the meter's target.
       finance_visibility: finance.instance.finance_visibility,

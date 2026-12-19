@@ -7,7 +7,8 @@
 // of the web client, open; one resolved on an earlier version; one muted), each with its latest occurrence, its hours
 // and its history, resolved, muted and unmuted; the UX measurements of a window, which the server holds only while the
 // instance setting `ux_measurement` is on; and the rules of the link card crawler, set and removed; and the
-// link cards of seven URLs, each in a state of its refetch, where a refetch asked for ends as it is next read.
+// link cards of six URLs, each in a state of its refetch, where a refetch asked for waits and has ended when it is next
+// read.
 // `none` starts every list empty.
 
 import { dawn, landscape } from "@my/platform/drawing";
@@ -770,11 +771,25 @@ export function operationsHandlers(c: OperationsContext): { handlers: Handlers; 
   }
   // The URLs whose refetch was asked of the fake, which ends as the card is next read.
   const asked = new Set<string>();
+  // The link card of `url`, normalized as the server does it: the host in lower case, no default port, no fragment.
+  const cardOf = (url: string) => {
+    if (!URL.canParse(url)) return undefined;
+    const named = new URL(url);
+    named.hash = "";
+    return cards.get(named.href);
+  };
+  // What the server answers of a link: while link cards are off, no card.
+  const answerOf = (link: Schema<"AdminLinkCard">): Schema<"AdminLinkCard"> => {
+    const { card, fetched_at, ...kept } = structuredClone(link);
+    return c.setting("link_cards") === "true" && card !== undefined && fetched_at !== undefined
+      ? { ...kept, card, fetched_at }
+      : kept;
+  };
   const noCard = () => problem(404, "Not Found", { detail: "No post has a link card for the URL." });
   const cardHandlers: Handlers = {
     "GET /admin/link_cards": ({ query }) => {
       if (!allowed("manage_domains")) return forbidden();
-      const link = cards.get(query.get("url") ?? "");
+      const link = cardOf(query.get("url") ?? "");
       if (link === undefined) return noCard();
       if (link.refetch !== undefined && asked.delete(link.url)) {
         const now = new Date().toISOString();
@@ -788,19 +803,19 @@ export function operationsHandlers(c: OperationsContext): { handlers: Handlers; 
         };
         link.fetched_at = now;
       }
-      return { status: 200, body: structuredClone(link) };
+      return { status: 200, body: answerOf(link) };
     },
     "POST /admin/link_cards/refetch": ({ body }) => {
       if (!allowed("manage_domains")) return forbidden();
       if (c.setting("link_cards") !== "true")
         return problem(422, "Unprocessable Content", { detail: "Link cards are off." });
-      const link = cards.get(body.url);
+      const link = cardOf(body.url);
       if (link === undefined) return noCard();
       if (link.refetch?.state !== "waiting") {
         link.refetch = { state: "waiting", requested_at: new Date().toISOString() };
         asked.add(link.url);
       }
-      return { status: 202, body: structuredClone(link) };
+      return { status: 202, body: answerOf(link) };
     },
   };
 

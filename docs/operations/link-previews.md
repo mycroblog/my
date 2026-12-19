@@ -218,6 +218,7 @@ When the Open Graph, X Card, and JSON-LD data of a page give no title or no imag
 ### Fetching a card again
 
 When a card came out wrong, or a link has none, a person whose role has `manage_domains` can have the server fetch the card of that URL again at once.
+In the web client, open Administration → Link card refetch (`/admin/link-cards`), enter the URL, and press Fetch again: the page shows that the fetch waits, and then the new card, or why there is none.
 The admin API is `POST /api/v1/admin/link_cards/refetch` with the `url`, and `GET /api/v1/admin/link_cards?url=<URL>` returns the card and where the refetch is.
 
 - Only a URL whose card a stored post shows is accepted: the link that the server chose from the post, as it is written there. The visibility of the post does not matter. For any other URL the answer is 404, and the server requests nothing.
