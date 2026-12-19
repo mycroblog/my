@@ -12,6 +12,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -955,6 +956,32 @@ func (r *robotsCardRepo) StatusLinkCardURL(_ context.Context, id string) (string
 		return "", content.ErrNotFound
 	}
 	return u, nil
+}
+
+// ListLinkCardStatusIDs takes the order of the IDs for the order of time, as that of real IDs is.
+func (r *robotsCardRepo) ListLinkCardStatusIDs(_ context.Context, u string, limit int) ([]string, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	var ids []string
+	for id, linked := range r.links {
+		if linked == u {
+			ids = append(ids, id)
+		}
+	}
+	slices.Sort(ids)
+	slices.Reverse(ids)
+	return ids[:min(limit, len(ids))], nil
+}
+
+func (r *robotsCardRepo) FindLinkCardMedia(_ context.Context, id string) (domain.LinkCardMedia, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for _, m := range r.media {
+		if m.MediaID == id {
+			return m, nil
+		}
+	}
+	return domain.LinkCardMedia{}, content.ErrNotFound
 }
 
 func (r *robotsCardRepo) FindLinkCard(_ context.Context, u string) (domain.LinkCard, error) {
