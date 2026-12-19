@@ -319,6 +319,7 @@ export const idempotencyKeyOperations: readonly { readonly method: string; reado
   { method: "POST", path: "/admin/webhooks/{id}/disable" },
   { method: "POST", path: "/admin/webhooks/{id}/test" },
   { method: "POST", path: "/admin/webhooks/{id}/deliveries/{delivery_id}/redeliver" },
+  { method: "POST", path: "/admin/link_cards/refetch" },
   { method: "PUT", path: "/admin/link_card_domains/{domain}" },
   { method: "DELETE", path: "/admin/link_card_domains/{domain}" },
   { method: "POST", path: "/admin/relays" },
