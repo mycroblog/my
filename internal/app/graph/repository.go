@@ -282,8 +282,8 @@ type NotificationRelations struct {
 // BlocksVersion changes with every block that is recorded and every one that is lifted. An erasure
 // does not change it.
 type BlocksVersion struct {
-	NewestBlock      string // the ID of the block recorded last, "" for none
-	NewestRetraction string // the ID of the block lifted last, "" for none
+	NewestBlocks      string // the IDs of the blocks recorded last, "" for none
+	NewestRetractions string // the IDs of the blocks lifted last, "" for none
 }
 
 // MuteCursor is the position of a mute in a list of mutes: its creation and target account.

@@ -194,7 +194,7 @@ func (s *BlockSync) list(ctx context.Context, uri federation.IRI) (listedBlocks,
 	var digest *federation.SetDigest
 	discarded := false
 	for target := uri; ; {
-		if seen[target] || len(seen) == federation.BlockSyncMaxPages {
+		if seen[target] || len(seen) > federation.BlockSyncMaxPages {
 			return stop("too many pages")
 		}
 		body, err := s.d.Fetcher.FetchBlockList(ctx, string(target))

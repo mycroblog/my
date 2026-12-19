@@ -237,7 +237,7 @@ func (l *BlockLists) summary(ctx context.Context, origin string) (serverBlocks, 
 				s.received.Add(b.pair.DigestMember())
 			}
 		}
-		if v.NewestBlock != "" { // else there is no block to read
+		if v.NewestBlocks != "" { // else there is no block to read
 			if err := l.walk(ctx, add); err != nil {
 				return serverBlocks{}, err
 			}

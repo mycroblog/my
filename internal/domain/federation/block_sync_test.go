@@ -48,6 +48,13 @@ func TestBlockPairDigest(t *testing.T) {
 	if got, want := digest(), strings.Repeat("0", 64); got != want {
 		t.Errorf("digest of no block = %s, want %s", got, want)
 	}
+	// The example of FEP-070c.
+	bob := federation.IRI("https://b.example/users/bob")
+	alice := federation.BlockPair{Actor: "https://a.example/users/alice", Object: bob}
+	carol := federation.BlockPair{Actor: "https://a.example/users/carol", Object: bob}
+	if got, want := digest(alice, carol), "5267015e810867e01494e494c2cbe378fe9bf05e4e5dba51d65f38cbe4a47dd5"; got != want {
+		t.Errorf("digest of the FEP's example = %s, want %s", got, want)
+	}
 	if digest(a, b) != digest(b, a) || digest(a) == digest(turned) {
 		t.Error("the digest depends on the order of the blocks, or not on who blocks whom")
 	}
@@ -98,7 +105,7 @@ func TestBlockPairCompare(t *testing.T) {
 	}
 	got := []federation.BlockPair{want[2], want[1], want[0]}
 	slices.SortFunc(got, federation.BlockPair.Compare)
-	if !slices.Equal(got, want) || want[0].Compare(want[0]) != 0 {
+	if same := want[0]; !slices.Equal(got, want) || want[0].Compare(same) != 0 {
 		t.Errorf("sorted = %v, want %v", got, want)
 	}
 }

@@ -205,7 +205,8 @@ WHERE (sqlc.narg(after)::uuid IS NULL OR b.id > sqlc.narg(after)::uuid)
 ORDER BY b.id
 LIMIT sqlc.arg(page_limit);
 
--- GetBlocksVersion returns the block recorded last and the block retracted last, '' for none.
+-- GetBlocksVersion returns the 16 blocks recorded last and the 16 retracted last, '' for none: more
+-- than one, since transactions that run at once may commit out of the order of their times.
 -- name: GetBlocksVersion :one
-SELECT COALESCE((SELECT id::text FROM blocks ORDER BY id DESC LIMIT 1), '')::text AS newest_block,
-  COALESCE((SELECT block_id::text FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 1), '')::text AS newest_retraction;
+SELECT COALESCE((SELECT string_agg(b.id::text, ',' ORDER BY b.id DESC) FROM (SELECT id FROM blocks ORDER BY id DESC LIMIT 16) b), '')::text AS newest_blocks,
+  COALESCE((SELECT string_agg(r.block_id::text, ',' ORDER BY r.retracted_at DESC, r.block_id DESC) FROM (SELECT block_id, retracted_at FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 16) r), '')::text AS newest_retractions;

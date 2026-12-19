@@ -25,8 +25,8 @@ const (
 	BlockSyncMaxDocument      = 5_000
 	BlockSyncMaxDocumentBytes = 1_000_000
 	BlockSyncPageSize         = 1_000
-	// BlockSyncMaxPages and BlockSyncMaxItems bound the list that is read from a server: what is
-	// beyond them is not read, and the list is then incomplete.
+	// BlockSyncMaxPages, after the list itself, and BlockSyncMaxItems bound the list that is read
+	// from a server: what is beyond them is not read, and the list is then incomplete.
 	BlockSyncMaxPages = 100
 	BlockSyncMaxItems = BlockSyncMaxPages * BlockSyncPageSize
 	// BlockSyncGrace is how long a block has been recorded before its absence from the list of the

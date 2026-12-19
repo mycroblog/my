@@ -197,7 +197,8 @@ WHERE b.id > CAST(sqlc.arg(after) AS TEXT)
 ORDER BY b.id
 LIMIT sqlc.arg(page_limit);
 
--- GetBlocksVersion returns the block recorded last and the block retracted last, '' for none.
+-- GetBlocksVersion returns the 16 blocks recorded last and the 16 retracted last, '' for none: more
+-- than one, since transactions that run at once may commit out of the order of their times.
 -- name: GetBlocksVersion :one
-SELECT CAST(COALESCE((SELECT id FROM blocks ORDER BY id DESC LIMIT 1), '') AS TEXT) AS newest_block,
-  CAST(COALESCE((SELECT block_id FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 1), '') AS TEXT) AS newest_retraction;
+SELECT CAST(COALESCE((SELECT group_concat(b.id) FROM (SELECT id FROM blocks ORDER BY id DESC LIMIT 16) b), '') AS TEXT) AS newest_blocks,
+  CAST(COALESCE((SELECT group_concat(r.block_id) FROM (SELECT block_id FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 16) r), '') AS TEXT) AS newest_retractions;

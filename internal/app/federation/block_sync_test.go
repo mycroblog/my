@@ -23,9 +23,7 @@ import (
 	appgraph "github.com/mycroblog/my/internal/app/graph"
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/queue"
-	"github.com/mycroblog/my/internal/domain/account"
 	"github.com/mycroblog/my/internal/domain/federation"
-	"github.com/mycroblog/my/internal/domain/graph"
 )
 
 const (
@@ -115,7 +113,7 @@ type blockWorld struct {
 	host      string            // of the local accounts
 	uris      map[string]string // by account ID
 	clock     *blockClock
-	histories []graph.BlockHistory
+	histories []appgraph.BlockHistory
 	version   appgraph.BlocksVersion
 	seq       int
 	deleted   map[string]bool
@@ -157,11 +155,11 @@ func (w *blockWorld) next() string {
 // block records a block of blocked by blocker.
 func (w *blockWorld) block(blocker, blocked string) {
 	id := w.next()
-	w.histories = append(w.histories, graph.BlockHistory{Block: graph.Block{ID: id, BlockerAccountID: w.idOf(blocker), BlockedAccountID: w.idOf(blocked), CreatedAt: w.clock.Now()}})
-	w.version.NewestBlock = id
+	w.histories = append(w.histories, appgraph.BlockHistory{Block: appgraph.Block{ID: id, BlockerAccountID: w.idOf(blocker), BlockedAccountID: w.idOf(blocked), CreatedAt: w.clock.Now()}})
+	w.version.NewestBlocks = id
 }
 
-func (w *blockWorld) inForce(blocker, blocked string) *graph.BlockHistory {
+func (w *blockWorld) inForce(blocker, blocked string) *appgraph.BlockHistory {
 	blocker, blocked = w.idOf(blocker), w.idOf(blocked)
 	for i := range w.histories {
 		if h := &w.histories[i]; h.Retraction == nil && h.Block.BlockerAccountID == blocker && h.Block.BlockedAccountID == blocked {
@@ -173,8 +171,9 @@ func (w *blockWorld) inForce(blocker, blocked string) *graph.BlockHistory {
 
 func (w *blockWorld) lift(blocker, blocked string) {
 	if h := w.inForce(blocker, blocked); h != nil {
-		h.Retraction = &graph.BlockRetraction{BlockID: h.Block.ID, RetractedAt: w.clock.Now()}
-		w.version.NewestRetraction = w.next()
+		h.Retraction = newOf(h.Retraction)
+		h.Retraction.BlockID, h.Retraction.RetractedAt = h.Block.ID, w.clock.Now()
+		w.version.NewestRetractions = w.next()
 	}
 }
 
@@ -185,7 +184,7 @@ func (w *blockWorld) BlocksVersion(context.Context) (appgraph.BlocksVersion, err
 func (w *blockWorld) BlockHistories(_ context.Context, after string, limit int) ([]appgraph.BlockHistory, string, error) {
 	start := 0
 	if after != "" {
-		start = 1 + slices.IndexFunc(w.histories, func(h graph.BlockHistory) bool { return h.Block.ID == after })
+		start = 1 + slices.IndexFunc(w.histories, func(h appgraph.BlockHistory) bool { return h.Block.ID == after })
 	}
 	end := min(start+limit, len(w.histories))
 	next := ""
@@ -207,11 +206,17 @@ func (w *blockWorld) AccountRefs(_ context.Context, ids []string) (map[string]ap
 	return out, nil
 }
 
+// newOf returns a new value of the type that p points to, a domain type that the app layer names
+// only in a field.
+func newOf[T any](*T) *T { return new(T) }
+
 func (w *blockWorld) actor(uri string) appaccount.Actor {
 	id := w.idOf(uri)
-	a := appaccount.Actor{Account: account.Account{ID: id, URI: uri, ActorType: account.ActorPerson}, Lifecycle: account.InitialLifecycleState(id)}
+	a := appaccount.Actor{Account: appaccount.Account{ID: id, URI: uri, ActorType: "person"}}
+	a.Lifecycle.AccountID, a.Lifecycle.State = id, "active"
 	if name, ok := strings.CutPrefix(uri, localURI("")); ok {
-		a.Account.Domain, a.Local = account.LocalDomain, &account.LocalAccount{AccountID: id, Username: name}
+		a.Local = newOf(a.Local)
+		a.Local.AccountID, a.Local.Username = id, name
 	} else {
 		a.Account.Domain, _, _ = strings.Cut(strings.TrimPrefix(uri, "https://"), "/")
 	}
@@ -386,7 +391,7 @@ var blockRepairs = []struct {
 	{"one document", func(*testing.T, *blockWorld) string { return "" }, true, true},
 	{"pages", func(t *testing.T, w *blockWorld) string { w.servePaged(t, 2, listedBlocks()); return "" }, true, true},
 	{"as many documents as are read", func(t *testing.T, w *blockWorld) string {
-		w.servePaged(t, federation.BlockSyncMaxPages-1, listedBlocks())
+		w.servePaged(t, federation.BlockSyncMaxPages, listedBlocks())
 		return ""
 	}, true, true},
 	// The most items, on the pages of BlockSyncPageSize that this server would list them on.
