@@ -24,7 +24,7 @@ func NormalizeAttributionDomains(entries []string, canonicalHost func(string) (s
 	for i, e := range entries {
 		d, ok := attributionDomain(e, canonicalHost)
 		if !ok {
-			return nil, &ProfileError{Property: PropertyAttributionDomains, Problem: ProblemInvalid, Index: i, Value: strings.TrimSpace(e)}
+			return nil, &ProfileError{Property: PropertyAttributionDomains, Problem: ProblemInvalid, Index: i, Value: e}
 		}
 		if slices.Contains(out, d) {
 			continue
