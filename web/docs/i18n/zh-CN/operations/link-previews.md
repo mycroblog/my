@@ -198,7 +198,7 @@ LINE 也会缓存预览。要检查更改，请在 URL 后加上查询参数。
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### 面向网站运营者的页面
 
-`https://<host>/about/crawler` 告诉被链接网站的运营者：爬虫请求什么、发送什么、频率如何、如何退出，以及他们可以请你停止从他们的域名获取内容。任何人无需账号即可阅读。实例信息页面（`/about`）的“搜索引擎和 AI”部分链接到该页面；`User-Agent` 中只写明 `https://<host>/`。
+`https://<host>/about/crawler` 告诉被链接网站的运营者：爬虫请求什么、发送什么、频率如何、如何退出，以及他们可以请你停止从他们的域名获取内容。任何人无需账号即可阅读。实例信息页面（`/about`）的“搜索引擎与 AI”部分链接到该页面；`User-Agent` 中只写明 `https://<host>/`。
 
 页面根据 `link_cards` 和 `link_cards_ignore_robots_txt` 说明本服务器的行为，并显示实例的联系方式（`contact_account`、`contact_email`）。请设置联系方式，让网站有地方可以提出请求：没有联系方式时，页面会说明本服务器没有公开任何联系方式。开启 `link_cards_ignore_robots_txt` 时，页面会说明网站无法通过 `robots.txt` 拒绝本服务器。
 

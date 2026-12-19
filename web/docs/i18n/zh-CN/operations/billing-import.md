@@ -4,7 +4,7 @@
 服务器每 24 小时导入一次设置 [`billing_sources`](../reference/configuration.md#billing_sources) 中所列服务商的使用费用（对于服务器没有适配器的服务商，则通过[插件](#a-plugin-billing_sources--plugin)导入），并把它们加入实例的费用。默认值为空，即不导入任何内容。
 它导入当前账单月和上一个账单月的费用（上一个月导入到当月 15 日为止，或直到上一个月的费用确定为止），每项服务和每种费用类型（使用费、抵扣额、退款、税费、支持费、手续费、其他）各占一行。
 在服务商结算某个月之前，数值记录为估算值；结算之后记录为确定值；确定之后数值如果发生变化，则记录为更正。过去的记录从不被改写。
-导入的状态（最近一次成功、最近一次失败的类型以及本月的请求数）显示在管理界面“费用和收入”的“账单导入”页面（`/admin/finance/imports`）上，该页面还会把每个账单月列为估算、确定或已更正，并提供“立即导入”；也可以通过 `GET /api/v1/admin/billing_imports` 获取。
+导入的状态（最近一次成功、最近一次失败的类型以及本月的请求数）显示在管理界面“成本和收入”的“账单导入”页面（`/admin/finance/imports`）上，该页面还会把每个账单月列为估算、确定或已更正，并提供“立即导入”；也可以通过 `GET /api/v1/admin/billing_imports` 获取。
 指标按来源、结果和失败类型统计每次尝试（`my.billing.imports`），并报告最近一次尝试失败的来源（`my.billing.import.failing`）；[告警与处置手册](alerts.md#mybillingimportfailing)中有针对它们的告警。
 
 对于 AWS 和 Google Cloud，本服务器的配置中不保存任何凭据。请为运行环境提供各服务商 SDK 的默认凭据链所读取的内容（AWS 为执行角色、环境变量或共享凭据文件；Google Cloud 为应用默认凭据）。Cloudflare 没有这样的凭据链，因此它的导入会从 [`billing_cloudflare_api_token`](#cloudflare-billing_sources--cloudflare) 读取 API 令牌。
@@ -289,7 +289,7 @@ bq add-iam-policy-binding --member=serviceAccount:<service account> \
 <!-- source: what-it-does-not-import 6281b674b2b7 -->
 ### 不导入的内容
 
-Cloudflare 的可计费用量只包含使用费。带固定费用的套餐和附加组件（Pro、Business、Workers Paid 等）、税费和抵扣额都不在其中，因此费用只显示账单中的使用费部分。请在“费用和收入”的“费用”页面（`/admin/finance/costs`）上把固定费用作为你自己的费用添加，或者通过[插件](#a-plugin-billing_sources--plugin)导入。
+Cloudflare 的可计费用量只包含使用费。带固定费用的套餐和附加组件（Pro、Business、Workers Paid 等）、税费和抵扣额都不在其中，因此费用只显示账单中的使用费部分。请在“成本和收入”的“费用”页面（`/admin/finance/costs`）上把固定费用作为你自己的费用添加，或者通过[插件](#a-plugin-billing_sources--plugin)导入。
 
 <!-- source: billing-cycles-and-final-months 155b8bff8c5f -->
 ### 账单周期和确定的月份

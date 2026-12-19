@@ -186,7 +186,7 @@ my admin signup-block import -kind email_domain -comment "disposable email" disp
 - 导入以每几百条为一个事务写入，因此中途失败时，之前添加的内容会保留。再次导入同一个列表只会添加剩余的部分。
 - 本软件不附带任何列表，也不会定期从 URL 获取列表。公开列表（例如 GitHub 上的 disposable-email-domains）需要你自己获取和更新，并再次导入更新后的列表。
 
-同样的操作也可以在管理页面（客户端 API）中进行。所有操作都需要 `manage_accounts` 权限。在 Web 客户端中，打开“审核”→“注册屏蔽”（`/moderation/signup-blocks`）。列表显示每条屏蔽规则的值、种类、状态和结束时间，可以只看生效中的或查看全部；“添加屏蔽规则”会打开表单（`/moderation/signup-blocks/new`），“从列表添加”会导入列表并显示跳过的行（`/moderation/signup-blocks/import`），选择某个值会打开该屏蔽规则的页面，显示其效果和备注，在那里选择“解除”即可结束它。
+同样的操作也可以在管理页面（客户端 API）中进行。所有操作都需要 `manage_accounts` 权限。在 Web 客户端中，打开“审核”→“注册屏蔽”（`/moderation/signup-blocks`）。列表显示每条屏蔽规则的值、种类、状态和结束时间，可以只看生效中的或查看全部；“添加封锁”会打开表单（`/moderation/signup-blocks/new`），“从列表添加”会导入列表并显示跳过的行（`/moderation/signup-blocks/import`），选择某个值会打开该屏蔽规则的页面，显示其效果和备注，在那里选择“解除”即可结束它。
 
 | 操作 | 作用 |
 | --- | --- |

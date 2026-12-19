@@ -34,7 +34,7 @@
 
 1. 把部署键 `payments` 设为你的支付服务商，并传入服务商的密钥和 webhook 机密。各服务商的具体步骤见 [payments-stripe.md](payments-stripe.md) 和 [payments-payjp.md](payments-payjp.md)。当该键为 `none` 时，无法启用该计划。
 2. 配置服务器发送电子邮件（`mail` 不是 `none`）。只有拥有已确认电子邮件地址的用户才能订阅，因此不发送电子邮件的服务器无法启用该计划。
-3. 在管理界面“条款和政策”的“商业信息披露”页面（`/admin/documents/commerce-disclosure`）中，用 Markdown 撰写商业信息披露（在日本，即《特定商取引法》所要求的告示），也就是实例文本 `commerce_disclosure`。它会发布在 `/about/commerce`，你可以在服务商的控制台中登记该 URL。
+3. 在管理界面“条款和政策”的“特定商业交易法披露”页面（`/admin/documents/commerce-disclosure`）中，用 Markdown 撰写商业信息披露（在日本，即《特定商取引法》所要求的告示），也就是实例文本 `commerce_disclosure`。它会发布在 `/about/commerce`，你可以在服务商的控制台中登记该 URL。
    文本为空时也可以启用该计划，但管理界面会显示警告。
 4. 在管理界面的“角色”中，创建要与方案绑定的角色。它必须没有持有者，只能有成员权限（分组 `member`），并且 `position` 低于每个工作人员角色（包括 `moderator`）。
    成员权限就是方案可以提供的福利：`create_custom_emojis`（申请自定义表情）、`view_finance`（查看服务器的财务）、`start_voice_rooms`（在只允许获得许可的用户开启语音聊天房间时开启房间）、`create_invites`（在只允许获得许可的用户邀请他人时，在[成员邀请](registration.md#member-invites)的限制内邀请他人）、`keep_posts_longer`（让帖子保留超过[自动删除的上限](instance-settings.md#automatic-deletion-of-old-posts)，并在上限开启时关闭自动删除）、`create_articles`（在只允许获得许可的用户撰写文章时撰写文章；请参阅[文章](instance-settings.md#articles)），以及 `create_events`（在只允许获得许可的用户创建[活动](instance-settings.md#events)时创建活动）。
@@ -107,7 +107,7 @@ Web Push 和通知的文字不会引导到支付页面。只有网页客户端�
 
 - 删除账号和封禁账号（会安排删除）会立即取消其订阅，不退款（仍处于待付款状态的订阅的付款没有买到任何东西，会被退还）。撤销封禁不会恢复订阅。
 - 暂停账号会安排在周期结束时取消订阅。解除暂停不会自动恢复；用户需要在周期结束前撤销取消，或者重新订阅。
-- 在“支持者”的“订阅”页面（`/admin/supporters/subscriptions`，可按方案和状态筛选），管理员可以打开某个订阅，并在输入订阅者的用户名后，用“立即结束…”立即终止它（不退款，但待付款订阅的付款除外，因为它没有买到任何东西；此操作会写入审计日志）。
+- 在“支持者”的“订阅”页面（`/admin/supporters/subscriptions`，可按方案和状态筛选），管理员可以打开某个订阅，并在输入订阅者的用户名后，用“立即终止…”立即终止它（不退款，但待付款订阅的付款除外，因为它没有买到任何东西；此操作会写入审计日志）。
 
 <!-- source: disabling-the-program-and-changing-providers ab1548c938f8 -->
 ## 停用计划和更换服务商

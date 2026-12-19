@@ -10,7 +10,7 @@ robots.txt 和 meta 标签只是一种声明，爬虫可能遵守，也可能不
 
 | 范围 | 设置 | 修改位置 | 未设置时 |
 | --- | --- | --- | --- |
-| 服务器 | `search_indexing`（`allow` / `deny`） | 管理后台服务器设置中“搜索与爬虫”页面的“搜索引擎”和“AI”部分、`my instance set`、`PATCH /api/v1/admin/settings`（[实例设置](instance-settings.md)） | `deny` |
+| 服务器 | `search_indexing`（`allow` / `deny`） | 管理后台服务器设置中“搜索和爬虫”页面的“搜索引擎”和“AI”部分、`my instance set`、`PATCH /api/v1/admin/settings`（[实例设置](instance-settings.md)） | `deny` |
 | 服务器 | `ai_usage`（`allow` / `deny_training` / `deny`） | 同上 | `deny` |
 | 服务器 | `indexable_default`（新账号的 `indexable`） | 同上 | `false` |
 | 服务器 | `security_contact`（报告漏洞的联系方式） | 同上 | 空（不提供 `security.txt`） |

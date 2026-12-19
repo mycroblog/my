@@ -27,12 +27,12 @@ Web 客户端把工作人员界面分成两组。只有角色至少拥有某一�
 
 | 组 | 权限 | 界面 |
 | --- | --- | --- |
-| 审核（`/moderation`） | `manage_reports`、`manage_accounts`、`manage_domains`、`manage_invites`、`view_audit` | 举报（`/moderation/reports`）、申诉（`/moderation/appeals`）、注册（`/moderation/registrations`）、自动审查（`/moderation/hook-decisions`）、账号（`/moderation/accounts`）、注册屏蔽（`/moderation/signup-blocks`）、邀请（`/moderation/invites`）、域名操作（`/moderation/domain-actions`）、远程服务器（`/moderation/instances`）、审计日志（`/moderation/audit-log`） |
+| 审核（`/moderation`） | `manage_reports`、`manage_accounts`、`manage_domains`、`manage_invites`、`view_audit` | 举报（`/moderation/reports`）、申诉（`/moderation/appeals`）、注册（`/moderation/registrations`）、自动审查（`/moderation/hook-decisions`）、账号（`/moderation/accounts`）、注册屏蔽（`/moderation/signup-blocks`）、邀请（`/moderation/invites`）、域名措施（`/moderation/domain-actions`）、远程服务器（`/moderation/instances`）、审计日志（`/moderation/audit-log`） |
 | 服务器管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | 服务器设置（`/admin/settings`）、规则（`/admin/rules`）、条款和政策（`/admin/documents`）、链接卡片域名（`/admin/link-card-domains`）、重新获取链接卡片（`/admin/link-cards`，需要 `manage_domains`）、任务队列和失败的任务（`/admin/jobs`）、错误（`/admin/errors`，`manage_errors`）、UX 测量（`/admin/ux-measurements`，`manage_errors`）、自定义表情（`/admin/custom-emojis`）、公告（`/admin/announcements`）、Webhook（`/admin/webhooks`）、费用和收入（`/admin/finance`，`manage_finance`）、支持者（`/admin/supporters`，`manage_supporters`）。`manage_login_recovery`（登录恢复：移除双重验证和签发密码重置链接）和 `manage_roles`（授予和撤销账号的角色）显示为账号“管理”页面（`/moderation/accounts/{id}/manage`，还需要 `manage_accounts`）中的区块 |
 
 - “审核”上的徽章是待处理举报、等待批准的注册和等待审核的申诉的总数（[审核员的通知和待处理数量](#notifications-for-moderators-and-the-pending-counts)）。“管理”不显示数量。
 - 每一组都以一个列表打开，其中列出你的角色权限所能打开的各个界面，每项附有一行说明其内容，队列还会显示有多少事项在等待（举报统计待处理的举报，申诉统计等待审核的申诉，注册统计等待批准的注册，自定义表情统计等待审核的请求，错误统计未处理的错误）；如果一组中没有任何界面对你开放，则会说明原因。你的角色无法打开的界面的地址会这样说明，并附上指向该组列表的链接。
-- 内置的 `moderator` 只有 `manage_reports`、`manage_accounts` 和 `view_audit`，看不到“管理”。它也看不到域名操作、远程服务器和重新获取链接卡片界面（`manage_domains`），所以要委派这些工作，请创建拥有该权限的角色并授予它（[授予和撤销角色](admin-cli.md#granting-and-revoking-roles)）。
+- 内置的 `moderator` 只有 `manage_reports`、`manage_accounts` 和 `view_audit`，看不到“管理”。它也看不到域名措施、远程服务器和重新获取链接卡片界面（`manage_domains`），所以要委派这些工作，请创建拥有该权限的角色并授予它（[授予和撤销角色](admin-cli.md#granting-and-revoking-roles)）。
 - 无论属于哪一组，管理 API 的路径都是 `/api/v1/admin/...`，scope 也都是同一对 `admin:read` / `admin:write`。在 API 参考中，各组以标签区分（`admin-moderation`、`admin-server`）。服务器之外的服务可以改用权限 scope 来调用某一项权限的操作（[让另一个服务使用管理 API](#letting-another-service-use-the-admin-api)）。
 - 还有第三组权限“用户功能”（`view_finance`、`create_custom_emojis`、`start_voice_rooms`、`create_invites`、`keep_posts_longer`、`create_articles`、`create_events`），它不属于工作人员界面。只拥有这些权限的人既看不到“审核”也看不到“管理”，拥有 `view_finance` 的人会在导航中“设置”之后看到“财务”（`/finance`）。它的 API 位于用户命名空间（`GET /api/v1/finance/cost_totals` 和 `GET /api/v1/finance/income_totals`，scope 为 `read:finance`），不需要 `admin:*` scope。显示的内容由[实例设置](instance-settings.md)中的 `finance_viewer_*` 决定。
 
@@ -148,7 +148,7 @@ my admin appeal overturn -reason "Sorry, our mistake." <appeal id>
 
 在 Web 客户端中，一个账号有三个页面，页面标题下方有它们之间的链接：
 
-- **审核**（`/moderation/accounts/{id}`）：账号的状态和限制、它的注册信息以及邀请它的人、新操作的表单（从举报中通过“对此账号采取行动”打开时，表单还会提供针对该举报中帖子的操作，并且该操作会处理这条举报）、针对它的最新操作及其理由（可能还有更多时，会有指向其“操作”页面的“全部操作”），以及它的举报，按从新到旧排列，其余的在“显示更多”之下。
+- **审核**（`/moderation/accounts/{id}`）：账号的状态和限制、它的注册信息以及邀请它的人、新操作的表单（从举报中通过“对此账号采取措施”打开时，表单还会提供针对该举报中帖子的操作，并且该操作会处理这条举报）、针对它的最新操作及其理由（可能还有更多时，会有指向其“操作”页面的“所有措施”），以及它的举报，按从新到旧排列，其余的在“显示更多”之下。
 - **操作**（`/moderation/accounts/{id}/actions`）：针对该账号的所有操作，或只看生效中的操作，分页显示。每个操作都会打开自己的页面（`/moderation/accounts/{id}/actions/{action id}`），显示其全部详情；操作生效期间，页面上有“解除”，并附上给审核员看的理由。封禁的页面没有“解除”：只有推翻它的申诉才能撤销它。
 - **管理**（`/moderation/accounts/{id}/manage`）：对本站账号，包括它的角色（`manage_roles`）、邮件发送抑制、移除双重验证和签发密码重置链接（`manage_login_recovery`），以及它的邮箱和 IP 地址（只有点击“显示”之后才会显示），还有它的登录记录和使用过相同 IP 地址的账号，每个列表都按从新到旧排列，其余的在“显示更多”之下（每次点击读取一页，并记录在审计日志中），以及指向相同邮箱域名账号的链接；对远程账号，则是从它的服务器重新获取它的帖子（`manage_domains`）。每个区块只对拥有相应权限的人显示。
 
@@ -183,7 +183,7 @@ my admin domain lift <action id>
 
 管理 API 中：`POST /api/v1/admin/domain_actions`（请求体包含 `domain`、`kind`、`public_comment`、`private_note`、`obfuscate` 和以秒为单位的 `expires_in`）、`GET /api/v1/admin/domain_actions`（用 `domain` 和 `active` 筛选）、`GET .../{id}`、`POST .../{id}/lift`，以及 `GET .../impact?domain=`，它会统计对该域名执行 `suspend` 将结束的关注数量。
 
-在 Web 客户端中，打开“审核”→“域名操作”（`/moderation/domain-actions`）。列表显示每个操作的域名、公开理由、类型、结束时间和状态，可以只看生效中的或查看全部，可以看所有域名的，也可以只看你搜索的那一个域名的；“新操作”会打开表单（`/moderation/domain-actions/new`），选择某个域名会打开该操作的页面，其中显示理由和日期，可以用“解除”结束它。`suspend` 会先询问确认：确认框会说明它将永久结束本站用户与该域名账号之间的多少个关注，并要求你输入该域名。远程服务器页面上的“域名操作”链接只列出该域名的操作，在那里点击“新操作”会打开已填好域名的表单。
+在 Web 客户端中，打开“审核”→“域名措施”（`/moderation/domain-actions`）。列表显示每个操作的域名、公开理由、类型、结束时间和状态，可以只看生效中的或查看全部，可以看所有域名的，也可以只看你搜索的那一个域名的；“新措施”会打开表单（`/moderation/domain-actions/new`），选择某个域名会打开该操作的页面，其中显示理由和日期，可以用“解除”结束它。`suspend` 会先询问确认：确认框会说明它将永久结束本站用户与该域名账号之间的多少个关注，并要求你输入该域名。远程服务器页面上的“域名措施”链接只列出该域名的操作，在那里点击“新措施”会打开已填好域名的表单。
 
 - 域名会规范化为 IDNA A-label 后记录（小写，无末尾的点）。`例え.jp` 和 `xn--r8jz45g.jp` 是同一个域名。
 - 操作也适用于子域名（对 `spam.example` 的操作同样适用于 `a.spam.example`）。
@@ -203,7 +203,7 @@ my admin domain import domain_blocks.csv                       # only shows what
 my admin domain import -apply -only spam.example,bad.example domain_blocks.csv
 ```
 
-管理 API 中：`GET /api/v1/admin/domain_actions/export`（`text/csv`）、`POST .../import/preview`（请求体包含 `csv`）和 `POST .../import`（请求体包含 `blocks`，即所选的行，以及 `private_note`）。本服务器自己域名的行会被跳过（`own_domain`），也不允许对它执行域名操作。在 Web 客户端中，打开“审核”→“域名操作”并选择“Mastodon 的 CSV”（`/moderation/domain-actions/import`）：“保存为 CSV”会保存文件，导入则会先预览所选的文件，再导入你保留的行；其中的 `suspend` 会先询问确认。
+管理 API 中：`GET /api/v1/admin/domain_actions/export`（`text/csv`）、`POST .../import/preview`（请求体包含 `csv`）和 `POST .../import`（请求体包含 `blocks`，即所选的行，以及 `private_note`）。本服务器自己域名的行会被跳过（`own_domain`），也不允许对它执行域名操作。在 Web 客户端中，打开“审核”→“域名措施”并选择“Mastodon 的 CSV”（`/moderation/domain-actions/import`）：“保存为 CSV”会保存文件，导入则会先预览所选的文件，再导入你保留的行；其中的 `suspend` 会先询问确认。
 
 | CSV 行 | 在本服务器上的操作 |
 | --- | --- |
@@ -237,7 +237,7 @@ my admin domain subscription remove [-lift-actions] <subscription id>
 
 在管理 API 中：`GET` 和 `POST /api/v1/admin/domain_list_subscriptions`，`GET`、`PATCH` 和 `DELETE .../{id}`（`lift_actions=true` 会解除该订阅的操作），`POST .../{id}/fetch`，`GET .../{id}/fetches`，`GET .../{id}/drafts`，以及 `POST .../{id}/drafts/accept` 和 `.../drafts/reject`（请求体带有 `keys`，若为空则针对每一份草稿）。它们都需要 `manage_domains`。
 
-在 Web 客户端中，打开审核 → 域名操作并选择“屏蔽列表订阅”（`/moderation/domain-actions/subscriptions`）。列表会显示每个订阅的模式和最近一次获取，连续的失败会排在一起；“添加订阅”会打开包含名称、URL、格式和下面各项设置的表单，订阅之后会打开该订阅的页面。该页面有四个部分：草稿，你可以逐个或全部接受或拒绝（接受会封禁域名的草稿时会先询问）；获取记录，带有“立即获取”和每次获取的结果；设置；以及“停止订阅”，它会询问是否解除该订阅发出的操作。通知 `admin_domain_list_failing` 会链接到该列表。
+在 Web 客户端中，打开审核 → 域名措施并选择“屏蔽列表订阅”（`/moderation/domain-actions/subscriptions`）。列表会显示每个订阅的模式和最近一次获取，连续的失败会排在一起；“添加订阅”会打开包含名称、URL、格式和下面各项设置的表单，订阅之后会打开该订阅的页面。该页面有四个部分：草稿，你可以逐个或全部接受或拒绝（接受会封禁域名的草稿时会先询问）；获取记录，带有“立即获取”和每次获取的结果；设置；以及“取消订阅”，它会询问是否解除该订阅发出的操作。通知 `admin_domain_list_failing` 会链接到该列表。
 
 | 格式 | 列表是什么 |
 | --- | --- |
@@ -304,7 +304,7 @@ my admin federation scope open
 - 切换回 `open`，或再次允许该域名，不会恢复已被切断的关注。用户需要重新关注。
 - 当它已经是 `allowlist` 时再次设置 `allowlist`，不会再切断任何关注。
 
-在 Web 客户端中，打开“审核”→“域名操作”并选择“已允许的域名”（`/moderation/domain-actions/allowed`），即可查看、添加和移除允许项；移除时会先询问确认，因为在 `federation_scope` 为 `allowlist` 时，这会切断与该域名的联系。设置本身是服务器设置的联邦页面（`/admin/settings/federation`，需要权限 `manage_settings`）上的“服务器”：选择“仅限已允许的服务器”并保存，会显示切换将结束的关注、会失去关注的本站账号，以及关注最多的服务器，并且只有在你确认之后才会保存。
+在 Web 客户端中，打开“审核”→“域名措施”并选择“已允许的域名”（`/moderation/domain-actions/allowed`），即可查看、添加和移除允许项；移除时会先询问确认，因为在 `federation_scope` 为 `allowlist` 时，这会切断与该域名的联系。设置本身是服务器设置的联邦页面（`/admin/settings/federation`，需要权限 `manage_settings`）上的“服务器”：选择“仅限已允许的服务器”并保存，会显示切换将结束的关注、会失去关注的本站账号，以及关注最多的服务器，并且只有在你确认之后才会保存。
 
 添加和移除允许项会记录在审计日志中（`domain_allow_added` 和 `domain_allow_removed`），而切换则是 `federation_scope` 的 `setting_changed`。
 
@@ -491,7 +491,7 @@ my admin audit list -target-kind domain -target-id spam.example
 ```
 
 管理 API 中：`GET /api/v1/admin/audit_log`（用 `actor_account_id`、`action`、`target_kind` 和 `target_id` 筛选）。它需要 `view_audit` 权限。
-在 Web 客户端中，打开“审核”→“审计日志”（`/moderation/audit-log`）：每个条目读起来像一句“谁对什么做了什么”，按从新到旧排列，人和目标都链接到各自的界面。可以按操作者（你自己，或某个条目的“此人的其他操作”中的那个人）、目标类型再到操作类型，以及某一个目标（某个条目的“对此的其他操作”）来筛选。
+在 Web 客户端中，打开“审核”→“审计日志”（`/moderation/audit-log`）：每个条目读起来像一句“谁对什么做了什么”，按从新到旧排列，人和目标都链接到各自的界面。可以按操作者（你自己，或某个条目的“其操作者的其他操作”中的那个人）、目标类型再到操作类型，以及某一个目标（某个条目的“针对此对象的其他操作”）来筛选。
 
 - 每一行包含执行者（`user` 时为用户，CLI 时为 `cli`）、操作、目标类型和 ID、目标的显示名称、原始记录的 ID 以及时间。目标 ID 是账号、举报、申诉、用户、规则、角色或注册屏蔽的 ID；对于域名操作为域名；对于设置和文本为键名。
 - 目标的显示名称（`@alice`、`@bob@example.com`、域名、设置键名、规则的文本；对于文本为其键名，对于角色为其键名和用户的用户名，对于注册屏蔽为其类型和值）是记录时复制的，所以目标消失后仍然可读。API 的每一行还会返回目标是否仍然存在（`target_exists`），对于已消失的账号、举报、申诉和注册屏蔽为 `false`。对于已消失的目标，Web 审计日志只显示显示名称，不带链接。
