@@ -202,7 +202,7 @@ cv.onpointerleave=()=>{if(!pin&&!pts.size)set(null)};
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(...xy(e),Math.exp(-Math.max(-120,Math.min(120,e.deltaY*(e.deltaMode?30:1)))*(e.ctrlKey?.01:.0022)))},{passive:false});
 cv.onkeydown=e=>{const m={ArrowLeft:[80,0],ArrowRight:[-80,0],ArrowUp:[0,80],ArrowDown:[0,-80]}[e.key];if(m){ox+=m[0];oy+=m[1];ask();e.preventDefault()}else if('+;='.includes(e.key))zoomAt(vw/2,vh/2,1.25);else if(e.key==='-')zoomAt(vw/2,vh/2,.8);else if(e.key==='0')fit()};
 $('in').onclick=()=>zoomAt(vw/2,vh/2,1.4);$('out').onclick=()=>zoomAt(vw/2,vh/2,1/1.4);$('fit').onclick=fit;
-$('cls').innerHTML=Object.entries(CL).map(([c,[n,v]])=>`<button id="c-${c}" data-c="${c}" aria-pressed="true"><i class="k ${c}" style="--c:var(${v})"></i>${n}</button>`).join('')+'<button id="c-f" data-c="f" aria-pressed="true"><i class="k f" style="--c:var(--rf)"></i>参照</button>';
+$('cls').innerHTML=Object.entries(CL).map(([c,[n,v]])=>`<button id="c-${c}" data-c="${c}" aria-pressed="true"><i class="k ${c}" style="--c:var(${v})"></i>${n}(${T.filter(t=>t.c===c).length})</button>`).join('')+'<button id="c-f" data-c="f" aria-pressed="true"><i class="k f" style="--c:var(--rf)"></i>参照</button>';
 $('cls').onclick=e=>{const b=e.target.closest('button');if(b){const c=b.dataset.c;show[c]^=1;b.setAttribute('aria-pressed',!!show[c]);if(c==='f'){F=focus(cur);panel(cur)}ask()}};
 $('mod').innerHTML='<option value="">モジュールへ移動</option>'+mods.map(m=>`<option value="${m}">${MJ[m]}（${P[m].n}）</option>`).join('');
 $('mod').onchange=e=>{const p=P[e.target.value];p?fitBox(p.x,p.y,p.w,p.h):fit()};
