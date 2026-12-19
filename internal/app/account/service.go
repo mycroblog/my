@@ -594,6 +594,19 @@ func (s *Service) CountKnownSharedInboxes(ctx context.Context) (int, error) {
 	return s.d.Repository.CountKnownSharedInboxes(ctx)
 }
 
+// AccountURIs returns the ActivityPub ids of the accounts of ids that exist, by ID, with one query.
+func (s *Service) AccountURIs(ctx context.Context, ids []string) (map[string]string, error) {
+	accounts, err := s.d.Repository.FindAccounts(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]string, len(accounts))
+	for id, a := range accounts {
+		out[id] = a.URI
+	}
+	return out, nil
+}
+
 // AccountDomain returns the domain of an account (account.LocalDomain for a local one). It
 // fails with ErrNotFound when there is none.
 // AccountDomains returns the domains of the accounts of ids that exist, by ID, as AccountDomain

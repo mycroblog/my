@@ -16,7 +16,7 @@ AP の `id` には UUIDv7 だけを使い、`/ap/` 名前空間に置く。人�
 | Actor（Person / Service / インスタンス Actor） | `https://{host}/ap/actors/{uuid}` | `https://social.example.org/ap/actors/0192f3a4-7b1c-7d2e-9f00-1a2b3c4d5e6f` |
 | 公開鍵 | `{actor}#main-key` | `https://social.example.org/ap/actors/0192f3a4-…-1a2b3c4d5e6f#main-key` |
 | inbox / outbox | `{actor}/inbox`、`{actor}/outbox` | `…/ap/actors/0192f3a4-…/inbox` |
-| followers / following | `{actor}/followers`、`{actor}/following` | `…/ap/actors/0192f3a4-…/followers` |
+| followers / following | `{actor}/followers`、`{actor}/following`、`{actor}/followers_synchronization` | `…/ap/actors/0192f3a4-…/followers` |
 | ピン留め（`featured`）/ 注目タグ（`featuredTags`） | `{actor}/featured`、`{actor}/featured-tags` | `…/ap/actors/0192f3a4-…/featured` |
 | shared inbox | `https://{host}/ap/inbox` | `https://social.example.org/ap/inbox` |
 | 投稿（Note / Question など） | `https://{host}/ap/objects/{uuid}` | `https://social.example.org/ap/objects/0192f3b0-2c3d-7e4f-8a00-112233445566` |

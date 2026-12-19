@@ -11,6 +11,8 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/mycroblog/my/internal/app/kernel"
@@ -64,6 +66,20 @@ type SignedResponse struct {
 // The caller reads and closes the response body. An error is returned only when no response
 // arrives (as kernel.HTTPClient.Do) or the request cannot be signed.
 func (c *SignedHTTPClient) Do(ctx context.Context, req *kernel.HTTPRequest, key SigningKey) (*SignedResponse, error) {
+	return c.DoCovering(ctx, req, key)
+}
+
+// DoCovering is Do with a signature that also covers headers, the names of headers of req, in
+// either scheme.
+func (c *SignedHTTPClient) DoCovering(ctx context.Context, req *kernel.HTTPRequest, key SigningKey, headers ...string) (*SignedResponse, error) {
+	defaults := func(scheme SignatureScheme) SignOptions {
+		opts := c.defaultOptions(req, scheme)
+		opts.Components = slices.Clone(opts.Components)
+		for _, h := range headers {
+			opts.Components = append(opts.Components, strings.ToLower(h))
+		}
+		return opts
+	}
 	u, err := url.Parse(req.URL)
 	if err != nil || u.Host == "" {
 		return nil, fmt.Errorf("%w: %q is not an absolute URL", kernel.ErrInvalidHTTPRequest, req.URL)
@@ -79,9 +95,9 @@ func (c *SignedHTTPClient) Do(ctx context.Context, req *kernel.HTTPRequest, key 
 	} else if !errors.Is(err, kernel.ErrKeyNotFound) {
 		return nil, fmt.Errorf("read signature scheme memory: %w", err)
 	}
-	first := c.defaultOptions(req, SchemeCavage)
+	first := defaults(SchemeCavage)
 	if remembered {
-		first = c.defaultOptions(req, SchemeRFC9421)
+		first = defaults(SchemeRFC9421)
 	}
 	resp, err := c.send(ctx, req, key, first)
 	if err != nil {
@@ -91,13 +107,13 @@ func (c *SignedHTTPClient) Do(ctx context.Context, req *kernel.HTTPRequest, key 
 		return &SignedResponse{HTTPResponse: resp, Scheme: first.Scheme}, nil
 	}
 
-	retry := c.defaultOptions(req, SchemeCavage)
+	retry := defaults(SchemeCavage)
 	if first.Scheme == SchemeCavage {
-		retry = c.defaultOptions(req, SchemeRFC9421)
+		retry = defaults(SchemeRFC9421)
 	}
 	if resp.StatusCode == http.StatusUnauthorized {
 		if requested, ok := c.requested(resp.Header.Get("Accept-Signature")); ok {
-			retry = c.defaultOptions(req, SchemeRFC9421)
+			retry = defaults(SchemeRFC9421)
 			applyRequested(&retry, requested)
 		}
 	}

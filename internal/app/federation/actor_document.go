@@ -144,6 +144,9 @@ const (
 	CollectionFollowing    = "following"
 	CollectionFeatured     = "featured"
 	CollectionFeaturedTags = "featured-tags"
+	// CollectionFollowersSync lists the followers on the server of the request's signer
+	// (FEP-8fcf); the actor's document does not name it.
+	CollectionFollowersSync = "followers_synchronization"
 )
 
 // SharedInboxURI returns the shared inbox of the instance on host.

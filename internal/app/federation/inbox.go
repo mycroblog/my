@@ -383,7 +383,15 @@ func (i *Inbox) receive(ctx context.Context, in InboxRequest, typ *string) (Rece
 		}
 	}
 	// 13. The record, the document, and the job, once per activity.
-	recorded, err := i.record(ctx, a, relayID, r.Body)
+	var jobs []queue.NewJob
+	// The followers that the actor's server has here (FEP-8fcf): the activity is processed
+	// whatever becomes of them.
+	if a.Trust == federation.TrustSigned && federation.Allows(mode, federation.FlowFollowOut) {
+		if job, ok := followSyncJob(r, sig, env.Actor); ok {
+			jobs = append(jobs, job)
+		}
+	}
+	recorded, err := i.record(ctx, a, relayID, r.Body, jobs)
 	if err != nil {
 		return Received{}, err
 	}
@@ -394,7 +402,9 @@ func (i *Inbox) receive(ctx context.Context, in InboxRequest, typ *string) (Rece
 	return Received{ActivityURI: a.ActivityURI, Trust: a.Trust, Recorded: recorded}, nil
 }
 
-func (i *Inbox) record(ctx context.Context, a federation.ReceivedActivity, relayID string, body []byte) (bool, error) {
+// record records a with its document and enqueues its JobInbox and more, once per activity, and
+// reports whether it did.
+func (i *Inbox) record(ctx context.Context, a federation.ReceivedActivity, relayID string, body []byte, more []queue.NewJob) (bool, error) {
 	job, err := inboxJob(a, relayID)
 	if err != nil {
 		return false, err
@@ -410,7 +420,7 @@ func (i *Inbox) record(ctx context.Context, a federation.ReceivedActivity, relay
 			return err
 		}
 		recorded = true
-		return i.d.Outbox.EnqueueTx(ctx, tx, job)
+		return i.d.Outbox.EnqueueTx(ctx, tx, append([]queue.NewJob{job}, more...)...)
 	})
 	if err != nil {
 		return false, fmt.Errorf("record received activity %s: %w", a.ActivityURI, err)

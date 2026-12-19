@@ -44,6 +44,100 @@ func HTTPSignatureContract(t *testing.T, signer federation.Signer, verifier fede
 	t.Run("KeyRotation", func(t *testing.T) { testKeyRotation(t, signer, verifier) })
 	t.Run("DoubleKnocking", func(t *testing.T) { testDoubleKnocking(t, signer, verifier) })
 	t.Run("AcceptSignature", func(t *testing.T) { testAcceptSignature(t, signer, verifier) })
+	t.Run("CoversHeaders", func(t *testing.T) { testCoversHeaders(t, signer, verifier) })
+}
+
+// testCoversHeaders checks the Collection-Synchronization of FEP-8fcf in both signature schemes, on
+// the first request and on the retry with the other scheme: DoCovering signs it, SignedHeader reads
+// it from the verified request, a changed value does not verify, and SignedHeader reads no header
+// that the signature does not cover, that is missing, or that comes twice.
+func testCoversHeaders(t *testing.T, signer federation.Signer, verifier federation.Verifier) {
+	const name, value = "Collection-Synchronization", `collectionId="https://social.example/f", url="https://social.example/s", digest="00"`
+	key := testRSAKey(t)
+	keyID := "https://social.example/ap/actors/a#main-key"
+	for _, tc := range []struct {
+		name            string
+		remembered      bool // the host wants RFC 9421 first
+		refused, accept federation.SignatureScheme
+	}{
+		{"cavage first", false, "", federation.SchemeCavage},
+		{"rfc9421 on the retry", false, federation.SchemeCavage, federation.SchemeRFC9421},
+		{"rfc9421 first", true, "", federation.SchemeRFC9421},
+		{"cavage on the retry", true, federation.SchemeRFC9421, federation.SchemeCavage},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			clock := testkit.NewClock(time.Now())
+			kv := testkit.NewKeyValueStore(clock)
+			if tc.remembered {
+				if err := kv.Set(t.Context(), federation.SchemeMemoryNamespace, "peer.example", []byte("rfc9421"), federation.SchemeMemoryTTL); err != nil {
+					t.Fatal(err)
+				}
+			}
+			var taken *federation.SignedRequest
+			srv := &signatureServer{t: t}
+			srv.handler = func(r *federation.SignedRequest) (int, http.Header) {
+				sv := newPolicy(verifier, clock.Now(), keyID, key.Public())
+				sig := mustAccept(t, sv, r)
+				if sig.Scheme == tc.refused {
+					return http.StatusUnauthorized, nil
+				}
+				taken = r
+				return http.StatusAccepted, nil
+			}
+			send := func(headers ...string) {
+				t.Helper()
+				h := http.Header{"Content-Type": {"application/activity+json"}}
+				h.Set(name, value)
+				resp, err := federation.NewSignedHTTPClient(srv, signer, kv, clock).DoCovering(t.Context(), &kernel.HTTPRequest{
+					Method: http.MethodPost, URL: "https://peer.example/inbox", Header: h, Body: []byte(`{"type":"Create"}`), Purpose: kernel.HTTPPurposeJSON,
+				}, federation.SigningKey{KeyID: keyID, PrivateKey: key}, headers...)
+				if err != nil {
+					t.Fatalf("DoCovering: %v", err)
+				}
+				_ = resp.Body.Close()
+				if resp.StatusCode != http.StatusAccepted || resp.Scheme != tc.accept {
+					t.Fatalf("response = %d %s, want 202 %s", resp.StatusCode, resp.Scheme, tc.accept)
+				}
+			}
+			read := func(r *federation.SignedRequest) (string, bool) {
+				t.Helper()
+				sig, err := verifier.Parse(r)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return federation.SignedHeader(r, sig, name)
+			}
+			change := func(edit func(h http.Header)) *federation.SignedRequest {
+				r := *taken
+				r.Header = taken.Header.Clone()
+				edit(r.Header)
+				return &r
+			}
+
+			send(name)
+			if got, ok := read(taken); !ok || got != value {
+				t.Errorf("SignedHeader = %q, %v; want the header covered", got, ok)
+			}
+			changed := change(func(h http.Header) { h.Set(name, strings.Replace(value, "00", "11", 1)) })
+			if err := accept(newPolicy(verifier, clock.Now(), keyID, key.Public()), changed); !errors.Is(err, federation.ErrSignatureRejected) {
+				t.Errorf("accept with a changed header = %v, want rejection", err)
+			}
+			if got, ok := read(change(func(h http.Header) { h.Add(name, value) })); ok {
+				t.Errorf("SignedHeader of two headers = %q, want none", got)
+			}
+			if got, ok := read(change(func(h http.Header) { h.Del(name) })); ok {
+				t.Errorf("SignedHeader of no header = %q, want none", got)
+			}
+
+			if tc.refused != "" {
+				return // the host's scheme is now remembered, so the next request is no retry
+			}
+			send()
+			if got, ok := read(taken); ok {
+				t.Errorf("SignedHeader of a header that is not covered = %q, want none", got)
+			}
+		})
+	}
 }
 
 // RFC 9421 Appendix B.1.2 (test-key-rsa-pss) and B.1.4 (test-key-ed25519) public keys.

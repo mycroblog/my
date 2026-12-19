@@ -288,6 +288,18 @@ func (s *Service) FindFollow(ctx context.Context, id string) (graph.Follow, erro
 type (
 	// FollowRecord is a follow; see graph.Follow.
 	FollowRecord = graph.Follow
+	// Counters are the numbers of an account's active followers and followees; see graph.Counters.
+	Counters = graph.Counters
+	// FollowEdge is the live follow between two accounts; see graph.Edge.
+	FollowEdge = graph.Edge
+	// FollowState is the state of a FollowEdge: FollowPending or FollowActive.
+	FollowState = graph.State
+)
+
+// The states of a live follow.
+const (
+	FollowPending = graph.StatePending
+	FollowActive  = graph.StateActive
 )
 
 // Who accepted, rejected, or ended a follow, for the subscribers of the follow events.

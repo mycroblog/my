@@ -26,7 +26,8 @@ func (a *App) setUpActivityPub(cfg *config.Config, version string) {
 			return mode == domainidentity.RegistrationOpen || mode == domainidentity.RegistrationApproval, err
 		},
 		Accounts: a.Accounts, Objects: a.newObjects(cfg), Graph: a.Graph, Inbox: a.Inbox,
-		HTML: a.page, Problem: a.writeStatusProblem, Logger: a.Logger, Errors: a.ErrorReporter,
+		FollowerLists: a.FollowerLists,
+		HTML:          a.page, Problem: a.writeStatusProblem, Logger: a.Logger, Errors: a.ErrorReporter,
 		Suspensions: a.ModerationPolicy,
 		LocalPosts:  a.Content.LocalPostCount,
 		Images:      a.Media.Images,
