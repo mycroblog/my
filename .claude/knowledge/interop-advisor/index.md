@@ -12,6 +12,19 @@ How other servers behave and how `my` adapts. Read this file, then the files of 
 | `pleroma.md` | Pleroma and Akkoma: relay actor, articles, limits |
 | `others.md` | Bonfire, Activity-Relay, Fedibird, and behaviour shared by several servers |
 | `fep.md` | The FEPs `my` implements or reads, and how |
+| `fep-catalog-trust.md` | Catalog (status, purpose, peers, `my`): proofs, keys, fe34, discovery (d556, 844e), synchronization (8fcf, 070c), consent, 2345 |
+| `fep-catalog-threads.md` | Catalog: context, replies, backfilling (7888, 2931, f228, 7458), quotes, reply control |
+| `fep-catalog-actors.md` | Catalog: groups, actor types (a974), profile fields (fb2a), Move and migration, relays, NodeInfo, delivery |
+| `fep-catalog-content.md` | Catalog: hashtags (eb48), emoji, polls, long-form text, reactions, link attachments (8967), licences |
+| `fep-catalog-other.md` | Catalog: client-to-server, process, withdrawn, other-domain FEPs in one line each; how to find one not listed |
+| `fep-sync.md` | Mastodon's `Collection-Synchronization` (FEP-8fcf) as sender, receiver, and server; FEP-070c in short |
+| `fep-replies.md` | How Mastodon, GoToSocial, Akkoma, Misskey send and read the `replies` collection (FEP-7458) |
+| `fep-context.md` | How Mastodon, NodeBB, Lemmy, WordPress serve the `context` collection (FEP-f228, FEP-2931) |
+| `fep-misc.md` | `attributionDomains` (FEP-2345), `generator.implements` (FEP-844e), `Link` attachments (FEP-8967) |
+
+A FEP that is in no catalog: `scripts/agentkit.sh src grep fep '<topic or term>' fep` lists the files that mention it;
+`scripts/agentkit.sh src show fep:fep/<id>/fep-<id>.md:1-120` reads one (status, summary, Implementations). Then read
+the peers' code with `src grep mastodon,gotosocial,akkoma,misskey <term>`; a line cites `fep@c7ab5bbbde0f:<path>:<line>`.
 
 ## Rules for a line
 

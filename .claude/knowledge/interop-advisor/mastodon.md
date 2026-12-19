@@ -7,7 +7,7 @@ Base: <https://github.com/mastodon/mastodon/blob/v4.7.3/> unless a line says oth
 - Sends draft-cavage first, accepts RFC 9421 too; 4.4 and older do not accept RFC 9421 -> my sends draft-cavage, retries once with RFC 9421 on 400/401, remembers the host 7 days [#232 survey of 4.8.0-dev, 2026-10-17; ft: HTTPSignatureContract]
 - Receives `ed25519` signatures from 4.7 -> my still signs with RSA only [ADR-0006 §5]
 - keyId is `{actor}#main-key` -> my looks the key up by the exact keyId [ft: HTTPSignatureContract]
-- Verifies FEP-8b32 proofs only on main (from 2026-07), not in 4.7 -> my sends proofs, but LD signatures on public posts [ADR-0006 History]
+- 4.7.3 verifies a FEP-8b32 proof only when the HTTP signer is not the actor (relays), and never forwards it -> my sends proofs, LD signatures on public posts [mastodon@v4.7.3:app/services/activitypub/process_activity_service.rb:36-55]
 - Compacts an LD-signed document as JSON-LD before use; a document invalid as JSON-LD loses its LD signature, so a relayed copy is dropped (direct delivery still works) -> my resolves `@context` only from bundled documents [ADR-0006 Consequences; live: TestRelay]
 - LD signature shape `LinkedDataSignature#sign!` (URDNA2015, options with identity/v1 context) -> my builds the same [app/lib/activitypub/linked_data_signature.rb; ft: CanonicalizerContract]
 

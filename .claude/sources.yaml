@@ -44,5 +44,5 @@ sources:
     note: ActivityStreams 2.0 Core and Vocabulary (core/, vocabulary/)
   - name: fep
     url: https://codeberg.org/fediverse/fep.git
-    ref: 7ba1ec7159208520a74f063ce74a977fd0682171
+    ref: c7ab5bbbde0f9dbb79c6b7845342da5810ede575
     note: the FEPs (fep/<id>/fep-<id>.md)
