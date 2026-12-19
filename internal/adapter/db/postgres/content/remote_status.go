@@ -46,6 +46,7 @@ func insertRemoteRevisionParts(ctx context.Context, q *contentgen.Queries, rev c
 		}
 		err = q.InsertRemoteStatusRevision(ctx, contentgen.InsertRemoteStatusRevisionParams{
 			RevisionID: rev.ID, ActivityUri: postgres.ToNullString(r.ActivityURI), HtmlPolicyVersion: version, OmittedAttachmentCount: omitted,
+			AttachedLink: postgres.ToNullString(r.AttachedLink),
 		})
 		if err != nil {
 			return postgres.Wrap(err, "insert remote status revision")

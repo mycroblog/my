@@ -153,7 +153,7 @@ func remoteStatusRepoRevisions(t *testing.T, r *remoteStatusRepo) {
 		rev := content.Revision{
 			ID: r.ids.NewID(), StatusID: s.ID, Seq: seq, SpoilerText: "cw", Sensitive: seq == 2, RevisedAt: r.clock.Now(),
 			Bodies: []content.Body{{Language: "en", ContentHTML: "<p>hi</p>"}},
-			Remote: &content.RemoteRevisionSource{ActivityURI: s.URI + "/activity/" + strconv.Itoa(seq), HTMLPolicyVersion: 3, OmittedAttachments: seq},
+			Remote: &content.RemoteRevisionSource{ActivityURI: s.URI + "/activity/" + strconv.Itoa(seq), HTMLPolicyVersion: 3, OmittedAttachments: seq, AttachedLink: "https://news.example/" + strconv.Itoa(seq)},
 		}
 		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
 			return errors.Join(

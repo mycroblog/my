@@ -524,8 +524,8 @@ func (q *Queries) InsertRemoteMediaCache(ctx context.Context, arg InsertRemoteMe
 
 const insertRemoteStatusRevision = `-- name: InsertRemoteStatusRevision :exec
 
-INSERT INTO remote_status_revisions (revision_id, activity_uri, html_policy_version, omitted_attachment_count)
-VALUES ($1, $2, $3, $4)
+INSERT INTO remote_status_revisions (revision_id, activity_uri, html_policy_version, omitted_attachment_count, attached_link)
+VALUES ($1, $2, $3, $4, $5)
 `
 
 type InsertRemoteStatusRevisionParams struct {
@@ -533,6 +533,7 @@ type InsertRemoteStatusRevisionParams struct {
 	ActivityUri            *string
 	HtmlPolicyVersion      int32
 	OmittedAttachmentCount int32
+	AttachedLink           *string
 }
 
 // SPDX-License-Identifier: AGPL-3.0-only
@@ -544,6 +545,7 @@ func (q *Queries) InsertRemoteStatusRevision(ctx context.Context, arg InsertRemo
 		arg.ActivityUri,
 		arg.HtmlPolicyVersion,
 		arg.OmittedAttachmentCount,
+		arg.AttachedLink,
 	)
 	return err
 }

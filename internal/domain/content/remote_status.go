@@ -33,12 +33,14 @@ func DeclaredMediaType(as2Type, mediaType string) MediaType {
 
 // RemoteRevisionSource is the remote subtype of a revision (remote_status_revisions): the
 // activity that carried it, "" for a revision made from a fetch, the version of the HTML
-// policy that sanitized its bodies (ADR-0019 §2), and the number of media attachments of the
-// received post after the first MaxAttachments, which are left out.
+// policy that sanitized its bodies (ADR-0019 §2), the number of media attachments of the
+// received post after the first MaxAttachments, which are left out, and the URL of the link that
+// the post attaches (FEP-8967), "" for none.
 type RemoteRevisionSource struct {
 	ActivityURI        string
 	HTMLPolicyVersion  int
 	OmittedAttachments int
+	AttachedLink       string
 }
 
 // CustomEmoji is a custom emoji, unique by Shortcode on Domain ("" for this instance). URI is

@@ -487,13 +487,15 @@ CREATE TABLE status_auto_delete_limits (
 -- ---------------------------------------------------------------------------------------------
 
 -- Event (subtype of status_revisions): the activity that carried a remote revision (NULL for a
--- revision made from a fetch), the version of the HTML policy that sanitized its bodies, and the
--- number of media attachments of the received post that were left out after the first four.
+-- revision made from a fetch), the version of the HTML policy that sanitized its bodies, the
+-- number of media attachments of the received post that were left out after the first four, and
+-- the URL of the link that the post attaches (FEP-8967), NULL for none.
 CREATE TABLE remote_status_revisions (
   revision_id TEXT NOT NULL PRIMARY KEY,
   activity_uri TEXT,
   html_policy_version INTEGER NOT NULL,
-  omitted_attachment_count INTEGER NOT NULL DEFAULT 0 CHECK (omitted_attachment_count >= 0)
+  omitted_attachment_count INTEGER NOT NULL DEFAULT 0 CHECK (omitted_attachment_count >= 0),
+  attached_link TEXT
 ) STRICT;
 
 -- Resource (subtype of media_files): a remote file as the received document declared it, and

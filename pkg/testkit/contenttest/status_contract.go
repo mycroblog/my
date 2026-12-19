@@ -1355,7 +1355,7 @@ func statusReadsCurrentRevisions(t *testing.T, e *StatusEnv) {
 	closes := polled.PublishedAt.Add(time.Hour)
 	rev.Poll = &content.Poll{ID: e.IDs.NewID(), Multiple: true, ClosesAt: &closes,
 		Options: []content.PollOption{{Position: 0, Title: "yes"}, {Position: 1, Title: "no"}}}
-	rev.Remote = &content.RemoteRevisionSource{ActivityURI: "https://remote.example/activities/1", HTMLPolicyVersion: 2, OmittedAttachments: 1}
+	rev.Remote = &content.RemoteRevisionSource{ActivityURI: "https://remote.example/activities/1", HTMLPolicyVersion: 2, OmittedAttachments: 1, AttachedLink: "https://news.example/a"}
 	if err := e.Create(t, polled, nil, rev); err != nil {
 		t.Fatalf("create the remote status = %v", err)
 	}
