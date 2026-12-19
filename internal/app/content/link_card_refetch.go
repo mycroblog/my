@@ -210,7 +210,7 @@ func (l *LinkCards) queueRefetch(ctx context.Context, u, byUserID string) error 
 		next = old
 	}
 	if _, kerr := l.d.KV.CompareAndSwap(context.WithoutCancel(ctx), LinkCardRefetchNamespace, key, claim, next, LinkCardRefetchTTL); kerr != nil {
-		l.d.Logger.WarnContext(ctx, "keep link card refetch", slog.String("url", u), slog.Any("error", kerr))
+		l.d.Logger.WarnContext(ctx, "keep link card refetch", slog.Any("error", kerr))
 	}
 	if err != nil {
 		return fmt.Errorf("queue link card refetch: %w", err)
@@ -313,7 +313,7 @@ func (l *LinkCards) handleRefetch(ctx context.Context, j queue.Job) queue.Result
 		at := kernel.Normalize(l.d.Clock.Now().Add(after))
 		e.RetryAt = &at
 		if err := l.keepRefetch(ctx, p.URL, e); err != nil {
-			l.d.Logger.WarnContext(ctx, "keep link card refetch", slog.String("url", p.URL), slog.Any("error", err))
+			l.d.Logger.WarnContext(ctx, "keep link card refetch", slog.Any("error", err))
 		}
 	}
 
@@ -348,7 +348,8 @@ func (l *LinkCards) handleRefetch(ctx context.Context, j queue.Job) queue.Result
 		}
 		return queue.Retry(0, err)
 	}
-	l.d.Logger.InfoContext(ctx, "link card not refetched", slog.String("url", p.URL), slog.String("failure", string(failure)), slog.Any("error", err))
+	// The page of the administrator has the reason; the URL may hold a secret, so it stays out of the log.
+	l.d.Logger.DebugContext(ctx, "link card not refetched", slog.String("url", p.URL), slog.String("failure", string(failure)), slog.Any("error", err))
 	if err := finish(LinkCardRefetchFailed, failure, status); err != nil {
 		return queue.Retry(0, err)
 	}
@@ -404,7 +405,7 @@ func (l *LinkCards) refetch(ctx context.Context, u string, e *linkCardRefetchEnt
 	}
 	if err != nil {
 		// The card is recorded; only its image waits for the next fetch.
-		l.d.Logger.WarnContext(ctx, "queue the image of a link card", slog.String("url", u), slog.Any("error", err))
+		l.d.Logger.WarnContext(ctx, "queue the image of a link card", slog.Any("error", err))
 	}
 	return nil
 }
