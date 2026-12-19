@@ -324,8 +324,9 @@ func accountRepoActorParts(t *testing.T, r *identityRepo) {
 		Fields: []account.ProfileField{
 			{Position: 0, Name: "site", ValueHTML: "<a>site</a>"}, {Position: 1, Name: "pronouns", ValueHTML: "they"}, {Position: 2, Name: "old", ValueHTML: "unsourced"},
 		},
-		EmojiIDs: []string{emojiB, emojiA}, // read back in ID order
-		Source:   &account.ProfileSource{Note: "hi", FieldValues: []string{"https://alice.example", "they"}},
+		EmojiIDs:           []string{emojiB, emojiA},                                             // read back in ID order
+		AttributionDomains: []string{"www.example.com", "blog.example", "xn--bcher-kva.example"}, // read back in this order
+		Source:             &account.ProfileSource{Note: "hi", FieldValues: []string{"https://alice.example", "they"}},
 	}
 	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
 		if err := r.h.Accounts.InsertProfileRevision(ctx, tx, rev); err != nil {
@@ -385,9 +386,19 @@ func accountRepoActorParts(t *testing.T, r *identityRepo) {
 		p.Source == nil || p.Source.Note != "hi" || !slices.Equal(p.Source.FieldValues, []string{"https://alice.example", "they", ""}) {
 		t.Errorf("FindActorParts: profile of alice = %+v, want the current revision with its fields, its emoji in order, and its source", p)
 	}
-	if p := parts.Profiles[bob]; p.Source != nil || len(p.Fields) != 2 || p.EmojiIDs != nil {
-		t.Errorf("FindActorParts: profile of bob = %+v, want two fields, no emoji, and no source", p)
+	if got := parts.Profiles[alice].AttributionDomains; !slices.Equal(got, rev.AttributionDomains) {
+		t.Errorf("FindActorParts: attribution domains of alice = %q, want %q", got, rev.AttributionDomains)
 	}
+	if p := parts.Profiles[bob]; p.Source != nil || len(p.Fields) != 2 || p.EmojiIDs != nil || len(p.AttributionDomains) != 0 {
+		t.Errorf("FindActorParts: profile of bob = %+v, want two fields, no emoji, no attribution domains, and no source", p)
+	}
+	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+		p, err := r.h.Accounts.FindCurrentProfileTx(ctx, tx, alice)
+		if err == nil && !reflect.DeepEqual(p, parts.Profiles[alice]) {
+			t.Errorf("FindCurrentProfileTx = %+v; want %+v, as FindActorParts", p, parts.Profiles[alice])
+		}
+		return err
+	})
 	if _, ok := parts.Locals[bob]; ok {
 		t.Errorf("FindActorParts: bob, a remote actor, has a local account %+v", parts.Locals[bob])
 	}

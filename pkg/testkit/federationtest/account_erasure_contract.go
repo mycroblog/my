@@ -133,11 +133,17 @@ func erasureRepoTargets(t *testing.T, r *erasureRepo) {
 }
 
 func erasureRepoProfiles(t *testing.T, r *erasureRepo) {
-	profile := func(id string) {
+	profile := func(id string) (revisions [2]string) {
+		for i := range revisions {
+			revisions[i] = r.ids.NewID()
+		}
 		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
 			var errs []error
 			for seq := 1; seq <= 2; seq++ {
-				rev := account.ProfileRevision{ID: r.ids.NewID(), AccountID: id, Seq: seq, DisplayName: "name", RevisedAt: r.clock.Now()}
+				rev := account.ProfileRevision{
+					ID: revisions[seq-1], AccountID: id, Seq: seq, DisplayName: "name", RevisedAt: r.clock.Now(),
+					AttributionDomains: []string{"blog.example", "www.example.com"},
+				}
 				errs = append(errs, r.h.Accounts.InsertProfileRevision(ctx, tx, rev))
 				if seq == 2 {
 					errs = append(errs, r.h.Accounts.UpsertProfileHead(ctx, tx, account.ProfileHead{AccountID: id, RevisionID: rev.ID, Seq: seq}))
@@ -145,10 +151,13 @@ func erasureRepoProfiles(t *testing.T, r *erasureRepo) {
 			}
 			return errors.Join(errs...)
 		})
+		return revisions
 	}
 	erased, kept := r.account(t), r.account(t)
-	profile(erased)
-	profile(kept)
+	erasedRevisions, keptRevisions := profile(erased), profile(kept)
+	for _, id := range erasedRevisions {
+		r.rows(t, "account_profile_attribution_domains", "revision_id", id, 2)
+	}
 	r.tx(t, func(ctx context.Context, tx uow.Tx) error {
 		return r.h.AccountErasure.EraseProfilesAndKeys(ctx, tx, erased)
 	})
@@ -156,6 +165,10 @@ func erasureRepoProfiles(t *testing.T, r *erasureRepo) {
 	r.rows(t, "account_profile_heads", "account_id", erased, 0)
 	r.rows(t, "account_profile_revisions", "account_id", kept, 2)
 	r.rows(t, "account_profile_heads", "account_id", kept, 1)
+	for i := range erasedRevisions {
+		r.rows(t, "account_profile_attribution_domains", "revision_id", erasedRevisions[i], 0)
+		r.rows(t, "account_profile_attribution_domains", "revision_id", keptRevisions[i], 2)
+	}
 
 	// A user's address has a failure, a lift, and a later failure that suppresses it.
 	user := func() (userID, addressID string) {
