@@ -144,7 +144,7 @@ Un utilisateur sous `disable_login`, `suspend` ou `ban` ne peut pas obtenir de j
 Tant que [la connexion est limitée aux fournisseurs de connexion](login-providers.md#limit-sign-in-to-login-providers), un tel utilisateur n’atteint le formulaire que par un fournisseur lié.
 La page affiche le formulaire et la date limite pour une mesure qui peut être contestée, le contenu et le résultat pour une mesure déjà contestée, et la raison pour une mesure dont la date limite est passée ou qui ne peut pas être contestée. Pour une contestation rejetée, elle affiche la raison.
 Dans l’API d’administration : `GET /api/v1/admin/appeals` (filtre avec `state`), `GET .../{id}`, et `POST .../{id}/uphold` et `POST .../{id}/overturn` (le corps `{"public_reason": "..."}` est facultatif). Elles exigent la permission `manage_accounts`.
-Dans le client web, Modération → Contestations (`/moderation/appeals`) liste les contestations en attente d’examen, ou toutes ; la page d’une contestation (`/moderation/appeals/{id}`) affiche ce que l’utilisateur a écrit et la mesure, avec la raison à communiquer à l’utilisateur et « Maintenir » et « Annuler », chacun demandant d’abord confirmation.
+Dans le client web, Modération → Contestations (`/moderation/appeals`) liste les contestations en attente d’examen, ou toutes ; la page d’une contestation (`/moderation/appeals/{id}`) affiche ce que l’utilisateur a écrit et la mesure, avec la raison à communiquer à l’utilisateur et « Confirmer » et « Annuler », chacun demandant d’abord confirmation.
 
 - Une mesure ne peut être contestée qu’une fois, et le texte compte de 1 à 2 000 caractères. La date limite est le nombre de jours du paramètre d’instance `appeal_window_days` après la mesure (180 jours par défaut, de 20 à 365 ; voir [paramètres de l’instance](instance-settings.md)).
   Une mesure passée la date limite et une seconde contestation donnent `422` (`/api/v1/problems/appeal-window-closed` et `/api/v1/problems/already-appealed`).
@@ -390,7 +390,7 @@ my admin refetch account @bob@remote.example
 my admin refetch domain remote.example
 ```
 
-Dans l’API d’administration : `POST /api/v1/admin/statuses/{id}/refetch`, `POST /api/v1/admin/accounts/{id}/refetch_statuses` et `POST /api/v1/admin/instances/{domain}/refetch_statuses`. Elles exigent la permission `manage_domains`. Dans le client web, utilisez « Récupérer à nouveau les publications » sur la page d’examen du compte (`/moderation/accounts/{id}`, comptes distants) et sur l’écran du serveur distant (`/moderation/instances/{domain}`).
+Dans l’API d’administration : `POST /api/v1/admin/statuses/{id}/refetch`, `POST /api/v1/admin/accounts/{id}/refetch_statuses` et `POST /api/v1/admin/instances/{domain}/refetch_statuses`. Elles exigent la permission `manage_domains`. Dans le client web, utilisez « Récupérer de nouveau les publications » sur la page d’examen du compte (`/moderation/accounts/{id}`, comptes distants) et sur l’écran du serveur distant (`/moderation/instances/{domain}`).
 
 - Une publication est traitée comme un `Update` reçu. S’il existe une version plus récente, le serveur ajoute une version ; il met à jour les décomptes de votes des sondages ; et il ne fait rien si rien n’a changé. Une publication pour laquelle l’autre serveur renvoie 410 Gone ou un `Tombstone` est supprimée. Une publication qui ne peut pas être récupérée (404 compris) est laissée telle quelle.
 - Pour un compte, le serveur récupère à nouveau jusqu’à 1 000 de ses publications stockées non supprimées les plus récentes, 100 à la fois, à une minute d’intervalle.
@@ -488,7 +488,7 @@ Un [point de décision](decision-hooks.md) qui répond `flag` dépose un signale
   Il n’y a ni enregistrements audio ni discussion textuelle ; ces enregistrements sont donc la seule preuve.
 - Un titulaire de `manage_reports` peut mettre fin à un salon ouvert pour tous les participants avec `POST /api/v1/admin/voice_rooms/{id}/end` (corps `{"reason": "..."}`, facultatif, jusqu’à 500 caractères).
   La raison n’est destinée qu’aux modérateurs ; les participants voient seulement que le salon a pris fin. Cela fonctionne aussi lorsque le chat vocal est désactivé, et le journal d’audit enregistre `voice_room_ended`.
-  Dans le client web, la page du signalement d’un salon ouvert comporte « Mettre fin au salon », qui demande d’abord confirmation, avec la raison.
+  Dans le client web, la page du signalement d’un salon ouvert comporte « Terminer le salon », qui demande d’abord confirmation, avec la raison.
 
 <!-- source: events 72a8d513f936 -->
 ### Événements
@@ -589,7 +589,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 Dans l’API d’administration : `GET /api/v1/admin/audit_log` (filtrez avec `actor_account_id`, `action`, `target_kind` et `target_id`). Elle exige la permission `view_audit`.
 Dans le client web, ouvrez Modération → Journal d’audit (`/moderation/audit-log`) : chaque entrée se lit comme une phrase de qui a fait quoi à quoi, des plus récentes aux plus anciennes, la personne et la cible renvoyant à leurs écrans.
-Filtrez-la selon qui l’a fait (vous, ou la personne d’une entrée, via « Ses autres opérations »), le type de cible puis d’opération, et une seule cible (via « Autres opérations sur ceci » d’une entrée).
+Filtrez-la selon qui l’a fait (vous, ou la personne d’une entrée, via « Ses autres opérations »), le type de cible puis d’opération, et une seule cible (via « Autres opérations sur cet élément » d’une entrée).
 
 - Une ligne est l’acteur (l’utilisateur pour `user`, ou `cli` pour la CLI), l’opération, le type et l’ID de la cible, le nom d’affichage de la cible, l’ID de l’enregistrement d’origine et l’heure.
   L’ID de la cible est l’ID du compte, du signalement, de la contestation, de l’utilisateur, de la règle, du rôle ou du blocage d’inscription ; pour une mesure sur un domaine, c’est le domaine ; pour les réglages et les textes, c’est la clé.

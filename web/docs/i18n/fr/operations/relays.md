@@ -54,7 +54,7 @@ Les réglages se trouvent dans la [référence de configuration](../reference/co
 ## Quitter, rejoindre à nouveau et supprimer
 
 - « Quitter » envoie un `Undo` du `Follow` et fait passer l’état à « Quitté » (`left`). Rien n’est ensuite envoyé au relais ni reçu de lui. Les publications déjà ingérées sont retirées à la fin de leur durée de conservation.
-- « Rejoindre à nouveau » envoie un nouveau `Follow` à un relais qui a rejeté le serveur ou que le serveur a quitté.
+- « Rejoindre de nouveau » envoie un nouveau `Follow` à un relais qui a rejeté le serveur ou que le serveur a quitté.
 - « Supprimer » retire l’enregistrement d’un relais qui a été quitté ou rejeté. Les modifications et suppressions de publications déjà envoyées au relais continuent de lui être livrées après sa suppression.
 
 L’enregistrement, l’adhésion, le départ et la suppression, ainsi que l’acceptation ou le refus du relais, sont consignés dans le journal d’audit avec le type de cible « Relais » (l’acceptation et le refus comme actions distantes).

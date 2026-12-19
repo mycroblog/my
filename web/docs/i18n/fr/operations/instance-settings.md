@@ -366,7 +366,7 @@ Tant qu’il est activé :
   `/api/v1/problems/single-user-mode`.
 - **Pas de nouvelles publications locales.** Sur un serveur d’une seule personne, une publication pour les « Voisins » n’atteint que les abonnés ; une nouvelle
   publication ne peut donc pas être locale : l’API cliente répond `422` et l’omet de ce qu’un compte peut publier. Une visibilité par défaut
-  « Voisins » se lit comme « Abonnés seulement » et ne peut pas être enregistrée, et un salon de chat vocal pour les personnes de ce serveur s’annonce
+  « Voisins » se lit comme « Abonnés uniquement » et ne peut pas être enregistrée, et un salon de chat vocal pour les personnes de ce serveur s’annonce
   dans une publication pour les abonnés. Les publications déjà locales restent locales.
 - **Le serveur dit ce qu’il est.** `single_user` dans `GET /api/v1/instance` vaut `true`, avec le mode d’inscription effectif
   et les fils, et le compte de l’opérateur comme `single_user_account`, et NodeInfo répond `openRegistrations: false` avec
@@ -539,7 +539,7 @@ modes. Une règle est le choix de l’opérateur, et les deux qui arrêtent s’
   Utilisez-le pour un site dont vous avez besoin des cartes ; `link_cards_ignore_robots_txt` fait de même pour tous les sites.
 - Retirer une règle qui arrête la récupération ou les images ramène les cartes que le serveur a déjà telles qu’elles étaient. Un lien qui a été ignoré obtient sa carte la prochaine fois qu’une publication en a besoin ; rien n’est récupéré de nouveau en masse.
   Une carte récupérée de nouveau alors que les images étaient arrêtées reste sans image jusqu’à sa prochaine récupération.
-- Sur l’écran d’administration du client web (« Domaines de cartes de lien », `/admin/link-card-domains`, `manage_settings`), « Ajouter une règle » définit une règle avec son mode et une note, et refuse un domaine qui a déjà une règle, avec un lien vers cette règle. La liste affiche les règles par domaine, 40 à la fois avec « Afficher plus » ; choisir un domaine ouvre la page de sa règle, où vous changez son mode et sa note, et la retirez (après une boîte de dialogue de confirmation).
+- Sur l’écran d’administration du client web (« Domaines des cartes de lien », `/admin/link-card-domains`, `manage_settings`), « Ajouter une règle » définit une règle avec son mode et une note, et refuse un domaine qui a déjà une règle, avec un lien vers cette règle. La liste affiche les règles par domaine, 40 à la fois avec « Afficher plus » ; choisir un domaine ouvre la page de sa règle, où vous changez son mode et sa note, et la retirez (après une boîte de dialogue de confirmation).
 - L’API d’administration est `/api/v1/admin/link_card_domains` (lister, définir ; un `DELETE` avec le domaine le retire) et exige la permission de rôle `manage_settings`. Un serveur conserve au plus 1 000 règles, chacune avec une note de 5 000 caractères au plus.
 - Chaque changement est enregistré dans le journal d’audit (`link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`, `link_card_domain_robots_ignored`, `link_card_domain_rule_removed`).
 

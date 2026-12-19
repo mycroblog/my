@@ -23,7 +23,7 @@ Chaque partie de la requête est facultative, et chaque valeur doit être encod�
 | `replyId`, `replyUri` | La publication à laquelle celle-ci répond : `replyId` par son ID sur ce serveur, `replyUri` par son adresse ou son ID ActivityPub sur n’importe quel serveur. |
 | `quoteId`, `quoteUri` | La publication que celle-ci cite, de la même manière. `renoteId` et `renoteUri` de Misskey ont le même sens. |
 
-Les visibilités sont celles de [Qui peut voir une publication](posting.md#who-can-see-a-post) : `public` correspond à « Public », `local` à « Voisins », `unlisted` à « Public discret », `private` à « Abonnés seulement » et `direct` à « Direct ». La personne peut la changer avant de publier. Une réponse à une publication « Abonnés seulement » ou « Direct » ne démarre jamais plus large que cette publication.
+Les visibilités sont celles de [Qui peut voir une publication](posting.md#who-can-see-a-post) : `public` correspond à « Public », `local` à « Voisins », `unlisted` à « Public discret », `private` à « Abonnés uniquement » et `direct` à « Direct ». La personne peut la changer avant de publier. Une réponse à une publication « Abonnés uniquement » ou « Direct » ne démarre jamais plus large que cette publication.
 
 <!-- source: how-the-post-is-written 205f7ad3a8d6 -->
 ## Comment la publication est rédigée
