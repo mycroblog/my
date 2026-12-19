@@ -7,7 +7,7 @@
 // none, loading and failing; a panic of the server with its latest occurrence, an error of the web client, a group
 // resolved after it happened again, a muted one, and an address that names none. UX measurements: the last 24 hours and
 // the last 7 days, every session measured, measuring off, loading. Link card domains: the rules, none, a new rule, a rule, and an address that
-// names none. Refetch a link card: no URL yet, and for a URL its refetch waiting, held back, succeeded with an image and
+// names none. Link card refetch: no URL yet, and for a URL its refetch waiting, held back, succeeded with an image and
 // without, failed with a card kept and with none, and refused. The questions before failed jobs are deleted are job-delete.stories.tsx's; what else follows a press (the
 // question before Run again, resolved, a refused domain) is the route tests' and the E2E's.
 
@@ -131,7 +131,7 @@ export const LinkCardDomainIgnoresRobots: Story = { parameters: at("/admin/link-
 /** An address that names a domain without a rule. */
 export const LinkCardDomainMissing: Story = { parameters: at("/admin/link-card-domains/none.example") };
 
-/** Refetch a link card: the field alone, no URL asked for yet. */
+/** Link card refetch: the field alone, no URL asked for yet. */
 export const LinkCardRefetch: Story = { parameters: at("/admin/link-cards") };
 /** The fetch is queued or runs: the card that posts show meanwhile. */
 export const LinkCardRefetchWaiting: Story = { parameters: at("/admin/link-cards?url={ops:link:waiting}") };
