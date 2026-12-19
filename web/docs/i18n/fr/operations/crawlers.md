@@ -70,7 +70,7 @@ Elle ne garantit aucun effet juridique.
 ## Les récupérations de ce serveur
 
 Ces paramètres concernent ce qui explore ce serveur. Le serveur explore aussi les autres serveurs pour les cartes des liens des publications, sous le nom `my-linkcard` : par défaut il respecte `robots.txt`, et il respecte les directives des pages liées et limite ses requêtes par hôte, comme le décrivent les [aperçus de liens](link-previews.md#cards-of-links-in-posts).
-Ce robot est configuré avec `link_cards`, `link_cards_ignore_robots_txt` et, par domaine, avec les [domaines des cartes de liens](instance-settings.md#link-card-domains).
+Ce robot est configuré avec `link_cards`, `link_cards_ignore_robots_txt` et, par domaine, avec les [domaines des cartes de lien](instance-settings.md#link-card-domains).
 
 Les opérateurs de ces sites en prennent connaissance sur `https://<host>/about/crawler`, vers lequel `/about` renvoie ([la page destinée aux opérateurs de sites](link-previews.md#the-page-for-site-operators)). Lorsque `link_cards_ignore_robots_txt` est activé, ils ne peuvent pas s’exclure avec `robots.txt`, et la page l’indique : ils peuvent seulement limiter la carte avec les directives de leurs pages, ou vous demander une règle pour leur domaine. Il en va de même pour un domaine ayant une règle qui ignore `robots.txt` ; les domaines qui en ont une ne sont pas publics.
 

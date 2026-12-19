@@ -83,7 +83,7 @@ zeigen ihn diesen Followern als Beitrag nur für Follower an.
 ## Wer antworten, boosten und zitieren darf
 
 „Wer antworten, boosten und zitieren darf“ im Menü „Wer es sehen kann“ öffnet die Auswahl für diesen Beitrag, jeweils mit ihrem Wert,
-zum Beispiel „Wer boosten darf: Follower, andere mit deiner Genehmigung“. Für Antworten, Boosts und Zitate wählst du jeweils, wer es sofort
+zum Beispiel „Wer boosten darf: Follower, andere mit deiner Zustimmung“. Für Antworten, Boosts und Zitate wählst du jeweils, wer es sofort
 tun darf: „Alle“, „Follower“, „Erwähnte Personen“ oder „Nur du“. Darunter lässt „Andere mit deiner Zustimmung erlauben“ alle
 anderen anfragen, statt abgelehnt zu werden.
 
