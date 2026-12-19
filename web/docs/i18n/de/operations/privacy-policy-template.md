@@ -14,7 +14,7 @@ Das zugehörige Verzeichnis von Verarbeitungstätigkeiten findest du unter [Vorl
 2. Ersetze jedes `{{...}}`. Ein Wert in den Klammern, wie `{{180 days}}`, ist der Standard der Software: Bestätige ihn anhand deines Servers ([Die Fristen und ihre Einstellungen](#the-periods-and-their-settings)) und entferne die Klammern.
 3. Eine Zeile oder ein Satz, die mit `{{IF ...}}` beginnen, gelten nur für dieses Setup ([Die Dienste, die du wählst](#the-services-you-choose)). Lösche sie, wenn sie nicht zutreffen. Wenn sie zutreffen, entferne die Markierung.
 4. Prüfe, dass nichts übrig ist: `grep -n '{{' privacy-policy.md` gibt keine Zeile aus.
-5. Veröffentliche sie mit `my instance set privacy_policy - < privacy-policy.md` oder auf der Seite „Datenschutzerklärung“ unter „Bedingungen und Richtlinien“ (`/admin/documents/privacy-policy`) in der Administration. Leser finden sie unter `/about/privacy` ([Servereinstellungen](instance-settings.md#terms-and-privacy-policy)).
+5. Veröffentliche sie mit `my instance set privacy_policy - < privacy-policy.md` oder auf der Seite „Datenschutzerklärung“ unter „Nutzungsbedingungen und Richtlinien“ (`/admin/documents/privacy-policy`) in der Administration. Leser finden sie unter `/about/privacy` ([Servereinstellungen](instance-settings.md#terms-and-privacy-policy)).
 
 Eine geschriebene Datenschutzerklärung fügt dem Registrierungsbildschirm ein verpflichtendes Zustimmungs-Kontrollkästchen hinzu. Dieses Kontrollkästchen zeigt, dass jemand das Dokument gelesen hat. Gehe nicht davon aus, dass es eine Einwilligung in die Verarbeitung ist, wo dein Recht eine Einwilligung verlangt.
 

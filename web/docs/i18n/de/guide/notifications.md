@@ -29,7 +29,7 @@ Eine Benachrichtigung öffnet das, worum es geht.
 ## Lesen und filtern
 
 „Alle“ listet alles auf, die neueste zuerst; „Erwähnungen“ listet Erwähnungen, Zitate und neue Beiträge auf, die du angefordert hast. Beim Öffnen eines Tabs wird gelesen, was er auflistet, und neue Benachrichtigungen werden beim Eintreffen gelesen, solange die Seite sichtbar ist; die bisher ungelesenen behalten ihre Markierung, bis du die Seite verlässt. Was du gelesen hast, bleibt auf jedem Gerät gelesen.
-„Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Thread stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen zu seinem Thread.
+„Benachrichtigung verwerfen“ im Menü einer Benachrichtigung entfernt sie. „Unterhaltung stummschalten“ im Menü eines Beitrags beendet die Benachrichtigungen zu seinem Thread.
 
 <!-- source: choosing-how-they-reach-you f0e57c59bc1a -->
 ## Wählen, wie sie dich erreichen
@@ -51,7 +51,7 @@ den E-Mails heraus; eine Benachrichtigung über einen Beitrag, den er nur einkla
 
 „Benachrichtigungen von Personen, die du vielleicht nicht kennst“ am Ende der Benachrichtigungseinstellungen wählt, was mit den
 Benachrichtigungen von Leuten geschieht, die jeweils eine Bedingung erfüllen: „Personen, denen du nicht folgst“, „Personen, die dir nicht folgen“, „Neue
-Konten“ (vor weniger als 30 Tagen erstellt), „Unerbetene Direktnachrichten“ (Direktnachrichten, die nicht auf eine
+Konten“ (vor weniger als 30 Tagen erstellt), „Unaufgeforderte Direktnachrichten“ (Direktnachrichten, die nicht auf eine
 von dir antworten) und „Von den Moderatoren eingeschränkte Konten“. Für jede wählst du:
 
 - **Annehmen**: Die Benachrichtigung erscheint und erreicht dich auf den Wegen, die du oben gewählt hast. Jede Bedingung nimmt an, bis du es änderst.

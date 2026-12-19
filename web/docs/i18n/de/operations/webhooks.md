@@ -30,7 +30,7 @@ Das Ziel wird als Beschreibung und Hostname der URL angezeigt; die URL selbst wi
 <!-- source: rotate-the-secret fc0bedd73653 -->
 ## Das Secret erneuern
 
-„Neues Secret erzeugen“ erzeugt ein neues Secret und zeigt es einmal an. In den nächsten 24 Stunden werden Nachrichten auch mit dem alten Secret signiert
+„Neues Secret erstellen“ erzeugt ein neues Secret und zeigt es einmal an. In den nächsten 24 Stunden werden Nachrichten auch mit dem alten Secret signiert
 (`webhook-signature` trägt zwei Signaturen), sodass du den Empfänger in diesem Zeitfenster auf das neue Secret umstellen kannst.
 Secrets werden mit `kernel.Sealer` versiegelt, bevor sie in der Datenbank gespeichert werden; der Schlüssel ist der
 [KEK](key-management.md).

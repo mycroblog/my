@@ -229,7 +229,7 @@ wieder.
 
 Die Höchstdauer ist öffentlich: `GET /api/v1/instance` gibt sie in `auto_delete_limit` zurück, und die Info-Seite zeigt sie, damit Menschen
 sie kennen, bevor sie sich registrieren. Änderungen dieser Schlüssel brauchen `manage_settings` und werden wie jede
-andere Einstellung im Audit-Log festgehalten. Im Webclient stehen sie auf der Seite „Beitragslöschung“ der „Servereinstellungen“, die nachfragt, bevor sie eine
+andere Einstellung im Audit-Log festgehalten. Im Webclient stehen sie auf der Seite „Löschen von Beiträgen“ der „Servereinstellungen“, die nachfragt, bevor sie eine
 Höchstdauer speichert, die eingeschaltet oder verschärft wird.
 
 <!-- source: drafts-and-scheduled-posts 240f795223ab -->
@@ -339,7 +339,7 @@ und Besucher, die nicht angemeldet sind, sehen keine davon.
 - Neben der CLI lassen sich Texte auf den Admin-Bildschirmen des Webclients ändern (Name, Kurzbeschreibung und Beschreibung auf
   der Seite „Allgemein“ der „Servereinstellungen“, `/admin/settings/general`; die Bedingungen unter `/admin/documents/terms`, die
   Datenschutzerklärung unter `/admin/documents/privacy-policy` und die Pflichtangaben für den Handel unter
-  `/admin/documents/commerce-disclosure`, jeweils eine Seite von „Bedingungen und Richtlinien“, `/admin/documents`) und mit der Client-API (`GET /api/v1/admin/instance_texts`, `PUT /api/v1/admin/instance_texts/{key}`).
+  `/admin/documents/commerce-disclosure`, jeweils eine Seite von „Nutzungsbedingungen und Richtlinien“, `/admin/documents`) und mit der Client-API (`GET /api/v1/admin/instance_texts`, `PUT /api/v1/admin/instance_texts/{key}`).
   Beides braucht die Rollenberechtigung `manage_settings`, und Änderungen werden im Audit-Log festgehalten (`text_changed`).
 
 <!-- source: terms-and-privacy-policy 82e7bc325cf1 -->
@@ -499,7 +499,7 @@ my admin federation sever -direction both
 Jede Einstellung, die die CLI ändern kann, lässt sich auch auf den Admin-Bildschirmen des Webclients und mit der Client-API ändern. Beide brauchen
 die Rollenberechtigung `manage_settings` (nur die eingebaute Rolle `admin` hat sie). Wie bei der CLI wird eine Änderung als Revision behalten
 und pro Schlüssel im Audit-Log erfasst (`setting_changed`, das Ziel ist die Einstellung und der Akteur dieser Benutzer). Sieh dir das
-Audit-Log auf dem Moderationsbildschirm an („Audit-Log“, `/moderation/audit-log`).
+Audit-Log auf dem Moderationsbildschirm an („Audit-Protokoll“, `/moderation/audit-log`).
 
 - **Webclient** („Servereinstellungen“, `/admin/settings`): Der Bildschirm listet eine Seite pro Thema auf, in Gruppen. Jede Seite
   hat ein Formular und eine Speichern-Schaltfläche, und das Speichern sendet nur, was du auf dieser Seite geändert hast; Einstellungen auf den anderen Seiten bleiben,
@@ -513,7 +513,7 @@ Audit-Log auf dem Moderationsbildschirm an („Audit-Log“, `/moderation/audit-
   | Registrierung (`/admin/settings/registration`) | Wer sich registrieren kann (`registration_mode`, jeder Modus mit dem, was er bewirkt); Ein-Personen-Server (`single_user`); Einladungen von Mitgliedern (`invite_creators`, `member_invite_max_active`, `member_invite_max_uses`, `member_invite_max_lifetime_seconds` in Stunden); Nur Login-Anbieter (`login_providers_only`, das zuerst nachfragt, mit der Zahl der aktiven Benutzer, die sich dann nicht mehr anmelden könnten, und ob du einer davon bist); Apps (`user_app_registration`, `dynamic_client_registration`, `oauth_metadata_document_clients`, `oauth_client_rate_limits`). Auf einem Ein-Personen-Server sagen die Abschnitte zur Registrierung und zu Einladungen von Mitgliedern, dass sich niemand sonst registriert |
   | Beiträge und Funktionen (`/admin/settings/content`) | Beiträge (`max_status_length`, `require_media_description`); Timelines (`local_timeline_visibility`, `federated_timeline_visibility`); Link-Karten (`link_cards`, `link_cards_ignore_robots_txt`); Entwürfe und geplante Beiträge (`max_drafts`, `max_scheduled_posts`, `max_scheduled_posts_per_day`, `scheduled_post_min_lead_minutes`, `scheduled_post_max_lead_days`); Artikel (`article_authoring`, `max_article_bytes`, `max_article_images`); Veranstaltungen (`event_creators`, `event_records_retention_days`); Startseite und Vorschläge (`public_counts`, `landing_fediverse_explanation`, `landing_features`, `featured_accounts`) |
   | Sprachchat (`/admin/settings/voice`) | Wer Räume öffnen kann (`voice_room_starters`); Räume (`voice_public_summary`, `voice_participants_retention_days`) |
-  | Beitragslöschung (`/admin/settings/auto-delete`) | Standard für neue Konten (die Einstellungen `auto_delete_default_*`); Maximum für alle (`auto_delete_max_age_days`, `auto_delete_grace_days`, die Einstellungen `auto_delete_max_allow_*`, `auto_delete_max_kept_pins`). Das Speichern eines Maximums, das eingeschaltet oder verkürzt wird, fragt zuerst nach ([Eine Höchstdauer für das Aufbewahren von Beiträgen](#a-maximum-for-keeping-posts)) |
+  | Löschen von Beiträgen (`/admin/settings/auto-delete`) | Standard für neue Konten (die Einstellungen `auto_delete_default_*`); Maximum für alle (`auto_delete_max_age_days`, `auto_delete_grace_days`, die Einstellungen `auto_delete_max_allow_*`, `auto_delete_max_kept_pins`). Das Speichern eines Maximums, das eingeschaltet oder verkürzt wird, fragt zuerst nach ([Eine Höchstdauer für das Aufbewahren von Beiträgen](#a-maximum-for-keeping-posts)) |
   | Föderation (`/admin/settings/federation`) | Richtung (`federation_mode`); Server (`federation_scope`: Das Speichern von `allowlist` zeigt zuerst die Follows, die der Wechsel beenden würde, und fragt nach, siehe [nur mit erlaubten Servern föderieren](moderation.md#federating-only-with-allowed-servers)); Signierte Abrufe (`authorized_fetch`); Medien von anderen Servern (`remote_media_policy`, `remote_media_cache_ttl_seconds` in Minuten, `remote_media_cache_max_bytes` in MiB); Beiträge von anderen Servern (`remote_status_retention_days`, `remote_status_max_retention_days`, `relay_status_retention_days`); Moderierte Server (`domain_actions_visibility`, `domain_actions_rationale_visibility`) |
   | Suche und Crawler (`/admin/settings/discovery`) | Suchmaschinen (`search_indexing`, `indexable_default`); Sicherheitskontakt (`security_contact`); KI (`ai_usage`); Volltextsuche (`search_visibilities`) |
   | Externe Prüfung (`/admin/settings/hooks`) | Ein Abschnitt für jeden Entscheidungs-Hook: sein Modus (`enforce` wird erst angeboten, wenn er nicht `off` ist), was er tut, wenn sein Plugin ausfällt, und seine übrigen Einstellungen; Datensätze der Entscheidungen (`hook_decisions_retention_days`). Siehe [Entscheidungs-Hooks](decision-hooks.md) |

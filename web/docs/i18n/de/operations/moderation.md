@@ -199,7 +199,7 @@ Konten suchen, ihre Details ansehen und IP-Adressen und E-Mail-Adressen offenleg
 
 Im Web-Client hat ein Konto drei Seiten, mit Links zwischen ihnen unter dem Seitentitel:
 
-- **Prüfung** (`/moderation/accounts/{id}`): der Zustand und die Einschränkungen des Kontos, seine Registrierung und wer es eingeladen hat, das Formular für eine neue Maßnahme (von einer Meldung aus mit „Gegen dieses Konto vorgehen“ geöffnet, bietet das Formular auch die Maßnahmen gegen die Beiträge der Meldung an, und die Maßnahme schließt die Meldung ab), die neuesten Maßnahmen dagegen mit ihren Gründen, mit „Alle Maßnahmen“ zu seiner Seite Maßnahmen, wenn es mehr geben kann, und seine Meldungen, die neuesten zuerst, der Rest unter „Mehr anzeigen“.
+- **Prüfung** (`/moderation/accounts/{id}`): der Zustand und die Einschränkungen des Kontos, seine Registrierung und wer es eingeladen hat, das Formular für eine neue Maßnahme (von einer Meldung aus mit „Maßnahme gegen dieses Konto ergreifen“ geöffnet, bietet das Formular auch die Maßnahmen gegen die Beiträge der Meldung an, und die Maßnahme schließt die Meldung ab), die neuesten Maßnahmen dagegen mit ihren Gründen, mit „Alle Maßnahmen“ zu seiner Seite Maßnahmen, wenn es mehr geben kann, und seine Meldungen, die neuesten zuerst, der Rest unter „Mehr anzeigen“.
 - **Maßnahmen** (`/moderation/accounts/{id}/actions`): jede Maßnahme gegen das Konto oder die wirksamen, jeweils eine Seite. Jede Maßnahme öffnet ihre eigene Seite (`/moderation/accounts/{id}/actions/{action id}`) mit allen Details und, solange sie wirksam ist, „Aufheben“ mit einem Grund für die Moderatoren. Die Seite eines Bans hat kein „Aufheben“: Nur das Aufheben seines Einspruchs macht ihn rückgängig.
 - **Verwaltung** (`/moderation/accounts/{id}/manage`): bei einem lokalen Konto seine Rollen (`manage_roles`), seine E-Mail-Sperre, das Entfernen der Zwei-Faktor-Authentifizierung und das Ausstellen eines Links zum Zurücksetzen des Passworts (`manage_login_recovery`) sowie seine E-Mail- und IP-Adressen, die erst nach „Anzeigen“ erscheinen, mit seinen Anmeldungen und den Konten, die dieselben IP-Adressen verwendet haben, jede Liste mit den neuesten zuerst und dem Rest unter „Mehr anzeigen“ (jedes Drücken liest eine Seite und wird im Audit-Log festgehalten), und einem Link zu denen mit derselben E-Mail-Domain; bei einem entfernten Konto das erneute Abrufen seiner Beiträge von seinem Server (`manage_domains`). Jeder Abschnitt erscheint nur Leuten mit der dazugehörigen Berechtigung.
 
@@ -325,12 +325,11 @@ In der Admin-API: `GET` und `POST /api/v1/admin/domain_list_subscriptions`, `GET
 und `POST .../{id}/drafts/accept` und `.../drafts/reject` (der Body hat `keys` oder nichts für jeden Entwurf). Alle brauchen
 `manage_domains`.
 
-Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Blocklisten-Abonnements“
+Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Sperrlisten-Abos“
 (`/moderation/domain-actions/subscriptions`). Die Liste zeigt Modus und letzten Abruf jedes Abonnements, mit den Fehlern in
-Folge; „Abonnement hinzufügen“ öffnet das Formular für den Namen, die URL, das Format und die Einstellungen unten, und das Abonnieren öffnet die
+Folge; „Abo hinzufügen“ öffnet das Formular für den Namen, die URL, das Format und die Einstellungen unten, und das Abonnieren öffnet die
 Seite des Abonnements. Diese Seite hat vier Abschnitte: die Entwürfe, die du einzeln oder alle zusammen annimmst oder ablehnst (das Annehmen von
-Entwürfen, die eine Domain sperren, fragt zuerst nach); die Abrufe, mit „Jetzt abrufen“ und dem Ergebnis jedes Abrufs; die Einstellungen; und „Nicht mehr
-abonnieren“, das fragt, ob die Maßnahmen aufgehoben werden sollen, die das Abonnement ausgelöst hat. Die Benachrichtigung `admin_domain_list_failing`
+Entwürfen, die eine Domain sperren, fragt zuerst nach); die Abrufe, mit „Jetzt abrufen“ und dem Ergebnis jedes Abrufs; die Einstellungen; und „Abo beenden“, das fragt, ob die Maßnahmen aufgehoben werden sollen, die das Abonnement ausgelöst hat. Die Benachrichtigung `admin_domain_list_failing`
 verlinkt auf die Liste.
 
 | Format | Was die Liste ist |
@@ -419,7 +418,7 @@ Das Umschalten auf `allowlist` und das Entfernen einer Erlaubnis, während sie a
 - Das Zurückschalten auf `open` oder das erneute Erlauben der Domain bringt die getrennten Follows nicht zurück. Nutzer folgen erneut.
 - `allowlist` zu setzen, wenn es schon `allowlist` ist, trennt nichts weiter.
 
-Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Erlaubte Domains“ (`/moderation/domain-actions/allowed`), um Erlaubnisse zu lesen,
+Öffne im Web-Client Moderation → Domain-Maßnahmen und wähle „Zugelassene Domains“ (`/moderation/domain-actions/allowed`), um Erlaubnisse zu lesen,
 hinzuzufügen und zu entfernen; das Entfernen fragt zuerst nach, da es die Domain abtrennt, solange `federation_scope` `allowlist` ist. Die
 Einstellung selbst ist „Server“ auf der Seite Föderation der Servereinstellungen (`/admin/settings/federation`, mit der
 Berechtigung `manage_settings`): Wählst du „Nur erlaubte Server“ und speicherst, zeigt es die Follows, die das Umschalten beenden würde, die lokalen
@@ -663,7 +662,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 In der Admin-API: `GET /api/v1/admin/audit_log` (filtere mit `actor_account_id`, `action`, `target_kind` und `target_id`). Sie braucht die Berechtigung `view_audit`.
 Öffne im Web-Client Moderation → Audit-Log (`/moderation/audit-log`): Jeder Eintrag liest sich als Satz, wer was mit was getan hat, die neuesten zuerst, die Person und das Ziel mit den Bildschirmen verlinkt.
-Filtere nach dem, der es getan hat (du oder die Person eines Eintrags unter „Weitere Operationen dieser Person“), nach der Art des Ziels und dann der Operation und nach einem Ziel (unter „Weitere Operationen darauf“ eines Eintrags).
+Filtere nach dem, der es getan hat (du oder die Person eines Eintrags unter „Weitere Vorgänge dieser Person“), nach der Art des Ziels und dann der Operation und nach einem Ziel (unter „Weitere Vorgänge dazu“ eines Eintrags).
 
 - Eine Zeile ist der Akteur (der Nutzer bei `user` oder `cli` bei der CLI), die Operation, die Zielart und -ID, der Anzeigename des Ziels, die ID des ursprünglichen Datensatzes und die Zeit.
   Die Ziel-ID ist die ID des Kontos, der Meldung, des Einspruchs, des Nutzers, der Regel, der Rolle oder der Registrierungssperre; bei einer Domain-Maßnahme ist es die Domain; bei Einstellungen und Texten der Schlüssel.

@@ -8,7 +8,7 @@ Admin-API (`/api/v1/admin/login_providers`) mit der Berechtigung `manage_login_p
 `admin` hat. Der Befehl funktioniert, bevor sich ein Administrator anmelden kann, du kannst ihn also für die erste Einrichtung verwenden.
 Im Webclient nutzen Administratoren mit dieser Berechtigung „Anmeldeanbieter“ im Administrationsmenü. Die Liste
 zeigt für jeden Anbieter die Art, den Zustand, wie viele Nutzer verknüpft sind und ob die Registrierung erlaubt ist, unter einer Zusammenfassung der
-[Beschränkung der Anmeldung auf Anmeldeanbieter](#limit-sign-in-to-login-providers), solange sie eingeschaltet ist; „Anbieter hinzufügen“ öffnet das Formular, das einen erstellt.
+[Beschränkung der Anmeldung auf Anmeldeanbieter](#limit-sign-in-to-login-providers), solange sie eingeschaltet ist; „Anmeldeanbieter hinzufügen“ öffnet das Formular, das einen erstellt.
 Wenn du einen Anbieter auswählst, öffnet sich seine Seite, die seine Callback-URL mit einer Schaltfläche zum Kopieren zeigt und auf der du
 seine Einstellungen änderst, ihn aktivierst oder deaktivierst und ihm ein neues Client-Secret gibst, alles mit einer Schaltfläche gespeichert, und ihn löschst, was
 verlangt, dass du seinen Namen eintippst.
