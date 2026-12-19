@@ -11,6 +11,7 @@
 // themselves are the design system's.
 
 import { describe, expect, test } from "bun:test";
+import { viewerQuery } from "@my/app-data";
 import type { FakeOptions } from "@my/e2e/fake";
 import { screen, waitFor, within } from "@testing-library/react";
 import {
@@ -31,6 +32,7 @@ import {
   refusedSave,
   rewrite,
   saveButton,
+  websitesField,
   type DrawnForm,
 } from "../test/profile-form";
 
@@ -901,6 +903,145 @@ describe("what the server refuses shows where it belongs", () => {
     expect(alerts()).toEqual([]);
     expect(describedBy(pairField(2, "Content"))).toEqual([]);
   });
+});
+
+// The websites whose pages may name the reader as their author (FEP-2345, #4123).
+describe("the websites of the author credit", () => {
+  const two = ["yuki.photos.example", "blog.example.com"];
+  const withTwo: FakeOptions = { profile: { attributionDomains: two } };
+  const lines = () => websitesField().value.split("\n");
+  /** The last report of unsaved changes the form made. */
+  const unsaved = (form: DrawnForm) => form.told.filter((word) => word.startsWith("unsaved")).at(-1);
+
+  test("the list is empty by default, under the heading Author credit, and a phone's keyboard capitalizes nothing in it", async () => {
+    await profileForm();
+
+    expect(screen.getAllByRole("heading").at(-1)?.textContent).toBe("Author credit");
+    expect(websitesField().value).toBe("");
+    expect(websitesField().getAttribute("autocapitalize")).toBe("none");
+  });
+
+  test("the domains the account has show one on a line", async () => {
+    await profileForm(withTwo);
+
+    expect(lines()).toEqual(two);
+  });
+
+  test("in Japanese the section and its field read in it", async () => {
+    await profileForm(withTwo, { locale: "ja" });
+
+    expect(screen.getAllByRole("heading", { name: "著者の表示" })).toHaveLength(1);
+    expect(screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Web サイト" }).value).toBe(two.join("\n"));
+  });
+
+  for (const [what, text, sends] of [
+    ["one added", [...two, "magazine.example.org"].join("\n"), [...two, "magazine.example.org"]],
+    ["one removed", "blog.example.com", ["blog.example.com"]],
+    ["all removed: an empty list", "", []],
+    [
+      "one added among spaces and blank lines: neither is sent",
+      "\n  yuki.photos.example \n\nblog.example.com\n\t\n magazine.example.org\n",
+      [...two, "magazine.example.org"],
+    ],
+  ] as const)
+    test(`Save sends the whole list and nothing else, and the account holds it: ${what}`, async () => {
+      const form = await profileForm(withTwo);
+      const sent = form.fake.script("PATCH /accounts/update_credentials");
+      await rewrite(form.user, websitesField(), text);
+
+      await saved(form);
+
+      expect(sent.seen.map((request) => request.body)).toEqual([{ attribution_domains: [...sends] }]);
+      const viewer = await form.data.queryClient.query({ ...viewerQuery(form.data), staleTime: 0 });
+      expect(viewer.attribution_domains).toEqual([...sends]);
+    });
+
+  test("a change of another part leaves the list out of what is sent", async () => {
+    const form = await profileForm(withTwo);
+    const sent = form.fake.script("PATCH /accounts/update_credentials");
+    await rewrite(form.user, nameField(), "Yuki Snow");
+
+    await saved(form);
+
+    expect(sent.seen.map((request) => request.body)).toEqual([{ display_name: "Yuki Snow" }]);
+  });
+
+  test("a change of the list is unsaved, one of whitespace alone is not, and Save then sends nothing", async () => {
+    const form = await profileForm(withTwo);
+    const before = form.requests.length;
+    await rewrite(form.user, websitesField(), "blog.example.com");
+    await waitFor(() => {
+      expect(unsaved(form)).toBe("unsaved:true");
+    });
+
+    await rewrite(form.user, websitesField(), "\n yuki.photos.example \n\nblog.example.com\n\n");
+
+    await waitFor(() => {
+      expect(unsaved(form)).toBe("unsaved:false");
+    });
+    await saved(form);
+    expect(writes(form, before)).toEqual([]);
+  });
+
+  test("once saved, entries the server keeps in another form are no unsaved change, and Save again sends nothing", async () => {
+    const form = await profileForm();
+    await rewrite(form.user, websitesField(), "https://Blog.Example.com/about\n*.example.org\nblog.example.com");
+    await saved(form);
+    const before = form.requests.length;
+
+    await waitFor(() => {
+      expect(unsaved(form)).toBe("unsaved:false");
+    });
+    await saved(form);
+    expect(writes(form, before)).toEqual([]);
+  });
+
+  test("while the server has not answered, the list is read-only", async () => {
+    const form = await profileForm({ profile: { ...withTwo.profile, save: "waits" } });
+    expect(websitesField().readOnly).toBe(false);
+    await rewrite(form.user, websitesField(), "blog.example.com");
+
+    await form.user.click(saveButton());
+
+    await waitFor(() => {
+      expect(websitesField().readOnly).toBe(true);
+    });
+  });
+
+  for (const [what, entries, words] of [
+    [
+      "an entry that is no domain is named",
+      [...two, "my-blog"],
+      "“my-blog” is not a domain name. Enter one like example.com.",
+    ],
+    [
+      "more than 100 domains",
+      Array.from({ length: 101 }, (_, i) => `site-${String(i + 1)}.example.com`),
+      "Use at most 100 items.",
+    ],
+  ] as const)
+    test(`what the server refuses shows under Websites, which alone is marked, and the next Save can mend it: ${what}`, async () => {
+      const form = await profileForm(withTwo);
+      await rewrite(form.user, websitesField(), entries.join("\n"));
+
+      await form.user.click(saveButton());
+
+      await waitFor(() => {
+        expect(invalid()).toEqual(["Websites"]);
+      });
+      expect(describedBy(websitesField())).toContain(words);
+      expect(alerts()).toEqual(["This could not be done."]);
+      expect(said().includes("Saved")).toBe(false);
+      // What the reader wrote is kept for them to mend.
+      expect(lines()).toEqual([...entries]);
+
+      await rewrite(form.user, websitesField(), "blog.example.com");
+      await saved(form);
+
+      expect(invalid()).toEqual([]);
+      expect(alerts()).toEqual([]);
+      expect(describedBy(websitesField())).not.toContain(words);
+    });
 });
 
 describe("leaving with unsaved changes", () => {

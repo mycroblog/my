@@ -1153,3 +1153,47 @@ describe("the posts of an account, narrowed to links or media", () => {
     expect(articlesNarrowed).toEqual(articles);
   });
 });
+
+// The rules of UpdateCredentialsRequest.yaml (#4123).
+describe("the websites that may credit the reader", () => {
+  type Credentials = components["schemas"]["CredentialAccount"];
+  const change = (fake: FakeApi, domains: readonly string[]) =>
+    ask(fake, "PATCH", "/accounts/update_credentials", { attribution_domains: domains });
+  const held = async (fake: FakeApi) =>
+    ((await ask(fake, "GET", "/accounts/verify_credentials")) as Answered<Credentials>).body.attribution_domains;
+
+  test("are none by default, then the host of each entry once, and none again after an empty list", async () => {
+    const fake = createFakeApi();
+    const before = await held(fake);
+    await change(fake, [" https://Blog.Example.com/about?a=1 ", "*.example.org", "blog.example.com", "日本語.example"]);
+    const kept = await held(fake);
+    await change(fake, []);
+    const after = await held(fake);
+
+    expect([before, kept, after]).toEqual([[], ["blog.example.com", "example.org", "xn--wgv71a119e.example"], []]);
+  });
+
+  for (const entry of ["192.0.2.1", "https://[2001:db8::1]/", "my-blog", "not a domain.example"])
+    test(`${entry} is refused by its place and its words, and the list stays`, async () => {
+      const fake = createFakeApi({ profile: { attributionDomains: ["example.com"] } });
+      const refused = await change(fake, ["example.org", entry]);
+      const kept = await held(fake);
+
+      expect(refused.status).toBe(422);
+      expect(refused.body).toMatchObject({
+        field: "attribution_domains[1]",
+        detail: `“${entry}” is not a domain name. Enter one like example.com.`,
+      });
+      expect(kept).toEqual(["example.com"]);
+    });
+
+  test("are at most 100, counted once each", async () => {
+    const fake = createFakeApi();
+    const sites = Array.from({ length: 101 }, (_, i) => `site-${String(i)}.example`);
+    const full = await change(fake, [...sites.slice(1), "site-1.example"]);
+    const over = await change(fake, sites);
+
+    expect([full.status, over.status]).toEqual([200, 422]);
+    expect(over.body).toMatchObject({ field: "attribution_domains", detail: "Use at most 100 items." });
+  });
+});
