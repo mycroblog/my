@@ -31,7 +31,7 @@ El destino se muestra como la descripción y el nombre de host de la URL; la URL
 <!-- source: rotate-the-secret fc0bedd73653 -->
 ## Rotar el secreto
 
-«Crear un secreto nuevo» crea un secreto nuevo y lo muestra una vez. Durante las 24 horas siguientes los mensajes también se firman con el secreto antiguo
+«Generar un secreto nuevo» crea un secreto nuevo y lo muestra una vez. Durante las 24 horas siguientes los mensajes también se firman con el secreto antiguo
 (`webhook-signature` lleva dos firmas), así que puedes cambiar el receptor al secreto nuevo en esa ventana.
 Los secretos se sellan con `kernel.Sealer` antes de almacenarse en la base de datos; la clave es la
 [KEK](key-management.md).

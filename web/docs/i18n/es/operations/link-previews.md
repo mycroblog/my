@@ -247,7 +247,7 @@ La API de administración es `POST /api/v1/admin/link_cards/refetch` con la `url
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### La página para operadores de sitios
 
-`https://<host>/about/crawler` informa a los operadores de los sitios enlazados de qué solicita el rastreador, qué envía, con qué frecuencia y cómo excluirse, y de que pueden pedirte que dejes de obtener contenido de su dominio. Cualquiera puede leerla sin una cuenta. La sección «Motores de búsqueda e IA» de la página de información de la instancia (`/about`) enlaza a ella; el `User-Agent` nombra solo `https://<host>/`.
+`https://<host>/about/crawler` informa a los operadores de los sitios enlazados de qué solicita el rastreador, qué envía, con qué frecuencia y cómo excluirse, y de que pueden pedirte que dejes de obtener contenido de su dominio. Cualquiera puede leerla sin una cuenta. La sección «Buscadores e IA» de la página de información de la instancia (`/about`) enlaza a ella; el `User-Agent` nombra solo `https://<host>/`.
 
 Dice lo que hace este servidor, a partir de `link_cards` y `link_cards_ignore_robots_txt`, y muestra el contacto de la instancia (`contact_account`, `contact_email`). Define un contacto, para que un sitio tenga dónde preguntar: sin él, la página dice que este servidor no publica ninguno.
 Con `link_cards_ignore_robots_txt` activado, la página dice que un sitio no puede rechazar a este servidor en `robots.txt`.

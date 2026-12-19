@@ -221,7 +221,7 @@ Una acción que impide iniciar sesión al único administrador que puede hacerlo
   Solo los usuarios con el permiso `manage_login_recovery` pueden hacerlo, y por defecto solo lo tiene el rol integrado de administrador (pertenece a la administración del servidor; el cliente web muestra la sección solo a ellos).
   La eliminación anota `two_factor_disabled` en el registro de auditoría. Verifica por otra vía, como el correo, que la persona es la titular de la cuenta antes de quitarla.
   Cuando un administrador sin otros administradores la perdió, el operador la quita con el comando de la CLI `my admin account disable-two-factor @alice` (el actor del registro de auditoría es la CLI).
-- En un servidor que envía correo, un usuario que olvidó la contraseña recibe por correo un enlace para establecer una nueva desde «¿Olvidaste tu contraseña?» en la página de inicio de sesión.
+- En un servidor que envía correo, un usuario que olvidó la contraseña recibe por correo un enlace para establecer una nueva desde «¿Has olvidado tu contraseña?» en la página de inicio de sesión.
   Para un servidor que no envía correo (`mail = none`), o un usuario al que el correo no llega, un administrador emite el enlace y se lo entrega.
   En las pantallas de administración, emítelo con «Restablecer la contraseña» en la página Gestión de la cuenta (`/moderation/accounts/{id}/manage`, `POST /api/v1/admin/accounts/{id}/password_reset_link`).
   Solo los usuarios con el mismo permiso que para quitar la autenticación en dos pasos, `manage_login_recovery`, pueden emitirlo, y por defecto solo lo tiene el rol integrado de administrador (quien tenga el enlace puede entrar en la cuenta, así que el `manage_accounts` de un moderador no basta).
@@ -329,8 +329,7 @@ En el cliente web, abre Moderación → Medidas de dominio y elige «Suscripcion
 (`/moderation/domain-actions/subscriptions`). La lista muestra el modo y la última obtención de cada suscripción, con los fallos
 consecutivos; «Añadir suscripción» abre el formulario del nombre, la URL, el formato y los ajustes de más abajo, y al suscribirte se abre la
 página de la suscripción. Esa página tiene cuatro secciones: los borradores, que aceptas o rechazas uno a uno o todos a la vez (aceptar
-borradores que suspenden un dominio pide confirmación antes); las obtenciones, con «Obtener ahora» y el resultado de cada obtención; los ajustes; y «Cancelar
-suscripción», que pregunta si se levantan las acciones que emitió la suscripción. La notificación `admin_domain_list_failing`
+borradores que suspenden un dominio pide confirmación antes); las obtenciones, con «Obtener ahora» y el resultado de cada obtención; los ajustes; y «Cancelar la suscripción», que pregunta si se levantan las acciones que emitió la suscripción. La notificación `admin_domain_list_failing`
 enlaza con la lista.
 
 | Formato | Qué es la lista |

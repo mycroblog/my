@@ -58,7 +58,7 @@ Su configuración está en la [referencia de configuración](../reference/config
 <!-- source: leave-join-again-and-delete ea12da94f940 -->
 ## Abandonar, unirse de nuevo y eliminar
 
-- «Abandonar» envía un `Undo` del `Follow` y establece el estado en «Abandonado» (`left`). Después no se envía nada al relé ni se recibe nada de él. Las publicaciones ya incorporadas se retiran cuando termina su retención.
+- «Salir» envía un `Undo` del `Follow` y establece el estado en «Abandonado» (`left`). Después no se envía nada al relé ni se recibe nada de él. Las publicaciones ya incorporadas se retiran cuando termina su retención.
 - «Volver a unirse» envía un `Follow` nuevo a un relé que rechazó al servidor o que el servidor abandonó.
 - «Eliminar» quita el registro de un relé que se abandonó o que rechazó al servidor. Las ediciones y eliminaciones de publicaciones ya enviadas al relé se le siguen entregando después de eliminarlo.
 

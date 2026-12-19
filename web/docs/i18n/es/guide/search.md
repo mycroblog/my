@@ -15,7 +15,7 @@ No se encuentran las cuentas que bloqueas o silencias, las cuentas que te bloque
 <!-- source: looking-up-an-account-of-another-server 086731e8092d -->
 ## Buscar una cuenta de otro servidor
 
-Para encontrar una cuenta que este servidor aún no conoce, escribe su identificador, `@username@server`, o pega la dirección de su perfil. La búsqueda dice «Buscando ... en su servidor…» y, cuando la cuenta está allí, la enumera primero; si no, dice «No se encontró ninguna cuenta en .... Comprueba el alias.» Algunos servidores no buscan cuentas de otros servidores; solo encuentran las cuentas que ya conocen.
+Para encontrar una cuenta que este servidor aún no conoce, escribe su identificador, `@username@server`, o pega la dirección de su perfil. La búsqueda dice «Buscando … en su servidor…» y, cuando la cuenta está allí, la enumera primero; si no, dice «No se encontró ninguna cuenta en …. Comprueba el alias.» Algunos servidores no buscan cuentas de otros servidores; solo encuentran las cuentas que ya conocen.
 
 La búsqueda no abre una publicación por su dirección.
 

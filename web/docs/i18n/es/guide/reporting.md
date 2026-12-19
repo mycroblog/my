@@ -6,7 +6,7 @@ Una denuncia informa a los moderadores de tu servidor sobre una cuenta, una publ
 <!-- source: reporting-an-account-or-a-post 57a6e80cca5a -->
 ## Denunciar una cuenta o una publicación
 
-Elige «Denunciar…» en el menú de una publicación («Más»), de un perfil o de una notificación sobre algo que alguien te hizo, como una mención o un seguimiento. Se abre el panel «Denunciar ...»; si vienes de una publicación, esa publicación ya está elegida. En un perfil, a los visitantes que no han iniciado sesión se les pide primero que lo hagan.
+Elige «Denunciar…» en el menú de una publicación («Más»), de un perfil o de una notificación sobre algo que alguien te hizo, como una mención o un seguimiento. Se abre el panel «Denunciar a …»; si vienes de una publicación, esa publicación ya está elegida. En un perfil, a los visitantes que no han iniciado sesión se les pide primero que lo hagan.
 
 El panel indica quién lee la denuncia: los moderadores de tu servidor. Una denuncia no es pública, y a la cuenta denunciada nunca se le dice quién la envió. El panel pregunta:
 
@@ -14,12 +14,12 @@ El panel indica quién lee la denuncia: los moderadores de tu servidor. Una denu
 - **«Publicaciones que incluir»**: hasta 20 publicaciones de la cuenta que puedes ver, para señalárselas a los moderadores. Los impulsos no aparecen en la lista. Puedes enviar la denuncia sin ninguna.
 - **«Comentario para los moderadores»**: opcional, hasta 1000 caracteres.
 
-«Enviar denuncia» la envía, y el panel dice entonces «Denuncia enviada». En «Qué más puedes hacer con ...», ofrece «Silenciar» o «Bloquear…» la cuenta (consulta [Bloquear y silenciar](safety.md)).
+«Enviar denuncia» la envía, y el panel dice entonces «Denuncia enviada». En «Qué más puedes hacer con …», ofrece «Silenciar» o «Bloquear…» la cuenta (consulta [Bloquear y silenciar](safety.md)).
 
 <!-- source: sending-the-report-to-the-other-server 71954ee74448 -->
 ## Enviar la denuncia al otro servidor
 
-Para una cuenta de otro servidor, el panel tiene «Enviar también la denuncia a los moderadores de ...», que está desactivado hasta que lo marques. Cuando lo marcas, la denuncia también llega de inmediato a ese servidor, con tu comentario y las publicaciones que elegiste, pero sin tu nombre («Tu nombre no se envía con ella.»). Solo los moderadores de ese servidor pueden actuar sobre la cuenta allí; los moderadores de tu servidor actúan solo sobre lo que se muestra en el suyo.
+Para una cuenta de otro servidor, el panel tiene «Enviar también la denuncia a los moderadores de …», que está desactivado hasta que lo marques. Cuando lo marcas, la denuncia también llega de inmediato a ese servidor, con tu comentario y las publicaciones que elegiste, pero sin tu nombre («Tu nombre no se envía con ella.»). Solo los moderadores de ese servidor pueden actuar sobre la cuenta allí; los moderadores de tu servidor actúan solo sobre lo que se muestra en el suyo.
 
 Si lo dejas sin marcar, los moderadores de tu servidor aún pueden enviar la denuncia a ese servidor más tarde. Entonces envían sus propias palabras en lugar de tu comentario, y tampoco tu nombre.
 
@@ -42,7 +42,7 @@ Los moderadores de un servidor pueden actuar sobre una cuenta: advertirla, marca
 
 Cuando los moderadores te comunican una acción, recibes la notificación «Los moderadores de … te han enviado un aviso». Mientras una acción está en vigor, la parte superior de «Cuenta y datos» en la configuración dice «Hay una acción de moderación en vigor en tu cuenta», y «Ver el estado de la cuenta» abre «Estado de la cuenta». Si intentas algo que una acción prohíbe, como publicar, también te lo dice y te lleva allí.
 
-«Estado de la cuenta» enumera las «Acciones vigentes» y las «Acciones pasadas», incluidas las que los moderadores no te comunicaron. Abre una para leer «Qué hace esta acción», «El motivo de los moderadores» y, en una acción sobre publicaciones, las «Publicaciones a las que afecta esta acción». No se muestra ni quién denunció tu cuenta ni las notas propias de los moderadores.
+«Estado de la cuenta» enumera las «Acciones vigentes» y las «Acciones pasadas», incluidas las que los moderadores no te comunicaron. Abre una para leer «Qué hace esta acción», «El motivo de los moderadores» y, en una acción sobre publicaciones, las «Publicaciones a las que se refiere esta acción». No se muestra ni quién denunció tu cuenta ni las notas propias de los moderadores.
 
 Una acción que desactiva el inicio de sesión, suspende o expulsa la cuenta te deja fuera de la aplicación. La página que ves después de iniciar sesión enumera las acciones y te permite apelar allí (consulta
 [Una cuenta que aún no se puede usar](signing-in.md#an-account-that-cannot-be-used-yet)).

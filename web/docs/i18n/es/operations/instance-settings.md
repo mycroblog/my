@@ -517,7 +517,7 @@ registro de auditoría en la pantalla de moderación («Registro de auditoría»
   | Apelaciones y registros (`/admin/settings/records`) | Apelaciones (`appeal_window_days`); Conservación de registros (`session_origins_retention_days`, `registration_origins_retention_days`, `reports_retention_days`, `moderation_actions_retention_days`, `audit_log_retention_days`) |
 
   En la página General, una imagen se sube cuando guardas, y se convierte entonces en la miniatura o en la imagen de vista previa de enlaces. Quién
-  puede ver los costes de funcionamiento, los ingresos y la lista de colaboradores se define en las pantallas «Costes e ingresos» y «Colaboradores». Los
+  puede ver los costes de funcionamiento, los ingresos y la lista de colaboradores se define en las pantallas «Costos e ingresos» y «Colaboradores». Los
   ajustes de traducción tienen una pantalla propia, más abajo.
 - **Cliente web** («Traducción», `/admin/translation`): los proveedores que tiene este servidor, su orden y lo que cada uno puede
   recibir, la traducción del navegador, los límites mensuales y cuánto tiempo se conservan las traducciones, con los caracteres enviados
