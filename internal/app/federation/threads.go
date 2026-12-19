@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
@@ -26,9 +27,9 @@ const (
 	JobFetchObject = "federation.fetch_object"
 	// ThreadDepth bounds the ancestors, and the levels of replies, that opening a thread fetches.
 	ThreadDepth = 20
-	// ThreadMaxItems bounds the documents (posts and pages of replies collections) that the
-	// fetches of one thread get together. The ancestors take at most ThreadDepth of them, which
-	// the replies leave: the replies get ThreadMaxItems - ThreadDepth.
+	// ThreadMaxItems bounds the documents (posts and pages of context and replies collections)
+	// that the fetches of one thread get together. The ancestors take at most ThreadDepth of them,
+	// which the others leave: the others get ThreadMaxItems - ThreadDepth.
 	ThreadMaxItems = 100
 	// ThreadFetchTTL is how long a thread is not fetched again after it was opened, and how
 	// long the count of its documents lasts.
@@ -102,8 +103,8 @@ func (h *StatusHandlers) fetchParentTx(ctx context.Context, tx uow.Tx, p appcont
 
 // FetchThread starts fetching the thread of the status statusID that a user opened
 // (ADR-0006 §12): its missing ancestors up to ThreadDepth levels, and for a
-// remote status the replies its server lists, ThreadDepth levels deep, ThreadMaxItems documents
-// in all. The fetches run as JobFetchObject jobs. A thread opened in the last ThreadFetchTTL is
+// remote status the posts of its context collection (contextJobs), else the replies its server
+// lists, ThreadDepth levels deep, ThreadMaxItems documents in all. The fetches run as JobFetchObject jobs. A thread opened in the last ThreadFetchTTL is
 // not fetched again, and neither is a local status that replies to nothing (its replies are
 // delivered to this server). It does not wait for the fetches.
 func (h *StatusHandlers) FetchThread(ctx context.Context, statusID string) error {
@@ -202,6 +203,15 @@ func (h *StatusHandlers) fetchObject(ctx context.Context, p fetchObjectPayload) 
 		}
 	}
 	if p.Replies > 0 && obj != nil {
+		if p.URI == p.Thread {
+			posts, listed, err := h.contextJobs(ctx, st, obj, p)
+			if err != nil {
+				return nil, err
+			}
+			if listed {
+				return append(jobs, posts...), nil
+			}
+		}
 		replies, err := h.replyJobs(ctx, obj, p)
 		if err != nil {
 			return nil, err
@@ -271,7 +281,7 @@ func (h *StatusHandlers) ancestorJob(ctx context.Context, st appcontent.Status, 
 // and returns the fetch of each remote reply with one level less below it. A reply that is
 // stored is fetched only to go further down.
 func (h *StatusHandlers) replyJobs(ctx context.Context, obj *federation.Object, p fetchObjectPayload) ([]queue.NewJob, error) {
-	items, err := h.replyItems(ctx, obj, p.Thread)
+	items, _, err := h.collectionItems(ctx, obj.Replies, obj.ID, obj.ID, p.Thread)
 	if err != nil {
 		return nil, err
 	}
@@ -294,25 +304,81 @@ func (h *StatusHandlers) replyJobs(ctx context.Context, obj *federation.Object, 
 	return jobs, nil
 }
 
-// replyItems returns the remote replies that the replies collection of obj lists, at most
-// ThreadMaxItems: the collection and its pages are read where they are embedded and fetched
-// otherwise, each fetch counting against the thread. Only a collection of the post's origin
-// is read.
-func (h *StatusHandlers) replyItems(ctx context.Context, obj *federation.Object, thread string) ([]federation.IRI, error) {
-	var (
-		out  []federation.IRI
-		seen = map[federation.IRI]bool{obj.ID: true}
-		next = obj.Replies
-	)
+// contextJobs reads the collection of posts that the opened post obj, stored as st, names as its
+// context (FEP-f228), and returns the fetch of each remote post of it that is not stored. listed
+// reports whether it lists a post other than obj: the replies are walked only when it does not.
+// The context is read when it is https, not of this server, and of the origin of obj or of its
+// topmost stored ancestor. It says only where posts may be found: each is taken from its own
+// origin, and joins the thread by its reply link alone (ADR-0154 §1).
+func (h *StatusHandlers) contextJobs(ctx context.Context, st appcontent.Status, obj *federation.Object, p fetchObjectPayload) (jobs []queue.NewJob, listed bool, err error) {
+	ref, origin := obj.Context, obj.ID
+	if ref.Trusted() == nil {
+		if !strings.HasPrefix(string(ref.ID), "https://") || h.isLocal(ref.ID) {
+			return nil, false, nil
+		}
+		if !federation.SameOrigin(ref.ID, origin) {
+			top, err := h.topmostStored(ctx, st)
+			if err != nil || !federation.SameOrigin(ref.ID, top) {
+				return nil, false, err
+			}
+			origin = ref.ID
+		}
+	}
+	items, listed, err := h.collectionItems(ctx, ref, origin, obj.ID, p.Thread)
+	if err != nil {
+		return nil, false, err
+	}
+	for _, iri := range items {
+		switch _, err := h.d.Statuses.FindStatusByURI(ctx, string(iri)); {
+		case err == nil:
+			continue
+		case !errors.Is(err, appcontent.ErrNotFound):
+			return nil, false, err
+		}
+		job, err := fetchObjectJob(fetchObjectPayload{URI: string(iri), Thread: p.Thread})
+		if err != nil {
+			return nil, false, err
+		}
+		jobs = append(jobs, job)
+	}
+	return jobs, listed, nil
+}
+
+// topmostStored returns the URI of the highest stored ancestor of st, at most ThreadDepth levels
+// up, or of st itself.
+func (h *StatusHandlers) topmostStored(ctx context.Context, st appcontent.Status) (federation.IRI, error) {
+	for range ThreadDepth {
+		if st.InReplyToURI == "" {
+			break
+		}
+		parent, err := h.d.Statuses.FindStatusByURI(ctx, st.InReplyToURI)
+		if errors.Is(err, appcontent.ErrNotFound) {
+			break
+		}
+		if err != nil {
+			return "", err
+		}
+		st = parent
+	}
+	return federation.IRI(st.URI), nil
+}
+
+// collectionItems returns the remote posts that the collection r of the post self lists, at most
+// ThreadMaxItems, and whether it lists any post other than self: the collection and its pages are
+// read where they are embedded and fetched otherwise, each fetch counting against the thread. Only
+// a collection, and pages, of origin's origin are read.
+func (h *StatusHandlers) collectionItems(ctx context.Context, r federation.Ref, origin, self federation.IRI, thread string) (out []federation.IRI, listed bool, err error) {
+	seen, next := map[federation.IRI]bool{self: true}, r
 	for pages := 0; (next.ID != "" || next.Trusted() != nil) && len(out) < ThreadMaxItems && pages <= ThreadMaxItems; pages++ {
-		c, err := h.collection(ctx, next, obj.ID, thread)
+		c, err := h.collection(ctx, next, origin, thread)
 		if err != nil || c == nil {
-			return out, err
+			return out, listed, err
 		}
 		for _, item := range c.Items {
 			if len(out) == ThreadMaxItems {
 				break
 			}
+			listed = listed || item.ID != self
 			if iri := item.ID; !seen[iri] && !h.isLocal(iri) {
 				seen[iri] = true
 				out = append(out, iri)
@@ -331,20 +397,20 @@ func (h *StatusHandlers) replyItems(ctx context.Context, obj *federation.Object,
 			seen[next.ID] = true
 		}
 	}
-	return out, nil
+	return out, listed, nil
 }
 
 // collection returns the collection or page that r refers to: the embedded one when it is
-// trusted, or the one fetched from its id when it has the origin of the post and the thread
+// trusted, or the one fetched from its id when it has the origin of origin and the thread
 // allows another document. It returns nil when there is none to read.
-func (h *StatusHandlers) collection(ctx context.Context, r federation.Ref, post federation.IRI, thread string) (*federation.Collection, error) {
+func (h *StatusHandlers) collection(ctx context.Context, r federation.Ref, origin federation.IRI, thread string) (*federation.Collection, error) {
 	if doc := r.Trusted(); doc != nil {
-		if doc.Collection == nil || (doc.Collection.ID != "" && !federation.SameOrigin(doc.Collection.ID, post)) {
+		if doc.Collection == nil || (doc.Collection.ID != "" && !federation.SameOrigin(doc.Collection.ID, origin)) {
 			return nil, nil
 		}
 		return doc.Collection, nil
 	}
-	if !federation.SameOrigin(r.ID, post) {
+	if !federation.SameOrigin(r.ID, origin) {
 		return nil, nil
 	}
 	if ok, err := h.spend(ctx, thread, false); err != nil || !ok {

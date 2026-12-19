@@ -26,7 +26,7 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 - [FEP-e232: Object Links](https://w3id.org/fep/e232) (read as quotes, not sent)
 - [FEP-7888: Demystifying the context property](https://w3id.org/fep/7888)
 - [FEP-2931: Representing context with a Collection](https://w3id.org/fep/2931) and
-  [FEP-f228: Backfilling conversations](https://w3id.org/fep/f228) (the collection of posts is served, not fetched)
+  [FEP-f228: Backfilling conversations](https://w3id.org/fep/f228) (the collection of posts)
 - [FEP-c0e0: Emoji reactions](https://w3id.org/fep/c0e0) (`EmojiReact` is read, not sent)
 - [FEP-9098: Custom emojis](https://w3id.org/fep/9098)
 - [FEP-9967: Polls](https://w3id.org/fep/9967)
