@@ -26,7 +26,8 @@ import (
 // follows while it is in force, unblocking, blocking again as a new block that keeps the earlier
 // one on record, paging blocks, rejecting invalid blocks, recording each retraction once,
 // concurrent follows and blocks of one pair, the emitted domain events, the blocks of remote
-// accounts received from their servers and a local account's block of a remote one, muting with
+// accounts received from their servers and a local account's block of a remote one, the blocks that
+// a server's list adds and lifts and the batches of every block (FEP-070c), muting with
 // and without expiry (an expired mute no longer applies on read), paging mutes, rejecting invalid
 // mutes, deleting expired mutes with an Unmuted each, muting domains (once each, in the order of
 // their domains, with their events and replay), private notes (read by their writers alone, and
@@ -47,6 +48,8 @@ func BlockFlows(t *testing.T, newHarness FollowFactory) {
 		{"AgreesOnConcurrentFollowsAndBlocks", blockConcurrent},
 		{"EmitsDomainEvents", blockEmitsEvents},
 		{"ReceivesBlocksOfRemoteAccounts", blockReceivesRemote},
+		{"SynchronizesBlocksOfRemoteAccounts", blockSynchronizesRemote},
+		{"BatchesBlockHistories", blockBatchesHistories},
 		{"MutesUntilUnmutedOrExpired", muteExpires},
 		{"PagesMutes", mutePages},
 		{"RejectsInvalidMutes", muteRejectsInvalid},

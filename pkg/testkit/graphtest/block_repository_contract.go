@@ -24,7 +24,8 @@ import (
 // each recorded once, found by ID and by URI; the block_edges projection, paged newest first out of
 // a blocker and in block order into a blocked account, and rebuilt from the blocks; mutes replaced
 // by an upsert, hidden on read once expired, paged newest first, and deleted when expired in
-// batches; domain mutes inserted once, paged in the order of their domains, and counted; private
+// batches; every block with its retraction, paged in block order, and the version that changes with
+// each block and each retraction; domain mutes inserted once, paged in the order of their domains, and counted; private
 // notes replaced by an upsert, found by pair and by target, listed by owner, and deleted; the
 // relations among a set of accounts; and LockPair, which serializes the transactions of one pair
 // whichever order they name it in (ADR-0153 §5). The block and mute use cases on top of it are
@@ -49,6 +50,8 @@ func BlockRepositoryContract(t *testing.T, newHarness FollowFactory) {
 		{"ReadsTheRelationshipPartsOfManyAccounts", blockRepoRelationshipParts},
 		{"ReadsTheBlocksAndNotificationRelationsOfOneWithMany", blockRepoOneWithMany},
 		{"WritesManyBlocksAndMutes", blockRepoWritesMany},
+		{"PagesBlockHistories", blockRepoHistoryPages},
+		{"VersionsTheBlocks", blockRepoVersion},
 		{"LockPairSerializesAPair", blockRepoLockPair},
 	}
 	for _, tc := range cases {
@@ -614,6 +617,89 @@ func blockRepoRelations(t *testing.T, r *blockRepo) {
 	}
 	if got, err := r.repo.RelationsAmong(ctx, viewer, nil, at); err != nil || !reflect.DeepEqual(got, appgraph.RelationsAmong{}) {
 		t.Errorf("RelationsAmong(no accounts) = %+v, %v; want nothing", got, err)
+	}
+}
+
+// blockRepoHistoryPages pages every block, whoever made it, with its retraction.
+func blockRepoHistoryPages(t *testing.T, r *blockRepo) {
+	ctx := t.Context()
+	if page, err := r.repo.ListBlockHistoriesPage(ctx, "", 2); err != nil || len(page) != 0 {
+		t.Errorf("ListBlockHistoriesPage without blocks = %+v, %v; want none", page, err)
+	}
+	ids := r.accounts(3)
+	var want []graph.BlockHistory
+	for _, pair := range [][2]string{{ids[0], ids[1]}, {ids[1], ids[0]}, {ids[2], ids[0]}, {ids[0], ids[2]}, {ids[1], ids[2]}} {
+		want = append(want, graph.BlockHistory{Block: r.block(t, pair[0], pair[1])})
+	}
+	for _, i := range []int{3, 0} {
+		ret := r.retract(t, want[i].Block)
+		want[i].Retraction = &ret
+	}
+	for _, limit := range []int{1, 2, 5, 10} {
+		var got []graph.BlockHistory
+		after := ""
+		for range len(want) + 1 {
+			page, err := r.repo.ListBlockHistoriesPage(ctx, after, limit)
+			if err != nil || len(page) > limit {
+				t.Fatalf("ListBlockHistoriesPage(limit %d) = %d blocks, %v", limit, len(page), err)
+			}
+			if len(page) == 0 {
+				break
+			}
+			got = append(got, page...)
+			after = page[len(page)-1].Block.ID
+		}
+		if !reflect.DeepEqual(got, want) {
+			t.Errorf("ListBlockHistoriesPage pages of %d = %+v, want %+v", limit, got, want)
+		}
+	}
+}
+
+// blockRepoVersion checks that the version changes with each block and each retraction, also when
+// the blocks are retracted in another order than they were made, and with nothing else.
+func blockRepoVersion(t *testing.T, r *blockRepo) {
+	ctx := t.Context()
+	seen := map[appgraph.BlocksVersion]string{}
+	version := func(when string) appgraph.BlocksVersion {
+		t.Helper()
+		v, err := r.repo.FindBlocksVersion(ctx)
+		if err != nil {
+			t.Fatalf("FindBlocksVersion %s = %v", when, err)
+		}
+		if before, ok := seen[v]; ok {
+			t.Errorf("the version %s is the one %s: %+v", when, before, v)
+		}
+		seen[v] = when
+		return v
+	}
+	if v := version("without blocks"); v != (appgraph.BlocksVersion{}) {
+		t.Errorf("FindBlocksVersion without blocks = %+v, want zero", v)
+	}
+	ids := r.accounts(3)
+	first := r.block(t, ids[0], ids[1])
+	version("after a block")
+	second := r.block(t, ids[1], ids[2])
+	version("after another block")
+	r.retract(t, second)
+	version("after the newer block was lifted")
+	r.retract(t, first)
+	last := version("after the older block was lifted")
+	r.mute(t, graph.Mute{AccountID: ids[0], TargetAccountID: ids[1], CreatedAt: r.clock.Now()})
+	if v, err := r.repo.FindBlocksVersion(ctx); err != nil || v != last {
+		t.Errorf("FindBlocksVersion after a mute = %+v, %v; want %+v", v, err, last)
+	}
+	r.block(t, ids[0], ids[1])
+	version("after blocking again")
+
+	// Two blocks lifted at one instant, the newer one first.
+	third, fourth := r.block(t, ids[1], ids[0]), r.block(t, ids[2], ids[0])
+	version("after two more blocks")
+	at := r.clock.Advance(time.Second)
+	for _, b := range []graph.Block{fourth, third} {
+		r.tx(t, func(ctx context.Context, tx uow.Tx) error {
+			return r.repo.InsertBlockRetraction(ctx, tx, graph.BlockRetraction{BlockID: b.ID, RetractedAt: at})
+		})
+		version("after lifting " + b.ID + " at the same instant")
 	}
 }
 
