@@ -4,7 +4,7 @@
 O servidor importa a cada 24 horas as cobranças de uso dos provedores listados na configuração [`billing_sources`](../reference/configuration.md#billing_sources), ou de [um plugin](#a-plugin-billing_sources--plugin) para um provedor do qual ele não tem adaptador, e as soma aos custos da instância. O padrão é vazio, o que não importa nada.
 Ele importa as cobranças do mês de cobrança atual e do anterior (até o dia 15 do mês, ou até o mês anterior ser definitivo), em uma linha por serviço e tipo de cobrança (uso, crédito, reembolso, imposto, suporte, taxa, outro).
 Até o provedor fechar um mês, os valores são registrados como estimativas; depois do fechamento, como definitivos; e, quando um valor muda depois de definitivo, como correção. Os registros do passado nunca são reescritos.
-O estado das importações (o último sucesso, o tipo da última falha e o número de requisições neste mês) aparece na página “Importações de cobrança” de “Custos e receitas” na administração (`/admin/finance/imports`), que também lista cada mês de cobrança como estimativa, definitivo ou corrigido, com “Importar agora”, e em `GET /api/v1/admin/billing_imports`.
+O estado das importações (o último sucesso, o tipo da última falha e o número de requisições neste mês) aparece na página “Importações de faturas” de “Custos e receitas” na administração (`/admin/finance/imports`), que também lista cada mês de cobrança como estimativa, definitivo ou corrigido, com “Importar agora”, e em `GET /api/v1/admin/billing_imports`.
 As métricas contam cada tentativa por origem, resultado e tipo de falha (`my.billing.imports`) e informam as origens cuja tentativa mais recente falhou (`my.billing.import.failing`);
 [Alertas e runbook](alerts.md#mybillingimportfailing) traz o alerta sobre elas.
 

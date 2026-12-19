@@ -472,7 +472,7 @@ registro de auditoria na tela de moderação (“Registro de auditoria”, `/mod
   | Recursos e registros (`/admin/settings/records`) | Recursos (`appeal_window_days`); Manutenção de registros (`session_origins_retention_days`, `registration_origins_retention_days`, `reports_retention_days`, `moderation_actions_retention_days`, `audit_log_retention_days`) |
 
   Na página Geral, uma imagem é enviada quando você salva e então se torna a miniatura ou a imagem de prévia de link. Quem
-  pode ver os custos de operação, a receita e a lista de apoiadores é definido nas telas “Custos e receita” e “Apoiadores”. As
+  pode ver os custos de operação, a receita e a lista de apoiadores é definido nas telas “Custos e receitas” e “Apoiadores”. As
   configurações de tradução têm uma tela própria, abaixo.
 - **Cliente web** (“Tradução”, `/admin/translation`): os provedores que este servidor tem, sua ordem e o que cada um pode
   receber, a tradução do navegador, os limites mensais e por quanto tempo as traduções são mantidas, com os caracteres enviados
@@ -736,7 +736,7 @@ my admin emoji requests reject [-reason <text>] <request id>                    
   personalizado” nas configurações (`/settings/custom-emojis`), alterar os aliases, a categoria e a visibilidade no seletor dos emojis que
   criou, e excluí-los; a página mostra quantas solicitações lhes restam neste mês. Substituir uma imagem também é uma
   solicitação, feita com a API de cliente (`POST /api/v1/custom_emoji_requests`, `kind` `image`); a página de configurações não a oferece. Uma solicitação não aparece em lugar nenhum (seletor, publicações, reações,
-  federação) até que alguém com `manage_custom_emojis` a aprove. Aprove ou rejeite na página “Solicitações” de “Emoji
+  federação) até que alguém com `manage_custom_emojis` a aprove. Aprove ou rejeite na página “Pedidos” de “Emoji
   personalizado” na tela de administração (`/admin/custom-emojis/requests`), com a API de cliente (`/api/v1/admin/custom_emoji_requests`) ou com a CLI acima. As pessoas com
   `manage_custom_emojis` são notificadas de uma solicitação (`admin_custom_emoji_request`), e quem solicitou é notificado da
   aprovação ou da rejeição. Solicitar, retirar, aprovar e rejeitar são registrados no registro de auditoria (alvo

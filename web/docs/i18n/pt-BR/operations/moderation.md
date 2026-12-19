@@ -329,8 +329,7 @@ No cliente web, abra Moderação → Ações de domínio e escolha “Assinatura
 (`/moderation/domain-actions/subscriptions`). A lista mostra o modo e a última busca de cada assinatura, com as falhas
 seguidas; “Adicionar assinatura” abre o formulário com o nome, a URL, o formato e as configurações abaixo, e assinar abre a
 página da assinatura. Essa página tem quatro seções: os rascunhos, que você aceita ou rejeita um a um ou todos juntos (aceitar
-rascunhos que suspendem um domínio pede confirmação antes); as buscas, com “Buscar agora” e o resultado de cada busca; as configurações; e “Cancelar
-assinatura”, que pergunta se as ações que a assinatura emitiu devem ser revogadas. A notificação `admin_domain_list_failing`
+rascunhos que suspendem um domínio pede confirmação antes); as buscas, com “Buscar agora” e o resultado de cada busca; as configurações; e “Cancelar a assinatura”, que pergunta se as ações que a assinatura emitiu devem ser revogadas. A notificação `admin_domain_list_failing`
 leva à lista.
 
 | Formato | O que a lista é |
@@ -458,7 +457,7 @@ my admin refetch domain remote.example
 ```
 
 Na API de administração: `POST /api/v1/admin/statuses/{id}/refetch`, `POST /api/v1/admin/accounts/{id}/refetch_statuses` e `POST /api/v1/admin/instances/{domain}/refetch_statuses`. Eles exigem a permissão `manage_domains`.
-No cliente web, use “Buscar publicações novamente” na página Análise da conta (`/moderation/accounts/{id}`, contas remotas) e na tela do servidor remoto (`/moderation/instances/{domain}`).
+No cliente web, use “Buscar publicações de novo” na página Análise da conta (`/moderation/accounts/{id}`, contas remotas) e na tela do servidor remoto (`/moderation/instances/{domain}`).
 
 - Uma publicação é tratada como um `Update` recebido. Se houver uma versão mais nova, o servidor adiciona uma versão; ele atualiza as contagens de votos de enquetes; e não faz nada se nada mudou. Uma publicação para a qual o outro servidor retorna 410 Gone ou um `Tombstone` é excluída. Uma publicação que não pode ser buscada (inclusive 404) é deixada como está.
 - Para uma conta, o servidor busca de novo até as 1.000 publicações armazenadas e não excluídas mais recentes, 100 por vez, com um minuto de intervalo.
@@ -662,7 +661,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 Na API de administração: `GET /api/v1/admin/audit_log` (filtre com `actor_account_id`, `action`, `target_kind` e `target_id`). Ela exige a permissão `view_audit`.
 No cliente web, abra Moderação → Registro de auditoria (`/moderation/audit-log`): cada entrada se lê como uma frase de quem fez o quê a quê, das mais novas para as mais antigas, com a pessoa e o alvo ligados às suas telas.
-Filtre por quem fez (você, ou a pessoa de uma entrada em “Outras operações dela”), pelo tipo de alvo e depois de operação, e por um alvo (“Outras operações sobre isto” de uma entrada).
+Filtre por quem fez (você, ou a pessoa de uma entrada em “Outras operações dessa conta”), pelo tipo de alvo e depois de operação, e por um alvo (“Outras operações sobre isto” de uma entrada).
 
 - Uma linha é o autor (o usuário para `user`, ou `cli` para a CLI), a operação, o tipo e o ID do alvo, o nome de exibição do alvo, o ID do registro original e o horário.
   O ID do alvo é o ID da conta, denúncia, recurso, usuário, regra, função ou bloqueio de cadastro; para uma ação sobre domínio é o domínio; para configurações e textos é a chave.

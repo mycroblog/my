@@ -6,7 +6,7 @@ Você decide o que lê e quem pode alcançá-lo. Bloquear, silenciar e os filtro
 <!-- source: blocking-an-account 0cc37b281aed -->
 ## Bloqueando uma conta
 
-Abra “Mais” no perfil da conta ou em uma das publicações dela e escolha “Bloquear…”. O cliente pergunta “Bloquear ...?” e diz
+Abra “Mais” no perfil da conta ou em uma das publicações dela e escolha “Bloquear…”. O cliente pergunta “Bloquear …?” e diz
 o que acontece: vocês deixam de se seguir, e nenhum dos dois pode seguir o outro até você desbloquear a conta. Os
 seguimentos que o bloqueio encerrou não voltam quando você desbloqueia.
 
@@ -17,7 +17,7 @@ Um bloqueio também oculta as publicações de vocês dois um para o outro.
 <!-- source: muting-an-account 31bc3732072c -->
 ## Silenciando uma conta
 
-“Silenciar”, no mesmo menu, oculta de você as publicações da conta e as notificações dela. Isso não muda quem segue quem. “Contas silenciadas”, em “Bloqueios, silenciados e hashtags” nas configurações, lista essas contas, mostra quando um silêncio termina (“Até ...”) e se as “Notificações também ocultas”, e permite “Remover silêncio”.
+“Silenciar”, no mesmo menu, oculta de você as publicações da conta e as notificações dela. Isso não muda quem segue quem. “Contas silenciadas”, em “Bloqueios, silenciados e hashtags” nas configurações, lista essas contas, mostra quando um silêncio termina (“Até …”) e se as “Notificações ocultas também”, e permite “Reativar”.
 
 Para reter as notificações de pessoas que você não conhece até aceitá-las, use a política de notificações (veja [Reter notificações de pessoas que você não conhece](notifications.md#holding-notifications-from-people-you-dont-know)).
 

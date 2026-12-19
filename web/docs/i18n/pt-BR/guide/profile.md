@@ -34,7 +34,7 @@ diz por quê ao lado do que ele recusou, e nada é salvo.
 
 O topo de um perfil mostra a imagem de cabeçalho, o avatar, o nome de exibição e o identificador; o cadeado que significa
 “Pedidos para seguir precisam de aprovação”; “Bot” para uma conta marcada como bot; os selos que a conta mostra; a bio e os
-campos; quando a conta entrou (“Entrou em ...”); e quantas contas ela segue e quantas a seguem (“Seguindo”,
+campos; quando a conta entrou (“Entrou em …”); e quantas contas ela segue e quantas a seguem (“Seguindo”,
 “Seguidores”), cada um abrindo a sua lista. Abaixo vêm a sala de chat de voz em que a conta fala, se houver uma aberta, os
 próximos três eventos que ela organiza (“Próximos eventos”) e suas “Hashtags em destaque”.
 
