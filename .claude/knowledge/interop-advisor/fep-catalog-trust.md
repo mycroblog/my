@@ -2,7 +2,7 @@
 
 Source of a line is `fep@c7ab5bbbde0f:fep/<id>/fep-<id>.md` (status, summary, Implementations) unless it names another.
 Peers = the FEP's Implementations section, or a grep of the peers' code at the refs of `.claude/sources.yaml`. `my`:
-supports (details in `fep.md`), plans (#issue), differs, no (absent from `FEDERATION.md`).
+supports (details in `fep.md`), differs, no (absent from `FEDERATION.md`).
 
 - 8b32 DRAFT object integrity proofs: Fedify, Hubzilla, Mastodon, Mitra, Streams, tootik -> my supports
 - 521a FINAL Multikey public keys: Fedify, Hubzilla, Mastodon, Mitra, Streams, tootik -> my supports
