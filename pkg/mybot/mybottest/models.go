@@ -49,7 +49,8 @@ func credentialAccount(id, username string, createdAt time.Time) mykit.Credentia
 			},
 			VisibilityCeiling: mykit.VisibilityPublic,
 		},
-		Source: mykit.AccountSource{Fields: []mykit.AccountFieldSource{}},
+		AttributionDomains: []string{},
+		Source:             mykit.AccountSource{Fields: []mykit.AccountFieldSource{}},
 	}
 }
 

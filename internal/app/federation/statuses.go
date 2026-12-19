@@ -704,7 +704,7 @@ func (h *StatusHandlers) inputOf(author appaccount.Actor, fallback federation.Au
 			Width: at.Width, Height: at.Height, Focus: at.FocalPoint, PosterURL: string(at.Icon.Href), PosterContentType: at.Icon.MediaType,
 		})
 	}
-	in.OmittedAttachments = obj.OmittedAttachments
+	in.OmittedAttachments, in.AttachedLink = obj.OmittedAttachments, string(obj.AttachedLink)
 	if p := obj.Poll; p != nil && len(p.Options) > 0 {
 		in.Poll = pollInput(p)
 	}

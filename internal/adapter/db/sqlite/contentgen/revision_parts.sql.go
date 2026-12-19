@@ -32,7 +32,7 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
         FROM (SELECT position, title FROM poll_options WHERE poll_id = p.id ORDER BY position) o))))
     FROM polls p WHERE p.revision_id = r.id) AS TEXT) AS polls,
   CAST((SELECT json_group_array(json_object('activity_uri', rm.activity_uri, 'html_policy_version', rm.html_policy_version,
-      'omitted_attachment_count', rm.omitted_attachment_count))
+      'omitted_attachment_count', rm.omitted_attachment_count, 'attached_link', rm.attached_link))
     FROM remote_status_revisions rm WHERE rm.revision_id = r.id) AS TEXT) AS remotes,
   CAST((SELECT json_group_array(json_object('title', ar.title, 'summary', ar.summary, 'summary_origin', ar.summary_origin))
     FROM status_revision_articles ar WHERE ar.revision_id = r.id) AS TEXT) AS articles,
@@ -115,7 +115,7 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
         FROM (SELECT position, title FROM poll_options WHERE poll_id = p.id ORDER BY position) o))))
     FROM polls p WHERE p.revision_id = r.id) AS TEXT) AS polls,
   CAST((SELECT json_group_array(json_object('activity_uri', rm.activity_uri, 'html_policy_version', rm.html_policy_version,
-      'omitted_attachment_count', rm.omitted_attachment_count))
+      'omitted_attachment_count', rm.omitted_attachment_count, 'attached_link', rm.attached_link))
     FROM remote_status_revisions rm WHERE rm.revision_id = r.id) AS TEXT) AS remotes,
   CAST((SELECT json_group_array(json_object('title', ar.title, 'summary', ar.summary, 'summary_origin', ar.summary_origin))
     FROM status_revision_articles ar WHERE ar.revision_id = r.id) AS TEXT) AS articles,

@@ -61,6 +61,16 @@ func (q *Queries) ErasePrivateKeys(ctx context.Context, accountID string) error 
 	return err
 }
 
+const eraseProfileAttributionDomains = `-- name: EraseProfileAttributionDomains :exec
+DELETE FROM account_profile_attribution_domains WHERE revision_id IN (
+  SELECT r.id FROM account_profile_revisions r WHERE r.account_id = $1)
+`
+
+func (q *Queries) EraseProfileAttributionDomains(ctx context.Context, accountID string) error {
+	_, err := q.db.Exec(ctx, eraseProfileAttributionDomains, accountID)
+	return err
+}
+
 const eraseProfileFieldSources = `-- name: EraseProfileFieldSources :exec
 DELETE FROM account_profile_field_sources WHERE revision_id IN (
   SELECT r.id FROM account_profile_revisions r WHERE r.account_id = $1)

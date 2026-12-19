@@ -20,6 +20,7 @@ import {
   refusedSave,
   rewrite,
   saveButton,
+  websitesField,
   type DrawnForm,
 } from "../test/profile-form";
 
@@ -73,6 +74,8 @@ for (const [member, name, part] of [
   ["fields[1].name", "the label of Field 2", () => pairField(2, "Label")],
   ["fields[1].value", "the content of Field 2", () => pairField(2, "Content")],
   ["fields", "the list of the fields", () => screen.getByRole("list", { name: "Fields" })],
+  ["attribution_domains", "Websites", websitesField],
+  ["attribution_domains[2]", "Websites", websitesField],
 ] as const)
   test(`a Save the server refuses for ${member} moves the focus from Save to ${name}`, async () => {
     await refusedSave(refusal(member, "The server does not take this here."));

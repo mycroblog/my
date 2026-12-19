@@ -100,6 +100,12 @@ func (r *Repository) InsertProfileRevision(ctx context.Context, tx uow.Tx, rev a
 			return sqlite.Wrap(err, "insert profile revision emoji")
 		}
 	}
+	for i, domain := range rev.AttributionDomains {
+		err := q.InsertProfileAttributionDomain(ctx, accountgen.InsertProfileAttributionDomainParams{RevisionID: rev.ID, Position: int64(i), Domain: domain})
+		if err != nil {
+			return sqlite.Wrap(err, "insert profile attribution domain")
+		}
+	}
 	if rev.Remote != nil {
 		err := q.InsertRemoteProfileRevision(ctx, accountgen.InsertRemoteProfileRevisionParams{
 			RevisionID: rev.ID, SnapshotID: rev.Remote.SnapshotID, HtmlPolicyVersion: int64(rev.Remote.HTMLPolicyVersion),
@@ -570,7 +576,7 @@ type fieldJSON struct {
 	ValueSource *string `json:"value_source"`
 }
 
-// profileFrom returns the revision of row with its fields and custom emoji and, when it has a note
+// profileFrom returns the revision of row with its fields, custom emoji, and attribution domains and, when it has a note
 // source (a local account's revision), its source: the note and the source of each field ("" for
 // a field without one).
 func profileFrom(row accountgen.GetCurrentProfileRow) (account.ProfileRevision, error) {
@@ -598,6 +604,13 @@ func profileFrom(row accountgen.GetCurrentProfileRow) (account.ProfileRevision, 
 	var emojis []string
 	if err := json.Unmarshal([]byte(row.EmojiIds), &emojis); err != nil {
 		return account.ProfileRevision{}, fmt.Errorf("decode the custom emoji of profile revision %s: %w", row.ID, err)
+	}
+	var domains []string
+	if err := json.Unmarshal([]byte(row.AttributionDomains), &domains); err != nil {
+		return account.ProfileRevision{}, fmt.Errorf("decode the attribution domains of profile revision %s: %w", row.ID, err)
+	}
+	if len(domains) > 0 {
+		rev.AttributionDomains = domains
 	}
 	for _, f := range fields {
 		rev.Fields = append(rev.Fields, account.ProfileField{Position: f.Position, Name: f.Name, ValueHTML: f.ValueHTML})

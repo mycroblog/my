@@ -141,6 +141,29 @@ func TestLinkCardURL(t *testing.T) {
 			want: "https://blog.example/post",
 		},
 		{
+			name: "the attached link before the body's",
+			rev: domain.Revision{
+				Bodies: []domain.Body{{ContentHTML: `<p><a href="https://blog.example/post">post</a></p>`}},
+				Remote: &domain.RemoteRevisionSource{AttachedLink: "HTTPS://News.example/a#top"},
+			},
+			want: "https://news.example/a",
+		},
+		{
+			name: "an attached link to this server",
+			rev: domain.Revision{
+				Bodies: []domain.Body{{ContentHTML: `<p><a href="https://blog.example/post">post</a></p>`}},
+				Remote: &domain.RemoteRevisionSource{AttachedLink: "https://example.test/@alice"},
+			},
+			want: "https://blog.example/post",
+		},
+		{
+			name: "an attached link with media",
+			rev: domain.Revision{
+				Attachments: []domain.Attachment{{MediaID: "01890a5d-ac96-7000-8000-000000000001"}},
+				Remote:      &domain.RemoteRevisionSource{AttachedLink: "https://news.example/a"},
+			},
+		},
+		{
 			name: "attachments",
 			rev:  domain.Revision{Source: &domain.Source{Text: "https://news.example/a"}, Attachments: []domain.Attachment{{MediaID: "01890a5d-ac96-7000-8000-000000000001"}}},
 		},

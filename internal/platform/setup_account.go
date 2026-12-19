@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/mycroblog/my/internal/app/account"
+	"github.com/mycroblog/my/internal/app/federation"
 	"github.com/mycroblog/my/internal/app/moderation"
 	"github.com/mycroblog/my/internal/app/uow"
 	domainaccount "github.com/mycroblog/my/internal/domain/account"
@@ -41,6 +42,7 @@ func (a *App) setUpAccount(cfg *config.Config, repo account.Repository) {
 		LocalEmojis: func(ctx context.Context, texts ...string) ([]string, error) {
 			return a.CustomEmojis.LocalEmojiIDs(ctx, texts...)
 		},
+		CanonicalHost: federation.CanonicalHost,
 		// The decision hook local.profile (ADR-0147), built by setUpHooks before this; the instance
 		// settings and the moderation module, which files the report of a flag, are built after it
 		// and read when an update runs.

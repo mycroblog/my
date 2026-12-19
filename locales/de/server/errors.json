@@ -1106,5 +1106,9 @@
   "errors.idempotency_key_in_use": {
     "defaultMessage": "Die mit diesem Schlüssel gesendete Anfrage wird noch verarbeitet. Versuche es gleich noch einmal.",
     "description": "API error title for HTTP 409 when a client sends a request again with the same Idempotency-Key while the first one is still being carried out."
+  },
+  "errors.attribution_domain.invalid": {
+    "defaultMessage": "„{entry}“ ist kein Domainname. Gib einen wie example.com ein.",
+    "description": "Detail of an API error (HTTP 422) when an entry of the list of websites that may credit the account as their author is an IP address, a single word, or otherwise not a domain name. {entry} is what the user typed. The client shows it beside that list, so it does not name the field."
   }
 }

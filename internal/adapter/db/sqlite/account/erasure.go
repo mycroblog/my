@@ -36,7 +36,7 @@ func (r *Repository) EraseProfilesAndKeys(ctx context.Context, tx uow.Tx, accoun
 		return err
 	}
 	return sqlite.RunSteps(ctx, accountID, "erase profiles and keys",
-		q.EraseProfileFieldSources, q.EraseProfileFields, q.EraseProfileRevisionEmojis, q.EraseProfileRevisionSources, q.EraseRemoteProfileRevisions,
+		q.EraseProfileFieldSources, q.EraseProfileFields, q.EraseProfileRevisionEmojis, q.EraseProfileAttributionDomains, q.EraseProfileRevisionSources, q.EraseRemoteProfileRevisions,
 		q.EraseProfileHead, q.EraseProfileRevisions, q.ErasePrivateKeys, q.EraseKeyRevocations, q.EraseKeys, q.EraseAliases,
 		q.EraseRemoteAccountSnapshots, q.EraseRemoteAccountHead, q.EraseRemoteAccountHandleVerifications, q.EraseRemoteAccountHandle)
 }

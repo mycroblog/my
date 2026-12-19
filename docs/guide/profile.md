@@ -18,6 +18,11 @@ and other servers that know your account get the change. If you leave with chang
 - **"Fields"**: up to four pairs of a "Label" and its "Content", such as a website or your pronouns, each up to 255
   characters. "Add a field" adds one, and the remove button beside a pair removes it. A web address in the content
   becomes a link.
+- **"Author credit"**: the websites whose pages may name you as their author in link previews, here and on other servers
+  that support it. Write one domain per line under "Websites", up to 100; a domain includes its subdomains, and a web
+  address is shortened to its domain. The page must name you too, with
+  `<meta name="fediverse:creator" content="@you@example.com">`, your own handle in place of `@you@example.com`.
+  The list is public, and previews that were already made change only when the server reads the page again.
 
 This server's custom emoji work in the display name, the bio, and the fields. If the server refuses a change, the form
 says why next to what it refused, and nothing is saved.

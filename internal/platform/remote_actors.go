@@ -75,7 +75,7 @@ func (a *App) setUpRemoteActors(cfg *config.Config, repo federationRepository) {
 		Modes: federationModes{a},
 	})
 	a.RemoteActors = federation.NewRemoteActors(federation.RemoteActorsDeps{
-		UnitOfWork: a.UnitOfWork, Accounts: a.Accounts, Instances: repo, Fetcher: fetcher, HTTP: a.HTTPClient,
+		UnitOfWork: a.UnitOfWork, Accounts: a.Accounts, Instances: repo, Fetcher: fetcher, HTTP: a.HTTPClient, AccountDomain: cfg.AccountDomain,
 		Jobs: a.Jobs, Outbox: outbox, Followers: a.Graph, Clock: a.Clock, IDs: a.IDs, Logger: a.Logger,
 		Featured: federation.RemoteFeaturedClearers{Pins: a.Interactions, FeaturedTags: a.Timeline},
 		Review:   federation.ActorReview{Gate: a.Hooks, Reports: a.Moderation},

@@ -33,7 +33,7 @@ func insertRemoteRevisionParts(ctx context.Context, q *contentgen.Queries, rev c
 	if r := rev.Remote; r != nil {
 		err := q.InsertRemoteStatusRevision(ctx, contentgen.InsertRemoteStatusRevisionParams{
 			RevisionID: rev.ID, ActivityUri: sqlite.ToNullString(r.ActivityURI), HtmlPolicyVersion: int64(r.HTMLPolicyVersion),
-			OmittedAttachmentCount: int64(r.OmittedAttachments),
+			OmittedAttachmentCount: int64(r.OmittedAttachments), AttachedLink: sqlite.ToNullString(r.AttachedLink),
 		})
 		if err != nil {
 			return sqlite.Wrap(err, "insert remote status revision")

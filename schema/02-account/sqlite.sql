@@ -79,6 +79,15 @@ CREATE TABLE account_profile_revision_emojis (
 -- The purge of unreferenced remote custom emoji looks up the references to an emoji.
 CREATE INDEX account_profile_revision_emojis_emoji_id ON account_profile_revision_emojis (emoji_id);
 
+-- Event (child of a revision): a website whose pages may credit a local account with
+-- fediverse:creator (FEP-2345, ADR-0062 §5), as a host in A-labels.
+CREATE TABLE account_profile_attribution_domains (
+  revision_id TEXT NOT NULL,
+  position INTEGER NOT NULL,
+  domain TEXT NOT NULL,
+  PRIMARY KEY (revision_id, position)
+) STRICT;
+
 -- Projection: the current profile revision of each account.
 CREATE TABLE account_profile_heads (
   account_id TEXT NOT NULL PRIMARY KEY,
