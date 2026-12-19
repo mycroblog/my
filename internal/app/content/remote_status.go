@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"html"
 	"net/url"
 	"slices"
 	"strings"
@@ -62,7 +63,10 @@ type RemoteStatusInput struct {
 	// Attachments and that were left out; the attachments of Attachments after the first
 	// MaxAttachments are left out and counted too.
 	OmittedAttachments int
-	Poll               *RemotePollInput
+	// AttachedLink is the URL of the link that the post attaches (FEP-8967), "" for none: the
+	// first choice for its card (ADR-0062 §1), added to the end of a body that does not have it.
+	AttachedLink string
+	Poll         *RemotePollInput
 	// Quote is the post that the post quotes, nil for none (ADR-0069). It is recorded with the
 	// status; a revision without one takes the quote away, and one with another is ignored.
 	Quote *RemoteQuoteInput
@@ -387,7 +391,7 @@ func (s *Service) remoteRevision(ctx context.Context, tx uow.Tx, in RemoteStatus
 	rev := content.Revision{
 		ID: s.d.IDs.NewID(), StatusID: statusID, Seq: seq,
 		SpoilerText: strings.TrimSpace(in.SpoilerText), Sensitive: in.Sensitive, Language: UndeterminedLanguage, RevisedAt: at,
-		Remote: &content.RemoteRevisionSource{ActivityURI: in.ActivityURI, HTMLPolicyVersion: san.PolicyVersion()},
+		Remote: &content.RemoteRevisionSource{ActivityURI: in.ActivityURI, HTMLPolicyVersion: san.PolicyVersion(), AttachedLink: in.AttachedLink},
 	}
 	for _, b := range in.Bodies {
 		lang := b.Language
@@ -411,6 +415,7 @@ func (s *Service) remoteRevision(ctx context.Context, tx uow.Tx, in RemoteStatus
 			return content.Revision{}, err
 		}
 	}
+	appendAttachedLink(rev, san.SanitizeHTML)
 
 	rev.MentionedAccountIDs = sortedSet(in.MentionedAccountIDs)
 	var tags []content.Tag
@@ -439,6 +444,25 @@ func (s *Service) remoteRevision(ctx context.Context, tx uow.Tx, in RemoteStatus
 		rev.Poll = poll
 	}
 	return rev, nil
+}
+
+// appendAttachedLink adds a paragraph with the link that a remote revision attaches to the end of
+// each of its bodies that has no link to the same URL.
+func appendAttachedLink(rev content.Revision, sanitize func(string) string) {
+	link, ok := content.NormalizeLinkURL(rev.Remote.AttachedLink)
+	if !ok {
+		return
+	}
+	href := html.EscapeString(rev.Remote.AttachedLink)
+	paragraph := sanitize(`<p><a href="` + href + `">` + href + `</a></p>`)
+	for i, b := range rev.Bodies {
+		if !slices.ContainsFunc(htmlLinks(b.ContentHTML), func(raw string) bool {
+			u, ok := content.NormalizeLinkURL(raw)
+			return ok && u == link
+		}) {
+			rev.Bodies[i].ContentHTML += paragraph
+		}
+	}
 }
 
 // RecordRemoteEmojis records inside tx the custom emoji that a remote document of an account

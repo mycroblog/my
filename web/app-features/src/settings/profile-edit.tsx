@@ -5,7 +5,9 @@
 // header image, 3:1, and the avatar, in its circle, each picked from the device, shown at once as it will show,
 // replaced or removed, and uploaded as the form is saved. The display name and the bio, each with its count near the
 // limit and what is wrong under it past it. The fields, four at most, in the order they were entered: a label and
-// its content each, added from the section's head, or from what stands in the list's place while there is none.
+// its content each, added from the section's head, or from what stands in the list's place while there is none. Last,
+// the websites whose pages may name the reader as their author (FEP-2345), a domain on each line: which of them the
+// server takes, and how many, it alone says, and what it said stands under the field.
 //
 // Save sends what changed and nothing else (app-data's `updateProfile`), and the profile shows it at once. What the
 // server refused stands beside the input it is about, the submit bar saying the rest: a picture that could not be
@@ -88,9 +90,9 @@ type Part = "name" | "value";
 
 /**
  * The inputs of the form, which a refusal of the server is placed on: the display name, the bio, the two pictures,
- * the list of fields as a whole, and a part of the field at an index of the fields sent.
+ * the list of fields as a whole, a part of the field at an index of the fields sent, and the websites.
  */
-type Input = "name" | "note" | "avatar" | "header" | "fields" | `field:${number}:${Part}`;
+type Input = "name" | "note" | "avatar" | "header" | "fields" | "domains" | `field:${number}:${Part}`;
 
 /** Which input answers to which member of the request (`PATCH /accounts/update_credentials`). */
 const members: FieldMembers<Input> = {
@@ -101,6 +103,9 @@ const members: FieldMembers<Input> = {
   fields: "fields",
   "fields[].name": (index) => `field:${index}:name`,
   "fields[].value": (index) => `field:${index}:value`,
+  // The list, or one domain of it, which the server's words quote: one field holds them all.
+  attribution_domains: "domains",
+  "attribution_domains[]": "domains",
 };
 
 /** A field of the profile as the form holds it: the pair, and a key of its own, which no other pair ever had. */
@@ -116,6 +121,16 @@ const sameFields = (a: readonly ProfileField[], b: readonly ProfileField[]) =>
     const other = b[i];
     return other !== undefined && f.name === other.name && f.value === other.value;
   });
+
+/** The domains `text` holds, one on a line, as they are typed: the server writes each its own way. */
+const domainsIn = (text: string): string[] =>
+  text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+
+const sameDomains = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length && a.every((domain, i) => domain === b[i]);
 
 /** A control character, which no label takes; and one that is no line break or tab, which no content takes. */
 const control = { name: /\p{Cc}/u, value: /[^\P{Cc}\n\r\t]/u } as const;
@@ -181,10 +196,14 @@ function EditForm({
   };
   const identity = useProfileIdentity(account, changed);
   const header = usePickedPicture(account.header?.medium.url, changed);
-  // What the account has of the bio and the fields, as the reader typed them: what the form is compared with.
-  const [base, setBase] = useState<{ note: string; fields: readonly ProfileField[] }>(account.source);
+  // What the account has of the bio, the fields and the websites, as the reader typed them: what the form is compared
+  // with.
+  const [base, setBase] = useState<{ note: string; fields: readonly ProfileField[]; domains: readonly string[] }>(
+    () => ({ ...account.source, domains: account.attribution_domains }),
+  );
   const [note, setNote] = useState(base.note);
   const [pairs, setPairs] = useState<readonly Pair[]>(() => base.fields.map((f, key) => ({ ...f, key })));
+  const [websites, setWebsites] = useState(() => base.domains.join("\n"));
   // The keys of the pairs the reader adds follow those the form opened with.
   const [opened] = useState(pairs.length);
   const nextKey = useRef(opened);
@@ -216,7 +235,9 @@ function EditForm({
   const noteLeft = profileLimits.note - charsOf(note);
   const noteChanged = note !== base.note;
   const fieldsChanged = !sameFields(fields, base.fields);
-  const unsaved = identity.changed || header.file !== undefined || noteChanged || fieldsChanged;
+  const domains = domainsIn(websites);
+  const domainsChanged = !sameDomains(domains, base.domains);
+  const unsaved = identity.changed || header.file !== undefined || noteChanged || fieldsChanged || domainsChanged;
   // A form on its way to the server is not one the reader would lose by leaving: the save goes on without them.
   const held = unsaved && !busy;
   useEffect(() => {
@@ -238,6 +259,7 @@ function EditForm({
   const headerId = `${id}-header`;
   const avatarId = `${id}-avatar`;
   const listId = `${id}-fields`;
+  const domainsId = `${id}-domains`;
   const pairId = (key: number) => `${id}-pair-${String(key)}`;
   /**
    * The element of the input a refusal was placed on, which takes the focus (`focusRefusedField`): a text's field, a
@@ -248,6 +270,7 @@ function EditForm({
     if (input === "note") return noteId;
     if (input === "header") return headerId;
     if (input === "avatar") return avatarId;
+    if (input === "domains") return domainsId;
     const [, index, part] = /^field:(\d+):(name|value)$/.exec(input) ?? [];
     const key = index === undefined ? undefined : keys[Number(index)];
     if (key === undefined) return listId;
@@ -271,6 +294,7 @@ function EditForm({
       ...(header.file === undefined ? {} : { header: header.file }),
       ...(noteChanged ? { note } : {}),
       ...(fieldsChanged ? { fields } : {}),
+      ...(domainsChanged ? { attribution_domains: domains } : {}),
     };
     setSent({ kind: "sending" });
     update(change).then(
@@ -279,7 +303,7 @@ function EditForm({
         if (left.current) return;
         identity.saved();
         header.reset();
-        setBase({ note, fields });
+        setBase({ note, fields, domains });
         setSent({ kind: "saved" });
       },
       (error: unknown) => {
@@ -424,6 +448,25 @@ function EditForm({
               ))}
             </PairList>
           )}
+        </SettingsSection>
+        <SettingsSection heading={t("settings.profile.credit")} about={t("settings.profile.credit.about")}>
+          <TextField
+            id={domainsId}
+            name="attribution_domains"
+            label={t("settings.profile.credit.domains")}
+            hint={t("settings.profile.credit.domains.hint", { max: profileLimits.attributionDomains })}
+            error={fieldError(refused, "domains")}
+            defaultValue={websites}
+            onChange={(text) => {
+              setWebsites(text);
+              changed();
+            }}
+            autoCapitalize="none"
+            readOnly={busy}
+            multiline
+            // One a line: a second and a third stay in view.
+            rows={3}
+          />
         </SettingsSection>
       </SettingsScreen>
       <ModalPresence>

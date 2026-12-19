@@ -83,6 +83,7 @@ func AccountFlows(t *testing.T, newHarness AccountFactory) {
 		{"ReportsMissingAccounts", accountReportsMissing},
 		{"RevisesProfiles", accountRevisesProfiles},
 		{"UpdatesLocalProfiles", accountUpdatesLocalProfiles},
+		{"KeepsTheAttributionDomains", accountKeepsAttributionDomains},
 		{"KeepsTheFeedChoiceApartFromIndexable", accountKeepsFeedChoice},
 		{"KeepsConcurrentPartialProfileUpdates", accountKeepsConcurrentProfileUpdates},
 		{"RecordsLifecycleEvents", accountRecordsLifecycle},
@@ -247,6 +248,8 @@ func NewAccountEnvOn(h AccountHarness, projectors *uow.Projectors, register ...f
 			}
 			return nil
 		},
+		// The hosts of these flows are ASCII; the client API tests use the federation module's.
+		CanonicalHost: func(host string) (string, error) { return strings.ToLower(host), nil },
 	})
 	kv := testkit.NewKeyValueStore(clock)
 	e := &AccountEnv{
@@ -632,6 +635,74 @@ func accountKeepsFeedChoice(t *testing.T, e *AccountEnv) {
 			t.Errorf("%s: FeedEnabled = %v, FeedFollowsIndexable = %v (feed %q, indexable %v); want %v, %v",
 				step.name, p.FeedEnabled(), p.FeedFollowsIndexable(), p.Feed, p.Indexable, step.enabled, step.following)
 		}
+	}
+}
+
+// accountKeepsAttributionDomains checks the attribution domains of UpdateProfile (FEP-2345): an
+// update without them keeps the list in its new revision, one with them replaces it, an empty list
+// clears it, and a refused list changes nothing.
+func accountKeepsAttributionDomains(t *testing.T, e *AccountEnv) {
+	ctx := t.Context()
+	reg := e.Register(t, "writer")
+	stored := func() account.ProfileRevision {
+		t.Helper()
+		a, err := e.Accounts.FindByID(ctx, reg.AccountID)
+		if err != nil || a.Profile == nil {
+			t.Fatalf("FindByID = %+v, %v", a, err)
+		}
+		return *a.Profile
+	}
+	if got := stored().AttributionDomains; len(got) != 0 {
+		t.Errorf("attribution domains of a new account = %q, want none", got)
+	}
+	name, yes := "Writer", true
+	first := []string{"www.example.com", "blog.example"}
+	for i, step := range []struct {
+		name string
+		in   appaccount.ProfileUpdate
+		want []string
+	}{
+		{"set", appaccount.ProfileUpdate{AttributionDomains: &[]string{"https://WWW.example.com/a", "blog.example", "blog.example"}}, first},
+		{"another property", appaccount.ProfileUpdate{DisplayName: &name}, first},
+		{"another property again", appaccount.ProfileUpdate{Locked: &yes}, first},
+		{"replace", appaccount.ProfileUpdate{AttributionDomains: &[]string{"news.example"}}, []string{"news.example"}},
+		{"clear", appaccount.ProfileUpdate{AttributionDomains: &[]string{}}, nil},
+		{"set again", appaccount.ProfileUpdate{AttributionDomains: &[]string{"blog.example"}}, []string{"blog.example"}},
+	} {
+		e.Clock.Advance(time.Second)
+		a, err := e.Accounts.UpdateProfile(ctx, reg.AccountID, step.in)
+		if err != nil {
+			t.Fatalf("%s: UpdateProfile = %v", step.name, err)
+		}
+		for from, p := range map[string]account.ProfileRevision{"returned": *a.Profile, "stored": stored()} {
+			if p.Seq != i+2 || !slices.Equal(p.AttributionDomains, step.want) {
+				t.Errorf("%s: %s attribution domains = %q in seq %d, want %q in seq %d", step.name, from, p.AttributionDomains, p.Seq, step.want, i+2)
+			}
+		}
+	}
+
+	before := stored()
+	tooMany := make([]string, account.MaxAttributionDomains+1)
+	for i := range tooMany {
+		tooMany[i] = fmt.Sprintf("site%d.example", i)
+	}
+	other := "Not saved"
+	for _, tc := range []struct {
+		entries []string
+		want    account.ProfileError
+	}{
+		{[]string{"news.example", "localhost"},
+			account.ProfileError{Property: account.PropertyAttributionDomains, Problem: account.ProblemInvalid, Index: 1, Value: "localhost"}},
+		{tooMany, account.ProfileError{Property: account.PropertyAttributionDomains, Problem: account.ProblemTooMany, Max: account.MaxAttributionDomains}},
+	} {
+		_, err := e.Accounts.UpdateProfile(ctx, reg.AccountID, appaccount.ProfileUpdate{DisplayName: &other, AttributionDomains: &tc.entries})
+		var pe *account.ProfileError
+		if !errors.As(err, &pe) || *pe != tc.want {
+			t.Errorf("UpdateProfile with refused domains = %v, want %+v", err, tc.want)
+		}
+	}
+	if after := stored(); !reflect.DeepEqual(after, before) {
+		t.Errorf("profile after refused updates = %+v, want %+v", after, before)
 	}
 }
 

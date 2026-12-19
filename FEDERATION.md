@@ -18,6 +18,7 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 - [FEP-67ff: FEDERATION.md](https://w3id.org/fep/67ff)
 - [FEP-0151: NodeInfo in Fediverse Software (2025 edition)](https://w3id.org/fep/0151), and its predecessor [FEP-f1d5](https://w3id.org/fep/f1d5)
 - [FEP-844e: Capability Discovery](https://w3id.org/fep/844e) (RFC 9421 and its Ed25519 signatures)
+- [FEP-8967: Generating link previews for attached links](https://w3id.org/fep/8967) (read, not sent; `preview` is ignored)
 - [FEP-8b32: Object Integrity Proofs](https://w3id.org/fep/8b32) (`eddsa-jcs-2022`)
 - [FEP-521a: Representing actor's public keys](https://w3id.org/fep/521a) (Ed25519 keys)
 - [FEP-2c59: Discovery of a Webfinger address from an ActivityPub actor](https://w3id.org/fep/2c59)
@@ -37,7 +38,7 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 - [FEP-7628: Move actor](https://w3id.org/fep/7628) (push mode only)
 - [FEP-ae0c: Fediverse Relay Protocols](https://w3id.org/fep/ae0c) (as a client of relays; the id of the instance actor does not end in `/relay`)
 - [FEP-dc88: Formatting Mathematics](https://w3id.org/fep/dc88) (received MathML is shown as its TeX or text annotation)
-- [FEP-2345: fediverse:creator](https://w3id.org/fep/2345) (read and verified; local actors do not have `attributionDomains`)
+- [FEP-2345: fediverse:creator](https://w3id.org/fep/2345) (`attributionDomains` is sent, and verified for the author of a link card)
 - [FEP-22b6: Linking an ActivityPub Object to a HTML page and back](https://w3id.org/fep/22b6) (by `<link rel="alternate">`)
 
 ## ActivityPub
@@ -66,6 +67,8 @@ An activity of any other type is accepted and ignored.
 - Sent: `Note`, `Question` (polls), and `Article` (long posts, with `name` and a plain-text `summary`).
 - Received: the same, and `Page`, `Event`, `Image`, `Video`, and `Audio`, which are converted to a post.
 - Received HTML is sanitized against an allowlist, and at most 4 attachments of a post are kept.
+- A received post may attach one link (a `Link` of `attachment`), which names its preview card and is added to the end of
+  a body that does not have it.
 - A quote is read from `quote`, `_misskey_quote`, `quoteUrl`, `quoteURL`, `quoteUri`, or a FEP-e232 `Link`, in that
   order, and sent as `quote`, `_misskey_quote`, `quoteUrl`, and `quoteUri`.
 - `interactionPolicy` (`canReply`, `canAnnounce`, `canQuote`) says who may reply to, boost, and quote a post.
@@ -95,8 +98,8 @@ The `id` of an actor, a post, or an activity holds a UUID and never changes; `ur
 change. Accounts are `Person` or `Service` (bots). The instance actor, an `Application`, signs the server's fetches.
 
 Besides the ActivityPub properties, an actor may have `featured`, `featuredTags`, `discoverable`, `indexable`,
-`suspended`, `manuallyApprovesFollowers`, `alsoKnownAs`, `movedTo`, `webfinger`, `PropertyValue` attachments, and
-`Emoji` tags.
+`suspended`, `manuallyApprovesFollowers`, `alsoKnownAs`, `movedTo`, `webfinger`, `attributionDomains`,
+`PropertyValue` attachments, and `Emoji` tags.
 
 ### Signatures
 

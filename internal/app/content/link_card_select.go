@@ -22,14 +22,18 @@ func LinkCardURL(rev content.Revision, localHosts []string) string {
 }
 
 // FirstExternalLink returns, normalized (content.NormalizeLinkURL), the first http or https link
-// of the text of a revision that is not a mention, a hashtag, or a URL of localHosts, or "" for
+// of a revision, the one a remote post attaches (FEP-8967) before those of the text, that is not a mention, a hashtag, or a URL of localHosts, or "" for
 // none, whatever the revision's attachments or poll. A post whose current revision has one has a
 // link (the timelines' Entry.HasLink). A local revision is read from the text its author typed
 // (ParseText); a remote one from its sanitized HTML, where the links that the classes mention,
 // hashtag, or u-url or rel="tag" mark, and those whose text starts with @ or #, are mentions and
 // hashtags.
 func FirstExternalLink(rev content.Revision, localHosts []string) string {
-	for _, raw := range TextLinks(rev) {
+	links := TextLinks(rev)
+	if rev.Remote != nil {
+		links = append([]string{rev.Remote.AttachedLink}, links...)
+	}
+	for _, raw := range links {
 		u, ok := content.NormalizeLinkURL(raw)
 		if ok && !slices.Contains(localHosts, content.LinkHost(u)) {
 			return u

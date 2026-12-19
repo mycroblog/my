@@ -539,6 +539,22 @@
     "defaultMessage": "移除附加信息 {n, number}",
     "description": "The name of the button that removes one field from the list on the Edit profile page, for assistive technology. n is the field's place in the list, from 1."
   },
+  "settings.profile.credit": {
+    "defaultMessage": "作者署名",
+    "description": "The heading of the last section of the Edit profile page of the settings, over the list of websites whose pages may name the reader as their author in link previews. The preview's own words are card.author (by {name})."
+  },
+  "settings.profile.credit.about": {
+    "defaultMessage": "如果这些网站上的页面带有写明你的用户名的 fediverse:creator meta 标签，链接预览可以将你显示为该页面的作者。任何人都可以看到此列表。",
+    "description": "The line under the Author credit heading of the Edit profile page: what the list of websites is for, that a page must name the reader too, and that the list is public (other servers read it). fediverse:creator is the name of a meta tag: keep it as it is."
+  },
+  "settings.profile.credit.domains": {
+    "defaultMessage": "网站",
+    "description": "The label of the field under Author credit on the Edit profile page: a text area with the domain of one website on each line."
+  },
+  "settings.profile.credit.domains.hint": {
+    "defaultMessage": "每行一个域名，最多 {max, number} 个。子域名也包括在内。",
+    "description": "The hint between the label Websites and its field, under Author credit on the Edit profile page: how to fill it in. max is the most domains an account may list (100). A domain also covers its subdomains."
+  },
   "settings.profile.save": {
     "defaultMessage": "保存",
     "description": "The button at the bottom of the Edit profile page that saves every change of the form at once."

@@ -33,7 +33,7 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
         FROM poll_options o WHERE o.poll_id = p.id))), '[]'::json)
     FROM polls p WHERE p.revision_id = r.id)::json AS polls,
   (SELECT coalesce(json_agg(json_build_object('activity_uri', rm.activity_uri, 'html_policy_version', rm.html_policy_version,
-      'omitted_attachment_count', rm.omitted_attachment_count)), '[]'::json)
+      'omitted_attachment_count', rm.omitted_attachment_count, 'attached_link', rm.attached_link)), '[]'::json)
     FROM remote_status_revisions rm WHERE rm.revision_id = r.id)::json AS remotes,
   (SELECT coalesce(json_agg(json_build_object('title', ar.title, 'summary', ar.summary, 'summary_origin', ar.summary_origin)), '[]'::json)
     FROM status_revision_articles ar WHERE ar.revision_id = r.id)::json AS articles,
@@ -116,7 +116,7 @@ SELECT r.id, r.status_id, r.seq, r.spoiler_text, r.sensitive, r.language, r.revi
         FROM poll_options o WHERE o.poll_id = p.id))), '[]'::json)
     FROM polls p WHERE p.revision_id = r.id)::json AS polls,
   (SELECT coalesce(json_agg(json_build_object('activity_uri', rm.activity_uri, 'html_policy_version', rm.html_policy_version,
-      'omitted_attachment_count', rm.omitted_attachment_count)), '[]'::json)
+      'omitted_attachment_count', rm.omitted_attachment_count, 'attached_link', rm.attached_link)), '[]'::json)
     FROM remote_status_revisions rm WHERE rm.revision_id = r.id)::json AS remotes,
   (SELECT coalesce(json_agg(json_build_object('title', ar.title, 'summary', ar.summary, 'summary_origin', ar.summary_origin)), '[]'::json)
     FROM status_revision_articles ar WHERE ar.revision_id = r.id)::json AS articles,

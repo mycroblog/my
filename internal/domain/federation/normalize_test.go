@@ -306,6 +306,7 @@ func TestNormalizeAttachmentsAndURL(t *testing.T) {
 	equal(t, "Attachments[1]", o.Attachments[1], federation.Attachment{Type: "Image", URL: "https://a.example/m/2.jpg", MediaType: "image/jpeg"})
 	equal(t, "Attachments[3].URL", o.Attachments[3].URL, federation.IRI("https://a.example/m/4.mp3"))
 	equal(t, "OmittedAttachments", o.OmittedAttachments, 1)
+	equal(t, "AttachedLink", o.AttachedLink, federation.IRI("https://a.example/link"))
 	equal(t, "string url", object(t, `{"type":"Note","id":"https://a.example/n/1","url":"https://a.example/@a/1"}`).URL, federation.IRI("https://a.example/@a/1"))
 }
 
@@ -745,6 +746,26 @@ func nulPath(v reflect.Value, path string) string {
 		}
 	}
 	return ""
+}
+
+// The attached link is the first http or https Link of attachment, typed or not (FEP-8967).
+func TestNormalizeAttachedLink(t *testing.T) {
+	for _, c := range []struct {
+		name, attachment string
+		want             federation.IRI
+	}{
+		{"a single link", `{"type":"Link","href":"https://news.example/a"}`, "https://news.example/a"},
+		{"no type", `[{"href":"http://news.example/a"}]`, "http://news.example/a"},
+		{"the first of several", `[{"type":"Link","href":"https://news.example/a"},{"type":"Link","href":"https://news.example/b"}]`, "https://news.example/a"},
+		{"after an unsafe scheme", `[{"type":"Link","href":"javascript:alert(1)"},{"type":"Link","href":"https://news.example/b"}]`, "https://news.example/b"},
+		{"only an unsafe scheme", `[{"type":"Link","href":"javascript:alert(1)"},{"type":"Link","href":"ftp://news.example/a"}]`, ""},
+		{"no href", `[{"type":"Link"},{"name":"x"}]`, ""},
+		{"media", `[{"type":"Image","url":"https://a.example/1.png","href":"https://a.example/1"}]`, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			equal(t, "AttachedLink", object(t, `{"type":"Note","id":"https://a.example/n/1","attachment":`+c.attachment+`}`).AttachedLink, c.want)
+		})
+	}
 }
 
 // An actor accepts RFC 9421 when its embedded generator names it exactly (FEP-844e).
