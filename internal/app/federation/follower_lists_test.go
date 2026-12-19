@@ -16,7 +16,6 @@ import (
 	appfederation "github.com/mycroblog/my/internal/app/federation"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
 	"github.com/mycroblog/my/internal/domain/federation"
-	"github.com/mycroblog/my/pkg/testkit"
 )
 
 // listedAuthor is the local author of the follower list tests.
@@ -24,6 +23,13 @@ const (
 	listedAuthor    = "0192f3a4-7b1c-7d2e-9f00-1a2b3c4d5e6f"
 	listedAuthorURI = "https://social.example/ap/actors/" + listedAuthor
 )
+
+// movingClock is a clock that a test moves.
+type movingClock struct{ t time.Time }
+
+func (c *movingClock) Now() time.Time { return c.t }
+
+func (c *movingClock) Advance(d time.Duration) { c.t = c.t.Add(d) }
 
 // listedFollowers are the active followers of listedAuthor, newest first, as the graph and account
 // modules tell them. reads counts the followers read.
@@ -86,7 +92,7 @@ func (f *listedFollowers) RemoteInboxes(_ context.Context, ids []string) (map[st
 	return out, nil
 }
 
-func (f *listedFollowers) lists(clock *testkit.Clock) *appfederation.FollowerLists {
+func (f *listedFollowers) lists(clock *movingClock) *appfederation.FollowerLists {
 	return appfederation.NewFollowerLists(appfederation.FollowerListsDeps{Graph: f, Accounts: f, Clock: clock})
 }
 
@@ -136,7 +142,7 @@ func TestFollowerListsHeader(t *testing.T) {
 	f.add("https://a.example/users/2", "https://a.example")
 	f.add("https://a.example:8443/users/3", "https://a.example:8443")
 	f.add("https://b.example/users/4", "https://b.example")
-	l := f.lists(testkit.NewClock(time.Unix(1_800_000_000, 0)))
+	l := f.lists(&movingClock{t: time.Unix(1_800_000_000, 0)})
 	for inbox, want := range map[string]federation.SetDigest{
 		"https://a.example/inbox":      digestOf("https://a.example/users/1", "https://a.example/users/2"),
 		"https://a.example:8443/inbox": digestOf("https://a.example:8443/users/3"),
@@ -170,7 +176,7 @@ func TestFollowerListsListOfOneServer(t *testing.T) {
 	f.add("https://b.example/users/2", "https://b.example")
 	f.add("https://a.example/users/3", "https://a.example")
 	f.add("https://a.example.b.example/users/4", "https://a.example.b.example")
-	l := f.lists(testkit.NewClock(time.Unix(1_800_000_000, 0)))
+	l := f.lists(&movingClock{t: time.Unix(1_800_000_000, 0)})
 	for origin, want := range map[string][]string{
 		"https://a.example":      {"https://a.example/users/3", "https://a.example/users/1"},
 		"https://b.example":      {"https://b.example/users/2"},
@@ -190,7 +196,7 @@ func TestFollowerListsListOfOneServer(t *testing.T) {
 func TestFollowerListsFollowsTheGraph(t *testing.T) {
 	f := newListedFollowers()
 	f.add("https://a.example/users/1", "https://a.example")
-	clock := testkit.NewClock(time.Unix(1_800_000_000, 0))
+	clock := &movingClock{t: time.Unix(1_800_000_000, 0)}
 	l := f.lists(clock)
 	check := func(when string, members ...string) {
 		t.Helper()
@@ -220,7 +226,7 @@ func TestFollowerListsLeavesTheHeaderOut(t *testing.T) {
 	const inbox = "https://a.example/inbox"
 	header := func(t *testing.T, f *listedFollowers) string {
 		t.Helper()
-		return headerFor(t, f.lists(testkit.NewClock(time.Unix(1_800_000_000, 0))), inbox)
+		return headerFor(t, f.lists(&movingClock{t: time.Unix(1_800_000_000, 0)}), inbox)
 	}
 	fill := func(onServer, elsewhere int) *listedFollowers {
 		f := newListedFollowers()
@@ -239,7 +245,7 @@ func TestFollowerListsLeavesTheHeaderOut(t *testing.T) {
 		if got := header(t, f); got != "" {
 			t.Errorf("header = %q, want none", got)
 		}
-		l := f.lists(testkit.NewClock(time.Unix(1_800_000_000, 0)))
+		l := f.lists(&movingClock{t: time.Unix(1_800_000_000, 0)})
 		if got := headerFor(t, l, "https://inboxes.example/inbox"); got != "" {
 			t.Errorf("header for the server of the inbox = %q, want none", got)
 		}
@@ -263,7 +269,7 @@ func TestFollowerListsLeavesTheHeaderOut(t *testing.T) {
 		if f.reads >= federation.FollowerSyncMaxFollowers {
 			t.Errorf("%d followers read to find that there are too many", f.reads)
 		}
-		l := f.lists(testkit.NewClock(time.Unix(1_800_000_000, 0)))
+		l := f.lists(&movingClock{t: time.Unix(1_800_000_000, 0)})
 		if got, err := l.List(t.Context(), listedAuthor, "https://a.example"); !errors.Is(err, appfederation.ErrNotFound) {
 			t.Errorf("List of %d followers = %v, %v; want ErrNotFound", federation.FollowerSyncMaxFollowers, got, err)
 		}
@@ -279,7 +285,7 @@ func TestFollowerListsReadsTheFollowersOncePerPost(t *testing.T) {
 		origin := fmt.Sprintf("https://s%d.example", i%servers)
 		f.add(origin+"/users/"+strconv.Itoa(i), origin)
 	}
-	l := f.lists(testkit.NewClock(time.Unix(1_800_000_000, 0)))
+	l := f.lists(&movingClock{t: time.Unix(1_800_000_000, 0)})
 	for i := range servers {
 		if headerFor(t, l, fmt.Sprintf("https://s%d.example/inbox", i)) == "" {
 			t.Fatalf("no header for server %d", i)
