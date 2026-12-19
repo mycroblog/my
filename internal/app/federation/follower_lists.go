@@ -18,8 +18,9 @@ import (
 const (
 	// followerDigestTTL is how long the digests of an author's followers serve the deliveries of
 	// this process while the author's followers do not change. It bounds what the check for a
-	// change does not see, such as a follower whose inbox moved.
-	followerDigestTTL = time.Minute
+	// change does not see, such as a follower in place of another, and is shorter than the wait
+	// before the first retry of a delivery (DeliveryRetryPolicy), which reads them again.
+	followerDigestTTL = 30 * time.Second
 	// maxFollowerDigests bounds the authors whose digests are kept.
 	maxFollowerDigests = 256
 )
