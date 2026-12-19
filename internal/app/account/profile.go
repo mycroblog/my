@@ -37,6 +37,9 @@ type ProfileUpdate struct {
 	FeedEnabled *bool
 	// FollowsVisibility is who may read the account's follows and followers lists (FR-311).
 	FollowsVisibility *account.FollowsVisibility
+	// AttributionDomains replace the websites whose pages may credit the account, as typed
+	// (account.NormalizeAttributionDomains); an empty list removes them.
+	AttributionDomains *[]string
 }
 
 // UpdateProfile records a new revision of a local account's profile: the current revision
@@ -112,7 +115,8 @@ func (s *Service) updateProfile(ctx context.Context, accountID string, in Profil
 		Locked: cur.Locked, Bot: cur.Bot, Discoverable: cur.Discoverable, Indexable: cur.Indexable, AIOptOut: cur.AIOptOut,
 		Feed: cur.Feed, FollowsVisibility: cur.FollowsVisibility,
 		AvatarMediaID: cur.AvatarMediaID, HeaderMediaID: cur.HeaderMediaID,
-		Fields: cur.Fields, Source: &account.ProfileSource{Note: text.Note, FieldValues: src.FieldValues},
+		AttributionDomains: cur.AttributionDomains,
+		Fields:             cur.Fields, Source: &account.ProfileSource{Note: text.Note, FieldValues: src.FieldValues},
 	}
 	if in.Note != nil {
 		if next.NoteHTML, err = s.renderProfileText(ctx, text.Note); err != nil {
@@ -152,6 +156,12 @@ func (s *Service) updateProfile(ctx context.Context, accountID string, in Profil
 	}
 	if in.FollowsVisibility != nil {
 		next.FollowsVisibility = *in.FollowsVisibility
+	}
+
+	if in.AttributionDomains != nil {
+		if next.AttributionDomains, err = account.NormalizeAttributionDomains(*in.AttributionDomains, s.d.CanonicalHost); err != nil {
+			return Actor{}, err
+		}
 	}
 
 	// The ID of the new revision is fixed before the transaction: it is the subject of

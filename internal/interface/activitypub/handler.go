@@ -51,6 +51,7 @@ type Objects interface {
 	Outbox(ctx context.Context, accountID, before string) (appfederation.OutboxPage, error)
 	Featured(ctx context.Context, accountID string) ([]federation.NoteDocument, error)
 	FeaturedTags(ctx context.Context, a appaccount.Actor) ([]federation.TagDocument, error)
+	Replies(ctx context.Context, statusID, after string) (federation.RepliesPage, error)
 	Conversation(ctx context.Context, req appfederation.Requester, id string, paged bool, after string) (appfederation.ConversationCollection, error)
 }
 
@@ -72,6 +73,12 @@ type Suspensions interface {
 // ProblemWriter writes the error response of an HTTP status, the same one the rest of the
 // server uses for that status.
 type ProblemWriter func(w http.ResponseWriter, r *http.Request, status int)
+
+// FollowerLists lists the active followers of a local account on the server of origin;
+// *appfederation.FollowerLists implements it.
+type FollowerLists interface {
+	List(ctx context.Context, accountID, origin string) ([]string, error)
+}
 
 // Options configure a Handler.
 type Options struct {
@@ -102,6 +109,9 @@ type Options struct {
 	Accounts Accounts
 	Objects  Objects
 	Graph    Graph
+	// FollowerLists lists the followers of a local actor on the server that asks (FEP-8fcf); nil
+	// serves none.
+	FollowerLists FollowerLists
 	// Suspensions tells the suspended local actors; nil suspends none.
 	Suspensions Suspensions
 	// Images reads the avatars and headers of local actors; nil serves none.
@@ -204,6 +214,7 @@ func (h *Handler) Register(r Router) {
 	}
 	r.Handle("GET "+objectsPrefix+"{id}", publish(h.object))
 	r.Handle("GET "+objectsPrefix+"{id}/"+activitySegment, publish(h.object))
+	r.Handle("GET "+objectsPrefix+"{id}/"+repliesSegment, publish(h.replies))
 	r.Handle("GET "+emojisPrefix+"{id}", publish(h.emoji))
 	for _, kind := range appcontent.InteractionKinds {
 		r.Handle("GET "+authorizationsPrefix(kind)+"{id}", publish(h.authorization(kind)))

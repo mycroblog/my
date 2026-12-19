@@ -597,8 +597,8 @@ func TestObjectsAuthenticate(t *testing.T) {
 		want        appfederation.Requester
 	}{
 		{"unsigned", "", appfederation.Requester{}},
-		{"known signer", "https://follower.example/users/f#main-key", appfederation.Requester{Domain: "follower.example", AccountID: followerID}},
-		{"unknown signer", "https://Stranger.Example/users/s#main-key", appfederation.Requester{Domain: "stranger.example"}},
+		{"known signer", "https://follower.example/users/f#main-key", appfederation.Requester{Domain: "follower.example", AccountID: followerID, Origin: "https://follower.example"}},
+		{"unknown signer", "https://Stranger.Example/users/s#main-key", appfederation.Requester{Domain: "stranger.example", Origin: "https://stranger.example"}},
 		{"unknown key", "https://follower.example/unknown", appfederation.Requester{}},
 		{"owner on another host", "https://follower.example/key?owner=https://other.example/users/o", appfederation.Requester{}},
 		{"suspended domain", "https://suspended.example/users/s#main-key", appfederation.Requester{}},

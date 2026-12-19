@@ -144,6 +144,9 @@ const (
 	CollectionFollowing    = "following"
 	CollectionFeatured     = "featured"
 	CollectionFeaturedTags = "featured-tags"
+	// CollectionFollowersSync lists the followers on the server of the request's signer
+	// (FEP-8fcf); the actor's document does not name it.
+	CollectionFollowersSync = "followers_synchronization"
 )
 
 // SharedInboxURI returns the shared inbox of the instance on host.
@@ -204,6 +207,7 @@ func LocalActorDocument(host, accountDomain string, a appaccount.Actor, instance
 		doc.Name, doc.Summary = &p.DisplayName, &p.NoteHTML
 		doc.ManuallyApprovesFollowers = p.Locked
 		doc.Discoverable, doc.Indexable = &p.Discoverable, &p.Indexable
+		doc.AttributionDomains = p.AttributionDomains
 		doc.Icon, doc.Image = images.Icon, images.Image
 		for _, f := range p.Fields {
 			doc.Attachment = append(doc.Attachment, federation.PropertyValue{Type: "PropertyValue", Name: f.Name, Value: f.ValueHTML})

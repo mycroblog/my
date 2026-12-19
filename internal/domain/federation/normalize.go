@@ -194,8 +194,16 @@ func (n normalizer) object(o object, t ObjectType, raw string) (*Object, error) 
 		return nil, err
 	}
 	obj.Attachments, obj.OmittedAttachments = n.attachments(o.get("attachment"))
+	obj.AttachedLink = n.attachedLink(o.get("attachment"))
 	if t == ObjectQuestion {
 		obj.Poll = n.poll(o)
+	}
+	for _, v := range list(o.get("context")) {
+		// A context that cannot be read is none: it does not refuse the object.
+		if obj.Context, err = n.ref(v, obj.ID); err == nil && (obj.Context.ID != "" || obj.Context.Trusted() != nil) {
+			break
+		}
+		obj.Context = Ref{}
 	}
 	if obj.Replies, err = n.ref(o.get("replies"), obj.ID); err != nil {
 		return nil, err
@@ -712,6 +720,24 @@ func (n normalizer) attachments(v any) ([]Attachment, int) {
 		out = append(out, a)
 	}
 	return out, omitted
+}
+
+// attachedLink returns the first http or https href of the values of attachment that are a Link or
+// have no type (FEP-8967), "" for none.
+func (n normalizer) attachedLink(v any) IRI {
+	for _, v := range list(v) {
+		o, ok := v.(object)
+		if !ok {
+			continue
+		}
+		if types := strs(o.get("type")); len(types) > 0 && !slices.Contains(types, "Link") {
+			continue
+		}
+		if h := n.iri(o.get("href")); strings.HasPrefix(string(h), "https://") || strings.HasPrefix(string(h), "http://") {
+			return h
+		}
+	}
+	return ""
 }
 
 // links reads a property whose values are IRIs or Links.

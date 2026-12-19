@@ -47,7 +47,8 @@ const (
 	OutboundAnnounceApproval OutboundObjectKind = "announce_approval"
 	OutboundQuoteApproval    OutboundObjectKind = "quote_approval"
 	// OutboundRefusal is the Reject of a remote Follow of a local actor that the federation mode
-	// refuses (inbound, ADR-0006), recorded without a follow. Its object is the remote actor; its
+	// refuses (inbound, ADR-0006), or the Undo of a Follow that a remote server has and this one
+	// has not (FEP-8fcf), recorded without a follow. Its object is the remote actor; its
 	// document is stored when it is recorded, and it goes to one inbox (the payload's).
 	OutboundRefusal OutboundObjectKind = "refusal"
 	// OutboundMove is the Move of a local account to another (ADR-0089): its object is the move

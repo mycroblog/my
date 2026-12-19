@@ -160,6 +160,9 @@ SELECT a.id, a.uri, a.domain, a.actor_type, a.created_at,
     SELECT json_agg(e.emoji_id ORDER BY e.emoji_id) FROM account_profile_revision_emojis e WHERE e.revision_id = r.id
   ), '[]'::json)::text AS emoji_ids,
   COALESCE((
+    SELECT json_agg(d.domain ORDER BY d.position) FROM account_profile_attribution_domains d WHERE d.revision_id = r.id
+  ), '[]'::json)::text AS attribution_domains,
+  COALESCE((
     SELECT json_agg(json_build_object(
       'id', k.id, 'key_id', k.key_id, 'algorithm', k.algorithm, 'public_key_pem', k.public_key_pem,
       'fingerprint', encode(k.fingerprint, 'hex'), 'created_at', (extract(epoch FROM k.created_at) * 1000000)::bigint
@@ -207,6 +210,7 @@ type ListActorsByIDsRow struct {
 	NoteSource               *string
 	Fields                   string
 	EmojiIds                 string
+	AttributionDomains       string
 	Keys                     string
 	State                    *string
 	Since                    *time.Time
@@ -259,6 +263,7 @@ func (q *Queries) ListActorsByIDs(ctx context.Context, ids []string) ([]ListActo
 			&i.NoteSource,
 			&i.Fields,
 			&i.EmojiIds,
+			&i.AttributionDomains,
 			&i.Keys,
 			&i.State,
 			&i.Since,

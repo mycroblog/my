@@ -97,6 +97,7 @@ type (
 		ActivityURI        *string `json:"activity_uri"`
 		HTMLPolicyVersion  int32   `json:"html_policy_version"`
 		OmittedAttachments int32   `json:"omitted_attachment_count"`
+		AttachedLink       *string `json:"attached_link"`
 	}
 	articlePart struct {
 		Title         string `json:"title"`
@@ -169,7 +170,7 @@ func revisionOf(row contentgen.GetStatusRevisionRow) (content.Revision, error) {
 	for _, rm := range remotes {
 		rev.Remote = &content.RemoteRevisionSource{
 			ActivityURI: postgres.FromNullString(rm.ActivityURI), HTMLPolicyVersion: int(rm.HTMLPolicyVersion),
-			OmittedAttachments: int(rm.OmittedAttachments),
+			OmittedAttachments: int(rm.OmittedAttachments), AttachedLink: postgres.FromNullString(rm.AttachedLink),
 		}
 	}
 	for _, ar := range articles {

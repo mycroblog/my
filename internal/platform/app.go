@@ -265,7 +265,9 @@ type App struct {
 	RemoteActors *federation.RemoteActors
 	// Deliverer sends the deliveries; InstanceHealth records the remote servers that answer
 	// outside deliveries (ADR-0006 §3).
-	Deliverer      *federation.Deliverer
+	Deliverer *federation.Deliverer
+	// FollowerLists tells each server its followers of a local author (FEP-8fcf).
+	FollowerLists  *federation.FollowerLists
 	InstanceHealth *federation.Health
 	// DeliveryLog shows the deliveries to a remote server and their attempts to the operators,
 	// masked where the activity is not public (ADR-0058 §9).

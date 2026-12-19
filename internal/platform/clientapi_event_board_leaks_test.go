@@ -262,13 +262,16 @@ func TestEventBoardPostsNeverLeaveTheEvent(t *testing.T) {
 	}
 
 	// Federation: no object, no activity, nothing in the outbox.
-	for _, path := range []string{"/ap/objects/" + board.Id, "/ap/objects/" + board.Id + "/activity", "/ap/objects/" + reply.Id} {
+	for _, path := range []string{"/ap/objects/" + board.Id, "/ap/objects/" + board.Id + "/activity", "/ap/objects/" + reply.Id, "/ap/objects/" + board.Id + "/replies", "/ap/objects/" + board.Id + "/replies?page=true"} {
 		if code, body := e.federationGet(path, "application/activity+json"); code != http.StatusNotFound {
 			t.Errorf("GET %s = %d %s, want 404", path, code, body)
 		}
 	}
 	if code, _ := e.federationGet("/ap/objects/"+ordinary.Id, "application/activity+json"); code != http.StatusOK {
 		t.Errorf("GET the ordinary post's object = %d, want 200", code)
+	}
+	if code, body := e.federationGet("/ap/objects/"+ordinary.Id+"/replies", "application/activity+json"); code != http.StatusOK || !strings.Contains(body, `"items":[]`) {
+		t.Errorf("GET the ordinary post's replies = %d %s, want 200 without a board post", code, body)
 	}
 	for _, name := range []string{"alice", "gina"} {
 		code, body := e.federationGet("/ap/actors/"+e.ids[name]+"/outbox?page=true", "application/activity+json")

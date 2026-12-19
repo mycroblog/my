@@ -30,17 +30,14 @@ Mastodon 4.x、Misskey、GoToSocial、Akkoma（Pleroma 系）。余力があれ�
 
 - ライブラリ（Go）は次の構成とする（根拠は [#15 の調査報告](https://github.com/mycroblog/my/issues/15#issuecomment-6209363986)）。
   - 署名: RFC 9421 は `github.com/dadrus/httpsig`（MIT）、draft-cavage-12 は `code.superseriousbusiness.org/httpsig`（BSD-3-Clause、go-fed/httpsig の GoToSocial フォーク）。どちらも cgo は不要。
-  - 語彙（AS2 / Mastodon 拡張）は自前の型で持つ。`go-ap/activitypub` は未知のプロパティを捨て、タグ付きリリースもないため、コアの型にはしない（受信パースの補助に使うかは実装時に判断）。`go-ap/client` / `go-ap/auth` は依存が重く、go-ap 系の抽象に結合しているため採用しない。
-  - ライブラリが担うのは署名ベースの組み立て・暗号処理・`Content-Digest` の検証まで。受け入れポリシー（必須ヘッダ / コンポーネント、時間窓、`Digest` の検証、鍵の所有者と `actor` の一致）、鍵の解決、送信側の double-knocking、配送、Mastodon 拡張の解釈は自前で書く。ライブラリはアダプタ境界の内側に閉じ込める。
-- 署名の double-knocking: 受信の振り分けは §4、送信の順序と再送は §5。
-- `@target-uri` / `(request-target)` は設定した公開オリジンから組み立て直し、`X-Forwarded-*` は信用しない。
-- Inbox は署名検証まで同期、処理は非同期（NFR-PERF-4。§6）。
+  - 語彙（AS2 / Mastodon 拡張）は自前の型で持つ。`go-ap/activitypub` は未知のプロパティを捨て、タグ付きリリースもないため、コアの型にはしない。`go-ap/client` / `go-ap/auth` は依存が重く、go-ap 系の抽象に結合しているため採用しない。
+  - ライブラリが担うのは署名ベースの組み立て・暗号処理・`Content-Digest` の検証まで。ほかは自前で書き、アダプタ境界の内側に閉じ込める。
 - **HTTPClient ポートに SSRF ガード** を組み込み、すべての外部取得を通す（NFR-SEC-1）。
 - 受信した HTML は許可リストでサニタイズ（NFR-SEC-2）。
 - 公開範囲 `local` の配送先・オブジェクト取得の制限は [ADR-0017](0017-visibility-local.md) に従う。
 - 配送はドメイン単位に shared inbox へ集約。連続失敗ドメインはサーキットブレーカーで一時停止し、`InstanceHealth` に記録。
 - 互換性のためのテストは「実サーバーから採取した JSON フィクスチャ」を `testkit` に蓄積して回帰テストにする。
-  実サーバーとのライブ相互運用テスト（docker compose で Mastodon / GoToSocial を起動）は nightly ジョブとする。
+  実サーバーとのライブ相互運用テストは nightly ジョブとする。
 
 ### 4. HTTP 署名の受信
 
@@ -53,7 +50,7 @@ Mastodon 4.x、Misskey、GoToSocial、Akkoma（Pleroma 系）。余力があれ�
 | 時間窓 | `Date` が過去 12 時間より古い・1 時間より未来なら拒否 | `created` が 1 時間より未来なら拒否。`expires`（無ければ `created + 12 時間`）を 1 時間過ぎていたら拒否 |
 | クエリ文字列 | クエリ文字列付きで検証し、合わなければクエリ文字列なしで 1 回だけ検証し直す | `@target-uri` は署名されたとおりに組み立てる（再検証しない） |
 
-- `@target-uri` と `(request-target)` は設定の公開オリジンとリクエストのパス・クエリから組み立て、`X-Forwarded-*` は信用しない（§3）。
+- `@target-uri` と `(request-target)` は設定の公開オリジンとリクエストのパス・クエリから組み立て、`X-Forwarded-*` は信用しない。
 - 鍵の解決: `keyid` / `keyId` の値そのもので `account_keys` を引く（Mastodon は `{actor}#main-key`、GoToSocial は `{actor}/main-key`）。無い・取得から 24 時間を過ぎている場合は、フラグメントを除いた URL を取得する。
   取得した文書が `Key` なら `owner`（または `controller`）の Actor をたどり、`publicKey`（オブジェクト・配列・ID のどれでもよい）から `id == keyId` のものを使う。
   FEP-521a の `assertionMethod`（`Multikey`）があれば、Ed25519 の鍵もそこから読む。
@@ -126,7 +123,7 @@ Mastodon 4.x、Misskey、GoToSocial、Akkoma（Pleroma 系）。余力があれ�
   - 410 での `remote_deleted` は表示から隠すだけで、消去の前に Actor をもう一度取得する。もう一度 410 なら消去し、文書が返れば Actor を戻す（表示に戻る）。どちらでもない答え（404・取得の失敗・連合の制限）は判断の材料にせず、次の回に聞き直し、削除から 30 日を過ぎたらその 410 で消去する。署名された `Delete`（Actor）は本人の意思なので聞き直さず、取り消せない。`410` のあとに届いたときも同じ。
   - 消去は取り消せず、ローカルの利用者がブックマークや返信をした投稿も消える。一度の 410 は、相手のサーバーの一時的な不具合や設定の誤りでも返るので、それだけでは消去の理由にしない。聞き直しが続いても、止まったサーバーの Actor のデータを持ち続けないよう上限を置く。
 - 投稿: 受信した `Update` / `Delete` で更新する。定期的な取り直しはしない（投票の集計だけは、締め切り前に表示されたときに取り直す）。
-- スレッド: 返信先（`inReplyTo`）は受信時に 1 段だけ非同期で取得する。それより上の祖先と返信の一覧は、利用者がスレッドを開いたときに、深さ 20・件数 100 を上限に非同期で取得する。
+- スレッド: 返信先（`inReplyTo`）は受信時に 1 段だけ非同期で取得する。それより上の祖先と返信の一覧は、利用者がスレッドを開いたときに、深さ 20・件数 100 を上限に非同期で取得する。開いた投稿の `context` が他の投稿を挙げるコレクション（FEP-f228）なら、返信の一覧の代わりに使う。
 - 取得の失敗（404 / 410 / タイムアウト）は KV に短期（1 時間）記録し、同じ URI の取得を繰り返さない。記録したジョブのリトライは取り直す。
 
 ### 13. 保持と消去
@@ -472,3 +469,9 @@ federation-live（2026-10-22、[#983](https://github.com/mycroblog/my/issues/983
 - GoToSocial は保存した Actor で答え、取り直さないため、`off` の `404` への振る舞いを確かめていない。
 - GoToSocial は、モードを `inbound` から広げたあとも最小の Actor の文書（`followers` なし）を持ち続け、`outbound` で届けたこちらの投稿が相手の利用者のホームに出ない。配送は `202` で受け付けられる。原因は確かめていない。
 - サーバーの一覧サイトなどに「ActivityPub を話さないが存在する」ことを出したい場合は、`off` でも NodeInfo を返す形（`protocols` は空にできない）を考える。
+
+### 33. フォロワーの同期（FEP-8fcf）
+
+- 常に有効。`private` と `local` の `Create` に `Collection-Synchronization` を付けて署名する。`id` と inbox のオリジンが違うフォロワーがいる・全体で 25,000 人以上・相手に 10,000 人超なら付けない。
+- `{actor}/followers_synchronization` は、署名者のオリジンのフォロワーだけを返す（フォロワー非公開でも）。署名がなければ `401`。
+- 受信で食い違えば、Actor ごとに 10 分に 1 回まで一覧を取得し、ダイジェストが合えば直す。一覧にない 10 分より古いフォローは `Reject` と同じく終え、承認待ちは有効にし、こちらにないものには `Undo` を送る。

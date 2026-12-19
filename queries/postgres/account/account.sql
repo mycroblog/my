@@ -18,6 +18,9 @@ INSERT INTO account_profile_fields (revision_id, position, name, value_html) VAL
 -- name: InsertProfileRevisionEmoji :exec
 INSERT INTO account_profile_revision_emojis (revision_id, emoji_id) VALUES ($1, $2);
 
+-- name: InsertProfileAttributionDomain :exec
+INSERT INTO account_profile_attribution_domains (revision_id, position, domain) VALUES ($1, $2, $3);
+
 -- name: InsertAccountKey :exec
 INSERT INTO account_keys (id, account_id, key_id, algorithm, public_key_pem, fingerprint, created_at) VALUES ($1, $2, $3, $4, $5, $6, $7);
 
@@ -155,7 +158,8 @@ SELECT account_id, username, username_normalized, domain FROM account_handles WH
 
 -- GetCurrentProfile reads the revision that an account's profile head points at with its parts in
 -- one query, as ListActorsByIDs reads the profile of each account: its note source is NULL
--- without one, and its fields (with the source of each value) and custom emoji are JSON arrays.
+-- without one, and its fields (with the source of each value), custom emoji, and
+-- attribution domains are JSON arrays.
 -- name: GetCurrentProfile :one
 SELECT r.id, r.account_id, r.seq, r.display_name, r.note_html, r.locked, r.bot, r.discoverable, r.indexable, r.ai_opt_out,
   r.avatar_media_id, r.header_media_id, r.revised_at, r.feed, r.follows_visibility, rs.note_source,
@@ -167,7 +171,10 @@ SELECT r.id, r.account_id, r.seq, r.display_name, r.note_html, r.locked, r.bot, 
   ), '[]'::json)::text AS fields,
   COALESCE((
     SELECT json_agg(e.emoji_id ORDER BY e.emoji_id) FROM account_profile_revision_emojis e WHERE e.revision_id = r.id
-  ), '[]'::json)::text AS emoji_ids
+  ), '[]'::json)::text AS emoji_ids,
+  COALESCE((
+    SELECT json_agg(d.domain ORDER BY d.position) FROM account_profile_attribution_domains d WHERE d.revision_id = r.id
+  ), '[]'::json)::text AS attribution_domains
 FROM account_profile_heads ph
 JOIN account_profile_revisions r ON r.id = ph.revision_id
 LEFT JOIN account_profile_revision_sources rs ON rs.revision_id = r.id

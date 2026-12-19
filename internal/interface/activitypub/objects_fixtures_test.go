@@ -74,7 +74,11 @@ func (f *fakeObjects) Authenticate(_ context.Context, r *appfederation.SignedReq
 	if _, ok := pendingKey(r); ok {
 		return appfederation.Requester{}, f.err
 	}
-	return appfederation.Requester{Domain: r.Header.Get("Signature")}, f.err
+	req := appfederation.Requester{Domain: r.Header.Get("Signature")}
+	if req.Domain != "" {
+		req.Origin = "https://" + req.Domain
+	}
+	return req, f.err
 }
 
 // AuthenticateStored decides as Authenticate, and leaves a key that is not stored pending.
@@ -201,6 +205,10 @@ func (f *fakeObjects) FeaturedTags(context.Context, appaccount.Actor) ([]federat
 		return []federation.TagDocument{}, f.err
 	}
 	return f.featuredTags, f.err
+}
+
+func (f *fakeObjects) Replies(_ context.Context, id, _ string) (federation.RepliesPage, error) {
+	return federation.RepliesPage{}, fmt.Errorf("replies to %s: %w", id, appfederation.ErrNotFound)
 }
 
 func (f *fakeObjects) Conversation(_ context.Context, _ appfederation.Requester, id string, _ bool, _ string) (appfederation.ConversationCollection, error) {

@@ -53,6 +53,9 @@ func (f *fakeProfiles) UpdateProfile(_ context.Context, _ string, in appaccount.
 			p.Source.FieldValues = append(p.Source.FieldValues, fs.Value)
 		}
 	}
+	if in.AttributionDomains != nil {
+		p.AttributionDomains = *in.AttributionDomains
+	}
 	a.Profile = &p
 	f.actor = a
 	return a, nil
@@ -127,7 +130,7 @@ func TestVerifyAccountCredentialsHasTheSource(t *testing.T) {
 				clientapi.VisibilityPublic, clientapi.VisibilityLocal, clientapi.VisibilityUnlisted, clientapi.VisibilityPrivate, clientapi.VisibilityDirect,
 			},
 		},
-		Permissions: []clientapi.Permission{}, FollowRequestsCount: 3,
+		Permissions: []clientapi.Permission{}, FollowRequestsCount: 3, AttributionDomains: []string{},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("account = %+v, want %+v", got, want)
@@ -249,6 +252,69 @@ func TestUpdateAccountCredentials(t *testing.T) {
 	}
 	if res := e.sendJSON(t, http.MethodPatch, "/accounts/update_credentials", "", `{}`); res.StatusCode != http.StatusUnauthorized {
 		t.Errorf("anonymous: status = %d, want 401", res.StatusCode)
+	}
+}
+
+// TestUpdateAttributionDomains checks attribution_domains of the account's own profile: a list
+// replaces it, an empty one clears it, and leaving it out sends no change.
+func TestUpdateAttributionDomains(t *testing.T) {
+	profiles := &fakeProfiles{}
+	e := newAuthEnv(t, func(o *clientapi.Options) {
+		alice := o.Accounts.(fakeAccounts)[aliceAccountID]
+		alice.Profile = aliceProfile()
+		profiles.actor = alice
+		o.Profiles = profiles
+		o.Media = profileMedia()
+	})
+	two := []string{"blog.example", "www.example.com"}
+	for _, tt := range []struct {
+		body string
+		sent *[]string
+		want []string
+	}{
+		{`{"attribution_domains":["blog.example","www.example.com"]}`, &two, two},
+		{`{"display_name":"Alice A."}`, nil, two},
+		{`{"attribution_domains":[]}`, &[]string{}, []string{}},
+	} {
+		res := e.sendJSON(t, http.MethodPatch, "/accounts/update_credentials", "write", tt.body)
+		if res.StatusCode != http.StatusOK {
+			t.Fatalf("%s: status = %d, want 200", tt.body, res.StatusCode)
+		}
+		var got clientapi.CredentialAccount
+		if err := json.NewDecoder(res.Body).Decode(&got); err != nil {
+			t.Fatal(err)
+		}
+		if !reflect.DeepEqual(got.AttributionDomains, tt.want) {
+			t.Errorf("%s: attribution_domains = %#v, want %#v", tt.body, got.AttributionDomains, tt.want)
+		}
+		if in := profiles.got[len(profiles.got)-1]; !reflect.DeepEqual(in.AttributionDomains, tt.sent) {
+			t.Errorf("%s: update = %+v, want the domains %v", tt.body, in, tt.sent)
+		}
+	}
+}
+
+// TestUpdateAttributionDomainsProblems checks that a refused entry is named by its place in field
+// and by its text in the detail, in the user's language, and that too many domains are refused as
+// a whole.
+func TestUpdateAttributionDomainsProblems(t *testing.T) {
+	profiles := &fakeProfiles{}
+	e := newAuthEnv(t, func(o *clientapi.Options) { o.Profiles = profiles })
+	for _, tt := range []struct {
+		err             *account.ProfileError
+		field, inDetail string
+	}{
+		{&account.ProfileError{Property: account.PropertyAttributionDomains, Problem: account.ProblemInvalid, Index: 1, Value: "192.0.2.1"}, "attribution_domains[1]", "192.0.2.1"},
+		{&account.ProfileError{Property: account.PropertyAttributionDomains, Problem: account.ProblemInvalid, Value: "localhost"}, "attribution_domains[0]", "localhost"},
+		{&account.ProfileError{Property: account.PropertyAttributionDomains, Problem: account.ProblemTooMany, Max: 100}, "attribution_domains", "100"},
+	} {
+		profiles.err = tt.err
+		res := e.sendJSON(t, http.MethodPatch, "/accounts/update_credentials", "write", `{"attribution_domains":["blog.example"]}`)
+		if lang := res.Header.Get("Content-Language"); res.StatusCode != http.StatusUnprocessableEntity || lang != "ja" {
+			t.Fatalf("%v: status = %d in %q, want 422 in alice's ja", tt.err, res.StatusCode, lang)
+		}
+		if p := decodeProblem(t, res); p.Field == nil || *p.Field != tt.field || p.Detail == nil || !strings.Contains(*p.Detail, tt.inDetail) {
+			t.Errorf("%v: problem = %+v (detail %v, field %v), want %q on %s", tt.err, p, p.Detail, p.Field, tt.inDetail, tt.field)
+		}
 	}
 }
 

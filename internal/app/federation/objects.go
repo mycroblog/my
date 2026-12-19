@@ -34,6 +34,8 @@ type Requester struct {
 	Domain string
 	// AccountID is the signer's account when this server knows it, "" otherwise.
 	AccountID string
+	// Origin is the scheme and authority of the signer's actor, "" for an anonymous request.
+	Origin string
 }
 
 // Anonymous reports whether the request carries no verified signature.
@@ -129,7 +131,8 @@ type ObjectsDeps struct {
 	// server gives (ADR-0069); nil presents none and serves no QuoteAuthorization.
 	Quotes ObjectQuotes
 	// Conversations reads the conversations whose IRIs Notes carry and whose collections are
-	// served (ADR-0154 §5, §9); nil leaves context out of Notes and serves no collection.
+	// served (ADR-0154 §5, §9), and the replies of statuses (ADR-0018 §16); nil leaves context
+	// and replies out of Notes and serves no collection.
 	Conversations ObjectConversations
 	// Boosts reads the boosts whose Announce is served (ADR-0018 §16); nil serves none.
 	Boosts   ObjectBoosts
@@ -306,7 +309,7 @@ func (o *Objects) requester(ctx context.Context, v *VerifiedSignature) (Requeste
 	if suspended {
 		return Requester{}, nil
 	}
-	req := Requester{Domain: domain}
+	req := Requester{Domain: domain, Origin: owner.Origin()}
 	switch a, err := o.d.Accounts.FindByURI(ctx, string(owner)); {
 	case err == nil:
 		req.AccountID = a.Account.ID
@@ -448,6 +451,11 @@ func (o *Objects) object(ctx context.Context, req Requester, statusID string, ac
 		return Object{}, err
 	}
 	out.URL = note.URL
+	if note.Replies != nil && !activity {
+		if note, err = o.embedReplies(ctx, note, st.ID); err != nil {
+			return Object{}, err
+		}
+	}
 	if activity {
 		out.Document, err = createOf(st, actor, note).Marshal()
 	} else {
@@ -628,7 +636,7 @@ func (o *Objects) viewNote(ctx context.Context, notes notes, v appcontent.Status
 	if err != nil {
 		return federation.NoteDocument{}, err
 	}
-	return notes.withQuotes(ctx, note, v.Status, v.Author, v.Status.Visibility, parts.Mentions)
+	return notes.withQuotes(ctx, notes.withReplies(note, v.Status.Visibility), v.Status, v.Author, v.Status.Visibility, parts.Mentions)
 }
 
 // pageNotes returns the notes that build the Notes of views, with the quotes of views read

@@ -318,12 +318,17 @@ type Object struct {
 	// OmittedAttachments is the number of media attachments after the first MaxAttachments,
 	// which are left out.
 	OmittedAttachments int
-	Poll               *Poll
+	// AttachedLink is the first web link of attachment, a Link (FEP-8967), "" for none.
+	AttachedLink IRI
+	Poll         *Poll
 	// Name is the name of a post that is not converted, as received, "" for none: the title of
 	// the choice that a Note in reply to a Question votes for.
 	Name string
 	// Replies is the collection of the replies to the object, the zero Ref when it declares none.
 	Replies Ref
+	// Context is the first context of the object, the zero Ref when it declares none: an IRI that
+	// names its conversation, and may be the collection of the posts in it (FEP-f228).
+	Context Ref
 	// Quote is the post that the object quotes, nil for none (FR-114, ADR-0069 §2).
 	Quote *Quote
 	// CanReply, CanAnnounce, and CanQuote are the canReply, canAnnounce, and canQuote of the

@@ -74,11 +74,13 @@ func LDContext() []any {
 // carries it: LDContext with the Controlled Identifiers context, which defines the
 // assertionMethod and Multikey of FEP-521a, after the security vocabulary, and the term
 // webfinger of FEP-2c59, defined in place as its context document defines it, so that no remote
-// context needs to be fetched to read it.
+// context needs to be fetched to read it, and the attributionDomains of FEP-2345, as Mastodon
+// defines it.
 func ActorLDContext() []any {
 	c := LDContext()
 	c[2].(map[string]any)["implements"] = map[string]string{"@id": ImplementsTerm, "@type": "@id", "@container": "@set"}
 	c[2].(map[string]any)["webfinger"] = map[string]string{"@id": WebfingerTerm, "@type": "http://www.w3.org/2001/XMLSchema#string"}
+	c[2].(map[string]any)["attributionDomains"] = map[string]string{"@id": "toot:attributionDomains", "@container": "@set"}
 	return append(c[:2:2], append([]any{ControlledIdentifierContext}, c[2:]...)...)
 }
 
@@ -272,6 +274,9 @@ type NoteDocument struct {
 	// https IRI, and as ostatus:conversation, which Mastodon reads, either way.
 	Context      IRI    `json:"context,omitempty"`
 	Conversation string `json:"conversation,omitempty"`
+	// Replies is the replies collection of a public or unlisted status (WithReplies), never a bare
+	// IRI; any other status has none.
+	Replies *RepliesDocument `json:"replies,omitempty"`
 	// The poll of a Question (FR-112), left out of a Note: the choices of a single-choice poll
 	// in OneOf or of a multiple-choice one in AnyOf, when it ends, when it ended (Closed, once
 	// it has), and how many voted, as Mastodon publishes them.
@@ -561,6 +566,9 @@ type ActorDocument struct {
 	// MovedTo is the actor that the actor moved to (as:movedTo, ADR-0089); it is left out when
 	// the actor has not moved.
 	MovedTo IRI `json:"movedTo,omitempty"`
+	// AttributionDomains are the websites whose pages may credit the actor with
+	// fediverse:creator (Mastodon's toot:attributionDomains, FEP-2345), left out when it has none.
+	AttributionDomains []string `json:"attributionDomains,omitempty"`
 	// Generator says which HTTP signatures the actor's server accepts (FEP-844e).
 	Generator *GeneratorDocument `json:"generator,omitempty"`
 }
@@ -599,7 +607,7 @@ func (d ActorDocument) Embedded() ActorDocument {
 }
 
 // Suspend returns d as a suspended actor is published (ADR-0058 §6): marked
-// suspended, with the profile emptied (name, summary, fields, tags, aliases) and nothing that
+// suspended, with the profile emptied (name, summary, fields, tags, aliases, attribution domains) and nothing that
 // invites following or discovery, while the id, the collections, the inboxes, and the key stay,
 // so that servers can still address the actor and verify its signatures.
 func (d ActorDocument) Suspend() ActorDocument {
@@ -607,7 +615,7 @@ func (d ActorDocument) Suspend() ActorDocument {
 	d.Name, d.Summary = &empty, &empty
 	d.Tag, d.Attachment = []any{}, []PropertyValue{}
 	d.Icon, d.Image = nil, nil
-	d.AlsoKnownAs = nil
+	d.AlsoKnownAs, d.AttributionDomains = nil, nil
 	d.ManuallyApprovesFollowers = false
 	if d.Discoverable != nil {
 		d.Discoverable = &no

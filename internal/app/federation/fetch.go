@@ -235,13 +235,58 @@ func (f *Fetcher) redirectPolicy() func(context.Context, string) error {
 	return f.checkRedirect
 }
 
-func (f *Fetcher) fetchOnce(ctx context.Context, target federation.IRI) (*Fetched, error) {
-	if err := f.check(ctx, target); err != nil {
+// FetchBody fetches the document at uri to repair the follows of local accounts (follow_out,
+// ADR-0006) and returns it as served, from uri's own origin: unlike Fetch it neither normalizes
+// the document nor remembers a failure. It fails as Fetch does.
+func (f *Fetcher) FetchBody(ctx context.Context, uri string) ([]byte, error) {
+	target, err := fetchTarget(uri)
+	if err != nil {
+		return nil, &FetchError{URI: federation.IRI(uri), Err: fmt.Errorf("%w: %w", ErrFetchNotFound, err)}
+	}
+	switch ok, err := modeAllows(ctx, f.d.Modes, federation.FlowFollowOut); {
+	case err != nil:
 		return nil, err
+	case !ok:
+		return nil, &FetchError{URI: target, Err: fmt.Errorf("%w: %w: %s", ErrFetchRefused, ErrFederationRestricted, target)}
+	}
+	body, served, err := f.get(ctx, target)
+	if err == nil && !federation.SameOrigin(served, target) {
+		err = fmt.Errorf("%w: %s was served from %s", ErrFetchNotFound, target, served)
+	}
+	if err != nil {
+		if fetchKind(err) {
+			return nil, &FetchError{URI: target, Err: err}
+		}
+		return nil, err
+	}
+	return body, nil
+}
+
+func (f *Fetcher) fetchOnce(ctx context.Context, target federation.IRI) (*Fetched, error) {
+	body, served, err := f.get(ctx, target)
+	if err != nil {
+		return nil, err
+	}
+	doc, err := Normalize(body, f.d.Clock.Now())
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s: %w", ErrFetchNotFound, target, err)
+	}
+	id := doc.ID()
+	if id == "" || !federation.SameOrigin(served, id) {
+		return nil, fmt.Errorf("%w: %s served a document with id %q", ErrFetchNotFound, served, id)
+	}
+	return &Fetched{Document: doc, Raw: body}, nil
+}
+
+// get sends the signed GET of target and returns the ActivityStreams document as served, and the
+// canonical URL it was served from after redirects.
+func (f *Fetcher) get(ctx context.Context, target federation.IRI) (body []byte, served federation.IRI, err error) {
+	if err := f.check(ctx, target); err != nil {
+		return nil, "", err
 	}
 	key, err := f.d.Key(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("federation: signing key for fetches: %w", err)
+		return nil, "", fmt.Errorf("federation: signing key for fetches: %w", err)
 	}
 	resp, err := f.d.Client.Do(ctx, &kernel.HTTPRequest{
 		Method: http.MethodGet, URL: string(target), Header: http.Header{"Accept": {ActivityStreamsAccept}},
@@ -249,37 +294,31 @@ func (f *Fetcher) fetchOnce(ctx context.Context, target federation.IRI) (*Fetche
 	}, key)
 	switch {
 	case errors.Is(err, ErrFetchRefused):
-		return nil, fmt.Errorf("%s: %w", target, err)
+		return nil, "", fmt.Errorf("%s: %w", target, err)
 	case errors.Is(err, kernel.ErrForbiddenDestination), errors.Is(err, kernel.ErrInvalidHTTPRequest), errors.Is(err, kernel.ErrResponseTooLarge):
-		return nil, fmt.Errorf("%w: %s: %w", ErrFetchNotFound, target, err)
+		return nil, "", fmt.Errorf("%w: %s: %w", ErrFetchNotFound, target, err)
 	case err != nil:
-		return nil, fmt.Errorf("%w: %s: %w", ErrFetchFailed, target, err)
+		return nil, "", fmt.Errorf("%w: %s: %w", ErrFetchFailed, target, err)
 	}
 	if err := statusError(target, resp.StatusCode); err != nil {
 		discard(resp.HTTPResponse)
-		return nil, err
+		return nil, "", err
 	}
 	if !isActivityStreams(resp.Header.Get("Content-Type")) {
 		discard(resp.HTTPResponse)
-		return nil, fmt.Errorf("%w: %s is %q, not ActivityStreams", ErrFetchNotFound, target, resp.Header.Get("Content-Type"))
+		return nil, "", fmt.Errorf("%w: %s is %q, not ActivityStreams", ErrFetchNotFound, target, resp.Header.Get("Content-Type"))
 	}
-	body, err := resp.ReadAll()
+	body, err = resp.ReadAll()
 	switch {
 	case errors.Is(err, kernel.ErrResponseTooLarge):
-		return nil, fmt.Errorf("%w: %s: %w", ErrFetchNotFound, target, err)
+		return nil, "", fmt.Errorf("%w: %s: %w", ErrFetchNotFound, target, err)
 	case err != nil:
-		return nil, fmt.Errorf("%w: %s: %w", ErrFetchFailed, target, err)
+		return nil, "", fmt.Errorf("%w: %s: %w", ErrFetchFailed, target, err)
 	}
-	doc, err := Normalize(body, f.d.Clock.Now())
-	if err != nil {
-		return nil, fmt.Errorf("%w: %s: %w", ErrFetchNotFound, target, err)
+	if served, err = CanonicalIRI(resp.URL); err != nil {
+		return nil, "", fmt.Errorf("%w: %s: %w", ErrFetchNotFound, target, err)
 	}
-	id := doc.ID()
-	final, err := CanonicalIRI(resp.URL)
-	if id == "" || err != nil || !federation.SameOrigin(final, id) {
-		return nil, fmt.Errorf("%w: %s served a document with id %q", ErrFetchNotFound, resp.URL, id)
-	}
-	return &Fetched{Document: doc, Raw: body}, nil
+	return body, served, nil
 }
 
 // fetchTarget returns the canonical IRI to fetch for uri: without its fragment, https only.

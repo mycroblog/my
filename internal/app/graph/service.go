@@ -691,6 +691,19 @@ func (s *Service) ActiveFollowerIDs(ctx context.Context, accountID, before strin
 	return ids, next, nil
 }
 
+// FollowerEdges returns a batch of the follows of accountID in state with their IDs and times, in
+// the order and with the cursor of ActiveFollowerIDs.
+func (s *Service) FollowerEdges(ctx context.Context, accountID string, state graph.State, before string, limit int) (edges []graph.Edge, next string, err error) {
+	limit = min(max(limit, 1), MaxFollowerBatch)
+	if edges, err = s.d.Repository.ListFollowers(ctx, accountID, state, before, limit); err != nil {
+		return nil, "", err
+	}
+	if len(edges) == limit {
+		next = edges[len(edges)-1].FollowID
+	}
+	return edges, next, nil
+}
+
 // ActiveFollowersAmong returns those of ids that actively follow accountID, as Relationship tells
 // of one (ActivelyFollowing), with one query.
 func (s *Service) ActiveFollowersAmong(ctx context.Context, accountID string, ids []string) (map[string]bool, error) {

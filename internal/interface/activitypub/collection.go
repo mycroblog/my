@@ -11,6 +11,7 @@ import (
 	"github.com/mycroblog/my/internal/app/kernel"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
+	appfederation "github.com/mycroblog/my/internal/app/federation"
 	appgraph "github.com/mycroblog/my/internal/app/graph"
 	"github.com/mycroblog/my/internal/domain/federation"
 	"github.com/mycroblog/my/internal/domain/graph"
@@ -51,6 +52,9 @@ func (h *Handler) collection(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("collection")
 	switch name {
 	case collOutbox, collFollowers, collFollowing, collFeatured, collFeaturedTag:
+	case collSync:
+		h.followersSync(w, r)
+		return
 	default:
 		h.notFound(w, r)
 		return
@@ -109,6 +113,49 @@ func (h *Handler) collection(w http.ResponseWriter, r *http.Request) {
 		c.Context = federation.LDContext()
 	}
 	h.writeJSONCache(w, r, typeActivityJSON, acc.cache(true), c)
+}
+
+// followersSync serves GET /ap/actors/{id}/followers_synchronization: the followers of the actor on
+// the server of the request's signer, in one collection (FEP-8fcf). Unlike the other collections it
+// always needs a verified signature, answers each server differently, and does not depend on
+// whether the actor shows its followers: a server is told only of its own accounts.
+func (h *Handler) followersSync(w http.ResponseWriter, r *http.Request) {
+	if h.o.FollowerLists == nil {
+		h.notFound(w, r)
+		return
+	}
+	ctx := r.Context()
+	req, err := h.o.Objects.Authenticate(ctx, appfederation.NewSignedRequest(&url.URL{Scheme: "https", Host: h.o.Host}, r, nil))
+	if err != nil {
+		h.authenticateFailed(w, r, err)
+		return
+	}
+	if req.Anonymous() {
+		h.unauthorized(w, r)
+		return
+	}
+	a, err := h.lookupID(r, r.PathValue("id"))
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	if a.Local == nil {
+		h.notFound(w, r) // the instance actor has no followers to synchronize
+		return
+	}
+	uris, err := h.o.FollowerLists.List(ctx, a.Account.ID, req.Origin)
+	if err != nil {
+		h.fail(w, r, err)
+		return
+	}
+	items := make([]any, len(uris))
+	for i, uri := range uris {
+		items[i] = uri
+	}
+	h.writeJSONCache(w, r, typeActivityJSON, cachePrivate, orderedCollection{
+		Context: contextActivityStreams, ID: a.Account.URI + "/" + collSync, Type: "OrderedCollection",
+		TotalItems: int64(len(items)), OrderedItems: &items,
+	})
 }
 
 // pageURI returns the IRI of the page of collection id that starts after the cursor before (""

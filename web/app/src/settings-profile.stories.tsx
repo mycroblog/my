@@ -9,7 +9,9 @@
 // does; and while it loads, and when it could not be read. The form, saved as a whole: filled, and with nothing yet;
 // on a server that refuses the display name, which Save then shows beside the field; on one that refuses every
 // upload, which Save shows under the image picked; on one whose review refuses the change; and on one that never
-// answers, where Save stays busy. What a control of the entry says of a change (saving, saved, not saved) is the
+// answers, where Save stays busy; and with the websites whose pages may name the reader as their author: three, a list
+// with an entry that is no domain, and one website more than the server takes, both refused once the reader changes
+// the list. What a control of the entry says of a change (saving, saved, not saved) is the
 // design system's own story (Saving), and the fields of an image and of a pair in their states are theirs (Picture
 // field, Pair field).
 // The reader's own profile with the action that leads to the form is Profile's first story (Own).
@@ -19,6 +21,9 @@ import { screen, screenMeta } from "./app.samples";
 
 const entry = "/settings/profile";
 const edit = "/settings/profile/edit";
+
+/** Three websites whose pages may name the reader as their author. */
+const websites = ["yuki.photos.example", "blog.example.com", "magazine.example.org"];
 
 const meta = {
   title: "Settings profile",
@@ -86,6 +91,31 @@ export const EditRefused: Story = { parameters: screen({ at: edit, server: { pro
 /** The form on a server whose review refuses the change: Save says so in the submit bar. */
 export const EditRejected: Story = { parameters: screen({ at: edit, server: { profile: { save: "refused" } } }) };
 /** The form on a server that never answers: Save stays busy, and nothing can be changed meanwhile. */
-export const EditSaving: Story = { parameters: screen({ at: edit, server: { profile: { save: "waits" } } }) };
+export const EditSaving: Story = {
+  parameters: screen({ at: edit, server: { profile: { save: "waits", attributionDomains: websites } } }),
+};
 /** The form on a server that refuses every upload: after an image is picked, Save says so under that image. */
 export const EditPictureRefused: Story = { parameters: screen({ at: edit, server: { uploads: "refused" } }) };
+/** The form with three websites whose pages may name the reader as their author, one on a line, in its last section. */
+export const EditCredit: Story = {
+  parameters: screen({ at: edit, server: { profile: { attributionDomains: websites } } }),
+};
+/**
+ * The form with an entry among the websites that is no domain: after a change of the list, Save says so under the
+ * field, in the server's words, which quote the entry.
+ */
+export const EditCreditRefused: Story = {
+  parameters: screen({
+    at: edit,
+    server: { profile: { attributionDomains: ["yuki.photos.example", "my-blog", "magazine.example.org"] } },
+  }),
+};
+/** The form with one website more than the server takes: after a change of the list, Save says so under the field. */
+export const EditCreditTooMany: Story = {
+  parameters: screen({
+    at: edit,
+    server: {
+      profile: { attributionDomains: Array.from({ length: 101 }, (_, i) => `site-${String(i + 1)}.example.com`) },
+    },
+  }),
+};

@@ -26,6 +26,10 @@ SELECT a.id, a.uri, a.domain, a.actor_type, a.created_at,
     FROM (SELECT e.emoji_id FROM account_profile_revision_emojis e WHERE e.revision_id = r.id ORDER BY e.emoji_id) o
   ) AS TEXT) AS emoji_ids,
   CAST((
+    SELECT json_group_array(o.domain)
+    FROM (SELECT d.domain FROM account_profile_attribution_domains d WHERE d.revision_id = r.id ORDER BY d.position) o
+  ) AS TEXT) AS attribution_domains,
+  CAST((
     SELECT json_group_array(json_object(
       'id', o.id, 'key_id', o.key_id, 'algorithm', o.algorithm, 'public_key_pem', o.public_key_pem,
       'fingerprint', hex(o.fingerprint), 'created_at', o.created_at
