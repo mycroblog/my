@@ -66,7 +66,8 @@ Mastodon 4.x、Misskey、GoToSocial、Akkoma（Pleroma 系）。余力があれ�
 - 既定は draft-cavage-12、`algorithm="rsa-sha256"`、`keyId` は `{actor}#main-key`。
   POST は `(request-target) host date digest content-type`（`Digest: SHA-256=…`）、GET は `(request-target) host date` に署名する。
 - 400 / 401 が返ったら、RFC 9421 で 1 回だけ再送する。対象は `("@method" "@target-uri" "content-digest");created=…;expires=…;keyid="…#main-key";alg="rsa-v1_5-sha256"`（`expires` は `created + 5 分`）。
-- 再送が成功したら、そのホストは RFC 9421 で送ることを KV に 7 日記憶し、以後は RFC 9421 を先に試す（失敗したら draft-cavage で 1 回だけ再送する）。
+- 再送が成功したら、そのホストは RFC 9421 で送ることを KV に 7 日記憶し、以後は RFC 9421 を先に試す（失敗したら draft-cavage で 1 回だけ再送し、成功したら draft-cavage を同じく 7 日記憶する）。
+- ローカルの Actor は `generator` の `implements` で RFC 9421 と Ed25519 の検証への対応を示す（FEP-844e）。相手の Actor が RFC 9421 を示し、ホストの記憶が無ければ、RFC 9421 を先に試すと記憶する。
 - 相手の 401 に `Accept-Signature` があれば、それに従って RFC 9421 で再送する。
 - GET（Actor・オブジェクトの取得）も同じ規則で、インスタンス Actor の鍵で署名する。
 - `ed25519` での送信は、主要実装の受信の対応を確かめるまで既定にしない（Mastodon 4.7 以降は受信できる）。

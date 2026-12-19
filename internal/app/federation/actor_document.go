@@ -172,6 +172,7 @@ func LocalActorDocument(host, accountDomain string, a appaccount.Actor, instance
 		Tag:        []any{},
 		Attachment: []federation.PropertyValue{},
 		Endpoints:  map[string]federation.IRI{"sharedInbox": federation.IRI(SharedInboxURI(host))},
+		Generator:  federation.LocalGenerator(),
 	}
 	if k, ok := a.PublishedKey(); ok {
 		doc.PublicKey = &federation.PublicKeyDocument{ID: k.KeyID, Owner: id, PublicKeyPEM: k.PublicKeyPEM}

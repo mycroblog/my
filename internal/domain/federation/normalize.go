@@ -439,6 +439,12 @@ func (n normalizer) actor(o object, t ActorType) (*Actor, error) {
 		a.AlsoKnownAs = aka[:min(len(aka), MaxItems)]
 	}
 	a.MovedTo = n.firstRef(o.get("movedTo"))
+	if g, ok := o.get("generator").(object); ok {
+		a.AcceptsRFC9421 = slices.ContainsFunc(list(g.get("implements")), func(v any) bool {
+			c, ok := v.(object)
+			return ok && str(c.get("href")) == CapabilityRFC9421
+		})
+	}
 	for _, v := range list(o.get("publicKey")) {
 		k, ok := v.(object)
 		if !ok {

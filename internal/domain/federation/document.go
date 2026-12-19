@@ -77,6 +77,7 @@ func LDContext() []any {
 // context needs to be fetched to read it.
 func ActorLDContext() []any {
 	c := LDContext()
+	c[2].(map[string]any)["implements"] = map[string]string{"@id": ImplementsTerm, "@type": "@id", "@container": "@set"}
 	c[2].(map[string]any)["webfinger"] = map[string]string{"@id": WebfingerTerm, "@type": "http://www.w3.org/2001/XMLSchema#string"}
 	return append(c[:2:2], append([]any{ControlledIdentifierContext}, c[2:]...)...)
 }
@@ -560,6 +561,35 @@ type ActorDocument struct {
 	// MovedTo is the actor that the actor moved to (as:movedTo, ADR-0089); it is left out when
 	// the actor has not moved.
 	MovedTo IRI `json:"movedTo,omitempty"`
+	// Generator says which HTTP signatures the actor's server accepts (FEP-844e).
+	Generator *GeneratorDocument `json:"generator,omitempty"`
+}
+
+// The capabilities of FEP-844e's registry that this server has, and the IRI of its implements.
+const (
+	ImplementsTerm           = "https://w3id.org/fep/844e/implements"
+	CapabilityRFC9421        = "https://datatracker.ietf.org/doc/html/rfc9421"
+	CapabilityRFC9421Ed25519 = CapabilityRFC9421 + "#name-eddsa-using-curve-edwards25"
+)
+
+// GeneratorDocument is the anonymous Application behind an actor, with its capabilities.
+type GeneratorDocument struct {
+	Type       ActorType            `json:"type"`
+	Implements []CapabilityDocument `json:"implements"`
+}
+
+// CapabilityDocument is a capability of FEP-844e.
+type CapabilityDocument struct {
+	Href string `json:"href"`
+	Name string `json:"name"`
+}
+
+// LocalGenerator returns the generator of every local actor: the signatures this server verifies.
+func LocalGenerator() *GeneratorDocument {
+	return &GeneratorDocument{Type: ActorApplication, Implements: []CapabilityDocument{
+		{Href: CapabilityRFC9421, Name: "RFC-9421: HTTP Message Signatures"},
+		{Href: CapabilityRFC9421Ed25519, Name: "RFC-9421 signatures using the Ed25519 algorithm"},
+	}}
 }
 
 // Embedded returns d without its context, to embed it in an activity.

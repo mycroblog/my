@@ -20,7 +20,7 @@ import (
 const (
 	// RFC9421TTL is the lifetime of an outbound RFC 9421 signature (expires = created + 5 min).
 	RFC9421TTL = 5 * time.Minute
-	// SchemeMemoryTTL is how long a host is remembered to want RFC 9421 first.
+	// SchemeMemoryTTL is how long the scheme that a host wants first is remembered.
 	SchemeMemoryTTL = 7 * 24 * time.Hour
 	// SchemeMemoryNamespace is the KeyValueStore namespace of that memory, keyed by host.
 	SchemeMemoryNamespace = "federation.signature_scheme"
@@ -39,7 +39,8 @@ var (
 // draft-cavage-12 first; when the server answers 400 or 401, it sends the request once more
 // signed with RFC 9421 (following the server's Accept-Signature when a 401 carries one). A host
 // where that retry succeeded is remembered in the KeyValueStore for SchemeMemoryTTL and gets
-// RFC 9421 first, falling back to draft-cavage once in the same way.
+// RFC 9421 first, falling back to draft-cavage once in the same way. Where that fallback succeeds,
+// draft-cavage is remembered instead, so that HintRFC9421 does not undo what the host answered.
 type SignedHTTPClient struct {
 	http   kernel.HTTPClient
 	signer Signer
@@ -67,12 +68,9 @@ func (c *SignedHTTPClient) Do(ctx context.Context, req *kernel.HTTPRequest, key 
 	if err != nil || u.Host == "" {
 		return nil, fmt.Errorf("%w: %q is not an absolute URL", kernel.ErrInvalidHTTPRequest, req.URL)
 	}
-	host, err := CanonicalHost(u.Hostname())
+	host, err := schemeHost(u)
 	if err != nil {
 		return nil, fmt.Errorf("%w: %w", kernel.ErrInvalidHTTPRequest, err)
-	}
-	if p := u.Port(); p != "" {
-		host += ":" + p
 	}
 
 	remembered := false
@@ -114,7 +112,7 @@ func (c *SignedHTTPClient) Do(ctx context.Context, req *kernel.HTTPRequest, key 
 		case retry.Scheme == SchemeRFC9421 && !remembered:
 			err = c.kv.Set(ctx, SchemeMemoryNamespace, host, []byte(SchemeRFC9421), SchemeMemoryTTL)
 		case retry.Scheme == SchemeCavage && remembered:
-			err = c.kv.Delete(ctx, SchemeMemoryNamespace, host)
+			err = c.kv.Set(ctx, SchemeMemoryNamespace, host, []byte(SchemeCavage), SchemeMemoryTTL)
 		}
 		if err != nil {
 			discard(resp)
@@ -122,6 +120,35 @@ func (c *SignedHTTPClient) Do(ctx context.Context, req *kernel.HTTPRequest, key 
 		}
 	}
 	return &SignedResponse{HTTPResponse: resp, Scheme: retry.Scheme}, nil
+}
+
+// schemeHost is the key of u's host in the scheme memory: its canonical name, with its port.
+func schemeHost(u *url.URL) (string, error) {
+	host, err := CanonicalHost(u.Hostname())
+	if err != nil {
+		return "", err
+	}
+	if p := u.Port(); p != "" {
+		host += ":" + p
+	}
+	return host, nil
+}
+
+// HintRFC9421 makes RFC 9421 the first scheme for the host of uri, an actor that says that its
+// server accepts it (FEP-844e), unless a scheme is remembered for the host.
+func (c *SignedHTTPClient) HintRFC9421(ctx context.Context, uri string) error {
+	u, err := url.Parse(uri)
+	if err != nil {
+		return err
+	}
+	host, err := schemeHost(u)
+	if err != nil {
+		return err
+	}
+	if _, err := c.kv.Get(ctx, SchemeMemoryNamespace, host); !errors.Is(err, kernel.ErrKeyNotFound) {
+		return err
+	}
+	return c.kv.Set(ctx, SchemeMemoryNamespace, host, []byte(SchemeRFC9421), SchemeMemoryTTL)
 }
 
 // send signs a copy of req with opts and sends it.
