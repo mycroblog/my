@@ -34,6 +34,9 @@
                 "https://www.w3.org/ns/activitystreams#Public"
               ]
             },
+            "Context": {
+              "ID": "https://mastodon.example/contexts/117454922805771612-117454925496168352"
+            },
             "Conversation": "https://mastodon.example/contexts/117454922805771612-117454925496168352",
             "Emojis": [
               {
