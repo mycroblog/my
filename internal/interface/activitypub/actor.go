@@ -44,7 +44,7 @@ func (h *Handler) actorDocument(ctx context.Context, a appaccount.Actor) (federa
 // a verified signature: what a server needs to verify the actor's signatures and to address it,
 // with the properties Mastodon keeps in the same case (id, type, preferredUsername, inbox,
 // publicKey, endpoints), the webfinger that names its handle (FEP-2c59), the assertionMethod that holds the key of the actor's integrity proofs
-// (FEP-521a, FEP-8b32), and the movedTo of an actor that moved, which Misskey reads when the
+// (FEP-521a, FEP-8b32), the generator that names the signatures this server accepts (FEP-844e), and the movedTo of an actor that moved, which Misskey reads when the
 // actor's Move arrives (ADR-0089) and which a federation mode that sends the Move must serve.
 type keyDocument struct {
 	Context           []any                         `json:"@context"`
@@ -57,6 +57,7 @@ type keyDocument struct {
 	AssertionMethod   []federation.MultikeyDocument `json:"assertionMethod,omitempty"`
 	Endpoints         map[string]federation.IRI     `json:"endpoints"`
 	MovedTo           federation.IRI                `json:"movedTo,omitempty"`
+	Generator         *federation.GeneratorDocument `json:"generator,omitempty"`
 }
 
 // keyDocumentOf returns the minimal document of a full actor document.
@@ -64,6 +65,7 @@ func keyDocumentOf(doc federation.ActorDocument) keyDocument {
 	return keyDocument{
 		Context: doc.Context, ID: doc.ID, Type: doc.Type, PreferredUsername: doc.PreferredUsername, Webfinger: doc.Webfinger,
 		Inbox: doc.Inbox, PublicKey: doc.PublicKey, AssertionMethod: doc.AssertionMethod, Endpoints: doc.Endpoints, MovedTo: doc.MovedTo,
+		Generator: doc.Generator,
 	}
 }
 

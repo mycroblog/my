@@ -509,3 +509,44 @@ func linkOf(doc map[string]any, rel string) map[string]any {
 	}
 	return nil
 }
+
+// TestWebFingerFindsTheInstanceActorByOrigin checks that the origin of the server, on the host
+// and on a separate account domain, names the instance actor (FEP-d556), and no other URL does.
+func TestWebFingerFindsTheInstanceActorByOrigin(t *testing.T) {
+	const service = "https://www.w3.org/ns/activitystreams#Service"
+	s := newServer(t, accountDomain)
+	finger := func(resource, rel string) *httptest.ResponseRecorder {
+		t.Helper()
+		return s.get(t, "/.well-known/webfinger?resource="+url.QueryEscape(resource)+rel, "")
+	}
+	want := finger("acct:"+accountDomain+"@"+accountDomain, "").Body.String()
+	for _, resource := range []string{
+		"https://" + host, "https://" + host + "/", "https://" + accountDomain, "https://" + accountDomain + "/",
+	} {
+		rec := finger(resource, "")
+		if rec.Code != http.StatusOK || rec.Body.String() != want {
+			t.Errorf("resource %s = %d %s, want the instance actor's descriptor", resource, rec.Code, rec.Body)
+			continue
+		}
+		links := decode(t, finger(resource, "&rel="+url.QueryEscape(service)).Body.Bytes())["links"].([]any)
+		if len(links) != 1 {
+			t.Errorf("resource %s: links of rel #Service = %v, want one", resource, links)
+			continue
+		}
+		l := links[0].(map[string]any)
+		if l["rel"] != service || l["type"] != "application/activity+json" || l["href"] != decode(t, []byte(want))["aliases"].([]any)[0] {
+			t.Errorf("resource %s: link = %v, want the instance actor's id", resource, l)
+		}
+	}
+	for _, resource := range []string{
+		"https://", "https:///", "https://" + host + "//", "https://" + host + "/?x=1", "https://" + host + "/#x",
+		"https://" + host + "/about", "https://user@" + host + "/", "https://other.example/", "http://" + host + "/",
+	} {
+		if rec := finger(resource, ""); rec.Code != http.StatusNotFound {
+			t.Errorf("resource %s: status %d, want 404", resource, rec.Code)
+		}
+	}
+	if l := linkOf(decode(t, finger("acct:alice@"+accountDomain, "").Body.Bytes()), service); len(l) != 0 {
+		t.Errorf("a user's descriptor has the link %v, want none of rel #Service", l)
+	}
+}

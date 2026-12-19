@@ -50,6 +50,11 @@
         "@id": "toot:focalPoint"
       },
       "gts": "https://gotosocial.org/ns#",
+      "implements": {
+        "@container": "@set",
+        "@id": "https://w3id.org/fep/844e/implements",
+        "@type": "@id"
+      },
       "indexable": "toot:indexable",
       "interactingObject": {
         "@id": "gts:interactingObject",
@@ -133,6 +138,19 @@
   "attachment": [],
   "endpoints": {
     "sharedInbox": "https://social.example.org/ap/inbox"
+  },
+  "generator": {
+    "type": "Application",
+    "implements": [
+      {
+        "href": "https://datatracker.ietf.org/doc/html/rfc9421",
+        "name": "RFC-9421: HTTP Message Signatures"
+      },
+      {
+        "href": "https://datatracker.ietf.org/doc/html/rfc9421#name-eddsa-using-curve-edwards25",
+        "name": "RFC-9421 signatures using the Ed25519 algorithm"
+      }
+    ]
   }
 }
 
