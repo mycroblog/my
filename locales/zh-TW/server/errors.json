@@ -207,6 +207,10 @@
     "defaultMessage": "只能重新擷取遠端貼文、遠端帳號和其他伺服器。",
     "description": "API error detail for HTTP 422 when an administrator asks to refetch a local post, a local account, or this server's own domain from its origin."
   },
+  "errors.refetch.link_cards_off": {
+    "defaultMessage": "連結卡片已關閉。請先在伺服器設定中開啟。",
+    "description": "API error detail for HTTP 422 when an administrator asks to fetch the link card of a URL again while the instance setting for link cards is off."
+  },
   "errors.remote_account": {
     "defaultMessage": "其他伺服器上的帳號無法使用這項功能。",
     "description": "Detail of the HTTP 422 API error when a block targets an account on another server, which the operation does not support."

@@ -207,6 +207,10 @@
     "defaultMessage": "Só publicações remotas, contas remotas e outros servidores podem ser buscados de novo.",
     "description": "API error detail for HTTP 422 when an administrator asks to refetch a local post, a local account, or this server's own domain from its origin."
   },
+  "errors.refetch.link_cards_off": {
+    "defaultMessage": "Os cartões de link estão desativados. Ative-os primeiro nas configurações do servidor.",
+    "description": "API error detail for HTTP 422 when an administrator asks to fetch the link card of a URL again while the instance setting for link cards is off."
+  },
   "errors.remote_account": {
     "defaultMessage": "Isto não está disponível para contas de outros servidores.",
     "description": "Detail of the HTTP 422 API error when a block targets an account on another server, which the operation does not support."

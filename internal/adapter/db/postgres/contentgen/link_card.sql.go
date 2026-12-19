@@ -203,6 +203,36 @@ func (q *Queries) InsertLinkCardMedia(ctx context.Context, arg InsertLinkCardMed
 	return result.RowsAffected(), nil
 }
 
+const listLinkCardStatusIDs = `-- name: ListLinkCardStatusIDs :many
+SELECT status_id FROM status_link_cards WHERE url = $1 ORDER BY status_id DESC LIMIT $2
+`
+
+type ListLinkCardStatusIDsParams struct {
+	Url        string
+	BatchLimit int32
+}
+
+// ListLinkCardStatusIDs returns at most @batch_limit statuses that show the card of @url, newest first.
+func (q *Queries) ListLinkCardStatusIDs(ctx context.Context, arg ListLinkCardStatusIDsParams) ([]string, error) {
+	rows, err := q.db.Query(ctx, listLinkCardStatusIDs, arg.Url, arg.BatchLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var status_id string
+		if err := rows.Scan(&status_id); err != nil {
+			return nil, err
+		}
+		items = append(items, status_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listUnreferencedLinkCardMedia = `-- name: ListUnreferencedLinkCardMedia :many
 SELECT m.media_id FROM link_card_media m
 WHERE NOT EXISTS (SELECT 1 FROM link_cards c WHERE c.image_media_id = m.media_id)

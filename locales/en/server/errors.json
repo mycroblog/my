@@ -207,6 +207,10 @@
     "defaultMessage": "Only remote posts, remote accounts, and other servers can be refetched.",
     "description": "API error detail for HTTP 422 when an administrator asks to refetch a local post, a local account, or this server's own domain from its origin."
   },
+  "errors.refetch.link_cards_off": {
+    "defaultMessage": "Link cards are off. Turn them on in the server settings first.",
+    "description": "API error detail for HTTP 422 when an administrator asks to fetch the link card of a URL again while the instance setting for link cards is off."
+  },
   "errors.remote_account": {
     "defaultMessage": "This is not available for accounts on other servers.",
     "description": "Detail of the HTTP 422 API error when a block targets an account on another server, which the operation does not support."

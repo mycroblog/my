@@ -270,6 +270,9 @@ type Options struct {
 	// LinkCardDomainRules runs the rules of the link card crawler (admin_link_card_domains.go); nil
 	// answers 404.
 	LinkCardDomainRules LinkCardDomainRules
+	// LinkCards reads the link card of a URL and has it fetched again (admin_link_cards.go); nil
+	// answers 404.
+	LinkCards LinkCards
 	// DomainAllows runs the allowlist of federation and the impact of switching to it
 	// (admin_domain_allows.go); nil answers 404.
 	DomainAllows DomainAllows

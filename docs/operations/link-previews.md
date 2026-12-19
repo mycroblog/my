@@ -213,6 +213,19 @@ When the Open Graph, X Card, and JSON-LD data of a page give no title or no imag
 
 - An image that cannot be fetched for a passing reason (the connection, a timeout, or a `5xx` other than `503`, which [pauses the host](#limits-per-host)) leaves the card without it at first. The job tries the image alone again after 1 minute, 10 minutes, and 1 hour, and then ends; it does not become a failed job.
 - A card is fetched again when a new post links its URL 14 days after the last fetch, or 24 hours after it when the card has no image.
+- To have a card fetched before that, [ask for it](#fetching-a-card-again).
+
+### Fetching a card again
+
+When a card came out wrong, or a link has none, a person whose role has `manage_domains` can have the server fetch the card of that URL again at once.
+The admin API is `POST /api/v1/admin/link_cards/refetch` with the `url`, and `GET /api/v1/admin/link_cards?url=<URL>` returns the card and where the refetch is.
+
+- Only a URL whose card a stored post shows is accepted: the link that the server chose from the post, as it is written there. The visibility of the post does not matter. For any other URL the answer is 404, and the server requests nothing.
+- The fetch ignores the age of the card and a failure within the last 24 hours, and requests the page again. It obeys everything else on this page: `robots.txt` (as the server read it within the last 24 hours), rules on a domain, domain actions, and the limits per host.
+- It runs as the job `content.refetch_link_card`. A refetch that a limit of the host holds back waits, and `retry_at` says until when. When `robots.txt` cannot be read, it tries again after an hour, 3 times in all. Asking again while it waits changes nothing.
+- A fetch that succeeds replaces the card of every post that links the URL. Clients that are connected see it at once on the newest 100 of those posts, and on the others the next time they are read. When only the image fails for a passing reason, the refetch succeeded, and the image alone is tried again as above.
+- A fetch that fails leaves the card as it is and gives the reason, except that a page its `robots.txt` refuses loses its card. The URL is then remembered as failed for 24 hours, as after any failure of the page.
+- The server keeps where a refetch is for 24 hours. Each one is recorded in the audit log as `link_card_refetch_queued`, with the URL. While `link_cards` is off, the answer is 422.
 
 ### The page for site operators
 

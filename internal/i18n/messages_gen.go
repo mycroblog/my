@@ -2000,6 +2000,13 @@ func (l *Localizer) ServerErrorsRateLimitedDetail(seconds int) string {
 	return l.format("server:errors.rate_limited_detail", map[string]any{"seconds": seconds})
 }
 
+// ServerErrorsRefetchLinkCardsOff formats "server:errors.refetch.link_cards_off". API error detail for HTTP 422 when an administrator asks to fetch the link card of a URL again while the instance setting for link cards is off.
+//
+//	en: Link cards are off. Turn them on in the server settings first.
+func (l *Localizer) ServerErrorsRefetchLinkCardsOff() string {
+	return l.format("server:errors.refetch.link_cards_off", nil)
+}
+
 // ServerErrorsRefetchNotRemote formats "server:errors.refetch.not_remote". API error detail for HTTP 422 when an administrator asks to refetch a local post, a local account, or this server's own domain from its origin.
 //
 //	en: Only remote posts, remote accounts, and other servers can be refetched.

@@ -15,6 +15,10 @@ DELETE FROM status_link_cards;
 -- name: GetStatusLinkCardURL :one
 SELECT url FROM status_link_cards WHERE status_id = sqlc.arg(status_id)::uuid;
 
+-- ListLinkCardStatusIDs returns at most @batch_limit statuses that show the card of @url, newest first.
+-- name: ListLinkCardStatusIDs :many
+SELECT status_id FROM status_link_cards WHERE url = @url ORDER BY status_id DESC LIMIT @batch_limit;
+
 -- name: GetLinkCard :one
 SELECT url, card_url, title, description, site_name, author_name, published_at, image_media_id,
   creator_account_id, language, fetched_at
