@@ -692,7 +692,7 @@
     "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
   },
   "staff_operations.link_card.url.hint": {
-    "defaultMessage": "Copy the whole URL from the post, with everything after the ?. The same URL with and without ?s=09 is two different links.",
+    "defaultMessage": "Copy the whole URL of the first link in the post, with everything after the ?. The same URL with and without ?s=09 is two different links.",
     "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
   },
   "staff_operations.link_card.press": {
@@ -724,12 +724,12 @@
     "description": "Under Waiting for the refetch to finish. Read by administrators."
   },
   "staff_operations.link_card.held": {
-    "defaultMessage": "Waiting until {date}",
+    "defaultMessage": "The refetch is waiting until {date}",
     "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
   },
   "staff_operations.link_card.held.about": {
-    "defaultMessage": "Requests to the site are limited now, or a robots.txt could not be read. The server tries again by itself after this time.",
-    "description": "Under Waiting until: why the fetch waits, and that nothing needs to be done. Read by administrators."
+    "defaultMessage": "Requests to the site are limited now, or a robots.txt could not be read. The server tries again by itself after this time. Posts do not change until then.",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
   },
   "staff_operations.link_card.succeeded": {
     "defaultMessage": "The card was replaced",
@@ -744,8 +744,8 @@
     "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
   },
   "staff_operations.link_card.failure": {
-    "defaultMessage": "{failure, select, unreachable {The site could not be reached, or its address is not one this server connects to. Check that the page opens, then fetch again.} http_status {The page answered with the status {status}. Check that it opens without signing in, then fetch again.} unreadable {The URL gave no HTML page that the server can read, and a card is made from one.} no_title {The page gives no title, and a card needs one.} robots_txt {The robots.txt of the site, or of one it redirects to, refuses the fetch, so the link gets no card. To fetch it anyway, set that domain to Ignore robots.txt in Link card domains.} robots_txt_unreadable {The robots.txt of the site, or of one it redirects to, could not be read, so the page was not fetched. Fetch again later.} domain_rule {A rule in Link card domains stops the fetch from the site, or from one it redirects to. Remove that rule, then fetch again.} domain_suspended {The domain of the site, or of one it redirects to, is suspended. Lift that action in Domain actions, then fetch again.} held_back {The limits on requests to the site held the fetch back until the server gave up. Fetch again later.} other {This server could not finish the fetch. Fetch again later.}}",
-    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. status is an HTTP status code (404). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+    "defaultMessage": "{failure, select, unreachable {The site could not be reached, or its address is not one this server connects to. Check that the page opens, then fetch again.} http_status {The page answered with the status {status}. Check that it opens without signing in, then fetch again.} http_unavailable {The page answered with the status {status}: the site cannot serve it now. Fetch again later.} unreadable {The URL gave no HTML page that the server can read, and a card is made from one.} no_title {The page gives no title, and a card needs one.} robots_txt {The robots.txt of the site, or of one it redirects to, refuses the fetch, so the link gets no card. To fetch it anyway, set that domain to Ignore robots.txt in Link card domains.} robots_txt_unreadable {The robots.txt of the site, or of one it redirects to, could not be read, so the page was not fetched. Fetch again later.} domain_rule {A rule in Link card domains stops the fetch from the site, or from one it redirects to. Remove that rule, then fetch again.} domain_suspended {The domain of the site, or of one it redirects to, is suspended. Lift that action in Domain actions, then fetch again.} held_back {The limits on requests to the site held the fetch back until the server gave up. Fetch again later.} other {This server could not finish the fetch. Fetch again later.}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
   },
   "staff_operations.link_card.card": {
     "defaultMessage": "Card in posts",

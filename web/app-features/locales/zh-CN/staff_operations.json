@@ -692,7 +692,7 @@
     "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
   },
   "staff_operations.link_card.url.hint": {
-    "defaultMessage": "请复制帖子中的完整 URL，包括 ? 之后的全部内容。带 ?s=09 和不带 ?s=09 的同一个 URL 是两个不同的链接。",
+    "defaultMessage": "请复制帖子中第一个链接的完整 URL，包括 ? 之后的全部内容。带 ?s=09 和不带 ?s=09 的同一个 URL 是两个不同的链接。",
     "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
   },
   "staff_operations.link_card.press": {
@@ -724,12 +724,12 @@
     "description": "Under Waiting for the refetch to finish. Read by administrators."
   },
   "staff_operations.link_card.held": {
-    "defaultMessage": "等待至 {date}",
+    "defaultMessage": "重新获取正在等待至 {date}",
     "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
   },
   "staff_operations.link_card.held.about": {
-    "defaultMessage": "目前对该网站的请求受到限制，或无法读取 robots.txt。过了这个时间，服务器会自动重试。",
-    "description": "Under Waiting until: why the fetch waits, and that nothing needs to be done. Read by administrators."
+    "defaultMessage": "目前对该网站的请求受到限制，或无法读取 robots.txt。过了这个时间，服务器会自动重试。在此之前，帖子的显示不会改变。",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
   },
   "staff_operations.link_card.succeeded": {
     "defaultMessage": "卡片已替换",
@@ -744,8 +744,8 @@
     "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
   },
   "staff_operations.link_card.failure": {
-    "defaultMessage": "{failure, select, unreachable {无法连接到该网站，或其地址不是此服务器会连接的地址。请确认页面可以打开，然后重新获取。} http_status {页面返回了状态 {status}。请确认无需登录即可打开，然后重新获取。} unreadable {这个 URL 没有返回服务器可以读取的 HTML 页面，而卡片需要由 HTML 页面生成。} no_title {页面没有标题，而卡片需要标题。} robots_txt {该网站或其重定向目标的 robots.txt 拒绝获取，因此这个链接没有卡片。若仍要获取，请在“链接卡片域名”中将该域名设为“忽略 robots.txt”。} robots_txt_unreadable {无法读取该网站或其重定向目标的 robots.txt，因此未获取页面。请稍后重新获取。} domain_rule {“链接卡片域名”中的一条规则停止了从该网站或其重定向目标获取。请删除该规则，然后重新获取。} domain_suspended {该网站或其重定向目标的域名已被暂停。请在“域名措施”中解除该措施，然后重新获取。} held_back {对该网站的请求限制使获取一直在等待，直到服务器放弃。请稍后重新获取。} other {此服务器无法完成获取。请稍后重新获取。}}",
-    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. status is an HTTP status code (404). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+    "defaultMessage": "{failure, select, unreachable {无法连接到该网站，或其地址不是此服务器会连接的地址。请确认页面可以打开，然后重新获取。} http_status {页面返回了状态 {status}。请确认无需登录即可打开，然后重新获取。} http_unavailable {页面返回了状态 {status}。该网站目前无法提供此页面。请稍后重新获取。} unreadable {这个 URL 没有返回服务器可以读取的 HTML 页面，而卡片需要由 HTML 页面生成。} no_title {页面没有标题，而卡片需要标题。} robots_txt {该网站或其重定向目标的 robots.txt 拒绝获取，因此这个链接没有卡片。若仍要获取，请在“链接卡片域名”中将该域名设为“忽略 robots.txt”。} robots_txt_unreadable {无法读取该网站或其重定向目标的 robots.txt，因此未获取页面。请稍后重新获取。} domain_rule {“链接卡片域名”中的一条规则停止了从该网站或其重定向目标获取。请删除该规则，然后重新获取。} domain_suspended {该网站或其重定向目标的域名已被暂停。请在“域名措施”中解除该措施，然后重新获取。} held_back {对该网站的请求限制使获取一直在等待，直到服务器放弃。请稍后重新获取。} other {此服务器无法完成获取。请稍后重新获取。}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
   },
   "staff_operations.link_card.card": {
     "defaultMessage": "帖子中的卡片",

@@ -692,7 +692,7 @@
     "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
   },
   "staff_operations.link_card.url.hint": {
-    "defaultMessage": "Copia la URL completa de la publicación, con todo lo que sigue al signo de interrogación. La misma URL con y sin parámetros de consulta (por ejemplo, s=09) son dos enlaces distintos.",
+    "defaultMessage": "Copia la URL completa del primer enlace de la publicación, con todo lo que sigue al signo de interrogación. La misma URL con y sin parámetros de consulta (por ejemplo, s=09) son dos enlaces distintos.",
     "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
   },
   "staff_operations.link_card.press": {
@@ -724,12 +724,12 @@
     "description": "Under Waiting for the refetch to finish. Read by administrators."
   },
   "staff_operations.link_card.held": {
-    "defaultMessage": "Esperando hasta {date}",
+    "defaultMessage": "La nueva obtención espera hasta {date}",
     "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
   },
   "staff_operations.link_card.held.about": {
-    "defaultMessage": "Las solicitudes al sitio están limitadas ahora, o no se pudo leer un robots.txt. El servidor lo intentará de nuevo por sí solo pasado este momento.",
-    "description": "Under Waiting until: why the fetch waits, and that nothing needs to be done. Read by administrators."
+    "defaultMessage": "Las solicitudes al sitio están limitadas ahora, o no se pudo leer un robots.txt. El servidor lo intentará de nuevo por sí solo pasado este momento. Las publicaciones no cambian hasta entonces.",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
   },
   "staff_operations.link_card.succeeded": {
     "defaultMessage": "Se reemplazó la tarjeta",
@@ -744,8 +744,8 @@
     "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
   },
   "staff_operations.link_card.failure": {
-    "defaultMessage": "{failure, select, unreachable {No se pudo acceder al sitio, o su dirección no es de las que este servidor usa para conectarse. Comprueba que la página se abre y vuelve a obtenerla.} http_status {La página respondió con el estado {status}. Comprueba que se abre sin iniciar sesión y vuelve a obtenerla.} unreadable {La URL no devolvió una página HTML que el servidor pueda leer, y la tarjeta se crea a partir de una.} no_title {La página no tiene título, y la tarjeta necesita uno.} robots_txt {El robots.txt del sitio, o de uno al que redirige, rechaza la obtención, así que el enlace no tendrá tarjeta. Para obtenerla de todos modos, configura ese dominio como «Ignorar robots.txt» en Dominios de tarjetas de enlace.} robots_txt_unreadable {No se pudo leer el robots.txt del sitio, ni el de uno al que redirige, así que no se obtuvo la página. Vuelve a obtenerla más tarde.} domain_rule {Una regla de Dominios de tarjetas de enlace detiene la obtención desde el sitio, o desde uno al que redirige. Elimina esa regla y vuelve a obtenerla.} domain_suspended {El dominio del sitio, o el de uno al que redirige, está suspendido. Levanta esa acción en Acciones de dominio y vuelve a obtenerla.} held_back {Los límites de solicitudes al sitio retrasaron la obtención hasta que el servidor se rindió. Vuelve a obtenerla más tarde.} other {Este servidor no pudo terminar la obtención. Vuelve a obtenerla más tarde.}}",
-    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. status is an HTTP status code (404). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+    "defaultMessage": "{failure, select, unreachable {No se pudo acceder al sitio, o su dirección no es de las que este servidor usa para conectarse. Comprueba que la página se abre y vuelve a obtenerla.} http_status {La página respondió con el estado {status}. Comprueba que se abre sin iniciar sesión y vuelve a obtenerla.} http_unavailable {La página respondió con el estado {status}: el sitio no puede servirla ahora. Vuelve a obtenerla más tarde.} unreadable {La URL no devolvió una página HTML que el servidor pueda leer, y la tarjeta se crea a partir de una.} no_title {La página no tiene título, y la tarjeta necesita uno.} robots_txt {El robots.txt del sitio, o de uno al que redirige, rechaza la obtención, así que el enlace no tendrá tarjeta. Para obtenerla de todos modos, configura ese dominio como «Ignorar robots.txt» en Dominios de tarjetas de enlace.} robots_txt_unreadable {No se pudo leer el robots.txt del sitio, ni el de uno al que redirige, así que no se obtuvo la página. Vuelve a obtenerla más tarde.} domain_rule {Una regla de Dominios de tarjetas de enlace detiene la obtención desde el sitio, o desde uno al que redirige. Elimina esa regla y vuelve a obtenerla.} domain_suspended {El dominio del sitio, o el de uno al que redirige, está suspendido. Levanta esa acción en Acciones de dominio y vuelve a obtenerla.} held_back {Los límites de solicitudes al sitio retrasaron la obtención hasta que el servidor se rindió. Vuelve a obtenerla más tarde.} other {Este servidor no pudo terminar la obtención. Vuelve a obtenerla más tarde.}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
   },
   "staff_operations.link_card.card": {
     "defaultMessage": "Tarjeta en las publicaciones",

@@ -29,7 +29,7 @@ import { tv } from "tailwind-variants/lite";
 import { Button } from "./button";
 import { codeRuns } from "./code-text";
 import { Icon } from "./icons";
-import { Row, Stack } from "./layout";
+import { Box, Row, Stack } from "./layout";
 import { stringsIn, useReader } from "./locale";
 
 /**
@@ -100,11 +100,15 @@ export type Fact = {
   action?: ReactNode;
 };
 
-/** A value in the code's face, kept in runs where it is text, so that it breaks after a slash, not inside a word. */
+/**
+ * A value in the code's face, kept in runs where it is text, so that it breaks after a slash, not inside a word. A
+ * block of its own, at the start of the list, so that every line of a long one starts at its left edge, also in a
+ * right-to-left page.
+ */
 const shownValue = (value: ReactNode): ReactNode => (
-  <bdi dir="ltr" className="font-mono">
+  <Box as={<bdi dir="ltr" className="font-mono" />} display="inline-block" max="full" baseline="top">
     {typeof value === "string" ? codeRuns(value) : value}
-  </bdi>
+  </Box>
 );
 
 /** A value kept until asked for: Show, then the value, which takes the focus Show had. */

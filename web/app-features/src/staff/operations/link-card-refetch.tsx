@@ -29,9 +29,10 @@ import {
   Stack,
   StatusSummary,
   TextField,
+  TextLink,
 } from "@my/design-system";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import type { StaffEntryProps } from "../entries";
+import { staffEntryPath, useStaffEntry, type StaffEntryProps } from "../entries";
 import { Titled, useMoment, useStaffStrings } from "../parts";
 import { ScreenNotice } from "../settings/parts";
 import { linkCardURLOf } from "./load";
@@ -52,10 +53,29 @@ const refusalOf = (error: unknown): Refusal => {
   return status === 403 ? "forbidden" : "failed";
 };
 
+/** The case of the failure's words: a page the site cannot serve now (429, 5xx) is worth another try, not a sign-in. */
+const failureOf = ({ failure = "internal", http_status: status = 0 }: LinkCardRefetch) =>
+  failure === "http_status" && (status === 429 || status >= 500) ? "http_unavailable" : failure;
+
+/** The screen that the words of the refetch's failure name, as a link of its name; none, or not the reader's to open. */
+function useNamedScreen({ failure }: LinkCardRefetch): ReactNode {
+  const { t } = useStaffStrings();
+  const rules = useStaffEntry("admin", "link-card-domains");
+  const actions = useStaffEntry("moderation", "domain-actions");
+  const entry =
+    failure === "robots_txt" || failure === "domain_rule"
+      ? rules
+      : failure === "domain_suspended"
+        ? actions
+        : undefined;
+  return entry && <TextLink href={staffEntryPath(entry.area, entry.path)}>{t(entry.name)}</TextLink>;
+}
+
 /** The summary of where the refetch is, in a sentence, and what that means: the answer to whether the card changed. */
 function RefetchSummary({ refetch, card }: { refetch: LinkCardRefetch; card: AdminLinkCard["card"] }) {
   const { t } = useStaffStrings();
   const moment = useMoment();
+  const named = useNamedScreen(refetch);
   if (refetch.state === "succeeded")
     return (
       <StatusSummary
@@ -73,11 +93,12 @@ function RefetchSummary({ refetch, card }: { refetch: LinkCardRefetch; card: Adm
         about={
           <Box as="span" text="body" tone="text">
             {t("staff_operations.link_card.failure", {
-              failure: refetch.failure ?? "internal",
+              failure: failureOf(refetch),
               status: String(refetch.http_status ?? ""),
             })}
           </Box>
         }
+        action={named}
       />
     );
   if (refetch.retry_at !== undefined)

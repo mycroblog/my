@@ -692,7 +692,7 @@
     "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
   },
   "staff_operations.link_card.url.hint": {
-    "defaultMessage": "投稿にある URL を、? より後も含めてすべてコピーしてください。?s=09 が付いた URL と付いていない URL は、別のリンクです。",
+    "defaultMessage": "投稿の最初のリンクの URL を、? より後も含めてすべてコピーしてください。?s=09 が付いた URL と付いていない URL は、別のリンクです。",
     "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
   },
   "staff_operations.link_card.press": {
@@ -724,12 +724,12 @@
     "description": "Under Waiting for the refetch to finish. Read by administrators."
   },
   "staff_operations.link_card.held": {
-    "defaultMessage": "{date} まで待っています",
+    "defaultMessage": "再取得は {date} まで待っています",
     "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
   },
   "staff_operations.link_card.held.about": {
-    "defaultMessage": "サイトへの要求がいま制限されているか、robots.txt を読めませんでした。この日時を過ぎると、サーバーが自動でもう一度試します。",
-    "description": "Under Waiting until: why the fetch waits, and that nothing needs to be done. Read by administrators."
+    "defaultMessage": "サイトへの要求がいま制限されているか、robots.txt を読めませんでした。この日時を過ぎると、サーバーが自動でもう一度試します。それまで投稿の表示は変わりません。",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
   },
   "staff_operations.link_card.succeeded": {
     "defaultMessage": "カードを差し替えました",
@@ -744,8 +744,8 @@
     "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
   },
   "staff_operations.link_card.failure": {
-    "defaultMessage": "{failure, select, unreachable {サイトに接続できないか、このサーバーが接続しないアドレスです。ページが開けることを確認してから、再取得してください。} http_status {ページがステータス {status} を返しました。ログインせずに開けることを確認してから、再取得してください。} unreadable {この URL から、サーバーが読める HTML のページが返りませんでした。カードは HTML のページから作ります。} no_title {ページにタイトルがありません。カードにはタイトルが必要です。} robots_txt {サイトかそのリダイレクト先の robots.txt が取得を断っているため、このリンクにカードは付きません。それでも取得するには、「リンクのカードのドメイン」でそのドメインを「robots.txt を無視する」に設定してください。} robots_txt_unreadable {サイトかそのリダイレクト先の robots.txt を読めなかったため、ページを取得しませんでした。しばらくしてから再取得してください。} domain_rule {「リンクのカードのドメイン」のルールが、サイトかそのリダイレクト先からの取得を止めています。そのルールを削除してから、再取得してください。} domain_suspended {サイトかそのリダイレクト先のドメインは停止されています。「ドメインへの処分」でその処分を解除してから、再取得してください。} held_back {サイトへの要求の制限で取得を待つうちに、サーバーが取得を打ち切りました。しばらくしてから再取得してください。} other {このサーバーで取得を完了できませんでした。しばらくしてから再取得してください。}}",
-    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. status is an HTTP status code (404). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+    "defaultMessage": "{failure, select, unreachable {サイトに接続できないか、このサーバーが接続しないアドレスです。ページが開けることを確認してから、再取得してください。} http_status {ページがステータス {status} を返しました。ログインせずに開けることを確認してから、再取得してください。} http_unavailable {ページがステータス {status} を返しました。サイトがいま応答できない状態です。しばらくしてから再取得してください。} unreadable {この URL から、サーバーが読める HTML のページが返りませんでした。カードは HTML のページから作ります。} no_title {ページにタイトルがありません。カードにはタイトルが必要です。} robots_txt {サイトかそのリダイレクト先の robots.txt が取得を断っているため、このリンクにカードは付きません。それでも取得するには、「リンクのカードのドメイン」でそのドメインを「robots.txt を無視する」に設定してください。} robots_txt_unreadable {サイトかそのリダイレクト先の robots.txt を読めなかったため、ページを取得しませんでした。しばらくしてから再取得してください。} domain_rule {「リンクのカードのドメイン」のルールが、サイトかそのリダイレクト先からの取得を止めています。そのルールを削除してから、再取得してください。} domain_suspended {サイトかそのリダイレクト先のドメインは停止されています。「ドメインへの処分」でその処分を解除してから、再取得してください。} held_back {サイトへの要求の制限で取得を待つうちに、サーバーが取得を打ち切りました。しばらくしてから再取得してください。} other {このサーバーで取得を完了できませんでした。しばらくしてから再取得してください。}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
   },
   "staff_operations.link_card.card": {
     "defaultMessage": "投稿に表示されるカード",

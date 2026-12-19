@@ -692,7 +692,7 @@
     "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
   },
   "staff_operations.link_card.url.hint": {
-    "defaultMessage": "Copiez l’URL entière depuis la publication, avec tout ce qui suit le ?. La même URL avec et sans ?s=09 correspond à deux liens différents.",
+    "defaultMessage": "Copiez l’URL entière du premier lien de la publication, avec tout ce qui suit le ?. La même URL avec et sans ?s=09 correspond à deux liens différents.",
     "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
   },
   "staff_operations.link_card.press": {
@@ -724,12 +724,12 @@
     "description": "Under Waiting for the refetch to finish. Read by administrators."
   },
   "staff_operations.link_card.held": {
-    "defaultMessage": "En attente jusqu’au {date}",
+    "defaultMessage": "La nouvelle récupération attend jusqu’au {date}",
     "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
   },
   "staff_operations.link_card.held.about": {
-    "defaultMessage": "Les requêtes vers le site sont limitées pour le moment, ou un fichier robots.txt n’a pas pu être lu. Le serveur réessaie de lui-même après cette date.",
-    "description": "Under Waiting until: why the fetch waits, and that nothing needs to be done. Read by administrators."
+    "defaultMessage": "Les requêtes vers le site sont limitées pour le moment, ou un fichier robots.txt n’a pas pu être lu. Le serveur réessaie de lui-même après cette date. D’ici là, les publications ne changent pas.",
+    "description": "Under The refetch is waiting until: why the fetch waits, that nothing needs to be done, and that posts show what they showed until then. Read by administrators."
   },
   "staff_operations.link_card.succeeded": {
     "defaultMessage": "La carte a été remplacée",
@@ -744,8 +744,8 @@
     "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
   },
   "staff_operations.link_card.failure": {
-    "defaultMessage": "{failure, select, unreachable {Le site est injoignable, ou son adresse n’est pas de celles auxquelles ce serveur se connecte. Vérifiez que la page s’ouvre, puis récupérez à nouveau.} http_status {La page a répondu avec le statut {status}. Vérifiez qu’elle s’ouvre sans connexion, puis récupérez à nouveau.} unreadable {L’URL n’a renvoyé aucune page HTML que le serveur sait lire, et une carte se crée à partir d’une telle page.} no_title {La page n’a pas de titre, et une carte en demande un.} robots_txt {Le fichier robots.txt du site, ou d’un site vers lequel il redirige, refuse la récupération : le lien n’aura donc pas de carte. Pour la récupérer malgré tout, réglez ce domaine sur « Ignorer robots.txt » dans Domaines des cartes de lien.} robots_txt_unreadable {Le fichier robots.txt du site, ou d’un site vers lequel il redirige, n’a pas pu être lu : la page n’a donc pas été récupérée. Récupérez-la à nouveau plus tard.} domain_rule {Une règle de Domaines des cartes de lien arrête la récupération depuis le site, ou depuis un site vers lequel il redirige. Supprimez cette règle, puis récupérez à nouveau.} domain_suspended {Le domaine du site, ou d’un site vers lequel il redirige, est suspendu. Levez cette mesure dans Mesures sur les domaines, puis récupérez à nouveau.} held_back {Les limites sur les requêtes vers le site ont retenu la récupération jusqu’à ce que le serveur abandonne. Récupérez à nouveau plus tard.} other {Ce serveur n’a pas pu terminer la récupération. Récupérez à nouveau plus tard.}}",
-    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. status is an HTTP status code (404). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+    "defaultMessage": "{failure, select, unreachable {Le site est injoignable, ou son adresse n’est pas de celles auxquelles ce serveur se connecte. Vérifiez que la page s’ouvre, puis récupérez à nouveau.} http_status {La page a répondu avec le statut {status}. Vérifiez qu’elle s’ouvre sans connexion, puis récupérez à nouveau.} http_unavailable {La page a répondu avec le statut {status} : le site ne peut pas la fournir pour le moment. Récupérez à nouveau plus tard.} unreadable {L’URL n’a renvoyé aucune page HTML que le serveur sait lire, et une carte se crée à partir d’une telle page.} no_title {La page n’a pas de titre, et une carte en demande un.} robots_txt {Le fichier robots.txt du site, ou d’un site vers lequel il redirige, refuse la récupération : le lien n’aura donc pas de carte. Pour la récupérer malgré tout, réglez ce domaine sur « Ignorer robots.txt » dans Domaines des cartes de lien.} robots_txt_unreadable {Le fichier robots.txt du site, ou d’un site vers lequel il redirige, n’a pas pu être lu : la page n’a donc pas été récupérée. Récupérez-la à nouveau plus tard.} domain_rule {Une règle de Domaines des cartes de lien arrête la récupération depuis le site, ou depuis un site vers lequel il redirige. Supprimez cette règle, puis récupérez à nouveau.} domain_suspended {Le domaine du site, ou d’un site vers lequel il redirige, est suspendu. Levez cette mesure dans Mesures sur les domaines, puis récupérez à nouveau.} held_back {Les limites sur les requêtes vers le site ont retenu la récupération jusqu’à ce que le serveur abandonne. Récupérez à nouveau plus tard.} other {Ce serveur n’a pas pu terminer la récupération. Récupérez à nouveau plus tard.}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. http_unavailable is a status of 429 or 500 and above, http_status any other; status is an HTTP status code (404, 503). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
   },
   "staff_operations.link_card.card": {
     "defaultMessage": "Carte dans les publications",
