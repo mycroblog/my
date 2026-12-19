@@ -468,6 +468,7 @@ export function TextField({
     defaultValue,
     readOnly,
     autoFocus,
+    autoCapitalize,
     ...(onChange === undefined
       ? {}
       : {
@@ -513,7 +514,6 @@ export function TextField({
                 type={type}
                 autoComplete={autoComplete}
                 inputMode={inputMode}
-                autoCapitalize={autoCapitalize}
                 minLength={minLength}
                 spellCheck={false}
               />
