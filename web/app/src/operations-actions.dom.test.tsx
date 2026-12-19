@@ -1064,6 +1064,7 @@ for (const [permission, address, read] of [
   ["manage_errors", "/admin/errors", "GET /admin/error_groups"],
   ["manage_errors", "/admin/ux-measurements", "GET /admin/ux_measurements"],
   ["manage_settings", "/admin/link-card-domains", "GET /admin/link_card_domains"],
+  ["manage_domains", "/admin/link-cards?url=https%3A%2F%2Fharbour.test%2Fnotes%2Flow-tide", "GET /admin/link_cards"],
 ] as const)
   test(`without ${permission}, ${address} opens no screen and asks the server nothing`, async () => {
     const on = fakeApp({ viewer: "hana" });

@@ -372,6 +372,27 @@ test("the log of one kind of operation asks the server for that kind and lists i
   expect(entries().map(sentenceOf)).toEqual(["The command line took an action on the domain spam.example"]);
 });
 
+test("the filters name the refetches of link cards, the operation and what it is on", async () => {
+  const { on } = atLog();
+  const app = await drawn(on, "/moderation/audit-log?target_kind=link_card&action=link_card_refetch_queued");
+
+  expect(entries().map(sentenceOf)).toEqual([
+    "The command line asked to refetch the link card of https://harbour.test/notes/low-tide",
+  ]);
+  const filters = within(main().getByRole("search", { name: "Filter the audit log" }));
+  for (const [button, choice] of [
+    ["On: Link cards", "Link cards"],
+    ["Operation: Link card refetch", "Link card refetch"],
+  ] as const) {
+    await app.user.click(filters.getByRole("button", { name: (name) => plain(name) === button }));
+    expect((await screen.findByRole("menuitemradio", { name: choice })).getAttribute("aria-checked")).toBe("true");
+    await app.user.keyboard("{Escape}");
+    await waitFor(() => {
+      if (screen.queryAllByRole("menu").length > 0) throw new Error("test: the filter's menu is still open");
+    });
+  }
+});
+
 // A one-person server.
 
 test("a one-person server's log offers no choice of who and no operations of an actor, and still says who did each", async () => {

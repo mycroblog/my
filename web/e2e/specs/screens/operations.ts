@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 
 // The server's operations in the administration: the job queue and its failed jobs, a job and Run again; the error
-// groups and a group, resolved. Each write returns once the server has answered it.
+// groups and a group, resolved; and the refetch of a link card. Each write returns once the server has answered it.
 
 import { expect, type Locator, type Page } from "@playwright/test";
 import { answered } from "./write";
@@ -23,8 +23,8 @@ export class Operations {
     return this.main.getByRole("button", { name, exact: true });
   }
 
-  /** Opens the screen of the entry `name` (Jobs, Errors) from the root of the administration, /admin. */
-  async openEntry(name: "Jobs" | "Errors"): Promise<void> {
+  /** Opens the screen of the entry `name` from the root of the administration, /admin. */
+  async openEntry(name: "Jobs" | "Errors" | "Link card refetch"): Promise<void> {
     await this.page.goto("/admin");
     await this.main
       .getByRole("navigation", { name: "Administration screens", exact: true })
@@ -107,6 +107,19 @@ export class Operations {
   async backToGroups(): Promise<void> {
     await this.button("Errors").click();
     await expect(this.main.getByRole("heading", { level: 1, name: "Errors", exact: true })).toBeVisible();
+  }
+
+  /** The field of the URL whose link card is fetched again. */
+  get linkURL(): Locator {
+    return this.main.getByRole("textbox", { name: "URL of the link", exact: true });
+  }
+
+  /** Asks for the link card of `url` to be fetched again, and returns once the server answered. */
+  async refetchLinkCard(url: string): Promise<void> {
+    await this.linkURL.fill(url);
+    await answered(this.page, { methods: ["POST"], path: /\/admin\/link_cards\/refetch$/ }, async () => {
+      await this.button("Fetch again").click();
+    });
   }
 
   /** What the screen says a press did, in its words. */

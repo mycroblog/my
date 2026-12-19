@@ -27,6 +27,27 @@ test("the facts are terms and their values, in a list named by its label", () =>
   expect([...list.querySelectorAll("dd")].map((d) => d.textContent)).toEqual(["@river_tanaka", "203.0.113.42"]);
 });
 
+test("a value in the code's face is one block read left to right on a page read right to left, and any other as the page", () => {
+  const url = "https://hooks.example.com/mycroblog?full=1&lang=en";
+  render(
+    <div dir="rtl">
+      <FactList
+        label="Endpoint"
+        items={[
+          { term: "URL", value: url, code: true },
+          { term: "Created", value: "Oct 12, 2026" },
+        ]}
+      />
+    </div>,
+  );
+  const [code, plain] = [...screen.getByLabelText("Endpoint").querySelectorAll("dd")].map((value) =>
+    [value, ...value.querySelectorAll("*")].filter((part) => part.getAttribute("dir") === "ltr"),
+  );
+  // One element holds the value whole, so that no part of it is placed by itself.
+  expect(code?.map((block) => block.textContent)).toEqual([url]);
+  expect(plain).toEqual([]);
+});
+
 test("a kept value is Show, read with its term, and the value takes the focus once it comes", async () => {
   const user = userEvent.setup();
   const asked: string[] = [];

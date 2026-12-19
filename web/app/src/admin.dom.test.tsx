@@ -653,6 +653,22 @@ for (const [permission, entries, address, read] of [
     expect(asked.seen).toHaveLength(0);
   });
 
+for (const [permission, entry, not] of [
+  ["manage_domains", "/admin/link-cards", "/admin/link-card-domains"],
+  ["manage_settings", "/admin/link-card-domains", "/admin/link-cards"],
+] as const)
+  test(`with ${permission} alone, the root lists ${entry} and not ${not}`, async () => {
+    const on = fakeApp({ viewer: "hana" });
+    on.fake.script("GET /accounts/verify_credentials", {
+      change: (account) => ({ ...account, permissions: [permission] }),
+    });
+    const app = await renderApp("/admin", { on });
+    await main().findByRole("navigation", { name: "Administration screens" });
+    await settled(app);
+
+    expect([listed().includes(entry), listed().includes(not)]).toEqual([true, false]);
+  });
+
 test("an administrator with every permission is listed every screen", async () => {
   const app = await renderApp("/admin", { viewer: "hana" });
   await main().findByRole("navigation", { name: "Administration screens" });
