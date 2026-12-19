@@ -9,7 +9,7 @@ Base: `https://codeberg.org/fediverse/fep/src/branch/main/fep/<id>/fep-<id>.md`
 - FEP-3b86 (Activity Intents): one `/intent` page for `Follow` and `Create` (§3.6); a page that only opens must not make the server fetch (§6.1); no `on-success`/`on-cancel` and no relay page (§6.2) -> my resolves only after the user presses the button [internal/interface/activitypub WebFinger tests]
 - FEP-044f (`quote`, `quoteAuthorization`, `QuoteRequest`, `QuoteAuthorization`) -> my reads `quote` first, then `_misskey_quote`, `quoteUrl`, `quoteURL`, `quoteUri`, then an FEP-e232 Link [ADR-0069 §2; TestNormalizeDialects]
 - FEP-e232 (object links): a `Link` tag with `rel` `_misskey_quote` and the AS2 JSON-LD `mediaType` is read as a quote [TestNormalizeDialects]
-- FEP-7888 (`context`): only an `https` IRI (string, Link href, or embedded id), never fetched; `ostatus:conversation` is the fallback; my own `/ap/contexts/{uuid}` declared by others is ignored [ADR-0154 §2]
+- FEP-7888 (`context`): only an `https` IRI (string, Link href, or embedded id), fetched only to complete an opened thread; `ostatus:conversation` is the fallback; my own `/ap/contexts/{uuid}` declared by others is ignored [ADR-0154 §2]
 - FEP-c0e0 (emoji reactions): `EmojiReact` and a `Like` with `content` -> my reads both and sends `Like` with `content` and `_misskey_reaction` [ADR-0051 §8]
 - FEP-7628 (`Move`): push mode only (`object` is the actor); pull mode is not accepted, as in Mastodon and Akkoma [ADR-0089 §4; ft: DropsUnverifiedMoves]
 - FEP-fe34 (origin-based security): a fetched document is used only when its `id` has the origin of the final redirect; another `id` is fetched once to confirm [ft: RejectsIDsOfAnotherOrigin]
