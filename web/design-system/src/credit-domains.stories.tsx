@@ -15,7 +15,8 @@ import { SettingsSection, SubmitBar } from "./settings";
 const words = {
   en: {
     section: "Author credit",
-    about: "Link previews can name you as the author of pages on these websites.",
+    about:
+      "Link previews can name you as the author of a page on these websites if the page has a fediverse:creator meta tag with your handle. Anyone can see this list.",
     field: "Websites",
     hint: "One domain per line, up to 100. Subdomains are included.",
     invalid: "“my-blog” is not a domain name. Enter one like example.com.",
@@ -25,9 +26,10 @@ const words = {
   },
   ja: {
     section: "著者の表示",
-    about: "これらの Web サイトのページのリンクプレビューに、あなたを著者として表示できます。",
+    about:
+      "これらの Web サイトのページに、あなたのハンドルを書いた fediverse:creator の meta タグがあると、リンクプレビューにあなたを著者として表示できます。この一覧は公開されます。",
     field: "Web サイト",
-    hint: "1 行に 1 つ、100 個までドメインを入力できます。サブドメインも含まれます。",
+    hint: "ドメインを 1 行に 1 つ、100 個まで入力できます。サブドメインも含まれます。",
     invalid: "「my-blog」はドメイン名ではありません。example.com のように入力してください。",
     tooMany: "100 個までにしてください。",
     refused: "この操作はできませんでした。",
