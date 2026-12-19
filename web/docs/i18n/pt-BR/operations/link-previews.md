@@ -199,22 +199,38 @@ Para mostrar um cartão para um link em uma publicação, o job deste servidor b
 Suas requisições são `my-linkcard/<version> (+https://<host>/)` para a página, sua resposta oEmbed, a imagem e o `robots.txt`. Toda outra requisição do servidor, inclusive a do proxy de mídia, continua `my/<version> (+https://<host>/)`.
 As requisições não enviam cookies nem `Referer`, e nada diz qual conta ou publicação vinculou a página.
 
-<!-- source: oembed c3b38e363def -->
+<!-- source: oembed bf1a40ce9c19 -->
 ### oEmbed
 
 Quando os dados de Open Graph, X Card e JSON-LD de uma página não dão título ou não dão imagem, ou a página não pode ser buscada ou lida, o servidor pergunta sobre ela a um endpoint [oEmbed](https://oembed.com/). Alguns sites enviam a um servidor uma página sem esses dados e, mesmo assim, respondem ao oEmbed.
 
 - O endpoint é o que a página indica, em `<link rel="alternate" type="application/json+oembed">` ou em um cabeçalho `Link`. Caso contrário, vem de uma lista incluída no binário, feita a partir do registro do oembed.com, pelo endereço do link ou da página a que ele levou. O servidor nunca baixa a lista.
-- Só `title`, `author_name`, `provider_name` e `thumbnail_url` são usados, e só para o que falta à página; o título vem antes do `<title>` da página. O `html` nunca é lido, e nenhum player é incorporado.
+- Só `title`, `author_name`, `provider_name`, `thumbnail_url` e o texto que o `html` cita são usados, e só para o que falta à página; o título vem antes do `<title>` da página. Nada do `html` é incorporado, como um player.
+- Quando nenhum título diz mais que o nome do site, como em uma publicação do X, o título do cartão é o texto do `<blockquote>` do `html`, sem os links que são só um endereço. Sem esse texto, é o nome do autor.
 - Uma resposta é lida até 64 KiB em 10 segundos. Uma que falha deixa o cartão com o que a página deu, ou sem cartão quando a página não deu título.
 - A requisição respeita tudo o que vem abaixo, como a requisição de uma página: ações de domínio, regras em um domínio, `robots.txt` e os limites por host. Quando um deles interrompeu a página, o servidor não pergunta ao oEmbed no lugar dela.
-- Uma página que proíbe a imagem dela nas suas diretivas também não recebe nenhuma do oEmbed, e `noimageindex` no `X-Robots-Tag` da resposta deixa de fora a miniatura.
+- Uma página que proíbe a imagem dela nas suas diretivas também não recebe nenhuma do oEmbed, e `noimageindex` no `X-Robots-Tag` da resposta deixa de fora a miniatura. `nosnippet` em qualquer um dos dois deixa de fora o texto citado.
 
-<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+<!-- source: missing-images-and-refetches 36ac266ef951 -->
 ### Imagens ausentes e novas buscas
 
 - Uma imagem que não pode ser buscada por um motivo passageiro (a conexão, um tempo esgotado ou um `5xx` diferente de `503`, que [pausa o host](#limits-per-host)) deixa o cartão sem ela no início. O job tenta só a imagem de novo após 1 minuto, 10 minutos e 1 hora, e então termina; ele não se torna um job com falha.
 - Um cartão é buscado de novo quando uma nova publicação linka a URL dele 14 dias depois da última busca, ou 24 horas depois quando o cartão não tem imagem.
+- Para buscar um cartão antes disso, [peça a busca](#fetching-a-card-again).
+
+<!-- source: fetching-a-card-again 1eb947f81227 -->
+### Buscando um cartão de novo
+
+Quando um cartão saiu errado, ou um link não tem nenhum, uma pessoa cuja função tem `manage_domains` pode fazer o servidor buscar de novo, na hora, o cartão dessa URL.
+No cliente web, abra “Administração” → “Nova busca de cartão de link” (`/admin/link-cards`), digite a URL e pressione “Buscar novamente”: a página mostra que a busca está na fila e, depois, o cartão novo, ou por que não há nenhum.
+A API de administração é `POST /api/v1/admin/link_cards/refetch` com a `url`, e `GET /api/v1/admin/link_cards?url=<URL>` devolve o cartão e em que ponto está a nova busca.
+
+- Só é aceita uma URL cujo cartão uma publicação guardada mostra: o link que o servidor escolheu da publicação, como está escrito nela. A visibilidade da publicação não importa. Para qualquer outra URL a resposta é 404, e o servidor não requisita nada.
+- A busca ignora a idade do cartão e uma falha nas últimas 24 horas, e requisita a página de novo. Ela respeita todo o resto desta página: o `robots.txt` (como o servidor o leu nas últimas 24 horas), as regras em um domínio, as ações de domínio e os limites por host.
+- Ela roda como o job `content.refetch_link_card`. Uma nova busca que um limite do host segura fica esperando, e `retry_at` diz até quando. Quando o `robots.txt` não pode ser lido, ela tenta de novo após uma hora, 3 vezes no total. Pedi-la de novo enquanto espera não muda nada.
+- Uma busca que dá certo substitui o cartão de cada publicação que linka a URL. Os clientes conectados o veem na hora nas 100 mais recentes dessas publicações, e nas outras na próxima vez que são lidas. Quando só a imagem falha por um motivo passageiro, a nova busca deu certo, e a imagem sozinha é tentada de novo como acima.
+- Uma busca que falha deixa o cartão como está e dá o motivo, exceto que uma página que o `robots.txt` dela recusa perde o cartão. A URL então fica lembrada como falha por 24 horas, como depois de qualquer falha da página.
+- O servidor guarda em que ponto está uma nova busca por 24 horas. Cada uma é registrada no log de auditoria como `link_card_refetch_queued`, com a URL. Enquanto `link_cards` está desligado, a resposta é 422.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### A página para operadores de sites
@@ -248,7 +264,7 @@ O `robots.txt` é lido até 512 KiB em 10 segundos, e o que foi lido de um arqui
 Para fazer o mesmo só com sites escolhidos, defina uma [regra no domínio deles](instance-settings.md#link-card-domains) com o modo `ignore_robots_txt`. Ela cobre o domínio e seus subdomínios, e cada URL é julgada pelo seu próprio host: um redirecionamento para um domínio sem essa regra, ou uma imagem hospedada nele, ainda precisa que o `robots.txt` desse domínio permita.
 Uma URL que o `robots.txt` de um host coberto recusou nas últimas 24 horas é buscada na próxima vez que uma publicação precisar dela.
 
-<!-- source: directives-of-a-page fe604f003a9b -->
+<!-- source: directives-of-a-page 6da80fc1cfc7 -->
 ### Diretivas de uma página
 
 O servidor também lê as diretivas da página que buscou: `<meta name="robots">` e `<meta name="my-linkcard">` no `<head>`, e `X-Robots-Tag` sem o nome de um bot ou com `my-linkcard:`. Diretivas para outro bot não se aplicam. Quando há várias, vence a mais restritiva.
@@ -256,7 +272,7 @@ Elas se aplicam seja qual for o valor de `link_cards_ignore_robots_txt` e das re
 
 | Diretiva | Cartão |
 | --- | --- |
-| `nosnippet`, `max-snippet:0` | Sem descrição |
+| `nosnippet`, `max-snippet:0` | Sem descrição, nem texto citado pelo [oEmbed](#oembed) |
 | `noimageindex`, `max-image-preview:none` | Sem imagem, que não é buscada |
 | `noindex`, `nofollow`, `noarchive`, `none` e as demais | Sem mudança |
 

@@ -17,7 +17,7 @@ O app é instalado pelo navegador, a partir do endereço do servidor; ele não t
 
 O app assume o nome e o ícone do servidor e abre no primeiro lugar da sua navegação (sua linha do tempo inicial, a menos que o servidor a ordene de outra forma).
 
-<!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
+<!-- source: what-changes-once-it-is-installed f0846519da85 -->
 ## O que muda depois de instalado
 
 O app instalado abre em uma janela própria, sem a barra de endereço e as abas do navegador. Onde o sistema mostra
@@ -26,7 +26,7 @@ app instalado (veja [Escolhendo como elas chegam a você](notifications.md#choos
 
 O resto funciona igual no navegador e no app instalado:
 
-- **Offline**: o app guarda os próprios arquivos no dispositivo, então inicia mesmo quando o servidor não pode ser alcançado ou não
+- **Offline**: depois que você entra na conta, o app guarda os próprios arquivos no dispositivo, então inicia mesmo quando o servidor não pode ser alcançado ou não
   responde em 3 segundos. Sem rede, ele diz “Você está offline. O que você vê pode estar desatualizado até que você se
   reconecte.”, e quando o servidor não responde, “O servidor não está respondendo. O que você vê pode estar desatualizado até que
   ele volte.” As imagens que você viu também ficam guardadas por um tempo. Sair da conta apaga o que o app guardou.

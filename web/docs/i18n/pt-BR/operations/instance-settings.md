@@ -28,7 +28,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 <!-- source: keys ae25d36239c2 -->
 ## Chaves
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### Configurações (uma chave, um valor)
 
 | Chave | Tipo | Padrão | Descrição |
@@ -42,7 +42,7 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
 | `contact_account` | nome de usuário de uma conta local (vazio = não definido) | vazio | A conta para contatar os operadores. Veja [contato e miniatura](#contact-and-thumbnail) |
 | `contact_email` | endereço de e-mail (vazio = não definido) | vazio | O endereço de e-mail para contatar os operadores. Também é o `Reply-To` e a assinatura dos e-mails que o servidor envia |
 | `thumbnail` | ID de mídia (vazio = não definido) | vazio | Uma imagem que representa a instância (miniatura), nas páginas sobre e de entrada e, nas prévias de link, quando `preview_image` não está definida |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Se devem ser mantidas cópias da mídia remota. `none`: o proxy de mídia repassa cada requisição. `avatars`: avatares, cabeçalhos e emojis personalizados ficam em cache no armazenamento de blobs por `remote_media_cache_ttl_seconds`. `all`: toda a mídia remota fica. O tamanho total do cache é limitado pela configuração `remote_media_cache_max_bytes` |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Se devem ser mantidas cópias da mídia remota. `none`: o proxy de mídia repassa cada requisição. `avatars`: avatares, cabeçalhos e emojis personalizados ficam em cache no armazenamento de blobs por `remote_media_cache_ttl_seconds`. `all`: toda a mídia remota fica. Com `avatars` e `all`, as imagens das publicações que chegam a uma conta local são [buscadas antecipadamente](#remote-images-fetched-ahead). O tamanho total do cache é limitado pela configuração `remote_media_cache_max_bytes` |
 | `remote_media_cache_ttl_seconds` | inteiro 60-31536000 (segundos) | `86400` | Por quanto tempo a mídia remota buscada pode ser mantida. É também o `Cache-Control: max-age` das respostas do proxy de mídia, então CDNs e navegadores guardam em cache por esse tempo |
 | `remote_media_cache_max_bytes` | inteiro a partir de 1 (bytes) | `1073741824` | O limite de tamanho das cópias de mídia remota que o proxy de mídia mantém. A limpeza por hora exclui as cópias expiradas e depois as menos acessadas recentemente acima desse limite |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (modo seguro). Quando `true`, um GET do ActivityPub sem uma assinatura HTTP verificável é respondido com `401` para objetos e coleções, e com um documento mínimo que traz a chave para o actor de um usuário. O actor da instância sempre retorna seu documento completo, para que qualquer servidor possa buscar a chave e verificar uma assinatura |
@@ -149,6 +149,24 @@ idioma padrão, quem pode ver as timelines, o nome da instância, a descrição,
   aceita apenas um endereço na forma `alice@example.com`.
 - `featured_accounts` aceita apenas os nomes de usuário de usuários locais que não foram excluídos; um `@` inicial é descartado, os nomes
   são convertidos para minúsculas, um nome repetido é mantido uma vez e eles são armazenados separados por espaços simples.
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### Imagens remotas buscadas antecipadamente
+
+Enquanto `remote_media_policy` é `avatars` ou `all`, o servidor busca as imagens de uma publicação remota quando a recebe, se a publicação chega à linha do tempo inicial ou às notificações de uma conta local, para que a primeira pessoa a vê-la não espere pelo outro servidor. Um impulso que leva uma publicação mais antiga a uma linha do tempo inicial faz o mesmo.
+
+| Política | Buscado antecipadamente |
+| --- | --- |
+| `none` | Nada |
+| `avatars` | O avatar do autor |
+| `all` | O avatar do autor, as imagens anexadas e as imagens estáticas dos vídeos |
+
+Todo o resto é buscado quando alguém abre: as publicações que só um relay traz, os cabeçalhos, os emojis personalizados, os vídeos e as imagens dos cartões de link e dos artigos. Os limites do proxy de mídia se aplicam, então nada é buscado antecipadamente de um domínio cuja mídia é rejeitada.
+
+- **Tráfego**: cada imagem é baixada uma vez, até 16 MiB, também quando ninguém olha para ela. Um avatar é baixado de novo com a publicação seguinte do autor depois de `remote_media_cache_ttl_seconds`.
+- **Armazenamento**: o arquivo e a versão pequena dele são mantidos por `remote_media_cache_ttl_seconds`, dentro de `remote_media_cache_max_bytes`. Se o cache está com frequência nesse limite, as cópias se vão antes que alguém as veja: aumente o limite ou escolha `avatars`.
+
+O [job](../reference/jobs.md#posts-media-and-link-cards) é `media.prefetch_remote_image`; as métricas `my.job.*` mostram quantos rodam e como terminam. Em um servidor movimentado, [dê aos jobs das imagens remotas o próprio worker](running.md#splitting-workers-by-job-type).
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### Sugestões de contas
