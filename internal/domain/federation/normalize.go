@@ -197,6 +197,13 @@ func (n normalizer) object(o object, t ObjectType, raw string) (*Object, error) 
 	if t == ObjectQuestion {
 		obj.Poll = n.poll(o)
 	}
+	for _, v := range list(o.get("context")) {
+		// A context that cannot be read is none: it does not refuse the object.
+		if obj.Context, err = n.ref(v, obj.ID); err == nil && (obj.Context.ID != "" || obj.Context.Trusted() != nil) {
+			break
+		}
+		obj.Context = Ref{}
+	}
 	if obj.Replies, err = n.ref(o.get("replies"), obj.ID); err != nil {
 		return nil, err
 	}

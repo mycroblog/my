@@ -15,6 +15,9 @@
         "Language": "und"
       }
     ],
+    "Context": {
+      "ID": "https://akkoma.example/contexts/2c3ce4b4-18b1-4b1a-8965-3932027b5326"
+    },
     "Conversation": "https://akkoma.example/contexts/2c3ce4b4-18b1-4b1a-8965-3932027b5326",
     "Emojis": [
       {

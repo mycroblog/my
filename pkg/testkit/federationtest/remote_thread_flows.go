@@ -481,3 +481,164 @@ func remoteResolves(t *testing.T, e *remoteStatusEnv) {
 		t.Errorf("author of the resolved post = %s, want bob %+v (%v)", got.Status.AuthorAccountID, a.Account, err)
 	}
 }
+
+// remoteFetchesContext checks which context collections (FEP-f228) complete a thread, and that
+// the replies are walked when the context gives no other post.
+func remoteFetchesContext(t *testing.T, e *remoteStatusEnv) {
+	fe := newRemoteFetchEnv(t, e)
+	const bob, carol = "https://other.example/users/bob", "https://third.example/users/carol"
+	e.follower(t, bob)
+	e.actor(t, carol)
+	published := remoteNow.Add(-3 * time.Hour)
+	const collection = "OrderedCollection"
+	for _, tc := range []struct {
+		name string
+		// context is the context of the post uri, whose documents it serves; missed is the reply
+		// that only the context lists, and walked the one that only replies lists.
+		context func(uri, missed string) any
+		want    bool // the context is used: missed is stored, and walked is not
+	}{
+		{"a collection", func(uri, missed string) any {
+			fe.serve(t, uri+"/context", map[string]any{"id": uri + "/context", "type": collection, "orderedItems": []string{uri, missed}})
+			return uri + "/context"
+		}, true},
+		{"an embedded collection", func(uri, missed string) any {
+			return map[string]any{"id": uri + "/context", "type": "Collection", "items": []string{missed}}
+		}, true},
+		{"pages that loop", func(uri, missed string) any {
+			id := uri + "/context"
+			fe.serve(t, id, map[string]any{"id": id, "type": collection, "first": id + "?page=1"})
+			fe.serve(t, id+"?page=1", map[string]any{"id": id + "?page=1", "type": collection + "Page", "orderedItems": []string{uri}, "next": id + "?page=2"})
+			fe.serve(t, id+"?page=2", map[string]any{"id": id + "?page=2", "type": collection + "Page", "orderedItems": []string{missed}, "next": id + "?page=1"})
+			return id
+		}, true},
+		{"another origin", func(uri, missed string) any {
+			id := carol + "/contexts/" + uri[strings.LastIndexByte(uri, '/')+1:]
+			fe.serve(t, id, map[string]any{"id": id, "type": collection, "orderedItems": []string{missed}})
+			return id
+		}, false},
+		{"a first page of another origin", func(uri, missed string) any {
+			id, page := uri+"/context", carol+"/pages/"+uri[strings.LastIndexByte(uri, '/')+1:]
+			fe.serve(t, id, map[string]any{"id": id, "type": collection, "first": page})
+			fe.serve(t, page, map[string]any{"id": page, "type": collection + "Page", "orderedItems": []string{missed}})
+			return id
+		}, false},
+		{"only the opened post", func(uri, _ string) any {
+			fe.serve(t, uri+"/context", map[string]any{"id": uri + "/context", "type": collection, "orderedItems": []string{uri}})
+			return uri + "/context"
+		}, false},
+		{"not a collection", func(uri, _ string) any {
+			fe.serve(t, uri+"/context", remoteNote(uri+"/context", bob, published, nil))
+			return uri + "/context"
+		}, false},
+		{"gone", func(uri, _ string) any { return uri + "/context" }, false},
+		{"this server's", func(_, _ string) any { return "https://" + testkit.ContractHost + "/ap/contexts/1" }, false},
+		{"none", func(_, _ string) any { return nil }, false},
+	} {
+		uri := bob + "/notes/" + strings.ReplaceAll(strings.ReplaceAll(tc.name, " ", "-"), "'", "")
+		gone, missed, walked := uri+"-gone", uri+"-missed", uri+"-walked"
+		fe.serve(t, missed, remoteNote(missed, bob, published, map[string]any{"inReplyTo": gone}))
+		fe.serve(t, walked, remoteNote(walked, bob, published, map[string]any{"inReplyTo": uri}))
+		fe.serve(t, uri, remoteNote(uri, bob, published, map[string]any{
+			"context": tc.context(uri, missed),
+			"replies": map[string]any{"type": "Collection", "items": []string{gone, walked}},
+		}))
+		fe.open(t, uri)
+		if got := e.stored(t, missed); got != tc.want {
+			t.Errorf("%s: the post that only the context lists stored = %v, want %v", tc.name, got, tc.want)
+		}
+		if got := e.stored(t, walked); got == tc.want {
+			t.Errorf("%s: the post that only the replies list stored = %v, want %v", tc.name, got, !tc.want)
+		}
+	}
+
+	// The context of a reply belongs to the server of the topmost stored ancestor.
+	top, reply, sibling, unrelated := carol+"/notes/top", bob+"/notes/below", carol+"/notes/sibling", carol+"/notes/unrelated"
+	contextURI := carol + "/contexts/top"
+	fe.serve(t, top, remoteNote(top, carol, published, nil))
+	fe.serve(t, sibling, remoteNote(sibling, carol, published, map[string]any{"inReplyTo": top}))
+	fe.serve(t, unrelated, remoteNote(unrelated, carol, published, nil))
+	fe.serve(t, reply, remoteNote(reply, bob, published, map[string]any{"inReplyTo": top, "context": contextURI}))
+	fe.serve(t, contextURI, map[string]any{"id": contextURI, "type": collection, "orderedItems": []string{top, reply, sibling, unrelated}})
+	if _, err := fe.resolver.Resolve(t.Context(), top); err != nil {
+		t.Fatal(err)
+	}
+	fe.open(t, reply)
+	if !e.stored(t, sibling) {
+		t.Error("the context of the topmost ancestor's server was not read")
+	}
+	// A collection proves no membership: only the posts with a reply link join the thread.
+	links, err := e.h.Statuses.ListReplyLinks(t.Context())
+	if err != nil {
+		t.Fatal(err)
+	}
+	linked := map[string]bool{}
+	for _, l := range links {
+		linked[l.StatusID] = true
+	}
+	if !linked[e.post(t, sibling).Status.ID] || linked[e.post(t, unrelated).Status.ID] {
+		t.Errorf("reply links = %v, want one of the sibling and none of the unrelated post", links)
+	}
+}
+
+// remoteFetchesContextWithinBounds checks that the pages and the posts of a context count against
+// the bound of the thread, and leave the ancestors their share.
+func remoteFetchesContextWithinBounds(t *testing.T, e *remoteStatusEnv) {
+	fe := newRemoteFetchEnv(t, e)
+	const bob = "https://other.example/users/bob"
+	e.follower(t, bob)
+	published := remoteNow.Add(-3 * time.Hour)
+	ancestor := func(n int) string { return fmt.Sprintf("%s/up/%d", bob, n) }
+	for i := range appfederation.ThreadDepth {
+		fe.serve(t, ancestor(i), remoteNote(ancestor(i), bob, published, map[string]any{"inReplyTo": ancestor(i + 1)}))
+	}
+	opened, id := bob+"/notes/opened", bob+"/contexts/1"
+	const pages, perPage = 5, 30
+	page := func(n int) string { return fmt.Sprintf("%s?page=%d", id, n) }
+	var all []string
+	for p := range pages {
+		var items []string
+		for i := range perPage {
+			uri := fmt.Sprintf("%s/notes/c-%d-%d", bob, p, i)
+			items = append(items, uri)
+			fe.serve(t, uri, remoteNote(uri, bob, published, map[string]any{"inReplyTo": opened}))
+		}
+		all = append(all, items...)
+		fe.serve(t, page(p), map[string]any{"id": page(p), "type": "CollectionPage", "items": items, "next": page(p + 1)})
+	}
+	fe.serve(t, id, map[string]any{"id": id, "type": "Collection", "first": page(0)})
+	fe.serve(t, opened, remoteNote(opened, bob, published, map[string]any{"inReplyTo": ancestor(0), "context": id}))
+	if _, err := fe.resolver.Resolve(t.Context(), opened); err != nil {
+		t.Fatal(err)
+	}
+	before := fe.requests(bob)
+	fe.open(t, opened)
+	if n := fe.requests(bob) - before; n > appfederation.ThreadMaxItems {
+		t.Errorf("the thread fetched %d documents, more than %d", n, appfederation.ThreadMaxItems)
+	}
+	if !e.stored(t, ancestor(appfederation.ThreadDepth-1)) {
+		t.Error("the context took the share of the ancestors")
+	}
+	stored := 0
+	for _, uri := range all {
+		if e.stored(t, uri) {
+			stored++
+		}
+	}
+	if stored == 0 || stored >= len(all) {
+		t.Errorf("stored posts of the context = %d of %d, want some", stored, len(all))
+	}
+}
+
+// open resolves the post uri and opens its thread, running the jobs that follow.
+func (fe *remoteFetchEnv) open(t *testing.T, uri string) {
+	t.Helper()
+	r, err := fe.resolver.Resolve(t.Context(), uri)
+	if err != nil || r.Status == nil {
+		t.Fatalf("Resolve(%s) = %+v, %v", uri, r, err)
+	}
+	if err := fe.statuses.FetchThread(t.Context(), r.Status.ID); err != nil {
+		t.Fatalf("FetchThread(%s): %v", uri, err)
+	}
+	fe.run(t)
+}
