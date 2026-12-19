@@ -14,14 +14,14 @@ La aplicación se instala desde el navegador, desde la dirección del servidor; 
 
 La aplicación toma el nombre y el icono del servidor, y se abre en el primer lugar de tu navegación (tu cronología de inicio, salvo que el servidor la ordene de otro modo).
 
-<!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
+<!-- source: what-changes-once-it-is-installed f0846519da85 -->
 ## Qué cambia una vez instalada
 
 La aplicación instalada se abre en una ventana propia, sin la barra de direcciones ni las pestañas del navegador. Donde el sistema muestra globos, su icono indica cuántas de tus notificaciones están sin leer. En un iPhone o iPad, las notificaciones push solo funcionan en la aplicación instalada (consulta [Elegir cómo te llegan](notifications.md#choosing-how-they-reach-you)).
 
 Lo demás funciona igual en el navegador y en la aplicación instalada:
 
-- **Sin conexión**: la aplicación guarda sus propios archivos en el dispositivo, así que se inicia aunque no se pueda llegar al servidor o este no responda en 3 segundos. Sin red dice «Sin conexión. Lo que ves puede estar desactualizado hasta que vuelvas a conectarte.», y cuando el servidor no responde, «El servidor no responde. Lo que ves puede estar desactualizado hasta que vuelva.» Las imágenes que has visto también se conservan un tiempo. Cerrar sesión elimina lo que guardó la aplicación.
+- **Sin conexión**: una vez que has iniciado sesión, la aplicación guarda sus propios archivos en el dispositivo, así que se inicia aunque no se pueda llegar al servidor o este no responda en 3 segundos. Sin red dice «Sin conexión. Lo que ves puede estar desactualizado hasta que vuelvas a conectarte.», y cuando el servidor no responde, «El servidor no responde. Lo que ves puede estar desactualizado hasta que vuelva.» Las imágenes que has visto también se conservan un tiempo. Cerrar sesión elimina lo que guardó la aplicación.
 - **Actualizaciones**: cuando el servidor tiene una versión más reciente de la aplicación, un mensaje dice «Hay una versión más reciente de la aplicación lista.»; «Actualizar» la carga. Cuando tu versión ya no funciona con el servidor, el mensaje dice «Esta versión de la aplicación ya no funciona con el servidor. Actualízala para continuar.» y se queda hasta que actualices.
 
 <!-- source: choosing-the-language-and-the-time-zone ca9d6188dec1 -->

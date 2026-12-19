@@ -446,7 +446,7 @@ Si ejecutas una versión oficial sin modificar, conserva el valor por defecto.
 - Asegúrate de que el filtro de spam no descarte las solicitudes.
 - Usa una dirección que no te importe hacer pública: cualquiera puede verla en la página de información, la página de inicio y en NodeInfo.
 
-<!-- source: metrics b2af61c5b443 -->
+<!-- source: metrics 9e6473981dbd -->
 ## Métricas
 
 El ajuste `metrics_exporter` (`none` por defecto) exporta las métricas del servicio. Sus ajustes relacionados están en la [referencia de configuración](../reference/configuration.md).
@@ -467,6 +467,7 @@ Las métricas se enumeran abajo. En Prometheus, `.` en un nombre pasa a `_` y se
 | `my.inbox.activities` | Contador | `activity.type` (un tipo de Activity conocido, u `other`), `my.outcome` (`accepted` / `duplicate` / `rejected` / `ignored` / `error`), `my.inbox.rejection` (solo con `rejected`: `signature` para una firma o prueba de integridad que falta, no es válida o no se verifica, o cuya clave no pudo obtenerse; `suspended` para un dominio suspendido; `federation_off`; `rate_limited`; `invalid` para una actividad sin un `id`, `type`, `actor` u `object` válidos) |
 | `my.relay.activities` | Contador | `my.outcome` (`admitted` / `over_limit` / `restricted` / `not_receiving`: si una actividad llevada por un relay se ingirió, y por qué se descartó; consulta [Relays de federación](relays.md)) |
 | `my.move.activities` | Contador | `my.outcome` (`recorded` / `duplicate` / `not_own_actor` / `same_account` / `target_unavailable` / `alias_missing` / `target_moved` / `suspended` / `too_soon`: si un `Move` recibido se registró, y por qué se descartó) |
+| `my.follow_sync.repairs` | Contador | `my.outcome` (`ended` / `accepted` / `undone`: un seguimiento reparado a partir de la lista de seguidores del servidor del seguido, porque la lista no lo tiene, porque aquí seguía pendiente, o porque solo ese servidor lo tenía) |
 | `my.delivery.attempts` | Contador | `my.outcome` (`success` / `retry` / `gone` / `failed`; `gone` cubre un 410 y las entregas omitidas porque el servidor no está disponible o está suspendido) |
 | `my.delivery.duration` | Histograma, segundos | `my.outcome` |
 | `my.ux.duration` | Histograma, segundos | `my.ux.metric` (`lcp` / `inp` / `long_frame` / `transition` / `press` / `call_rtt` / `call_jitter`), `my.ux.name` (la ruta, el tipo de interacción, la acción o el transporte de la llamada; [mediciones de UX](error-reporting.md#ux-measurements)) |
@@ -567,7 +568,7 @@ Sin ella, Go se ejecuta con su valor por defecto (sin límite), y el heap no se 
 Con un límite de memoria del contenedor, establécela en torno al 90 % de ese límite (por ejemplo `GOMEMLIMIT=460MiB` para un contenedor de 512 MiB). Los módulos de OpenTofu la establecen así para cada servicio, según su tamaño, y el rol de Ansible la establece a partir de `my_gomemlimit`.
 No establezcas `GOMAXPROCS`: el valor por defecto de Go sigue el límite de CPU del contenedor.
 
-<!-- source: traces a1d0ca519994 -->
+<!-- source: traces f0b08845ed3e -->
 ## Trazas
 
 El ajuste `traces_exporter` (por defecto `none`) exporta trazas distribuidas. Sus ajustes relacionados están en la [referencia de configuración](../reference/configuration.md).
@@ -579,7 +580,7 @@ El ajuste `traces_exporter` (por defecto `none`) exporta trazas distribuidas. Su
 | Transacción | `my.db.transaction` | `db.system.name`. Cada reintento es un span aparte |
 | Consulta (cliente) | El nombre de la consulta de sqlc (como `InsertJobs`; si no, la primera palabra del SQL, como `BEGIN`) | `db.system.name`, `db.operation.name` |
 | Entrega (`my.delivery`) | `my.delivery` | `activity.type`, `my.outcome` |
-| Variante pequeña de una imagen remota (el redimensionado del proxy de multimedia dentro de la solicitud) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (el tamaño y las dimensiones de la entrada), `my.media.type` (como `image/png`) |
+| Variante pequeña de una imagen remota (el redimensionado del proxy de multimedia, dentro de la solicitud o del job que obtiene la imagen por adelantado) | `my.media.preview` | `my.media.bytes`, `my.media.width`, `my.media.height` (el tamaño y las dimensiones de la entrada), `my.media.type` (como `image/png`) |
 | HTTP saliente (cliente) | `<method>` | `http.request.method`, `server.address` (solo el nombre de host de destino), `http.response.status_code`. Un 4xx o 5xx es un fallo |
 | Operación de cola, clave-valor, stream y blob (cliente) | `<my.adapter> <my.operation>` (como `blob.s3 put`) | `my.adapter`, `my.operation` |
 | Llamada a un plugin (cliente) | El procedimiento (como `my.media.v1.MediaService/Process`) | `my.plugin.kind`. Un fallo tiene su código de Connect como `error.type` |
@@ -681,7 +682,7 @@ my job types                 # print every job type of this release
 - Un job muerto que nadie reintenta ni elimina lo elimina la limpieza horaria una vez que ha pasado `dead_job_retention` (30 días por defecto; consulta el [ajuste](../reference/configuration.md#dead_job_retention)) desde el fallo.
 - Los jobs muertos de `queue = inline` viven en la memoria del proceso del servidor, así que `my job` no puede gestionarlos (código de salida 1).
 
-<!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
+<!-- source: splitting-workers-by-job-type 3e75a609632f -->
 ### Dividir los workers por tipo de trabajo
 
 Por defecto cada worker ejecuta todos los tipos de trabajo, en el orden en que vencieron, un trabajo a la vez por proceso (consulta [Ejecutar varios trabajos a la vez](#running-several-jobs-at-once)). Entonces una ráfaga de entregas retrasa el correo electrónico y las notificaciones, y cualquier worker que añadas reparte su tiempo entre todos. Con `queue = db` puedes dar a algunos tipos sus propios workers:
@@ -701,12 +702,13 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 
 `sum by (my_job_type) (rate(my_job_duration_seconds_sum[1h]))` muestra el tiempo de worker que usa cada tipo, que es también aproximadamente cuántos procesos necesita. Un tipo que usa la mayor parte del tiempo y hace esperar a los demás es el que hay que mover.
 
-Tres disposiciones habituales, con el número de procesos que elijas:
+Cuatro disposiciones habituales, con el número de procesos que elijas:
 
 | Disposición | Procesos |
 | --- | --- |
 | Evitar que las entregas retrasen el resto | `worker_job_types = federation.fanout,federation.deliver` para las entregas, y `worker_job_types_except = federation.fanout,federation.deliver` para todo lo demás. Añade procesos al primer grupo durante una ráfaga. |
 | Evitar que un backend de búsqueda retrase el resto | `worker_job_types = search.*` para los trabajos de búsqueda, y `worker_job_types_except = search.*` para todo lo demás ([Evitar que la búsqueda retrase otros trabajos](search.md#keeping-search-from-delaying-other-jobs)). |
+| Evitar que las imágenes remotas lentas retrasen el resto | `worker_job_types = media.probe_remote_image,media.prefetch_remote_image` para las imágenes, y `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image` para todo lo demás. Un proceso que ejecuta un trabajo a la vez espera a un servidor que no responde: hasta 10 segundos en `media.prefetch_remote_image` y hasta 30 segundos en `media.probe_remote_image`. |
 | Mantener rápidos el correo electrónico y las notificaciones | `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started` para estos, y un worker sin ese ajuste para todo, que además ayuda con estos tipos cuando está libre. Deja fuera los tipos que no has establecido, o el arranque se detiene: `notification.push` necesita `vapid_private_key`, y `notification.email`, `notification.moderator_email` y `notification.supporter_email` necesitan `mail`. Consulta [Trabajos que dependen de configuración](../reference/jobs.md#jobs-that-depend-on-settings). |
 
 Un prefijo como `identity.*` es el módulo de código que posee los tipos, no una clase de trabajo. `identity.*` incluye también las exportaciones e importaciones de datos y los trabajos de caducidad, y no incluye `instance.notify_announcement` ni `voice.notify_started`, así que una disposición para una clase de trabajo nombra cada tipo.
@@ -717,6 +719,7 @@ Mantén estos juntos, en workers con el mismo ajuste. Los trabajos de una misma 
 | --- | --- |
 | `federation.fanout`, `federation.deliver` | Las entregas de un favorito y de su deshacer |
 | `supporters.sync`, `supporters.command` | Los cambios de una suscripción |
+| `media.probe_remote_image`, `media.prefetch_remote_image` | Las obtenciones de una misma imagen remota, para que la segunda use la copia de la primera |
 
 Cuando actualices:
 

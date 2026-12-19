@@ -211,22 +211,38 @@ Para mostrar una tarjeta de un enlace en una publicación, un trabajo de este se
 Sus peticiones son `my-linkcard/<version> (+https://<host>/)` para la página, su respuesta oEmbed, la imagen y `robots.txt`. Todas las demás peticiones del servidor, incluidas las del proxy multimedia, siguen siendo `my/<version> (+https://<host>/)`.
 Las peticiones no envían cookies ni `Referer`, y nada indica qué cuenta o publicación enlazó la página.
 
-<!-- source: oembed c3b38e363def -->
+<!-- source: oembed bf1a40ce9c19 -->
 ### oEmbed
 
 Cuando los datos de Open Graph, X Card y JSON-LD de una página no dan título o no dan imagen, o la página no se puede obtener o leer, el servidor pregunta por ella a un endpoint [oEmbed](https://oembed.com/). Algunos sitios envían a un servidor una página sin estos datos y, aun así, responden a oEmbed.
 
 - El endpoint es el que nombra la página, en `<link rel="alternate" type="application/json+oembed">` o en una cabecera `Link`. Si no, sale de una lista incluida en el binario, hecha a partir del registro de oembed.com, según la dirección del enlace o de la página a la que llevó. El servidor nunca descarga la lista.
-- Solo se usan `title`, `author_name`, `provider_name` y `thumbnail_url`, y solo para lo que le falta a la página; el título va antes que el `<title>` de la página. El `html` nunca se lee y no se incrusta ningún reproductor.
+- Solo se usan `title`, `author_name`, `provider_name`, `thumbnail_url` y el texto que cita el `html`, y solo para lo que le falta a la página; el título va antes que el `<title>` de la página. Nada del `html` se incrusta, como un reproductor.
+- Cuando ningún título dice más que el nombre del sitio, como en una publicación de X, el título de la tarjeta es el texto del `<blockquote>` del `html`, sin los enlaces que son solo una dirección. Sin ese texto, es el nombre del autor.
 - Una respuesta se lee hasta 64 KiB en 10 segundos. Una que falla deja la tarjeta con lo que dio la página, o sin tarjeta cuando la página no dio título.
 - La petición respeta todo lo que sigue, igual que la petición de una página: acciones sobre dominios, reglas sobre un dominio, `robots.txt` y los límites por host. Cuando una de ellas detuvo la página, el servidor no pregunta a oEmbed en su lugar.
-- Una página que prohíbe su imagen en sus directivas tampoco recibe ninguna de oEmbed, y `noimageindex` en el `X-Robots-Tag` de la respuesta deja fuera su miniatura.
+- Una página que prohíbe su imagen en sus directivas tampoco recibe ninguna de oEmbed, y `noimageindex` en el `X-Robots-Tag` de la respuesta deja fuera su miniatura. `nosnippet` en cualquiera de las dos deja fuera el texto citado.
 
-<!-- source: missing-images-and-refetches 7da5cbc7c3d3 -->
+<!-- source: missing-images-and-refetches 36ac266ef951 -->
 ### Imágenes que faltan y nuevas obtenciones
 
 - Una imagen que no se puede obtener por un motivo pasajero (la conexión, un tiempo de espera agotado o un `5xx` distinto de `503`, que [pausa el host](#limits-per-host)) deja al principio la tarjeta sin ella. El trabajo vuelve a intentar solo la imagen tras 1 minuto, 10 minutos y 1 hora, y después termina; no se convierte en un trabajo fallido.
 - Una tarjeta se obtiene de nuevo cuando una publicación nueva enlaza su URL 14 días después de la última obtención, o 24 horas después cuando la tarjeta no tiene imagen.
+- Para obtener una tarjeta antes de eso, [pídelo](#fetching-a-card-again).
+
+<!-- source: fetching-a-card-again 1eb947f81227 -->
+### Obtener una tarjeta de nuevo
+
+Cuando una tarjeta salió mal, o un enlace no tiene ninguna, una persona cuyo rol tiene `manage_domains` puede hacer que el servidor obtenga de inmediato la tarjeta de esa URL otra vez.
+En el cliente web, abre «Administración» → «Nueva obtención de tarjeta de enlace» (`/admin/link-cards`), escribe la URL y pulsa «Obtener de nuevo»: la página muestra que la obtención está en espera, y después la tarjeta nueva, o por qué no hay ninguna.
+La API de administración es `POST /api/v1/admin/link_cards/refetch` con la `url`, y `GET /api/v1/admin/link_cards?url=<URL>` devuelve la tarjeta y en qué punto está la nueva obtención.
+
+- Solo se acepta una URL cuya tarjeta muestra una publicación guardada: el enlace que el servidor eligió de la publicación, tal como está escrito en ella. La visibilidad de la publicación no importa. Para cualquier otra URL la respuesta es 404, y el servidor no solicita nada.
+- La obtención ignora la antigüedad de la tarjeta y un fallo en las últimas 24 horas, y solicita la página otra vez. Respeta todo lo demás de esta página: `robots.txt` (tal como el servidor lo leyó en las últimas 24 horas), las reglas sobre un dominio, las acciones sobre dominios y los límites por host.
+- Se ejecuta como el job `content.refetch_link_card`. Una nueva obtención que un límite del host retiene queda en espera, y `retry_at` dice hasta cuándo. Cuando no se puede leer `robots.txt`, vuelve a intentarlo tras una hora, 3 veces en total. Pedirla otra vez mientras espera no cambia nada.
+- Una obtención que tiene éxito sustituye la tarjeta de cada publicación que enlaza la URL. Los clientes conectados la ven de inmediato en las 100 más recientes de esas publicaciones, y en las demás la próxima vez que se leen. Cuando solo falla la imagen por un motivo pasajero, la nueva obtención tuvo éxito, y la imagen sola se intenta de nuevo como se explicó arriba.
+- Una obtención que falla deja la tarjeta como está y da el motivo, salvo que una página que su `robots.txt` rechaza pierde su tarjeta. Entonces la URL se recuerda como fallida durante 24 horas, como tras cualquier fallo de la página.
+- El servidor guarda en qué punto está una nueva obtención durante 24 horas. Cada una se registra en el registro de auditoría como `link_card_refetch_queued`, con la URL. Mientras `link_cards` está desactivado, la respuesta es 422.
 
 <!-- source: the-page-for-site-operators 08a157cd9eac -->
 ### La página para operadores de sitios
@@ -260,7 +276,7 @@ El nombre en `robots.txt` es `my-linkcard`, en mayúsculas o minúsculas. Sin un
 Para hacer lo mismo solo con sitios elegidos, define una [regla sobre su dominio](instance-settings.md#link-card-domains) con el modo `ignore_robots_txt`. Cubre el dominio y sus subdominios, y cada URL se juzga por su propio host: una redirección a un dominio sin tal regla, o una imagen alojada en él, sigue necesitando que el `robots.txt` de ese dominio lo permita.
 Una URL que el `robots.txt` de un host cubierto rechazó en las últimas 24 horas se obtiene la próxima vez que una publicación la necesite.
 
-<!-- source: directives-of-a-page fe604f003a9b -->
+<!-- source: directives-of-a-page 6da80fc1cfc7 -->
 ### Directivas de una página
 
 El servidor también lee las directivas de la página que obtuvo: `<meta name="robots">` y `<meta name="my-linkcard">` en el `<head>`, y `X-Robots-Tag` sin nombre de bot o con `my-linkcard:`. Las directivas para otro bot no se aplican. Cuando hay varias, gana la más estricta.
@@ -268,7 +284,7 @@ Se aplican sea cual sea el valor de `link_cards_ignore_robots_txt` y de las regl
 
 | Directiva | Tarjeta |
 | --- | --- |
-| `nosnippet`, `max-snippet:0` | Sin descripción |
+| `nosnippet`, `max-snippet:0` | Sin descripción, ni texto citado por [oEmbed](#oembed) |
 | `noimageindex`, `max-image-preview:none` | Sin imagen, que no se obtiene |
 | `noindex`, `nofollow`, `noarchive`, `none` y las demás | Sin cambios |
 
