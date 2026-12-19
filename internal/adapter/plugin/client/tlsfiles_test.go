@@ -16,6 +16,9 @@ import (
 )
 
 // serveRenewable serves the fake plugin over TLS with the configuration that current holds at each handshake.
+// It speaks HTTP/1.1 only, where a connection is idle once its response is read, so that Close always ends it. Over
+// HTTP/2 the client ends a stream after it returned the response, and a Close before that leaves the connection to the
+// next call, which then makes no handshake.
 func serveRenewable(t *testing.T, current *atomic.Pointer[tls.Config]) string {
 	t.Helper()
 	h, _ := fakeplugin.Connect(fakeplugin.Options{})
@@ -23,7 +26,7 @@ func serveRenewable(t *testing.T, current *atomic.Pointer[tls.Config]) string {
 		MinVersion: tls.VersionTLS12,
 		GetConfigForClient: func(*tls.ClientHelloInfo) (*tls.Config, error) {
 			c := current.Load().Clone()
-			c.NextProtos = []string{"h2", "http/1.1"}
+			c.NextProtos = []string{"http/1.1"}
 			return c, nil
 		},
 	})
