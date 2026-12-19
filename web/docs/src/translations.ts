@@ -380,10 +380,15 @@ export function sidebarLabels(locale: TranslationLocale): Record<string, string>
   return existsSync(file) ? (JSON.parse(readFileSync(file, "utf8")) as Record<string, string>) : {};
 }
 
-/** The messages of a catalog of locales/<locale>/, by key: every namespace, client and server. */
+/** Where the catalogs are: the server's, and those of the web client's packages, each with a directory per locale. */
+const catalogDirs = ["", "web/app/", "web/app-components/", "web/app-features/", "web/design-system/"].map(
+  (dir) => `${dir}locales`,
+);
+
+/** The messages of `locale` in every catalog, the server's and the web client's, by key. */
 function messagesOf(locale: string): Map<string, string> {
   const messages = new Map<string, string>();
-  for (const file of filesIn(`locales/${locale}`, /\.json$/)) {
+  for (const file of catalogDirs.flatMap((dir) => filesIn(`${dir}/${locale}`, /\.json$/))) {
     const catalog = JSON.parse(readFileSync(join(repoRoot, file), "utf8")) as Record<
       string,
       { defaultMessage?: unknown }
@@ -398,8 +403,8 @@ function messagesOf(locale: string): Map<string, string> {
 }
 
 /**
- * The UI terms of `locale` by their English text: for each English message of locales/en, the messages of the same
- * keys in locales/<locale>/ (more than one when the same English text is translated differently in places), and
+ * The UI terms of `locale` by their English text: for each English message, the messages of the same key in the
+ * locale's catalogs (more than one when the same English text is translated differently in places), and
  * each message with simple arguments also by its text with "..." in place of each argument. The
  * documents name the UI by its English text in quotes ("Write a post"), and a translation names it by these.
  */
