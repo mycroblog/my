@@ -348,6 +348,7 @@ const (
 	AdminAuditActionLinkCardDomainImagesStopped     AdminAuditAction = "link_card_domain_images_stopped"
 	AdminAuditActionLinkCardDomainRobotsIgnored     AdminAuditAction = "link_card_domain_robots_ignored"
 	AdminAuditActionLinkCardDomainRuleRemoved       AdminAuditAction = "link_card_domain_rule_removed"
+	AdminAuditActionLinkCardRefetchQueued           AdminAuditAction = "link_card_refetch_queued"
 	AdminAuditActionLoginProviderCreated            AdminAuditAction = "login_provider_created"
 	AdminAuditActionLoginProviderDeleted            AdminAuditAction = "login_provider_deleted"
 	AdminAuditActionLoginProviderDisabled           AdminAuditAction = "login_provider_disabled"
@@ -525,6 +526,8 @@ func (e AdminAuditAction) Valid() bool {
 		return true
 	case AdminAuditActionLinkCardDomainRuleRemoved:
 		return true
+	case AdminAuditActionLinkCardRefetchQueued:
+		return true
 	case AdminAuditActionLoginProviderCreated:
 		return true
 	case AdminAuditActionLoginProviderDeleted:
@@ -695,6 +698,7 @@ const (
 	AdminAuditTargetKindHookDecision           AdminAuditTargetKind = "hook_decision"
 	AdminAuditTargetKindInstance               AdminAuditTargetKind = "instance"
 	AdminAuditTargetKindInvite                 AdminAuditTargetKind = "invite"
+	AdminAuditTargetKindLinkCard               AdminAuditTargetKind = "link_card"
 	AdminAuditTargetKindLinkCardDomain         AdminAuditTargetKind = "link_card_domain"
 	AdminAuditTargetKindLoginProvider          AdminAuditTargetKind = "login_provider"
 	AdminAuditTargetKindOauthClient            AdminAuditTargetKind = "oauth_client"
@@ -747,6 +751,8 @@ func (e AdminAuditTargetKind) Valid() bool {
 	case AdminAuditTargetKindInstance:
 		return true
 	case AdminAuditTargetKindInvite:
+		return true
+	case AdminAuditTargetKindLinkCard:
 		return true
 	case AdminAuditTargetKindLinkCardDomain:
 		return true
@@ -3900,6 +3906,69 @@ func (e LinkCardDomainMode) Valid() bool {
 	}
 }
 
+// Defines values for LinkCardRefetchFailure.
+const (
+	LinkCardRefetchFailureDomainRule          LinkCardRefetchFailure = "domain_rule"
+	LinkCardRefetchFailureDomainSuspended     LinkCardRefetchFailure = "domain_suspended"
+	LinkCardRefetchFailureHeldBack            LinkCardRefetchFailure = "held_back"
+	LinkCardRefetchFailureHttpStatus          LinkCardRefetchFailure = "http_status"
+	LinkCardRefetchFailureInternal            LinkCardRefetchFailure = "internal"
+	LinkCardRefetchFailureNoTitle             LinkCardRefetchFailure = "no_title"
+	LinkCardRefetchFailureRobotsTxt           LinkCardRefetchFailure = "robots_txt"
+	LinkCardRefetchFailureRobotsTxtUnreadable LinkCardRefetchFailure = "robots_txt_unreadable"
+	LinkCardRefetchFailureUnreachable         LinkCardRefetchFailure = "unreachable"
+	LinkCardRefetchFailureUnreadable          LinkCardRefetchFailure = "unreadable"
+)
+
+// Valid indicates whether the value is a known member of the LinkCardRefetchFailure enum.
+func (e LinkCardRefetchFailure) Valid() bool {
+	switch e {
+	case LinkCardRefetchFailureDomainRule:
+		return true
+	case LinkCardRefetchFailureDomainSuspended:
+		return true
+	case LinkCardRefetchFailureHeldBack:
+		return true
+	case LinkCardRefetchFailureHttpStatus:
+		return true
+	case LinkCardRefetchFailureInternal:
+		return true
+	case LinkCardRefetchFailureNoTitle:
+		return true
+	case LinkCardRefetchFailureRobotsTxt:
+		return true
+	case LinkCardRefetchFailureRobotsTxtUnreadable:
+		return true
+	case LinkCardRefetchFailureUnreachable:
+		return true
+	case LinkCardRefetchFailureUnreadable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LinkCardRefetchState.
+const (
+	LinkCardRefetchStateFailed    LinkCardRefetchState = "failed"
+	LinkCardRefetchStateSucceeded LinkCardRefetchState = "succeeded"
+	LinkCardRefetchStateWaiting   LinkCardRefetchState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the LinkCardRefetchState enum.
+func (e LinkCardRefetchState) Valid() bool {
+	switch e {
+	case LinkCardRefetchStateFailed:
+		return true
+	case LinkCardRefetchStateSucceeded:
+		return true
+	case LinkCardRefetchStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LinkCardSize.
 const (
 	LinkCardSizeLarge LinkCardSize = "large"
@@ -6742,7 +6811,8 @@ type AdminAppealPage struct {
 // `rule_added`, `rule_revised`, `rule_moved`, `rule_retired`. On a `link_card_domain`:
 // `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`,
 // `link_card_domain_robots_ignored` (the rule of the link card crawler set on the domain),
-// `link_card_domain_rule_removed`. On a `domain_allow`:
+// `link_card_domain_rule_removed`. On a `link_card`: `link_card_refetch_queued`; the ID and
+// the label are the URL. On a `domain_allow`:
 // `domain_allow_added`, `domain_allow_removed` (a domain added to and removed from the allowlist
 // of federation). On a `role`: `role_granted`,
 // `role_revoked` (a role of a user; the label is the key and the handle), `role_created`,
@@ -6839,7 +6909,8 @@ type AdminAuditEntry struct {
 	// `rule_added`, `rule_revised`, `rule_moved`, `rule_retired`. On a `link_card_domain`:
 	// `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`,
 	// `link_card_domain_robots_ignored` (the rule of the link card crawler set on the domain),
-	// `link_card_domain_rule_removed`. On a `domain_allow`:
+	// `link_card_domain_rule_removed`. On a `link_card`: `link_card_refetch_queued`; the ID and
+	// the label are the URL. On a `domain_allow`:
 	// `domain_allow_added`, `domain_allow_removed` (a domain added to and removed from the allowlist
 	// of federation). On a `role`: `role_granted`,
 	// `role_revoked` (a role of a user; the label is the key and the handle), `role_created`,
@@ -8026,6 +8097,22 @@ type AdminJobsCleared struct {
 
 	// More Whether jobs to remove are left.
 	More bool `json:"more"`
+}
+
+// AdminLinkCard The link card that the server keeps of a URL that a post links.
+type AdminLinkCard struct {
+	// Card The card, as a post shows it; omitted when there is none.
+	Card *LinkCard `json:"card,omitempty"`
+
+	// FetchedAt When the card was fetched; omitted without a card.
+	FetchedAt *time.Time `json:"fetched_at,omitempty"`
+
+	// Refetch The last refetch that an administrator asked of a link card. It is kept for 24 hours, and omitted
+	// after them or when there was none.
+	Refetch *LinkCardRefetch `json:"refetch,omitempty"`
+
+	// Url The URL, normalized.
+	Url string `json:"url"`
 }
 
 // AdminLoginProvider An external login provider that users sign in, sign up, and link their accounts with.
@@ -14368,6 +14455,51 @@ type LinkCardImage struct {
 	Width int `json:"width"`
 }
 
+// LinkCardRefetch The last refetch that an administrator asked of a link card. It is kept for 24 hours, and omitted
+// after them or when there was none.
+type LinkCardRefetch struct {
+	// Failure Why a refetch of a link card failed; given only then. `unreachable`: the site could not be reached,
+	// or its address is not one the server connects to. `http_status`: the page answered with another
+	// status than 200. `unreadable`: the answer is not an HTML page, or is one that cannot be read.
+	// `no_title`: neither the page nor its oEmbed answer gives a title. `robots_txt`: the `robots.txt` of
+	// a site on the way refuses the page. `robots_txt_unreadable`: that file could not be read.
+	// `domain_rule`: a rule of the link card crawler stops fetching. `domain_suspended`: the domain is
+	// suspended. `held_back`: the limits of the host held it back until the server gave up.
+	// `internal`: the server could not finish it.
+	Failure *LinkCardRefetchFailure `json:"failure,omitempty"`
+
+	// FinishedAt When it ended; omitted while it waits.
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+
+	// HttpStatus The status that the page answered with, for the failure `http_status`.
+	HttpStatus *int32 `json:"http_status,omitempty"`
+
+	// RequestedAt When it was asked for.
+	RequestedAt time.Time `json:"requested_at"`
+
+	// RetryAt While it waits, when the server tries again after a limit of the host or a `robots.txt` that
+	// could not be read held it back; omitted otherwise.
+	RetryAt *time.Time `json:"retry_at,omitempty"`
+
+	// State Where a refetch is. `waiting`: queued, running, or held back until `retry_at`. `succeeded`: the card
+	// is the new one. `failed`: it ended for the reason in `failure`.
+	State LinkCardRefetchState `json:"state"`
+}
+
+// LinkCardRefetchFailure Why a refetch of a link card failed; given only then. `unreachable`: the site could not be reached,
+// or its address is not one the server connects to. `http_status`: the page answered with another
+// status than 200. `unreadable`: the answer is not an HTML page, or is one that cannot be read.
+// `no_title`: neither the page nor its oEmbed answer gives a title. `robots_txt`: the `robots.txt` of
+// a site on the way refuses the page. `robots_txt_unreadable`: that file could not be read.
+// `domain_rule`: a rule of the link card crawler stops fetching. `domain_suspended`: the domain is
+// suspended. `held_back`: the limits of the host held it back until the server gave up.
+// `internal`: the server could not finish it.
+type LinkCardRefetchFailure string
+
+// LinkCardRefetchState Where a refetch is. `waiting`: queued, running, or held back until `retry_at`. `succeeded`: the card
+// is the new one. `failed`: it ended for the reason in `failure`.
+type LinkCardRefetchState string
+
 // LinkCardSize How a client shows link cards.
 type LinkCardSize string
 
@@ -16698,6 +16830,12 @@ type ReactionEmoji struct {
 // shown only once.
 type RecoveryCodes struct {
 	RecoveryCodes []string `json:"recovery_codes"`
+}
+
+// RefetchLinkCardRequest The URL whose link card is fetched again.
+type RefetchLinkCardRequest struct {
+	// Url The URL, as a post links it.
+	Url string `json:"url"`
 }
 
 // RegistrationDecisionRequest A moderator's decision on a registration.
@@ -20071,6 +20209,12 @@ type ListAdminJobAttemptsParams struct {
 	Limit *Limit `form:"limit,omitempty" json:"limit,omitempty"`
 }
 
+// GetLinkCardParams defines parameters for GetLinkCard.
+type GetLinkCardParams struct {
+	// Url The URL, as a post links it.
+	Url string `form:"url" json:"url"`
+}
+
 // ListOAuthClientHostDenialsParams defines parameters for ListOAuthClientHostDenials.
 type ListOAuthClientHostDenialsParams struct {
 	// Cursor The `next_cursor` of the previous page; omitted for the first page.
@@ -20808,6 +20952,9 @@ type CreateInviteJSONRequestBody = CreateInviteRequest
 
 // SetLinkCardDomainRuleJSONRequestBody defines body for SetLinkCardDomainRule for application/json ContentType.
 type SetLinkCardDomainRuleJSONRequestBody = SetLinkCardDomainRuleRequest
+
+// RefetchLinkCardJSONRequestBody defines body for RefetchLinkCard for application/json ContentType.
+type RefetchLinkCardJSONRequestBody = RefetchLinkCardRequest
 
 // CreateLoginProviderJSONRequestBody defines body for CreateLoginProvider for application/json ContentType.
 type CreateLoginProviderJSONRequestBody = CreateLoginProviderRequest
@@ -26254,6 +26401,47 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /admin/link_card_domains/{domain} (the `SetLinkCardDomainRule` operationId).
 	SetLinkCardDomainRule(ctx context.Context, domain string, body SetLinkCardDomainRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// GetLinkCard Read the link card of a URL
+	//
+	// The link card that the server keeps of a URL, and where the last refetch asked of it
+	// (`POST /admin/link_cards/refetch`) is. The URL is normalized as the links of posts are. One that
+	// is the link of the card of no stored post is a 404. Needs the `manage_domains` permission.
+	//
+	// Corresponds with GET /admin/link_cards (the `GetLinkCard` operationId).
+	GetLinkCard(ctx context.Context, params *GetLinkCardParams, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RefetchLinkCardWithBody Fetch the link card of a URL again
+	//
+	// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+	// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+	// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+	// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+	// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+	// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+	// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+	// is recorded in the audit log.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+	RefetchLinkCardWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// RefetchLinkCard Fetch the link card of a URL again
+	//
+	// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+	// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+	// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+	// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+	// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+	// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+	// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+	// is recorded in the audit log.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+	RefetchLinkCard(ctx context.Context, body RefetchLinkCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListAdminLoginProviders List the login providers
 	//
@@ -35991,6 +36179,77 @@ func (c *Client) SetLinkCardDomainRuleWithBody(ctx context.Context, domain strin
 // Corresponds with PUT /admin/link_card_domains/{domain} (the `SetLinkCardDomainRule` operationId).
 func (c *Client) SetLinkCardDomainRule(ctx context.Context, domain string, body SetLinkCardDomainRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewSetLinkCardDomainRuleRequest(c.Server, domain, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// GetLinkCard Read the link card of a URL
+//
+// The link card that the server keeps of a URL, and where the last refetch asked of it
+// (`POST /admin/link_cards/refetch`) is. The URL is normalized as the links of posts are. One that
+// is the link of the card of no stored post is a 404. Needs the `manage_domains` permission.
+//
+// Corresponds with GET /admin/link_cards (the `GetLinkCard` operationId).
+func (c *Client) GetLinkCard(ctx context.Context, params *GetLinkCardParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewGetLinkCardRequest(c.Server, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RefetchLinkCardWithBody Fetch the link card of a URL again
+//
+// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+// is recorded in the audit log.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+func (c *Client) RefetchLinkCardWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRefetchLinkCardRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// RefetchLinkCard Fetch the link card of a URL again
+//
+// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+// is recorded in the audit log.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+func (c *Client) RefetchLinkCard(ctx context.Context, body RefetchLinkCardJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewRefetchLinkCardRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -52739,6 +52998,96 @@ func NewSetLinkCardDomainRuleRequestWithBody(server string, domain string, conte
 	return req, nil
 }
 
+// NewGetLinkCardRequest constructs an http.Request for the GetLinkCard method
+func NewGetLinkCardRequest(server string, params *GetLinkCardParams) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/link_cards")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	if params != nil {
+		// queryValues collects non-styled parameters (passthrough, JSON)
+		// that are safe to round-trip through url.Values.Encode().
+		queryValues := queryURL.Query()
+		// rawQueryFragments collects pre-encoded query fragments from
+		// styled parameters, preserving literal commas as delimiters
+		// per the OpenAPI spec (e.g. "color=blue,black,brown").
+		var rawQueryFragments []string
+
+		if queryFrag, err := runtime.StyleParamWithOptions("form", true, "url", params.Url, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
+			return nil, err
+		} else {
+			for _, qp := range strings.Split(queryFrag, "&") {
+				rawQueryFragments = append(rawQueryFragments, qp)
+			}
+		}
+
+		if encoded := queryValues.Encode(); encoded != "" {
+			rawQueryFragments = append(rawQueryFragments, encoded)
+		}
+		queryURL.RawQuery = strings.Join(rawQueryFragments, "&")
+	}
+
+	req, err := http.NewRequest(http.MethodGet, queryURL.String(), nil)
+	if err != nil {
+		return nil, err
+	}
+
+	return req, nil
+}
+
+// NewRefetchLinkCardRequest calls the generic RefetchLinkCard builder with application/json body
+func NewRefetchLinkCardRequest(server string, body RefetchLinkCardJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := json.Marshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewRefetchLinkCardRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewRefetchLinkCardRequestWithBody constructs an http.Request for the RefetchLinkCard method, with any body, and a specified content type
+func NewRefetchLinkCardRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := fmt.Sprintf("/admin/link_cards/refetch")
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewListAdminLoginProvidersRequest constructs an http.Request for the ListAdminLoginProviders method
 func NewListAdminLoginProvidersRequest(server string) (*http.Request, error) {
 	var err error
@@ -69470,6 +69819,49 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /admin/link_card_domains/{domain} (the `SetLinkCardDomainRule` operationId).
 	SetLinkCardDomainRuleWithResponse(ctx context.Context, domain string, body SetLinkCardDomainRuleJSONRequestBody, reqEditors ...RequestEditorFn) (*SetLinkCardDomainRuleResponse, error)
 
+	// GetLinkCardWithResponse Read the link card of a URL
+	//
+	// The link card that the server keeps of a URL, and where the last refetch asked of it
+	// (`POST /admin/link_cards/refetch`) is. The URL is normalized as the links of posts are. One that
+	// is the link of the card of no stored post is a 404. Needs the `manage_domains` permission.
+	//
+	// Returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with GET /admin/link_cards (the `GetLinkCard` operationId).
+	GetLinkCardWithResponse(ctx context.Context, params *GetLinkCardParams, reqEditors ...RequestEditorFn) (*GetLinkCardResponse, error)
+
+	// RefetchLinkCardWithBodyWithResponse Fetch the link card of a URL again
+	//
+	// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+	// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+	// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+	// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+	// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+	// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+	// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+	// is recorded in the audit log.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+	RefetchLinkCardWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RefetchLinkCardResponse, error)
+
+	// RefetchLinkCardWithResponse Fetch the link card of a URL again
+	//
+	// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+	// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+	// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+	// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+	// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+	// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+	// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+	// is recorded in the audit log.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+	RefetchLinkCardWithResponse(ctx context.Context, body RefetchLinkCardJSONRequestBody, reqEditors ...RequestEditorFn) (*RefetchLinkCardResponse, error)
+
 	// ListAdminLoginProvidersWithResponse List the login providers
 	//
 	// The external login providers that are not deleted, enabled or not, newest first.
@@ -85151,6 +85543,136 @@ func (r SetLinkCardDomainRuleResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r SetLinkCardDomainRuleResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// GetLinkCardResponse200Headers the declared response headers of an HTTP 200 response for GetLinkCard
+type GetLinkCardResponse200Headers struct {
+	CacheControl *string
+}
+
+// GetLinkCardResponseDefaultHeaders the declared response headers of an HTTP default response for GetLinkCard
+type GetLinkCardResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type GetLinkCardResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *AdminLinkCard
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers200 the parsed response headers for an HTTP 200 response
+	Headers200 *GetLinkCardResponse200Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *GetLinkCardResponseDefaultHeaders
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r GetLinkCardResponse) GetJSON200() *AdminLinkCard {
+	return r.JSON200
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r GetLinkCardResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r GetLinkCardResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r GetLinkCardResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r GetLinkCardResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r GetLinkCardResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// RefetchLinkCardResponse202Headers the declared response headers of an HTTP 202 response for RefetchLinkCard
+type RefetchLinkCardResponse202Headers struct {
+	CacheControl *string
+}
+
+// RefetchLinkCardResponseDefaultHeaders the declared response headers of an HTTP default response for RefetchLinkCard
+type RefetchLinkCardResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type RefetchLinkCardResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON202 the response for an HTTP 202 `application/json` response
+	JSON202 *AdminLinkCard
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// Headers202 the parsed response headers for an HTTP 202 response
+	Headers202 *RefetchLinkCardResponse202Headers
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *RefetchLinkCardResponseDefaultHeaders
+}
+
+// GetJSON202 returns the response for an HTTP 202 `application/json` response
+func (r RefetchLinkCardResponse) GetJSON202() *AdminLinkCard {
+	return r.JSON202
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r RefetchLinkCardResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r RefetchLinkCardResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r RefetchLinkCardResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r RefetchLinkCardResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r RefetchLinkCardResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -110267,6 +110789,67 @@ func (c *ClientWithResponses) SetLinkCardDomainRuleWithResponse(ctx context.Cont
 	return ParseSetLinkCardDomainRuleResponse(rsp)
 }
 
+// GetLinkCardWithResponse Read the link card of a URL
+//
+// The link card that the server keeps of a URL, and where the last refetch asked of it
+// (`POST /admin/link_cards/refetch`) is. The URL is normalized as the links of posts are. One that
+// is the link of the card of no stored post is a 404. Needs the `manage_domains` permission.
+//
+// Returns a wrapper object for the known response body format(s).
+//
+// Corresponds with GET /admin/link_cards (the `GetLinkCard` operationId).
+func (c *ClientWithResponses) GetLinkCardWithResponse(ctx context.Context, params *GetLinkCardParams, reqEditors ...RequestEditorFn) (*GetLinkCardResponse, error) {
+	rsp, err := c.GetLinkCard(ctx, params, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseGetLinkCardResponse(rsp)
+}
+
+// RefetchLinkCardWithBodyWithResponse Fetch the link card of a URL again
+//
+// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+// is recorded in the audit log.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+func (c *ClientWithResponses) RefetchLinkCardWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*RefetchLinkCardResponse, error) {
+	rsp, err := c.RefetchLinkCardWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRefetchLinkCardResponse(rsp)
+}
+
+// RefetchLinkCardWithResponse Fetch the link card of a URL again
+//
+// Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+// It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+// per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+// fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+// normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+// While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+// waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+// is recorded in the audit log.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /admin/link_cards/refetch (the `RefetchLinkCard` operationId).
+func (c *ClientWithResponses) RefetchLinkCardWithResponse(ctx context.Context, body RefetchLinkCardJSONRequestBody, reqEditors ...RequestEditorFn) (*RefetchLinkCardResponse, error) {
+	rsp, err := c.RefetchLinkCard(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseRefetchLinkCardResponse(rsp)
+}
+
 // ListAdminLoginProvidersWithResponse List the login providers
 //
 // The external login providers that are not deleted, enabled or not, newest first.
@@ -130434,6 +131017,160 @@ func ParseSetLinkCardDomainRuleResponse(rsp *http.Response) (*SetLinkCardDomainR
 		response.Headers200 = &headers
 	case true:
 		var headers SetLinkCardDomainRuleResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseGetLinkCardResponse parses an HTTP response from a GetLinkCardWithResponse call
+func ParseGetLinkCardResponse(rsp *http.Response) (*GetLinkCardResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &GetLinkCardResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest AdminLinkCard
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 200:
+		var headers GetLinkCardResponse200Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers200 = &headers
+	case true:
+		var headers GetLinkCardResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseRefetchLinkCardResponse parses an HTTP response from a RefetchLinkCardWithResponse call
+func ParseRefetchLinkCardResponse(rsp *http.Response) (*RefetchLinkCardResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &RefetchLinkCardResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 202:
+		var dest AdminLinkCard
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON202 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := json.Unmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case rsp.StatusCode == 202:
+		var headers RefetchLinkCardResponse202Headers
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		response.Headers202 = &headers
+	case true:
+		var headers RefetchLinkCardResponseDefaultHeaders
 		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

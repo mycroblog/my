@@ -9945,6 +9945,55 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/link_cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read the link card of a URL
+         * @description The link card that the server keeps of a URL, and where the last refetch asked of it
+         *     (`POST /admin/link_cards/refetch`) is. The URL is normalized as the links of posts are. One that
+         *     is the link of the card of no stored post is a 404. Needs the `manage_domains` permission.
+         */
+        get: operations["getLinkCard"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/link_cards/refetch": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Fetch the link card of a URL again
+         * @description Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+         *     It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+         *     per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+         *     fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+         *     normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+         *     While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+         *     waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+         *     is recorded in the audit log.
+         */
+        post: operations["refetchLinkCard"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/link_card_domains": {
         parameters: {
             query?: never;
@@ -11695,7 +11744,8 @@ export interface components {
          *     `rule_added`, `rule_revised`, `rule_moved`, `rule_retired`. On a `link_card_domain`:
          *     `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`,
          *     `link_card_domain_robots_ignored` (the rule of the link card crawler set on the domain),
-         *     `link_card_domain_rule_removed`. On a `domain_allow`:
+         *     `link_card_domain_rule_removed`. On a `link_card`: `link_card_refetch_queued`; the ID and
+         *     the label are the URL. On a `domain_allow`:
          *     `domain_allow_added`, `domain_allow_removed` (a domain added to and removed from the allowlist
          *     of federation). On a `role`: `role_granted`,
          *     `role_revoked` (a role of a user; the label is the key and the handle), `role_created`,
@@ -11763,7 +11813,7 @@ export interface components {
          *     the event; the ID and the label are the event's ID.
          * @enum {string}
          */
-        AdminAuditAction: "account_action_issued" | "account_action_lifted" | "domain_action_issued" | "domain_action_lifted" | "report_assigned" | "report_unassigned" | "report_resolved" | "report_reopened" | "report_note_added" | "report_forwarded" | "registration_approved" | "registration_rejected" | "setting_changed" | "text_changed" | "rule_added" | "rule_revised" | "rule_moved" | "rule_retired" | "role_granted" | "role_revoked" | "role_created" | "role_updated" | "role_deleted" | "appeal_upheld" | "appeal_overturned" | "account_deletion_canceled" | "revealed_private_data" | "signup_block_added" | "signup_block_lifted" | "hook_decision_applied" | "hook_decision_overridden" | "hook_appeal_upheld" | "two_factor_disabled" | "password_reset_link_issued" | "email_suppression_lifted" | "account_moved" | "custom_emoji_created" | "custom_emoji_image_replaced" | "custom_emoji_copied" | "custom_emoji_updated" | "custom_emoji_enabled" | "custom_emoji_disabled" | "custom_emoji_deleted" | "webhook_created" | "webhook_updated" | "webhook_deleted" | "webhook_enabled" | "webhook_disabled" | "webhook_secret_rotated" | "announcement_created" | "announcement_updated" | "announcement_published" | "announcement_withdrawn" | "announcement_deleted" | "invite_created" | "invite_revoked" | "relay_added" | "relay_followed" | "relay_unfollowed" | "relay_removed" | "relay_accepted" | "relay_rejected" | "status_refetch_queued" | "account_statuses_refetch_queued" | "domain_statuses_refetch_queued" | "billing_import_queued" | "cost_item_created" | "cost_item_relabeled" | "cost_item_price_revised" | "cost_item_end_changed" | "cost_item_deleted" | "supporter_program_enabled" | "supporter_program_disabled" | "supporter_tips_enabled" | "supporter_tips_revised" | "supporter_tips_disabled" | "supporter_plan_created" | "supporter_plan_revised" | "supporter_plan_retired" | "supporter_subscription_ended" | "custom_emoji_request_submitted" | "custom_emoji_request_withdrawn" | "custom_emoji_request_approved" | "custom_emoji_request_rejected" | "payment_reconcile_queued" | "oauth_client_disabled" | "oauth_client_enabled" | "oauth_client_host_denied" | "oauth_client_host_allowed" | "service_closure_announced" | "service_closure_withdrawn" | "service_closure_closed" | "service_closure_delivery_completed" | "voice_room_ended" | "login_provider_created" | "login_provider_updated" | "login_provider_deleted" | "login_provider_enabled" | "login_provider_disabled" | "login_provider_secret_rotated" | "link_card_domain_fetch_stopped" | "link_card_domain_images_stopped" | "link_card_domain_robots_ignored" | "link_card_domain_rule_removed" | "instance_marked_available" | "delivery_revealed" | "account_deliveries_viewed" | "domain_allow_added" | "domain_allow_removed" | "domain_list_subscription_created" | "domain_list_subscription_updated" | "domain_list_subscription_deleted" | "domain_list_draft_accepted" | "domain_list_draft_rejected" | "domain_list_fetch_queued" | "event_canceled" | "exchange_rate_added";
+        AdminAuditAction: "account_action_issued" | "account_action_lifted" | "domain_action_issued" | "domain_action_lifted" | "report_assigned" | "report_unassigned" | "report_resolved" | "report_reopened" | "report_note_added" | "report_forwarded" | "registration_approved" | "registration_rejected" | "setting_changed" | "text_changed" | "rule_added" | "rule_revised" | "rule_moved" | "rule_retired" | "role_granted" | "role_revoked" | "role_created" | "role_updated" | "role_deleted" | "appeal_upheld" | "appeal_overturned" | "account_deletion_canceled" | "revealed_private_data" | "signup_block_added" | "signup_block_lifted" | "hook_decision_applied" | "hook_decision_overridden" | "hook_appeal_upheld" | "two_factor_disabled" | "password_reset_link_issued" | "email_suppression_lifted" | "account_moved" | "custom_emoji_created" | "custom_emoji_image_replaced" | "custom_emoji_copied" | "custom_emoji_updated" | "custom_emoji_enabled" | "custom_emoji_disabled" | "custom_emoji_deleted" | "webhook_created" | "webhook_updated" | "webhook_deleted" | "webhook_enabled" | "webhook_disabled" | "webhook_secret_rotated" | "announcement_created" | "announcement_updated" | "announcement_published" | "announcement_withdrawn" | "announcement_deleted" | "invite_created" | "invite_revoked" | "relay_added" | "relay_followed" | "relay_unfollowed" | "relay_removed" | "relay_accepted" | "relay_rejected" | "status_refetch_queued" | "account_statuses_refetch_queued" | "domain_statuses_refetch_queued" | "billing_import_queued" | "cost_item_created" | "cost_item_relabeled" | "cost_item_price_revised" | "cost_item_end_changed" | "cost_item_deleted" | "supporter_program_enabled" | "supporter_program_disabled" | "supporter_tips_enabled" | "supporter_tips_revised" | "supporter_tips_disabled" | "supporter_plan_created" | "supporter_plan_revised" | "supporter_plan_retired" | "supporter_subscription_ended" | "custom_emoji_request_submitted" | "custom_emoji_request_withdrawn" | "custom_emoji_request_approved" | "custom_emoji_request_rejected" | "payment_reconcile_queued" | "oauth_client_disabled" | "oauth_client_enabled" | "oauth_client_host_denied" | "oauth_client_host_allowed" | "service_closure_announced" | "service_closure_withdrawn" | "service_closure_closed" | "service_closure_delivery_completed" | "voice_room_ended" | "login_provider_created" | "login_provider_updated" | "login_provider_deleted" | "login_provider_enabled" | "login_provider_disabled" | "login_provider_secret_rotated" | "link_card_domain_fetch_stopped" | "link_card_domain_images_stopped" | "link_card_domain_robots_ignored" | "link_card_domain_rule_removed" | "link_card_refetch_queued" | "instance_marked_available" | "delivery_revealed" | "account_deliveries_viewed" | "domain_allow_added" | "domain_allow_removed" | "domain_list_subscription_created" | "domain_list_subscription_updated" | "domain_list_subscription_deleted" | "domain_list_draft_accepted" | "domain_list_draft_rejected" | "domain_list_fetch_queued" | "event_canceled" | "exchange_rate_added";
         /**
          * @description Who performed the operation. `user`: a signed-in moderator or administrator.
          *     `cli`: the `my` command line, which acts as no user. `system`: the server itself.
@@ -11822,7 +11872,7 @@ export interface components {
          * @description The kind of what an audited operation acted on.
          * @enum {string}
          */
-        AdminAuditTargetKind: "account" | "status" | "domain" | "report" | "appeal" | "user" | "role" | "setting" | "rule" | "signup_block" | "custom_emoji" | "webhook" | "announcement" | "invite" | "relay" | "billing_source" | "cost_item" | "supporter_program" | "supporter_plan" | "supporter_subscription" | "custom_emoji_request" | "payment_provider" | "oauth_client" | "oauth_client_host" | "instance" | "voice_room" | "login_provider" | "link_card_domain" | "hook_decision" | "domain_allow" | "domain_list_subscription" | "event" | "exchange_rate";
+        AdminAuditTargetKind: "account" | "status" | "domain" | "report" | "appeal" | "user" | "role" | "setting" | "rule" | "signup_block" | "custom_emoji" | "webhook" | "announcement" | "invite" | "relay" | "billing_source" | "cost_item" | "supporter_program" | "supporter_plan" | "supporter_subscription" | "custom_emoji_request" | "payment_provider" | "oauth_client" | "oauth_client_host" | "instance" | "voice_room" | "login_provider" | "link_card_domain" | "link_card" | "hook_decision" | "domain_allow" | "domain_list_subscription" | "event" | "exchange_rate";
         /** @description The time a remote server was marked unavailable or available again, and why. */
         AdminAvailabilityEvent: {
             id: components["schemas"]["Id"];
@@ -12284,6 +12334,74 @@ export interface components {
             /** @description The height of the SVG's viewBox, rounded. */
             height: number;
             renditions: components["schemas"]["BrandFile"][];
+        };
+        /** @description The link card that the server keeps of a URL that a post links. */
+        AdminLinkCard: {
+            /**
+             * Format: uri
+             * @description The URL, normalized.
+             */
+            url: string;
+            /** @description The card, as a post shows it; omitted when there is none. */
+            card?: components["schemas"]["LinkCard"];
+            /**
+             * Format: date-time
+             * @description When the card was fetched; omitted without a card.
+             */
+            fetched_at?: string;
+            refetch?: components["schemas"]["LinkCardRefetch"];
+        };
+        /**
+         * @description The last refetch that an administrator asked of a link card. It is kept for 24 hours, and omitted
+         *     after them or when there was none.
+         */
+        LinkCardRefetch: {
+            state: components["schemas"]["LinkCardRefetchState"];
+            /**
+             * Format: date-time
+             * @description When it was asked for.
+             */
+            requested_at: string;
+            /**
+             * Format: date-time
+             * @description When it ended; omitted while it waits.
+             */
+            finished_at?: string;
+            /**
+             * Format: date-time
+             * @description While it waits, when the server tries again after a limit of the host or a `robots.txt` that
+             *     could not be read held it back; omitted otherwise.
+             */
+            retry_at?: string;
+            failure?: components["schemas"]["LinkCardRefetchFailure"];
+            /**
+             * Format: int32
+             * @description The status that the page answered with, for the failure `http_status`.
+             */
+            http_status?: number;
+        };
+        /**
+         * @description Where a refetch is. `waiting`: queued, running, or held back until `retry_at`. `succeeded`: the card
+         *     is the new one. `failed`: it ended for the reason in `failure`.
+         * @enum {string}
+         */
+        LinkCardRefetchState: "waiting" | "succeeded" | "failed";
+        /**
+         * @description Why a refetch of a link card failed; given only then. `unreachable`: the site could not be reached,
+         *     or its address is not one the server connects to. `http_status`: the page answered with another
+         *     status than 200. `unreadable`: the answer is not an HTML page, or is one that cannot be read.
+         *     `no_title`: neither the page nor its oEmbed answer gives a title. `robots_txt`: the `robots.txt` of
+         *     a site on the way refuses the page. `robots_txt_unreadable`: that file could not be read.
+         *     `domain_rule`: a rule of the link card crawler stops fetching. `domain_suspended`: the domain is
+         *     suspended. `held_back`: the limits of the host held it back until the server gave up.
+         *     `internal`: the server could not finish it.
+         * @enum {string}
+         */
+        LinkCardRefetchFailure: "unreachable" | "http_status" | "unreadable" | "no_title" | "robots_txt" | "robots_txt_unreadable" | "domain_rule" | "domain_suspended" | "held_back" | "internal";
+        /** @description The URL whose link card is fetched again. */
+        RefetchLinkCardRequest: {
+            /** @description The URL, as a post links it. */
+            url: string;
         };
         /**
          * @description How the crawler of link cards treats the domain of a rule. `no_fetch`: it fetches neither pages
@@ -35576,6 +35694,70 @@ export interface operations {
         requestBody?: never;
         responses: {
             202: components["responses"]["AdminWebhookDelivery"];
+            default: components["responses"]["Problem"];
+        };
+    };
+    getLinkCard: {
+        parameters: {
+            query: {
+                /** @description The URL, as a post links it. */
+                url: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The card and its refetch. */
+            200: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLinkCard"];
+                };
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    refetchLinkCard: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A key the client chooses per request, which makes the request safe to send again. Within
+                 *     24 hours, a request with a key that the same sign-in of the user in the same client (an
+                 *     anonymous client: the same address) already sent to the operation gets the first answer
+                 *     again instead of being carried out again. The same key with another request (another
+                 *     path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+                 *     while the first request is still being carried out is a 409
+                 *     `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+                 *     or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+                 *     256 characters, or one that is not UTF-8 without U+0000, is a 422.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefetchLinkCardRequest"];
+            };
+        };
+        responses: {
+            /** @description The refetch is queued; its state is read with `GET /admin/link_cards`. */
+            202: {
+                headers: {
+                    "Cache-Control": components["headers"]["CacheControl"];
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLinkCard"];
+                };
+            };
             default: components["responses"]["Problem"];
         };
     };

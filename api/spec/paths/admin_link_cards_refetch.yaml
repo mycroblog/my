@@ -1,0 +1,37 @@
+# SPDX-License-Identifier: MIT
+post:
+  operationId: refetchLinkCard
+  x-permission: manage_domains
+  summary: Fetch the link card of a URL again
+  description: |
+    Queues a fetch of the page of a URL, whatever the age of its card and whether it failed before.
+    It obeys `robots.txt`, the rules of the link card crawler, the suspended domains, and the limits
+    per host. A fetch that succeeds replaces the card of every post that links the URL; one that
+    fails leaves it as it is, except that a page that its `robots.txt` refuses loses its card. The URL is
+    normalized as the links of posts are; one that is the link of the card of no stored post is a 404, and the server requests nothing.
+    While link cards are off in the instance settings, it is a 422. A refetch of the URL that still
+    waits is answered as it is, without another. Needs the `manage_domains` permission; the request
+    is recorded in the audit log.
+  tags: [admin-server]
+  security:
+    - oauth2: ["admin:write"]
+  parameters:
+    - $ref: ../components/parameters/IdempotencyKey.yaml
+  requestBody:
+    required: true
+    content:
+      application/json:
+        schema:
+          $ref: ../components/schemas/RefetchLinkCardRequest.yaml
+  responses:
+    "202":
+      description: The refetch is queued; its state is read with `GET /admin/link_cards`.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/AdminLinkCard.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

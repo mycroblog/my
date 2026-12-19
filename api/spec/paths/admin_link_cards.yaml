@@ -1,0 +1,33 @@
+# SPDX-License-Identifier: MIT
+get:
+  operationId: getLinkCard
+  x-permission: manage_domains
+  summary: Read the link card of a URL
+  description: |
+    The link card that the server keeps of a URL, and where the last refetch asked of it
+    (`POST /admin/link_cards/refetch`) is. The URL is normalized as the links of posts are. One that
+    is the link of the card of no stored post is a 404. Needs the `manage_domains` permission.
+  tags: [admin-server]
+  security:
+    - oauth2: ["admin:read"]
+  parameters:
+    - name: url
+      in: query
+      required: true
+      description: The URL, as a post links it.
+      schema:
+        type: string
+        minLength: 1
+        maxLength: 2048
+  responses:
+    "200":
+      description: The card and its refetch.
+      headers:
+        Cache-Control:
+          $ref: ../components/headers/CacheControl.yaml
+      content:
+        application/json:
+          schema:
+            $ref: ../components/schemas/AdminLinkCard.yaml
+    default:
+      $ref: ../components/responses/Problem.yaml

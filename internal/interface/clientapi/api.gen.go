@@ -349,6 +349,7 @@ const (
 	AdminAuditActionLinkCardDomainImagesStopped     AdminAuditAction = "link_card_domain_images_stopped"
 	AdminAuditActionLinkCardDomainRobotsIgnored     AdminAuditAction = "link_card_domain_robots_ignored"
 	AdminAuditActionLinkCardDomainRuleRemoved       AdminAuditAction = "link_card_domain_rule_removed"
+	AdminAuditActionLinkCardRefetchQueued           AdminAuditAction = "link_card_refetch_queued"
 	AdminAuditActionLoginProviderCreated            AdminAuditAction = "login_provider_created"
 	AdminAuditActionLoginProviderDeleted            AdminAuditAction = "login_provider_deleted"
 	AdminAuditActionLoginProviderDisabled           AdminAuditAction = "login_provider_disabled"
@@ -526,6 +527,8 @@ func (e AdminAuditAction) Valid() bool {
 		return true
 	case AdminAuditActionLinkCardDomainRuleRemoved:
 		return true
+	case AdminAuditActionLinkCardRefetchQueued:
+		return true
 	case AdminAuditActionLoginProviderCreated:
 		return true
 	case AdminAuditActionLoginProviderDeleted:
@@ -696,6 +699,7 @@ const (
 	AdminAuditTargetKindHookDecision           AdminAuditTargetKind = "hook_decision"
 	AdminAuditTargetKindInstance               AdminAuditTargetKind = "instance"
 	AdminAuditTargetKindInvite                 AdminAuditTargetKind = "invite"
+	AdminAuditTargetKindLinkCard               AdminAuditTargetKind = "link_card"
 	AdminAuditTargetKindLinkCardDomain         AdminAuditTargetKind = "link_card_domain"
 	AdminAuditTargetKindLoginProvider          AdminAuditTargetKind = "login_provider"
 	AdminAuditTargetKindOauthClient            AdminAuditTargetKind = "oauth_client"
@@ -748,6 +752,8 @@ func (e AdminAuditTargetKind) Valid() bool {
 	case AdminAuditTargetKindInstance:
 		return true
 	case AdminAuditTargetKindInvite:
+		return true
+	case AdminAuditTargetKindLinkCard:
 		return true
 	case AdminAuditTargetKindLinkCardDomain:
 		return true
@@ -3901,6 +3907,69 @@ func (e LinkCardDomainMode) Valid() bool {
 	}
 }
 
+// Defines values for LinkCardRefetchFailure.
+const (
+	LinkCardRefetchFailureDomainRule          LinkCardRefetchFailure = "domain_rule"
+	LinkCardRefetchFailureDomainSuspended     LinkCardRefetchFailure = "domain_suspended"
+	LinkCardRefetchFailureHeldBack            LinkCardRefetchFailure = "held_back"
+	LinkCardRefetchFailureHttpStatus          LinkCardRefetchFailure = "http_status"
+	LinkCardRefetchFailureInternal            LinkCardRefetchFailure = "internal"
+	LinkCardRefetchFailureNoTitle             LinkCardRefetchFailure = "no_title"
+	LinkCardRefetchFailureRobotsTxt           LinkCardRefetchFailure = "robots_txt"
+	LinkCardRefetchFailureRobotsTxtUnreadable LinkCardRefetchFailure = "robots_txt_unreadable"
+	LinkCardRefetchFailureUnreachable         LinkCardRefetchFailure = "unreachable"
+	LinkCardRefetchFailureUnreadable          LinkCardRefetchFailure = "unreadable"
+)
+
+// Valid indicates whether the value is a known member of the LinkCardRefetchFailure enum.
+func (e LinkCardRefetchFailure) Valid() bool {
+	switch e {
+	case LinkCardRefetchFailureDomainRule:
+		return true
+	case LinkCardRefetchFailureDomainSuspended:
+		return true
+	case LinkCardRefetchFailureHeldBack:
+		return true
+	case LinkCardRefetchFailureHttpStatus:
+		return true
+	case LinkCardRefetchFailureInternal:
+		return true
+	case LinkCardRefetchFailureNoTitle:
+		return true
+	case LinkCardRefetchFailureRobotsTxt:
+		return true
+	case LinkCardRefetchFailureRobotsTxtUnreadable:
+		return true
+	case LinkCardRefetchFailureUnreachable:
+		return true
+	case LinkCardRefetchFailureUnreadable:
+		return true
+	default:
+		return false
+	}
+}
+
+// Defines values for LinkCardRefetchState.
+const (
+	LinkCardRefetchStateFailed    LinkCardRefetchState = "failed"
+	LinkCardRefetchStateSucceeded LinkCardRefetchState = "succeeded"
+	LinkCardRefetchStateWaiting   LinkCardRefetchState = "waiting"
+)
+
+// Valid indicates whether the value is a known member of the LinkCardRefetchState enum.
+func (e LinkCardRefetchState) Valid() bool {
+	switch e {
+	case LinkCardRefetchStateFailed:
+		return true
+	case LinkCardRefetchStateSucceeded:
+		return true
+	case LinkCardRefetchStateWaiting:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for LinkCardSize.
 const (
 	LinkCardSizeLarge LinkCardSize = "large"
@@ -6743,7 +6812,8 @@ type AdminAppealPage struct {
 // `rule_added`, `rule_revised`, `rule_moved`, `rule_retired`. On a `link_card_domain`:
 // `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`,
 // `link_card_domain_robots_ignored` (the rule of the link card crawler set on the domain),
-// `link_card_domain_rule_removed`. On a `domain_allow`:
+// `link_card_domain_rule_removed`. On a `link_card`: `link_card_refetch_queued`; the ID and
+// the label are the URL. On a `domain_allow`:
 // `domain_allow_added`, `domain_allow_removed` (a domain added to and removed from the allowlist
 // of federation). On a `role`: `role_granted`,
 // `role_revoked` (a role of a user; the label is the key and the handle), `role_created`,
@@ -6840,7 +6910,8 @@ type AdminAuditEntry struct {
 	// `rule_added`, `rule_revised`, `rule_moved`, `rule_retired`. On a `link_card_domain`:
 	// `link_card_domain_fetch_stopped`, `link_card_domain_images_stopped`,
 	// `link_card_domain_robots_ignored` (the rule of the link card crawler set on the domain),
-	// `link_card_domain_rule_removed`. On a `domain_allow`:
+	// `link_card_domain_rule_removed`. On a `link_card`: `link_card_refetch_queued`; the ID and
+	// the label are the URL. On a `domain_allow`:
 	// `domain_allow_added`, `domain_allow_removed` (a domain added to and removed from the allowlist
 	// of federation). On a `role`: `role_granted`,
 	// `role_revoked` (a role of a user; the label is the key and the handle), `role_created`,
@@ -8027,6 +8098,22 @@ type AdminJobsCleared struct {
 
 	// More Whether jobs to remove are left.
 	More bool `json:"more"`
+}
+
+// AdminLinkCard The link card that the server keeps of a URL that a post links.
+type AdminLinkCard struct {
+	// Card The card, as a post shows it; omitted when there is none.
+	Card *LinkCard `json:"card,omitempty"`
+
+	// FetchedAt When the card was fetched; omitted without a card.
+	FetchedAt *time.Time `json:"fetched_at,omitempty"`
+
+	// Refetch The last refetch that an administrator asked of a link card. It is kept for 24 hours, and omitted
+	// after them or when there was none.
+	Refetch *LinkCardRefetch `json:"refetch,omitempty"`
+
+	// Url The URL, normalized.
+	Url string `json:"url"`
 }
 
 // AdminLoginProvider An external login provider that users sign in, sign up, and link their accounts with.
@@ -14365,6 +14452,51 @@ type LinkCardImage struct {
 	Width int `json:"width"`
 }
 
+// LinkCardRefetch The last refetch that an administrator asked of a link card. It is kept for 24 hours, and omitted
+// after them or when there was none.
+type LinkCardRefetch struct {
+	// Failure Why a refetch of a link card failed; given only then. `unreachable`: the site could not be reached,
+	// or its address is not one the server connects to. `http_status`: the page answered with another
+	// status than 200. `unreadable`: the answer is not an HTML page, or is one that cannot be read.
+	// `no_title`: neither the page nor its oEmbed answer gives a title. `robots_txt`: the `robots.txt` of
+	// a site on the way refuses the page. `robots_txt_unreadable`: that file could not be read.
+	// `domain_rule`: a rule of the link card crawler stops fetching. `domain_suspended`: the domain is
+	// suspended. `held_back`: the limits of the host held it back until the server gave up.
+	// `internal`: the server could not finish it.
+	Failure *LinkCardRefetchFailure `json:"failure,omitempty"`
+
+	// FinishedAt When it ended; omitted while it waits.
+	FinishedAt *time.Time `json:"finished_at,omitempty"`
+
+	// HttpStatus The status that the page answered with, for the failure `http_status`.
+	HttpStatus *int32 `json:"http_status,omitempty"`
+
+	// RequestedAt When it was asked for.
+	RequestedAt time.Time `json:"requested_at"`
+
+	// RetryAt While it waits, when the server tries again after a limit of the host or a `robots.txt` that
+	// could not be read held it back; omitted otherwise.
+	RetryAt *time.Time `json:"retry_at,omitempty"`
+
+	// State Where a refetch is. `waiting`: queued, running, or held back until `retry_at`. `succeeded`: the card
+	// is the new one. `failed`: it ended for the reason in `failure`.
+	State LinkCardRefetchState `json:"state"`
+}
+
+// LinkCardRefetchFailure Why a refetch of a link card failed; given only then. `unreachable`: the site could not be reached,
+// or its address is not one the server connects to. `http_status`: the page answered with another
+// status than 200. `unreadable`: the answer is not an HTML page, or is one that cannot be read.
+// `no_title`: neither the page nor its oEmbed answer gives a title. `robots_txt`: the `robots.txt` of
+// a site on the way refuses the page. `robots_txt_unreadable`: that file could not be read.
+// `domain_rule`: a rule of the link card crawler stops fetching. `domain_suspended`: the domain is
+// suspended. `held_back`: the limits of the host held it back until the server gave up.
+// `internal`: the server could not finish it.
+type LinkCardRefetchFailure string
+
+// LinkCardRefetchState Where a refetch is. `waiting`: queued, running, or held back until `retry_at`. `succeeded`: the card
+// is the new one. `failed`: it ended for the reason in `failure`.
+type LinkCardRefetchState string
+
 // LinkCardSize How a client shows link cards.
 type LinkCardSize string
 
@@ -16692,6 +16824,12 @@ type ReactionEmoji struct {
 // shown only once.
 type RecoveryCodes struct {
 	RecoveryCodes []string `json:"recovery_codes"`
+}
+
+// RefetchLinkCardRequest The URL whose link card is fetched again.
+type RefetchLinkCardRequest struct {
+	// Url The URL, as a post links it.
+	Url string `json:"url"`
 }
 
 // RegistrationDecisionRequest A moderator's decision on a registration.
@@ -21253,6 +21391,26 @@ type SetLinkCardDomainRuleParams struct {
 	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
 }
 
+// GetLinkCardParams defines parameters for GetLinkCard.
+type GetLinkCardParams struct {
+	// Url The URL, as a post links it.
+	Url string `form:"url" json:"url"`
+}
+
+// RefetchLinkCardParams defines parameters for RefetchLinkCard.
+type RefetchLinkCardParams struct {
+	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
+	// 24 hours, a request with a key that the same sign-in of the user in the same client (an
+	// anonymous client: the same address) already sent to the operation gets the first answer
+	// again instead of being carried out again. The same key with another request (another
+	// path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+	// while the first request is still being carried out is a 409
+	// `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+	// or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+	// 256 characters, or one that is not UTF-8 without U+0000, is a 422.
+	IdempotencyKey *IdempotencyKey `json:"Idempotency-Key,omitempty"`
+}
+
 // CreateLoginProviderParams defines parameters for CreateLoginProvider.
 type CreateLoginProviderParams struct {
 	// IdempotencyKey A key the client chooses per request, which makes the request safe to send again. Within
@@ -24477,6 +24635,9 @@ type CreateInviteJSONRequestBody = CreateInviteRequest
 // SetLinkCardDomainRuleJSONRequestBody defines body for SetLinkCardDomainRule for application/json ContentType.
 type SetLinkCardDomainRuleJSONRequestBody = SetLinkCardDomainRuleRequest
 
+// RefetchLinkCardJSONRequestBody defines body for RefetchLinkCard for application/json ContentType.
+type RefetchLinkCardJSONRequestBody = RefetchLinkCardRequest
+
 // CreateLoginProviderJSONRequestBody defines body for CreateLoginProvider for application/json ContentType.
 type CreateLoginProviderJSONRequestBody = CreateLoginProviderRequest
 
@@ -25581,6 +25742,12 @@ type ServerInterface interface {
 	// SetLinkCardDomainRule Set the rule of a domain for the link card crawler
 	// (PUT /admin/link_card_domains/{domain})
 	SetLinkCardDomainRule(w http.ResponseWriter, r *http.Request, domain string, params SetLinkCardDomainRuleParams)
+	// GetLinkCard Read the link card of a URL
+	// (GET /admin/link_cards)
+	GetLinkCard(w http.ResponseWriter, r *http.Request, params GetLinkCardParams)
+	// RefetchLinkCard Fetch the link card of a URL again
+	// (POST /admin/link_cards/refetch)
+	RefetchLinkCard(w http.ResponseWriter, r *http.Request, params RefetchLinkCardParams)
 	// ListAdminLoginProviders List the login providers
 	// (GET /admin/login_providers)
 	ListAdminLoginProviders(w http.ResponseWriter, r *http.Request)
@@ -33734,6 +33901,80 @@ func (siw *ServerInterfaceWrapper) SetLinkCardDomainRule(w http.ResponseWriter, 
 
 	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		siw.Handler.SetLinkCardDomainRule(w, r, domain, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// GetLinkCard operation middleware
+func (siw *ServerInterfaceWrapper) GetLinkCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params GetLinkCardParams
+
+	// ------------- Required query parameter "url" -------------
+
+	err = runtime.BindQueryParameterWithOptions("form", true, true, "url", r.URL.Query(), &params.Url, runtime.BindQueryParameterOptions{Type: "string", Format: ""})
+	if err != nil {
+		var requiredError *runtime.RequiredParameterError
+		if errors.As(err, &requiredError) {
+			siw.ErrorHandlerFunc(w, r, &RequiredParamError{ParamName: "url"})
+		} else {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "url", Err: err})
+		}
+		return
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.GetLinkCard(w, r, params)
+	}))
+
+	for _, middleware := range siw.HandlerMiddlewares {
+		handler = middleware(handler)
+	}
+
+	handler.ServeHTTP(w, r)
+}
+
+// RefetchLinkCard operation middleware
+func (siw *ServerInterfaceWrapper) RefetchLinkCard(w http.ResponseWriter, r *http.Request) {
+
+	var err error
+	_ = err
+
+	// Parameter object where we will unmarshal all parameters from the context
+	var params RefetchLinkCardParams
+
+	headers := r.Header
+
+	// ------------- Optional header parameter "Idempotency-Key" -------------
+	if valueList, found := headers[http.CanonicalHeaderKey("Idempotency-Key")]; found {
+		var IdempotencyKey IdempotencyKey
+		n := len(valueList)
+		if n != 1 {
+			siw.ErrorHandlerFunc(w, r, &TooManyValuesForParamError{ParamName: "Idempotency-Key", Count: n})
+			return
+		}
+
+		err = runtime.BindStyledParameterWithOptions("simple", "Idempotency-Key", valueList[0], &IdempotencyKey, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""})
+		if err != nil {
+			siw.ErrorHandlerFunc(w, r, &InvalidParamFormatError{ParamName: "Idempotency-Key", Err: err})
+			return
+		}
+
+		params.IdempotencyKey = &IdempotencyKey
+
+	}
+
+	handler := http.Handler(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		siw.Handler.RefetchLinkCard(w, r, params)
 	}))
 
 	for _, middleware := range siw.HandlerMiddlewares {
@@ -47777,6 +48018,8 @@ func HandlerWithOptions(si ServerInterface, options StdHTTPServerOptions) http.H
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/webhooks/{id}/test", wrapper.TestWebhook)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/webhooks/{id}/deliveries", wrapper.ListWebhookDeliveries)
 	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/webhooks/{id}/deliveries/{delivery_id}/redeliver", wrapper.RedeliverWebhookDelivery)
+	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/link_cards", wrapper.GetLinkCard)
+	m.HandleFunc(http.MethodPost+" "+options.BaseURL+"/admin/link_cards/refetch", wrapper.RefetchLinkCard)
 	m.HandleFunc(http.MethodGet+" "+options.BaseURL+"/admin/link_card_domains", wrapper.ListLinkCardDomainRules)
 	m.HandleFunc(http.MethodDelete+" "+options.BaseURL+"/admin/link_card_domains/{domain}", wrapper.RemoveLinkCardDomainRule)
 	m.HandleFunc(http.MethodPut+" "+options.BaseURL+"/admin/link_card_domains/{domain}", wrapper.SetLinkCardDomainRule)
@@ -57630,6 +57873,131 @@ type SetLinkCardDomainRuledefaultApplicationProblemPlusJSONResponse struct {
 }
 
 func (response SetLinkCardDomainRuledefaultApplicationProblemPlusJSONResponse) VisitSetLinkCardDomainRuleResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLinkCardRequestObject struct {
+	Params GetLinkCardParams
+}
+
+type GetLinkCardResponseObject interface {
+	VisitGetLinkCardResponse(w http.ResponseWriter) error
+}
+
+type GetLinkCard200ResponseHeaders struct {
+	CacheControl *string
+}
+
+type GetLinkCard200JSONResponse struct {
+	Body    AdminLinkCard
+	Headers GetLinkCard200ResponseHeaders
+}
+
+func (response GetLinkCard200JSONResponse) VisitGetLinkCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(200)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type GetLinkCarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response GetLinkCarddefaultApplicationProblemPlusJSONResponse) VisitGetLinkCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/problem+json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	if response.Headers.ContentLanguage != nil {
+		w.Header().Set("Content-Language", fmt.Sprint(*response.Headers.ContentLanguage))
+	}
+	if response.Headers.RetryAfter != nil {
+		w.Header().Set("Retry-After", fmt.Sprint(*response.Headers.RetryAfter))
+	}
+	if response.Headers.WWWAuthenticate != nil {
+		w.Header().Set("WWW-Authenticate", fmt.Sprint(*response.Headers.WWWAuthenticate))
+	}
+	w.WriteHeader(response.StatusCode)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefetchLinkCardRequestObject struct {
+	Params RefetchLinkCardParams
+	Body   *RefetchLinkCardJSONRequestBody
+}
+
+type RefetchLinkCardResponseObject interface {
+	VisitRefetchLinkCardResponse(w http.ResponseWriter) error
+}
+
+type RefetchLinkCard202ResponseHeaders struct {
+	CacheControl *string
+}
+
+type RefetchLinkCard202JSONResponse struct {
+	Body    AdminLinkCard
+	Headers RefetchLinkCard202ResponseHeaders
+}
+
+func (response RefetchLinkCard202JSONResponse) VisitRefetchLinkCardResponse(w http.ResponseWriter) error {
+
+	var buf bytes.Buffer
+	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
+		return err
+	}
+	w.Header().Set("Content-Type", "application/json")
+	if response.Headers.CacheControl != nil {
+		w.Header().Set("Cache-Control", fmt.Sprint(*response.Headers.CacheControl))
+	}
+	w.WriteHeader(202)
+	_, err := buf.WriteTo(w)
+	return err
+}
+
+type RefetchLinkCarddefaultApplicationProblemPlusJSONResponse struct {
+	Body       Problem
+	Headers    ProblemResponseHeaders
+	StatusCode int
+}
+
+func (response RefetchLinkCarddefaultApplicationProblemPlusJSONResponse) VisitRefetchLinkCardResponse(w http.ResponseWriter) error {
 
 	var buf bytes.Buffer
 	if err := json.NewEncoder(&buf).Encode(response.Body); err != nil {
@@ -77989,6 +78357,12 @@ type StrictServerInterface interface {
 	// SetLinkCardDomainRule Set the rule of a domain for the link card crawler
 	// (PUT /admin/link_card_domains/{domain})
 	SetLinkCardDomainRule(ctx context.Context, request SetLinkCardDomainRuleRequestObject) (SetLinkCardDomainRuleResponseObject, error)
+	// GetLinkCard Read the link card of a URL
+	// (GET /admin/link_cards)
+	GetLinkCard(ctx context.Context, request GetLinkCardRequestObject) (GetLinkCardResponseObject, error)
+	// RefetchLinkCard Fetch the link card of a URL again
+	// (POST /admin/link_cards/refetch)
+	RefetchLinkCard(ctx context.Context, request RefetchLinkCardRequestObject) (RefetchLinkCardResponseObject, error)
 	// ListAdminLoginProviders List the login providers
 	// (GET /admin/login_providers)
 	ListAdminLoginProviders(ctx context.Context, request ListAdminLoginProvidersRequestObject) (ListAdminLoginProvidersResponseObject, error)
@@ -83436,6 +83810,65 @@ func (sh *strictHandler) SetLinkCardDomainRule(w http.ResponseWriter, r *http.Re
 		sh.options.ResponseErrorHandlerFunc(w, r, err)
 	} else if validResponse, ok := response.(SetLinkCardDomainRuleResponseObject); ok {
 		if err := validResponse.VisitSetLinkCardDomainRuleResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// GetLinkCard operation middleware
+func (sh *strictHandler) GetLinkCard(w http.ResponseWriter, r *http.Request, params GetLinkCardParams) {
+	var request GetLinkCardRequestObject
+
+	request.Params = params
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.GetLinkCard(ctx, request.(GetLinkCardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "GetLinkCard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(GetLinkCardResponseObject); ok {
+		if err := validResponse.VisitGetLinkCardResponse(w); err != nil {
+			sh.options.ResponseErrorHandlerFunc(w, r, err)
+		}
+	} else if response != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, fmt.Errorf("unexpected response type: %T", response))
+	}
+}
+
+// RefetchLinkCard operation middleware
+func (sh *strictHandler) RefetchLinkCard(w http.ResponseWriter, r *http.Request, params RefetchLinkCardParams) {
+	var request RefetchLinkCardRequestObject
+
+	request.Params = params
+
+	var body RefetchLinkCardJSONRequestBody
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil {
+		sh.options.RequestErrorHandlerFunc(w, r, fmt.Errorf("can't decode JSON body: %w", err))
+		return
+	}
+	request.Body = &body
+
+	handler := func(ctx context.Context, w http.ResponseWriter, r *http.Request, request interface{}) (interface{}, error) {
+		return sh.ssi.RefetchLinkCard(ctx, request.(RefetchLinkCardRequestObject))
+	}
+	for _, middleware := range sh.middlewares {
+		handler = middleware(handler, "RefetchLinkCard")
+	}
+
+	response, err := handler(r.Context(), w, r, request)
+
+	if err != nil {
+		sh.options.ResponseErrorHandlerFunc(w, r, err)
+	} else if validResponse, ok := response.(RefetchLinkCardResponseObject); ok {
+		if err := validResponse.VisitRefetchLinkCardResponse(w); err != nil {
 			sh.options.ResponseErrorHandlerFunc(w, r, err)
 		}
 	} else if response != nil {
