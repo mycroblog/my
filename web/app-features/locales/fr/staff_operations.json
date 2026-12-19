@@ -704,7 +704,7 @@
     "description": "Under the field of the URL when the server refuses it: off, the instance setting Cards for links (staff_settings.setting.link_cards) is off; other, the URL is the card link of no stored post (or no URL): a card is made of the first link of a post alone. Read by administrators."
   },
   "staff_operations.link_card.not_sent": {
-    "defaultMessage": "La nouvelle récupération n’a pas pu démarrer. Vérifiez votre connexion, puis réessayez.",
+    "defaultMessage": "La nouvelle récupération n’a pas pu démarrer. Patientez un instant, puis réessayez.",
     "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
   },
   "staff_operations.link_card.loading": {

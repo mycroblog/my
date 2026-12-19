@@ -192,13 +192,14 @@ export function LinkCardRefetchScreen({ search, onSearch }: StaffEntryProps): Re
     focusNext.current = false;
     focusRefusedField(id);
   });
-  const left = useRef(false);
+  /** The address the reader is at, none once they left the screen. */
+  const here = useRef<{ url: string | undefined }>(undefined);
   useEffect(() => {
-    left.current = false;
+    here.current = { url };
     return () => {
-      left.current = true;
+      here.current = undefined;
     };
-  }, []);
+  }, [url]);
   const send = () => {
     const asked = typed.trim();
     if (sending) return;
@@ -212,16 +213,20 @@ export function LinkCardRefetchScreen({ search, onSearch }: StaffEntryProps): Re
     }
     setSending(true);
     setRefused(undefined);
+    // A reader who went to another address since, or left the screen, stays there, and is told nothing of this URL.
+    const left = () => here.current === undefined || here.current.url !== url;
     refetch(asked).then(
       () => {
         setSending(false);
-        // The result of the URL asked for shows with its address; a reader who left the screen stays where they are.
+        if (left()) return;
+        // The result of the URL asked for shows with its address.
         if (asked === url) setHidden(false);
-        else if (!left.current) onSearch({ url: asked });
+        else onSearch({ url: asked });
       },
       (error: unknown) => {
         const refusal = refusalOf(error);
         setSending(false);
+        if (left()) return;
         setRefused(refusal);
         focusNext.current = ofField(refusal);
         // A request that did not go through changes nothing of the same URL's result.

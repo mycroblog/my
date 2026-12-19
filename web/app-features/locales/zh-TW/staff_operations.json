@@ -704,7 +704,7 @@
     "description": "Under the field of the URL when the server refuses it: off, the instance setting Cards for links (staff_settings.setting.link_cards) is off; other, the URL is the card link of no stored post (or no URL): a card is made of the first link of a post alone. Read by administrators."
   },
   "staff_operations.link_card.not_sent": {
-    "defaultMessage": "無法開始重新擷取。請檢查網路連線，然後再試一次。",
+    "defaultMessage": "無法開始重新擷取。請稍候片刻，然後再試一次。",
     "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
   },
   "staff_operations.link_card.loading": {
