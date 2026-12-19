@@ -31,7 +31,7 @@ func TestClosedServer(t *testing.T) {
 		t.Errorf("the inbox received %d requests while closed, want none", n)
 	}
 	for _, path := range []string{
-		"/ap/objects/" + publicStatusID, "/ap/objects/" + publicStatusID + "/activity", "/ap/actors/" + aliceID + "/outbox",
+		"/ap/objects/" + publicStatusID, "/ap/objects/" + publicStatusID + "/activity", "/ap/objects/" + publicStatusID + "/replies", "/ap/actors/" + aliceID + "/outbox",
 		"/ap/actors/" + aliceID + "/followers", "/ap/objects/" + missingID,
 	} {
 		rec := s.get(t, path, acceptMastodon)
