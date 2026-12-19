@@ -28,7 +28,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 <!-- source: keys ae25d36239c2 -->
 ## Schlüssel
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### Einstellungen (ein Schlüssel, ein Wert)
 
 | Schlüssel | Typ | Standard | Beschreibung |
@@ -42,7 +42,7 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
 | `contact_account` | Benutzername eines lokalen Kontos (leer = nicht gesetzt) | leer | Das Konto, über das die Betreiber kontaktiert werden. Siehe [Kontakt und Vorschaubild](#contact-and-thumbnail) |
 | `contact_email` | E-Mail-Adresse (leer = nicht gesetzt) | leer | Die E-Mail-Adresse, über die die Betreiber kontaktiert werden. Sie ist auch das `Reply-To` und die Signatur der E-Mails, die der Server sendet |
 | `thumbnail` | Medien-ID (leer = nicht gesetzt) | leer | Ein Bild, das die Instanz repräsentiert (Vorschaubild), auf den Info- und Startseiten und in Link-Vorschauen, wenn `preview_image` nicht gesetzt ist |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Ob Kopien entfernter Medien behalten werden. `none`: Der Medien-Proxy leitet jede Anfrage weiter. `avatars`: Avatare, Header und eigene Emojis werden für `remote_media_cache_ttl_seconds` im Blob-Speicher zwischengespeichert. `all`: alle entfernten Medien. Die Gesamtgröße des Caches ist durch die Konfiguration `remote_media_cache_max_bytes` begrenzt |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | Ob Kopien entfernter Medien behalten werden. `none`: Der Medien-Proxy leitet jede Anfrage weiter. `avatars`: Avatare, Header und eigene Emojis werden für `remote_media_cache_ttl_seconds` im Blob-Speicher zwischengespeichert. `all`: alle entfernten Medien. Bei `avatars` und `all` werden die Bilder von Beiträgen, die ein lokales Konto erreichen, [vorab abgerufen](#remote-images-fetched-ahead). Die Gesamtgröße des Caches ist durch die Konfiguration `remote_media_cache_max_bytes` begrenzt |
 | `remote_media_cache_ttl_seconds` | Ganzzahl 60-31536000 (Sekunden) | `86400` | Wie lange abgerufene entfernte Medien behalten werden dürfen. Es ist auch das `Cache-Control: max-age` der Antworten des Medien-Proxys, sodass CDNs und Browser so lange zwischenspeichern |
 | `remote_media_cache_max_bytes` | Ganzzahl ab 1 (Bytes) | `1073741824` | Das Größenlimit der Kopien entfernter Medien, die der Medien-Proxy behält. Die stündliche Bereinigung löscht die abgelaufenen Kopien, dann die am längsten nicht abgerufenen über diesem Limit |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch (sicherer Modus). Bei `true` wird ein ActivityPub-GET ohne überprüfbare HTTP-Signatur bei Objekten und Collections mit `401` beantwortet und beim Akteur eines Benutzers mit einem minimalen Dokument, das den Schlüssel trägt. Der Instanz-Akteur liefert immer sein ganzes Dokument, sodass jeder Server den Schlüssel abrufen kann, um eine Signatur zu prüfen |
@@ -149,6 +149,24 @@ Standard-Locale, wer die Timelines sehen kann, der Servername, die Beschreibung,
   akzeptiert nur eine Adresse der Form `alice@example.com`.
 - `featured_accounts` akzeptiert nur die Benutzernamen lokaler Benutzer, die nicht gelöscht sind; ein führendes `@` wird entfernt, die Namen
   werden kleingeschrieben, ein wiederholter Name wird einmal behalten, und sie werden durch einzelne Leerzeichen getrennt gespeichert.
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### Entfernte Bilder vorab abrufen
+
+Solange `remote_media_policy` `avatars` oder `all` ist, ruft der Server die Bilder eines entfernten Beitrags ab, wenn er den Beitrag erhält, falls der Beitrag die Home-Timeline oder die Benachrichtigungen eines lokalen Kontos erreicht, damit die erste Person, die ihn sieht, nicht auf den anderen Server wartet. Ein Boost, der einen älteren Beitrag in eine Home-Timeline bringt, tut dasselbe.
+
+| Richtlinie | Vorab abgerufen |
+| --- | --- |
+| `none` | Nichts |
+| `avatars` | Der Avatar des Autors |
+| `all` | Der Avatar des Autors, die angehängten Bilder und die Standbilder von Videos |
+
+Alles andere wird abgerufen, wenn jemand es öffnet: Beiträge, die nur ein Relay bringt, Header, eigene Emojis, Videos und die Bilder von Link-Karten und Artikeln. Die Limits des Medien-Proxys gelten, daher wird von einer Domain, deren Medien abgelehnt werden, nichts vorab abgerufen.
+
+- **Datenverkehr**: Jedes Bild wird einmal heruntergeladen, bis zu 16 MiB, auch wenn niemand es ansieht. Ein Avatar wird mit dem nächsten Beitrag seines Autors nach `remote_media_cache_ttl_seconds` erneut heruntergeladen.
+- **Speicher**: Die Datei und ihre kleine Version werden `remote_media_cache_ttl_seconds` lang behalten, innerhalb von `remote_media_cache_max_bytes`. Liegt der Cache oft an dieser Grenze, verschwinden Kopien, bevor sie jemand sieht: Erhöhe das Limit oder wähle `avatars`.
+
+Der [Job](../reference/jobs.md#posts-media-and-link-cards) ist `media.prefetch_remote_image`; die `my.job.*`-Metriken zeigen, wie viele laufen und wie sie enden. Auf einem ausgelasteten Server: [gib den Jobs für entfernte Bilder einen eigenen Worker](running.md#splitting-workers-by-job-type).
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### Vorschläge von Konten

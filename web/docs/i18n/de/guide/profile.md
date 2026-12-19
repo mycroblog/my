@@ -3,7 +3,7 @@
 
 Dein Profil ist die Seite deines Kontos, die alle sehen, auch Personen, die nicht angemeldet sind. „Profil und Privatsphäre“ in den Einstellungen zeigt es klein, mit dem, was du darüber bestimmst: wie es aussieht, wer dir folgen darf und wie dein Konto gefunden wird.
 
-<!-- source: editing-your-profile 22fcbeb5ddef -->
+<!-- source: editing-your-profile fc69eea3c2be -->
 ## Dein Profil bearbeiten
 
 „Profil bearbeiten“, auf deinem eigenen Profil oder unter „Profil und Privatsphäre“ in den Einstellungen, öffnet das Formular. „Speichern“ speichert alles auf einmal, und andere Server, die dein Konto kennen, erhalten die Änderung. Wenn du das Formular mit nicht gespeicherten Änderungen verlässt, fragt es „Ohne Speichern verlassen?“.
@@ -11,6 +11,7 @@ Dein Profil ist die Seite deines Kontos, die alle sehen, auch Personen, die nich
 - **„Bilder“**: das „Titelbild“, ein breiter Streifen, dreimal so breit wie hoch, und das „Profilbild“, das in einem Kreis angezeigt wird. „Bild auswählen“ wählt eines von deinem Gerät, das sofort so angezeigt wird, wie es aussehen wird; „Ersetzen“ und „Entfernen“ ändern es. Das Bild wird hochgeladen, wenn du speicherst. Das Profilbild wird quadratisch zugeschnitten.
 - **„Name und Bio“**: der „Anzeigename“, bis zu 30 Zeichen in einer Zeile, und die „Bio“, bis zu 500 Zeichen. Links, Erwähnungen und Hashtags in der Bio werden zu Links, wie in einem Beitrag.
 - **„Felder“**: bis zu vier Paare aus einer „Bezeichnung“ und ihrem „Inhalt“, etwa eine Website oder deine Pronomen, jeweils bis zu 255 Zeichen. „Feld hinzufügen“ fügt eines hinzu, und die Entfernen-Schaltfläche neben einem Paar entfernt es. Eine Webadresse im Inhalt wird zu einem Link.
+- **„Nennung als Autor“**: die Websites, deren Seiten dich in Link-Vorschauen als Autorin oder Autor nennen dürfen, hier und auf anderen Servern, die das unterstützen. Schreibe unter „Websites“ eine Domain pro Zeile, bis zu 100; eine Domain schließt ihre Subdomains ein, und eine Webadresse wird auf ihre Domain gekürzt. Die Seite muss dich auch nennen, mit `<meta name="fediverse:creator" content="@you@example.com">`, mit deinem eigenen Handle statt `@you@example.com`. Die Liste ist öffentlich, und bereits erstellte Vorschauen ändern sich erst, wenn der Server die Seite erneut liest.
 
 Die eigenen Emojis dieses Servers funktionieren im Anzeigenamen, in der Bio und in den Feldern. Wenn der Server eine Änderung ablehnt, sagt das Formular neben dem Abgelehnten, warum, und nichts wird gespeichert.
 

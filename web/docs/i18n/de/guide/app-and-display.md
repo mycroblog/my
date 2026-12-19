@@ -14,14 +14,14 @@ Die App wird aus dem Browser installiert, von der Adresse des Servers; sie hat k
 
 Die App übernimmt den Namen und das Symbol des Servers und öffnet sich auf dem ersten Ort deiner Navigation (deine Startseite, wenn der Server sie nicht anders ordnet).
 
-<!-- source: what-changes-once-it-is-installed f60a76d68ab0 -->
+<!-- source: what-changes-once-it-is-installed f0846519da85 -->
 ## Was sich ändert, sobald sie installiert ist
 
 Die installierte App öffnet sich in einem eigenen Fenster, ohne die Adressleiste und die Tabs des Browsers. Wo das System Abzeichen zeigt, zeigt ihr Symbol, wie viele deiner Benachrichtigungen ungelesen sind. Auf einem iPhone oder iPad funktionieren Push-Benachrichtigungen nur in der installierten App (siehe [Festlegen, wie sie dich erreichen](notifications.md#choosing-how-they-reach-you)).
 
 Der Rest funktioniert im Browser und in der installierten App gleich:
 
-- **Offline**: Die App behält ihre eigenen Dateien auf dem Gerät, sodass sie auch startet, wenn der Server nicht erreichbar ist oder nicht innerhalb von 3 Sekunden antwortet. Ohne Netz sagt sie „Du bist offline. Was du siehst, kann veraltet sein, bis du wieder verbunden bist.“, und wenn der Server nicht antwortet, „Der Server antwortet nicht. Was du siehst, kann veraltet sein, bis er wieder erreichbar ist.“ Bilder, die du gesehen hast, werden ebenfalls eine Weile behalten. Das Abmelden löscht, was die App behalten hat.
+- **Offline**: Sobald du angemeldet bist, behält die App ihre eigenen Dateien auf dem Gerät, sodass sie auch startet, wenn der Server nicht erreichbar ist oder nicht innerhalb von 3 Sekunden antwortet. Ohne Netz sagt sie „Du bist offline. Was du siehst, kann veraltet sein, bis du wieder verbunden bist.“, und wenn der Server nicht antwortet, „Der Server antwortet nicht. Was du siehst, kann veraltet sein, bis er wieder erreichbar ist.“ Bilder, die du gesehen hast, werden ebenfalls eine Weile behalten. Das Abmelden löscht, was die App behalten hat.
 - **Aktualisierungen**: Wenn der Server eine neuere Version der App hat, sagt eine Meldung „Eine neuere Version der App ist bereit.“; „Aktualisieren“ lädt sie. Wenn deine Version nicht mehr mit dem Server funktioniert, sagt die Meldung „Diese Version der App funktioniert nicht mehr mit dem Server. Aktualisiere sie, um fortzufahren.“ und bleibt, bis du aktualisierst.
 
 <!-- source: choosing-the-language-and-the-time-zone ca9d6188dec1 -->
