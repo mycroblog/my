@@ -74,7 +74,11 @@ func (f *fakeObjects) Authenticate(_ context.Context, r *appfederation.SignedReq
 	if _, ok := pendingKey(r); ok {
 		return appfederation.Requester{}, f.err
 	}
-	return appfederation.Requester{Domain: r.Header.Get("Signature")}, f.err
+	req := appfederation.Requester{Domain: r.Header.Get("Signature")}
+	if req.Domain != "" {
+		req.Origin = "https://" + req.Domain
+	}
+	return req, f.err
 }
 
 // AuthenticateStored decides as Authenticate, and leaves a key that is not stored pending.
