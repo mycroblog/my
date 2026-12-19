@@ -30,7 +30,14 @@ const writes = (requests: readonly string[]) => requests.filter((r) => !r.starts
 
 describe("profileLimits", () => {
   test("are the limits of the specification, which the screens count against", () => {
-    expect(profileLimits).toEqual({ displayName: 30, note: 500, fieldText: 255, fields: 4, featuredHashtags: 10 });
+    expect(profileLimits).toEqual({
+      displayName: 30,
+      note: 500,
+      fieldText: 255,
+      fields: 4,
+      featuredHashtags: 10,
+      attributionDomains: 100,
+    });
   });
 });
 

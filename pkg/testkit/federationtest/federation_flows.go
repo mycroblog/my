@@ -896,7 +896,8 @@ func fedUpdatesAndDeletesActors(t *testing.T, e *fedEnv) {
 	e.accounts.mu.Lock()
 	actor := e.accounts.actors[author]
 	actor.Local = &account.LocalAccount{AccountID: author, Username: "author"}
-	actor.Profile = &account.ProfileRevision{AccountID: author, Seq: 2, DisplayName: "Author", NoteHTML: "<p>bio</p>"}
+	domains := []string{"www.example.com", "blog.example"}
+	actor.Profile = &account.ProfileRevision{AccountID: author, Seq: 2, DisplayName: "Author", NoteHTML: "<p>bio</p>", AttributionDomains: domains}
 	e.accounts.actors[author] = actor
 	e.accounts.mu.Unlock()
 	for _, f := range []string{e.remote("a.example", true), e.remote("a.example", true), e.remote("b.example", false), e.remote("c.example", true), e.local()} {
@@ -936,6 +937,7 @@ func fedUpdatesAndDeletesActors(t *testing.T, e *fedEnv) {
 		person["preferredUsername"] != "author" || person["inbox"] != e.uri(author)+"/inbox" || person["@context"] != nil {
 		t.Errorf("Update object = %v, want the author's embedded actor document", person)
 	}
+	fedUpdateCarriesDomains(t, e, doc, domains)
 
 	// The account's deletion reaches its followers and every known shared inbox.
 	e.lifecycle(t, author, account.LifecycleDeleted)
@@ -989,6 +991,36 @@ func fedUpdatesAndDeletesActors(t *testing.T, e *fedEnv) {
 	}
 	if got := e.inboxes(t, updates[0].ID); len(got) != 0 {
 		t.Errorf("Update of a deleted account delivered to %v, want nowhere", got)
+	}
+}
+
+// fedUpdateCarriesDomains checks that the Update doc of an actor lists domains as its
+// attributionDomains (FEP-2345), with the term that gives them their meaning in the context of the
+// activity, and that this server reads the same list back from it.
+func fedUpdateCarriesDomains(t *testing.T, e *fedEnv, doc map[string]any, domains []string) {
+	t.Helper()
+	actor, _ := doc["object"].(map[string]any)
+	if got := strs(actor["attributionDomains"]); !slices.Equal(got, domains) {
+		t.Errorf("attributionDomains of the Update = %v, want %q", actor["attributionDomains"], domains)
+	}
+	contexts, _ := doc["@context"].([]any)
+	if !slices.ContainsFunc(contexts, func(c any) bool {
+		terms, _ := c.(map[string]any)
+		return terms["toot"] != nil && reflect.DeepEqual(terms["attributionDomains"], map[string]any{"@id": "toot:attributionDomains", "@container": "@set"})
+	}) {
+		t.Errorf("@context of the Update = %v, want the term toot:attributionDomains", doc["@context"])
+	}
+	raw, err := json.Marshal(doc)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read, err := federation.Normalize(raw, e.clock.Now(), appfederation.CanonicalHost)
+	if err != nil || read.Activity == nil {
+		t.Fatalf("Normalize(the Update) = %+v, %v; want an activity", read, err)
+	}
+	object := read.Activity.Object().Trusted()
+	if object == nil || object.Actor == nil || !slices.Equal(object.Actor.AttributionDomains, domains) {
+		t.Errorf("the actor read back from the Update = %+v, want the attribution domains %q", object, domains)
 	}
 }
 

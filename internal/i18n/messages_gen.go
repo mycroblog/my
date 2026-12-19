@@ -1062,6 +1062,13 @@ func (l *Localizer) ServerErrorsAppealWindowClosed() string {
 	return l.format("server:errors.appeal.window_closed", nil)
 }
 
+// ServerErrorsAttributionDomainInvalid formats "server:errors.attribution_domain.invalid". Detail of an API error (HTTP 422) when an entry of the list of websites that may credit the account as their author is an IP address, a single word, or otherwise not a domain name. {entry} is what the user typed. The client shows it beside that list, so it does not name the field.
+//
+//	en: “{entry}” is not a domain name. Enter one like example.com.
+func (l *Localizer) ServerErrorsAttributionDomainInvalid(entry string) string {
+	return l.format("server:errors.attribution_domain.invalid", map[string]any{"entry": entry})
+}
+
 // ServerErrorsBadGateway formats "server:errors.bad_gateway". Error title for HTTP 502 when the server could not get a resource from a remote server, e.g. the media proxy could not reach the remote file or the remote server answered with a 5xx.
 //
 //	en: Another server could not be reached or had an error. Try again later.

@@ -539,6 +539,22 @@
     "defaultMessage": "Feld {n, number} entfernen",
     "description": "The name of the button that removes one field from the list on the Edit profile page, for assistive technology. n is the field's place in the list, from 1."
   },
+  "settings.profile.credit": {
+    "defaultMessage": "Nennung als Autor",
+    "description": "The heading of the last section of the Edit profile page of the settings, over the list of websites whose pages may name the reader as their author in link previews. The preview's own words are card.author (by {name})."
+  },
+  "settings.profile.credit.about": {
+    "defaultMessage": "Link-Vorschauen können dich als Autor einer Seite auf diesen Websites nennen, wenn die Seite ein Meta-Tag fediverse:creator mit deinem Handle enthält. Diese Liste ist für alle sichtbar.",
+    "description": "The line under the Author credit heading of the Edit profile page: what the list of websites is for, that a page must name the reader too, and that the list is public (other servers read it). fediverse:creator is the name of a meta tag: keep it as it is."
+  },
+  "settings.profile.credit.domains": {
+    "defaultMessage": "Websites",
+    "description": "The label of the field under Author credit on the Edit profile page: a text area with the domain of one website on each line."
+  },
+  "settings.profile.credit.domains.hint": {
+    "defaultMessage": "Eine Domain pro Zeile, bis zu {max, number}. Subdomains sind eingeschlossen.",
+    "description": "The hint between the label Websites and its field, under Author credit on the Edit profile page: how to fill it in. max is the most domains an account may list (100). A domain also covers its subdomains."
+  },
   "settings.profile.save": {
     "defaultMessage": "Speichern",
     "description": "The button at the bottom of the Edit profile page that saves every change of the form at once."

@@ -19,7 +19,18 @@ const japanese: Readonly<Record<string, string>> = {
   // errors.media_corrupt
   "The file could not be read as an image. Choose another file.":
     "ファイルを画像として読み込めませんでした。ほかのファイルを選んでください。",
+  // errors.too_many, of the websites that may name the account as an author
+  "Use at most 100 items.": "100 個までにしてください。",
 };
+
+/** The server's sentence in Japanese for `text`; `text` itself where none is listed. */
+const inJapanese = (text: string): string =>
+  japanese[text] ??
+  // errors.attribution_domain.invalid, which quotes what the reader typed
+  text.replace(
+    /^“(.*)” is not a domain name\. Enter one like example\.com\.$/s,
+    (_, entry: string) => `「${entry}」はドメイン名ではありません。example.com のように入力してください。`,
+  );
 
 /** Whether `request` asks for Japanese, as the fake's settings read it for the labels they word. */
 const asksJapanese = (request: Request) =>
@@ -31,7 +42,7 @@ export function worded(problem: Schema<"Problem">, request: Request): Schema<"Pr
   const { title, detail } = problem;
   return {
     ...problem,
-    title: japanese[title] ?? title,
-    ...(detail === undefined ? {} : { detail: japanese[detail] ?? detail }),
+    title: inJapanese(title),
+    ...(detail === undefined ? {} : { detail: inJapanese(detail) }),
   };
 }

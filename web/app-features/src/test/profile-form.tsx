@@ -170,6 +170,8 @@ export const pairField = (n: number, part: "Label" | "Content") =>
   within(screen.getByRole("group", { name: `Field ${String(n)}` })).getByRole<HTMLInputElement>("textbox", {
     name: part,
   });
+/** The websites whose pages may name the reader as their author, one on a line. */
+export const websitesField = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Websites" });
 /** The pairs of the form in order, each as what its two fields hold. */
 export const pairs = () =>
   screen.queryAllByRole("group", { name: /^Field \d+$/ }).map((group) =>
@@ -208,6 +210,7 @@ export const invalid = () =>
             [`${group.getAttribute("aria-label") ?? ""}: ${input.getAttribute("aria-label") ?? ""}`, input] as const,
         ),
     ),
+    ["Websites", websitesField()] as const,
   ]
     .filter(([, input]) => input.getAttribute("aria-invalid") === "true")
     .map(([name]) => name);

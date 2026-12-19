@@ -539,6 +539,22 @@
     "defaultMessage": "Quitar el campo {n, number}",
     "description": "The name of the button that removes one field from the list on the Edit profile page, for assistive technology. n is the field's place in the list, from 1."
   },
+  "settings.profile.credit": {
+    "defaultMessage": "Mención de autoría",
+    "description": "The heading of the last section of the Edit profile page of the settings, over the list of websites whose pages may name the reader as their author in link previews. The preview's own words are card.author (by {name})."
+  },
+  "settings.profile.credit.about": {
+    "defaultMessage": "Las vistas previas de enlaces pueden mostrarte como autor de una página de estos sitios web si la página tiene una etiqueta meta fediverse:creator con tu identificador. Cualquiera puede ver esta lista.",
+    "description": "The line under the Author credit heading of the Edit profile page: what the list of websites is for, that a page must name the reader too, and that the list is public (other servers read it). fediverse:creator is the name of a meta tag: keep it as it is."
+  },
+  "settings.profile.credit.domains": {
+    "defaultMessage": "Sitios web",
+    "description": "The label of the field under Author credit on the Edit profile page: a text area with the domain of one website on each line."
+  },
+  "settings.profile.credit.domains.hint": {
+    "defaultMessage": "Un dominio por línea, hasta {max, number}. Se incluyen los subdominios.",
+    "description": "The hint between the label Websites and its field, under Author credit on the Edit profile page: how to fill it in. max is the most domains an account may list (100). A domain also covers its subdomains."
+  },
   "settings.profile.save": {
     "defaultMessage": "Guardar",
     "description": "The button at the bottom of the Edit profile page that saves every change of the form at once."

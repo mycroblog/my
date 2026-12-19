@@ -51,6 +51,9 @@ type Deps struct {
 	// LocalEmojis returns the IDs, sorted, of the enabled local custom emoji that the texts of
 	// a local profile use as :shortcode: (the content module, ADR-0051 §3); nil records none.
 	LocalEmojis func(ctx context.Context, texts ...string) ([]string, error)
+	// CanonicalHost returns the canonical form of a host, A-labels in lower case, and an error for
+	// what is none (the federation module); nil refuses every attribution domain.
+	CanonicalHost func(host string) (string, error)
 	// ProfileReview asks the decision hook local.profile about the updates of local profiles
 	// (ADR-0147); its zero value asks nothing.
 	ProfileReview ProfileReview
@@ -274,6 +277,9 @@ type ProfileInput struct {
 	Source *account.ProfileSource
 	// EmojiIDs are the custom emoji of the display name, note, and fields, sorted.
 	EmojiIDs []string
+	// AttributionDomains are the websites whose pages may credit the account, normalized
+	// (account.NormalizeAttributionDomains).
+	AttributionDomains []string
 }
 
 // IsMediaReferenced reports whether any profile revision, current or not, uses a media file as
@@ -333,6 +339,8 @@ func (s *Service) reviseProfile(ctx context.Context, accountID string, in Profil
 		RevisedAt:         s.d.Clock.Now(),
 		Source:            in.Source,
 		EmojiIDs:          in.EmojiIDs,
+
+		AttributionDomains: in.AttributionDomains,
 	}
 	if in.Source != nil && len(in.Source.FieldValues) != len(in.Fields) {
 		return account.ProfileRevision{}, fmt.Errorf("account: %d field sources for %d fields", len(in.Source.FieldValues), len(in.Fields))
