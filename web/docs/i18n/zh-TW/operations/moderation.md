@@ -158,7 +158,7 @@ my admin appeal overturn -reason "Sorry, our mistake." <appeal id>
 
 在 Web 用戶端中，一個帳號有三個頁面，頁面標題下方有它們之間的連結：
 
-- **審查**（`/moderation/accounts/{id}`）：帳號的狀態與限制、它的註冊與邀請它的人、新處置的表單（從檢舉以「對此帳號採取處置」開啟時，表單也會提供對該檢舉中貼文的處置，而該處置會解決檢舉）、對它的最新處置及其理由（可能還有更多時，以「所有處置」連到它的處置頁面），以及關於它的檢舉（最新的在前，其餘在「顯示更多」之下）。
+- **審查**（`/moderation/accounts/{id}`）：帳號的狀態與限制、它的註冊與邀請它的人、新處置的表單（從檢舉以「對此帳號採取行動」開啟時，表單也會提供對該檢舉中貼文的處置，而該處置會解決檢舉）、對它的最新處置及其理由（可能還有更多時，以「所有處置」連到它的處置頁面），以及關於它的檢舉（最新的在前，其餘在「顯示更多」之下）。
 - **處置**（`/moderation/accounts/{id}/actions`）：對該帳號的所有處置，或生效中的處置，分頁顯示。每個處置都會開啟自己的頁面（`/moderation/accounts/{id}/actions/{action id}`），顯示其所有詳細資料，在處置生效期間還有附上給版主看的理由的「解除」。封禁（ban）的頁面沒有「解除」，只有推翻它的申訴才能撤銷。
 - **管理**（`/moderation/accounts/{id}/manage`）：本站帳號有它的角色（`manage_roles`）、電子郵件停止寄送狀態、移除兩步驟驗證與核發密碼重設連結（`manage_login_recovery`），以及它的電子郵件與 IP 位址（只在按下「顯示」之後才會顯示），還有它的登入紀錄與使用相同 IP 位址的帳號，每份清單都是最新的在前，其餘在「顯示更多」之下（每按一次就讀取一頁，並記錄在稽核記錄中），以及連到相同電子郵件網域帳號的連結；遠端帳號則可以從它的伺服器重新擷取它的貼文（`manage_domains`）。每個區塊只會對擁有其權限的人顯示。
 
@@ -244,7 +244,7 @@ my admin domain import -apply -only spam.example,bad.example domain_blocks.csv
 
 在管理 API 中：`GET /api/v1/admin/domain_actions/export`（`text/csv`）、`POST .../import/preview`（本文包含 `csv`），以及 `POST .../import`（本文包含 `blocks`，即選擇的列，以及 `private_note`）。
 這個伺服器本身網域的列會被略過（`own_domain`），對它的網域處置也會被拒絕。
-在 Web 用戶端中，開啟「審核」→「網域處置」並選擇「Mastodon 的 CSV」（`/moderation/domain-actions/import`）：「另存為 CSV」會儲存檔案，匯入則會先預覽選擇的檔案，再匯入你保留的列；其中的 `suspend` 會先詢問確認。
+在 Web 用戶端中，開啟「審核」→「網域處置」並選擇「Mastodon 的 CSV」（`/moderation/domain-actions/import`）：「儲存為 CSV」會儲存檔案，匯入則會先預覽選擇的檔案，再匯入你保留的列；其中的 `suspend` 會先詢問確認。
 
 | CSV 列 | 在這個伺服器上的處置 |
 | --- | --- |
@@ -585,7 +585,7 @@ my admin audit list -target-kind domain -target-id spam.example
 
 在管理 API 中：`GET /api/v1/admin/audit_log`（以 `actor_account_id`、`action`、`target_kind` 與 `target_id` 篩選）。它需要 `view_audit` 權限。
 在 Web 用戶端中，開啟「審核」→「稽核記錄」（`/moderation/audit-log`）：每個項目都寫成「誰對什麼做了什麼」的一句話，最新的在前，其中的人與目標都連到它們的畫面。
-你可以依誰做的（你自己，或某個項目中「他們的其他操作」的那個人）、依目標類型再依操作類型，以及依單一目標（某個項目的「對此目標的其他操作」）來篩選。
+你可以依誰做的（你自己，或某個項目中「對方的其他操作」的那個人）、依目標類型再依操作類型，以及依單一目標（某個項目的「對此對象的其他操作」）來篩選。
 
 - 一列包含執行者（`user` 時為使用者，CLI 時為 `cli`）、操作、目標類型與 ID、目標的顯示名稱、原始紀錄的 ID，以及時間。
   目標 ID 是帳號、檢舉、申訴、使用者、規則、角色或註冊封鎖的 ID；網域處置為網域；設定與文字則為鍵。

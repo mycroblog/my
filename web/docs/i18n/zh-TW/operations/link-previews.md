@@ -68,7 +68,7 @@
 3. 實例預覽圖片（實例設定 `preview_image`，在管理的「設定 → 一般」中的「連結預覽」之下；`og:image:alt` 是文字 `preview_image_alt`，沒有時則為「{實例名稱} 的圖片」）。
 4. 實例縮圖（實例設定 `thumbnail`，「設定 → 一般」頁面的圖片；`og:image:alt` 是文字 `thumbnail_alt`，沒有時則為「{實例名稱} 的圖片」）。
 5. 實例自己標誌的連結預覽版本（[標誌與圖示](instance-settings.md#logo-and-icon)），位於 `https://<host>/brand/<revision>/preview-1200x630.png` 的 1200x630 PNG（`og:image:alt` 是「{實例名稱} 的圖片」）。
-6. 內建的預設圖片（`https://<host>/preview-image.png`，白底的 mycroblog 字標 1200x630 PNG，不含實例名稱；`og:image:alt` 是「mycroblog 標誌」）。
+6. 內建的預設圖片（`https://<host>/preview-image.png`，白底的 mycroblog 字標 1200x630 PNG，不含實例名稱；`og:image:alt` 是「mycroblog 的標誌」）。
 
 第 3 到 6 項是實例圖片。所以顯示預覽的頁面一定有 `og:image` 和 `og:image:alt`。
 第 1 到 4 項的圖片是處理後媒體的 `large` 版本，寬度與高度是處理時得到的值。
