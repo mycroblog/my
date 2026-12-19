@@ -122,7 +122,7 @@ Stripe 限制每個訂閱每分鐘最多開立 10 張新發票、每天 20 張�
 服務提供者的狀態（模式、上次收到 Webhook 的時間，以及上次對帳的結果與失敗種類）會顯示在管理介面 `/admin/supporters` 的「付款提供者」區段，也可以透過管理 API `GET /api/v1/admin/payment_status`（權限 `manage_supporters`）取得。該區段說明了如何修正每一種對帳失敗。
 `warnings` 會列出 `no_webhook`（從未記錄過任何 Webhook）和 `reconciliation_corrected`（上次對帳修補了一個訂閱）。當其中任一個出現時，請懷疑 Webhook 設定有誤。
 它也會列出 `duplicate_charge`：第二個訂閱尚未被取消與退款。請參閱[營運](#7-operation)。
-該區段中的「Reconcile now」（`POST /api/v1/admin/payment_reconciliation/runs`）會立即對帳，而不是等待排程的執行。它限制為每個 UTC 小時一次（同一小時內第二次呼叫會回傳 `429`），而稽核紀錄會記錄 `payment_reconcile_queued`。
+該區段中的「立即核對」（`POST /api/v1/admin/payment_reconciliation/runs`）會立即對帳，而不是等待排程的執行。它限制為每個 UTC 小時一次（同一小時內第二次呼叫會回傳 `429`），而稽核紀錄會記錄 `payment_reconcile_queued`。
 
 <!-- source: 4-configure-the-server 5aec7d28d520 -->
 ## 4. 設定伺服器
