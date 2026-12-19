@@ -20,7 +20,7 @@
 
 分配、备注、通知和申诉都留在本服务器上；只有右栏中的活动会离开它。
 
-<!-- source: moderation-and-server-administration-in-the-web-client 035f2c60c4a9 -->
+<!-- source: moderation-and-server-administration-in-the-web-client 63c97a8a2105 -->
 ## Web 客户端中的审核与服务器管理
 
 Web 客户端把工作人员界面分成两组。只有角色至少拥有某一组中一项权限的人，导航中才会显示“审核”和“管理”。没有权限的人在每个界面上只会看到原因，服务器也会拒绝他们的请求。
@@ -28,11 +28,11 @@ Web 客户端把工作人员界面分成两组。只有角色至少拥有某一�
 | 组 | 权限 | 界面 |
 | --- | --- | --- |
 | 审核（`/moderation`） | `manage_reports`、`manage_accounts`、`manage_domains`、`manage_invites`、`view_audit` | 举报（`/moderation/reports`）、申诉（`/moderation/appeals`）、注册（`/moderation/registrations`）、自动审查（`/moderation/hook-decisions`）、账号（`/moderation/accounts`）、注册屏蔽（`/moderation/signup-blocks`）、邀请（`/moderation/invites`）、域名操作（`/moderation/domain-actions`）、远程服务器（`/moderation/instances`）、审计日志（`/moderation/audit-log`） |
-| 服务器管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | 服务器设置（`/admin/settings`）、规则（`/admin/rules`）、条款和政策（`/admin/documents`）、链接卡片域名（`/admin/link-card-domains`）、任务队列和失败的任务（`/admin/jobs`）、错误（`/admin/errors`，`manage_errors`）、UX 测量（`/admin/ux-measurements`，`manage_errors`）、自定义表情（`/admin/custom-emojis`）、公告（`/admin/announcements`）、Webhook（`/admin/webhooks`）、费用和收入（`/admin/finance`，`manage_finance`）、支持者（`/admin/supporters`，`manage_supporters`）。`manage_login_recovery`（登录恢复：移除双重验证和签发密码重置链接）和 `manage_roles`（授予和撤销账号的角色）显示为账号“管理”页面（`/moderation/accounts/{id}/manage`，还需要 `manage_accounts`）中的区块 |
+| 服务器管理（`/admin`） | `manage_settings`、`manage_rules`、`manage_roles`、`manage_jobs`、`manage_login_recovery`、`manage_custom_emojis`、`manage_webhooks`、`manage_announcements`、`manage_finance`、`manage_supporters`、`manage_oauth_apps`、`manage_service_closure`、`manage_errors`、`manage_login_providers` | 服务器设置（`/admin/settings`）、规则（`/admin/rules`）、条款和政策（`/admin/documents`）、链接卡片域名（`/admin/link-card-domains`）、重新获取链接卡片（`/admin/link-cards`，需要 `manage_domains`）、任务队列和失败的任务（`/admin/jobs`）、错误（`/admin/errors`，`manage_errors`）、UX 测量（`/admin/ux-measurements`，`manage_errors`）、自定义表情（`/admin/custom-emojis`）、公告（`/admin/announcements`）、Webhook（`/admin/webhooks`）、费用和收入（`/admin/finance`，`manage_finance`）、支持者（`/admin/supporters`，`manage_supporters`）。`manage_login_recovery`（登录恢复：移除双重验证和签发密码重置链接）和 `manage_roles`（授予和撤销账号的角色）显示为账号“管理”页面（`/moderation/accounts/{id}/manage`，还需要 `manage_accounts`）中的区块 |
 
 - “审核”上的徽章是待处理举报、等待批准的注册和等待审核的申诉的总数（[审核员的通知和待处理数量](#notifications-for-moderators-and-the-pending-counts)）。“管理”不显示数量。
 - 每一组都以一个列表打开，其中列出你的角色权限所能打开的各个界面，每项附有一行说明其内容，队列还会显示有多少事项在等待（举报统计待处理的举报，申诉统计等待审核的申诉，注册统计等待批准的注册，自定义表情统计等待审核的请求，错误统计未处理的错误）；如果一组中没有任何界面对你开放，则会说明原因。你的角色无法打开的界面的地址会这样说明，并附上指向该组列表的链接。
-- 内置的 `moderator` 只有 `manage_reports`、`manage_accounts` 和 `view_audit`，看不到“管理”。它也看不到域名操作和远程服务器界面（`manage_domains`），所以要委派这些工作，请创建拥有该权限的角色并授予它（[授予和撤销角色](admin-cli.md#granting-and-revoking-roles)）。
+- 内置的 `moderator` 只有 `manage_reports`、`manage_accounts` 和 `view_audit`，看不到“管理”。它也看不到域名操作、远程服务器和重新获取链接卡片界面（`manage_domains`），所以要委派这些工作，请创建拥有该权限的角色并授予它（[授予和撤销角色](admin-cli.md#granting-and-revoking-roles)）。
 - 无论属于哪一组，管理 API 的路径都是 `/api/v1/admin/...`，scope 也都是同一对 `admin:read` / `admin:write`。在 API 参考中，各组以标签区分（`admin-moderation`、`admin-server`）。服务器之外的服务可以改用权限 scope 来调用某一项权限的操作（[让另一个服务使用管理 API](#letting-another-service-use-the-admin-api)）。
 - 还有第三组权限“用户功能”（`view_finance`、`create_custom_emojis`、`start_voice_rooms`、`create_invites`、`keep_posts_longer`、`create_articles`、`create_events`），它不属于工作人员界面。只拥有这些权限的人既看不到“审核”也看不到“管理”，拥有 `view_finance` 的人会在导航中“设置”之后看到“财务”（`/finance`）。它的 API 位于用户命名空间（`GET /api/v1/finance/cost_totals` 和 `GET /api/v1/finance/income_totals`，scope 为 `read:finance`），不需要 `admin:*` scope。显示的内容由[实例设置](instance-settings.md)中的 `finance_viewer_*` 决定。
 
@@ -441,7 +441,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 
 `GET /api/v1/admin/counts` 返回待处理举报数（`open_reports`，需要 `manage_reports`）、等待批准的注册数（`pending_registrations`）和等待审核的申诉数（`pending_appeals`）（两者都需要 `manage_accounts`）、等待决定的自定义表情请求数（`pending_custom_emoji_requests`，需要 `manage_custom_emojis`），以及未处理的错误组数，即新出现的、复发的或取消静音的错误组（`open_error_groups`，需要 `manage_errors`）。你没有权限的项目不会返回。
 
-<!-- source: audit-log 41b25a3559a5 -->
+<!-- source: audit-log 80150c5849ea -->
 ## 审计日志
 
 审核员和管理员的操作会在与操作相同的事务中，以每次一行的形式记录到审计日志（`audit_log_entries`）中。失败的操作和没有改变任何东西的操作不会记录：解除已解除的操作、处理已处理的举报、分配给相同的负责人、停用已停用的规则、移动到相同的位置、授予用户已有的角色，以及撤销用户没有的角色。
@@ -478,6 +478,7 @@ my admin report forward -comment "Spam account, see the linked posts" <report id
 | `event` | `event_canceled`（审核员取消了一个活动；目标名称是活动 ID，因为标题会在撰写它的账号被清除时消失；举报详情会显示标题） |
 | `domain_allow` | `domain_allow_added`、`domain_allow_removed`（把域名加入联邦允许列表和把它移除；请参阅[只与被允许的服务器联邦](#federating-only-with-allowed-servers)；目标名称是域名） |
 | `link_card_domain` | `link_card_domain_fetch_stopped`、`link_card_domain_images_stopped`、`link_card_domain_robots_ignored`、`link_card_domain_rule_removed`（为某个域名设置链接卡片爬虫的规则，以及移除规则；见[链接卡片域名](instance-settings.md#link-card-domains)） |
+| `link_card` | `link_card_refetch_queued`（[重新获取某个 URL 的链接卡片](link-previews.md#fetching-a-card-again)；目标名称是该 URL） |
 | `login_provider` | `login_provider_created`、`login_provider_updated`、`login_provider_deleted`、`login_provider_enabled`、`login_provider_disabled`、`login_provider_secret_rotated`（添加、更改、删除、启用和停用外部登录提供方，以及替换其客户端密钥；目标名称为提供方的显示名称） |
 | `domain_list_subscription` | `domain_list_subscription_created`、`domain_list_subscription_updated`、`domain_list_subscription_deleted`（订阅屏蔽列表、更改其设置和移除它）、`domain_list_draft_accepted` 和 `domain_list_draft_rejected`（接受草稿，同时会记录域名操作，以及拒绝草稿）、`domain_list_fetch_queued`（手动要求的获取）；目标名称是订阅的标题；请参阅[订阅屏蔽列表](#subscribing-to-blocklists) |
 

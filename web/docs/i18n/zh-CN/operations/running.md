@@ -321,7 +321,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 - 确保垃圾邮件过滤不会丢弃索取请求。
 - 使用你愿意公开的地址：任何人都能在信息页面、首页和 NodeInfo 中看到它。
 
-<!-- source: metrics b2af61c5b443 -->
+<!-- source: metrics 9e6473981dbd -->
 ## 指标
 
 设置 `metrics_exporter`（默认 `none`）用于导出服务指标。相关设置见[配置参考](../reference/configuration.md)。
@@ -342,6 +342,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 | `my.inbox.activities` | Counter | `activity.type`（已知的 Activity 类型，或 `other`）、`my.outcome`（`accepted` / `duplicate` / `rejected` / `ignored` / `error`）、`my.inbox.rejection`（仅在 `rejected` 时：`signature` 表示签名或完整性证明缺失、无效或无法验证，或者无法获取其密钥；`suspended` 表示已停用的域名；`federation_off`；`rate_limited`；`invalid` 表示活动缺少有效的 `id`、`type`、`actor` 或 `object`） |
 | `my.relay.activities` | Counter | `my.outcome`（`admitted` / `over_limit` / `restricted` / `not_receiving`：中继携带的活动是否被接收，以及被丢弃的原因；参见[联邦中继](relays.md)） |
 | `my.move.activities` | Counter | `my.outcome`（`recorded` / `duplicate` / `not_own_actor` / `same_account` / `target_unavailable` / `alias_missing` / `target_moved` / `suspended` / `too_soon`：收到的 `Move` 是否被记录，以及被丢弃的原因） |
+| `my.follow_sync.repairs` | Counter | `my.outcome`（`ended` / `accepted` / `undone`：根据被关注者所在服务器的关注者列表修复的一次关注，原因是该列表中没有它、它在这里仍处于待处理，或只有那台服务器有它） |
 | `my.delivery.attempts` | Counter | `my.outcome`（`success` / `retry` / `gone` / `failed`；`gone` 包括 410，以及因对方服务器不可用或被停用而跳过的投递） |
 | `my.delivery.duration` | Histogram，秒 | `my.outcome` |
 | `my.ux.duration` | Histogram，秒 | `my.ux.metric`（`lcp` / `inp` / `long_frame` / `transition` / `press` / `call_rtt` / `call_jitter`）、`my.ux.name`（路由、交互种类、操作或通话传输方式；[UX 测量](error-reporting.md#ux-measurements)） |
@@ -435,7 +436,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 
 `GOMEMLIMIT` 是由运营者设置的 Go 运行时环境变量；应用程序不会自行选择它。如果不设置，Go 会以默认值（无上限）运行，堆在接近容器内存上限时也不会积极回收。在有容器内存上限时，请把它设置为该上限的 90% 左右（例如 512 MiB 的容器设置 `GOMEMLIMIT=460MiB`）。OpenTofu 模块会根据每个服务的大小，为每个服务这样设置它，Ansible 角色则根据 `my_gomemlimit` 设置它。不要设置 `GOMAXPROCS`：Go 的默认值会跟随容器的 CPU 上限。
 
-<!-- source: traces a1d0ca519994 -->
+<!-- source: traces f0b08845ed3e -->
 ## 追踪
 
 设置 `traces_exporter`（默认 `none`）用于导出分布式追踪。相关设置见[配置参考](../reference/configuration.md)。
@@ -447,7 +448,7 @@ docker buildx imagetools inspect ghcr.io/mycroblog/my@sha256:... --format '{{ js
 | 事务 | `my.db.transaction` | `db.system.name`。每次重试都是单独的 span |
 | 查询（客户端） | sqlc 的查询名（例如 `InsertJobs`；否则为 SQL 的第一个词，例如 `BEGIN`） | `db.system.name`、`db.operation.name` |
 | 投递（`my.delivery`） | `my.delivery` | `activity.type`、`my.outcome` |
-| 远程图片的小尺寸版本（媒体代理在请求内的缩放） | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height`（输入的大小和尺寸）、`my.media.type`（例如 `image/png`） |
+| 远程图片的小尺寸版本（媒体代理在请求内或提前获取图片的任务内的缩放） | `my.media.preview` | `my.media.bytes`、`my.media.width`、`my.media.height`（输入的大小和尺寸）、`my.media.type`（例如 `image/png`） |
 | 出站 HTTP（客户端） | `<method>` | `http.request.method`、`server.address`（仅目标主机名）、`http.response.status_code`。4xx 或 5xx 视为失败 |
 | 队列、键值、流和 blob 操作（客户端） | `<my.adapter> <my.operation>`（例如 `blob.s3 put`） | `my.adapter`、`my.operation` |
 | 插件调用（客户端） | 过程（例如 `my.media.v1.MediaService/Process`） | `my.plugin.kind`。失败时其 Connect 代码作为 `error.type` |
@@ -535,7 +536,7 @@ my job types                 # print every job type of this release
 - 没有人重试或删除的 dead 任务，会在失败后经过 `dead_job_retention`（默认 30 天；参见该[设置](../reference/configuration.md#dead_job_retention)）时被每小时一次的清理删除。
 - `queue = inline` 的 dead 任务存在于服务器进程的内存中，因此 `my job` 无法处理它们（退出码 1）。
 
-<!-- source: splitting-workers-by-job-type e3b4c4374dfb -->
+<!-- source: splitting-workers-by-job-type 3e75a609632f -->
 ### 按任务类型拆分 worker
 
 默认情况下，每个 worker 都运行所有任务类型，按任务到期的顺序，每个进程一次运行一个任务（参见[同时运行多个任务](#running-several-jobs-at-once)）。这样一来，一阵突发的投递会延迟电子邮件和通知，而你新增的任何 worker 也要把时间分给所有这些任务。使用 `queue = db` 时，你可以为某些类型分配专用的 worker：
@@ -555,12 +556,13 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 
 `sum by (my_job_type) (rate(my_job_duration_seconds_sum[1h]))` 显示每种类型占用的 worker 时间，这也大致相当于它需要多少个进程。占用大部分时间并让其他类型等待的类型，就是应当移出去的那个。
 
-三种常见的布局，进程数量由你决定：
+四种常见的布局，进程数量由你决定：
 
 | 布局 | 进程 |
 | --- | --- |
 | 避免投递延迟其他任务 | 投递用 `worker_job_types = federation.fanout,federation.deliver`，其他所有任务用 `worker_job_types_except = federation.fanout,federation.deliver`。突发期间给第一组增加进程。 |
 | 避免搜索后端延迟其他任务 | 搜索任务用 `worker_job_types = search.*`，其他所有任务用 `worker_job_types_except = search.*`（[避免搜索延迟其他任务](search.md#keeping-search-from-delaying-other-jobs)）。 |
+| 避免缓慢的远程图片延迟其他任务 | 图片用 `worker_job_types = media.probe_remote_image,media.prefetch_remote_image`，其他所有任务用 `worker_job_types_except = media.probe_remote_image,media.prefetch_remote_image`。一次只运行一个任务的进程会等待不响应的服务器：在 `media.prefetch_remote_image` 中最多 10 秒，在 `media.probe_remote_image` 中最多 30 秒。 |
 | 让电子邮件和通知保持迅速 | 这些任务用 `worker_job_types = identity.verification_email,identity.password_reset_email,identity.password_notice_email,identity.closure_email,identity.deactivation_email,notification.email,notification.moderator_email,notification.supporter_email,notification.push,notification.post_subscribers,instance.notify_announcement,voice.notify_started`，另设一个不带设置的 worker 运行所有任务，它在空闲时也会帮忙处理这些类型。请去掉你尚未设置的设置所对应的类型，否则启动会停止：`notification.push` 需要 `vapid_private_key`，`notification.email`、`notification.moderator_email` 和 `notification.supporter_email` 需要 `mail`。参见[依赖设置的任务](../reference/jobs.md#jobs-that-depend-on-settings)。 |
 
 像 `identity.*` 这样的前缀表示拥有这些类型的代码模块，而不是一类工作。`identity.*` 还会包括数据导出、导入和过期任务，却不包括 `instance.notify_announcement` 和 `voice.notify_started`，因此针对某一类工作的布局要逐一写出每个类型。
@@ -571,6 +573,7 @@ histogram_quantile(0.95, sum by (my_job_type, le) (rate(my_job_wait_seconds_buck
 | --- | --- |
 | `federation.fanout`、`federation.deliver` | 一个喜欢及其撤销的投递 |
 | `supporters.sync`、`supporters.command` | 一个订阅的变更 |
+| `media.probe_remote_image`、`media.prefetch_remote_image` | 同一张远程图片的获取，使第二次用上第一次的副本 |
 
 升级时：
 

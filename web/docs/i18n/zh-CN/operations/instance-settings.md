@@ -25,7 +25,7 @@
 <!-- source: keys ae25d36239c2 -->
 ## 键
 
-<!-- source: settings-one-key-one-value 25e7294db4e9 -->
+<!-- source: settings-one-key-one-value 66106fef1632 -->
 ### 设置（一个键对应一个值）
 
 | 键 | 类型 | 默认值 | 说明 |
@@ -39,7 +39,7 @@
 | `contact_account` | 本站账号的用户名（留空 = 未设置） | 空 | 用于联系运营者的账号。参见[联系方式与缩略图](#contact-and-thumbnail) |
 | `contact_email` | 电子邮件地址（留空 = 未设置） | 空 | 用于联系运营者的电子邮件地址。它也是服务器所发邮件的 `Reply-To` 和签名 |
 | `thumbnail` | 媒体 ID（留空 = 未设置） | 空 | 代表实例的图片（缩略图），用于关于页面和首页，并在 `preview_image` 未设置时用于链接预览 |
-| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留远程媒体的副本。`none`：媒体代理转发每个请求。`avatars`：头像、横幅和自定义表情会在 blob 存储中缓存 `remote_media_cache_ttl_seconds`。`all`：所有远程媒体都会缓存。缓存的总大小受配置 `remote_media_cache_max_bytes` 限制 |
+| `remote_media_policy` | `none` / `avatars` / `all` | `none` | 是否保留远程媒体的副本。`none`：媒体代理转发每个请求。`avatars`：头像、横幅和自定义表情会在 blob 存储中缓存 `remote_media_cache_ttl_seconds`。`all`：所有远程媒体都会缓存。对于 `avatars` 和 `all`，到达本地账号的帖子中的图片会被[提前获取](#remote-images-fetched-ahead)。缓存的总大小受配置 `remote_media_cache_max_bytes` 限制 |
 | `remote_media_cache_ttl_seconds` | 整数 60-31536000（秒） | `86400` | 已获取的远程媒体最多可以保留多久。它也是媒体代理响应的 `Cache-Control: max-age`，因此 CDN 和浏览器会缓存这么长时间 |
 | `remote_media_cache_max_bytes` | 从 1 起的整数（字节） | `1073741824` | 媒体代理所保留的远程媒体副本的大小上限。每小时的清理会删除过期的副本，然后删除超出此上限的、最久未被访问的副本 |
 | `authorized_fetch` | `true` / `false` | `false` | Authorized Fetch（安全模式）。为 `true` 时，对于没有可验证 HTTP 签名的 ActivityPub GET，对象和集合返回 `401`，用户的 actor 返回一个只带有密钥的最简文档。实例 actor 总是返回完整的文档，因此任何服务器都能获取密钥来验证签名 |
@@ -141,6 +141,24 @@
 - `preview_image` 和 `thumbnail` 只接受已存在的图片媒体（包括仍在处理中的）。在处理完成之前，以及在处理失败的图片的位置上，`preview_image` 会退回到默认图片。媒体一旦在任何修订版本中被设置过，未关联上传的清理就不会删除它。
 - `contact_account` 只接受未被删除的本站用户的用户名（以小写存储）。`contact_email` 只接受 `alice@example.com` 形式的地址。
 - `featured_accounts` 只接受未被删除的本站用户的用户名；开头的 `@` 会被去掉，名称转为小写，重复的名称只保留一次，并以单个空格分隔存储。
+
+<!-- source: remote-images-fetched-ahead 1a3c7dd7a7f9 -->
+### 提前获取的远程图片
+
+当 `remote_media_policy` 为 `avatars` 或 `all` 时，如果一条远程帖子到达某个本地账号的主页时间线或通知，服务器会在收到该帖子时获取其中的图片，这样第一个看到它的人就不必等待另一台服务器。把较早的帖子带进主页时间线的转发也会这样做。
+
+| 策略 | 提前获取的内容 |
+| --- | --- |
+| `none` | 无 |
+| `avatars` | 作者的头像 |
+| `all` | 作者的头像、附带的图片，以及视频的静态图片 |
+
+其余内容在有人打开时才获取：只由中继带来的帖子、横幅、自定义表情、视频，以及链接卡片和文章的图片。媒体代理的限制同样适用，因此不会从媒体被拒绝的域名提前获取任何内容。
+
+- **流量**：每张图片只下载一次，最大 16 MiB，即使没有人查看它也是如此。头像会在 `remote_media_cache_ttl_seconds` 之后，随其作者的下一条帖子再次下载。
+- **存储**：文件及其小尺寸版本会保留 `remote_media_cache_ttl_seconds`，并受 `remote_media_cache_max_bytes` 限制。如果缓存经常达到该上限，副本会在有人看到之前就被清掉：请调高上限，或选择 `avatars`。
+
+这项[任务](../reference/jobs.md#posts-media-and-link-cards)是 `media.prefetch_remote_image`；`my.job.*` 指标显示有多少个在运行以及它们如何结束。在繁忙的服务器上，请[为远程图片的任务单独设置 worker](running.md#splitting-workers-by-job-type)。
 
 <!-- source: suggestions-of-accounts b7d362466e33 -->
 ### 账号推荐
