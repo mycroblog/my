@@ -6,6 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/mycroblog/my/internal/app/uow"
 	"github.com/mycroblog/my/internal/domain/graph"
@@ -13,6 +14,9 @@ import (
 
 // Block is graph.Block, a block as the federation module delivers it.
 type Block = graph.Block
+
+// BlockHistory is a block with its retraction, nil while it is in force; see graph.BlockHistory.
+type BlockHistory = graph.BlockHistory
 
 // ErrLocalAccount reports a local account where a remote one is required: the blocker of a
 // received Block.
@@ -26,6 +30,9 @@ type RemoteBlockInput struct {
 	BlockerAccountID string
 	// BlockedAccountID is the local account it blocks.
 	BlockedAccountID string
+	// Unannounced sends the blocker's server nothing about the follows that the block ends: its
+	// server listed the block (FEP-070c), and so ended them itself.
+	Unannounced bool
 }
 
 // ReceiveBlock records a remote account's block of a local account, received in a Block. In the
@@ -51,7 +58,7 @@ func (s *Service) ReceiveBlock(ctx context.Context, in RemoteBlockInput) error {
 				return err // nil: received before
 			}
 		}
-		return s.blockIn(ctx, tx, b)
+		return s.blockIn(ctx, tx, b, in.Unannounced)
 	})
 }
 
@@ -64,11 +71,16 @@ type RemoteUnblockInput struct {
 	BlockerAccountID string
 	// BlockedAccountID is the local account of a Block without an id; ignored otherwise.
 	BlockedAccountID string
+	// WithoutURI lifts, of a Block without an id, only a block recorded without one.
+	WithoutURI bool
+	// RecordedBefore keeps, of a Block without an id, a block recorded at this time or later; zero
+	// keeps none.
+	RecordedBefore time.Time
 }
 
 // RetractRemoteBlock lifts a block that a remote account made, received in an Undo of its Block,
 // and emits Unblocked. The follows that the block ended stay ended. A block that is already
-// lifted changes nothing. It fails with ErrNotFound when the blocker made no such block, so that
+// lifted, or that RecordedBefore keeps, changes nothing. It fails with ErrNotFound when the blocker made no such block, so that
 // the federation module records a tombstone of the Block's URI (ADR-0006 §9).
 func (s *Service) RetractRemoteBlock(ctx context.Context, in RemoteUnblockInput) error {
 	now := s.d.Clock.Now()
@@ -82,6 +94,12 @@ func (s *Service) RetractRemoteBlock(ctx context.Context, in RemoteUnblockInput)
 			b, err := repo.Block(ctx, tx, edge.BlockID)
 			if err != nil {
 				return err
+			}
+			switch {
+			case in.WithoutURI && b.URI != "":
+				return fmt.Errorf("block %s has a URI: %w", b.ID, ErrNotFound)
+			case !in.RecordedBefore.IsZero() && !b.CreatedAt.Before(in.RecordedBefore):
+				return nil
 			}
 			return s.retractIn(ctx, tx, b, now)
 		}

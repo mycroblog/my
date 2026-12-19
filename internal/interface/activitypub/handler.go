@@ -80,6 +80,12 @@ type FollowerLists interface {
 	List(ctx context.Context, accountID, origin string) ([]string, error)
 }
 
+// BlockLists lists the blocks by local accounts of the accounts on the server of origin, or a page
+// of them; *appfederation.BlockLists implements it.
+type BlockLists interface {
+	List(ctx context.Context, origin string, page bool, after string) (appfederation.BlockList, error)
+}
+
 // Options configure a Handler.
 type Options struct {
 	// Host is the serving domain of every ActivityPub id (ADR-0018).
@@ -112,6 +118,9 @@ type Options struct {
 	// FollowerLists lists the followers of a local actor on the server that asks (FEP-8fcf); nil
 	// serves none.
 	FollowerLists FollowerLists
+	// BlockLists lists the blocks of the accounts on the server that asks (FEP-070c); nil serves
+	// none.
+	BlockLists BlockLists
 	// Suspensions tells the suspended local actors; nil suspends none.
 	Suspensions Suspensions
 	// Images reads the avatars and headers of local actors; nil serves none.
@@ -212,6 +221,7 @@ func (h *Handler) Register(r Router) {
 		r.Handle("POST "+sharedInboxPath, h.closure(instance.ClosureFederate, h.sharedInbox, nil))
 		r.Handle("POST "+actorsPrefix+"{id}/"+collInbox, h.closure(instance.ClosureFederate, h.actorInbox, nil))
 	}
+	r.Handle("GET "+blockSyncPath, h.closure(instance.ClosureFederate, h.gate(federation.FlowProtect, h.blockSync), nil))
 	r.Handle("GET "+objectsPrefix+"{id}", publish(h.object))
 	r.Handle("GET "+objectsPrefix+"{id}/"+activitySegment, publish(h.object))
 	r.Handle("GET "+objectsPrefix+"{id}/"+repliesSegment, publish(h.replies))

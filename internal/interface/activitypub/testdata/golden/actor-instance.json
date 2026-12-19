@@ -26,6 +26,10 @@
         "@id": "gts:automaticApproval",
         "@type": "@id"
       },
+      "blockSynchronization": {
+        "@id": "https://w3id.org/fep/070c#blockSynchronization",
+        "@type": "@id"
+      },
       "blurhash": "toot:blurhash",
       "canAnnounce": {
         "@id": "gts:canAnnounce",
@@ -148,6 +152,7 @@
         "name": "RFC-9421 signatures using the Ed25519 algorithm"
       }
     ]
-  }
+  },
+  "blockSynchronization": "https://social.example.org/ap/block_synchronization"
 }
 

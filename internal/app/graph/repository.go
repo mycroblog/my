@@ -208,6 +208,11 @@ type Repository interface {
 	// ListFollowing is ListFollowers for the edges out of followerAccountID.
 	ListFollowing(ctx context.Context, followerAccountID string, state graph.State, before string, limit int) ([]graph.Edge, error)
 	FindBlockEdge(ctx context.Context, blockerAccountID, blockedAccountID string) (graph.BlockEdge, error)
+	// ListBlockHistoriesPage returns every block, whoever made it, with its retraction in block ID
+	// order, starting after the block ID after ("" for the first) and returning at most limit.
+	ListBlockHistoriesPage(ctx context.Context, after string, limit int) ([]graph.BlockHistory, error)
+	// FindBlocksVersion returns the version of the blocks, with a read that does not grow with them.
+	FindBlocksVersion(ctx context.Context) (BlocksVersion, error)
 	// FindBlock returns a block by ID, retracted or not.
 	FindBlock(ctx context.Context, id string) (graph.Block, error)
 	// ListBlocking returns the block edges out of blockerAccountID, newest block first, starting
@@ -272,6 +277,13 @@ type NotificationRelations struct {
 	Blocked map[string]bool
 	Mutes   map[string]graph.Mute
 	Follows map[string]graph.Edge
+}
+
+// BlocksVersion changes with every block that is recorded and every one that is lifted. An erasure
+// does not change it.
+type BlocksVersion struct {
+	NewestBlock      string // the ID of the block recorded last, "" for none
+	NewestRetraction string // the ID of the block lifted last, "" for none
 }
 
 // MuteCursor is the position of a mute in a list of mutes: its creation and target account.

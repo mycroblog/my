@@ -317,3 +317,31 @@ func (r *Repository) ListMuters(ctx context.Context, targetAccountID string, now
 	}
 	return out, nil
 }
+
+// ListBlockHistoriesPage implements graph.Repository.
+func (r *Repository) ListBlockHistoriesPage(ctx context.Context, after string, limit int) ([]graph.BlockHistory, error) {
+	rows, err := r.db.reader().ListBlockHistoriesPage(ctx, graphgen.ListBlockHistoriesPageParams{After: after, PageLimit: int64(limit)})
+	if err != nil {
+		return nil, sqlite.Wrap(err, "list a page of block histories")
+	}
+	out := make([]graph.BlockHistory, len(rows))
+	for i, row := range rows {
+		out[i].Block = blockFrom(graphgen.Block{
+			ID: row.ID, Uri: row.Uri, BlockerAccountID: row.BlockerAccountID, BlockedAccountID: row.BlockedAccountID,
+			CreatedAt: row.CreatedAt,
+		})
+		if row.RetractedAt.Valid {
+			out[i].Retraction = &graph.BlockRetraction{BlockID: row.ID, RetractedAt: sqlite.FromMillis(row.RetractedAt.Int64)}
+		}
+	}
+	return out, nil
+}
+
+// FindBlocksVersion implements graph.Repository.
+func (r *Repository) FindBlocksVersion(ctx context.Context) (appgraph.BlocksVersion, error) {
+	row, err := r.db.reader().GetBlocksVersion(ctx)
+	if err != nil {
+		return appgraph.BlocksVersion{}, sqlite.Wrap(err, "find the version of the blocks")
+	}
+	return appgraph.BlocksVersion(row), nil
+}

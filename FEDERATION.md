@@ -24,6 +24,7 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 - [FEP-2c59: Discovery of a Webfinger address from an ActivityPub actor](https://w3id.org/fep/2c59)
 - [FEP-d556: Server-Level Actor Discovery Using WebFinger](https://w3id.org/fep/d556) (the instance actor)
 - [FEP-8fcf: Followers collection synchronization across servers](https://w3id.org/fep/8fcf)
+- [FEP-070c: Block synchronization across servers](https://w3id.org/fep/070c) (without periodic reconciliation)
 - [FEP-5feb: Search indexing consent for actors](https://w3id.org/fep/5feb) (a missing `indexable` is read as `false`)
 - [FEP-3b86: Activity Intents](https://w3id.org/fep/3b86) (`Follow` and `Create`)
 - [FEP-044f: Consent-respecting quote posts](https://w3id.org/fep/044f)

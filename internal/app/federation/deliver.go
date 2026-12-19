@@ -153,6 +153,9 @@ type DeliverDeps struct {
 	// Followers gives the Collection-Synchronization of followers-only posts (FEP-8fcf); nil
 	// sends them without one.
 	Followers *FollowerLists
+	// Blocks gives the Block-Synchronization of the servers that a local account blocked someone
+	// on (FEP-070c); nil sends none.
+	Blocks *BlockLists
 	// Breaker is the process's circuit breaker; nil means a new one.
 	Breaker *CircuitBreaker
 	Clock   kernel.Clock
@@ -179,7 +182,8 @@ type DeliverDeps struct {
 //  3. It adds the linked data signature of the actor's key to the stored document of the
 //     Create, Update, or Delete of a public post (ADR-0006), or else the integrity proof of the
 //     actor's Ed25519 key (withProof), signs the request with the actor's key, and POSTs it. A
-//     followers-only post carries the Collection-Synchronization of the server (FEP-8fcf).
+//     followers-only post carries the Collection-Synchronization of the server (FEP-8fcf), and
+//     a delivery to a server with a blocked account its Block-Synchronization (FEP-070c).
 //  4. It classifies the result (federation.ClassifyResponse) and records the attempt in
 //     delivery_attempts, whose projector updates instance_health in the same transaction.
 //  5. A success or a permanent failure is Done; a retryable failure is Retry, after the
@@ -288,6 +292,13 @@ func (d *Deliverer) Deliver(ctx context.Context, deliveryID string) queue.Result
 	if followers != "" {
 		extra = append(extra, signedHeader{federation.CollectionSynchronizationHeader, followers})
 	}
+	blocks, err := d.blockSynchronization(ctx, del.InboxURL, st.Suspended)
+	if err != nil {
+		return queue.Retry(0, err)
+	}
+	if blocks != "" {
+		extra = append(extra, signedHeader{federation.BlockSynchronizationHeader, blocks})
+	}
 
 	started := time.Now()
 	sctx, span := d.d.Tracer.Start(ctx, DeliverySpan, kernel.NewAttrs(kernel.StringAttr(LabelActivityType, string(act.Type))))
@@ -355,6 +366,24 @@ func (d *Deliverer) withProof(ctx context.Context, act federation.OutboundActivi
 		return document, nil
 	}
 	return signed, nil
+}
+
+// blockSynchronization returns the Block-Synchronization of a delivery to inbox, "" for none. A
+// server that is suspended, and any server while the mode or the closure does not serve the list,
+// gets none.
+func (d *Deliverer) blockSynchronization(ctx context.Context, inbox federation.IRI, suspended bool) (string, error) {
+	if suspended {
+		return "", nil
+	}
+	value, err := d.d.Blocks.Synchronization(ctx, inbox)
+	if err != nil || value == "" {
+		return "", err
+	}
+	closing, mode, err := d.gate(ctx)
+	if err != nil || closing || !federation.Allows(mode, federation.FlowProtect) {
+		return "", err
+	}
+	return value, nil
 }
 
 // signedHeader is a header that the signature of a delivery covers beside those of its scheme.

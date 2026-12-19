@@ -184,6 +184,7 @@ func LocalActorDocument(host, accountDomain string, a appaccount.Actor, instance
 		doc.AssertionMethod = []federation.MultikeyDocument{m}
 	}
 	if a.IsInstanceActor() {
+		doc.Context, doc.BlockSynchronization = federation.InstanceActorLDContext(), federation.IRI(BlockSyncURI(host))
 		// The instance actor signs the instance's own requests and is followed by no one.
 		doc.PreferredUsername = instanceUsername
 		doc.ManuallyApprovesFollowers = true

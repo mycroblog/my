@@ -391,6 +391,12 @@ func (i *Inbox) receive(ctx context.Context, in InboxRequest, typ *string) (Rece
 			jobs = append(jobs, job)
 		}
 	}
+	// The blocks that the signer's server lists (FEP-070c), whoever there signed.
+	if owner != "" && federation.Allows(mode, federation.FlowProtect) {
+		if job, ok := blockSyncJob(r, sig, owner, i.d.Clock.Now()); ok {
+			jobs = append(jobs, job)
+		}
+	}
 	recorded, err := i.record(ctx, a, relayID, r.Body, jobs)
 	if err != nil {
 		return Received{}, err

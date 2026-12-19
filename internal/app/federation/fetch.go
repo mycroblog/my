@@ -239,11 +239,22 @@ func (f *Fetcher) redirectPolicy() func(context.Context, string) error {
 // ADR-0006) and returns it as served, from uri's own origin: unlike Fetch it neither normalizes
 // the document nor remembers a failure. It fails as Fetch does.
 func (f *Fetcher) FetchBody(ctx context.Context, uri string) ([]byte, error) {
+	return f.fetchBody(ctx, uri, federation.FlowFollowOut)
+}
+
+// FetchBlockList is FetchBody of a server's list of its blocks of local accounts (protect,
+// FEP-070c).
+func (f *Fetcher) FetchBlockList(ctx context.Context, uri string) ([]byte, error) {
+	return f.fetchBody(ctx, uri, federation.FlowProtect)
+}
+
+// fetchBody is FetchBody of a document of flow.
+func (f *Fetcher) fetchBody(ctx context.Context, uri string, flow federation.Flow) ([]byte, error) {
 	target, err := fetchTarget(uri)
 	if err != nil {
 		return nil, &FetchError{URI: federation.IRI(uri), Err: fmt.Errorf("%w: %w", ErrFetchNotFound, err)}
 	}
-	switch ok, err := modeAllows(ctx, f.d.Modes, federation.FlowFollowOut); {
+	switch ok, err := modeAllows(ctx, f.d.Modes, flow); {
 	case err != nil:
 		return nil, err
 	case !ok:

@@ -187,3 +187,17 @@ ON CONFLICT (account_id, target_account_id) DO UPDATE SET
   hide_notifications = excluded.hide_notifications,
   expires_at = excluded.expires_at,
   created_at = excluded.created_at;
+
+-- ListBlockHistoriesPage is a page of ListBlockHistories; an empty after starts at the first.
+-- name: ListBlockHistoriesPage :many
+SELECT b.id, b.uri, b.blocker_account_id, b.blocked_account_id, b.created_at, r.retracted_at
+FROM blocks b
+LEFT JOIN block_retractions r ON r.block_id = b.id
+WHERE b.id > CAST(sqlc.arg(after) AS TEXT)
+ORDER BY b.id
+LIMIT sqlc.arg(page_limit);
+
+-- GetBlocksVersion returns the block recorded last and the block retracted last, '' for none.
+-- name: GetBlocksVersion :one
+SELECT CAST(COALESCE((SELECT id FROM blocks ORDER BY id DESC LIMIT 1), '') AS TEXT) AS newest_block,
+  CAST(COALESCE((SELECT block_id FROM block_retractions ORDER BY retracted_at DESC, block_id DESC LIMIT 1), '') AS TEXT) AS newest_retraction;

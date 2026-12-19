@@ -36,6 +36,8 @@ type Requester struct {
 	AccountID string
 	// Origin is the scheme and authority of the signer's actor, "" for an anonymous request.
 	Origin string
+	// Refused reports a signer on a suspended domain (federation.md §1), which is anonymous.
+	Refused bool
 }
 
 // Anonymous reports whether the request carries no verified signature.
@@ -278,7 +280,9 @@ func (o *Objects) verify(ctx context.Context, r *SignedRequest, sig *Signature, 
 			return Authentication{PendingKeyID: sig.KeyID}, nil
 		}
 		o.notAccepted(ctx, r, rejected)
-		return Authentication{}, nil
+		// A suspended domain's key that is not stored is not fetched either.
+		refused := errors.Is(rejected, ErrFetchRefused) && !o.ownKey(sig.KeyID)
+		return Authentication{Requester: Requester{Refused: refused}}, nil
 	}
 	req, err := o.requester(ctx, v)
 	return Authentication{Requester: req}, err
@@ -307,7 +311,7 @@ func (o *Objects) requester(ctx context.Context, v *VerifiedSignature) (Requeste
 		return Requester{}, err
 	}
 	if suspended {
-		return Requester{}, nil
+		return Requester{Refused: true}, nil
 	}
 	req := Requester{Domain: domain, Origin: owner.Origin()}
 	switch a, err := o.d.Accounts.FindByURI(ctx, string(owner)); {

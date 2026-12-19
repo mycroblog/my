@@ -601,7 +601,7 @@ func TestObjectsAuthenticate(t *testing.T) {
 		{"unknown signer", "https://Stranger.Example/users/s#main-key", appfederation.Requester{Domain: "stranger.example", Origin: "https://stranger.example"}},
 		{"unknown key", "https://follower.example/unknown", appfederation.Requester{}},
 		{"owner on another host", "https://follower.example/key?owner=https://other.example/users/o", appfederation.Requester{}},
-		{"suspended domain", "https://suspended.example/users/s#main-key", appfederation.Requester{}},
+		{"suspended domain", "https://suspended.example/users/s#main-key", appfederation.Requester{Refused: true}},
 		{"this server", "https://" + objHost + "/ap/actors/" + authorID + "#main-key", appfederation.Requester{}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {

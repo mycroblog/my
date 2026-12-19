@@ -346,3 +346,35 @@ func (r *Repository) ListMuters(ctx context.Context, targetAccountID string, now
 	}
 	return out, nil
 }
+
+// ListBlockHistoriesPage implements graph.Repository.
+func (r *Repository) ListBlockHistoriesPage(ctx context.Context, after string, limit int) ([]graph.BlockHistory, error) {
+	n, err := postgres.ToInt32(limit, "page limit")
+	if err != nil {
+		return nil, err
+	}
+	rows, err := r.db.reader().ListBlockHistoriesPage(ctx, graphgen.ListBlockHistoriesPageParams{After: postgres.ToNullString(after), PageLimit: n})
+	if err != nil {
+		return nil, postgres.Wrap(err, "list a page of block histories")
+	}
+	out := make([]graph.BlockHistory, len(rows))
+	for i, row := range rows {
+		out[i].Block = blockFrom(graphgen.Block{
+			ID: row.ID, Uri: row.Uri, BlockerAccountID: row.BlockerAccountID, BlockedAccountID: row.BlockedAccountID,
+			CreatedAt: row.CreatedAt,
+		})
+		if row.RetractedAt != nil {
+			out[i].Retraction = &graph.BlockRetraction{BlockID: row.ID, RetractedAt: postgres.UTC(*row.RetractedAt)}
+		}
+	}
+	return out, nil
+}
+
+// FindBlocksVersion implements graph.Repository.
+func (r *Repository) FindBlocksVersion(ctx context.Context) (appgraph.BlocksVersion, error) {
+	row, err := r.db.reader().GetBlocksVersion(ctx)
+	if err != nil {
+		return appgraph.BlocksVersion{}, postgres.Wrap(err, "find the version of the blocks")
+	}
+	return appgraph.BlocksVersion(row), nil
+}

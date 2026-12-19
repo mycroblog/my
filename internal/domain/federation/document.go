@@ -571,6 +571,9 @@ type ActorDocument struct {
 	AttributionDomains []string `json:"attributionDomains,omitempty"`
 	// Generator says which HTTP signatures the actor's server accepts (FEP-844e).
 	Generator *GeneratorDocument `json:"generator,omitempty"`
+	// BlockSynchronization lists the instance's blocks to the server that asks (FEP-070c); only
+	// the instance actor has it.
+	BlockSynchronization IRI `json:"blockSynchronization,omitempty"`
 }
 
 // The capabilities of FEP-844e's registry that this server has, and the IRI of its implements.
