@@ -23,6 +23,10 @@
     "defaultMessage": "链接卡片域名",
     "description": "The name of the screen of the rules of the link card crawler per domain, in the list at /admin and as its title. Read by administrators."
   },
+  "staff_operations.entry.link_card_refetch": {
+    "defaultMessage": "重新获取链接卡片",
+    "description": "The name of the screen that has the link card of one URL fetched again, in the list at /admin and as its title. Read by administrators."
+  },
   "staff_operations.forbidden": {
     "defaultMessage": "你的账号已无权访问此页面。",
     "description": "In the place of an operations screen whose permission the reader's account lost meanwhile. Read by administrators."
@@ -682,5 +686,81 @@
   "staff_operations.link_cards.taken.open": {
     "defaultMessage": "{domain} 的规则",
     "description": "The link under the domain of a new rule to the page of the rule the domain already has. Read by administrators."
+  },
+  "staff_operations.link_card.url": {
+    "defaultMessage": "链接的 URL",
+    "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
+  },
+  "staff_operations.link_card.url.hint": {
+    "defaultMessage": "请复制帖子中的完整 URL，包括 ? 之后的全部内容。带 ?s=09 和不带 ?s=09 的同一个 URL 是两个不同的链接。",
+    "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
+  },
+  "staff_operations.link_card.press": {
+    "defaultMessage": "重新获取",
+    "description": "The button that has the link card of the URL fetched again at once. Read by administrators."
+  },
+  "staff_operations.link_card.refused": {
+    "defaultMessage": "{reason, select, off {链接卡片已关闭。请在服务器设置中打开“链接卡片”，然后重新获取。} other {此服务器上没有帖子为这个 URL 显示卡片。请复制帖子中第一个链接的完整 URL，包括 ? 之后的全部内容。}}",
+    "description": "Under the field of the URL when the server refuses it: off, the instance setting Cards for links (staff_settings.setting.link_cards) is off; other, the URL is the card link of no stored post (or no URL): a card is made of the first link of a post alone. Read by administrators."
+  },
+  "staff_operations.link_card.not_sent": {
+    "defaultMessage": "无法开始重新获取。请检查网络连接，然后重试。",
+    "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
+  },
+  "staff_operations.link_card.loading": {
+    "defaultMessage": "正在加载卡片…",
+    "description": "In the place of the card while it loads. Read by administrators."
+  },
+  "staff_operations.link_card.failed": {
+    "defaultMessage": "无法加载卡片。",
+    "description": "In the place of the card when it could not be loaded, before Try again. Read by administrators."
+  },
+  "staff_operations.link_card.waiting": {
+    "defaultMessage": "正在等待重新获取完成",
+    "description": "The first line of the result: the refetch is queued or running. Heard as it comes. Read by administrators."
+  },
+  "staff_operations.link_card.waiting.about": {
+    "defaultMessage": "结果会显示在这里，无需刷新页面。",
+    "description": "Under Waiting for the refetch to finish. Read by administrators."
+  },
+  "staff_operations.link_card.held": {
+    "defaultMessage": "等待至 {date}",
+    "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
+  },
+  "staff_operations.link_card.held.about": {
+    "defaultMessage": "目前对该网站的请求受到限制，或无法读取 robots.txt。过了这个时间，服务器会自动重试。",
+    "description": "Under Waiting until: why the fetch waits, and that nothing needs to be done. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded": {
+    "defaultMessage": "卡片已替换",
+    "description": "The first line of the result: the fetch succeeded and posts show the new card. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded.about": {
+    "defaultMessage": "{image, select, no {帖子现在会显示下面的卡片。这张卡片没有图片。} other {帖子现在会显示下面的卡片。}}",
+    "description": "Under The card was replaced: whether the new card has an image. Read by administrators."
+  },
+  "staff_operations.link_card.unchanged": {
+    "defaultMessage": "{card, select, no {无法生成卡片} other {卡片未能替换}}",
+    "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
+  },
+  "staff_operations.link_card.failure": {
+    "defaultMessage": "{failure, select, unreachable {无法连接到该网站，或其地址不是此服务器会连接的地址。请确认页面可以打开，然后重新获取。} http_status {页面返回了状态 {status}。请确认无需登录即可打开，然后重新获取。} unreadable {这个 URL 没有返回服务器可以读取的 HTML 页面，而卡片需要由 HTML 页面生成。} no_title {页面没有标题，而卡片需要标题。} robots_txt {该网站或其重定向目标的 robots.txt 拒绝获取，因此这个链接没有卡片。若仍要获取，请在“链接卡片域名”中将该域名设为“忽略 robots.txt”。} robots_txt_unreadable {无法读取该网站或其重定向目标的 robots.txt，因此未获取页面。请稍后重新获取。} domain_rule {“链接卡片域名”中的一条规则停止了从该网站或其重定向目标获取。请删除该规则，然后重新获取。} domain_suspended {该网站或其重定向目标的域名已被暂停。请在“域名措施”中解除该措施，然后重新获取。} held_back {对该网站的请求限制使获取一直在等待，直到服务器放弃。请稍后重新获取。} other {此服务器无法完成获取。请稍后重新获取。}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. status is an HTTP status code (404). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+  },
+  "staff_operations.link_card.card": {
+    "defaultMessage": "帖子中的卡片",
+    "description": "The heading of the card as posts show it now, and the name of the facts under it. Read by administrators."
+  },
+  "staff_operations.link_card.none": {
+    "defaultMessage": "帖子显示这个链接时没有卡片。",
+    "description": "In the place of the card while there is none. Read by administrators."
+  },
+  "staff_operations.link_card.fetched": {
+    "defaultMessage": "获取时间",
+    "description": "The term of the date and time the card was fetched, among its facts. Read by administrators."
+  },
+  "staff_operations.link_card.tried": {
+    "defaultMessage": "重新获取失败的时间",
+    "description": "The term of the date and time the refetch failed, among the facts of the card, beside Fetched. Read by administrators."
   }
 }

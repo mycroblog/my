@@ -23,6 +23,10 @@
     "defaultMessage": "Domínios de cartões de link",
     "description": "The name of the screen of the rules of the link card crawler per domain, in the list at /admin and as its title. Read by administrators."
   },
+  "staff_operations.entry.link_card_refetch": {
+    "defaultMessage": "Nova busca de cartão de link",
+    "description": "The name of the screen that has the link card of one URL fetched again, in the list at /admin and as its title. Read by administrators."
+  },
   "staff_operations.forbidden": {
     "defaultMessage": "Sua conta não tem mais permissão para esta tela.",
     "description": "In the place of an operations screen whose permission the reader's account lost meanwhile. Read by administrators."
@@ -682,5 +686,81 @@
   "staff_operations.link_cards.taken.open": {
     "defaultMessage": "A regra de {domain}",
     "description": "The link under the domain of a new rule to the page of the rule the domain already has. Read by administrators."
+  },
+  "staff_operations.link_card.url": {
+    "defaultMessage": "URL do link",
+    "description": "The heading over the field of the URL, the field's name, and the term of the URL among the facts of the card. Read by administrators."
+  },
+  "staff_operations.link_card.url.hint": {
+    "defaultMessage": "Copie a URL inteira da publicação, com tudo o que vem depois do ?. A mesma URL com e sem ?s=09 são dois links diferentes.",
+    "description": "The line over the field of the URL: only a URL that a post links, with the same query, is accepted. ?s=09 is an example of a query and is not translated. Read by administrators."
+  },
+  "staff_operations.link_card.press": {
+    "defaultMessage": "Buscar novamente",
+    "description": "The button that has the link card of the URL fetched again at once. Read by administrators."
+  },
+  "staff_operations.link_card.refused": {
+    "defaultMessage": "{reason, select, off {Os cartões de link estão desativados. Ative «Cartões para links» nas configurações do servidor e busque novamente.} other {Nenhuma publicação deste servidor tem um cartão para esta URL. Copie a URL inteira do primeiro link da publicação, com tudo o que vem depois do ?.}}",
+    "description": "Under the field of the URL when the server refuses it: off, the instance setting Cards for links (staff_settings.setting.link_cards) is off; other, the URL is the card link of no stored post (or no URL): a card is made of the first link of a post alone. Read by administrators."
+  },
+  "staff_operations.link_card.not_sent": {
+    "defaultMessage": "Não foi possível iniciar a nova busca. Verifique sua conexão e tente novamente.",
+    "description": "Before the button Fetch again when the request itself failed (no answer, or a failure of this server). Read by administrators."
+  },
+  "staff_operations.link_card.loading": {
+    "defaultMessage": "Carregando o cartão…",
+    "description": "In the place of the card while it loads. Read by administrators."
+  },
+  "staff_operations.link_card.failed": {
+    "defaultMessage": "Não foi possível carregar o cartão.",
+    "description": "In the place of the card when it could not be loaded, before Try again. Read by administrators."
+  },
+  "staff_operations.link_card.waiting": {
+    "defaultMessage": "Aguardando o fim da nova busca",
+    "description": "The first line of the result: the refetch is queued or running. Heard as it comes. Read by administrators."
+  },
+  "staff_operations.link_card.waiting.about": {
+    "defaultMessage": "O resultado aparece aqui sem recarregar.",
+    "description": "Under Waiting for the refetch to finish. Read by administrators."
+  },
+  "staff_operations.link_card.held": {
+    "defaultMessage": "Aguardando até {date}",
+    "description": "The first line of the result: a limit of the site holds the fetch back; date is the date and time of the next try. Read by administrators."
+  },
+  "staff_operations.link_card.held.about": {
+    "defaultMessage": "As solicitações ao site estão limitadas agora, ou não foi possível ler um robots.txt. O servidor tenta de novo sozinho depois desse horário.",
+    "description": "Under Waiting until: why the fetch waits, and that nothing needs to be done. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded": {
+    "defaultMessage": "O cartão foi substituído",
+    "description": "The first line of the result: the fetch succeeded and posts show the new card. Read by administrators."
+  },
+  "staff_operations.link_card.succeeded.about": {
+    "defaultMessage": "{image, select, no {As publicações agora mostram o cartão abaixo. Ele não tem imagem.} other {As publicações agora mostram o cartão abaixo.}}",
+    "description": "Under The card was replaced: whether the new card has an image. Read by administrators."
+  },
+  "staff_operations.link_card.unchanged": {
+    "defaultMessage": "{card, select, no {Não foi possível criar um cartão} other {O cartão não foi substituído}}",
+    "description": "The first line of the result when the fetch failed: other, posts still show a card; no, there is no card, also when robots.txt refused the page and the card that was there was removed. Read by administrators."
+  },
+  "staff_operations.link_card.failure": {
+    "defaultMessage": "{failure, select, unreachable {Não foi possível acessar o site, ou o endereço dele não é um dos que este servidor acessa. Verifique se a página abre e busque novamente.} http_status {A página respondeu com o status {status}. Verifique se ela abre sem entrar na conta e busque novamente.} unreadable {A URL não retornou uma página HTML que o servidor consiga ler, e o cartão é criado a partir de uma.} no_title {A página não tem título, e o cartão precisa de um.} robots_txt {O robots.txt do site, ou de um para o qual ele redireciona, recusa a busca, então o link não recebe cartão. Para buscar mesmo assim, defina esse domínio como «Ignorar o robots.txt» em Domínios de cartões de link.} robots_txt_unreadable {Não foi possível ler o robots.txt do site, nem o de um para o qual ele redireciona, então a página não foi buscada. Busque novamente mais tarde.} domain_rule {Uma regra em Domínios de cartões de link impede a busca no site, ou em um para o qual ele redireciona. Remova essa regra e busque novamente.} domain_suspended {O domínio do site, ou de um para o qual ele redireciona, está suspenso. Levante essa ação em Ações de domínio e busque novamente.} held_back {Os limites de solicitações ao site seguraram a busca até o servidor desistir. Busque novamente mais tarde.} other {Este servidor não conseguiu concluir a busca. Busque novamente mais tarde.}}",
+    "description": "Under the first line of the result when the fetch failed: the reason, then what an administrator can do, if anything. status is an HTTP status code (404). Link card domains, its mode Ignore robots.txt and Domain actions are named as their screens are. Read by administrators."
+  },
+  "staff_operations.link_card.card": {
+    "defaultMessage": "Cartão nas publicações",
+    "description": "The heading of the card as posts show it now, and the name of the facts under it. Read by administrators."
+  },
+  "staff_operations.link_card.none": {
+    "defaultMessage": "As publicações mostram este link sem cartão.",
+    "description": "In the place of the card while there is none. Read by administrators."
+  },
+  "staff_operations.link_card.fetched": {
+    "defaultMessage": "Buscado",
+    "description": "The term of the date and time the card was fetched, among its facts. Read by administrators."
+  },
+  "staff_operations.link_card.tried": {
+    "defaultMessage": "A nova busca falhou",
+    "description": "The term of the date and time the refetch failed, among the facts of the card, beside Fetched. Read by administrators."
   }
 }
