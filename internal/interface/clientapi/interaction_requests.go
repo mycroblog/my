@@ -20,6 +20,12 @@ type InteractionRequests interface {
 	FindInteractionRequest(ctx context.Context, accountID, id string) (appcontent.InteractionRequestPage, content.InteractionState, error)
 }
 
+// approvalViews presents the statuses of a viewer's interaction requests, the held replies that the
+// viewer is asked to approve included. *appcontent.Reader implements it.
+type approvalViews interface {
+	ViewsToApprove(ctx context.Context, viewer appcontent.Viewer, ids []string) ([]appcontent.StatusView, error)
+}
+
 // ListInteractionRequests serves GET /api/v1/interaction_requests; a 404, as the answers to the
 // requests, on a server without them.
 func (s *Server) ListInteractionRequests(ctx context.Context, req ListInteractionRequestsRequestObject) (ListInteractionRequestsResponseObject, error) {
@@ -144,7 +150,11 @@ func (s *Server) presentInteractionRequests(ctx context.Context, v Viewer, page 
 	for _, r := range page.Requests {
 		accountIDs = append(accountIDs, r.InteractingAccountID)
 	}
-	views, err := s.o.TimelineReader.Views(ctx, localContentViewer(v), ids)
+	read := s.o.TimelineReader.Views
+	if a, ok := s.o.TimelineReader.(approvalViews); ok {
+		read = a.ViewsToApprove
+	}
+	views, err := read(ctx, localContentViewer(v), ids)
 	if err != nil {
 		return nil, err
 	}

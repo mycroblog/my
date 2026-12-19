@@ -33,6 +33,9 @@ type audience struct {
 	// ownPosts admits the board posts of the viewer's own as though the viewer read their boards:
 	// for the viewer's data export.
 	ownPosts bool
+	// asksApproval admits a held local reply for the author of its parent, who is asked to approve
+	// it: for the interaction requests.
+	asksApproval bool
 }
 
 // knownBoard is what one viewer may do with the board of one event.
@@ -130,6 +133,13 @@ func (a audience) visible(ctx context.Context, viewer content.Viewer, st content
 	if facts.Unpublished, err = a.unpublished(ctx, st); err != nil {
 		return false, appaccount.Actor{}, err
 	}
+	if facts.Unpublished && a.asksApproval {
+		asked, err := a.asked(ctx, viewer, st)
+		if err != nil {
+			return false, appaccount.Actor{}, err
+		}
+		facts.Unpublished = !asked
+	}
 	viewerID := ""
 	if viewer.Kind == content.ViewerLocal {
 		viewerID = viewer.AccountID
@@ -140,6 +150,19 @@ func (a audience) visible(ctx context.Context, viewer content.Viewer, st content
 	}
 	facts.Board = board
 	return content.CanView(in, viewer, facts, restrictions, rel), author, nil
+}
+
+// asked reports whether viewer is the local author of the status that st, a held reply, replies to,
+// whom its interaction request asks to approve it (ADR-0155 §6).
+func (a audience) asked(ctx context.Context, viewer content.Viewer, st content.Status) (bool, error) {
+	if viewer.Kind != content.ViewerLocal || viewer.AccountID == "" {
+		return false, nil
+	}
+	parent, err := a.statuses.FindStatusByURI(ctx, st.InReplyToURI)
+	if errors.Is(err, ErrNotFound) {
+		return false, nil
+	}
+	return err == nil && parent.AuthorAccountID == viewer.AccountID, err
 }
 
 // unpublished reports whether st is a local reply held until the author of its parent approves

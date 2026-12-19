@@ -36,6 +36,15 @@ func (r *Reader) Views(ctx context.Context, viewer Viewer, ids []string) ([]Stat
 	return out, nil
 }
 
+// ViewsToApprove is Views showing viewer also the replies of local accounts to the viewer's statuses
+// that wait for the viewer's approval or were refused it, which every other read shows to their
+// authors alone: for the interaction requests of viewer (ADR-0155 §6).
+func (r *Reader) ViewsToApprove(ctx context.Context, viewer Viewer, ids []string) ([]StatusView, error) {
+	p := *r
+	p.aud.asksApproval = true
+	return p.Views(ctx, viewer, ids)
+}
+
 // Boosts returns the boosts of ids, in their order, read together; missing ones are left out. It does not
 // decide who may see them: the timeline module lists only the boosts that the viewer may see,
 // and Views decides about the boosted statuses.
