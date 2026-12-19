@@ -85,6 +85,9 @@ type RemoteActorsDeps struct {
 	Accounts   RemoteAccounts
 	Instances  InstanceRepository
 	Fetcher    *Fetcher
+	// AccountDomain is the domain of local handles, which VerifyCreator reads from the stored
+	// accounts as it does those of the Fetcher's Host; "" names no other domain.
+	AccountDomain string
 	// HTTP sends the unsigned WebFinger and NodeInfo requests.
 	HTTP kernel.HTTPClient
 	// Jobs enqueues refreshes outside transactions; Outbox enqueues inside them.

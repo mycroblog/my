@@ -77,6 +77,7 @@ func (s *Server) newCredentialAccount(ctx context.Context, userID string, a appa
 		StatusesCount: statuses, FollowRequestsCount: requests, LastMovedAt: lastMovedAt, CanMoveAt: canMoveAt,
 		// Without a profile, the owner has made no choice about the feed.
 		FeedFollowsIndexable: true, FollowsVisibility: FollowsVisibilityPublic,
+		AttributionDomains: []string{},
 	}
 	p := a.Profile
 	if p == nil {
@@ -85,6 +86,7 @@ func (s *Server) newCredentialAccount(ctx context.Context, userID string, a appa
 	out.Discoverable, out.Indexable, out.AiOptOut = p.Discoverable, p.Indexable, p.AIOptOut
 	out.FeedEnabled, out.FeedFollowsIndexable = p.FeedEnabled(), p.FeedFollowsIndexable()
 	out.FollowsVisibility = FollowsVisibility(p.FollowsVisibility.Normalize())
+	out.AttributionDomains = append(out.AttributionDomains, p.AttributionDomains...)
 	for i, f := range p.Fields {
 		src := AccountFieldSource{Name: f.Name}
 		if p.Source != nil && i < len(p.Source.FieldValues) {
@@ -159,7 +161,7 @@ func (s *Server) UpdateAccountCredentials(ctx context.Context, req UpdateAccount
 		in = appaccount.ProfileUpdate{
 			DisplayName: b.DisplayName, Note: b.Note, AvatarMediaID: knownIDPtr(b.AvatarMediaId), HeaderMediaID: knownIDPtr(b.HeaderMediaId),
 			Locked: b.Locked, Bot: b.Bot, Discoverable: b.Discoverable, Indexable: b.Indexable, AIOptOut: b.AiOptOut,
-			FeedEnabled: b.FeedEnabled,
+			FeedEnabled: b.FeedEnabled, AttributionDomains: b.AttributionDomains,
 		}
 		if b.Fields != nil {
 			fields := make([]account.FieldSource, len(*b.Fields))
@@ -180,7 +182,7 @@ func (s *Server) UpdateAccountCredentials(ctx context.Context, req UpdateAccount
 	var invalid *account.ProfileError
 	if errors.As(err, &invalid) {
 		return UpdateAccountCredentialsdefaultApplicationProblemPlusJSONResponse(
-			s.fieldProblem(ctx, profileProperties[invalid.Property], s.profileProblemDetail(ctx, invalid))), nil
+			s.fieldProblem(ctx, profileField(invalid), s.profileProblemDetail(ctx, invalid))), nil
 	}
 	if errors.Is(err, appaccount.ErrProfileRejected) {
 		// An update that local.profile refused: fixed text that holds nothing of the plugin's
@@ -215,6 +217,29 @@ var profileProperties = map[account.ProfileProperty]string{
 	account.PropertyFieldValue:  "fields[].value",
 	account.PropertyAvatar:      "avatar_media_id",
 	account.PropertyHeader:      "header_media_id",
+
+	account.PropertyAttributionDomains: "attribution_domains",
+}
+
+// profileField names the member of the request that e is about: the entry itself for an
+// attribution domain that is refused.
+func profileField(e *account.ProfileError) string {
+	if e.Property == account.PropertyAttributionDomains && e.Problem == account.ProblemInvalid {
+		return fmt.Sprintf("%s[%d]", profileProperties[e.Property], e.Index)
+	}
+	return profileProperties[e.Property]
+}
+
+// maxQuotedEntry is how many characters of a refused entry a problem quotes: more than a domain
+// name can have.
+const maxQuotedEntry = 255
+
+// quotedEntry returns the start of a refused entry for a problem to quote.
+func quotedEntry(s string) string {
+	if r := []rune(s); len(r) > maxQuotedEntry {
+		return string(r[:maxQuotedEntry]) + "…"
+	}
+	return s
 }
 
 // profileProblemDetail says what is wrong with the value of the property of e, without naming it.
@@ -227,6 +252,8 @@ func (s *Server) profileProblemDetail(ctx context.Context, e *account.ProfileErr
 		return l.ServerErrorsTooMany(e.Max)
 	case e.Property == account.PropertyAvatar || e.Property == account.PropertyHeader:
 		return l.ServerErrorsUnusableImage()
+	case e.Property == account.PropertyAttributionDomains && e.Value != "":
+		return l.ServerErrorsAttributionDomainInvalid(quotedEntry(e.Value))
 	}
 	return l.ServerErrorsInvalidValue()
 }

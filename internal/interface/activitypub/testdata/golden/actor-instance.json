@@ -18,6 +18,10 @@
         "@id": "gts:announceAuthorization",
         "@type": "@id"
       },
+      "attributionDomains": {
+        "@container": "@set",
+        "@id": "toot:attributionDomains"
+      },
       "automaticApproval": {
         "@id": "gts:automaticApproval",
         "@type": "@id"

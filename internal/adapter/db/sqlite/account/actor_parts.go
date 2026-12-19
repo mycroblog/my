@@ -73,7 +73,7 @@ func addActorRow(out appaccount.ActorParts, row accountgen.ListActorsByIDsRow) e
 			ID: row.RevisionID.String, AccountID: id, Seq: row.Seq.Int64, DisplayName: row.DisplayName.String, NoteHtml: row.NoteHtml.String,
 			Locked: row.Locked.Int64, Bot: row.Bot.Int64, Discoverable: row.Discoverable.Int64, Indexable: row.Indexable.Int64, AiOptOut: row.AiOptOut.Int64,
 			AvatarMediaID: row.AvatarMediaID, HeaderMediaID: row.HeaderMediaID, RevisedAt: row.RevisedAt.Int64,
-			Feed: row.Feed.String, FollowsVisibility: row.FollowsVisibility.String, NoteSource: row.NoteSource, Fields: row.Fields, EmojiIds: row.EmojiIds,
+			Feed: row.Feed.String, FollowsVisibility: row.FollowsVisibility.String, NoteSource: row.NoteSource, Fields: row.Fields, EmojiIds: row.EmojiIds, AttributionDomains: row.AttributionDomains,
 		})
 		if err != nil {
 			return err

@@ -147,9 +147,9 @@ type hostRuleBatch interface {
 // LinkCardCreators verifies the fediverse:creator of a page (ADR-0062 §5). The federation
 // module's RemoteActors implements it.
 type LinkCardCreators interface {
-	// VerifyCreator resolves handle ("@user@domain") with WebFinger and returns its account
+	// VerifyCreator resolves handle ("@user@domain"), a remote one with WebFinger, and returns its account
 	// when the actor's attributionDomains hold host or one of its parents; "" with a nil error
-	// when the handle cannot be resolved or does not verify. It does network I/O.
+	// when the handle cannot be resolved or does not verify. It does network I/O for a remote handle.
 	VerifyCreator(ctx context.Context, handle, host string) (string, error)
 }
 

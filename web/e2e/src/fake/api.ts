@@ -2166,6 +2166,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
       feed_enabled: edit.feedEnabled ?? edit.indexable ?? true,
       feed_follows_indexable: edit.feedEnabled === undefined,
       follows_visibility: edit.followsVisibility ?? followsVisibility[username] ?? "public",
+      attribution_domains: [],
       source: {
         note: edit.note ?? p.note,
         fields: (edit.fields ?? p.fields).map(([name, value]) => ({ name, value })),

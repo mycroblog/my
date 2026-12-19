@@ -34,7 +34,7 @@ How `my`, the mycroblog server, talks to other servers, for the developers of th
 - [FEP-7628: Move actor](https://w3id.org/fep/7628) (push mode only)
 - [FEP-ae0c: Fediverse Relay Protocols](https://w3id.org/fep/ae0c) (as a client of relays; the id of the instance actor does not end in `/relay`)
 - [FEP-dc88: Formatting Mathematics](https://w3id.org/fep/dc88) (received MathML is shown as its TeX or text annotation)
-- [FEP-2345: fediverse:creator](https://w3id.org/fep/2345) (read and verified; local actors do not have `attributionDomains`)
+- [FEP-2345: fediverse:creator](https://w3id.org/fep/2345) (`attributionDomains` is sent, and verified for the author of a link card)
 - [FEP-22b6: Linking an ActivityPub Object to a HTML page and back](https://w3id.org/fep/22b6) (by `<link rel="alternate">`)
 
 ## ActivityPub
@@ -89,8 +89,8 @@ The `id` of an actor, a post, or an activity holds a UUID and never changes; `ur
 change. Accounts are `Person` or `Service` (bots). The instance actor, an `Application`, signs the server's fetches.
 
 Besides the ActivityPub properties, an actor may have `featured`, `featuredTags`, `discoverable`, `indexable`,
-`suspended`, `manuallyApprovesFollowers`, `alsoKnownAs`, `movedTo`, `webfinger`, `PropertyValue` attachments, and
-`Emoji` tags.
+`suspended`, `manuallyApprovesFollowers`, `alsoKnownAs`, `movedTo`, `webfinger`, `attributionDomains`,
+`PropertyValue` attachments, and `Emoji` tags.
 
 ### Signatures
 

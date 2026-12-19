@@ -152,7 +152,10 @@ SELECT r.id, r.account_id, r.seq, r.display_name, r.note_html, r.locked, r.bot, 
   ), '[]'::json)::text AS fields,
   COALESCE((
     SELECT json_agg(e.emoji_id ORDER BY e.emoji_id) FROM account_profile_revision_emojis e WHERE e.revision_id = r.id
-  ), '[]'::json)::text AS emoji_ids
+  ), '[]'::json)::text AS emoji_ids,
+  COALESCE((
+    SELECT json_agg(d.domain ORDER BY d.position) FROM account_profile_attribution_domains d WHERE d.revision_id = r.id
+  ), '[]'::json)::text AS attribution_domains
 FROM account_profile_heads ph
 JOIN account_profile_revisions r ON r.id = ph.revision_id
 LEFT JOIN account_profile_revision_sources rs ON rs.revision_id = r.id
@@ -160,29 +163,31 @@ WHERE ph.account_id = $1
 `
 
 type GetCurrentProfileRow struct {
-	ID                string
-	AccountID         string
-	Seq               int32
-	DisplayName       string
-	NoteHtml          string
-	Locked            bool
-	Bot               bool
-	Discoverable      bool
-	Indexable         bool
-	AiOptOut          bool
-	AvatarMediaID     *string
-	HeaderMediaID     *string
-	RevisedAt         time.Time
-	Feed              string
-	FollowsVisibility string
-	NoteSource        *string
-	Fields            string
-	EmojiIds          string
+	ID                 string
+	AccountID          string
+	Seq                int32
+	DisplayName        string
+	NoteHtml           string
+	Locked             bool
+	Bot                bool
+	Discoverable       bool
+	Indexable          bool
+	AiOptOut           bool
+	AvatarMediaID      *string
+	HeaderMediaID      *string
+	RevisedAt          time.Time
+	Feed               string
+	FollowsVisibility  string
+	NoteSource         *string
+	Fields             string
+	EmojiIds           string
+	AttributionDomains string
 }
 
 // GetCurrentProfile reads the revision that an account's profile head points at with its parts in
 // one query, as ListActorsByIDs reads the profile of each account: its note source is NULL
-// without one, and its fields (with the source of each value) and custom emoji are JSON arrays.
+// without one, and its fields (with the source of each value), custom emoji, and
+// attribution domains are JSON arrays.
 func (q *Queries) GetCurrentProfile(ctx context.Context, accountID string) (GetCurrentProfileRow, error) {
 	row := q.db.QueryRow(ctx, getCurrentProfile, accountID)
 	var i GetCurrentProfileRow
@@ -205,6 +210,7 @@ func (q *Queries) GetCurrentProfile(ctx context.Context, accountID string) (GetC
 		&i.NoteSource,
 		&i.Fields,
 		&i.EmojiIds,
+		&i.AttributionDomains,
 	)
 	return i, err
 }
@@ -464,6 +470,21 @@ type InsertLocalAccountPrivateKeyParams struct {
 
 func (q *Queries) InsertLocalAccountPrivateKey(ctx context.Context, arg InsertLocalAccountPrivateKeyParams) error {
 	_, err := q.db.Exec(ctx, insertLocalAccountPrivateKey, arg.AccountKeyID, arg.PrivateKeyEnc)
+	return err
+}
+
+const insertProfileAttributionDomain = `-- name: InsertProfileAttributionDomain :exec
+INSERT INTO account_profile_attribution_domains (revision_id, position, domain) VALUES ($1, $2, $3)
+`
+
+type InsertProfileAttributionDomainParams struct {
+	RevisionID string
+	Position   int32
+	Domain     string
+}
+
+func (q *Queries) InsertProfileAttributionDomain(ctx context.Context, arg InsertProfileAttributionDomainParams) error {
+	_, err := q.db.Exec(ctx, insertProfileAttributionDomain, arg.RevisionID, arg.Position, arg.Domain)
 	return err
 }
 

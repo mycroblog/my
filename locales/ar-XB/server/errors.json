@@ -35,6 +35,10 @@
     "defaultMessage": "‮⊥ɥǝ ʇıɯǝ ʇo ɐddǝɐʅ ʇɥıs ɐɔʇıou ɥɐs dɐssǝp.‬",
     "description": "Generated from en by tools/i18n; do not edit."
   },
+  "errors.attribution_domain.invalid": {
+    "defaultMessage": "‮“{entry}” ıs uoʇ ɐ poɯɐıu uɐɯǝ. Ǝuʇǝɹ ouǝ ʅıʞǝ ǝxɐɯdʅǝ.ɔoɯ.‬",
+    "description": "Generated from en by tools/i18n; do not edit."
+  },
   "errors.bad_gateway": {
     "defaultMessage": "‮∀uoʇɥǝɹ sǝɹʌǝɹ ɔonʅp uoʇ qǝ ɹǝɐɔɥǝp oɹ ɥɐp ɐu ǝɹɹoɹ. ⊥ɹʎ ɐƃɐıu ʅɐʇǝɹ.‬",
     "description": "Generated from en by tools/i18n; do not edit."

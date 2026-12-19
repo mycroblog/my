@@ -127,7 +127,7 @@ func TestVerifyAccountCredentialsHasTheSource(t *testing.T) {
 				clientapi.VisibilityPublic, clientapi.VisibilityLocal, clientapi.VisibilityUnlisted, clientapi.VisibilityPrivate, clientapi.VisibilityDirect,
 			},
 		},
-		Permissions: []clientapi.Permission{}, FollowRequestsCount: 3,
+		Permissions: []clientapi.Permission{}, FollowRequestsCount: 3, AttributionDomains: []string{},
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("account = %+v, want %+v", got, want)

@@ -14713,6 +14713,13 @@ export interface components {
              */
             feed_follows_indexable: boolean;
             follows_visibility: components["schemas"]["FollowsVisibility"];
+            /**
+             * @description The websites whose pages may credit the account as their author with
+             *     `fediverse:creator`, each with its subdomains: domains in lower case, an
+             *     internationalized one as its A-label (`xn--...`); empty by default. The account's
+             *     actor carries them to other servers as `attributionDomains`.
+             */
+            attribution_domains: string[];
             source: components["schemas"]["AccountSource"];
             posting: components["schemas"]["PostingLimits"];
             /**
@@ -19916,6 +19923,16 @@ export interface components {
              */
             feed_enabled?: boolean;
             follows_visibility?: components["schemas"]["FollowsVisibility"];
+            /**
+             * @description The websites whose pages may credit the account as their author with `fediverse:creator`,
+             *     replacing the current ones; at most 100, and empty removes them. A domain covers its
+             *     subdomains. The server keeps the host of each entry: it drops surrounding spaces,
+             *     `http://` or `https://`, a leading `*.`, and what follows the host, writes it in lower case
+             *     and as its A-label, and lists a domain once. An entry that is an IP address, a single
+             *     label, or not a domain name is refused with a 422 whose `field` is its place
+             *     (`attribution_domains[2]`) and whose `detail` quotes it.
+             */
+            attribution_domains?: string[];
         };
         /** @description The settings of a custom emoji to change; absent ones stay. */
         UpdateCustomEmojiRequest: {

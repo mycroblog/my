@@ -39,6 +39,10 @@ type ProfileRevision struct {
 	// EmojiIDs are the custom emoji of the display name, note, and fields (ADR-0051), sorted;
 	// they are the content module's custom_emojis rows.
 	EmojiIDs []string
+	// AttributionDomains are the websites whose pages may credit a local account with
+	// fediverse:creator, with their subdomains (FEP-2345, ADR-0062 §5), as
+	// NormalizeAttributionDomains returns them; remote profiles never have any.
+	AttributionDomains []string
 	// Source is what the owner typed, nil for a revision without one (remote profiles).
 	Source *ProfileSource
 	// Remote is where a remote revision came from, nil for a local one.
@@ -52,7 +56,7 @@ func (r ProfileRevision) SameContent(o ProfileRevision) bool {
 		r.Discoverable != o.Discoverable || r.Indexable != o.Indexable || r.AIOptOut != o.AIOptOut || r.Feed.Normalize() != o.Feed.Normalize() ||
 		r.FollowsVisibility.Normalize() != o.FollowsVisibility.Normalize() ||
 		r.AvatarMediaID != o.AvatarMediaID || r.HeaderMediaID != o.HeaderMediaID || len(r.Fields) != len(o.Fields) ||
-		!slices.Equal(r.EmojiIDs, o.EmojiIDs) {
+		!slices.Equal(r.EmojiIDs, o.EmojiIDs) || !slices.Equal(r.AttributionDomains, o.AttributionDomains) {
 		return false
 	}
 	for i, f := range r.Fields {
@@ -211,6 +215,8 @@ const (
 	PropertyFieldValue  ProfileProperty = "field_value"
 	PropertyAvatar      ProfileProperty = "avatar"
 	PropertyHeader      ProfileProperty = "header"
+	// PropertyAttributionDomains is the list of NormalizeAttributionDomains.
+	PropertyAttributionDomains ProfileProperty = "attribution_domains"
 )
 
 // ProfileProblem says what is wrong with a profile property.
@@ -220,10 +226,11 @@ type ProfileProblem string
 const (
 	// ProblemTooLong is text longer than Max characters.
 	ProblemTooLong ProfileProblem = "too_long"
-	// ProblemTooMany is more than Max fields.
+	// ProblemTooMany is more than Max fields or attribution domains.
 	ProblemTooMany ProfileProblem = "too_many"
 	// ProblemInvalid is text that is not valid UTF-8 or contains a control character that the
-	// property does not allow, or an image that the account cannot use.
+	// property does not allow, an image that the account cannot use, or an attribution domain
+	// that is not a domain name.
 	ProblemInvalid ProfileProblem = "invalid"
 )
 
@@ -234,6 +241,10 @@ type ProfileError struct {
 	Problem  ProfileProblem
 	// Max is the limit of ProblemTooLong and ProblemTooMany.
 	Max int
+	// Index and Value are the place and the text, as typed, of the attribution domain that
+	// ProblemInvalid refuses.
+	Index int
+	Value string
 }
 
 func (e *ProfileError) Error() string {
