@@ -26,6 +26,8 @@ type FakeRoomSession = RoomSession & {
   readonly reconnected: RoomGrant[];
   readonly signals: IncomingSignal[];
   readonly microphones: boolean[];
+  /** The inputs chosen, in their order. */
+  readonly inputs: string[];
   readonly closed: () => boolean;
   /** How many listeners of its events are on now. */
   readonly listening: () => number;
@@ -41,6 +43,7 @@ function fakeRoomSession(options: RoomSessionOptions, refuseMicrophone?: Error):
   const reconnected: RoomGrant[] = [];
   const signals: IncomingSignal[] = [];
   const microphones: boolean[] = [];
+  const inputs: string[] = [];
   let closed = false;
   let state: ConnectionState = "connecting";
   const snapshot = (): RoomSessionSnapshot => ({
@@ -48,6 +51,7 @@ function fakeRoomSession(options: RoomSessionOptions, refuseMicrophone?: Error):
     talking: new Set(),
     playbackBlocked: false,
     microphone: microphones.at(-1) ?? false,
+    inputDevice: inputs.at(-1) ?? "",
     quality: null,
     failure: null,
   });
@@ -61,6 +65,7 @@ function fakeRoomSession(options: RoomSessionOptions, refuseMicrophone?: Error):
     reconnected,
     signals,
     microphones,
+    inputs,
     closed: () => closed,
     listening: () => [...listeners.values()].reduce((n, set) => n + set.size, 0),
     update: (roster) => {
@@ -69,6 +74,10 @@ function fakeRoomSession(options: RoomSessionOptions, refuseMicrophone?: Error):
     setMicrophone: (on) => {
       if (on && refuseMicrophone !== undefined) return Promise.reject(refuseMicrophone);
       microphones.push(on);
+      return Promise.resolve();
+    },
+    setInputDevice: (deviceId) => {
+      inputs.push(deviceId);
       return Promise.resolve();
     },
     setOutputDevice: () => Promise.reject(new Error("fake: no output selection")),

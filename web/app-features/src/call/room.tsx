@@ -76,7 +76,7 @@ import {
   type PickerEmoji,
   type Reaction,
 } from "@my/design-system";
-import { audioOutputs, watchMediaDevices, type AudioOutput } from "@my/platform";
+import { audioInputs, audioOutputs, watchMediaDevices, type AudioDevice } from "@my/platform";
 import { ProblemError } from "@mycroblog/mykit";
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { usePickerData, rememberReaction } from "../emoji/picker";
@@ -457,18 +457,14 @@ function BeforeJoin({
   );
 }
 
-/** The output of sound each call plays on, as the reader chose it: a session cannot be asked which it plays on. */
-const outputOf = new WeakMap<VoiceCall, string>();
-
-/** The choice of where the room's sound plays, where the browser lets the page choose it, kept with the call. */
-function Output({ call, t }: { call: VoiceCall; t: T }) {
-  const [outputs, setOutputs] = useState<readonly AudioOutput[]>([]);
-  const [chosen, setChosen] = useState(() => outputOf.get(call) ?? "");
+/** The devices `list` gives, read again when the media devices change; the default is the choice of `""`. */
+function useAudioDevices(list: () => Promise<readonly AudioDevice[]>): readonly AudioDevice[] {
+  const [found, setFound] = useState<readonly AudioDevice[]>([]);
   useEffect(() => {
     let live = true;
     const read = () => {
-      void audioOutputs().then((found) => {
-        if (live) setOutputs(found.filter((o) => o.id !== "" && o.id !== "default"));
+      void list().then((all) => {
+        if (live) setFound(all.filter((d) => d.id !== "" && d.id !== "default"));
       });
     };
     read();
@@ -477,7 +473,50 @@ function Output({ call, t }: { call: VoiceCall; t: T }) {
       live = false;
       unwatch();
     };
-  }, []);
+  }, [list]);
+  return found;
+}
+
+/**
+ * The choice of the microphone the call takes, kept by its session: a listener's choice applies when they speak, and
+ * the choice goes back to the default when its device goes away.
+ */
+function Input({ call, t }: { call: VoiceCall; t: T }) {
+  const inputs = useAudioDevices(audioInputs);
+  const [chosen, setChosen] = useState(() => call.audio.snapshot().inputDevice);
+  useEffect(() => call.audio.on("inputDevice", setChosen), [call]);
+  const options = [
+    { value: "", label: t("voice.input_default") },
+    ...inputs.map((d, i) => ({ value: d.id, label: d.label || t("voice.input_unnamed", { number: i + 1 }) })),
+  ];
+  return (
+    <Stack gap="entry-line">
+      <GroupHeading>{t("voice.input")}</GroupHeading>
+      <Box>
+        <Select
+          label={t("voice.input")}
+          options={options}
+          value={chosen}
+          onChange={(id) => {
+            setChosen(id);
+            call.audio.setInputDevice(id).catch(() => {
+              // The call still takes the microphone it took: the choice shows that.
+              setChosen(call.audio.snapshot().inputDevice);
+            });
+          }}
+        />
+      </Box>
+    </Stack>
+  );
+}
+
+/** The output of sound each call plays on, as the reader chose it: a session cannot be asked which it plays on. */
+const outputOf = new WeakMap<VoiceCall, string>();
+
+/** The choice of where the room's sound plays, where the browser lets the page choose it, kept with the call. */
+function Output({ call, t }: { call: VoiceCall; t: T }) {
+  const outputs = useAudioDevices(audioOutputs);
+  const [chosen, setChosen] = useState(() => outputOf.get(call) ?? "");
   const options = [
     { value: "", label: t("voice.output_default") },
     ...outputs.map((o, i) => ({ value: o.id, label: o.label || t("voice.output_unnamed", { number: i + 1 }) })),
@@ -777,6 +816,7 @@ function InRoom({
         }}
         t={t}
       />
+      <Input call={call} t={t} />
       {call.audio.capabilities.outputSelection && <Output call={call} t={t} />}
       <FrameFoot>
         <div ref={controls}>

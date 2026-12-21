@@ -62,6 +62,7 @@ function storySession(session: string): StorySession {
       microphone = on;
       return Promise.resolve();
     },
+    setInputDevice: () => Promise.resolve(),
     setOutputDevice: () => Promise.reject(new Error("story: no output selection")),
     renew: () => undefined,
     reconnect: () => undefined,
@@ -72,6 +73,7 @@ function storySession(session: string): StorySession {
       talking: new Set(),
       playbackBlocked: false,
       microphone,
+      inputDevice: "",
       quality: null,
       failure: null,
     }),

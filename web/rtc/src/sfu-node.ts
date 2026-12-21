@@ -239,10 +239,16 @@ class SfuSession implements RoomSession {
       this.#selfTalking = sessions.has(this.session);
       this.#reportTalking();
     });
-    this.#microphone = new Microphone(environment, async () => {
-      this.#measureMicrophone();
-      await this.#applyTrack();
-    });
+    this.#microphone = new Microphone(
+      environment,
+      async () => {
+        this.#measureMicrophone();
+        await this.#applyTrack();
+      },
+      (device) => {
+        this.#core.setInputDevice(device);
+      },
+    );
     const network = environment.watchNetwork?.(() => {
       this.#restartIce();
     });
@@ -641,6 +647,11 @@ class SfuSession implements RoomSession {
     this.#microphone.setEnabled(this.#wantMicrophone && this.#roster.speaker);
     this.#measureMicrophone();
     await this.#applyTrack();
+  }
+
+  setInputDevice(deviceId: string): Promise<void> {
+    if (this.#core.closed()) return Promise.resolve();
+    return this.#microphone.choose(deviceId);
   }
 
   setOutputDevice(deviceId: string): Promise<void> {

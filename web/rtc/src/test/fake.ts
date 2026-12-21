@@ -462,10 +462,12 @@ export function nodeOffer(speakers: number, ufrag = "node1"): string {
   return `v=0\r\no=- 1 1 IN IP4 192.0.2.10\r\na=ice-lite\r\na=ice-ufrag:${ufrag}\r\n${media.join("")}`;
 }
 
-/** The microphone of the fake environment: each grant a new stream on the current device. */
+/** The microphone of the fake environment: each grant a new stream, on the input asked for or the default device. */
 export const microphone = {
   streams: [] as FakeStream[],
-  /** The device the next stream is taken from. */
+  /** The input each request asked for (`""` for the default). */
+  asked: [] as string[],
+  /** The default device: a request for `""` takes it. */
   device: "mic-1",
   /** The audio inputs there are. */
   inputs: ["mic-1"] as string[],
@@ -499,9 +501,12 @@ export const browser = {
 export function fakeEnvironment(overrides: Partial<RoomEnvironment> = {}): RoomEnvironment {
   return {
     createPeerConnection: (configuration) => new FakePeerConnection(configuration) as unknown as RTCPeerConnection,
-    getMicrophone: () => {
+    getMicrophone: (deviceId) => {
+      microphone.asked.push(deviceId);
       if (microphone.refused) return Promise.reject(new DOMException("denied", "NotAllowedError"));
-      const stream = new FakeStream([new FakeTrack(microphone.device)]);
+      if (deviceId !== "" && !microphone.inputs.includes(deviceId))
+        return Promise.reject(new DOMException("no such input", "OverconstrainedError"));
+      const stream = new FakeStream([new FakeTrack(deviceId === "" ? microphone.device : deviceId)]);
       microphone.streams.push(stream);
       return Promise.resolve(stream as unknown as MediaStream);
     },
@@ -542,6 +547,7 @@ export function resetFakes(): void {
   FakeLevelMeter.all = [];
   FakeSocket.all = [];
   microphone.streams = [];
+  microphone.asked = [];
   microphone.device = "mic-1";
   microphone.inputs = ["mic-1"];
   microphone.refused = false;

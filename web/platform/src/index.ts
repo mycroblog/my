@@ -11,7 +11,7 @@ export { forgetTabValues, readTabValue, writeTabValue } from "./tab-values";
 export { namesCommandKey } from "./keyboard";
 export { watchKeyboardInset } from "./keyboard-inset";
 export { browserLanguages } from "./languages";
-export { audioOutputs, mediaDevices, watchMediaDevices, type AudioOutput } from "./media";
+export { audioInputs, audioOutputs, mediaDevices, watchMediaDevices, type AudioDevice } from "./media";
 export {
   followMotionChoice,
   keepMotionChoice,

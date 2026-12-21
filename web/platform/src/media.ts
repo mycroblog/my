@@ -10,15 +10,27 @@ export function mediaDevices(): MediaDevices | undefined {
   return devices;
 }
 
-/** An output of sound the browser names: its ID, and its label (empty until the site may use the microphone). */
-export type AudioOutput = { readonly id: string; readonly label: string };
+/**
+ * A device of sound the browser names, an input or an output: its ID, and its label (empty until the site may use
+ * the microphone).
+ */
+export type AudioDevice = { readonly id: string; readonly label: string };
 
-/** The outputs of sound there are now (the speakers, the headphones); none where the browser gives none. */
-export async function audioOutputs(): Promise<readonly AudioOutput[]> {
+async function audioDevices(kind: MediaDeviceKind): Promise<readonly AudioDevice[]> {
   const devices = mediaDevices();
   if (devices === undefined) return [];
   const all = await devices.enumerateDevices().catch((): MediaDeviceInfo[] => []);
-  return all.filter((d) => d.kind === "audiooutput").map((d) => ({ id: d.deviceId, label: d.label }));
+  return all.filter((d) => d.kind === kind).map((d) => ({ id: d.deviceId, label: d.label }));
+}
+
+/** The inputs of sound there are now (the microphones); none where the browser gives none. */
+export function audioInputs(): Promise<readonly AudioDevice[]> {
+  return audioDevices("audioinput");
+}
+
+/** The outputs of sound there are now (the speakers, the headphones); none where the browser gives none. */
+export function audioOutputs(): Promise<readonly AudioDevice[]> {
+  return audioDevices("audiooutput");
 }
 
 /** Calls `onChange` when the media devices change (one plugged in or out), until the function it returns is called. */

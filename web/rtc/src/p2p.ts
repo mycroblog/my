@@ -565,10 +565,16 @@ class P2PSession implements RoomSession {
     this.#talking = new TalkingDetector(options.environment, (sessions) => {
       this.#core.setTalking(sessions);
     });
-    this.#microphone = new Microphone(options.environment, (track, stream) => {
-      this.#measureMicrophone(stream);
-      for (const peer of this.#peers.values()) peer.setSending(this.#roster.speaker, track);
-    });
+    this.#microphone = new Microphone(
+      options.environment,
+      (track, stream) => {
+        this.#measureMicrophone(stream);
+        for (const peer of this.#peers.values()) peer.setSending(this.#roster.speaker, track);
+      },
+      (device) => {
+        this.#core.setInputDevice(device);
+      },
+    );
     const environment = options.environment;
     const network = environment.watchNetwork?.(() => {
       for (const peer of this.#peers.values()) peer.restartIce();
@@ -680,6 +686,11 @@ class P2PSession implements RoomSession {
     this.#microphone.setEnabled(this.#wantMicrophone && this.#roster.speaker);
     this.#measureMicrophone();
     for (const peer of this.#peers.values()) peer.setSending(this.#roster.speaker, track);
+  }
+
+  setInputDevice(deviceId: string): Promise<void> {
+    if (this.#core.closed()) return Promise.resolve();
+    return this.#microphone.choose(deviceId);
   }
 
   setOutputDevice(deviceId: string): Promise<void> {
