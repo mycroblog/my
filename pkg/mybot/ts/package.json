@@ -34,11 +34,11 @@
   },
   "dependencies": {
     "@mycroblog/mykit": "workspace:*",
-    "croner": "11.1.0"
+    "croner": "11.2.0"
   },
   "devDependencies": {
     "@types/bun": "1.4.5",
-    "oxlint": "1.97.0",
-    "oxlint-tsgolint": "7.0.2009"
+    "oxlint": "1.98.0",
+    "oxlint-tsgolint": "7.1.2000"
   }
 }
