@@ -165,7 +165,7 @@ func (a *App) voiceTURN(cfg *config.Config) (p2p.TURN, error) {
 // module (ADR-0100 §10, FR-923).
 type voiceEmojis struct{ a *App }
 
-func (e voiceEmojis) ReactionEmoji(ctx context.Context, name string) (string, error) {
+func (e voiceEmojis) ReactionEmoji(ctx context.Context, name string) (string, string, error) {
 	return e.a.Interactions.ReactionEmoji(ctx, name)
 }
 

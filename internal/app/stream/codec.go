@@ -36,7 +36,7 @@ var (
 // {"v":1,"o":…,"k":"voice_room","r":"<room>"},
 // {"v":1,"o":…,"k":"voice_signal","r":…,"m":"<message id>","t":"<session>"},
 // {"v":1,"o":…,"k":"voice_mic","r":…,"p":"<participant>","on":true},
-// {"v":1,"o":…,"k":"voice_reaction","r":…,"p":…,"e":"<emoji>"}, and
+// {"v":1,"o":…,"k":"voice_reaction","r":…,"p":…,"e":"<emoji>","ce":"<custom emoji id>"} ("ce" absent for a Unicode emoji), and
 // {"v":1,"o":…,"k":"voice_mute","r":…,"s":"<session>","b":"<by>"}, and the internal signal
 // of a TLS certificate (ADR-0163 §6): {"v":1,"o":…,"k":"tls_certificate","h":"<host>","c":"<certificate id>"}.
 type signal struct {
@@ -62,6 +62,8 @@ type signal struct {
 	MessageID      string `json:"m,omitempty"`
 	To             string `json:"t,omitempty"`
 	ParticipantID  string `json:"p,omitempty"`
+	// CustomEmojiID is the "ce" of a voice_reaction signal of a custom emoji.
+	CustomEmojiID string `json:"ce,omitempty"`
 	On             *bool  `json:"on,omitempty"`
 	// Timelines is the "tl" of a public_entry signal.
 	Timelines []Timeline `json:"tl,omitempty"`
@@ -93,7 +95,7 @@ func encodeSignal(origin string, e Event) ([]byte, error) {
 		on := e.On
 		s.On = &on
 	case KindVoiceReaction:
-		s.E = e.Emoji
+		s.E, s.CustomEmojiID = e.Emoji, e.CustomEmojiID
 	case KindConversation:
 		s.E = e.ConversationID
 	case KindNotificationsRead:
@@ -184,7 +186,7 @@ func voiceEvent(s signal) (Event, bool) {
 		e.ParticipantID, e.On = s.ParticipantID, *s.On
 		return e, true
 	case KindVoiceReaction:
-		e.ParticipantID, e.Emoji = s.ParticipantID, s.E
+		e.ParticipantID, e.Emoji, e.CustomEmojiID = s.ParticipantID, s.E, s.CustomEmojiID
 		return e, s.ParticipantID != "" && s.E != "" && len(s.E) <= MaxEmojiSize
 	case KindVoiceMute:
 		e.SessionID, e.By = s.SessionID, s.By

@@ -99,7 +99,7 @@ func (s *Service) React(ctx context.Context, accountID, roomID, emoji string) er
 	if err != nil {
 		return err
 	}
-	e, err := s.reactionEmoji(ctx, emoji)
+	e, customEmojiID, err := s.reactionEmoji(ctx, emoji)
 	if err != nil {
 		return err
 	}
@@ -110,33 +110,31 @@ func (s *Service) React(ctx context.Context, accountID, roomID, emoji string) er
 	if !d.Allowed {
 		return &kernel.RateLimitedError{RetryAfter: d.RetryAfter}
 	}
-	s.publish(stream.Event{Kind: stream.KindVoiceReaction, RoomID: roomID, ParticipantID: accountID, Emoji: e})
+	s.publish(stream.Event{Kind: stream.KindVoiceReaction, RoomID: roomID, ParticipantID: accountID, Emoji: e, CustomEmojiID: customEmojiID})
 	return nil
 }
 
-// reactionEmoji returns the emoji to react with, normalized.
-func (s *Service) reactionEmoji(ctx context.Context, name string) (string, error) {
-	var e string
+// reactionEmoji returns the emoji to react with, normalized, and the ID of a custom emoji.
+func (s *Service) reactionEmoji(ctx context.Context, name string) (e, customEmojiID string, err error) {
 	if s.d.Emojis != nil {
-		var err error
-		e, err = s.d.Emojis.ReactionEmoji(ctx, name)
+		e, customEmojiID, err = s.d.Emojis.ReactionEmoji(ctx, name)
 		if errors.Is(err, content.ErrInvalidReaction) {
-			return "", fmt.Errorf("%w: %w", ErrInvalidEmoji, err)
+			return "", "", fmt.Errorf("%w: %w", ErrInvalidEmoji, err)
 		}
 		if err != nil {
-			return "", err
+			return "", "", err
 		}
 	} else {
 		u, ok := content.NormalizeUnicodeEmoji(name)
 		if !ok {
-			return "", ErrInvalidEmoji
+			return "", "", ErrInvalidEmoji
 		}
 		e = u
 	}
 	if e == "" || len(e) > stream.MaxEmojiSize {
-		return "", ErrInvalidEmoji
+		return "", "", ErrInvalidEmoji
 	}
-	return e, nil
+	return e, customEmojiID, nil
 }
 
 // RefreshGrant returns a new grant for session, the current session of accountID in a room

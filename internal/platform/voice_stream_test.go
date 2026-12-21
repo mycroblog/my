@@ -4,6 +4,7 @@ package platform_test
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/json"
 	"net/http"
@@ -15,8 +16,10 @@ import (
 	"testing"
 	"time"
 
+	appcontent "github.com/mycroblog/my/internal/app/content"
 	"github.com/mycroblog/my/internal/app/identity"
 	"github.com/mycroblog/my/internal/app/stream"
+	domcontent "github.com/mycroblog/my/internal/domain/content"
 	"github.com/mycroblog/my/internal/interface/clientapi"
 	"github.com/mycroblog/my/internal/interface/clientapi/apitest"
 	"github.com/mycroblog/my/internal/platform"
@@ -197,6 +200,17 @@ func checkVoiceStreamsAcrossProcesses(t *testing.T, a, b *platform.App) {
 	if reaction.Participant != r.AccountID || reaction.Emoji != "👏" {
 		t.Errorf("reaction = %+v, want bob's 👏", reaction)
 	}
+	if reaction.CustomEmoji != nil {
+		t.Errorf("the reaction with 👏 has a custom emoji: %+v", reaction.CustomEmoji)
+	}
+	// bob reacts with a custom emoji that the picker does not list; alice's stream has its images.
+	hidden := hiddenCustomEmoji(t, a, alice.id, "secretcat")
+	eb.want(eb.do(http.MethodPost, path+"/reactions", bob, map[string]any{"emoji": ":secretcat:"}, nil), http.StatusNoContent, "react with a hidden emoji")
+	reaction = clientapi.VoiceStreamReaction{}
+	streamA.next("reaction", "VoiceStreamReaction", &reaction)
+	if c := reaction.CustomEmoji; reaction.Emoji != ":secretcat:" || c == nil || c.Shortcode != "secretcat" || c.Url != hidden.Url || c.StaticUrl != hidden.StaticUrl {
+		t.Errorf("reaction = %+v (custom emoji %+v), want :secretcat: with its images %+v", reaction, c, hidden)
+	}
 
 	// alice turns her microphone off through a; bob's stream in b hears of it.
 	ea.want(ea.do(http.MethodPost, path+"/mic", alice.token, map[string]any{"session": opened.Session, "on": false}, nil), http.StatusNoContent, "mic through a")
@@ -224,6 +238,30 @@ func checkVoiceStreamsAcrossProcesses(t *testing.T, a, b *platform.App) {
 	if end.Reason != "left" {
 		t.Errorf("removed = %+v, want left", end)
 	}
+}
+
+// hiddenCustomEmoji adds a local custom emoji that the picker does not list, with an image of
+// ownerID, and returns its images as the picker would show them.
+func hiddenCustomEmoji(t *testing.T, app *platform.App, ownerID, shortcode string) clientapi.CustomEmoji {
+	t.Helper()
+	ctx := t.Context()
+	m, err := app.Media.Upload(ctx, appcontent.UploadInput{
+		OwnerAccountID: ownerID, Content: bytes.NewReader(testkit.FixturePNG(32, 32, true)), Purpose: domcontent.PurposeEmoji,
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if res := app.Media.Process(ctx, m.File.ID, domcontent.PurposeEmoji); !res.IsDone() {
+		t.Fatalf("Process = %+v", res)
+	}
+	e, err := app.CustomEmojis.Create(ctx, appcontent.CreateCustomEmojiInput{Shortcode: shortcode, MediaID: m.File.ID, OwnerAccountID: ownerID})
+	if err != nil {
+		t.Fatalf("Create the custom emoji: %v", err)
+	}
+	if e.View == nil {
+		t.Fatalf("the custom emoji %s has no image", shortcode)
+	}
+	return clientapi.CustomEmoji{Shortcode: e.View.Shortcode, Url: e.View.URL, StaticUrl: e.View.StaticURL}
 }
 
 // checkVoiceCandidates has the session from of token send candidates to the session to, whose

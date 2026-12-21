@@ -336,8 +336,8 @@ type roomsEmojis struct {
 	shown map[string]bool
 }
 
-func (e *roomsEmojis) ReactionEmoji(context.Context, string) (string, error) {
-	return "", appcontent.ErrInvalidReaction
+func (e *roomsEmojis) ReactionEmoji(context.Context, string) (string, string, error) {
+	return "", "", appcontent.ErrInvalidReaction
 }
 
 func (e *roomsEmojis) LocalEmoji(_ context.Context, name string) (string, string, error) {
