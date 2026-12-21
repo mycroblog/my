@@ -25,6 +25,7 @@ import {
 import { stringsIn } from "../../locale";
 import type { SettingsEntryProps } from "../entries";
 import { numberIn, useDates } from "../parts";
+import { MobileSignIn } from "./mobile";
 import { appsPaths, originOf, Unread } from "./parts";
 
 /** Authorized apps: each with where it comes from and when it last used the account, leading to its screen. */
@@ -111,7 +112,7 @@ function Own() {
   );
 }
 
-/** The screen of the entry: its two lists once they are read, and until then that they load or could not be. */
+/** The screen of the entry: the mobile sign-in link and both lists once they are read, and until then that they load or could not be. */
 export function AppsSettings({ back }: SettingsEntryProps) {
   const { t } = stringsIn(useLocale().locale);
   const { status, retry } = useAppsRead();
@@ -123,6 +124,7 @@ export function AppsSettings({ back }: SettingsEntryProps) {
       back={back}
       notice={read ? undefined : <Unread status={status} retry={retry} />}
     >
+      {read && <MobileSignIn />}
       {read && <Authorized />}
       {read && <Own />}
     </SettingsScreen>

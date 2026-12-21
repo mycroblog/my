@@ -3307,6 +3307,34 @@
     "defaultMessage": "Abrir salas de chat de voz, unirte a ellas, salir de ellas y organizarlas",
     "description": "A permission on the page of an authorized app (the scope write:voice). The same words as the consent page's (server:auth.authorize.scope.write_voice)."
   },
+  "settings.apps.mobile.title": {
+    "defaultMessage": "Iniciar sesión en el dispositivo móvil",
+    "description": "Mobile sign-in from Apps settings. title for the public server and account link."
+  },
+  "settings.apps.mobile.about": {
+    "defaultMessage": "Escanea el código con el dispositivo móvil o pega el enlace en una aplicación compatible. Comprueba el servidor antes de iniciar sesión. El enlace solo contiene el servidor y el nombre de usuario.",
+    "description": "Mobile sign-in from Apps settings. about for the public server and account link."
+  },
+  "settings.apps.mobile.open": {
+    "defaultMessage": "Abrir en la aplicación",
+    "description": "Mobile sign-in from Apps settings. open for the public server and account link."
+  },
+  "settings.apps.mobile.copy": {
+    "defaultMessage": "Copiar enlace de inicio de sesión",
+    "description": "Mobile sign-in from Apps settings. copy for the public server and account link."
+  },
+  "settings.apps.mobile.qr": {
+    "defaultMessage": "Código QR para iniciar sesión en el móvil",
+    "description": "Mobile sign-in from Apps settings. qr for the public server and account link."
+  },
+  "settings.apps.mobile.show": {
+    "defaultMessage": "Mostrar código QR",
+    "description": "Mobile sign-in from Apps settings. show for the public server and account link."
+  },
+  "settings.apps.mobile.unavailable": {
+    "defaultMessage": "No se pudo mostrar el código QR. Copia el enlace en tu aplicación.",
+    "description": "Mobile sign-in from Apps settings. unavailable for the public server and account link."
+  },
   "settings.invites.own": {
     "defaultMessage": "Tus invitaciones",
     "description": "A section heading on the Invites page of the settings, over the list of the invites the reader created; also the name of that list for assistive technology, and the title of an invite's page until the invite is read."

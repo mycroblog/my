@@ -3307,6 +3307,34 @@
     "defaultMessage": "通話のルームの開始・参加・退出と、ホストの操作",
     "description": "A permission on the page of an authorized app (the scope write:voice). The same words as the consent page's (server:auth.authorize.scope.write_voice)."
   },
+  "settings.apps.mobile.title": {
+    "defaultMessage": "スマートフォンでログイン",
+    "description": "Mobile sign-in from Apps settings. title for the public server and account link."
+  },
+  "settings.apps.mobile.about": {
+    "defaultMessage": "スマートフォンで QR コードを読み取るか、対応アプリにリンクを貼り付けてください。リンクにはサーバーとユーザー名だけが含まれます。ログイン前に接続先をご確認ください。",
+    "description": "Mobile sign-in from Apps settings. about for the public server and account link."
+  },
+  "settings.apps.mobile.open": {
+    "defaultMessage": "アプリで開く",
+    "description": "Mobile sign-in from Apps settings. open for the public server and account link."
+  },
+  "settings.apps.mobile.copy": {
+    "defaultMessage": "ログイン用リンクをコピー",
+    "description": "Mobile sign-in from Apps settings. copy for the public server and account link."
+  },
+  "settings.apps.mobile.qr": {
+    "defaultMessage": "スマートフォンでのログイン用 QR コード",
+    "description": "Mobile sign-in from Apps settings. qr for the public server and account link."
+  },
+  "settings.apps.mobile.show": {
+    "defaultMessage": "QR コードを表示",
+    "description": "Mobile sign-in from Apps settings. show for the public server and account link."
+  },
+  "settings.apps.mobile.unavailable": {
+    "defaultMessage": "QR コードを表示できませんでした。リンクをコピーしてアプリに貼り付けてください。",
+    "description": "Mobile sign-in from Apps settings. unavailable for the public server and account link."
+  },
   "settings.invites.own": {
     "defaultMessage": "作成した招待",
     "description": "A section heading on the Invites page of the settings, over the list of the invites the reader created; also the name of that list for assistive technology, and the title of an invite's page until the invite is read."
