@@ -10,7 +10,7 @@ import { Tracker } from "./dispatch.js";
 import { FileStore } from "./filestore.js";
 import { defaultHelp, parseCommand } from "./handler.js";
 import { plainText } from "./text.js";
-import { account } from "./test/fake.js";
+import { account, rejection } from "./test/fake.js";
 
 describe("plainText", () => {
   test.each([
@@ -126,7 +126,7 @@ describe("FileStore", () => {
       expect(await new FileStore(join(dir, "none.json")).position()).toBeNull();
       const broken = join(dir, "broken.json");
       await writeFile(broken, "{");
-      expect(new FileStore(broken).position()).rejects.toThrow(/read the state file/);
+      expect(String(await rejection(new FileStore(broken).position()))).toMatch(/read the state file/);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
@@ -137,7 +137,7 @@ describe("FileStore", () => {
     try {
       const dir = join(root, "state");
       const s = new FileStore(join(dir, "state.json"));
-      expect(s.markProcessed("lost", Date.now())).rejects.toThrow(/write the state file/);
+      expect(String(await rejection(s.markProcessed("lost", Date.now())))).toMatch(/write the state file/);
       expect(await s.isProcessed("lost")).toBe(false);
       await mkdir(dir, { mode: 0o700 });
       await s.setPosition("p");

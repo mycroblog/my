@@ -274,6 +274,14 @@ export function start(bot: { run(o: { signal: AbortSignal }): Promise<void> }): 
 }
 
 /** Waits for ms. */
+/** What `p` rejects with, or undefined when it resolves: awaited, so that the test waits for it. */
+export function rejection(p: Promise<unknown>): Promise<unknown> {
+  return p.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+}
+
 export function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }

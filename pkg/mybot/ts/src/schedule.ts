@@ -132,8 +132,8 @@ export class Schedule {
       minute: "numeric",
       second: "numeric",
     });
-    // legacyMode: a day matches when the day of the month or the day of the week does, as in cron.
-    this.#cron = new Cron(expr, { paused: true, mode: "5-part", timezone: timeZone, legacyMode: true });
+    // domAndDow false: a day matches when the day of the month or the day of the week does, as in cron.
+    this.#cron = new Cron(expr, { paused: true, mode: "5-part", timezone: timeZone, domAndDow: false });
   }
 
   /**

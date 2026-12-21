@@ -7,7 +7,18 @@ import { staticToken, type components } from "@mycroblog/mykit";
 import { AlreadyRunningError, Bot, NotBotError, ScopeError } from "./bot.js";
 import { FileStore } from "./filestore.js";
 import { MemoryStore } from "./store.js";
-import { account, delay, eventually, FakeServer, id, mention, processed, start, status } from "./test/fake.js";
+import {
+  account,
+  delay,
+  eventually,
+  FakeServer,
+  id,
+  mention,
+  processed,
+  rejection,
+  start,
+  status,
+} from "./test/fake.js";
 
 type Notification = components["schemas"]["Notification"];
 
@@ -120,7 +131,7 @@ describe("receiving", () => {
     const f = new FakeServer();
     const bot = new Bot(f.options());
     const stop = start(bot);
-    expect(bot.run()).rejects.toBeInstanceOf(AlreadyRunningError);
+    expect(await rejection(bot.run())).toBeInstanceOf(AlreadyRunningError);
     await stop();
   });
 });
@@ -233,7 +244,7 @@ describe("bot flag", () => {
   test("an account without it stops the bot", async () => {
     const f = new FakeServer();
     f.me = { ...f.me, bot: false };
-    expect(new Bot(f.options()).run()).rejects.toBeInstanceOf(NotBotError);
+    expect(await rejection(new Bot(f.options()).run())).toBeInstanceOf(NotBotError);
     await delay(10);
     expect(f.botUpdates).toEqual([]);
   });
