@@ -3307,6 +3307,34 @@
     "defaultMessage": "Open, join, and leave voice chat rooms, and host them",
     "description": "A permission on the page of an authorized app (the scope write:voice). The same words as the consent page's (server:auth.authorize.scope.write_voice)."
   },
+  "settings.apps.mobile.title": {
+    "defaultMessage": "Sign in on a phone",
+    "description": "Mobile sign-in from Apps settings. title for the public server and account link."
+  },
+  "settings.apps.mobile.about": {
+    "defaultMessage": "Scan this code with your phone or paste the link into a compatible app. Check the server before signing in. The link only contains the server and username.",
+    "description": "Mobile sign-in from Apps settings. about for the public server and account link."
+  },
+  "settings.apps.mobile.open": {
+    "defaultMessage": "Open in app",
+    "description": "Mobile sign-in from Apps settings. open for the public server and account link."
+  },
+  "settings.apps.mobile.copy": {
+    "defaultMessage": "Copy sign-in link",
+    "description": "Mobile sign-in from Apps settings. copy for the public server and account link."
+  },
+  "settings.apps.mobile.qr": {
+    "defaultMessage": "QR code for mobile sign-in",
+    "description": "Mobile sign-in from Apps settings. qr for the public server and account link."
+  },
+  "settings.apps.mobile.show": {
+    "defaultMessage": "Show QR code",
+    "description": "Mobile sign-in from Apps settings. show for the public server and account link."
+  },
+  "settings.apps.mobile.unavailable": {
+    "defaultMessage": "The QR code could not be displayed. Copy the link to your app instead.",
+    "description": "Mobile sign-in from Apps settings. unavailable for the public server and account link."
+  },
   "settings.invites.own": {
     "defaultMessage": "Your invites",
     "description": "A section heading on the Invites page of the settings, over the list of the invites the reader created; also the name of that list for assistive technology, and the title of an invite's page until the invite is read."

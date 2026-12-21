@@ -11,10 +11,20 @@
 import { describe, expect, test } from "bun:test";
 import { settingsFindings } from "@my/design-system/test/settings";
 import { screen, waitFor, within } from "@testing-library/react";
-import { appAt, authorizedApps, before, loading, notLoaded, ownApps, registrationOff } from "../../test/apps";
+import {
+  appAt,
+  authorizedApps,
+  before,
+  clipboard,
+  loading,
+  notLoaded,
+  ownApps,
+  registrationOff,
+} from "../../test/apps";
 import { atRest, dayOf, hourOf, inOrder, row, rows, section, sections, words } from "../../test/security";
 import { settingsOn, type Access, type Given } from "../../test/settings";
 import { SettingsEntryScreen } from "../screen";
+import { mobileSignIn } from "./mobile";
 
 /** Apps drawn on a server whose account stands as `access` says, before its reads answered. */
 const drawn = (access: Access = {}, given: Given = {}) =>
@@ -96,14 +106,14 @@ describe("until the entry is read", () => {
 
       await screen.findByRole("region", { name: /^Authorized apps/ });
       expect(screen.queryAllByRole("alert")).toHaveLength(0);
-      expect(sections()).toEqual(["Authorized apps 4", "Your apps 3"]);
+      expect(sections()).toEqual(["Sign in on a phone", "Authorized apps 4", "Your apps 3"]);
     });
 });
 
-test("a typical account's entry has its two sections, each with its count and the line about it", async () => {
+test("a typical account's entry shows mobile sign-in and both app lists with their counts", async () => {
   await read();
 
-  expect(sections()).toEqual(["Authorized apps 4", "Your apps 3"]);
+  expect(sections()).toEqual(["Sign in on a phone", "Authorized apps 4", "Your apps 3"]);
   expect(words(section("Authorized apps"))).toContain(aboutAuthorized);
   expect(words(section("Your apps"))).toContain(aboutOwn);
 });
@@ -118,9 +128,46 @@ describe("as it stands, the entry keeps the rules of a settings screen (ADR-0110
       await read(access);
 
       // It drew the sections whose controls the check counts.
-      expect(sections().map((title) => title.replace(/ \d+$/, ""))).toEqual(["Authorized apps", "Your apps"]);
+      expect(sections().map((title) => title.replace(/ \d+$/, ""))).toEqual([
+        "Sign in on a phone",
+        "Authorized apps",
+        "Your apps",
+      ]);
       expect(settingsFindings(document.body)).toEqual([]);
     });
+});
+
+describe("mobile sign-in", () => {
+  test("the link and the clipboard agree and the code is made on this device", async () => {
+    const { user, requests } = await read();
+    const phone = within(section("Sign in on a phone"));
+    const link = "mycroblog://yuki@demo.test/login";
+    expect(phone.getByRole("link", { name: "Open in app" }).getAttribute("href")).toBe(link);
+    const before = [...requests];
+    await user.click(phone.getByRole("button", { name: "Copy sign-in link" }));
+    await phone.findByText("Copied");
+    expect(await clipboard().readText()).toBe(link);
+    expect(phone.queryByRole("img")).toBeNull();
+    await user.click(phone.getByRole("button", { name: "Show QR code" }));
+    const qr = await phone.findByRole("img", { name: "QR code for mobile sign-in" });
+    // The code replaces the button that showed it, and takes its focus.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(qr);
+    });
+    expect(qr.querySelector("path")?.getAttribute("d")).toContain("M4 4h1v1h-1z");
+    expect(requests).toEqual(before);
+    expect(settingsFindings(document.body)).toEqual([]);
+  });
+
+  test("the authority and user cannot add a password, redirect or a different account", () => {
+    expect(mobileSignIn("Example.social:8443", "Alice_23")).toBe("mycroblog://Alice_23@example.social:8443/login");
+    for (const host of ["example.social?state=123", "a@other.org", "a.b:65536", "domain.local/", "a..test"]) {
+      expect(mobileSignIn(host, "alice")).toBeUndefined();
+    }
+    for (const user of ["a@b", "a:pass", "alice/login", "a".repeat(31)]) {
+      expect(mobileSignIn("example.social", user)).toBeUndefined();
+    }
+  });
 });
 
 describe("Authorized apps", () => {
@@ -191,7 +238,7 @@ describe("Authorized apps", () => {
   test("without an authorized app the section says so in the list's place, with no count and no way to add one", async () => {
     await read({ authorizedApps: "none" });
 
-    expect(sections()).toEqual(["Authorized apps", "Your apps 3"]);
+    expect(sections()).toEqual(["Sign in on a phone", "Authorized apps", "Your apps 3"]);
     expect(rows("Authorized apps")).toEqual([]);
     expect(words(section("Authorized apps"))).toMatch(inOrder("Authorized apps", aboutAuthorized, noneAuthorized));
     // An app is authorized from the app, never from here.
@@ -257,7 +304,7 @@ describe("Your apps", () => {
   test("without an app the section says so in the list's place, then leads to registering one, once, with no count", async () => {
     await read({ oauthApps: "none" });
 
-    expect(sections()).toEqual(["Authorized apps 4", "Your apps"]);
+    expect(sections()).toEqual(["Sign in on a phone", "Authorized apps 4", "Your apps"]);
     expect(rows("Your apps")).toEqual([]);
     expect(words(section("Your apps"))).toMatch(inOrder("Your apps", aboutOwn, noneOwn, "Register an app"));
     expect(registers(screen.getByRole("main"))).toEqual([["Register an app", paths.register]]);
@@ -266,7 +313,7 @@ describe("Your apps", () => {
   test("where the administrators turned registration off, the section says so from its first read, with no way to register, no sentence of an empty list, and nothing sent to find out", async () => {
     const { requests } = await read({ oauthApps: "disabled" });
 
-    expect(sections()).toEqual(["Authorized apps 4", "Your apps"]);
+    expect(sections()).toEqual(["Sign in on a phone", "Authorized apps 4", "Your apps"]);
     expect(words(section("Your apps"))).toMatch(inOrder("Your apps", aboutOwn, registrationOff));
     expect(registers(screen.getByRole("main"))).toEqual([]);
     expect(within(section("Your apps")).queryAllByRole("button")).toHaveLength(0);

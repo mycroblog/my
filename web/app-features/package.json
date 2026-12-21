@@ -25,7 +25,8 @@
     "@my/design-tokens": "workspace:*",
     "@my/platform": "workspace:*",
     "@my/rtc": "workspace:*",
-    "lexical": "0.54.0"
+    "lexical": "0.54.0",
+    "uqr": "0.1.3"
   },
   "peerDependencies": {
     "react": "19.3.1"

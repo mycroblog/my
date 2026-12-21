@@ -3307,6 +3307,34 @@
     "defaultMessage": "开设、加入和离开语音聊天房间，并担任主持",
     "description": "A permission on the page of an authorized app (the scope write:voice). The same words as the consent page's (server:auth.authorize.scope.write_voice)."
   },
+  "settings.apps.mobile.title": {
+    "defaultMessage": "在手机上登录",
+    "description": "Mobile sign-in from Apps settings. title for the public server and account link."
+  },
+  "settings.apps.mobile.about": {
+    "defaultMessage": "用手机扫描二维码，或将链接粘贴到支持的应用中。链接只包含服务器和用户名。登录前请确认服务器。",
+    "description": "Mobile sign-in from Apps settings. about for the public server and account link."
+  },
+  "settings.apps.mobile.open": {
+    "defaultMessage": "在应用中打开",
+    "description": "Mobile sign-in from Apps settings. open for the public server and account link."
+  },
+  "settings.apps.mobile.copy": {
+    "defaultMessage": "复制登录链接",
+    "description": "Mobile sign-in from Apps settings. copy for the public server and account link."
+  },
+  "settings.apps.mobile.qr": {
+    "defaultMessage": "手机登录二维码",
+    "description": "Mobile sign-in from Apps settings. qr for the public server and account link."
+  },
+  "settings.apps.mobile.show": {
+    "defaultMessage": "显示二维码",
+    "description": "Mobile sign-in from Apps settings. show for the public server and account link."
+  },
+  "settings.apps.mobile.unavailable": {
+    "defaultMessage": "无法显示二维码。请将链接复制到应用中。",
+    "description": "Mobile sign-in from Apps settings. unavailable for the public server and account link."
+  },
   "settings.invites.own": {
     "defaultMessage": "你的邀请",
     "description": "A section heading on the Invites page of the settings, over the list of the invites the reader created; also the name of that list for assistive technology, and the title of an invite's page until the invite is read."

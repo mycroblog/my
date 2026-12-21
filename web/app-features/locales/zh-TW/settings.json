@@ -3307,6 +3307,34 @@
     "defaultMessage": "開設、加入與離開語音聊天室，並擔任主持人",
     "description": "A permission on the page of an authorized app (the scope write:voice). The same words as the consent page's (server:auth.authorize.scope.write_voice)."
   },
+  "settings.apps.mobile.title": {
+    "defaultMessage": "在手機上登入",
+    "description": "Mobile sign-in from Apps settings. title for the public server and account link."
+  },
+  "settings.apps.mobile.about": {
+    "defaultMessage": "用手機掃描 QR 碼，或將連結貼到支援的應用程式。連結只包含伺服器和使用者名稱。登入前請確認伺服器。",
+    "description": "Mobile sign-in from Apps settings. about for the public server and account link."
+  },
+  "settings.apps.mobile.open": {
+    "defaultMessage": "在應用程式中開啟",
+    "description": "Mobile sign-in from Apps settings. open for the public server and account link."
+  },
+  "settings.apps.mobile.copy": {
+    "defaultMessage": "複製登入連結",
+    "description": "Mobile sign-in from Apps settings. copy for the public server and account link."
+  },
+  "settings.apps.mobile.qr": {
+    "defaultMessage": "手機登入 QR 碼",
+    "description": "Mobile sign-in from Apps settings. qr for the public server and account link."
+  },
+  "settings.apps.mobile.show": {
+    "defaultMessage": "顯示 QR 碼",
+    "description": "Mobile sign-in from Apps settings. show for the public server and account link."
+  },
+  "settings.apps.mobile.unavailable": {
+    "defaultMessage": "無法顯示 QR 碼。請將連結複製到應用程式。",
+    "description": "Mobile sign-in from Apps settings. unavailable for the public server and account link."
+  },
   "settings.invites.own": {
     "defaultMessage": "你的邀請",
     "description": "A section heading on the Invites page of the settings, over the list of the invites the reader created; also the name of that list for assistive technology, and the title of an invite's page until the invite is read."
