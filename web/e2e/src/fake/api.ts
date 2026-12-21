@@ -2603,6 +2603,7 @@ export function createFakeApi(o: FakeOptions = {}): FakeApi {
   const voiceRooms = voiceHandlers({
     rooms,
     viewer: () => accountOf(viewer),
+    customEmoji: (emoji) => customEmojis.find((e) => `:${e.shortcode}:` === emoji),
     off: o.voiceOff === true,
     listed: () => (around === "none" ? [] : rooms),
     summaries: o.voiceSummaries === true,

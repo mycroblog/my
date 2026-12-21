@@ -40,6 +40,29 @@ test("Join takes the focus to the room's controls; the room's page shows no call
   }
 });
 
+test("a reaction with a custom emoji that the picker does not list shows its image over the stage", async () => {
+  const calls = callsOnFakes();
+  const on = fakeApp();
+  const id = on.fake.voice.roomId(0);
+  const app = await renderApp(`/voice/${id}`, { on });
+  await app.user.click(await main().findByRole("button", { name: "Join" }));
+  await calls.clock.advance(0);
+  await screen.findByRole("toolbar", { name: "Room controls" });
+
+  const secretcat = {
+    shortcode: "secretcat",
+    url: "https://cdn.example/a.png",
+    static_url: "https://cdn.example/a.png",
+  };
+  app.fake.voice.send({
+    event: "reaction",
+    data: { participant: "p1", emoji: ":secretcat:", custom_emoji: secretcat },
+  });
+  // The reactions are hidden from assistive technology (ReactionFlow): the image is found among what it hides.
+  const image = await main().findByRole("img", { name: ":secretcat:", hidden: true });
+  expect(image.getAttribute("src")).toBe(secretcat.static_url);
+});
+
 test("a room that ends while the reader is elsewhere is told once; its page says it ended, with no Join, and the column lists it no more", async () => {
   const calls = callsOnFakes();
   const on = fakeApp();

@@ -1493,6 +1493,7 @@ export {
   type VoiceRoomVisibility,
   type ServerTime,
   type VoiceSelfOperation,
+  type VoiceReactionEmoji,
   type VoiceSignalOut,
   type VoiceStreamEvent,
   type VoiceStreamOptions,

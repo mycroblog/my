@@ -108,6 +108,8 @@ export type VoiceContext = {
   readonly rooms: Room[];
   /** The reader's account. */
   readonly viewer: () => Schema<"Account">;
+  /** The local custom emoji that `:shortcode:` names, listed in the picker or not; undefined for any other emoji. */
+  readonly customEmoji: (emoji: string) => Schema<"CustomEmoji"> | undefined;
   /** The voice rooms are off: every operation answers 404. */
   readonly off: boolean;
   /** The rooms the list shows: all, or none. */
@@ -691,7 +693,12 @@ export function voiceHandlers(c: VoiceContext): { handlers: Handlers; voice: Fak
       live(params.id, body.session) ? { status: 204 } : c.notFound(),
     "POST /voice/rooms/{id}/reactions": ({ params, body }) => {
       if (joined?.room !== params.id) return c.notFound();
-      write("reaction", { participant: c.viewer().id, emoji: body.emoji });
+      const custom = c.customEmoji(body.emoji);
+      write("reaction", {
+        participant: c.viewer().id,
+        emoji: body.emoji,
+        ...(custom === undefined ? {} : { custom_emoji: custom }),
+      });
       return { status: 204 };
     },
     "POST /voice/rooms/{id}/speaker": ({ params }) => changeSelf(params.id, { role: "speaker", hand_raised: false }),

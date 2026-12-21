@@ -110,6 +110,26 @@ test("an event of the stream is typed by its name, and one it cannot read is lef
   expect(parseVoiceStreamEvent("muted", '{"by":"a2"}')).toEqual({ type: "muted", by: "a2" });
   expect(parseVoiceStreamEvent("removed", '{"reason":"blocked"}')).toEqual({ type: "removed", reason: "blocked" });
   expect(parseVoiceStreamEvent("mic", '{"participant":"a1"}')).toBeNull();
+  // A reaction carries the images of its custom emoji when the server sent them, and is read without what it cannot read.
+  const secretcat = {
+    shortcode: "secretcat",
+    url: "https://cdn.example/a.gif",
+    static_url: "https://cdn.example/a.png",
+  };
+  expect(
+    parseVoiceStreamEvent(
+      "reaction",
+      JSON.stringify({ participant: "a1", emoji: ":secretcat:", custom_emoji: secretcat }),
+    ),
+  ).toEqual({ type: "reaction", participant: "a1", emoji: ":secretcat:", custom: secretcat });
+  expect(parseVoiceStreamEvent("reaction", '{"participant":"a1","emoji":"👏"}')).toEqual({
+    type: "reaction",
+    participant: "a1",
+    emoji: "👏",
+  });
+  expect(
+    parseVoiceStreamEvent("reaction", '{"participant":"a1","emoji":":secretcat:","custom_emoji":{"shortcode":1}}'),
+  ).toEqual({ type: "reaction", participant: "a1", emoji: ":secretcat:" });
   expect(parseVoiceStreamEvent("state", "not json")).toBeNull();
   expect(parseVoiceStreamEvent("newer", "{}")).toBeNull();
 });

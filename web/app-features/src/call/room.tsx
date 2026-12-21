@@ -97,7 +97,7 @@ import {
 import { endSentence } from "./ends";
 import { clearLeaveAsk, hostsOthers, useLeaveAsk } from "./leave-ask";
 import { joinRoom, sawRoomEnd, useRoomEnd, type RoomEnd } from "./room-end";
-import type { VoiceCall, VoiceCallState } from "./voice-call";
+import type { ShownReaction, VoiceCall, VoiceCallState } from "./voice-call";
 
 type T = ReturnType<typeof stringsIn>["t"];
 
@@ -116,12 +116,15 @@ export function useVoiceOff(): boolean {
   return useInstance()?.voice_enabled === false;
 }
 
-/** A reaction's emoji as it is drawn: a custom emoji of this server by its `:shortcode:`, else the Unicode emoji. */
-function useReactionEmoji(): (emoji: string) => ReactNode {
+/**
+ * A reaction's emoji as it is drawn: the custom emoji whose images came with it, which the picker may not list, else a
+ * custom emoji of the picker by its `:shortcode:`, else the text.
+ */
+function useReactionEmoji(): (r: ShownReaction) => ReactNode {
   const custom = useCustomEmojis();
-  return (emoji) => {
+  return ({ emoji, custom: sent }) => {
     const code = /^:([\w+-]+):$/u.exec(emoji)?.[1];
-    const found = code === undefined ? undefined : custom.find((e) => e.shortcode === code);
+    const found = sent ?? (code === undefined ? undefined : custom.find((e) => e.shortcode === code));
     return found === undefined ? (
       emoji
     ) : (
@@ -198,7 +201,7 @@ function Participants({ room, live, t }: { room: VoiceRoom; live: Live | undefin
   // A participant the reader blocks, or who blocks the reader, sends no reaction the reader sees (FR-930).
   const reactions: Reaction[] = (state?.reactions ?? [])
     .filter((r) => !blocked.has(r.participant))
-    .map((r) => ({ id: String(r.id), emoji: emojiOf(r.emoji) }));
+    .map((r) => ({ id: String(r.id), emoji: emojiOf(r) }));
   const stageGrid = (
     <ParticipantGrid label={t("voice.speakers")} size="stage">
       {stage.map((p) => tile(p, "stage"))}

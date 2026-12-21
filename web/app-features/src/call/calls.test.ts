@@ -463,6 +463,22 @@ test("the participants' microphones are those of the speakers in the latest stat
   expect(call.getState().mics.size).toBe(0);
 });
 
+test("a reaction shows with the images of its custom emoji that the server sent", async () => {
+  const { fake, call } = await joined();
+  const secretcat = {
+    shortcode: "secretcat",
+    url: "https://cdn.example/a.gif",
+    static_url: "https://cdn.example/a.png",
+  };
+  fake.voice.send({ event: "reaction", data: { participant: "p1", emoji: ":secretcat:", custom_emoji: secretcat } });
+  fake.voice.send({ event: "reaction", data: { participant: "p1", emoji: "👏" } });
+  await on.clock.advance(0);
+  expect(call.getState().reactions.map(({ emoji, custom }) => ({ emoji, custom }))).toEqual([
+    { emoji: ":secretcat:", custom: secretcat },
+    { emoji: "👏", custom: undefined },
+  ]);
+});
+
 test("a join of another room that the server refuses keeps a leave on its way", async () => {
   const { data, fake, call } = await joined();
   const leave = fake.script("DELETE /voice/rooms/{id}/participation", { hold: "request" });
