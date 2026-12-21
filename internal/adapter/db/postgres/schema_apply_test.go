@@ -311,3 +311,43 @@ func TestApplySchemaConcurrently(t *testing.T) {
 		t.Errorf("temporary schemas remain: %q", got)
 	}
 }
+
+// A value added to a CHECK, and an index, change a table that holds rows without blocking its
+// writes: the check is added NOT VALID and validated after the commit, and the index is built
+// concurrently. A plan that may drop something keeps to one transaction.
+func TestApplySchemaOnline(t *testing.T) {
+	pgtest.RequireRealServer(t)
+	url := pgtest.NewEmptyDatabase(t)
+	const before = "CREATE TABLE probe_online (k text NOT NULL CHECK (k IN ('a')));\n"
+	mustApply(t, url, before, schemaapply.Options{})
+	query(t, url, "INSERT INTO probe_online (k) SELECT 'a' FROM generate_series(1, 100)")
+
+	const after = "CREATE TABLE probe_online (k text NOT NULL CHECK (k IN ('a', 'b')));\nCREATE INDEX probe_online_k ON probe_online (k);\n"
+	r := mustApply(t, url, after, schemaapply.Options{})
+	if !r.Applied {
+		t.Fatalf("the online plan = %+v, want it applied", r)
+	}
+	if !slices.ContainsFunc(r.Statements, func(s string) bool { return strings.HasSuffix(s, "NOT VALID") }) {
+		t.Errorf("the transaction does not add the check NOT VALID: %q", r.Statements)
+	}
+	for _, want := range []string{"VALIDATE CONSTRAINT", "CREATE INDEX CONCURRENTLY"} {
+		if !slices.ContainsFunc(r.AfterCommit, func(s string) bool { return strings.Contains(s, want) }) {
+			t.Errorf("nothing after the commit has %q: %q", want, r.AfterCommit)
+		}
+	}
+	if got := query(t, url, "SELECT convalidated::text FROM pg_constraint WHERE conrelid = 'probe_online'::regclass AND contype = 'c'"); !slices.Equal(got, []string{"true"}) {
+		t.Errorf("the check is validated: %q, want [true]", got)
+	}
+	if got := query(t, url, "SELECT indisvalid::text FROM pg_index WHERE indexrelid = 'probe_online_k'::regclass"); !slices.Equal(got, []string{"true"}) {
+		t.Errorf("the index is valid: %q, want [true]", got)
+	}
+	if again := mustApply(t, url, after, schemaapply.Options{}); len(again.Statements)+len(again.AfterCommit) > 0 {
+		t.Errorf("ApplySchema again = %+v, want nothing to do", again)
+	}
+
+	const wider = "CREATE TABLE probe_online (k text NOT NULL CHECK (k IN ('a', 'b', 'c')));\nCREATE INDEX probe_online_k ON probe_online (k);\n"
+	r = mustApply(t, url, wider, schemaapply.Options{AllowDestructive: true})
+	if !r.Applied || len(r.AfterCommit) > 0 || slices.ContainsFunc(r.Statements, func(s string) bool { return strings.Contains(s, "NOT VALID") }) {
+		t.Errorf("with -allow-destructive = %+v, want one transaction", r)
+	}
+}

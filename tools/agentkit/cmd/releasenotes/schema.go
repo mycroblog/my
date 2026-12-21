@@ -309,7 +309,7 @@ func diffSchemas(old, cur sqlSchema) schemaChanges {
 			breaking("`%s` is now created with %s, was %s", name, codeOr(after.options), codeOr(before.options))
 		}
 		if rewritten {
-			add(&d.slow, "`%s`: SQLite may rewrite the table, and PostgreSQL checks or rewrites every row", name)
+			add(&d.slow, "`%s`: SQLite may rewrite the table, and PostgreSQL reads every row, without blocking writes unless the column changes type", name)
 		}
 	}
 	for _, name := range sortedKeys(old.tables) {
@@ -336,7 +336,7 @@ func diffSchemas(old, cur sqlSchema) schemaChanges {
 		default:
 			add(&d.added, "%s", what)
 		}
-		add(&d.slow, "`%s`: the index `%s` is built", after.table, name)
+		add(&d.slow, "`%s`: the index `%s` is built (on PostgreSQL, without blocking writes)", after.table, name)
 	}
 	for _, name := range sortedKeys(old.indexes) {
 		_, tableKept := cur.tables[old.indexes[name].table]

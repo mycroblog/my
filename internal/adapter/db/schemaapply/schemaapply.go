@@ -29,9 +29,14 @@ type Options struct {
 
 // Result is what one run planned and did.
 type Result struct {
-	// Statements are the SQL statements of the plan, in order; none when the database matches
-	// the schema.
+	// Statements are the SQL statements of the plan's transaction, in order; none when the
+	// database matches the schema.
 	Statements []string
+	// AfterCommit are the statements of an online plan of PostgreSQL that run one by one after
+	// the transaction commits, without blocking the tables they change: the validation of a check,
+	// an index built concurrently. A failure among them leaves what ran before it, and the next
+	// run finishes the rest.
+	AfterCommit []string
 	// Drops name what the plan drops ("table t", "column t.c"), in the order of the changes.
 	Drops []string
 	// Applied reports whether the statements ran (and committed).
@@ -75,7 +80,8 @@ func Drops(changes []schemycro.Change) []string {
 
 // Run inspects the database of conn with d, plans the changes that bring it to desired, and,
 // unless there are none, opts.DryRun is set, or the plan is destructive without
-// opts.AllowDestructive, applies them on conn in one transaction.
+// opts.AllowDestructive, applies them on conn: in one transaction, and for an online plan the
+// statements after it.
 func Run(ctx context.Context, d schemycro.Dialect, conn *sql.Conn, desired *schemycro.Schema, opts Options) (Result, error) {
 	current, err := d.Inspect(ctx, conn)
 	if err != nil {
@@ -85,10 +91,10 @@ func Run(ctx context.Context, d schemycro.Dialect, conn *sql.Conn, desired *sche
 	if err != nil {
 		return Result{}, fmt.Errorf("plan: %w", err)
 	}
-	if len(plan.Statements) == 0 {
+	if len(plan.Statements)+len(plan.AfterCommit) == 0 {
 		return Result{}, nil
 	}
-	r := Result{Statements: plan.Statements, Drops: Drops(plan.Changes)}
+	r := Result{Statements: plan.Statements, AfterCommit: plan.AfterCommit, Drops: Drops(plan.Changes)}
 	if opts.DryRun {
 		return r, nil
 	}

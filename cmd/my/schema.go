@@ -62,9 +62,14 @@ func schemaApply(ctx context.Context, cfg *config.Config, opts schemaapply.Optio
 			name, strings.Join(destructive.Drops, ", "))
 		return 1
 	case err != nil:
+		if len(r.AfterCommit) > 0 {
+			// The transaction may have committed before a statement after it failed.
+			_, _ = fmt.Fprintf(stderr, "%s: %v\n%s: run it again to finish the plan: what ran stays, and the rest is planned again\n", name, err, name)
+			return 1
+		}
 		_, _ = fmt.Fprintf(stderr, "%s: %v\n%s: nothing was applied\n", name, err, name)
 		return 1
-	case len(r.Statements) == 0:
+	case len(r.Statements)+len(r.AfterCommit) == 0:
 		_, _ = fmt.Fprintln(stdout, "ok: the database matches the schema; nothing to apply")
 		return 0
 	}
@@ -72,18 +77,25 @@ func schemaApply(ctx context.Context, cfg *config.Config, opts schemaapply.Optio
 	switch {
 	case !r.Applied && len(r.Drops) > 0:
 		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) planned and none applied (dry run); the plan drops %s and needs -allow-destructive\n",
-			len(r.Statements), strings.Join(r.Drops, ", "))
+			len(r.Statements)+len(r.AfterCommit), strings.Join(r.Drops, ", "))
 	case !r.Applied:
-		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) planned and none applied (dry run)\n", len(r.Statements))
+		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) planned and none applied (dry run)\n", len(r.Statements)+len(r.AfterCommit))
 	default:
-		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) applied\n", len(r.Statements))
+		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) applied\n", len(r.Statements)+len(r.AfterCommit))
 	}
 	return 0
 }
 
-// printPlan prints the statements of the plan, each ending with a semicolon.
+// printPlan prints the statements of the plan, each ending with a semicolon, and those that run
+// after its transaction under a comment that says so.
 func printPlan(w io.Writer, r schemaapply.Result) {
 	for _, s := range r.Statements {
+		_, _ = fmt.Fprintf(w, "%s;\n", s)
+	}
+	if len(r.AfterCommit) > 0 {
+		_, _ = fmt.Fprintln(w, "-- After the commit, one by one, without blocking writes:")
+	}
+	for _, s := range r.AfterCommit {
 		_, _ = fmt.Fprintf(w, "%s;\n", s)
 	}
 }
