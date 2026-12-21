@@ -14,6 +14,7 @@ import (
 	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/app/stream"
 	appvoice "github.com/mycroblog/my/internal/app/voice"
+	"github.com/mycroblog/my/internal/domain/voice"
 )
 
 // The connections of the voice chat rooms (ADR-0101 §3, §4, §6): the room stream, the P2P
@@ -298,7 +299,19 @@ func (vs *voiceStream) handle(ctx context.Context, e stream.Event) error {
 		if blocked {
 			return nil
 		}
-		return vs.event("reaction", VoiceStreamReaction{Participant: e.ParticipantID, Emoji: e.Emoji})
+		reaction := VoiceStreamReaction{Participant: e.ParticipantID, Emoji: e.Emoji}
+		if e.CustomEmojiID != "" {
+			// The images of the custom emoji, which the picker may not list, while it can be shown.
+			icon := voice.Icon{CustomEmojiID: e.CustomEmojiID}
+			shown, err := vs.rooms.Icons(ctx, []voice.Icon{icon})
+			if err != nil {
+				return err
+			}
+			if c := shown[icon].Custom; c != nil {
+				reaction.CustomEmoji = &CustomEmoji{Shortcode: c.Shortcode, Url: c.URL, StaticUrl: c.StaticURL}
+			}
+		}
+		return vs.event("reaction", reaction)
 	case stream.KindVoiceMute:
 		if e.SessionID != vs.st.Session {
 			return nil

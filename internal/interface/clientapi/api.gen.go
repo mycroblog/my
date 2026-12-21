@@ -19265,6 +19265,11 @@ type VoiceStreamMuted struct {
 
 // VoiceStreamReaction The data of a `reaction` event of a voice chat room stream.
 type VoiceStreamReaction struct {
+	// CustomEmoji The images of the custom emoji that `emoji` names, which may be one that
+	// `GET /custom_emojis` does not list. Absent for a Unicode emoji, and for a custom emoji
+	// that can no longer be shown, whose `:shortcode:` stays text.
+	CustomEmoji *CustomEmoji `json:"custom_emoji,omitempty"`
+
 	// Emoji A Unicode emoji, or the `:shortcode:` of a custom emoji of this server.
 	Emoji string `json:"emoji"`
 

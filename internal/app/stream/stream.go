@@ -162,8 +162,10 @@ type Event struct {
 	ParticipantID string
 	// On is the microphone of KindVoiceMic.
 	On bool
-	// Emoji is the reaction of KindVoiceReaction, at most MaxEmojiSize bytes.
-	Emoji string
+	// Emoji is the reaction of KindVoiceReaction, at most MaxEmojiSize bytes, and
+	// CustomEmojiID the custom emoji of this instance that it names ("" for a Unicode emoji).
+	Emoji         string
+	CustomEmojiID string
 	// SessionID is the muted session of KindVoiceMute, and By the account that muted it.
 	SessionID string
 	By        string

@@ -26,7 +26,8 @@ func TestSignalRoundTrips(t *testing.T) {
 		{Kind: KindVoiceSignal, RoomID: "r1", MessageID: "m1", To: "s1"},
 		{Kind: KindVoiceMic, RoomID: "r1", ParticipantID: "a1", On: true},
 		{Kind: KindVoiceMic, RoomID: "r1", ParticipantID: "a1", On: false},
-		{Kind: KindVoiceReaction, RoomID: "r1", ParticipantID: "a1", Emoji: ":blobcat:"},
+		{Kind: KindVoiceReaction, RoomID: "r1", ParticipantID: "a1", Emoji: ":blobcat:", CustomEmojiID: "ce1"},
+		{Kind: KindVoiceReaction, RoomID: "r1", ParticipantID: "a1", Emoji: "👏"},
 		{Kind: KindVoiceMute, RoomID: "r1", SessionID: "s1", By: "a2"},
 		{Kind: KindTLSCertificate, Host: "social.example", CertificateID: "0199f0a8-0000-7000-8000-000000000006"},
 	} {
@@ -64,12 +65,13 @@ func TestSignalRoundTrips(t *testing.T) {
 		t.Errorf("payload = %s, want %s", b, want)
 	}
 	for e, want := range map[Event]string{
-		{Kind: KindVoiceRoom, RoomID: "r1"}:                                      `{"v":1,"o":"p1","k":"voice_room","r":"r1"}`,
-		{Kind: KindVoiceSignal, RoomID: "r1", MessageID: "m1", To: "s1"}:         `{"v":1,"o":"p1","k":"voice_signal","r":"r1","m":"m1","t":"s1"}`,
-		{Kind: KindVoiceMic, RoomID: "r1", ParticipantID: "a1"}:                  `{"v":1,"o":"p1","k":"voice_mic","r":"r1","p":"a1","on":false}`,
-		{Kind: KindVoiceReaction, RoomID: "r1", ParticipantID: "a1", Emoji: "👏"}: `{"v":1,"o":"p1","k":"voice_reaction","e":"👏","r":"r1","p":"a1"}`,
-		{Kind: KindVoiceMute, RoomID: "r1", SessionID: "s1", By: "a2"}:           `{"v":1,"o":"p1","k":"voice_mute","r":"r1","s":"s1","b":"a2"}`,
-		{Kind: KindTLSCertificate, Host: "social.example", CertificateID: "c1"}:  `{"v":1,"o":"p1","k":"tls_certificate","h":"social.example","c":"c1"}`,
+		{Kind: KindVoiceRoom, RoomID: "r1"}:                                                                    `{"v":1,"o":"p1","k":"voice_room","r":"r1"}`,
+		{Kind: KindVoiceSignal, RoomID: "r1", MessageID: "m1", To: "s1"}:                                       `{"v":1,"o":"p1","k":"voice_signal","r":"r1","m":"m1","t":"s1"}`,
+		{Kind: KindVoiceMic, RoomID: "r1", ParticipantID: "a1"}:                                                `{"v":1,"o":"p1","k":"voice_mic","r":"r1","p":"a1","on":false}`,
+		{Kind: KindVoiceReaction, RoomID: "r1", ParticipantID: "a1", Emoji: "👏"}:                               `{"v":1,"o":"p1","k":"voice_reaction","e":"👏","r":"r1","p":"a1"}`,
+		{Kind: KindVoiceReaction, RoomID: "r1", ParticipantID: "a1", Emoji: ":blobcat:", CustomEmojiID: "ce1"}: `{"v":1,"o":"p1","k":"voice_reaction","e":":blobcat:","r":"r1","p":"a1","ce":"ce1"}`,
+		{Kind: KindVoiceMute, RoomID: "r1", SessionID: "s1", By: "a2"}:                                         `{"v":1,"o":"p1","k":"voice_mute","r":"r1","s":"s1","b":"a2"}`,
+		{Kind: KindTLSCertificate, Host: "social.example", CertificateID: "c1"}:                                `{"v":1,"o":"p1","k":"tls_certificate","h":"social.example","c":"c1"}`,
 	} {
 		if b, _ := encodeSignal("p1", e); string(b) != want {
 			t.Errorf("payload = %s, want %s", b, want)

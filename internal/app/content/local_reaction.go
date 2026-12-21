@@ -185,18 +185,18 @@ func (s *Interactions) emojiTag(ctx context.Context, id string) (*EmojiTag, erro
 
 // ReactionEmoji returns the emoji that a local account reacts with, as a voice chat room
 // carries it (ADR-0100 §10): a Unicode emoji, normalized, or the :shortcode: of an enabled
-// custom emoji of this instance whose image can be shown. Anything else fails with
+// custom emoji of this instance whose image can be shown, with its ID. Anything else fails with
 // content.ErrInvalidReaction.
-func (s *Interactions) ReactionEmoji(ctx context.Context, name string) (string, error) {
+func (s *Interactions) ReactionEmoji(ctx context.Context, name string) (emoji, customEmojiID string, err error) {
 	e, tag, err := s.localReactionEmoji(ctx, name)
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	if e.Unicode != "" || tag == nil {
-		return e.Unicode, nil
+		return e.Unicode, "", nil
 	}
 	// The stored shortcode, whatever the spelling of name.
-	return ":" + tag.Shortcode + ":", nil
+	return ":" + tag.Shortcode + ":", e.CustomEmojiID, nil
 }
 
 // LocalEmoji returns the emoji that a local account gives a voice chat room as its icon

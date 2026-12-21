@@ -90,9 +90,9 @@ type Relations interface {
 // composition root implements it.
 type Emojis interface {
 	// ReactionEmoji returns the emoji that a local account reacts with: a Unicode emoji,
-	// normalized, or the :shortcode: of an enabled custom emoji of this instance. Any other
-	// fails with an error that wraps content.ErrInvalidReaction.
-	ReactionEmoji(ctx context.Context, name string) (string, error)
+	// normalized, or the :shortcode: of an enabled custom emoji of this instance with its ID.
+	// Any other fails with an error that wraps content.ErrInvalidReaction.
+	ReactionEmoji(ctx context.Context, name string) (emoji, customEmojiID string, err error)
 	// LocalEmoji returns the emoji of the icon of a room (FR-923), which a local account may use
 	// as it reacts: a Unicode emoji, normalized, or the ID of an enabled custom emoji of this
 	// instance whose image can be shown. Any other fails with an error that wraps
