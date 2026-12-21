@@ -32,6 +32,8 @@ export type VoiceRoomEntry = Schemas["VoiceRoomEntry"];
 export type VoiceRoomHistoryEntry = Schemas["VoiceRoomHistoryEntry"];
 /** Why a session left a room, or why the room ended, as the stream's `removed`, `replaced` and `ended` say. */
 export type VoiceEndReason = Schemas["VoiceStreamEnd"]["reason"];
+/** The images of the custom emoji of a reaction, which the picker may not list. */
+export type VoiceReactionEmoji = Schemas["CustomEmoji"];
 /** A signal of P2P to another session of the room. */
 export type VoiceSignalOut = Omit<Schemas["VoiceSignal"], "session">;
 
@@ -39,7 +41,13 @@ export type VoiceSignalOut = Omit<Schemas["VoiceSignal"], "session">;
 export type VoiceStreamEvent =
   | { readonly type: "state"; readonly room: VoiceRoom }
   | { readonly type: "mic"; readonly participant: string; readonly on: boolean }
-  | { readonly type: "reaction"; readonly participant: string; readonly emoji: string }
+  | {
+      readonly type: "reaction";
+      readonly participant: string;
+      readonly emoji: string;
+      /** The images of the custom emoji that `emoji` names, which the picker may not list. */
+      readonly custom?: VoiceReactionEmoji;
+    }
   | { readonly type: "signal"; readonly signal: Schemas["VoiceStreamSignal"] }
   | { readonly type: "muted"; readonly by: string }
   | { readonly type: "removed" | "replaced" | "ended"; readonly reason: VoiceEndReason };
@@ -685,10 +693,16 @@ export function parseVoiceStreamEvent(event: string, data: string): VoiceStreamE
       return typeof v["participant"] === "string" && typeof v["on"] === "boolean"
         ? { type: "mic", participant: v["participant"], on: v["on"] }
         : null;
-    case "reaction":
-      return typeof v["participant"] === "string" && typeof v["emoji"] === "string"
-        ? { type: "reaction", participant: v["participant"], emoji: v["emoji"] }
-        : null;
+    case "reaction": {
+      if (typeof v["participant"] !== "string" || typeof v["emoji"] !== "string") return null;
+      const custom = customEmojiOf(v["custom_emoji"]);
+      return {
+        type: "reaction",
+        participant: v["participant"],
+        emoji: v["emoji"],
+        ...(custom === undefined ? {} : { custom }),
+      };
+    }
     case "signal":
       return typeof v["from"] === "string" && typeof v["kind"] === "string"
         ? { type: "signal", signal: value as Schemas["VoiceStreamSignal"] }
@@ -702,6 +716,15 @@ export function parseVoiceStreamEvent(event: string, data: string): VoiceStreamE
     default:
       return null;
   }
+}
+
+/** A custom emoji of an event's data; undefined for none, or for one this client cannot read. */
+function customEmojiOf(value: unknown): VoiceReactionEmoji | undefined {
+  if (typeof value !== "object" || value === null) return undefined;
+  const { shortcode, url, static_url } = value as Record<string, unknown>;
+  return typeof shortcode === "string" && typeof url === "string" && typeof static_url === "string"
+    ? { shortcode, url, static_url }
+    : undefined;
 }
 
 /** Waits `ms`, or until `signal` aborts. */

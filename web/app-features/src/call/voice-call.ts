@@ -43,6 +43,7 @@ import {
   voiceSignalRetryAfterMs,
   type AppData,
   type ServerTime,
+  type VoiceReactionEmoji,
   type VoiceGrant,
   type VoiceHostOperation,
   type VoiceJoin,
@@ -129,8 +130,16 @@ export type CallPhase = "connecting" | "live" | "reconnecting" | "ended";
  */
 export type MicFailure = "denied" | "missing" | "busy" | "refused" | "other";
 
-/** A reaction that shows a while beside its participant (an account ID). */
-export type ShownReaction = { readonly id: number; readonly participant: string; readonly emoji: string };
+/**
+ * A reaction that shows a while beside its participant (an account ID), with the images of its custom emoji when the
+ * server sent them.
+ */
+export type ShownReaction = {
+  readonly id: number;
+  readonly participant: string;
+  readonly emoji: string;
+  readonly custom?: VoiceReactionEmoji;
+};
 
 /** The call as it stands; a new value whenever something changed. */
 export type VoiceCallState = {
@@ -478,7 +487,7 @@ export class VoiceCall {
         this.#set({ mics: new Map([...this.#state.mics, [event.participant, event.on]]) });
         return;
       case "reaction":
-        this.#react(event.participant, event.emoji);
+        this.#react(event.participant, event.emoji, event.custom);
         return;
       case "signal": {
         const { from, kind, sdp, candidate, candidates } = event.signal;
@@ -531,10 +540,11 @@ export class VoiceCall {
     if (!this.#over()) this.#audio.update({ speaker: this.#speaks(), members: this.#members });
   }
 
-  #react(participant: string, emoji: string): void {
+  #react(participant: string, emoji: string, custom: VoiceReactionEmoji | undefined): void {
     const id = ++this.#reactionId;
     const { clock } = this.#runtime;
-    this.#set({ reactions: [...this.#state.reactions, { id, participant, emoji }] });
+    const shown: ShownReaction = { id, participant, emoji, ...(custom === undefined ? {} : { custom }) };
+    this.#set({ reactions: [...this.#state.reactions, shown] });
     const timer = clock.setTimeout(() => {
       this.#reactionTimers.delete(timer);
       this.#set({ reactions: this.#state.reactions.filter((r) => r.id !== id) });
