@@ -3,13 +3,18 @@
 package federation
 
 import (
+	"bytes"
 	"context"
+	"errors"
 	"io"
+	"log/slog"
 	"net/http"
+	"strings"
 	"testing"
 	"time"
 
 	appaccount "github.com/mycroblog/my/internal/app/account"
+	"github.com/mycroblog/my/internal/app/kernel"
 	"github.com/mycroblog/my/internal/domain/federation"
 )
 
@@ -45,10 +50,59 @@ func TestCheckHandleReadsJRDAndXRD(t *testing.T) {
 				w.Header().Set("Content-Type", c.contentType)
 				_, _ = io.WriteString(w, c.body)
 			})
-			r := &RemoteActors{d: RemoteActorsDeps{Fetcher: testFetcher(t, n), HTTP: n}}
+			r := &RemoteActors{d: RemoteActorsDeps{Fetcher: testFetcher(t, n), HTTP: n, Logger: slog.New(slog.DiscardHandler)}}
 			got := r.checkHandle(t.Context(), &federation.Actor{ID: keyActorURI, PreferredUsername: "alice"})
 			if got != c.want {
 				t.Errorf("checkHandle() = %+v, want %+v", got, c.want)
+			}
+		})
+	}
+}
+
+// unreachableNet is redirectNet whose WebFinger requests fail as a lost connection does.
+type unreachableNet struct{ *redirectNet }
+
+func (n unreachableNet) Do(ctx context.Context, req *kernel.HTTPRequest) (*kernel.HTTPResponse, error) {
+	if strings.Contains(req.URL, "/.well-known/webfinger") {
+		return nil, errors.New("connection reset by peer")
+	}
+	return n.redirectNet.Do(ctx, req)
+}
+
+// A WebFinger request that gets no usable answer is logged with its host and the reason, since
+// the handle check then records nothing; an answer that does not confirm the handle is not.
+func TestCheckHandleLogsAnUnansweredWebFinger(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		status int
+		lost   bool
+		reason string
+	}{
+		{"too many requests", http.StatusTooManyRequests, false, "answered 429"},
+		{"lost connection", 0, true, "connection reset by peer"},
+		{"not found", http.StatusNotFound, false, ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			n := newRedirectNet()
+			n.handle("remote.example", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(c.status) })
+			var h kernel.HTTPClient = n
+			if c.lost {
+				h = unreachableNet{n}
+			}
+			var logs bytes.Buffer
+			r := &RemoteActors{d: RemoteActorsDeps{Fetcher: testFetcher(t, n), HTTP: h, Logger: slog.New(slog.NewTextHandler(&logs, nil))}}
+			r.checkHandle(t.Context(), &federation.Actor{ID: keyActorURI, PreferredUsername: "alice"})
+			got := logs.String()
+			if c.reason == "" {
+				if got != "" {
+					t.Errorf("logged %q for an answer", got)
+				}
+				return
+			}
+			for _, want := range []string{"WebFinger did not answer", "host=remote.example", c.reason} {
+				if !strings.Contains(got, want) {
+					t.Errorf("log %q lacks %q", got, want)
+				}
 			}
 		})
 	}
