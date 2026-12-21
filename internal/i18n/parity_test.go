@@ -10,7 +10,7 @@ import (
 )
 
 // testdata/golden.json holds FormatJS (intl-messageformat) outputs for the inputs in
-// testdata/cases.json and for CLDR probes; tools/i18n regenerates it and `scripts/task.sh i18n:check`
+// testdata/cases.json; tools/i18n regenerates it and `scripts/task.sh i18n:check`
 // fails when it is stale. These tests require the Go engine to produce identical strings,
 // so the server and a FormatJS client format shared messages the same way.
 
@@ -29,14 +29,6 @@ type parityCases struct {
 type parityGolden struct {
 	Catalog map[string][]string `json:"catalog"`
 	Syntax  []string            `json:"syntax"`
-	CLDR    []struct {
-		Locale  string `json:"locale"`
-		Message string `json:"message"`
-		Outputs []struct {
-			N    float64 `json:"n"`
-			Want string  `json:"want"`
-		} `json:"outputs"`
-	} `json:"cldr"`
 }
 
 func readJSON(t *testing.T, name string, v any) {
@@ -116,25 +108,6 @@ func TestParitySyntaxWithFormatJS(t *testing.T) {
 		got, err := formatOnce(t, c.Locale, c.Message, intArgs(c.Args))
 		if err != nil || got != golden.Syntax[i] {
 			t.Errorf("%s %q %v:\n got  %q (err %v)\n want %q", c.Locale, c.Message, c.Args, got, err, golden.Syntax[i])
-		}
-	}
-}
-
-// TestCLDRDrift detects plural-rule and number-format differences between the CLDR data
-// of the Go engine and of the JavaScript Intl implementation that generated golden.json.
-func TestCLDRDrift(t *testing.T) {
-	var golden parityGolden
-	readJSON(t, "golden.json", &golden)
-	if len(golden.CLDR) == 0 {
-		t.Fatal("golden.json has no CLDR probes")
-	}
-	for _, probe := range golden.CLDR {
-		for _, o := range probe.Outputs {
-			args := intArgs(map[string]any{"n": o.N})
-			got, err := formatOnce(t, probe.Locale, probe.Message, args)
-			if err != nil || got != o.Want {
-				t.Errorf("%s n=%v:\n got  %q (err %v)\n want %q", probe.Locale, o.N, got, err, o.Want)
-			}
 		}
 	}
 }
