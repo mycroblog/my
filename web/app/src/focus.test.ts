@@ -9,15 +9,15 @@ test("the page moves the focus to the element that asks for it when it opens", (
   focusOnLoad({
     querySelector: (selector: string) => {
       asked.push(selector);
-      return { focus: () => focused.push("alert") } as unknown as Element;
+      return { focus: () => focused.push("alert") };
     },
-  } as Pick<ParentNode, "querySelector">);
+  });
   expect(asked).toEqual(["[data-focus-on-load]"]);
   expect(focused).toEqual(["alert"]);
 });
 
 test("a page without a refusal leaves the focus where it is", () => {
   expect(() => {
-    focusOnLoad({ querySelector: () => null } as Pick<ParentNode, "querySelector">);
+    focusOnLoad({ querySelector: () => null });
   }).not.toThrow();
 });

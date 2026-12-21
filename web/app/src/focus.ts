@@ -6,8 +6,10 @@
 
 import { focusOnLoadAttribute } from "@my/design-system";
 
+/** What `focusOnLoad` reads of a page: the document, or a fake in the tests. */
+export type FocusRoot = { querySelector: (selectors: string) => { focus: () => void } | null };
+
 /** Moves the focus to the element of `root` that asks for it when the page opens, if there is one. */
-export function focusOnLoad(root: Pick<ParentNode, "querySelector">): void {
-  const target = root.querySelector<HTMLElement>(`[${focusOnLoadAttribute}]`);
-  target?.focus();
+export function focusOnLoad(root: FocusRoot): void {
+  root.querySelector(`[${focusOnLoadAttribute}]`)?.focus();
 }
