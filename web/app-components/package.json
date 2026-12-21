@@ -14,7 +14,7 @@
     "test": "bun test --preload ./src/test/every-locale.ts --path-ignore-patterns '**/*.{dom,jsdom}.test.tsx' && dom-tests happy-dom && dom-tests jsdom"
   },
   "dependencies": {
-    "@lingui/core": "6.12.0",
+    "@lingui/core": "6.13.0",
     "@my/design-system": "workspace:*"
   },
   "peerDependencies": {
@@ -24,15 +24,15 @@
     "@my/design-tokens": "workspace:*",
     "@my/devtools": "workspace:*",
     "@my/e2e": "workspace:*",
-    "@storybook/react-vite": "11.0.4",
+    "@storybook/react-vite": "11.0.7",
     "@testing-library/dom": "10.4.2",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.15",
     "@types/bun": "1.4.5",
-    "@types/react": "19.3.3",
+    "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "storybook": "11.0.4"
+    "storybook": "11.0.7"
   }
 }

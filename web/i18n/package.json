@@ -9,12 +9,12 @@
     "test": "bun test"
   },
   "dependencies": {
-    "@lingui/conf": "6.12.0",
-    "@lingui/message-utils": "6.12.0",
+    "@lingui/conf": "6.13.0",
+    "@lingui/message-utils": "6.13.0",
     "@my/i18n-tools": "workspace:*"
   },
   "devDependencies": {
-    "@lingui/core": "6.12.0",
+    "@lingui/core": "6.13.0",
     "@types/bun": "1.4.5"
   }
 }
