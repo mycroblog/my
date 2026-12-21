@@ -150,6 +150,10 @@ describe("mobile sign-in", () => {
     expect(phone.queryByRole("img")).toBeNull();
     await user.click(phone.getByRole("button", { name: "Show QR code" }));
     const qr = await phone.findByRole("img", { name: "QR code for mobile sign-in" });
+    // The code replaces the button that showed it, and takes its focus.
+    await waitFor(() => {
+      expect(document.activeElement).toBe(qr);
+    });
     expect(qr.querySelector("path")?.getAttribute("d")).toContain("M4 4h1v1h-1z");
     expect(requests).toEqual(before);
     expect(settingsFindings(document.body)).toEqual([]);
