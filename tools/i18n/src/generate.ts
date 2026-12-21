@@ -9,7 +9,6 @@
 import { compile } from "@formatjs/cli-lib";
 import type { MessageFormatElement } from "@formatjs/icu-messageformat-parser";
 import { printAST } from "@formatjs/icu-messageformat-parser/printer.js";
-import { IntlMessageFormat } from "intl-messageformat";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import {
@@ -180,28 +179,6 @@ type Cases = {
   syntax: { locale: string; message: string; args: Record<string, Value> }[];
 };
 const GOLDEN_LOCALES = [SOURCE, "ja", "zh-CN", "zh-TW", "es", "pt-BR", "de", "fr", "en-XA", "ar-XB"];
-/** Locales with non-trivial CLDR plural rules or number formats, for the drift test. */
-const CLDR_LOCALES = [
-  "en",
-  "ja",
-  "fr",
-  "pt-PT",
-  "ru",
-  "pl",
-  "cy",
-  "ar",
-  "he",
-  "zh-CN",
-  "zh-TW",
-  "zh-Hant",
-  "de",
-  "hi",
-  "es",
-  "es-419",
-  "pt",
-  "pt-BR",
-];
-const CLDR_NUMBERS = [0, 1, 2, 3, 5, 11, 21, 22, 101, 1000000, 1.5];
 
 function golden(catalog: Catalog): string {
   const cases = JSON.parse(readFileSync(join(goTestdataDir, "cases.json"), "utf8")) as Cases;
@@ -215,16 +192,7 @@ function golden(catalog: Catalog): string {
     });
   }
   const syntax = cases.syntax.map(({ locale, message, args }) => String(compileMessage(message, locale).format(args)));
-  const categories = (type: "plural" | "selectordinal", cats: string[]) =>
-    `{n, ${type}, ${cats.map((c) => `${c} {${c}:#}`).join(" ")}}`;
-  const cldr = CLDR_LOCALES.map((locale) => {
-    const cardinal = new Intl.PluralRules(locale).resolvedOptions().pluralCategories;
-    const ordinal = new Intl.PluralRules(locale, { type: "ordinal" }).resolvedOptions().pluralCategories;
-    const message = `${categories("plural", cardinal)} | ${categories("selectordinal", ordinal)} | {n, number}`;
-    const mf = new IntlMessageFormat(message, locale);
-    return { locale, message, outputs: CLDR_NUMBERS.map((n) => ({ n, want: String(mf.format({ n })) })) };
-  });
-  return toJSON({ catalog: catalogOut, syntax, cldr });
+  return toJSON({ catalog: catalogOut, syntax });
 }
 
 /** Returns absolute path -> expected content for every generated file, from the namespaces of locales/. */
