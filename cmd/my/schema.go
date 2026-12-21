@@ -62,9 +62,14 @@ func schemaApply(ctx context.Context, cfg *config.Config, opts schemaapply.Optio
 			name, strings.Join(destructive.Drops, ", "))
 		return 1
 	case err != nil:
+		if len(r.AfterCommit) > 0 {
+			// The transaction may have committed before a statement after it failed.
+			_, _ = fmt.Fprintf(stderr, "%s: %v\n%s: run it again to finish the plan: what ran stays, and the rest is planned again\n", name, err, name)
+			return 1
+		}
 		_, _ = fmt.Fprintf(stderr, "%s: %v\n%s: nothing was applied\n", name, err, name)
 		return 1
-	case len(r.Statements) == 0:
+	case len(r.Statements)+len(r.AfterCommit) == 0:
 		_, _ = fmt.Fprintln(stdout, "ok: the database matches the schema; nothing to apply")
 		return 0
 	}
@@ -72,18 +77,25 @@ func schemaApply(ctx context.Context, cfg *config.Config, opts schemaapply.Optio
 	switch {
 	case !r.Applied && len(r.Drops) > 0:
 		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) planned and none applied (dry run); the plan drops %s and needs -allow-destructive\n",
-			len(r.Statements), strings.Join(r.Drops, ", "))
+			len(r.Statements)+len(r.AfterCommit), strings.Join(r.Drops, ", "))
 	case !r.Applied:
-		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) planned and none applied (dry run)\n", len(r.Statements))
+		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) planned and none applied (dry run)\n", len(r.Statements)+len(r.AfterCommit))
 	default:
-		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) applied\n", len(r.Statements))
+		_, _ = fmt.Fprintf(stdout, "ok: %d statement(s) applied\n", len(r.Statements)+len(r.AfterCommit))
 	}
 	return 0
 }
 
-// printPlan prints the statements of the plan, each ending with a semicolon.
+// printPlan prints the statements of the plan, each ending with a semicolon, and those that run
+// after its transaction under a comment that says so.
 func printPlan(w io.Writer, r schemaapply.Result) {
 	for _, s := range r.Statements {
+		_, _ = fmt.Fprintf(w, "%s;\n", s)
+	}
+	if len(r.AfterCommit) > 0 {
+		_, _ = fmt.Fprintln(w, "-- After the commit, one by one, without blocking writes:")
+	}
+	for _, s := range r.AfterCommit {
 		_, _ = fmt.Fprintf(w, "%s;\n", s)
 	}
 }
@@ -96,8 +108,12 @@ my schema apply brings the database of db and database_url (the server's own
 settings; it reads only those and database_dev_url) to the schema of this
 release, which the binary holds. It compares
 the database with the schema, prints the SQL statements of the difference, and
-runs them in one transaction: when one fails, none of them stays. A database
-that already matches the schema is left unchanged, so running it again is safe.
+runs them in one transaction: when one fails, none of them stays. On PostgreSQL
+the check of a new constraint against the rows and the build of an index run
+after it, without blocking writes; when one of those fails, what ran stays, and
+running it again finishes the rest. With -allow-destructive everything runs in
+the transaction. A database that already matches the schema is left unchanged,
+so running it again is safe.
 Apply the schema before starting a new release's server; "my serve" never
 applies it. database = sqlite and database = postgres are supported.
 

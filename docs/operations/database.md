@@ -25,7 +25,13 @@ my schema apply -dry-run   # print the SQL statements it would run, and change n
 my schema apply            # run them
 ```
 
-- It prints the SQL statements it runs, and runs them in one transaction: when one fails, none of them stays.
+- It prints the SQL statements it runs, and runs them in one transaction: when one fails, none of them stays. On PostgreSQL
+  some run after that transaction, one by one, under the line `-- After the commit, one by one, without blocking writes:`:
+  a new `CHECK` or foreign key is checked against the rows there, and indexes are built `CONCURRENTLY`, so that the
+  server keeps reading and writing the tables meanwhile. When one of those fails, what ran before it stays: run
+  `my schema apply` again, and it finishes the rest. A statement that waits more than 10 seconds for the lock of its
+  table fails too, rather than hold up the server's queries behind it; run it again at a quieter time. With
+  `-allow-destructive`, everything runs in the one transaction.
   A database that already matches the schema is left unchanged (`ok: the database matches the schema; nothing to apply`).
 - A plan that drops a table or a column is refused, and nothing runs, unless `-allow-destructive` is given. Pass it only
   when the release notes call for it, after a backup. Rebuilding a SQLite table to change it does not count as a drop.

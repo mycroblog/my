@@ -2899,8 +2899,12 @@ my schema apply brings the database of db and database_url (the server's own
 settings; it reads only those and database_dev_url) to the schema of this
 release, which the binary holds. It compares
 the database with the schema, prints the SQL statements of the difference, and
-runs them in one transaction: when one fails, none of them stays. A database
-that already matches the schema is left unchanged, so running it again is safe.
+runs them in one transaction: when one fails, none of them stays. On PostgreSQL
+the check of a new constraint against the rows and the build of an index run
+after it, without blocking writes; when one of those fails, what ran stays, and
+running it again finishes the rest. With -allow-destructive everything runs in
+the transaction. A database that already matches the schema is left unchanged,
+so running it again is safe.
 Apply the schema before starting a new release's server; "my serve" never
 applies it. database = sqlite and database = postgres are supported.
 

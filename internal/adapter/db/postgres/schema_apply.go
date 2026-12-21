@@ -6,6 +6,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -14,6 +15,11 @@ import (
 	"github.com/mycroblog/my/internal/adapter/db/schemaapply"
 	schemaddl "github.com/mycroblog/my/schema/ddl"
 )
+
+// lockTimeout bounds how long each statement of an online plan waits for the lock of its table:
+// longer, it fails, and running `my schema apply` again finishes the plan. A statement waiting
+// for an ACCESS EXCLUSIVE lock holds up every query of the table queued behind it.
+const lockTimeout = 10 * time.Second
 
 // schemaApplyLock is the key of the session-scoped advisory lock that ApplySchema holds, so
 // that runs against one database take turns.
@@ -24,7 +30,10 @@ const schemaApplyLock = "my schema apply"
 // session-scoped advisory lock, it runs the bootstrap SQL (schema.PostgresBootstrap), builds the
 // schema in a scratch schema that schemycro creates and drops (in the database of devURL when it
 // is not empty, else in the target database), inspects the target's current schema, plans the
-// difference, and applies it in one transaction. A database that matches the schema is left
+// difference, and applies it. The plan is online (ADR-0023 §10): it changes the tables in one
+// transaction without reading their rows, and then validates the checks and builds the indexes
+// without blocking writes. With opts.AllowDestructive it runs in one transaction alone, as a
+// plan that loses data must be all or nothing. A database that matches the schema is left
 // unchanged.
 func ApplySchema(ctx context.Context, url, devURL, desired string, opts schemaapply.Options) (schemaapply.Result, error) {
 	r, err := applySchema(ctx, url, devURL, desired, opts)
@@ -75,7 +84,11 @@ func applySchema(ctx context.Context, url, devURL, ddl string, opts schemaapply.
 			return schemaapply.Result{}, fmt.Errorf("bootstrap the dev database: %w", err)
 		}
 	}
-	d := schemycropg.New(target)
+	var options []schemycropg.Option
+	if !opts.AllowDestructive {
+		options = append(options, schemycropg.Online(lockTimeout))
+	}
+	d := schemycropg.New(target, options...)
 	desired, err := d.Desired(ctx, dev, ddl)
 	if err != nil {
 		return schemaapply.Result{}, fmt.Errorf("the embedded schema: %w", err)
