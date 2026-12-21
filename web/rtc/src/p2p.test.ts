@@ -321,6 +321,100 @@ describe("stability", () => {
   });
 });
 
+describe("the input", () => {
+  test("a chosen input replaces the track on every pair, with no renegotiation", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const r = room();
+    const a = r.join("a");
+    r.join("b");
+    r.join("c");
+    r.state({ a: true, b: false, c: false });
+    await settle();
+    await a.setMicrophone(true);
+    await settle();
+    const first = microphone.latest().tracks[0];
+    const offers = r.sent.filter((signal) => signal.kind === "offer").length;
+    const heard: string[] = [];
+    a.on("inputDevice", (device) => heard.push(device));
+
+    await a.setInputDevice("mic-2");
+    await settle();
+    const next = microphone.latest().tracks[0];
+    expect(microphone.asked.at(-1)).toBe("mic-2");
+    expect(next?.deviceId).toBe("mic-2");
+    expect(first?.stopped).toBe(true);
+    for (const pc of r.pcs("a")) expect(pc.transceivers[0]?.sender.track).toBe(next ?? null);
+    expect(r.sent.filter((signal) => signal.kind === "offer")).toHaveLength(offers);
+    expect(a.snapshot().inputDevice).toBe("mic-2");
+    expect(heard).toEqual(["mic-2"]);
+  });
+
+  test("an input chosen before the microphone is taken is the one it takes", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const r = room();
+    const a = r.join("a");
+    r.join("b");
+    await a.setInputDevice("mic-2");
+    expect(microphone.streams).toHaveLength(0);
+    r.state({ a: true, b: false });
+    await settle();
+    await a.setMicrophone(true);
+    expect(microphone.asked).toEqual(["mic-2"]);
+    expect(microphone.latest().tracks[0]?.deviceId).toBe("mic-2");
+  });
+
+  test("an input the browser does not give rejects and keeps the one in use", async () => {
+    const r = room();
+    const a = r.join("a");
+    r.state({ a: true });
+    await a.setMicrophone(true);
+    const first = microphone.latest().tracks[0];
+    expect(await rejection(a.setInputDevice("mic-9"))).toBeInstanceOf(DOMException);
+    expect(first?.stopped).toBe(false);
+    expect(a.snapshot().inputDevice).toBe("");
+  });
+
+  test("the chosen input going away goes back to the default, and says so", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const r = room();
+    const a = r.join("a");
+    r.join("b");
+    r.state({ a: true, b: false });
+    await settle();
+    await a.setMicrophone(true);
+    await a.setInputDevice("mic-2");
+    await settle();
+    const chosen = microphone.latest().tracks[0];
+    const heard: string[] = [];
+    a.on("inputDevice", (device) => heard.push(device));
+
+    microphone.inputs = ["mic-1"];
+    browser.deviceChange();
+    await settle();
+    const next = microphone.latest().tracks[0];
+    expect(microphone.asked.at(-1)).toBe("");
+    expect(next?.deviceId).toBe("mic-1");
+    expect(chosen?.stopped).toBe(true);
+    for (const pc of r.pcs("a")) expect(pc.transceivers[0]?.sender.track).toBe(next ?? null);
+    expect(a.snapshot().inputDevice).toBe("");
+    expect(heard).toEqual([""]);
+  });
+
+  test("a listener's chosen input going away goes back to the default before it is taken", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const r = room();
+    const a = r.join("a");
+    await a.setInputDevice("mic-2");
+    microphone.inputs = ["mic-1"];
+    browser.deviceChange();
+    await settle();
+    expect(a.snapshot().inputDevice).toBe("");
+    r.state({ a: true });
+    await a.setMicrophone(true);
+    expect(microphone.asked).toEqual([""]);
+  });
+});
+
 describe("the direction of a participant who does not speak", () => {
   test("a listener only receives, in its offers and its answers", async () => {
     const r = room();

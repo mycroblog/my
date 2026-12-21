@@ -43,6 +43,7 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
       microphones.push(on);
       return Promise.resolve();
     },
+    setInputDevice: () => Promise.resolve(),
     setOutputDevice: () => Promise.reject(new Error("fake: no output selection")),
     renew: (grant) => {
       renewed.push(grant);
@@ -57,6 +58,7 @@ function fakeRoomSession(options: RoomSessionOptions): FakeRoomSession {
       talking: new Set(),
       playbackBlocked: false,
       microphone: microphones.at(-1) ?? false,
+      inputDevice: "",
       quality: null,
       failure: null,
     }),

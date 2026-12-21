@@ -171,6 +171,18 @@
     "defaultMessage": "ルームを終了",
     "description": "The button beside the notice that the host must choose before leaving: it ends the voice chat room for everyone."
   },
+  "voice.input": {
+    "defaultMessage": "マイク",
+    "description": "The name of the choice, in a voice chat room, of the microphone the call takes the reader's voice from."
+  },
+  "voice.input_default": {
+    "defaultMessage": "システムの既定",
+    "description": "The first choice of the microphone in a voice chat room: the device's default microphone."
+  },
+  "voice.input_unnamed": {
+    "defaultMessage": "マイク {number}",
+    "description": "A choice of the microphone in a voice chat room whose device the browser does not name until the site may use the microphone ({number}, its place in the list)."
+  },
   "voice.output": {
     "defaultMessage": "音声の出力先",
     "description": "The name of the choice, in a voice chat room, of the speakers or headphones the room's sound plays on."

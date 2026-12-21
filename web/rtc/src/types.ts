@@ -133,6 +133,8 @@ export type RoomSessionEvents = {
   talking: (sessions: ReadonlySet<string>) => void;
   /** True when the browser did not let the audio play (`resumePlayback` from a gesture), false once it plays. */
   playbackBlocked: (blocked: boolean) => void;
+  /** The input the microphone is taken from changed (`""` for the default): chosen, or gone back to the default. */
+  inputDevice: (deviceId: string) => void;
   quality: (quality: ConnectionQuality) => void;
   failed: (failure: RoomSessionFailure) => void;
 };
@@ -144,6 +146,8 @@ export type RoomSessionSnapshot = {
   readonly playbackBlocked: boolean;
   /** Whether the microphone sends: it is on and the session speaks. */
   readonly microphone: boolean;
+  /** The input the microphone is taken from, or will be when it is taken (`""` for the default). */
+  readonly inputDevice: string;
   readonly quality: ConnectionQuality | null;
   readonly failure: RoomSessionFailure | null;
 };
@@ -172,6 +176,13 @@ export interface RoomSession {
    * after `update` made the session a speaker. Calls apply one after another, the latest one last.
    */
   setMicrophone(on: boolean): Promise<void>;
+  /**
+   * Takes the microphone from the input `deviceId` (`""` for the default): at once, replacing the sent track without a
+   * renegotiation, if the session holds it; else when it takes it. It rejects, keeping the input in use, when the
+   * browser does not give that input. When the chosen input goes away, the session goes back to the default and says
+   * so (`inputDevice`).
+   */
+  setInputDevice(deviceId: string): Promise<void>;
   /** Plays the audio on the output device `deviceId` (`""` for the default); rejects without `outputSelection`. */
   setOutputDevice(deviceId: string): Promise<void>;
   /**
@@ -219,8 +230,12 @@ export type LevelMeter = {
  */
 export type RoomEnvironment = {
   createPeerConnection: (configuration: RTCConfiguration) => RTCPeerConnection;
-  /** The microphone: echo cancellation, noise suppression and automatic gain control, audio only (ADR-0101 §7). */
-  getMicrophone: () => Promise<MediaStream>;
+  /**
+   * The microphone of the input `deviceId` (`""` for the default): echo cancellation, noise suppression and automatic
+   * gain control, audio only (ADR-0101 §7). It rejects with an `OverconstrainedError` or a `NotFoundError` when the
+   * input is not there.
+   */
+  getMicrophone: (deviceId: string) => Promise<MediaStream>;
   /** A stream of `tracks` (a remote track that came without its stream). */
   createStream: (tracks: readonly MediaStreamTrack[]) => MediaStream;
   createRemoteAudio: () => RemoteAudio;

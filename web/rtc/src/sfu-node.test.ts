@@ -262,6 +262,61 @@ describe("the microphone", () => {
     session.close();
   });
 
+  test("a chosen input replaces the track on the node's transceiver, without a new answer", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const { session } = join();
+    session.update(asSpeaker);
+    const socket = await offered({ "1": "a2" });
+    await session.setMicrophone(true);
+    const first = microphone.latest().tracks[0];
+
+    await session.setInputDevice("mic-2");
+    await settle();
+    const next = microphone.latest().tracks[0] ?? null;
+    expect(next?.deviceId).toBe("mic-2");
+    expect(microphoneSender().sender.track).toBe(next);
+    expect(first?.stopped).toBe(true);
+    expect(socket.ofType("answer")).toHaveLength(1);
+    expect(session.snapshot().inputDevice).toBe("mic-2");
+    session.close();
+  });
+
+  test("an input chosen while listening is the one taken when the session speaks", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const { session } = join();
+    await offered({ "1": "a2" });
+    await session.setInputDevice("mic-2");
+    session.update(asSpeaker);
+    await session.setMicrophone(true);
+    expect(microphone.asked).toEqual(["mic-2"]);
+    expect(microphoneSender().sender.track).toBe(microphone.latest().tracks[0] ?? null);
+    expect(microphone.latest().tracks[0]?.deviceId).toBe("mic-2");
+    session.close();
+  });
+
+  test("the chosen input going away goes back to the default on the same transceiver, and says so", async () => {
+    microphone.inputs = ["mic-1", "mic-2"];
+    const { session } = join();
+    session.update(asSpeaker);
+    const socket = await offered({ "1": "a2" });
+    await session.setMicrophone(true);
+    await session.setInputDevice("mic-2");
+    await settle();
+    const heard: string[] = [];
+    session.on("inputDevice", (device) => heard.push(device));
+
+    microphone.inputs = ["mic-1"];
+    browser.deviceChange();
+    await settle();
+    const next = microphone.latest().tracks[0] ?? null;
+    expect(next?.deviceId).toBe("mic-1");
+    expect(microphoneSender().sender.track).toBe(next);
+    expect(socket.ofType("answer")).toHaveLength(1);
+    expect(session.snapshot().inputDevice).toBe("");
+    expect(heard).toEqual([""]);
+    session.close();
+  });
+
   test("turned on before the offer, it is sent on the transceiver the offer makes", async () => {
     const { session } = join();
     session.update(asSpeaker);

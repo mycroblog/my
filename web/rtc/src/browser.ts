@@ -16,6 +16,13 @@ export const microphoneConstraints: MediaStreamConstraints = {
   video: false,
 };
 
+/** The microphone's constraints for the input `deviceId` (`""` for the default), which must be that one. */
+function microphoneOf(deviceId: string): MediaStreamConstraints {
+  if (deviceId === "") return microphoneConstraints;
+  const audio = microphoneConstraints.audio as MediaTrackConstraints;
+  return { audio: { ...audio, deviceId: { exact: deviceId } }, video: false };
+}
+
 /** What the browser's environment takes from @my/platform. */
 export type BrowserMedia = {
   /** The browser's media devices (`navigator.mediaDevices`, in a secure context). */
@@ -110,7 +117,7 @@ export function browserEnvironment(media: BrowserMedia): RoomEnvironment {
   const setSinkId = context.setSinkId;
   return {
     createPeerConnection: (configuration) => new RTCPeerConnection(configuration),
-    getMicrophone: () => devices.getUserMedia(microphoneConstraints),
+    getMicrophone: (deviceId) => devices.getUserMedia(microphoneOf(deviceId)),
     createStream: (tracks) => new MediaStream([...tracks]),
     createRemoteAudio: () => contextAudio(context),
     createLevelMeter: (stream) => contextMeter(context, stream),

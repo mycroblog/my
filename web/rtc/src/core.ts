@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: AGPL-3.0-only
 // What every kind of RoomSession shares: its listeners and the snapshot of what they heard, the periodic sample of
-// the quality, the output device, and the microphone, which the session takes again when its device goes away (the
-// track ends, or the device is no longer among the inputs after a `devicechange`).
+// the quality, the output device, and the microphone: taken from the input the user chose (the default until they
+// choose one), and taken again when its device goes away (the track ends, or the device is no longer among the inputs
+// after a `devicechange`), from the default when the chosen input is the one that went away.
 import { qualityInterval as defaultQualityInterval, type LossCounters, qualityOf } from "./quality";
 import { sameSessions } from "./talking";
 import type {
@@ -38,6 +39,7 @@ export class SessionCore {
     connection: new Set(),
     talking: new Set(),
     playbackBlocked: new Set(),
+    inputDevice: new Set(),
     quality: new Set(),
     failed: new Set(),
   };
@@ -46,6 +48,7 @@ export class SessionCore {
     talking: new Set(),
     playbackBlocked: false,
     microphone: false,
+    inputDevice: "",
     quality: null,
     failure: null,
   };
@@ -108,6 +111,13 @@ export class SessionCore {
   setMicrophone(sending: boolean): void {
     if (this.#snapshot.microphone === sending) return;
     this.#snapshot = { ...this.#snapshot, microphone: sending };
+  }
+
+  /** The input the microphone is taken from (`""` for the default). */
+  setInputDevice(deviceId: string): void {
+    if (this.#closed || this.#snapshot.inputDevice === deviceId) return;
+    this.#snapshot = { ...this.#snapshot, inputDevice: deviceId };
+    this.#emit("inputDevice", deviceId);
   }
 
   #setQuality(quality: ConnectionQuality): void {
@@ -181,22 +191,35 @@ function deviceOf(track: MediaStreamTrack): string | undefined {
   return typeof track.getSettings === "function" ? track.getSettings().deviceId : undefined;
 }
 
+/** Whether `error` is the browser's answer to a device it does not have (any more). */
+function isMissingDevice(error: unknown): boolean {
+  return error instanceof DOMException && (error.name === "OverconstrainedError" || error.name === "NotFoundError");
+}
+
 /**
- * The microphone of a session: taken from the environment once, and taken again when its track ends or its device
- * is no longer among the inputs. `onReplaced` puts the new track where the old one was sent.
+ * The microphone of a session: taken from the environment from the chosen input (`""` for the default), and taken
+ * again when its track ends, its device is no longer among the inputs, or another input is chosen. `onReplaced` puts
+ * the new track where the old one was sent; `onDevice` hears the choice change, also when the chosen input went away
+ * and the microphone went back to the default. What changes the microphone runs one after another.
  */
 export class Microphone {
   readonly #environment: RoomEnvironment;
   readonly #onReplaced: (track: MediaStreamTrack, stream: MediaStream) => Promise<void> | void;
+  readonly #onDevice: (deviceId: string) => void;
   #stream: MediaStream | null = null;
+  #device = "";
+  #changes: Promise<void> = Promise.resolve();
+  /** The recovery queued and not yet started, which a later call joins. */
   #recovering: Promise<void> | null = null;
 
   constructor(
     environment: RoomEnvironment,
     onReplaced: (track: MediaStreamTrack, stream: MediaStream) => Promise<void> | void,
+    onDevice: (deviceId: string) => void = () => undefined,
   ) {
     this.#environment = environment;
     this.#onReplaced = onReplaced;
+    this.#onDevice = onDevice;
   }
 
   /** The stream held now; read again after an await. */
@@ -208,18 +231,54 @@ export class Microphone {
     return this.#stream?.getAudioTracks()[0] ?? null;
   }
 
-  /** Takes the microphone; null when `keep()` said no more by the time the browser gave it (its tracks stopped). */
-  async acquire(keep: () => boolean): Promise<MediaStream | null> {
-    if (this.#stream !== null) return this.#stream;
-    const stream = await this.#environment.getMicrophone();
-    // Another request took it while the browser asked, or the session no longer wants it.
-    const held = this.stream;
-    if (!keep() || held !== null) {
-      for (const track of stream.getTracks()) track.stop();
-      return held;
+  #serial<T>(task: () => Promise<T>): Promise<T> {
+    const run = this.#changes.then(task);
+    this.#changes = run.then(
+      () => undefined,
+      () => undefined,
+    );
+    return run;
+  }
+
+  #setDevice(deviceId: string): void {
+    if (this.#device === deviceId) return;
+    this.#device = deviceId;
+    this.#onDevice(deviceId);
+  }
+
+  /** Whether the chosen input is gone from the inputs the environment lists (never where it lists none). */
+  async #chosenGone(): Promise<boolean> {
+    if (this.#device === "") return false;
+    const inputs = await this.#environment.audioInputs?.();
+    return inputs !== undefined && !inputs.includes(this.#device);
+  }
+
+  /** Takes a stream from the chosen input, or from the default once the chosen one is gone. */
+  async #take(): Promise<MediaStream> {
+    if (await this.#chosenGone()) this.#setDevice("");
+    try {
+      return await this.#environment.getMicrophone(this.#device);
+    } catch (error) {
+      if (this.#device === "" || !isMissingDevice(error)) throw error;
+      this.#setDevice("");
+      return this.#environment.getMicrophone("");
     }
-    this.#hold(stream);
-    return stream;
+  }
+
+  /** Takes the microphone; null when `keep()` said no more by the time the browser gave it (its tracks stopped). */
+  acquire(keep: () => boolean): Promise<MediaStream | null> {
+    return this.#serial(async () => {
+      if (this.#stream !== null) return this.#stream;
+      const stream = await this.#take();
+      // Another request took it while the browser asked, or the session no longer wants it.
+      const held = this.stream;
+      if (!keep() || held !== null) {
+        for (const track of stream.getTracks()) track.stop();
+        return held;
+      }
+      this.#hold(stream);
+      return stream;
+    });
   }
 
   #hold(stream: MediaStream): void {
@@ -231,14 +290,54 @@ export class Microphone {
       };
   }
 
+  /** Sends `stream` in place of `held`, which stops. */
+  async #replace(held: MediaStream, stream: MediaStream): Promise<void> {
+    const next = stream.getAudioTracks()[0];
+    if (next === undefined) return;
+    next.enabled = held.getAudioTracks()[0]?.enabled ?? true;
+    this.#hold(stream);
+    try {
+      await this.#onReplaced(next, stream);
+    } catch (error) {
+      warn("could not send the new microphone", error);
+    }
+    for (const t of held.getTracks()) t.stop();
+  }
+
   setEnabled(enabled: boolean): void {
     for (const track of this.#stream?.getAudioTracks() ?? []) track.enabled = enabled;
   }
 
-  /** Takes the microphone again when its track ended or its device went away (`devicechange`). */
+  /**
+   * Takes the microphone from the input `deviceId` (`""` for the default) now if it holds one, else when it takes it.
+   * It rejects, keeping the input in use and the choice, when the browser does not give that input.
+   */
+  choose(deviceId: string): Promise<void> {
+    return this.#serial(async () => {
+      const held = this.#stream;
+      if (held === null || deviceId === this.#device) {
+        this.#setDevice(deviceId);
+        return;
+      }
+      const stream = await this.#environment.getMicrophone(deviceId);
+      this.#setDevice(deviceId);
+      // Stopped while the browser asked: the choice applies when the microphone is taken again.
+      if (this.#stream !== held) {
+        for (const t of stream.getTracks()) t.stop();
+        return;
+      }
+      await this.#replace(held, stream);
+    });
+  }
+
+  /**
+   * Takes the microphone again when its track ended or its device went away (`devicechange`), and goes back to the
+   * default when the chosen input is gone, also while it holds no microphone.
+   */
   recover(): Promise<void> {
-    this.#recovering ??= this.#recover().finally(() => {
+    this.#recovering ??= this.#serial(async () => {
       this.#recovering = null;
+      await this.#recover();
     });
     return this.#recovering;
   }
@@ -246,7 +345,10 @@ export class Microphone {
   async #recover(): Promise<void> {
     const held = this.#stream;
     const track = held?.getAudioTracks()[0];
-    if (held === null || track === undefined) return;
+    if (held === null || track === undefined) {
+      if (await this.#chosenGone()) this.#setDevice("");
+      return;
+    }
     if (track.readyState !== "ended") {
       const device = deviceOf(track);
       const inputs = await this.#environment.audioInputs?.();
@@ -254,7 +356,7 @@ export class Microphone {
     }
     let stream: MediaStream;
     try {
-      stream = await this.#environment.getMicrophone();
+      stream = await this.#take();
     } catch (error) {
       warn("could not take the microphone again", error);
       return;
@@ -263,16 +365,7 @@ export class Microphone {
       for (const t of stream.getTracks()) t.stop();
       return;
     }
-    const next = stream.getAudioTracks()[0];
-    if (next === undefined) return;
-    next.enabled = track.enabled;
-    this.#hold(stream);
-    try {
-      await this.#onReplaced(next, stream);
-    } catch (error) {
-      warn("could not send the new microphone", error);
-    }
-    for (const t of held.getTracks()) t.stop();
+    await this.#replace(held, stream);
   }
 
   stop(): void {
