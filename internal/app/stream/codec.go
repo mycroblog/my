@@ -64,7 +64,7 @@ type signal struct {
 	ParticipantID  string `json:"p,omitempty"`
 	// CustomEmojiID is the "ce" of a voice_reaction signal of a custom emoji.
 	CustomEmojiID string `json:"ce,omitempty"`
-	On             *bool  `json:"on,omitempty"`
+	On            *bool  `json:"on,omitempty"`
 	// Timelines is the "tl" of a public_entry signal.
 	Timelines []Timeline `json:"tl,omitempty"`
 	SessionID string     `json:"s,omitempty"`
