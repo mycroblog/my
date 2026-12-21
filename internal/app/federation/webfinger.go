@@ -9,6 +9,7 @@ import (
 	"encoding/xml"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"strings"
@@ -196,8 +197,19 @@ func parseAcct(subject string) (user, domain string, ok bool) {
 
 // webFinger looks resource up at origin's /.well-known/webfinger. It is not signed: WebFinger
 // is public (FR-401). A redirect to this instance or to a suspended server fails with
-// ErrFetchRefused.
+// ErrFetchRefused. A request that gets no usable answer is logged with the host and the
+// reason: the handle check that made it then records nothing, so the log is all that says why.
 func (r *RemoteActors) webFinger(ctx context.Context, origin, resource string) (jrd, error) {
+	out, err := r.askWebFinger(ctx, origin, resource)
+	if errors.Is(err, errWebFingerUnanswered) {
+		r.d.Logger.InfoContext(ctx, "WebFinger did not answer",
+			slog.String("host", strings.TrimPrefix(origin, "https://")), slog.Any("reason", err))
+	}
+	return out, err
+}
+
+// askWebFinger is webFinger without the log.
+func (r *RemoteActors) askWebFinger(ctx context.Context, origin, resource string) (jrd, error) {
 	if err := r.identifies(ctx); err != nil {
 		return jrd{}, fmt.Errorf("%w: %w", errWebFingerUnanswered, err)
 	}
