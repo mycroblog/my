@@ -144,6 +144,55 @@ func (r *Repository) InsertRead(ctx context.Context, tx uow.Tx, accountID, notif
 	return sqlite.Wrap(err, "insert notification read")
 }
 
+// TypesAmong implements notification.Repository.
+func (r *Repository) TypesAmong(ctx context.Context, tx uow.Tx, accountID string, ids []string) (map[string]notification.Type, error) {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return nil, err
+	}
+	list, err := sqlite.JSONList(ids)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := q.ListNotificationTypesAmong(ctx, notificationgen.ListNotificationTypesAmongParams{RecipientAccountID: accountID, NotificationIds: list})
+	if err != nil {
+		return nil, sqlite.Wrap(err, "list notification types")
+	}
+	out := make(map[string]notification.Type, len(rows))
+	for _, row := range rows {
+		out[row.ID] = notification.Type(row.Type)
+	}
+	return out, nil
+}
+
+// InsertDismissals implements notification.Repository.
+func (r *Repository) InsertDismissals(ctx context.Context, tx uow.Tx, ids []string, at time.Time) error {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return err
+	}
+	list, err := sqlite.JSONList(ids)
+	if err != nil {
+		return err
+	}
+	err = q.InsertNotificationDismissals(ctx, notificationgen.InsertNotificationDismissalsParams{DismissedAt: sqlite.ToMillis(at), NotificationIds: list})
+	return sqlite.Wrap(err, "insert notification dismissals")
+}
+
+// InsertReads implements notification.Repository.
+func (r *Repository) InsertReads(ctx context.Context, tx uow.Tx, accountID string, ids []string) error {
+	q, err := r.db.queries(tx)
+	if err != nil {
+		return err
+	}
+	list, err := sqlite.JSONList(ids)
+	if err != nil {
+		return err
+	}
+	err = q.InsertNotificationReads(ctx, notificationgen.InsertNotificationReadsParams{AccountID: accountID, NotificationIds: list})
+	return sqlite.Wrap(err, "insert notification reads")
+}
+
 // ReadAmong implements notification.Repository.
 func (r *Repository) ReadAmong(ctx context.Context, accountID string, ids []string) ([]string, error) {
 	if len(ids) == 0 {

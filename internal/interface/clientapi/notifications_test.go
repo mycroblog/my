@@ -153,6 +153,46 @@ func (f *fakeNotifications) Dismiss(_ context.Context, accountID, id string) err
 	return nil
 }
 
+// ownAll fails unless each of ids is accountID's, and with withoutModerator no moderator
+// notification.
+func (f *fakeNotifications) ownAll(accountID string, ids []string, withoutModerator bool) error {
+	for _, id := range ids {
+		if err := f.own(accountID, id); err != nil {
+			return err
+		}
+		for _, n := range f.ns {
+			if _, moderator := notification.ModeratorPermission(n.Type); n.ID == id && moderator && withoutModerator {
+				return appnotification.ErrNotFound
+			}
+		}
+	}
+	return nil
+}
+
+func (f *fakeNotifications) ReadSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+	if err := f.ownAll(accountID, ids, withoutModerator); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := f.ReadOne(ctx, accountID, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func (f *fakeNotifications) DismissSeveral(ctx context.Context, accountID string, ids []string, withoutModerator bool) error {
+	if err := f.ownAll(accountID, ids, withoutModerator); err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := f.Dismiss(ctx, accountID, id); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 const (
 	bobAccountID = "01890a5d-ac96-774b-bcce-b302099a8058"
 	statusID     = "01890a5d-ac96-774b-bcce-b302099a9000"
@@ -680,5 +720,97 @@ func TestDismissNotification(t *testing.T) {
 	}
 	if p := decodeProblem(t, res); p.Type != clientapi.ProblemTypeBlank || p.Status != http.StatusNotFound {
 		t.Errorf("problem = %+v", p)
+	}
+}
+
+// idsBody is the body of a request about several notifications.
+func idsBody(t *testing.T, ids ...string) string {
+	t.Helper()
+	b, err := json.Marshal(clientapi.NotificationIdsRequest{Ids: append([]string{}, ids...)})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+// TestSeveralNotifications checks that POST /notifications/read and /notifications/dismiss act on
+// each notification of the list, also when repeated, with an ID given twice, or, for a read, with
+// one that the marker passed.
+func TestSeveralNotifications(t *testing.T) {
+	e, f := newNotificationEnv(t)
+	f.markers[aliceAccountID] = notificationID(1)
+	unread := func() int64 {
+		t.Helper()
+		return decode[clientapi.NotificationMarker](t, e.send(t, http.MethodGet, "/notifications/marker", "read", "")).UnreadCount
+	}
+	listed := func() []string {
+		t.Helper()
+		return ids(decode[clientapi.NotificationPage](t, e.send(t, http.MethodGet, "/notifications", "read", "")))
+	}
+	body := idsBody(t, notificationID(4), notificationID(1), notificationID(3), notificationID(4))
+	for range 2 {
+		if res := e.send(t, http.MethodPost, "/notifications/read", "write", body); res.StatusCode != http.StatusNoContent {
+			t.Fatalf("read = %d, want 204", res.StatusCode)
+		}
+		if n := unread(); n != 1 || !f.unread(aliceAccountID, notificationID(2)) {
+			t.Errorf("unread_count after reading 1, 3 and 4 = %d, want 1 (2)", n)
+		}
+	}
+	for range 2 {
+		if res := e.send(t, http.MethodPost, "/notifications/dismiss", "write", body); res.StatusCode != http.StatusNoContent {
+			t.Fatalf("dismiss = %d, want 204", res.StatusCode)
+		}
+		if got := listed(); !slices.Equal(got, []string{notificationID(2)}) {
+			t.Errorf("ids after dismissing 1, 3 and 4 = %v, want 2", got)
+		}
+	}
+	// The most IDs that a request takes.
+	full := idsBody(t, slices.Repeat([]string{notificationID(2)}, 100)...)
+	for _, path := range []string{"/notifications/read", "/notifications/dismiss"} {
+		if res := e.send(t, http.MethodPost, path, "write", full); res.StatusCode != http.StatusNoContent {
+			t.Errorf("POST %s of 100 IDs = %d, want 204", path, res.StatusCode)
+		}
+	}
+	if got := listed(); len(got) != 0 {
+		t.Errorf("ids after dismissing all = %v, want none", got)
+	}
+}
+
+// TestSeveralNotificationsProblems checks what POST /notifications/read and /notifications/dismiss
+// refuse, changing nothing: a list with a notification that is not the viewer's, or with a
+// malformed ID, is a 404; no ID, more than 100, or an empty one is a 422 about ids.
+func TestSeveralNotificationsProblems(t *testing.T) {
+	e, f := newNotificationEnv(t)
+	own := notificationID(2)
+	notFound := map[string]string{"bob's": notificationID(9), "missing": notificationID(99)}
+	for name, id := range malformedIDs {
+		notFound[name] = id
+	}
+	invalid := map[string]string{
+		"no ID": idsBody(t), "101 IDs": idsBody(t, slices.Repeat([]string{own}, 101)...),
+		"an empty ID": idsBody(t, own, ""), "no ids": `{}`,
+	}
+	for _, path := range []string{"/notifications/read", "/notifications/dismiss"} {
+		for name, id := range notFound {
+			res := e.send(t, http.MethodPost, path, "write", idsBody(t, own, id))
+			if p := decodeProblem(t, res); res.StatusCode != http.StatusNotFound || p.Type != clientapi.ProblemTypeBlank {
+				t.Errorf("POST %s with %s = %d %+v, want 404", path, name, res.StatusCode, p)
+			}
+		}
+		for name, body := range invalid {
+			res := e.send(t, http.MethodPost, path, "write", body)
+			if p := decodeProblem(t, res); res.StatusCode != http.StatusUnprocessableEntity || p.Field == nil || !strings.HasPrefix(*p.Field, "ids") {
+				t.Errorf("POST %s with %s = %d %+v, want a 422 about ids", path, name, res.StatusCode, p)
+			}
+		}
+		if res := e.send(t, http.MethodPost, path, "write", "{"); res.StatusCode != http.StatusBadRequest {
+			t.Errorf("POST %s with a malformed body = %d, want 400", path, res.StatusCode)
+		}
+		if res := e.send(t, http.MethodPost, path, "read", idsBody(t, own)); res.StatusCode != http.StatusForbidden {
+			t.Errorf("POST %s without write:notifications = %d, want 403", path, res.StatusCode)
+		}
+	}
+	if len(f.reads) != 0 || len(f.dismissed) != 0 {
+		t.Errorf("refused requests read %v and dismissed %v, want nothing", f.reads, f.dismissed)
 	}
 }

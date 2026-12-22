@@ -357,6 +357,10 @@ paths:
     $ref: ./paths/notifications_requests_{id}_accept.yaml
   /notifications/requests/{id}/dismiss:
     $ref: ./paths/notifications_requests_{id}_dismiss.yaml
+  /notifications/dismiss:
+    $ref: ./paths/notifications_dismiss.yaml
+  /notifications/read:
+    $ref: ./paths/notifications_read.yaml
   /push/subscription:
     $ref: ./paths/push_subscription.yaml
   /bookmarks:
@@ -2270,6 +2274,8 @@ components:
       $ref: ./components/schemas/Notification.yaml
     NotificationGroup:
       $ref: ./components/schemas/NotificationGroup.yaml
+    NotificationIdsRequest:
+      $ref: ./components/schemas/NotificationIdsRequest.yaml
     NotificationMarker:
       $ref: ./components/schemas/NotificationMarker.yaml
     NotificationMarkerUpdate:

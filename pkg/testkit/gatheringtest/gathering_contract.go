@@ -42,7 +42,7 @@ type Factory func(t *testing.T, opts uow.Options) Harness
 // attendees but the revoked while turning it off keeps the approvals; a place URL other than http or https is refused; a full
 // event refuses new answers of going; a canceled or started event takes no answers; the
 // co-organizers are bounded and change what they may; the upcoming events list by the nearest
-// start; the erasure empties the revisions of an account; and the projections rebuild from the
+// start and the ended ones by the latest; the erasure empties the revisions of an account; and the projections rebuild from the
 // events alone.
 func GatheringContract(t *testing.T, newHarness Factory) {
 	t.Helper()
@@ -66,6 +66,7 @@ func GatheringContract(t *testing.T, newHarness Factory) {
 		{"ChecksTheOrganizer", eligibility},
 		{"ReschedulesAnEvent", reschedule},
 		{"ListsTheUpcomingEvents", list},
+		{"ListsTheEndedEvents", listEnded},
 		{"ErasesTheRevisionsOfAnAccount", erasure},
 		{"RebuildsItsProjections", rebuild},
 	}
@@ -741,6 +742,119 @@ func list(t *testing.T, e *env) {
 	e.clock.Advance(30 * 24 * time.Hour)
 	if page, _, err := e.svc.List(t.Context(), bob, appgathering.ListQuery{Limit: 10}); err != nil || len(page) != 0 {
 		t.Errorf("List after the events = %d events, %v", len(page), err)
+	}
+}
+
+// pages reads every page of q as viewer, each of at most limit events, and returns the IDs in the
+// order of the pages.
+func (e *env) pages(t *testing.T, viewer string, q appgathering.ListQuery, limit int) []string {
+	t.Helper()
+	q.Limit = limit
+	got := []string{}
+	for range 30 {
+		page, next, err := e.svc.List(t.Context(), viewer, q)
+		if err != nil {
+			t.Fatalf("List(%+v): %v", q, err)
+		}
+		if len(page) > limit {
+			t.Errorf("List(%+v) = %d events, want at most %d", q, len(page), limit)
+		}
+		for _, v := range page {
+			got = append(got, v.ID)
+		}
+		if next == nil {
+			return got
+		}
+		q.After = next
+	}
+	t.Fatalf("List(%+v) does not end", q)
+	return nil
+}
+
+// listEnded checks the list of the ended events (#4170): the latest start first and then by ID,
+// the same events whatever the size of the pages, of one organizer when asked,
+// without the events that are canceled, never got a date, have not ended, or are hidden from the
+// viewer; and that the list of the upcoming events has none of them.
+func listEnded(t *testing.T, e *env) {
+	base := e.schedule().StartsAt
+	// at is a schedule from a time after base to another.
+	at := func(from, to time.Duration) gathering.Schedule {
+		return gathering.Schedule{StartsAt: base.Add(from), EndsAt: base.Add(to)}
+	}
+	create := func(organizer string, vis gathering.Visibility, in appgathering.CreateInput) string {
+		t.Helper()
+		in.Settings = settings("Ended", vis)
+		v, err := e.svc.Create(t.Context(), organizer, in)
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		return v.ID
+	}
+	dated := func(organizer string, vis gathering.Visibility, from, to time.Duration) string {
+		t.Helper()
+		return create(organizer, vis, appgathering.CreateInput{Schedule: at(from, to)})
+	}
+	const h = time.Hour
+	first := dated(alice, gathering.VisibilityPublic, 0, 2*h)
+	shared := dated(carol, gathering.VisibilityPublic, h, 2*h)
+	if _, err := e.svc.AssignCoorganizer(t.Context(), carol, shared, alice); err != nil {
+		t.Fatal(err)
+	}
+	hidden := dated(alice, gathering.VisibilityInvited, h+30*time.Minute, 3*h)
+	tieOfAlice := dated(alice, gathering.VisibilityPublic, 2*h, 3*h)
+	ties := []string{tieOfAlice, dated(dave, gathering.VisibilityPublic, 2*h, 4*h), dated(dave, gathering.VisibilityPublic, 2*h, 3*h)}
+	invited := dated(alice, gathering.VisibilityInvited, 3*h, 4*h)
+	if _, err := e.svc.Invite(t.Context(), alice, invited, bob); err != nil {
+		t.Fatal(err)
+	}
+	blocked := dated(erin, gathering.VisibilityPublic, 3*h, 4*h)
+	e.relations.block(erin, bob)
+	canceled := dated(alice, gathering.VisibilityPublic, h, 2*h)
+	if _, err := e.svc.Cancel(t.Context(), alice, canceled, ""); err != nil {
+		t.Fatal(err)
+	}
+	create(alice, gathering.VisibilityPublic, appgathering.CreateInput{Candidates: []gathering.Schedule{at(0, h), at(2*h, 3*h)}})
+	// These end exactly at, and a minute after, the time the list is read.
+	endsNow := dated(alice, gathering.VisibilityPublic, 4*h, 6*h)
+	running := dated(alice, gathering.VisibilityPublic, 0, 6*h+time.Minute)
+	future := dated(dave, gathering.VisibilityPublic, 8*h, 9*h)
+	if _, err := e.svc.AssignCoorganizer(t.Context(), dave, future, alice); err != nil {
+		t.Fatal(err)
+	}
+
+	if got := e.pages(t, bob, appgathering.ListQuery{Ended: true}, 10); len(got) != 0 {
+		t.Errorf("List(ended) before any event = %v, want none", got)
+	}
+	e.clock.Advance(base.Add(6 * h).Sub(e.clock.Now()))
+	// The events of one start come in the order of their IDs, up or down: the first one listed tells
+	// which, and every page size and viewer keeps to it.
+	slices.Sort(ties)
+	if got := e.pages(t, bob, appgathering.ListQuery{Ended: true}, 10); slices.Index(got, ties[2]) < slices.Index(got, ties[0]) {
+		slices.Reverse(ties)
+	}
+
+	for _, tc := range []struct {
+		name, viewer string
+		q            appgathering.ListQuery
+		want         []string
+	}{
+		{"ended", bob, appgathering.ListQuery{Ended: true}, []string{endsNow, invited, ties[0], ties[1], ties[2], shared, first}},
+		{"ended, for someone not invited or blocked", frank, appgathering.ListQuery{Ended: true}, []string{endsNow, blocked, ties[0], ties[1], ties[2], shared, first}},
+		// Neither list counts a co-organizer as the organizer (ADR-0161 §4), and only alice sees the
+		// hidden event.
+		{"ended, of an organizer", bob, appgathering.ListQuery{Ended: true, OrganizerID: alice}, []string{endsNow, invited, tieOfAlice, first}},
+		{"ended, of the viewer", alice, appgathering.ListQuery{Ended: true, OrganizerID: alice}, []string{endsNow, invited, tieOfAlice, hidden, first}},
+		{"ended, of an organizer of one", bob, appgathering.ListQuery{Ended: true, OrganizerID: carol}, []string{shared}},
+		{"ended, of an organizer of none", bob, appgathering.ListQuery{Ended: true, OrganizerID: frank}, []string{}},
+		{"ended, of an organizer across a block", bob, appgathering.ListQuery{Ended: true, OrganizerID: erin}, []string{}},
+		{"upcoming", bob, appgathering.ListQuery{}, []string{running, future}},
+		{"upcoming, of an organizer", bob, appgathering.ListQuery{OrganizerID: alice}, []string{running}},
+	} {
+		for _, limit := range []int{1, 2, 3, 10} {
+			if got := e.pages(t, tc.viewer, tc.q, limit); !slices.Equal(got, tc.want) {
+				t.Errorf("%s, by %d: %v, want %v", tc.name, limit, got, tc.want)
+			}
+		}
 	}
 }
 

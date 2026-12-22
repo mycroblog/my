@@ -122,6 +122,12 @@ WHERE followee_account_id = sqlc.arg(account_id) AND state = sqlc.arg(state)
 ORDER BY follow_id DESC
 LIMIT sqlc.arg(page_limit);
 
+-- ListFolloweeIDs returns the accounts that an account follows in one state, in ID order.
+-- name: ListFolloweeIDs :many
+SELECT followee_account_id FROM follow_edges
+WHERE follower_account_id = sqlc.arg(account_id) AND state = sqlc.arg(state)
+ORDER BY followee_account_id;
+
 -- ListFollowingPage pages the edges out of an account in one state, newest follow first; an
 -- empty before starts at the newest.
 -- name: ListFollowingPage :many

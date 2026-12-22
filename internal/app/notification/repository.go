@@ -65,6 +65,13 @@ type Repository interface {
 	// InsertRead records that the account read its notification notificationID on its own;
 	// recording it again, or one that the account's marker is at or past, writes nothing.
 	InsertRead(ctx context.Context, tx uow.Tx, accountID, notificationID string) error
+	// TypesAmong returns inside tx the types of those of ids that are notifications of accountID,
+	// by ID.
+	TypesAmong(ctx context.Context, tx uow.Tx, accountID string, ids []string) (map[string]notification.Type, error)
+	// InsertDismissals is InsertDismissal of several notifications, dismissed at at.
+	InsertDismissals(ctx context.Context, tx uow.Tx, ids []string, at time.Time) error
+	// InsertReads is InsertRead of several notifications.
+	InsertReads(ctx context.Context, tx uow.Tx, accountID string, ids []string) error
 	// SaveNotificationSettings stores the account's choices of settings (FR-210), replacing an
 	// earlier choice of the same group and channel, as chosen at at.
 	SaveNotificationSettings(ctx context.Context, tx uow.Tx, settings []notification.Setting, at time.Time) error

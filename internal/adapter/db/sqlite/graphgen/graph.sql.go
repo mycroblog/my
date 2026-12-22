@@ -706,6 +706,41 @@ func (q *Queries) ListFollowHistories(ctx context.Context) ([]ListFollowHistorie
 	return items, nil
 }
 
+const listFolloweeIDs = `-- name: ListFolloweeIDs :many
+SELECT followee_account_id FROM follow_edges
+WHERE follower_account_id = ?1 AND state = ?2
+ORDER BY followee_account_id
+`
+
+type ListFolloweeIDsParams struct {
+	AccountID string
+	State     string
+}
+
+// ListFolloweeIDs returns the accounts that an account follows in one state, in ID order.
+func (q *Queries) ListFolloweeIDs(ctx context.Context, arg ListFolloweeIDsParams) ([]string, error) {
+	rows, err := q.db.QueryContext(ctx, listFolloweeIDs, arg.AccountID, arg.State)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []string{}
+	for rows.Next() {
+		var followee_account_id string
+		if err := rows.Scan(&followee_account_id); err != nil {
+			return nil, err
+		}
+		items = append(items, followee_account_id)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listFolloweesAmong = `-- name: ListFolloweesAmong :many
 SELECT DISTINCT followee_account_id FROM follow_edges
 WHERE followee_account_id IN (SELECT value FROM json_each(CAST(?1 AS TEXT))) AND state = ?2

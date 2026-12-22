@@ -119,6 +119,9 @@ func (a *App) setUpAccountSearch(repo account.Repository) {
 	a.AccountSearch = account.NewPrefixSearch(account.SearchDeps{
 		Repository: repo,
 		Relations:  a.searchRelations,
+		Followees: func(ctx context.Context, viewerID string) ([]string, error) {
+			return a.Graph.FolloweeIDs(ctx, viewerID)
+		},
 		DomainSuspended: func(ctx context.Context, domain string) (bool, error) {
 			return a.ModerationPolicy.FederationSuspended(ctx, domain)
 		},

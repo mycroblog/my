@@ -116,6 +116,10 @@ func (k Kind) IsVoice() bool {
 // streams: a Hub delivers it to no subscription, and a Relay hands it to its watchers.
 func (k Kind) IsInternal() bool { return k == KindTLSCertificate }
 
+// MaxNotificationIDs is how many notifications one KindNotificationsRead signal names, so that it
+// fits MaxPayloadSize.
+const MaxNotificationIDs = 20
+
 // Event is one signal.
 type Event struct {
 	Kind Kind
@@ -125,9 +129,9 @@ type Event struct {
 	AccountID string
 	// ConversationID is the conversation of KindConversation.
 	ConversationID string
-	// NotificationID is the notification read on its own of KindNotificationsRead; "" when the
-	// read marker moved.
-	NotificationID string
+	// NotificationIDs are the notifications read past the read marker of KindNotificationsRead,
+	// joined by commas so that events compare, at most MaxNotificationIDs; "" when the marker moved.
+	NotificationIDs string
 	// EntryID is the ID of the new timeline entry (KindHomeEntry, KindPublicEntry): a status ID
 	// for a post, a boost ID for a boost; and the deleted, edited, or changed status of
 	// KindStatusDeleted, KindStatusEdited, and KindStatusChanged.

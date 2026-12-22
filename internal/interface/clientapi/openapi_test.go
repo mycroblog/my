@@ -10,6 +10,7 @@ import (
 
 	"github.com/mycroblog/my/api"
 	"github.com/mycroblog/my/internal/interface/clientapi"
+	"github.com/mycroblog/my/internal/interface/clientapi/apitest"
 )
 
 func TestServeOpenAPI(t *testing.T) {
@@ -27,6 +28,20 @@ func TestServeOpenAPI(t *testing.T) {
 	}
 	if got := rec.Header().Get("Cache-Control"); got == "" {
 		t.Error("Cache-Control is empty")
+	}
+}
+
+// TestPushAlertsHoldEveryNotificationType checks that a push subscription can name every value of
+// NotificationType: a new type past the limit needs a higher maxItems (#4172).
+func TestPushAlertsHoldEveryNotificationType(t *testing.T) {
+	schemas := apitest.Load(t).Doc().Components.Schemas
+	types := len(schemas["NotificationType"].Value.Enum)
+	limit := schemas["PushSubscriptionRequest"].Value.Properties["alerts"].Value.MaxItems
+	if types == 0 || limit == nil {
+		t.Fatalf("%d notification types and maxItems %v of alerts, want both", types, limit)
+	}
+	if uint64(types) > *limit {
+		t.Errorf("PushSubscriptionRequest.alerts takes %d items, fewer than the %d values of NotificationType: raise its maxItems", *limit, types)
 	}
 }
 

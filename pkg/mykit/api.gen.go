@@ -13916,6 +13916,11 @@ type InstanceLimits struct {
 	// schedule.
 	Drafts *InstanceDraftLimits `json:"drafts,omitempty"`
 
+	// MaxCustomEmojiBytes The largest image file, in bytes, that a custom emoji of this server may have as uploaded
+	// (the server setting `custom_emoji_max_bytes`). A larger one is a 422 with the reason
+	// `too_large`.
+	MaxCustomEmojiBytes *int64 `json:"max_custom_emoji_bytes,omitempty"`
+
 	// MaxPostCharacters The maximum number of characters in the text and content warning of a post.
 	MaxPostCharacters int `json:"max_post_characters"`
 
@@ -15397,6 +15402,12 @@ type NotificationErrorGroupChange string
 // no `email` channel.
 type NotificationGroup string
 
+// NotificationIdsRequest The notifications that one request dismisses or marks read.
+type NotificationIdsRequest struct {
+	// Ids The IDs of the notifications; an ID given twice counts once.
+	Ids []Id `json:"ids"`
+}
+
 // NotificationMarker How far the authenticated user has read the notifications, across all clients.
 type NotificationMarker struct {
 	// LastReadId The newest notification read; omitted when the user has read none.
@@ -15762,11 +15773,15 @@ type NotificationType string
 // and the read marker and the unread count are now these.
 type NotificationsRead struct {
 	// Id The notification read on its own past the marker (`POST /notifications/{id}/read`);
-	// omitted when the marker moved.
+	// omitted when the marker moved, or when `ids` tells several.
 	//
 	//
 	// Examples: 01890a5d-ac96-774b-bcce-b302099a8057
 	Id *Id `json:"id,omitempty"`
+
+	// Ids The notifications read together past the marker (`POST /notifications/read`); omitted
+	// otherwise.
+	Ids *[]Id `json:"ids,omitempty"`
 
 	// LastReadId The newest notification read up to the marker; omitted when the user has read none.
 	//
@@ -19765,6 +19780,10 @@ type SearchAccountsParams struct {
 	// characters after a leading `@`, which is ignored. Anything else is a 400.
 	Q string `form:"q" json:"q"`
 
+	// Following Search only the accounts that the viewer follows, for example to pick the members of a
+	// list. A follow that waits for its approval does not count.
+	Following *bool `form:"following,omitempty" json:"following,omitempty"`
+
 	// Limit The maximum number of results of a prefix search for the autocomplete.
 	Limit *SearchLimit `form:"limit,omitempty" json:"limit,omitempty"`
 }
@@ -20440,6 +20459,10 @@ type UpdateDraftParams struct {
 type ListEventsParams struct {
 	// OrganizerId An account whose organized events to list, such as for its profile.
 	OrganizerId *Id `form:"organizer_id,omitempty" json:"organizer_id,omitempty"`
+
+	// Ended List the events that have ended in place of those that have not. An event whose date was
+	// never confirmed is in neither list once its last candidate date is over.
+	Ended *bool `form:"ended,omitempty" json:"ended,omitempty"`
 
 	// Cursor The `next_cursor` of the previous page; omitted for the first page.
 	Cursor *Cursor `form:"cursor,omitempty" json:"cursor,omitempty"`
@@ -21138,8 +21161,14 @@ type UpdateMediaJSONRequestBody = MediaUpdate
 // AppealModerationActionJSONRequestBody defines body for AppealModerationAction for application/json ContentType.
 type AppealModerationActionJSONRequestBody = AppealModerationActionRequest
 
+// DismissNotificationsJSONRequestBody defines body for DismissNotifications for application/json ContentType.
+type DismissNotificationsJSONRequestBody = NotificationIdsRequest
+
 // UpdateNotificationMarkerJSONRequestBody defines body for UpdateNotificationMarker for application/json ContentType.
 type UpdateNotificationMarkerJSONRequestBody = NotificationMarkerUpdate
+
+// ReadNotificationsJSONRequestBody defines body for ReadNotifications for application/json ContentType.
+type ReadNotificationsJSONRequestBody = NotificationIdsRequest
 
 // CreateOAuthAppJSONRequestBody defines body for CreateOAuthApp for application/json ContentType.
 type CreateOAuthAppJSONRequestBody = CreateOAuthAppRequest
@@ -24250,6 +24279,9 @@ type ClientInterface interface {
 	// username or `username@domain`, then the matches from the start of a name, then the
 	// accounts that the viewer follows, then the local accounts, then those with more
 	// followers. There is no paging.
+	//
+	// With `following=true`, only the accounts that the viewer follows are searched, by the same
+	// rules and in the same order.
 	//
 	// Corresponds with GET /accounts/search (the `SearchAccounts` operationId).
 	SearchAccounts(ctx context.Context, params *SearchAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -28408,11 +28440,13 @@ type ClientInterface interface {
 	// Corresponds with PUT /drafts/{id}/schedule (the `ScheduleDraft` operationId).
 	ScheduleDraft(ctx context.Context, id DraftId, body ScheduleDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
-	// ListEvents List the upcoming events
+	// ListEvents List the upcoming or the ended events
 	//
 	// The events that the user sees and that have not ended, the nearest start first; with
-	// `organizer_id`, only those that the account organizes. A page may hold fewer events than
-	// `limit` and still have a `next_cursor`.
+	// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
+	// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+	// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
+	// list that it came from, so send it with the same `ended`.
 	//
 	// Corresponds with GET /events (the `ListEvents` operationId).
 	ListEvents(ctx context.Context, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
@@ -29698,6 +29732,30 @@ type ClientInterface interface {
 	// Corresponds with GET /notifications (the `ListNotifications` operationId).
 	ListNotifications(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// DismissNotificationsWithBody Dismiss several notifications
+	//
+	// Removes the notifications from the list and the unread count, all of them or none, as
+	// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+	// any of the IDs is not a notification of the user, or is a moderator notification and the
+	// client is not the server's own, the answer is a 404 and nothing is dismissed.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+	DismissNotificationsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// DismissNotifications Dismiss several notifications
+	//
+	// Removes the notifications from the list and the unread count, all of them or none, as
+	// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+	// any of the IDs is not a notification of the user, or is a moderator notification and the
+	// client is not the server's own, the answer is a 404 and nothing is dismissed.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+	DismissNotifications(ctx context.Context, body DismissNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetNotificationMarker Get the read marker and the unread count
 	//
 	// Corresponds with GET /notifications/marker (the `GetNotificationMarker` operationId).
@@ -29734,6 +29792,32 @@ type ClientInterface interface {
 	//
 	// Corresponds with PUT /notifications/marker (the `UpdateNotificationMarker` operationId).
 	UpdateNotificationMarker(ctx context.Context, body UpdateNotificationMarkerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReadNotificationsWithBody Mark several notifications read
+	//
+	// Marks the notifications read, all of them or none, wherever they are in the list, for every
+	// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+	// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+	// the user, or is a moderator notification and the client is not the server's own, the answer is
+	// a 404 and nothing is marked read.
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+	ReadNotificationsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// ReadNotifications Mark several notifications read
+	//
+	// Marks the notifications read, all of them or none, wherever they are in the list, for every
+	// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+	// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+	// the user, or is a moderator notification and the client is not the server's own, the answer is
+	// a 404 and nothing is marked read.
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+	ReadNotifications(ctx context.Context, body ReadNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
 
 	// ListNotificationRequests List the notification requests
 	//
@@ -32277,6 +32361,9 @@ func (c *Client) GetRelationships(ctx context.Context, params *GetRelationshipsP
 // username or `username@domain`, then the matches from the start of a name, then the
 // accounts that the viewer follows, then the local accounts, then those with more
 // followers. There is no paging.
+//
+// With `following=true`, only the accounts that the viewer follows are searched, by the same
+// rules and in the same order.
 //
 // Corresponds with GET /accounts/search (the `SearchAccounts` operationId).
 func (c *Client) SearchAccounts(ctx context.Context, params *SearchAccountsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -39785,11 +39872,13 @@ func (c *Client) ScheduleDraft(ctx context.Context, id DraftId, body ScheduleDra
 	return c.Client.Do(req)
 }
 
-// ListEvents List the upcoming events
+// ListEvents List the upcoming or the ended events
 //
 // The events that the user sees and that have not ended, the nearest start first; with
-// `organizer_id`, only those that the account organizes. A page may hold fewer events than
-// `limit` and still have a `next_cursor`.
+// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
+// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
+// list that it came from, so send it with the same `ended`.
 //
 // Corresponds with GET /events (the `ListEvents` operationId).
 func (c *Client) ListEvents(ctx context.Context, params *ListEventsParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
@@ -42105,6 +42194,50 @@ func (c *Client) ListNotifications(ctx context.Context, params *ListNotification
 	return c.Client.Do(req)
 }
 
+// DismissNotificationsWithBody Dismiss several notifications
+//
+// Removes the notifications from the list and the unread count, all of them or none, as
+// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+// any of the IDs is not a notification of the user, or is a moderator notification and the
+// client is not the server's own, the answer is a 404 and nothing is dismissed.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+func (c *Client) DismissNotificationsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDismissNotificationsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// DismissNotifications Dismiss several notifications
+//
+// Removes the notifications from the list and the unread count, all of them or none, as
+// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+// any of the IDs is not a notification of the user, or is a moderator notification and the
+// client is not the server's own, the answer is a 404 and nothing is dismissed.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+func (c *Client) DismissNotifications(ctx context.Context, body DismissNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewDismissNotificationsRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
 // GetNotificationMarker Get the read marker and the unread count
 //
 // Corresponds with GET /notifications/marker (the `GetNotificationMarker` operationId).
@@ -42162,6 +42295,52 @@ func (c *Client) UpdateNotificationMarkerWithBody(ctx context.Context, contentTy
 // Corresponds with PUT /notifications/marker (the `UpdateNotificationMarker` operationId).
 func (c *Client) UpdateNotificationMarker(ctx context.Context, body UpdateNotificationMarkerJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewUpdateNotificationMarkerRequest(c.Server, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReadNotificationsWithBody Mark several notifications read
+//
+// Marks the notifications read, all of them or none, wherever they are in the list, for every
+// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+// the user, or is a moderator notification and the client is not the server's own, the answer is
+// a 404 and nothing is marked read.
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+func (c *Client) ReadNotificationsWithBody(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReadNotificationsRequestWithBody(c.Server, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// ReadNotifications Mark several notifications read
+//
+// Marks the notifications read, all of them or none, wherever they are in the list, for every
+// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+// the user, or is a moderator notification and the client is not the server's own, the answer is
+// a 404 and nothing is marked read.
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+func (c *Client) ReadNotifications(ctx context.Context, body ReadNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewReadNotificationsRequest(c.Server, body)
 	if err != nil {
 		return nil, err
 	}
@@ -46252,6 +46431,18 @@ func NewSearchAccountsRequest(server string, params *SearchAccountsParams) (*htt
 			for _, qp := range strings.Split(queryFrag, "&") {
 				rawQueryFragments = append(rawQueryFragments, qp)
 			}
+		}
+
+		if params.Following != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "following", *params.Following, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
 		}
 
 		if params.Limit != nil {
@@ -58117,6 +58308,18 @@ func NewListEventsRequest(server string, params *ListEventsParams) (*http.Reques
 
 		}
 
+		if params.Ended != nil {
+
+			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "ended", *params.Ended, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "boolean", Format: ""}); err != nil {
+				return nil, err
+			} else {
+				for _, qp := range strings.Split(queryFrag, "&") {
+					rawQueryFragments = append(rawQueryFragments, qp)
+				}
+			}
+
+		}
+
 		if params.Cursor != nil {
 
 			if queryFrag, err := runtime.StyleParamWithOptions("form", true, "cursor", *params.Cursor, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationQuery, Type: "string", Format: ""}); err != nil {
@@ -61805,6 +62008,46 @@ func NewListNotificationsRequest(server string, params *ListNotificationsParams)
 	return req, nil
 }
 
+// NewDismissNotificationsRequest calls the generic DismissNotifications builder with application/json body
+func NewDismissNotificationsRequest(server string, body DismissNotificationsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewDismissNotificationsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewDismissNotificationsRequestWithBody constructs an http.Request for the DismissNotifications method, with any body, and a specified content type
+func NewDismissNotificationsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/notifications/dismiss"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
 // NewGetNotificationMarkerRequest constructs an http.Request for the GetNotificationMarker method
 func NewGetNotificationMarkerRequest(server string) (*http.Request, error) {
 	var err error
@@ -61863,6 +62106,46 @@ func NewUpdateNotificationMarkerRequestWithBody(server string, contentType strin
 	}
 
 	req, err := http.NewRequest(http.MethodPut, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
+
+	return req, nil
+}
+
+// NewReadNotificationsRequest calls the generic ReadNotifications builder with application/json body
+func NewReadNotificationsRequest(server string, body ReadNotificationsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewReadNotificationsRequestWithBody(server, "application/json", bodyReader)
+}
+
+// NewReadNotificationsRequestWithBody constructs an http.Request for the ReadNotifications method, with any body, and a specified content type
+func NewReadNotificationsRequestWithBody(server string, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/notifications/read"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
 	if err != nil {
 		return nil, err
 	}
@@ -67456,6 +67739,9 @@ type ClientWithResponsesInterface interface {
 	// accounts that the viewer follows, then the local accounts, then those with more
 	// followers. There is no paging.
 	//
+	// With `following=true`, only the accounts that the viewer follows are searched, by the same
+	// rules and in the same order.
+	//
 	// Returns a wrapper object for the known response body format(s).
 	//
 	// Corresponds with GET /accounts/search (the `SearchAccounts` operationId).
@@ -71991,11 +72277,13 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with PUT /drafts/{id}/schedule (the `ScheduleDraft` operationId).
 	ScheduleDraftWithResponse(ctx context.Context, id DraftId, body ScheduleDraftJSONRequestBody, reqEditors ...RequestEditorFn) (*ScheduleDraftResponse, error)
 
-	// ListEventsWithResponse List the upcoming events
+	// ListEventsWithResponse List the upcoming or the ended events
 	//
 	// The events that the user sees and that have not ended, the nearest start first; with
-	// `organizer_id`, only those that the account organizes. A page may hold fewer events than
-	// `limit` and still have a `next_cursor`.
+	// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
+	// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+	// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
+	// list that it came from, so send it with the same `ended`.
 	//
 	// Returns a wrapper object for the known response body format(s).
 	//
@@ -73401,6 +73689,30 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /notifications (the `ListNotifications` operationId).
 	ListNotificationsWithResponse(ctx context.Context, params *ListNotificationsParams, reqEditors ...RequestEditorFn) (*ListNotificationsResponse, error)
 
+	// DismissNotificationsWithBodyWithResponse Dismiss several notifications
+	//
+	// Removes the notifications from the list and the unread count, all of them or none, as
+	// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+	// any of the IDs is not a notification of the user, or is a moderator notification and the
+	// client is not the server's own, the answer is a 404 and nothing is dismissed.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+	DismissNotificationsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DismissNotificationsResponse, error)
+
+	// DismissNotificationsWithResponse Dismiss several notifications
+	//
+	// Removes the notifications from the list and the unread count, all of them or none, as
+	// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+	// any of the IDs is not a notification of the user, or is a moderator notification and the
+	// client is not the server's own, the answer is a 404 and nothing is dismissed.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+	DismissNotificationsWithResponse(ctx context.Context, body DismissNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*DismissNotificationsResponse, error)
+
 	// GetNotificationMarkerWithResponse Get the read marker and the unread count
 	//
 	// Returns a wrapper object for the known response body format(s).
@@ -73439,6 +73751,32 @@ type ClientWithResponsesInterface interface {
 	//
 	// Corresponds with PUT /notifications/marker (the `UpdateNotificationMarker` operationId).
 	UpdateNotificationMarkerWithResponse(ctx context.Context, body UpdateNotificationMarkerJSONRequestBody, reqEditors ...RequestEditorFn) (*UpdateNotificationMarkerResponse, error)
+
+	// ReadNotificationsWithBodyWithResponse Mark several notifications read
+	//
+	// Marks the notifications read, all of them or none, wherever they are in the list, for every
+	// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+	// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+	// the user, or is a moderator notification and the client is not the server's own, the answer is
+	// a 404 and nothing is marked read.
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+	ReadNotificationsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReadNotificationsResponse, error)
+
+	// ReadNotificationsWithResponse Mark several notifications read
+	//
+	// Marks the notifications read, all of them or none, wherever they are in the list, for every
+	// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+	// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+	// the user, or is a moderator notification and the client is not the server's own, the answer is
+	// a 404 and nothing is marked read.
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+	ReadNotificationsWithResponse(ctx context.Context, body ReadNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*ReadNotificationsResponse, error)
 
 	// ListNotificationRequestsWithResponse List the notification requests
 	//
@@ -98854,6 +99192,57 @@ func (r ListNotificationsResponse) ContentType() string {
 	return ""
 }
 
+// DismissNotificationsResponseDefaultHeaders the declared response headers of an HTTP default response for DismissNotifications
+type DismissNotificationsResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type DismissNotificationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *DismissNotificationsResponseDefaultHeaders
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r DismissNotificationsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r DismissNotificationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r DismissNotificationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r DismissNotificationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r DismissNotificationsResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
 // GetNotificationMarkerResponse200Headers the declared response headers of an HTTP 200 response for GetNotificationMarker
 type GetNotificationMarkerResponse200Headers struct {
 	CacheControl *string
@@ -98978,6 +99367,57 @@ func (r UpdateNotificationMarkerResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r UpdateNotificationMarkerResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+// ReadNotificationsResponseDefaultHeaders the declared response headers of an HTTP default response for ReadNotifications
+type ReadNotificationsResponseDefaultHeaders struct {
+	CacheControl    *string
+	ContentLanguage *string
+	RetryAfter      *int
+	WWWAuthenticate *string
+}
+
+type ReadNotificationsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// ApplicationproblemJSONDefault the response for an HTTP default `application/problem+json` response
+	ApplicationproblemJSONDefault *Problem
+	// HeadersDefault the parsed response headers for an HTTP default response
+	HeadersDefault *ReadNotificationsResponseDefaultHeaders
+}
+
+// GetApplicationproblemJSONDefault returns the response for an HTTP default `application/problem+json` response
+func (r ReadNotificationsResponse) GetApplicationproblemJSONDefault() *Problem {
+	return r.ApplicationproblemJSONDefault
+}
+
+// GetBody returns the raw response body bytes
+func (r ReadNotificationsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r ReadNotificationsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r ReadNotificationsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r ReadNotificationsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -107370,6 +107810,9 @@ func (c *ClientWithResponses) GetRelationshipsWithResponse(ctx context.Context, 
 // accounts that the viewer follows, then the local accounts, then those with more
 // followers. There is no paging.
 //
+// With `following=true`, only the accounts that the viewer follows are searched, by the same
+// rules and in the same order.
+//
 // Returns a wrapper object for the known response body format(s).
 //
 // Corresponds with GET /accounts/search (the `SearchAccounts` operationId).
@@ -113915,11 +114358,13 @@ func (c *ClientWithResponses) ScheduleDraftWithResponse(ctx context.Context, id 
 	return ParseScheduleDraftResponse(rsp)
 }
 
-// ListEventsWithResponse List the upcoming events
+// ListEventsWithResponse List the upcoming or the ended events
 //
 // The events that the user sees and that have not ended, the nearest start first; with
-// `organizer_id`, only those that the account organizes. A page may hold fewer events than
-// `limit` and still have a `next_cursor`.
+// `organizer_id`, only those that the account organizes. With `ended=true`, the events that
+// the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+// page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
+// list that it came from, so send it with the same `ended`.
 //
 // Returns a wrapper object for the known response body format(s).
 //
@@ -115943,6 +116388,42 @@ func (c *ClientWithResponses) ListNotificationsWithResponse(ctx context.Context,
 	return ParseListNotificationsResponse(rsp)
 }
 
+// DismissNotificationsWithBodyWithResponse Dismiss several notifications
+//
+// Removes the notifications from the list and the unread count, all of them or none, as
+// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+// any of the IDs is not a notification of the user, or is a moderator notification and the
+// client is not the server's own, the answer is a 404 and nothing is dismissed.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+func (c *ClientWithResponses) DismissNotificationsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*DismissNotificationsResponse, error) {
+	rsp, err := c.DismissNotificationsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDismissNotificationsResponse(rsp)
+}
+
+// DismissNotificationsWithResponse Dismiss several notifications
+//
+// Removes the notifications from the list and the unread count, all of them or none, as
+// `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+// any of the IDs is not a notification of the user, or is a moderator notification and the
+// client is not the server's own, the answer is a 404 and nothing is dismissed.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /notifications/dismiss (the `DismissNotifications` operationId).
+func (c *ClientWithResponses) DismissNotificationsWithResponse(ctx context.Context, body DismissNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*DismissNotificationsResponse, error) {
+	rsp, err := c.DismissNotifications(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseDismissNotificationsResponse(rsp)
+}
+
 // GetNotificationMarkerWithResponse Get the read marker and the unread count
 //
 // Returns a wrapper object for the known response body format(s).
@@ -115998,6 +116479,44 @@ func (c *ClientWithResponses) UpdateNotificationMarkerWithResponse(ctx context.C
 		return nil, err
 	}
 	return ParseUpdateNotificationMarkerResponse(rsp)
+}
+
+// ReadNotificationsWithBodyWithResponse Mark several notifications read
+//
+// Marks the notifications read, all of them or none, wherever they are in the list, for every
+// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+// the user, or is a moderator notification and the client is not the server's own, the answer is
+// a 404 and nothing is marked read.
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+func (c *ClientWithResponses) ReadNotificationsWithBodyWithResponse(ctx context.Context, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*ReadNotificationsResponse, error) {
+	rsp, err := c.ReadNotificationsWithBody(ctx, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReadNotificationsResponse(rsp)
+}
+
+// ReadNotificationsWithResponse Mark several notifications read
+//
+// Marks the notifications read, all of them or none, wherever they are in the list, for every
+// client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+// that the marker already passed, changes nothing. When any of the IDs is not a notification of
+// the user, or is a moderator notification and the client is not the server's own, the answer is
+// a 404 and nothing is marked read.
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /notifications/read (the `ReadNotifications` operationId).
+func (c *ClientWithResponses) ReadNotificationsWithResponse(ctx context.Context, body ReadNotificationsJSONRequestBody, reqEditors ...RequestEditorFn) (*ReadNotificationsResponse, error) {
+	rsp, err := c.ReadNotifications(ctx, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseReadNotificationsResponse(rsp)
 }
 
 // ListNotificationRequestsWithResponse List the notification requests
@@ -147083,6 +147602,69 @@ func ParseListNotificationsResponse(rsp *http.Response) (*ListNotificationsRespo
 	return response, nil
 }
 
+// ParseDismissNotificationsResponse parses an HTTP response from a DismissNotificationsWithResponse call
+func ParseDismissNotificationsResponse(rsp *http.Response) (*DismissNotificationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &DismissNotificationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case true:
+		var headers DismissNotificationsResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
 // ParseGetNotificationMarkerResponse parses an HTTP response from a GetNotificationMarkerWithResponse call
 func ParseGetNotificationMarkerResponse(rsp *http.Response) (*GetNotificationMarkerResponse, error) {
 	bodyBytes, err := io.ReadAll(rsp.Body)
@@ -147203,6 +147785,69 @@ func ParseUpdateNotificationMarkerResponse(rsp *http.Response) (*UpdateNotificat
 		response.Headers200 = &headers
 	case true:
 		var headers UpdateNotificationMarkerResponseDefaultHeaders
+		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.CacheControl = &value
+		}
+		if values := rsp.Header.Values("Content-Language"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "Content-Language", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.ContentLanguage = &value
+		}
+		if values := rsp.Header.Values("Retry-After"); len(values) > 0 {
+			var value int
+			if err := runtime.BindStyledParameterWithOptions("simple", "Retry-After", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "integer", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.RetryAfter = &value
+		}
+		if values := rsp.Header.Values("WWW-Authenticate"); len(values) > 0 {
+			var value string
+			if err := runtime.BindStyledParameterWithOptions("simple", "WWW-Authenticate", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {
+				return nil, err
+			}
+			headers.WWWAuthenticate = &value
+		}
+		response.HeadersDefault = &headers
+	}
+
+	return response, nil
+}
+
+// ParseReadNotificationsResponse parses an HTTP response from a ReadNotificationsWithResponse call
+func ParseReadNotificationsResponse(rsp *http.Response) (*ReadNotificationsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &ReadNotificationsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case rsp.StatusCode == 204:
+		break // No content-type
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && true:
+		var dest Problem
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.ApplicationproblemJSONDefault = &dest
+
+	}
+
+	switch {
+	case true:
+		var headers ReadNotificationsResponseDefaultHeaders
 		if values := rsp.Header.Values("Cache-Control"); len(values) > 0 {
 			var value string
 			if err := runtime.BindStyledParameterWithOptions("simple", "Cache-Control", values[0], &value, runtime.BindStyledParameterOptions{ParamLocation: runtime.ParamLocationHeader, Explode: false, Required: false, Type: "string", Format: ""}); err != nil {

@@ -267,6 +267,30 @@ func (r *Repository) UpcomingGatherings(ctx context.Context, tx uow.Tx, now time
 	return recs, nil
 }
 
+// EndedGatherings implements appgathering.Repository.
+func (r *Repository) EndedGatherings(ctx context.Context, tx uow.Tx, now time.Time, organizerID string, before *appgathering.ListKey, limit int) ([]appgathering.Record, error) {
+	q, err := r.q(tx)
+	if err != nil {
+		return nil, err
+	}
+	arg := gatheringgen.ListEndedGatheringsParams{Now: toTime(now), OrganizerID: organizerID, RowLimit: toInt(limit)}
+	if before != nil {
+		arg.BeforeID, arg.BeforeStartsAt = before.GatheringID, toTime(before.StartsAt)
+	}
+	rows, err := q.ListEndedGatherings(ctx, arg)
+	if err != nil {
+		return nil, wrap(err, "list ended gatherings")
+	}
+	recs := make([]appgathering.Record, len(rows))
+	for i, row := range rows {
+		recs[i] = recordOf(gatheringgen.GetGatheringRow(row))
+	}
+	if err := withParts(ctx, q, recs); err != nil {
+		return nil, err
+	}
+	return recs, nil
+}
+
 func attendeeOf(a gatheringgen.GatheringAttendee) appgathering.Attendee {
 	return appgathering.Attendee{
 		GatheringID: a.GatheringID, AccountID: a.AccountID, RSVPID: a.RsvpID, Answer: gathering.Answer(a.Answer), Approved: fromBool(a.Approved),

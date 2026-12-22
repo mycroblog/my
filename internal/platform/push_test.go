@@ -15,6 +15,7 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -79,7 +80,7 @@ func openPushMessage(t *testing.T, body []byte, ua *ecdh.PrivateKey, auth []byte
 }
 
 // TestWebPush drives Web Push end to end on the real database with the inline queue: the
-// server key in the instance, registering the subscription of a grant with its alerts, the
+// server key in the instance, registering the subscription of a grant with its alerts, also every type, the
 // encrypted message of a mention in the recipient's locale, no message for a type the
 // subscription does not take, and the deletion of a subscription that the push service
 // reports gone.
@@ -146,11 +147,38 @@ func TestWebPush(t *testing.T) {
 	if res := send(http.MethodPut, "/api/v1/push/subscription", strings.Replace(subscribe, "https://", "http://", 1)); res.StatusCode != http.StatusUnprocessableEntity {
 		t.Fatalf("PUT with an http endpoint = %d, want 422", res.StatusCode)
 	}
+	// A subscription may name every notification type (#4172).
+	var sub clientapi.PushSubscription
+	every := []string{}
+	for _, v := range spec.Doc().Components.Schemas["NotificationType"].Value.Enum {
+		every = append(every, v.(string))
+	}
+	alerts, err := json.Marshal(every)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res = send(http.MethodPut, "/api/v1/push/subscription", strings.Replace(subscribe, `["mention","mention"]`, string(alerts), 1))
+	if res.StatusCode != http.StatusOK {
+		t.Fatalf("PUT with every type = %d, want 200", res.StatusCode)
+	}
+	if err := json.NewDecoder(res.Body).Decode(&sub); err != nil {
+		t.Fatal(err)
+	}
+	got := []string{}
+	for _, a := range sub.Alerts {
+		got = append(got, string(a))
+	}
+	slices.Sort(got)
+	slices.Sort(every)
+	if len(every) == 0 || !slices.Equal(got, every) {
+		t.Errorf("alerts = %v, want every type %v", got, every)
+	}
+
 	res = send(http.MethodPut, "/api/v1/push/subscription", subscribe)
 	if res.StatusCode != http.StatusOK {
 		t.Fatalf("PUT = %d", res.StatusCode)
 	}
-	var sub clientapi.PushSubscription
+	sub = clientapi.PushSubscription{}
 	if err := json.NewDecoder(res.Body).Decode(&sub); err != nil {
 		t.Fatal(err)
 	}

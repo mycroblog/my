@@ -419,6 +419,8 @@ var operationSecurity = map[string]operationAccess{
 	"POST /api/v1/lists/{id}/accounts/{account_id}":                                 {Operation: "addListAccount", Idempotent: true, Scopes: []string{"write:follows"}},
 	"POST /api/v1/media":                                                            {Operation: "uploadMedia", Idempotent: true, Scopes: []string{"write:media"}},
 	"POST /api/v1/moderation/actions/{id}/appeal":                                   {Operation: "appealModerationAction", FirstPartyOnly: true, Idempotent: true, Scopes: []string{"write:accounts"}},
+	"POST /api/v1/notifications/dismiss":                                            {Operation: "dismissNotifications", Idempotent: true, Scopes: []string{"write:notifications"}},
+	"POST /api/v1/notifications/read":                                               {Operation: "readNotifications", Idempotent: true, Scopes: []string{"write:notifications"}},
 	"POST /api/v1/notifications/requests/{id}/accept":                               {Operation: "acceptNotificationRequest", Idempotent: true, Scopes: []string{"write:notifications"}},
 	"POST /api/v1/notifications/requests/{id}/dismiss":                              {Operation: "dismissNotificationRequest", Idempotent: true, Scopes: []string{"write:notifications"}},
 	"POST /api/v1/notifications/{id}/dismiss":                                       {Operation: "dismissNotification", Idempotent: true, Scopes: []string{"write:notifications"}},

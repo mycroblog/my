@@ -22,6 +22,9 @@ get:
     username or `username@domain`, then the matches from the start of a name, then the
     accounts that the viewer follows, then the local accounts, then those with more
     followers. There is no paging.
+
+    With `following=true`, only the accounts that the viewer follows are searched, by the same
+    rules and in the same order.
   tags: [accounts]
   security:
     - oauth2: ["read:accounts"]
@@ -36,6 +39,15 @@ get:
         type: string
         minLength: 1
         maxLength: 101
+    - name: following
+      in: query
+      required: false
+      description: |
+        Search only the accounts that the viewer follows, for example to pick the members of a
+        list. A follow that waits for its approval does not count.
+      schema:
+        type: boolean
+        default: false
     - $ref: ../components/parameters/SearchLimit.yaml
   responses:
     "200":

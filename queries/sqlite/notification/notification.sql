@@ -54,6 +54,20 @@ FROM notifications WHERE id = ?;
 INSERT INTO notification_dismissals (notification_id, dismissed_at) VALUES (?, ?)
 ON CONFLICT (notification_id) DO NOTHING;
 
+-- ListNotificationTypesAmong returns the types of those of the notifications that a recipient has.
+-- name: ListNotificationTypesAmong :many
+SELECT id, type FROM notifications
+WHERE recipient_account_id = sqlc.arg(recipient_account_id) AND id IN (SELECT value FROM json_each(CAST(sqlc.arg(notification_ids) AS TEXT)))
+ORDER BY id;
+
+-- InsertNotificationDismissals dismisses the notifications that are not dismissed yet.
+-- name: InsertNotificationDismissals :exec
+INSERT INTO notification_dismissals (notification_id, dismissed_at)
+SELECT n.id, sqlc.arg(dismissed_at) FROM notifications n
+WHERE n.id IN (SELECT value FROM json_each(CAST(sqlc.arg(notification_ids) AS TEXT)))
+ORDER BY n.id
+ON CONFLICT (notification_id) DO NOTHING;
+
 -- DismissNotificationByDedupeKey dismisses the notification of a recipient with a dedupe key, if
 -- there is one that is not dismissed yet (a request of an interaction that was withdrawn).
 -- name: DismissNotificationByDedupeKey :execrows
@@ -188,6 +202,16 @@ INSERT INTO notification_reads (account_id, notification_id)
 SELECT sqlc.arg(account_id), sqlc.arg(notification_id)
 WHERE NOT EXISTS (SELECT 1 FROM notification_read_markers m
   WHERE m.account_id = sqlc.arg(account_id) AND m.last_read_id >= CAST(sqlc.arg(notification_id) AS TEXT))
+ON CONFLICT (account_id, notification_id) DO NOTHING;
+
+-- InsertNotificationReads is InsertNotificationRead of several notifications.
+-- name: InsertNotificationReads :exec
+INSERT INTO notification_reads (account_id, notification_id)
+SELECT CAST(sqlc.arg(account_id) AS TEXT), n.id FROM notifications n
+WHERE n.id IN (SELECT value FROM json_each(CAST(sqlc.arg(notification_ids) AS TEXT)))
+  AND NOT EXISTS (SELECT 1 FROM notification_read_markers m
+    WHERE m.account_id = CAST(sqlc.arg(account_id) AS TEXT) AND m.last_read_id >= n.id)
+ORDER BY n.id
 ON CONFLICT (account_id, notification_id) DO NOTHING;
 
 -- DeleteNotificationReadsThrough deletes the reads of an account that the marker at through

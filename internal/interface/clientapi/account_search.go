@@ -15,6 +15,8 @@ type AccountSearch interface {
 	// Search returns the IDs of up to limit accounts whose search term starts with q, best match
 	// first, failing with appaccount.ErrInvalidSearchQuery for a q that is empty or too long.
 	Search(ctx context.Context, viewerID, q string, limit int) ([]string, error)
+	// SearchFollowees is Search among the accounts that viewerID follows.
+	SearchFollowees(ctx context.Context, viewerID, q string, limit int) ([]string, error)
 }
 
 // cacheSearch is the Cache-Control of the prefix searches: the results depend on the viewer, and
@@ -40,7 +42,11 @@ func (s *Server) SearchAccounts(ctx context.Context, req SearchAccountsRequestOb
 	}
 	var ids []string
 	if s.o.AccountSearch != nil {
-		ids, err = s.o.AccountSearch.Search(ctx, v.AccountID, req.Params.Q, limit)
+		search := s.o.AccountSearch.Search
+		if deref(req.Params.Following) {
+			search = s.o.AccountSearch.SearchFollowees
+		}
+		ids, err = search(ctx, v.AccountID, req.Params.Q, limit)
 		if errors.Is(err, appaccount.ErrInvalidSearchQuery) {
 			return SearchAccountsdefaultApplicationProblemPlusJSONResponse(s.invalidParameterResponse(ctx, "q")), nil
 		}

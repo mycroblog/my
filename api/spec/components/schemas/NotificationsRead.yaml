@@ -16,5 +16,12 @@ properties:
   id:
     description: |
       The notification read on its own past the marker (`POST /notifications/{id}/read`);
-      omitted when the marker moved.
+      omitted when the marker moved, or when `ids` tells several.
     $ref: ./Id.yaml
+  ids:
+    description: |
+      The notifications read together past the marker (`POST /notifications/read`); omitted
+      otherwise.
+    type: array
+    items:
+      $ref: ./Id.yaml

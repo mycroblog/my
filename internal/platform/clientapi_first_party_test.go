@@ -112,7 +112,8 @@ func mention(t *testing.T, c *statusesClient) {
 
 // TestModeratorNotificationsStayWithFirstPartyClients checks ADR-0090 on a moderator's tokens:
 // the list and the unread count of a third-party token leave the moderator notifications out,
-// also when it asks for their type, and those of the first-party client keep them.
+// also when it asks for their type, those of the first-party client keep them, and only that
+// client reads and dismisses a list of notifications with one of them.
 func TestModeratorNotificationsStayWithFirstPartyClients(t *testing.T) {
 	t.Parallel()
 	c := newStatusesClient(t, "alice", "bob", "carol")
@@ -154,6 +155,30 @@ func TestModeratorNotificationsStayWithFirstPartyClients(t *testing.T) {
 	}
 	if got := unread("carol"); got != 2 {
 		t.Errorf("the first-party unread count = %d, want 2", got)
+	}
+
+	// The moderator notification refuses the whole list to the third-party client.
+	var page clientapi.NotificationPage
+	if res := c.do("carol", http.MethodGet, "/notifications", nil, &page); res.StatusCode != http.StatusOK {
+		t.Fatalf("GET /notifications = %d", res.StatusCode)
+	}
+	both := map[string]any{"ids": []string{page.Items[0].Id, page.Items[1].Id}}
+	writer := c.appToken("carol", "write:notifications")
+	for _, path := range []string{"/notifications/read", "/notifications/dismiss"} {
+		if res := c.do(writer, http.MethodPost, path, both, nil); res.StatusCode != http.StatusNotFound {
+			t.Errorf("POST %s by the third-party client = %d, want 404", path, res.StatusCode)
+		}
+		if got := unread("carol"); got != 2 {
+			t.Errorf("the first-party unread count after the refused POST %s = %d, want 2", path, got)
+		}
+	}
+	for _, path := range []string{"/notifications/read", "/notifications/dismiss"} {
+		if res := c.do("carol", http.MethodPost, path, both, nil); res.StatusCode != http.StatusNoContent {
+			t.Errorf("POST %s by the first-party client = %d, want 204", path, res.StatusCode)
+		}
+	}
+	if got := list("carol", ""); len(got) != 0 {
+		t.Errorf("the first-party list after dismissing both = %v, want none", got)
 	}
 }
 

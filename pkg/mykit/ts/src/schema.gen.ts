@@ -1781,6 +1781,9 @@ export interface paths {
          *     username or `username@domain`, then the matches from the start of a name, then the
          *     accounts that the viewer follows, then the local accounts, then those with more
          *     followers. There is no paging.
+         *
+         *     With `following=true`, only the accounts that the viewer follows are searched, by the same
+         *     rules and in the same order.
          */
         get: operations["searchAccounts"];
         put?: never;
@@ -2869,6 +2872,53 @@ export interface paths {
          *     source has no request.
          */
         post: operations["dismissNotificationRequest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Dismiss several notifications
+         * @description Removes the notifications from the list and the unread count, all of them or none, as
+         *     `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+         *     any of the IDs is not a notification of the user, or is a moderator notification and the
+         *     client is not the server's own, the answer is a 404 and nothing is dismissed.
+         */
+        post: operations["dismissNotifications"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notifications/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark several notifications read
+         * @description Marks the notifications read, all of them or none, wherever they are in the list, for every
+         *     client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+         *     that the marker already passed, changes nothing. When any of the IDs is not a notification of
+         *     the user, or is a moderator notification and the client is not the server's own, the answer is
+         *     a 404 and nothing is marked read.
+         */
+        post: operations["readNotifications"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4341,7 +4391,7 @@ export interface paths {
          *       was filtered into one, or one was accepted or dismissed). `data` is a
          *       `NotificationRequestSummary`.
          *     - `notifications_read`: the user read notifications on a device: the marker moved, or one
-         *       notification was read on its own. `data` is a `NotificationsRead`.
+         *       notification, or several together, were read past it. `data` is a `NotificationsRead`.
          *     - `conversation`: a conversation of the direct messages changed: a `direct` post that the
          *       user sent or received arrived in it, or the user read it on a device. `data` is a
          *       `Conversation`, as `listConversations` shows it; nothing is sent for a conversation that it
@@ -5445,10 +5495,12 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the upcoming events
+         * List the upcoming or the ended events
          * @description The events that the user sees and that have not ended, the nearest start first; with
-         *     `organizer_id`, only those that the account organizes. A page may hold fewer events than
-         *     `limit` and still have a `next_cursor`.
+         *     `organizer_id`, only those that the account organizes. With `ended=true`, the events that
+         *     the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+         *     page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
+         *     list that it came from, so send it with the same `ended`.
          */
         get: operations["listEvents"];
         put?: never;
@@ -16595,6 +16647,13 @@ export interface components {
              *     a media file without one is a 422, so clients ask for it before sending.
              */
             require_media_description: boolean;
+            /**
+             * Format: int64
+             * @description The largest image file, in bytes, that a custom emoji of this server may have as uploaded
+             *     (the server setting `custom_emoji_max_bytes`). A larger one is a 422 with the reason
+             *     `too_large`.
+             */
+            max_custom_emoji_bytes?: number;
             drafts?: components["schemas"]["InstanceDraftLimits"];
             articles?: components["schemas"]["InstanceArticleLimits"];
         };
@@ -17500,6 +17559,11 @@ export interface components {
          * @enum {string}
          */
         NotificationGroup: "mention" | "follow" | "follow_request" | "follow_accepted" | "boost" | "favourite" | "reaction" | "quote" | "interaction_request" | "poll_closed" | "account_moved" | "voice" | "event" | "status" | "admin_report" | "admin_sign_up" | "admin_appeal" | "admin_webhook_disabled" | "admin_hook_failing" | "admin_hook_appeal" | "admin_domain_list_failing" | "admin_custom_emoji_request" | "admin_account_moved" | "admin_service_closure_due" | "admin_error_group" | "moderation" | "service_closure" | "supporter" | "announcement" | "auto_delete_limit" | "scheduled_status_failed";
+        /** @description The notifications that one request dismisses or marks read. */
+        NotificationIdsRequest: {
+            /** @description The IDs of the notifications; an ID given twice counts once. */
+            ids: components["schemas"]["Id"][];
+        };
         /** @description How far the authenticated user has read the notifications, across all clients. */
         NotificationMarker: {
             /** @description The newest notification read; omitted when the user has read none. */
@@ -17611,9 +17675,14 @@ export interface components {
             unread_count: number;
             /**
              * @description The notification read on its own past the marker (`POST /notifications/{id}/read`);
-             *     omitted when the marker moved.
+             *     omitted when the marker moved, or when `ids` tells several.
              */
             id?: components["schemas"]["Id"];
+            /**
+             * @description The notifications read together past the marker (`POST /notifications/read`); omitted
+             *     otherwise.
+             */
+            ids?: components["schemas"]["Id"][];
         };
         /** @description One channel of one row of the notification settings. */
         NotificationSettingCell: {
@@ -24127,6 +24196,11 @@ export interface operations {
                  *     characters after a leading `@`, which is ignored. Anything else is a 400.
                  */
                 q: string;
+                /**
+                 * @description Search only the accounts that the viewer follows, for example to pick the members of a
+                 *     list. A follow that waits for its approval does not count.
+                 */
+                following?: boolean;
                 /** @description The maximum number of results of a prefix search for the autocomplete. */
                 limit?: components["parameters"]["SearchLimit"];
             };
@@ -25758,6 +25832,78 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description The request is dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    dismissNotifications: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A key the client chooses per request, which makes the request safe to send again. Within
+                 *     24 hours, a request with a key that the same sign-in of the user in the same client (an
+                 *     anonymous client: the same address) already sent to the operation gets the first answer
+                 *     again instead of being carried out again. The same key with another request (another
+                 *     path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+                 *     while the first request is still being carried out is a 409
+                 *     `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+                 *     or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+                 *     256 characters, or one that is not UTF-8 without U+0000, is a 422.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationIdsRequest"];
+            };
+        };
+        responses: {
+            /** @description The notifications are dismissed. */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            default: components["responses"]["Problem"];
+        };
+    };
+    readNotifications: {
+        parameters: {
+            query?: never;
+            header?: {
+                /**
+                 * @description A key the client chooses per request, which makes the request safe to send again. Within
+                 *     24 hours, a request with a key that the same sign-in of the user in the same client (an
+                 *     anonymous client: the same address) already sent to the operation gets the first answer
+                 *     again instead of being carried out again. The same key with another request (another
+                 *     path, query, or body) is a 422 `/api/v1/problems/idempotency-key-reused`, and a repeat
+                 *     while the first request is still being carried out is a 409
+                 *     `/api/v1/problems/idempotency-key-in-use` with a `Retry-After` of a second. Only an answer below 400 is kept: after a 4xx
+                 *     or 5xx the key is free, so a request sent again with it is carried out. A key longer than
+                 *     256 characters, or one that is not UTF-8 without U+0000, is a 422.
+                 */
+                "Idempotency-Key"?: components["parameters"]["IdempotencyKey"];
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationIdsRequest"];
+            };
+        };
+        responses: {
+            /** @description The notifications are read. */
             204: {
                 headers: {
                     [name: string]: unknown;
@@ -29353,6 +29499,11 @@ export interface operations {
             query?: {
                 /** @description An account whose organized events to list, such as for its profile. */
                 organizer_id?: components["schemas"]["Id"];
+                /**
+                 * @description List the events that have ended in place of those that have not. An event whose date was
+                 *     never confirmed is in neither list once its last candidate date is over.
+                 */
+                ended?: boolean;
                 /** @description The `next_cursor` of the previous page; omitted for the first page. */
                 cursor?: components["parameters"]["Cursor"];
                 /** @description The maximum number of items in the page. */

@@ -13,6 +13,14 @@ properties:
       setting `require_media_description`). While it is on, a post or an edit with
       a media file without one is a 422, so clients ask for it before sending.
     type: boolean
+  max_custom_emoji_bytes:
+    description: |
+      The largest image file, in bytes, that a custom emoji of this server may have as uploaded
+      (the server setting `custom_emoji_max_bytes`). A larger one is a 422 with the reason
+      `too_large`.
+    type: integer
+    format: int64
+    minimum: 1
   drafts:
     $ref: ./InstanceDraftLimits.yaml
   articles:

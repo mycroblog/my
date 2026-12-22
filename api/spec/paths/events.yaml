@@ -1,11 +1,13 @@
 # SPDX-License-Identifier: MIT
 get:
   operationId: listEvents
-  summary: List the upcoming events
+  summary: List the upcoming or the ended events
   description: |
     The events that the user sees and that have not ended, the nearest start first; with
-    `organizer_id`, only those that the account organizes. A page may hold fewer events than
-    `limit` and still have a `next_cursor`.
+    `organizer_id`, only those that the account organizes. With `ended=true`, the events that
+    the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+    page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
+    list that it came from, so send it with the same `ended`.
   tags: [events]
   security:
     - oauth2: ["read:events"]
@@ -15,6 +17,15 @@ get:
       description: An account whose organized events to list, such as for its profile.
       schema:
         $ref: ../components/schemas/Id.yaml
+    - name: ended
+      in: query
+      required: false
+      description: |
+        List the events that have ended in place of those that have not. An event whose date was
+        never confirmed is in neither list once its last candidate date is over.
+      schema:
+        type: boolean
+        default: false
     - $ref: ../components/parameters/Cursor.yaml
     - $ref: ../components/parameters/Limit.yaml
   responses:

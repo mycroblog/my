@@ -428,6 +428,12 @@ func (r *Repository) ListFolloweesAmong(ctx context.Context, accountIDs []string
 	return rows, nil
 }
 
+// ListFolloweeIDs implements graph.Repository.
+func (r *Repository) ListFolloweeIDs(ctx context.Context, followerAccountID string, state graph.State) ([]string, error) {
+	ids, err := r.db.reader().ListFolloweeIDs(ctx, graphgen.ListFolloweeIDsParams{AccountID: followerAccountID, State: string(state)})
+	return ids, postgres.Wrap(err, "list followee IDs")
+}
+
 // ListFollowing implements graph.Repository.
 func (r *Repository) ListFollowing(ctx context.Context, followerAccountID string, state graph.State, before string, limit int) ([]graph.Edge, error) {
 	n, err := postgres.ToInt32(limit, "page limit")

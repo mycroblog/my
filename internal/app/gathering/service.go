@@ -338,13 +338,15 @@ func (s *Service) organizing(ctx context.Context, accountID, id string) (View, e
 	return v, nil
 }
 
-// ListQuery asks for a page of the upcoming events.
+// ListQuery asks for a page of the upcoming events, or of the ended ones.
 type ListQuery struct {
 	// After is the position of the last event of the previous page, nil for the first page.
 	After *ListKey
 	Limit int
 	// OrganizerID, when not empty, keeps only the events that this account organizes.
 	OrganizerID string
+	// Ended lists the events that have ended in place of those that have not.
+	Ended bool
 }
 
 // listBatch is how many events a list reads at a time, and listScans how many batches it reads
@@ -356,7 +358,7 @@ const (
 )
 
 // List returns the events that accountID sees and that have not ended, by the nearest start
-// first (ADR-0161 §9), and the position to read the next page from, nil after the last one.
+// first (ADR-0161 §9), or with q.Ended those that have ended, by the latest start first, and the position to read the next page from, nil after the last one.
 func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]View, *ListKey, error) {
 	viewer, err := s.viewer(ctx, accountID)
 	if err != nil {
@@ -366,7 +368,13 @@ func (s *Service) List(ctx context.Context, accountID string, q ListQuery) ([]Vi
 	after := q.After
 	var out []View
 	for range listScans {
-		recs, err := s.d.Repository.UpcomingGatherings(ctx, nil, now, after, listBatch)
+		var recs []Record
+		var err error
+		if q.Ended {
+			recs, err = s.d.Repository.EndedGatherings(ctx, nil, now, q.OrganizerID, after, listBatch)
+		} else {
+			recs, err = s.d.Repository.UpcomingGatherings(ctx, nil, now, after, listBatch)
+		}
 		if err != nil {
 			return nil, nil, err
 		}

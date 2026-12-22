@@ -24,7 +24,13 @@ const (
 	MaxSearchLimit     = 20
 	// searchCandidates is how many terms one search reads from the start of the range.
 	searchCandidates = 100
+	// followeeCandidates is searchCandidates of SearchFollowees, whose range holds only the terms
+	// of the accounts that the viewer follows.
+	followeeCandidates = 1000
 )
+
+// searchRangeEnd follows a query in the end of the range of the terms that start with it.
+const searchRangeEnd = "\U0010FFFF"
 
 // ErrInvalidSearchQuery reports a query that is empty or longer than MaxSearchQueryLength
 // after its leading @.
@@ -47,6 +53,8 @@ type SearchDeps struct {
 	// Relations returns the relations of viewerID with the accounts ids; an account without an
 	// entry has none.
 	Relations func(ctx context.Context, viewerID string, ids []string) (map[string]SearchRelation, error)
+	// Followees returns the accounts that viewerID actively follows.
+	Followees func(ctx context.Context, viewerID string) ([]string, error)
 	// DomainSuspended reports whether a domain, or a parent of it, is suspended. Nil suspends
 	// none.
 	DomainSuspended func(ctx context.Context, domain string) (bool, error)
@@ -93,14 +101,41 @@ func (s *PrefixSearch) Search(ctx context.Context, viewerID, q string, limit int
 	if err != nil {
 		return nil, err
 	}
+	terms, err := s.d.Repository.SearchTerms(ctx, n, n+searchRangeEnd, searchCandidates)
+	if err != nil {
+		return nil, err
+	}
+	return s.rank(ctx, viewerID, n, terms, limit)
+}
+
+// SearchFollowees is Search among the accounts that viewerID actively follows. It reads up to
+// followeeCandidates terms of these accounts alone, so that the terms of others push none out.
+func (s *PrefixSearch) SearchFollowees(ctx context.Context, viewerID, q string, limit int) ([]string, error) {
+	n, err := NormalizeSearchQuery(q)
+	if err != nil {
+		return nil, err
+	}
+	followees, err := s.d.Followees(ctx, viewerID)
+	if err != nil {
+		return nil, err
+	}
+	if len(followees) == 0 {
+		return []string{}, nil
+	}
+	terms, err := s.d.Repository.SearchTermsOf(ctx, n, n+searchRangeEnd, followees, followeeCandidates)
+	if err != nil {
+		return nil, err
+	}
+	return s.rank(ctx, viewerID, n, terms, limit)
+}
+
+// rank returns the IDs of up to limit accounts of terms, the terms that start with the normalized
+// query n, left out and ordered as Search says.
+func (s *PrefixSearch) rank(ctx context.Context, viewerID, n string, terms []account.SearchTerm, limit int) ([]string, error) {
 	if limit <= 0 {
 		limit = DefaultSearchLimit
 	}
 	limit = min(limit, MaxSearchLimit)
-	terms, err := s.d.Repository.SearchTerms(ctx, n, n+"\U0010FFFF", searchCandidates)
-	if err != nil {
-		return nil, err
-	}
 
 	type candidate struct {
 		id, domain                     string
@@ -129,6 +164,7 @@ func (s *PrefixSearch) Search(ctx context.Context, viewerID, q string, limit int
 		return []string{}, nil
 	}
 
+	var err error
 	suspended := map[string]bool{}
 	var domains []string
 	for _, c := range cands {

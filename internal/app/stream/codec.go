@@ -44,8 +44,8 @@ type signal struct {
 	Origin    string `json:"o"`
 	Kind      Kind   `json:"k"`
 	AccountID string `json:"a,omitempty"`
-	// E is the entry of a home_entry signal, the conversation of a conversation one, and the
-	// emoji of a voice_reaction one.
+	// E is the entry of a home_entry signal, the conversation of a conversation one, the
+	// notifications of a notifications_read one, and the emoji of a voice_reaction one.
 	E string `json:"e,omitempty"`
 	// Author is the "u" of a home_entry signal, the account of its entry, and of a status_deleted
 	// one, the author of its status.
@@ -99,7 +99,7 @@ func encodeSignal(origin string, e Event) ([]byte, error) {
 	case KindConversation:
 		s.E = e.ConversationID
 	case KindNotificationsRead:
-		s.E = e.NotificationID
+		s.E = e.NotificationIDs
 	}
 	b, err := json.Marshal(s)
 	if err != nil {
@@ -134,7 +134,7 @@ func decodeSignal(payload []byte) (origin string, e Event, err error) {
 	case s.Kind == KindNotifications && s.AccountID != "":
 		return s.Origin, Event{Kind: KindNotifications, AccountID: s.AccountID}, nil
 	case s.Kind == KindNotificationsRead && s.AccountID != "":
-		return s.Origin, Event{Kind: KindNotificationsRead, AccountID: s.AccountID, NotificationID: s.E}, nil
+		return s.Origin, Event{Kind: KindNotificationsRead, AccountID: s.AccountID, NotificationIDs: s.E}, nil
 	case s.Kind == KindConversation && s.AccountID != "" && s.E != "":
 		return s.Origin, Event{Kind: KindConversation, AccountID: s.AccountID, ConversationID: s.E}, nil
 	case s.Kind == KindTLSCertificate && s.Host != "" && s.CertificateID != "":

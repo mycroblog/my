@@ -2769,6 +2769,9 @@ paths:
         username or `username@domain`, then the matches from the start of a name, then the
         accounts that the viewer follows, then the local accounts, then those with more
         followers. There is no paging.
+
+        With `following=true`, only the accounts that the viewer follows are searched, by the same
+        rules and in the same order.
       tags:
         - accounts
       security:
@@ -2785,6 +2788,15 @@ paths:
             type: string
             minLength: 1
             maxLength: 101
+        - name: following
+          in: query
+          required: false
+          description: |
+            Search only the accounts that the viewer follows, for example to pick the members of a
+            list. A follow that waits for its approval does not count.
+          schema:
+            type: boolean
+            default: false
         - $ref: '#/components/parameters/SearchLimit'
       responses:
         '200':
@@ -4288,6 +4300,61 @@ paths:
       responses:
         '204':
           description: The request is dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /notifications/dismiss:
+    post:
+      operationId: dismissNotifications
+      summary: Dismiss several notifications
+      description: |
+        Removes the notifications from the list and the unread count, all of them or none, as
+        `POST /notifications/{id}/dismiss` does for one. Dismissing one again changes nothing. When
+        any of the IDs is not a notification of the user, or is a moderator notification and the
+        client is not the server's own, the answer is a 404 and nothing is dismissed.
+      tags:
+        - notifications
+      security:
+        - oauth2:
+            - write:notifications
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationIdsRequest'
+      responses:
+        '204':
+          description: The notifications are dismissed.
+        default:
+          $ref: '#/components/responses/Problem'
+  /notifications/read:
+    post:
+      operationId: readNotifications
+      summary: Mark several notifications read
+      description: |
+        Marks the notifications read, all of them or none, wherever they are in the list, for every
+        client of the user, as `POST /notifications/{id}/read` does for one. Marking one again, or one
+        that the marker already passed, changes nothing. When any of the IDs is not a notification of
+        the user, or is a moderator notification and the client is not the server's own, the answer is
+        a 404 and nothing is marked read.
+      tags:
+        - notifications
+      security:
+        - oauth2:
+            - write:notifications
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationIdsRequest'
+      responses:
+        '204':
+          description: The notifications are read.
         default:
           $ref: '#/components/responses/Problem'
   /push/subscription:
@@ -6315,7 +6382,7 @@ paths:
           was filtered into one, or one was accepted or dismissed). `data` is a
           `NotificationRequestSummary`.
         - `notifications_read`: the user read notifications on a device: the marker moved, or one
-          notification was read on its own. `data` is a `NotificationsRead`.
+          notification, or several together, were read past it. `data` is a `NotificationsRead`.
         - `conversation`: a conversation of the direct messages changed: a `direct` post that the
           user sent or received arrived in it, or the user read it on a device. `data` is a
           `Conversation`, as `listConversations` shows it; nothing is sent for a conversation that it
@@ -7838,11 +7905,13 @@ paths:
   /events:
     get:
       operationId: listEvents
-      summary: List the upcoming events
+      summary: List the upcoming or the ended events
       description: |
         The events that the user sees and that have not ended, the nearest start first; with
-        `organizer_id`, only those that the account organizes. A page may hold fewer events than
-        `limit` and still have a `next_cursor`.
+        `organizer_id`, only those that the account organizes. With `ended=true`, the events that
+        the user sees and that have ended, the latest start first. Neither lists a canceled event. A
+        page may hold fewer events than `limit` and still have a `next_cursor`; a cursor is of the
+        list that it came from, so send it with the same `ended`.
       tags:
         - events
       security:
@@ -7854,6 +7923,15 @@ paths:
           description: An account whose organized events to list, such as for its profile.
           schema:
             $ref: '#/components/schemas/Id'
+        - name: ended
+          in: query
+          required: false
+          description: |
+            List the events that have ended in place of those that have not. An event whose date was
+            never confirmed is in neither list once its last candidate date is over.
+          schema:
+            type: boolean
+            default: false
         - $ref: '#/components/parameters/Cursor'
         - $ref: '#/components/parameters/Limit'
       responses:
@@ -26471,6 +26549,14 @@ components:
             setting `require_media_description`). While it is on, a post or an edit with
             a media file without one is a 422, so clients ask for it before sending.
           type: boolean
+        max_custom_emoji_bytes:
+          description: |
+            The largest image file, in bytes, that a custom emoji of this server may have as uploaded
+            (the server setting `custom_emoji_max_bytes`). A larger one is a 422 with the reason
+            `too_large`.
+          type: integer
+          format: int64
+          minimum: 1
         drafts:
           $ref: '#/components/schemas/InstanceDraftLimits'
         articles:
@@ -28004,6 +28090,19 @@ components:
         - announcement
         - auto_delete_limit
         - scheduled_status_failed
+    NotificationIdsRequest:
+      description: The notifications that one request dismisses or marks read.
+      type: object
+      required:
+        - ids
+      properties:
+        ids:
+          description: The IDs of the notifications; an ID given twice counts once.
+          type: array
+          minItems: 1
+          maxItems: 100
+          items:
+            $ref: '#/components/schemas/Id'
     NotificationMarker:
       description: How far the authenticated user has read the notifications, across all clients.
       type: object
@@ -28173,8 +28272,15 @@ components:
         id:
           description: |
             The notification read on its own past the marker (`POST /notifications/{id}/read`);
-            omitted when the marker moved.
+            omitted when the marker moved, or when `ids` tells several.
           $ref: '#/components/schemas/Id'
+        ids:
+          description: |
+            The notifications read together past the marker (`POST /notifications/read`); omitted
+            otherwise.
+          type: array
+          items:
+            $ref: '#/components/schemas/Id'
     NotificationSettingCell:
       description: One channel of one row of the notification settings.
       type: object
@@ -29716,7 +29822,7 @@ components:
             The notification types to push, each at most once; empty pushes none. A third-party
             client's subscription leaves out the moderator notification types.
           type: array
-          maxItems: 32
+          maxItems: 128
           items:
             $ref: '#/components/schemas/NotificationType'
     QrCode:

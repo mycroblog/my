@@ -38,3 +38,12 @@ FROM account_search_terms t JOIN accounts a ON a.id = t.account_id
 WHERE t.term >= CAST(sqlc.arg(low) AS TEXT) AND t.term < CAST(sqlc.arg(high) AS TEXT)
 ORDER BY t.term, t.account_id
 LIMIT sqlc.arg(lim);
+
+-- SearchAccountTermsOf is SearchAccountTerms among the terms of account_ids.
+-- name: SearchAccountTermsOf :many
+SELECT t.account_id, t.kind, t.term, t.is_local, a.domain
+FROM account_search_terms t JOIN accounts a ON a.id = t.account_id
+WHERE t.term >= CAST(sqlc.arg(low) AS TEXT) AND t.term < CAST(sqlc.arg(high) AS TEXT)
+  AND t.account_id IN (SELECT value FROM json_each(CAST(sqlc.arg(account_ids) AS TEXT)))
+ORDER BY t.term, t.account_id
+LIMIT sqlc.arg(lim);

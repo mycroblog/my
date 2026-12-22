@@ -1,0 +1,12 @@
+# SPDX-License-Identifier: MIT
+description: The notifications that one request dismisses or marks read.
+type: object
+required: [ids]
+properties:
+  ids:
+    description: The IDs of the notifications; an ID given twice counts once.
+    type: array
+    minItems: 1
+    maxItems: 100
+    items:
+      $ref: ./Id.yaml

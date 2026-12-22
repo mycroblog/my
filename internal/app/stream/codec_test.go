@@ -4,6 +4,7 @@ package stream
 
 import (
 	"errors"
+	"fmt"
 	"strings"
 	"testing"
 )
@@ -14,7 +15,7 @@ func TestSignalRoundTrips(t *testing.T) {
 		{Kind: KindHomeEntry, EntryID: "0199f0a8-0000-7000-8000-000000000001", AuthorAccountID: "0199f0a8-0000-7000-8000-000000000002"},
 		{Kind: KindNotifications, AccountID: "0199f0a8-0000-7000-8000-000000000002"},
 		{Kind: KindNotificationsRead, AccountID: "0199f0a8-0000-7000-8000-000000000002"},
-		{Kind: KindNotificationsRead, AccountID: "0199f0a8-0000-7000-8000-000000000002", NotificationID: "0199f0a8-0000-7000-8000-000000000007"},
+		{Kind: KindNotificationsRead, AccountID: "0199f0a8-0000-7000-8000-000000000002", NotificationIDs: "0199f0a8-0000-7000-8000-000000000007"},
 		{Kind: KindConversation, AccountID: "0199f0a8-0000-7000-8000-000000000002", ConversationID: "0199f0a8-0000-7000-8000-000000000005"},
 		{Kind: KindAnnouncement, AnnouncementID: "0199f0a8-0000-7000-8000-000000000003"},
 		{Kind: KindPublicEntry, EntryID: "0199f0a8-0000-7000-8000-000000000004", OnLocal: true, OnFederated: true},
@@ -76,6 +77,27 @@ func TestSignalRoundTrips(t *testing.T) {
 		if b, _ := encodeSignal("p1", e); string(b) != want {
 			t.Errorf("payload = %s, want %s", b, want)
 		}
+	}
+}
+
+// TestFullNotificationsReadSignal checks that a signal of the most notifications that one names,
+// from an origin as long as a process ID, fits MaxPayloadSize and round-trips.
+func TestFullNotificationsReadSignal(t *testing.T) {
+	const origin = "0199f0a8-0000-7000-8000-0000000000ff"
+	ids := make([]string, MaxNotificationIDs)
+	for i := range ids {
+		ids[i] = fmt.Sprintf("0199f0a8-0000-7000-8000-%012d", i)
+	}
+	e := Event{Kind: KindNotificationsRead, AccountID: "0199f0a8-0000-7000-8000-000000000002", NotificationIDs: strings.Join(ids, ",")}
+	b, err := encodeSignal(origin, e)
+	if err != nil {
+		t.Fatalf("encode %d notifications: %v", len(ids), err)
+	}
+	if len(b) > MaxPayloadSize {
+		t.Errorf("the signal has %d bytes, more than %d", len(b), MaxPayloadSize)
+	}
+	if from, got, err := decodeSignal(b); err != nil || from != origin || got != e {
+		t.Errorf("decode %s = %q, %+v, %v; want %s, %+v", b, from, got, err, origin, e)
 	}
 }
 

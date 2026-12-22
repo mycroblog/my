@@ -49,7 +49,8 @@ func issueAccessToken(t *testing.T, app *platform.App, userID, scope string) str
 
 // TestClientAPINotifications drives the notification endpoints on the real database: the
 // notifications that a follow and a favourite create, with their source account, the type
-// filter, the read marker and unread count, one notification, and dismissal.
+// filter, the read marker and unread count, one notification, dismissal, and several read and
+// dismissed at once.
 func TestClientAPINotifications(t *testing.T) {
 	t.Parallel()
 	cfg := loadConfig(t, map[string]string{"MY_DATABASE_URL": newDatabase(t, true), "MY_WEB_ORIGIN": webOrigin})
@@ -188,5 +189,52 @@ func TestClientAPINotifications(t *testing.T) {
 	}
 	if res := send(http.MethodPost, "/api/v1/notifications/"+p.Status.ID+"/dismiss", ""); res.StatusCode != http.StatusNotFound {
 		t.Errorf("dismissing an unknown notification = %d, want 404", res.StatusCode)
+	}
+
+	// Several at once, all or none: two new favourites, first with an ID of nothing among them.
+	for _, text := range []string{"second", "third"} {
+		p, err := app.Content.Create(ctx, appcontent.CreateInput{
+			AuthorAccountID: alice.AccountID, TextInput: appcontent.TextInput{Text: text}, Visibility: domcontent.VisibilityPublic,
+		})
+		if err != nil {
+			t.Fatalf("Create: %v", err)
+		}
+		if _, err := app.Interactions.Favourite(ctx, bob.AccountID, p.Status.ID); err != nil {
+			t.Fatalf("Favourite: %v", err)
+		}
+	}
+	page = list("/api/v1/notifications")
+	if len(page.Items) != 3 {
+		t.Fatalf("notifications = %+v, want three favourites", page.Items)
+	}
+	third, second := page.Items[0].Id, page.Items[1].Id
+	several := func(action string, want int, ids ...string) {
+		t.Helper()
+		body := `{"ids":["` + strings.Join(ids, `","`) + `"]}`
+		if res := send(http.MethodPost, "/api/v1/notifications/"+action, body); res.StatusCode != want {
+			t.Errorf("%s of %v = %d, want %d", action, ids, res.StatusCode, want)
+		}
+	}
+	unread := func(want int64) {
+		t.Helper()
+		if m := marker(send(http.MethodGet, "/api/v1/notifications/marker", "")); m.UnreadCount != want {
+			t.Errorf("unread_count = %d, want %d", m.UnreadCount, want)
+		}
+	}
+	several("read", http.StatusNotFound, third, p.Status.ID, second)
+	unread(2)
+	several("dismiss", http.StatusNotFound, third, p.Status.ID, second)
+	if page := list("/api/v1/notifications"); len(page.Items) != 3 {
+		t.Errorf("notifications after a refused dismissal = %+v, want all three", page.Items)
+	}
+	for range 2 {
+		several("read", http.StatusNoContent, third, fav.Id, second, third) // the marker passed fav
+		unread(0)
+	}
+	for range 2 {
+		several("dismiss", http.StatusNoContent, third, second, third)
+		if page := list("/api/v1/notifications"); len(page.Items) != 1 || page.Items[0].Id != fav.Id {
+			t.Errorf("notifications after dismissing two = %+v, want the first favourite", page.Items)
+		}
 	}
 }

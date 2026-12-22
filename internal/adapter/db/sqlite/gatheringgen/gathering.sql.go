@@ -603,6 +603,123 @@ func (q *Queries) ListApprovableGatheringAttendees(ctx context.Context, arg List
 	return items, nil
 }
 
+const listEndedGatherings = `-- name: ListEndedGatherings :many
+SELECT g.id, g.organizer_account_id, g.created_at,
+  h.revision_id, CAST(COALESCE(h.confirmation_id, '') AS TEXT) AS confirmation_id, h.state, h.starts_at, h.ends_at, h.going_count,
+  v.title, v.description, v.visibility, v.time_zone, v.place_disclosure, v.capacity, v.board_writers, v.attendee_approval, v.revised_by_account_id, v.revised_at,
+  CAST(COALESCE(c.confirmed_by_account_id, '') AS TEXT) AS confirmed_by_account_id, CAST(COALESCE(c.confirmed_at, 0) AS INTEGER) AS confirmed_at,
+  x.reason AS cancel_reason, x.canceled_by_account_id, x.note AS cancel_note, x.canceled_at,
+  (SELECT COUNT(*) FROM gathering_revisions n WHERE n.gathering_id = g.id) AS revision_count
+FROM gathering_heads h
+JOIN gatherings g ON g.id = h.gathering_id
+JOIN gathering_revisions v ON v.id = h.revision_id
+LEFT JOIN gathering_schedule_confirmations c ON c.id = h.confirmation_id
+LEFT JOIN gathering_cancellations x ON x.gathering_id = g.id
+WHERE h.state = 'scheduled' AND h.ends_at <= ?1
+  AND (CAST(?2 AS TEXT) = '' OR h.organizer_account_id = CAST(?2 AS TEXT))
+  AND (CAST(?3 AS TEXT) = '' OR h.starts_at < ?4
+    OR (h.starts_at = ?4 AND h.gathering_id < CAST(?3 AS TEXT)))
+ORDER BY h.starts_at DESC, h.gathering_id DESC
+LIMIT ?5
+`
+
+type ListEndedGatheringsParams struct {
+	Now            int64
+	OrganizerID    string
+	BeforeID       string
+	BeforeStartsAt int64
+	RowLimit       int64
+}
+
+type ListEndedGatheringsRow struct {
+	ID                   string
+	OrganizerAccountID   string
+	CreatedAt            int64
+	RevisionID           string
+	ConfirmationID       string
+	State                string
+	StartsAt             int64
+	EndsAt               int64
+	GoingCount           int64
+	Title                string
+	Description          string
+	Visibility           string
+	TimeZone             string
+	PlaceDisclosure      string
+	Capacity             int64
+	BoardWriters         string
+	AttendeeApproval     string
+	RevisedByAccountID   string
+	RevisedAt            int64
+	ConfirmedByAccountID string
+	ConfirmedAt          int64
+	CancelReason         sql.NullString
+	CanceledByAccountID  sql.NullString
+	CancelNote           sql.NullString
+	CanceledAt           sql.NullInt64
+	RevisionCount        int64
+}
+
+// ListEndedGatherings returns at most row_limit events that are scheduled and have ended at now, the
+// latest start first and then by ID, before the position (before_starts_at, before_id) unless
+// before_id is ”, and only those that organizer_id organizes unless it is ”; the columns are those
+// of GetGathering.
+func (q *Queries) ListEndedGatherings(ctx context.Context, arg ListEndedGatheringsParams) ([]ListEndedGatheringsRow, error) {
+	rows, err := q.db.QueryContext(ctx, listEndedGatherings,
+		arg.Now,
+		arg.OrganizerID,
+		arg.BeforeID,
+		arg.BeforeStartsAt,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListEndedGatheringsRow{}
+	for rows.Next() {
+		var i ListEndedGatheringsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.OrganizerAccountID,
+			&i.CreatedAt,
+			&i.RevisionID,
+			&i.ConfirmationID,
+			&i.State,
+			&i.StartsAt,
+			&i.EndsAt,
+			&i.GoingCount,
+			&i.Title,
+			&i.Description,
+			&i.Visibility,
+			&i.TimeZone,
+			&i.PlaceDisclosure,
+			&i.Capacity,
+			&i.BoardWriters,
+			&i.AttendeeApproval,
+			&i.RevisedByAccountID,
+			&i.RevisedAt,
+			&i.ConfirmedByAccountID,
+			&i.ConfirmedAt,
+			&i.CancelReason,
+			&i.CanceledByAccountID,
+			&i.CancelNote,
+			&i.CanceledAt,
+			&i.RevisionCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Close(); err != nil {
+		return nil, err
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listGatheringAttendees = `-- name: ListGatheringAttendees :many
 SELECT gathering_id, account_id, rsvp_id, answer, approved FROM gathering_attendees
 WHERE gathering_id = ?1 AND answer IN ('going', 'maybe') AND rsvp_id > CAST(?2 AS TEXT)
