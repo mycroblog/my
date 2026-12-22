@@ -115,7 +115,9 @@ await runStream({
 `runStream` connects again whenever the stream ends or fails. **The server replays nothing and the library sends no
 `Last-Event-ID`:** after `onOpen(true)` you read the home timeline and the notifications again yourself. The events are
 `update`, `status_update` (a post that changed), `notification`, `announcement`, `announcement_removed`, `delete` (the
-ID of a deleted post), and `unknown` (an event of a newer server; ignore it).
+ID of a deleted post), `list_update`, `conversation`, `notification_requests`, `notifications_read`, `relationship` (a
+block or a mute that the user changed), `domain_mute` (a muted server that the user changed), and `unknown` (an event of
+a newer server; ignore it).
 Abort the signal to stop. See [`examples/stream.ts`](examples/stream.ts) and the
 [mykit README](../README.md#streaming) for what makes it stop.
 

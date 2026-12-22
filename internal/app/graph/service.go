@@ -93,6 +93,9 @@ type Relationship struct {
 	// MutingNotifications that the mute also hides the target's notifications.
 	Muting              bool
 	MutingNotifications bool
+	// MutingExpiresAt is when the account's mute of the target ends; nil without a mute, and for
+	// one until unmuted.
+	MutingExpiresAt *time.Time
 	// Note is the account's private note on the target (FR-310), "" without one. Only
 	// Relationship and Relationships read it: RelationshipsWith, whose accounts are not the
 	// reader, leaves it empty.
@@ -624,7 +627,7 @@ func relationshipOf(ctx context.Context, repo relationshipReads, accountID, targ
 	m, err := repo.FindMute(ctx, accountID, targetID, now)
 	switch {
 	case err == nil:
-		out.Muting, out.MutingNotifications = true, m.HideNotifications
+		out.Muting, out.MutingNotifications, out.MutingExpiresAt = true, m.HideNotifications, m.ExpiresAt
 	case !errors.Is(err, ErrNotFound):
 		return Relationship{}, err
 	}

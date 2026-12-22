@@ -31,6 +31,8 @@ var (
 // {"v":1,"o":"<process id>","k":"status_edited","e":"<status id>","rv":"<revision id>","u":"<author>","d":"<author domain>","vis":"private","a":"<mentioned account>"}
 // ("a" absent for every subscription), or
 // {"v":1,"o":"<process id>","k":"status_changed","e":"<status id>","u":"<author>","d":"<author domain>","vis":"public"},
+// {"v":1,"o":"<process id>","k":"block","a":"<account id>","e":"<target account id>"} (and "mute" alike), or
+// {"v":1,"o":"<process id>","k":"domain_mute","a":"<account id>","e":"<domain>"},
 // and the signals of the
 // voice chat rooms (ADR-0101 §3), which carry the room as "r":
 // {"v":1,"o":…,"k":"voice_room","r":"<room>"},
@@ -45,7 +47,8 @@ type signal struct {
 	Kind      Kind   `json:"k"`
 	AccountID string `json:"a,omitempty"`
 	// E is the entry of a home_entry signal, the conversation of a conversation one, the
-	// notifications of a notifications_read one, and the emoji of a voice_reaction one.
+	// notifications of a notifications_read one, the target account of a block or mute one, the
+	// domain of a domain_mute one, and the emoji of a voice_reaction one.
 	E string `json:"e,omitempty"`
 	// Author is the "u" of a home_entry signal, the account of its entry, and of a status_deleted
 	// one, the author of its status.
@@ -100,6 +103,10 @@ func encodeSignal(origin string, e Event) ([]byte, error) {
 		s.E = e.ConversationID
 	case KindNotificationsRead:
 		s.E = e.NotificationIDs
+	case KindBlock, KindMute:
+		s.E = e.TargetAccountID
+	case KindDomainMute:
+		s.E = e.Domain
 	}
 	b, err := json.Marshal(s)
 	if err != nil {
@@ -137,6 +144,10 @@ func decodeSignal(payload []byte) (origin string, e Event, err error) {
 		return s.Origin, Event{Kind: KindNotificationsRead, AccountID: s.AccountID, NotificationIDs: s.E}, nil
 	case s.Kind == KindConversation && s.AccountID != "" && s.E != "":
 		return s.Origin, Event{Kind: KindConversation, AccountID: s.AccountID, ConversationID: s.E}, nil
+	case (s.Kind == KindBlock || s.Kind == KindMute) && s.AccountID != "" && s.E != "":
+		return s.Origin, Event{Kind: s.Kind, AccountID: s.AccountID, TargetAccountID: s.E}, nil
+	case s.Kind == KindDomainMute && s.AccountID != "" && s.E != "":
+		return s.Origin, Event{Kind: KindDomainMute, AccountID: s.AccountID, Domain: s.E}, nil
 	case s.Kind == KindTLSCertificate && s.Host != "" && s.CertificateID != "":
 		return s.Origin, Event{Kind: KindTLSCertificate, Host: s.Host, CertificateID: s.CertificateID}, nil
 	case s.Kind == KindAnnouncement && s.AnnouncementID != "":

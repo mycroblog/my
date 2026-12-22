@@ -191,8 +191,8 @@ func remove(m map[string]map[*subscription]struct{}, key string, s *subscription
 	}
 }
 
-// Publish implements Publisher. A signal of KindNotifications, KindNotificationsRead, or
-// KindConversation goes to the account subscriptions of its account, one of KindHomeEntry or
+// Publish implements Publisher. A signal of an account (Kind.ofAccount) goes to the
+// account subscriptions of its account, one of KindHomeEntry or
 // KindAnnouncement to every account subscription, one of KindPublicEntry to the timeline subscriptions of the timelines it names,
 // one of KindStatusDeleted, KindStatusChanged, and one of KindStatusEdited without AccountID, to every account and timeline subscription
 // (one of KindStatusEdited with AccountID to the account subscriptions of AccountID), and a voice signal to the subscriptions of its room. An internal signal (Kind.IsInternal) goes
@@ -251,7 +251,7 @@ func (h *Hub) deliverChangeLocked(held *heldChange, e Event) {
 // publishLocked hands e to the subscriptions it goes to; h.mu is held.
 func (h *Hub) publishLocked(e Event) {
 	switch {
-	case e.Kind == KindNotifications, e.Kind == KindNotificationsRead, e.Kind == KindConversation:
+	case e.Kind.ofAccount():
 		h.deliverLocked(h.byAccount[e.AccountID], e)
 	case e.Kind == KindPublicEntry:
 		if e.OnLocal {
@@ -354,13 +354,14 @@ type subscription struct {
 	done   chan struct{}
 }
 
-// wants reports whether a subscription takes a signal: a timeline subscription no notifications,
-// direct messages, or edits for a mentioned account of its account, and a room subscription no voice signal for another session;
+// wants reports whether a subscription takes a signal: a timeline subscription no signal of
+// its account (Kind.ofAccount) nor edits for a mentioned account, and a room subscription no voice signal for another session;
 // a room subscription without a session (a media node's) takes the mute of every session.
 func (s *subscription) wants(e Event) bool {
-	switch e.Kind {
-	case KindNotifications, KindNotificationsRead, KindConversation:
+	if e.Kind.ofAccount() {
 		return s.timeline == ""
+	}
+	switch e.Kind {
 	case KindStatusEdited:
 		return e.AccountID == "" || s.timeline == ""
 	case KindVoiceSignal:
